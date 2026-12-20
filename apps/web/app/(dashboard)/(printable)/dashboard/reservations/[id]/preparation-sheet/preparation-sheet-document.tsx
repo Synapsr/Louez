@@ -33,7 +33,11 @@ export const PreparationSheetDocument = ({ sheet }: PreparationSheetDocumentProp
   const hasUnits = sheet.lines.some((line) => line.units !== null);
 
   return (
-    <main className="min-h-screen bg-muted px-xl py-xxl print:min-h-0 print:bg-transparent print:p-zero">
+    <main
+      // In the app, its stone runs under the status bar (app/styles/native-app.css).
+      data-page-ground
+      className="min-h-screen bg-muted px-xl py-xxl print:min-h-0 print:bg-transparent print:p-zero"
+    >
       <PreparationSheetToolbar reservationId={reservation.id} />
       <article className="light mx-auto max-w-3xl corner-xl bg-background p-xl text-foreground shadow-card sm:p-xxl print:max-w-none print:corner-zero print:p-zero print:shadow-none">
         <header className="flex flex-wrap items-start justify-between gap-xl">

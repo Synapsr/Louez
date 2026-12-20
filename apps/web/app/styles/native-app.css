@@ -128,3 +128,18 @@
     opacity: 0.82;
   }
 }
+
+/* A page without the dashboard's header that paints its own ground
+   (`data-page-ground` on its screen-high block: the preparation sheet's
+   stone) runs it under the status bar, so the band there takes the page's
+   colour, not the body's: a transparent top border makes the room, the
+   block's background running beneath it. */
+@media screen {
+  [data-native-app] body:not(:has([data-dashboard-header])):has([data-page-ground]) {
+    padding-top: 0;
+  }
+  [data-native-app] body:not(:has([data-dashboard-header])) [data-page-ground] {
+    border-top: var(--louez-native-top-inset, 0px) solid transparent;
+    min-height: 100vh;
+  }
+}
