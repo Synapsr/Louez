@@ -170,6 +170,7 @@ export const SCHEMA_NAMES = {
     "ai_context",
     "ai_credit_txn_status",
     "ai_credit_txn_type",
+    "ai_data_consents",
     "ai_phone_settings",
     "alerts",
     "alg",

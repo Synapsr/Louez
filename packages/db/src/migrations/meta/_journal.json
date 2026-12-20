@@ -960,6 +960,13 @@
       "when": 1797755932228,
       "tag": "0131_native_push_deliveries",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "5",
+      "when": 1797757534053,
+      "tag": "0132_ai_data_consents",
+      "breakpoints": true
     }
   ]
 }

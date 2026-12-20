@@ -2668,6 +2668,13 @@ export const capabilities = [
     actors: ["session"],
   },
   {
+    id: "ui.setAiDataConsent",
+    sources: [procedure("account", "setAiDataConsent")],
+    kind: "write",
+    plan: { exclude: UI_ONLY },
+    actors: ["session"],
+  },
+  {
     id: "ui.acknowledgeReeentIntro",
     sources: [action(SA.reeent, "acknowledgeReeentIntro")],
     kind: "write",

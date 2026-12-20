@@ -138,6 +138,11 @@ export const users = mysqlTable("users", {
   // Informational dashboard notices the user closed for good (ids from
   // packages/api/src/contracts/dismissed-notices.ts). `null` until the first one.
   dismissedNotices: json("dismissed_notices").$type<string[]>(),
+  // The user's consent to send data to an AI provider, per feature, each
+  // naming the provider it was given for (packages/api/src/contracts/
+  // ai-data-consent.ts). `null` until the first one.
+  aiDataConsents:
+    json("ai_data_consents").$type<Record<string, { provider: string; grantedAt: string }>>(),
   reeentIntroAcknowledgedAt: timestamp("reeent_intro_acknowledged_at", {
     mode: "date",
   }),
