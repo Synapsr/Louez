@@ -914,11 +914,14 @@
         "sent": "{count, plural, =0 {本月尚未发送} other {本月已发送 # 条}}",
         "sentIn": "{month}发送的短信",
         "gaugeLabel": "套餐：剩余 {left} 条，共 {limit} 条。已购额度：{credits} 条。",
+        "gaugeLabelInApp": "套餐：剩余 {left} 条，共 {limit} 条。已获额度：{credits} 条。",
         "plan": "本月套餐",
         "planDetail": "剩余 {left} / {limit}，{date} 重置",
         "prepaid": "已购额度",
+        "prepaidInApp": "已获额度",
         "prepaidDetail": "{count} 条，永不过期",
-        "topups": "{count, plural, other {# 次充值}}"
+        "topups": "{count, plural, other {# 次充值}}",
+        "topupsInApp": "历史记录"
       },
       "log": {
         "title": "发送记录",
@@ -1003,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "充值历史",
+        "titleInApp": "额度记录",
         "description": "您的短信积分购买",
+        "descriptionInApp": "添加到您店铺的短信额度",
         "date": "日期",
         "quantity": "数量",
         "total": "总计",
@@ -1013,6 +1018,7 @@
           "refunded": "已退款"
         },
         "totalPurchased": "购买总额",
+        "totalReceivedInApp": "获得总额",
         "totalSpent": "总支出"
       }
     },

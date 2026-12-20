@@ -914,11 +914,14 @@
         "sent": "{count, plural, =0 {Deze maand niets verstuurd} one {# verstuurd deze maand} other {# verstuurd deze maand}}",
         "sentIn": "Verstuurde sms'jes in {month}",
         "gaugeLabel": "Abonnement: {left} van {limit} sms'jes. Gekochte tegoeden: {credits} sms'jes.",
+        "gaugeLabelInApp": "Abonnement: {left} van {limit} sms'jes. Ontvangen tegoed: {credits} sms'jes.",
         "plan": "Bundel van deze maand",
         "planDetail": "{left} van {limit}, vernieuwd op {date}",
         "prepaid": "Gekocht tegoed",
+        "prepaidInApp": "Ontvangen tegoed",
         "prepaidDetail": "{count}, verloopt nooit",
-        "topups": "{count, plural, one {# opwaardering} other {# opwaarderingen}}"
+        "topups": "{count, plural, one {# opwaardering} other {# opwaarderingen}}",
+        "topupsInApp": "Geschiedenis"
       },
       "log": {
         "title": "Verzonden",
@@ -1003,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "Opwaardeergeschiedenis",
+        "titleInApp": "Tegoedgeschiedenis",
         "description": "Uw SMS-tegoed aankopen",
+        "descriptionInApp": "De sms-tegoeden die aan uw winkel zijn toegevoegd",
         "date": "Datum",
         "quantity": "Hoeveelheid",
         "total": "Totaal",
@@ -1013,6 +1018,7 @@
           "refunded": "Terugbetaald"
         },
         "totalPurchased": "Totaal gekocht",
+        "totalReceivedInApp": "Totaal ontvangen",
         "totalSpent": "Totaal besteed"
       }
     },

@@ -914,11 +914,14 @@
         "sent": "{count, plural, =0 {이번 달 발송 없음} other {이번 달 #건 발송}}",
         "sentIn": "{month}에 발송한 SMS",
         "gaugeLabel": "요금제: {limit}건 중 {left}건 남음. 구매한 크레딧: {credits}건.",
+        "gaugeLabelInApp": "요금제: {limit}건 중 {left}건 남음. 받은 크레딧: {credits}건.",
         "plan": "이번 달 요금제",
         "planDetail": "{limit}건 중 {left}건 남음, {date} 갱신",
         "prepaid": "구매한 크레딧",
+        "prepaidInApp": "받은 크레딧",
         "prepaidDetail": "{count}건, 만료 없음",
-        "topups": "{count, plural, other {충전 #건}}"
+        "topups": "{count, plural, other {충전 #건}}",
+        "topupsInApp": "내역"
       },
       "log": {
         "title": "발송 내역",
@@ -1003,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "충전 내역",
+        "titleInApp": "크레딧 내역",
         "description": "SMS 크레딧 구매",
+        "descriptionInApp": "매장에 추가된 SMS 크레딧",
         "date": "날짜",
         "quantity": "수량",
         "total": "합계",
@@ -1013,6 +1018,7 @@
           "refunded": "환불됨"
         },
         "totalPurchased": "총 구매 금액",
+        "totalReceivedInApp": "총 받은 크레딧",
         "totalSpent": "총 지출액"
       }
     },

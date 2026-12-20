@@ -914,11 +914,14 @@
         "sent": "{count, plural, =0 {Ningún envío este mes} one {# enviado este mes} other {# enviados este mes}}",
         "sentIn": "SMS enviados en {month}",
         "gaugeLabel": "Plan: {left} de {limit} SMS. Créditos comprados: {credits} SMS.",
+        "gaugeLabelInApp": "Plan: {left} de {limit} SMS. Créditos recibidos: {credits} SMS.",
         "plan": "Plan del mes",
         "planDetail": "{left} de {limit}, se renueva el {date}",
         "prepaid": "Créditos comprados",
+        "prepaidInApp": "Créditos recibidos",
         "prepaidDetail": "{count}, sin caducidad",
-        "topups": "{count, plural, one {# recarga} other {# recargas}}"
+        "topups": "{count, plural, one {# recarga} other {# recargas}}",
+        "topupsInApp": "Historial"
       },
       "log": {
         "title": "Envíos",
@@ -1003,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "Historial de recargas",
+        "titleInApp": "Historial de créditos",
         "description": "Tus compras de créditos SMS",
+        "descriptionInApp": "Los créditos SMS añadidos a tu tienda",
         "date": "Fecha",
         "quantity": "Cantidad",
         "total": "Total",
@@ -1013,6 +1018,7 @@
           "refunded": "Reembolsado"
         },
         "totalPurchased": "Total comprado",
+        "totalReceivedInApp": "Total recibido",
         "totalSpent": "Total gastado"
       }
     },

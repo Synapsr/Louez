@@ -914,11 +914,14 @@
         "sent": "{count, plural, =0 {今月の送信はありません} other {今月 # 通送信}}",
         "sentIn": "{month}に送信したSMS",
         "gaugeLabel": "プラン：{limit} 通中 残り {left} 通。購入クレジット：{credits} 通。",
+        "gaugeLabelInApp": "プラン：{limit} 通中 残り {left} 通。受け取ったクレジット：{credits} 通。",
         "plan": "今月のプラン",
         "planDetail": "{limit} 通中 残り {left} 通、{date}に更新",
         "prepaid": "購入クレジット",
+        "prepaidInApp": "受け取ったクレジット",
         "prepaidDetail": "{count} 通、有効期限なし",
-        "topups": "{count, plural, other {チャージ # 件}}"
+        "topups": "{count, plural, other {チャージ # 件}}",
+        "topupsInApp": "履歴"
       },
       "log": {
         "title": "送信履歴",
@@ -1003,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "チャージ履歴",
+        "titleInApp": "クレジット履歴",
         "description": "SMS クレジットの購入",
+        "descriptionInApp": "ストアに追加された SMS クレジット",
         "date": "日付",
         "quantity": "数量",
         "total": "合計",
@@ -1013,6 +1018,7 @@
           "refunded": "返金されました"
         },
         "totalPurchased": "購入総額",
+        "totalReceivedInApp": "受け取り総数",
         "totalSpent": "支出総額"
       }
     },

@@ -914,11 +914,14 @@
         "sent": "{count, plural, =0 {Brak wysyłek w tym miesiącu} one {# wysłany w tym miesiącu} few {# wysłane w tym miesiącu} other {# wysłanych w tym miesiącu}}",
         "sentIn": "SMS wysłane w {month}",
         "gaugeLabel": "Plan: {left} z {limit} SMS. Kupione kredyty: {credits} SMS.",
+        "gaugeLabelInApp": "Plan: {left} z {limit} SMS. Otrzymane kredyty: {credits} SMS.",
         "plan": "Pakiet miesięczny",
         "planDetail": "{left} z {limit}, odnowienie {date}",
         "prepaid": "Kupione kredyty",
+        "prepaidInApp": "Otrzymane kredyty",
         "prepaidDetail": "{count}, bez terminu ważności",
-        "topups": "{count, plural, one {# doładowanie} few {# doładowania} other {# doładowań}}"
+        "topups": "{count, plural, one {# doładowanie} few {# doładowania} other {# doładowań}}",
+        "topupsInApp": "Historia"
       },
       "log": {
         "title": "Wysłane",
@@ -1003,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "Historia doładowań",
+        "titleInApp": "Historia kredytów",
         "description": "Twoje zakupy kredytów SMS",
+        "descriptionInApp": "Kredyty SMS dodane do Twojego sklepu",
         "date": "Data",
         "quantity": "Ilość",
         "total": "Suma",
@@ -1013,6 +1018,7 @@
           "refunded": "Zwrócone"
         },
         "totalPurchased": "Łącznie zakupione",
+        "totalReceivedInApp": "Łącznie otrzymane",
         "totalSpent": "Łącznie wydane"
       }
     },

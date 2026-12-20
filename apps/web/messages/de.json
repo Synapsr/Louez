@@ -914,11 +914,14 @@
         "sent": "{count, plural, =0 {Diesen Monat nichts gesendet} one {# diesen Monat gesendet} other {# diesen Monat gesendet}}",
         "sentIn": "Gesendete SMS im {month}",
         "gaugeLabel": "Tarif: {left} von {limit} SMS. Gekaufte Guthaben: {credits} SMS.",
+        "gaugeLabelInApp": "Tarif: {left} von {limit} SMS. Erhaltenes Guthaben: {credits} SMS.",
         "plan": "Monatskontingent",
         "planDetail": "{left} von {limit}, erneuert am {date}",
         "prepaid": "Gekauftes Guthaben",
+        "prepaidInApp": "Erhaltenes Guthaben",
         "prepaidDetail": "{count}, verfällt nie",
-        "topups": "{count, plural, one {# Aufladung} other {# Aufladungen}}"
+        "topups": "{count, plural, one {# Aufladung} other {# Aufladungen}}",
+        "topupsInApp": "Verlauf"
       },
       "log": {
         "title": "Versand",
@@ -1003,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "Aufladeverlauf",
+        "titleInApp": "Guthabenverlauf",
         "description": "Ihre SMS-Guthaben-Käufe",
+        "descriptionInApp": "Die Ihrem Shop gutgeschriebenen SMS-Guthaben",
         "date": "Datum",
         "quantity": "Menge",
         "total": "Gesamt",
@@ -1013,6 +1018,7 @@
           "refunded": "Erstattet"
         },
         "totalPurchased": "Insgesamt gekauft",
+        "totalReceivedInApp": "Insgesamt erhalten",
         "totalSpent": "Insgesamt ausgegeben"
       }
     },

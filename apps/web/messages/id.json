@@ -914,11 +914,14 @@
         "sent": "{count, plural, =0 {Belum ada yang terkirim bulan ini} other {# terkirim bulan ini}}",
         "sentIn": "SMS terkirim pada {month}",
         "gaugeLabel": "Paket: {left} dari {limit} SMS. Kredit dibeli: {credits} SMS.",
+        "gaugeLabelInApp": "Paket: {left} dari {limit} SMS. Kredit diterima: {credits} SMS.",
         "plan": "Paket bulan ini",
         "planDetail": "{left} dari {limit}, diperbarui pada {date}",
         "prepaid": "Kredit yang dibeli",
+        "prepaidInApp": "Kredit yang diterima",
         "prepaidDetail": "{count}, tanpa kedaluwarsa",
-        "topups": "{count, plural, other {# isi ulang}}"
+        "topups": "{count, plural, other {# isi ulang}}",
+        "topupsInApp": "Riwayat"
       },
       "log": {
         "title": "Pengiriman",
@@ -1003,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "Riwayat isi ulang",
+        "titleInApp": "Riwayat kredit",
         "description": "Pembelian pulsa SMS Anda",
+        "descriptionInApp": "Kredit SMS yang ditambahkan ke toko Anda",
         "date": "Tanggal",
         "quantity": "Kuantitas",
         "total": "Jumlah",
@@ -1013,6 +1018,7 @@
           "refunded": "Dikembalikan"
         },
         "totalPurchased": "Jumlah yang dibeli",
+        "totalReceivedInApp": "Jumlah diterima",
         "totalSpent": "Jumlah yang dibelanjakan"
       }
     },

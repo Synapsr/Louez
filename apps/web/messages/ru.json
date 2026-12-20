@@ -914,11 +914,14 @@
         "sent": "{count, plural, =0 {В этом месяце ничего не отправлено} one {# отправлено в этом месяце} few {# отправлено в этом месяце} many {# отправлено в этом месяце} other {# отправлено в этом месяце}}",
         "sentIn": "SMS, отправленные в {month}",
         "gaugeLabel": "Тариф: {left} из {limit} SMS. Купленные кредиты: {credits} SMS.",
+        "gaugeLabelInApp": "Тариф: {left} из {limit} SMS. Полученные кредиты: {credits} SMS.",
         "plan": "Пакет месяца",
         "planDetail": "{left} из {limit}, обновится {date}",
         "prepaid": "Купленные кредиты",
+        "prepaidInApp": "Полученные кредиты",
         "prepaidDetail": "{count}, без срока действия",
-        "topups": "{count, plural, one {# пополнение} few {# пополнения} many {# пополнений} other {# пополнения}}"
+        "topups": "{count, plural, one {# пополнение} few {# пополнения} many {# пополнений} other {# пополнения}}",
+        "topupsInApp": "История"
       },
       "log": {
         "title": "Отправленные",
@@ -1003,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "История пополнений",
+        "titleInApp": "История кредитов",
         "description": "Ваши покупки в кредит по SMS",
+        "descriptionInApp": "SMS-кредиты, добавленные в ваш магазин",
         "date": "Дата",
         "quantity": "Количество",
         "total": "Итого",
@@ -1013,6 +1018,7 @@
           "refunded": "Возвращено"
         },
         "totalPurchased": "Всего куплено",
+        "totalReceivedInApp": "Всего получено",
         "totalSpent": "Всего потрачено"
       }
     },
