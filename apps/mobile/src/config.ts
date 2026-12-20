@@ -10,24 +10,15 @@ import {
   type NativePlatform,
   formatLouezAppUserAgent,
 } from "./bridge/protocol";
-import { parseUrl } from "./url";
+import { readBackendOrigin } from "./origin";
 
 const extra: Record<string, unknown> = Constants.expoConfig?.extra ?? {};
 
-function readOrigin(raw: unknown): string {
-  const parsed = typeof raw === "string" ? parseUrl(raw) : null;
-  if (!parsed || !parsed.host || parsed.path !== "/" || parsed.rest) {
-    throw new Error("The app config has no valid backendOrigin");
-  }
-  // Plain http only for a development build against a local server.
-  if (parsed.scheme !== "https" && !(__DEV__ && parsed.scheme === "http")) {
-    throw new Error("backendOrigin must use https");
-  }
-  return parsed.origin;
-}
-
 /** The dashboard's origin, the only one the bridge trusts: `https://app.louez.io`. */
-export const BACKEND_ORIGIN = readOrigin(extra.backendOrigin);
+export const BACKEND_ORIGIN = readBackendOrigin(extra.backendOrigin, {
+  dev: __DEV__,
+  buildProfile: extra.buildProfile,
+});
 
 /** Set only when a development build talks to a local http server. */
 export const DEV_HTTP_ORIGIN: string | undefined = BACKEND_ORIGIN.startsWith("http://")
