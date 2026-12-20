@@ -27,6 +27,22 @@ const INSTALLATION_ID_OPTIONS: SecureStore.SecureStoreOptions = {
 };
 
 let installationId: Promise<string> | null = null;
+/** Set once the permission was granted on this installation (readPermission). */
+const GRANTED_BEFORE_KEY = "louez.pushGrantedBefore";
+let grantedBefore: Promise<boolean> | null = null;
+
+function wasGrantedBefore(): Promise<boolean> {
+  grantedBefore ??= SecureStore.getItemAsync(GRANTED_BEFORE_KEY, INSTALLATION_ID_OPTIONS)
+    .then((saved) => saved === "1")
+    .catch(() => false);
+  return grantedBefore;
+}
+
+async function rememberGranted(): Promise<void> {
+  if (await wasGrantedBefore()) return;
+  grantedBefore = Promise.resolve(true);
+  await SecureStore.setItemAsync(GRANTED_BEFORE_KEY, "1", INSTALLATION_ID_OPTIONS).catch(() => {});
+}
 
 /** A random id kept for the life of the installation (the Keychain may keep it longer on iOS). */
 function getInstallationId(): Promise<string> {
@@ -71,7 +87,8 @@ async function pushToken(status: PushPermissionStatus): Promise<string | null> {
 async function statusFrom(
   permission: Pick<Notifications.NotificationPermissionsStatus, "status" | "canAskAgain">,
 ): Promise<NativePushStatus> {
-  const status = readPermission(permission);
+  if (permission.status === "granted") await rememberGranted();
+  const status = readPermission(permission, await wasGrantedBefore());
   return {
     status,
     token: await pushToken(status),

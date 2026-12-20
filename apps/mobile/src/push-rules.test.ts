@@ -13,6 +13,16 @@ describe("readPermission", () => {
   it("keeps a permission Android 13 says denied before any prompt askable", () => {
     assert.equal(readPermission({ status: "denied", canAskAgain: true }), "undetermined");
   });
+
+  it("reads a permission turned off after it was granted as denied", () => {
+    assert.equal(readPermission({ status: "denied", canAskAgain: true }, true), "denied");
+    assert.equal(readPermission({ status: "denied", canAskAgain: false }, true), "denied");
+    assert.equal(readPermission({ status: "granted", canAskAgain: true }, true), "granted");
+    assert.equal(
+      readPermission({ status: "undetermined", canAskAgain: true }, true),
+      "undetermined",
+    );
+  });
 });
 
 describe("NotificationTaps", () => {

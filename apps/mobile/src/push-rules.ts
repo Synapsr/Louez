@@ -4,15 +4,20 @@
  */
 import type { PushPermissionStatus } from "./bridge/protocol";
 
-/** The system's answer as the pages see it. */
-export function readPermission(permission: {
-  status: string;
-  canAskAgain: boolean;
-}): PushPermissionStatus {
+/**
+ * The system's answer as the pages see it. `grantedBefore`: this installation
+ * has had the permission, so a "denied" now means the user turned it off.
+ */
+export function readPermission(
+  permission: { status: string; canAskAgain: boolean },
+  grantedBefore = false,
+): PushPermissionStatus {
   if (permission.status === "granted") return "granted";
-  // Android 13+ reports "denied" before the first prompt: still askable.
-  if (permission.status === "denied" && !permission.canAskAgain) return "denied";
-  return "undetermined";
+  if (permission.status !== "denied") return "undetermined";
+  // Android 13+ reports "denied" before the first prompt: still askable. Once
+  // the permission was granted, a "denied" means it was turned off in the
+  // phone's settings, even when Android could still ask again.
+  return permission.canAskAgain && !grantedBefore ? "undetermined" : "denied";
 }
 
 /**
