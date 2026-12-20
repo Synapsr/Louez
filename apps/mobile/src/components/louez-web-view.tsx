@@ -39,6 +39,9 @@ const ORIGIN_WHITELIST = ["*"];
  */
 const NO_DATA_DETECTORS: DataDetectorTypes[] = ["none"];
 
+/** No default error text from the library (English, unstyled): ErrorView shows the error. */
+const renderEmptyError = () => <View />;
+
 interface LouezWebViewProps {
   screen: ScreenKey;
   /** The first page (`/dashboard…`). */
@@ -184,6 +187,7 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
           onLoadEnd={page.handlers.onLoadEnd}
           onError={page.handlers.onError}
           onHttpError={page.handlers.onHttpError}
+          renderError={renderEmptyError}
           onNavigationStateChange={(event) => {
             page.handlers.onNavigationStateChange(event);
             policy.onPageReached(event);
