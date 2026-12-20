@@ -531,6 +531,13 @@ export const reservationSchema = z.object({
       id: z.string(),
       productId: z.string().nullable(),
       isCustomItem: z.boolean(),
+      // Replayed operations recorded before per-line insurance lack this field.
+      tulipInsured: z
+        .boolean()
+        .nullish()
+        .describe(
+          "Insurance choice for this line. Null follows the reservation. Coverage also requires the product in insuredProductIds.",
+        ),
       quantity: z.number().int(),
       consumedQuantity: z.number().int(),
       unitPrice: moneySchema,
