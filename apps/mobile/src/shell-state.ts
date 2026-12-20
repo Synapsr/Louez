@@ -203,7 +203,18 @@ export function openDestination(
   tab: NativeTabId | null,
   path: string,
 ): ShellState {
-  if (state.mode !== "tabs") return { ...state, destination: { tab, path, openedIn: null } };
+  if (state.mode !== "tabs") {
+    // Not a dashboard page (the account deletion confirmation): the sign-in
+    // WebView shows it now, and the page asks for the sign-in it needs.
+    if (!isDashboardPath(pathOf(path))) {
+      return {
+        ...state,
+        destination: null,
+        signedOut: { path, generation: state.signedOut.generation + 1 },
+      };
+    }
+    return { ...state, destination: { tab, path, openedIn: null } };
+  }
   const opened = openInTab(state, tab, path);
   return { ...opened, destination: { tab, path, openedIn: opened.activeTab } };
 }
@@ -284,12 +295,22 @@ export function enterSignedOut(state: ShellState, path: string): ShellState {
   if (state.mode === "signed-out") return state;
   const generations = { ...state.generations };
   for (const tab of NATIVE_TAB_ORDER) generations[tab] += 1;
+  // A link's page that is not the dashboard's (the account deletion
+  // confirmation) opens in the sign-in WebView itself: its page keeps what
+  // the link carried while it asks for the sign-in, then shows again.
+  const opensSignedOut =
+    state.destination !== null && !isDashboardPath(pathOf(state.destination.path));
   return {
     ...state,
     mode: "signed-out",
     session: "starting",
-    destination: state.destination && { ...state.destination, openedIn: null },
-    signedOut: { path, generation: state.signedOut.generation + 1 },
+    destination: opensSignedOut
+      ? null
+      : state.destination && { ...state.destination, openedIn: null },
+    signedOut: {
+      path: opensSignedOut && state.destination ? state.destination.path : path,
+      generation: state.signedOut.generation + 1,
+    },
     activeTab: "home",
     mountedTabs: [],
     generations,

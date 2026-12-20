@@ -460,6 +460,28 @@ describe("destination of a notification or a link", () => {
     assert.equal(state.requests.home?.path, "/dashboard/products/p1");
   });
 
+  it("opens the account deletion confirmation in the sign-in WebView, signed out", () => {
+    const CONFIRM = "/account/delete/confirm#token=abc";
+    const before = signedOut();
+    const state = openDestination(before, null, CONFIRM);
+    assert.equal(state.mode, "signed-out");
+    assert.equal(state.destination, null);
+    assert.deepEqual(state.signedOut, {
+      path: CONFIRM,
+      generation: before.signedOut.generation + 1,
+    });
+  });
+
+  it("opens the account deletion confirmation there when the tabs give way at launch", () => {
+    const CONFIRM = "/account/delete/confirm#token=abc";
+    let state = openDestination(initialShellState(), null, CONFIRM);
+    assert.equal(state.requests.home?.path, CONFIRM);
+    // The page, signed out, went to the sign-in page from Home.
+    state = enterSignedOut(state, "/login?callbackUrl=%2Faccount%2Fdelete%2Fconfirm");
+    assert.equal(state.signedOut.path, CONFIRM);
+    assert.equal(state.destination, null);
+  });
+
   it("is shown when its dashboard page loaded without signals (an older web)", () => {
     let state = openDestination(initialShellState(), "reservations", RESERVATION);
     assert.equal(dashboardLoaded(state, "reservations", "/login"), state);
