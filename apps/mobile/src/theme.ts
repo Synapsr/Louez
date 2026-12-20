@@ -14,6 +14,8 @@ export interface Palette {
   surface: string;
   /** The stone pill behind the active tab, the sheet's ground (`--muted`). */
   muted: string;
+  /** The active tab's pill over Liquid Glass: the sidebar's current page, translucent (`--sidebar-current`). */
+  glassPill: string;
   /** Hairline edge of what floats. */
   hairline: string;
   text: string;
@@ -39,6 +41,7 @@ export const PALETTES: Readonly<Record<ColorScheme, Palette>> = {
     background: "#ffffff",
     surface: "#ffffff",
     muted: "#f3f1ed",
+    glassPill: "rgba(0, 0, 0, 0.075)",
     hairline: "rgba(0, 0, 0, 0.32)",
     text: "#100e0b",
     textMuted: "#6e6b68",
@@ -54,6 +57,7 @@ export const PALETTES: Readonly<Record<ColorScheme, Palette>> = {
     background: "#161513",
     surface: "#1b1a18",
     muted: "#24221f",
+    glassPill: "rgba(255, 255, 255, 0.1)",
     hairline: "rgba(255, 255, 255, 0.32)",
     text: "#f3f1ed",
     textMuted: "#a8a49e",

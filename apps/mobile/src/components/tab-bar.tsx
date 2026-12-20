@@ -21,7 +21,7 @@ import {
 import { ActivePill } from "./active-pill";
 import { CreateButton } from "./create-button";
 import { TabBarButton } from "./tab-bar-button";
-import { TabBarIsland } from "./tab-bar-island";
+import { LIQUID_GLASS, TabBarIsland } from "./tab-bar-island";
 import { TabBarScrim } from "./tab-bar-scrim";
 
 /**
@@ -74,11 +74,11 @@ export const TabBar = () => {
         style={[styles.frame, { left: layout.left, width: layout.width, bottom: layout.bottom }]}
       >
         <View style={[styles.island, { width: layout.width }]}>
-          <TabBarIsland width={layout.width} palette={palette} background={background} />
+          <TabBarIsland width={layout.width} palette={palette} />
           <ActivePill
             tab={activeTab}
             slotWidth={layout.slotWidth}
-            color={palette.muted}
+            color={LIQUID_GLASS ? palette.glassPill : palette.muted}
             reduceMotion={reduceMotion}
           />
           <View accessibilityRole="tablist" style={styles.row}>
