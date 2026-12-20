@@ -81,8 +81,10 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
   const t = await getTranslations("dashboard.settings.subscription");
   // Inside the Louez app: the plan, and nothing to buy (lib/native/purchases.ts).
   if ((await getNativeAppContext()).isNativeApp) {
+    const { extraFeatures } = await getStorePlan(store.id);
     return (
       <SettingsPageShell title={t("label")}>
+        <ExtraFeaturesSection features={extraFeatures} />
         <NativePlanSummary storeId={store.id} />
       </SettingsPageShell>
     );
