@@ -22,11 +22,13 @@ import { ActivePill } from "./active-pill";
 import { CreateButton } from "./create-button";
 import { TabBarButton } from "./tab-bar-button";
 import { TabBarIsland } from "./tab-bar-island";
+import { TabBarScrim } from "./tab-bar-scrim";
 
 /**
  * The floating island of the dashboard's phone tab bar, drawn natively over
- * the pages: four tabs and the + in its notch. It fades out while the page
- * asks for room, shows a dialog, or the keyboard is up.
+ * the pages: four tabs and the + in its notch, over the page fading out at
+ * the screen's foot. It fades out while the page asks for room, shows a
+ * dialog, or the keyboard is up.
  */
 export const TabBar = () => {
   const activeTab = useShell((shell) => shell.activeTab);
@@ -66,6 +68,7 @@ export const TabBar = () => {
       importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
       style={[styles.root, { opacity, height: layout.bottom + ISLAND_HEIGHT + CREATE_BUTTON_RISE }]}
     >
+      <TabBarScrim color={background} />
       <View
         pointerEvents="box-none"
         style={[styles.frame, { left: layout.left, width: layout.width, bottom: layout.bottom }]}
