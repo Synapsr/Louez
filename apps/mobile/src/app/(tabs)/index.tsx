@@ -1,5 +1,4 @@
-import { TabScreen } from "../../components/tab-screen";
+/** The route of `/`: the tabs layout draws the tabs itself. */
+const TabsIndex = () => null;
 
-const HomeTab = () => <TabScreen tab="home" />;
-
-export default HomeTab;
+export default TabsIndex;

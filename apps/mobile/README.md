@@ -145,7 +145,9 @@ src/
   tab just closed onto sent straight back: closing would only loop.
 - **State.** `shell-state.ts` is a pure reducer (tested). `shell-store.ts`
   holds it and React reads it with `useSyncExternalStore`. The store decides
-  which tab shows; the Expo Router tabs follow it.
+  which tab shows; `(tabs)/_layout.tsx` stacks the four tab WebViews and
+  shows that one (the others stay mounted, transparent, out of touch and
+  of screen readers).
 - **Navigation decisions.** Every navigation a WebView asks about (a link,
   a redirect, a script) goes through `decideNavigation` (`navigation.ts`):
   load in place, open in its owner tab, open full screen, leave the
