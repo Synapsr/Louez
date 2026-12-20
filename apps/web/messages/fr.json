@@ -813,9 +813,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Collaborateurs non disponibles",
       "featureNotAvailableDescription": "Les collaborateurs ne sont pas inclus dans votre plan actuel. Passez à Pro pour inviter des membres à rejoindre votre équipe.",
+      "featureNotAvailableDescriptionInApp": "Les collaborateurs ne sont pas inclus dans votre plan actuel.",
       "upgradeToPro": "Passer à Pro",
       "limitReachedTitle": "Limite atteinte",
       "limitReachedDescription": "Vous utilisez {current} collaborateurs sur {limit}. Passez à un plan supérieur pour en ajouter davantage.",
+      "limitReachedDescriptionInApp": "Vous utilisez {current} collaborateurs sur {limit} inclus dans votre plan actuel.",
       "upgradeForMore": "Ajouter plus",
       "invitationLinkCopied": "Lien d'invitation copié — l'e-mail n'est pas configuré, partagez-le directement",
       "listLabel": "Membres de l'équipe",
@@ -8342,8 +8344,11 @@
       "limits": {
         "rate_limit_minute": "Vous envoyez des messages trop rapidement. Réessayez dans une minute.",
         "rate_limit_hour": "Vous avez atteint votre limite horaire. Passez au plan supérieur pour plus de conversations.",
+        "rate_limit_hourInApp": "Vous avez atteint votre limite horaire. Réessayez plus tard.",
         "rate_limit_day": "Vous avez utilisé tous vos messages du jour. Passez au plan supérieur pour continuer.",
+        "rate_limit_dayInApp": "Vous avez utilisé tous vos messages du jour. Réessayez demain.",
         "upgradeRequired": "L'Assistant IA est disponible sur les plans Pro et Ultra. Débloquez-le pour booster votre productivité.",
+        "upgradeRequiredInApp": "L'Assistant IA n'est pas inclus dans votre plan actuel.",
         "upgrade": "Passer au plan supérieur"
       },
       "suggestions": {

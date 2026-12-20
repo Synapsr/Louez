@@ -811,9 +811,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "チームメンバーが不在です",
       "featureNotAvailableDescription": "チームメンバーは現在のプランに含まれていません。 Pro にアップグレードして、メンバーをチームに招待します。",
+      "featureNotAvailableDescriptionInApp": "チームメンバーは現在のプランに含まれていません。",
       "upgradeToPro": "プロにアップグレード",
       "limitReachedTitle": "限界に達しました",
       "limitReachedDescription": "あなたは、{limit} チーム メンバーのうち {current} を使用しています。さらに追加するにはアップグレードしてください。",
+      "limitReachedDescriptionInApp": "現在のプランのチームメンバー {limit} 人のうち {current} 人を使用しています。",
       "upgradeForMore": "さらに追加",
       "invitationLinkCopied": "招待リンクがコピーされました - 電子メールが設定されていません。直接共有してください",
       "googleAccessReminder": "メンバーが退会した場合は、Google Search Console アクセスも確認してください。 Louez からユーザーを削除しても、Google アクセスは取り消されません。",
@@ -8306,8 +8308,11 @@
       "limits": {
         "rate_limit_minute": "メッセージの送信が速すぎます。1分後にもう一度お試しください。",
         "rate_limit_hour": "1 時間あたりのメッセージ制限に達しました。アップグレードすると、より多くの会話が可能になります。",
+        "rate_limit_hourInApp": "1 時間あたりのメッセージ制限に達しました。しばらくしてからもう一度お試しください。",
         "rate_limit_day": "今日のメッセージはすべて使い切りました。会話を続けるためにアップグレードしてください。",
+        "rate_limit_dayInApp": "今日のメッセージはすべて使い切りました。明日もう一度お試しください。",
         "upgradeRequired": "AI アシスタントは Pro プランと Ultra プランで利用できます。ロックを解除して生産性を向上させましょう。",
+        "upgradeRequiredInApp": "AI アシスタントは現在のプランに含まれていません。",
         "upgrade": "アップグレード"
       },
       "suggestions": {

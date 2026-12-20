@@ -811,9 +811,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "팀원을 사용할 수 없습니다.",
       "featureNotAvailableDescription": "팀 구성원은 현재 계획에 포함되지 않습니다. Pro로 업그레이드하여 팀원을 팀에 초대하세요.",
+      "featureNotAvailableDescriptionInApp": "팀 구성원은 현재 요금제에 포함되어 있지 않습니다.",
       "upgradeToPro": "프로로 업그레이드",
       "limitReachedTitle": "한도 도달",
       "limitReachedDescription": "{limit} 팀원 중 {current}를 사용하고 계십니다. 더 많은 것을 추가하려면 업그레이드하세요.",
+      "limitReachedDescriptionInApp": "현재 요금제의 팀원 {limit}명 중 {current}명을 사용하고 있습니다.",
       "upgradeForMore": "더 추가",
       "invitationLinkCopied": "초대 링크가 복사되었습니다. 이메일이 구성되지 않았습니다. 직접 공유하세요.",
       "googleAccessReminder": "회원이 탈퇴하면 Google Search Console 액세스 권한도 검토하세요. Louez에서 삭제해도 Google 액세스 권한은 취소되지 않습니다.",
@@ -8306,8 +8308,11 @@
       "limits": {
         "rate_limit_minute": "메시지를 너무 빠르게 보내고 있습니다. 1분 후에 다시 시도하세요.",
         "rate_limit_hour": "시간별 메시지 한도에 도달했습니다. 더 많은 대화를 원하시면 업그레이드하세요.",
+        "rate_limit_hourInApp": "시간별 메시지 한도에 도달했습니다. 잠시 후 다시 시도하세요.",
         "rate_limit_day": "오늘의 메시지를 모두 사용했습니다. 대화를 계속하려면 업그레이드하세요.",
+        "rate_limit_dayInApp": "오늘의 메시지를 모두 사용했습니다. 내일 다시 시도하세요.",
         "upgradeRequired": "AI Assistant는 Pro 및 Ultra 요금제에서 사용할 수 있습니다. 생산성을 높이려면 잠금을 해제하세요.",
+        "upgradeRequiredInApp": "AI Assistant는 현재 요금제에 포함되어 있지 않습니다.",
         "upgrade": "업그레이드"
       },
       "suggestions": {

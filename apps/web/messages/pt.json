@@ -813,9 +813,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Membros não disponíveis",
       "featureNotAvailableDescription": "Os membros da equipe não estão incluídos no seu plano atual. Faça upgrade para Pro para convidar membros.",
+      "featureNotAvailableDescriptionInApp": "Os membros da equipe não estão incluídos no seu plano atual.",
       "upgradeToPro": "Upgrade para Pro",
       "limitReachedTitle": "Limite atingido",
       "limitReachedDescription": "Você está usando {current} de {limit} membros. Faça upgrade para adicionar mais.",
+      "limitReachedDescriptionInApp": "Você está usando {current} de {limit} membros do seu plano atual.",
       "upgradeForMore": "Adicionar mais",
       "invitationLinkCopied": "Link de convite copiado — o e-mail não está configurado, partilhe-o diretamente",
       "listLabel": "Membros da equipa",
@@ -8306,8 +8308,11 @@
       "limits": {
         "rate_limit_minute": "Está a enviar mensagens demasiado depressa. Tente novamente dentro de um minuto.",
         "rate_limit_hour": "Atingiu o seu limite horário de mensagens. Atualize para mais conversas.",
+        "rate_limit_hourInApp": "Atingiu o seu limite horário de mensagens. Tente novamente mais tarde.",
         "rate_limit_day": "Utilizou todas as suas mensagens de hoje. Atualize para continuar a conversar.",
+        "rate_limit_dayInApp": "Utilizou todas as suas mensagens de hoje. Tente novamente amanhã.",
         "upgradeRequired": "O Assistente IA está disponível nos planos Pro e Ultra. Desbloqueie-o para aumentar a sua produtividade.",
+        "upgradeRequiredInApp": "O Assistente IA não está incluído no seu plano atual.",
         "upgrade": "Atualizar plano"
       },
       "suggestions": {

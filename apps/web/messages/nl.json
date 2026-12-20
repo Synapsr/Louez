@@ -813,9 +813,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Teamleden niet beschikbaar",
       "featureNotAvailableDescription": "Teamleden zijn niet inbegrepen in je huidige plan. Upgrade naar Pro om leden uit te nodigen.",
+      "featureNotAvailableDescriptionInApp": "Teamleden zijn niet inbegrepen in je huidige plan.",
       "upgradeToPro": "Upgrade naar Pro",
       "limitReachedTitle": "Limiet bereikt",
       "limitReachedDescription": "Je gebruikt {current} van {limit} teamleden. Upgrade om meer toe te voegen.",
+      "limitReachedDescriptionInApp": "Je gebruikt {current} van de {limit} teamleden van je huidige plan.",
       "upgradeForMore": "Meer toevoegen",
       "invitationLinkCopied": "Uitnodigingslink gekopieerd — e-mail is niet geconfigureerd, deel hem direct",
       "listLabel": "Teamleden",
@@ -8306,8 +8308,11 @@
       "limits": {
         "rate_limit_minute": "U verstuurt te snel berichten. Probeer het over een minuut opnieuw.",
         "rate_limit_hour": "Je hebt je uurlimiet bereikt. Upgrade voor meer gesprekken.",
+        "rate_limit_hourInApp": "Je hebt je uurlimiet bereikt. Probeer het later opnieuw.",
         "rate_limit_day": "Je hebt al je berichten voor vandaag gebruikt. Upgrade om door te gaan.",
+        "rate_limit_dayInApp": "Je hebt al je berichten voor vandaag gebruikt. Probeer het morgen opnieuw.",
         "upgradeRequired": "AI Assistent is beschikbaar op Pro en Ultra plannen. Ontgrendel het om je productiviteit te verhogen.",
+        "upgradeRequiredInApp": "AI Assistent is niet inbegrepen in je huidige plan.",
         "upgrade": "Upgraden"
       },
       "suggestions": {

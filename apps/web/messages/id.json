@@ -811,9 +811,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Anggota tim tidak tersedia",
       "featureNotAvailableDescription": "Anggota tim tidak disertakan dalam rencana Anda saat ini. Tingkatkan ke Pro untuk mengundang anggota bergabung dengan tim Anda.",
+      "featureNotAvailableDescriptionInApp": "Anggota tim tidak termasuk dalam paket Anda saat ini.",
       "upgradeToPro": "Tingkatkan ke Pro",
       "limitReachedTitle": "Batas tercapai",
       "limitReachedDescription": "Anda menggunakan {current} dari anggota tim {limit}. Tingkatkan untuk menambahkan lebih banyak.",
+      "limitReachedDescriptionInApp": "Anda menggunakan {current} dari {limit} anggota tim dalam paket Anda saat ini.",
       "upgradeForMore": "Tambahkan lebih banyak",
       "invitationLinkCopied": "Tautan undangan disalin — email tidak dikonfigurasi, bagikan secara langsung",
       "googleAccessReminder": "Saat anggota keluar, tinjau juga akses Google Search Console mereka. Menghapusnya dari Louez tidak mencabut akses Google-nya.",
@@ -8306,8 +8308,11 @@
       "limits": {
         "rate_limit_minute": "Anda mengirim pesan terlalu cepat. Coba lagi dalam satu menit.",
         "rate_limit_hour": "Anda telah mencapai batas pesan per jam. Tingkatkan versi untuk lebih banyak percakapan.",
+        "rate_limit_hourInApp": "Anda telah mencapai batas pesan per jam. Coba lagi nanti.",
         "rate_limit_day": "Anda telah menggunakan semua pesan Anda untuk hari ini. Tingkatkan versi agar percakapan tetap berjalan.",
+        "rate_limit_dayInApp": "Anda telah menggunakan semua pesan Anda untuk hari ini. Coba lagi besok.",
         "upgradeRequired": "Asisten AI tersedia pada paket Pro dan Ultra. Buka kuncinya untuk meningkatkan produktivitas Anda.",
+        "upgradeRequiredInApp": "Asisten AI tidak termasuk dalam paket Anda saat ini.",
         "upgrade": "Tingkatkan"
       },
       "suggestions": {

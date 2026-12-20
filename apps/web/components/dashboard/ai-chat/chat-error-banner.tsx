@@ -13,7 +13,7 @@ import {
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { useInstanceConfig } from "@/components/instance-provider";
 
-import type { ChatLimitKind } from "./use-dashboard-chat";
+import type { ChatLimitKind } from "./util.chat-limits";
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 interface ChatErrorBannerProps {

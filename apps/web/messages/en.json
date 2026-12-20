@@ -813,9 +813,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Team members unavailable",
       "featureNotAvailableDescription": "Team members are not included in your current plan. Upgrade to Pro to invite members to join your team.",
+      "featureNotAvailableDescriptionInApp": "Team members are not included in your current plan.",
       "upgradeToPro": "Upgrade to Pro",
       "limitReachedTitle": "Limit reached",
       "limitReachedDescription": "You are using {current} out of {limit} team members. Upgrade to add more.",
+      "limitReachedDescriptionInApp": "You are using {current} out of {limit} team members on your current plan.",
       "upgradeForMore": "Add more",
       "invitationLinkCopied": "Invitation link copied — email is not configured, share it directly",
       "listLabel": "Team members",
@@ -8342,8 +8344,11 @@
       "limits": {
         "rate_limit_minute": "You're sending messages too fast. Try again in a minute.",
         "rate_limit_hour": "You've reached your hourly message limit. Upgrade for more conversations.",
+        "rate_limit_hourInApp": "You've reached your hourly message limit. Try again later.",
         "rate_limit_day": "You've used all your messages for today. Upgrade to keep the conversation going.",
+        "rate_limit_dayInApp": "You've used all your messages for today. Try again tomorrow.",
         "upgradeRequired": "AI Assistant is available on Pro and Ultra plans. Unlock it to boost your productivity.",
+        "upgradeRequiredInApp": "The AI Assistant is not included in your current plan.",
         "upgrade": "Upgrade"
       },
       "suggestions": {

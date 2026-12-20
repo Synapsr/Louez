@@ -811,9 +811,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "团队成员不可用",
       "featureNotAvailableDescription": "团队成员不包含在您当前的计划中。升级到专业版以邀请成员加入您的团队。",
+      "featureNotAvailableDescriptionInApp": "团队成员不包含在您当前的计划中。",
       "upgradeToPro": "升级到专业版",
       "limitReachedTitle": "达到限制",
       "limitReachedDescription": "您正在使用 {limit} 团队成员中的 {current}。升级以添加更多。",
+      "limitReachedDescriptionInApp": "您正在使用当前计划中 {limit} 名团队成员中的 {current} 名。",
       "upgradeForMore": "添加更多",
       "invitationLinkCopied": "邀请链接已复制——电子邮件未配置，直接分享",
       "googleAccessReminder": "当成员离开时，还要检查他们的 Google Search Console 访问权限。将他们从 Louez 中删除并不会撤销他们的 Google 访问权限。",
@@ -8306,8 +8308,11 @@
       "limits": {
         "rate_limit_minute": "您发送消息的速度过快。请一分钟后再试。",
         "rate_limit_hour": "您已达到每小时消息限制。升级以获得更多对话。",
+        "rate_limit_hourInApp": "您已达到每小时消息限制。请稍后再试。",
         "rate_limit_day": "您已用完今天的所有消息。升级以保持对话继续。",
+        "rate_limit_dayInApp": "您已用完今天的所有消息。请明天再试。",
         "upgradeRequired": "AI Assistant 适用于 Pro 和 Ultra 套餐。解锁它可以提高您的工作效率。",
+        "upgradeRequiredInApp": "AI Assistant 不包含在您当前的套餐中。",
         "upgrade": "升级"
       },
       "suggestions": {

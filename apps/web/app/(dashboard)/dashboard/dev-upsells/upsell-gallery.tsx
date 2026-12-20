@@ -96,6 +96,7 @@ export const UpsellGallery = () => {
             <TeamLimitNotice
               title={tTeam("featureNotAvailable")}
               description={tTeam("featureNotAvailableDescription")}
+              inAppDescription={tTeam("featureNotAvailableDescriptionInApp")}
               actionLabel={tTeam("upgradeToPro")}
               plan="pro"
             />
@@ -104,6 +105,7 @@ export const UpsellGallery = () => {
             <TeamLimitNotice
               title={tTeam("limitReachedTitle")}
               description={tTeam("limitReachedDescription", { current: 2, limit: 2 })}
+              inAppDescription={tTeam("limitReachedDescriptionInApp", { current: 2, limit: 2 })}
               actionLabel={tTeam("upgradeForMore")}
               plan="ultra"
             />

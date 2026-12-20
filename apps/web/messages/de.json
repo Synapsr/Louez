@@ -813,9 +813,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Teammitglieder nicht verfügbar",
       "featureNotAvailableDescription": "Teammitglieder sind in Ihrem aktuellen Plan nicht enthalten. Upgraden Sie auf Pro, um Mitglieder einzuladen.",
+      "featureNotAvailableDescriptionInApp": "Teammitglieder sind in Ihrem aktuellen Plan nicht enthalten.",
       "upgradeToPro": "Auf Pro upgraden",
       "limitReachedTitle": "Limit erreicht",
       "limitReachedDescription": "Sie nutzen {current} von {limit} Teammitgliedern. Upgraden Sie, um mehr hinzuzufügen.",
+      "limitReachedDescriptionInApp": "Sie nutzen {current} von {limit} Teammitgliedern Ihres aktuellen Plans.",
       "upgradeForMore": "Mehr hinzufügen",
       "invitationLinkCopied": "Einladungslink kopiert — E-Mail ist nicht konfiguriert, teilen Sie ihn direkt",
       "listLabel": "Teammitglieder",
@@ -8306,8 +8308,11 @@
       "limits": {
         "rate_limit_minute": "Sie senden Nachrichten zu schnell. Versuchen Sie es in einer Minute erneut.",
         "rate_limit_hour": "Sie haben Ihr stündliches Nachrichtenlimit erreicht. Upgraden Sie für mehr Gespräche.",
+        "rate_limit_hourInApp": "Sie haben Ihr stündliches Nachrichtenlimit erreicht. Versuchen Sie es später erneut.",
         "rate_limit_day": "Sie haben alle Nachrichten für heute verbraucht. Upgraden Sie, um weiterzumachen.",
+        "rate_limit_dayInApp": "Sie haben alle Nachrichten für heute verbraucht. Versuchen Sie es morgen erneut.",
         "upgradeRequired": "Der KI-Assistent ist in den Pro- und Ultra-Plänen verfügbar. Schalten Sie ihn frei.",
+        "upgradeRequiredInApp": "Der KI-Assistent ist in Ihrem aktuellen Plan nicht enthalten.",
         "upgrade": "Upgraden"
       },
       "suggestions": {

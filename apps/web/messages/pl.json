@@ -813,9 +813,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Członkowie niedostępni",
       "featureNotAvailableDescription": "Członkowie zespołu nie są uwzględnieni w Twoim obecnym planie. Przejdź na Pro, aby zapraszać członków.",
+      "featureNotAvailableDescriptionInApp": "Członkowie zespołu nie są uwzględnieni w Twoim obecnym planie.",
       "upgradeToPro": "Przejdź na Pro",
       "limitReachedTitle": "Osiągnięto limit",
       "limitReachedDescription": "Używasz {current} z {limit} członków. Ulepsz, aby dodać więcej.",
+      "limitReachedDescriptionInApp": "Używasz {current} z {limit} członków zespołu dostępnych w Twoim obecnym planie.",
       "upgradeForMore": "Dodaj więcej",
       "invitationLinkCopied": "Link z zaproszeniem skopiowany — e-mail nie jest skonfigurowany, udostępnij go bezpośrednio",
       "listLabel": "Członkowie zespołu",
@@ -8306,8 +8308,11 @@
       "limits": {
         "rate_limit_minute": "Wysyłasz wiadomości zbyt szybko. Spróbuj ponownie za minutę.",
         "rate_limit_hour": "Osiągnąłeś godzinowy limit wiadomości. Ulepsz plan, aby kontynuować.",
+        "rate_limit_hourInApp": "Osiągnąłeś godzinowy limit wiadomości. Spróbuj ponownie później.",
         "rate_limit_day": "Wykorzystałeś wszystkie wiadomości na dziś. Ulepsz plan, aby kontynuować rozmowę.",
+        "rate_limit_dayInApp": "Wykorzystałeś wszystkie wiadomości na dziś. Spróbuj ponownie jutro.",
         "upgradeRequired": "Asystent AI jest dostępny w planach Pro i Ultra. Odblokuj go, aby zwiększyć swoją produktywność.",
+        "upgradeRequiredInApp": "Asystent AI nie jest uwzględniony w Twoim obecnym planie.",
         "upgrade": "Ulepsz plan"
       },
       "suggestions": {

@@ -8,16 +8,12 @@ import { DefaultChatTransport } from "ai";
 import { useTranslations } from "next-intl";
 
 import { loadChatMessages } from "@/app/(dashboard)/dashboard/ai-chat-actions";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 import { approvalFollowUp, type ApprovalCard } from "@/lib/ai/approval-card";
 
 import type { ChatHistoryHandle } from "./chat-history";
 import { conversationTitleOf } from "./util.chat-activity";
-
-/** Error codes returned by the API route */
-const RATE_LIMIT_CODES = new Set(["rate_limit:minute", "rate_limit:hour", "rate_limit:day"]);
-
-/** Which limit the API answered, if the error is one. */
-export type ChatLimitKind = "upgrade" | "minute" | "hour" | "day";
+import { chatErrorMessageKey, chatLimitKindOf } from "./util.chat-limits";
 
 /**
  * The dashboard copilot's client wiring, shared by the ⌘J modal and
@@ -29,6 +25,7 @@ export type ChatLimitKind = "upgrade" | "minute" | "hour" | "day";
  */
 export const useDashboardChat = () => {
   const t = useTranslations("dashboard.aiChat");
+  const purchasesAllowed = usePurchasesAllowed();
 
   const [chatId, setChatId] = useState<string | null>(null);
   const chatIdRef = useRef<string | null>(null);
@@ -65,22 +62,10 @@ export const useDashboardChat = () => {
 
   // Parse the error code from the SDK error message
   const errorCode = error?.message?.trim() ?? "";
-  const isUpgradeRequired = errorCode === "upgrade_required";
-  const isRateLimited = RATE_LIMIT_CODES.has(errorCode);
-  const limitKind: ChatLimitKind | null = isUpgradeRequired
-    ? "upgrade"
-    : isRateLimited
-      ? (errorCode.slice("rate_limit:".length) as ChatLimitKind)
-      : null;
+  const limitKind = chatLimitKindOf(errorCode);
 
   // Resolve the translated error message
-  const errorMessage = error
-    ? isUpgradeRequired
-      ? t("limits.upgradeRequired")
-      : isRateLimited
-        ? t(`limits.${errorCode.replace(":", "_")}` as Parameters<typeof t>[0])
-        : t("error")
-    : null;
+  const errorMessage = error ? t(chatErrorMessageKey(errorCode, { purchasesAllowed })) : null;
 
   const startNewChat = useCallback(() => {
     chatIdRef.current = null;
