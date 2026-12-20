@@ -2,6 +2,7 @@ import "@/lib/testing/install-dom";
 
 import assert from "node:assert/strict";
 import { afterEach, before, beforeEach, mock, test } from "node:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
@@ -35,11 +36,6 @@ mock.module("@/lib/orpc/react", {
     },
   },
 });
-mock.module("@tanstack/react-query", {
-  namedExports: {
-    useMutation: (options: { mutationFn: unknown }) => ({ mutateAsync: options.mutationFn }),
-  },
-});
 
 let useNativePushResync: typeof import("./use-native-push-resync").useNativePushResync;
 let registration: typeof import("@/lib/native/push-registration");
@@ -58,13 +54,19 @@ const Probe = () => {
 };
 
 let root: Root | null = null;
+// No mutation is kept once settled: no timer holds the test process open.
+const client = () => new QueryClient({ defaultOptions: { mutations: { gcTime: 0 } } });
 
 const sync = async () => {
   const container = document.createElement("div");
   document.body.append(container);
   await act(async () => {
     root = createRoot(container);
-    root.render(<Probe />);
+    root.render(
+      <QueryClientProvider client={client()}>
+        <Probe />
+      </QueryClientProvider>,
+    );
   });
   // The status, then the server's answer.
   for (let i = 0; i < 5; i++) await act(async () => {});
