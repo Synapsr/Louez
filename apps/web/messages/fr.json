@@ -201,6 +201,8 @@
     "verifying": "Vérification...",
     "or": "ou",
     "loginTitle": "Bon retour",
+    "welcomeTitle": "Bienvenue sur Louez",
+    "welcomeDescription": "Connectez-vous, ou créez votre boutique de location en quelques minutes.",
     "loginDescription": "Connectez-vous pour retrouver vos réservations et votre boutique.",
     "reeentLoginTitle": "Bienvenue sur <logos></logos>",
     "reeentLoginDescription": "reeent est la vitrine, Louez est votre outil : réservations, paiements et calendrier se gèrent ici. Si vous n'avez pas de compte, il sera créé automatiquement.",

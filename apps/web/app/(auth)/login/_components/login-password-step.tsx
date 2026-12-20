@@ -71,7 +71,13 @@ export const LoginPasswordStep = ({
         <h1 className="text-body-xxl font-heavy">
           {isFromReeent
             ? t.rich("reeentLoginTitle", { logos: () => <LoginReeentLogos /> })
-            : t(signIn ? "loginTitle" : "signupTitle")}
+            : t(
+                !signIn
+                  ? "signupTitle"
+                  : mode === "login" && lastMethod === null
+                    ? "welcomeTitle"
+                    : "loginTitle",
+              )}
         </h1>
         <p
           className={cn(

@@ -201,6 +201,8 @@
     "verifying": "Weryfikacja...",
     "or": "lub",
     "loginTitle": "Witaj ponownie",
+    "welcomeTitle": "Witaj w Louez",
+    "welcomeDescription": "Zaloguj się lub załóż swój sklep z wynajmem w kilka minut.",
     "loginDescription": "Zaloguj się, aby wrócić do swoich rezerwacji i sklepu.",
     "reeentLoginTitle": "Witamy w <logos></logos>",
     "reeentLoginDescription": "reeent to witryna, Louez to Twoje narzędzie: rezerwacje, płatności i kalendarz obsługujesz tutaj. Jeśli nie masz konta, zostanie utworzone automatycznie.",

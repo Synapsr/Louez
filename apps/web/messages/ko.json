@@ -201,6 +201,8 @@
     "verifying": "확인 중...",
     "or": "또는",
     "loginTitle": "다시 오신 것을 환영합니다",
+    "welcomeTitle": "Louez에 오신 것을 환영합니다",
+    "welcomeDescription": "로그인하거나 몇 분 만에 렌탈 매장을 만들어 보세요.",
     "loginDescription": "로그인하고 예약과 매장으로 돌아가세요.",
     "reeentLoginTitle": "<logos></logos>에 오신 것을 환영합니다",
     "reeentLoginDescription": "reeent는 매장이고 Louez는 도구입니다. 예약, 결제 및 일정이 여기에서 처리됩니다. 계정이 없으면 계정이 생성됩니다.",

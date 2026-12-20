@@ -201,6 +201,8 @@
     "verifying": "Verificando...",
     "or": "o",
     "loginTitle": "Hola de nuevo",
+    "welcomeTitle": "Te damos la bienvenida a Louez",
+    "welcomeDescription": "Inicia sesión o crea tu tienda de alquiler en unos minutos.",
     "loginDescription": "Inicia sesión para volver a tus reservas y a tu tienda.",
     "reeentLoginTitle": "Bienvenido a <logos></logos>",
     "reeentLoginDescription": "reeent es el escaparate, Louez es su herramienta: las reservas, los pagos y el calendario se gestionan aquí. Si no tiene una cuenta, se creará automáticamente.",

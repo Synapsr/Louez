@@ -201,6 +201,8 @@
     "verifying": "正在验证...",
     "or": "或",
     "loginTitle": "欢迎回来",
+    "welcomeTitle": "欢迎使用 Louez",
+    "welcomeDescription": "登录，或在几分钟内创建您的租赁商店。",
     "loginDescription": "登录以继续管理您的预订和商店。",
     "reeentLoginTitle": "欢迎来到 <logos></logos>",
     "reeentLoginDescription": "reeent 是店面，Louez 是您的工具：预订、付款和日历都在这里处理。如果您没有帐户，我们将为您创建一个帐户。",

@@ -201,6 +201,8 @@
     "verifying": "Verifying...",
     "or": "or",
     "loginTitle": "Welcome back",
+    "welcomeTitle": "Welcome to Louez",
+    "welcomeDescription": "Sign in, or create your rental store in a few minutes.",
     "loginDescription": "Sign in to get back to your bookings and your store.",
     "reeentLoginTitle": "Welcome to <logos></logos>",
     "reeentLoginDescription": "reeent is the storefront, Louez is your tool: bookings, payments and calendar are handled here. If you don't have an account, one will be created for you.",

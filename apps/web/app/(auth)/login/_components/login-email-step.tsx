@@ -71,6 +71,9 @@ export const LoginEmailStep = ({
   // sign up: reeent is the storefront, Louez is where rentals are run (ADR 010).
   const isFromReeent = signupOrigin === REEENT_SIGNUP_ORIGIN;
   const classNames = EMAIL_STEP_CLASS_NAMES[isFromReeent ? "reeent" : "default"];
+  // A browser (or the app) that never signed in is greeted, not welcomed back:
+  // it may be someone who just found Louez, so both doors are named.
+  const firstVisit = mode === "login" && lastMethod === null;
 
   return (
     <div className={classNames.root}>
@@ -78,12 +81,18 @@ export const LoginEmailStep = ({
         <h1 className={classNames.title}>
           {isFromReeent
             ? t.rich("reeentLoginTitle", { logos: () => <LoginReeentLogos /> })
-            : t(mode === "signup" ? "signupTitle" : "loginTitle")}
+            : t(mode === "signup" ? "signupTitle" : firstVisit ? "welcomeTitle" : "loginTitle")}
         </h1>
         <p className={classNames.description}>
           {isFromReeent
             ? t("reeentLoginDescription")
-            : t(mode === "signup" ? "signupDescription" : "loginDescription")}
+            : t(
+                mode === "signup"
+                  ? "signupDescription"
+                  : firstVisit
+                    ? "welcomeDescription"
+                    : "loginDescription",
+              )}
         </p>
       </div>
       <div className={classNames.controls}>

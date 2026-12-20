@@ -201,6 +201,8 @@
     "verifying": "確認中...",
     "or": "または",
     "loginTitle": "おかえりなさい",
+    "welcomeTitle": "Louez へようこそ",
+    "welcomeDescription": "ログインするか、数分でレンタルストアを作成しましょう。",
     "loginDescription": "ログインして、予約とストアに戻りましょう。",
     "reeentLoginTitle": "<logos></logos>へようこそ",
     "reeentLoginDescription": "reeent は店頭、Louez はあなたのツールです。予約、支払い、カレンダーはここで処理されます。アカウントをお持ちでない場合は、アカウントが作成されます。",

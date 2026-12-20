@@ -201,6 +201,8 @@
     "verifying": "Verifica in corso...",
     "or": "o",
     "loginTitle": "Bentornato",
+    "welcomeTitle": "Benvenuto su Louez",
+    "welcomeDescription": "Accedi oppure crea il tuo negozio di noleggio in pochi minuti.",
     "loginDescription": "Accedi per ritrovare le tue prenotazioni e il tuo negozio.",
     "reeentLoginTitle": "Benvenuto su <logos></logos>",
     "reeentLoginDescription": "reeent è la vetrina, Louez è il tuo strumento: prenotazioni, pagamenti e calendario si gestiscono qui. Se non hai un account, verrà creato automaticamente.",
