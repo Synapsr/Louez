@@ -154,6 +154,8 @@ const DASHBOARD_ROUTES = [
   "/multi-store",
   "/admin", // platform-admin area (gated in its layout)
   "/demo", // the one-click demo stores (lib/demo), never a storefront slug
+  "/account/delete", // how to delete a Louez account, and its e-mail's confirmation
+  "/account-deleted",
 ];
 
 /** A route owns its path and descendants, never another segment sharing its prefix. */
