@@ -1,10 +1,11 @@
 import "server-only";
 
-import { and, asc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lte, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
   db,
+  nativePushDeliveries as deliveries,
   nativePushTickets as tickets,
   nativePushTokens as tokens,
   sessions,
@@ -26,6 +27,8 @@ const RECEIPT_BATCH_SIZE = 1000;
 
 /** The only verdict that removes a phone: its app is gone or its token was revoked. */
 const DEVICE_NOT_REGISTERED = "DeviceNotRegistered";
+/** The same message is refused again whenever it is sent: a retry would not help. */
+const MESSAGE_TOO_BIG = "MessageTooBig";
 
 const errorDetails = z.object({ error: z.string().optional() }).optional();
 
@@ -84,15 +87,16 @@ async function sendBatch(devices: Device[], message: Message): Promise<Ticket[] 
 
 /**
  * What a push's tickets say of each phone. Only `DeviceNotRegistered`
- * removes one; any other refusal (a rate limit, a message too big, the
- * provider's credentials) says nothing about the phone: it is counted, and
- * the outbox's retry backs off. An accepted push keeps its ticket until its
- * receipt is read (`collectNativePushReceipts`).
+ * removes one; any other refusal (a rate limit, the provider's credentials)
+ * says nothing about the phone: it is counted, and the phone is owed the push,
+ * which the outbox's retry sends with a back-off. An accepted push keeps its
+ * ticket until its receipt is read (`collectNativePushReceipts`).
  */
-async function recordTickets(devices: Device[], batch: Ticket[]) {
+function readTickets(devices: Device[], batch: Ticket[]) {
   const accepted: string[] = [];
   const gone: string[] = [];
   const failed: string[] = [];
+  const owed: string[] = [];
   const pending: { id: string; deviceId: string }[] = [];
   for (const [index, ticket] of batch.entries()) {
     const { id: deviceId } = devices[index];
@@ -100,9 +104,15 @@ async function recordTickets(devices: Device[], batch: Ticket[]) {
       accepted.push(deviceId);
       if (ticket.id) pending.push({ id: ticket.id, deviceId });
     } else if (ticket.details?.error === DEVICE_NOT_REGISTERED) gone.push(deviceId);
-    else failed.push(deviceId);
+    else {
+      failed.push(deviceId);
+      if (ticket.details?.error !== MESSAGE_TOO_BIG) owed.push(deviceId);
+    }
   }
+  return { accepted, gone, failed, owed, pending };
+}
 
+async function recordTickets({ accepted, gone, failed, pending }: ReturnType<typeof readTickets>) {
   if (accepted.length) {
     await db
       .update(tokens)
@@ -125,19 +135,36 @@ async function recordTickets(devices: Device[], batch: Ticket[]) {
  * allowed to notify, a phone gets the events of every store its user belongs
  * to (the link's `?store=` opens the right one), while the session that
  * registered it lasts.
+ *
+ * With the outbox row's id (`deliveryKey`), each phone that accepts the push
+ * is recorded, and a phone the row already reached is skipped: the row's
+ * retry sends only to the phones still owed it (`owed`), never twice to the
+ * others.
  */
 export async function sendNativePush(
   message: Message,
   beforeSend: () => Promise<void>,
-): Promise<{ sent: boolean; devices: number; error?: string }> {
+  deliveryKey?: string,
+): Promise<{
+  /** A phone accepted it, now or on an earlier run of the outbox row. */
+  sent: boolean;
+  /** Phones tried in this run. */
+  devices: number;
+  /** Phones a retry should still send it to. */
+  owed: number;
+  error?: string;
+}> {
   // Localify can run next dev against production data with outbound channels off.
   if (
     env.NODE_ENV === "development" &&
     env.NEXT_PUBLIC_APP_DOMAIN?.split(":")[0].endsWith(".localify")
   ) {
-    return { sent: false, devices: 0 };
+    return { sent: false, devices: 0, owed: 0 };
   }
   const { storeId } = message.data;
+  const reached = deliveryKey
+    ? and(eq(deliveries.effectId, deliveryKey), eq(deliveries.deviceId, tokens.id))
+    : undefined;
   const devices = await db
     .select({ id: tokens.id, token: tokens.token, platform: tokens.platform })
     .from(tokens)
@@ -152,9 +179,20 @@ export async function sendNativePush(
         eq(sessions.userId, tokens.userId),
         gt(sessions.expiresAt, sql`NOW()`),
       ),
-    );
+    )
+    .where(reached ? notExists(db.select().from(deliveries).where(reached)) : undefined);
 
   let sent = false;
+  if (deliveryKey) {
+    const [earlier] = await db
+      .select({ deviceId: deliveries.deviceId })
+      .from(deliveries)
+      .where(eq(deliveries.effectId, deliveryKey))
+      .limit(1);
+    sent = Boolean(earlier);
+  }
+  let owed = 0;
+  let unrecorded = false;
   let error: string | undefined;
   for (let i = 0; i < devices.length; i += BATCH_SIZE) {
     const batch = devices.slice(i, i + BATCH_SIZE);
@@ -162,23 +200,40 @@ export async function sendNativePush(
     throwIfEffectAborted();
     const answer = await sendBatch(batch, message);
     if (!answer) {
-      // A transport or configuration failure says nothing about individual tokens.
+      // A transport or configuration failure says nothing about individual
+      // tokens: every phone of the batch is still owed the push.
       error = "Expo push request failed";
+      owed += batch.length;
       continue;
     }
-    sent ||= answer.some((ticket) => ticket.status === "ok");
-    if (answer.some((ticket) => ticket.status === "error")) {
+    const verdicts = readTickets(batch, answer);
+    sent ||= verdicts.accepted.length > 0;
+    owed += verdicts.owed.length;
+    if (verdicts.failed.length || verdicts.gone.length) {
       error = "Expo rejected one or more notifications";
     }
+    if (deliveryKey && verdicts.accepted.length) {
+      try {
+        await db
+          .insert(deliveries)
+          .ignore()
+          .values(verdicts.accepted.map((deviceId) => ({ effectId: deliveryKey, deviceId })));
+      } catch {
+        unrecorded = true;
+        error = "Failed to record native push deliveries";
+      }
+    }
     try {
-      await recordTickets(batch, answer);
+      await recordTickets(verdicts);
     } catch {
-      // A retry after Expo accepted a push would notify the same phone twice.
       error = "Failed to record Expo push tickets";
     }
   }
+  // A retry cannot tell the phones that got it without their record: it would
+  // notify them twice, so the phones still owed it lose it instead.
+  if (unrecorded) owed = 0;
   if (error) log.warn("notifications", error);
-  return { sent, devices: devices.length, error };
+  return { sent, devices: devices.length, owed, error };
 }
 
 async function fetchReceipts(

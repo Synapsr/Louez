@@ -67,6 +67,7 @@ const RELEASE = [
   "0128_documents_reservation_idx",
   "0129_reservation_item_tulip_insured",
   "0130_native_push_tokens",
+  "0131_native_push_deliveries",
 ];
 
 interface Journal {
@@ -174,6 +175,7 @@ describe(
         ["native_push_tokens", "session_id"],
         ["native_push_tickets", "device_id"],
         ["push_deliveries", "provider"],
+        ["native_push_deliveries", "device_id"],
       ] as const) {
         assert.ok(await columnExists(table, column), `${table}.${column} exists`);
       }

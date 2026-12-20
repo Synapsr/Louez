@@ -825,8 +825,17 @@ interface PushOutcome {
   /** Devices tried in this run. */
   devices: number;
   error?: string;
-  /** A provider with devices reached none of them: its retry is owed. */
+  /** A provider still owes the push to some of its devices: a retry is owed. */
   incomplete: boolean;
+}
+
+/** What one provider did with the push. */
+interface ProviderDelivery {
+  sent: boolean;
+  devices: number;
+  /** Devices still owed the push: the outbox row's retry sends it to them. */
+  owed: number;
+  error?: string;
 }
 
 /**
@@ -834,7 +843,8 @@ interface PushOutcome {
  * providers (browsers, the Louez app); prunes the dead ones. With the outbox
  * row's id, a provider that already reached its devices on an earlier run is
  * skipped, and one that reaches them now is recorded: a retry sends only to
- * the provider that failed.
+ * the provider that failed. The app's provider also records each phone it
+ * reaches, so its retry sends only to the phones still owed the push.
  */
 async function pushToStoreMembers(
   eventType: NotificationEventType,
@@ -851,10 +861,7 @@ async function pushToStoreMembers(
   const delivered = deliveryKey
     ? await deliveredPushProviders(deliveryKey)
     : new Set<PushProvider>();
-  const providers: Array<{
-    provider: PushProvider;
-    send: () => Promise<{ sent: boolean; devices: number; error?: string }>;
-  }> = [
+  const providers: Array<{ provider: PushProvider; send: () => Promise<ProviderDelivery> }> = [
     { provider: "browser", send: () => pushToBrowsers(ctx.store.id, payload, beforeEach) },
     {
       provider: "native",
@@ -862,6 +869,7 @@ async function pushToStoreMembers(
         sendNativePush(
           { title, body, data: { storeId: ctx.store.id, event: eventType, url } },
           beforeEach,
+          deliveryKey,
         ),
     },
   ];
@@ -883,13 +891,14 @@ async function pushToStoreMembers(
       log.error("notifications", outcome.error);
       continue;
     }
-    const { sent, devices, error } = delivery.value;
+    const { sent, devices, owed, error } = delivery.value;
     outcome.devices += devices;
     outcome.error ??= error;
-    if (devices > 0 && !sent) outcome.incomplete = true;
+    if (owed > 0) outcome.incomplete = true;
     if (!sent) continue;
     outcome.sent = true;
-    if (!deliveryKey) continue;
+    // Done with its devices: a later run of the row skips the provider.
+    if (!deliveryKey || owed > 0) continue;
     try {
       await recordPushDelivery(deliveryKey, pending[index].provider);
     } catch {
@@ -901,12 +910,13 @@ async function pushToStoreMembers(
   return outcome;
 }
 
+/** Browsers are not told apart: they are owed the push only when none got it. */
 async function pushToBrowsers(
   storeId: string,
   payload: PushPayload,
   beforeEach: () => Promise<void>,
-): Promise<{ sent: boolean; devices: number; error?: string }> {
-  if (!isPushConfigured()) return { sent: false, devices: 0 };
+): Promise<ProviderDelivery> {
+  if (!isPushConfigured()) return { sent: false, devices: 0, owed: 0 };
   const subs = await db
     .select({
       id: pushSubscriptions.id,
@@ -938,7 +948,7 @@ async function pushToBrowsers(
       error = `Push failed${sendResult.statusCode ? ` (${sendResult.statusCode})` : ""}`;
     }
   }
-  return { sent, error, devices: subs.length };
+  return { sent, error, devices: subs.length, owed: sent ? 0 : subs.length };
 }
 
 /** The store's own Discord webhook. */
@@ -1001,6 +1011,8 @@ export async function sendStoreNotificationChannel(
     const pushed = await pushToStoreMembers(eventType, ctx, locale, beforeSend, deliveryKey);
     if (!pushed.sent && pushed.devices === 0) return { skipped: "no device is registered" };
     if (pushed.incomplete) throw new Error(pushed.error || "No device got the push.");
+    // Every device was gone or refused it for good: nothing is owed.
+    if (!pushed.sent) return { skipped: "no device took the push" };
     return undefined;
   }
 

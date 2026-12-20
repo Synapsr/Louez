@@ -5580,6 +5580,26 @@ export const pushDeliveries = mysqlTable(
   }),
 );
 
+/**
+ * The phones an outbox row's native push reached while another phone still
+ * waits for it: the row's retry sends only to the phones not listed here.
+ * Deleted with the row.
+ */
+export const nativePushDeliveries = mysqlTable(
+  "native_push_deliveries",
+  {
+    effectId: varchar("effect_id", { length: 21 })
+      .notNull()
+      .references(() => apiEffects.id, { onDelete: "cascade" }),
+    /** A `native_push_tokens` id; the phone may be gone since. */
+    deviceId: varchar("device_id", { length: 21 }).notNull(),
+    createdAt: timestamp("created_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.effectId, table.deviceId] }),
+  }),
+);
+
 // ============================================================================
 // AI Chat
 // ============================================================================

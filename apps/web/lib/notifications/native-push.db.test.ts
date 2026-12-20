@@ -261,9 +261,13 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
         }),
       });
     let claims = 0;
-    await outbox(async () => {
-      claims++;
-    });
+    // The rate-limited phones are still owed it: the row is retried.
+    await assert.rejects(
+      outbox(async () => {
+        claims++;
+      }),
+      /Expo rejected one or more notifications/,
+    );
     assert.equal(claims, 2);
     assert.deepEqual(
       requests.map((r) => r.messages.length),
@@ -338,6 +342,91 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
     await outbox(undefined, "effect-2");
     assert.equal(requests.length, 3);
     assert.equal(browsers.length, 2);
+  });
+
+  const effect = async (id: string) => {
+    await schema.db.insert(schema.apiEffects).values({
+      id,
+      storeId: context.store.id,
+      type: "reservation.storeNotification",
+      payload: { channel: "push" },
+    });
+    return id;
+  };
+  const recipients = () => requests.flatMap((r) => r.messages.map((m) => m.to)).sort();
+
+  test("a retry sends only to the phones still owed the push, never twice to the others", async () => {
+    const { db, nativePushTokens, nativePushDeliveries, pushDeliveries } = schema;
+    await db.insert(nativePushTokens).values([device("ok"), device("limited"), device("gone")]);
+    const key = await effect("effect-phones");
+    const verdicts: Record<string, object> = {
+      [device("limited").token]: { status: "error", details: { error: "MessageRateExceeded" } },
+      [device("gone").token]: { status: "error", details: { error: "DeviceNotRegistered" } },
+    };
+    respond = (messages) =>
+      Response.json({
+        data: messages.map(({ to }) => verdicts[to] ?? { status: "ok", id: `ticket-${to}` }),
+      });
+    await assert.rejects(outbox(undefined, key), /Expo rejected one or more notifications/);
+    assert.deepEqual(
+      (await db.select().from(nativePushDeliveries)).map((r) => [r.effectId, r.deviceId]),
+      [[key, "ok"]],
+    );
+    // Not done with its phones: the provider is not recorded yet.
+    assert.deepEqual(await db.select().from(pushDeliveries), []);
+
+    // The retry: the phone that got it is skipped, the gone one was removed,
+    // and only the rate-limited one is sent it again.
+    requests.length = 0;
+    verdicts[device("limited").token] = { status: "ok", id: "ticket-limited" };
+    await outbox(undefined, key);
+    assert.deepEqual(recipients(), [device("limited").token]);
+    assert.deepEqual(
+      (await db.select({ provider: pushDeliveries.provider }).from(pushDeliveries)).map(
+        (r) => r.provider,
+      ),
+      ["native"],
+    );
+    requests.length = 0;
+    await outbox(undefined, key);
+    assert.equal(requests.length, 0);
+  });
+
+  test("a failed batch owes the push to its phones only", async () => {
+    const { db, nativePushTokens, nativePushDeliveries } = schema;
+    await db
+      .insert(nativePushTokens)
+      .values(Array.from({ length: 101 }, (_, i) => device(String(i).padStart(3, "0"))));
+    const key = await effect("effect-batches");
+    let call = 0;
+    respond = (messages) =>
+      call++ === 0
+        ? Response.json({ data: messages.map(() => ({ status: "ok" })) })
+        : new Response("unavailable", { status: 503 });
+    await assert.rejects(outbox(undefined, key), /Expo push request failed/);
+    assert.equal((await db.select().from(nativePushDeliveries)).length, 100);
+    requests.length = 0;
+    respond = (messages) => Response.json({ data: messages.map(() => ({ status: "ok" })) });
+    await outbox(undefined, key);
+    assert.deepEqual(
+      requests.map((r) => r.messages.length),
+      [1],
+    );
+  });
+
+  test("a push no phone can take is skipped, not retried", async () => {
+    await schema.db.insert(schema.nativePushTokens).values([device("gone"), device("big")]);
+    respond = (messages) =>
+      Response.json({
+        data: messages.map(({ to }) => ({
+          status: "error",
+          // Too big now, too big on every retry.
+          details: { error: to === device("big").token ? "MessageTooBig" : "DeviceNotRegistered" },
+        })),
+      });
+    assert.deepEqual(await outbox(undefined, await effect("effect-gone")), {
+      skipped: "no device took the push",
+    });
   });
 
   test("a receipt removes a phone only when it says the phone is gone", async () => {
