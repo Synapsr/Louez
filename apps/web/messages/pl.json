@@ -602,7 +602,8 @@
             }
           },
           "trust": {
-            "cost": "Można wyłączyć w każdej chwili · <link>zobacz moje saldo kredytów</link>"
+            "cost": "Można wyłączyć w każdej chwili · <link>zobacz moje saldo kredytów</link>",
+            "reversible": "Można wyłączyć w każdej chwili"
           }
         },
         "voice": {

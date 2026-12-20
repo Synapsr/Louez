@@ -602,7 +602,8 @@
             }
           },
           "trust": {
-            "cost": "Pode ser desativado a qualquer momento · <link>ver meu saldo de créditos</link>"
+            "cost": "Pode ser desativado a qualquer momento · <link>ver meu saldo de créditos</link>",
+            "reversible": "Pode ser desativado a qualquer momento"
           }
         },
         "voice": {

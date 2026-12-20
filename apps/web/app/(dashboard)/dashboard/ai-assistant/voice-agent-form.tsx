@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isLiveVoice } from "@louez/voice/catalog";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
@@ -41,6 +40,7 @@ import {
 } from "@louez/validations";
 import type { AiPhoneSettings } from "@louez/types";
 
+import { AiCostNote } from "./ai-cost-note";
 import { updateAiPhoneSettings } from "./phone-actions";
 import { FeatureLockedCard } from "./feature-locked-card";
 import { VoiceNumberProvisioning } from "./voice-number-provisioning";
@@ -110,6 +110,8 @@ interface VoiceAgentFormProps {
   voiceCreditsPerMinute: number | null;
   /** Whether the balance covers one rental cycle (drives the recharge nudge). */
   hasRentalFunds: boolean;
+  /** Whether /dashboard/ai-credits exists (AI credits on), for the balance link. */
+  creditsPageAvailable: boolean;
   defaultVoice?: string;
 }
 
@@ -127,6 +129,7 @@ export const VoiceAgentForm = ({
   numberRentalCredits,
   voiceCreditsPerMinute,
   hasRentalFunds,
+  creditsPageAvailable,
   defaultVoice,
 }: VoiceAgentFormProps) => {
   const router = useRouter();
@@ -135,8 +138,6 @@ export const VoiceAgentForm = ({
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const tIntro = useTranslations("dashboard.aiAssistant.intro.voice");
-  // The advisor's « Désactivable à tout moment · voir mon solde » line, shared.
-  const tAdvisorIntro = useTranslations("dashboard.aiAssistant.intro.advisor");
   const tPages = useTranslations("dashboard.aiAssistant.pages");
   // No number is rented inside the Louez app (lib/native/purchases.ts): its
   // monthly price is not shown there either.
@@ -597,16 +598,7 @@ export const VoiceAgentForm = ({
                     ]
                       .filter(Boolean)
                       .map((part) => `${part} · `)}
-                    {tAdvisorIntro.rich("trust.cost", {
-                      link: (chunks) => (
-                        <Link
-                          href="/dashboard/ai-credits"
-                          className="text-foreground font-medium underline-offset-2 hover:underline"
-                        >
-                          {chunks}
-                        </Link>
-                      ),
-                    })}
+                    <AiCostNote creditsPageAvailable={creditsPageAvailable} />
                   </>
                 }
                 visual={<VoiceVisual />}

@@ -602,7 +602,8 @@
             }
           },
           "trust": {
-            "cost": "Jederzeit deaktivierbar · <link>mein Guthaben ansehen</link>"
+            "cost": "Jederzeit deaktivierbar · <link>mein Guthaben ansehen</link>",
+            "reversible": "Jederzeit deaktivierbar"
           }
         },
         "voice": {

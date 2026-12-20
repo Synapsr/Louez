@@ -11,6 +11,7 @@ import { isLiveConfigured } from "@/lib/voice/config";
 import { hasNumberRentalFunds } from "@/lib/ai/phone/number-billing";
 import { getNumberRentalCredits, getPhoneCreditsPerMinute } from "@/lib/ai/pricing";
 import { getStorePlan } from "@/lib/plan-limits";
+import { areAiCreditsEnabled } from "@/lib/plans";
 import { formatPhoneForDisplay } from "@/lib/sms/phone";
 import { getCurrentStore } from "@/lib/store-context";
 import { buildOpeningHoursRows } from "@/lib/utils/util.opening-hours";
@@ -88,6 +89,7 @@ export default async function AiVoiceAgentPage({
         numberRentalCredits={numberRentalCredits > 0 ? numberRentalCredits : null}
         voiceCreditsPerMinute={voiceCreditsPerMinute > 0 ? voiceCreditsPerMinute : null}
         hasRentalFunds={rentalFundsOk}
+        creditsPageAvailable={areAiCreditsEnabled()}
       />
     </AiAssistantSettingsChrome>
   );
