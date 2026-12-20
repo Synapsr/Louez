@@ -9,7 +9,9 @@ import { hasOpenOverlay } from "./util.native-page";
 /**
  * `overlay`: whether a dialog, sheet, drawer, menu or popover is open, read
  * from the Base UI popups in the DOM (they carry `data-open`), so every
- * overlay counts without each one reporting itself.
+ * overlay counts without each one reporting itself. A page the router leaves
+ * or brings back is only hidden or shown (an inline `display`), its popups
+ * untouched: `style` and `hidden` changes are read again too.
  */
 export function useNativeOverlaySignal() {
   useEffect(() => {
@@ -31,7 +33,7 @@ export function useNativeOverlaySignal() {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["data-open"],
+      attributeFilter: ["data-open", "style", "hidden"],
     });
 
     return () => {

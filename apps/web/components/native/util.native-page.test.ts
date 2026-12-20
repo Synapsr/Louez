@@ -4,6 +4,7 @@ import { afterEach, test } from "node:test";
 
 import {
   NATIVE_TAB_BAR_HIDDEN_ATTRIBUTE,
+  hasOpenOverlay,
   isScrolledToTop,
   markNativeTabBarHidden,
   pageScrollers,
@@ -20,8 +21,34 @@ function area(attribute: string, { scrollTop = 0, hidden = false } = {}): HTMLEl
   return element;
 }
 
+/** A Base UI dialog left open, shown unless `hidden` (on a page kept in an `<Activity>`). */
+function openDialog({ hidden = false } = {}): HTMLElement {
+  const popup = document.createElement("div");
+  popup.setAttribute("data-slot", "dialog-popup");
+  popup.setAttribute("data-open", "");
+  popup.getClientRects = () => ({ length: hidden ? 0 : 1 }) as DOMRectList;
+  document.body.append(popup);
+  return popup;
+}
+
 afterEach(() => {
   document.body.replaceChildren();
+});
+
+test("an open dialog on screen is an overlay", () => {
+  assert.equal(hasOpenOverlay(), false);
+  openDialog();
+  assert.equal(hasOpenOverlay(), true);
+});
+
+test("a dialog left open on a page the router hid is no overlay", () => {
+  // The first product's dialog stays open on the product form once its
+  // "Close" has taken the router to the product list.
+  openDialog({ hidden: true });
+  assert.equal(hasOpenOverlay(), false);
+
+  openDialog();
+  assert.equal(hasOpenOverlay(), true);
 });
 
 test("the planning scrolled down is not the page's top", () => {

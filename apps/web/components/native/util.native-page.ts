@@ -4,6 +4,9 @@
  * by the NativePageBridge hooks.
  */
 
+/** False for an element under a hidden ancestor, such as a page kept in an `<Activity>`. */
+const isShown = (element: HTMLElement) => element.getClientRects().length > 0;
+
 /** Base UI popups the app treats as overlays (Android back closes them, no pull-to-refresh). */
 export const NATIVE_OVERLAY_SELECTOR = [
   "dialog-popup",
@@ -20,9 +23,14 @@ export const NATIVE_OVERLAY_SELECTOR = [
   .concat('[role="dialog"][data-open]', '[role="alertdialog"][data-open]')
   .join(",");
 
-/** True while any dialog, sheet, drawer, menu or popover of the page is open. */
+/**
+ * True while any dialog, sheet, drawer, menu or popover of the page is open
+ * and shown. A page left for another one stays in the DOM, hidden in an
+ * `<Activity>`, with its popups as they were: one left open there is no
+ * overlay on screen.
+ */
 export function hasOpenOverlay(root: ParentNode = document): boolean {
-  return root.querySelector(NATIVE_OVERLAY_SELECTOR) !== null;
+  return Array.from(root.querySelectorAll<HTMLElement>(NATIVE_OVERLAY_SELECTOR)).some(isShown);
 }
 
 /**
@@ -41,9 +49,6 @@ export function markNativeTabBarHidden(hidden: boolean): void {
  * planning and calendar): the page's top is that area's top too.
  */
 export const NATIVE_SCROLL_ROOT_ATTRIBUTE = "data-native-scroll-root";
-
-/** False for an element under a hidden ancestor, such as a page kept in an `<Activity>`. */
-const isShown = (element: HTMLElement) => element.getClientRects().length > 0;
 
 /**
  * The scroll areas of the dashboard: the document on a phone, the content box
