@@ -19,12 +19,15 @@ export interface Palette {
   text: string;
   /** Icons and labels at rest (`--muted-foreground`). */
   textMuted: string;
-  /** Outremer: the active tab (`--primary-ink`). */
+  /**
+   * What is chosen: the active tab, the spinner, the in-app browser's
+   * controls (`--primary-ink`: ink in V3, light at night).
+   */
   accent: string;
   /** The main action's ink disc and its icon. */
   ink: string;
   onInk: string;
-  /** Notification badge. */
+  /** Notification count: Outremer, the colour V3 keeps for notifications (`--info`). */
   badge: string;
   onBadge: string;
   shadowOpacity: number;
@@ -39,10 +42,10 @@ export const PALETTES: Readonly<Record<ColorScheme, Palette>> = {
     hairline: "rgba(0, 0, 0, 0.32)",
     text: "#100e0b",
     textMuted: "#6e6b68",
-    accent: "#4435f8",
+    accent: "#100e0b",
     ink: "#100e0b",
     onInk: "#ffffff",
-    badge: "#e40014",
+    badge: "#4435f8",
     onBadge: "#ffffff",
     shadowOpacity: 0.08,
   },
@@ -54,11 +57,11 @@ export const PALETTES: Readonly<Record<ColorScheme, Palette>> = {
     hairline: "rgba(255, 255, 255, 0.32)",
     text: "#f3f1ed",
     textMuted: "#a8a49e",
-    accent: "#5d6aff",
+    accent: "#f3f1ed",
     ink: "#f3f1ed",
     onInk: "#161513",
-    badge: "#ff6467",
-    onBadge: "#161513",
+    badge: "#5d6aff",
+    onBadge: "#ffffff",
     shadowOpacity: 0.5,
   },
 };

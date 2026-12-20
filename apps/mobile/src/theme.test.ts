@@ -35,10 +35,17 @@ describe("readPageBackground", () => {
 });
 
 describe("palettes", () => {
-  it("draws the active tab in Outremer and the rest in stone", () => {
-    assert.equal(PALETTES.light.accent, "#4435f8");
-    assert.equal(PALETTES.dark.accent, "#5d6aff");
+  it("draws the active tab in ink and the rest in stone, as the web's tab bar", () => {
+    assert.equal(PALETTES.light.accent, "#100e0b");
+    assert.equal(PALETTES.dark.accent, "#f3f1ed");
     assert.equal(PALETTES.light.textMuted, "#6e6b68");
     assert.equal(PALETTES.dark.textMuted, "#a8a49e");
+  });
+
+  it("keeps Outremer for the notification count, white on it in both modes", () => {
+    assert.equal(PALETTES.light.badge, "#4435f8");
+    assert.equal(PALETTES.dark.badge, "#5d6aff");
+    assert.equal(PALETTES.light.onBadge, "#ffffff");
+    assert.equal(PALETTES.dark.onBadge, "#ffffff");
   });
 });

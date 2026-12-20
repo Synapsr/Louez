@@ -16,7 +16,7 @@ interface TabBarButtonProps {
   onPress(): void;
 }
 
-/** A tab of the island: the dashboard's line icon over its label, Outremer when active. */
+/** A tab of the island: the dashboard's line icon over its label, in ink when active. */
 export const TabBarButton = ({
   tab,
   label,
@@ -79,13 +79,14 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
   },
+  // The web's count badge (`size="count"`): an 18px pill, its figure at 10px.
   badge: {
     position: "absolute",
     top: -6,
     left: 13,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
     paddingHorizontal: 4,
     alignItems: "center",
     justifyContent: "center",
@@ -93,7 +94,8 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     lineHeight: 12,
-    fontWeight: "600",
+    fontWeight: "500",
+    fontVariant: ["tabular-nums"],
     includeFontPadding: false,
   },
   label: {
