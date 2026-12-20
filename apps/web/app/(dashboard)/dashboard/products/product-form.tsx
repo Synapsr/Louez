@@ -1293,10 +1293,18 @@ export function ProductForm({
         creditsPerImage={media.imageEnhance.credits.enhanceCredits}
       />
 
+      {/* Closed before the router moves on: the form stays behind, kept as it was
+          (cacheComponents), and must not show the dialog again on the way back. */}
       <FirstProductDialog
         open={firstProductId !== null}
-        onClose={() => router.push("/dashboard/products")}
-        onExistingTest={(reservationId) => router.push(`/dashboard/reservations/${reservationId}`)}
+        onClose={() => {
+          setFirstProductId(null);
+          router.push("/dashboard/products");
+        }}
+        onExistingTest={(reservationId) => {
+          setFirstProductId(null);
+          router.push(`/dashboard/reservations/${reservationId}`);
+        }}
       />
     </>
   );
