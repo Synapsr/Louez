@@ -159,8 +159,14 @@ export function isNativeTabRoot(pathname: string): boolean {
 /**
  * Pages shown signed out, without the tab bar, in a single WebView. Reaching
  * one of them from a tab means the session ended: the app closes the tabs.
+ * `/account-deleted` is the page a deleted account ends on.
  */
-export const NATIVE_SIGNED_OUT_PATHS: readonly string[] = ["/login", "/signup", "/change-password"];
+export const NATIVE_SIGNED_OUT_PATHS: readonly string[] = [
+  "/login",
+  "/signup",
+  "/change-password",
+  "/account-deleted",
+];
 
 /**
  * Signed-in pages that take the whole screen, without the tab bar: the first
@@ -201,8 +207,19 @@ export const NATIVE_APP_PAGE_ROOTS: readonly string[] = [
   "/terms",
   "/privacy",
   "/account/delete",
-  "/account-deleted",
 ];
+
+/**
+ * Pages whose links open the app (Universal Links, App Links), each with its
+ * sub-pages: the dashboard, and the e-mail link that confirms an account
+ * deletion, opened where the person is signed in. The web publishes them in
+ * apple-app-site-association; the app declares them for Android.
+ */
+export const NATIVE_LINK_PATHS: readonly string[] = ["/dashboard", "/account/delete/confirm"];
+
+export function isNativeLinkPath(pathname: string): boolean {
+  return NATIVE_LINK_PATHS.some((root) => isUnder(pathname, root));
+}
 
 /** Same-origin addresses that are no page: the APIs and the stored images. */
 export const NATIVE_RESOURCE_ROOTS: readonly string[] = ["/api", "/files"];

@@ -127,6 +127,14 @@ describe("session", () => {
       page({ signedIn: false, path: "/signup" }),
     );
     assert.equal(onSignup.signedOut.path, "/signup");
+    // A deleted account ends on its own page, shown signed out.
+    const deleted = pageSignal(
+      initialShellState(),
+      "home",
+      page({ signedIn: false, path: "/account-deleted", userId: null, storeId: null }),
+    );
+    assert.equal(deleted.mode, "signed-out");
+    assert.equal(deleted.signedOut.path, "/account-deleted");
   });
 
   it("never closes the tabs because a tab behind said so on a dashboard page", () => {

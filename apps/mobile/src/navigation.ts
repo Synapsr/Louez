@@ -13,6 +13,7 @@ import {
   isNativeAppPagePath,
   isNativeDownloadPath,
   isNativeFullScreenPath,
+  isNativeLinkPath,
   isNativeResourcePath,
   isNativeReturnPath,
   isNativeSignedOutPath,
@@ -218,6 +219,14 @@ function readAppTarget(
 /** A dashboard page (`/dashboard…`) given by a notification or the shell, or null. */
 export function readDashboardTarget(raw: unknown, origin: string): string | null {
   return readAppTarget(raw, origin, isDashboardPath);
+}
+
+/**
+ * The page a link that opened the app shows (`NATIVE_LINK_PATHS`: the
+ * dashboard, the account deletion confirmation), or null.
+ */
+export function readLinkTarget(raw: unknown, origin: string): string | null {
+  return readAppTarget(raw, origin, isNativeLinkPath);
 }
 
 /** Where a notification tap opens: its page, in its owner tab (null: the current tab). */

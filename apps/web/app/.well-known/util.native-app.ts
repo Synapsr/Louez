@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isDashboardHostRequest } from "@/lib/native/dashboard-host";
+import { NATIVE_LINK_PATHS } from "@/lib/native/protocol";
 
 export function associationList(item: z.ZodString) {
   return z
@@ -19,4 +20,9 @@ export function nativeAssociation(request: Request, document: unknown): Response
   return Response.json(document, {
     headers: { "Cache-Control": "public, max-age=3600", Vary: "Host, X-Forwarded-Host" },
   });
+}
+
+/** The universal links of the app: each page of `NATIVE_LINK_PATHS`, and its sub-pages. */
+export function nativeLinkComponents(): { "/": string }[] {
+  return NATIVE_LINK_PATHS.flatMap((root) => [{ "/": root }, { "/": `${root}/*` }]);
 }

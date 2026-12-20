@@ -9,7 +9,7 @@ import {
   withDangerousMod,
 } from "expo/config-plugins";
 
-import { LOUEZ_APP_SCHEME } from "./src/bridge/protocol.ts";
+import { LOUEZ_APP_SCHEME, NATIVE_LINK_PATHS } from "./src/bridge/protocol.ts";
 
 /**
  * Louez native app (App Store and Google Play: `io.louez.app`).
@@ -187,6 +187,23 @@ const withLouezAndroidManifest: ConfigPlugin = (config) => {
   });
 };
 
+/** The host whose links open the app (its assetlinks.json and apple-app-site-association). */
+export const LINK_HOST = "app.louez.io";
+
+/**
+ * The `<data>` of the App Links filter: each page of `NATIVE_LINK_PATHS`
+ * exactly, and its sub-pages (`/dashboard` and `/dashboard/…`, never
+ * `/dashboardx`), as apple-app-site-association lists them for iOS.
+ */
+export function appLinkData(
+  host: string,
+): { scheme: string; host: string; path?: string; pathPrefix?: string }[] {
+  return NATIVE_LINK_PATHS.flatMap((root) => [
+    { scheme: "https", host, path: root },
+    { scheme: "https", host, pathPrefix: `${root}/` },
+  ]);
+}
+
 /**
  * The whole config for a set of environment variables (EAS sets them from
  * eas.json). Exported for the tests and `pnpm config:check`.
@@ -218,7 +235,7 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
    */
   const associatedDomains = [
     ...new Set(
-      ["app.louez.io", ...(localHttp ? [] : [backendHost])].flatMap((host) => [
+      [LINK_HOST, ...(localHttp ? [] : [backendHost])].flatMap((host) => [
         `webcredentials:${host}`,
         `applinks:${host}`,
       ]),
@@ -316,13 +333,13 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
         "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
         ...LAUNCHER_BADGE_PERMISSIONS,
       ],
-      // Links to the dashboard open the app (verified with
+      // Links to the app's pages open the app (verified with
       // https://app.louez.io/.well-known/assetlinks.json).
       intentFilters: [
         {
           action: "VIEW",
           autoVerify: true,
-          data: [{ scheme: "https", host: "app.louez.io", pathPrefix: "/dashboard" }],
+          data: appLinkData(LINK_HOST),
           category: ["BROWSABLE", "DEFAULT"],
         },
       ],

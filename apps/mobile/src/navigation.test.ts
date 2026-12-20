@@ -8,6 +8,7 @@ import {
   isOnTabRoot,
   pageOfUrl,
   readDashboardTarget,
+  readLinkTarget,
   readReturnPath,
   resolvePushTarget,
   sessionChangeFor,
@@ -112,6 +113,22 @@ describe("decideNavigation: session and screens", () => {
     assert.deepEqual(decideNavigation(`${origin}/change-password`, menu), {
       action: "signed-out",
       path: "/change-password",
+    });
+  });
+
+  it("shows the end of a deleted account signed out", () => {
+    assert.deepEqual(decideNavigation(`${origin}/account-deleted`, home), {
+      action: "signed-out",
+      path: "/account-deleted",
+    });
+    assert.deepEqual(decideNavigation(`${origin}/account-deleted`, fullScreen), {
+      action: "signed-out",
+      path: "/account-deleted",
+    });
+    assert.deepEqual(decideNavigation(`${origin}/account-deleted`, signedOut), { action: "load" });
+    // The confirmation itself is a signed-in page, in the tab it opened in.
+    assert.deepEqual(decideNavigation(`${origin}/account/delete/confirm`, home), {
+      action: "load",
     });
   });
 
@@ -411,6 +428,33 @@ describe("resolvePushTarget", () => {
       { url: "/login" },
     ]) {
       assert.equal(resolvePushTarget(data, origin), null);
+    }
+  });
+});
+
+describe("readLinkTarget", () => {
+  it("opens the dashboard and the account deletion confirmation, with their fragment", () => {
+    assert.equal(
+      readLinkTarget(`${origin}/dashboard/reservations/r1?store=s1`, origin),
+      "/dashboard/reservations/r1?store=s1",
+    );
+    assert.equal(
+      readLinkTarget(`${origin}/account/delete/confirm#token=abc&reason=x`, origin),
+      "/account/delete/confirm#token=abc&reason=x",
+    );
+  });
+
+  it("refuses any other page or site", () => {
+    for (const url of [
+      `${origin}/dashboardx`,
+      `${origin}/account/delete`,
+      `${origin}/account/delete/confirmx`,
+      `${origin}/account-deleted`,
+      `${origin}/login`,
+      `${origin}/api/export/customers`,
+      "https://evil.example/dashboard",
+    ]) {
+      assert.equal(readLinkTarget(url, origin), null, url);
     }
   });
 });

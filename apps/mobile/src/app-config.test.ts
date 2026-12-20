@@ -8,6 +8,7 @@ import {
   NO_BACKUP_RULES,
   NO_DATA_EXTRACTION_RULES,
   addImageCaptureQuery,
+  appLinkData,
   backupRulesFiles,
   buildConfig,
   disableBackups,
@@ -120,6 +121,7 @@ describe("build profiles", () => {
     assert.equal(config.ios?.supportsTablet, false);
     assert.ok(config.ios?.associatedDomains?.includes("applinks:app.louez.io"));
     assert.ok(config.ios?.associatedDomains?.includes("webcredentials:app.louez.io"));
+    assert.deepEqual(config.android?.intentFilters?.[0]?.data, appLinkData("app.louez.io"));
     // "Take a photo" goes through the camera app: declared without being
     // granted, the permission keeps the WebView from opening it.
     assert.equal(config.android?.permissions?.includes("android.permission.CAMERA"), false);
@@ -195,5 +197,16 @@ describe("Android manifest", () => {
         assert.ok(body.includes(`<exclude domain="${domain}" path="." />`), `${section} ${domain}`);
       }
     }
+  });
+});
+
+describe("appLinkData", () => {
+  it("opens the app's link pages exactly and their sub-pages, never a longer path", () => {
+    assert.deepEqual(appLinkData("app.louez.io"), [
+      { scheme: "https", host: "app.louez.io", path: "/dashboard" },
+      { scheme: "https", host: "app.louez.io", pathPrefix: "/dashboard/" },
+      { scheme: "https", host: "app.louez.io", path: "/account/delete/confirm" },
+      { scheme: "https", host: "app.louez.io", pathPrefix: "/account/delete/confirm/" },
+    ]);
   });
 });

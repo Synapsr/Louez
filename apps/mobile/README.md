@@ -251,11 +251,14 @@ path list in the protocol).
 ## What the web provides
 
 - `/.well-known/apple-app-site-association` (app id `<team id>.io.louez.app`,
-  `webcredentials` and `applinks` for `/dashboard*`) and
-  `/.well-known/assetlinks.json` (package `io.louez.app`, the Play signing
-  certificate) on `app.louez.io`.
+  `webcredentials`, and `applinks` for each page of `NATIVE_LINK_PATHS` and
+  its sub-pages: the dashboard and the account deletion confirmation the
+  e-mail links to) and `/.well-known/assetlinks.json` (package
+  `io.louez.app`, the Play signing certificate) on `app.louez.io`. The app
+  declares the same paths for Android (`appLinkData` in `app.config.ts`).
 - `/api/native/return?to=<path>`, redirecting to
-  `louez://native-return?to=<path>` after a system browser session.
+  `louez://native-return?to=<path>` after a system browser session, for a
+  page of `NATIVE_RETURN_ROOTS` (the dashboard, the onboarding).
 - The shell signals above, the inset CSS variables on sticky and fixed
   elements, and hiding purchase entries in the app.
 - Push sending: notifications carry `data.url` with a dashboard path, and
