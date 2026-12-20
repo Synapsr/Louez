@@ -39,6 +39,7 @@ import {
 } from "@/lib/utils/signup-origin";
 import { LOGIN_CALLBACK_PATH_HEADER } from "@/lib/utils/util.url";
 import { readPublicEnvRuntime, type PublicEnv } from "@/lib/validators/validator.public-env";
+import { applyNativeAppCachePolicy } from "@/lib/native/cache-policy";
 import { markNativeAppSession } from "@/lib/native/marker-cookie";
 
 // =============================================================================
@@ -170,6 +171,15 @@ function isDashboardRoute(pathname: string): boolean {
  */
 function isStaticAsset(pathname: string): boolean {
   return pathname.startsWith("/_next") || pathname.startsWith("/favicon") || pathname.includes(".");
+}
+
+/** API routes, the PostHog ingest proxy and static assets: no page, passed through untouched. */
+function isPassThroughPath(pathname: string): boolean {
+  return (
+    hasRouteSegmentPrefix(pathname, "/api") ||
+    hasRouteSegmentPrefix(pathname, "/ingest") ||
+    isStaticAsset(pathname)
+  );
 }
 
 function createInternalRewriteUrl(request: NextRequest, pathname: string) {
@@ -513,6 +523,8 @@ function withNativeAppMarker(request: NextRequest, response: NextResponse): Next
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const response = await routeRequest(request);
+  // A page is rendered for a browser or for the Louez app: no cache mixes them.
+  if (!isPassThroughPath(request.nextUrl.pathname)) applyNativeAppCachePolicy(request, response);
   // A staging instance (LOUEZ_SEARCH_INDEXING=off): every answer stays out of search.
   if (!isSearchIndexingEnabled()) response.headers.set("X-Robots-Tag", NO_INDEX_DIRECTIVE);
   return response;
@@ -564,11 +576,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   // -----------------------------------------------------------------------------
   // /ingest must reach the next.config.ts rewrites untouched: rewriting it to
   // /{slug}/ingest on storefront subdomains 404s every PostHog capture call.
-  if (
-    hasRouteSegmentPrefix(pathname, "/api") ||
-    hasRouteSegmentPrefix(pathname, "/ingest") ||
-    isStaticAsset(pathname)
-  ) {
+  if (isPassThroughPath(pathname)) {
     return NextResponse.next({ request: { headers: routingHeaders(request) } });
   }
 

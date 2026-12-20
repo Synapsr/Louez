@@ -63,3 +63,54 @@ test("a standalone instance marks its dashboard, never its storefront", async ()
   assert.equal((await markerAt("/dashboard", "rent.example.org"))?.value, "ios");
   assert.equal((await markerAt("/login", "rent.example.org"))?.value, "ios");
 });
+
+// Every page is rendered for a browser or for the app (the root layout reads
+// which): no cache may hand one to the other.
+
+const answerAt = (path: string, headers: Record<string, string>, host = "app.example.com") =>
+  proxy(new NextRequest(`https://${host}${path}`, { headers: { host, ...headers } }));
+
+const varyOf = (response: Response) =>
+  (response.headers.get("vary") ?? "").split(",").map((name) => name.trim().toLowerCase());
+
+test("the app's pages are never stored by a cache, and vary on what tells the app apart", async () => {
+  const fromUserAgent = await answerAt("/dashboard", { "user-agent": APP });
+  const fromCookie = await answerAt("/dashboard/reservations", {
+    "user-agent": "Mozilla/5.0 (iPhone)",
+    cookie: `${LOUEZ_NATIVE_COOKIE}=android`,
+  });
+  const onStore = await answerAt("/", { "user-agent": APP }, "velo-brest.example.com");
+  for (const response of [fromUserAgent, fromCookie, onStore]) {
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.deepEqual(
+      varyOf(response).filter((name) => name !== "rsc"),
+      ["user-agent", "cookie"],
+    );
+  }
+});
+
+test("a browser's pages vary on the same headers, and keep the cache rules of their route", async () => {
+  for (const [path, host] of [
+    ["/dashboard", "app.example.com"],
+    ["/catalog", "velo-brest.example.com"],
+  ]) {
+    const response = await answerAt(path, { "user-agent": "Mozilla/5.0 (Macintosh)" }, host);
+    assert.equal(response.headers.get("cache-control"), null, path);
+    assert.ok(varyOf(response).includes("user-agent"), path);
+    assert.ok(varyOf(response).includes("cookie"), path);
+  }
+  const handoff = await answerAt("/handoffs/abc", { "user-agent": "Mozilla/5.0 (Macintosh)" });
+  assert.equal(handoff.headers.get("cache-control"), "no-store");
+});
+
+test("APIs, files and the analytics proxy keep their own cache rules", async () => {
+  for (const path of [
+    "/api/stores/velo/availability",
+    "/ingest/e",
+    "/_next/static/chunks/app.js",
+  ]) {
+    const response = await answerAt(path, { "user-agent": APP });
+    assert.equal(response.headers.get("cache-control"), null, path);
+    assert.equal(response.headers.get("vary"), null, path);
+  }
+});
