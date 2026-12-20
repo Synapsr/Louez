@@ -9242,6 +9242,27 @@
         "open": "Open my former Stripe space",
         "badge": "Former Stripe account"
       }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "AI assistant",
+        "title": "Before you use the assistant",
+        "description": "To answer you, Louez sends {provider} what you write and the store data the assistant reads for it: products, reservations, figures, and a customer's details when you ask about them. {provider} uses them to write the answer."
+      },
+      "productImages": {
+        "label": "Photo enhancement",
+        "title": "Before you enhance a photo",
+        "description": "To enhance a photo, Louez sends it to {provider}, which sends the edited image back. Avoid photos that show people."
+      },
+      "notice": "Nothing is sent until you agree. You can change your choice at any time in the Menu.",
+      "privacy": "Privacy policy",
+      "agree": "Agree and continue",
+      "notNow": "Not now",
+      "error": "Your choice could not be saved. Try again.",
+      "menu": {
+        "title": "Data sent to AI",
+        "provider": "Sent to {provider}"
+      }
     }
   },
   "storefront": {

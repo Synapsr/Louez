@@ -9242,6 +9242,27 @@
         "open": "Meinen früheren Stripe-Bereich öffnen",
         "badge": "Früheres Stripe-Konto"
       }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "KI-Assistent",
+        "title": "Bevor Sie den Assistenten nutzen",
+        "description": "Um Ihnen zu antworten, sendet Louez an {provider}, was Sie schreiben, und die Shop-Daten, die der Assistent dafür liest: Produkte, Reservierungen, Kennzahlen und die Angaben eines Kunden, wenn Sie nach ihm fragen. {provider} nutzt sie, um die Antwort zu verfassen."
+      },
+      "productImages": {
+        "label": "Fotoverbesserung",
+        "title": "Bevor Sie ein Foto verbessern",
+        "description": "Um ein Foto zu verbessern, sendet Louez es an {provider}, das das bearbeitete Bild zurückschickt. Vermeiden Sie Fotos, auf denen Personen zu sehen sind."
+      },
+      "notice": "Nichts wird gesendet, bevor Sie zustimmen. Sie können Ihre Wahl jederzeit im Menü ändern.",
+      "privacy": "Datenschutzerklärung",
+      "agree": "Zustimmen und fortfahren",
+      "notNow": "Nicht jetzt",
+      "error": "Ihre Wahl konnte nicht gespeichert werden. Bitte erneut versuchen.",
+      "menu": {
+        "title": "An KI gesendete Daten",
+        "provider": "Gesendet an {provider}"
+      }
     }
   },
   "storefront": {

@@ -3,6 +3,7 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 
 import { History, PanelLeftClose, PanelLeftOpen, PenSquare } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import {
@@ -15,6 +16,9 @@ import {
   TooltipTrigger,
 } from "@louez/ui";
 import { cn } from "@louez/utils";
+
+import { AiDataConsentCard } from "@/components/dashboard/ai-consent/ai-data-consent-card";
+import { useAiDataConsent } from "@/components/dashboard/ai-consent/ai-data-consent-provider";
 
 import { ChatEmptyState, type ChatDiscovery } from "./chat-empty-state";
 import { ChatErrorBanner } from "./chat-error-banner";
@@ -47,6 +51,9 @@ const subscribeToNothing = () => () => undefined;
  */
 export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageProps) => {
   const t = useTranslations("dashboard.aiChat");
+  const router = useRouter();
+  // In the app, nothing is written to the assistant before the user agreed.
+  const consentNeeded = useAiDataConsent().needs("assistant");
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
   // The rail's stored state, read once hydrated (the server renders it open).
   const storedRail = useSyncExternalStore(
@@ -227,7 +234,12 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
                 "sm:px-xxl",
               )}
             >
-              {hasConversation ? (
+              {consentNeeded ? (
+                <AiDataConsentCard
+                  feature="assistant"
+                  onDecline={() => router.push("/dashboard")}
+                />
+              ) : hasConversation ? (
                 <ChatMessages
                   messages={messages}
                   isLoading={isLoading}
@@ -263,7 +275,7 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
         )}
 
         {/* Input pinned at the bottom: none on a plan without the assistant. */}
-        {access.available && (
+        {access.available && !consentNeeded && (
           <div className="mx-auto w-full max-w-3xl shrink-0 px-xs sm:px-l">
             <ChatInput onSend={send} isLoading={isLoading} />
             {/* The assistant can be wrong: said under its input, as in prod. */}

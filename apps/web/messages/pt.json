@@ -9242,6 +9242,27 @@
         "open": "Abrir o meu antigo espaço Stripe",
         "badge": "Conta Stripe antiga"
       }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "Assistente de IA",
+        "title": "Antes de usar o assistente",
+        "description": "Para lhe responder, a Louez envia à {provider} o que escreve e os dados da loja que o assistente lê para isso: produtos, reservas, números e os dados de um cliente quando pergunta sobre ele. A {provider} usa-os para redigir a resposta."
+      },
+      "productImages": {
+        "label": "Melhoria de fotos",
+        "title": "Antes de melhorar uma foto",
+        "description": "Para melhorar uma foto, a Louez envia-a à {provider}, que devolve a imagem retocada. Evite fotos em que apareçam pessoas."
+      },
+      "notice": "Nada é enviado até aceitar. Pode alterar a sua escolha a qualquer momento no Menu.",
+      "privacy": "Política de privacidade",
+      "agree": "Aceitar e continuar",
+      "notNow": "Agora não",
+      "error": "Não foi possível guardar a sua escolha. Tente novamente.",
+      "menu": {
+        "title": "Dados enviados à IA",
+        "provider": "Enviados à {provider}"
+      }
     }
   },
   "storefront": {

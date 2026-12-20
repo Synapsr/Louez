@@ -9242,6 +9242,27 @@
         "open": "打开我原来的 Stripe 空间",
         "badge": "原 Stripe 账户"
       }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "AI 助手",
+        "title": "使用助手之前",
+        "description": "为了回答您，Louez 会将您输入的内容以及助手为此读取的店铺数据（商品、预订、数据，以及您询问的客户的信息）发送给 {provider}。{provider} 使用这些数据撰写回答。"
+      },
+      "productImages": {
+        "label": "照片优化",
+        "title": "优化照片之前",
+        "description": "为了优化照片，Louez 会将照片发送给 {provider}，由其返回处理后的图片。请避免使用有人物出现的照片。"
+      },
+      "notice": "在您同意之前不会发送任何内容。您可以随时在菜单中更改选择。",
+      "privacy": "隐私政策",
+      "agree": "同意并继续",
+      "notNow": "暂不",
+      "error": "无法保存您的选择，请重试。",
+      "menu": {
+        "title": "发送给 AI 的数据",
+        "provider": "发送给 {provider}"
+      }
     }
   },
   "storefront": {

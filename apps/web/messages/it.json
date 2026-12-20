@@ -9242,6 +9242,27 @@
         "open": "Apri il mio vecchio spazio Stripe",
         "badge": "Vecchio account Stripe"
       }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "Assistente IA",
+        "title": "Prima di usare l'assistente",
+        "description": "Per risponderti, Louez invia a {provider} ciò che scrivi e i dati del negozio che l'assistente legge per farlo: prodotti, prenotazioni, cifre e i dati di un cliente quando chiedi di lui. {provider} li usa per scrivere la risposta."
+      },
+      "productImages": {
+        "label": "Miglioramento delle foto",
+        "title": "Prima di migliorare una foto",
+        "description": "Per migliorare una foto, Louez la invia a {provider}, che restituisce l'immagine ritoccata. Evita le foto in cui compaiono persone."
+      },
+      "notice": "Nulla viene inviato finché non accetti. Puoi cambiare la tua scelta in qualsiasi momento dal Menu.",
+      "privacy": "Informativa sulla privacy",
+      "agree": "Accetta e continua",
+      "notNow": "Non ora",
+      "error": "Non è stato possibile salvare la tua scelta. Riprova.",
+      "menu": {
+        "title": "Dati inviati all'IA",
+        "provider": "Inviati a {provider}"
+      }
     }
   },
   "storefront": {

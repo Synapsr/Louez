@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 
 import { useSidebar } from "@louez/ui";
 
+import { useAiDataConsent } from "@/components/dashboard/ai-consent/ai-data-consent-provider";
 import { useInstanceConfig } from "@/components/instance-provider";
 
 import { CHAT_DOCK_TRIGGER_ATTRIBUTE, useChatDock } from "./chat-dock-context";
@@ -50,6 +51,7 @@ export const ChatDock = ({ planSlug }: { planSlug: string }) => {
   const { billingEnabled } = useInstanceConfig();
   const access = chatAccessOf({ planSlug, billingEnabled });
   const chat = useDashboardChat();
+  const consentNeeded = useAiDataConsent().needs("assistant");
   const pathname = usePathname();
   const [wide, setWide] = useState(false);
   const [veryWide, setVeryWide] = useState(false);
@@ -79,14 +81,29 @@ export const ChatDock = ({ planSlug }: { planSlug: string }) => {
   // A page asked the copilot something (`ask`): a new conversation, started
   // by that message, once the previous answer is done. Without the
   // assistant in the plan the panel opens all the same and says so.
+  // In the app, the message waits for the user's consent (the panel asks),
+  // and goes away with the panel when they say « not now ».
   const { startNewChat, send, isLoading } = chat;
   useEffect(() => {
     if (!pendingPrompt || isLoading) return;
+    if (consentNeeded) {
+      if (!open) clearPendingPrompt();
+      return;
+    }
     clearPendingPrompt();
     if (!access.available) return;
     startNewChat();
     send(pendingPrompt);
-  }, [pendingPrompt, isLoading, clearPendingPrompt, access.available, startNewChat, send]);
+  }, [
+    pendingPrompt,
+    isLoading,
+    consentNeeded,
+    open,
+    clearPendingPrompt,
+    access.available,
+    startNewChat,
+    send,
+  ]);
 
   // Arriving on the full chat closes the panel: the page is the chat.
   useEffect(() => {

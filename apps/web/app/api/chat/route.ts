@@ -17,6 +17,7 @@ import { checkRateLimit, validateMessageLength } from "@/lib/ai/rate-limit";
 import { buildSystemPrompt } from "@/lib/ai/system-prompt";
 import { createAITools } from "@/lib/ai/tools";
 import type { AIChatContext } from "@/lib/ai/tools";
+import { AI_CONSENT_REQUIRED, aiDataConsentMissing } from "@/lib/ai/data-consent";
 import { notifyAiChatStarted } from "@/lib/discord/platform-notifications";
 
 import { env } from "@/env";
@@ -97,6 +98,10 @@ export async function POST(req: Request) {
   // A demo store (lib/demo) calls no paid model: its dashboard shows no assistant.
   if (store.demoVertical) {
     return new Response("errors.demoStoreActionDisabled", { status: 403 });
+  }
+  // In the Louez app, nothing goes to the AI provider before the user agreed.
+  if (await aiDataConsentMissing(req, session.user.id, "assistant")) {
+    return new Response(AI_CONSENT_REQUIRED, { status: 403 });
   }
 
   const body = chatRequestSchema.safeParse(await req.json());

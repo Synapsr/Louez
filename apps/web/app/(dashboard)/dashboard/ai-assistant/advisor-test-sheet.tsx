@@ -10,6 +10,8 @@ import { Sheet, SheetContent } from "@louez/ui";
 import type { AiAdvisorSettingsInput } from "@louez/validations";
 import { cn } from "@louez/utils";
 
+import { AiDataConsentCard } from "@/components/dashboard/ai-consent/ai-data-consent-card";
+import { useAiDataConsent } from "@/components/dashboard/ai-consent/ai-data-consent-provider";
 import { AdvisorComposer } from "@/components/storefront/advisor/advisor-composer";
 import { AdvisorMessages } from "@/components/storefront/advisor/advisor-messages";
 import { AdvisorPanelHeader } from "@/components/storefront/advisor/advisor-panel-header";
@@ -41,6 +43,9 @@ export const AdvisorTestSheet = ({
 }: AdvisorTestSheetProps) => {
   const t = useTranslations("storefront.advisor");
   const tTest = useTranslations("dashboard.settings.aiAdvisor.test");
+  // In the app, the test sends what the owner writes to the assistant's
+  // provider: not before they agreed.
+  const consentNeeded = useAiDataConsent().needs("assistant");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // The transport reads the latest settings when a message leaves.
@@ -129,14 +134,22 @@ export const AdvisorTestSheet = ({
             aria-label={title}
             className="min-h-0 flex-1 overflow-y-auto px-xl py-xl"
           >
-            <AdvisorMessages
-              messages={messages}
-              isLoading={isLoading}
-              welcomeText={settings.welcomeMessage?.trim() || t("welcome")}
-            />
-            {messages.length === 0 ? <AdvisorSuggestions intent={null} onPick={send} /> : null}
+            {consentNeeded ? (
+              <AiDataConsentCard feature="assistant" onDecline={() => onOpenChange(false)} />
+            ) : (
+              <>
+                <AdvisorMessages
+                  messages={messages}
+                  isLoading={isLoading}
+                  welcomeText={settings.welcomeMessage?.trim() || t("welcome")}
+                />
+                {messages.length === 0 ? <AdvisorSuggestions intent={null} onPick={send} /> : null}
+              </>
+            )}
           </div>
-          <AdvisorComposer errorMessage={errorMessage} onSend={send} isLoading={isLoading} />
+          {consentNeeded ? null : (
+            <AdvisorComposer errorMessage={errorMessage} onSend={send} isLoading={isLoading} />
+          )}
         </div>
       </SheetContent>
     </Sheet>

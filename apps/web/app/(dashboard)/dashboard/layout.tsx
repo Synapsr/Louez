@@ -19,6 +19,8 @@ import { DashboardBreadcrumbsProvider } from "@/components/dashboard/dashboard-b
 import { DashboardHeaderActions } from "@/components/dashboard/dashboard-header-actions";
 import { ChatDock } from "@/components/dashboard/ai-chat/chat-dock";
 import { ChatDockProvider } from "@/components/dashboard/ai-chat/chat-dock-context";
+import { AiDataConsentProvider } from "@/components/dashboard/ai-consent/ai-data-consent-provider";
+import { aiDataConsentStateOf } from "@/components/dashboard/ai-consent/util.ai-data-consent";
 import { DashboardSidebarTrigger } from "@/components/dashboard/dashboard-sidebar-trigger";
 import { DashboardThemeShortcut } from "@/components/dashboard/dashboard-theme-shortcut";
 import { PreviousPathnameTracker } from "@/components/dashboard/previous-pathname-tracker";
@@ -36,6 +38,7 @@ import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { nativeSessionKey } from "@/lib/native/session-key.server";
 import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
+import { parseAiDataConsents } from "@louez/api/contracts/ai-data-consent";
 import { isStorefrontPublic } from "@louez/api/platform/links";
 import { getMarketplaceListingUrl } from "@/lib/marketplace-listing-url.server";
 import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
@@ -44,6 +47,8 @@ import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcut
 import { WhatsNewProvider } from "@/components/shared/whats-new-provider";
 
 import { getAiCreditsInfo, hasEverUsedAiCredits, microToCredits } from "@/lib/ai/advisor/credits";
+import { aiDataProviderOf } from "@/lib/ai/data-consent";
+import { isAiImageEnhanceEnabled } from "@/lib/ai/image/credits";
 import { isAIChatConfigured } from "@/lib/ai/provider";
 import { auth } from "@/lib/auth";
 import { getBillingAccess } from "@/lib/billing/billing-access";
@@ -148,6 +153,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
         keyboardShortcuts: true,
         whatsNewProgress: true,
         dismissedNotices: true,
+        aiDataConsents: true,
       },
       where: eq(users.id, session.user.id),
     }),
@@ -205,6 +211,15 @@ export default async function DashboardMainLayout({ children }: { children: Reac
 
   // Inside the Louez app the app draws the tab bar; the page only feeds it.
   const { isNativeApp } = await getNativeAppContext();
+  // The app asks before a feature sends the user's data to an AI provider.
+  const aiDataFeatures = aiDataConsentStateOf(
+    parseAiDataConsents(userPreferences?.aiDataConsents),
+    {
+      assistant: showAIChat ? aiDataProviderOf("assistant") : null,
+      "product-images":
+        !demo && isAiImageEnhanceEnabled() ? aiDataProviderOf("product-images") : null,
+    },
+  );
 
   return (
     <KeyboardShortcutsProvider
@@ -258,50 +273,52 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                     hoursLeft={demo.hoursLeft}
                   />
                 ) : null}
-                <ChatDockProvider available={showAIChat}>
-                  {/* The ground: flat stone carrying the nav and the frame, the
+                <AiDataConsentProvider required={isNativeApp} initialFeatures={aiDataFeatures}>
+                  <ChatDockProvider available={showAIChat}>
+                    {/* The ground: flat stone carrying the nav and the frame, the
                   page a white sheet on it (globals.css, sky-ground). */}
-                  <SidebarProvider
-                    className={
-                      demo
-                        ? "sky-ground min-h-0 flex-1 md:overflow-hidden"
-                        : "sky-ground min-h-0 md:h-full md:overflow-hidden"
-                    }
-                  >
-                    <DashboardBreadcrumbsProvider>
-                      <DashboardSidebarDataProvider value={sidebarData}>
-                        <DashboardSidebar {...sidebarData} />
-                        <DashboardContentFrame
-                          trigger={<DashboardSidebarTrigger />}
-                          breadcrumbs={<DashboardBreadcrumbs />}
-                          actions={
-                            <DashboardHeaderActions
-                              showAIChat={showAIChat}
-                              reservationLimits={limits.reservationsThisMonth}
-                              isPlatformAdmin={isPlatformAdmin}
-                              legacyBillingEnabled={legacyBillingEnabled}
-                              billingPagesEnabled={billingAccess !== null}
-                              electronicInvoicingEnabled={electronicInvoicingEnabled}
-                            />
-                          }
-                          bottomBar={
-                            isNativeApp ? null : (
-                              <MobileTabBar reservationLimits={limits.reservationsThisMonth} />
-                            )
-                          }
-                        >
-                          {/* The card gate's banner; nothing outside service mode. */}
-                          <Suspense fallback={null}>
-                            <ReservationGateBanner storeId={store.id} role={store.role} />
-                          </Suspense>
-                          {children}
-                        </DashboardContentFrame>
-                        {/* The copilot, beside the page from md, a sheet on a phone. */}
-                        {showAIChat && <ChatDock planSlug={planSlug} />}
-                      </DashboardSidebarDataProvider>
-                    </DashboardBreadcrumbsProvider>
-                  </SidebarProvider>
-                </ChatDockProvider>
+                    <SidebarProvider
+                      className={
+                        demo
+                          ? "sky-ground min-h-0 flex-1 md:overflow-hidden"
+                          : "sky-ground min-h-0 md:h-full md:overflow-hidden"
+                      }
+                    >
+                      <DashboardBreadcrumbsProvider>
+                        <DashboardSidebarDataProvider value={sidebarData}>
+                          <DashboardSidebar {...sidebarData} />
+                          <DashboardContentFrame
+                            trigger={<DashboardSidebarTrigger />}
+                            breadcrumbs={<DashboardBreadcrumbs />}
+                            actions={
+                              <DashboardHeaderActions
+                                showAIChat={showAIChat}
+                                reservationLimits={limits.reservationsThisMonth}
+                                isPlatformAdmin={isPlatformAdmin}
+                                legacyBillingEnabled={legacyBillingEnabled}
+                                billingPagesEnabled={billingAccess !== null}
+                                electronicInvoicingEnabled={electronicInvoicingEnabled}
+                              />
+                            }
+                            bottomBar={
+                              isNativeApp ? null : (
+                                <MobileTabBar reservationLimits={limits.reservationsThisMonth} />
+                              )
+                            }
+                          >
+                            {/* The card gate's banner; nothing outside service mode. */}
+                            <Suspense fallback={null}>
+                              <ReservationGateBanner storeId={store.id} role={store.role} />
+                            </Suspense>
+                            {children}
+                          </DashboardContentFrame>
+                          {/* The copilot, beside the page from md, a sheet on a phone. */}
+                          {showAIChat && <ChatDock planSlug={planSlug} />}
+                        </DashboardSidebarDataProvider>
+                      </DashboardBreadcrumbsProvider>
+                    </SidebarProvider>
+                  </ChatDockProvider>
+                </AiDataConsentProvider>
                 {demo ? <DemoGuide storeId={store.id} steps={demo.steps} /> : null}
                 {/* A demo visitor is not welcomed as a new owner. The welcome stands
                   outside the Suspense below: a sibling that suspends would hold it

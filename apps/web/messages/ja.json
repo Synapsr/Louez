@@ -9242,6 +9242,27 @@
         "open": "以前の Stripe 管理画面を開く",
         "badge": "以前の Stripe アカウント"
       }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "AIアシスタント",
+        "title": "アシスタントを使う前に",
+        "description": "回答のために、Louez はあなたが入力した内容と、アシスタントがそのために読み取るストアのデータ（商品、予約、数値、そして質問の対象となる顧客の情報）を {provider} に送信します。{provider} はそれらを使って回答を作成します。"
+      },
+      "productImages": {
+        "label": "写真の補正",
+        "title": "写真を補正する前に",
+        "description": "写真を補正するため、Louez は写真を {provider} に送信し、{provider} が補正した画像を返します。人物が写っている写真は避けてください。"
+      },
+      "notice": "同意するまで何も送信されません。選択はメニューからいつでも変更できます。",
+      "privacy": "プライバシーポリシー",
+      "agree": "同意して続ける",
+      "notNow": "今はしない",
+      "error": "選択を保存できませんでした。もう一度お試しください。",
+      "menu": {
+        "title": "AIに送信されるデータ",
+        "provider": "{provider} に送信"
+      }
     }
   },
   "storefront": {

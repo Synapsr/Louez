@@ -9242,6 +9242,27 @@
         "open": "이전 Stripe 공간 열기",
         "badge": "이전 Stripe 계정"
       }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "AI 어시스턴트",
+        "title": "어시스턴트를 사용하기 전에",
+        "description": "답변을 위해 Louez는 입력한 내용과 어시스턴트가 이를 위해 읽는 스토어 데이터(상품, 예약, 수치, 그리고 질문 대상인 고객의 정보)를 {provider}에 보냅니다. {provider}는 이를 사용해 답변을 작성합니다."
+      },
+      "productImages": {
+        "label": "사진 보정",
+        "title": "사진을 보정하기 전에",
+        "description": "사진을 보정하기 위해 Louez는 사진을 {provider}에 보내고, {provider}는 보정된 이미지를 돌려보냅니다. 사람이 나오는 사진은 피해 주세요."
+      },
+      "notice": "동의하기 전에는 아무것도 전송되지 않습니다. 메뉴에서 언제든지 선택을 변경할 수 있습니다.",
+      "privacy": "개인정보 처리방침",
+      "agree": "동의하고 계속",
+      "notNow": "나중에",
+      "error": "선택을 저장하지 못했습니다. 다시 시도해 주세요.",
+      "menu": {
+        "title": "AI로 전송되는 데이터",
+        "provider": "{provider}(으)로 전송"
+      }
     }
   },
   "storefront": {

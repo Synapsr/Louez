@@ -9242,6 +9242,27 @@
         "open": "Buka ruang Stripe lama saya",
         "badge": "Akun Stripe lama"
       }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "Asisten AI",
+        "title": "Sebelum menggunakan asisten",
+        "description": "Untuk menjawab Anda, Louez mengirimkan ke {provider} apa yang Anda tulis dan data toko yang dibaca asisten untuk itu: produk, reservasi, angka, serta data pelanggan saat Anda menanyakannya. {provider} menggunakannya untuk menyusun jawaban."
+      },
+      "productImages": {
+        "label": "Peningkatan foto",
+        "title": "Sebelum meningkatkan foto",
+        "description": "Untuk meningkatkan foto, Louez mengirimkannya ke {provider}, yang mengirimkan kembali gambar yang telah diedit. Hindari foto yang menampilkan orang."
+      },
+      "notice": "Tidak ada yang dikirim sampai Anda setuju. Anda dapat mengubah pilihan kapan saja di Menu.",
+      "privacy": "Kebijakan privasi",
+      "agree": "Setuju dan lanjutkan",
+      "notNow": "Nanti saja",
+      "error": "Pilihan Anda tidak dapat disimpan. Coba lagi.",
+      "menu": {
+        "title": "Data yang dikirim ke AI",
+        "provider": "Dikirim ke {provider}"
+      }
     }
   },
   "storefront": {

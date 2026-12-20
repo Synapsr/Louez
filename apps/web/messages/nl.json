@@ -9242,6 +9242,27 @@
         "open": "Mijn vorige Stripe-omgeving openen",
         "badge": "Vorig Stripe-account"
       }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "AI-assistent",
+        "title": "Voordat je de assistent gebruikt",
+        "description": "Om je te antwoorden stuurt Louez naar {provider} wat je schrijft en de winkelgegevens die de assistent daarvoor leest: producten, reserveringen, cijfers en de gegevens van een klant als je naar die klant vraagt. {provider} gebruikt ze om het antwoord te schrijven."
+      },
+      "productImages": {
+        "label": "Fotoverbetering",
+        "title": "Voordat je een foto verbetert",
+        "description": "Om een foto te verbeteren stuurt Louez die naar {provider}, dat de bewerkte afbeelding terugstuurt. Vermijd foto's waarop mensen staan."
+      },
+      "notice": "Er wordt niets verstuurd zolang je niet akkoord gaat. Je kunt je keuze altijd wijzigen in het Menu.",
+      "privacy": "Privacybeleid",
+      "agree": "Akkoord en doorgaan",
+      "notNow": "Niet nu",
+      "error": "Je keuze kon niet worden opgeslagen. Probeer het opnieuw.",
+      "menu": {
+        "title": "Gegevens naar AI verstuurd",
+        "provider": "Verstuurd naar {provider}"
+      }
     }
   },
   "storefront": {

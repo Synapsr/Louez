@@ -20,6 +20,7 @@ import {
   storeProductImage,
   type ProductImageRunReport,
 } from "@/lib/ai/image/product-image-run";
+import { AI_CONSENT_REQUIRED, aiDataConsentMissing } from "@/lib/ai/data-consent";
 import { auth } from "@/lib/auth";
 import { useLogger, withEvlog } from "@/lib/evlog";
 import { getCurrentStore, hasPermission } from "@/lib/store-context";
@@ -91,6 +92,14 @@ const handlePost = async (request: Request) => {
   }
 
   const { operation } = parsed.data;
+  // In the Louez app, a photo goes to OpenAI only once the user agreed. The
+  // background removal runs on this instance's own server.
+  if (
+    operation === "enhance" &&
+    (await aiDataConsentMissing(request, session.user.id, "product-images"))
+  ) {
+    return NextResponse.json({ code: AI_CONSENT_REQUIRED }, { status: 403 });
+  }
   const quote = await quoteProductImage(store.id, operation);
   if (!quote.available) {
     return NextResponse.json(

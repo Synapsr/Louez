@@ -16,6 +16,7 @@ import { useReservationPolling } from "@/contexts/reservation-polling-context";
 import { aiCreditsQueries } from "@/lib/queries/ai-credits.queries";
 
 import { MenuAccountSection } from "./menu-account-section";
+import { MenuAiDataSection } from "./menu-ai-data-section";
 import { MenuNavigationSection } from "./menu-navigation-section";
 import { MenuSignOutSection } from "./menu-sign-out-section";
 import { MenuStoreSection } from "./menu-store-section";
@@ -52,6 +53,7 @@ export const DashboardMenu = () => {
         <MenuNavigationSection key={group} group={group} items={items} />
       ))}
       <MenuAccountSection />
+      <MenuAiDataSection />
       <MenuSignOutSection />
     </div>
   );
