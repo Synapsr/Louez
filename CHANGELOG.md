@@ -46,6 +46,7 @@ Louez 3.0 redraws the whole product: the dashboard, the online store and the ema
 - **`period=overdue` on `reservations_list`** — Lists what previous days left over: a hand-over never recorded (confirmed, its start before today) or a return never recorded (ongoing, its end before today). `operation` keeps one of the two.
 - **`get_dashboard_stats` gives the home's figures** — The dashboard home and the tool now read the same counters. `reservations.pending` counts every pending reservation, as the home and the `?status=pending` list do. New fields: `reservations.thisMonth`, `reservations.overdue` (`departures`, `returns`, the same as `period=overdue`) and `revenue.lastMonthToDate`, the same stretch of the previous month that `monthToDate` compares with. The `daily-briefing` prompt and the `louez://dashboard/summary` and `louez://dashboard/reservations/pending` resources give the same figures.
 - **Closures can be continuous** — `settings_update_business_hours` takes `timeMode` on a closure with hours: `continuous` closes from `startDate` `startTime` until `endDate` `endTime`, `daily` (the default, and how closures saved before read) closes each day from `startTime` to `endTime`. The settings read returns the mode.
+- **New fields in API and MCP answers** — Each line of a reservation carries `tulipInsured`: `true` or `false` when the line was chosen on its own, `null` when it follows the reservation; `insuredProductIds` now leaves out a product none of whose lines is insured. The reservations list returns `depositStatus`, `depositAuthorizationExpiresAt` and each line's product `images`, and the calendar returns `pickupLocationSnapshot` and `returnLocationSnapshot`. The products list returns `unitsInService` and `otherCategories`, and `products_duplicate` (`POST /products/{id}/duplicate`) takes an optional `name` for the copy.
 
 ### ✨ New
 
@@ -61,7 +62,7 @@ Louez 3.0 redraws the whole product: the dashboard, the online store and the ema
 
 - **See the email your customer will get before you send it**
 
-  When you decline a request, ask for a payment or change a reservation, "View email" shows the email your customer will receive, before you send it.
+  When you decline a request, ask for a payment, record a partial return or change a reservation, "View email" shows the email your customer will receive, before you send it.
 
 - **Try your online advisor before your customers do**
 
@@ -103,7 +104,7 @@ Louez 3.0 redraws the whole product: the dashboard, the online store and the ema
 
 - **Sign in with your passkey right from the email field**
 
-  On the sign-in page, click the email field and your browser offers your Louez passkeys in its suggestions: pick one and you are in, without typing anything. "Use a passkey" still opens your browser's passkey window, and the sign-in page now marks the method you used last on this browser with a "Last used" badge. Creating a store has its own page, reached from "Create my store", and if Google refuses a sign-in, the reason now shows on the page you came from.
+  On the sign-in page, click the email field and your browser offers your Louez passkeys in its suggestions: pick one and you are in, without typing anything. "Use a passkey" still opens your browser's passkey window, and the sign-in page now marks the method you used last on this browser with a "Last used" badge. Creating a store has its own page, reached from "Create my store", and if Google refuses a sign-in, the reason now shows on the page you came from. The dashboard no longer invites you to create a passkey: add one from My account, under Sign-in and security.
 
 - **The dashboard fits your phone**
 
@@ -1301,6 +1302,7 @@ Louez 3.0 redessine tout le produit : le tableau de bord, la boutique en ligne e
 - **`period=overdue` sur `reservations_list`** — Liste ce que les jours précédents ont laissé en plan : une remise jamais enregistrée (confirmée, début avant aujourd'hui) ou un retour jamais enregistré (en cours, fin avant aujourd'hui). `operation` garde l'un des deux.
 - **`get_dashboard_stats` donne les chiffres de l'accueil** — L'accueil du tableau de bord et l'outil lisent désormais les mêmes compteurs. `reservations.pending` compte toutes les réservations en attente, comme l'accueil et la liste `?status=pending`. Nouveaux champs : `reservations.thisMonth`, `reservations.overdue` (`departures`, `returns`, les mêmes que `period=overdue`) et `revenue.lastMonthToDate`, la même période du mois précédent, à laquelle `monthToDate` se compare. Le prompt `daily-briefing` et les ressources `louez://dashboard/summary` et `louez://dashboard/reservations/pending` donnent les mêmes chiffres.
 - **Une fermeture peut être continue** — `settings_update_business_hours` accepte `timeMode` sur une fermeture avec horaires : `continuous` ferme du `startDate` à `startTime` jusqu'au `endDate` à `endTime`, `daily` (par défaut, et la lecture des fermetures enregistrées avant) ferme chaque jour de `startTime` à `endTime`. La lecture des réglages renvoie le mode.
+- **De nouveaux champs dans les réponses de l'API et du MCP** — Chaque ligne d'une réservation porte `tulipInsured` : `true` ou `false` quand la ligne a été choisie à part, `null` quand elle suit la réservation ; `insuredProductIds` laisse désormais de côté un produit dont aucune ligne n'est assurée. La liste des réservations renvoie `depositStatus`, `depositAuthorizationExpiresAt` et les `images` du produit de chaque ligne, et le calendrier renvoie `pickupLocationSnapshot` et `returnLocationSnapshot`. La liste des produits renvoie `unitsInService` et `otherCategories`, et `products_duplicate` (`POST /products/{id}/duplicate`) accepte un `name` facultatif pour la copie.
 
 ### ✨ Nouveautés
 
@@ -1316,7 +1318,7 @@ Louez 3.0 redessine tout le produit : le tableau de bord, la boutique en ligne e
 
 - **Voir l'email que recevra votre client avant de l'envoyer**
 
-  Quand vous refusez une demande, demandez un paiement ou modifiez une réservation, « Voir l'email » montre l'email que recevra votre client, avant de l'envoyer.
+  Quand vous refusez une demande, demandez un paiement, enregistrez un retour partiel ou modifiez une réservation, « Voir l'email » montre l'email que recevra votre client, avant de l'envoyer.
 
 - **Tester votre conseiller en ligne avant vos clients**
 
@@ -1358,7 +1360,7 @@ Louez 3.0 redessine tout le produit : le tableau de bord, la boutique en ligne e
 
 - **Se connecter avec sa clé d'accès directement depuis le champ email**
 
-  Sur la page de connexion, cliquez dans le champ email et votre navigateur propose vos clés d'accès Louez dans ses suggestions : choisissez-en une et vous êtes connecté, sans rien saisir. « Utiliser une clé d'accès » ouvre toujours la fenêtre des clés d'accès du navigateur, et la page de connexion signale désormais la méthode utilisée en dernier sur ce navigateur avec un badge « Dernière utilisée ». La création d'une boutique a sa propre page, depuis « Créer ma boutique », et si Google refuse une connexion, la raison s'affiche sur la page d'où vous veniez.
+  Sur la page de connexion, cliquez dans le champ email et votre navigateur propose vos clés d'accès Louez dans ses suggestions : choisissez-en une et vous êtes connecté, sans rien saisir. « Utiliser une clé d'accès » ouvre toujours la fenêtre des clés d'accès du navigateur, et la page de connexion signale désormais la méthode utilisée en dernier sur ce navigateur avec un badge « Dernière utilisée ». La création d'une boutique a sa propre page, depuis « Créer ma boutique », et si Google refuse une connexion, la raison s'affiche sur la page d'où vous veniez. Le tableau de bord ne vous invite plus à créer une clé d'accès : ajoutez-en une depuis Mon compte, dans Connexion et sécurité.
 
 - **Le tableau de bord s'adapte à votre téléphone**
 
