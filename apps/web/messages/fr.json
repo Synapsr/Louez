@@ -7207,6 +7207,9 @@
           "blockedTitle": "Suppression impossible pour le moment",
           "blockedDescription": "Une boutique que vous possédez a encore d’autres membres. Retirez-les depuis la page Équipe, ou contactez le support pour transférer la propriété.",
           "blockedStore": "{name} — {count, plural, one {# autre membre} other {# autres membres}}",
+          "blockedOpenTeam": "Ouvrir son équipe",
+          "blockedTransfer": "Pour confier plutôt une boutique à l’un de ses membres, écrivez à <link>{email}</link> depuis l’adresse de votre compte pour en faire transférer la propriété.",
+          "blockedThen": "Une fois qu’aucune de vos boutiques n’a d’autres membres, revenez ici pour supprimer votre compte.",
           "genericError": "La suppression n’a pas pu être lancée. Réessayez.",
           "invalidLink": "Ce lien est invalide, expiré ou a déjà été utilisé. Relancez la demande depuis les paramètres du compte.",
           "confirmPageTitle": "Dernière confirmation",
@@ -11813,6 +11816,30 @@
         "title": "Sécurité des données",
         "body": "Nous mettons en œuvre des mesures techniques et organisationnelles adaptées pour protéger vos données contre la perte, l'accès non autorisé, l'altération ou la divulgation : chiffrement des communications, contrôle d'accès, sauvegardes régulières et hébergement sécurisé au sein de l'Union européenne."
       }
+    },
+    "accountDeletion": {
+      "title": "Supprimer votre compte Louez",
+      "intro": "Vous pouvez supprimer votre compte Louez à tout moment. Voici comment faire, et ce que deviennent vos données.",
+      "signedInAs": "Connecté avec {email}.",
+      "signInPrompt": "Connectez-vous au compte à supprimer pour commencer.",
+      "signIn": "Se connecter pour continuer",
+      "howTitle": "Comment supprimer votre compte",
+      "howSignIn": "Connectez-vous, puis choisissez Supprimer le compte : sur cette page, dans le tableau de bord sous Mon compte, ou dans l’application Louez sous Menu → Mon compte.",
+      "howConfirm": "Dites-nous pourquoi si vous le souhaitez, puis saisissez l’adresse e-mail de votre compte pour confirmer.",
+      "howEmail": "Ouvrez le lien que nous vous envoyons par e-mail, en étant connecté, et confirmez une dernière fois. Rien n’est supprimé avant.",
+      "howPassword": "Saisissez votre mot de passe actuel : le compte est supprimé immédiatement.",
+      "howSharedStore": "Une boutique que vous possédez et qui a encore d’autres membres doit d’abord être confiée ou vidée : retirez ses membres depuis la page Équipe de la boutique, ou écrivez à <link>{email}</link> pour en faire transférer la propriété à l’un d’eux.",
+      "howNoAccess": "Vous pouvez aussi exercer votre droit à l’effacement en écrivant à <link>{email}</link>.",
+      "deletedTitle": "Ce qui est supprimé",
+      "deletedAccount": "Votre compte : votre profil, vos moyens de connexion et vos sessions.",
+      "deletedStores": "Chaque boutique que vous possédez, avec ses données actives : produits, réservations, clients, états des lieux, fichiers et statistiques, y compris les factures émises ou reçues. Exportez-les d’abord si vous devez les conserver.",
+      "deletedServices": "Les connexions que Louez a établies pour ces boutiques avec d’autres services, comme le paiement en ligne, un agenda ou un numéro de téléphone, sont fermées ou révoquées.",
+      "deletedAnalytics": "Vos profils de mesure d’usage et d’assistance sont effacés.",
+      "deletedMemberships": "Vous quittez les boutiques dont vous êtes seulement membre : leurs données restent les leurs.",
+      "keptTitle": "Ce qui est conservé, et combien de temps",
+      "keptBilling": "Les justificatifs de facturation propres à Louez dont la loi impose la conservation sont isolés dans une archive à accès limité, conservés dix ans à compter de la clôture de l’exercice, puis supprimés.",
+      "keptBackups": "Les copies de sauvegarde ne sont jamais réutilisées dans les systèmes actifs : elles sont effacées selon leur propre cycle d’expiration.",
+      "keptReason": "Si vous nous dites pourquoi vous partez, votre réponse est enregistrée sans votre identité."
     }
   },
   "platformAdmin": {

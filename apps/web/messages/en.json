@@ -7207,6 +7207,9 @@
           "blockedTitle": "Account cannot be deleted yet",
           "blockedDescription": "A store you own still has other members. Remove them from the Team page, or contact support to transfer ownership.",
           "blockedStore": "{name} — {count, plural, one {# other member} other {# other members}}",
+          "blockedOpenTeam": "Open its team",
+          "blockedTransfer": "To hand a store over to one of its members instead, write to <link>{email}</link> from your account's address to have its ownership transferred.",
+          "blockedThen": "Once no store you own has other members, come back here to delete your account.",
           "genericError": "Deletion could not be started. Try again.",
           "invalidLink": "This link is invalid, expired or has already been used. Start a new request from account settings.",
           "confirmPageTitle": "Final confirmation",
@@ -11813,6 +11816,30 @@
         "title": "Data security",
         "body": "We implement appropriate technical and organisational measures to protect your data against loss, unauthorised access, alteration or disclosure: encryption of communications, access controls, regular backups and secure hosting within the European Union."
       }
+    },
+    "accountDeletion": {
+      "title": "Delete your Louez account",
+      "intro": "You can delete your Louez account at any time. Here is how, and what happens to your data.",
+      "signedInAs": "Signed in as {email}.",
+      "signInPrompt": "Sign in to the account you want to delete to start.",
+      "signIn": "Sign in to continue",
+      "howTitle": "How to delete your account",
+      "howSignIn": "Sign in, then choose Delete account: on this page, in the dashboard under My account, or in the Louez app under Menu → My account.",
+      "howConfirm": "Tell us why if you wish, then type your account's e-mail address to confirm.",
+      "howEmail": "Open the link we e-mail you, while signed in, and confirm one last time. Nothing is deleted before that.",
+      "howPassword": "Enter your current password: the account is deleted right away.",
+      "howSharedStore": "A store you own that still has other members must be handed over or emptied first: remove its members from the store's Team page, or write to <link>{email}</link> to have its ownership transferred to one of them.",
+      "howNoAccess": "You can also exercise your right to erasure by writing to <link>{email}</link>.",
+      "deletedTitle": "What is deleted",
+      "deletedAccount": "Your account: your profile, your sign-in methods and your sessions.",
+      "deletedStores": "Every store you own, with its active data: products, bookings, customers, inspections, files and statistics, including the invoices it issued or received. Export them first if you need to keep them.",
+      "deletedServices": "The connections Louez made for those stores with other services, such as online payments, a calendar or a phone number, are closed or revoked.",
+      "deletedAnalytics": "Your usage analytics and support profiles are erased.",
+      "deletedMemberships": "You leave the stores you are only a member of: their data stays with them.",
+      "keptTitle": "What is kept, and for how long",
+      "keptBilling": "Louez billing records that the law requires us to keep are moved to a separate archive with restricted access, kept for ten years after the end of the financial year, then deleted.",
+      "keptBackups": "Backup copies are never restored to active systems: they are erased as their own expiry cycle runs.",
+      "keptReason": "If you tell us why you are leaving, your answer is saved without your identity."
     }
   },
   "platformAdmin": {

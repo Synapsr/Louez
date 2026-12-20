@@ -7068,6 +7068,9 @@
           "blockedTitle": "L’account non può ancora essere eliminato",
           "blockedDescription": "Un negozio di tua proprietà ha ancora altri membri. Rimuovili dalla pagina Team oppure contatta l’assistenza per trasferire la proprietà.",
           "blockedStore": "{name} — {count, plural, one {# altro membro} other {# altri membri}}",
+          "blockedOpenTeam": "Apri il suo team",
+          "blockedTransfer": "Per affidare invece un negozio a uno dei suoi membri, scrivi a <link>{email}</link> dall’indirizzo del tuo account per farne trasferire la proprietà.",
+          "blockedThen": "Quando nessuno dei tuoi negozi avrà altri membri, torna qui per eliminare il tuo account.",
           "genericError": "Impossibile avviare l’eliminazione. Riprova.",
           "invalidLink": "Il link non è valido, è scaduto o è già stato utilizzato. Avvia una nuova richiesta dalle impostazioni dell’account.",
           "confirmPageTitle": "Conferma finale",
@@ -11813,6 +11816,30 @@
         "title": "Sicurezza dei dati",
         "body": "Adottiamo misure tecniche e organizzative adeguate per proteggere i tuoi dati da perdita, accesso non autorizzato, alterazione o divulgazione: cifratura delle comunicazioni, controllo degli accessi, backup regolari e hosting sicuro all'interno dell'Unione europea."
       }
+    },
+    "accountDeletion": {
+      "title": "Elimina il tuo account Louez",
+      "intro": "Puoi eliminare il tuo account Louez in qualsiasi momento. Ecco come fare e cosa succede ai tuoi dati.",
+      "signedInAs": "Accesso effettuato come {email}.",
+      "signInPrompt": "Accedi all’account che vuoi eliminare per iniziare.",
+      "signIn": "Accedi per continuare",
+      "howTitle": "Come eliminare il tuo account",
+      "howSignIn": "Accedi, poi scegli Elimina account: in questa pagina, nella dashboard sotto Il mio account, o nell’app Louez sotto Menu → Il mio account.",
+      "howConfirm": "Se vuoi, dicci perché, poi digita l’indirizzo email del tuo account per confermare.",
+      "howEmail": "Apri il link che ti inviamo via email, con l’accesso effettuato, e conferma un’ultima volta. Prima di allora non viene eliminato nulla.",
+      "howPassword": "Inserisci la password attuale: l’account viene eliminato subito.",
+      "howSharedStore": "Un negozio di tua proprietà che ha ancora altri membri deve prima essere affidato o svuotato: rimuovi i suoi membri dalla pagina Team del negozio, oppure scrivi a <link>{email}</link> per trasferirne la proprietà a uno di loro.",
+      "howNoAccess": "Puoi anche esercitare il tuo diritto alla cancellazione scrivendo a <link>{email}</link>.",
+      "deletedTitle": "Cosa viene eliminato",
+      "deletedAccount": "Il tuo account: il profilo, i metodi di accesso e le sessioni.",
+      "deletedStores": "Ogni negozio di tua proprietà, con i suoi dati attivi: prodotti, prenotazioni, clienti, ispezioni, file e statistiche, comprese le fatture emesse o ricevute. Esportale prima se devi conservarle.",
+      "deletedServices": "I collegamenti che Louez ha creato per questi negozi con altri servizi, come i pagamenti online, un calendario o un numero di telefono, vengono chiusi o revocati.",
+      "deletedAnalytics": "I tuoi profili di analisi d’uso e di assistenza vengono cancellati.",
+      "deletedMemberships": "Lasci i negozi di cui sei solo membro: i loro dati restano a loro.",
+      "keptTitle": "Cosa viene conservato, e per quanto tempo",
+      "keptBilling": "I documenti di fatturazione Louez che la legge impone di conservare vengono spostati in un archivio separato ad accesso limitato, conservati per dieci anni dalla chiusura dell’esercizio e poi eliminati.",
+      "keptBackups": "Le copie di backup non vengono mai ripristinate nei sistemi attivi: vengono cancellate secondo il proprio ciclo di scadenza.",
+      "keptReason": "Se ci dici perché te ne vai, la tua risposta viene salvata senza la tua identità."
     }
   },
   "platformAdmin": {

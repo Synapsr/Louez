@@ -22,7 +22,7 @@ import { accountDeletionRepository } from "@/lib/account-deletion/database-repos
 import { getInstanceConfig, isStandaloneMode } from "@/lib/deployment";
 import { parseKeyboardShortcutOverrides } from "@/lib/keyboard-shortcuts";
 
-import { AccountDeletionDialog } from "./account-deletion-dialog";
+import { AccountDeletionDialog } from "@/components/account/account-deletion-dialog";
 import { AccountInfoForm } from "./account-info-form";
 import { KeyboardShortcutsSettings } from "./keyboard-shortcuts-settings";
 import { getSignInOverview } from "./queries";

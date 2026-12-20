@@ -3,8 +3,11 @@
 import { revalidateLogic } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
+
+import { dashboardPath } from "@louez/api/platform/links";
 
 import {
   ACCOUNT_DELETION_REASON_HEADER,
@@ -65,6 +68,7 @@ const reasonLabelKeys = {
 
 export const AccountDeletionDialog = ({ preview, verification }: AccountDeletionDialogProps) => {
   const t = useTranslations("dashboard.settings.accountSettings");
+  const tLegal = useTranslations("legalPages");
   const [step, setStep] = useState<"reason" | "confirmation">("reason");
   const [rootError, setRootError] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
@@ -173,17 +177,39 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
 
         {preview.status === "blocked" ? (
           <>
-            <DialogPanel className="space-y-xl">
-              <ul className="list-disc space-y-m ps-xxl text-body-m">
+            {/* No dead end: each store's team, where its members are removed,
+                and the address that has its ownership transferred. */}
+            <DialogPanel className="space-y-xl text-body-m">
+              <ul className="list-disc space-y-m ps-xxl">
                 {preview.stores.map((store) => (
                   <li key={store.id}>
                     {t("accountDeletion.blockedStore", {
                       count: store.otherMemberCount,
                       name: store.name,
-                    })}
+                    })}{" "}
+                    <Link
+                      href={dashboardPath(store, "/dashboard/team")}
+                      className="text-primary font-medium underline underline-offset-4"
+                    >
+                      {t("accountDeletion.blockedOpenTeam")}
+                    </Link>
                   </li>
                 ))}
               </ul>
+              <p className="text-muted-foreground">
+                {t.rich("accountDeletion.blockedTransfer", {
+                  email: tLegal("contactEmail"),
+                  link: (chunks) => (
+                    <a
+                      href={`mailto:${tLegal("contactEmail")}`}
+                      className="text-primary underline underline-offset-4"
+                    >
+                      {chunks}
+                    </a>
+                  ),
+                })}
+              </p>
+              <p className="text-muted-foreground">{t("accountDeletion.blockedThen")}</p>
             </DialogPanel>
             <DialogFooter variant="stacked">
               <DialogClose render={<Button autoFocus variant="outline" size="xl" />}>

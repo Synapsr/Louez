@@ -7068,6 +7068,9 @@
           "blockedTitle": "La cuenta aún no se puede eliminar",
           "blockedDescription": "Una tienda de tu propiedad todavía tiene otros miembros. Elimínalos desde la página Equipo o contacta con soporte para transferir la propiedad.",
           "blockedStore": "{name} — {count, plural, one {# miembro adicional} other {# miembros adicionales}}",
+          "blockedOpenTeam": "Abrir su equipo",
+          "blockedTransfer": "Para ceder una tienda a uno de sus miembros, escribe a <link>{email}</link> desde la dirección de tu cuenta para que se transfiera su propiedad.",
+          "blockedThen": "Cuando ninguna de tus tiendas tenga otros miembros, vuelve aquí para eliminar tu cuenta.",
           "genericError": "No se ha podido iniciar la eliminación. Inténtalo de nuevo.",
           "invalidLink": "Este enlace no es válido, ha caducado o ya se ha utilizado. Inicia una nueva solicitud desde los ajustes de la cuenta.",
           "confirmPageTitle": "Confirmación final",
@@ -11813,6 +11816,30 @@
         "title": "Seguridad de los datos",
         "body": "Implementamos medidas técnicas y organizativas adecuadas para proteger sus datos frente a la pérdida, el acceso no autorizado, la alteración o la divulgación: cifrado de las comunicaciones, control de acceso, copias de seguridad periódicas y alojamiento seguro dentro de la Unión Europea."
       }
+    },
+    "accountDeletion": {
+      "title": "Eliminar tu cuenta de Louez",
+      "intro": "Puedes eliminar tu cuenta de Louez en cualquier momento. Así se hace, y esto es lo que pasa con tus datos.",
+      "signedInAs": "Sesión iniciada como {email}.",
+      "signInPrompt": "Inicia sesión con la cuenta que quieres eliminar para empezar.",
+      "signIn": "Iniciar sesión para continuar",
+      "howTitle": "Cómo eliminar tu cuenta",
+      "howSignIn": "Inicia sesión y elige Eliminar cuenta: en esta página, en el panel en Mi cuenta, o en la app de Louez en Menú → Mi cuenta.",
+      "howConfirm": "Si quieres, dinos por qué y escribe la dirección de correo de tu cuenta para confirmar.",
+      "howEmail": "Abre el enlace que te enviamos por correo, con la sesión iniciada, y confirma una última vez. No se elimina nada antes.",
+      "howPassword": "Introduce tu contraseña actual: la cuenta se elimina de inmediato.",
+      "howSharedStore": "Una tienda tuya que aún tiene otros miembros debe cederse o vaciarse antes: quita sus miembros desde la página Equipo de la tienda, o escribe a <link>{email}</link> para transferir su propiedad a uno de ellos.",
+      "howNoAccess": "También puedes ejercer tu derecho de supresión escribiendo a <link>{email}</link>.",
+      "deletedTitle": "Qué se elimina",
+      "deletedAccount": "Tu cuenta: tu perfil, tus métodos de inicio de sesión y tus sesiones.",
+      "deletedStores": "Cada tienda tuya, con sus datos activos: productos, reservas, clientes, inspecciones, archivos y estadísticas, incluidas las facturas emitidas o recibidas. Expórtalas antes si necesitas conservarlas.",
+      "deletedServices": "Las conexiones que Louez creó para esas tiendas con otros servicios, como los pagos en línea, un calendario o un número de teléfono, se cierran o se revocan.",
+      "deletedAnalytics": "Tus perfiles de analítica de uso y de soporte se borran.",
+      "deletedMemberships": "Abandonas las tiendas de las que solo eres miembro: sus datos siguen siendo suyos.",
+      "keptTitle": "Qué se conserva, y durante cuánto tiempo",
+      "keptBilling": "Los justificantes de facturación de Louez que la ley obliga a conservar se trasladan a un archivo separado de acceso restringido, se conservan diez años tras el cierre del ejercicio y después se eliminan.",
+      "keptBackups": "Las copias de seguridad nunca se restauran en los sistemas activos: se borran según su propio ciclo de caducidad.",
+      "keptReason": "Si nos dices por qué te vas, tu respuesta se guarda sin tu identidad."
     }
   },
   "platformAdmin": {

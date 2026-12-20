@@ -7068,6 +7068,9 @@
           "blockedTitle": "Account kan nog niet worden verwijderd",
           "blockedDescription": "Een winkel waarvan u eigenaar bent heeft nog andere leden. Verwijder hen via de teampagina of neem contact op met support om het eigendom over te dragen.",
           "blockedStore": "{name} — {count, plural, one {# ander lid} other {# andere leden}}",
+          "blockedOpenTeam": "Team openen",
+          "blockedTransfer": "Wil je een winkel liever aan een van de leden overdragen? Schrijf vanaf het adres van je account naar <link>{email}</link> om het eigendom te laten overdragen.",
+          "blockedThen": "Zodra geen van je winkels nog andere leden heeft, kom je hier terug om je account te verwijderen.",
           "genericError": "Verwijderen kon niet worden gestart. Probeer het opnieuw.",
           "invalidLink": "Deze link is ongeldig, verlopen of al gebruikt. Start een nieuw verzoek via de accountinstellingen.",
           "confirmPageTitle": "Laatste bevestiging",
@@ -11813,6 +11816,30 @@
         "title": "Gegevensbeveiliging",
         "body": "Wij implementeren passende technische en organisatorische maatregelen om uw gegevens te beschermen tegen verlies, ongeoorloofde toegang, wijziging of openbaarmaking: versleuteling van communicatie, toegangscontrole, regelmatige back-ups en beveiligde hosting binnen de Europese Unie."
       }
+    },
+    "accountDeletion": {
+      "title": "Je Louez-account verwijderen",
+      "intro": "Je kunt je Louez-account op elk moment verwijderen. Zo doe je dat, en dit gebeurt er met je gegevens.",
+      "signedInAs": "Ingelogd als {email}.",
+      "signInPrompt": "Log in met het account dat je wilt verwijderen om te beginnen.",
+      "signIn": "Inloggen om door te gaan",
+      "howTitle": "Zo verwijder je je account",
+      "howSignIn": "Log in en kies Account verwijderen: op deze pagina, in het dashboard onder Mijn account, of in de Louez-app onder Menu → Mijn account.",
+      "howConfirm": "Vertel ons eventueel waarom, en typ ter bevestiging het e-mailadres van je account.",
+      "howEmail": "Open de link die we je e-mailen terwijl je bent ingelogd, en bevestig nog één keer. Daarvoor wordt niets verwijderd.",
+      "howPassword": "Voer je huidige wachtwoord in: het account wordt meteen verwijderd.",
+      "howSharedStore": "Een winkel van jou die nog andere leden heeft, moet eerst worden overgedragen of leeggemaakt: verwijder de leden via de pagina Team van de winkel, of schrijf naar <link>{email}</link> om het eigendom aan een van hen te laten overdragen.",
+      "howNoAccess": "Je kunt je recht op verwijdering ook uitoefenen door te schrijven naar <link>{email}</link>.",
+      "deletedTitle": "Wat er wordt verwijderd",
+      "deletedAccount": "Je account: je profiel, je inlogmethoden en je sessies.",
+      "deletedStores": "Elke winkel van jou, met zijn actieve gegevens: producten, boekingen, klanten, inspecties, bestanden en statistieken, inclusief de uitgegeven of ontvangen facturen. Exporteer ze eerst als je ze moet bewaren.",
+      "deletedServices": "De koppelingen die Louez voor die winkels met andere diensten heeft gemaakt, zoals online betalingen, een agenda of een telefoonnummer, worden gesloten of ingetrokken.",
+      "deletedAnalytics": "Je profielen voor gebruiksanalyse en support worden gewist.",
+      "deletedMemberships": "Je verlaat de winkels waarvan je alleen lid bent: hun gegevens blijven van hen.",
+      "keptTitle": "Wat er wordt bewaard, en hoe lang",
+      "keptBilling": "Louez-facturatiebewijzen die we wettelijk moeten bewaren, worden verplaatst naar een afzonderlijk archief met beperkte toegang, tien jaar na afsluiting van het boekjaar bewaard en daarna verwijderd.",
+      "keptBackups": "Back-ups worden nooit teruggezet in actieve systemen: ze worden gewist volgens hun eigen vervalcyclus.",
+      "keptReason": "Als je ons vertelt waarom je vertrekt, wordt je antwoord zonder je identiteit opgeslagen."
     }
   },
   "platformAdmin": {

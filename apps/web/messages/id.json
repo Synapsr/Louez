@@ -7206,6 +7206,9 @@
           "blockedTitle": "Akun belum dapat dihapus",
           "blockedDescription": "Toko yang Anda miliki masih memiliki anggota lain. Hapus mereka dari halaman Tim, atau hubungi dukungan untuk mentransfer kepemilikan.",
           "blockedStore": "{name} — {count,plural,one{# anggota lainnya} other{# anggota lainnya}}",
+          "blockedOpenTeam": "Buka timnya",
+          "blockedTransfer": "Untuk menyerahkan toko kepada salah satu anggotanya, kirim email ke <link>{email}</link> dari alamat akun Anda agar kepemilikannya dialihkan.",
+          "blockedThen": "Setelah tidak ada toko milik Anda yang memiliki anggota lain, kembali ke sini untuk menghapus akun Anda.",
           "genericError": "Penghapusan tidak dapat dimulai. Coba lagi.",
           "invalidLink": "Tautan ini tidak valid, kedaluwarsa, atau sudah digunakan. Mulai permintaan baru dari pengaturan akun.",
           "confirmPageTitle": "Konfirmasi akhir",
@@ -11813,6 +11816,30 @@
         "title": "Keamanan data",
         "body": "Kami menerapkan langkah-langkah teknis dan organisasi yang sesuai untuk melindungi data Anda dari kehilangan, akses tidak sah, perubahan atau pengungkapan: enkripsi komunikasi, kontrol akses, pencadangan rutin, dan hosting aman di Uni Eropa."
       }
+    },
+    "accountDeletion": {
+      "title": "Hapus akun Louez Anda",
+      "intro": "Anda dapat menghapus akun Louez kapan saja. Berikut caranya, dan apa yang terjadi pada data Anda.",
+      "signedInAs": "Masuk sebagai {email}.",
+      "signInPrompt": "Masuk ke akun yang ingin Anda hapus untuk memulai.",
+      "signIn": "Masuk untuk melanjutkan",
+      "howTitle": "Cara menghapus akun Anda",
+      "howSignIn": "Masuk, lalu pilih Hapus akun: di halaman ini, di dasbor pada akun saya, atau di aplikasi Louez pada Menu → akun saya.",
+      "howConfirm": "Jika mau, beri tahu kami alasannya, lalu ketik alamat email akun Anda untuk mengonfirmasi.",
+      "howEmail": "Buka tautan yang kami kirim lewat email saat Anda masuk, lalu konfirmasi sekali lagi. Tidak ada yang dihapus sebelum itu.",
+      "howPassword": "Masukkan kata sandi Anda saat ini: akun langsung dihapus.",
+      "howSharedStore": "Toko milik Anda yang masih memiliki anggota lain harus diserahkan atau dikosongkan terlebih dahulu: hapus anggotanya dari halaman Tim toko, atau kirim email ke <link>{email}</link> agar kepemilikannya dialihkan ke salah satu dari mereka.",
+      "howNoAccess": "Anda juga dapat menggunakan hak penghapusan dengan menulis ke <link>{email}</link>.",
+      "deletedTitle": "Apa yang dihapus",
+      "deletedAccount": "Akun Anda: profil, metode masuk, dan sesi Anda.",
+      "deletedStores": "Setiap toko milik Anda beserta data aktifnya: produk, pemesanan, pelanggan, inspeksi, file, dan statistik, termasuk faktur yang diterbitkan atau diterima. Ekspor terlebih dahulu jika Anda perlu menyimpannya.",
+      "deletedServices": "Koneksi yang dibuat Louez untuk toko-toko tersebut dengan layanan lain, seperti pembayaran online, kalender, atau nomor telepon, ditutup atau dicabut.",
+      "deletedAnalytics": "Profil analitik penggunaan dan dukungan Anda dihapus.",
+      "deletedMemberships": "Anda keluar dari toko yang hanya Anda ikuti sebagai anggota: datanya tetap milik mereka.",
+      "keptTitle": "Apa yang disimpan, dan berapa lama",
+      "keptBilling": "Catatan penagihan Louez yang wajib disimpan menurut hukum dipindahkan ke arsip terpisah dengan akses terbatas, disimpan selama sepuluh tahun setelah tahun buku ditutup, lalu dihapus.",
+      "keptBackups": "Salinan cadangan tidak pernah dikembalikan ke sistem aktif: salinan tersebut dihapus sesuai siklus kedaluwarsanya sendiri.",
+      "keptReason": "Jika Anda memberi tahu alasan Anda pergi, jawaban Anda disimpan tanpa identitas Anda."
     }
   },
   "platformAdmin": {

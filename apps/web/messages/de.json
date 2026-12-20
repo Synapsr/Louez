@@ -7068,6 +7068,9 @@
           "blockedTitle": "Konto kann noch nicht gelöscht werden",
           "blockedDescription": "Ein Shop in Ihrem Besitz hat noch andere Mitglieder. Entfernen Sie sie auf der Team-Seite oder wenden Sie sich an den Support, um den Besitz zu übertragen.",
           "blockedStore": "{name} — {count, plural, one {# weiteres Mitglied} other {# weitere Mitglieder}}",
+          "blockedOpenTeam": "Team öffnen",
+          "blockedTransfer": "Um einen Shop stattdessen einem seiner Mitglieder zu übergeben, schreiben Sie von der Adresse Ihres Kontos an <link>{email}</link>, um die Inhaberschaft übertragen zu lassen.",
+          "blockedThen": "Sobald keiner Ihrer Shops weitere Mitglieder hat, kehren Sie hierher zurück, um Ihr Konto zu löschen.",
           "genericError": "Die Löschung konnte nicht gestartet werden. Versuchen Sie es erneut.",
           "invalidLink": "Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet. Starten Sie die Anfrage erneut in den Kontoeinstellungen.",
           "confirmPageTitle": "Letzte Bestätigung",
@@ -11813,6 +11816,30 @@
         "title": "Datensicherheit",
         "body": "Wir setzen geeignete technische und organisatorische Maßnahmen ein, um Ihre Daten vor Verlust, unbefugtem Zugriff, Veränderung oder Offenlegung zu schützen: Verschlüsselung der Kommunikation, Zugriffskontrollen, regelmäßige Sicherungen und sicheres Hosting innerhalb der Europäischen Union."
       }
+    },
+    "accountDeletion": {
+      "title": "Ihr Louez-Konto löschen",
+      "intro": "Sie können Ihr Louez-Konto jederzeit löschen. Hier erfahren Sie, wie das geht und was mit Ihren Daten geschieht.",
+      "signedInAs": "Angemeldet als {email}.",
+      "signInPrompt": "Melden Sie sich mit dem Konto an, das Sie löschen möchten.",
+      "signIn": "Anmelden und fortfahren",
+      "howTitle": "So löschen Sie Ihr Konto",
+      "howSignIn": "Melden Sie sich an und wählen Sie Konto löschen: auf dieser Seite, im Dashboard unter Mein Konto oder in der Louez-App unter Menü → Mein Konto.",
+      "howConfirm": "Nennen Sie uns auf Wunsch den Grund und geben Sie zur Bestätigung die E-Mail-Adresse Ihres Kontos ein.",
+      "howEmail": "Öffnen Sie den Link, den wir Ihnen per E-Mail senden, während Sie angemeldet sind, und bestätigen Sie ein letztes Mal. Vorher wird nichts gelöscht.",
+      "howPassword": "Geben Sie Ihr aktuelles Passwort ein: Das Konto wird sofort gelöscht.",
+      "howSharedStore": "Ein Shop, der Ihnen gehört und noch weitere Mitglieder hat, muss zuerst übergeben oder geleert werden: Entfernen Sie seine Mitglieder auf der Team-Seite des Shops oder schreiben Sie an <link>{email}</link>, um die Inhaberschaft auf eines von ihnen übertragen zu lassen.",
+      "howNoAccess": "Sie können Ihr Recht auf Löschung auch ausüben, indem Sie an <link>{email}</link> schreiben.",
+      "deletedTitle": "Was gelöscht wird",
+      "deletedAccount": "Ihr Konto: Ihr Profil, Ihre Anmeldemethoden und Ihre Sitzungen.",
+      "deletedStores": "Jeder Shop, der Ihnen gehört, mit seinen aktiven Daten: Produkte, Buchungen, Kunden, Übergabeprotokolle, Dateien und Statistiken, einschließlich der ausgestellten oder empfangenen Rechnungen. Exportieren Sie diese zuerst, wenn Sie sie aufbewahren müssen.",
+      "deletedServices": "Die Verbindungen, die Louez für diese Shops mit anderen Diensten hergestellt hat, etwa Online-Zahlungen, ein Kalender oder eine Telefonnummer, werden geschlossen oder widerrufen.",
+      "deletedAnalytics": "Ihre Profile für Nutzungsanalyse und Support werden gelöscht.",
+      "deletedMemberships": "Sie verlassen die Shops, in denen Sie nur Mitglied sind: Deren Daten bleiben bei ihnen.",
+      "keptTitle": "Was aufbewahrt wird, und wie lange",
+      "keptBilling": "Gesetzlich aufzubewahrende Louez-Abrechnungsbelege werden in ein getrenntes Archiv mit eingeschränktem Zugriff verschoben, zehn Jahre nach Abschluss des Geschäftsjahres aufbewahrt und danach gelöscht.",
+      "keptBackups": "Sicherungskopien werden nie in aktive Systeme zurückgespielt: Sie werden nach ihrem eigenen Ablaufzyklus gelöscht.",
+      "keptReason": "Wenn Sie uns sagen, warum Sie gehen, wird Ihre Antwort ohne Ihre Identität gespeichert."
     }
   },
   "platformAdmin": {

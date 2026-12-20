@@ -7206,6 +7206,9 @@
           "blockedTitle": "帐户尚无法删除",
           "blockedDescription": "您拥有的商店还有其他会员。将它们从“团队”页面中删除，或联系支持人员以转让所有权。",
           "blockedStore": "{name} — {count,plural,one{# 其他成员} other{# 其他成员}}",
+          "blockedOpenTeam": "打开其团队",
+          "blockedTransfer": "如需改为将门店交给其中一位成员，请使用您帐户的邮箱地址写信至 <link>{email}</link>，申请转移其所有权。",
+          "blockedThen": "当您拥有的门店不再有其他成员时，请返回此处删除您的帐户。",
           "genericError": "无法开始删除。再试一次。",
           "invalidLink": "该链接无效、已过期或已被使用。从帐户设置启动新请求。",
           "confirmPageTitle": "最终确认",
@@ -11813,6 +11816,30 @@
         "title": "数据安全",
         "body": "我们采取适当的技术和组织措施来保护您的数据免遭丢失、未经授权的访问、更改或披露：通信加密、访问控制、定期备份和欧盟境内的安全托管。"
       }
+    },
+    "accountDeletion": {
+      "title": "删除您的 Louez 帐户",
+      "intro": "您可以随时删除您的 Louez 帐户。以下说明删除方法以及您的数据将如何处理。",
+      "signedInAs": "当前登录帐户：{email}。",
+      "signInPrompt": "请登录要删除的帐户以开始。",
+      "signIn": "登录以继续",
+      "howTitle": "如何删除您的帐户",
+      "howSignIn": "登录后选择“删除帐户”：可在本页面、控制台的“我的帐户”中，或在 Louez 应用的“菜单 → 我的帐户”中进行。",
+      "howConfirm": "如您愿意，可告诉我们原因，然后输入帐户的电子邮箱地址进行确认。",
+      "howEmail": "在登录状态下打开我们通过电子邮件发送的链接，并进行最后一次确认。在此之前不会删除任何内容。",
+      "howPassword": "输入您当前的密码：帐户将立即被删除。",
+      "howSharedStore": "如果您拥有的门店仍有其他成员，需要先移交或清空：在门店的“团队”页面移除其成员，或写信至 <link>{email}</link>，申请将所有权转移给其中一位成员。",
+      "howNoAccess": "您也可以写信至 <link>{email}</link> 行使删除权。",
+      "deletedTitle": "将被删除的内容",
+      "deletedAccount": "您的帐户：个人资料、登录方式和会话。",
+      "deletedStores": "您拥有的每家门店及其活动数据：商品、预订、客户、检查记录、文件和统计数据，包括其开具或收到的发票。如需保留，请先导出。",
+      "deletedServices": "Louez 为这些门店与其他服务建立的连接（如在线支付、日历或电话号码）将被关闭或撤销。",
+      "deletedAnalytics": "您的使用分析和支持档案将被清除。",
+      "deletedMemberships": "您将退出仅以成员身份加入的门店：这些门店的数据仍归其所有。",
+      "keptTitle": "保留的内容及期限",
+      "keptBilling": "法律要求保留的 Louez 账单记录将移至访问受限的独立档案，在财政年度结束后保留十年，然后删除。",
+      "keptBackups": "备份副本绝不会恢复到活动系统中，并按其自身的到期周期清除。",
+      "keptReason": "如果您告诉我们离开的原因，您的回答将以匿名方式保存。"
     }
   },
   "platformAdmin": {
