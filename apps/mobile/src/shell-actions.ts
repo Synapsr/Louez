@@ -108,6 +108,15 @@ export function isOnScreen(screen: ScreenKey): boolean {
 }
 
 /**
+ * Whether a page of `screen` may show something over the app now (a viewer,
+ * the share sheet, a browser): only from the screen on top, the Create sheet
+ * closed. A tab left behind (a download that ended after the switch) may not.
+ */
+export function mayPresentFrom(screen: ScreenKey): boolean {
+  return isOnScreen(screen) && !shellStore.get().createSheetOpen;
+}
+
+/**
  * A tab behind the screen had its first page refused, or reached a page
  * that is not its own: unmounted, it starts over at its root once shown
  * (shell-state.ts `setAsideTab`). False for the tab on screen, which stays.

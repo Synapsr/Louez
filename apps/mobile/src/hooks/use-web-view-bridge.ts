@@ -1,5 +1,5 @@
 import * as Crypto from "expo-crypto";
-import { type RefObject, useCallback, useState } from "react";
+import { type RefObject, useCallback, useEffect, useState } from "react";
 import type { WebView, WebViewMessageEvent } from "react-native-webview";
 
 import { type RequestContext, handleRequest, isScreenReaderOn } from "../bridge/handlers";
@@ -9,7 +9,7 @@ import { deliverScript } from "../bridge/injected";
 import { type NativeToWebMessage, isNativeAppPagePath } from "../bridge/protocol";
 import { readBridgeMessage } from "../bridge/validate";
 import { BACKEND_ORIGIN, DEV_HTTP_ORIGIN } from "../config";
-import { applySignal } from "../shell-actions";
+import { applySignal, mayPresentFrom } from "../shell-actions";
 import type { ScreenKey } from "../shell-state";
 import { normalizePath, parseUrl } from "../url";
 
@@ -104,10 +104,17 @@ export function useWebViewBridge(options: {
           // Android sends nothing to its views while another screen (the share
           // sheet, a viewer, the in-app browser) covers the app: the page gets
           // its `accepted` before one opens, not once it is closed.
-          (MODAL_REQUESTS.has(request.type) ? afterTwoFrames() : Promise.resolve())
-            .then(() =>
-              isCurrent() ? handleRequest(request, { ...context, touches, isCurrent }) : null,
-            )
+          const modal = MODAL_REQUESTS.has(request.type);
+          (modal ? afterTwoFrames() : Promise.resolve())
+            .then(() => {
+              if (!isCurrent()) return null;
+              // Shown over the app only from the screen on top: a page out of
+              // sight (a file that arrived after a tab switch) opens nothing.
+              if (modal && !mayPresentFrom(screen)) {
+                return { ok: false as const, code: "cancelled" as const, message: "Not on screen" };
+              }
+              return handleRequest(request, { ...context, touches, isCurrent });
+            })
             .then((outcome) => {
               // The page that asked is gone: nobody waits for the answer.
               if (!outcome || !isCurrent()) return;
@@ -128,6 +135,9 @@ export function useWebViewBridge(options: {
     },
     [nonce, screen, deliver, context, touches, scope],
   );
+
+  // The WebView is gone: what its documents asked for is dropped.
+  useEffect(() => () => scope.next(), [scope]);
 
   const onTouch = useCallback(() => scope.touched(), [scope]);
   const hasRecentTouch = useCallback(() => touches.recent() || isScreenReaderOn(), [touches]);
