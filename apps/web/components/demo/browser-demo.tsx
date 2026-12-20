@@ -118,6 +118,7 @@ const DemoConfirmation = ({
 
 export const BrowserDemo = ({ catalog, period, trade }: Props) => {
   const locale = useLocale();
+  const signupUrl = `/signup?locale=${locale}`;
   const track = useBrowserDemoAnalytics(trade);
   const t = useTranslations("demo");
   const reservations = useTranslations("dashboard.reservations");
@@ -150,7 +151,7 @@ export const BrowserDemo = ({ catalog, period, trade }: Props) => {
     <Button
       render={
         <a
-          href="/signup"
+          href={signupUrl}
           onClick={() => signupClick(placement)}
           onAuxClick={(event) => {
             if (event.button === 1) signupClick(placement);
@@ -198,7 +199,8 @@ export const BrowserDemo = ({ catalog, period, trade }: Props) => {
           >
             <div className="flex h-dvh flex-col overflow-hidden">
               <DemoBanner
-                signupUrl="/signup"
+                signupUrl={signupUrl}
+                loginUrl={`/login?locale=${locale}`}
                 pickerUrl={`/demo?locale=${locale}`}
                 owner={owner}
                 onSwitch={() => {

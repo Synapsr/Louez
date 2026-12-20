@@ -5221,6 +5221,12 @@
           "status": "Statut",
           "downloadInvoice": "Télécharger la facture"
         },
+        "extraFeatures": {
+          "title": "Offert par Louez",
+          "description": "Ces fonctions sont incluses en plus de votre formule.",
+          "badge": "Offert",
+          "tooltip": "Louez vous offre cette fonction."
+        },
         "plans": {
           "title": "Choisissez votre plan",
           "features": {
@@ -5256,7 +5262,10 @@
             "aiPhoneCard": "Standard IA pour répondre à vos clients",
             "priorityPhoneSupport": "Assistance prioritaire avec rappel",
             "bonusAiCredits": "{count} crédits IA / mois (photos IA…)",
-            "bonusSms": "{count} SMS de rappel / mois"
+            "bonusSms": "{count} SMS de rappel / mois",
+            "apiAccess": "Accès API",
+            "phoneSupport": "Assistance par téléphone",
+            "dedicatedManager": "Interlocuteur dédié"
           },
           "included": "Aussi inclus : {list}",
           "ultraTagline": "Tout illimité",

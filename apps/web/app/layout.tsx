@@ -114,12 +114,11 @@ export default async function RootLayout({
   const publicEnv = getPublicEnv();
   // Drives the document language for screen readers and translation tools.
   const demoLocale = requestHeaders.get(DEMO_LOCALE_HEADER);
-  const locale =
-    isPublicDemo || (browserDemo && demoLocale)
-      ? isLocale(demoLocale)
-        ? demoLocale
-        : defaultLocale
-      : await getLocale();
+  const locale = isPublicDemo
+    ? isLocale(demoLocale)
+      ? demoLocale
+      : defaultLocale
+    : await getLocale();
 
   // Inside the Louez app: the page's side of the bridge, and who is signed in for it.
   // Loaded only there, so a browser request never pulls the session lookup in. Never

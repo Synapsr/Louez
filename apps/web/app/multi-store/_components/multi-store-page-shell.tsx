@@ -10,11 +10,14 @@ import {
 export const MultiStorePageShell = ({
   title,
   description,
+  titleBadge,
   periodFilter,
   children,
 }: {
   title: string;
   description: string;
+  /** Beside the title, e.g. ExtraFeatureBadge when the plan lacks the view. */
+  titleBadge?: ReactNode;
   periodFilter?: ReactNode;
   children: ReactNode;
 }) => (
@@ -22,7 +25,10 @@ export const MultiStorePageShell = ({
     {/* Same title block as the dashboard pages (Analyses, Clients…). */}
     <PageHeader className="flex-col flex-nowrap items-stretch sm:flex-row sm:items-center sm:gap-xl">
       <PageHeaderContent>
-        <PageHeaderTitle className="truncate">{title}</PageHeaderTitle>
+        <div className="flex min-w-0 items-center gap-m">
+          <PageHeaderTitle className="min-w-0 truncate">{title}</PageHeaderTitle>
+          {titleBadge}
+        </div>
         <PageHeaderDescription className="sm:text-body-l">{description}</PageHeaderDescription>
       </PageHeaderContent>
       {periodFilter}

@@ -5220,6 +5220,12 @@
           "status": "ステータス",
           "downloadInvoice": "請求書のダウンロード"
         },
+        "extraFeatures": {
+          "title": "Louez からの特典",
+          "description": "これらの機能は、ご利用中のプランに加えて含まれています。",
+          "badge": "特典",
+          "tooltip": "この機能は Louez からの特典です。"
+        },
         "plans": {
           "title": "プランを選択してください",
           "features": {
@@ -5255,7 +5261,10 @@
             "aiPhoneCard": "顧客対応AI電話受付",
             "priorityPhoneSupport": "コールバック付き優先サポート",
             "bonusAiCredits": "毎月 {count} AIクレジット（AI写真など）",
-            "bonusSms": "毎月 {count} 通のリマインダーSMS"
+            "bonusSms": "毎月 {count} 通のリマインダーSMS",
+            "apiAccess": "API アクセス",
+            "phoneSupport": "電話サポート",
+            "dedicatedManager": "専任の担当者"
           },
           "included": "その他の内容：{list}",
           "ultraTagline": "すべて無制限",

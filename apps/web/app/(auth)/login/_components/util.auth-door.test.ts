@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { authDoorHref } from "./util.auth-door";
 
-test("the switch keeps the callback, an agent's request and the campaign", () => {
+test("the switch keeps the language, callback, agent request and campaign", () => {
   const href = authDoorHref(
     "/signup",
     new URLSearchParams({
@@ -12,6 +12,7 @@ test("the switch keeps the callback, an agent's request and the campaign", () =>
       sig: "signature",
       prompt: "consent",
       from: "reeent",
+      locale: "de",
       utm_source: "newsletter",
     }),
   );
@@ -21,6 +22,7 @@ test("the switch keeps the callback, an agent's request and the campaign", () =>
   assert.equal(url.searchParams.get("client_id"), "https://claude.ai/oauth/client.json");
   assert.equal(url.searchParams.get("sig"), "signature");
   assert.equal(url.searchParams.get("from"), "reeent");
+  assert.equal(url.searchParams.get("locale"), "de");
   assert.equal(url.searchParams.get("utm_source"), "newsletter");
 });
 

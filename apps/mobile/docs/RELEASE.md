@@ -22,7 +22,7 @@ commands and profiles are in the [README](../README.md#builds-and-releases-eas).
    `NATIVE_APP_ANDROID_SHA256=<sha256,…>`, and `EXPO_ACCESS_TOKEN` with
    Expo's push security turned on for the project (without it, anyone who
    learns a phone's push token can send it a notification); run the database
-   migrations (`0130` to `0132`: push registrations, push deliveries, AI
+   migrations (`0131` to `0133`: push registrations, push deliveries, AI
    consents). Check that
    `/.well-known/apple-app-site-association` and
    `/.well-known/assetlinks.json` answer.

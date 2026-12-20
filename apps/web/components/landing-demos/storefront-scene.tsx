@@ -37,7 +37,7 @@ import {
 export const StorefrontScene = ({
   catalog,
   compact,
-  period: initialPeriod,
+  period: suppliedPeriod,
   onBookingChange,
   onOpenProduct,
   onQuickAdd,
@@ -59,7 +59,8 @@ export const StorefrontScene = ({
   const locale = useDemoLocale();
   const DEMO_PRODUCTS = suppliedProducts ?? getDemoProducts(locale);
   const DEMO_CATEGORIES = catalog?.categories ?? getDemoCategories(locale);
-  const [period, setPeriod] = useState(initialPeriod);
+  const [localPeriod, setLocalPeriod] = useState(suppliedPeriod);
+  const period = onPeriodChange ? suppliedPeriod : localPeriod;
   const [params, setParams] = useState(() => new URLSearchParams());
   const [search, setSearch] = useState("");
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -76,8 +77,7 @@ export const StorefrontScene = ({
     if (nextCart.booking) onBookingChange(nextCart.booking);
   };
   const changePeriod = (next: RentalPeriodValue) => {
-    setPeriod(next);
-    onPeriodChange?.(next);
+    (onPeriodChange ?? setLocalPeriod)(next);
     changeCart(quantities, next);
   };
   const products = DEMO_PRODUCTS.map((product) => ({

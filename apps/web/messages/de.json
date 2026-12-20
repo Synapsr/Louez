@@ -4865,6 +4865,12 @@
           "status": "Status",
           "downloadInvoice": "Rechnung herunterladen"
         },
+        "extraFeatures": {
+          "title": "Geschenk von Louez",
+          "description": "Diese Funktionen sind zusätzlich zu Ihrem Plan enthalten.",
+          "badge": "Geschenkt",
+          "tooltip": "Louez schenkt Ihnen diese Funktion."
+        },
         "plans": {
           "title": "Wählen Sie Ihren Plan",
           "features": {
@@ -4900,7 +4906,10 @@
             "aiPhoneCard": "KI-Telefonzentrale für Ihre Kunden",
             "priorityPhoneSupport": "Priorisierter Support mit Rückruf",
             "bonusAiCredits": "{count} KI-Credits / Monat (KI-Fotos…)",
-            "bonusSms": "{count} Erinnerungs-SMS / Monat"
+            "bonusSms": "{count} Erinnerungs-SMS / Monat",
+            "apiAccess": "API-Zugang",
+            "phoneSupport": "Telefon-Support",
+            "dedicatedManager": "Persönlicher Ansprechpartner"
           },
           "included": "Ebenfalls enthalten: {list}",
           "ultraTagline": "Alles unbegrenzt",

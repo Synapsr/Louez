@@ -153,6 +153,7 @@ const SCREENS: Array<{ name: string; screen: () => ReactNode; inApp: string }> =
         store={reviewStore}
         hasFeatureAccess={false}
         hasAutomationAccess={false}
+        automationIsExtra={false}
         planSlug="start"
         storeLocale="en"
       />
@@ -166,6 +167,7 @@ const SCREENS: Array<{ name: string; screen: () => ReactNode; inApp: string }> =
         store={reviewStore}
         hasFeatureAccess
         hasAutomationAccess={false}
+        automationIsExtra={false}
         planSlug="start"
         storeLocale="en"
       />

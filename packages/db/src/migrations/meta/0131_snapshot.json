@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "53535b7e-c963-48b6-9165-d90f98f2be55",
-  "prevId": "5c7c1eac-43d4-4735-b5ed-a4b5bd07c720",
+  "id": "5c7c1eac-43d4-4735-b5ed-a4b5bd07c720",
+  "prevId": "ea37d1a1-2c68-4efd-9d78-524b692c0054",
   "tables": {
     "account_departure_reason_counters": {
       "name": "account_departure_reason_counters",
@@ -6202,60 +6202,6 @@
           "name": "marketplace_catalog_tombstones_id",
           "columns": [
             "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "native_push_deliveries": {
-      "name": "native_push_deliveries",
-      "columns": {
-        "effect_id": {
-          "name": "effect_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "device_id": {
-          "name": "device_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "native_push_deliveries_effect_id_api_effects_id_fk": {
-          "name": "native_push_deliveries_effect_id_api_effects_id_fk",
-          "tableFrom": "native_push_deliveries",
-          "tableTo": "api_effects",
-          "columnsFrom": [
-            "effect_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "native_push_deliveries_effect_id_device_id_pk": {
-          "name": "native_push_deliveries_effect_id_device_id_pk",
-          "columns": [
-            "effect_id",
-            "device_id"
           ]
         }
       },
@@ -13530,6 +13476,60 @@
           ]
         }
       },
+      "checkConstraint": {}
+    },
+    "store_extra_features": {
+      "name": "store_extra_features",
+      "columns": {
+        "store_id": {
+          "name": "store_id",
+          "type": "varchar(21)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "feature": {
+          "name": "feature",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "store_extra_features_store_id_stores_id_fk": {
+          "name": "store_extra_features_store_id_stores_id_fk",
+          "tableFrom": "store_extra_features",
+          "tableTo": "stores",
+          "columnsFrom": [
+            "store_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "store_extra_features_store_id_feature_pk": {
+          "name": "store_extra_features_store_id_feature_pk",
+          "columns": [
+            "store_id",
+            "feature"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
       "checkConstraint": {}
     },
     "store_integrations": {

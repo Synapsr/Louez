@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type PlanRow, planInForce, planInForceSlug, storePlanOfRow } from "./plan-limits";
+import {
+  type PlanRow,
+  getStorePlan,
+  planInForce,
+  planInForceSlug,
+  storePlanOfRow,
+} from "./plan-limits";
 import { PAY_AS_YOU_GO_PLAN, SELF_HOSTED_PLAN, SMS_TOPUP_PRICING, getPlan } from "./plans";
 
 // When a Louez plan is in force on a store's row (louez-billing docs/api, README §8.7):
@@ -135,3 +141,76 @@ test("V3 pricing limits, SMS top-up rates and feature gates across Pay-as-you-go
   assert.equal(SELF_HOSTED_PLAN.features.whiteLabel, true);
   assert.equal(SELF_HOSTED_PLAN.features.multiStoreDashboard, true);
 });
+
+/** A database that answers getStorePlan's one read with `rows`. */
+function planRows(
+  rows: Array<{
+    subscription: Pick<PlanRow, "billingMode" | "planSlug" | "status"> | null;
+    extraFeature: string | null;
+  }>,
+) {
+  const where = async () => rows;
+  const leftJoin = () => ({ leftJoin: () => ({ where }) });
+  return { select: () => ({ from: () => ({ leftJoin }) }) } as unknown as Parameters<
+    typeof getStorePlan
+  >[1];
+}
+
+/** Runs `check` with LOUEZ_BILLING set to `mode`, then puts it back. */
+async function withBilling(mode: "cloud" | "off", check: () => Promise<void>) {
+  const billing = process.env.LOUEZ_BILLING;
+  process.env.LOUEZ_BILLING = mode;
+  try {
+    await check();
+  } finally {
+    if (billing === undefined) delete process.env.LOUEZ_BILLING;
+    else process.env.LOUEZ_BILLING = billing;
+  }
+}
+
+test("getStorePlan switches on the store's extra features, whatever its plan", () =>
+  withBilling("cloud", async () => {
+    // No subscription row: pay-as-you-go, two extra features and a key the app ignores.
+    const payg = await getStorePlan(
+      "store",
+      planRows([
+        { subscription: null, extraFeature: "aiPhone" },
+        { subscription: null, extraFeature: "notAFeature" },
+        { subscription: null, extraFeature: "reviewBoosterAutomation" },
+      ]),
+    );
+    assert.equal(payg.slug, "pay_as_you_go");
+    assert.deepEqual(payg.extraFeatures, ["reviewBoosterAutomation", "aiPhone"]);
+    assert.equal(payg.features.aiPhone, true);
+    assert.equal(payg.features.reviewBoosterAutomation, true);
+    assert.equal(payg.features.multiStoreDashboard, false);
+
+    // On Pro the automation is the plan's own; the AI phone stays an extra feature.
+    const pro = { billingMode: "subscription", planSlug: "pro", status: "active" } as const;
+    const onPro = await getStorePlan(
+      "store",
+      planRows([
+        { subscription: pro, extraFeature: "aiPhone" },
+        { subscription: pro, extraFeature: "reviewBoosterAutomation" },
+      ]),
+    );
+    assert.equal(onPro.slug, "pro");
+    assert.deepEqual(onPro.extraFeatures, ["aiPhone"]);
+    assert.equal(onPro.features.aiPhone, true);
+
+    // Without any: the plan as it is.
+    const plain = await getStorePlan(
+      "store",
+      planRows([{ subscription: pro, extraFeature: null }]),
+    );
+    assert.deepEqual(plain, { ...getPlan("pro"), extraFeatures: [] });
+  }));
+
+test("without platform billing every store gets the self-hosted plan and no extra feature", () =>
+  withBilling("off", async () => {
+    const plan = await getStorePlan(
+      "store",
+      planRows([{ subscription: null, extraFeature: "aiPhone" }]),
+    );
+    assert.deepEqual(plan, { ...SELF_HOSTED_PLAN, extraFeatures: [] });
+  }));

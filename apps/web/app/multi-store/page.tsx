@@ -3,7 +3,8 @@ import { getTranslations } from "next-intl/server";
 
 import { getUserStores } from "@/lib/store-context";
 import { isCurrentUserPlatformAdmin } from "@/lib/platform-admin";
-import { canAccessMultiStoreDashboard } from "@/lib/dashboard/multi-store-access";
+import { getMultiStoreDashboardAccess } from "@/lib/dashboard/multi-store-access";
+import { ExtraFeatureBadge } from "@/components/dashboard/extra-feature-badge";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { MultiStoreLocked } from "./_components/multi-store-locked";
 import { MultiStorePageShell } from "./_components/multi-store-page-shell";
@@ -143,9 +144,9 @@ export default async function MultiStorePage({ searchParams }: MultiStorePagePro
     searchParams,
     getTranslations("dashboard.multiStore"),
   ]);
-  const hasAccess = await canAccessMultiStoreDashboard(stores, isPlatformAdmin);
+  const access = await getMultiStoreDashboardAccess(stores, isPlatformAdmin);
 
-  if (!hasAccess) {
+  if (!access) {
     return (
       <MultiStorePageShell
         title={t("title")}
@@ -169,6 +170,7 @@ export default async function MultiStorePage({ searchParams }: MultiStorePagePro
     <MultiStorePageShell
       title={t("title")}
       description={t("description", { count: stores.length })}
+      titleBadge={access === "extra" ? <ExtraFeatureBadge /> : undefined}
       periodFilter={<MultiStorePeriodFilter />}
     >
       {/* Aggregate Stats */}

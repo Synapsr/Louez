@@ -65,6 +65,22 @@ const reservation: ReservationItemsDisplay = {
   depositAmount: "300",
 };
 
+test("the Tulip badge belongs to the insured line, not every copy of a product", () => {
+  const bike = reservation.items?.[0];
+  assert.ok(bike);
+  const html = render({
+    ...reservation,
+    items: [
+      { ...bike, tulipInsured: true },
+      { ...bike, id: "line-2", tulipInsured: false },
+    ],
+  });
+  assert.equal(html.split("Assuré Tulip").length - 1, 1);
+  assert.ok(
+    render({ ...reservation, items: [{ ...bike, tulipInsured: null }] }).includes("Assuré Tulip"),
+  );
+});
+
 /** Each text appears after the one before it, from the first one on. */
 const assertInOrder = (html: string, texts: string[]) => {
   let position = -1;

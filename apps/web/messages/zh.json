@@ -5220,6 +5220,12 @@
           "status": "状态",
           "downloadInvoice": "下载发票"
         },
+        "extraFeatures": {
+          "title": "Louez 赠送",
+          "description": "以下功能在您的套餐之外额外提供。",
+          "badge": "赠送",
+          "tooltip": "Louez 免费为您提供此功能。"
+        },
         "plans": {
           "title": "选择您的计划",
           "features": {
@@ -5255,7 +5261,10 @@
             "aiPhoneCard": "AI 电话总机自动接听客户来电",
             "priorityPhoneSupport": "优先支持与回电协助",
             "bonusAiCredits": "每月 {count} AI 额度（AI 商品图等）",
-            "bonusSms": "每月 {count} 条提醒短信"
+            "bonusSms": "每月 {count} 条提醒短信",
+            "apiAccess": "API 访问",
+            "phoneSupport": "电话支持",
+            "dedicatedManager": "专属客户经理"
           },
           "included": "还包括：{list}",
           "ultraTagline": "全部无限制",

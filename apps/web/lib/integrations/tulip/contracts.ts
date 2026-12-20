@@ -2,7 +2,7 @@ import { and, eq, isNull, ne, or } from "drizzle-orm";
 
 import { db, reservations, TestReservationRefusedError } from "@louez/db";
 import type { TulipPublicMode } from "@louez/types";
-import { resolveReservationBilling } from "@louez/utils";
+import { isTulipInsuranceCandidateItem, resolveReservationBilling } from "@louez/utils";
 
 import {
   TulipApiError,
@@ -17,10 +17,7 @@ import {
 } from "./client";
 import { getTulipCoverageSummary, resolveTulipCoverage } from "./contracts-coverage";
 import { summarizeContractPayloadForLogs, toTulipContractError } from "./contracts-errors";
-import {
-  getReservationInsuranceSelection,
-  isTulipInsuranceCandidateItem,
-} from "./contracts-insurance";
+import { getReservationInsuranceSelection } from "./contracts-insurance";
 import { tulipCreateContractWithOptionsFallback } from "./contracts-options";
 import { buildContractPayload, resolveTulipContractTypeFromDates } from "./contracts-payload";
 import { assertTulipContractTypeEnabled } from "./contracts-renter";
@@ -271,7 +268,7 @@ function toTulipCustomerInput(customer: ReservationCustomerLike): TulipCustomerI
 
 function toInsuranceCandidateItems(items: ReservationItemLike[]): TulipItemInput[] {
   return items.filter(isTulipInsuranceCandidateItem).map((item) => ({
-    productId: item.productId!,
+    productId: item.productId,
     quantity: item.quantity,
   }));
 }
@@ -284,18 +281,14 @@ function applyReservationUnitIdentifiersToCoverage(
     return insuredItems;
   }
 
-  const candidateItems = reservationItems
-    .filter((item): item is ReservationItemLike & { productId: string } =>
-      isTulipInsuranceCandidateItem(item),
-    )
-    .map((item) => ({
-      productId: item.productId,
-      quantity: item.quantity,
-      productMarkedValues:
-        item.assignedUnits
-          ?.map((assignedUnit) => assignedUnit.identifierSnapshot.trim())
-          .filter((identifier) => identifier.length > 0) ?? [],
-    }));
+  const candidateItems = reservationItems.filter(isTulipInsuranceCandidateItem).map((item) => ({
+    productId: item.productId,
+    quantity: item.quantity,
+    productMarkedValues:
+      item.assignedUnits
+        ?.map((assignedUnit) => assignedUnit.identifierSnapshot.trim())
+        .filter((identifier) => identifier.length > 0) ?? [],
+  }));
 
   const insuredItemsWithProductMarkedValues: ResolvedTulipItemInput[] = [];
   let insuredIndex = 0;

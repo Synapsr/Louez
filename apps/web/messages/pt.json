@@ -4865,6 +4865,12 @@
           "status": "Status",
           "downloadInvoice": "Baixar fatura"
         },
+        "extraFeatures": {
+          "title": "Cortesia da Louez",
+          "description": "Estes recursos estão incluídos além do seu plano.",
+          "badge": "Cortesia",
+          "tooltip": "A Louez oferece este recurso para você."
+        },
         "plans": {
           "title": "Escolha seu plano",
           "features": {
@@ -4900,7 +4906,10 @@
             "aiPhoneCard": "Central telefónica IA para atender clientes",
             "priorityPhoneSupport": "Suporte prioritário com chamada de retorno",
             "bonusAiCredits": "{count} créditos IA / mês (fotos IA…)",
-            "bonusSms": "{count} SMS de lembrete / mês"
+            "bonusSms": "{count} SMS de lembrete / mês",
+            "apiAccess": "Acesso à API",
+            "phoneSupport": "Suporte por telefone",
+            "dedicatedManager": "Gerente de conta dedicado"
           },
           "included": "Também incluído: {list}",
           "ultraTagline": "Tudo ilimitado",

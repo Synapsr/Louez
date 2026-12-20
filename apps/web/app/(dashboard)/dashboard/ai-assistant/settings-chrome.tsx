@@ -15,6 +15,8 @@ interface AiAssistantSettingsChromeProps {
   topup?: string;
   title: string;
   description: string;
+  /** The page header's actions (ExtraFeatureBadge on a feature the plan lacks). */
+  actions?: ReactNode;
   children: ReactNode;
 }
 
@@ -34,6 +36,7 @@ export const AiAssistantSettingsChrome = async ({
   topup,
   title,
   description,
+  actions,
   children,
 }: AiAssistantSettingsChromeProps) => {
   // Credit layer is a cloud-only commercial add-on: self-host gets no packs, so
@@ -52,7 +55,7 @@ export const AiAssistantSettingsChrome = async ({
     : null;
 
   return (
-    <SettingsPageShell title={title} description={description} width="wide">
+    <SettingsPageShell title={title} description={description} actions={actions} width="wide">
       <AiCreditsTopupBanners topup={topup} />
 
       <AiCreditsTopupHost

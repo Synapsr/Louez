@@ -11,6 +11,7 @@ type DemoBannerProps = { signupUrl: string } & (
   | { appUrl: string }
   | {
       pickerUrl: string;
+      loginUrl: string;
       owner: boolean;
       onSwitch: () => void;
       onSignup: () => void;
@@ -108,7 +109,7 @@ export const DemoBanner = ({ signupUrl, ...side }: DemoBannerProps) => {
         <span className="hidden sm:inline">{t("signup")}</span>
       </Button>
       {browser ? (
-        <a href="/login" {...exitProps} onClick={side.onExit}>
+        <a href={side.loginUrl} {...exitProps} onClick={side.onExit}>
           {exit}
         </a>
       ) : (

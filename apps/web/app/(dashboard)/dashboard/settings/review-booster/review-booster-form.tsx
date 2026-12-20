@@ -42,6 +42,7 @@ import {
   THANK_YOU_SMS,
 } from "@/components/dashboard/notification-template-sheet";
 import { PRO_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
+import { ExtraFeatureBadge } from "@/components/dashboard/extra-feature-badge";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { FeatureBanner } from "@/components/dashboard/shared/feature-intro/feature-banner";
 import type { EmailLocale } from "@/lib/email/i18n";
@@ -68,6 +69,8 @@ interface ReviewBoosterFormProps {
   store: Store;
   hasFeatureAccess: boolean;
   hasAutomationAccess: boolean;
+  /** The store has the automation in addition to its plan. */
+  automationIsExtra: boolean;
   planSlug: string;
   storeLocale: EmailLocale;
 }
@@ -87,6 +90,7 @@ export function ReviewBoosterForm({
   store,
   hasFeatureAccess,
   hasAutomationAccess,
+  automationIsExtra,
   storeLocale,
 }: ReviewBoosterFormProps) {
   const router = useRouter();
@@ -399,6 +403,7 @@ export function ReviewBoosterForm({
         <SettingsSection
           title={t("automationSettings")}
           description={t("automationSettingsDescription")}
+          action={automationIsExtra ? <ExtraFeatureBadge /> : undefined}
         >
           <SettingsRow
             layout="inline"

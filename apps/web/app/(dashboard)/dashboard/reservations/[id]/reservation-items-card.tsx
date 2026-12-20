@@ -20,7 +20,13 @@ import {
 } from "@louez/ui";
 import { IconTile } from "@louez/ui/components/icon-tile";
 import { ShieldSolidIcon } from "@louez/ui/icons";
-import { cn, describeLineAttributes, formatCurrency, formatNumber } from "@louez/utils";
+import {
+  cn,
+  describeLineAttributes,
+  formatCurrency,
+  formatNumber,
+  isReservationItemInsured,
+} from "@louez/utils";
 
 import { CustomerFieldValue } from "@/components/dashboard/customers/customer-field-value";
 import { ProductImage } from "@/components/product/product-image";
@@ -40,6 +46,8 @@ import { getItemDetailRows } from "./util.reservation-item-details";
 export interface ReservationDisplayItem {
   id: string;
   productId?: string | null;
+  isCustomItem?: boolean;
+  tulipInsured?: boolean | null;
   quantity: number;
   unitPrice: string;
   totalPrice: string;
@@ -235,7 +243,7 @@ export const ReservationItemsCard = ({
         {items.map((item) => {
           const name = item.productSnapshot?.name || item.product?.name || "";
           const productId = typeof item.productId === "string" ? item.productId : null;
-          const insured = productId !== null && insuredProductIds.has(productId);
+          const insured = isReservationItemInsured(item, insuredProductIds);
           const attributes = describeLineAttributes({
             selectedAttributes: item.selectedAttributes || item.productSnapshot?.selectedAttributes,
             combinationKey: item.combinationKey,

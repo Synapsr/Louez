@@ -66,9 +66,10 @@ const RELEASE = [
   "0127_deposit_return_deadline",
   "0128_documents_reservation_idx",
   "0129_reservation_item_tulip_insured",
-  "0130_native_push_tokens",
-  "0131_native_push_deliveries",
-  "0132_ai_data_consents",
+  "0130_store_extra_features",
+  "0131_native_push_tokens",
+  "0132_native_push_deliveries",
+  "0133_ai_data_consents",
 ];
 
 interface Journal {
@@ -173,6 +174,7 @@ describe(
         ["reservations", "archived_at"],
         ["reservation_item_returns", "action_key"],
         ["reservation_item_return_units", "downtime_id"],
+        ["store_extra_features", "feature"],
         ["native_push_tokens", "session_id"],
         ["native_push_tickets", "device_id"],
         ["push_deliveries", "provider"],

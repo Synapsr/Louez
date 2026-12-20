@@ -13,7 +13,11 @@ import {
   reservations,
   storeIntegrations,
 } from "@louez/db";
-import { getRentalPaid, hasReservationInsuranceCoverage } from "@louez/utils";
+import {
+  getRentalPaid,
+  hasReservationInsuranceCoverage,
+  isTulipInsuranceCandidateItem,
+} from "@louez/utils";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import {
   and,
@@ -728,9 +732,7 @@ export async function getReservation(
   });
   if (!row) throw reservationErrors.notFound(id);
 
-  const productIds = row.items.flatMap((item) =>
-    !item.isCustomItem && item.productId ? [item.productId] : [],
-  );
+  const productIds = row.items.filter(isTulipInsuranceCandidateItem).map((item) => item.productId);
   const currency = row.currency ?? reader.currency;
   const [insured, refunds, disputes, archiveBlockers] = await Promise.all([
     hasReservationInsuranceCoverage(row) && productIds.length > 0

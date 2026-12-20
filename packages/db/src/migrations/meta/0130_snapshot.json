@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "5c7c1eac-43d4-4735-b5ed-a4b5bd07c720",
+  "id": "ea37d1a1-2c68-4efd-9d78-524b692c0054",
   "prevId": "572351d1-2915-4113-97ca-152d96cf0824",
   "tables": {
     "account_departure_reason_counters": {
@@ -6208,243 +6208,6 @@
       "uniqueConstraints": {},
       "checkConstraint": {}
     },
-    "native_push_tickets": {
-      "name": "native_push_tickets",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "device_id": {
-          "name": "device_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        }
-      },
-      "indexes": {
-        "native_push_tickets_device_idx": {
-          "name": "native_push_tickets_device_idx",
-          "columns": [
-            "device_id"
-          ],
-          "isUnique": false
-        },
-        "native_push_tickets_age_idx": {
-          "name": "native_push_tickets_age_idx",
-          "columns": [
-            "created_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "native_push_tickets_device_id_native_push_tokens_id_fk": {
-          "name": "native_push_tickets_device_id_native_push_tokens_id_fk",
-          "tableFrom": "native_push_tickets",
-          "tableTo": "native_push_tokens",
-          "columnsFrom": [
-            "device_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "native_push_tickets_id": {
-          "name": "native_push_tickets_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "native_push_tokens": {
-      "name": "native_push_tokens",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "session_id": {
-          "name": "session_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "token": {
-          "name": "token",
-          "type": "varbinary(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "installation_id": {
-          "name": "installation_id",
-          "type": "varbinary(64)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "platform": {
-          "name": "platform",
-          "type": "enum('ios','android')",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "device_name": {
-          "name": "device_name",
-          "type": "varchar(120)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "app_version": {
-          "name": "app_version",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "locale": {
-          "name": "locale",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "failure_count": {
-          "name": "failure_count",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "last_success_at": {
-          "name": "last_success_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        },
-        "registered_at": {
-          "name": "registered_at",
-          "type": "timestamp(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "onUpdate": true,
-          "default": "(now())"
-        }
-      },
-      "indexes": {
-        "native_push_tokens_session_idx": {
-          "name": "native_push_tokens_session_idx",
-          "columns": [
-            "session_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "native_push_tokens_user_id_users_id_fk": {
-          "name": "native_push_tokens_user_id_users_id_fk",
-          "tableFrom": "native_push_tokens",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "native_push_tokens_session_id_sessions_id_fk": {
-          "name": "native_push_tokens_session_id_sessions_id_fk",
-          "tableFrom": "native_push_tokens",
-          "tableTo": "sessions",
-          "columnsFrom": [
-            "session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "native_push_tokens_id": {
-          "name": "native_push_tokens_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "native_push_tokens_token_unique": {
-          "name": "native_push_tokens_token_unique",
-          "columns": [
-            "token"
-          ]
-        },
-        "native_push_tokens_user_installation_unique": {
-          "name": "native_push_tokens_user_installation_unique",
-          "columns": [
-            "user_id",
-            "installation_id"
-          ]
-        }
-      },
-      "checkConstraint": {}
-    },
     "oauth_access_tokens": {
       "name": "oauth_access_tokens",
       "columns": {
@@ -10669,60 +10432,6 @@
       },
       "checkConstraint": {}
     },
-    "push_deliveries": {
-      "name": "push_deliveries",
-      "columns": {
-        "effect_id": {
-          "name": "effect_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "provider": {
-          "name": "provider",
-          "type": "enum('browser','native')",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "push_deliveries_effect_id_api_effects_id_fk": {
-          "name": "push_deliveries_effect_id_api_effects_id_fk",
-          "tableFrom": "push_deliveries",
-          "tableTo": "api_effects",
-          "columnsFrom": [
-            "effect_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "push_deliveries_effect_id_provider_pk": {
-          "name": "push_deliveries_effect_id_provider_pk",
-          "columns": [
-            "effect_id",
-            "provider"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
     "push_subscriptions": {
       "name": "push_subscriptions",
       "columns": {
@@ -13476,6 +13185,60 @@
           ]
         }
       },
+      "checkConstraint": {}
+    },
+    "store_extra_features": {
+      "name": "store_extra_features",
+      "columns": {
+        "store_id": {
+          "name": "store_id",
+          "type": "varchar(21)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "feature": {
+          "name": "feature",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "store_extra_features_store_id_stores_id_fk": {
+          "name": "store_extra_features_store_id_stores_id_fk",
+          "tableFrom": "store_extra_features",
+          "tableTo": "stores",
+          "columnsFrom": [
+            "store_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "store_extra_features_store_id_feature_pk": {
+          "name": "store_extra_features_store_id_feature_pk",
+          "columns": [
+            "store_id",
+            "feature"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
       "checkConstraint": {}
     },
     "store_integrations": {

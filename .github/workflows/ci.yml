@@ -36,16 +36,20 @@ jobs:
   test:
     name: Tests (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: api
+            timeout: 25
             run: pnpm exec turbo run test --continue --filter=@louez/api
           - name: web
+            # Setup and the web suite together can exceed 25 minutes on hosted runners.
+            timeout: 35
             run: pnpm exec turbo run test --continue --filter=@louez/web
           - name: others
+            timeout: 25
             run: >-
               pnpm exec turbo run test --continue --filter=!@louez/api --filter=!@louez/web
               && node --test "scripts/**/*.test.mjs"

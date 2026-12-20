@@ -5220,6 +5220,12 @@
           "status": "상태",
           "downloadInvoice": "송장 다운로드"
         },
+        "extraFeatures": {
+          "title": "Louez 제공 혜택",
+          "description": "이 기능들은 요금제에 더해 추가로 제공됩니다.",
+          "badge": "무료 제공",
+          "tooltip": "Louez가 이 기능을 무료로 제공합니다."
+        },
         "plans": {
           "title": "계획을 선택하세요",
           "features": {
@@ -5255,7 +5261,10 @@
             "aiPhoneCard": "고객 응대용 AI 전화 접수",
             "priorityPhoneSupport": "콜백 포함 우선 지원",
             "bonusAiCredits": "월 {count} AI 크레딧 (AI 사진 등)",
-            "bonusSms": "월 {count}건 알림 SMS"
+            "bonusSms": "월 {count}건 알림 SMS",
+            "apiAccess": "API 액세스",
+            "phoneSupport": "전화 지원",
+            "dedicatedManager": "전담 매니저"
           },
           "included": "추가 포함: {list}",
           "ultraTagline": "모두 무제한",

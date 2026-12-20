@@ -5221,6 +5221,12 @@
           "status": "Status",
           "downloadInvoice": "Download invoice"
         },
+        "extraFeatures": {
+          "title": "Courtesy of Louez",
+          "description": "These features are included on top of your plan.",
+          "badge": "Complimentary",
+          "tooltip": "Louez gives you this feature."
+        },
         "plans": {
           "title": "Choose your plan",
           "features": {
@@ -5256,7 +5262,10 @@
             "aiPhoneCard": "AI phone receptionist for your customers",
             "priorityPhoneSupport": "Priority support with callback",
             "bonusAiCredits": "{count} AI credits / month (AI photos…)",
-            "bonusSms": "{count} reminder SMS / month"
+            "bonusSms": "{count} reminder SMS / month",
+            "apiAccess": "API access",
+            "phoneSupport": "Phone support",
+            "dedicatedManager": "Dedicated account manager"
           },
           "included": "Also included: {list}",
           "ultraTagline": "All unlimited",

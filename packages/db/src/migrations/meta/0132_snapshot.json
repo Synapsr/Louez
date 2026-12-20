@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "5a0405c3-254a-4c2a-8d09-c5cf25003b8b",
-  "prevId": "53535b7e-c963-48b6-9165-d90f98f2be55",
+  "id": "53535b7e-c963-48b6-9165-d90f98f2be55",
+  "prevId": "5c7c1eac-43d4-4735-b5ed-a4b5bd07c720",
   "tables": {
     "account_departure_reason_counters": {
       "name": "account_departure_reason_counters",
@@ -13532,6 +13532,60 @@
       },
       "checkConstraint": {}
     },
+    "store_extra_features": {
+      "name": "store_extra_features",
+      "columns": {
+        "store_id": {
+          "name": "store_id",
+          "type": "varchar(21)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "feature": {
+          "name": "feature",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "store_extra_features_store_id_stores_id_fk": {
+          "name": "store_extra_features_store_id_stores_id_fk",
+          "tableFrom": "store_extra_features",
+          "tableTo": "stores",
+          "columnsFrom": [
+            "store_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "store_extra_features_store_id_feature_pk": {
+          "name": "store_extra_features_store_id_feature_pk",
+          "columns": [
+            "store_id",
+            "feature"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
     "store_integrations": {
       "name": "store_integrations",
       "columns": {
@@ -15998,13 +16052,6 @@
         },
         "dismissed_notices": {
           "name": "dismissed_notices",
-          "type": "json",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "ai_data_consents": {
-          "name": "ai_data_consents",
           "type": "json",
           "primaryKey": false,
           "notNull": false,

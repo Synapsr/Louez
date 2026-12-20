@@ -4865,6 +4865,12 @@
           "status": "Status",
           "downloadInvoice": "Factuur downloaden"
         },
+        "extraFeatures": {
+          "title": "Cadeau van Louez",
+          "description": "Deze functies zijn inbegrepen bovenop je plan.",
+          "badge": "Cadeau",
+          "tooltip": "Louez biedt je deze functie aan."
+        },
         "plans": {
           "title": "Kies je plan",
           "features": {
@@ -4900,7 +4906,10 @@
             "aiPhoneCard": "AI-telefooncentrale voor uw klanten",
             "priorityPhoneSupport": "Prioriteitssupport met terugbelservice",
             "bonusAiCredits": "{count} AI-credits / maand (AI-foto’s…)",
-            "bonusSms": "{count} herinnerings-sms / maand"
+            "bonusSms": "{count} herinnerings-sms / maand",
+            "apiAccess": "API-toegang",
+            "phoneSupport": "Telefonische ondersteuning",
+            "dedicatedManager": "Vaste contactpersoon"
           },
           "included": "Ook inbegrepen: {list}",
           "ultraTagline": "Alles onbeperkt",

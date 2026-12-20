@@ -1,12 +1,10 @@
 import { getRequestConfig } from "next-intl/server";
 import { cookies, headers } from "next/headers";
 
+import { DEMO_LOCALE_HEADER } from "@/lib/landing-demos/policy";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 
-import { type Locale, defaultLocale, locales } from "./config";
-
-const isLocale = (value: string | null | undefined): value is Locale =>
-  Boolean(value) && (locales as readonly string[]).includes(value as string);
+import { AUTH_LOCALE_HEADER, type Locale, defaultLocale, isLocale } from "./config";
 
 /** The first supported language the browser asks for, or null when it names none. */
 function getPreferredLocaleFromHeader(acceptLanguage: string | null): Locale | null {
@@ -16,9 +14,10 @@ function getPreferredLocaleFromHeader(acceptLanguage: string | null): Locale | n
     .split(",")
     .map((lang) => {
       const [code, quality = "q=1"] = lang.trim().split(";");
-      const q = parseFloat(quality.replace("q=", "")) || 1;
-      return { code: code.toLowerCase().split("-")[0], q };
+      const q = Number(quality.trim().replace(/^q=/i, ""));
+      return { code: code.trim().toLowerCase().split("-")[0], q };
     })
+    .filter(({ q }) => q > 0 && q <= 1)
     .sort((a, b) => b.q - a.q);
 
   for (const { code } of languages) {
@@ -43,19 +42,20 @@ async function getStoreDefaultLocale(headerStore: Headers): Promise<Locale | nul
 }
 
 /**
- * Locale of the request, by precedence: the visitor's explicit choice (the
- * `NEXT_LOCALE` cookie set by the language switcher), the browser's
- * `Accept-Language` — an English visitor of a French store reads English
- * from the first screen — then the store's fallback language, then the
- * platform default. A crawler sends neither cookie nor preference, so a
- * store with a fallback language is indexed in that language.
+ * The proxy gives /login and /signup either the site's language or "browser",
+ * so neither path consults or changes a previous visitor's preference. A demo
+ * only overrides that preference for a valid link. Elsewhere the cookie wins,
+ * followed by the browser, the storefront's language and the app default.
  */
 export default getRequestConfig(async () => {
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
-  const cookieLocale = cookieStore.get("NEXT_LOCALE")?.value;
+  const preference =
+    headerStore.get(AUTH_LOCALE_HEADER) ??
+    headerStore.get(DEMO_LOCALE_HEADER) ??
+    cookieStore.get("NEXT_LOCALE")?.value;
 
-  const locale = isLocale(cookieLocale)
-    ? cookieLocale
+  const locale = isLocale(preference)
+    ? preference
     : (getPreferredLocaleFromHeader(headerStore.get("Accept-Language")) ??
       (await getStoreDefaultLocale(headerStore)) ??
       defaultLocale);

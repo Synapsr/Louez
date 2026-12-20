@@ -740,6 +740,11 @@ export interface PlanFeatures {
   dedicatedManager: boolean;
 }
 
+/** A feature a plan has or lacks (PlanFeatures without its limits). */
+export type BooleanPlanFeature = {
+  [Key in keyof PlanFeatures]: PlanFeatures[Key] extends boolean ? Key : never;
+}[keyof PlanFeatures];
+
 // ============================================================================
 // Review Booster Types
 // ============================================================================

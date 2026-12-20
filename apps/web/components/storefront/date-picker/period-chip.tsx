@@ -42,7 +42,8 @@ export const PeriodChip = ({ period, timezone, render, className, ...props }: Pe
       {...props}
     >
       <CalendarIcon className="size-4 text-muted-foreground" aria-hidden />
-      <span className="truncate">
+      {/* Keep the full accessible name when a narrow search bar only fits the calendar. */}
+      <span className="truncate @max-md/header-search:sr-only">
         {period
           ? formatRentalPeriod(period.start, period.end, { timezone, locale })
           : t("chooseDates")}

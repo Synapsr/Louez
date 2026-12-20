@@ -5220,6 +5220,12 @@
           "status": "Статус",
           "downloadInvoice": "Скачать счет"
         },
+        "extraFeatures": {
+          "title": "Подарок от Louez",
+          "description": "Эти функции доступны вам в дополнение к тарифу.",
+          "badge": "Подарок",
+          "tooltip": "Louez дарит вам эту функцию."
+        },
         "plans": {
           "title": "Выберите свой план",
           "features": {
@@ -5255,7 +5261,10 @@
             "aiPhoneCard": "ИИ-телефония для ответов клиентам",
             "priorityPhoneSupport": "Приоритетная поддержка с обратным звонком",
             "bonusAiCredits": "{count} ИИ-кредитов / мес. (ИИ-фото…)",
-            "bonusSms": "{count} SMS-напоминаний / мес."
+            "bonusSms": "{count} SMS-напоминаний / мес.",
+            "apiAccess": "Доступ к API",
+            "phoneSupport": "Поддержка по телефону",
+            "dedicatedManager": "Персональный менеджер"
           },
           "included": "Также включено: {list}",
           "ultraTagline": "Всё без ограничений",

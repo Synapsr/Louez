@@ -1,13 +1,10 @@
+import { fromZonedTime } from "date-fns-tz";
 import { z } from "zod";
 
-import {
-  type DismissibleNoticeId,
-  parseDismissedNotices,
-} from "@louez/api/contracts/dismissed-notices";
+import { parseDismissedNotices } from "@louez/api/contracts/dismissed-notices";
 
+import { env } from "@/env";
 import { V3_RELEASE } from "@/lib/whats-new.constants";
-
-export const V3_WELCOME_NOTICE_ID = "v3-welcome" satisfies DismissibleNoticeId;
 
 const replayPath = z.literal("/dashboard?welcome=v3");
 
@@ -21,8 +18,9 @@ export const isV3WelcomeReplay = (appUrl: string, path: string | null, isDemo: b
 export const shouldShowV3Welcome = (
   user: { createdAt: Date; dismissedNotices: unknown } | undefined,
   isDemo: boolean,
+  releaseTime = env.LOUEZ_V3_RELEASE_TIME || V3_RELEASE.defaultTime,
 ): boolean =>
   !isDemo &&
   !!user &&
-  user.createdAt.getTime() < Date.parse(V3_RELEASE.at) &&
-  !parseDismissedNotices(user.dismissedNotices).includes(V3_WELCOME_NOTICE_ID);
+  user.createdAt < fromZonedTime(`${V3_RELEASE.date}T${releaseTime}:00`, "Europe/Paris") &&
+  !parseDismissedNotices(user.dismissedNotices).includes(V3_RELEASE.noticeId);
