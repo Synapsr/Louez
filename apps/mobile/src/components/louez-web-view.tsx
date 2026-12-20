@@ -82,6 +82,16 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
     hasRecentViewTouch: bridge.hasRecentViewTouch,
   });
 
+  // The script stays the same for the life of a WebView: on iOS a new script
+  // re-registers the message handler, and the open page's bridge then fails
+  // (InvalidAccessError) until it reloads. It starts with the insets of its
+  // mount (a new WebView, a new nonce); later ones go through setInsetsScript.
+  const [mountInsets, setMountInsets] = useState({ nonce: bridge.nonce, ...insets });
+  let startInsets = mountInsets;
+  if (mountInsets.nonce !== bridge.nonce) {
+    startInsets = { nonce: bridge.nonce, ...insets };
+    setMountInsets(startInsets);
+  }
   const script = useMemo(
     () =>
       bridge.nonce
@@ -90,12 +100,12 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
             platform: PLATFORM,
             appVersion: APP_VERSION,
             nonce: bridge.nonce,
-            insets: { top: insets.top, bottom: insets.bottom },
+            insets: { top: startInsets.top, bottom: startInsets.bottom },
             screen: kindOf(screen),
             tab,
           })
         : undefined,
-    [bridge.nonce, insets.top, insets.bottom, screen, tab],
+    [bridge.nonce, startInsets.top, startInsets.bottom, screen, tab],
   );
 
   // The insets follow the tab bar, the keyboard and rotation, live.
