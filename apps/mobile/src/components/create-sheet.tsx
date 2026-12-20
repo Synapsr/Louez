@@ -5,11 +5,16 @@ import { chooseCreateAction, shareStore } from "../create-actions";
 import { usePalette } from "../hooks/use-palette";
 import { useStrings } from "../i18n/use-strings";
 import { useShell } from "../shell-store";
+import type { Palette } from "../theme";
 import { CreateActionRow } from "./create-action-row";
 import { LUCIDE_ICONS } from "./lucide-icons";
 
 /** Material 3 sheet corners (Android draws the sheet itself). */
 export const ANDROID_SHEET_CORNER_RADIUS = 28;
+
+/** The sheet's ground is the dashboard's sidebar: stone by day, the page's ground at night. */
+export const createSheetGround = (palette: Palette): string =>
+  palette.scheme === "dark" ? palette.background : palette.muted;
 
 interface CreateSheetProps {
   onClose(): void;
@@ -21,8 +26,7 @@ export const CreateSheet = ({ onClose }: CreateSheetProps) => {
   const strings = useStrings();
   const safeArea = useSafeAreaInsets();
   const storeUrl = useShell((state) => state.latestPage?.storeUrl ?? null);
-  // The sheet's ground is the dashboard's sidebar: stone by day, the page's ground at night.
-  const ground = palette.scheme === "dark" ? palette.background : palette.muted;
+  const ground = createSheetGround(palette);
 
   return (
     <View

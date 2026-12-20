@@ -3,10 +3,10 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Platform } from "react-native";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 
 import { clearTransferFiles } from "../bridge/files";
-import { ANDROID_SHEET_CORNER_RADIUS } from "../components/create-sheet";
+import { ANDROID_SHEET_CORNER_RADIUS, createSheetGround } from "../components/create-sheet";
 import { useForegroundEvents } from "../hooks/use-foreground-events";
 import { usePalette } from "../hooks/use-palette";
 import { setUpNotifications } from "../push";
@@ -63,7 +63,7 @@ const Shell = () => {
                   sheetCornerRadius: ANDROID_SHEET_CORNER_RADIUS,
                   contentStyle: { backgroundColor: "transparent" },
                 }
-              : { contentStyle: { backgroundColor: palette.muted } }),
+              : { contentStyle: { backgroundColor: createSheetGround(palette) } }),
           }}
         />
         <Stack.Screen
@@ -80,7 +80,7 @@ const Shell = () => {
 };
 
 const RootLayout = () => (
-  <SafeAreaProvider>
+  <SafeAreaProvider initialMetrics={initialWindowMetrics}>
     <Shell />
   </SafeAreaProvider>
 );
