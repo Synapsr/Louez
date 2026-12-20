@@ -13,7 +13,7 @@ export const ExtraFeatureBadge = () => {
   const t = useTranslations("dashboard.settings.subscription.extraFeatures");
   return (
     <Tooltip>
-      <TooltipTrigger render={<Badge variant="default" className="gap-xs" />}>
+      <TooltipTrigger render={<Badge variant="default" tabIndex={0} className="gap-xs" />}>
         <GiftIcon className="size-3.5" aria-hidden />
         {t("badge")}
       </TooltipTrigger>
