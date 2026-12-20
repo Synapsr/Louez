@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Nummer wählen",
-              "description": "Eine neue Nummer oder die Weiterleitung Ihrer bisherigen Leitung."
+              "description": "Eine neue Nummer oder die Weiterleitung Ihrer bisherigen Leitung.",
+              "descriptionInApp": "Die Weiterleitung Ihrer bisherigen Leitung."
             },
             "brief": {
               "title": "Briefen Sie ihn wie einen neuen Mitarbeiter",

@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "选择号码",
-              "description": "新号码，或从现有线路转接。"
+              "description": "新号码，或从现有线路转接。",
+              "descriptionInApp": "从现有线路转接。"
             },
             "brief": {
               "title": "像培训新员工一样设定",

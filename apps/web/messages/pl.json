@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Wybierz numer",
-              "description": "Nowy numer lub przekierowanie z obecnej linii."
+              "description": "Nowy numer lub przekierowanie z obecnej linii.",
+              "descriptionInApp": "Przekierowanie z obecnej linii."
             },
             "brief": {
               "title": "Przeszkol go jak nowego pracownika",

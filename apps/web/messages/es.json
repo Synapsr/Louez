@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Elige su número",
-              "description": "Un número nuevo o el desvío de tu línea actual."
+              "description": "Un número nuevo o el desvío de tu línea actual.",
+              "descriptionInApp": "El desvío de tu línea actual."
             },
             "brief": {
               "title": "Infórmalo como a un nuevo empleado",

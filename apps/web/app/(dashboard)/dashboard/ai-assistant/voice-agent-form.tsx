@@ -573,11 +573,15 @@ export const VoiceAgentForm = ({
                 title={tIntro("title")}
                 description={tIntro("description")}
                 // As the advisor's: how it works, numbered, as the copy's one list.
+                // In the app, no number is rented: only forwarding is offered.
                 inlineSteps={(["number", "brief", "follow"] as const).map((key) => ({
                   title: tIntro(`steps.${key}.title`),
-                  description: tIntro(`steps.${key}.description`, {
-                    page: tPages("conversations.title"),
-                  }),
+                  description:
+                    key === "number" && !purchasesAllowed
+                      ? tIntro("steps.number.descriptionInApp")
+                      : tIntro(`steps.${key}.description`, {
+                          page: tPages("conversations.title"),
+                        }),
                 }))}
                 cta={
                   <Button type="button" onClick={goToSetup}>

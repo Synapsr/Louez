@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Choisissez son numéro",
-              "description": "Un nouveau numéro, ou le renvoi de votre ligne actuelle."
+              "description": "Un nouveau numéro, ou le renvoi de votre ligne actuelle.",
+              "descriptionInApp": "Le renvoi de votre ligne actuelle."
             },
             "brief": {
               "title": "Briefez-le comme un nouvel employé",

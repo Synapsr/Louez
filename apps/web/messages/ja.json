@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "番号を選ぶ",
-              "description": "新しい番号、または現在の回線からの転送。"
+              "description": "新しい番号、または現在の回線からの転送。",
+              "descriptionInApp": "現在の回線からの転送。"
             },
             "brief": {
               "title": "新しいスタッフのように指示する",

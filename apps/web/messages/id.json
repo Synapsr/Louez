@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Pilih nomornya",
-              "description": "Nomor baru, atau pengalihan dari saluran Anda saat ini."
+              "description": "Nomor baru, atau pengalihan dari saluran Anda saat ini.",
+              "descriptionInApp": "Pengalihan dari saluran Anda saat ini."
             },
             "brief": {
               "title": "Arahkan seperti karyawan baru",

@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Pick its number",
-              "description": "A new number, or forwarding from your current line."
+              "description": "A new number, or forwarding from your current line.",
+              "descriptionInApp": "Forwarding from your current line."
             },
             "brief": {
               "title": "Brief it like a new employee",

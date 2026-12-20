@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Kies het nummer",
-              "description": "Een nieuw nummer, of doorschakeling van uw huidige lijn."
+              "description": "Een nieuw nummer, of doorschakeling van uw huidige lijn.",
+              "descriptionInApp": "Doorschakeling van uw huidige lijn."
             },
             "brief": {
               "title": "Instrueer het als een nieuwe medewerker",

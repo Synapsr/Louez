@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "번호 선택",
-              "description": "새 번호 또는 현재 회선의 착신 전환."
+              "description": "새 번호 또는 현재 회선의 착신 전환.",
+              "descriptionInApp": "현재 회선의 착신 전환."
             },
             "brief": {
               "title": "새 직원처럼 안내하기",

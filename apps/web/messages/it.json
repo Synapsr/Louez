@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Scegli il suo numero",
-              "description": "Un nuovo numero, o l'inoltro della tua linea attuale."
+              "description": "Un nuovo numero, o l'inoltro della tua linea attuale.",
+              "descriptionInApp": "L'inoltro della tua linea attuale."
             },
             "brief": {
               "title": "Istruiscilo come un nuovo dipendente",

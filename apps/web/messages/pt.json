@@ -612,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Escolha o número",
-              "description": "Um número novo, ou o reencaminhamento da sua linha atual."
+              "description": "Um número novo, ou o reencaminhamento da sua linha atual.",
+              "descriptionInApp": "O reencaminhamento da sua linha atual."
             },
             "brief": {
               "title": "Instrua-o como um novo funcionário",
