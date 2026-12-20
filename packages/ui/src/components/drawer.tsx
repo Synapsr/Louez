@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 
 import { cn } from "@louez/utils";
 import { MODAL_DISMISS_ATTRIBUTE, MODAL_FOOTER_DISMISS_START } from "@louez/ui/lib/modal-footer";
+import { INITIAL_VIRTUAL_KEYBOARD, nextVirtualKeyboard } from "@louez/ui/lib/virtual-keyboard";
 
 import { Button } from "./button";
 import { ScrollArea } from "./scroll-area";
@@ -154,12 +155,18 @@ function useVisualViewportBounds(enabled: boolean): VisualViewportBounds {
     }
 
     const visualViewport = window.visualViewport;
+    let keyboard = INITIAL_VIRTUAL_KEYBOARD;
     const updateBounds = () => {
-      const nextBounds = {
-        height: Math.round(visualViewport.height),
-        keyboardOpen:
+      keyboard = nextVirtualKeyboard(keyboard, {
+        textEntryFocused:
           window.matchMedia(VIRTUAL_KEYBOARD_MEDIA_QUERY).matches &&
           isTextEntryElement(document.activeElement),
+        height: visualViewport.height,
+        width: window.innerWidth,
+      });
+      const nextBounds = {
+        height: Math.round(visualViewport.height),
+        keyboardOpen: keyboard.open,
         offsetTop: Math.round(visualViewport.offsetTop),
       };
 
