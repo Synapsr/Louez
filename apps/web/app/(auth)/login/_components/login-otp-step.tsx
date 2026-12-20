@@ -22,7 +22,10 @@ export const LoginOtpStep = ({
   onUseDifferentEmail,
 }: LoginOtpStepProps) => {
   const t = useTranslations("auth");
-  const { form, isPending, rootError } = useOtpStep({ email, flow });
+  const { form, isPending, isRequestingNewCode, requestNewCode, rootError } = useOtpStep({
+    email,
+    flow,
+  });
 
   return (
     <div className="space-y-[calc(var(--space-xxl)*4/3)]">
@@ -78,6 +81,16 @@ export const LoginOtpStep = ({
             </form.Form>
           </form.AppForm>
 
+          <Button
+            variant="ghost"
+            size="xl"
+            onClick={() => void requestNewCode()}
+            className="w-full"
+            disabled={isPending && !isRequestingNewCode}
+            isPending={isRequestingNewCode}
+          >
+            {t("requestNewCode")}
+          </Button>
           <Button
             variant="ghost"
             size="xl"
