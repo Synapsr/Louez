@@ -204,6 +204,8 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
     await schema.db.insert(schema.nativePushTokens).values(device("phone"));
     Reflect.set(env, "VAPID_PRIVATE_KEY", "private");
     Reflect.set(env, "EXPO_ACCESS_TOKEN", undefined);
+    const { log } = await import("@/lib/evlog");
+    const warn = mock.method(log, "warn", () => {});
     const notificationSettings = {
       ...DEFAULT_NOTIFICATION_SETTINGS,
       payment_received: { email: false, sms: false, discord: false, push: true },
@@ -217,6 +219,17 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
       event: "payment_received",
       url: browsers[0].url,
     });
+    // The app is in use without the token: said once, not on every push.
+    await dispatcher.dispatchNotification("payment_received", payment, deps);
+    const { collectNativePushReceipts } = await import("@/lib/push/expo");
+    await collectNativePushReceipts();
+    const missing = warn.mock.calls.filter((call) =>
+      call.arguments.some((argument: unknown) =>
+        String(argument).startsWith("EXPO_ACCESS_TOKEN is not set"),
+      ),
+    );
+    assert.equal(missing.length, 1);
+    warn.mock.restore();
   });
 
   test("disabled events, test reservations and demo stores never push", async () => {

@@ -258,4 +258,7 @@ path list in the protocol).
   `louez://native-return?to=<path>` after a system browser session.
 - The shell signals above, the inset CSS variables on sticky and fixed
   elements, and hiding purchase entries in the app.
-- Push sending: notifications carry `data.url` with a dashboard path.
+- Push sending: notifications carry `data.url` with a dashboard path. In
+  production, Expo's enhanced push security is on for the project and the
+  server sends with its access token (`EXPO_ACCESS_TOKEN`); without it the
+  server still sends, and logs a warning once the app is in use.

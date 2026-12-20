@@ -48,6 +48,26 @@ type Device = Pick<typeof tokens.$inferSelect, "id" | "token" | "platform">;
 type Ticket = z.infer<typeof ticketSchema>;
 type Message = { title: string; body: string; data: NativePushData };
 
+let accessTokenWarned = false;
+
+/**
+ * Pushes go out without Expo's access token when it is unset, so a
+ * self-hosted instance without the app needs nothing. Once the app is in use
+ * (a phone registered or a push ticket waiting, or the app's association
+ * variables set), the missing token is said once per process: production
+ * turns on Expo's enhanced push security, which refuses a push without it.
+ */
+function warnIfAccessTokenMissing(inUse: boolean) {
+  if (accessTokenWarned || env.EXPO_ACCESS_TOKEN) return;
+  if (!inUse && !env.NATIVE_APP_IOS_APP_IDS && !env.NATIVE_APP_ANDROID_PACKAGE) return;
+  accessTokenWarned = true;
+  log.warn(
+    "notifications",
+    "EXPO_ACCESS_TOKEN is not set while the Louez app is in use: turn on Expo's enhanced push security for the project and set its access token, or anyone who learns a phone's push token can send it notifications.",
+  );
+}
+
+/** Expo's access token, when set, as a bearer token on every request. */
 const expoHeaders = () => ({
   "Content-Type": "application/json",
   ...(env.EXPO_ACCESS_TOKEN ? { Authorization: `Bearer ${env.EXPO_ACCESS_TOKEN}` } : {}),
@@ -188,6 +208,8 @@ export async function sendNativePush(
         : undefined,
     );
 
+  warnIfAccessTokenMissing(devices.length > 0);
+
   let sent = false;
   if (deliveryKey) {
     const [earlier] = await db
@@ -283,6 +305,7 @@ export async function collectNativePushReceipts(): Promise<{
     .delete(tickets)
     .where(lt(tickets.createdAt, sql`NOW(3) - INTERVAL ${RECEIPT_LIFETIME_HOURS} HOUR`));
   const result = { checked: 0, removed: 0, failed: 0, expired: dropped.affectedRows };
+  warnIfAccessTokenMissing(false);
 
   let after: { createdAt: Date; id: string } | undefined;
   for (let page = 0; page < RECEIPT_PAGES_PER_RUN; page += 1) {
@@ -303,6 +326,7 @@ export async function collectNativePushReceipts(): Promise<{
       .orderBy(asc(tickets.createdAt), asc(tickets.id))
       .limit(RECEIPT_BATCH_SIZE);
     if (!due.length) break;
+    warnIfAccessTokenMissing(true);
 
     const receipts = await fetchReceipts(due.map((ticket) => ticket.id));
     if (!receipts) {
