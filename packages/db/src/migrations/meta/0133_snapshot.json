@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "5a0405c3-254a-4c2a-8d09-c5cf25003b8b",
-  "prevId": "53535b7e-c963-48b6-9165-d90f98f2be55",
+  "id": "5c7c1eac-43d4-4735-b5ed-a4b5bd07c720",
+  "prevId": "75e79417-e85b-4bc4-800f-5a4652c19bf2",
   "tables": {
     "account_departure_reason_counters": {
       "name": "account_departure_reason_counters",
@@ -6202,60 +6202,6 @@
           "name": "marketplace_catalog_tombstones_id",
           "columns": [
             "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "native_push_deliveries": {
-      "name": "native_push_deliveries",
-      "columns": {
-        "effect_id": {
-          "name": "effect_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "device_id": {
-          "name": "device_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "native_push_deliveries_effect_id_api_effects_id_fk": {
-          "name": "native_push_deliveries_effect_id_api_effects_id_fk",
-          "tableFrom": "native_push_deliveries",
-          "tableTo": "api_effects",
-          "columnsFrom": [
-            "effect_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "native_push_deliveries_effect_id_device_id_pk": {
-          "name": "native_push_deliveries_effect_id_device_id_pk",
-          "columns": [
-            "effect_id",
-            "device_id"
           ]
         }
       },
@@ -16052,13 +15998,6 @@
         },
         "dismissed_notices": {
           "name": "dismissed_notices",
-          "type": "json",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "ai_data_consents": {
-          "name": "ai_data_consents",
           "type": "json",
           "primaryKey": false,
           "notNull": false,

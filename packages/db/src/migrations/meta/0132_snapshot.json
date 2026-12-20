@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "53535b7e-c963-48b6-9165-d90f98f2be55",
-  "prevId": "5c7c1eac-43d4-4735-b5ed-a4b5bd07c720",
+  "id": "75e79417-e85b-4bc4-800f-5a4652c19bf2",
+  "prevId": "3d29303c-a09c-444c-af3c-f7294c0ff27c",
   "tables": {
     "account_departure_reason_counters": {
       "name": "account_departure_reason_counters",
@@ -6208,60 +6208,6 @@
       "uniqueConstraints": {},
       "checkConstraint": {}
     },
-    "native_push_deliveries": {
-      "name": "native_push_deliveries",
-      "columns": {
-        "effect_id": {
-          "name": "effect_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "device_id": {
-          "name": "device_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "native_push_deliveries_effect_id_api_effects_id_fk": {
-          "name": "native_push_deliveries_effect_id_api_effects_id_fk",
-          "tableFrom": "native_push_deliveries",
-          "tableTo": "api_effects",
-          "columnsFrom": [
-            "effect_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "native_push_deliveries_effect_id_device_id_pk": {
-          "name": "native_push_deliveries_effect_id_device_id_pk",
-          "columns": [
-            "effect_id",
-            "device_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
     "native_push_tickets": {
       "name": "native_push_tickets",
       "columns": {
@@ -10721,60 +10667,6 @@
           ]
         }
       },
-      "checkConstraint": {}
-    },
-    "push_deliveries": {
-      "name": "push_deliveries",
-      "columns": {
-        "effect_id": {
-          "name": "effect_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "provider": {
-          "name": "provider",
-          "type": "enum('browser','native')",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "push_deliveries_effect_id_api_effects_id_fk": {
-          "name": "push_deliveries_effect_id_api_effects_id_fk",
-          "tableFrom": "push_deliveries",
-          "tableTo": "api_effects",
-          "columnsFrom": [
-            "effect_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "push_deliveries_effect_id_provider_pk": {
-          "name": "push_deliveries_effect_id_provider_pk",
-          "columns": [
-            "effect_id",
-            "provider"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
       "checkConstraint": {}
     },
     "push_subscriptions": {

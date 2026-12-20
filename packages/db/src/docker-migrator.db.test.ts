@@ -68,8 +68,10 @@ const RELEASE = [
   "0129_reservation_item_tulip_insured",
   "0130_store_extra_features",
   "0131_native_push_tokens",
-  "0132_native_push_deliveries",
-  "0133_ai_data_consents",
+  "0132_native_push_tickets",
+  "0133_push_deliveries",
+  "0134_native_push_deliveries",
+  "0135_ai_data_consents",
 ];
 
 interface Journal {
