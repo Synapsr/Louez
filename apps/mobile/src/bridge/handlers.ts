@@ -52,6 +52,8 @@ export interface RequestContext {
   openPage(path: string): void;
   /** Real touches on the calling WebView. */
   touches: TouchClock;
+  /** False once the calling document is gone (another page, a new WebView). */
+  isCurrent(): boolean;
 }
 
 const done = (result: unknown): RequestOutcome => ({ ok: true, result });
@@ -175,7 +177,8 @@ async function authSession(
   const end = await WebBrowser.openAuthSessionAsync(params.url, LOUEZ_NATIVE_RETURN_URL_PREFIX);
   const answer = readAuthSessionEnd(end, BACKEND_ORIGIN);
   if (!answer.ok) return failed("failed", answer.message);
-  if (answer.result.returnPath) context.openPage(answer.result.returnPath);
+  // The session may outlast the page that started it.
+  if (answer.result.returnPath && context.isCurrent()) context.openPage(answer.result.returnPath);
   return done(answer.result);
 }
 

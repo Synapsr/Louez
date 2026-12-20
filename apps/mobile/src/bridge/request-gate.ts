@@ -12,7 +12,10 @@
  *   a file the page fetched and handed over first may take longer, when its
  *   transfer started right after a touch;
  * - one sheet, dialog or browser at a time, across the app;
- * - haptics at a human pace.
+ * - haptics at a human pace;
+ * - a request belongs to the document that sent it: once the WebView starts
+ *   another one (or a new WebView mounts), its delayed steps and its answer
+ *   are dropped, and the touches seen before count no more.
  */
 import { NATIVE_USER_GESTURE_REQUESTS, type NativeRequestType } from "./protocol";
 
@@ -46,9 +49,36 @@ export class TouchClock {
     this.lastTouchAt = this.now();
   }
 
+  /** Forgets the touches seen so far. */
+  reset(): void {
+    this.lastTouchAt = Number.NEGATIVE_INFINITY;
+  }
+
   /** A touch in the last TOUCH_WINDOW_MS. */
   recent(): boolean {
     return this.now() - this.lastTouchAt <= TOUCH_WINDOW_MS;
+  }
+}
+
+/** The document one WebView shows, and the real touches on it. */
+export class DocumentScope {
+  private generation = 0;
+  readonly touches: TouchClock;
+
+  constructor(now: () => number = Date.now) {
+    this.touches = new TouchClock(now);
+  }
+
+  /** Another document started, or a new WebView mounted. */
+  next(): void {
+    this.generation++;
+    this.touches.reset();
+  }
+
+  /** A check that stays true while the document of this moment is still the one shown. */
+  current(): () => boolean {
+    const generation = this.generation;
+    return () => generation === this.generation;
   }
 }
 

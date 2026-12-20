@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  DocumentScope,
   FILE_FLOW_WINDOW_MS,
   HAPTICS_INTERVAL_MS,
   RequestLimits,
@@ -92,6 +93,32 @@ describe("touchAllows", () => {
     const time = clock();
     const touches = new TouchClock(time.now);
     assert.equal(touchAllows("share", touches, { now: time.now(), assisted: true }), true);
+  });
+});
+
+describe("DocumentScope", () => {
+  it("voids what the previous document started", () => {
+    const scope = new DocumentScope();
+    const first = scope.current();
+    assert.equal(first(), true);
+    assert.equal(first(), true);
+    scope.next();
+    assert.equal(first(), false);
+    const second = scope.current();
+    assert.equal(second(), true);
+    scope.next();
+    assert.equal(second(), false);
+  });
+
+  it("forgets the touches seen on the previous document", () => {
+    const time = clock();
+    const scope = new DocumentScope(time.now);
+    scope.touches.touched();
+    assert.equal(touchAllows("share", scope.touches, { now: time.now(), assisted: false }), true);
+    scope.next();
+    assert.equal(touchAllows("share", scope.touches, { now: time.now(), assisted: false }), false);
+    scope.touches.touched();
+    assert.equal(touchAllows("share", scope.touches, { now: time.now(), assisted: false }), true);
   });
 });
 

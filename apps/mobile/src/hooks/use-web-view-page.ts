@@ -25,6 +25,7 @@ import {
 import { shellStore } from "../shell-store";
 import { tabWarmup } from "../tab-warmup";
 import { dropTransfersOf } from "../bridge/handlers";
+import type { DocumentScope } from "../bridge/request-gate";
 import { useOnline } from "./use-online";
 
 export interface WebViewPage {
@@ -81,8 +82,10 @@ export function useWebViewPage(options: {
   onPageLoaded(): void;
   /** Transfers of this WebView's documents. */
   owner: string;
+  /** Moved on at each new document and each new WebView (request-gate.ts). */
+  scope: DocumentScope;
 }): WebViewPage {
-  const { screen, ref, initialPath, onPageLoaded, owner } = options;
+  const { screen, ref, initialPath, onPageLoaded, owner, scope } = options;
   const [mount, setMount] = useState(() => ({ key: 0, url: urlFor(initialPath) }));
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -117,13 +120,14 @@ export function useWebViewPage(options: {
   const remount = useCallback(
     (url: string) => {
       nav.current = { url, canGoBack: false, loadedThisMount: false };
+      scope.next();
       load.reset();
       setFailed(false);
       setLoaded(false);
       setRefreshing(false);
       setMount((current) => ({ key: current.key + 1, url }));
     },
-    [load],
+    [load, scope],
   );
 
   const open = useCallback(
@@ -165,6 +169,7 @@ export function useWebViewPage(options: {
       // Android also reports a client-side history change here, not loading.
       if (PLATFORM === "android" && event.nativeEvent.loading === false) return;
       nav.current.url = event.nativeEvent.url || nav.current.url;
+      scope.next();
       shellStore.update((state) => documentStarted(state, screen));
       dropTransfersOf(owner);
     },

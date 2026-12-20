@@ -6,6 +6,7 @@ import type { DataDetectorTypes } from "react-native-webview/lib/WebViewTypes";
 
 import { dropTransfersOf } from "../bridge/handlers";
 import { buildInjectedScript, setInsetsScript } from "../bridge/injected";
+import { DocumentScope } from "../bridge/request-gate";
 import {
   APP_VERSION,
   BACKEND_ORIGIN,
@@ -67,10 +68,11 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
   const onPageLoaded = useCallback(() => {
     ref.current?.injectJavaScript(setInsetsScript(insetsRef.current));
   }, []);
-  const page = useWebViewPage({ screen, ref, initialPath, onPageLoaded, owner });
+  const [scope] = useState(() => new DocumentScope());
+  const page = useWebViewPage({ screen, ref, initialPath, onPageLoaded, owner, scope });
   const { open } = page;
   const context = useMemo(() => ({ owner, openPage: open }), [owner, open]);
-  const bridge = useWebViewBridge({ screen, ref, context, mountKey: page.mount.key });
+  const bridge = useWebViewBridge({ screen, ref, context, mountKey: page.mount.key, scope });
   const policy = useNavigationPolicy(screen, open, bridge.hasRecentTouch);
 
   const script = useMemo(

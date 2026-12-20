@@ -209,6 +209,9 @@ pnpm protocol:check   # fails when the copy drifts (also part of pnpm test)
   seconds (a file handed over may take 2 minutes when its transfer started
   right after the touch).
   One sheet, dialog or browser shows at a time; haptics are throttled.
+  A request belongs to its document: once the WebView starts another page
+  or a new WebView mounts, its pending steps and its answer are dropped and
+  the touches seen before no longer count.
 - **Shell signals** (web → app, never answered): `page` (path, title,
   signed in, user, store, store URL, theme, locale, background), `chrome`
   (hide the tab bar), `overlay` (a dialog or sheet is open), `scroll`

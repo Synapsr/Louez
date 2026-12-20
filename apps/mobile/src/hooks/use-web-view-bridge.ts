@@ -4,7 +4,7 @@ import type { WebView, WebViewMessageEvent } from "react-native-webview";
 
 import { type RequestContext, handleRequest, isScreenReaderOn } from "../bridge/handlers";
 import { createBridgeNonce, openEnvelope } from "../bridge/envelope";
-import { MODAL_REQUESTS, TouchClock } from "../bridge/request-gate";
+import { type DocumentScope, MODAL_REQUESTS } from "../bridge/request-gate";
 import { deliverScript } from "../bridge/injected";
 import { type NativeToWebMessage, isNativeAppPagePath } from "../bridge/protocol";
 import { readBridgeMessage } from "../bridge/validate";
@@ -39,21 +39,23 @@ export interface WebViewBridge {
  * The page ↔ app channel of one WebView: only messages of the dashboard's
  * origin, in an envelope with this WebView's nonce, and valid to the letter
  * reach the shell. A request is answered `accepted` at once, then with its
- * `response`.
+ * `response`, unless the WebView moved to another document meanwhile.
  */
 export function useWebViewBridge(options: {
   screen: ScreenKey;
   ref: RefObject<WebView<object> | null>;
-  context: Omit<RequestContext, "touches">;
+  context: Omit<RequestContext, "touches" | "isCurrent">;
   /** The WebView's mount (its React key). */
   mountKey: number;
+  /** The document shown, moved on by useWebViewPage. */
+  scope: DocumentScope;
 }): WebViewBridge {
-  const { screen, ref, context, mountKey } = options;
+  const { screen, ref, context, mountKey, scope } = options;
+  const { touches } = scope;
   const [mount, setMount] = useState(() => ({
     key: mountKey,
     nonce: createBridgeNonce(Crypto.randomUUID),
   }));
-  const [touches] = useState(() => new TouchClock());
   let { nonce } = mount;
   if (mount.key !== mountKey) {
     nonce = createBridgeNonce(Crypto.randomUUID);
@@ -95,13 +97,18 @@ export function useWebViewBridge(options: {
         case "request": {
           const { request } = message;
           const { id } = request;
+          const isCurrent = scope.current();
           deliver({ type: "accepted", id });
           // Android sends nothing to its views while another screen (the share
           // sheet, a viewer, the in-app browser) covers the app: the page gets
           // its `accepted` before one opens, not once it is closed.
           (MODAL_REQUESTS.has(request.type) ? afterTwoFrames() : Promise.resolve())
-            .then(() => handleRequest(request, { ...context, touches }))
-            .then((outcome) =>
+            .then(() =>
+              isCurrent() ? handleRequest(request, { ...context, touches, isCurrent }) : null,
+            )
+            .then((outcome) => {
+              // The page that asked is gone: nobody waits for the answer.
+              if (!outcome || !isCurrent()) return;
               deliver(
                 outcome.ok
                   ? { type: "response", id, ok: true, result: outcome.result }
@@ -111,13 +118,13 @@ export function useWebViewBridge(options: {
                       ok: false,
                       error: { code: outcome.code, message: outcome.message },
                     },
-              ),
-            )
+              );
+            })
             .catch(() => {});
         }
       }
     },
-    [nonce, screen, deliver, context, touches],
+    [nonce, screen, deliver, context, touches, scope],
   );
 
   const onTouch = useCallback(() => touches.touched(), [touches]);
