@@ -180,12 +180,17 @@ export default async function DashboardMainLayout({ children }: { children: Reac
   // whole path, and it goes away on its own once the store is set up.
   const assistant = !store.demoVertical && !hasAgentConnection ? getMcpEndpoint() : null;
   const isDemo = Boolean(demo || store.demoVertical);
+  // Inside the Louez app the app draws the tab bar; the page only feeds it.
+  const { isNativeApp } = await getNativeAppContext();
   const replayV3Welcome = isV3WelcomeReplay(
     env.NEXT_PUBLIC_APP_URL,
     (await headers()).get(LOGIN_CALLBACK_PATH_HEADER),
     isDemo,
   );
-  const showV3Welcome = replayV3Welcome || shouldShowV3Welcome(userPreferences, isDemo);
+  // The web's V3 tour stays out of the app: the app has its own first-launch
+  // tour, and it loads every tab ahead of time, so each would open it again.
+  const showV3Welcome =
+    !isNativeApp && (replayV3Welcome || shouldShowV3Welcome(userPreferences, isDemo));
   // The sidebar's content, which the Menu page (/dashboard/menu) lists too.
   const sidebarData: DashboardSidebarProps = {
     planSlug,
@@ -209,8 +214,6 @@ export default async function DashboardMainLayout({ children }: { children: Reac
     reservationsPaused: billingAccess !== null && !billingAccess.policy.acceptsReservations,
   };
 
-  // Inside the Louez app the app draws the tab bar; the page only feeds it.
-  const { isNativeApp } = await getNativeAppContext();
   // The app asks before a feature sends the user's data to an AI provider.
   const aiDataFeatures = aiDataConsentStateOf(
     parseAiDataConsents(userPreferences?.aiDataConsents),
