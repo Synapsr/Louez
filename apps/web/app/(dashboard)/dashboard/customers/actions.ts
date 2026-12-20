@@ -195,10 +195,7 @@ export async function createCustomer(data: CustomerInput) {
       return customer.id;
     });
 
-    notifyCustomerCreated(
-      { id: store.id, name: store.name, slug: store.slug },
-      { firstName: validated.firstName, lastName: validated.lastName, email: validated.email },
-    ).catch(() => {});
+    notifyCustomerCreated({ id: store.id, name: store.name, slug: store.slug }).catch(() => {});
 
     revalidatePath("/dashboard/customers");
     return { success: true, customerId };

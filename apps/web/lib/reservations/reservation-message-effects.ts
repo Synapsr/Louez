@@ -517,14 +517,13 @@ export function createReservationMessageEffectSenders(
       async (payload, context) => {
         const reservation = await loadReservation(payload.storeId, payload.reservationId);
         if (!reservation) return { skipped: "reservation_gone: the reservation is gone" };
-        const { store, customer } = reservation;
+        const { store } = reservation;
         return deps.sendPlatformReservationCreated(
           payload.channel,
           { id: store.id, name: store.name, slug: store.slug },
           {
             id: payload.reservationId,
             number: reservation.number,
-            customerName: `${customer.firstName} ${customer.lastName}`,
             totalAmount: parseFloat(payload.totalAmount),
             currency: reservation.currency ?? store.settings?.currency,
           },

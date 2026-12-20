@@ -770,7 +770,6 @@ describe(
             reservation: {
               id: CONFIRMED,
               number: "2030-0002",
-              customerName: "Ada Lovelace",
               totalAmount: 70,
               currency: "GBP",
             },

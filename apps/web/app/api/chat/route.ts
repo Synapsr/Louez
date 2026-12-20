@@ -158,7 +158,7 @@ export async function POST(req: Request) {
     activeChatId = created.id;
 
     // Fire-and-forget: notify platform admins
-    notifyAiChatStarted({ id: store.id, name: store.name, slug: store.slug }, firstMessage);
+    notifyAiChatStarted({ id: store.id, name: store.name, slug: store.slug });
   } else {
     // Verify the chat belongs to this user/store
     const existing = await db.query.aiChats.findFirst({
