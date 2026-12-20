@@ -240,10 +240,10 @@ function createFakeStripe() {
           id,
           active: true,
           currency,
-          unit_amount: 1000,
+          unit_amount: 300,
           product: id.includes("_pro_") ? "prod_pro" : "prod_ultra",
           recurring: { interval: id.includes("_year") ? "year" : "month", interval_count: 1 },
-          currency_options: { [currency]: { unit_amount: 1000 } },
+          currency_options: { [currency]: { unit_amount: 300 } },
         };
       },
     },
@@ -1517,8 +1517,8 @@ describe(
         slug: "pro",
         interval: "monthly",
         months: 3,
-        percentOff: 30,
-        quote: { currency: "EUR", amountMinor: 999 },
+        percentOff: 50,
+        quote: { currency: "EUR", amountMinor: 250 },
       } as const;
       await db.insert(storePlanTerms).values({ storeId, version: 1, terms, state: "available" });
       const checkout = (offerVersion?: number) =>
@@ -1537,7 +1537,7 @@ describe(
       await db
         .update(storePlanTerms)
         .set({
-          terms: { ...terms, quote: { currency: "EUR", amountMinor: 1000 } },
+          terms: { ...terms, quote: { currency: "EUR", amountMinor: 300 } },
           version: 2,
         })
         .where(eq(storePlanTerms.storeId, storeId));
@@ -1548,7 +1548,7 @@ describe(
       assert.equal(fakeStripe.createdCoupons.length, 1);
       assert.deepEqual(fakeStripe.createdCoupons[0], {
         params: {
-          percent_off: 30,
+          percent_off: 50,
           duration: "repeating",
           duration_in_months: 3,
           applies_to: { products: ["prod_pro"] },
@@ -1606,8 +1606,8 @@ describe(
     test("annual, regular and permanent subscription proposals all require Checkout and replace previous promotions", async () => {
       for (const [storeId, interval, months, percentOff] of [
         ["lg_full", "monthly", null, 0],
-        ["lg_annual", "yearly", 24, 15],
-        ["lg_permanent", "monthly", null, 15],
+        ["lg_annual", "yearly", 24, 50],
+        ["lg_permanent", "monthly", null, 90],
       ] as const) {
         fakeStripe.reset();
         const { db, storePlanTerms } = louezDb;
@@ -1616,7 +1616,7 @@ describe(
           interval,
           months,
           percentOff,
-          quote: { currency: "EUR", amountMinor: 1000 },
+          quote: { currency: "EUR", amountMinor: 300 },
         };
         await db.insert(storePlanTerms).values({ storeId, version: 1, terms, state: "available" });
         await customers.createSubscriptionCheckoutSession({

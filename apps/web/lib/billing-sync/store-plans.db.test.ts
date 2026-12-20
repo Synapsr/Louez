@@ -22,9 +22,9 @@ const paid: PlanUpdate = {
   terms: {
     slug: "ultra",
     interval: "monthly",
-    percentOff: 20,
+    percentOff: 50,
     months: 3,
-    quote: { currency: "EUR", amountMinor: 1000 },
+    quote: { currency: "EUR", amountMinor: 300 },
   },
 };
 
