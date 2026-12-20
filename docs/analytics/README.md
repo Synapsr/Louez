@@ -40,6 +40,9 @@ Ces événements ne sont pas envoyés par l'app. Ils sont décrits dans le dép�
   `signup_started`) et **`app_access_clicked`** (événement du site, le clic vers l'app d'une
   session reconnue) existent depuis le 2026-09-17. Le site les déduit de
   `/api/marketing/session`, la section suivante.
+- **`openreplay_site_session_url`** (super-propriété du site) : l'enregistrement OpenReplay de la
+  visite sur le site. Une fois dans l'app, l'enregistrement de l'app suit dans
+  `openreplay_session_url` ([Lien avec OpenReplay](#lien-avec-openreplay)).
 
 ## Le statut de session lu par le site : `/api/marketing/session`
 
@@ -288,6 +291,36 @@ Les anciennes sessions temporaires peuvent encore émettre des événements serv
 
 Limite : depuis le 2026-07-02, la boutique en ligne garde le visiteur en mémoire seulement ; un
 rechargement complet de la page en fait un nouvel anonyme.
+
+### Lien avec OpenReplay
+
+Sur la connexion et le tableau de bord, l'enregistrement OpenReplay
+([browser-trackers.md](browser-trackers.md#openreplay-passe-par-lapp)) et le visiteur PostHog
+pointent l'un vers l'autre. Code : `apps/web/lib/openreplay/posthog-link.ts`. La boutique en
+ligne n'a pas ce lien.
+
+| Propriété                      | Où                                                  | Quand                                                                         |
+| ------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `openreplay_session_url`       | super-propriété, sur chaque événement du navigateur | connexion et tableau de bord                                                  |
+| `openreplay_last_session_url`  | personne, `$set`                                    | tableau de bord seulement : loueur connecté                                   |
+| `openreplay_first_session_url` | personne, `$set_once`                               | tableau de bord seulement : loueur connecté                                   |
+| `posthogDistinctId`            | métadonnée de la session OpenReplay                 | connexion (visiteur anonyme), puis l'identifiant du loueur une fois identifié |
+
+- **Pas de personne avant l'inscription.** La connexion ne pose aucune propriété de personne : la
+  super-propriété suffit à relier ses événements à l'enregistrement. L'inscription et l'onboarding
+  restent un seul enregistrement (même projet OpenReplay) ; une fois le loueur identifié, sa
+  personne reçoit cet enregistrement en premier et en dernier.
+- **L'adresse est celle de l'interface d'OpenReplay**, au format du tracker :
+  `<interface>/<projet>/session/<session>`. L'interface est `NEXT_PUBLIC_OPENREPLAY_UI_URL` si
+  elle est renseignée ; sinon le point d'ingestion sans `/ingest` (auto-hébergé), ou
+  `https://app.openreplay.com` pour `api.openreplay.com` (OpenReplay Cloud). Jamais l'adresse du
+  proxy de l'app : derrière lui, `tracker.getSessionURL()` renvoie `<origine>/api/openreplay`, sans
+  projet ni session, d'où une adresse construite à partir de `getSessionInfo()`.
+- **Envoyé une fois par surface, visiteur et session**, et de nouveau quand PostHog finit de se
+  charger ou identifie le loueur (`onPostHogIdentityChange`, `apps/web/lib/posthog-client.ts`) :
+  une session commencée avant n'est pas perdue. Rien ne part si le visiteur a refusé la mesure.
+- La métadonnée `posthogDistinctId` doit être déclarée dans les réglages _Metadata_ du projet
+  OpenReplay.
 
 ## Related
 

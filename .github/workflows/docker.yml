@@ -219,9 +219,11 @@ jobs:
             echo "❌ Runtime fromHello origin is absent from the CSP"
             exit 1
           fi
-          if ! echo "$headers" | grep -Fi "content-security-policy:" | \
-            grep -Fq "https://runtime-public-config-smoke-replay-standalone.example.invalid"; then
-            echo "❌ Runtime OpenReplay origin is absent from the CSP"
+          # The tracker sends to the app, which forwards to the container's ingest point:
+          # this one never resolves, so the proxy answers 502 rather than 404 (unset).
+          replay=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3000/api/openreplay/v1/web/start)
+          if [ "$replay" != "502" ]; then
+            echo "❌ The OpenReplay proxy does not forward to the runtime ingest point (got $replay)"
             exit 1
           fi
           echo "✅ Standalone browser config comes from the container runtime"
@@ -298,6 +300,11 @@ jobs:
           if ! echo "$headers" | grep -Fi "content-security-policy:" | \
             grep -Fq "https://runtime-public-config-smoke-platform.example.invalid"; then
             echo "❌ Second runtime origin is absent from the CSP"
+            exit 1
+          fi
+          replay=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3001/api/openreplay/v1/web/start)
+          if [ "$replay" != "404" ]; then
+            echo "❌ The OpenReplay proxy answers without an ingest point (got $replay)"
             exit 1
           fi
           echo "✅ One image boots with two isolated runtime browser configurations"

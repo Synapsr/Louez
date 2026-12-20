@@ -52,6 +52,8 @@ export const FormPassword = ({
         <FieldControl
           render={
             <InputGroupInput
+              // Session replay hides a password field's value, not once it is shown as text.
+              data-openreplay-obscured
               name={field.name}
               type={isVisible ? "text" : "password"}
               value={field.state.value}

@@ -31,7 +31,15 @@ const visit = (path: string) =>
   );
 
 test("Next's compiled matcher excludes only the API and internal asset segments", () => {
-  for (const url of ["/api", "/api/health", "/_next/static/a.js", "/_next/image", "/favicon.ico"]) {
+  // The OpenReplay proxy too: a storefront host reaches it as is, never rewritten to its slug.
+  for (const url of [
+    "/api",
+    "/api/health",
+    "/api/openreplay/v1/web/i",
+    "/_next/static/a.js",
+    "/_next/image",
+    "/favicon.ico",
+  ]) {
     assert.equal(unstable_doesMiddlewareMatch({ config, url }), false, url);
   }
 });
