@@ -188,49 +188,60 @@ export const forwardOpenReplayRequest = async ({
     return new Response(null, { status: 404 });
   }
 
-  const signal = AbortSignal.timeout(timeoutMs);
+  // A ref'd timer rather than `AbortSignal.timeout`, whose unref'd timer lets
+  // the process exit while a stalled body or upstream is still awaited. It is
+  // always cleared once the forward settles, so none outlives the request.
+  const controller = new AbortController();
+  const { signal } = controller;
+  const timer = setTimeout(() => {
+    controller.abort(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+  }, timeoutMs);
 
-  let body: Uint8Array<ArrayBuffer> | undefined;
-  if (request.method === "POST") {
-    try {
-      const read = await readBoundedBody(request, signal);
-      if (read.status === "too-large") {
-        return new Response(null, { status: 413 });
+  try {
+    let body: Uint8Array<ArrayBuffer> | undefined;
+    if (request.method === "POST") {
+      try {
+        const read = await readBoundedBody(request, signal);
+        if (read.status === "too-large") {
+          return new Response(null, { status: 413 });
+        }
+        body = read.body;
+      } catch (error) {
+        if (isTimeout(error)) {
+          return new Response(null, { status: 408 });
+        }
+        throw error;
       }
-      body = read.body;
+    }
+
+    let upstream: Response;
+    try {
+      upstream = await fetchUpstream(target, {
+        method: request.method,
+        headers: forwardedRequestHeaders(request.headers),
+        body,
+        redirect: "error",
+        cache: "no-store",
+        signal,
+      });
     } catch (error) {
       if (isTimeout(error)) {
-        return new Response(null, { status: 408 });
+        return new Response(null, { status: 504 });
       }
       throw error;
     }
-  }
 
-  let upstream: Response;
-  try {
-    upstream = await fetchUpstream(target, {
-      method: request.method,
-      headers: forwardedRequestHeaders(request.headers),
-      body,
-      redirect: "error",
-      cache: "no-store",
-      signal,
+    // fetch has already decoded the body: its encoding and length headers would no longer match.
+    return new Response(upstream.body, {
+      status: upstream.status,
+      headers: {
+        "cache-control": "no-store",
+        "content-security-policy": "default-src 'none'; sandbox",
+        "content-type": safeContentType(upstream.headers.get("content-type")),
+        "x-content-type-options": "nosniff",
+      },
     });
-  } catch (error) {
-    if (isTimeout(error)) {
-      return new Response(null, { status: 504 });
-    }
-    throw error;
+  } finally {
+    clearTimeout(timer);
   }
-
-  // fetch has already decoded the body: its encoding and length headers would no longer match.
-  return new Response(upstream.body, {
-    status: upstream.status,
-    headers: {
-      "cache-control": "no-store",
-      "content-security-policy": "default-src 'none'; sandbox",
-      "content-type": safeContentType(upstream.headers.get("content-type")),
-      "x-content-type-options": "nosniff",
-    },
-  });
 };
