@@ -27,7 +27,6 @@ export const FullScreenPage = () => {
   const closable = useShell(
     (state) => state.fullScreen?.screen === screen && fullScreenClosable(state),
   );
-  const title = useShell((state) => state.pages["full-screen"]?.title ?? "");
   const { palette, background } = usePalette();
   const strings = useStrings();
   useAndroidBack();
@@ -44,7 +43,6 @@ export const FullScreenPage = () => {
   return (
     <View style={[styles.fill, { backgroundColor: background }]}>
       <FullScreenHeader
-        title={title}
         closeLabel={strings.close}
         palette={palette}
         background={background}

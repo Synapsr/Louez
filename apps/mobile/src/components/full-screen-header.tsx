@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Palette } from "../theme";
@@ -6,7 +6,6 @@ import { LineIcon } from "./line-icon";
 import { LUCIDE_ICONS } from "./lucide-icons";
 
 interface FullScreenHeaderProps {
-  title: string;
   closeLabel: string;
   palette: Palette;
   background: string;
@@ -14,9 +13,14 @@ interface FullScreenHeaderProps {
   onClose: (() => void) | null;
 }
 
-/** The bar over a full-screen page: the way back to the tabs, and the page's title. */
+/**
+ * The top of a full-screen page: the status bar's room, and the way back to
+ * the tabs. No title: each of these pages heads itself (the store editor's
+ * and the stores' bars, the setup's steps, a card's title), so a second one
+ * would stack over it. On the page's ground, without an edge, it reads as the
+ * page's own top.
+ */
 export const FullScreenHeader = ({
-  title,
   closeLabel,
   palette,
   background,
@@ -24,17 +28,8 @@ export const FullScreenHeader = ({
 }: FullScreenHeaderProps) => {
   const safeArea = useSafeAreaInsets();
   return (
-    <View
-      style={[
-        styles.root,
-        {
-          paddingTop: safeArea.top,
-          backgroundColor: background,
-          borderBottomColor: palette.hairline,
-        },
-      ]}
-    >
-      {onClose ? (
+    <View style={[styles.root, { paddingTop: safeArea.top, backgroundColor: background }]}>
+      {onClose && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={closeLabel}
@@ -56,17 +51,7 @@ export const FullScreenHeader = ({
             strokeWidth={2}
           />
         </Pressable>
-      ) : (
-        <View style={styles.side} />
       )}
-      <Text
-        numberOfLines={1}
-        accessibilityRole="header"
-        style={[styles.title, { color: palette.text }]}
-      >
-        {title}
-      </Text>
-      <View style={styles.side} />
     </View>
   );
 };
@@ -76,30 +61,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
-    paddingBottom: 8,
-    gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   close: {
     width: 36,
     height: 36,
-    marginTop: 8,
+    marginVertical: 8,
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
   },
   pressed: {
     opacity: 0.7,
-  },
-  title: {
-    flex: 1,
-    marginTop: 8,
-    fontSize: 16,
-    lineHeight: 21,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  side: {
-    width: 36,
   },
 });
