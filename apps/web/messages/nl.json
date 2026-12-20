@@ -5479,6 +5479,7 @@
           "emailStatus": "Altijd aan",
           "emailDetail": "Naar het adres van uw account",
           "smsCredits": "{remaining} / {total} credits",
+          "smsUnlimited": "Onbeperkt sms",
           "edit": "Bewerken",
           "add": "Nummer toevoegen",
           "notConnected": "Niet verbonden",

@@ -5834,6 +5834,7 @@
           "emailStatus": "常に有効",
           "emailDetail": "アカウントのメールアドレス宛",
           "smsCredits": "{remaining} / {total} クレジット",
+          "smsUnlimited": "SMS 無制限",
           "edit": "編集",
           "add": "番号を追加",
           "notConnected": "未接続",

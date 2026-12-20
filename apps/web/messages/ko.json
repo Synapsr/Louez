@@ -5834,6 +5834,7 @@
           "emailStatus": "항상 켜짐",
           "emailDetail": "계정 이메일 주소로",
           "smsCredits": "{remaining} / {total} 크레딧",
+          "smsUnlimited": "SMS 무제한",
           "edit": "편집",
           "add": "번호 추가",
           "notConnected": "연결 안 됨",

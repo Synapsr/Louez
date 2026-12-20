@@ -5479,6 +5479,7 @@
           "emailStatus": "Siempre activo",
           "emailDetail": "A la dirección de su cuenta",
           "smsCredits": "{remaining} / {total} créditos",
+          "smsUnlimited": "SMS ilimitados",
           "edit": "Editar",
           "add": "Añadir un número",
           "notConnected": "No conectado",

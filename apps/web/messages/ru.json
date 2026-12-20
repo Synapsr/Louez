@@ -5834,6 +5834,7 @@
           "emailStatus": "Всегда включено",
           "emailDetail": "На адрес вашего аккаунта",
           "smsCredits": "{remaining} / {total} кредитов",
+          "smsUnlimited": "Безлимитные SMS",
           "edit": "Изменить",
           "add": "Добавить номер",
           "notConnected": "Не подключено",

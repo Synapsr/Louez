@@ -5834,6 +5834,7 @@
           "emailStatus": "Selalu aktif",
           "emailDetail": "Ke alamat akun Anda",
           "smsCredits": "{remaining} / {total} kredit",
+          "smsUnlimited": "SMS tanpa batas",
           "edit": "Ubah",
           "add": "Tambah nomor",
           "notConnected": "Belum terhubung",

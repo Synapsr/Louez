@@ -5834,6 +5834,7 @@
           "emailStatus": "始终开启",
           "emailDetail": "发送至您的账户邮箱",
           "smsCredits": "{remaining} / {total} 条额度",
+          "smsUnlimited": "短信不限量",
           "edit": "编辑",
           "add": "添加号码",
           "notConnected": "未连接",

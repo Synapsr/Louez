@@ -126,10 +126,15 @@ export const NotificationChannels = ({
           name="SMS"
           tone={smsStatus.tone}
           status={smsStatus.label}
-          detail={t("channels.smsCredits", {
-            remaining: smsQuota.remaining,
-            total: smsQuota.totalAvailable,
-          })}
+          detail={
+            // No quota (billing off, or an unlimited plan): Infinity, said in words.
+            Number.isFinite(smsQuota.totalAvailable)
+              ? t("channels.smsCredits", {
+                  remaining: smsQuota.remaining,
+                  total: smsQuota.totalAvailable,
+                })
+              : t("channels.smsUnlimited")
+          }
           action={
             <Button variant="outline" size="sm" onClick={() => setOpenDrawer("sms")}>
               {hasPhone ? t("channels.edit") : t("channels.add")}
@@ -414,11 +419,17 @@ const SmsDrawer = ({
         />
       </div>
       <div className="flex flex-wrap items-center gap-x-m gap-y-xs text-body-m">
-        <span className="text-muted-foreground">{t("sms.quotaLabel")}</span>
-        <span className="font-heavy tabular-nums">
-          {smsQuota.remaining} / {smsQuota.totalAvailable}
-        </span>
-        <span className="text-muted-foreground">{t("sms.remaining")}</span>
+        {Number.isFinite(smsQuota.totalAvailable) ? (
+          <>
+            <span className="text-muted-foreground">{t("sms.quotaLabel")}</span>
+            <span className="font-heavy tabular-nums">
+              {smsQuota.remaining} / {smsQuota.totalAvailable}
+            </span>
+            <span className="text-muted-foreground">{t("sms.remaining")}</span>
+          </>
+        ) : (
+          <span className="text-muted-foreground">{t("channels.smsUnlimited")}</span>
+        )}
         {(smsLow || smsLimitReached) && (
           <span className="text-warning inline-flex items-center gap-s">
             <WarningIcon className="h-3.5 w-3.5 shrink-0" />

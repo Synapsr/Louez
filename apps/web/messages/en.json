@@ -5835,6 +5835,7 @@
           "emailStatus": "Always on",
           "emailDetail": "To your account address",
           "smsCredits": "{remaining} / {total} credits",
+          "smsUnlimited": "Unlimited SMS",
           "edit": "Edit",
           "add": "Add a number",
           "notConnected": "Not connected",
