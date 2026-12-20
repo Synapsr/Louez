@@ -3,13 +3,23 @@ import { after, test } from "node:test";
 
 import { Window } from "happy-dom";
 
+import { LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH } from "@/lib/native/protocol";
+
 import {
   absolutizeCssUrls,
   cssImportRule,
+  fitsNativePrint,
   sanitizePrintableTree,
   styleElementText,
   usedCssRules,
 } from "./print-html";
+
+test("a document longer than the app takes is never sent to it", () => {
+  assert.equal(fitsNativePrint("<!doctype html><p>ok</p>"), true);
+  assert.equal(fitsNativePrint("x".repeat(LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH)), true);
+  assert.equal(fitsNativePrint("x".repeat(LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH + 1)), false);
+  assert.equal(fitsNativePrint(""), false);
+});
 
 test("a stylesheet's addresses become absolute against the sheet", () => {
   const css =

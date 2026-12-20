@@ -5,7 +5,7 @@ import {
   supportsNativeRequest,
 } from "@/lib/native/bridge";
 import { normalizeMimeType, openFileInApp, transferFileToApp } from "@/lib/native/file-transfer";
-import { buildPrintableHtml } from "@/lib/native/print-html";
+import { buildPrintableHtml, fitsNativePrint } from "@/lib/native/print-html";
 import {
   type HapticStyle,
   type NativeFileMode,
@@ -275,7 +275,12 @@ export async function printDocument(options: { pdf?: Blob; title?: string } = {}
         await nativeRequest("print", { transferId });
         return;
       }
-      await nativeRequest("print", { html: buildPrintableHtml(), title: options.title });
+      const html = buildPrintableHtml();
+      // The app would refuse it unread: said here, with the reason.
+      if (!fitsNativePrint(html)) {
+        throw new NativeBridgeError("too_large", "The page is too large to print in the app");
+      }
+      await nativeRequest("print", { html, title: options.title });
       return;
     } catch (error) {
       // The person closed the print sheet: nothing to say.

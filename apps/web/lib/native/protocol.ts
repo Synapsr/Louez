@@ -65,6 +65,8 @@ export const LOUEZ_NATIVE_RETURN_URL_PREFIX = `${LOUEZ_APP_SCHEME}://native-retu
 export const LOUEZ_NATIVE_MAX_FILE_BYTES = 50 * 1024 * 1024;
 /** Size of one `file.chunk.append` piece before base64 (bytes). */
 export const LOUEZ_NATIVE_FILE_CHUNK_BYTES = 512 * 1024;
+/** Longest HTML document `print` takes in one message (characters); the app refuses a longer one. */
+export const LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH = 900_000;
 
 export type NativePlatform = "ios" | "android";
 
@@ -233,19 +235,11 @@ export const NATIVE_PURCHASE_HOSTS: readonly string[] = [
   "billing.stripe.com",
 ];
 
-/** Dashboard pages that exist only to buy something. Shown as information only in the app. */
-export const NATIVE_PURCHASE_PATHS: readonly string[] = [
-  "/dashboard/subscription",
-  "/dashboard/ai-credits",
-  "/dashboard/sms",
-  // The plan and the billing card live in the settings since the V3 dashboard.
-  "/dashboard/settings/subscription",
-  "/dashboard/settings/billing",
-];
-
-export function isNativePurchasePath(pathname: string): boolean {
-  return NATIVE_PURCHASE_PATHS.some((root) => isUnder(pathname, root));
-}
+/**
+ * https hosts the app hands to the system (WhatsApp) rather than to its
+ * in-app browser. The web leaves links to them to the app.
+ */
+export const NATIVE_SYSTEM_HOSTS: readonly string[] = ["wa.me", "api.whatsapp.com"];
 
 // ---------------------------------------------------------------------------
 // Requests (web → app, answered)
@@ -351,6 +345,21 @@ export type NativeRequestType = keyof NativeRequestMap;
 
 export type NativeRequestParams<T extends NativeRequestType> = NativeRequestMap[T]["params"];
 export type NativeRequestResult<T extends NativeRequestType> = NativeRequestMap[T]["result"];
+
+/**
+ * Requests that act for the person (show a sheet, leave the app, ask a
+ * permission): the app runs them only right after a real tap, in the page and
+ * on the WebView itself.
+ */
+export const NATIVE_USER_GESTURE_REQUESTS: readonly NativeRequestType[] = [
+  "share",
+  "browser.open",
+  "browser.authSession",
+  "push.requestPermission",
+  "app.openSettings",
+  "file.open",
+  "print",
+];
 
 /** Minimum protocol version for each request. All are 1 today. */
 export const NATIVE_REQUEST_SINCE: Record<NativeRequestType, number> = {

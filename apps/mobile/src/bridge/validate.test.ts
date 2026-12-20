@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { MAX_CHUNK_BASE64_LENGTH } from "./envelope";
-import { MAX_PRINT_HTML_LENGTH, readBridgeMessage } from "./validate";
+import { LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH } from "./protocol";
+import { readBridgeMessage } from "./validate";
 
 const transferId = "0123456789abcdef0123456789abcdef";
 const req = (type: string, params: unknown, extra: Record<string, unknown> = {}) =>
@@ -176,7 +177,7 @@ describe("readBridgeMessage: requests", () => {
     accepted("print", { html: "<p>x</p>" });
     refused("print", { html: "" });
     assert.deepEqual(
-      readBridgeMessage(req("print", { html: "x".repeat(MAX_PRINT_HTML_LENGTH + 1) })),
+      readBridgeMessage(req("print", { html: "x".repeat(LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH + 1) })),
       {
         kind: "invalid",
         id: "req_1",

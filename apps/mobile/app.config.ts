@@ -9,6 +9,8 @@ import {
   withDangerousMod,
 } from "expo/config-plugins";
 
+import { LOUEZ_APP_SCHEME } from "./src/bridge/protocol.ts";
+
 /**
  * Louez native app (App Store and Google Play: `io.louez.app`).
  *
@@ -20,8 +22,9 @@ import {
  */
 
 // ---------------------------------------------------------------------------
-// Backend: the dashboard the app shows (no import of the app's sources here:
-// this file is loaded by Node on the build machines, whatever its version).
+// Backend: the dashboard the app shows. This file is loaded by Node on the
+// build machines: of the app's sources it imports only the protocol, which
+// imports nothing.
 // ---------------------------------------------------------------------------
 
 export const PRODUCTION_URL = "https://app.louez.io";
@@ -237,7 +240,7 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
     version: "1.0.0",
     // Only for the return of system browser sessions (louez://native-return):
     // every other incoming link is read by src/app/+native-intent.ts.
-    scheme: "louez",
+    scheme: LOUEZ_APP_SCHEME,
     orientation: "default",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",

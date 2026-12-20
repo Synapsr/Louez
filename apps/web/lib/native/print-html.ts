@@ -9,6 +9,7 @@
  * event handlers, `javascript:` addresses), and its styles cannot close their
  * `<style>` element.
  */
+import { LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH } from "@/lib/native/protocol";
 
 const CSS_URL = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g;
 
@@ -66,9 +67,10 @@ function selectorMatches(selector: string, matches: (selector: string) => boolea
 
 /**
  * The rules that can style the page: a style rule whose selector matches
- * nothing in it is left out (the app takes a message of at most a megabyte,
- * and the dashboard's stylesheet alone comes close). Fonts, keyframes and the
- * order of the layers stay.
+ * nothing in it is left out (the app takes a document of at most
+ * LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH characters, and the dashboard's
+ * stylesheet alone comes close). Fonts, keyframes and the order of the layers
+ * stay.
  */
 export function usedCssRules(
   rules: ArrayLike<PrintableCssRule>,
@@ -153,6 +155,11 @@ export function sanitizePrintableTree(root: Element, baseUrl: string): void {
     // Responsive images: the app's renderer takes the plain `src`.
     element.removeAttribute("srcset");
   }
+}
+
+/** Whether the app takes this document in a single `print` message. */
+export function fitsNativePrint(html: string): boolean {
+  return html.length > 0 && html.length <= LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH;
 }
 
 /** The page as a standalone HTML document for the app's printer. */

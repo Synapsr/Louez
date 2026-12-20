@@ -15,6 +15,7 @@ import {
   type HapticStyle,
   LOUEZ_NATIVE_FILE_CHUNK_BYTES,
   LOUEZ_NATIVE_MAX_FILE_BYTES,
+  LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH,
   type NativeRequestParams,
   type NativeRequestType,
   type NativeShellSignalMap,
@@ -60,8 +61,6 @@ const HAPTIC_STYLES: readonly HapticStyle[] = [
 ];
 /** Highest chunk index of the largest file. */
 const MAX_CHUNK_INDEX = Math.ceil(LOUEZ_NATIVE_MAX_FILE_BYTES / LOUEZ_NATIVE_FILE_CHUNK_BYTES) - 1;
-/** HTML printed directly (it travels in one message). */
-export const MAX_PRINT_HTML_LENGTH = 900_000;
 
 const isPlainObject = (value: unknown): value is Params =>
   !!value &&
@@ -188,7 +187,10 @@ function readRequest(
           : null;
       }
       const { html, title } = p;
-      if (!hasExactKeys(p, ["html"], ["title"]) || !isText(html, MAX_PRINT_HTML_LENGTH))
+      if (
+        !hasExactKeys(p, ["html"], ["title"]) ||
+        !isText(html, LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH)
+      )
         return null;
       if (!isOptional(title, (v): v is string => isText(v, 200))) return null;
       return { id, type, params: title === undefined ? { html } : { html, title } };
@@ -305,7 +307,7 @@ export function readBridgeMessage(
     value.type === "print" &&
     isPlainObject(value.params) &&
     typeof value.params.html === "string" &&
-    value.params.html.length > MAX_PRINT_HTML_LENGTH
+    value.params.html.length > LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH
   ) {
     return { kind: "invalid", id, code: "too_large" };
   }

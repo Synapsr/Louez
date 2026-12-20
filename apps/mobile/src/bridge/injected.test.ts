@@ -2,9 +2,21 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import vm from "node:vm";
 
+import { decideNavigation } from "../navigation";
 import { MAX_ENVELOPE_LENGTH, openEnvelope } from "./envelope";
-import { buildInjectedScript, deliverScript, navigateScript, setInsetsScript } from "./injected";
-import { MAX_PRINT_HTML_LENGTH } from "./validate";
+import {
+  buildInjectedScript,
+  deliverScript,
+  navigateScript,
+  setInsetsScript,
+  tabOwnership,
+} from "./injected";
+import {
+  LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH,
+  NATIVE_TAB_ORDER,
+  type NativeTabId,
+  ownerTabForPath,
+} from "./protocol";
 
 const origin = "https://app.louez.io";
 const nonce = "a".repeat(64);
@@ -321,7 +333,7 @@ describe("injected script", () => {
     p.fire("pointerdown", { isTrusted: true });
     // Quotes double at each JSON encoding: under the html limit, over the envelope's.
     const html = '"'.repeat(Math.ceil(MAX_ENVELOPE_LENGTH / 4) + 10);
-    assert.ok(html.length < MAX_PRINT_HTML_LENGTH);
+    assert.ok(html.length < LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH);
     p.run(`window.LouezNative.postMessage(${JSON.stringify(request("print", { html }))})`);
     await p.flush();
     assert.equal(p.posted.length, 0);
@@ -463,5 +475,75 @@ describe("small scripts", () => {
       signedOut.fire("click", click("/dashboard"));
       assert.equal(signedOut.assigned.length, 0);
     });
+
+    it("hands over exactly the links the app would not load in place", () => {
+      const paths = [
+        "/dashboard",
+        "/dashboard/",
+        "/dashboard/reservations",
+        "/dashboard/reservations/r1",
+        "/dashboard/customers/c1",
+        "/dashboard/menu",
+        "/dashboard/menus",
+        "/dashboard/products/p1",
+        "/dashboardx",
+        "/onboarding/branding",
+        "/multi-store",
+        "/login",
+        "/signup",
+        "/terms",
+        "/account/delete",
+        "/api/auth/callback/google",
+        "/api/export/customers",
+        "/files/a.png",
+        "/velo-brest",
+        "/",
+      ];
+      const screens: { screen: "tab" | "signed-out" | "full-screen"; tab: NativeTabId | null }[] = [
+        ...NATIVE_TAB_ORDER.map((tab) => ({ screen: "tab" as const, tab })),
+        { screen: "full-screen", tab: null },
+        { screen: "signed-out", tab: null },
+      ];
+      for (const { screen, tab } of screens) {
+        const p = page({ screen, tab });
+        for (const path of paths) {
+          const event = click(path);
+          p.fire("click", event);
+          const decision = decideNavigation(`${origin}${path}`, {
+            origin,
+            screen,
+            tab,
+            isTopFrame: true,
+          });
+          assert.equal(
+            event.defaultPrevented,
+            decision.action !== "load",
+            `${screen} ${tab} ${path}`,
+          );
+        }
+      }
+    });
+  });
+});
+
+describe("tabOwnership", () => {
+  it("gives the contract's owner of every path", () => {
+    const owner = (path: string) =>
+      tabOwnership().find((rule) =>
+        rule.exact ? path === rule.root : path === rule.root || path.startsWith(`${rule.root}/`),
+      )?.tab ?? null;
+    for (const path of [
+      "/dashboard",
+      "/dashboard/products",
+      "/dashboard/reservations",
+      "/dashboard/reservations/r1/edit",
+      "/dashboard/reservationsx",
+      "/dashboard/customers/c1",
+      "/dashboard/menu",
+      "/dashboard/menu/settings",
+      "/onboarding",
+    ]) {
+      assert.equal(owner(path), ownerTabForPath(path), path);
+    }
   });
 });

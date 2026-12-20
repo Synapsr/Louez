@@ -1,5 +1,9 @@
 import { isNativeAppPagePath, isNativeResourcePath } from "@/lib/native/app-pages";
-import { NATIVE_PURCHASE_HOSTS, isNativeDownloadPath } from "@/lib/native/protocol";
+import {
+  NATIVE_PURCHASE_HOSTS,
+  NATIVE_SYSTEM_HOSTS,
+  isNativeDownloadPath,
+} from "@/lib/native/protocol";
 
 /**
  * Where a link of the page should go inside the app: a file to hand over, a
@@ -11,8 +15,6 @@ export type NativeLinkRoute =
   | { kind: "download"; url: string; filename: string | null }
   | { kind: "external"; url: string }
   | { kind: "page" };
-
-const SYSTEM_HOSTS = new Set(["wa.me", "api.whatsapp.com"]);
 
 export function routeNativeLink({
   href,
@@ -51,7 +53,7 @@ export function routeNativeLink({
   }
 
   // The app routes these itself: system apps, and purchase pages it refuses with its own notice.
-  if (SYSTEM_HOSTS.has(url.hostname) || NATIVE_PURCHASE_HOSTS.includes(url.hostname)) {
+  if (NATIVE_SYSTEM_HOSTS.includes(url.hostname) || NATIVE_PURCHASE_HOSTS.includes(url.hostname)) {
     return { kind: "page" };
   }
   // Leaving the dashboard, in a new tab or not: the in-app browser, beside the dashboard.

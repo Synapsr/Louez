@@ -14,18 +14,10 @@
  * - one sheet, dialog or browser at a time, across the app;
  * - haptics at a human pace.
  */
-import type { NativeRequestType } from "./protocol";
+import { NATIVE_USER_GESTURE_REQUESTS, type NativeRequestType } from "./protocol";
 
 /** Requests that need a real touch on the calling WebView. */
-export const TOUCH_REQUIRED: ReadonlySet<NativeRequestType> = new Set<NativeRequestType>([
-  "share",
-  "browser.open",
-  "browser.authSession",
-  "push.requestPermission",
-  "app.openSettings",
-  "file.open",
-  "print",
-]);
+const TOUCH_REQUIRED: ReadonlySet<NativeRequestType> = new Set(NATIVE_USER_GESTURE_REQUESTS);
 
 /** Requests that show something over the app: one at a time. */
 export const MODAL_REQUESTS: ReadonlySet<NativeRequestType> = new Set<NativeRequestType>([

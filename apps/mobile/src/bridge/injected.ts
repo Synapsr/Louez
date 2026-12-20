@@ -41,24 +41,35 @@ import {
   NATIVE_FULL_SCREEN_PATHS,
   NATIVE_RESOURCE_ROOTS,
   NATIVE_SIGNED_OUT_PATHS,
+  NATIVE_TAB_ORDER,
   NATIVE_TAB_ROOTS,
+  NATIVE_USER_GESTURE_REQUESTS,
   isNativeTabRoot,
   type NativePlatform,
-  type NativeRequestType,
   type NativeTabId,
   type NativeToWebMessage,
 } from "./protocol";
 
-/** Requests that need a recent real tap or key press. */
-export const GESTURE_REQUIRED: readonly NativeRequestType[] = [
-  "share",
-  "browser.open",
-  "browser.authSession",
-  "push.requestPermission",
-  "app.openSettings",
-  "file.open",
-  "print",
-];
+export interface TabOwnership {
+  tab: NativeTabId;
+  root: string;
+  /** Only the root itself: another tab's root sits under it (Home's `/dashboard`). */
+  exact: boolean;
+}
+
+/**
+ * Which tab owns a path, as data the injected script reads in order: the
+ * contract's `ownerTabForPath`, built from its tab roots.
+ */
+export function tabOwnership(): TabOwnership[] {
+  return NATIVE_TAB_ORDER.map((tab) => {
+    const root = NATIVE_TAB_ROOTS[tab];
+    const exact = NATIVE_TAB_ORDER.some(
+      (other) => other !== tab && NATIVE_TAB_ROOTS[other].startsWith(`${root}/`),
+    );
+    return { tab, root, exact };
+  });
+}
 
 /** How long a tap keeps allowing those requests (a fetch or a render may run in between). */
 export const GESTURE_WINDOW_MS = 60_000;
@@ -81,7 +92,7 @@ export function buildInjectedScript(options: {
   tab: NativeTabId | null;
 }): string {
   const gestureRequired: Record<string, true> = {};
-  for (const type of GESTURE_REQUIRED) gestureRequired[type] = true;
+  for (const type of NATIVE_USER_GESTURE_REQUESTS) gestureRequired[type] = true;
   const json = JSON.stringify;
 
   return `(function () {
@@ -259,15 +270,15 @@ export function buildInjectedScript(options: {
 
   var SCREEN = ${json(options.screen)};
   var TAB = ${json(options.tab)};
-  var TAB_ROOTS = ${json(NATIVE_TAB_ROOTS)};
+  var OWNERSHIP = ${json(tabOwnership())};
   var SIGNED_OUT = ${json(NATIVE_SIGNED_OUT_PATHS)};
   var FULL_SCREEN = ${json(NATIVE_FULL_SCREEN_PATHS)};
   var DOWNLOADS = [${NATIVE_DOWNLOAD_PATH_PATTERNS.map((pattern) => pattern.toString()).join(", ")}];
   var ownerTab = function (path) {
-    if (path === TAB_ROOTS.home) return 'home';
-    if (under(path, TAB_ROOTS.reservations)) return 'reservations';
-    if (under(path, TAB_ROOTS.customers)) return 'customers';
-    if (under(path, TAB_ROOTS.menu)) return 'menu';
+    for (var i = 0; i < OWNERSHIP.length; i++) {
+      var rule = OWNERSHIP[i];
+      if (rule.exact ? path === rule.root : under(path, rule.root)) return rule.tab;
+    }
     return null;
   };
   var handledByApp = function (path) {
@@ -279,7 +290,7 @@ export function buildInjectedScript(options: {
       var owner = ownerTab(path);
       return owner !== null && owner !== TAB;
     }
-    if (SCREEN === 'full-screen') return under(path, '/dashboard') || underAny(path, SIGNED_OUT);
+    if (SCREEN === 'full-screen') return under(path, ${json(NATIVE_TAB_ROOTS.home)}) || underAny(path, SIGNED_OUT);
     return false;
   };
   window.addEventListener('click', function (event) {

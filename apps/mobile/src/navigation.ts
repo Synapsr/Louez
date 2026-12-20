@@ -7,6 +7,7 @@
 import {
   LOUEZ_NATIVE_RETURN_URL_PREFIX,
   NATIVE_PURCHASE_HOSTS,
+  NATIVE_SYSTEM_HOSTS,
   NATIVE_TAB_ROOTS,
   type NativeTabId,
   isNativeAppPagePath,
@@ -68,7 +69,7 @@ export const SYSTEM_SCHEMES: ReadonlySet<string> = new Set([
 ]);
 
 /** https hosts opened by the system rather than the in-app browser. */
-export const SYSTEM_HOSTS: ReadonlySet<string> = new Set(["wa.me", "api.whatsapp.com"]);
+const SYSTEM_HOSTS: ReadonlySet<string> = new Set(NATIVE_SYSTEM_HOSTS);
 
 const PURCHASE_HOSTS: ReadonlySet<string> = new Set(NATIVE_PURCHASE_HOSTS);
 
