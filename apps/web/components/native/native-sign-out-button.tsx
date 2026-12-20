@@ -7,7 +7,7 @@ import { Button } from "@louez/ui";
 import { signOutToLogin } from "@/lib/sign-out/sign-out";
 
 /**
- * The account page's « Se déconnecter » inside the Louez app: the phone's
+ * The account page's "Sign out" inside the Louez app: the phone's
  * notifications stop first, then the session ends and the app shows the
  * sign-in page.
  */

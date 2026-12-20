@@ -103,7 +103,6 @@ test("turned off stays off until turned on, and a sign-out forgets it all once t
   const storage = memoryStorage();
   setNativePushTurnedOff(storage, true);
   markNativePushRegistered(storage, alice, 1);
-  storage.setItem("louez:native-push:synced:s1", `1:${TOKEN}`);
   storage.setItem("other", "kept");
   assert.equal(isNativePushTurnedOff(storage), true);
   // What a sign-out removes from the server, without asking the phone.
@@ -111,7 +110,6 @@ test("turned off stays off until turned on, and a sign-out forgets it all once t
   forgetNativePushRecords(storage);
   assert.equal(isNativePushTurnedOff(storage), false);
   assert.equal(registeredInstallationId(storage), null);
-  assert.equal(storage.getItem("louez:native-push:synced:s1"), null);
   assert.equal(shouldRegisterNativePush(storage, alice, 2), true);
   assert.equal(storage.getItem("other"), "kept");
 });

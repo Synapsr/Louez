@@ -17,8 +17,6 @@ export const NATIVE_PUSH_OFF_KEY = "louez:native-push:off";
 const REGISTRATION_KEY = "louez:native-push:registration";
 /** An installation whose removal the server has not confirmed yet: sent again later. */
 const REVOCATION_KEY = "louez:native-push:revocation";
-/** Earlier, per-store records: removed when seen. */
-const LEGACY_SYNCED_KEY_PREFIX = "louez:native-push:synced:";
 /** A confirmed registration is sent again at most once a day. */
 export const NATIVE_PUSH_RESYNC_MS = 24 * 60 * 60 * 1000;
 /** Said on `window` when the confirmed registration changes. */
@@ -191,16 +189,8 @@ export function nativePushRegistration(
 }
 
 /** After a sign-out the next account starts fresh on this phone: its own registration, its own choice. */
-export function forgetNativePushRecords(
-  storage: KeyValueStorage & Pick<Storage, "length" | "key">,
-): void {
+export function forgetNativePushRecords(storage: KeyValueStorage): void {
   try {
-    const keys: string[] = [];
-    for (let index = 0; index < storage.length; index += 1) {
-      const key = storage.key(index);
-      if (key?.startsWith(LEGACY_SYNCED_KEY_PREFIX)) keys.push(key);
-    }
-    for (const key of keys) storage.removeItem(key);
     storage.removeItem(REGISTRATION_KEY);
     storage.removeItem(REVOCATION_KEY);
     storage.removeItem(NATIVE_PUSH_OFF_KEY);

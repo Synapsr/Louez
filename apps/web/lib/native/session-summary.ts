@@ -9,7 +9,7 @@ export interface NativeSessionSummary {
    */
   sessionKey: string | null;
   storeId: string | null;
-  /** The store's public address, for « Partager ma boutique » in the app's Create sheet. */
+  /** The store's public address, for "Share my store" in the app's Create sheet. */
   storeUrl: string | null;
 }
 
