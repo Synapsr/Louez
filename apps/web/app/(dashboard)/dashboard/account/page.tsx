@@ -135,11 +135,14 @@ export default async function AccountSettingsPage({
         passkeys={isNativeApp ? null : <PasskeySettings userId={user.id} email={user.email} />}
       />
 
-      <SettingsSection title={t("accountSettings.sections.preferences")}>
-        <KeyboardShortcutsSettings
-          initialShortcuts={parseKeyboardShortcutOverrides(user.keyboardShortcuts)}
-        />
-      </SettingsSection>
+      {/* Keyboard shortcuts mean nothing on a phone, in the app. */}
+      {!isNativeApp && (
+        <SettingsSection title={t("accountSettings.sections.preferences")}>
+          <KeyboardShortcutsSettings
+            initialShortcuts={parseKeyboardShortcutOverrides(user.keyboardShortcuts)}
+          />
+        </SettingsSection>
+      )}
 
       {/* Leaving: signing out of this device, or deleting the account, each a real row. */}
       <SettingsSection title={t("accountSettings.sections.account")}>
