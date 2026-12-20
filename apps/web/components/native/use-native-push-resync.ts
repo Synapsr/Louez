@@ -15,6 +15,7 @@ import {
   markNativePushRegistered,
   nativePushRegistration,
   pendingNativePushRevocation,
+  revokeNativePushOnDenial,
   shouldRegisterNativePush,
 } from "@/lib/native/push-registration";
 import { orpc } from "@/lib/orpc/react";
@@ -25,7 +26,9 @@ import { orpc } from "@/lib/orpc/react";
  * permission may have been given in the phone's settings meanwhile), for a
  * new account or session, and at most once a day otherwise. Turned off in the
  * settings, nothing is sent, and a removal the server did not confirm is sent
- * again.
+ * again. Denied in the phone's settings, the registration is removed until
+ * they allow notifications again; a phone that only failed to read its token
+ * keeps it.
  */
 export function useNativePushResync({ userId, sessionKey }: NativePushIdentity) {
   const { platform, appVersion } = useNativeApp();
@@ -58,6 +61,10 @@ export function useNativePushResync({ userId, sessionKey }: NativePushIdentity) 
           return;
         }
         const status = await pushStatus();
+        if (status?.status === "denied") {
+          if (revokeNativePushOnDenial(storage)) await revokePending();
+          return;
+        }
         const registration = status
           ? nativePushRegistration(status, {
               platform,

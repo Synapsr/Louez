@@ -12,6 +12,7 @@ import {
   nativePushRegistration,
   pendingNativePushRevocation,
   registeredInstallationId,
+  revokeNativePushOnDenial,
   setNativePushTurnedOff,
   shouldRegisterNativePush,
 } from "./push-registration";
@@ -80,6 +81,21 @@ test("a removal the server did not confirm waits, and a new registration makes i
   assert.equal(isNativePushRecordFor(nativePushRecordSnapshot(storage), alice), false);
   markNativePushRegistered(storage, alice, 2);
   assert.equal(pendingNativePushRevocation(storage), null);
+});
+
+test("denied in the phone's settings, a confirmed registration is marked for removal, not turned off", () => {
+  const storage = memoryStorage();
+  // Nothing was registered from this phone: nothing to remove.
+  assert.equal(revokeNativePushOnDenial(storage), null);
+  markNativePushRegistered(storage, alice, 1);
+  assert.equal(revokeNativePushOnDenial(storage), alice.installationId);
+  assert.equal(pendingNativePushRevocation(storage), alice.installationId);
+  assert.equal(registeredInstallationId(storage), null);
+  // Still pending after a removal the server did not confirm.
+  assert.equal(revokeNativePushOnDenial(storage), alice.installationId);
+  // Allowed again in the settings, the phone registers by itself.
+  assert.equal(isNativePushTurnedOff(storage), false);
+  assert.equal(shouldRegisterNativePush(storage, alice, 2), true);
 });
 
 test("turned off stays off until turned on, and a sign-out forgets it all once the installation is read", () => {

@@ -162,6 +162,18 @@ export function pendingNativePushRevocation(storage: KeyValueStorage): string | 
   return read(storage, REVOCATION_KEY);
 }
 
+/**
+ * The phone's settings deny notifications for good: the installation the
+ * server may still hold for this phone, now marked for removal, or null when
+ * there is none. Unlike turning push off in the app, the phone registers again
+ * by itself once the settings allow notifications.
+ */
+export function revokeNativePushOnDenial(storage: KeyValueStorage): string | null {
+  const installationId = registeredInstallationId(storage) ?? pendingNativePushRevocation(storage);
+  if (installationId) markNativePushRevocationPending(storage, installationId);
+  return installationId;
+}
+
 /** What registerNativePush takes, or null while the phone has no token (not granted). */
 export function nativePushRegistration(
   status: NativePushStatus,
