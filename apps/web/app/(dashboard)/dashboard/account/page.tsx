@@ -20,6 +20,7 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 import { getAccountDeletionPreview } from "@/lib/account-deletion/account-deletion";
 import { accountDeletionRepository } from "@/lib/account-deletion/database-repository";
 import { getInstanceConfig, isStandaloneMode } from "@/lib/deployment";
+import { isSelfHosted } from "@/lib/hosting";
 import { parseKeyboardShortcutOverrides } from "@/lib/keyboard-shortcuts";
 
 import { AccountDeletionDialog } from "@/components/account/account-deletion-dialog";
@@ -160,6 +161,7 @@ export default async function AccountSettingsPage({
             <AccountDeletionDialog
               preview={accountDeletionPreview}
               verification={isStandaloneMode() ? "password" : "email"}
+              transferOwnership={!isSelfHosted()}
             />
           }
         />

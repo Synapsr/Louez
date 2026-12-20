@@ -115,6 +115,7 @@ test("an owner of a shared store gets each store's team and the way to transfer 
       },
     },
     verification: "email",
+    transferOwnership: true,
   });
 
   const trigger = buttonNamed(page$, deleteLabel);
@@ -131,5 +132,29 @@ test("an owner of a shared store gets each store's team and the way to transfer 
     link.getAttribute("href")?.startsWith(`mailto:${messages.legalPages.contactEmail}`),
   );
   assert.ok(transfer);
+  assert.ok(opened.textContent?.includes(dialog.blockedThen));
+});
+
+test("a self-hosted instance names no address to transfer a store", async () => {
+  const page$ = render({
+    account: {
+      email: "owner@example.com",
+      preview: {
+        status: "blocked",
+        reason: "shared-store",
+        stores: [{ id: "store_1", name: "Bike Hire", otherMemberCount: 2 }],
+      },
+    },
+    verification: "password",
+  });
+
+  const trigger = buttonNamed(page$, deleteLabel);
+  assert.ok(trigger);
+  pointerClick(trigger);
+  await settle();
+  const opened = document.querySelector('[role="dialog"]');
+  assert.ok(opened);
+  assert.ok(opened.textContent?.includes(dialog.blockedOpenTeam));
+  assert.equal(opened.querySelector('a[href^="mailto:"]'), null);
   assert.ok(opened.textContent?.includes(dialog.blockedThen));
 });

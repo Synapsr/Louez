@@ -41,6 +41,8 @@ import { clearAccountDeletionBrowserState } from "@/lib/account-deletion/browser
 interface AccountDeletionDialogProps {
   preview: AccountDeletionPreview;
   verification: "email" | "password";
+  /** Louez Cloud transfers a store's ownership on request; a self-hosted instance has its own way. */
+  transferOwnership?: boolean;
 }
 
 interface AccountDeletionFormValues {
@@ -66,7 +68,11 @@ const reasonLabelKeys = {
   other: "accountDeletion.reasons.other",
 } satisfies Record<AccountDeletionReason, string>;
 
-export const AccountDeletionDialog = ({ preview, verification }: AccountDeletionDialogProps) => {
+export const AccountDeletionDialog = ({
+  preview,
+  verification,
+  transferOwnership = false,
+}: AccountDeletionDialogProps) => {
   const t = useTranslations("dashboard.settings.accountSettings");
   const tLegal = useTranslations("legalPages");
   const [step, setStep] = useState<"reason" | "confirmation">("reason");
@@ -196,19 +202,21 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
                   </li>
                 ))}
               </ul>
-              <p className="text-muted-foreground">
-                {t.rich("accountDeletion.blockedTransfer", {
-                  email: tLegal("contactEmail"),
-                  link: (chunks) => (
-                    <a
-                      href={`mailto:${tLegal("contactEmail")}`}
-                      className="text-primary underline underline-offset-4"
-                    >
-                      {chunks}
-                    </a>
-                  ),
-                })}
-              </p>
+              {transferOwnership && (
+                <p className="text-muted-foreground">
+                  {t.rich("accountDeletion.blockedTransfer", {
+                    email: tLegal("contactEmail"),
+                    link: (chunks) => (
+                      <a
+                        href={`mailto:${tLegal("contactEmail")}`}
+                        className="text-primary underline underline-offset-4"
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                  })}
+                </p>
+              )}
               <p className="text-muted-foreground">{t("accountDeletion.blockedThen")}</p>
             </DialogPanel>
             <DialogFooter variant="stacked">

@@ -5,6 +5,7 @@ import { getAccountDeletionPreview } from "@/lib/account-deletion/account-deleti
 import { accountDeletionRepository } from "@/lib/account-deletion/database-repository";
 import { auth } from "@/lib/auth";
 import { isStandaloneMode } from "@/lib/deployment";
+import { isSelfHosted } from "@/lib/hosting";
 
 import { AccountDeletionGuide } from "./account-deletion-guide";
 
@@ -34,6 +35,7 @@ const AccountDeletionPage = async () => {
     <AccountDeletionGuide
       account={account}
       verification={isStandaloneMode() ? "password" : "email"}
+      transferOwnership={!isSelfHosted()}
     />
   );
 };

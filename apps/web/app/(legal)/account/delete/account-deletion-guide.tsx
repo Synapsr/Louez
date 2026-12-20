@@ -17,6 +17,8 @@ interface AccountDeletionGuideProps {
   account: { email: string; preview: AccountDeletionPreview } | null;
   /** How this instance confirms a deletion: an e-mailed link, or the password (self-hosted). */
   verification: "email" | "password";
+  /** Louez Cloud transfers a store's ownership on request. */
+  transferOwnership?: boolean;
 }
 
 /**
@@ -25,7 +27,11 @@ interface AccountDeletionGuideProps {
  * signed-in account. It stands outside the dashboard, so an account with no
  * store yet, or one stuck in onboarding, reaches it too.
  */
-export const AccountDeletionGuide = ({ account, verification }: AccountDeletionGuideProps) => {
+export const AccountDeletionGuide = ({
+  account,
+  verification,
+  transferOwnership = false,
+}: AccountDeletionGuideProps) => {
   const t = useTranslations("legalPages.accountDeletion");
   const tCommon = useTranslations("legalPages");
   const tApp = useTranslations("app");
@@ -56,7 +62,11 @@ export const AccountDeletionGuide = ({ account, verification }: AccountDeletionG
             {account ? (
               <>
                 <p className="text-body-m">{t("signedInAs", { email: account.email })}</p>
-                <AccountDeletionDialog preview={account.preview} verification={verification} />
+                <AccountDeletionDialog
+                  preview={account.preview}
+                  verification={verification}
+                  transferOwnership={transferOwnership}
+                />
               </>
             ) : (
               <>
