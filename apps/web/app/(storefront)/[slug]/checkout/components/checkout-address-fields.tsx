@@ -4,6 +4,7 @@ import { useStore } from "@tanstack/react-form";
 import { useTranslations } from "next-intl";
 
 import { Label } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { AddressInput, type AddressInputSource } from "@/components/ui/address-input";
 import { withForm } from "@/hooks/form/form";
@@ -37,12 +38,12 @@ export const CheckoutAddressFields = withForm({
     const coordinates = getPickedCoordinates(pick, { address, postalCode, city });
 
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-l">
         <form.Field name="address">
           {(field) => {
             const hasError = field.state.meta.errors.length > 0;
             return (
-              <div className="flex min-w-0 flex-col gap-2">
+              <div className="flex min-w-0 flex-col gap-m">
                 <Label htmlFor={field.name} data-error={hasError}>
                   {t("address")}
                 </Label>
@@ -90,16 +91,16 @@ export const CheckoutAddressFields = withForm({
                   autoComplete="address-line1"
                 />
                 {hasError && (
-                  <p className="text-xs text-destructive">
+                  <FieldError className="text-body-s">
                     {getFieldError(field.state.meta.errors[0])}
-                  </p>
+                  </FieldError>
                 )}
               </div>
             );
           }}
         </form.Field>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-l sm:grid-cols-2">
           <form.AppField name="postalCode">
             {(field) => (
               <field.Input

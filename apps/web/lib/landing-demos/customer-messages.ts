@@ -57,6 +57,8 @@ export const createDemoEmailContext = (
       endDate: period.end.toISOString(),
       totalAmount: reservation.totalAmount,
       depositAmount: reservation.depositAmount,
+      // Picked up and brought back at the store: the reminders name its address.
+      placesRecorded: true,
       items: (reservation.items ?? []).map((item) => ({
         name: item.product?.name ?? "",
         quantity: item.quantity,

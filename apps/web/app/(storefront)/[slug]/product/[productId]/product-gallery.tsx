@@ -121,12 +121,12 @@ export const ProductGallery = ({
   }
 
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
+    <div className={cn("flex flex-col gap-l", className)}>
       <ul
         ref={trackRef}
         onScroll={handleTrackScroll}
         aria-label={t("gallery.label", { name: productName })}
-        className="flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-muted [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory overflow-x-auto corner-xl bg-muted [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {items.map((item, index) => (
           <li
@@ -163,13 +163,26 @@ export const ProductGallery = ({
                     className="size-full object-cover"
                   />
                   <span className="absolute inset-0 flex items-center justify-center">
-                    <span className="flex size-14 items-center justify-center rounded-full bg-background/90 text-foreground shadow-raised">
-                      <PlayIcon aria-hidden className="ml-0.5 size-6" />
+                    <span
+                      className={cn(
+                        "flex size-14 items-center justify-center",
+                        "corner-full",
+                        "bg-background/90 text-foreground shadow-raised",
+                      )}
+                    >
+                      <PlayIcon aria-hidden className="ml-xxs size-6" />
                     </span>
                   </span>
                 </span>
               )}
-              <span className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-full bg-background/80 px-2.5 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm">
+              <span
+                className={cn(
+                  "absolute right-3 bottom-3 flex items-center gap-s",
+                  "corner-full px-l py-xs",
+                  "text-body-s font-medium",
+                  "bg-background/80 text-foreground backdrop-blur-sm",
+                )}
+              >
                 <ExpandIcon aria-hidden className="size-3.5" />
                 {items.length > 1
                   ? t("gallery.counter", { current: index + 1, total: items.length })
@@ -185,7 +198,13 @@ export const ProductGallery = ({
           pulled back by the negative margin — keeps the selected thumbnail's
           ring offset inside the scroll box instead of clipped. */}
       {items.length > 1 ? (
-        <ul className="-m-1.5 hidden gap-2 overflow-x-auto p-1.5 [scrollbar-width:none] lg:flex [&::-webkit-scrollbar]:hidden">
+        <ul
+          className={cn(
+            "hidden gap-m overflow-x-auto [scrollbar-width:none]",
+            "-m-s p-s",
+            "lg:flex [&::-webkit-scrollbar]:hidden",
+          )}
+        >
           {items.map((item, index) => (
             <li key={`thumb-${item.src}-${index}`}>
               <button
@@ -195,7 +214,10 @@ export const ProductGallery = ({
                 aria-current={selectedIndex === index ? "true" : undefined}
                 aria-label={item.kind === "video" ? t("gallery.video") : itemAlt(index)}
                 className={cn(
-                  "block shrink-0 overflow-hidden rounded-lg transition-[opacity,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "block shrink-0 overflow-hidden",
+                  "corner-m",
+                  "transition-[opacity,box-shadow] duration-200",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   selectedIndex === index
                     ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
                     : "opacity-70 hover:opacity-100",
@@ -209,7 +231,13 @@ export const ProductGallery = ({
                     containerClassName="w-20 rounded-lg"
                   />
                 ) : (
-                  <span className="flex aspect-4/3 w-20 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <span
+                    className={cn(
+                      "flex aspect-4/3 w-20 items-center justify-center",
+                      "corner-m",
+                      "bg-muted text-muted-foreground",
+                    )}
+                  >
                     <PlayIcon aria-hidden className="size-5" />
                   </span>
                 )}

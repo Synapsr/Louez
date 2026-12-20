@@ -12,30 +12,30 @@ export const CustomerFieldsPreviewContact = () => {
   const t = useTranslations("storefront.checkout");
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold leading-tight tracking-tight">{t("steps.contact")}</h2>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-xl">
+      <h2 className="text-body-xl font-heavy">{t("steps.contact")}</h2>
+      <div className="flex flex-col gap-xl">
+        <div className="flex flex-col gap-m">
           <Label>{t("email")}</Label>
           <Input placeholder={t("emailPlaceholder")} />
         </div>
-        <div className="grid gap-3 @sm/frame:grid-cols-2">
-          <div className="flex flex-col gap-2">
+        <div className="grid gap-l @sm/frame:grid-cols-2">
+          <div className="flex flex-col gap-m">
             <Label>{t("firstName")}</Label>
             <Input placeholder={t("firstNamePlaceholder")} />
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-m">
             <Label>{t("lastName")}</Label>
             <Input placeholder={t("lastNamePlaceholder")} />
           </div>
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-m">
           <Label>{t("phone")}</Label>
           <Input placeholder={t("phonePlaceholder")} />
         </div>
-        <div className="flex min-h-11 items-center gap-2">
+        <div className="flex min-h-11 items-center gap-m">
           <Checkbox />
-          <span className="text-sm">{t("isBusinessCustomer")}</span>
+          <span className="text-body-m">{t("isBusinessCustomer")}</span>
         </div>
       </div>
     </div>

@@ -5,9 +5,8 @@ import { policyV1Schema } from "@/lib/billing-sync/policies";
 
 import { canManageBilling, policyLabel, reservationGateBanner } from "./reservation-gate-banner";
 
-// The dashboard's card gate banner (louez-billing docs/api, README §8.4): from the
-// policy's `notice` and `labels.notice`, with Louez's generic text when the service sent
-// no label (design §6.4).
+// The dashboard's card gate banner (louez-billing docs/api, README §8.4): a closed gate
+// with its reason, a notice with the service's `labels.notice`.
 
 function policy(overrides: Record<string, unknown>) {
   return policyV1Schema.parse({
@@ -33,49 +32,51 @@ function policy(overrides: Record<string, unknown>) {
 const NOTICE_LABELS = { fr: "Ajoutez une carte.", en: "Add a card.", de: "Karte hinzufügen." };
 
 describe("reservationGateBanner", () => {
+  const OPEN = { reservations: { allowed: true as const } };
+  const closed = (reason: "payment_method_required" | "payment_overdue") => ({
+    reservations: { allowed: false as const, reason },
+  });
+
   test("an allowed policy with no notice, M2's only shape, shows nothing", () => {
-    assert.equal(
-      reservationGateBanner({ acceptsReservations: true, policy: policy({}) }, "fr"),
-      null,
-    );
+    assert.equal(reservationGateBanner({ terms: OPEN, policy: policy({}) }, "fr"), null);
   });
 
   test("the built-in and legacy policies show nothing", () => {
-    assert.equal(reservationGateBanner({ acceptsReservations: true, policy: null }, "en"), null);
+    assert.equal(reservationGateBanner({ terms: OPEN, policy: null }, "en"), null);
   });
 
-  test("a closed gate pauses, with the service's label in the reader's language", () => {
+  test("a closed gate pauses and says why, in Louez's words rather than the service's label", () => {
     const blocked = policy({
-      reservations: { allowed: false, reason: "payment_method_required" },
+      reservations: { allowed: false, reason: "payment_overdue" },
       notice: { kind: "payment_method_missing", blockAt: null },
       labels: { offer: { fr: "Offre", en: "Offer" }, notice: NOTICE_LABELS },
     });
-    assert.deepEqual(reservationGateBanner({ acceptsReservations: false, policy: blocked }, "de"), {
-      kind: "paused",
-      label: "Karte hinzufügen.",
-    });
-    // A language the service did not write falls back to English.
-    assert.deepEqual(reservationGateBanner({ acceptsReservations: false, policy: blocked }, "ja"), {
-      kind: "paused",
-      label: "Add a card.",
-    });
+    assert.deepEqual(
+      reservationGateBanner({ terms: closed("payment_overdue"), policy: blocked }, "de"),
+      { kind: "paused", reason: "payment_overdue" },
+    );
   });
 
-  test("fail closed: no version, so Louez's generic text", () => {
-    assert.deepEqual(reservationGateBanner({ acceptsReservations: false, policy: null }, "fr"), {
-      kind: "paused",
-      label: null,
-    });
+  test("fail closed: no version, so no billing card yet", () => {
+    assert.deepEqual(
+      reservationGateBanner({ terms: closed("payment_method_required"), policy: null }, "fr"),
+      { kind: "paused", reason: "payment_method_required" },
+    );
   });
 
-  test("a notice before its block is a notice", () => {
+  test("a notice before its block is a notice, with the service's label in the reader's language", () => {
     const scheduled = policy({
       notice: { kind: "card_removed", blockAt: "2027-02-14T00:00:00Z" },
       labels: { offer: { fr: "Offre", en: "Offer" }, notice: NOTICE_LABELS },
     });
-    assert.deepEqual(reservationGateBanner({ acceptsReservations: true, policy: scheduled }, "fr"), {
+    assert.deepEqual(reservationGateBanner({ terms: OPEN, policy: scheduled }, "fr"), {
       kind: "notice",
       label: "Ajoutez une carte.",
+    });
+    // A language the service did not write falls back to English.
+    assert.deepEqual(reservationGateBanner({ terms: OPEN, policy: scheduled }, "ja"), {
+      kind: "notice",
+      label: "Add a card.",
     });
   });
 });

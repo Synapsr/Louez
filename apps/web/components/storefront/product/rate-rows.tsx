@@ -36,8 +36,8 @@ export const RateRows = ({ rows, className, comparisonPeriodMinutes }: RateRowsP
         const unitPrice = getRateRowUnitPrice(row.price, row.periodMinutes, comparisonPeriod);
 
         return (
-          <li key={row.id} className="flex items-center justify-between gap-4 py-3 text-sm">
-            <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <li key={row.id} className="flex items-center justify-between gap-xl py-l text-body-m">
+            <span className="flex min-w-0 flex-wrap items-center gap-m">
               <span className="font-medium">
                 {formatPeriodLabel(row.periodMinutes, { alwaysShowCount: true })}
               </span>
@@ -45,17 +45,16 @@ export const RateRows = ({ rows, className, comparisonPeriodMinutes }: RateRowsP
                 <Badge variant="promo">-{Math.floor(row.reductionPercent)}%</Badge>
               ) : null}
             </span>
-            <span className="flex shrink-0 flex-col items-end gap-0.5 tabular-nums">
-              <span className="flex items-baseline gap-2">
+            <span className="flex shrink-0 flex-col items-end gap-xxs tabular-nums">
+              <span className="flex items-baseline gap-m">
                 {row.compareAt && isDiscountVisible(row.reductionPercent) ? (
-                  <s className="text-xs text-muted-foreground">{formatMoney(row.compareAt)}</s>
+                  <s className="text-body-s text-muted-foreground">{formatMoney(row.compareAt)}</s>
                 ) : null}
-                <span className="font-semibold tracking-tight">{formatMoney(row.price)}</span>
+                <span className="font-heavy tracking-xs">{formatMoney(row.price)}</span>
               </span>
               {unitPrice ? (
-                <span className="text-xs text-muted-foreground">
-                  {formatMoney(unitPrice.amount)} /{" "}
-                  {formatPeriodLabel(unitPrice.unitPeriodMinutes)}
+                <span className="text-body-s text-muted-foreground">
+                  {formatMoney(unitPrice.amount)} / {formatPeriodLabel(unitPrice.unitPeriodMinutes)}
                 </span>
               ) : null}
             </span>

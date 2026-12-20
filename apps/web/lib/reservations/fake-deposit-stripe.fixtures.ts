@@ -319,6 +319,8 @@ export function fakeDepositStripe(options: { readonly pageSize?: number } = {}) 
         kind: "refused",
         paymentIntentId: intent.id,
         message: "Your card was declined.",
+        code: "card_declined",
+        declineCode: "generic_decline",
       };
       return { answer, replay: answer };
     }),

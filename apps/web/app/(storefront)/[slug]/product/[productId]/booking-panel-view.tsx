@@ -121,7 +121,7 @@ export const BookingPanelView = ({
 
   return (
     <>
-      <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      <div className="flex min-w-0 flex-col gap-xxl lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <ProductSummary
           product={product}
           getCategoryHref={getCategoryHref}
@@ -136,7 +136,7 @@ export const BookingPanelView = ({
           }
           rentalMinutes={period ? calculateDurationMinutes(period.start, period.end) : undefined}
         />
-        <div className="flex flex-col gap-5 rounded-2xl bg-card p-4 shadow-card sm:p-6">
+        <div className="flex flex-col gap-xxl corner-xl bg-card p-xl shadow-card sm:p-xxl">
           <BookingPeriodField
             seasonalPricing={getSeasonalCalendarPricing(product, {
               timezone: promotionTimezone,
@@ -179,8 +179,8 @@ export const BookingPanelView = ({
           <ExtrasList accessories={accessories} quantity={quantity} />
 
           {selectedOptionalExtras.length > 0 ? (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
-              <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+            <div className="flex items-center justify-between gap-m corner-l edge-s border-primary/20 bg-primary/5 px-l py-m text-body-s">
+              <span className="flex min-w-0 items-center gap-s font-medium text-foreground">
                 <Check aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
                 <span className="truncate">
                   {t("storefront.product.complementaryAccessories.selectedCount", {
@@ -203,8 +203,8 @@ export const BookingPanelView = ({
             durationLabel={durationLabel}
           />
 
-          <div className="flex flex-col gap-2">
-            <div className="hidden flex-col gap-1.5 lg:flex">
+          <div className="flex flex-col gap-m">
+            <div className="hidden flex-col gap-s lg:flex">
               <Button
                 data-demo-target="product-reserve"
                 size="lg"
@@ -215,7 +215,7 @@ export const BookingPanelView = ({
                 {ctaLabel}
               </Button>
               {blockedReason ? (
-                <p className="text-xs text-muted-foreground">{blockedReason}</p>
+                <p className="text-body-s text-muted-foreground">{blockedReason}</p>
               ) : null}
             </div>
             {quoteHref ? (
@@ -228,7 +228,7 @@ export const BookingPanelView = ({
                 {t("storefront.product.askForQuote")}
               </Button>
             ) : null}
-            {showPaymentMethods ? <PaymentMethodBadges className="pt-1" /> : null}
+            {showPaymentMethods ? <PaymentMethodBadges className="pt-xs" /> : null}
           </div>
         </div>
         {information}

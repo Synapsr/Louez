@@ -11,7 +11,13 @@ import {
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@louez/ui";
-import { cn } from "@louez/utils";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
+import { IconTile, type IconTileProps } from "@louez/ui/components/icon-tile";
 
 import { AccountCard } from "@/components/storefront/account/account-card";
 import { AuthorizeDepositButton } from "@/components/storefront/account/authorize-deposit-button";
@@ -72,12 +78,12 @@ const BADGE_VARIANT: Record<Tone, "tertiary" | "info" | "success" | "warning" | 
   failed: "failed",
 };
 
-const DISC_CLASS: Record<Tone, string> = {
-  neutral: "bg-muted text-muted-foreground",
-  info: "bg-info/12 text-info",
-  success: "bg-success/12 text-success",
-  warning: "bg-warning/12 text-warning",
-  failed: "bg-destructive/12 text-destructive",
+const TILE_TONE: Record<Tone, IconTileProps["tone"]> = {
+  neutral: "muted",
+  info: "info",
+  success: "success",
+  warning: "warning",
+  failed: "error",
 };
 
 const ICON: Record<ReservationDepositView["kind"], typeof ShieldIcon> = {
@@ -153,33 +159,27 @@ export const ReservationDepositCard = ({ deposit, authorize }: ReservationDeposi
         </Badge>
       }
     >
-      <div className="flex items-start gap-3">
-        <div
-          aria-hidden
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-full [&_svg]:size-5",
-            DISC_CLASS[tone],
-          )}
-        >
+      <div className="flex items-start gap-l">
+        <IconTile size="lg" shape="round" tone={TILE_TONE[tone]}>
           <Icon />
-        </div>
-        <div className="min-w-0 flex flex-col gap-1">
-          <p className="font-medium leading-snug">{t(`states.${stateKey}.title`)}</p>
-          <p className="text-pretty text-sm text-muted-foreground">{description}</p>
-          {detail ? <p className="text-sm text-muted-foreground">{detail}</p> : null}
+        </IconTile>
+        <div className="min-w-0 flex flex-col gap-xs">
+          <p className="font-medium">{t(`states.${stateKey}.title`)}</p>
+          <p className="text-pretty text-body-m text-muted-foreground">{description}</p>
+          {detail ? <p className="text-body-m text-muted-foreground">{detail}</p> : null}
         </div>
       </div>
 
-      <dl className="flex flex-col gap-2 border-t pt-4 text-sm">
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">{t("amount")}</dt>
-          <dd>
+      <DescriptionList className="edge-t-s pt-xl">
+        <DescriptionItem>
+          <DescriptionTerm>{t("amount")}</DescriptionTerm>
+          <DescriptionDetails>
             <Price amount={deposit.amount} size="sm" />
-          </dd>
-        </div>
+          </DescriptionDetails>
+        </DescriptionItem>
         {deposit.kind === "captured" ? (
-          <div className="flex justify-between gap-4 text-destructive">
-            <dt>
+          <DescriptionItem>
+            <DescriptionTerm className="text-destructive">
               {t("capturedAmount")}
               {deposit.capturedLabel ? (
                 <span className="text-muted-foreground">
@@ -187,26 +187,32 @@ export const ReservationDepositCard = ({ deposit, authorize }: ReservationDeposi
                   {deposit.capturedLabel}
                 </span>
               ) : null}
-            </dt>
-            <dd>
+            </DescriptionTerm>
+            <DescriptionDetails>
               <Price amount={-deposit.capturedAmount} size="sm" className="text-destructive" />
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
         {deposit.kind === "returned" ? (
-          <div className="flex justify-between gap-4 text-success">
-            <dt>{t("returnedAmount")}</dt>
-            <dd>
-              <Price amount={deposit.returnedAmount} size="sm" className="text-success" />
-            </dd>
-          </div>
+          <DescriptionItem>
+            <DescriptionTerm className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success">
+              {t("returnedAmount")}
+            </DescriptionTerm>
+            <DescriptionDetails>
+              <Price
+                amount={deposit.returnedAmount}
+                size="sm"
+                className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success"
+              />
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
-      </dl>
+      </DescriptionList>
 
       {deposit.kind === "captured" && deposit.reason ? (
-        <div className="rounded-lg bg-muted p-3">
-          <p className="text-xs font-medium text-muted-foreground">{t("reason")}</p>
-          <p className="mt-1 whitespace-pre-line text-sm">{deposit.reason}</p>
+        <div className="corner-m bg-muted p-l">
+          <p className="text-body-s font-medium text-muted-foreground">{t("reason")}</p>
+          <p className="mt-xs whitespace-pre-line text-body-m">{deposit.reason}</p>
         </div>
       ) : null}
 

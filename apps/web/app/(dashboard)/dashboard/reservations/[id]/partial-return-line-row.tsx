@@ -40,35 +40,35 @@ export const PartialReturnLineRow = ({
   const t = useTranslations("dashboard.reservations.partialReturn");
 
   return (
-    <div className="space-y-3 rounded-lg border p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="min-w-0 font-medium break-words">{line.name}</p>
-        <p className="text-muted-foreground text-xs">
+    <div className="space-y-l corner-m edge-s p-l">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-l gap-y-xs">
+        <p className="min-w-0 text-body-m font-medium break-words">{line.name}</p>
+        <p className="text-body-s text-muted-foreground tabular-nums">
           {t("stillOut", { outstanding: line.outstanding, quantity: line.quantity })}
         </p>
       </div>
 
       {line.unitsOut.length > 0 && (
-        <div className="space-y-1">
-          <p className="text-muted-foreground text-xs font-medium">{t("unitsLabel")}</p>
-          <ul className="space-y-1">
+        <div className="space-y-xs">
+          <p className="text-body-s font-medium text-muted-foreground">{t("unitsLabel")}</p>
+          <ul className="space-y-xxs">
             {line.unitsOut.map((unit) => {
               const selected = selectedUnitIds.includes(unit.productUnitId);
               return (
                 <li
                   key={unit.productUnitId}
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
+                  className="flex flex-wrap items-center justify-between gap-x-xl gap-y-xs"
                 >
-                  <Label className="flex min-h-11 items-center gap-3 sm:min-h-9">
+                  <Label className="flex min-h-11 items-center gap-l sm:min-h-9">
                     <Checkbox
                       checked={selected}
                       disabled={disabled}
                       onCheckedChange={(next) => onUnitChange(unit.productUnitId, next === true)}
                     />
-                    <span className="font-mono text-sm">{unit.identifier}</span>
+                    <span className="font-mono text-body-m">{unit.identifier}</span>
                   </Label>
                   {selected && maintenanceAllowed && (
-                    <Label className="text-muted-foreground flex min-h-11 items-center gap-2 text-xs sm:min-h-9">
+                    <Label className="flex min-h-11 items-center gap-m text-body-s text-muted-foreground sm:min-h-9">
                       <Checkbox
                         checked={maintenanceUnitIds.includes(unit.productUnitId)}
                         disabled={disabled}
@@ -87,8 +87,8 @@ export const PartialReturnLineRow = ({
       )}
 
       {line.bulkOut > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-muted-foreground text-xs font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-l">
+          <p className="text-body-s font-medium text-muted-foreground">
             {line.unitsOut.length > 0 ? t("withoutUnitLabel") : t("quantityLabel")}
           </p>
           <InputQuantity

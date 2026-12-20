@@ -117,6 +117,8 @@ export const toReservationItemPayload = (item: EditableItem) => ({
   depositPerUnit: item.depositPerUnit,
   isManualPrice: item.isManualPrice,
   pricingMode: item.pricingMode,
+  // A custom line says how it is priced; a product line takes its product's kind.
+  ...(item.productId ? {} : { pricingKind: item.pricingKind }),
   productSnapshot: {
     name: item.productSnapshot.name,
     description: item.productSnapshot.description ?? null,

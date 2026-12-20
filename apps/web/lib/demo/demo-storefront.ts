@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getTranslations } from "next-intl/server";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { db, products } from "@louez/db";
@@ -45,6 +46,7 @@ export async function getDemoStorefrontGuide(store: {
 }): Promise<DemoStorefrontGuideData | null> {
   if (!isDemoVerticalKey(store.demoVertical)) return null;
   const vertical = DEMO_VERTICALS[store.demoVertical];
+  const t = await getTranslations("demo.storefrontGuide");
   const nameByKey = new Map(vertical.products.map((product) => [product.key, product.name]));
   const names = vertical.scenarios.map((scenario) => nameByKey.get(scenario.productKey) ?? "");
 
@@ -62,9 +64,9 @@ export async function getDemoStorefrontGuide(store: {
     const { start, end } = scenarioPeriod(vertical, scenario, now);
     scenarios.push({
       key: scenario.key,
-      title: scenario.title,
-      pitch: scenario.pitch,
-      steps: scenario.steps,
+      title: t(`${vertical.key}.${scenario.key}`),
+      pitch: t(`${vertical.key}.${scenario.key}Pitch`),
+      steps: scenario.steps.map((step) => t(`steps.${step}`)),
       quantity: scenario.quantity,
       productPath: `/product/${product.slug ?? product.id}`,
       image: product.images?.[0] ?? null,

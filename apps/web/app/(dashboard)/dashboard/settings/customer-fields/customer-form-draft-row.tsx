@@ -12,7 +12,7 @@ import { toDraftPreview } from "./util.customer-fields-builder";
 
 /**
  * The field being created, at the end of its tab where it will land,
- * following what is typed in the Sheet: its name, its kind, its width.
+ * following what is typed in "Ajouter un champ": its name, its kind.
  */
 export const CustomerFormDraftRow = () => {
   const t = useTranslations("dashboard.settings.customerFields.builder.field");
@@ -28,7 +28,7 @@ export const CustomerFormDraftRow = () => {
       preview={<CustomerFormItemPreview field={{ kind: "custom", definition: preview }} />}
       tag={
         // On the frame: clear of the input, whatever its kind.
-        <span className="bg-card absolute end-3 -top-2.5 rounded-sm">
+        <span className="bg-card absolute end-3 -top-2.5 corner-s">
           <Badge variant="info">{t("draftBadge")}</Badge>
         </span>
       }

@@ -59,6 +59,9 @@ export const DATE_FORMATS = {
   /** "5 janv." — shortest date, used in pickers and ranges */
   SHORTEST_DATE: "d MMM",
 
+  /** "lun. 5 janv." — a day of a rental, read down a list */
+  WEEKDAY_DATE: "EEE d MMM",
+
   /** "lundi 05 janvier" — day name + date */
   DAY_AND_DATE: "EEEE dd MMMM",
 
@@ -94,6 +97,7 @@ const CJK_DATE_FORMATS: Record<DateFormatPreset, string> = {
   MEDIUM_DATE: "PPP",
   SHORT_DATE: "PP",
   SHORTEST_DATE: "MM/dd",
+  WEEKDAY_DATE: "MM/dd (EEE)",
   DAY_AND_DATE: "MM/dd EEEE",
   COMPACT_DATE: "MM/dd",
   PRECISE_DATETIME: "PPP HH:mm:ss",

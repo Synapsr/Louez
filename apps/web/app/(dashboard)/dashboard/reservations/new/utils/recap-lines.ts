@@ -13,11 +13,14 @@ export interface ReservationRecapItemLine {
   id: string;
   name: string;
   quantity: number;
-  /** Rendered as `key: value` chips; empty for products without booking axes. */
+  /** Rendered as `Axis: value` chips; empty for products without booking axes. */
   attributes: string[];
   total: number;
   /** The admin replaced the computed price on this line. */
   hasPriceOverride: boolean;
+  /** The product's first image, shown small beside the line; none for a custom item. */
+  imageUrl: string | null;
+  isCustomItem: boolean;
 }
 
 export interface ReservationRecapDeliveryLeg {
@@ -38,15 +41,28 @@ interface BuildRecapItemLinesParams {
   getCustomItemTotal: (item: CustomItem) => number;
 }
 
-function formatLineAttributes(attributes: SelectedProduct["selectedAttributes"]): string[] {
+function formatLineAttributes(
+  attributes: SelectedProduct["selectedAttributes"],
+  axes: Product["bookingAttributeAxes"],
+): string[] {
   if (!attributes) {
     return [];
   }
 
-  // Same ordering as the products step, so a line reads identically in both places.
+  // Named by the product's axis ("Pointure: 38"), never its technical key,
+  // and in the axis order the products step uses.
+  const sortedAxes = (axes ?? []).slice().sort((a, b) => a.position - b.position);
+  const rank = (key: string) => {
+    const index = sortedAxes.findIndex((axis) => axis.key === key);
+    return index === -1 ? sortedAxes.length : index;
+  };
+
   return Object.entries(attributes)
-    .sort(([a], [b]) => a.localeCompare(b, "en"))
-    .map(([key, value]) => `${key}: ${value}`);
+    .filter(([, value]) => Boolean(value?.trim()))
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, "en"))
+    .map(
+      ([key, value]) => `${sortedAxes.find((axis) => axis.key === key)?.label ?? key}: ${value}`,
+    );
 }
 
 /**
@@ -74,9 +90,11 @@ export function buildRecapItemLines({
         id: line.lineId,
         name: product.name,
         quantity: line.quantity,
-        attributes: formatLineAttributes(line.selectedAttributes),
+        attributes: formatLineAttributes(line.selectedAttributes, product.bookingAttributeAxes),
         total: pricing.lineSubtotal,
         hasPriceOverride: pricing.hasPriceOverride,
+        imageUrl: product.images?.[0] ?? null,
+        isCustomItem: false,
       },
     ];
   });
@@ -88,6 +106,8 @@ export function buildRecapItemLines({
     attributes: [],
     total: getCustomItemTotal(item),
     hasPriceOverride: false,
+    imageUrl: null,
+    isCustomItem: true,
   }));
 
   return [...productLines, ...customLines];

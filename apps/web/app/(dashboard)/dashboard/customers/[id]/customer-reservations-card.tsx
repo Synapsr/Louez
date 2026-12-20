@@ -1,20 +1,21 @@
 "use client";
 
+import { useState } from "react";
+
 import Link from "next/link";
 
-import { Building2, CalendarDays } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@louez/ui";
+import { Button } from "@louez/ui";
 
-import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
-import { formatCurrency, isBusinessBilling, resolveReservationBilling } from "@louez/utils";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
-import { formatStoreDateRange } from "@/lib/utils/store-date";
+import { ReadingSection } from "../../reservations/[id]/reservation-reading-sections";
 
 import type { CustomerDetail, CustomerHistoryReservation } from "./customer-detail.types";
+import { CustomerReservationRow } from "./customer-reservation-row";
+import { splitCustomerHistory } from "./util.customer-stats";
 
 interface CustomerReservationsCardProps {
   reservations: CustomerHistoryReservation[];
@@ -27,15 +28,10 @@ interface CustomerReservationsCardProps {
   getReservationHref?: (reservation: CustomerHistoryReservation) => string;
 }
 
-const STATUS_VARIANTS: Record<string, "pending" | "progress" | "success" | "failed"> = {
-  pending: "pending",
-  confirmed: "success",
-  ongoing: "progress",
-  completed: "success",
-  cancelled: "failed",
-  rejected: "failed",
-};
+/** Past reservations shown before "Voir les N réservations". */
+const PAST_PREVIEW = 5;
 
+/** The history: what is to come or out first, then what is over. */
 export const CustomerReservationsCard = ({
   reservations,
   customer,
@@ -47,95 +43,77 @@ export const CustomerReservationsCard = ({
   getReservationHref,
 }: CustomerReservationsCardProps) => {
   const t = useTranslations("dashboard.customers");
-  const tReservations = useTranslations("dashboard.reservations");
-  const tCommon = useTranslations("common");
+  const [showAllPast, setShowAllPast] = useState(false);
+
+  const { upcoming, past } = splitCustomerHistory(reservations);
+  const shownPast = showAllPast ? past : past.slice(0, PAST_PREVIEW);
+  const groups = [
+    { key: "upcoming", label: t("detail.upcoming"), rows: upcoming },
+    { key: "past", label: t("detail.past"), rows: shownPast },
+  ].filter((group) => group.rows.length > 0);
 
   return (
-    <DashboardSectionCard title={t("reservationHistory")} contentClassName="p-0 sm:p-0">
-      {reservations.length === 0 ? (
-        <DashboardEmptyState icon={CalendarDays} description={t("noReservationsForCustomer")} />
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{tReservations("number")}</TableHead>
-              <TableHead>{tReservations("period")}</TableHead>
-              <TableHead className="hidden md:table-cell">{t("products")}</TableHead>
-              <TableHead className="hidden lg:table-cell">{t("billedAs")}</TableHead>
-              <TableHead>{tCommon("status")}</TableHead>
-              <TableHead className="text-right">{t("amount")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {reservations.map((reservation) => {
-              const billing = resolveReservationBilling(reservation, customer);
-              return (
-                <TableRow key={reservation.id}>
-                  <TableCell>
-                    <Link
-                      href={
-                        getReservationHref?.(reservation) ??
-                        (readOnly ? "#" : `/dashboard/reservations/${reservation.id}`)
-                      }
-                      prefetch={readOnly || onOpenReservation ? false : undefined}
-                      data-customer-reservation={reservation.id}
-                      data-customer-reservation-status={reservation.status}
-                      onClick={(event) => {
-                        if (readOnly || onOpenReservation) {
-                          event.preventDefault();
-                          onOpenReservation?.(reservation);
-                        }
-                      }}
-                      className="font-medium hover:underline"
-                    >
-                      #{reservation.number}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {formatStoreDateRange(
-                      reservation.startDate,
-                      reservation.endDate,
-                      timezone,
-                      formatLocale,
-                    )}
-                  </TableCell>
-                  <TableCell className="hidden text-sm md:table-cell">
-                    {reservation.items
-                      .map(
-                        (item) =>
-                          `${item.product?.name ?? t("deletedProduct")}${item.quantity > 1 ? ` (x${item.quantity})` : ""}`,
-                      )
-                      .join(", ")}
-                  </TableCell>
-                  <TableCell className="hidden lg:table-cell">
-                    {isBusinessBilling(billing) ? (
-                      <span className="flex items-center gap-1.5 text-sm">
-                        <Building2 className="text-muted-foreground size-3.5" />
-                        {billing.companyName}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground text-sm">
-                        {t("customerType.individual")}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Badge variant={STATUS_VARIANTS[reservation.status] ?? "pending"}>
-                        {tReservations(`status.${reservation.status}`)}
-                      </Badge>
-                      <TestBadge reservationId={reservation.id} />
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {formatCurrency(parseFloat(reservation.totalAmount), currency, formatLocale)}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      )}
-    </DashboardSectionCard>
+    <ReadingSection title={t("reservationHistory")}>
+      <div data-demo-target="customer-history">
+        {reservations.length === 0 ? (
+          // Nothing booked yet: the design system's empty state (the drawing
+          // of a list, a title, a sentence) and the one way forward.
+          <HomeEmptyState
+            illustration="list"
+            title={t("noReservationsForCustomer")}
+            description={t("detail.noReservationsDescription")}
+            action={
+              readOnly ? undefined : (
+                <Button
+                  variant="outline"
+                  render={<Link href={`/dashboard/reservations/new?customerId=${customer.id}`} />}
+                >
+                  <Plus data-slot="icon" />
+                  {t("detail.newReservation")}
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <div className="space-y-l">
+            {groups.map((group) => (
+              <section key={group.key} aria-label={group.label}>
+                <h3 className="text-muted-foreground pb-xs text-body-s font-medium">
+                  {group.label}
+                </h3>
+                <ul className="divide-y">
+                  {group.rows.map((reservation) => (
+                    <CustomerReservationRow
+                      key={reservation.id}
+                      reservation={reservation}
+                      customer={customer}
+                      currency={currency}
+                      timezone={timezone}
+                      formatLocale={formatLocale}
+                      readOnly={readOnly}
+                      onOpenReservation={onOpenReservation}
+                      getReservationHref={getReservationHref}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {past.length > PAST_PREVIEW && !showAllPast && (
+              <Button
+                // Inside the record's form: never a submit.
+                type="button"
+                variant="ghost"
+                touch
+                className="text-muted-foreground w-full"
+                onClick={() => setShowAllPast(true)}
+              >
+                <ChevronDown className="size-4" />
+                {t("detail.showAllPast", { count: past.length })}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    </ReadingSection>
   );
 };

@@ -50,19 +50,19 @@ export async function getProductCategoryIds(
   const byProduct = new Map<string, string[]>();
   if (ids.length === 0) return byProduct;
 
-  const rows = await executor
-    .select({ id: products.id, categoryId: products.categoryId })
-    .from(products)
-    .where(and(eq(products.storeId, storeId), inArray(products.id, ids)));
+  const [rows, links] = await Promise.all([
+    executor
+      .select({ id: products.id, categoryId: products.categoryId })
+      .from(products)
+      .where(and(eq(products.storeId, storeId), inArray(products.id, ids))),
+    executor
+      .select({ productId: productCategories.productId, categoryId: productCategories.categoryId })
+      .from(productCategories)
+      .where(inArray(productCategories.productId, ids)),
+  ]);
   for (const row of rows) {
     byProduct.set(row.id, row.categoryId ? [row.categoryId] : []);
   }
-  if (byProduct.size === 0) return byProduct;
-
-  const links = await executor
-    .select({ productId: productCategories.productId, categoryId: productCategories.categoryId })
-    .from(productCategories)
-    .where(inArray(productCategories.productId, [...byProduct.keys()]));
   for (const link of links) {
     const current = byProduct.get(link.productId);
     if (current && !current.includes(link.categoryId)) current.push(link.categoryId);

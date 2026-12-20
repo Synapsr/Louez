@@ -270,7 +270,7 @@ export const StripeRefundForm = ({
       {/* A column that shrinks to the dialog's height: the panel scrolls, the footer stays. */}
       <form.Form formName="stripe-refund" noValidate className="flex min-h-0 flex-col">
         <DialogPanel>
-          <div className="space-y-4">
+          <div className="space-y-xl">
             {refusal?.key === "repeatUnconfirmed" && refusedRepeat ? (
               <StripeRefundRepeatPrompt
                 refusal={refusal}
@@ -387,6 +387,7 @@ export const StripeRefundForm = ({
         <DialogFooter>
           {/* Not while a send is out: its outcome must come back to this dialog. */}
           <Button
+            data-dismiss
             type="button"
             variant="outline"
             disabled={refundMutation.isPending}

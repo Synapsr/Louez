@@ -4,6 +4,7 @@ import { useStore } from "@tanstack/react-form";
 import { useTranslations } from "next-intl";
 
 import { Slider, Switch } from "@louez/ui";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
 import { withForm } from "@/hooks/form/form";
 
@@ -11,7 +12,6 @@ import { HeroImagesField } from "../fields/hero-images-field";
 import { HeroLayoutField } from "../fields/hero-layout-field";
 import { HeroPositionField } from "../fields/hero-position-field";
 import { PanelGroup } from "../panel/panel-group";
-import { PanelSegmentedControl } from "../panel/panel-segmented-control";
 import { PanelSwitchRow } from "../panel/panel-switch-row";
 import {
   MAX_ANNOUNCEMENT_LENGTH,
@@ -123,15 +123,19 @@ export const HomeSection = withForm({
         <PanelGroup title={tAppearance("catalog.title")}>
           <form.Field name="home.catalogBrowseMode">
             {(field) => (
-              <PanelSegmentedControl
+              <SegmentedControl
+                fullWidth
                 aria-label={tAppearance("catalogBrowseMode.title")}
                 value={field.state.value}
-                onChange={field.handleChange}
-                options={[
-                  { value: "products", label: tAppearance("catalogBrowseMode.products") },
-                  { value: "categories", label: tAppearance("catalogBrowseMode.categories") },
-                ]}
-              />
+                onValueChange={(next) => field.handleChange(next)}
+              >
+                <SegmentedControlItem value="products">
+                  {tAppearance("catalogBrowseMode.products")}
+                </SegmentedControlItem>
+                <SegmentedControlItem value="categories">
+                  {tAppearance("catalogBrowseMode.categories")}
+                </SegmentedControlItem>
+              </SegmentedControl>
             )}
           </form.Field>
 
@@ -148,8 +152,8 @@ export const HomeSection = withForm({
                 {enabledField.state.value ? (
                   <form.Field name="home.maxDiscountPercent">
                     {(percentField) => (
-                      <div className="flex flex-col gap-3">
-                        <div className="flex items-center justify-between gap-3 text-sm">
+                      <div className="flex flex-col gap-l">
+                        <div className="flex items-center justify-between gap-l text-body-m">
                           <span id="max-discount-label" className="text-muted-foreground">
                             {tAppearance("maxDiscount.upTo")}
                           </span>
@@ -177,7 +181,7 @@ export const HomeSection = withForm({
         </PanelGroup>
 
         <PanelGroup title={t("sections.title")}>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-m">
             <form.Field name="home.showReassurance">
               {(field) => (
                 <PanelSwitchRow

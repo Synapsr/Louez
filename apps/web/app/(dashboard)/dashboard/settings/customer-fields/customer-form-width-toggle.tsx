@@ -32,7 +32,7 @@ export const CustomerFormWidthToggle = ({ width, onChange }: CustomerFormWidthTo
         const picked = next.find((value) => value !== width);
         if (isWidth(picked)) onChange(picked);
       }}
-      className="bg-muted rounded-md p-0.5"
+      className="bg-muted corner-s p-xxs"
     >
       {OPTIONS.map((option) => (
         <Toggle
@@ -40,7 +40,7 @@ export const CustomerFormWidthToggle = ({ width, onChange }: CustomerFormWidthTo
           value={option}
           aria-label={t(`${option}Label`)}
           title={t(`${option}Label`)}
-          className="text-muted-foreground data-pressed:bg-background data-pressed:text-foreground h-5 min-w-6 rounded-sm px-1 sm:h-5 sm:min-w-6"
+          className="text-muted-foreground data-pressed:bg-background data-pressed:text-foreground h-5 min-w-6 corner-s px-xs sm:h-5 sm:min-w-6"
         >
           <CustomerFormWidthGlyph width={option} />
         </Toggle>

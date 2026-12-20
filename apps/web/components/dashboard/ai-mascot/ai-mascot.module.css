@@ -1,0 +1,200 @@
+/* The AI orb, « Minuit »: an ink disc holding one of the brand's lights.
+   Everything moves on transform and opacity only (the compositor runs it),
+   no blur filter. At rest the light drifts round the disc, very slowly. */
+
+.root {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  /* WebKit lets the animated, masked light spill past a rounded
+     `overflow: hidden` (its square edge showed round the disc); a clip-path
+     cuts every layer to the circle. */
+  clip-path: circle(50%);
+  line-height: 0;
+  vertical-align: middle;
+  isolation: isolate;
+  background-color: #100e0b;
+  /* A half-pixel rim of light, so the drop keeps its edge on a dark ground. */
+  box-shadow: inset 0 0 0 0.5px oklch(1 0 0 / 16%);
+}
+
+/* The light: the night horizon (indigo, violet, rose, apricot), gathered by
+   a soft mask into a glow low on the right, like light seen through ink.
+   Wider than the disc so it can orbit without showing its edge. */
+.glow {
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background-image: url("/images/textures/orb-minuit.webp");
+  background-size: 260% 100%;
+  background-position: 100% 50%;
+  mask-image: radial-gradient(circle at 64% 70%, #000 8%, transparent 62%);
+  transform-origin: 50% 50%;
+  /* Hover moves the light with `scale` and `translate`, which compose with
+     the drift's `transform` instead of restarting it. */
+  transition:
+    scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.45s;
+}
+
+/* A brief white light (happy) or warm one (oops) over the whole drop. */
+.flash {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 60% 64%, #fff 0, transparent 70%);
+  opacity: 0;
+}
+
+/* The skies' grain, over the light. Below 28px it is finer than a pixel
+   and only muddies the colour: none. */
+.root::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background-image: url("/images/textures/grain.png");
+  background-size: 96px 96px;
+  mix-blend-mode: overlay;
+  opacity: 0.4;
+}
+
+.root[data-small]::after {
+  display: none;
+}
+
+/* Rest, hovered or listening: the light drifts round the disc, one turn in
+   18s, like a slow tide. */
+.root:is([data-state="idle"], [data-state="listen"]) .glow {
+  animation: drift 18s linear infinite;
+}
+
+/* Hovered or listening: the light also rises toward the middle and grows. */
+.root[data-state="listen"] .glow {
+  scale: 1.18;
+  translate: -5% -5%;
+}
+
+/* Thinking: the light orbits. */
+.root[data-state="think"] .glow {
+  animation: orbit 2.4s linear infinite;
+}
+
+/* Speaking: the light swells with the words. */
+.root[data-state="speak"] .glow {
+  animation: talk 0.6s ease-in-out infinite;
+}
+
+.root[data-state="happy"] .flash {
+  animation: flash 1s ease-out 1;
+}
+
+.root[data-state="happy"] .glow {
+  animation: pop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 1;
+}
+
+.root[data-state="oops"] .flash {
+  background: radial-gradient(circle at 60% 64%, #ffb46b 0, transparent 70%);
+  animation: flash 1.4s ease-out 1;
+}
+
+.root[data-state="oops"] .glow {
+  animation: shake 0.5s ease-in-out 1;
+}
+
+/* Tired (credits running low), asleep (locked), empty: the light dims. */
+.root[data-state="tired"] .glow {
+  opacity: 0.5;
+}
+
+.root[data-state="sleep"] .glow {
+  opacity: 0.32;
+}
+
+.root[data-state="empty"] .glow {
+  opacity: 0.18;
+}
+
+/* The still mark an earlier answer keeps: a small drop of the same ink and light. */
+.markSlot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+}
+
+.mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 64% 70%, #ff7aa8 0, #6a4cff 38%, transparent 72%), #100e0b;
+  box-shadow: inset 0 0 0 0.5px oklch(1 0 0 / 16%);
+  opacity: 0.85;
+}
+
+@keyframes drift {
+  from {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.05);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes talk {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.18) translate(-3%, -3%);
+  }
+}
+
+@keyframes flash {
+  0% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  40% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-4%);
+  }
+  40%,
+  80% {
+    transform: translateX(4%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .flash {
+    animation: none !important;
+  }
+}

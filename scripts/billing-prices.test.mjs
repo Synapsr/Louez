@@ -66,16 +66,13 @@ const NOT_A_FEE = "not a platform fee";
 
 /** Message keys that hold a figure today, in every locale that has the key. */
 const KNOWN_FIGURES = new Map([
-  ["apps/web/messages:dashboard.home.reeentStripe.description", REEENT],
+  ["apps/web/messages:dashboard.home.reeentBanner.seats.text", REEENT],
   ["apps/web/messages:dashboard.settings.salesChannels.cohort.incentiveLine", REEENT],
+  ["apps/web/messages:dashboard.settings.salesChannels.cohort.lifetimeBadge", REEENT],
   ["apps/web/messages:dashboard.settings.salesChannels.cohort.memberTitle", REEENT],
   ["apps/web/messages:onboarding.reeent.panel.offer.body", REEENT],
   ["apps/web/messages:onboarding.reeent.panel.pricing.amount", REEENT],
-  ["apps/web/messages:dashboard.settings.subscription.earlyBird.badge", PLANS],
-  ["apps/web/messages:dashboard.settings.subscription.earlyBird.description", PLANS],
   ["apps/web/messages:dashboard.settings.subscriptionSettings.earlyBadge", PLANS],
-  ["apps/web/messages:dashboard.settings.subscriptionSettings.earlyBird", PLANS],
-  ["apps/web/messages:upgradeModal.earlyBird", PLANS],
   // The statutory late-payment compensation in a store's rental contract.
   ["apps/web/messages:contract.legal.text2", NOT_A_FEE],
   // An example of the commission a store sets for its own partners (Liens partenaires).

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getTranslations } from "next-intl/server";
 import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
 
 import { db, payments, reservations } from "@louez/db";
@@ -14,7 +15,10 @@ import {
 } from "./verticals";
 import { parisDayAt } from "./paris-time";
 
-export interface DemoGuideLink extends DemoGuideStep {
+export interface DemoGuideLink {
+  key: DemoGuideStep;
+  title: string;
+  description: string;
   href: string;
   /** Opens the storefront: another site, a new tab. */
   external: boolean;
@@ -42,6 +46,7 @@ export async function getDemoDashboardContext(store: {
 }): Promise<DemoDashboardContext | null> {
   if (!isDemoVerticalKey(store.demoVertical)) return null;
   const vertical = DEMO_VERTICALS[store.demoVertical];
+  const t = await getTranslations("demo.guide");
   const now = new Date();
   const dayStart = parisDayAt(now, 0, 0);
 
@@ -75,7 +80,7 @@ export async function getDemoDashboardContext(store: {
 
   const storefrontUrl = getStorefrontUrl(store.slug);
   const hrefOf = (step: DemoGuideStep): { href: string; external: boolean } => {
-    switch (step.key) {
+    switch (step) {
       case "book":
         return { href: storefrontUrl, external: true };
       case "see_booking":
@@ -92,8 +97,6 @@ export async function getDemoDashboardContext(store: {
             : "/dashboard/reservations",
           external: false,
         };
-      case "catalog":
-        return { href: "/dashboard/products", external: false };
     }
   };
 
@@ -104,6 +107,12 @@ export async function getDemoDashboardContext(store: {
     hoursLeft: store.demoExpiresAt
       ? Math.max(0, Math.floor((store.demoExpiresAt.getTime() - now.getTime()) / 3_600_000))
       : null,
-    steps: vertical.guide.map((step) => ({ ...step, ...hrefOf(step) })),
+    steps: vertical.guide.map((key) => ({
+      key,
+      title: t(key),
+      description:
+        key === "book" || key === "check_in" ? t(`${vertical.key}.${key}`) : t(`${key}Description`),
+      ...hrefOf(key),
+    })),
   };
 }

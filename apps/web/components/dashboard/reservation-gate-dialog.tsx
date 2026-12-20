@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
   Button,
 } from "@louez/ui";
+import { PausedFillIcon } from "@louez/ui/icons/fill";
 
 import { useStore } from "@/contexts/store-context";
 import { BILLING_SETTINGS_PATH } from "@/lib/billing/billing-routes";
@@ -37,12 +38,12 @@ export const ReservationGateDialog = ({ open, onOpenChange }: ReservationGateDia
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
-        <AlertDialogHeader>
+        <AlertDialogHeader sky="ambre" layout="hero" heroKey={<PausedFillIcon />}>
           <AlertDialogTitle>{t("pausedTitle")}</AlertDialogTitle>
           <AlertDialogDescription>{t("pausedDescription")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogClose render={<Button type="button" variant="outline" />}>
+          <AlertDialogClose render={<Button type="button" variant="ghost" />}>
             {tCommon("close")}
           </AlertDialogClose>
           {canManageBilling(role) && (

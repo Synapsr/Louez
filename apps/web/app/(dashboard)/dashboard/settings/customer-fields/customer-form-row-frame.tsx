@@ -54,7 +54,7 @@ export const CustomerFormRowFrame = ({
     <li
       ref={ref}
       className={cn(
-        "group/row relative min-w-0 rounded-xl",
+        "group/row relative min-w-0 corner-l",
         full && "@md/grid:col-span-2",
         highlighted && "bg-primary/5 ring-2 ring-primary/40",
         dragging && "bg-card shadow-raised z-10",
@@ -64,12 +64,19 @@ export const CustomerFormRowFrame = ({
         <button
           type="button"
           aria-label={action.label}
-          className="group-hover/row:bg-muted/60 focus-visible:ring-ring absolute inset-0 cursor-pointer rounded-xl outline-none transition-colors focus-visible:ring-2"
+          className="group-hover/row:bg-muted focus-visible:ring-ring absolute inset-0 cursor-pointer corner-l outline-none transition-colors focus-visible:ring-2"
           onClick={action.onClick}
         />
       )}
-      <div className="pointer-events-none relative flex min-w-0 flex-col gap-2 p-2.5">
-        <p className="flex min-h-5 min-w-0 items-center gap-1.5 text-sm leading-5 font-medium">
+      <div className="pointer-events-none relative flex min-w-0 flex-col gap-m p-l">
+        <p
+          className={cn(
+            "flex min-h-5 min-w-0 items-center gap-s text-body-m leading-5 font-medium",
+            // On a touch screen the corner tools always show: the name stops short of them.
+            tools &&
+              "[--row-tools-clearance:calc(var(--space-xxl)*5/3)] @md/grid:[--row-tools-clearance:calc(var(--space-xxl)*4)] pointer-coarse:pe-(--row-tools-clearance)",
+          )}
+        >
           <span className={cn("truncate", muted && "text-muted-foreground")}>{label}</span>
           {locked && (
             <>
@@ -85,7 +92,14 @@ export const CustomerFormRowFrame = ({
       </div>
       {tools && (
         // A small floating bar under a mouse; on a touch screen, where it always shows, just the icons.
-        <div className="bg-card shadow-xs/5 pointer-coarse:border-transparent pointer-coarse:bg-transparent pointer-coarse:shadow-none absolute end-1.5 top-1.5 flex items-center gap-0.5 rounded-lg border p-0.5 opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+        <div
+          className={cn(
+            "absolute end-1.5 top-1.5 flex items-center gap-xxs",
+            "corner-m edge-s p-xxs",
+            "bg-card shadow-none opacity-0 transition-opacity",
+            "pointer-coarse:border-transparent pointer-coarse:bg-transparent group-hover/row:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
+          )}
+        >
           {tools}
         </div>
       )}

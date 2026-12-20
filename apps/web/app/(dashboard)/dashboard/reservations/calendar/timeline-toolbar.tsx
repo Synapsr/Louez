@@ -1,17 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import {
-  Calendar as CalendarIcon,
-  CalendarClock,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsUpDown,
-  ListFilter,
-  LocateFixed,
-} from "lucide-react";
+import { CalendarClock, Check, ChevronsUpDown, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { parseAsArrayOf, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { z } from "zod";
@@ -19,27 +11,15 @@ import { z } from "zod";
 import {
   Badge,
   Button,
-  Checkbox,
   Command,
   CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
-  Drawer,
-  DrawerClose,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerPanel,
-  DrawerPopup,
-  DrawerTitle,
-  DrawerTrigger,
-  Label,
   Popover,
   PopoverContent,
   PopoverTrigger,
-  ScrollArea,
   Select,
   SelectContent,
   SelectItem,
@@ -51,9 +31,6 @@ import { cn } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
 
-import { TimelineFilterBadge } from "@/components/dashboard/reservations-timeline/timeline-filter-badge";
-import { getStatusDotClass } from "@/components/dashboard/reservations-timeline/timeline-reservation-bar";
-
 import {
   CALENDAR_RANGES,
   type CalendarRange,
@@ -62,6 +39,16 @@ import {
   TODAY_OPERATIONS,
   type TodayOperation,
 } from "./calendar-query";
+import {
+  hasCustomStatusSelection,
+  TIMELINE_ACTIVE_CONTROL,
+  TIMELINE_CONTROL_HEIGHT,
+  TimelineFiltersDrawer,
+  TimelineNav,
+  TimelineRangeSelect,
+  TimelineResetFiltersButton,
+  TimelineStatusFilterPopover,
+} from "./timeline-controls";
 import { TimelineDateJumpDrawer } from "./timeline-date-jump-drawer";
 import type { Product } from "./types";
 
@@ -77,14 +64,6 @@ const timelineFiltersStorageSchema = z.object({
 });
 
 const TIMELINE_FILTERS_STORAGE_PREFIX = "reservations-timeline-filters:v1";
-
-/** True once the visible statuses differ from the noise-reducing default set. */
-function hasCustomStatusSelection(visibleStatuses: readonly string[]) {
-  return (
-    visibleStatuses.length !== DEFAULT_VISIBLE_STATUSES.length ||
-    DEFAULT_VISIBLE_STATUSES.some((status) => !visibleStatuses.includes(status))
-  );
-}
 
 export interface TimelineFilters {
   range: CalendarRange;
@@ -104,11 +83,20 @@ export interface TimelineFilters {
   resetFilters: () => void;
 }
 
+/**
+ * `lockedProductId`: one product's timeline (the product page). The product
+ * filter is that product and the operation of the day does not apply; span
+ * and statuses share the product page's own URL keys (`resaZoom`,
+ * `resaStatus`), so its Calendrier and Planning show the same thing, and
+ * nothing is stored for the store's reservations page.
+ */
 export function useTimelineFilters(
   products: Product[],
   storeId: string,
-  persist = true,
+  persistFilters = true,
+  lockedProductId?: string,
 ): TimelineFilters {
+  const persist = persistFilters && !lockedProductId;
   const [state, setState] = useQueryStates(
     {
       range: parseAsStringLiteral(CALENDAR_RANGES).withDefault("week"),
@@ -121,13 +109,17 @@ export function useTimelineFilters(
         DEFAULT_VISIBLE_STATUSES,
       ),
     },
-    { history: "replace" },
+    {
+      history: "replace",
+      urlKeys: lockedProductId ? { range: "resaZoom", statuses: "resaStatus" } : undefined,
+    },
   );
   const didAttemptRestoreRef = useRef(false);
   const [hasRestoredFilters, setHasRestoredFilters] = useState(false);
   const storageKey = `${TIMELINE_FILTERS_STORAGE_PREFIX}:${storeId}`;
 
   const selectedProducts = useMemo(() => {
+    if (lockedProductId) return products.filter((product) => product.id === lockedProductId);
     const ids =
       state.productIds.length > 0
         ? state.productIds
@@ -137,7 +129,7 @@ export function useTimelineFilters(
     const idSet = new Set(ids);
 
     return products.filter((product) => idSet.has(product.id));
-  }, [products, state.productId, state.productIds]);
+  }, [lockedProductId, products, state.productId, state.productIds]);
 
   const selectedProductIds = useMemo(
     () => new Set(selectedProducts.map((product) => product.id)),
@@ -151,12 +143,16 @@ export function useTimelineFilters(
   );
 
   const hasCustomStatuses = hasCustomStatusSelection(state.statuses);
-  const hasActiveFilters =
-    selectedProductIds.size > 0 || state.operation !== null || hasCustomStatuses;
+  // A locked product is not a filter the user set, and has no operation.
+  const hasProductFilter = !lockedProductId && selectedProductIds.size > 0;
+  // The list's own filters share the URL (`period=overdue&operation=departure` from
+  // the home's late links): an operation paired with a list-only period is the
+  // list's, never the timeline's « départs du jour ».
+  const listOnlyPeriod = state.period !== null && state.period !== "today";
+  const todayOperation = lockedProductId || listOnlyPeriod ? null : state.operation;
+  const hasActiveFilters = hasProductFilter || todayOperation !== null || hasCustomStatuses;
   const activeFilterCount =
-    (selectedProductIds.size > 0 ? 1 : 0) +
-    (state.operation !== null ? 1 : 0) +
-    (hasCustomStatuses ? 1 : 0);
+    (hasProductFilter ? 1 : 0) + (todayOperation !== null ? 1 : 0) + (hasCustomStatuses ? 1 : 0);
 
   // URL values win so shared links stay deterministic. Missing filters are
   // restored from storage after hydration, scoped to the active store.
@@ -217,7 +213,7 @@ export function useTimelineFilters(
       range: state.range,
       productIds: Array.from(selectedProductIds),
       statuses: state.statuses,
-      operation: state.operation,
+      operation: todayOperation,
     } satisfies z.infer<typeof timelineFiltersStorageSchema>;
 
     try {
@@ -229,7 +225,7 @@ export function useTimelineFilters(
     persist,
     hasRestoredFilters,
     selectedProductIds,
-    state.operation,
+    todayOperation,
     state.range,
     state.statuses,
     storageKey,
@@ -250,7 +246,7 @@ export function useTimelineFilters(
     selectedProductIds,
     selectedProducts,
     hiddenStatuses,
-    todayOperation: state.operation,
+    todayOperation,
     setRange: (range) => void setState({ range }),
     setSelectedProductIds: (productIds) => void setState({ productIds, productId: null }),
     toggleStatus: (status) => {
@@ -269,13 +265,17 @@ export function useTimelineFilters(
         period: operation ? "today" : null,
       }),
     resetFilters: () =>
-      void setState({
-        productIds: [],
-        productId: null,
-        statuses: DEFAULT_VISIBLE_STATUSES,
-        operation: null,
-        period: null,
-      }),
+      void setState(
+        lockedProductId
+          ? { statuses: DEFAULT_VISIBLE_STATUSES }
+          : {
+              productIds: [],
+              productId: null,
+              statuses: DEFAULT_VISIBLE_STATUSES,
+              operation: null,
+              period: null,
+            },
+      ),
   };
 }
 
@@ -322,76 +322,103 @@ function ProductFilterCombobox({
         ? (products.find((product) => selectedProductIds.has(product.id))?.name ?? t("allProducts"))
         : tTimeline("productsSelected", { count: selectedProductIds.size });
 
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            variant="outline"
-            role="combobox"
-            aria-expanded={open}
-            aria-label={t("filterByProduct")}
-            className={cn(
-              "group w-44 justify-between [&>span]:min-w-0 [&>span]:first:w-full",
-              triggerClassName,
-            )}
-          />
-        }
-      >
-        <span className=" flex-1 truncate text-start">{triggerLabel}</span>
-        <ChevronsUpDown
-          data-slot="icon"
-          className="size-4 shrink-0 opacity-70 transition-opacity group-hover:opacity-100"
-        />
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 p-0 pt-1 sm:w-80 *:p-0">
-        <Command open items={filteredProducts} filter={null}>
-          <CommandInput
-            placeholder={tTimeline("searchProductsPlaceholder", { count: products.length })}
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-          />
-          <CommandEmpty>{tTimeline("noProductsFound")}</CommandEmpty>
-          <CommandList className="max-h-[320px] not-empty:pt-0">
-            <CommandGroup>
-              {filteredProducts.map((product) => {
-                const isSelected = selectedProductIds.has(product.id);
+  const isActive = selectedProductIds.size > 0;
 
-                return (
-                  <CommandItem
-                    key={product.id}
-                    value={product.id}
-                    onClick={() => toggleProduct(product.id)}
-                    className="flex items-center gap-2"
-                  >
-                    <ProductImage
-                      src={product.images?.[0]}
-                      alt=""
-                      sizes="32px"
-                      containerClassName="w-8 shrink-0 rounded-md"
-                    />
-                    <span className="min-w-0 flex-1 truncate">{product.name}</span>
-                    <Badge variant="expired" className="tabular-nums">
-                      {product.stockKind === "untracked"
-                        ? tProducts("stockKindUntracked")
-                        : t("productsView.units", { count: product.quantity })}
-                    </Badge>
-                    <Check className={cn("size-4 shrink-0", !isSelected && "opacity-0")} />
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-        {selectedProductIds.size > 0 && (
-          <div className="border-t p-1">
-            <Button variant="ghost" size="sm" className="w-full" onClick={() => onChange([])}>
-              {t("allProducts")}
-            </Button>
-          </div>
-        )}
-      </PopoverContent>
-    </Popover>
+  return (
+    <div className={cn("relative", triggerClassName ? "w-full" : "w-44")}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="outline"
+              role="combobox"
+              aria-expanded={open}
+              aria-label={`${t("filterByProduct")} : ${triggerLabel}`}
+              className={cn(
+                "group w-full justify-between [&>span]:min-w-0 [&>span]:first:w-full",
+                TIMELINE_CONTROL_HEIGHT,
+                isActive && cn(TIMELINE_ACTIVE_CONTROL, "pe-[calc(var(--space-xxl)*1.5)]"),
+                triggerClassName,
+              )}
+            />
+          }
+        >
+          <span className=" flex-1 truncate text-start">{triggerLabel}</span>
+          {isActive ? null : (
+            <ChevronsUpDown
+              data-slot="icon"
+              className="size-4 shrink-0 opacity-70 transition-opacity group-hover:opacity-100"
+            />
+          )}
+        </PopoverTrigger>
+        {/* Wide enough that most product names read in full; the positioner
+          caps it to the viewport on a phone. */}
+        <PopoverContent
+          align="end"
+          className="w-100 max-w-(--available-width) p-zero pt-xs *:p-zero"
+        >
+          <Command open items={filteredProducts} filter={null}>
+            <CommandInput
+              placeholder={tTimeline("searchProductsPlaceholder", { count: products.length })}
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+            <CommandEmpty>{tTimeline("noProductsFound")}</CommandEmpty>
+            <CommandList className="max-h-[320px] not-empty:pt-zero">
+              <CommandGroup>
+                {filteredProducts.map((product) => {
+                  const isSelected = selectedProductIds.has(product.id);
+
+                  return (
+                    <CommandItem
+                      key={product.id}
+                      value={product.id}
+                      onClick={() => toggleProduct(product.id)}
+                      // The thumbnail sits as far from the edge as from the top,
+                      // its corner concentric with the row's.
+                      className="flex items-center gap-m ps-s"
+                    >
+                      <ProductImage
+                        src={product.images?.[0]}
+                        alt=""
+                        sizes="48px"
+                        containerClassName="w-12 shrink-0 corner-s"
+                      />
+                      <span className="min-w-0 flex-1 truncate">{product.name}</span>
+                      <Badge variant="secondary" className="tabular-nums">
+                        {product.stockKind === "untracked"
+                          ? tProducts("stockKindUntracked")
+                          : t("productsView.units", { count: product.quantity })}
+                      </Badge>
+                      <Check className={cn("size-4 shrink-0", !isSelected && "opacity-0")} />
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+          {selectedProductIds.size > 0 && (
+            <div className="edge-t-s p-xs">
+              <Button variant="ghost" size="sm" className="w-full" onClick={() => onChange([])}>
+                {t("allProducts")}
+              </Button>
+            </div>
+          )}
+        </PopoverContent>
+      </Popover>
+      {/* Chosen products: a cross empties the choice without reopening the
+          list (it sits over the trigger, a sibling — not a button in a button). */}
+      {isActive ? (
+        <button
+          type="button"
+          aria-label={t("allProducts")}
+          onClick={() => onChange([])}
+          className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring absolute end-2 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center corner-full outline-none focus-visible:ring-2 pointer-coarse:after:absolute pointer-coarse:after:size-11"
+        >
+          <X className="size-3" />
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -420,7 +447,14 @@ function OperationSelect({
         if (value !== "all") onToday();
       }}
     >
-      <SelectTrigger className={cn("w-44", className)} aria-label={tTimeline("operationFilter")}>
+      <SelectTrigger
+        className={cn(
+          "w-auto sm:min-h-9",
+          filters.todayOperation && TIMELINE_ACTIVE_CONTROL,
+          className,
+        )}
+        aria-label={tTimeline("operationFilter")}
+      >
         <CalendarClock data-slot="icon" className="size-4 shrink-0" />
         <SelectValue>
           {filters.todayOperation
@@ -445,155 +479,6 @@ function OperationSelect({
   );
 }
 
-/**
- * Statuses shown, but only once the selection is non-default — the default set
- * already hides the terminal statuses, and badging that made the toolbar read
- * as "5 filters active" on a page nobody had touched.
- */
-function visibleStatusBadgeCount(hiddenStatuses: Set<string>): number | null {
-  const visible = RESERVATION_STATUSES.filter((status) => !hiddenStatuses.has(status));
-  return hasCustomStatusSelection(visible) ? visible.length : null;
-}
-
-function StatusFilterList({ filters }: { filters: TimelineFilters }) {
-  const t = useTranslations("dashboard.calendar");
-  const tTimeline = useTranslations("dashboard.calendar.timeline");
-  const { hiddenStatuses } = filters;
-
-  return (
-    <div className="space-y-0.5">
-      {RESERVATION_STATUSES.map((status) => (
-        <Label
-          key={status}
-          className="hover:bg-muted/60 flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal"
-        >
-          <Checkbox
-            checked={!hiddenStatuses.has(status)}
-            onCheckedChange={() => filters.toggleStatus(status)}
-          />
-          <span className={cn("h-2 w-2 shrink-0 rounded-full", getStatusDotClass(status))} />
-          <span className="flex-1">{t(`status.${status}`)}</span>
-        </Label>
-      ))}
-      {hiddenStatuses.size > 0 && (
-        <Button
-          variant="tertiary"
-          className="mt-1 w-full"
-          onClick={() => filters.setVisibleStatuses(new Set(RESERVATION_STATUSES))}
-        >
-          {tTimeline("showAll")}
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function RangeSelect({
-  range,
-  onRangeChange,
-}: {
-  range: CalendarRange;
-  onRangeChange: (range: CalendarRange) => void;
-}) {
-  const t = useTranslations("dashboard.calendar");
-
-  return (
-    <Select
-      value={range}
-      onValueChange={(value: string | null) => {
-        if (value !== null) onRangeChange(value as CalendarRange);
-      }}
-    >
-      <SelectTrigger className="w-36" aria-label={t("viewMode.label")}>
-        <CalendarIcon data-slot="icon" className="size-4 shrink-0" />
-        <SelectValue>{t(`periods.${range}`)}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {CALENDAR_RANGES.map((period) => (
-          <SelectItem key={period} value={period} label={t(`periods.${period}`)}>
-            {t(`periods.${period}`)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
-// =============================================================================
-// Mobile filter drawer — the four controls don't fit on a phone toolbar, and a
-// horizontal scroller hid half of them. One trigger, everything visible inside.
-// =============================================================================
-
-function TimelineFiltersDrawer({
-  products,
-  filters,
-  onToday,
-}: {
-  products: Product[];
-  filters: TimelineFilters;
-  onToday: () => void;
-}) {
-  const tTimeline = useTranslations("dashboard.calendar.timeline");
-  const [open, setOpen] = useState(false);
-
-  return (
-    <Drawer position="bottom" open={open} onOpenChange={setOpen}>
-      <DrawerTrigger
-        render={<Button variant="outline" size="icon" aria-label={tTimeline("filters")} />}
-      >
-        <ListFilter />
-        <TimelineFilterBadge count={filters.activeFilterCount || null} />
-      </DrawerTrigger>
-      <DrawerPopup>
-        <DrawerHeader>
-          <DrawerTitle>{tTimeline("filters")}</DrawerTitle>
-          <DrawerDescription>{tTimeline("filtersDescription")}</DrawerDescription>
-        </DrawerHeader>
-        <DrawerPanel className="space-y-5">
-          <section className="space-y-2">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              {tTimeline("sectionOperation")}
-            </p>
-            <OperationSelect filters={filters} onToday={onToday} className="w-full" />
-          </section>
-
-          <section className="space-y-2">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              {tTimeline("sectionProducts")}
-            </p>
-            <ProductFilterCombobox
-              products={products}
-              selectedProductIds={filters.selectedProductIds}
-              onChange={filters.setSelectedProductIds}
-              triggerClassName="w-full"
-            />
-          </section>
-
-          <section className="space-y-2">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              {tTimeline("sectionStatus")}
-            </p>
-            <StatusFilterList filters={filters} />
-          </section>
-        </DrawerPanel>
-        <DrawerFooter>
-          <Button
-            variant="outline"
-            disabled={filters.activeFilterCount === 0}
-            onClick={() => {
-              filters.resetFilters();
-              setOpen(false);
-            }}
-          >
-            {tTimeline("resetFilters")}
-          </Button>
-          <DrawerClose render={<Button />}>{tTimeline("applyFilters")}</DrawerClose>
-        </DrawerFooter>
-      </DrawerPopup>
-    </Drawer>
-  );
-}
-
 // =============================================================================
 // Toolbar
 // =============================================================================
@@ -606,116 +491,137 @@ interface TimelineToolbarProps {
   /** Month currently centered in the scroller */
   monthLabel: string;
   isFetching: boolean;
+  /** Today is in the viewport: « Aujourd'hui » is greyed out. */
+  isTodayVisible: boolean;
   onPrevious: () => void;
   onNext: () => void;
   onToday: () => void;
   onDateChange: (date: Date) => void;
   /** Views snapshot their scroll anchor before switching zoom */
   onRangeChange: (range: CalendarRange) => void;
+  /**
+   * One product's timeline (the product page): no product filter and no
+   * operation of the day — those are about the whole store.
+   */
+  lockedToProduct?: boolean;
+  /** Before everything: the product page's view switcher. */
+  start?: ReactNode;
 }
 
+/**
+ * Two groups. Left, how the view is set: its span (Semaine, 2 semaines,
+ * Mois), ‹ Aujourd'hui › and the month shown, which opens « Aller à une
+ * date ». Right, what it shows: the filters, then « Réinitialiser les
+ * filtres » as soon as one is not the default. A phone keeps the navigation
+ * and puts the rest behind « Filtres » and the date.
+ */
 export function TimelineToolbar({
   products,
   filters,
   currentDate,
   monthLabel,
   isFetching,
+  isTodayVisible,
   onPrevious,
   onNext,
   onToday,
   onDateChange,
   onRangeChange,
+  lockedToProduct = false,
+  start,
 }: TimelineToolbarProps) {
-  const t = useTranslations("dashboard.calendar");
   const tTimeline = useTranslations("dashboard.calendar.timeline");
 
-  const { range } = filters;
+  const statusProps = {
+    hiddenStatuses: filters.hiddenStatuses,
+    onToggleStatus: filters.toggleStatus,
+    onSetVisibleStatuses: filters.setVisibleStatuses,
+  };
 
   return (
-    <div className="flex min-w-0 items-center gap-2 sm:flex-wrap">
-      {/* Date navigation: back / today / forward, so each arrow sits on the
-          side it moves towards. "Today" recenters the scroller, hence the
-          crosshair — a calendar glyph here would echo the view switcher. */}
-      <div className="flex shrink-0 items-center gap-1">
-        <Button
-          variant="outline"
-          size="icon-sm"
-          className="max-sm:size-9"
-          aria-label={tTimeline("previous")}
-          onClick={onPrevious}
-        >
-          <ChevronLeft />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          className="sm:hidden"
-          aria-label={t("today")}
-          onClick={onToday}
-        >
-          <LocateFixed />
-        </Button>
-        <Button variant="outline" size="sm" className="max-sm:hidden" onClick={onToday}>
-          {t("today")}
-        </Button>
-        <Button
-          variant="outline"
-          size="icon-sm"
-          className="max-sm:size-9"
-          aria-label={tTimeline("next")}
-          data-timeline-nav="next"
-          onClick={onNext}
-        >
-          <ChevronRight />
-        </Button>
-      </div>
+    <div className="flex min-w-0 flex-wrap items-center gap-m">
+      {start ? <div className="flex shrink-0 items-center max-sm:basis-full">{start}</div> : null}
 
-      {/* The grid's own header already repeats the month on mobile */}
-      <span className="min-w-0 truncate text-sm font-medium first-letter:uppercase max-sm:hidden">
-        {monthLabel}
-      </span>
+      <TimelineRangeSelect
+        range={filters.range}
+        onRangeChange={onRangeChange}
+        className="max-sm:hidden"
+      />
+
+      <TimelineNav
+        onPrevious={onPrevious}
+        onNext={onNext}
+        onToday={onToday}
+        isTodayVisible={isTodayVisible}
+      />
+
+      <div className="max-sm:hidden">
+        <TimelineDateJumpDrawer
+          variant="popover"
+          monthLabel={monthLabel}
+          currentDate={currentDate}
+          onDateChange={onDateChange}
+        />
+      </div>
 
       {isFetching && <Spinner className="text-muted-foreground size-3.5 shrink-0" />}
 
-      {/* Mobile: filters stay grouped, while temporal navigation gets the
-          high-priority slot that the low-value range selector used to occupy. */}
-      <div className="ms-auto flex shrink-0 items-center gap-1 sm:hidden">
-        <TimelineFiltersDrawer products={products} filters={filters} onToday={onToday} />
+      {/* Phone: what the view shows, behind one trigger, and the date */}
+      <div className="ms-auto flex shrink-0 items-center gap-xs sm:hidden">
+        <TimelineFiltersDrawer
+          {...statusProps}
+          range={filters.range}
+          onRangeChange={onRangeChange}
+          activeCount={filters.activeFilterCount}
+          onReset={filters.resetFilters}
+          extraSections={
+            lockedToProduct ? null : (
+              <>
+                <section className="space-y-m">
+                  <p className="text-muted-foreground text-body-s font-medium uppercase">
+                    {tTimeline("sectionOperation")}
+                  </p>
+                  <OperationSelect filters={filters} onToday={onToday} className="w-full" />
+                </section>
+                <section className="space-y-m">
+                  <p className="text-muted-foreground text-body-s font-medium uppercase">
+                    {tTimeline("sectionProducts")}
+                  </p>
+                  <ProductFilterCombobox
+                    products={products}
+                    selectedProductIds={filters.selectedProductIds}
+                    onChange={filters.setSelectedProductIds}
+                    triggerClassName="w-full"
+                  />
+                </section>
+              </>
+            )
+          }
+        />
         <TimelineDateJumpDrawer currentDate={currentDate} onDateChange={onDateChange} />
       </div>
 
-      {/* Desktop: the same controls laid out inline */}
-      <ScrollArea
-        orientation="horizontal"
-        scrollFade
-        className="hidden h-auto max-w-full min-w-0 sm:ml-auto sm:block sm:w-auto"
+      {/* Computer: the filters inline, the reset at the end */}
+      <div
+        className={cn(
+          "hidden min-w-0 flex-wrap items-center justify-end gap-m",
+          "ms-auto",
+          "sm:flex",
+        )}
       >
-        <div className="flex w-max touch-pan-x items-center gap-1">
-          <OperationSelect filters={filters} onToday={onToday} />
-
-          <Popover>
-            <PopoverTrigger
-              render={
-                <Button variant="outline" size="icon" aria-label={tTimeline("statusFilter")} />
-              }
-            >
-              <ListFilter />
-              <TimelineFilterBadge count={visibleStatusBadgeCount(filters.hiddenStatuses)} />
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-52">
-              <StatusFilterList filters={filters} />
-            </PopoverContent>
-          </Popover>
-
-          <RangeSelect range={range} onRangeChange={onRangeChange} />
-
+        {lockedToProduct ? null : <OperationSelect filters={filters} onToday={onToday} />}
+        <TimelineStatusFilterPopover {...statusProps} />
+        {lockedToProduct ? null : (
           <ProductFilterCombobox
             products={products}
             selectedProductIds={filters.selectedProductIds}
             onChange={filters.setSelectedProductIds}
           />
-        </div>
-      </ScrollArea>
+        )}
+        {filters.hasActiveFilters ? (
+          <TimelineResetFiltersButton onReset={filters.resetFilters} />
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -336,7 +336,7 @@ describe("settings tools (database)", { skip: skipWithoutTestDatabase() }, () =>
     assert.equal(summary.textsIncluded, false);
     assert.equal(
       (settings.links as Json).dashboard,
-      `${TEST_APP_URL}/dashboard/settings?store=${STORE}`,
+      `${TEST_APP_URL}/dashboard/settings/company?store=${STORE}`,
     );
 
     const denied = await mcpCall(await key(readOnly), "settings_update_store_info", { name: "No" });

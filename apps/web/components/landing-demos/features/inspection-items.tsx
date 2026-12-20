@@ -23,7 +23,7 @@ export const InspectionItemsScene = (_props: FeatureSceneProps) => {
         label="#1042"
       />
       <DashboardBreadcrumbLabel label={t("wizard.departureInspection")} />
-      <InspectionWizard {...wizard} initialStep="items" />
+      <InspectionWizard {...wizard} />
     </DashboardSceneFrame>
   );
 };

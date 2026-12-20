@@ -496,15 +496,15 @@ export const CheckoutForm = ({
         <>
           {/* Not while a line's mode is still unknown (`useCart`). */}
           {deliveryRefusal ? (
-            <CartDeliveryPolicyAlert policy={delivery.deliveryPolicy} className="mb-4" />
+            <CartDeliveryPolicyAlert policy={delivery.deliveryPolicy} className="mb-xl" />
           ) : null}
           {serverError &&
             serverErrorMessage &&
             serverError.message !== STORE_NOT_ACCEPTING_RESERVATIONS_ERROR && (
-              <Alert variant="error" className="mb-4">
+              <Alert variant="error" className="mb-xl">
                 <AlertCircle />
                 <AlertTitle>{t("submitError.title")}</AlertTitle>
-                <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-m">
                   <span>{serverErrorMessage}</span>
                   {serverError.step !== stepFlow.currentStep && (
                     <Button

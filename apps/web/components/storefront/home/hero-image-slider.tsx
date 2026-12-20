@@ -27,7 +27,7 @@ interface HeroImageSliderProps {
  * one target zone, not four separate buttons to hunt for.
  */
 const controlBaseClassName =
-  "relative flex h-7 items-center justify-center rounded-full text-white transition-colors before:absolute before:inset-x-0 before:-inset-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+  "relative flex h-7 items-center justify-center corner-full text-white transition-colors before:absolute before:inset-x-0 before:-inset-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 // Only the arrows light up on hover; a dot's own width already shows which one is active.
 const arrowClassName = cn(controlBaseClassName, "w-7 pointer-coarse:w-9 hover:bg-white/15");
 const dotClassName = cn(controlBaseClassName, "w-4 pointer-coarse:w-5");
@@ -90,7 +90,12 @@ export const HeroImageSlider = ({ images, className }: HeroImageSliderProps) => 
 
       {count > 1 ? (
         <div
-          className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center rounded-full bg-black/35 p-0.5 backdrop-blur-sm md:right-6 md:left-auto md:translate-x-0"
+          className={cn(
+            "absolute bottom-3 left-1/2 z-10 flex items-center",
+            "corner-full p-xxs",
+            "-translate-x-1/2 bg-black/35 backdrop-blur-sm",
+            "md:right-6 md:left-auto md:translate-x-0",
+          )}
           role="group"
           aria-label={t("slides")}
         >
@@ -114,7 +119,7 @@ export const HeroImageSlider = ({ images, className }: HeroImageSliderProps) => 
               <span
                 aria-hidden
                 className={cn(
-                  "h-1.5 rounded-full transition-[width,background-color] duration-200",
+                  "h-1.5 corner-full transition-[width,background-color] duration-200",
                   slide === index ? "w-4 bg-white" : "w-1.5 bg-white/60",
                 )}
               />

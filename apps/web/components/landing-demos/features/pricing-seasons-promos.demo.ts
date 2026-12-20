@@ -4,8 +4,9 @@ export const demo: FeatureDemoConfig = {
   actor: "owner",
   duration: 12000,
   cues: [
+    // The rates' tabs (the base, then each season with its gap and dates),
+    // then the summer season's tab.
     { at: 400, selector: '[data-demo-target="pricing-period-selector"]' },
-    { at: 1200, selector: '[data-demo-target="pricing-period-selector"]', click: true },
     { at: 2000, selector: '[data-pricing-period="demo-summer"]' },
     { at: 2800, selector: '[data-pricing-period="demo-summer"]', click: true },
     { at: 4500, selector: '[data-demo-target="pricing-editor"]' },

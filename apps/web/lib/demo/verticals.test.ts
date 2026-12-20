@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { createTranslator } from "next-intl";
+
+import { locales } from "@/i18n/config";
 import { CUSTOMER_FIELD_TEMPLATES } from "@/lib/customers/customer-field-templates";
 
 import { straightLineDistanceKm } from "./demo-addresses";
@@ -41,7 +45,7 @@ for (const key of DEMO_VERTICAL_KEYS) {
       }
     }
     assert.equal(vertical.monthWeights.length, 12);
-    assert.ok(vertical.guide.some((step) => step.key === "book"));
+    assert.ok(vertical.guide.includes("book"));
   });
 
   test(`${key}: two scenarios, per-unit fields and addresses that hold together`, () => {
@@ -89,4 +93,50 @@ for (const key of DEMO_VERTICAL_KEYS) {
 test("the demo's customers and its visitor are invented and unreachable", () => {
   assert.equal(DEMO_EMAIL_DOMAIN.endsWith(".example"), true);
   assert.match(DEMO_VISITOR_CUSTOMER.phone, FICTION_PHONE);
+});
+
+test("every trade and scenario has instructions in each visitor language", () => {
+  for (const locale of locales) {
+    const messages = JSON.parse(
+      readFileSync(new URL(`../../messages/${locale}.json`, import.meta.url), "utf8"),
+    );
+    const t = createTranslator({
+      locale,
+      messages,
+      namespace: "demo",
+      onError: (error) => {
+        throw error;
+      },
+    });
+    for (const key of [
+      "welcome",
+      "choose",
+      "random",
+      "change",
+      "pay",
+      "confirmed",
+      "pickup",
+      "return",
+      "finished",
+      "account",
+      "continue",
+    ]) {
+      assert.ok(t(`browser.${key}`).trim());
+    }
+    for (const key of DEMO_VERTICAL_KEYS) {
+      const vertical = DEMO_VERTICALS[key];
+      assert.ok(t(`trades.${key}`).trim());
+      for (const step of vertical.guide) {
+        assert.ok(t(`guide.${step}`).trim());
+        const description =
+          step === "book" || step === "check_in" ? `${key}.${step}` : `${step}Description`;
+        assert.ok(t(`guide.${description}`).trim());
+      }
+      for (const scenario of vertical.scenarios) {
+        assert.ok(t(`storefrontGuide.${key}.${scenario.key}`).trim());
+        assert.ok(t(`storefrontGuide.${key}.${scenario.key}Pitch`).trim());
+        for (const step of scenario.steps) assert.ok(t(`storefrontGuide.steps.${step}`).trim());
+      }
+    }
+  }
 });

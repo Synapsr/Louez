@@ -25,7 +25,7 @@ export const CartEmptyState = ({ onNavigate, closeOnly = false }: CartEmptyState
       action={
         <Button
           size="lg"
-          className="h-12 lg:h-10"
+          touch="lg"
           onClick={onNavigate}
           render={closeOnly ? undefined : <StorefrontLink href="/catalog" />}
         >

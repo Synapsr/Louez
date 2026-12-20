@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { after, before, beforeEach, describe, test } from "node:test";
 
 import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/mysql2";
 import type { Connection, RowDataPacket } from "mysql2/promise";
 
 import {
@@ -804,8 +805,8 @@ describe("the paid checkout's completion (database)", { skip: skipWithoutTestDat
             placesRecorded: true,
           },
           items: [
-            { name: "Kayak", quantity: 1, unitPrice: 40, totalPrice: 80 },
-            { name: "Wax", quantity: 1, unitPrice: 20, totalPrice: 20 },
+            { name: "Kayak", quantity: 1, unitPrice: 40, totalPrice: 80, imageUrl: null },
+            { name: "Wax", quantity: 1, unitPrice: 20, totalPrice: 20, imageUrl: null },
           ],
           reservationUrl: storefront.getStorefrontUrl(
             store.slug,
@@ -1147,6 +1148,10 @@ describe("the paid checkout's completion (database)", { skip: skipWithoutTestDat
   });
 
   test("a refund landing between the claim and the confirmation: given back in full, nothing confirmed; partly, confirmed", async () => {
+    // Keep the refund on the suite's independent connection. On a fresh pool
+    // connection the write-log trigger can see no current transaction in
+    // performance_schema and fail the refund with a NULL test_writes.trx.
+    const refundWriter = drizzle(raw);
     for (const [left, status, confirmed] of [
       ["0.00", "refunded", false],
       ["40.00", "completed", true],
@@ -1158,7 +1163,7 @@ describe("the paid checkout's completion (database)", { skip: skipWithoutTestDat
       hooks.beforeReservationLock = async (scope) => {
         if (!refunded && scope.reservationId === booking.id) {
           refunded = true;
-          await louezDb.db
+          await refundWriter
             .update(louezDb.payments)
             .set({ amount: left, status })
             .where(eq(louezDb.payments.reservationId, booking.id));
@@ -1168,16 +1173,15 @@ describe("the paid checkout's completion (database)", { skip: skipWithoutTestDat
 
       const answer = await completion.completeCheckoutPayment(webhookInput(booking));
 
+      const payment = await paymentOf(booking);
+      assert.equal(payment.amount, left, status);
+      assert.equal(payment.status, status);
       assert.deepEqual(
         answer,
         { status: "completed", claimed: true, reservationConfirmed: confirmed },
         status,
       );
-      assert.equal(
-        (await stateOf(booking.id)).status,
-        confirmed ? "confirmed" : "pending",
-        status,
-      );
+      assert.equal((await stateOf(booking.id)).status, confirmed ? "confirmed" : "pending", status);
       assert.equal(
         calls.some(
           ([name, event]) =>

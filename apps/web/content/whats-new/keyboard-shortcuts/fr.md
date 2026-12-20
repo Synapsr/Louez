@@ -5,7 +5,7 @@ Certains d'entre vous vivent dans Louez du matin au soir, et chaque aller-retour
 | Raccourci    | Action                              |
 | ------------ | ----------------------------------- |
 | `⌘K`         | Ouvrir la palette de commandes      |
-| `⌘⇧K`        | Ouvrir l'assistant IA               |
+| `⌘J`         | Ouvrir l'assistant IA               |
 | `⌘B`         | Afficher ou masquer le menu latéral |
 | `⌘F`         | Placer le curseur dans la recherche |
 | `⌘S`         | Enregistrer le formulaire en cours  |

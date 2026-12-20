@@ -29,6 +29,12 @@ COPY packages/mcp/package.json ./packages/mcp/
 COPY apps/web/package.json ./apps/web/
 COPY apps/voice-relay/package.json ./apps/voice-relay/
 
+# pnpm reads every patchedDependencies file before installing, and @louez/web
+# installs the Graphical editor from a tarball kept in the repository (file:
+# dependency): both must be in place for the frozen install.
+COPY patches/@graphical__editor@1.0.4.patch ./patches/
+COPY apps/web/graphical/packages/editor-1.0.4.tgz ./apps/web/graphical/packages/
+
 # The first pnpm invocation also makes corepack download the pinned pnpm from
 # the npm registry — the stage's first network access — so both are retried:
 # build hosts occasionally fail DNS resolution transiently (EAI_AGAIN) and a

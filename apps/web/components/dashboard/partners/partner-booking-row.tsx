@@ -44,7 +44,7 @@ export const PartnerBookingRow = ({
   const cancelled = booking.state === "cancelled";
 
   return (
-    <li className="flex items-center gap-3 px-4 py-3 sm:px-5">
+    <li className="flex items-center gap-l px-xl py-l sm:px-xxl">
       <div className="min-w-0 flex-1">
         <Link
           href={`/dashboard/reservations/${booking.reservationId}`}
@@ -52,7 +52,7 @@ export const PartnerBookingRow = ({
         >
           #{booking.number}
         </Link>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-body-m">
           {format.dateTimeRange(booking.startDate, booking.endDate, {
             day: "numeric",
             month: "short",
@@ -63,13 +63,13 @@ export const PartnerBookingRow = ({
           {booking.origin === "code" && ` · ${t("byCode")}`}
         </p>
         {booking.adjustment && (
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-body-s">
             {t("adjusted", { amount: formatCurrency(booking.computed, currency) })}
             {booking.adjustment.note && ` — ${booking.adjustment.note}`}
           </p>
         )}
       </div>
-      <div className="shrink-0 space-y-1 text-right">
+      <div className="shrink-0 space-y-xs text-right">
         <p
           className={cn(
             "font-medium tabular-nums",

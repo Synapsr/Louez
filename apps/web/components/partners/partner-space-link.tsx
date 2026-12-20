@@ -19,11 +19,11 @@ export const PartnerSpaceLink = (props: PartnerPosterProps) => {
   const copy = useCopyPartnerLink(props.link);
 
   return (
-    <div className="space-y-3">
-      <p className="bg-muted/50 rounded-lg px-3 py-2 font-mono text-sm break-all">
+    <div className="space-y-l">
+      <p className="bg-muted corner-m px-l py-m font-data text-body-m break-all">
         {toDisplayUrl(props.link)}
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-m">
         <Button variant="outline" size="sm" onClick={() => void copy()}>
           <Copy />
           {t("copy")}
@@ -33,7 +33,7 @@ export const PartnerSpaceLink = (props: PartnerPosterProps) => {
           {t("poster")}
         </Button>
       </div>
-      <p className="text-muted-foreground text-sm">{t("code", { code: props.code })}</p>
+      <p className="text-muted-foreground text-body-m">{t("code", { code: props.code })}</p>
       <PartnerSpacePosterDialog {...props} open={posterOpen} onOpenChange={setPosterOpen} />
     </div>
   );

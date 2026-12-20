@@ -38,11 +38,12 @@ codes : jamais un nom, un message ni un lien.
 | `visibility_ai_viewed`     | La page IA, son résumé sur « Se faire connaître » ou la vue Analyses est montrée (une fois) | `placement`, `ready_count`, `item_count`, `ai_visits`, `ai_crawls` |
 | `visibility_ai_fix_opened` | Le loueur ouvre la page qui règle un point, son `llms.txt`, la page IA ou la vue Analyses   | `placement`, `item`                                                |
 
-- `placement` : `page` (`/dashboard/visibility/ai`), `summary` (la carte de « Se faire
-  connaître »), `analytics` (`/dashboard/analytics/ai` ; `ready_count` et `item_count` y
+- `placement` : `page` (`/dashboard/visibility/ai`), `summary` (la ligne « Être trouvé par les
+  IA » de « Se faire connaître »), `analytics` (`/dashboard/analytics/ai` ; `ready_count` et `item_count` y
   valent 0).
 - `item` : `description`, `address`, `businessHours`, `products`, `llms_txt`, `ai_page`,
-  `analytics`.
+  `analytics`, `ask_chatgpt`, `ask_claude` (l'assistant ouvert avec une question sur la
+  boutique, depuis l'état vide des résultats).
 - `ai_visits`, `ai_crawls` : les compteurs des 28 jours affichés, pas un détail.
 
 Sans `NEXT_PUBLIC_POSTHOG_KEY`, rien ne part ; la base suffit.

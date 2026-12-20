@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button, Label } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { AgentAssistantCard } from "@/components/agent-connections/agent-assistant-card";
 import { StoreSwitcher } from "@/components/dashboard/store-switcher";
@@ -78,15 +79,16 @@ export function StoreOnboardingClientPage({
   return (
     <>
       {canSwitchAccount && currentStoreId && (
-        <div className="mb-6">
+        <div className="mb-xxl">
           <StoreSwitcher stores={stores} currentStoreId={currentStoreId} />
         </div>
       )}
-      <OnboardingStepHeader title={t("title")} description={t("description")} />
+      {/* The header and the assistant card read as one block, the form as the next. */}
+      <OnboardingStepHeader title={t("title")} description={t("description")} className="mb-xl" />
       {/* Never in the way: the form below works without it. */}
-      <AgentAssistantCard {...mcpEndpoint} className="mb-6" />
+      <AgentAssistantCard {...mcpEndpoint} className="mb-[calc(var(--space-xxl)*4/3)]" />
       <form.AppForm>
-        <form.Form className="space-y-6">
+        <form.Form className="space-y-xxl">
           {/* Store Name + Slug Preview */}
           <form.Field name="name">
             {(nameField) => (
@@ -116,12 +118,12 @@ export function StoreOnboardingClientPage({
           </form.Field>
 
           {/* Location & Contact Section */}
-          <div className="space-y-4 border-t pt-4">
+          <div className="space-y-xl edge-t-s pt-xl">
             {/* <div className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
               <Globe className="h-4 w-4" />
               {t('locationSection')}
             </div> */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-xl">
               <form.AppField name="country">
                 {(field) => (
                   <field.CountrySelect
@@ -141,7 +143,7 @@ export function StoreOnboardingClientPage({
                 )}
               </form.AppField>
             </div>
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid md:grid-cols-2 gap-xl">
               <form.AppField name="email">
                 {(field) => (
                   <field.Input
@@ -164,9 +166,10 @@ export function StoreOnboardingClientPage({
             </div>
             <form.Field name="address">
               {(field) => (
-                <div className="grid gap-2">
+                <div className="grid gap-m">
                   <Label htmlFor="address">{t("address")}</Label>
                   <AddressInput
+                    id="address"
                     value={field.state.value || ""}
                     latitude={latitude}
                     longitude={longitude}
@@ -177,21 +180,20 @@ export function StoreOnboardingClientPage({
                     }}
                     placeholder={t("addressPlaceholder")}
                   />
-                  <p className="text-muted-foreground text-sm">{t("addressHelp")}</p>
+                  <p className="text-muted-foreground text-body-m">{t("addressHelp")}</p>
                   {field.state.meta.errors.length > 0 && (
-                    <p className="text-destructive text-sm">
-                      {getFieldError(field.state.meta.errors[0])}
-                    </p>
+                    <FieldError>{getFieldError(field.state.meta.errors[0])}</FieldError>
                   )}
                 </div>
               )}
             </form.Field>
           </div>
 
-          <div className="mt-2 flex items-center gap-3">
+          <div className="mt-m flex items-center gap-l">
             {hasProfileStep && (
               <Button
                 type="button"
+                touch
                 variant="ghost"
                 disabled={isNavigating}
                 onClick={() => router.push("/onboarding/profile")}
@@ -199,7 +201,7 @@ export function StoreOnboardingClientPage({
                 {tCommon("back")}
               </Button>
             )}
-            <form.SubscribeButton className="flex-1" isPending={isNavigating}>
+            <form.SubscribeButton touch className="flex-1" isPending={isNavigating}>
               {tCommon("next")}
             </form.SubscribeButton>
           </div>

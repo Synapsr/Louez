@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { RESERVATIONS_NAV_HREF } from "@/components/dashboard/util.navigation-active";
+import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 import type { ComponentType } from "react";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -26,7 +27,11 @@ import {
   CommandSeparator,
   CommandShortcut,
   DialogTitle,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@louez/ui";
+import { Kbd, KbdGroup } from "@louez/ui/components/kbd";
 import {
   AnalyticsIcon,
   BotIcon,
@@ -67,7 +72,6 @@ import {
   getSettingsSearchScore,
   normalizeSettingsSearchText,
 } from "../util.settings-search";
-import { ChatModal } from "./chat-modal";
 
 type CommandActionBase = {
   description?: string;
@@ -95,6 +99,8 @@ type CommandGroupDefinition = {
   value: string;
 };
 
+const subscribeToNothing = () => () => undefined;
+
 /** Announcement backing the contextual "New" dot on the palette triggers. */
 const SEARCH_FEATURE_ID = "navigation-refresh";
 
@@ -106,6 +112,10 @@ type DashboardCommandPaletteProps = {
   billingPagesEnabled?: boolean;
   electronicInvoicingEnabled?: boolean;
   onCreateReservation: () => void;
+  /** Opens the copilot beside the page (`ChatDock`). */
+  onOpenAIChat: () => void;
+  /** ⌘J: opens it, or closes it when it is open, like the mascot. */
+  onToggleAIChat: () => void;
   showAIChat: boolean;
 };
 
@@ -115,11 +125,12 @@ export const DashboardCommandPalette = ({
   billingPagesEnabled = false,
   electronicInvoicingEnabled = true,
   onCreateReservation,
+  onOpenAIChat,
+  onToggleAIChat,
   showAIChat,
 }: DashboardCommandPaletteProps) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [aiChatOpen, setAIChatOpen] = useState(false);
   const router = useRouter();
   const t = useTranslations("dashboard");
   const tSettingsNavigation = useTranslations("dashboard.settings.settingsNavigation");
@@ -129,6 +140,14 @@ export const DashboardCommandPalette = ({
   const { getAbsoluteUrl } = useStorefrontUrl(storeSlug);
   const { dismissFeature } = useWhatsNew();
   const { billingEnabled } = useInstanceConfig();
+
+  // The server can't tell Mac from PC: the shortcut appears once hydrated,
+  // never as "Ctrl K" turning into "⌘ K".
+  const hydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
 
   const commandPaletteShortcut = useTrackedKeyboardHotkey(
     "commandPalette",
@@ -157,7 +176,8 @@ export const DashboardCommandPalette = ({
     "goToReservations",
     () => {
       setOpen(false);
-      router.push("/dashboard/reservations");
+      // Like the nav: the last view used (RESERVATIONS_NAV_HREF).
+      router.push(RESERVATIONS_NAV_HREF);
     },
     {
       meta: {
@@ -183,7 +203,7 @@ export const DashboardCommandPalette = ({
     "aiAssistant",
     () => {
       setOpen(false);
-      setAIChatOpen(true);
+      onToggleAIChat();
     },
     { enabled: showAIChat, requireReset: true },
   );
@@ -299,6 +319,8 @@ export const DashboardCommandPalette = ({
       });
     }
 
+    // Reservations come before the customers they belong to: Enter on a name
+    // opens the reservation, the record one is usually after.
     if (entityResults.reservations.length > 0) {
       entityGroups.push({
         value: t("navigation.reservations"),
@@ -397,7 +419,7 @@ export const DashboardCommandPalette = ({
           keywords: "reservations bookings locations commandes rentals",
           icon: CalendarIcon,
           kind: "navigate",
-          href: "/dashboard/reservations",
+          href: RESERVATIONS_NAV_HREF,
           shortcut: goToReservationsShortcut.label,
         },
         {
@@ -518,7 +540,7 @@ export const DashboardCommandPalette = ({
       return;
     }
 
-    setAIChatOpen(true);
+    onOpenAIChat();
   };
 
   return (
@@ -539,15 +561,28 @@ export const DashboardCommandPalette = ({
             <Button
               type="button"
               variant="outline"
-              className="bg-background/70 text-muted-foreground hidden h-9 min-w-48 justify-start gap-2 hover:bg-background hover:text-foreground lg:flex"
+              /* Lagon: a white field with its half-pixel ring (the outline
+                 pill), so it reads as a field on the white header and never
+                 as a hole down to the stone ground. Regular weight: it is a
+                 placeholder. */
+              /* Shown by the header's own width (`@container/header`), not
+                 the screen's: with the sidebar open on a laptop or the
+                 assistant panel beside the page, its 256px squeezed the
+                 breadcrumb down to « Accueil › ». The icon takes over. */
+              className={cn(
+                // The label's wrapper fills the field, so the shortcut sits
+                // at its far end rather than right after the placeholder.
+                "hidden h-9 min-w-48 justify-start gap-m *:min-w-0 *:flex-1",
+                "bg-background/70 text-muted-foreground",
+                "hover:bg-background hover:text-foreground in-[.theme-lagon]:h-10 in-[.theme-lagon]:min-w-64 in-[.theme-lagon]:font-regular @4xl/header:flex",
+              )}
             />
           }
         >
           <Search className="size-4" />
           <span className="min-w-0 flex-1 truncate text-left">{t("commandPalette.trigger")}</span>
-          <kbd className="bg-muted text-muted-foreground/70 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium">
-            {commandPaletteShortcut.label}
-          </kbd>
+          {/* No keyboard on a touch screen, so no shortcut either. */}
+          {hydrated && <Kbd className="pointer-coarse:hidden">{commandPaletteShortcut.label}</Kbd>}
           {/* Corner dot: the trigger already carries a label and the shortcut hint. */}
           <NewFeatureBadge
             className="absolute -top-1 -right-1"
@@ -556,17 +591,36 @@ export const DashboardCommandPalette = ({
           />
         </CommandDialogTrigger>
 
-        <CommandDialogTrigger
-          aria-label={t("commandPalette.title")}
-          render={<Button type="button" variant="outline" size="icon" className="lg:hidden" />}
-        >
-          <Search className="size-4" />
-          <NewFeatureBadge
-            className="absolute -top-1 -right-1"
-            featureId={SEARCH_FEATURE_ID}
-            mode="dot"
-          />
-        </CommandDialogTrigger>
+        {/* A narrow header keeps only the magnifier: the tooltip says what
+            it opens and its shortcut. 40px, like the bell and the assistant
+            beside it. */}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <CommandDialogTrigger
+                aria-label={t("commandPalette.title")}
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-lg"
+                    className="@4xl/header:hidden"
+                  />
+                }
+              />
+            }
+          >
+            <Search className="size-4" />
+            <NewFeatureBadge
+              className="absolute -top-1 -right-1"
+              featureId={SEARCH_FEATURE_ID}
+              mode="dot"
+            />
+          </TooltipTrigger>
+          <TooltipContent shortcut={commandPaletteShortcut.label}>
+            {t("commandPalette.title")}
+          </TooltipContent>
+        </Tooltip>
 
         <CommandDialogPopup>
           <DialogTitle className="sr-only">{t("commandPalette.title")}</DialogTitle>
@@ -605,26 +659,28 @@ export const DashboardCommandPalette = ({
                             key={action.value}
                             value={action}
                             onClick={() => runAction(action)}
-                            className={cn("gap-2.5 py-2", action.description && "items-start")}
+                            className={cn("gap-l py-m", action.description && "items-start")}
                           >
                             <action.icon
                               className={cn(
                                 "text-muted-foreground size-4 shrink-0",
-                                action.description && "mt-0.5",
+                                action.description && "mt-xxs",
                               )}
                             />
                             {action.description ? (
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate font-medium">{action.label}</span>
-                                <span className="text-muted-foreground line-clamp-2 block text-xs">
+                                <span className="text-muted-foreground line-clamp-2 block text-body-s">
                                   {action.description}
                                 </span>
                               </span>
                             ) : (
                               <span className="min-w-0 flex-1 truncate">{action.label}</span>
                             )}
-                            {action.shortcut && (
-                              <CommandShortcut>{action.shortcut}</CommandShortcut>
+                            {hydrated && action.shortcut && (
+                              <CommandShortcut className="pointer-coarse:hidden">
+                                {action.shortcut}
+                              </CommandShortcut>
                             )}
                           </CommandItem>
                         )}
@@ -635,38 +691,34 @@ export const DashboardCommandPalette = ({
                 )}
               </CommandList>
             </CommandPanel>
-            <CommandFooter className="hidden sm:flex">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <span className="flex items-center gap-1">
-                    <kbd className="bg-muted rounded border p-0.5">
-                      <ArrowUp className="size-3" />
-                    </kbd>
-                    <kbd className="bg-muted rounded border p-0.5">
-                      <ArrowDown className="size-3" />
-                    </kbd>
-                  </span>
+            <CommandFooter className="hidden sm:flex pointer-coarse:hidden">
+              <div className="flex items-center gap-xl">
+                <div className="flex items-center gap-m">
+                  <KbdGroup>
+                    <Kbd size="icon">
+                      <ArrowUp />
+                    </Kbd>
+                    <Kbd size="icon">
+                      <ArrowDown />
+                    </Kbd>
+                  </KbdGroup>
                   <span>{t("commandPalette.footer.navigate")}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <kbd className="bg-muted rounded border p-0.5">
-                    <CornerDownLeft className="size-3" />
-                  </kbd>
+                <div className="flex items-center gap-m">
+                  <Kbd size="icon">
+                    <CornerDownLeft />
+                  </Kbd>
                   <span>{t("commandPalette.footer.open")}</span>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <kbd className="bg-muted rounded border px-1.5 py-0.5 font-mono text-[10px]">
-                  Esc
-                </kbd>
+              <div className="flex items-center gap-m">
+                <Kbd>Esc</Kbd>
                 <span>{t("commandPalette.footer.close")}</span>
               </div>
             </CommandFooter>
           </Command>
         </CommandDialogPopup>
       </CommandDialog>
-
-      {showAIChat && <ChatModal open={aiChatOpen} onOpenChange={setAIChatOpen} />}
     </>
   );
 };

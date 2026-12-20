@@ -1,5 +1,7 @@
 "use client";
 
+import { FieldError } from "@louez/ui/components/field";
+
 import { PanelSwitchRow } from "@/components/online-store/panel/panel-switch-row";
 
 interface CustomerFieldSwitchSettingProps {
@@ -24,7 +26,7 @@ export const CustomerFieldSwitchSetting = ({
   error,
   onCheckedChange,
 }: CustomerFieldSwitchSettingProps) => (
-  <div className="flex flex-col gap-1.5">
+  <div className="flex flex-col gap-s">
     <PanelSwitchRow
       id={id}
       label={label}
@@ -33,6 +35,6 @@ export const CustomerFieldSwitchSetting = ({
       disabled={disabled}
       onCheckedChange={onCheckedChange}
     />
-    {error && <p className="text-destructive text-sm">{error}</p>}
+    <FieldError>{error}</FieldError>
   </div>
 );

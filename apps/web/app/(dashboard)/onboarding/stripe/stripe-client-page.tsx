@@ -2,89 +2,119 @@
 
 import { useRouter } from "next/navigation";
 
-import { CreditCard, Inbox, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
-import { Radio, RadioGroup } from "@louez/ui";
-import { Label } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
+import {
+  RadioCard,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardTitle,
+} from "@louez/ui/components/radio-card";
 
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { InfoCallout } from "@/components/dashboard/info-callout";
 
 import { OnboardingStepHeader } from "../_components/step-header";
+import { useStripeConnectStart } from "../_lib/use-stripe-connect-start";
 import { useStripeStep } from "./use-stripe-step";
+
+const RADIO_AT_END = "[&>[data-slot=radio-card-indicator]]:order-last";
 
 export function OnboardingStripeClientPage() {
   const router = useRouter();
   const t = useTranslations("onboarding.stripe");
   const tCommon = useTranslations("common");
   const { form, reservationMode, isPending, isNavigating } = useStripeStep();
+  const { startStripeConnect, isConnecting, hasPendingAccount } = useStripeConnectStart({
+    fromReeent: false,
+  });
+  const isLeaving = isPending || isConnecting;
 
   return (
     <>
       <OnboardingStepHeader title={t("title")} description={t("description")} />
       <form.AppForm>
-        <form.Form className="space-y-6">
+        <form.Form className="space-y-xxl">
           {/* Reservation Mode */}
           <form.Field name="reservationMode">
             {(field) => (
-              <div className="space-y-2">
-                <RadioGroup
+              <div className="space-y-m">
+                {/* The radio ends each card, centred on its height. */}
+                <RadioCardGroup
                   value={field.state.value}
                   onValueChange={(value) => field.handleChange(value as "request" | "payment")}
                 >
-                  <Label className="hover:bg-accent/30 has-data-checked:border-foreground/30 has-data-checked:bg-accent/50 flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors">
-                    <Radio value="payment" className="hidden" />
-                    <DashboardIconTile icon={CreditCard} />
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium">{t("paymentMode")}</p>
-                        <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
+                  <RadioCard value="payment" className={RADIO_AT_END}>
+                    <RadioCardContent>
+                      <div className="flex items-center gap-m">
+                        <RadioCardTitle className="font-medium">{t("paymentMode")}</RadioCardTitle>
+                        <span className="bg-primary/10 text-primary corner-full px-m py-xxs text-body-s font-medium">
                           {t("recommended")}
                         </span>
                       </div>
-                      <p className="text-muted-foreground text-sm">{t("paymentModeDescription")}</p>
-                    </div>
-                  </Label>
-                  <Label className="hover:bg-accent/30 has-data-checked:border-foreground/30 has-data-checked:bg-accent/50 flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors">
-                    <Radio value="request" className="hidden" />
-                    <DashboardIconTile icon={Inbox} />
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium">{t("requestMode")}</p>
-                      <p className="text-muted-foreground text-sm">{t("requestModeDescription")}</p>
-                    </div>
-                  </Label>
-                </RadioGroup>
-                {field.state.meta.errors.length > 0 && (
-                  <p className="text-destructive text-sm">{field.state.meta.errors.join(", ")}</p>
-                )}
+                      <RadioCardDescription>{t("paymentModeDescription")}</RadioCardDescription>
+                    </RadioCardContent>
+                  </RadioCard>
+                  <RadioCard value="request" className={RADIO_AT_END}>
+                    <RadioCardContent>
+                      <RadioCardTitle className="font-medium">{t("requestMode")}</RadioCardTitle>
+                      <RadioCardDescription>{t("requestModeDescription")}</RadioCardDescription>
+                    </RadioCardContent>
+                  </RadioCard>
+                </RadioCardGroup>
+                <FieldError>
+                  {field.state.meta.errors.length > 0 ? field.state.meta.errors.join(", ") : null}
+                </FieldError>
               </div>
             )}
           </form.Field>
 
           {/* Compact mode note — the full explainer lives in the right panel,
               which is hidden below lg */}
-          <div className="bg-muted/40 rounded-xl border p-4 lg:hidden">
-            <div className="flex gap-3">
-              <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" />
-              <p className="text-muted-foreground text-sm">
-                {reservationMode === "payment" ? t("paymentModeNote") : t("requestModeNote")}
-              </p>
-            </div>
-          </div>
+          <InfoCallout className="lg:hidden">
+            {reservationMode === "payment" ? t("paymentModeNote") : t("requestModeNote")}
+          </InfoCallout>
 
-          <div className="flex items-center gap-3 pt-2">
+          {/* One row of actions, worded after the chosen mode: online payment
+              offers Stripe now or later, request mode simply goes on. */}
+          <div className="flex flex-wrap items-center gap-l pt-m">
             <Button
               type="button"
+              touch
               variant="ghost"
               onClick={() => router.push("/onboarding/branding")}
-              disabled={isPending}
+              disabled={isLeaving}
             >
               {tCommon("back")}
             </Button>
-            <form.SubscribeButton className="flex-1" isPending={isNavigating}>
-              {tCommon("confirm")}
-            </form.SubscribeButton>
+            {reservationMode === "payment" ? (
+              <>
+                <form.SubscribeButton
+                  touch
+                  variant="outline"
+                  disabled={isConnecting}
+                  isPending={isNavigating}
+                >
+                  {t("reeent.later")}
+                </form.SubscribeButton>
+                <Button
+                  type="button"
+                  touch
+                  className="flex-1"
+                  onClick={startStripeConnect}
+                  disabled={isPending}
+                  isPending={isConnecting}
+                >
+                  {t(hasPendingAccount ? "panel.payment.resumeNow" : "panel.payment.configureNow")}
+                </Button>
+              </>
+            ) : (
+              <form.SubscribeButton touch className="flex-1" isPending={isNavigating}>
+                {tCommon("next")}
+              </form.SubscribeButton>
+            )}
           </div>
         </form.Form>
       </form.AppForm>

@@ -235,12 +235,12 @@ export const useCheckoutSubmit = ({
         return;
       }
 
-      // A request is never resumed; the record only lets the reservation page
-      // empty this browser's cart, once.
+      // A request is never resumed; the record only lets the confirmation page
+      // empty this browser's cart, once. "Demande envoyée !": the action left
+      // this browser a pass to that one screen.
       writePendingCheckout({ storeId, reservationId: result.reservationId, resumable: false });
       window.location.assign(
-        result.instantAccessUrl ??
-          getUrl(`/account/reservations/${result.reservationId}?event=requested`),
+        result.instantAccessUrl ?? getUrl(`/confirmation/${result.reservationId}`),
       );
     },
     onError: (error) => {

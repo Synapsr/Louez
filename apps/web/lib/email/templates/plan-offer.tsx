@@ -1,5 +1,6 @@
 import { Section } from "@react-email/components";
-import { BaseLayout } from "./base-layout";
+import { BaseLayoutSimple } from "./base-layout-simple";
+import { LOUEZ_BRAND_COLOR } from "./components/theme";
 import {
   CtaButton,
   DetailRow,
@@ -13,7 +14,6 @@ import { getEmailTranslations, type EmailLocale } from "../i18n";
 
 interface PlanOfferEmailProps {
   storeName: string;
-  primaryColor?: string;
   /** The plan's name: Pro or Ultra. */
   plan: string;
   /** `service`: a commission; `legacy`: per-reservation fees. */
@@ -38,7 +38,6 @@ interface PlanOfferEmailProps {
  */
 export function PlanOfferEmail({
   storeName,
-  primaryColor,
   plan,
   source,
   period,
@@ -70,11 +69,8 @@ export function PlanOfferEmail({
     : t.planPrice.replace("{price}", price);
 
   return (
-    <BaseLayout
+    <BaseLayoutSimple
       preview={fill(period === "current" ? t.subjectCurrent : t.subjectPrevious)}
-      storeName="Louez.io"
-      logoUrl={null}
-      primaryColor={primaryColor}
       locale={locale}
     >
       <EmailHeading>{fill(t.title)}</EmailHeading>
@@ -88,10 +84,10 @@ export function PlanOfferEmail({
         <DetailRow label={stripLabelColon(t.savingsLabel)} value={savings} />
       </Section>
 
-      <CtaButton href={ctaUrl} label={fill(t.cta)} primaryColor={primaryColor} />
+      <CtaButton href={ctaUrl} label={fill(t.cta)} primaryColor={LOUEZ_BRAND_COLOR} />
 
       <FooterNote>{t.footer}</FooterNote>
-    </BaseLayout>
+    </BaseLayoutSimple>
   );
 }
 

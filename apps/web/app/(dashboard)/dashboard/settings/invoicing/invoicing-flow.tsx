@@ -14,20 +14,13 @@ import {
   AlertTitle,
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogFooter,
   DialogHeader,
   DialogPanel,
   DialogPopup,
   DialogTitle,
-  Label,
-  Radio,
-  RadioGroup,
+  Progress,
   Select,
   SelectContent,
   SelectItem,
@@ -36,15 +29,15 @@ import {
   StepContent,
   toastManager,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import {
   BuildingIcon,
-  CalendarCheckIcon,
   FileCheckIcon,
   InfoCircleIcon,
-  MailIcon,
   SendIcon,
   WarningIcon,
 } from "@louez/ui/icons";
+import { InvoiceFillIcon } from "@louez/ui/icons/fill";
 import {
   createStoreLegalProfileSchema,
   isPlausibleVatNumber,
@@ -54,6 +47,13 @@ import {
 import { cn } from "@louez/utils";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
+import { EInvoicingVisual } from "@/components/dashboard/shared/feature-intro/e-invoicing-visual";
+import {
+  FeatureIntro,
+  type FeatureIntroStep,
+} from "@/components/dashboard/shared/feature-intro/feature-intro";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
 import type { CompanySearchResult } from "@louez/api/adapters/company-registry";
 import type { LegalProfileView } from "@louez/api/contracts/legal-profile";
@@ -61,6 +61,7 @@ import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { getFieldError } from "@/hooks/form/form-context";
 import { useAppForm } from "@/hooks/form/form";
+import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 
 import { CompanySearchField } from "./company-search-field";
 import {
@@ -68,7 +69,11 @@ import {
   toLegalProfileFormValues,
   toLegalProfileInput,
 } from "./util.legal-profile-form";
-import type { PdpTransmissionState, PdpVerificationStatus } from "./util.pdp-transmission";
+import type {
+  PdpTransmissionState,
+  PdpTransmissionView,
+  PdpVerificationStatus,
+} from "./util.pdp-transmission";
 import {
   INVOICING_SETUP_STEPS,
   isInvoicingSetupComplete,
@@ -88,6 +93,10 @@ type InvoicingFlowProps = {
   transmissionEnvironment: "sandbox" | "production" | null;
   /** Server-rendered body of the transmission step (Super PDP enrollment). */
   transmissionPanel: ReactNode;
+  /** What the transmission step says, raised onto the intro's connection step. */
+  transmissionView: Pick<PdpTransmissionView, "canResumeEnrollment" | "errorHint">;
+  /** The transmission step's own call to action (resume or reconnect), when it has one. */
+  transmissionAction: ReactNode;
   /** KYB verification of the connected company, surfaced in the overview. */
   verificationStatus: PdpVerificationStatus;
 };
@@ -105,11 +114,8 @@ const stepIcons = {
   transmission: SendIcon,
 } as const;
 
-const introBullets = [
-  { icon: FileCheckIcon, key: "generate" },
-  { icon: SendIcon, key: "transmit" },
-  { icon: MailIcon, key: "receive" },
-] as const;
+// The intro's "how it works", one per wizard step.
+const introSteps = ["identity", "choice", "connect"] as const;
 
 /**
  * The page keys the flow on the legal-profile row, so the very first save
@@ -131,6 +137,8 @@ export const InvoicingFlow = ({
   progress,
   transmissionEnvironment,
   transmissionPanel,
+  transmissionView,
+  transmissionAction,
   verificationStatus,
 }: InvoicingFlowProps) => {
   const router = useRouter();
@@ -212,7 +220,7 @@ export const InvoicingFlow = ({
     },
   });
 
-  const isDirty = useStore(form.store, (s) => s.isDirty);
+  const { isDirty, changeCount } = useUnsavedChanges(form);
   const country = useStore(form.store, (s) => s.values.country);
   const vatNumber = useStore(form.store, (s) => s.values.vatNumber);
   const invoicingEnabled = useStore(form.store, (s) => s.values.invoicingEnabled);
@@ -322,7 +330,7 @@ export const InvoicingFlow = ({
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-xl @lg/section:grid-cols-2">
         <form.AppField name="legalName">
           {(field) => (
             <field.Input
@@ -407,8 +415,10 @@ export const InvoicingFlow = ({
         </Alert>
       )}
 
-      <div className="space-y-4 border-t pt-6">
-        <p className="text-muted-foreground text-sm font-medium">{t("identity.addressSection")}</p>
+      <div className="space-y-xl edge-t-s pt-xxl">
+        <p className="text-muted-foreground text-body-m font-medium">
+          {t("identity.addressSection")}
+        </p>
         <form.AppField name="registeredAddress">
           {(field) => (
             <field.Input
@@ -422,7 +432,7 @@ export const InvoicingFlow = ({
             <field.Input label={`${t("identity.addressComplement")} (${tCommon("optional")})`} />
           )}
         </form.AppField>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-xl @lg/section:grid-cols-2">
           <form.AppField name="registeredPostalCode">
             {(field) => <field.Input label={t("identity.postalCode")} />}
           </form.AppField>
@@ -434,6 +444,8 @@ export const InvoicingFlow = ({
     </>
   );
 
+  // The activation settings as rows; the manage view puts them in a card,
+  // the wizard in a bare column with the same hairlines.
   const renderActivationFields = () => (
     <>
       {!isIdentityComplete && (
@@ -446,53 +458,51 @@ export const InvoicingFlow = ({
 
       <form.Field name="invoicingEnabled">
         {(field) => (
-          <div className="grid gap-3">
-            <Label>{t("louezInvoicing.choiceLabel")}</Label>
-            <RadioGroup
-              value={invoicingChoice ?? ""}
-              disabled={!isIdentityComplete}
-              onValueChange={(value) => {
-                if (value !== "emissionAndReception" && value !== "receptionOnly") return;
-                setInvoicingChoice(value);
-                field.handleChange(value === "emissionAndReception");
-              }}
-            >
-              <Label className="hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50 flex items-start gap-3 rounded-lg border p-4">
-                <Radio value="emissionAndReception" />
-                <span className="space-y-1">
-                  <span className="block text-sm font-semibold">
-                    {t("louezInvoicing.emissionAndReception")}
-                  </span>
-                  <span className="text-muted-foreground block text-sm font-normal">
-                    {t("louezInvoicing.emissionAndReceptionDescription")}
-                  </span>
-                </span>
-              </Label>
-              <Label className="hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50 flex items-start gap-3 rounded-lg border p-4">
-                <Radio value="receptionOnly" />
-                <span className="space-y-1">
-                  <span className="block text-sm font-semibold">
-                    {t("louezInvoicing.receptionOnly")}
-                  </span>
-                  <span className="text-muted-foreground block text-sm font-normal">
-                    {t("louezInvoicing.receptionOnlyDescription")}
-                  </span>
-                </span>
-              </Label>
-            </RadioGroup>
-            <p className="text-muted-foreground text-sm">{t("louezInvoicing.reformTimeline")}</p>
-          </div>
+          <SettingsRow
+            layout="stack"
+            label={t("louezInvoicing.choiceLabel")}
+            labelId="invoicing-choice-label"
+            control={
+              <FormRadioCardGroup
+                labelledBy="invoicing-choice-label"
+                value={invoicingChoice ?? ""}
+                disabled={!isIdentityComplete}
+                columns={1}
+                className="@lg/section:grid-cols-2"
+                onChange={(value) => {
+                  if (value !== "emissionAndReception" && value !== "receptionOnly") return;
+                  setInvoicingChoice(value);
+                  field.handleChange(value === "emissionAndReception");
+                }}
+                options={(
+                  [
+                    ["emissionAndReception", "emissionAndReceptionDescription"],
+                    ["receptionOnly", "receptionOnlyDescription"],
+                  ] as const
+                ).map(([value, description]) => ({
+                  value,
+                  label: t(`louezInvoicing.${value}`),
+                  description: t(`louezInvoicing.${description}`),
+                }))}
+              />
+            }
+          >
+            <p className="text-muted-foreground max-w-prose text-body-m">
+              {t("louezInvoicing.reformTimeline")}
+            </p>
+          </SettingsRow>
         )}
       </form.Field>
 
+      {/* Only relevant when Louez issues the invoices. */}
       {invoicingEnabled && (
-        <div className="space-y-6 border-t pt-6">
-          <form.Field name="vatRegime">
-            {(field) => (
-              <div className="grid gap-2">
-                <Label htmlFor={field.name} data-error={field.state.meta.errors.length > 0}>
-                  {t("louezInvoicing.vatRegime")}
-                </Label>
+        <form.Field name="vatRegime">
+          {(field) => (
+            <SettingsRow
+              label={t("louezInvoicing.vatRegime")}
+              description={t("louezInvoicing.vatRegimeDescription")}
+              htmlFor={field.name}
+              control={
                 <Select
                   items={vatRegimeValues.map((regime) => ({
                     value: regime,
@@ -501,11 +511,7 @@ export const InvoicingFlow = ({
                   value={field.state.value}
                   onValueChange={(value) => field.handleChange(value)}
                 >
-                  <SelectTrigger
-                    id={field.name}
-                    aria-invalid={field.state.meta.errors.length > 0}
-                    className="sm:max-w-sm"
-                  >
+                  <SelectTrigger id={field.name} aria-invalid={field.state.meta.errors.length > 0}>
                     <SelectValue placeholder={t("louezInvoicing.vatRegimePlaceholder")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -516,27 +522,26 @@ export const InvoicingFlow = ({
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-muted-foreground text-sm">
-                  {t("louezInvoicing.vatRegimeDescription")}
-                </p>
-                {field.state.meta.errors.length > 0 && (
-                  <p className="text-destructive text-sm">
-                    {getFieldError(field.state.meta.errors[0])}
-                  </p>
-                )}
-              </div>
-            )}
-          </form.Field>
+              }
+            >
+              {field.state.meta.errors.length > 0 && (
+                <FieldError>{getFieldError(field.state.meta.errors[0])}</FieldError>
+              )}
+            </SettingsRow>
+          )}
+        </form.Field>
+      )}
 
-          <form.AppField name="hasVatOnDebits">
-            {(field) => (
-              <field.Switch
-                label={t("louezInvoicing.hasVatOnDebits")}
-                description={t("louezInvoicing.hasVatOnDebitsDescription")}
-              />
-            )}
-          </form.AppField>
-        </div>
+      {invoicingEnabled && (
+        <form.AppField name="hasVatOnDebits">
+          {(field) => (
+            <field.Switch
+              variant="row"
+              label={t("louezInvoicing.hasVatOnDebits")}
+              description={t("louezInvoicing.hasVatOnDebitsDescription")}
+            />
+          )}
+        </form.AppField>
       )}
     </>
   );
@@ -562,87 +567,110 @@ export const InvoicingFlow = ({
     }[stepId];
 
     const hasStarted = resolveInitialSetupStep(progress) > 0;
+    // Where the setup stands, from the same states as the transmission step:
+    // blocked, in the platform's hands, or started on Louez's side. It sits on
+    // the steps themselves (the connection step carries its state and its
+    // button), not in a banner above the intro.
+    const { transmissionState } = progress;
+    const isEnrolling = transmissionState === "pending" || transmissionState === "actionRequired";
+    let transmissionStep: Partial<FeatureIntroStep> | null = null;
+
+    if (transmissionState === "actionRequired") {
+      transmissionStep = {
+        status: "alert",
+        statusLabel: t("transmission.errorTitle"),
+        description:
+          transmissionView.errorHint && t(`transmission.errorHints.${transmissionView.errorHint}`),
+        action: transmissionAction,
+      };
+    } else if (transmissionState === "pending" && transmissionView.canResumeEnrollment) {
+      transmissionStep = {
+        status: "here",
+        statusLabel: t("transmission.statusPending"),
+        description: t("transmission.pendingDescription"),
+        action: transmissionAction,
+      };
+    } else if (transmissionState === "pending") {
+      transmissionStep = {
+        status: "wait",
+        statusLabel: t("transmission.statusPending"),
+        description: t("transmission.pendingValidationDescription"),
+      };
+    }
+
+    const introStepState = (index: number): Partial<FeatureIntroStep> => {
+      if (isEnrolling) {
+        if (index < INVOICING_SETUP_STEPS.length - 1) {
+          return { status: "done", statusLabel: t("statusComplete") };
+        }
+        return transmissionStep ?? {};
+      }
+      if (!hasStarted) return {};
+      if (index < step) return { status: "done", statusLabel: t("statusComplete") };
+      if (index === step) return { status: "here", statusLabel: t("statusIncomplete") };
+      return {};
+    };
 
     return (
       <>
-        <Card>
-          <CardContent className="space-y-6">
-            <div className="space-y-1.5">
-              <h3 className="text-base font-semibold sm:text-lg">{t("setup.intro.title")}</h3>
-              <p className="text-muted-foreground text-sm">{t("setup.intro.description")}</p>
-            </div>
-
-            <Alert variant="info">
-              <CalendarCheckIcon />
-              <AlertTitle>{t("transmission.deadlineTitle")}</AlertTitle>
-              <AlertDescription>{t("transmission.deadlineDescription")}</AlertDescription>
-            </Alert>
-
-            <ul className="space-y-3">
-              {introBullets.map(({ icon: Icon, key }) => (
-                <li key={key} className="flex items-start gap-3">
-                  <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-                    <Icon className="size-4" />
-                  </span>
-                  <span className="text-muted-foreground pt-1.5 text-sm">
-                    {t(`setup.intro.bullets.${key}`)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="button" onClick={() => setWizardOpen(true)}>
-                {hasStarted ? t("setup.intro.resume") : t("setup.intro.start")}
-              </Button>
-              {hasStarted && (
-                <span className="text-muted-foreground text-sm">
-                  {t("setup.intro.stepProgress", {
-                    current: step + 1,
-                    total: INVOICING_SETUP_STEPS.length,
-                  })}
-                </span>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+        <FeatureIntro
+          tags={[
+            { label: t("setup.intro.tags.reception") },
+            { label: t("setup.intro.tags.emission"), tone: "neutral" },
+          ]}
+          title={t("setup.intro.title")}
+          description={t("setup.intro.description")}
+          cta={
+            <Button type="button" onClick={() => setWizardOpen(true)}>
+              {hasStarted || isEnrolling ? t("setup.intro.resume") : t("setup.intro.start")}
+            </Button>
+          }
+          ctaHint={t("setup.intro.startHint")}
+          visual={<EInvoicingVisual />}
+          stepsLayout="cards"
+          steps={introSteps.map((key, index) => {
+            const state = introStepState(index);
+            return {
+              title: t(`setup.intro.steps.${key}.title`),
+              ...state,
+              description: state.description || t(`setup.intro.steps.${key}.description`),
+            };
+          })}
+        />
 
         <Dialog open={isWizardOpen} onOpenChange={(open) => setWizardOpen(open)}>
           <DialogPopup className="sm:max-w-4xl">
             <form.AppForm>
               <form.Form className="contents">
-                <DialogHeader className="gap-4">
+                <DialogHeader
+                  sky="ambre"
+                  layout="hero"
+                  heroKey={<InvoiceFillIcon />}
+                  className="gap-xl"
+                >
                   <DialogTitle>{t("title")}</DialogTitle>
-                  <div
-                    role="progressbar"
-                    aria-valuemin={1}
-                    aria-valuemax={INVOICING_SETUP_STEPS.length}
-                    aria-valuenow={step + 1}
+                  <Progress
                     aria-label={t("setup.intro.stepProgress", {
                       current: step + 1,
                       total: INVOICING_SETUP_STEPS.length,
                     })}
-                    className="flex gap-1.5"
-                  >
-                    {INVOICING_SETUP_STEPS.map((id, index) => (
-                      <div
-                        key={id}
-                        className={cn(
-                          "h-1 flex-1 rounded-full transition-colors duration-500",
-                          index <= step ? "bg-foreground" : "bg-border",
-                        )}
-                      />
-                    ))}
-                  </div>
+                    segments={INVOICING_SETUP_STEPS.length}
+                    size="xs"
+                    value={step + 1}
+                  />
                 </DialogHeader>
                 <DialogPanel>
-                  <StepContent key={step} direction={direction} className="space-y-6">
-                    <div className="space-y-1">
-                      <p className="flex flex-wrap items-center gap-2 font-medium">
+                  <StepContent
+                    key={step}
+                    direction={direction}
+                    className="@container/section space-y-xxl"
+                  >
+                    <div className="space-y-xs">
+                      <h3 className="flex flex-wrap items-center gap-m font-medium">
                         {stepHeader.title}
                         {stepHeader.badge}
-                      </p>
-                      <p className="text-muted-foreground text-sm">{stepHeader.description}</p>
+                      </h3>
+                      <p className="text-muted-foreground text-body-m">{stepHeader.description}</p>
                     </div>
 
                     <RootError error={rootError} />
@@ -652,8 +680,14 @@ export const InvoicingFlow = ({
                     {stepId === "activation" && (
                       <>
                         {legalName.trim().length > 0 && (
-                          <div className="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3">
-                            <div className="min-w-0 text-sm">
+                          <div
+                            className={cn(
+                              "flex flex-wrap items-center justify-between gap-m",
+                              "corner-m edge-s px-xl py-l",
+                              "bg-muted",
+                            )}
+                          >
+                            <div className="min-w-0 text-body-m">
                               <p className="truncate font-medium">{legalName}</p>
                               <p className="text-muted-foreground">
                                 {companyNumberLabel} {companyNumber}
@@ -669,7 +703,9 @@ export const InvoicingFlow = ({
                             </Button>
                           </div>
                         )}
-                        {renderActivationFields()}
+                        <div className="divide-border/70 space-y-zero divide-y *:py-xl *:first:pt-zero *:last:pb-zero">
+                          {renderActivationFields()}
+                        </div>
                       </>
                     )}
 
@@ -731,102 +767,108 @@ export const InvoicingFlow = ({
   const showsIdentityForm = isEditingIdentity || !isIdentityComplete;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <Card>
-        <CardContent className="grid gap-4 sm:grid-cols-3">
+    <div className="space-y-xl sm:space-y-xxl">
+      <SettingsSection>
+        <div className="grid gap-xl @lg/section:grid-cols-3">
           {overviewTiles.map(({ badge, id }) => {
             const Icon = stepIcons[id];
             return (
-              <div key={id} className="flex items-center gap-3">
-                <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+              <div key={id} className="flex items-center gap-l">
+                <span
+                  className={cn(
+                    "flex size-9 shrink-0 items-center justify-center",
+                    "corner-m",
+                    "bg-muted text-muted-foreground",
+                  )}
+                >
                   <Icon className="size-4" />
                 </span>
-                <div className="min-w-0 space-y-1">
-                  <p className="truncate text-sm font-medium">{t(`setup.steps.${id}`)}</p>
-                  <div className="flex flex-wrap items-center gap-1.5">{badge}</div>
+                <div className="min-w-0 space-y-xs">
+                  <p className="truncate text-body-m font-medium">{t(`setup.steps.${id}`)}</p>
+                  <div className="flex flex-wrap items-center gap-s">{badge}</div>
                 </div>
               </div>
             );
           })}
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
 
       {/* Only shown when something is left to do: connect, resume or reconnect. */}
       {!isTransmissionConnected && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex flex-wrap items-center gap-2">
+        <SettingsSection
+          title={
+            <span className="flex flex-wrap items-center gap-m">
               {t("transmission.title")}
               {transmissionBadge}
-            </CardTitle>
-            <CardDescription>{t("transmission.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>{transmissionPanel}</CardContent>
-        </Card>
+            </span>
+          }
+          description={t("transmission.description")}
+        >
+          {transmissionPanel}
+        </SettingsSection>
       )}
 
       <form.AppForm>
-        <form.Form className="space-y-4 sm:space-y-6">
+        <form.Form className="space-y-xl sm:space-y-xxl">
           <RootError error={rootError} />
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex flex-wrap items-center gap-2">
+          <SettingsSection
+            title={
+              <span className="flex flex-wrap items-center gap-m">
                 {t("louezInvoicing.title")}
                 {activationBadge}
-              </CardTitle>
-              <CardDescription>{t("louezInvoicing.description")}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">{renderActivationFields()}</CardContent>
-          </Card>
+              </span>
+            }
+            description={t("louezInvoicing.description")}
+          >
+            {renderActivationFields()}
+          </SettingsSection>
 
-          <Card>
-            <CardHeader>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 space-y-1.5">
-                  <CardTitle className="flex flex-wrap items-center gap-2">
-                    {t("identity.title")}
-                    {identityBadge}
-                  </CardTitle>
-                  <CardDescription>{t("identity.description")}</CardDescription>
-                </div>
-                {isIdentityComplete && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setIsEditingIdentity((editing) => !editing)}
-                  >
-                    {showsIdentityForm ? tCommon("close") : tCommon("edit")}
-                  </Button>
-                )}
+          <SettingsSection
+            title={
+              <span className="flex flex-wrap items-center gap-m">
+                {t("identity.title")}
+                {identityBadge}
+              </span>
+            }
+            description={t("identity.description")}
+            action={
+              isIdentityComplete && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsEditingIdentity((editing) => !editing)}
+                >
+                  {showsIdentityForm ? tCommon("close") : tCommon("edit")}
+                </Button>
+              )
+            }
+          >
+            {showsIdentityForm ? (
+              <div className="space-y-xxl">{renderIdentityFields()}</div>
+            ) : (
+              <div className="space-y-xs text-body-m break-words">
+                <p className="font-medium">
+                  {legalName}
+                  {legalForm.trim().length > 0 && (
+                    <span className="text-muted-foreground font-regular"> · {legalForm}</span>
+                  )}
+                </p>
+                <p className="text-muted-foreground">
+                  {companyNumberLabel} {companyNumber}
+                  {vatNumber.trim().length > 0 && ` · ${t("identity.vatNumber")} ${vatNumber}`}
+                </p>
+                <p className="text-muted-foreground">
+                  {registeredAddress}, {registeredPostalCode} {registeredCity}
+                </p>
               </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {showsIdentityForm ? (
-                renderIdentityFields()
-              ) : (
-                <div className="space-y-1 text-sm">
-                  <p className="font-medium">
-                    {legalName}
-                    {legalForm.trim().length > 0 && (
-                      <span className="text-muted-foreground font-normal"> · {legalForm}</span>
-                    )}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {companyNumberLabel} {companyNumber}
-                    {vatNumber.trim().length > 0 && ` · ${t("identity.vatNumber")} ${vatNumber}`}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {registeredAddress}, {registeredPostalCode} {registeredCity}
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            )}
+          </SettingsSection>
 
           <FloatingSaveBar
             isDirty={isDirty}
+            changeCount={changeCount}
             isLoading={isSaving}
             onReset={() => {
               setInvoicingChoice(savedInvoicingChoice);

@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
+import { isSelfHosted } from "@/lib/hosting";
 import { getCurrentStore } from "@/lib/store-context";
 
 import { IntegrationsCatalogView } from "./components/integrations-catalog-view";
@@ -21,7 +22,8 @@ export default async function IntegrationsPage() {
 
   return (
     <SettingsPageShell title={t("integrations")} description={t("integrationsPage.description")}>
-      <IntegrationsCatalogView />
+      {/* Requests go to Louez's team: a self-hosted instance has no one there to read them. */}
+      <IntegrationsCatalogView canRequest={!isSelfHosted()} />
     </SettingsPageShell>
   );
 }

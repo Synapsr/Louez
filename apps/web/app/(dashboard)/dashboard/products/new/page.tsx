@@ -41,12 +41,7 @@ export default async function NewProductPage() {
   const showAiContext = store.aiAdvisorSettings?.enabled === true;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("newProduct")}</h1>
-        <p className="text-muted-foreground">{t("newProductDescription")}</p>
-      </div>
-
+    <div className="space-y-xxl">
       <ProductForm
         key="new-product"
         categories={categoriesPage.items}
@@ -54,12 +49,17 @@ export default async function NewProductPage() {
         storeTaxSettings={store.settings?.tax}
         currency={store.settings?.currency ?? "EUR"}
         storeTimezone={store.settings?.timezone}
+        storeTheme={
+          store.theme ? { mode: store.theme.mode, primaryColor: store.theme.primaryColor } : null
+        }
         storeDelivery={getDeliveryAvailability(store.settings?.delivery, store)}
         showAiContext={showAiContext}
         imageEnhanceEnabled={isAiImageEnhanceEnabled()}
         imageBackgroundRemovalEnabled={isImageBackgroundRemovalEnabled()}
         canDelete={productPermissions(store.role).canDelete}
         isFirstProduct={!activeProduct}
+        // The title and its line, with « Modèles » beside them (product-form.tsx).
+        pageHeader={{ title: t("newProduct"), description: t("newProductDescription") }}
       />
     </div>
   );

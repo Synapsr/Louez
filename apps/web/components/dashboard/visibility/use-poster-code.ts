@@ -60,12 +60,15 @@ export const usePosterCode = ({
   storeName,
   accentColor,
   logo,
+  centre: withCentre = true,
 }: {
   url: string;
   storeName: string;
   accentColor: string | null | undefined;
   /** The loaded logo; `undefined` while it loads, and the code waits for it. */
   logo: HTMLImageElement | null | undefined;
+  /** False leaves the centre to the dots: no logo nor initial there. */
+  centre?: boolean;
 }) => {
   const [code, setCode] = useState<ImageBitmap | null | undefined>(undefined);
 
@@ -78,7 +81,7 @@ export const usePosterCode = ({
       // The library touches `window` when it loads: only in the browser.
       const { default: QRCodeStyling } = await import("qr-code-styling");
       const eyes = posterColors(accentColor).code;
-      const centre = drawCentre(logo, storeName, accentColor);
+      const centre = withCentre ? drawCentre(logo, storeName, accentColor) : null;
       const qr = new QRCodeStyling({
         type: "canvas",
         width: POSTER_QR_SIZE,
@@ -110,7 +113,7 @@ export const usePosterCode = ({
     return () => {
       cancelled = true;
     };
-  }, [url, storeName, accentColor, logo]);
+  }, [url, storeName, accentColor, logo, withCentre]);
 
   return code;
 };

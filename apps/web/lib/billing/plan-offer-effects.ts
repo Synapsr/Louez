@@ -39,7 +39,6 @@ async function readRecipient(storeId: string) {
       userId: true,
       email: true,
       settings: true,
-      theme: true,
       stripeCouponId: true,
       discountPercent: true,
     },
@@ -56,7 +55,6 @@ async function readRecipient(storeId: string) {
     to: owner?.email ?? store.email,
     storeName: store.name,
     country: store.settings?.country ?? null,
-    primaryColor: store.theme?.primaryColor ?? undefined,
     // A plan in force, or subscription billing the platform set by hand.
     onPlan: planInForce(row) || (row !== undefined && row.billingMode !== "pay_as_you_go"),
     hasAdminDiscount: Boolean(store.stripeCouponId) || store.discountPercent > 0,
@@ -131,7 +129,6 @@ export function createPlanOfferEffectSenders(
           to: recipient.to,
           storeId: context.row.storeId,
           storeName: recipient.storeName,
-          primaryColor: recipient.primaryColor,
           plan: offer.plan === "pro" ? "Pro" : "Ultra",
           source: offer.source,
           period: offer.period,

@@ -70,10 +70,10 @@ const useOpenLabel = (
 };
 
 /**
- * A Stripe payment row's actions, behind one "⋯" button the row shows on hover and on
- * keyboard focus (always on touch): refund it, and open it in Stripe, on the account it
- * was taken on (the server reads it from the payment). A refund that cannot be sent yet
- * stays in the menu, disabled, with why.
+ * A Stripe payment row's actions, behind the row's "⋯" button, as every row of the
+ * payment history has its own: refund it, and open it in Stripe, on the account it
+ * was taken on (the server reads it from the payment). A refund that cannot be sent
+ * yet stays in the menu, disabled, with why.
  */
 export const StripePaymentRowActions = ({
   paymentId,
@@ -109,19 +109,29 @@ export const StripePaymentRowActions = ({
 
   return (
     <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            size="icon"
-            variant="ghost"
-            disabled={readOnly}
-            aria-label={t("actions")}
-            className="h-6 w-6 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 data-[popup-open]:opacity-100 pointer-coarse:opacity-100"
-          />
-        }
-      >
-        <MoreHorizontal className="h-3.5 w-3.5" />
-      </MenuTrigger>
+      {/* An icon button names itself on hover (R4). */}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <MenuTrigger
+              render={
+                <Button
+                  size="icon-xs"
+                  touch
+                  variant="ghost"
+                  disabled={readOnly}
+                  aria-label={t("actions")}
+                  className="shrink-0 text-muted-foreground"
+                  data-attr="reservation-detail.stripe-payment-row-actions"
+                />
+              }
+            />
+          }
+        >
+          <MoreHorizontal className="size-4" />
+        </TooltipTrigger>
+        <TooltipContent>{t("actions")}</TooltipContent>
+      </Tooltip>
       <MenuPopup align="end">
         {refund.state === "available" && (
           <MenuItem onClick={onRefund}>
@@ -137,7 +147,7 @@ export const StripePaymentRowActions = ({
               <Undo2 />
               <span className="flex flex-col">
                 <span>{t("action")}</span>
-                <span className="text-xs font-normal">
+                <span className="text-body-s font-regular">
                   {t(`blocked.${BLOCK_KEYS[refund.reason]}`)}
                 </span>
               </span>

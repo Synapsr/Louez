@@ -1,4 +1,4 @@
-# Accueil du dashboard — une prochaine étape à la fois
+# Accueil du dashboard — deux prochaines étapes au plus
 
 Statut : en place (novembre 2026). Propriétaire : Téo.
 
@@ -11,9 +11,20 @@ ne tenait compte des autres : l'écran disait tout à la fois et rien en premier
 
 ## Règle
 
-1. **Une seule carte de prochaine étape**, choisie d'après l'état réel de la boutique
-   (`homeNextSteps`, `apps/web/components/dashboard/home/util.next-step.ts`). La première
-   candidate de la liste ci-dessous gagne.
+1. **Deux cartes de prochaine étape au plus**, côte à côte sur grand écran (chacune la moitié
+   de la rangée), choisies d'après l'état réel de la boutique (`pickHomeNextSteps`,
+   `apps/web/components/dashboard/home/util.next-step.ts`). Les deux premières candidates de la
+   liste ci-dessous gagnent ; une offre de plan vide laisse sa place à la troisième. Une carte
+   seule a, à côté d'elle, la dernière entrée des Nouveautés (`whats-new-home-tile.tsx`), qui
+   n'est pas une étape et n'est pas comptée. La réservation test est **mise en avant**
+   (`FEATURED_HOME_NEXT_STEPS`) : c'est la première chose qu'une boutique neuve voit, elle prend
+   toute la rangée, seule, sans Nouveautés ni deuxième carte ; la suivante attend son tour, et
+   une carte mise en avant qui viendrait en deuxième attend elle aussi (la première reste
+   seule). Quand la carte des demandes guide déjà vers le premier produit, « Ajoutez votre
+   premier produit » n'est pas candidate. Côte à côte, une
+   carte laisse ce que sa voisine offre en entier : le premier produit perd son option IA à côté
+   de la carte de l'assistant, « Trouvez vos premiers clients » sa ligne reeent à côté de la
+   carte des places reeent.
 2. **La checklist « Mise en route » porte le reste** tant qu'elle est affichée (boutique sans
    client) : chaque étape y garde son action, la recherche de clients et l'assistant IA compris.
 3. **Une offre n'a plus de bandeau à elle** : elle rejoint l'étape où elle sert. L'offre de

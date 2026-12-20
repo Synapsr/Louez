@@ -42,6 +42,7 @@ import {
   computeCommission,
   monthOf,
   monthRange,
+  monthsStillDue,
   monthTotals,
   recentMonths,
 } from "./partner-commission";
@@ -423,17 +424,36 @@ export async function getPartnerStatement(
   partnerId: string,
   month?: string,
   now: Date = new Date(),
-): Promise<PartnerStatement & { months: string[] }> {
+): Promise<PartnerStatement & { months: string[]; dueMonths: string[] }> {
   const [row, store] = await Promise.all([
     findPartner(storeId, partnerId),
     readPartnerStore(storeId),
   ]);
   const months = recentMonths(now, store.timezone, PARTNER_STATEMENT_MONTHS);
   const selected = month ?? months[0];
-  const statement = await partnerStatementFor(storeId, row, store, selected, now);
+  const offered = months.includes(selected) ? months : [selected, ...months];
+  // Which offered months still owe the partner something, read at once (one
+  // bookings read over their span, one payouts read) for the picker's marks.
+  const sorted = [...offered].sort();
+  const span = {
+    start: monthRange(sorted[0], store.timezone).start,
+    end: monthRange(sorted[sorted.length - 1], store.timezone).end,
+  };
+  const [statement, spanBookings, allPayouts] = await Promise.all([
+    partnerStatementFor(storeId, row, store, selected, now),
+    readPartnerBookings({
+      storeId,
+      partnerIds: [row.id],
+      range: span,
+      currency: store.currency,
+      now,
+    }),
+    readPartnerPayouts(storeId, [row.id]),
+  ]);
   return {
     ...statement,
-    months: months.includes(selected) ? months : [selected, ...months],
+    months: offered,
+    dueMonths: monthsStillDue(offered, spanBookings, allPayouts, store.timezone, store.currency),
   };
 }
 

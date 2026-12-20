@@ -1,16 +1,16 @@
-'use client';
+"use client";
 
-import { HelpCircle } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { HelpCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { Popover, PopoverContent, PopoverTrigger } from '@louez/ui';
+import { Card, Popover, PopoverContent, PopoverTrigger } from "@louez/ui";
 
-import { formatCurrency } from '@/lib/utils';
-import { useFormatLocale } from '@/hooks/use-format-locale';
+import { formatCurrency } from "@/lib/utils";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 interface ReferralHowItWorksProps {
   referrerReward: number;
-  referrerRewardKind: 'free_reservations' | 'invoice_credit';
+  referrerRewardKind: "free_reservations" | "invoice_credit";
   minQualifyingAmountCents: number;
   currency: string;
 }
@@ -25,7 +25,7 @@ export function ReferralHowItWorks({
   minQualifyingAmountCents,
   currency,
 }: ReferralHowItWorksProps) {
-  const t = useTranslations('dashboard.referrals.howItWorks');
+  const t = useTranslations("dashboard.referrals.howItWorks");
   const { intl: formatLocale } = useFormatLocale();
   const minAmount = formatCurrency(
     minQualifyingAmountCents / 100,
@@ -34,11 +34,11 @@ export function ReferralHowItWorks({
   );
 
   const steps = [
-    t('step1'),
-    t('step2'),
-    referrerRewardKind === 'invoice_credit'
-      ? t('step3InvoiceCredit', { minAmount })
-      : t('step3', { count: referrerReward, minAmount }),
+    t("step1"),
+    t("step2"),
+    referrerRewardKind === "invoice_credit"
+      ? t("step3InvoiceCredit", { minAmount })
+      : t("step3", { count: referrerReward, minAmount }),
   ];
 
   return (
@@ -47,29 +47,33 @@ export function ReferralHowItWorks({
         render={
           <button
             type="button"
-            aria-label={t('open')}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors"
+            aria-label={t("open")}
+            className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-6 w-6 items-center justify-center corner-full transition-colors"
           >
             <HelpCircle className="h-4 w-4" />
           </button>
         }
       />
       <PopoverContent align="start" className="w-80">
-        <div className="space-y-3 text-sm">
-          <p className="text-base font-semibold">{t('title')}</p>
-          <ol className="space-y-2.5">
+        <div className="space-y-l text-body-m">
+          <p className="text-body-l font-heavy">{t("title")}</p>
+          <ol className="space-y-l">
             {steps.map((step, i) => (
-              <li key={i} className="flex gap-2.5">
-                <span className="bg-primary/10 text-primary flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+              <li key={i} className="flex gap-l">
+                <span className="bg-muted text-foreground flex h-5 w-5 shrink-0 items-center justify-center corner-full text-body-s font-heavy">
                   {i + 1}
                 </span>
                 <span className="text-muted-foreground">{step}</span>
               </li>
             ))}
           </ol>
-          <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200">
-            {t('note')}
-          </p>
+          <Card
+            variant="inset"
+            render={<p />}
+            className="corner-s px-l py-m text-body-s text-foreground"
+          >
+            {t("note")}
+          </Card>
         </div>
       </PopoverContent>
     </Popover>

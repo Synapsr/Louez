@@ -15,7 +15,7 @@ export const CustomerFieldsHeaderActions = () => {
   return (
     // On a phone the pair takes the page's full width (the gutter is 1rem a side), so the
     // header puts it under the description instead of squeezing the text beside it.
-    <div className="flex gap-2 max-sm:w-[calc(100vw-2rem)] max-sm:*:flex-1">
+    <div className="flex gap-m max-sm:w-[calc(100vw-2rem)] max-sm:*:flex-1">
       {/* Looking changes nothing: members without `manage_settings` may too. */}
       <DisabledControlsProvider disabled={false}>
         <Button type="button" variant="outline" onClick={() => setPreviewOpen(true)}>

@@ -1,6 +1,8 @@
 "use client";
 import type { MouseEventHandler } from "react";
+import { TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Alert, AlertDescription } from "@louez/ui";
 import { cn, type CartDeliveryPolicy } from "@louez/utils";
 import type {
   CartDeliveryProduct,
@@ -48,13 +50,14 @@ export const CartPanelView = ({
   const groups = groupCartLinesByParent(items);
 
   return (
-    <div className={cn("flex flex-col gap-4", className)} data-slot="cart-panel">
+    <div className={cn("flex flex-col gap-xl", className)} data-slot="cart-panel">
       <CartPeriodSummary period={period} />
 
       {resolutionStatus === "error" ? (
-        <p role="status" className="rounded-2xl bg-warning/12 p-4 text-sm text-warning">
-          {t("resolveError")}
-        </p>
+        <Alert variant="warning" role="status">
+          <TriangleAlertIcon />
+          <AlertDescription>{t("resolveError")}</AlertDescription>
+        </Alert>
       ) : null}
 
       <CartUnavailableBanner
@@ -77,7 +80,7 @@ export const CartPanelView = ({
               onRemove={onRemove}
             />
             {group.children.length > 0 ? (
-              <ul className="mb-2 ml-4 border-l pl-3">
+              <ul className="mb-m ml-xl edge-l-s pl-l">
                 {group.children.map((child) => (
                   <li key={child.lineId}>
                     <CartLineItem

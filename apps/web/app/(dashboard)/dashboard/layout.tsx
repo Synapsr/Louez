@@ -1,11 +1,12 @@
 import { DashboardContentFrame } from "@/components/dashboard/dashboard-content-frame";
-import { PasskeyEnrollment } from "@/components/auth/passkey-enrollment";
 import { Suspense } from "react";
 
 import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { getMarketplaceChannelState } from "@louez/api/services";
+import { storeHasAgentConnection } from "@louez/api/services/agent-grants";
 import { db, users } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 import { SidebarProvider } from "@louez/ui";
@@ -17,14 +18,25 @@ import { DemoGuide } from "@/components/demo/demo-guide";
 import { DashboardBreadcrumbs } from "@/components/dashboard/dashboard-breadcrumbs";
 import { DashboardBreadcrumbsProvider } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { DashboardHeaderActions } from "@/components/dashboard/dashboard-header-actions";
+import { ChatDock } from "@/components/dashboard/ai-chat/chat-dock";
+import { ChatDockProvider } from "@/components/dashboard/ai-chat/chat-dock-context";
 import { DashboardSidebarTrigger } from "@/components/dashboard/dashboard-sidebar-trigger";
 import { DashboardThemeShortcut } from "@/components/dashboard/dashboard-theme-shortcut";
+import { PreviousPathnameTracker } from "@/components/dashboard/previous-pathname-tracker";
+import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar";
 import { ReservationGateBanner } from "@/components/dashboard/reservation-gate-banner";
 import { ReservationPollingProvider } from "@/components/dashboard/reservation-polling-provider";
 import { SettingsSearchFocus } from "@/components/dashboard/settings-search-focus";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { ReviewPrompt } from "@/components/dashboard/review-prompt";
+import { isV3WelcomeReplay, shouldShowV3Welcome } from "@/components/dashboard/util.v3-welcome";
+import { V3WelcomeDialog } from "@/components/dashboard/v3-welcome-dialog";
 import { WelcomeOverlay } from "@/components/dashboard/welcome-overlay";
+import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
+import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
+import { isStorefrontPublic } from "@louez/api/platform/links";
+import { buildMarketplaceListingUrl } from "@/lib/marketplace-listing-url";
+import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import { DashboardSaveShortcut } from "@/components/shared/dashboard-save-shortcut";
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { WhatsNewProvider } from "@/components/shared/whats-new-provider";
@@ -45,9 +57,11 @@ import { getCurrentStore, getUserStores } from "@/lib/store-context";
 import { redirectIfPasswordChangeRequired } from "@/lib/password-change";
 import { getCurrentPlanSlug } from "@/lib/stripe/subscriptions";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
+import { LOGIN_CALLBACK_PATH_HEADER } from "@/lib/utils/util.url";
 import { parseWhatsNewProgress } from "@/lib/whats-new.progress";
 
 import { StoreProvider } from "@/contexts/store-context";
+import { StoreShareProvider } from "@/contexts/store-share-context";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -91,8 +105,7 @@ const getMarketplaceListingUrl = async (storeId: string): Promise<string | null>
   try {
     const { channel } = await getMarketplaceChannelState({ storeId });
     if (channel?.status !== "published") return null;
-    // The marketplace redirect is locale-agnostic; `/fr` is its canonical entry.
-    return new URL(`/fr/go/louez/${storeId}`, env.MARKETPLACE_URL).toString();
+    return buildMarketplaceListingUrl(storeId);
   } catch {
     return null;
   }
@@ -137,14 +150,18 @@ export default async function DashboardMainLayout({ children }: { children: Reac
     marketplaceListingUrl,
     electronicInvoicingEnabled,
     legacyBillingEnabled,
+    setupCounts,
+    hasAgentConnection,
   ] = await Promise.all([
     getCurrentPlanSlug(store.id),
     getStoreLimits(store.id),
     isCurrentUserPlatformAdmin(),
     db.query.users.findFirst({
       columns: {
+        createdAt: true,
         keyboardShortcuts: true,
         whatsNewProgress: true,
+        dismissedNotices: true,
       },
       where: eq(users.id, session.user.id),
     }),
@@ -152,8 +169,31 @@ export default async function DashboardMainLayout({ children }: { children: Reac
     getMarketplaceListingUrl(store.id),
     isElectronicInvoicingEnabled(store.id),
     legacyBillingApplies(store.id, new Date()),
+    getSetupProgressCounts(store.id),
+    storeHasAgentConnection(store.id),
   ]);
+
+  // Stores that want online payments get a setup step tracking the Stripe KYC
+  // left pending during onboarding (see lib/reservation-mode.ts).
+  const onlinePaymentsStep: OnlinePaymentsStep =
+    getIntendedReservationMode(store) === "payment"
+      ? isStripeChargeable(store)
+        ? "done"
+        : "todo"
+      : "hidden";
+  const isFromReeent = store.signupOrigin === REEENT_SIGNUP_ORIGIN;
   const billingAccess = await getBillingAccess(store, isPlatformAdmin);
+  // The setup list offers an AI assistant until one is connected. Hiding the
+  // home's card does not take it out of the list: the list is the setup's
+  // whole path, and it goes away on its own once the store is set up.
+  const assistant = !store.demoVertical && !hasAgentConnection ? getMcpEndpoint() : null;
+  const isDemo = Boolean(demo || store.demoVertical);
+  const replayV3Welcome = isV3WelcomeReplay(
+    env.NEXT_PUBLIC_APP_URL,
+    (await headers()).get(LOGIN_CALLBACK_PATH_HEADER),
+    isDemo,
+  );
+  const showV3Welcome = replayV3Welcome || shouldShowV3Welcome(userPreferences, isDemo);
 
   return (
     <KeyboardShortcutsProvider
@@ -162,6 +202,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
       <WhatsNewProvider initialProgress={parseWhatsNewProgress(userPreferences?.whatsNewProgress)}>
         <DashboardSaveShortcut />
         <DashboardThemeShortcut />
+        <PreviousPathnameTracker />
         <StoreProvider
           role={store.role}
           storeId={store.id}
@@ -171,76 +212,118 @@ export default async function DashboardMainLayout({ children }: { children: Reac
           storeName={store.name}
           timezone={settings.timezone}
         >
-          <ReservationPollingProvider interval={30000}>
-            <div
-              className={
-                demo
-                  ? // The demo bar (h-10) sits above everything: the fixed sidebar starts below it.
-                    "dashboard relative flex h-svh flex-col overflow-hidden [&_[data-slot=sidebar-container]]:top-10 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.5rem)]"
-                  : "dashboard relative h-svh overflow-hidden"
-              }
-            >
-              {demo ? (
-                <DemoBanner
-                  storefrontUrl={demo.storefrontUrl}
-                  signupUrl={demo.signupUrl}
-                  hoursLeft={demo.hoursLeft}
-                />
-              ) : null}
-              <SidebarProvider
-                className={demo ? "min-h-0 flex-1 overflow-hidden" : "h-full min-h-0 overflow-hidden"}
+          <StoreShareProvider
+            storeSlug={store.slug}
+            storeName={store.name}
+            isFromReeent={isFromReeent}
+            listingUrl={marketplaceListingUrl}
+            logoUrl={store.logoUrl}
+            accentColor={store.theme?.primaryColor ?? null}
+          >
+            <ReservationPollingProvider interval={30000}>
+              <div
+                className={
+                  demo
+                    ? // The demo bar (h-10) sits above everything: the fixed sidebar starts below it.
+                      "dashboard relative flex flex-col max-md:min-h-svh md:h-svh md:overflow-hidden [&_[data-slot=sidebar-container]]:top-10 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.5rem)]"
+                    : // On a phone the document scrolls, not a box inside it:
+                      // Safari's floating toolbar (iOS 26) only lets the page
+                      // run on under itself when the page is the document. A
+                      // full-height box ends at the toolbar's top edge and
+                      // leaves a blank band below the tab bar.
+                      "dashboard relative max-md:min-h-svh md:h-svh md:overflow-hidden"
+                }
               >
-                <DashboardBreadcrumbsProvider>
-                  <DashboardSidebar
-                    planSlug={planSlug}
-                    stores={userStores}
-                    currentStoreId={store.id}
-                    storeSlug={store.slug}
-                    userId={session.user.id}
-                    userEmail={session.user.email || ""}
-                    userImage={session.user.image}
-                    isPlatformAdmin={isPlatformAdmin}
-                    aiCredits={aiCredits}
-                    marketplaceListingUrl={marketplaceListingUrl}
-                    isFromReeent={store.signupOrigin === REEENT_SIGNUP_ORIGIN}
-                    reservationsPaused={
-                      billingAccess !== null && !billingAccess.policy.acceptsReservations
-                    }
+                {demo ? (
+                  <DemoBanner
+                    storefrontUrl={demo.storefrontUrl}
+                    signupUrl={demo.signupUrl}
+                    hoursLeft={demo.hoursLeft}
                   />
-                  <DashboardContentFrame
-                    trigger={<DashboardSidebarTrigger />}
-                    breadcrumbs={<DashboardBreadcrumbs />}
-                    actions={
-                      <DashboardHeaderActions
-                        showAIChat={showAIChat}
-                        reservationLimits={limits.reservationsThisMonth}
-                        planSlug={planSlug}
-                        isPlatformAdmin={isPlatformAdmin}
-                        legacyBillingEnabled={legacyBillingEnabled}
-                        billingPagesEnabled={billingAccess !== null}
-                        electronicInvoicingEnabled={electronicInvoicingEnabled}
-                      />
+                ) : null}
+                <ChatDockProvider available={showAIChat}>
+                  {/* The ground: flat stone carrying the nav and the frame, the
+                  page a white sheet on it (globals.css, sky-ground). */}
+                  <SidebarProvider
+                    className={
+                      demo
+                        ? "sky-ground min-h-0 flex-1 md:overflow-hidden"
+                        : "sky-ground min-h-0 md:h-full md:overflow-hidden"
                     }
                   >
-                    {/* The card gate's banner; nothing outside service mode. */}
-                    <Suspense fallback={null}>
-                      <ReservationGateBanner storeId={store.id} role={store.role} />
-                    </Suspense>
-                    {children}
-                  </DashboardContentFrame>
-                </DashboardBreadcrumbsProvider>
-              </SidebarProvider>
-              {demo ? <DemoGuide storeId={store.id} steps={demo.steps} /> : null}
-              <Suspense fallback={null}>
-                {/* A demo visitor is not welcomed as a new owner, nor asked for a passkey. */}
-                {demo ? null : <WelcomeOverlay />}
-                {demo ? null : <PasskeyEnrollment />}
-                <SettingsSearchFocus />
-                {/* Self-hosted instances only: the cloud never asks. */}
-                {isSelfHosted() && <ReviewPrompt />}
-              </Suspense>
-            </div>
-          </ReservationPollingProvider>
+                    <DashboardBreadcrumbsProvider>
+                      <DashboardSidebar
+                        planSlug={planSlug}
+                        stores={userStores}
+                        currentStoreId={store.id}
+                        storeSlug={store.slug}
+                        userId={session.user.id}
+                        userEmail={session.user.email || ""}
+                        userImage={session.user.image}
+                        isPlatformAdmin={isPlatformAdmin}
+                        aiCredits={aiCredits}
+                        marketplaceListingUrl={marketplaceListingUrl}
+                        isFromReeent={isFromReeent}
+                        setup={{
+                          counts: setupCounts,
+                          isOnline: isStorefrontPublic(store),
+                          onlinePaymentsStep,
+                          onlinePaymentsContext: isFromReeent ? "reeent" : "default",
+                          assistant,
+                        }}
+                        reservationsPaused={
+                          billingAccess !== null && !billingAccess.policy.acceptsReservations
+                        }
+                      />
+                      <DashboardContentFrame
+                        trigger={<DashboardSidebarTrigger />}
+                        breadcrumbs={<DashboardBreadcrumbs />}
+                        actions={
+                          <DashboardHeaderActions
+                            showAIChat={showAIChat}
+                            reservationLimits={limits.reservationsThisMonth}
+                            isPlatformAdmin={isPlatformAdmin}
+                            legacyBillingEnabled={legacyBillingEnabled}
+                            billingPagesEnabled={billingAccess !== null}
+                            electronicInvoicingEnabled={electronicInvoicingEnabled}
+                          />
+                        }
+                        bottomBar={
+                          <MobileTabBar reservationLimits={limits.reservationsThisMonth} />
+                        }
+                      >
+                        {/* The card gate's banner; nothing outside service mode. */}
+                        <Suspense fallback={null}>
+                          <ReservationGateBanner storeId={store.id} role={store.role} />
+                        </Suspense>
+                        {children}
+                      </DashboardContentFrame>
+                      {/* The copilot, beside the page from md, a sheet on a phone. */}
+                      {showAIChat && <ChatDock planSlug={planSlug} />}
+                    </DashboardBreadcrumbsProvider>
+                  </SidebarProvider>
+                </ChatDockProvider>
+                {demo ? <DemoGuide storeId={store.id} steps={demo.steps} /> : null}
+                {/* A demo visitor is not welcomed as a new owner. The welcome stands
+                  outside the Suspense below: a sibling that suspends would hold it
+                  back and let the dashboard show first. */}
+                {demo ? null : (
+                  <WelcomeOverlay
+                    storeName={store.name}
+                    firstName={session.user.name?.split(" ")[0] ?? ""}
+                  />
+                )}
+                {showV3Welcome && (
+                  <V3WelcomeDialog key={session.user.id} replay={replayV3Welcome} />
+                )}
+                <Suspense fallback={null}>
+                  <SettingsSearchFocus />
+                  {/* Self-hosted instances only: the cloud never asks. */}
+                  {isSelfHosted() && !showV3Welcome && <ReviewPrompt />}
+                </Suspense>
+              </div>
+            </ReservationPollingProvider>
+          </StoreShareProvider>
         </StoreProvider>
       </WhatsNewProvider>
     </KeyboardShortcutsProvider>

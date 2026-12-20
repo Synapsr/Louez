@@ -54,6 +54,10 @@ interface RichTextEditorProps {
   className?: string;
   disabled?: boolean;
   variant?: RichTextEditorVariant;
+  /** Id of the visible label naming the editing area (screen readers). */
+  ariaLabelledBy?: string;
+  /** Accessible name when no visible label sits next to the editor. */
+  ariaLabel?: string;
 }
 
 const toolbarSkeletonGroups = [
@@ -80,6 +84,8 @@ export const RichTextEditor = ({
   className,
   disabled: disabledProp = false,
   variant = "full",
+  ariaLabelledBy,
+  ariaLabel,
 }: RichTextEditorProps) => {
   const controlsDisabled = useControlsDisabled();
   const disabled = controlsDisabled || disabledProp;
@@ -91,8 +97,14 @@ export const RichTextEditor = ({
   const inline = variant === "inline";
 
   const actualPlaceholder = placeholder || t("placeholder");
+  // Read through a ref: the editor is created once, and a placeholder that
+  // changes later (a locale's messages arriving, another mode) must still show.
+  const placeholderRef = useRef(actualPlaceholder);
+  placeholderRef.current = actualPlaceholder;
   const containerClassName = cn(
-    "border-input bg-background relative w-full min-w-0 max-w-full overflow-x-clip rounded-md border",
+    "relative w-full min-w-0 max-w-full overflow-x-clip",
+    "corner-m edge-s",
+    "border-input bg-background",
     "focus-within:ring-ring focus-within:ring-2 focus-within:ring-offset-2",
     disabled && "opacity-50",
     className,
@@ -125,7 +137,7 @@ export const RichTextEditor = ({
         },
       }),
       Placeholder.configure({
-        placeholder: actualPlaceholder,
+        placeholder: () => placeholderRef.current,
         emptyEditorClass: "is-editor-empty",
       }),
     ],
@@ -142,18 +154,21 @@ export const RichTextEditor = ({
     },
     editorProps: {
       attributes: {
+        // The editable area is a role="textbox" with no name of its own (audit AA 2026-11-30).
+        ...(ariaLabelledBy ? { "aria-labelledby": ariaLabelledBy } : {}),
+        ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
         class: cn(
           "prose prose-sm dark:prose-invert max-w-none",
           CONTENT_MIN_HEIGHT[variant],
-          "w-full rounded-md bg-transparent px-3 py-2",
+          "w-full corner-s bg-transparent px-l py-m",
           "focus:outline-none",
           "[overflow-wrap:anywhere] [&_*]:min-w-0",
-          "prose-p:my-2 prose-ul:my-2 prose-ol:my-2",
-          "prose-li:my-0",
-          "prose-h1:text-2xl prose-h1:font-bold prose-h1:mt-4 prose-h1:mb-2",
-          "prose-h2:text-xl prose-h2:font-semibold prose-h2:mt-3 prose-h2:mb-2",
-          "prose-h3:text-lg prose-h3:font-medium prose-h3:mt-2 prose-h3:mb-1",
-          "prose-blockquote:border-l-4 prose-blockquote:border-primary/50 prose-blockquote:pl-4 prose-blockquote:italic",
+          "prose-p:my-m prose-ul:my-m prose-ol:my-m",
+          "prose-li:my-zero",
+          "prose-h1:text-body-xxl prose-h1:font-heavy prose-h1:mt-xl prose-h1:mb-m",
+          "prose-h2:text-body-xl prose-h2:font-heavy prose-h2:mt-l prose-h2:mb-m",
+          "prose-h3:text-body-l prose-h3:font-medium prose-h3:mt-m prose-h3:mb-xs",
+          "prose-blockquote:edge-l-l prose-blockquote:border-primary/50 prose-blockquote:pl-xl prose-blockquote:italic",
           "prose-a:break-all",
           disabled && "opacity-50 cursor-not-allowed",
         ),
@@ -186,6 +201,12 @@ export const RichTextEditor = ({
       },
     },
   });
+
+  // A new placeholder redraws the empty editor's decoration (it is only
+  // recomputed on a transaction).
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr);
+  }, [editor, actualPlaceholder]);
 
   // Sync external value changes, silently: a sync is not an edit, so it must
   // not call onChange (the server writes `<br />` where Tiptap writes `<br>`,
@@ -251,30 +272,36 @@ export const RichTextEditor = ({
     );
 
     return (
-      <div className={containerClassName} aria-hidden="true">
-        <ScrollArea scrollFade className="h-auto w-full min-w-0 border-b">
-          <div className="flex w-max min-w-full touch-pan-x flex-nowrap items-center gap-1 p-1">
+      <div className={containerClassName} data-slot="rich-text-editor" aria-hidden="true">
+        <ScrollArea scrollFade className="h-auto w-full min-w-0 edge-b-s">
+          <div className="flex w-full flex-wrap items-center gap-xs p-xs">
             {inline ? null : (
-              <div className="border-border flex shrink-0 items-center border-r pr-2">
-                <div className="bg-muted h-9 w-14 rounded-lg sm:h-8" />
+              <div className="border-border flex shrink-0 items-center edge-r-s pr-m">
+                <div className="bg-muted h-9 w-14 corner-m sm:h-8" />
               </div>
             )}
             {skeletonGroups.map(({ key, buttons }) => (
               <div
                 key={key}
                 className={cn(
-                  "flex shrink-0 items-center gap-1",
-                  key !== "links" && "border-border border-r pr-2",
+                  "flex shrink-0 items-center gap-xs",
+                  key !== "links" && "border-border edge-r-s pr-m",
                 )}
               >
                 {buttons.map((button) => (
-                  <div key={button} className="bg-muted size-9 rounded-lg sm:size-8" />
+                  <div key={button} className="bg-muted size-9 corner-m sm:size-8" />
                 ))}
               </div>
             ))}
-            <div className="border-border ml-auto flex shrink-0 items-center gap-1 border-l pl-2">
-              <div className="bg-muted size-9 rounded-lg sm:size-8" />
-              <div className="bg-muted size-9 rounded-lg sm:size-8" />
+            <div
+              className={cn(
+                "flex shrink-0 items-center gap-xs",
+                "ml-auto edge-l-s pl-m",
+                "border-border",
+              )}
+            >
+              <div className="bg-muted size-9 corner-m sm:size-8" />
+              <div className="bg-muted size-9 corner-m sm:size-8" />
             </div>
           </div>
         </ScrollArea>
@@ -294,22 +321,20 @@ export const RichTextEditor = ({
         : t("text");
 
   return (
-    <div className={containerClassName}>
-      {/* Toolbar */}
-      <ScrollArea scrollFade className="h-auto w-full min-w-0 border-b">
-        <div
-          className="flex w-max min-w-full touch-pan-x flex-nowrap items-center gap-1 p-1"
-          role="toolbar"
-        >
+    <div className={containerClassName} data-slot="rich-text-editor">
+      {/* Toolbar: it wraps whenever the column is too narrow (a phone, the
+          online store panel), so no tool hides past the edge or scrolls. */}
+      <ScrollArea scrollFade className="h-auto w-full min-w-0 edge-b-s">
+        <div className="flex w-full flex-wrap items-center gap-xs p-xs" role="toolbar">
           {inline ? null : (
-            <div className="border-border flex shrink-0 items-center border-r pr-2">
+            <div className="border-border flex shrink-0 items-center edge-r-s pr-m">
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
                     <Button
                       type="button"
                       variant="ghost"
-                      className="h-9 min-w-14 px-2 text-xs sm:h-8"
+                      className="h-9 min-w-14 px-m text-body-s sm:h-8"
                       disabled={disabled}
                       aria-label={t("heading")}
                     />
@@ -328,21 +353,21 @@ export const RichTextEditor = ({
                     onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
                     className={editor.isActive("heading", { level: 1 }) ? "bg-accent" : ""}
                   >
-                    <Heading1 className="mr-2 h-4 w-4" />
+                    <Heading1 className="mr-m h-4 w-4" />
                     {t("heading1")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
                     className={editor.isActive("heading", { level: 2 }) ? "bg-accent" : ""}
                   >
-                    <Heading2 className="mr-2 h-4 w-4" />
+                    <Heading2 className="mr-m h-4 w-4" />
                     {t("heading2")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
                     className={editor.isActive("heading", { level: 3 }) ? "bg-accent" : ""}
                   >
-                    <Heading3 className="mr-2 h-4 w-4" />
+                    <Heading3 className="mr-m h-4 w-4" />
                     {t("heading3")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -350,7 +375,7 @@ export const RichTextEditor = ({
             </div>
           )}
 
-          <div className="border-border flex shrink-0 items-center gap-1 border-r pr-2">
+          <div className="border-border flex shrink-0 items-center gap-xs edge-r-s pr-m">
             <Toggle
               pressed={editor.isActive("bold")}
               onPressedChange={() => editor.chain().focus().toggleBold().run()}
@@ -372,7 +397,7 @@ export const RichTextEditor = ({
 
           {inline ? null : (
             <>
-              <div className="border-border flex shrink-0 items-center gap-1 border-r pr-2">
+              <div className="border-border flex shrink-0 items-center gap-xs edge-r-s pr-m">
                 <Toggle
                   pressed={editor.isActive("bulletList")}
                   onPressedChange={() => editor.chain().focus().toggleBulletList().run()}
@@ -392,7 +417,7 @@ export const RichTextEditor = ({
                 </Toggle>
               </div>
 
-              <div className="border-border flex shrink-0 items-center gap-1 border-r pr-2">
+              <div className="border-border flex shrink-0 items-center gap-xs edge-r-s pr-m">
                 <Toggle
                   pressed={editor.isActive("blockquote")}
                   onPressedChange={() => editor.chain().focus().toggleBlockquote().run()}
@@ -417,7 +442,7 @@ export const RichTextEditor = ({
             </>
           )}
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-xs">
             <Popover
               open={linkPopoverOpen}
               onOpenChange={(open) => {
@@ -441,7 +466,7 @@ export const RichTextEditor = ({
               >
                 <LinkIcon className="h-4 w-4" />
               </PopoverTrigger>
-              <PopoverContent className="w-[calc(100vw-2rem)] max-w-80 p-3" align="start">
+              <PopoverContent className="w-[calc(100vw-2rem)] max-w-80 p-l" align="start">
                 {linkPopoverOpen ? (
                   <LinkForm
                     withText={!hasSelection}
@@ -453,7 +478,13 @@ export const RichTextEditor = ({
             </Popover>
           </div>
 
-          <div className="border-border ml-auto flex shrink-0 items-center gap-1 border-l pl-2">
+          <div
+            className={cn(
+              "flex shrink-0 items-center gap-xs",
+              "ml-auto edge-l-s pl-m",
+              "border-border",
+            )}
+          >
             <Button
               type="button"
               variant="ghost"
@@ -496,14 +527,14 @@ export const RichTextEditor = ({
         .ProseMirror p.is-editor-empty:first-child::before {
           content: attr(data-placeholder);
           float: left;
-          color: hsl(var(--muted-foreground));
+          color: var(--muted-foreground);
           pointer-events: none;
           height: 0;
         }
         .is-editor-empty::before {
           content: attr(data-placeholder);
           float: left;
-          color: hsl(var(--muted-foreground));
+          color: var(--muted-foreground);
           pointer-events: none;
           height: 0;
         }

@@ -45,10 +45,10 @@ export const DepositReturnFollowUpCard = ({
 
   return (
     <Card data-deposit-return={followUp.status}>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <WalletIcon className="h-4 w-4 shrink-0" />
+      <CardHeader>
+        <div className="flex items-center justify-between gap-l">
+          <CardTitle className="flex items-center gap-m text-body-l">
+            <WalletIcon className="size-4 shrink-0" />
             {t("title")}
           </CardTitle>
           <Badge variant={BADGE_VARIANT[followUp.status]}>
@@ -59,23 +59,23 @@ export const DepositReturnFollowUpCard = ({
           </Badge>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground">
+      <CardContent className="space-y-l">
+        <p className="text-muted-foreground text-body-m">
           {t("dueOn", {
             date: day(followUp.dueAt),
             days: followUp.deadlineDays,
             returnedAt: day(followUp.returnedAt),
           })}
         </p>
-        <dl className="space-y-1.5 text-sm">
+        <dl className="space-y-s text-body-m">
           {depositReturnRows(followUp).map((row) => {
             const last = row.key === "remaining";
             return (
               <div
                 key={row.key}
                 className={cn(
-                  "flex items-baseline justify-between gap-3",
-                  last && "border-t pt-2 font-medium",
+                  "flex items-baseline justify-between gap-l",
+                  last && "border-t pt-m font-medium",
                   last && overdue && "text-destructive",
                 )}
               >
@@ -89,7 +89,7 @@ export const DepositReturnFollowUpCard = ({
           })}
         </dl>
         {followUp.status !== "settled" && (
-          <p className="text-xs text-muted-foreground">{t("hint")}</p>
+          <p className="text-muted-foreground text-body-s">{t("hint")}</p>
         )}
       </CardContent>
     </Card>

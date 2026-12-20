@@ -1,22 +1,26 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-import { AlertTriangle, CheckCircle2, ExternalLink } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 
 import {
+  Alert,
+  AlertDescription,
   AlertDialog,
   AlertDialogClose,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
+  AlertTitle,
   Button,
   Select,
   SelectContent,
@@ -24,22 +28,23 @@ import {
   SelectTrigger,
   SelectValue,
   toastManager,
-} from '@louez/ui';
+} from "@louez/ui";
+import { TriangleAlertIcon } from "@louez/ui/icons";
 
-import { invalidateProductInventory } from '@/lib/orpc/invalidation';
-import { formatDateRange } from '@/lib/utils';
-import { useFormatLocale } from '@/hooks/use-format-locale';
+import { invalidateProductInventory } from "@/lib/orpc/invalidation";
+import { formatDateRange } from "@/lib/utils";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
-import { reassignReservationItemUnit } from '../../actions';
-import type { InventoryConflict } from './unit-types';
-import { getTranslatedActionError } from './util.inventory-format';
+import { reassignReservationItemUnit } from "../../actions";
+import type { InventoryConflict } from "./unit-types";
+import { getTranslatedActionError } from "./util.inventory-format";
 
 interface ConflictsPanelProps {
   conflicts: InventoryConflict[];
   fromUnitId: string;
 }
 
-type ResolutionState = 'left' | 'reassigned';
+type ResolutionState = "left" | "reassigned";
 
 type BufferOverrideRequest = {
   conflict: InventoryConflict;
@@ -47,45 +52,32 @@ type BufferOverrideRequest = {
   failedUnitIds: string[];
 };
 
-export const ConflictsPanel = ({
-  conflicts,
-  fromUnitId,
-}: ConflictsPanelProps) => {
-  const t = useTranslations('dashboard.inventory.conflicts');
+export const ConflictsPanel = ({ conflicts, fromUnitId }: ConflictsPanelProps) => {
+  const t = useTranslations("dashboard.inventory.conflicts");
   const { intl: formatLocale } = useFormatLocale();
-  const tErrors = useTranslations('errors');
+  const tErrors = useTranslations("errors");
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [selectedCandidates, setSelectedCandidates] = useState<
-    Record<string, string>
-  >({});
-  const [resolutionByItemId, setResolutionByItemId] = useState<
-    Record<string, ResolutionState>
-  >({});
+  const [selectedCandidates, setSelectedCandidates] = useState<Record<string, string>>({});
+  const [resolutionByItemId, setResolutionByItemId] = useState<Record<string, ResolutionState>>({});
   const [pendingItemId, setPendingItemId] = useState<string | null>(null);
-  const [bufferOverrideRequest, setBufferOverrideRequest] =
-    useState<BufferOverrideRequest | null>(null);
+  const [bufferOverrideRequest, setBufferOverrideRequest] = useState<BufferOverrideRequest | null>(
+    null,
+  );
 
   const unresolvedCount = useMemo(
-    () =>
-      conflicts.filter(
-        (conflict) => !resolutionByItemId[conflict.reservationItemId],
-      ).length,
+    () => conflicts.filter((conflict) => !resolutionByItemId[conflict.reservationItemId]).length,
     [conflicts, resolutionByItemId],
   );
 
-  const getCandidateIdentifiers = (
-    conflict: InventoryConflict,
-    unitIds: string[],
-  ) => {
+  const getCandidateIdentifiers = (conflict: InventoryConflict, unitIds: string[]) => {
     return unitIds
       .map(
         (unitId) =>
-          conflict.replacementCandidates.find(
-            (candidate) => candidate.id === unitId,
-          )?.identifier ?? unitId,
+          conflict.replacementCandidates.find((candidate) => candidate.id === unitId)?.identifier ??
+          unitId,
       )
-      .join(', ');
+      .join(", ");
   };
 
   const handleReassign = async (
@@ -110,7 +102,7 @@ export const ConflictsPanel = ({
         overrideTurnoverBuffer: options?.overrideTurnoverBuffer,
       });
 
-      if ('error' in result && result.error) {
+      if ("error" in result && result.error) {
         if (result.bufferConflict && result.failedUnitIds) {
           setBufferOverrideRequest({
             conflict,
@@ -123,27 +115,24 @@ export const ConflictsPanel = ({
         toastManager.add({
           title:
             result.failedUnitIds && result.failedUnitIds.length > 0
-              ? t('invalidUnitsToast', {
-                  identifiers: getCandidateIdentifiers(
-                    conflict,
-                    result.failedUnitIds,
-                  ),
+              ? t("invalidUnitsToast", {
+                  identifiers: getCandidateIdentifiers(conflict, result.failedUnitIds),
                 })
               : getTranslatedActionError(result.error, tErrors),
-          type: 'error',
+          type: "error",
         });
         return;
       }
 
       setResolutionByItemId((current) => ({
         ...current,
-        [conflict.reservationItemId]: 'reassigned',
+        [conflict.reservationItemId]: "reassigned",
       }));
-      toastManager.add({ title: t('reassignedToast'), type: 'success' });
+      toastManager.add({ title: t("reassignedToast"), type: "success" });
       await invalidateProductInventory(queryClient);
       router.refresh();
     } catch {
-      toastManager.add({ title: tErrors('generic'), type: 'error' });
+      toastManager.add({ title: tErrors("generic"), type: "error" });
     } finally {
       setPendingItemId(null);
     }
@@ -152,7 +141,7 @@ export const ConflictsPanel = ({
   const handleLeaveAsIs = (conflict: InventoryConflict) => {
     setResolutionByItemId((current) => ({
       ...current,
-      [conflict.reservationItemId]: 'left',
+      [conflict.reservationItemId]: "left",
     }));
   };
 
@@ -161,68 +150,61 @@ export const ConflictsPanel = ({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
-      <div className="flex gap-2">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-        <div className="space-y-1">
-          <h4 className="text-sm font-medium">{t('title')}</h4>
-          <p className="text-muted-foreground text-sm">
-            {t('description', { count: unresolvedCount })}
-          </p>
-        </div>
-      </div>
+    <div className="space-y-l">
+      <Alert variant="warning">
+        <TriangleAlertIcon />
+        <AlertTitle>
+          <h4>{t("title")}</h4>
+        </AlertTitle>
+        <AlertDescription>{t("description", { count: unresolvedCount })}</AlertDescription>
+      </Alert>
 
-      <div className="space-y-3">
+      <div className="space-y-l">
         {conflicts.map((conflict) => {
           const resolution = resolutionByItemId[conflict.reservationItemId];
           const selectedCandidateId =
             selectedCandidates[conflict.reservationItemId] ??
             conflict.replacementCandidates[0]?.id ??
-            '';
+            "";
           const isPending = pendingItemId === conflict.reservationItemId;
 
           return (
-            <div
-              key={conflict.reservationItemId}
-              className="bg-background rounded-md border p-3"
-            >
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 space-y-1">
+            <div key={conflict.reservationItemId} className="bg-background corner-s edge-s p-l">
+              <div className="flex flex-col gap-m sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 space-y-xs">
                   {/* A dashboard session always sees the booking; the API leaves
                       its id and number out for a connection that may not. */}
                   {conflict.reservationId ? (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-m">
                       <Link
                         href={`/dashboard/reservations/${conflict.reservationId}`}
                         className="font-medium hover:underline"
                       >
-                        {t('reservation', {
-                          number: conflict.reservationNumber ?? '',
+                        {t("reservation", {
+                          number: conflict.reservationNumber ?? "",
                         })}
                       </Link>
                       <ExternalLink className="text-muted-foreground h-3.5 w-3.5" />
                     </div>
                   ) : null}
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground text-body-m">
                     {formatDateRange(conflict.startDate, conflict.endDate, formatLocale)}
                   </p>
-                  <p className="text-muted-foreground text-sm">
-                    {conflict.customerName ?? t('unknownCustomer')}
+                  <p className="text-muted-foreground text-body-m">
+                    {conflict.customerName ?? t("unknownCustomer")}
                   </p>
                 </div>
 
                 {resolution ? (
-                  <div className="text-muted-foreground flex items-center gap-1 text-sm">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    {resolution === 'reassigned'
-                      ? t('reassigned')
-                      : t('leftAsIs')}
+                  <div className="text-muted-foreground flex items-center gap-xs text-body-m">
+                    <CheckCircle2 className="h-4 w-4 text-success" />
+                    {resolution === "reassigned" ? t("reassigned") : t("leftAsIs")}
                   </div>
                 ) : null}
               </div>
 
               {!resolution ? (
-                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <div className="mt-l flex flex-col gap-m sm:flex-row">
                   <Select
                     value={selectedCandidateId}
                     onValueChange={(value) => {
@@ -237,10 +219,10 @@ export const ConflictsPanel = ({
                       className="sm:w-[220px]"
                       disabled={conflict.replacementCandidates.length === 0}
                     >
-                      <SelectValue placeholder={t('replacementUnit')}>
+                      <SelectValue placeholder={t("replacementUnit")}>
                         {conflict.replacementCandidates.find(
                           (candidate) => candidate.id === selectedCandidateId,
-                        )?.identifier ?? t('noCandidates')}
+                        )?.identifier ?? t("noCandidates")}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -261,7 +243,7 @@ export const ConflictsPanel = ({
                     isPending={isPending}
                     disabled={conflict.replacementCandidates.length === 0}
                   >
-                    {t('reassign')}
+                    {t("reassign")}
                   </Button>
                   <Button
                     type="button"
@@ -269,7 +251,7 @@ export const ConflictsPanel = ({
                     onClick={() => handleLeaveAsIs(conflict)}
                     disabled={isPending}
                   >
-                    {t('leaveAsIs')}
+                    {t("leaveAsIs")}
                   </Button>
                 </div>
               ) : null}
@@ -286,25 +268,28 @@ export const ConflictsPanel = ({
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('bufferConflictTitle')}</AlertDialogTitle>
+          <AlertDialogHeader sky="lagon">
+            <AlertDialogIcon tone="warning">
+              <AlertTriangle />
+            </AlertDialogIcon>
+            <AlertDialogTitle>{t("bufferConflictTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t('bufferConflictDescription', {
+              {t("bufferConflictDescription", {
                 identifiers: bufferOverrideRequest
                   ? getCandidateIdentifiers(
                       bufferOverrideRequest.conflict,
                       bufferOverrideRequest.failedUnitIds,
                     )
-                  : '',
+                  : "",
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
-              {t('bufferConflictCancel')}
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
+              {t("bufferConflictCancel")}
             </AlertDialogClose>
             <AlertDialogClose
-              render={<Button />}
+              render={<Button size="xl" />}
               onClick={() => {
                 const request = bufferOverrideRequest;
                 setBufferOverrideRequest(null);
@@ -317,7 +302,7 @@ export const ConflictsPanel = ({
                 });
               }}
             >
-              {t('bufferConflictConfirm')}
+              {t("bufferConflictConfirm")}
             </AlertDialogClose>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -4,15 +4,16 @@ import { useRef, useState } from "react";
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 
 import {
   DisabledControlsProvider,
-  Sheet,
-  SheetDescription,
-  SheetHeader,
-  SheetPanel,
-  SheetPopup,
-  SheetTitle,
+  Drawer,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerPanel,
+  DrawerPopup,
+  DrawerTitle,
 } from "@louez/ui";
 import { resolveCustomerProfileSettings } from "@louez/validations";
 
@@ -42,7 +43,9 @@ export const CustomerFieldsPreviewSheet = () => {
   const { previewOpen, setPreviewOpen, items, profileSettings, settings } =
     useCustomerFieldsBuilder();
   const [productId, setProductId] = useState<string | null>(null);
-  // Focus lands on the Sheet, not in the product search: no keyboard popping up on a phone,
+  // Inset from the screen's edges, from the right (the bottom on a phone).
+  const isMobile = useIsMobile();
+  // Focus lands on the Drawer, not in the product search: no keyboard popping up on a phone,
   // and Escape closes it right away.
   const popupRef = useRef<HTMLDivElement>(null);
   const { data: targetOptions } = useQuery({
@@ -65,20 +68,25 @@ export const CustomerFieldsPreviewSheet = () => {
     );
 
   return (
-    <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
+    <Drawer
+      position={isMobile ? "bottom" : "right"}
+      open={previewOpen}
+      onOpenChange={setPreviewOpen}
+    >
       {/* Looking changes nothing: read-only members keep every control here. */}
       <DisabledControlsProvider disabled={false}>
-        <SheetPopup
+        <DrawerPopup
           ref={popupRef}
           initialFocus={popupRef}
-          side="right"
-          className="max-sm:w-full max-sm:max-w-none sm:max-w-lg"
+          variant="inset"
+          showCloseButton
+          className="sm:max-w-lg"
         >
-          <SheetHeader className="pe-14">
-            <SheetTitle>{t("open")}</SheetTitle>
-            <SheetDescription>{t("description")}</SheetDescription>
-          </SheetHeader>
-          <SheetPanel className="flex flex-col gap-4">
+          <DrawerHeader className="pe-[calc(var(--space-xxl)*7/3)]">
+            <DrawerTitle>{t("open")}</DrawerTitle>
+            <DrawerDescription>{t("description")}</DrawerDescription>
+          </DrawerHeader>
+          <DrawerPanel className="flex flex-col gap-xl">
             <CustomerFieldsPreviewProductPicker
               products={products}
               value={product?.id ?? null}
@@ -97,9 +105,9 @@ export const CustomerFieldsPreviewSheet = () => {
                 product={product ? { name: product.name, image: product.image } : null}
               />
             </CustomerFieldsPreviewFrame>
-          </SheetPanel>
-        </SheetPopup>
+          </DrawerPanel>
+        </DrawerPopup>
       </DisabledControlsProvider>
-    </Sheet>
+    </Drawer>
   );
 };

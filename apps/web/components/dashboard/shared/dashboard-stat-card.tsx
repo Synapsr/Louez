@@ -3,6 +3,15 @@ import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
 
 import { Badge, Card, CardPanel } from "@louez/ui";
+import {
+  Stat,
+  StatAside,
+  StatDescription,
+  StatHeader,
+  StatLabel,
+  StatMeta,
+  StatValue,
+} from "@louez/ui/components/stat";
 import { cn } from "@louez/utils";
 
 import type { DashboardAccent } from "./dashboard-accent";
@@ -12,7 +21,8 @@ import { DashboardTrendBadge } from "./dashboard-trend-badge";
 interface DashboardStatCardProps {
   title: string;
   value: ReactNode;
-  icon: ComponentType<{ className?: string }>;
+  /** The tile beside the title; left out, the title has the row to itself. */
+  icon?: ComponentType<{ className?: string }>;
   accent?: DashboardAccent;
   subtitle?: string;
   /** Short qualifier rendered as a badge next to the value. */
@@ -20,9 +30,13 @@ interface DashboardStatCardProps {
   /** Growth in percent — `null`/`undefined` hides the trend badge. */
   trend?: number | null;
   href?: string;
+  /** Colours the value only (a figure that is good or bad news). */
+  tone?: "default" | "success" | "warning" | "error" | "info";
+  /** `compact`: a step smaller value and tighter rhythm, for dense grids. */
+  density?: "default" | "compact";
 }
 
-/** Uniform KPI tile of the dashboard. */
+/** Uniform KPI tile of the dashboard: a `Card` holding a `Stat`. */
 export const DashboardStatCard = ({
   title,
   value,
@@ -32,29 +46,36 @@ export const DashboardStatCard = ({
   badge,
   trend,
   href,
+  tone = "default",
+  density = "default",
 }: DashboardStatCardProps) => {
   const card = (
     <Card
       className={cn(
         "h-full transition-colors",
-        href && "group-hover:border-primary/20 group-hover:bg-muted/50",
+        href && "group-hover:border-foreground/15 group-hover:bg-muted/50",
       )}
     >
-      <CardPanel className="flex h-full flex-col gap-3 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-muted-foreground min-w-0 text-xs font-medium sm:text-sm">{title}</p>
-          <DashboardIconTile icon={icon} accent={accent} size="sm" />
-        </div>
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-xl leading-tight font-bold tracking-tight tabular-nums sm:text-2xl">
-              {value}
-            </span>
-            {badge && <Badge variant="pending">{badge}</Badge>}
-            <DashboardTrendBadge trend={trend} />
+      {/* Tighter on phones so a two-word title ("Taux de conversion") stays on one line in a half-width tile. */}
+      <CardPanel className="h-full p-l sm:p-xl">
+        <Stat density={density} tone={tone} className="h-full">
+          <StatHeader>
+            <StatLabel>{title}</StatLabel>
+            {icon && (
+              <StatAside className="flex">
+                <DashboardIconTile icon={icon} accent={accent} size="sm" />
+              </StatAside>
+            )}
+          </StatHeader>
+          <div className="space-y-xs">
+            <StatMeta>
+              <StatValue>{value}</StatValue>
+              {badge && <Badge variant="pending">{badge}</Badge>}
+              <DashboardTrendBadge trend={trend} />
+            </StatMeta>
+            {subtitle && <StatDescription>{subtitle}</StatDescription>}
           </div>
-          {subtitle && <p className="text-muted-foreground truncate text-xs">{subtitle}</p>}
-        </div>
+        </Stat>
       </CardPanel>
     </Card>
   );
@@ -66,7 +87,7 @@ export const DashboardStatCard = ({
   return (
     <Link
       href={href}
-      className="group focus-visible:ring-ring block h-full rounded-2xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+      className="group focus-visible:ring-ring block h-full corner-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
     >
       {card}
     </Link>

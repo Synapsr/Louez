@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { isValidImageUrlClient } from "@louez/validations";
 
+import { resolveDraftColor } from "./brand-colors";
 import { useOnboardingPreview } from "./preview-context";
 import { useOnboardingDraft } from "./use-onboarding-draft";
 
@@ -24,11 +25,12 @@ export const useDraftPreview = () => {
     updatePreview({
       storeName: data.store.name || "",
       slug: data.store.slug || "",
+      ...(data.store.currency ? { currency: data.store.currency } : {}),
       ...(branding
         ? {
             logoUrl:
               branding.logoUrl && isValidImageUrlClient(branding.logoUrl) ? branding.logoUrl : null,
-            primaryColor: branding.primaryColor || "#0066FF",
+            primaryColor: resolveDraftColor(branding.primaryColor),
             theme: branding.theme === "dark" ? "dark" : "light",
           }
         : {}),

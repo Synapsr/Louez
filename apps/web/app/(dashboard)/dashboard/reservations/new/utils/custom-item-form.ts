@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { PricingMode } from "@louez/types";
+import type { PricingKind, PricingMode } from "@louez/types";
 
 import type { CustomItem } from "../types";
 
@@ -16,11 +16,20 @@ export interface CustomItemFormValues {
   deposit: string;
   quantity: string;
   pricingMode: PricingMode;
+  /** A price per period, or one amount per unit whatever the length, as on a product. */
+  pricingKind: PricingKind;
   priceField: CustomItemPriceField;
 }
 
 /** A custom item as the dialog saves it; the reservation form keeps its id. */
 export type CustomItemValues = Omit<CustomItem, "id">;
+
+/**
+ * The periods a custom price counts: the rental's length in its pricing
+ * unit, or once for a flat price.
+ */
+export const customItemPeriods = (pricingKind: PricingKind, duration: number) =>
+  pricingKind === "fixed" ? 1 : duration;
 
 export type CustomItemFormError = "priceRequired" | "selectPeriodFirst" | "nameRequired";
 
@@ -42,6 +51,7 @@ export const emptyCustomItemForm: CustomItemFormValues = {
   deposit: "",
   quantity: "1",
   pricingMode: "day",
+  pricingKind: "duration",
   priceField: "total",
 };
 
@@ -68,56 +78,66 @@ export const totalFromUnitPrice = (unitPrice: string, quantity: string, duration
 };
 
 /**
- * The price field that follows the one typed in last, once the quantity or
- * the duration changed: a total stays and its unit price follows, or the
- * other way round.
+ * The price field that follows the one typed in last, once the quantity, the
+ * duration or the kind of price changed: a total stays and its unit price
+ * follows, or the other way round. `duration` is the rental's length in the
+ * form's pricing unit; a flat price counts it once.
  */
 export const followingPrice = (
   values: CustomItemFormValues,
   duration: number,
-): { field: "unitPrice" | "totalPrice"; value: string } =>
-  values.priceField === "total"
+): { field: "unitPrice" | "totalPrice"; value: string } => {
+  const periods = customItemPeriods(values.pricingKind, duration);
+  return values.priceField === "total"
     ? {
         field: "unitPrice",
-        value: unitPriceFromTotal(values.totalPrice, values.quantity, duration),
+        value: unitPriceFromTotal(values.totalPrice, values.quantity, periods),
       }
     : {
         field: "totalPrice",
-        value: totalFromUnitPrice(values.unitPrice, values.quantity, duration),
+        value: totalFromUnitPrice(values.unitPrice, values.quantity, periods),
       };
+};
 
 /** The dialog opened on an item: its total is the line's, from its exact unit price. */
 export const customItemFormFromItem = (
   item: CustomItem,
   duration: number,
-): CustomItemFormValues => ({
-  name: item.name,
-  description: item.description,
-  unitPrice: item.unitPrice.toFixed(2),
-  totalPrice: duration > 0 ? (item.unitPrice * item.quantity * duration).toFixed(2) : "",
-  deposit: item.deposit > 0 ? String(item.deposit) : "",
-  quantity: String(item.quantity),
-  pricingMode: item.pricingMode,
-  priceField: "total",
-});
+): CustomItemFormValues => {
+  const periods = customItemPeriods(item.pricingKind, duration);
+  return {
+    name: item.name,
+    description: item.description,
+    unitPrice: item.unitPrice.toFixed(2),
+    totalPrice: periods > 0 ? (item.unitPrice * item.quantity * periods).toFixed(2) : "",
+    deposit: item.deposit > 0 ? String(item.deposit) : "",
+    quantity: String(item.quantity),
+    pricingMode: item.pricingMode,
+    pricingKind: item.pricingKind,
+    priceField: "total",
+  };
+};
 
 const priceIsUnchanged = (values: CustomItemFormValues, origin: CustomItemFormOrigin) =>
   values.unitPrice === origin.form.unitPrice &&
   values.totalPrice === origin.form.totalPrice &&
   values.quantity === origin.form.quantity &&
-  values.pricingMode === origin.form.pricingMode;
+  values.pricingMode === origin.form.pricingMode &&
+  values.pricingKind === origin.form.pricingKind;
 
 /**
- * Once there is a period, the dialog checks the price and name. The unit
- * price comes from the field typed in last. Editing without touching the
- * pricing fields keeps the item's exact unit price.
+ * Once there is a period (a flat price needs none), the dialog checks the
+ * price and name. The unit price comes from the field typed in last: per
+ * period, or per unit for the whole rental with a flat price. Editing
+ * without touching the pricing fields keeps the item's exact unit price.
  */
 export const resolveCustomItemForm = (
   values: CustomItemFormValues,
   duration: number,
   origin?: CustomItemFormOrigin,
 ): CustomItemFormResult => {
-  if (duration <= 0) return { ok: false, errors: ["selectPeriodFirst"] };
+  const periods = customItemPeriods(values.pricingKind, duration);
+  if (periods <= 0) return { ok: false, errors: ["selectPeriodFirst"] };
 
   const errors: CustomItemFormError[] = [];
   const quantity = parseInt(values.quantity) || 1;
@@ -128,7 +148,7 @@ export const resolveCustomItemForm = (
   } else if (values.priceField === "total") {
     const totalPrice = parseFloat(values.totalPrice);
     if (isNaN(totalPrice) || totalPrice <= 0) errors.push("priceRequired");
-    else unitPrice = totalPrice / (quantity * duration);
+    else unitPrice = totalPrice / (quantity * periods);
   } else {
     unitPrice = parseFloat(values.unitPrice);
     if (isNaN(unitPrice) || unitPrice <= 0) errors.push("priceRequired");
@@ -148,6 +168,7 @@ export const resolveCustomItemForm = (
       deposit: parseFloat(values.deposit) || 0,
       quantity,
       pricingMode: values.pricingMode,
+      pricingKind: values.pricingKind,
       basePeriodMinutes: pricingModeToBasePeriodMinutes(values.pricingMode),
     },
   };
@@ -175,6 +196,7 @@ export const createCustomItemFormSchema = ({
       deposit: z.string(),
       quantity: z.string(),
       pricingMode: z.enum(["hour", "day", "week"]),
+      pricingKind: z.enum(["duration", "fixed"]),
       priceField: z.enum(["unit", "total"]),
     })
     .superRefine((values, ctx) => {

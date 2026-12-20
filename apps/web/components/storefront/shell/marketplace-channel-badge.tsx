@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
+import { Badge } from "@louez/ui";
+
 interface MarketplaceChannelBadgeProps {
   marketplaceUrl?: string;
 }
@@ -10,11 +12,7 @@ interface MarketplaceChannelBadgeProps {
  */
 export const MarketplaceChannelBadge = async ({ marketplaceUrl }: MarketplaceChannelBadgeProps) => {
   const t = await getTranslations("storefront.marketplaceShell");
-  const badge = (
-    <span className="inline-flex h-7 items-center rounded-full border bg-muted px-3 text-xs font-semibold text-muted-foreground">
-      {t("marketplaceName")}
-    </span>
-  );
+  const badge = <Badge variant="tertiary">{t("marketplaceName")}</Badge>;
 
   return marketplaceUrl ? (
     <a href={marketplaceUrl} className="inline-flex min-h-11 items-center">

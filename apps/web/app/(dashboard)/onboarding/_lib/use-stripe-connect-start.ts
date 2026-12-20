@@ -19,6 +19,7 @@ import { useOnboardingErrorToast } from "./onboarding-error-toast";
 import { getStripeKycReturnPath } from "./steps";
 import { useOnboardingSteps } from "./steps-context";
 import { useOnboardingDraft } from "./use-onboarding-draft";
+import { requestWelcome } from "@/components/dashboard/welcome-overlay";
 
 /**
  * Leaves onboarding for the Stripe-hosted KYC flow, from wherever the step
@@ -56,7 +57,7 @@ export const useStripeConnectStart = ({ fromReeent }: { fromReeent: boolean }) =
     });
     try {
       await completeOnboardingMutation.mutateAsync({ reservationMode: "payment" });
-      sessionStorage.setItem("louez-show-welcome", "1");
+      requestWelcome();
     } catch (error) {
       showError(error);
       setIsConnecting(false);

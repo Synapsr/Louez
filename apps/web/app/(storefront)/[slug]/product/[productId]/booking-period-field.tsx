@@ -41,8 +41,8 @@ export const BookingPeriodField = ({
   const t = useTranslations("storefront.product");
 
   return (
-    <div data-demo-target="product-period" ref={ref} className="flex scroll-mt-24 flex-col gap-1.5">
-      <Label className="text-sm font-medium">{t("booking.dates")}</Label>
+    <div data-demo-target="product-period" ref={ref} className="flex scroll-mt-24 flex-col gap-s">
+      <Label className="text-body-m font-medium">{t("booking.dates")}</Label>
       <RentalPeriodPicker
         seasonalPricing={seasonalPricing}
         layout="inline"

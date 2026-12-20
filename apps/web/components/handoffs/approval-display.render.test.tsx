@@ -65,7 +65,7 @@ const RESERVATION = "res_7Hk2pQ9xLmN4vB1cD3eF";
 /** A booking confirmed with an override, as the status change's preview holds it. */
 const statusPreview = (overrides: Partial<StatusChangePreview> = {}): StatusChangePreview => ({
   summary:
-    "Change reservation #R-00094 for Camille Simon (2026-12-13T13:00:00.000Z to 2026-12-17T13:00:00.000Z, 98.00 EUR) from pending to confirmed. Camille Simon (camille.simon@example.com) gets the \"request accepted\" message by email. Its items leave the stock for these dates. These lines fit the stock but not the 120-minute turnover buffer the store keeps between rentals, and are confirmed past it all the same: Kayak biplace, 2 asked, 1 free with the buffer. The reservation's history records it.",
+    'Change reservation #R-00094 for Camille Simon (2026-12-13T13:00:00.000Z to 2026-12-17T13:00:00.000Z, 98.00 EUR) from pending to confirmed. Camille Simon (camille.simon@example.com) gets the "request accepted" message by email. Its items leave the stock for these dates. These lines fit the stock but not the 120-minute turnover buffer the store keeps between rentals, and are confirmed past it all the same: Kayak biplace, 2 asked, 1 free with the buffer. The reservation\'s history records it.',
   reservation: {
     id: RESERVATION,
     number: "R-00094",
@@ -82,7 +82,13 @@ const statusPreview = (overrides: Partial<StatusChangePreview> = {}): StatusChan
   overbooking: null,
   turnoverBuffer: {
     shortfalls: [
-      { productId: "prd_kayak", productName: "Kayak biplace", combinationKey: null, requested: 2, available: 1 },
+      {
+        productId: "prd_kayak",
+        productName: "Kayak biplace",
+        combinationKey: null,
+        requested: 2,
+        available: 1,
+      },
     ],
     turnoverBufferMinutes: 120,
   },
@@ -104,11 +110,18 @@ const short = (productName: string, requested: number, available: number) => ({
 const CUSTOMER_ID = "cus_Cs4kR9xQ2mN7vB1cD3eF";
 
 /** A creation by an agent, as its preview holds it (services/reservation-create.ts). */
-const createPreview = (overrides: Partial<ReservationCreatePreview> = {}): ReservationCreatePreview => ({
+const createPreview = (
+  overrides: Partial<ReservationCreatePreview> = {},
+): ReservationCreatePreview => ({
   summary:
     "Create a quote for Camille Simon (camille.simon@example.com), from 2026-12-13T13:00:00.000Z to 2026-12-17T13:00:00.000Z: 2 × Kayak biplace at 98.00 EUR.",
   status: "quote",
-  customer: { id: CUSTOMER_ID, created: false, name: "Camille Simon", email: "camille.simon@example.com" },
+  customer: {
+    id: CUSTOMER_ID,
+    created: false,
+    name: "Camille Simon",
+    email: "camille.simon@example.com",
+  },
   window: { startDate: "2026-12-13T13:00:00.000Z", endDate: "2026-12-17T13:00:00.000Z" },
   currency: "EUR",
   lines: [
@@ -123,7 +136,13 @@ const createPreview = (overrides: Partial<ReservationCreatePreview> = {}): Reser
       promotion: false,
     },
   ],
-  totals: { subtotal: "98.00", taxAmount: "16.33", taxIncluded: true, total: "98.00", deposit: "300.00" },
+  totals: {
+    subtotal: "98.00",
+    taxAmount: "16.33",
+    taxIncluded: true,
+    total: "98.00",
+    deposit: "300.00",
+  },
   overbooking: null,
   turnoverBuffer: null,
   message: { sends: false, kind: null, channel: null, to: null, reason: "not_asked" },
@@ -166,7 +185,9 @@ const datesPreview = (overrides: Partial<DateChangePreview> = {}): DateChangePre
     difference: "30.00",
   },
   customer: { name: "Camille Simon", email: "camille.simon@example.com" },
-  lines: [{ id: "itm_1", product: "Kayak biplace", quantity: 2, previousTotal: "98.00", total: "128.00" }],
+  lines: [
+    { id: "itm_1", product: "Kayak biplace", quantity: 2, previousTotal: "98.00", total: "128.00" },
+  ],
   capacity: { overbooked: true, shortfalls: [short("Paddle", 2, 1)] },
   overbooking: { shortfalls: [short("Paddle", 2, 1)] },
   turnoverBuffer: null,
@@ -181,7 +202,8 @@ const datesPreview = (overrides: Partial<DateChangePreview> = {}): DateChangePre
 
 /** A partial return of booking R-00094 undone over the stock its return freed. */
 const undoReturnPreview: CancelReturnPreview = {
-  summary: "Undo the return of 2 × Folding chair recorded on 2026-12-14T13:30:00.000Z for reservation #R-00094 …",
+  summary:
+    "Undo the return of 2 × Folding chair recorded on 2026-12-14T13:30:00.000Z for reservation #R-00094 …",
   reservation: { id: RESERVATION, number: "R-00094" },
   customer: { name: "Camille Simon" },
   return: {
@@ -233,7 +255,9 @@ const BRANCHES: Array<{
       datesPreview({
         overbooking: null,
         turnoverBuffer: { shortfalls: [short("Kayak", 1, 0)], turnoverBufferMinutes: 120 },
-        messages: [{ message: "reservation_modified", channel: "email", to: "camille.simon@example.com" }],
+        messages: [
+          { message: "reservation_modified", channel: "email", to: "camille.simon@example.com" },
+        ],
       }),
     ),
   },
@@ -276,7 +300,13 @@ const BRANCHES: Array<{
     name: "a deposit return",
     summary: "Record a deposit return of €150.00 (transfer) on reservation #R-00094.",
     presentation: recordDepositReturnPresentation(
-      { reservationId: RESERVATION, number: "R-00094", amount: "150.00", method: "transfer", returnable: "300.00" },
+      {
+        reservationId: RESERVATION,
+        number: "R-00094",
+        amount: "150.00",
+        method: "transfer",
+        returnable: "300.00",
+      },
       "EUR",
       30_000,
     ),
@@ -285,15 +315,32 @@ const BRANCHES: Array<{
     name: "a payment deleted",
     summary: "Delete the rental payment of €80.00 (cash) on reservation #R-00094.",
     presentation: deletePaymentPresentation(
-      { paymentId: "pay_Qm3nB8vX2kL9pR4tY6wZ", number: "R-00094", type: "rental", amount: "80.00", method: "cash" },
-      { reservationId: RESERVATION, currency: "EUR", recordedAt: new Date("2026-11-12T15:30:00.000Z") },
+      {
+        paymentId: "pay_Qm3nB8vX2kL9pR4tY6wZ",
+        number: "R-00094",
+        type: "rental",
+        amount: "80.00",
+        method: "cash",
+      },
+      {
+        reservationId: RESERVATION,
+        currency: "EUR",
+        recordedAt: new Date("2026-11-12T15:30:00.000Z"),
+      },
     ),
   },
   {
     name: "a refund given by hand, in the payment's own currency",
-    summary: "Record a refund of £30.00 (cash) of the rental payment of £80.00 on reservation #R-00094.",
+    summary:
+      "Record a refund of £30.00 (cash) of the rental payment of £80.00 on reservation #R-00094.",
     presentation: recordRefundPresentation(
-      { paymentId: "pay_Rf7kN2vX9mL4pQ1tY3wZ", reservationId: RESERVATION, number: "R-00094", amount: "30.00", method: "cash" },
+      {
+        paymentId: "pay_Rf7kN2vX9mL4pQ1tY3wZ",
+        reservationId: RESERVATION,
+        number: "R-00094",
+        amount: "30.00",
+        method: "cash",
+      },
       {
         type: "rental",
         amount: "80.00",
@@ -307,7 +354,8 @@ const BRANCHES: Array<{
   },
   {
     name: "a member removed",
-    summary: 'Remove Lucas Bernard (lucas.bernard@example.com) from "Vélo Liberté". They lose access to the store at once: its customers, reservations and payments.',
+    summary:
+      'Remove Lucas Bernard (lucas.bernard@example.com) from "Vélo Liberté". They lose access to the store at once: its customers, reservations and payments.',
     presentation: removeMemberPresentation({
       id: "mem_Lb4kR9xQ2mN7vB1cD3eF",
       name: "Lucas Bernard",
@@ -317,7 +365,8 @@ const BRANCHES: Array<{
   },
   {
     name: "an invitation cancelled",
-    summary: 'Cancel the invitation of nina.roux@example.com to "Vélo Liberté". Its link stops working, and they do not join the store.',
+    summary:
+      'Cancel the invitation of nina.roux@example.com to "Vélo Liberté". Its link stops working, and they do not join the store.',
     presentation: cancelInvitationPresentation({
       id: "inv_Nr5kR9xQ2mN7vB1cD3eF",
       email: "nina.roux@example.com",
@@ -368,7 +417,10 @@ const BRANCHES: Array<{
     name: "a booking confirmed past the buffer, the customer not shown to the agent",
     summary: "Change reservation #R-00094 …",
     ...confirmed(
-      statusPreview({ customer: null, messages: [{ message: "request_accepted", channel: "email" }] }),
+      statusPreview({
+        customer: null,
+        messages: [{ message: "request_accepted", channel: "email" }],
+      }),
     ),
   },
   {
@@ -377,7 +429,13 @@ const BRANCHES: Array<{
     ...creating(
       createPreview({
         overbooking: { shortfalls: [createLine("Kayak biplace", 2, 1)] },
-        message: { sends: true, kind: "quote", channel: "email", to: "camille.simon@example.com", reason: null },
+        message: {
+          sends: true,
+          kind: "quote",
+          channel: "email",
+          to: "camille.simon@example.com",
+          reason: null,
+        },
       }),
     ),
   },
@@ -401,8 +459,17 @@ const BRANCHES: Array<{
             promotion: false,
           },
         ],
-        totals: { subtotal: "108.00", taxAmount: "18.00", taxIncluded: true, total: "108.00", deposit: "300.00" },
-        turnoverBuffer: { shortfalls: [createLine("Kayak biplace", 2, 1)], turnoverBufferMinutes: 120 },
+        totals: {
+          subtotal: "108.00",
+          taxAmount: "18.00",
+          taxIncluded: true,
+          total: "108.00",
+          deposit: "300.00",
+        },
+        turnoverBuffer: {
+          shortfalls: [createLine("Kayak biplace", 2, 1)],
+          turnoverBufferMinutes: 120,
+        },
       }),
     ),
   },
@@ -423,7 +490,10 @@ const BRANCHES: Array<{
       createPreview({
         status: "confirmed",
         overbooking: { shortfalls: [createLine("Paddle", 3, 0, 1)] },
-        turnoverBuffer: { shortfalls: [createLine("Kayak biplace", 2, 1)], turnoverBufferMinutes: 120 },
+        turnoverBuffer: {
+          shortfalls: [createLine("Kayak biplace", 2, 1)],
+          turnoverBufferMinutes: 120,
+        },
         message: {
           sends: true,
           kind: "confirmation",
@@ -471,7 +541,12 @@ const approval = (overrides: Partial<ApprovalPage> = {}) =>
 
 const wrap = (locale: string, node: React.ReactNode) =>
   renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} timeZone="Europe/Paris" now={NOW} messages={messagesOf(locale)}>
+    <NextIntlClientProvider
+      locale={locale}
+      timeZone="Europe/Paris"
+      now={NOW}
+      messages={messagesOf(locale)}
+    >
       {node}
     </NextIntlClientProvider>,
   );
@@ -488,7 +563,11 @@ const pageOf = (
     locale,
     <OperationApproval
       action="/handoffs/abcdefghijklmnopqrstu/decide"
-      approval={approval({ preview: PREVIEW(branch.summary), display: shown.display, ...overrides })}
+      approval={approval({
+        preview: PREVIEW(branch.summary),
+        display: shown.display,
+        ...overrides,
+      })}
       email="olga@velo-liberte.test"
       note={null}
     />,
@@ -523,7 +602,9 @@ const screenLines = (html: string) => {
   const shown = visibleHtml(html);
   // With a display, the headline is the page's title.
   const headline = /data-slot="card-title">([\s\S]*?)<\/div>/.exec(shown)?.[1];
-  const facts = [...shown.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((match) => textOf(match[1] ?? ""));
+  const facts = [...shown.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((match) =>
+    textOf(match[1] ?? ""),
+  );
   return [textOf(headline ?? ""), ...facts];
 };
 
@@ -911,10 +992,17 @@ describe("what a person reads first, for the actions a person approves", () => {
         const screen = visible(html);
         // The sentence written for an agent is not on the screen; it is in the details, under its label.
         assert.ok(!screen.includes(branch.summary), `${locale}: no agent's sentence on the screen`);
-        const told = locale === "en" ? "What your assistant was told" : "Ce que Louez a dit à votre assistant";
-        assert.ok(detailsOf(html).includes(`${told} ${branch.summary}`), `${locale}: the sentence in the details`);
+        const told =
+          locale === "en" ? "What your assistant was told" : "Ce que Louez a dit à votre assistant";
+        assert.ok(
+          detailsOf(html).includes(`${told} ${branch.summary}`),
+          `${locale}: the sentence in the details`,
+        );
         // No technical identifier, raw date, raw key or placeholder on the screen.
-        assert.doesNotMatch(screen, /res_|pay_|mem_|inv_|prd_|\d{4}-\d{2}-\d{2}|T\d{2}:\d{2}|\.000Z/);
+        assert.doesNotMatch(
+          screen,
+          /res_|pay_|mem_|inv_|prd_|\d{4}-\d{2}-\d{2}|T\d{2}:\d{2}|\.000Z/,
+        );
         assert.doesNotMatch(screen, /[{}]|<v>|display\.|headline\.|facts\.|choices\./);
         assert.doesNotMatch(screen, /request_accepted|email_and_sms|deposit_return|\bstripe\b/);
       }
@@ -923,7 +1011,9 @@ describe("what a person reads first, for the actions a person approves", () => {
 
   test("the screen holds, in order, the headline as its title, where and who asks, the facts, the short safety line, the stake, the box and the buttons", () => {
     const branch = branchNamed("a booking confirmed past the turnover buffer, a message goes");
-    const screen = visible(pageOf(branch, "fr", { consequences: ["stock_override", "customer_message"] }));
+    const screen = visible(
+      pageOf(branch, "fr", { consequences: ["stock_override", "customer_message"] }),
+    );
     let from = 0;
     // One question: the headline is the title, and the kind of action is not asked again.
     assert.ok(!screen.includes("Approuver une réservation au-delà du stock ?"));
@@ -956,7 +1046,11 @@ describe("what a person reads first, for the actions a person approves", () => {
     const html = wrap(
       "en",
       <OperationApprovalDone
-        approval={approval({ state: "refused", preview: PREVIEW(branch.summary), display: shown?.display ?? null })}
+        approval={approval({
+          state: "refused",
+          preview: PREVIEW(branch.summary),
+          display: shown?.display ?? null,
+        })}
         state="refused"
       />,
     );
@@ -964,7 +1058,10 @@ describe("what a person reads first, for the actions a person approves", () => {
       visible(html),
       "Refused Record a payment received? Booking #R-00094 Rental: €120.00 received · Cash Louez only records it: no money is charged or refunded. Details",
     );
-    assert.match(detailsOf(html), /The request Vélo Liberté What your assistant was told Record a rental payment of €120\.00/);
+    assert.match(
+      detailsOf(html),
+      /The request Vélo Liberté What your assistant was told Record a rental payment of €120\.00/,
+    );
   });
 });
 
@@ -993,7 +1090,8 @@ test("the three sample requests carry the displays their real branches build, wh
     samples.map((sample) => shownDisplay(sample.payload.display)?.display.headline.key),
     ["recordPayment", "confirmPastBuffer", "removeMember"],
   );
-  for (const sample of samples) assert.ok(shownDisplay(sample.payload.display)?.readable, sample.label);
+  for (const sample of samples)
+    assert.ok(shownDisplay(sample.payload.display)?.readable, sample.label);
   // The booking's message says where it goes.
   const booking = shownDisplay(samples[1]?.payload.display)?.display;
   const told = booking?.facts.find((fact) => fact.key === "message");
@@ -1018,8 +1116,8 @@ describe("the guarantee: each fact of a request's identity is among what the pag
                 ...CREATION_STATUS_SAID[key as keyof typeof CREATION_STATUS_SAID],
               ]
             : Object.hasOwn(CHANNELS_SAID, key)
-            ? CHANNELS_SAID[key as keyof typeof CHANNELS_SAID]
-            : [];
+              ? CHANNELS_SAID[key as keyof typeof CHANNELS_SAID]
+              : [];
       const lines = [display.headline, ...display.facts].map((line) => ({
         line,
         leaves: [
@@ -1034,7 +1132,10 @@ describe("the guarantee: each fact of a request's identity is among what the pag
       for (const [name, identity] of Object.entries(facts)) {
         for (const leaf of leaves(identity)) {
           const index = lines.findIndex((candidate) => candidate.leaves.includes(leaf));
-          assert.ok(index >= 0, `the identity fact ${name} (${leaf}) is on no line the page always shows`);
+          assert.ok(
+            index >= 0,
+            `the identity fact ${name} (${leaf}) is on no line the page always shows`,
+          );
           // And that line is on the screen, written out: the headline, or its fact.
           const written = screen[index];
           assert.ok(written && written.length > 0, `${name}: its line is written on the screen`);
@@ -1077,7 +1178,10 @@ describe("the guarantee: each fact of a request's identity is among what the pag
       } else {
         assert.ok(message.startsWith("The customer will receive"), message);
         assert.doesNotMatch(screenLines(html).join("\n"), /@|\+33/);
-        assert.ok(inDetails.includes("Messages go to the customer’s contact details on file."), inDetails);
+        assert.ok(
+          inDetails.includes("Messages go to the customer’s contact details on file."),
+          inDetails,
+        );
         assert.doesNotMatch(JSON.stringify(stored.details), /@|\+33/);
       }
     });
@@ -1110,7 +1214,10 @@ describe("the guarantee: each fact of a request's identity is among what the pag
       assert.doesNotMatch(JSON.stringify(presentation.facts.message), /@/);
       const told = screenLines(pageOf(branch)).at(-1) ?? "";
       if (creation.message.sends) {
-        assert.ok(told.includes(`will receive`) && told.includes(String(creation.message.to)), told);
+        assert.ok(
+          told.includes(`will receive`) && told.includes(String(creation.message.to)),
+          told,
+        );
       } else {
         assert.equal(told, "No message goes to the customer.");
       }
@@ -1120,11 +1227,16 @@ describe("the guarantee: each fact of a request's identity is among what the pag
   test("a fact of the identity the display does not show fails it", () => {
     const presentation = branchNamed("a payment recorded").presentation;
     assert.ok(presentation);
-    const forged = { ...presentation, facts: { ...presentation.facts, notes: "paid at the counter" } };
-    const shown = new Set([presentation.display.headline, ...presentation.display.facts].flatMap((line) => [
-      ...leaves(line.values),
-      ...("ref" in line && line.ref ? [line.ref] : []),
-    ]));
+    const forged = {
+      ...presentation,
+      facts: { ...presentation.facts, notes: "paid at the counter" },
+    };
+    const shown = new Set(
+      [presentation.display.headline, ...presentation.display.facts].flatMap((line) => [
+        ...leaves(line.values),
+        ...("ref" in line && line.ref ? [line.ref] : []),
+      ]),
+    );
     assert.ok(leaves(forged.facts).some((leaf) => !shown.has(leaf)));
   });
 });
@@ -1137,29 +1249,69 @@ describe("a payment recorded through the generic write says what the writer reco
     const expected: Record<string, { en: string[]; fr: string[] }> = {
       rental: {
         en: ["Record a payment received?", "Booking #R-00094", "Rental: €120.00 received · Cash"],
-        fr: ["Enregistrer un paiement reçu ?", "Réservation #R-00094", "Location : paiement de 120,00 € reçu · Espèces"],
+        fr: [
+          "Enregistrer un paiement reçu ?",
+          "Réservation #R-00094",
+          "Location : paiement de 120,00 € reçu · Espèces",
+        ],
       },
       damage: {
         en: ["Record a payment received?", "Booking #R-00094", "Damages: €120.00 received · Cash"],
-        fr: ["Enregistrer un paiement reçu ?", "Réservation #R-00094", "Dommages : paiement de 120,00 € reçu · Espèces"],
+        fr: [
+          "Enregistrer un paiement reçu ?",
+          "Réservation #R-00094",
+          "Dommages : paiement de 120,00 € reçu · Espèces",
+        ],
       },
       deposit: {
-        en: ["Record a deposit collected?", "Booking #R-00094", "Deposit: €120.00 collected · Cash"],
-        fr: ["Enregistrer une caution encaissée ?", "Réservation #R-00094", "Caution : 120,00 € encaissés · Espèces"],
+        en: [
+          "Record a deposit collected?",
+          "Booking #R-00094",
+          "Deposit: €120.00 collected · Cash",
+        ],
+        fr: [
+          "Enregistrer une caution encaissée ?",
+          "Réservation #R-00094",
+          "Caution : 120,00 € encaissés · Espèces",
+        ],
       },
       deposit_return: {
-        en: ["Record a deposit given back?", "Booking #R-00094", "Deposit return: €120.00, given back to the customer · Cash"],
-        fr: ["Enregistrer une caution rendue ?", "Réservation #R-00094", "Caution rendue : 120,00 € remis au client · Espèces"],
+        en: [
+          "Record a deposit given back?",
+          "Booking #R-00094",
+          "Deposit return: €120.00, given back to the customer · Cash",
+        ],
+        fr: [
+          "Enregistrer une caution rendue ?",
+          "Réservation #R-00094",
+          "Caution rendue : 120,00 € remis au client · Espèces",
+        ],
       },
       adjustment: {
-        en: ["Record a payment received?", "Booking #R-00094", "Adjustment: €120.00 received · Cash"],
-        fr: ["Enregistrer un paiement reçu ?", "Réservation #R-00094", "Ajustement : paiement de 120,00 € reçu · Espèces"],
+        en: [
+          "Record a payment received?",
+          "Booking #R-00094",
+          "Adjustment: €120.00 received · Cash",
+        ],
+        fr: [
+          "Enregistrer un paiement reçu ?",
+          "Réservation #R-00094",
+          "Ajustement : paiement de 120,00 € reçu · Espèces",
+        ],
       },
     };
-    assert.deepEqual(Object.keys(expected).sort(), [...RECORDED_PAYMENT_TYPES].sort(), "every type the write accepts");
+    assert.deepEqual(
+      Object.keys(expected).sort(),
+      [...RECORDED_PAYMENT_TYPES].sort(),
+      "every type the write accepts",
+    );
     for (const type of RECORDED_PAYMENT_TYPES) {
       for (const locale of ["en", "fr"] as const) {
-        assert.deepEqual(screenOf(recorded(type, "120.00"), locale).slice(0, 3), expected[type]?.[locale], `${type}, ${locale}`);
+        assert.deepEqual(
+          screenOf(recorded(type, "120.00"), locale).slice(0, 3),
+          expected[type]?.[locale],
+          `${type}, ${locale}`,
+        );
       }
     }
     assert.deepEqual(screenOf(recorded("adjustment", "-20.00", "card")).slice(0, 3), [
@@ -1186,23 +1338,37 @@ describe("a payment recorded through the generic write says what the writer reco
     }
     // Zero is refused for every type.
     for (const type of ["rental", "damage", "deposit", "deposit_return", "adjustment"]) {
-      for (const zero of ["0", "0.00", "-0"]) assert.equal(recorded(type, zero), null, `${type} ${zero}`);
+      for (const zero of ["0", "0.00", "-0"])
+        assert.equal(recorded(type, zero), null, `${type} ${zero}`);
     }
     // A deposit return must be above zero.
     const returned = (amount: string, held = 30_000) =>
       recordDepositReturnPresentation(
-        { reservationId: RESERVATION, number: "R-00094", amount, method: "cash", returnable: (held / 100).toFixed(2) },
+        {
+          reservationId: RESERVATION,
+          number: "R-00094",
+          amount,
+          method: "cash",
+          returnable: (held / 100).toFixed(2),
+        },
         "EUR",
         held,
       );
-    for (const refused of ["0", "-0.004", "-150.00"]) assert.equal(returned(refused), null, refused);
+    for (const refused of ["0", "-0.004", "-150.00"])
+      assert.equal(returned(refused), null, refused);
     assert.ok(returned("150.00"));
   });
 
   test("a return above the deposit still held shows no display, the balance counted in hundredths", () => {
     const returned = (amount: string, held: number) =>
       recordDepositReturnPresentation(
-        { reservationId: RESERVATION, number: "R-00094", amount, method: "cash", returnable: (held / 100).toFixed(2) },
+        {
+          reservationId: RESERVATION,
+          number: "R-00094",
+          amount,
+          method: "cash",
+          returnable: (held / 100).toFixed(2),
+        },
         "EUR",
         held,
       );
@@ -1220,7 +1386,13 @@ describe("a payment recorded through the generic write says what the writer reco
     assert.equal(recorded("rental", "0.004"), null);
     assert.equal(
       recordDepositReturnPresentation(
-        { reservationId: RESERVATION, number: "R-00094", amount: "0.004", method: "cash", returnable: "300.00" },
+        {
+          reservationId: RESERVATION,
+          number: "R-00094",
+          amount: "0.004",
+          method: "cash",
+          returnable: "300.00",
+        },
         "EUR",
         30_000,
       ),
@@ -1239,7 +1411,11 @@ describe("a payment recorded through the generic write says what the writer reco
       ["120.5", "EUR", "Rental: €120.50 received · Cash"],
     ];
     for (const [amount, currency, line] of cases) {
-      assert.equal(screenOf(recorded("rental", amount, "cash", currency))[2], line, `${amount} ${currency}`);
+      assert.equal(
+        screenOf(recorded("rental", amount, "cash", currency))[2],
+        line,
+        `${amount} ${currency}`,
+      );
     }
     assert.equal(
       screenOf(recorded("adjustment", "-20.5", "card"))[2],
@@ -1249,18 +1425,33 @@ describe("a payment recorded through the generic write says what the writer reco
     assert.equal(recorded("rental", "1.2")?.facts.amount, "1.20");
     // A deposit's balance, a deleted payment's amount and a booking's total are read from their rows: shown as held.
     const held = recordDepositReturnPresentation(
-      { reservationId: RESERVATION, number: "R-00094", amount: "1", method: "cash", returnable: "3.50" },
+      {
+        reservationId: RESERVATION,
+        number: "R-00094",
+        amount: "1",
+        method: "cash",
+        returnable: "3.50",
+      },
       "JPY",
       350,
     );
-    assert.deepEqual(screenOf(held).slice(2, 4), ["Deposit given back: ¥1 · Cash", "Deposit still held before this: ¥3.50"]);
+    assert.deepEqual(screenOf(held).slice(2, 4), [
+      "Deposit given back: ¥1 · Cash",
+      "Deposit still held before this: ¥3.50",
+    ]);
     const deleted = deletePaymentPresentation(
       { paymentId: "pay_1", number: "R-00094", type: "rental", amount: "0.75", method: "cash" },
-      { reservationId: RESERVATION, currency: "JPY", recordedAt: new Date("2026-11-12T15:30:00.000Z") },
+      {
+        reservationId: RESERVATION,
+        currency: "JPY",
+        recordedAt: new Date("2026-11-12T15:30:00.000Z"),
+      },
     );
     assert.equal(screenOf(deleted)[2], "Rental: ¥0.75 · Cash");
     const booking = confirmed(
-      statusPreview({ reservation: { ...statusPreview().reservation, totalAmount: "9800.50", currency: "JPY" } }),
+      statusPreview({
+        reservation: { ...statusPreview().reservation, totalAmount: "9800.50", currency: "JPY" },
+      }),
     );
     assert.match(screenOf(booking.presentation)[2] ?? "", /· ¥9,800\.50$/);
   });
@@ -1271,7 +1462,13 @@ describe("a payment recorded through the generic write says what the writer reco
     assert.equal(recorded("rental", "1.23", "cash", "KWD"), null);
     const returned = (amount: string, currency: string) =>
       recordDepositReturnPresentation(
-        { reservationId: RESERVATION, number: "R-00094", amount, method: "cash", returnable: "300.00" },
+        {
+          reservationId: RESERVATION,
+          number: "R-00094",
+          amount,
+          method: "cash",
+          returnable: "300.00",
+        },
         currency,
         30_000,
       );
@@ -1291,7 +1488,10 @@ describe("one question on the page", () => {
   test("with a display, its headline is the page's title, the provenance line right under it, and the stake still said", () => {
     const branch = branchNamed("a payment recorded");
     const html = pageOf(branch);
-    assert.match(html, /data-slot="card-title">Record a payment received\?<\/div><div class="[^"]*" data-slot="card-description"><bdi>Vélo Liberté<\/bdi> · asked by/);
+    assert.match(
+      html,
+      /data-slot="card-title">Record a payment received\?<\/div><div class="[^"]*" data-slot="card-description"><bdi>Vélo Liberté<\/bdi> · asked by/,
+    );
     assert.ok(!visible(html).includes("Approve a payment?"), "no second question");
     assert.match(visible(html), /Changes the money recorded for your store\./);
   });
@@ -1312,7 +1512,11 @@ describe("one question on the page", () => {
 
 describe("a value from the store's records stays data", () => {
   const withValues = (overrides: Partial<StatusChangePreview>) => {
-    return { name: "a booking", summary: "Change reservation …", ...confirmed(statusPreview(overrides)) };
+    return {
+      name: "a booking",
+      summary: "Change reservation …",
+      ...confirmed(statusPreview(overrides)),
+    };
   };
 
   test("a customer named like one of Louez's sentences stays inside one value of one fact", () => {
@@ -1328,20 +1532,38 @@ describe("a value from the store's records stays data", () => {
   });
 
   test("a name in another script, or another direction, is isolated", () => {
-    const html = pageOf(withValues({ customer: { name: "سارة\u202eأحمد", email: "s@example.com" } }));
+    const html = pageOf(
+      withValues({ customer: { name: "سارة\u202eأحمد", email: "s@example.com" } }),
+    );
     assert.match(html, /<bdi class="text-foreground font-medium">سارة/);
   });
 
   test("a product's name of 300 characters wraps inside its fact on a narrow screen", () => {
     const long = "Kayak ".repeat(50).trim();
     const html = pageOf(
-      withValues({ turnoverBuffer: { shortfalls: [short(long, 2, 1)], turnoverBufferMinutes: 120 } }),
+      withValues({
+        turnoverBuffer: { shortfalls: [short(long, 2, 1)], turnoverBufferMinutes: 120 },
+      }),
     );
     const items = [...html.matchAll(/<li\b class="([^"]*)"/g)].map((match) => match[1] ?? "");
-    assert.ok(items.length > 0 && items.every((classes) => /\bmin-w-0\b/.test(classes) && /\boverflow-hidden\b/.test(classes) && /\bwrap-break-word\b/.test(classes)));
-    const shown = html.slice(html.indexOf('<div class="min-w-0 space-y-2">'), html.indexOf("</ul>"));
+    assert.ok(
+      items.length > 0 &&
+        items.every(
+          (classes) =>
+            /\bmin-w-0\b/.test(classes) &&
+            /\boverflow-hidden\b/.test(classes) &&
+            /\bwrap-break-word\b/.test(classes),
+        ),
+    );
+    const shown = html.slice(
+      html.indexOf('<div class="min-w-0 space-y-m">'),
+      html.indexOf("</ul>"),
+    );
     assert.ok(shown.length > 0);
-    assert.doesNotMatch(shown, /(?<![-\w])w-(?:\d|\[)|min-w-\[|whitespace-nowrap|truncate|grid-cols/);
+    assert.doesNotMatch(
+      shown,
+      /(?<![-\w])w-(?:\d|\[)|min-w-\[|whitespace-nowrap|truncate|grid-cols/,
+    );
     assert.ok(html.includes(long));
   });
 
@@ -1356,9 +1578,23 @@ describe("a value from the store's records stays data", () => {
       }),
     );
     const items = [...html.matchAll(/<li\b class="([^"]*)"/g)].map((match) => match[1] ?? "");
-    assert.ok(items.length > 0 && items.every((classes) => /\bmin-w-0\b/.test(classes) && /\boverflow-hidden\b/.test(classes) && /\bwrap-break-word\b/.test(classes)));
-    const shown = html.slice(html.indexOf('<div class="min-w-0 space-y-2">'), html.indexOf("</ul>"));
-    assert.doesNotMatch(shown, /(?<![-\w])w-(?:\d|\[)|min-w-\[|whitespace-nowrap|truncate|grid-cols/);
+    assert.ok(
+      items.length > 0 &&
+        items.every(
+          (classes) =>
+            /\bmin-w-0\b/.test(classes) &&
+            /\boverflow-hidden\b/.test(classes) &&
+            /\bwrap-break-word\b/.test(classes),
+        ),
+    );
+    const shown = html.slice(
+      html.indexOf('<div class="min-w-0 space-y-m">'),
+      html.indexOf("</ul>"),
+    );
+    assert.doesNotMatch(
+      shown,
+      /(?<![-\w])w-(?:\d|\[)|min-w-\[|whitespace-nowrap|truncate|grid-cols/,
+    );
     // Each whole, in its own isolated run.
     assert.ok(shown.includes(`>${address}</bdi>`), "the address in a bdi of its own");
     assert.ok(shown.includes(">+33 6 12 34 56 78</bdi>"), "the number in a bdi of its own");
@@ -1386,7 +1622,8 @@ describe("a value from the store's records stays data", () => {
     {
       name: "by email and text message",
       channels: ["email", "sms"],
-      named: "Camille Simon will receive the “request accepted” email at camille.simon@example.com and a text at +33 6 12 34 56 78",
+      named:
+        "Camille Simon will receive the “request accepted” email at camille.simon@example.com and a text at +33 6 12 34 56 78",
       unnamed: "The customer will receive the “request accepted” email and text message",
     },
   ] as const;
@@ -1469,7 +1706,9 @@ describe("a value from the store's records stays data", () => {
       }),
       "fr",
     );
-    assert.ok(screenLines(html).includes("Du 23 oct. 2026 à 14:00 au 27 oct. 2026 à 14:00 · 98,00 €"));
+    assert.ok(
+      screenLines(html).includes("Du 23 oct. 2026 à 14:00 au 27 oct. 2026 à 14:00 · 98,00 €"),
+    );
     const day = pageOf(
       withValues({
         reservation: {
@@ -1500,12 +1739,17 @@ describe("a value from the store's records stays data", () => {
 
   test("a turnover buffer of an hour and a half reads as one", () => {
     const html = pageOf(
-      withValues({ turnoverBuffer: { shortfalls: [short("Kayak", 1, 0)], turnoverBufferMinutes: 90 } }),
+      withValues({
+        turnoverBuffer: { shortfalls: [short("Kayak", 1, 0)], turnoverBufferMinutes: 90 },
+      }),
     );
     // Written by the runtime's own formatter where it has one ("1 hr, 30 min"),
     // by unit otherwise ("1 hr 30 min"): one duration either way.
     const line = screenLines(html).find((text) => text.startsWith("Kayak:"));
-    assert.match(line ?? "", /^Kayak: 1 requested, none free with your 1 hr,? 30 min turnover buffer$/);
+    assert.match(
+      line ?? "",
+      /^Kayak: 1 requested, none free with your 1 hr,? 30 min turnover buffer$/,
+    );
   });
 
   test("without a display the page shows the summary, as for any other action", () => {
@@ -1513,20 +1757,31 @@ describe("a value from the store's records stays data", () => {
       "en",
       <OperationApproval
         action="/handoffs/abcdefghijklmnopqrstu/decide"
-        approval={approval({ preview: PREVIEW("Record a rental payment of €120.00 (cash) on reservation #R-00094.") })}
+        approval={approval({
+          preview: PREVIEW("Record a rental payment of €120.00 (cash) on reservation #R-00094."),
+        })}
         email="olga@velo-liberte.test"
         note={null}
       />,
     );
-    assert.match(visible(html), /Approve a payment\? .* Record a rental payment of €120\.00 \(cash\) on reservation #R-00094\. Only Louez’s summary counts\./);
+    assert.match(
+      visible(html),
+      /Approve a payment\? .* Record a rental payment of €120\.00 \(cash\) on reservation #R-00094\. Only Louez’s summary counts\./,
+    );
     assert.doesNotMatch(html, /What your assistant was told/);
   });
 });
 
 describe("the display's texts", () => {
-  type Texts = { headline: Record<string, string>; facts: Record<string, string>; choices: Record<string, Record<string, string>>; told: string };
+  type Texts = {
+    headline: Record<string, string>;
+    facts: Record<string, string>;
+    choices: Record<string, Record<string, string>>;
+    told: string;
+  };
   const textsOf = (locale: string) =>
-    (messagesOf(locale) as { handoff: { operation_approval: { display: Texts } } }).handoff.operation_approval.display;
+    (messagesOf(locale) as { handoff: { operation_approval: { display: Texts } } }).handoff
+      .operation_approval.display;
 
   /** A text's own words: its placeholders, tags and select arms' values left out. */
   const words = (text: string) =>
@@ -1543,10 +1798,12 @@ describe("the display's texts", () => {
     for (const locale of LOCALES) {
       const texts = textsOf(locale);
       assert.equal(typeof texts.told, "string", locale);
-      for (const key of Object.keys(HEADLINES)) assert.ok(texts.headline[key], `${locale}: headline ${key}`);
+      for (const key of Object.keys(HEADLINES))
+        assert.ok(texts.headline[key], `${locale}: headline ${key}`);
       for (const key of Object.keys(FACTS)) assert.ok(texts.facts[key], `${locale}: fact ${key}`);
       for (const list of LABELLED_CHOICES) {
-        for (const value of CHOICES[list]) assert.ok(texts.choices[list]?.[value], `${locale}: ${list}.${value}`);
+        for (const value of CHOICES[list])
+          assert.ok(texts.choices[list]?.[value], `${locale}: ${list}.${value}`);
       }
       // Nothing more than Louez writes.
       assert.deepEqual(Object.keys(texts.headline).sort(), Object.keys(HEADLINES).sort(), locale);
@@ -1562,25 +1819,50 @@ describe("the display's texts", () => {
       ...Object.values(english.facts),
       ...Object.values(english.choices).flatMap((list) => Object.values(list)),
     ];
-    // A brand is the same in every language.
+    // A brand is the same in every language; « Cheque » is also the word in
+    // Spanish, Dutch and Portuguese.
     const same = new Set(["Stripe"]);
+    const sameIn: Record<string, Set<string>> = {
+      es: new Set(["Cheque"]),
+      nl: new Set(["Cheque"]),
+      pt: new Set(["Cheque"]),
+    };
     for (const locale of LOCALES.filter((candidate) => candidate !== "en")) {
       const texts = textsOf(locale);
       const pairs: Array<[string, string, string | undefined]> = [
         ["told", english.told, texts.told],
-        ...Object.entries(english.headline).map(([key, text]): [string, string, string | undefined] => [`headline.${key}`, text, texts.headline[key]]),
-        ...Object.entries(english.facts).map(([key, text]): [string, string, string | undefined] => [`facts.${key}`, text, texts.facts[key]]),
+        ...Object.entries(english.headline).map(
+          ([key, text]): [string, string, string | undefined] => [
+            `headline.${key}`,
+            text,
+            texts.headline[key],
+          ],
+        ),
+        ...Object.entries(english.facts).map(
+          ([key, text]): [string, string, string | undefined] => [
+            `facts.${key}`,
+            text,
+            texts.facts[key],
+          ],
+        ),
         ...Object.entries(english.choices).flatMap(([list, values]) =>
-          Object.entries(values).map(([value, text]): [string, string, string | undefined] => [`choices.${list}.${value}`, text, texts.choices[list]?.[value]]),
+          Object.entries(values).map(([value, text]): [string, string, string | undefined] => [
+            `choices.${list}.${value}`,
+            text,
+            texts.choices[list]?.[value],
+          ]),
         ),
       ];
       for (const [key, text, translated] of pairs) {
-        if (words(text) === "" || same.has(text)) continue;
+        if (words(text) === "" || same.has(text) || sameIn[locale]?.has(text)) continue;
         assert.notEqual(words(translated ?? ""), words(text), `${locale}: ${key} is still English`);
         // Not one English sentence of these texts carried over whole into another one.
         for (const englishText of englishTexts) {
           if (words(englishText).split(" ").length < 3) continue;
-          assert.ok(!(translated ?? "").includes(englishText), `${locale}: ${key} holds “${englishText}”`);
+          assert.ok(
+            !(translated ?? "").includes(englishText),
+            `${locale}: ${key} holds “${englishText}”`,
+          );
         }
       }
     }
@@ -1592,10 +1874,24 @@ describe("the display's texts", () => {
         const lines = screenLines(pageOf(branch, locale));
         for (const line of lines) {
           assert.ok(line.length > 0, `${locale}, ${branch.name}`);
-          assert.doesNotMatch(line, /[{}]|<\/?v>|display\.|operation_approval/, `${locale}, ${branch.name}: ${line}`);
+          assert.doesNotMatch(
+            line,
+            /[{}]|<\/?v>|display\.|operation_approval/,
+            `${locale}, ${branch.name}: ${line}`,
+          );
         }
         // The record: a booking's number, a member or an invitation, or the customer a booking is created for.
-        assert.ok(lines.some((line) => line.includes("R-00094") || line.includes("Lucas Bernard") || line.includes("nina.roux") || line.includes("camille.simon@") || line.includes("bo.ray@")), `${locale}, ${branch.name}: the record`);
+        assert.ok(
+          lines.some(
+            (line) =>
+              line.includes("R-00094") ||
+              line.includes("Lucas Bernard") ||
+              line.includes("nina.roux") ||
+              line.includes("camille.simon@") ||
+              line.includes("bo.ray@"),
+          ),
+          `${locale}, ${branch.name}: the record`,
+        );
       }
     }
   });
@@ -1606,10 +1902,14 @@ describe("the display's texts", () => {
       for (const [key, text] of Object.entries(texts.facts)) {
         for (const [name, spec] of Object.entries(FACTS[key as keyof typeof FACTS])) {
           if (spec.type !== "text") continue;
-          assert.ok(text.includes(`<v>{${name}}</v>`), `${locale}: facts.${key} sets {${name}} apart`);
+          assert.ok(
+            text.includes(`<v>{${name}}</v>`),
+            `${locale}: facts.${key} sets {${name}} apart`,
+          );
         }
       }
-      for (const text of Object.values(texts.headline)) assert.doesNotMatch(text, /[{<]/, `${locale}: a headline holds no value`);
+      for (const text of Object.values(texts.headline))
+        assert.doesNotMatch(text, /[{<]/, `${locale}: a headline holds no value`);
     }
   });
 
@@ -1619,16 +1919,25 @@ describe("the display's texts", () => {
       // The customer unnamed: one fact for every channel, each named, and both.
       const toCustomer = texts.facts.messageToCustomer ?? "";
       for (const channel of CHOICES.messageChannels.filter((value) => value !== "email_and_sms")) {
-        assert.ok(toCustomer.includes(`${channel} {`), `${locale}: messageToCustomer names ${channel}`);
+        assert.ok(
+          toCustomer.includes(`${channel} {`),
+          `${locale}: messageToCustomer names ${channel}`,
+        );
       }
       assert.ok(toCustomer.includes("other {"), `${locale}: messageToCustomer names both`);
       // Named, on one channel: the channel and where it goes.
       const named = texts.facts.message ?? "";
-      assert.ok(named.includes("sms {") && named.includes("other {"), `${locale}: message names its channel`);
+      assert.ok(
+        named.includes("sms {") && named.includes("other {"),
+        `${locale}: message names its channel`,
+      );
       assert.ok(named.includes("<v>{to}</v>"), `${locale}: message says where it goes, isolated`);
       // Named, on both: each destination, each isolated.
       const both = texts.facts.messageEmailAndText ?? "";
-      assert.ok(both.includes("<v>{email}</v>") && both.includes("<v>{phone}</v>"), `${locale}: messageEmailAndText says where each goes`);
+      assert.ok(
+        both.includes("<v>{email}</v>") && both.includes("<v>{phone}</v>"),
+        `${locale}: messageEmailAndText says where each goes`,
+      );
     }
   });
 });

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 
+import { LagonThemeRoot } from "@/components/dashboard/lagon-theme-root";
 import { PostHogProvider } from "@/components/posthog-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 
@@ -54,18 +55,23 @@ export const MultiStoreLayoutContent = async ({ children }: { children: React.Re
           enableSystem
           disableTransitionOnChange
         >
-          <MultiStoreLayoutView
-            header={
-              <MultiStoreHeader
-                stores={stores}
-                userEmail={session.user.email || ""}
-                userImage={session.user.image}
-                isPlatformAdmin={isPlatformAdmin}
-              />
-            }
-          >
-            {children}
-          </MultiStoreLayoutView>
+          {/* Lagon, the back-office theme, as in the dashboard shell: portalled
+              menus inherit it through <html>. */}
+          <LagonThemeRoot />
+          <div className="theme-lagon text-foreground">
+            <MultiStoreLayoutView
+              header={
+                <MultiStoreHeader
+                  stores={stores}
+                  userEmail={session.user.email || ""}
+                  userImage={session.user.image}
+                  isPlatformAdmin={isPlatformAdmin}
+                />
+              }
+            >
+              {children}
+            </MultiStoreLayoutView>
+          </div>
         </ThemeProvider>
       </PostHogProvider>
     </NextIntlClientProvider>

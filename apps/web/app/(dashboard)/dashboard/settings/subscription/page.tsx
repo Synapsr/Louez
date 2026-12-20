@@ -1,14 +1,12 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after, connection } from "next/server";
 
 import { getLocale, getTranslations } from "next-intl/server";
 
-import { Button } from "@louez/ui";
-import { ChatIcon } from "@louez/ui/icons";
-
+import { ExtraFeaturesSection } from "@/app/(dashboard)/dashboard/subscription/extra-features-section";
 import { PayAsYouGoPreview } from "@/app/(dashboard)/dashboard/subscription/pay-as-you-go-preview";
 import { PayAsYouGoSummary } from "@/app/(dashboard)/dashboard/subscription/pay-as-you-go-summary";
+import { getPayAsYouGoPlanOffers } from "@/app/(dashboard)/dashboard/subscription/pay-as-you-go-plans";
 import {
   SubscriptionManagement,
   type SubscriptionManagementProps,
@@ -31,8 +29,14 @@ import {
   getStoreBilling,
   summarizePayAsYouGoBands,
 } from "@/lib/pay-as-you-go";
-import { canAddTeamMember, canSendSms, getStoreUsage } from "@/lib/plan-limits";
+import {
+  canAddTeamMember,
+  getSmsQuotaStatus,
+  getStorePlan,
+  getStoreUsage,
+} from "@/lib/plan-limits";
 import { isCurrentUserPlatformAdmin } from "@/lib/platform-admin";
+import { areAiCreditsEnabled } from "@/lib/plans";
 import { hasLiveSubscription } from "@/lib/stripe/subscription-status";
 import {
   getPlans,
@@ -72,9 +76,13 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
     redirect("/onboarding");
   }
 
-  const t = await getTranslations("dashboard.settings.subscription");
-  const params = await searchParams;
+  const [t, params, { extraFeatures }] = await Promise.all([
+    getTranslations("dashboard.settings.subscription"),
+    searchParams,
+    getStorePlan(store.id),
+  ]);
   const now = new Date();
+
   let grid: Pick<
     SubscriptionManagementProps,
     | "subscription"
@@ -98,12 +106,14 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
 
       after(() => syncStorePaymentMethodStatus(store.id, hasPaymentMethod));
 
+      const planOffers = await getPayAsYouGoPlanOffers(store.settings?.currency || "EUR");
+      const paygSubscription = await getSubscriptionWithPlan(store.id);
       return (
         <SettingsPageShell title={t("label")} description={t("description")}>
+          <ExtraFeaturesSection features={extraFeatures} />
           <PayAsYouGoSummary
             billingMonth={usage.billingMonth}
             locationCount={usage.locationCount}
-            grossCents={usage.grossCents}
             collectedAtSourceCents={usage.collectedAtSourceCents}
             dueCents={usage.dueCents}
             currency={usage.currency}
@@ -113,6 +123,12 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
             invoices={invoices}
             freeReservationsRemaining={billing.freeReservationsRemaining}
             freeReservationsGranted={billing.freeReservationsGranted}
+            plans={planOffers.plans}
+            planCurrency={planOffers.currency}
+            aiCreditsEnabled={planOffers.aiCreditsEnabled}
+            discountPercent={store.discountPercent}
+            discountDurationMonths={store.discountDurationMonths}
+            hasLiveSubscription={hasLiveSubscription(paygSubscription)}
           />
         </SettingsPageShell>
       );
@@ -181,28 +197,19 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
   const [usage, teamStatus, smsStatus, pricing] = await Promise.all([
     getStoreUsage(store.id),
     canAddTeamMember(store.id),
-    canSendSms(store.id),
+    getSmsQuotaStatus(store.id),
     getPlanPagePricing({
       storeCurrency,
       liveCurrency: grid.hasLiveSubscription ? (grid.subscription?.billingCurrency ?? null) : null,
     }),
   ]);
-  const tSms = await getTranslations("dashboard.sms");
-
   return (
-    <SettingsPageShell
-      title={t("label")}
-      description={t("description")}
-      actions={
-        <Button variant="outline" render={<Link href="/dashboard/sms" />}>
-          <ChatIcon className="mr-2 size-4" />
-          {tSms("title")}
-        </Button>
-      }
-    >
+    <SettingsPageShell title={t("label")} description={t("description")}>
+      <ExtraFeaturesSection features={extraFeatures} />
       <SubscriptionManagement
         {...grid}
         plans={plans}
+        aiCreditsEnabled={areAiCreditsEnabled()}
         pricing={pricing}
         storeCurrency={storeCurrency}
         showSuccess={params.success === "true"}
@@ -213,8 +220,14 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
           customers: usage.customers,
           collaborators: teamStatus.current,
           collaboratorsLimit: teamStatus.limit,
-          sms: smsStatus.current,
-          smsLimit: smsStatus.limit,
+          sms: smsStatus.planUsed,
+          smsLimit: smsStatus.planLimit,
+        }}
+        sms={{
+          prepaidBalance: smsStatus.prepaidBalance,
+          canTopup: smsStatus.canTopup,
+          topupPriceCents: smsStatus.topupPriceCents,
+          planSlug: smsStatus.planSlug,
         }}
         discountPercent={store.discountPercent}
         discountDurationMonths={store.discountDurationMonths}

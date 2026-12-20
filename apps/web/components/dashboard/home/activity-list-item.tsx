@@ -1,6 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { format } from "date-fns";
+import { PackageCheck, PackageOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@louez/ui";
@@ -27,6 +30,10 @@ interface ActivityListItemProps {
   /** Show the rental period instead of the product names. */
   showPeriod?: boolean;
   showAmount?: boolean;
+  /** Extra marker after the number, e.g. how close a request's start is. */
+  badge?: ReactNode;
+  /** Replaces the period / products line. */
+  subtitle?: ReactNode;
   /** Say whether the reservation is prepared for pickup. */
   showPreparation?: boolean;
   source: ReservationAnalyticsSource;
@@ -38,6 +45,8 @@ export const ActivityListItem = ({
   accent,
   showPeriod = false,
   showAmount = false,
+  badge,
+  subtitle,
   showPreparation = false,
   source,
   onSelect,
@@ -54,7 +63,9 @@ export const ActivityListItem = ({
         <span
           aria-hidden="true"
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+            "flex size-9 shrink-0 items-center justify-center",
+            "corner-full",
+            "text-body-s font-heavy",
             DASHBOARD_ACCENT_SURFACE[accent],
           )}
         >
@@ -66,7 +77,7 @@ export const ActivityListItem = ({
           <span className="truncate font-medium">
             {reservation.customer.firstName} {reservation.customer.lastName}
           </span>
-          <Badge variant="expired" size="sm" className="shrink-0 font-mono">
+          <Badge variant="secondary" size="sm" className="shrink-0 font-data">
             #{reservation.number}
           </Badge>
           {reservation.isOverdue && (
@@ -74,19 +85,18 @@ export const ActivityListItem = ({
               {t("activity.overdue")}
             </Badge>
           )}
+          {badge}
           {showPreparation && (
-            <Badge
-              variant={reservation.preparedAt ? "success" : "outline"}
-              size="sm"
-              className="shrink-0"
-            >
+            <Badge variant="secondary" size="sm" className="shrink-0">
+              {reservation.preparedAt ? <PackageCheck aria-hidden /> : <PackageOpen aria-hidden />}
               {reservation.preparedAt ? t("activity.prepared") : t("activity.notPrepared")}
             </Badge>
           )}
         </>
       }
       subtitle={
-        showPeriod ? (
+        subtitle ??
+        (showPeriod ? (
           <>
             <ClockSolidIcon className="size-3.5 shrink-0" />
             <span className="truncate">
@@ -99,11 +109,11 @@ export const ActivityListItem = ({
             <span className="truncate">
               {names.join(", ")}
               {remainingCount > 0 && (
-                <span className="text-muted-foreground/60"> +{remainingCount}</span>
+                <span className="text-muted-foreground"> +{remainingCount}</span>
               )}
             </span>
           </>
-        )
+        ))
       }
       meta={
         showAmount

@@ -71,7 +71,7 @@ export const TestReservationGuide = ({
 
   return (
     <section
-      className={cn("bg-card ring-border space-y-4 rounded-2xl p-4 ring-1 ring-inset", className)}
+      className={cn("bg-card ring-border space-y-xl corner-xl p-xl ring-1 ring-inset", className)}
     >
       {guide.kind === "done" ? (
         <TestReservationFinish
@@ -80,14 +80,20 @@ export const TestReservationGuide = ({
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 items-start gap-3">
-              <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <div className="flex flex-wrap items-start justify-between gap-l">
+            <div className="flex min-w-0 items-start gap-l">
+              <span
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center",
+                  "corner-m",
+                  "bg-muted text-muted-foreground",
+                )}
+              >
                 <FlaskConical className="size-4" />
               </span>
-              <div className="min-w-0 space-y-1">
+              <div className="min-w-0 space-y-xs">
                 <p className="font-medium">{t("guide.title")}</p>
-                <p className="text-muted-foreground text-sm">
+                <p className="text-muted-foreground text-body-m">
                   {t(guide.kind === "closed" ? "guide.closed" : "guide.description")}
                 </p>
               </div>
@@ -97,7 +103,7 @@ export const TestReservationGuide = ({
 
           {guide.kind === "steps" && (
             <>
-              <ol className="flex flex-col gap-2 sm:flex-row sm:gap-6">
+              <ol className="flex flex-col gap-m sm:flex-row sm:gap-xxl">
                 {guide.steps.map((step, index) => (
                   <TestGuideStepItem
                     key={step.key}
@@ -121,12 +127,12 @@ export const TestReservationGuide = ({
               )}
 
               <Collapsible>
-                <CollapsibleTrigger className="text-muted-foreground hover:text-foreground group flex items-center gap-1 text-sm">
+                <CollapsibleTrigger className="text-muted-foreground hover:text-foreground group flex items-center gap-xs text-body-m">
                   {t("guide.howTo")}
                   <ChevronDown className="size-3.5 transition-transform group-data-[panel-open]:rotate-180" />
                 </CollapsibleTrigger>
                 <CollapsiblePanel>
-                  <div className="text-muted-foreground space-y-1 pt-2 text-sm">
+                  <div className="text-muted-foreground space-y-xs pt-m text-body-m">
                     <p>
                       {guide.current === "departureInspection"
                         ? t("guide.steps.departureInspection.help")

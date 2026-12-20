@@ -1,4 +1,4 @@
-import { isLocale, defaultLocale } from "@/i18n/config";
+import { AUTH_LOCALE_HEADER, isLocale, defaultLocale } from "@/i18n/config";
 import { HANDOFF_ROUTE_HEADER, isHandoffPath } from "@/lib/handoffs/handoff-privacy";
 import { DEMO_LOCALE_HEADER, DEMO_ROUTE_HEADER, isDemoPath } from "@/lib/landing-demos/policy";
 import { NextResponse } from "next/server";
@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 
 import { LOUEZ_TERMS_PATH, isBillingOnlyPath } from "@/lib/billing/billing-routes";
 import { isBillingEnabled } from "@/lib/billing/mode";
+import { DEMO_VERTICAL_KEYS } from "@/lib/demo/verticals/types";
 import { isStandaloneMode } from "@/lib/deployment";
 import { NO_INDEX_DIRECTIVE, isSearchIndexingEnabled } from "@/lib/search-indexing";
 import { EMBED_MODE_HEADER } from "@/lib/embed/util.embed-request";
@@ -140,7 +141,8 @@ function withRuntimeSecurityHeaders(
 // Routes that should never be rewritten to storefront (dashboard/auth routes)
 const DASHBOARD_ROUTES = [
   "/login",
-  "/register",
+  "/signup",
+  "/register", // a redirect to /signup
   "/change-password", // a temporary password's mandatory change
   "/oauth", // the OAuth consent page of agent connections
   "/active-store", // the confirmation of a dashboard link naming another store
@@ -150,7 +152,7 @@ const DASHBOARD_ROUTES = [
   "/invitation",
   "/multi-store",
   "/admin", // platform-admin area (gated in its layout)
-  "/demo", // the one-click demo stores (lib/demo), never a storefront slug
+  "/demo", // the browser demo, never a storefront slug
 ];
 
 /** A route owns its path and descendants, never another segment sharing its prefix. */
@@ -198,6 +200,9 @@ function createActiveStoreSwitch(request: NextRequest): NextResponse | null {
   return NextResponse.rewrite(url, { request: { headers: routingHeaders(request) } });
 }
 
+// A streamed redirect from a legacy trade link keeps the initial document and its lang.
+const BROWSER_DEMO_PATHS = new Set(["/demo", ...DEMO_VERTICAL_KEYS.map((key) => `/demo/${key}`)]);
+
 /** Derive internal layout markers from routing, never from caller-supplied headers. */
 function routingHeaders(request: NextRequest, storefrontRewrite = false): Headers {
   const headers = new Headers(request.headers);
@@ -205,7 +210,17 @@ function routingHeaders(request: NextRequest, storefrontRewrite = false): Header
   headers.delete("x-sales-channel");
   headers.delete("x-storefront-path");
   headers.delete(EMBED_MODE_HEADER);
-  if (isEmbedPath(request.nextUrl.pathname, storefrontRewrite)) {
+  const { pathname, searchParams } = request.nextUrl;
+  if (!storefrontRewrite && (pathname === "/login" || pathname === "/signup")) {
+    const locale = searchParams.get("locale");
+    headers.set(AUTH_LOCALE_HEADER, isLocale(locale) ? locale : "browser");
+  }
+  if (!storefrontRewrite && BROWSER_DEMO_PATHS.has(pathname)) {
+    headers.set(DEMO_ROUTE_HEADER, "browser");
+    const locale = searchParams.get("locale");
+    if (isLocale(locale)) headers.set(DEMO_LOCALE_HEADER, locale);
+  }
+  if (isEmbedPath(pathname, storefrontRewrite)) {
     headers.set(EMBED_MODE_HEADER, "1");
   }
   return headers;
@@ -506,6 +521,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   // These internal markers only come from this proxy, never from a visitor.
   if (
+    request.headers.has(AUTH_LOCALE_HEADER) ||
     request.headers.has(DEMO_ROUTE_HEADER) ||
     request.headers.has(DEMO_LOCALE_HEADER) ||
     request.headers.has(HANDOFF_ROUTE_HEADER)

@@ -15,6 +15,7 @@ import {
   DialogTitle,
   Skeleton,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { EyeIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
@@ -26,7 +27,7 @@ import { orpc } from "@/lib/orpc/react";
 // react-email browser renderer — loaded only once a preview is on screen.
 const EmailPreviewRenderer = dynamic(() => import("./email-preview-client"), {
   ssr: false,
-  loading: () => <Skeleton className="h-24 w-full rounded-lg" />,
+  loading: () => <Skeleton className="h-24 w-full corner-m" />,
 });
 
 interface EmailPreviewProps {
@@ -74,34 +75,38 @@ export function EmailPreview({
   const context = suppliedContext ?? contextQuery.data;
 
   return (
-    <div className={cn("flex min-h-0 flex-col gap-3", className)}>
+    <div className={cn("flex min-h-0 flex-col gap-l", className)}>
       {!isReady && (
         <div
           className={cn(
-            "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-6 text-center",
+            "flex flex-col items-center justify-center gap-m",
+            "corner-m edge-s border-dashed p-xxl",
+            "text-center",
             frameClassName,
           )}
         >
           <EyeIcon className="size-5 text-muted-foreground" />
-          <p className="text-muted-foreground text-xs">{t("previewPlaceholder")}</p>
+          <p className="text-muted-foreground text-body-s">{t("previewPlaceholder")}</p>
         </div>
       )}
 
       {isReady && !context && contextQuery.isPending && (
         <>
-          <Skeleton className="h-12 w-full rounded-lg" />
-          <Skeleton className={cn("w-full rounded-lg", frameClassName)} />
+          <Skeleton className="h-12 w-full corner-m" />
+          <Skeleton className={cn("w-full corner-m", frameClassName)} />
         </>
       )}
 
       {isReady && !context && contextQuery.isError && (
         <div
           className={cn(
-            "flex items-center justify-center rounded-lg border border-dashed p-6 text-center",
+            "flex items-center justify-center",
+            "corner-m edge-s border-dashed p-xxl",
+            "text-center",
             frameClassName,
           )}
         >
-          <p className="text-destructive text-xs">{t("previewError")}</p>
+          <FieldError className="text-body-s">{t("previewError")}</FieldError>
         </div>
       )}
 

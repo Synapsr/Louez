@@ -256,19 +256,24 @@ export interface DemoBooking extends DemoBookingLine {
 export const getDemoReservationItems = (
   booking: DemoBooking,
   locale?: Locale,
+  products = getDemoProducts(locale),
 ): ReservationItemsDisplay => {
   const lines = booking.lines ?? [booking];
-  const products = getDemoProducts(locale);
   return {
     items: lines.map((line, index) => {
       const product = products[line.productIndex] ?? products[0];
       return {
         id: `demo-line-${index}`,
         productId: null,
+        assignedUnits: [],
         quantity: line.quantity,
         unitPrice: String(line.unitPrice),
         totalPrice: String(line.unitPrice * line.quantity),
-        product: { name: product.name, bookingAttributeAxes: product.bookingAttributeAxes },
+        product: {
+          name: product.name,
+          images: product.images,
+          bookingAttributeAxes: product.bookingAttributeAxes,
+        },
         selectedAttributes: line.selected,
       };
     }),
@@ -279,7 +284,7 @@ export const getDemoReservationItems = (
     taxDisplayMode: null,
     depositAmount: String(
       lines.reduce(
-        (total, line) => total + Number(DEMO_PRODUCTS[line.productIndex].deposit) * line.quantity,
+        (total, line) => total + Number(products[line.productIndex].deposit) * line.quantity,
         0,
       ),
     ),

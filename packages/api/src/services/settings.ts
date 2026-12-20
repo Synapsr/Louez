@@ -280,6 +280,9 @@ export const toBusinessHoursView = (settings: StoreSettings) => {
   return {
     enabled: hours.enabled,
     schedule: toNamedSchedule(hours.schedule),
+    // As stored: a closure saved with hours before the modes existed keeps no
+    // `timeMode`, so sending the list back keeps its prod behaviour
+    // (isLegacyTimedClosure) instead of turning it into a new daily closure.
     closurePeriods: hours.closurePeriods,
     seasonalSchedules: (hours.seasonalSchedules ?? []).map((season) => ({
       id: season.id,
@@ -701,9 +704,23 @@ export async function updateBusinessHours(actor: SettingsActor, input: UpdateBus
       if (value) next.schedule[day as keyof BusinessHours["schedule"]] = value;
     });
     if (input.closurePeriods !== undefined) {
+      // A closure with hours and no mode is daily, as the contract says. Only
+      // an old one, sent back unchanged under its id, keeps having no mode
+      // (and prod's rules for it).
+      const legacyIds = new Set(
+        (hours.closurePeriods ?? [])
+          .filter((period) => period.id && period.startTime && period.endTime && !period.timeMode)
+          .map((period) => period.id),
+      );
       next.closurePeriods = input.closurePeriods.map((period) => ({
         ...period,
         id: period.id ?? nanoid(),
+        ...(period.startTime &&
+        period.endTime &&
+        !period.timeMode &&
+        !(period.id && legacyIds.has(period.id))
+          ? { timeMode: "daily" as const }
+          : {}),
       }));
     }
     if (input.seasonalSchedules !== undefined) {

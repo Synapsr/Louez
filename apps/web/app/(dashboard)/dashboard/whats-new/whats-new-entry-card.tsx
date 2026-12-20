@@ -8,7 +8,6 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Badge, Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 
-import { WhatsNewEntryThumbnail } from "@/components/dashboard/whats-new-entry-thumbnail";
 import { useWhatsNew } from "@/hooks/use-whats-new";
 
 import {
@@ -19,27 +18,33 @@ import {
 } from "@/lib/whats-new.constants";
 
 import { useWhatsNewAnchorId } from "./use-whats-new-anchor";
+import { WhatsNewEntryWindow } from "./whats-new-entry-window";
 
 interface WhatsNewEntryCardProps {
   announcement: WhatsNewAnnouncement;
-  /** Never opened by this user — flagged so the feed can be scanned at a glance. */
+  /** Never opened by this user. */
   isUnread?: boolean;
-  /** Puts the demo on the left. Alternated down the feed to break the rhythm. */
-  isMediaLeading?: boolean;
+  /** The demo's side from a tablet up: the feed alternates, starting on the
+   *  right under the lead (whose demo is on the left). A phone stacks it. */
+  mediaSide?: "start" | "end";
 }
 
 /**
- * One changelog entry: text first, demo second. No card frame and no
- * illustration box — entries are separated by a rule, so what the reader scans
- * is the copy. `id` keeps the entry the target of the older `#<id>` deep links
- * — the router handles the scroll, and the ring highlights the entry the hash
- * points at. CSS `target:` cannot be used here: the App Router navigates with
- * `history.pushState`, which never sets the document's `:target` element.
+ * One entry of a month, as a compact lead: a window of the same size on every
+ * card (the demo as it is, or the entry's icon on the sky), large enough to
+ * read the demo — on the left over almost half the card, on top on a phone —
+ * and the words beside it — category and date, the title, two lines of the
+ * description. The whole card opens the entry; the demo keeps its own click.
+ *
+ * Two states, told apart by the corner and the relief, never by fading the
+ * words: every card reads as clearly as the lead. Unread: a raised card, a
+ * blue dot ("Non lue" for screen readers) and "Marquer comme lue" under the
+ * description. Read: the card lies flat and a quiet « Lue » takes the control's place.
  */
 export const WhatsNewEntryCard = ({
   announcement,
-  isMediaLeading = false,
   isUnread = false,
+  mediaSide = "start",
 }: WhatsNewEntryCardProps) => {
   const t = useTranslations("dashboard.whatsNew");
   const format = useFormatter();
@@ -52,70 +57,83 @@ export const WhatsNewEntryCard = ({
   return (
     <article
       className={cn(
-        "group relative isolate scroll-mt-24 rounded-2xl py-4",
-        // Negative z keeps the stretch background behind copy; absolute ::after
-        // would otherwise paint above in-flow children even without z-index.
-        isUnread &&
-          "after:pointer-events-none after:absolute after:inset-0 after:-z-10 after:w-[calc(100%+2rem)] after:-mx-4 after:rounded-2xl after:bg-sidebar after:content-['']",
+        "group relative isolate grid min-w-0 grid-cols-1 gap-l overflow-hidden",
+        "scroll-mt-24 corner-xl p-m",
+        "transition-[background-color,box-shadow] duration-200",
+        "sm:items-center sm:gap-xxl",
+        mediaSide === "start"
+          ? "sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+          : "sm:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]",
+        // Flat: a hairline at rest, a darker one on hover, never a lift.
+        "bg-card shadow-card hover:shadow-hairline-hover",
         anchorId === announcement.id && "ring-primary/60 ring-2 ring-offset-4",
       )}
       id={announcement.id}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={category.badgeVariant}>{t(category.labelKey)}</Badge>
-        <time className="text-muted-foreground text-xs" dateTime={announcement.date}>
-          {format.dateTime(parseWhatsNewDate(announcement.date), { dateStyle: "medium" })}
-        </time>
-        {isUnread && (
-          /* `z-10`, not just `relative`: the title's stretch overlay comes
-             later in the DOM and would otherwise paint over this button. */
-          <Button
-            className="relative z-10 ml-auto"
-            onClick={() => markSeen(announcement.id)}
-            size="sm"
-            variant="ghost"
-          >
-            <Check className="size-4" />
-            {t("markAsRead")}
-          </Button>
-        )}
-      </div>
+      <WhatsNewEntryWindow
+        announcement={announcement}
+        className={cn("w-full", mediaSide === "end" && "sm:order-last")}
+        label={title}
+      />
 
-      {/* Copy and demo side by side, the side alternating down the feed. The
-          meta line above spans both, so "mark as read" never collides with the
-          video. Reversing with flex keeps the copy first in the DOM: the
-          reading order stays title-then-demo whatever the visual order. */}
       <div
         className={cn(
-          "mt-3 flex flex-col gap-4 sm:items-start sm:gap-6",
-          isMediaLeading ? "sm:flex-row-reverse" : "sm:flex-row",
+          "flex min-w-0 flex-col gap-xs",
+          "px-m pb-m",
+          "sm:gap-s sm:px-zero sm:py-m",
+          mediaSide === "start" ? "sm:pe-l" : "sm:ps-l",
         )}
       >
-        <div className="min-w-0 flex-1">
-          <h3 className="text-lg font-semibold tracking-tight text-balance sm:text-xl">
-            {/* The `after` overlay stretches this link over the whole entry:
-                anywhere on the card opens the announcement. The feed carries no
-                action of its own — "Try it" lives on the announcement's page,
-                once the reader knows what they would be trying. */}
-            <Link
-              className="focus-visible:ring-ring rounded-sm outline-none after:absolute after:inset-0 after:content-[''] group-hover:underline focus-visible:ring-2"
-              href={getWhatsNewDetailHref(announcement.id)}
-            >
-              {title}
-            </Link>
-          </h3>
-
-          <p className="text-muted-foreground mt-2 text-sm text-pretty sm:text-base">
-            {t(announcement.descriptionKey)}
-          </p>
+        <div className="flex min-h-7 flex-wrap items-center gap-x-m gap-y-xs">
+          {isUnread && (
+            <Badge size="count" dot variant="notification">
+              {t("unread")}
+            </Badge>
+          )}
+          <Badge size="sm" variant={category.badgeVariant}>
+            {t(category.labelKey)}
+          </Badge>
+          <time className="text-muted-foreground text-body-s" dateTime={announcement.date}>
+            {format.dateTime(parseWhatsNewDate(announcement.date), { dateStyle: "medium" })}
+          </time>
         </div>
 
-        {announcement.media && (
-          <WhatsNewEntryThumbnail
-            className="w-full sm:w-64 lg:w-80"
-            label={title}
-            media={announcement.media}
-          />
+        <h3 className="text-foreground text-body-m font-heavy text-balance sm:text-body-l">
+          <Link
+            className="focus-visible:ring-ring decoration-foreground/30 corner-s underline-offset-4 outline-none after:absolute after:inset-0 after:content-[''] group-hover:underline focus-visible:ring-2"
+            href={getWhatsNewDetailHref(announcement.id)}
+          >
+            {title}
+          </Link>
+        </h3>
+
+        <p className="text-muted-foreground line-clamp-2 text-body-m text-pretty sm:text-body-m">
+          {t(announcement.descriptionKey)}
+        </p>
+
+        {/* After the words, where reading ends: the line has room for its
+            label on a phone too. Once read, a quiet « Lue » keeps the place. */}
+        {isUnread ? (
+          <Button
+            className="text-muted-foreground hover:text-foreground relative z-10 -ml-m self-start font-medium"
+            onClick={() => markSeen(announcement.id)}
+            size="xs"
+            variant="ghost"
+          >
+            <Check />
+            {t("markAsRead")}
+          </Button>
+        ) : (
+          <span
+            className={cn(
+              "inline-flex h-7 items-center gap-s self-start",
+              "text-body-s font-medium",
+              "text-muted-foreground",
+            )}
+          >
+            <Check aria-hidden className="size-3.5" />
+            {t("read")}
+          </span>
         )}
       </div>
     </article>

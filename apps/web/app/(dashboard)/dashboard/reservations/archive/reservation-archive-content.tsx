@@ -4,22 +4,44 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { useQuery } from "@tanstack/react-query";
-import { Archive, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useQueryStates } from "nuqs";
 
 import type { ListReservationsInput } from "@louez/api/contracts/reservations";
 import { Button } from "@louez/ui";
+import { EmptyIllustration } from "@louez/ui/components/empty-illustration";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateContent,
+  EmptyStateDescription,
+  EmptyStateMedia,
+  EmptyStateTitle,
+} from "@louez/ui/components/empty-state";
+import {
+  PageHeader,
+  PageHeaderBack,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
+
+import { Pagination } from "@/components/ui/pagination";
 
 import { useDebounce } from "@/hooks/use-debounce";
 import { createDashboardReturnTo } from "@/lib/dashboard/util.reservation-navigation";
 import { reservationsQueries } from "@/lib/queries/reservations.queries";
 
-import { ReservationsPagination } from "../reservations-pagination";
 import { ReservationArchiveFilters } from "./reservation-archive-filters";
 import { ReservationArchiveList } from "./reservation-archive-list";
 import type { ReservationArchivePage } from "./reservation-archive.types";
-import { archiveListInput, archiveQueryParsers, sameArchiveInput } from "./util.archive-query";
+import {
+  ARCHIVE_PAGE_SIZE,
+  archiveListInput,
+  archiveQueryParsers,
+  sameArchiveInput,
+} from "./util.archive-query";
 
 interface ReservationArchiveContentProps {
   /** The input the server read the first page with. */
@@ -31,6 +53,7 @@ interface ReservationArchiveContentProps {
 }
 
 const SEARCH_DEBOUNCE_MS = 300;
+const ARCHIVE_PAGE_SIZES = [10, 25, 50] as const;
 
 export const ReservationArchiveContent = ({
   initialInput,
@@ -56,63 +79,81 @@ export const ReservationArchiveContent = ({
   const returnTo = createDashboardReturnTo("/dashboard/reservations/archive", searchParams);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="shrink-0"
-            aria-label={t("back")}
-            render={<Link href="/dashboard/reservations?view=list" />}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{t("title")}</h1>
-            <p className="text-muted-foreground text-sm sm:text-base">{t("description")}</p>
-          </div>
-        </div>
+    <div className="space-y-xxl">
+      <div className="space-y-l">
+        <PageHeaderBack render={<Link href="/dashboard/reservations?view=list" />}>
+          <ArrowLeft className="size-4" />
+          {t("back")}
+        </PageHeaderBack>
+        <PageHeader>
+          <PageHeaderContent>
+            <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+            <PageHeaderDescription>{t("description")}</PageHeaderDescription>
+          </PageHeaderContent>
+        </PageHeader>
       </div>
 
-      <ReservationArchiveFilters
-        search={query.search}
-        year={input.year ?? null}
-        years={years}
-        onSearchChange={(value) => void setQuery({ search: value || null, page: null })}
-        onYearChange={(value) => void setQuery({ year: value, page: null })}
-      />
+      <div className="space-y-xl">
+        <ReservationArchiveFilters
+          search={query.search}
+          year={input.year ?? null}
+          years={years}
+          onSearchChange={(value) => void setQuery({ search: value || null, page: null })}
+          onYearChange={(value) => void setQuery({ year: value, page: null })}
+        />
 
-      {page && page.items.length === 0 && page.totalCount > 0 ? (
-        // A page past the last one: a reservation restored from it, or an old link.
-        <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-12 text-center">
-          <p className="text-muted-foreground max-w-sm text-sm">{t("empty.pastLastPage")}</p>
-          <Button variant="outline" className="mt-4" onClick={() => void setQuery({ page: null })}>
-            {t("empty.firstPage")}
-          </Button>
-        </div>
-      ) : page && page.items.length > 0 ? (
-        <>
-          <ReservationArchiveList items={page.items} timezone={timezone} returnTo={returnTo} />
-          <ReservationsPagination
-            totalCount={page.totalCount}
-            currentPage={input.page ?? 1}
-            currentPageSize={input.limit ?? 25}
-          />
-        </>
-      ) : (
-        <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-16 text-center">
-          <div className="bg-muted mb-4 flex h-14 w-14 items-center justify-center rounded-full">
-            <Archive className="text-muted-foreground h-7 w-7" />
-          </div>
-          <h2 className="text-lg font-semibold">
-            {filtered ? t("empty.filteredTitle") : t("empty.title")}
-          </h2>
-          <p className="text-muted-foreground mt-2 max-w-sm text-sm">
-            {filtered ? t("empty.filteredDescription") : t("empty.description")}
-          </p>
-        </div>
-      )}
+        {page && page.items.length === 0 && page.totalCount > 0 ? (
+          // A page past the last one: a reservation restored from it, or an old link.
+          <EmptyState size="page" render={<section />} className="gap-xl">
+            <EmptyStateMedia className="max-w-full">
+              <EmptyIllustration variant="list" className="animate-enter" />
+            </EmptyStateMedia>
+            <EmptyStateContent className="flex max-w-sm flex-col items-center gap-s space-y-zero">
+              <EmptyStateDescription>{t("empty.pastLastPage")}</EmptyStateDescription>
+            </EmptyStateContent>
+            <EmptyStateActions>
+              <Button variant="outline" touch onClick={() => void setQuery({ page: null })}>
+                {t("empty.firstPage")}
+              </Button>
+            </EmptyStateActions>
+          </EmptyState>
+        ) : page && page.items.length > 0 ? (
+          <>
+            <ReservationArchiveList items={page.items} timezone={timezone} returnTo={returnTo} />
+            <Pagination
+              page={input.page ?? 1}
+              pageSize={input.limit ?? ARCHIVE_PAGE_SIZE}
+              totalCount={page.totalCount}
+              pageSizes={ARCHIVE_PAGE_SIZES}
+              // Each page is a step of the history, as in the daily list.
+              onPageChange={(nextPage) =>
+                void setQuery({ page: nextPage > 1 ? nextPage : null }, { history: "push" })
+              }
+              onPageSizeChange={(nextSize) =>
+                // A new size starts again from the first page.
+                void setQuery(
+                  { pageSize: nextSize !== ARCHIVE_PAGE_SIZE ? nextSize : null, page: null },
+                  { history: "push" },
+                )
+              }
+            />
+          </>
+        ) : (
+          <EmptyState size="page" render={<section />} className="gap-xl">
+            <EmptyStateMedia className="max-w-full">
+              <EmptyIllustration variant="list" className="animate-enter" />
+            </EmptyStateMedia>
+            <EmptyStateContent className="flex max-w-sm flex-col items-center gap-s space-y-zero">
+              <EmptyStateTitle render={<h2 />} className="text-body-l font-heavy text-balance">
+                {filtered ? t("empty.filteredTitle") : t("empty.title")}
+              </EmptyStateTitle>
+              <EmptyStateDescription>
+                {filtered ? t("empty.filteredDescription") : t("empty.description")}
+              </EmptyStateDescription>
+            </EmptyStateContent>
+          </EmptyState>
+        )}
+      </div>
     </div>
   );
 };

@@ -19,6 +19,8 @@ export const BILLING_STATEMENTS_PATH = `${BILLING_SETTINGS_PATH}/statements`;
 export const BILLING_ONLY_PATHS = [
   "/dashboard/subscription",
   "/dashboard/settings/subscription",
+  // Keep the former URL out of the storefront's catch-all, even on a standalone instance.
+  "/dashboard/billing",
   BILLING_SETTINGS_PATH,
   "/dashboard/referrals",
   "/dashboard/settings/referrals",

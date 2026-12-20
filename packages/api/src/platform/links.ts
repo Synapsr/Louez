@@ -153,7 +153,7 @@ export function agentConnectionsLinks(urls: UrlsPort, store: DashboardLinkStore)
 
 /** The settings pages of the dashboard, by section. */
 export const SETTINGS_PAGES = {
-  company: "/dashboard/settings",
+  company: "/dashboard/settings/company",
   reservations: "/dashboard/settings/reservations",
   hours: "/dashboard/settings/hours",
   delivery: "/dashboard/settings/delivery",

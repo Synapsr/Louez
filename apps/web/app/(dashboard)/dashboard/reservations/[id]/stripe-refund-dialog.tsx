@@ -86,7 +86,7 @@ export const StripeRefundDialog = ({
                   </AlertDescription>
                 </Alert>
               ) : (
-                <div className="space-y-3" aria-busy="true" aria-label={t("loading")}>
+                <div className="space-y-l" aria-busy="true" aria-label={t("loading")}>
                   <Skeleton className="h-9 w-full" />
                   <Skeleton className="h-9 w-full" />
                   <Skeleton className="h-32 w-full" />

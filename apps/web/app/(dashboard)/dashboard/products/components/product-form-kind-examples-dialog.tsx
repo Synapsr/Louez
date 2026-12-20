@@ -24,7 +24,9 @@ import type { StockOption } from "../utils/util.product-kind-choices";
 import { ProductFormKindChip } from "./product-form-kind-chip";
 import {
   KIND_EXAMPLE_TRADES,
+  PRICING_KIND_HERO_ICONS,
   PRICING_KIND_ICONS,
+  STOCK_OPTION_HERO_ICONS,
   STOCK_OPTION_ICONS,
 } from "./product-kind.constants";
 
@@ -46,8 +48,8 @@ export const ProductFormKindExamplesDialog = (selection: ProductFormKindExamples
 
   const OptionIcon =
     selection.axis === "pricing"
-      ? PRICING_KIND_ICONS[selection.value]
-      : STOCK_OPTION_ICONS[selection.value];
+      ? PRICING_KIND_HERO_ICONS[selection.value]
+      : STOCK_OPTION_HERO_ICONS[selection.value];
   const option =
     selection.axis === "pricing" ? labels.pricing[selection.value] : labels.stock[selection.value];
   const matches = (product: (typeof KIND_EXAMPLE_TRADES)[number]["products"][number]) =>
@@ -58,17 +60,27 @@ export const ProductFormKindExamplesDialog = (selection: ProductFormKindExamples
   return (
     <Dialog>
       <DialogTrigger
-        render={<Button type="button" variant="tertiary" size="icon-sm" />}
+        // A blue icon alone, no tile: help, not an action. Sized to sit in the
+        // card's title row; the phone gets a larger hit area around it.
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="text-primary hover:text-primary size-5 corner-full hover:bg-transparent max-sm:-m-m max-sm:size-9"
+          />
+        }
         aria-label={t("title", { option })}
       >
-        <QuestionCircleIcon data-slot="icon" />
+        <QuestionCircleIcon data-slot="icon" stroke={2.25} className="size-4" />
       </DialogTrigger>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <OptionIcon className="text-muted-foreground size-5 shrink-0" />
-            {t("title", { option })}
-          </DialogTitle>
+        <DialogHeader
+          sky={selection.axis === "pricing" ? "ambre" : "lagon"}
+          layout="hero"
+          heroKey={<OptionIcon />}
+        >
+          <DialogTitle>{t("title", { option })}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -77,9 +89,9 @@ export const ProductFormKindExamplesDialog = (selection: ProductFormKindExamples
           <Tabs
             defaultValue={KIND_EXAMPLE_TRADES[0].id}
             orientation="vertical"
-            className="gap-4 max-sm:data-[orientation=vertical]:flex-col"
+            className="gap-xl max-sm:data-[orientation=vertical]:flex-col"
           >
-            <div className="-mx-1 shrink-0 overflow-x-auto px-1 pb-1 sm:mx-0 sm:w-48 sm:px-0">
+            <div className="-mx-xs shrink-0 overflow-x-auto px-xs pb-xs sm:mx-zero sm:w-48 sm:px-zero">
               <TabsList className="max-sm:data-[orientation=vertical]:flex-row sm:w-full">
                 {KIND_EXAMPLE_TRADES.map((trade) => (
                   <TabsTab
@@ -95,17 +107,19 @@ export const ProductFormKindExamplesDialog = (selection: ProductFormKindExamples
 
             {KIND_EXAMPLE_TRADES.map((trade) => (
               <TabsPanel key={trade.id} value={trade.id} className="min-w-0">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">
-                  <div className="text-muted-foreground col-span-2 grid grid-cols-subgrid pb-2 text-xs">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-xl">
+                  <div className="text-muted-foreground col-span-2 grid grid-cols-subgrid pb-m text-body-s">
                     <span>{t("product")}</span>
                     <span>{selection.axis === "pricing" ? t("stock") : t("pricing")}</span>
                   </div>
                   {trade.products.filter(matches).map((product) => (
                     <div
                       key={product.id}
-                      className="col-span-2 grid grid-cols-subgrid items-center border-t py-2.5"
+                      className="col-span-2 grid grid-cols-subgrid items-center edge-t-s py-l"
                     >
-                      <span className="text-sm font-medium">{t(`${trade.id}.${product.id}`)}</span>
+                      <span className="text-body-m font-medium">
+                        {t(`${trade.id}.${product.id}`)}
+                      </span>
                       {selection.axis === "pricing" ? (
                         <ProductFormKindChip
                           icon={STOCK_OPTION_ICONS[product.stock]}

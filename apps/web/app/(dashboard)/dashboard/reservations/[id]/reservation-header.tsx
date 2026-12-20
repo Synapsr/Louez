@@ -1,385 +1,344 @@
 "use client";
 
-import { useContext, useState } from "react";
+import Link from "next/link";
+import type { ReactElement, ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import {
-  Archive,
-  Mail,
-  FileText,
-  MoreHorizontal,
-  ClipboardList,
-  Copy,
-  ExternalLink,
-  Check,
-  Pencil,
-  Loader2,
-} from "lucide-react";
-import type { ReservationArchiveBlocker } from "@louez/api/contracts/reservation-archive";
-import { isReservationEditable } from "@louez/api/services/reservation-editable";
-import { toastManager } from "@louez/ui";
-import { useRouter } from "next/navigation";
+import { ArrowLeft, ChevronDown, Download, Ellipsis, Mail, Pencil, Phone } from "lucide-react";
 
-import { Button } from "@louez/ui";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  Badge,
+  Button,
+  Menu,
+  MenuGroup,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuShortcut,
+  MenuSub,
+  MenuSubPopup,
+  MenuSubTrigger,
+  MenuTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  toastManager,
 } from "@louez/ui";
+import { Kbd } from "@louez/ui/components/kbd";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 
-import { ReservationIdentity, type ReservationIdentityProps } from "./reservation-identity";
-import { ContractDownloadContext } from "@/lib/document-previews/contract-download-context";
-import { SendEmailModal } from "./send-email-modal";
-import { generateAccessUrl } from "@/app/(dashboard)/dashboard/reservations/actions";
-import { ReservationArchiveDialog } from "./reservation-archive-dialog";
-import { ReservationBackButton } from "./reservation-back-button";
-import { reservationAnalyticsActions } from "@/lib/product-analytics/analytics-events";
-import {
-  captureReservationActionFailed,
-  captureReservationActionStarted,
-  captureReservationActionSucceeded,
-} from "@/lib/product-analytics/reservation-analytics-client";
+import { ReservationStatusBadge } from "@/components/dashboard/reservation-status-badge";
+import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
 
-type ReservationStatus =
-  | "pending"
-  | "confirmed"
-  | "ongoing"
-  | "completed"
-  | "cancelled"
-  | "rejected"
-  | "quote"
-  | "declined";
+import type { ReservationShortcutLabels } from "./use-reservation-shortcuts";
 
-interface Customer {
+/** One entry of the Actions menu: a disabled one says why under its label. */
+export interface ReservationMenuEntry {
+  /** Stable: React's key and the item's `data-attr` (`reservation-detail.menu-<id>`). */
   id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
+  /** The menu's shared leading column: what the entry does, at a glance. */
+  icon?: ReactNode;
+  label: string;
+  shortcut?: string;
+  disabledReason?: string;
+  destructive?: boolean;
+  onSelect?: () => void;
+  /** Opens in a new tab (the preparation sheet). */
+  href?: string;
 }
+
+/** A group of the menu, hairlines between groups; or a submenu (the deposit). */
+export type ReservationMenuGroup =
+  | { id: string; entries: ReservationMenuEntry[] }
+  | {
+      id: string;
+      submenu: { icon?: ReactNode; label: string; entries: ReservationMenuEntry[] };
+    };
+
+const MenuEntry = ({ entry }: { entry: ReservationMenuEntry }) => {
+  const content = (
+    <>
+      {entry.icon}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span>{entry.label}</span>
+        {entry.disabledReason ? (
+          <span className="text-body-s text-muted-foreground">{entry.disabledReason}</span>
+        ) : null}
+      </span>
+      {/* No keyboard on a touch screen: no key either. */}
+      {entry.shortcut ? (
+        <MenuShortcut className="pointer-coarse:hidden">{entry.shortcut}</MenuShortcut>
+      ) : null}
+    </>
+  );
+  return (
+    <MenuItem
+      variant={entry.destructive ? "destructive" : "default"}
+      disabled={Boolean(entry.disabledReason)}
+      data-attr={`reservation-detail.menu-${entry.id}`}
+      onClick={entry.onSelect}
+      render={
+        entry.href && !entry.disabledReason ? (
+          <a href={entry.href} target="_blank" rel="noopener noreferrer" />
+        ) : undefined
+      }
+    >
+      {content}
+    </MenuItem>
+  );
+};
+
+/** The Actions menu: every action, the rare ones included, in five groups. */
+const ReservationActionsMenu = ({
+  groups,
+  open,
+  onOpenChange,
+  trigger,
+  tooltip,
+}: {
+  groups: ReservationMenuGroup[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  trigger: ReactElement;
+  /** An icon trigger names itself in a tooltip, with its key. */
+  tooltip?: { label: string; shortcut: string };
+}) => (
+  <Menu open={open} onOpenChange={onOpenChange}>
+    {tooltip ? (
+      <Tooltip>
+        <TooltipTrigger render={<MenuTrigger render={trigger} />} />
+        <TooltipContent shortcut={tooltip.shortcut}>{tooltip.label}</TooltipContent>
+      </Tooltip>
+    ) : (
+      <MenuTrigger render={trigger} />
+    )}
+    <MenuPopup align="end" className="w-72">
+      {groups.map((group, index) =>
+        "submenu" in group ? (
+          <MenuGroup key={group.id}>
+            {index > 0 ? <MenuSeparator /> : null}
+            <MenuSub>
+              <MenuSubTrigger data-attr={`reservation-detail.menu-${group.id}`}>
+                {group.submenu.icon}
+                {group.submenu.label}
+              </MenuSubTrigger>
+              <MenuSubPopup className="w-64">
+                {group.submenu.entries.map((entry) => (
+                  <MenuEntry key={entry.id} entry={entry} />
+                ))}
+              </MenuSubPopup>
+            </MenuSub>
+          </MenuGroup>
+        ) : group.entries.length > 0 ? (
+          <MenuGroup key={group.id}>
+            {index > 0 ? <MenuSeparator /> : null}
+            {group.entries.map((entry) => (
+              <MenuEntry key={entry.id} entry={entry} />
+            ))}
+          </MenuGroup>
+        ) : null,
+      )}
+    </MenuPopup>
+  </Menu>
+);
+
+/** The number itself copies it, without its #: a light ground on hover, a toast once copied. */
+const ReservationNumber = ({ value }: { value: string }) => {
+  const t = useTranslations("dashboard.reservations");
+  const { copy } = useCopyToClipboard({
+    onCopy: () => toastManager.add({ title: t("numberCopied"), type: "success" }),
+    onError: () => toastManager.add({ title: t("numberCopyError"), type: "error" }),
+  });
+  return (
+    <h1 className="min-w-0 font-display text-body-xl font-medium tabular-nums wrap-anywhere @min-[40rem]/detail:text-display-xs">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              className="-mx-xs cursor-copy corner-m px-xs text-start outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring/50"
+              data-attr="reservation-detail.copy-number"
+              onClick={() => void copy(value)}
+            />
+          }
+        >
+          #{value}
+        </TooltipTrigger>
+        <TooltipContent>{t("copyNumber")}</TooltipContent>
+      </Tooltip>
+    </h1>
+  );
+};
 
 interface ReservationHeaderProps {
   reservationId: string;
   reservationNumber: string;
-  status: ReservationStatus;
-  createdAt: Date;
-  startDate: Date;
-  endDate: Date;
-  customer: Customer;
-  storeSlug: string;
-  // Payment data
-  rentalAmount: number;
-  rentalPaid: number;
-  depositAmount: number;
-  depositCollected: number;
-  depositReturned: number;
-  totalAmount: number;
-  contractSignature?: ReservationIdentityProps["contractSignature"];
-  // Optional
-  sentEmails?: string[];
-  currency?: string;
-  readOnly?: boolean;
-  /**
-   * Given when the member may archive this closed reservation, not archived
-   * yet: the menu offers it. What keeps it out of the archive now, as the
-   * server reads it (`archiveBlockers`).
-   */
-  archiveBlockers?: readonly ReservationArchiveBlocker[];
+  /** "phone" when the voice agent took the reservation. */
+  reservationSource?: string | null;
+  status: string;
+  readOnly: boolean;
+  backHref: string;
+  /** A landing demo goes back its own way. */
   onBack?: () => void;
-  onDownloadContract?: () => void;
-  /** Opens the caller's own email window, which a read-only file cannot send from. */
+  /** Edit is offered (`isReservationEditable`, the member may write). */
+  canEdit: boolean;
+  onEdit: () => void;
+  /** The contract button shows (not on a request, a quote, a booking called off). */
+  showContract: boolean;
+  onDownloadContract: () => void;
+  /** A landing demo's own e-mail window: the header shows its button. */
   onPreviewEmail?: () => void;
+  menuGroups: ReservationMenuGroup[];
+  phoneMenuGroups: ReservationMenuGroup[];
+  menuOpen: boolean;
+  onMenuOpenChange: (open: boolean) => void;
+  phoneMenuOpen: boolean;
+  onPhoneMenuOpenChange: (open: boolean) => void;
+  shortcuts: ReservationShortcutLabels;
 }
 
+/**
+ * The reservation's header: the way back, the number (a click copies it)
+ * and its status, Edit, the contract and the Actions menu (one ⋯ on a phone,
+ * Edit and the contract inside it). The queue has no row: J and K move along it.
+ */
 export function ReservationHeader({
   reservationId,
   reservationNumber,
+  reservationSource,
   status,
-  createdAt: _createdAt,
-  startDate: _startDate,
-  endDate: _endDate,
-  customer,
-  storeSlug: _storeSlug,
-  rentalAmount,
-  rentalPaid,
-  depositAmount,
-  depositCollected,
-  depositReturned,
-  totalAmount: _totalAmount,
-  contractSignature,
-  sentEmails = [],
-  currency: _currency = "EUR",
-  readOnly = false,
-  archiveBlockers,
+  readOnly,
+  backHref,
   onBack,
+  canEdit,
+  onEdit,
+  showContract,
   onDownloadContract,
   onPreviewEmail,
+  menuGroups,
+  phoneMenuGroups,
+  menuOpen,
+  onMenuOpenChange,
+  phoneMenuOpen,
+  onPhoneMenuOpenChange,
+  shortcuts,
 }: ReservationHeaderProps) {
   const t = useTranslations("dashboard.reservations");
   const tCommon = useTranslations("common");
-  const inheritedDownloadContract = useContext(ContractDownloadContext);
-  const downloadContract = onDownloadContract ?? inheritedDownloadContract;
-
-  const router = useRouter();
-
-  const [emailModalOpen, setEmailModalOpen] = useState(false);
-  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [isGeneratingLink, setIsGeneratingLink] = useState(false);
-
-  const isFullyPaid =
-    rentalPaid >= rentalAmount && (depositAmount === 0 || depositCollected >= depositAmount);
-  const canEdit = isReservationEditable(status) && !readOnly;
-
-  const handleGenerateAccessUrl = async (
-    action:
-      | typeof reservationAnalyticsActions.copyAccessLink
-      | typeof reservationAnalyticsActions.viewAsCustomer,
-  ) => {
-    setIsGeneratingLink(true);
-    try {
-      const result = await generateAccessUrl(reservationId);
-      if ("error" in result) {
-        captureReservationActionFailed({
-          reservationId,
-          reservationStatus: status,
-          action,
-          properties: { error_code: "access_url_failed" },
-        });
-        toastManager.add({ title: t("accessLink.sendError"), type: "error" });
-        return null;
-      }
-      return result.url;
-    } catch {
-      captureReservationActionFailed({
-        reservationId,
-        reservationStatus: status,
-        action,
-        properties: { error_code: "access_url_failed" },
-      });
-      toastManager.add({ title: t("accessLink.sendError"), type: "error" });
-      return null;
-    } finally {
-      setIsGeneratingLink(false);
-    }
-  };
-
-  const handleViewAsCustomer = async () => {
-    const action = reservationAnalyticsActions.viewAsCustomer;
-    captureReservationActionStarted({ reservationId, reservationStatus: status, action });
-    const url = await handleGenerateAccessUrl(action);
-    if (!url) return;
-
-    const openedWindow = window.open(url, "_blank");
-    if (openedWindow) {
-      captureReservationActionSucceeded({ reservationId, reservationStatus: status, action });
-    } else {
-      captureReservationActionFailed({
-        reservationId,
-        reservationStatus: status,
-        action,
-        properties: { error_code: "popup_blocked" },
-      });
-    }
-  };
-
-  const handleCopyLink = async () => {
-    const action = reservationAnalyticsActions.copyAccessLink;
-    captureReservationActionStarted({ reservationId, reservationStatus: status, action });
-    const url = await handleGenerateAccessUrl(action);
-    if (!url) return;
-
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopiedLink(true);
-      toastManager.add({ title: t("linkCopied"), type: "success" });
-      setTimeout(() => setCopiedLink(false), 2000);
-      captureReservationActionSucceeded({ reservationId, reservationStatus: status, action });
-    } catch {
-      captureReservationActionFailed({
-        reservationId,
-        reservationStatus: status,
-        action,
-        properties: { error_code: "clipboard_failed" },
-      });
-    }
-  };
-
-  const handleDownloadContract = () => {
-    if (downloadContract) {
-      downloadContract();
-      return;
-    }
-    if (readOnly) return;
-    captureReservationActionStarted({
-      reservationId,
-      reservationStatus: status,
-      action: reservationAnalyticsActions.downloadContract,
-    });
-    window.open(`/api/reservations/${reservationId}/contract`, "_blank");
-  };
-
-  const handleEdit = () => {
-    captureReservationActionStarted({
-      reservationId,
-      reservationStatus: status,
-      action: reservationAnalyticsActions.editReservation,
-    });
-    router.push(`/dashboard/reservations/${reservationId}/edit`);
-  };
-
-  const handleOpenPreparationSheet = () => {
-    captureReservationActionStarted({
-      reservationId,
-      reservationStatus: status,
-      action: reservationAnalyticsActions.openPreparationSheet,
-    });
-  };
+  const backProps = onBack ? { onClick: onBack } : { render: <Link href={backHref} /> };
 
   return (
-    <>
-      <div className="flex flex-col gap-4 pb-6 border-b">
-        {/* Top row: Back button + Title + Badges */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3 min-w-0 flex-1 basis-48">
-            <ReservationBackButton onBack={onBack} readOnly={readOnly} />
+    <header>
+      <div className="flex items-center gap-m">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                touch
+                aria-label={t("counter.queue.back")}
+                className="-ms-m shrink-0"
+                data-attr="reservation-detail.back"
+                {...backProps}
+              />
+            }
+          >
+            <ArrowLeft />
+          </TooltipTrigger>
+          <TooltipContent>{t("counter.queue.back")}</TooltipContent>
+        </Tooltip>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-l gap-y-xs">
+          <ReservationNumber value={reservationNumber} />
+          <span className="flex flex-wrap items-center gap-s">
+            <ReservationStatusBadge status={status as never} className="font-medium" />
+            <TestBadge reservationId={reservationId} />
+            {reservationSource === "phone" ? (
+              <Badge variant="submitted">
+                <Phone />
+                {t("sourcePhone")}
+              </Badge>
+            ) : null}
+          </span>
+        </div>
 
-            <ReservationIdentity
-              reservationId={reservationId}
-              reservationNumber={reservationNumber}
-              status={status}
-              rentalAmount={rentalAmount}
-              rentalPaid={rentalPaid}
-              depositAmount={depositAmount}
-              depositCollected={depositCollected}
-              depositReturned={depositReturned}
-              contractSignature={contractSignature}
-            />
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center gap-2 shrink-0">
-            {canEdit && (
-              <Button variant="outline" onClick={handleEdit}>
-                <Pencil className="h-4 w-4 mr-2" />
-                {t("edit.button")}
-              </Button>
-            )}
-
-            {/* Email button */}
+        <div className="hidden shrink-0 items-center gap-m @min-[40rem]/detail:flex">
+          {canEdit || readOnly ? (
+            <Button
+              variant="outline"
+              disabled={readOnly || !canEdit}
+              onClick={onEdit}
+              data-attr="reservation-detail.header-edit"
+            >
+              <Pencil data-slot="icon" />
+              {t("edit.button")}
+              <Kbd className="pointer-coarse:hidden">{shortcuts.edit}</Kbd>
+            </Button>
+          ) : null}
+          {onPreviewEmail ? (
             <Button
               variant="outline"
               data-demo-target="reservation-preview-email"
-              disabled={readOnly && !onPreviewEmail}
-              onClick={() => (onPreviewEmail ? onPreviewEmail() : setEmailModalOpen(true))}
-              className="hidden sm:flex"
+              data-attr="reservation-detail.header-send-email"
+              onClick={onPreviewEmail}
             >
-              <Mail className="h-4 w-4 mr-2" />
+              <Mail data-slot="icon" />
               {t("actions.sendEmail")}
             </Button>
-
-            {/* Contract download button - always visible */}
+          ) : null}
+          {showContract ? (
             <Button
-              data-demo-target="download-contract"
-              disabled={readOnly && !downloadContract}
               variant="outline"
-              onClick={handleDownloadContract}
-              className="hidden sm:flex"
+              data-demo-target="download-contract"
+              data-attr="reservation-detail.header-download-contract"
+              onClick={onDownloadContract}
+              // The visible words name the contract; the key says how.
+              aria-label={t("actions.downloadContract")}
             >
-              <FileText className="h-4 w-4 mr-2" />
-              {t("contract.download")}
+              <Download data-slot="icon" />
+              {t("actions.downloadContract")}
+              <Kbd className="pointer-coarse:hidden">{shortcuts.contract}</Kbd>
             </Button>
-
-            {/* More actions dropdown */}
-            <DropdownMenu>
-              <DropdownMenuTrigger
+          ) : null}
+          <ReservationActionsMenu
+            groups={menuGroups}
+            open={menuOpen}
+            onOpenChange={onMenuOpenChange}
+            trigger={
+              <Button
+                variant="outline"
                 disabled={readOnly}
-                render={<Button variant="outline" size="icon" className="h-9 w-9" />}
+                data-attr="reservation-detail.header-more-actions"
               >
-                <MoreHorizontal className="h-4 w-4" />
-                <span className="sr-only">{tCommon("actions")}</span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                {/* Mobile-only items */}
-                <DropdownMenuItem onClick={() => setEmailModalOpen(true)} className="sm:hidden">
-                  <Mail className="h-4 w-4 mr-2" />
-                  {t("actions.sendEmail")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleDownloadContract} className="sm:hidden">
-                  <FileText className="h-4 w-4 mr-2" />
-                  {t("contract.download")}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="sm:hidden" />
-
-                {/* Common items */}
-                <DropdownMenuItem
-                  onClick={handleOpenPreparationSheet}
-                  render={
-                    <a
-                      href={`/dashboard/reservations/${reservationId}/preparation-sheet`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    />
-                  }
-                >
-                  <ClipboardList className="h-4 w-4 mr-2" />
-                  {t("preparationSheet.open")}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleCopyLink}>
-                  {copiedLink ? (
-                    <Check className="h-4 w-4 mr-2 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-4 w-4 mr-2" />
-                  )}
-                  {t("actions.copyLink")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleViewAsCustomer} disabled={isGeneratingLink}>
-                  {isGeneratingLink ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <ExternalLink className="h-4 w-4 mr-2" />
-                  )}
-                  {t("actions.viewAsCustomer")}
-                </DropdownMenuItem>
-
-                {archiveBlockers && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setArchiveDialogOpen(true)}>
-                      <Archive className="h-4 w-4 mr-2" />
-                      {t("archive.action")}
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+                {tCommon("actions")}
+                <Kbd className="pointer-coarse:hidden">{shortcuts.actions}</Kbd>
+                <ChevronDown data-slot="icon" />
+              </Button>
+            }
+          />
         </div>
+
+        <span className="shrink-0 @min-[40rem]/detail:hidden">
+          <ReservationActionsMenu
+            groups={phoneMenuGroups}
+            open={phoneMenuOpen}
+            onOpenChange={onPhoneMenuOpenChange}
+            tooltip={{ label: tCommon("actions"), shortcut: shortcuts.actions }}
+            trigger={
+              <Button
+                variant="ghost"
+                size="icon"
+                touch
+                aria-label={tCommon("actions")}
+                disabled={readOnly}
+                className="-me-m"
+                data-attr="reservation-detail.header-more-actions"
+              >
+                <Ellipsis />
+              </Button>
+            }
+          />
+        </span>
       </div>
-
-      {/* Email Modal */}
-      {!readOnly && (
-        <SendEmailModal
-          open={emailModalOpen}
-          onOpenChange={setEmailModalOpen}
-          reservationId={reservationId}
-          reservationNumber={reservationNumber}
-          customer={customer}
-          status={status}
-          isFullyPaid={isFullyPaid}
-          sentEmails={sentEmails}
-        />
-      )}
-
-      {archiveBlockers && (
-        <ReservationArchiveDialog
-          open={archiveDialogOpen}
-          onOpenChange={setArchiveDialogOpen}
-          reservationId={reservationId}
-          blockers={archiveBlockers}
-        />
-      )}
-    </>
+    </header>
   );
 }

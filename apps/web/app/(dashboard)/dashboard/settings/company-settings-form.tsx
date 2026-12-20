@@ -11,12 +11,14 @@ import { z } from "zod";
 
 import type { StoreSettings } from "@louez/types";
 import { isSupportedCurrency } from "@louez/utils";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, toastManager } from "@louez/ui";
-import { BuildingIcon } from "@louez/ui/icons";
+import { toastManager } from "@louez/ui";
+import { getTimezoneForCountry } from "@louez/utils/countries";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
+import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { SUPPORTED_CURRENCIES, getDefaultCurrencyForCountry } from "@/lib/utils/currency";
@@ -42,9 +44,11 @@ const createCompanySettingsSchema = (storedCurrency: string | null) =>
 
 interface CompanySettingsFormProps {
   settings: StoreSettings | null;
+  /** The store's own address (edited with its contact details), shown on contracts by default. */
+  storeAddress: string | null;
 }
 
-export const CompanySettingsForm = ({ settings }: CompanySettingsFormProps) => {
+export const CompanySettingsForm = ({ settings, storeAddress }: CompanySettingsFormProps) => {
   const router = useRouter();
   const t = useTranslations("dashboard.settings");
   const tErrors = useTranslations("errors");
@@ -87,7 +91,7 @@ export const CompanySettingsForm = ({ settings }: CompanySettingsFormProps) => {
     },
   });
 
-  const isDirty = useStore(form.store, (state) => state.isDirty);
+  const { isDirty, changeCount } = useUnsavedChanges(form);
   const billingAddressSameAsStore = useStore(
     form.store,
     (state) => state.values.billingAddressSameAsStore,
@@ -96,45 +100,53 @@ export const CompanySettingsForm = ({ settings }: CompanySettingsFormProps) => {
   const billingCity = useStore(form.store, (state) => state.values.billingCity);
   const billingPostalCode = useStore(form.store, (state) => state.values.billingPostalCode);
   const billingCountry = useStore(form.store, (state) => state.values.billingCountry);
+  // The time zone follows the country (settings.updateCompany): shown live, so
+  // picking a country says what it changes.
+  const country = useStore(form.store, (state) => state.values.country);
+  const timezone = getTimezoneForCountry(country).replaceAll("_", " ");
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-4 sm:space-y-6">
+      <form.Form className="space-y-xl sm:space-y-xxl">
         <RootError error={rootError} />
 
-        <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BuildingIcon className="h-5 w-5 shrink-0" />
-              {t("companySettings.localization.title")}
-            </CardTitle>
-            <CardDescription>{t("companySettings.localization.description")}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <form.AppField name="country">
-              {(field) => (
-                <field.CountrySelect
-                  label={t("storeSettings.country")}
-                  // A new country brings its usual currency along; the store can still override it.
-                  onValueChange={(country) =>
-                    form.setFieldValue("currency", getDefaultCurrencyForCountry(country))
-                  }
-                />
-              )}
-            </form.AppField>
+        {/* No title: "Pays et devise" only repeated the two labels. What each one
+            changes is now said on its own row. */}
+        <SettingsSection>
+          <form.AppField name="country">
+            {(field) => (
+              <SettingsRow
+                label={t("storeSettings.country")}
+                description={t("companySettings.localization.countryDescription", { timezone })}
+                htmlFor={field.name}
+                control={
+                  <field.CountrySelect
+                    // A new country brings its usual currency along; the store can still override it.
+                    onValueChange={(nextCountry) =>
+                      form.setFieldValue("currency", getDefaultCurrencyForCountry(nextCountry))
+                    }
+                  />
+                }
+              />
+            )}
+          </form.AppField>
 
-            <form.AppField name="currency">
-              {(field) => (
-                <field.CurrencySelect
-                  label={t("storeSettings.currency")}
-                  description={t("storeSettings.currencyDescription")}
-                  currencies={SUPPORTED_CURRENCIES}
-                  legacyCurrency={legacyCurrency}
-                />
-              )}
-            </form.AppField>
-          </CardContent>
-        </Card>
+          <form.AppField name="currency">
+            {(field) => (
+              <SettingsRow
+                label={t("storeSettings.currency")}
+                description={t("companySettings.localization.currencyDescription")}
+                htmlFor={field.name}
+                control={
+                  <field.CurrencySelect
+                    currencies={SUPPORTED_CURRENCIES}
+                    legacyCurrency={legacyCurrency}
+                  />
+                }
+              />
+            )}
+          </form.AppField>
+        </SettingsSection>
 
         <StoreSettingsBillingSection
           form={form}
@@ -143,10 +155,12 @@ export const CompanySettingsForm = ({ settings }: CompanySettingsFormProps) => {
           billingCity={billingCity}
           billingPostalCode={billingPostalCode}
           billingCountry={billingCountry}
+          storeAddress={storeAddress}
         />
 
         <FloatingSaveBar
           isDirty={isDirty}
+          changeCount={changeCount}
           isLoading={updateCompany.isPending}
           onReset={() => form.reset()}
         />

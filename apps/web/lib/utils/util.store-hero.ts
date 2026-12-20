@@ -17,9 +17,10 @@ export interface StoreHeroPresentation {
   textOnPhoto: boolean;
 }
 
-export const DEFAULT_HERO_LAYOUT: StoreHeroLayout = "cover";
-export const DEFAULT_HERO_ALIGN: StoreHeroAlign = "center";
-export const DEFAULT_HERO_VERTICAL_ALIGN: StoreHeroVerticalAlign = "end";
+/** A store that never chose: photo beside the text, the text on the right, vertically centred. */
+export const DEFAULT_HERO_LAYOUT: StoreHeroLayout = "split";
+export const DEFAULT_HERO_ALIGN: StoreHeroAlign = "end";
+export const DEFAULT_HERO_VERTICAL_ALIGN: StoreHeroVerticalAlign = "center";
 
 interface ResolveStoreHeroPresentationInput {
   theme: Pick<StoreTheme, "heroLayout" | "heroAlign" | "heroVerticalAlign"> | null | undefined;

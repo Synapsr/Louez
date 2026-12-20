@@ -103,8 +103,9 @@ export function createDemoReservationPages(
   booking: DemoBooking,
   locale?: Locale,
   busy = false,
+  catalogProducts = getDemoProducts(locale),
+  firstStatus: ReservationStatus = "confirmed",
 ) {
-  const DEMO_PRODUCTS = getDemoProducts(locale);
   const bookings: DemoBooking[] = [];
   const slots: DemoSlot[] = Array.from({ length: 24 }, (_, index) => {
     const start = new Date(period.start);
@@ -113,28 +114,36 @@ export function createDemoReservationPages(
     start.setDate(start.getDate() + offset);
     end.setDate(end.getDate() + offset + (index < 3 ? 0 : 2 + (index % 4)));
     return {
-      productIndex: index % DEMO_PRODUCTS.length,
+      productIndex: index % catalogProducts.length,
       quantity: index === 1 ? 1 : 2,
       start,
       end,
-      status: index % 5 === 4 ? "pending" : index % 5 === 3 ? "ongoing" : "confirmed",
+      status:
+        index === 0
+          ? firstStatus
+          : index % 5 === 4
+            ? "pending"
+            : index % 5 === 3
+              ? "ongoing"
+              : "confirmed",
     };
   });
   if (busy) {
     slots.push(
       ...createBusyWeek(
         period,
-        DEMO_PRODUCTS.map((product) => product.quantity),
+        catalogProducts.map((product) => product.quantity),
       ),
     );
   }
   const rows: DemoReservation[] = slots.map(
     ({ productIndex, quantity, start, end, status }, index) => {
-      const product = DEMO_PRODUCTS[productIndex];
+      const product = catalogProducts[productIndex];
       const selectedBooking =
         index === 0
           ? booking
-          : (getDemoCart({ [product.id]: quantity }, { start, end }, locale).booking ?? {
+          : (getDemoCart({ [product.id]: quantity }, { start, end }, locale, catalogProducts)
+              .booking ?? {
               productIndex,
               quantity,
               selected: {},
@@ -142,7 +151,7 @@ export function createDemoReservationPages(
               period: { start, end },
             });
       bookings.push(selectedBooking);
-      const display = getDemoReservationItems(selectedBooking, locale);
+      const display = getDemoReservationItems(selectedBooking, locale, catalogProducts);
       return {
         id: `demo-reservation-${index}`,
         number: String(1042 + index),
@@ -155,6 +164,12 @@ export function createDemoReservationPages(
         endDate: end,
         subtotalAmount: display.subtotalAmount,
         depositAmount: display.depositAmount,
+        depositStatus:
+          status === "pending" ? "pending" : status === "completed" ? "released" : "authorized",
+        depositAuthorizationExpiresAt:
+          status === "ongoing" || status === "confirmed"
+            ? new Date(end.getTime() + 86_400_000)
+            : null,
         totalAmount: display.subtotalAmount,
         customer: getDemoCustomer(index),
         items: (display.items ?? []).map((item, lineIndex) => ({
@@ -164,9 +179,10 @@ export function createDemoReservationPages(
           productSnapshot: { name: item.product?.name ?? product.name },
           product: {
             id:
-              DEMO_PRODUCTS[(selectedBooking.lines ?? [selectedBooking])[lineIndex].productIndex]
+              catalogProducts[(selectedBooking.lines ?? [selectedBooking])[lineIndex].productIndex]
                 ?.id ?? product.id,
             name: item.product?.name ?? product.name,
+            images: item.product?.images,
           },
         })),
         rentalPaid: status === "pending" ? "0.00" : display.subtotalAmount,
@@ -198,8 +214,10 @@ export function createDemoReservationPages(
     returnCity: null,
     returnPostalCode: null,
     returnCountry: null,
+    pickupLocationSnapshot: null,
+    returnLocationSnapshot: null,
     items: row.items.map((item) => {
-      const product = DEMO_PRODUCTS.find((entry) => entry.id === item.product?.id);
+      const product = catalogProducts.find((entry) => entry.id === item.product?.id);
       return {
         ...item,
         product: item.product
@@ -208,7 +226,7 @@ export function createDemoReservationPages(
       };
     }),
   }));
-  const products: Product[] = DEMO_PRODUCTS.map((product) => ({
+  const products: Product[] = catalogProducts.map((product) => ({
     id: product.id,
     name: product.name,
     quantity: product.quantity ?? 0,

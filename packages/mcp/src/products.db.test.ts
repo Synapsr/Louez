@@ -474,37 +474,50 @@ describe("products tools (database)", { skip: skipWithoutTestDatabase() }, () =>
         .from(louezDb.productUnitDowntimes)
         .where(orm.eq(louezDb.productUnitDowntimes.productUnitId, unitId as string));
 
-    // Duplicating takes no body: one that names another product is refused,
-    // and nothing is copied.
+    // The optional name belongs to the copy. A body cannot change the source product.
     const operations = await recorded();
-    for (const body of [JSON.stringify({ id: b.id }), JSON.stringify({ id: a.id })]) {
+    for (const body of [
+      JSON.stringify({ id: b.id }),
+      JSON.stringify({ id: b.id, name: "Paddle C" }),
+    ]) {
       const refused = await send("POST", `/products/${a.id}/duplicate`, json, body);
-      assert.equal(refused.status, 415, body);
+      assert.equal(refused.status, 400, body);
       assert.deepEqual(((await refused.json()) as { data: Json }).data, {
-        code: "UNSUPPORTED_MEDIA_TYPE",
+        code: "PATH_PARAMETER_CONFLICT",
         retryable: false,
-        details: { contentTypes: [] },
+        details: { parameter: "id" },
       });
     }
     assert.deepEqual(await names(), ["Paddle A", "Paddle B"]);
     assert.equal(await recorded(), operations, "no operation recorded");
 
-    // No body, an empty one, or JSON's empty object: the product of the path is copied.
+    // With no name the copy gets the default name, even if the body repeats the path id.
     for (const [headers, body] of [
       [{}, undefined],
       [json, ""],
       [json, "{}"],
+      [json, JSON.stringify({ id: a.id })],
     ] as const) {
       const copied = await send("POST", `/products/${a.id}/duplicate`, headers, body);
       assert.equal(copied.status, 200, `${JSON.stringify(headers)} ${body}`);
       assert.equal(((await copied.json()) as Json).name, "Paddle A (copy)");
     }
+    const named = await send(
+      "POST",
+      `/products/${a.id}/duplicate`,
+      json,
+      JSON.stringify({ name: "Paddle C" }),
+    );
+    assert.equal(named.status, 200, await named.clone().text());
+    assert.equal(((await named.json()) as Json).name, "Paddle C");
     assert.deepEqual(await names(), [
       "Paddle A",
       "Paddle A (copy)",
       "Paddle A (copy)",
       "Paddle A (copy)",
+      "Paddle A (copy)",
       "Paddle B",
+      "Paddle C",
     ]);
 
     // A downtime asked through unit A's path, for unit B in the body: refused

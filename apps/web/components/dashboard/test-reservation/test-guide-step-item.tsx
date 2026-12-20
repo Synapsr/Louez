@@ -13,10 +13,12 @@ interface TestGuideStepItemProps {
 
 /** One step of the test reservation's guide: its number, or a check once done. */
 export const TestGuideStepItem = ({ index, label, done, current }: TestGuideStepItemProps) => (
-  <li className="flex items-center gap-2">
+  <li className="flex items-center gap-m">
     <span
       className={cn(
-        "flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-medium tabular-nums",
+        "flex size-5 shrink-0 items-center justify-center",
+        "corner-full edge-s",
+        "text-body-xs font-medium tabular-nums",
         done
           ? "border-primary bg-primary/10 text-primary"
           : current
@@ -26,7 +28,7 @@ export const TestGuideStepItem = ({ index, label, done, current }: TestGuideStep
     >
       {done ? <Check className="size-3" strokeWidth={3} /> : index}
     </span>
-    <span className={cn("text-sm", done && "text-muted-foreground", current && "font-medium")}>
+    <span className={cn("text-body-m", done && "text-muted-foreground", current && "font-medium")}>
       {label}
     </span>
   </li>

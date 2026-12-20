@@ -21,6 +21,13 @@ import { remainingListSlots } from "@/components/dashboard/util.product-list-lim
 
 import type { ProductFormComponentApi, ProductFormValues, RateTierInput } from "../types";
 
+/** A tier added on the curve snaps to a round duration: « 11 j », never « 10 j 47 min ». */
+export function snapTierMinutes(atMinutes: number): number {
+  return atMinutes >= 1440
+    ? Math.round(atMinutes / 1440) * 1440
+    : Math.max(60, Math.round(atMinutes / 60) * 60);
+}
+
 export function toNumber(value: string | undefined): number {
   const parsed = Number.parseFloat((value ?? "").replace(",", "."));
   return Number.isFinite(parsed) ? parsed : 0;
@@ -179,10 +186,17 @@ export function usePricingMath({
       .map((rate) => rate.period)
       .filter((period) => period > basePeriodMinutes)
       .sort((a, b) => a - b)[0];
-    if (nextPeriod) return Math.ceil((basePeriodMinutes + nextPeriod) / 2);
     // No tier yet: land halfway into a second base period, where "whole periods"
     // charges double and "prorated" charges one and a half.
-    return Math.ceil(basePeriodMinutes * 1.5);
+    const upper = nextPeriod ?? basePeriodMinutes * 2;
+    const middle = Math.ceil((basePeriodMinutes + upper) / 2);
+    // A whole number of days reads as a real stay (« 2 jours », not « 10 j 12 h »)
+    // when one fits strictly between the two durations.
+    const DAY = 1440;
+    const wholeDays = Math.round(middle / DAY) * DAY;
+    return basePeriodMinutes >= DAY && wholeDays > basePeriodMinutes && wholeDays < upper
+      ? wholeDays
+      : middle;
   }, [basePeriodMinutes, validRates]);
 
   /**
@@ -200,12 +214,7 @@ export function usePricingMath({
       let duration: number;
       let unit: DurationUnit;
       if (atMinutes) {
-        // Snap to a round duration so the anchor reads as "11 j", never "10 j 47 min".
-        const snapped =
-          atMinutes >= 1440
-            ? Math.round(atMinutes / 1440) * 1440
-            : Math.max(60, Math.round(atMinutes / 60) * 60);
-        ({ duration, unit } = minutesToPriceDuration(snapped));
+        ({ duration, unit } = minutesToPriceDuration(snapTierMinutes(atMinutes)));
       } else {
         unit = last?.unit ?? baseRate.unit;
         const current = last?.duration ?? baseRate.duration;

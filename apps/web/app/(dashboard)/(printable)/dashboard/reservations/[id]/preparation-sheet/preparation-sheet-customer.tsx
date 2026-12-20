@@ -2,42 +2,29 @@
 
 import { useTranslations } from "next-intl";
 
-import type {
-  PreparationFieldValue,
-  PreparationSheetOutput,
-} from "@louez/api/contracts/reservation-preparation-sheet";
-
-import { PreparationSheetFieldValue } from "./preparation-sheet-field-value";
+import type { PreparationSheetOutput } from "@louez/api/contracts/reservation-preparation-sheet";
 
 interface PreparationSheetCustomerProps {
   customer: NonNullable<PreparationSheetOutput["customer"]>;
-  fields: PreparationFieldValue[];
 }
 
-/** Who the goods are for, how to reach them, and the custom fields the store keeps on them. */
-export const PreparationSheetCustomer = ({ customer, fields }: PreparationSheetCustomerProps) => {
+/** Who the goods are for and how to reach them: the last cell of the sheet's top strip. */
+export const PreparationSheetCustomer = ({ customer }: PreparationSheetCustomerProps) => {
   const t = useTranslations("dashboard.reservations.preparationSheet");
-  const contact = [customer.phone, customer.email].filter(Boolean).join(" · ");
-
   return (
-    <section className="border-b py-5 break-inside-avoid">
-      <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {t("customer")}
-      </h2>
-      <p className="mt-1 text-base font-semibold">
+    <div className="min-w-0 p-l break-inside-avoid">
+      <h2 className="text-body-s font-medium text-muted-foreground">{t("customer")}</h2>
+      <p className="mt-xs font-medium break-words">
         {customer.firstName} {customer.lastName}
         {customer.companyName ? (
-          <span className="font-normal text-muted-foreground"> · {customer.companyName}</span>
+          <span className="font-regular text-muted-foreground"> · {customer.companyName}</span>
         ) : null}
       </p>
-      {contact ? <p className="mt-0.5 text-sm">{contact}</p> : null}
-      {fields.length > 0 ? (
-        <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 print:grid-cols-2">
-          {fields.map((field) => (
-            <PreparationSheetFieldValue key={field.id} field={field} />
-          ))}
-        </dl>
-      ) : null}
-    </section>
+      {[customer.phone, customer.email].filter(Boolean).map((line) => (
+        <p key={line} className="mt-xxs text-body-s break-words">
+          {line}
+        </p>
+      ))}
+    </div>
   );
 };

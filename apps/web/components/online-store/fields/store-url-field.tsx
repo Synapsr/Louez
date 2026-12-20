@@ -33,14 +33,14 @@ export const StoreUrlField = ({ slug }: StoreUrlFieldProps) => {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-m">
         <Label>{t("storeUrl")}</Label>
-        <div className="flex h-9 min-w-0 items-center gap-2 rounded-lg bg-muted/60 pr-1 pl-3">
+        <div className="flex h-9 min-w-0 items-center gap-m corner-m bg-muted pr-xs pl-l">
           <a
             href={storefrontUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-w-0 flex-1 items-center gap-1.5 text-sm hover:underline"
+            className="flex min-w-0 flex-1 items-center gap-s text-body-m hover:underline"
           >
             <span className="truncate">{storefrontLabel}</span>
             <ExternalLinkIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />

@@ -39,7 +39,7 @@ test("a client whose codes go to Cursor alone shows Cursor and where the code go
 
 test("another declared name follows in small text, attributed, never as the title", () => {
   const html = render({ ...registered, name: "Evil", destination: cursor });
-  assert.match(html, /<p class="text-lg font-semibold">Cursor<\/p>/);
+  assert.match(html, /<p class="text-body-l font-heavy">Cursor<\/p>/);
   assert.match(html, /Nom déclaré par l’application : Evil/);
 
   const fromDocument = render({

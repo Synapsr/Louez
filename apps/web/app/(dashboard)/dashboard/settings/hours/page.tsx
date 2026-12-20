@@ -19,7 +19,7 @@ export default async function HoursPage() {
   const t = await getTranslations("dashboard.settings");
 
   return (
-    <SettingsPageShell title={t("hours")} description={t("businessHours.description")} width="wide">
+    <SettingsPageShell title={t("hours")} description={t("businessHours.description")}>
       <BusinessHoursForm store={store} />
     </SettingsPageShell>
   );

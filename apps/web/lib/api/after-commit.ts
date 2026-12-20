@@ -67,7 +67,7 @@ function settingsPaths(
 ): Array<string | { path: string; type: "layout" }> {
   switch (section) {
     case "company":
-      return ["/dashboard/settings", "/dashboard"];
+      return ["/dashboard/settings", "/dashboard/settings/company", "/dashboard"];
     case "reservationRules":
       return ["/dashboard/settings/reservations", "/dashboard/settings", "/dashboard"];
     case "businessHours":
@@ -97,16 +97,9 @@ function pathsToRevalidate(event: ApiEvent): Array<string | { path: string; type
       return ["/dashboard/products"];
     case "product.updated":
     case "product.units.changed":
-      return [
-        "/dashboard/products",
-        `/dashboard/products/${event.productId}`,
-        `/dashboard/products/${event.productId}/edit`,
-      ];
+      return ["/dashboard/products", `/dashboard/products/${event.productId}`];
     case "product.seasonalPricing.changed":
-      return [
-        `/dashboard/products/${event.productId}`,
-        `/dashboard/products/${event.productId}/edit`,
-      ];
+      return [`/dashboard/products/${event.productId}`];
     case "reservation.statusChanged":
       return ["/dashboard/reservations", `/dashboard/reservations/${event.reservationId}`];
     case "reservation.notesUpdated":

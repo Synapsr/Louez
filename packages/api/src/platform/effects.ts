@@ -206,7 +206,14 @@ export interface ApiEffectPayloads {
        */
       currency?: string | null;
     };
-    items: Array<{ name: string; quantity: number; unitPrice: string; totalPrice: string }>;
+    items: Array<{
+      name: string;
+      quantity: number;
+      unitPrice: string;
+      totalPrice: string;
+      /** The product's first photo, as stored; absent on a row queued before it. */
+      image?: string | null;
+    }>;
     rejectionReason: string | null;
   };
   /**

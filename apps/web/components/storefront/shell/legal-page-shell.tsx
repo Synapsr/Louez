@@ -13,7 +13,7 @@ interface LegalPageShellProps {
 export const LegalPageShell = ({ title, children }: LegalPageShellProps) => (
   <StorefrontSection width="narrow">
     <BackLink href="/" />
-    <SectionHeader level="h1" title={title} className="mt-2" />
-    <div className="flex flex-col gap-6 sm:gap-8">{children}</div>
+    <SectionHeader level="h1" title={title} className="mt-m" />
+    <div className="flex flex-col gap-xxl sm:gap-[calc(var(--space-xxl)*4/3)]">{children}</div>
   </StorefrontSection>
 );

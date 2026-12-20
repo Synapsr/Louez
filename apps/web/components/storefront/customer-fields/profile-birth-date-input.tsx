@@ -38,7 +38,7 @@ export const ProfileBirthDateInput = ({
   const hintsId = `${id}-hints`;
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-m">
       <Label htmlFor={id} data-error={Boolean(error)}>
         {collectMode === "required" ? label : t("optionalLabel", { label })}
       </Label>

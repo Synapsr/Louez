@@ -44,17 +44,17 @@ export const PanelTilePicker = <TValue extends string>({
     }}
     aria-label={ariaLabel}
     aria-labelledby={ariaLabelledBy}
-    className={cn("grid gap-2", COLUMN_CLASS_NAMES[columns])}
+    className={cn("grid gap-m", COLUMN_CLASS_NAMES[columns])}
   >
     {options.map((option) => (
-      <label key={option.value} className="group/tile flex min-w-0 cursor-pointer flex-col gap-1.5">
+      <label key={option.value} className="group/tile flex min-w-0 cursor-pointer flex-col gap-s">
         <span className="sr-only">
           <Radio value={option.value} />
         </span>
-        <span className="block rounded-lg ring-1 ring-border transition-shadow group-hover/tile:ring-foreground/30 group-has-focus-visible/tile:ring-2 group-has-focus-visible/tile:ring-ring group-has-data-checked/tile:ring-2 group-has-data-checked/tile:ring-primary">
+        <span className="block corner-m ring-1 ring-border transition-shadow group-hover/tile:ring-foreground/30 group-has-focus-visible/tile:ring-2 group-has-focus-visible/tile:ring-ring group-has-data-checked/tile:ring-2 group-has-data-checked/tile:ring-primary">
           {option.preview}
         </span>
-        <span className="truncate text-center text-muted-foreground text-xs group-has-data-checked/tile:font-medium group-has-data-checked/tile:text-foreground">
+        <span className="truncate text-center text-muted-foreground text-body-s group-has-data-checked/tile:font-medium group-has-data-checked/tile:text-foreground">
           {option.label}
         </span>
       </label>

@@ -31,8 +31,8 @@ export function SourceClientPage() {
     <>
       <OnboardingStepHeader title={t("title")} description={t("description")} />
       <form.AppForm>
-        <form.Form className="space-y-6">
-          <div className="space-y-1">
+        <form.Form className="space-y-xxl">
+          <div className="space-y-xs">
             <form.Field name="channel">
               {(field) => (
                 <RadioGroup
@@ -42,12 +42,12 @@ export function SourceClientPage() {
                       field.handleChange(value as AcquisitionChannel);
                     }
                   }}
-                  className="gap-1"
+                  className="gap-xs"
                 >
                   {ACQUISITION_CHANNELS.map((option) => (
                     <Label
                       key={option}
-                      className="hover:bg-accent/30 has-data-checked:bg-accent/50 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-normal transition-colors"
+                      className="hover:bg-accent/30 has-data-checked:bg-accent/50 flex cursor-pointer items-center gap-l corner-m px-l py-l text-body-m font-regular transition-colors"
                     >
                       <Radio value={option} />
                       {t(CHANNEL_LABEL_KEY[option])}
@@ -72,7 +72,7 @@ export function SourceClientPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-3 pt-2">
+          <div className="flex items-center gap-l pt-m">
             <Button
               type="button"
               variant="ghost"

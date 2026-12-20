@@ -3,6 +3,7 @@
 import { AlertCircleIcon, ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Alert, AlertTitle } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
@@ -53,21 +54,35 @@ export const ReservationListCard = ({
       href={`/account/reservations/${reservation.id}`}
       prefetch={prefetch}
       data-demo-reservation={reservation.id}
-      onClick={onOpenReservation ? (event) => {
-        event.preventDefault();
-        onOpenReservation(reservation.id);
-      } : undefined}
+      onClick={
+        onOpenReservation
+          ? (event) => {
+              event.preventDefault();
+              onOpenReservation(reservation.id);
+            }
+          : undefined
+      }
       className={cn(
-        "group relative flex flex-col rounded-2xl bg-card p-1 shadow-card outline-none",
+        "group relative flex flex-col",
+        "corner-xl p-xs",
+        "bg-card shadow-card outline-none",
         "transition-shadow duration-150 hover:ring-1 hover:ring-foreground/12",
         "focus-visible:ring-2 focus-visible:ring-ring",
-        closed && "opacity-60",
       )}
     >
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="flex items-center gap-l sm:gap-xl">
         {/* Inset image, its radius concentric with the card's (16px − 4px of
             padding). Kept even without a photo, so every row lines up. */}
-        <div className="relative aspect-4/3 w-20 shrink-0 overflow-hidden rounded-xl bg-muted shadow-[0_0_1px_0.75px_var(--color-border)] sm:w-24">
+        {/* A past rental fades its photo only: the text keeps its contrast. */}
+        <div
+          className={cn(
+            "relative aspect-4/3 w-20 shrink-0 overflow-hidden",
+            "corner-l",
+            "bg-muted shadow-hairline",
+            "sm:w-24",
+            closed && "opacity-60",
+          )}
+        >
           <ProductImage
             src={reservation.products[0]?.imageUrl ?? undefined}
             alt=""
@@ -78,12 +93,12 @@ export const ReservationListCard = ({
           />
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-1 py-1">
-          <div className="flex items-center gap-2">
-            <h3 className="truncate font-medium leading-snug">{title}</h3>
+        <div className="flex min-w-0 flex-1 flex-col gap-xs py-xs">
+          <div className="flex items-center gap-m">
+            <h3 className="truncate font-medium">{title}</h3>
             <ReservationStatusBadge status={reservation.status} className="shrink-0" />
           </div>
-          <p className="truncate text-sm text-muted-foreground">
+          <p className="truncate text-body-m text-muted-foreground">
             <span className="tabular-nums">#{reservation.number}</span>
             <span aria-hidden> · </span>
             {reservation.periodLabel}
@@ -92,17 +107,18 @@ export const ReservationListCard = ({
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 pe-2 sm:gap-2 sm:pe-3">
+        <div className="flex shrink-0 items-center gap-xs pe-m sm:gap-m sm:pe-l">
           <Price amount={reservation.totalAmount} size="md" />
           <ChevronRightIcon aria-hidden className="size-4 text-muted-foreground" />
         </div>
       </div>
 
       {reservation.requiredAction ? (
-        <p className="mt-1 flex items-center gap-2 rounded-xl bg-warning/12 px-3 py-2 text-sm font-medium text-warning">
-          <AlertCircleIcon aria-hidden className="size-4 shrink-0" />
-          <span className="min-w-0">{t(`actionRequired.${reservation.requiredAction}`)}</span>
-        </p>
+        // A standing note on a list row, not a live announcement: no `alert` role.
+        <Alert variant="warning" role={undefined} className="mt-xs">
+          <AlertCircleIcon />
+          <AlertTitle>{t(`actionRequired.${reservation.requiredAction}`)}</AlertTitle>
+        </Alert>
       ) : null}
     </StorefrontLink>
   );

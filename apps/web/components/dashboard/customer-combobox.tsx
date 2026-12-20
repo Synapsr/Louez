@@ -27,8 +27,46 @@ import { Popover, PopoverContent, PopoverTrigger } from "@louez/ui";
 import { Avatar, AvatarFallback } from "@louez/ui";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { cn } from "@louez/utils";
+import { customerMatchesSearch, parseCustomerSearch } from "@louez/validations";
 
 import type { DashboardCustomer } from "./customer.types";
+import { getCustomerDisplayName } from "./util.customer-display-name";
+
+/**
+ * How many customers the list draws at once. A store's whole file (hundreds)
+ * drawn on every opening made the list slow to open; the search finds the rest.
+ */
+const VISIBLE_CUSTOMERS = 40;
+
+/** Avatar, then the company (person second) or the person (email second). */
+export function CustomerIdentity({ customer }: { customer: DashboardCustomer }) {
+  const personName = `${customer.firstName} ${customer.lastName}`.trim();
+  const company = customer.customerType === "business" ? customer.companyName?.trim() : null;
+  const title = getCustomerDisplayName(customer);
+  const initials = company
+    ? company
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((word) => word.charAt(0))
+        .join("")
+    : `${customer.firstName.charAt(0)}${customer.lastName.charAt(0)}`;
+
+  return (
+    <>
+      <Avatar className="h-8 w-8 shrink-0">
+        <AvatarFallback className="bg-muted text-foreground text-body-s">
+          {initials.toUpperCase()}
+        </AvatarFallback>
+      </Avatar>
+      <div className="min-w-0 flex-1 text-left">
+        <p className="truncate font-medium">{title}</p>
+        <p className="text-muted-foreground truncate text-body-s font-regular">
+          {company ? `${personName} · ${customer.email}` : customer.email}
+        </p>
+      </div>
+    </>
+  );
+}
 
 interface CustomerComboboxProps {
   customers: DashboardCustomer[];
@@ -53,27 +91,24 @@ export function CustomerCombobox({
   const [open, setOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
   const scrollPositionRef = React.useRef<{ x: number; y: number } | null>(null);
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
   // Set while closing to hand over to a dialog, so the popover doesn't steal focus back.
   const skipFinalFocusRef = React.useRef(false);
 
   const selectedCustomer = customers.find((customer) => customer.id === value);
 
+  // The customer list's search rule: name in any order, phone however typed.
   const filteredCustomers = React.useMemo(() => {
-    if (!searchQuery) return customers;
+    if (!searchQuery.trim()) return customers;
 
-    const query = searchQuery.toLowerCase();
-    return customers.filter((customer) => {
-      const fullName = `${customer.firstName} ${customer.lastName}`.toLowerCase();
-      const email = customer.email.toLowerCase();
-      const phone = customer.phone?.toLowerCase() || "";
-
-      return fullName.includes(query) || email.includes(query) || phone.includes(query);
-    });
+    const terms = parseCustomerSearch(searchQuery);
+    return customers.filter((customer) => customerMatchesSearch(customer, terms));
   }, [customers, searchQuery]);
-
-  const getInitials = (firstName: string, lastName: string) => {
-    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-  };
+  const visibleCustomers = React.useMemo(
+    () => filteredCustomers.slice(0, VISIBLE_CUSTOMERS),
+    [filteredCustomers],
+  );
+  const hiddenCount = filteredCustomers.length - visibleCustomers.length;
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
@@ -112,8 +147,10 @@ export function CustomerCombobox({
       variant="outline"
       role="combobox"
       aria-expanded={open}
+      // A combobox takes no name from its content: the selected customer stays its value.
+      aria-label={t("selectCustomer")}
       className={cn(
-        "h-auto min-h-[44px] w-full min-w-0 justify-between py-2 *:w-full",
+        "h-auto min-h-[44px] w-full min-w-0 justify-between py-m *:w-full",
         !value && "text-muted-foreground",
         className,
       )}
@@ -124,26 +161,16 @@ export function CustomerCombobox({
   const triggerChildren = (
     <>
       {selectedCustomer ? (
-        <div className="flex min-w-0 items-center gap-3 w-full">
-          <Avatar className="h-8 w-8 shrink-0">
-            <AvatarFallback className="bg-primary/10 text-primary text-xs">
-              {getInitials(selectedCustomer.firstName, selectedCustomer.lastName)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 text-left">
-            <p className="text-foreground truncate font-medium">
-              {selectedCustomer.firstName} {selectedCustomer.lastName}
-            </p>
-            <p className="text-muted-foreground truncate text-xs">{selectedCustomer.email}</p>
-          </div>
+        <div className="flex min-w-0 items-center gap-l w-full">
+          <CustomerIdentity customer={selectedCustomer} />
         </div>
       ) : (
-        <div className="flex items-center gap-2 w-full">
+        <div className="flex items-center gap-m w-full">
           <Search className="h-4 w-4" />
           <span>{t("selectCustomer")}</span>
         </div>
       )}
-      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+      <ChevronsUpDown className="ml-m h-4 w-4 shrink-0 opacity-50" />
     </>
   );
 
@@ -161,8 +188,11 @@ export function CustomerCombobox({
   };
 
   const command = (
-    <Command open items={filteredCustomers}>
+    // Already filtered by the search rule: the autocomplete's own text filter
+    // would call a phone or a reversed name "not found" above its results.
+    <Command open items={visibleCustomers} filter={null}>
       <CommandInput
+        ref={searchInputRef}
         autoFocus={false}
         placeholder={t("placeholder")}
         value={searchQuery}
@@ -172,10 +202,13 @@ export function CustomerCombobox({
       {/* The list owns the scrolling in both shells, so the sheet never stacks
           its own scroll container on top of this one. */}
       <CommandList
-        className={cn("max-h-[min(calc(100vh-12rem),22rem)]", isMobile && "max-h-[50vh]")}
+        className={cn(
+          "max-h-[min(calc(var(--available-height,100vh)-8rem),22rem)]",
+          isMobile && "max-h-[50vh]",
+        )}
       >
         <CommandGroup>
-          {filteredCustomers.map((customer) => (
+          {visibleCustomers.map((customer) => (
             <CommandItem
               key={customer.id}
               value={customer.id}
@@ -184,21 +217,11 @@ export function CustomerCombobox({
                 setOpen(false);
                 setSearchQuery("");
               }}
-              className="flex items-center gap-3 py-3"
+              className="flex items-center gap-l py-l"
             >
-              <Avatar className="h-8 w-8 shrink-0">
-                <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                  {getInitials(customer.firstName, customer.lastName)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">
-                  {customer.firstName} {customer.lastName}
-                </p>
-                <p className="text-muted-foreground truncate text-xs">{customer.email}</p>
-              </div>
+              <CustomerIdentity customer={customer} />
               {customer.phone && (
-                <span className="text-muted-foreground max-w-24 truncate text-xs">
+                <span className="text-muted-foreground max-w-24 truncate text-body-s">
                   {customer.phone}
                 </span>
               )}
@@ -211,15 +234,20 @@ export function CustomerCombobox({
             </CommandItem>
           ))}
         </CommandGroup>
+        {hiddenCount > 0 && (
+          <p className="text-muted-foreground px-l py-m text-body-s">
+            {t("moreHint", { count: hiddenCount })}
+          </p>
+        )}
       </CommandList>
       {/* On the phone the create action is a real sheet action instead of a
           row pinned under the list — see the drawer footer below. */}
       {onCreateRequest && !isMobile && (
-        <CommandFooter className="p-2">
+        <CommandFooter className="p-m">
           <Button
             type="button"
             variant="ghost"
-            className="w-full justify-start gap-2 text-sm"
+            className="w-full justify-start gap-m text-body-m"
             onClick={handleCreateRequest}
           >
             <UserPlus className="h-4 w-4 shrink-0" />
@@ -236,15 +264,16 @@ export function CustomerCombobox({
     return (
       <Drawer open={open} onOpenChange={handleOpenChange} position="bottom">
         <DrawerTrigger render={trigger}>{triggerChildren}</DrawerTrigger>
-        <DrawerPopup showCloseButton finalFocus={finalFocus}>
-          <DrawerHeader className="pb-2">
+        {/* The search takes the first keystroke: the sheet would focus its close button. */}
+        <DrawerPopup showCloseButton initialFocus={searchInputRef} finalFocus={finalFocus}>
+          <DrawerHeader className="pb-m">
             <DrawerTitle>{t("selectCustomer")}</DrawerTitle>
           </DrawerHeader>
           {/* touch-auto, as DrawerPanel does: the popup is touch-none so it can
               be swiped away, which would otherwise eat the list's scroll. */}
           <div
             className={cn(
-              "flex min-h-0 touch-auto flex-col px-2",
+              "flex min-h-0 touch-auto flex-col px-m",
               // Without a footer this is the last thing in the sheet, so it
               // owns the bottom inset itself.
               !onCreateRequest && "pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))]",
@@ -269,8 +298,11 @@ export function CustomerCombobox({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger render={trigger}>{triggerChildren}</PopoverTrigger>
       <PopoverContent
-        className="max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-(--available-width) p-0 pt-2 *:p-0 sm:w-100"
+        className="max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-(--available-width) p-zero pt-m *:p-zero sm:w-[max(var(--anchor-width),25rem)]"
         align="start"
+        // A list that drops from its field: under it, or above when the room is
+        // there, never beside it. The list shortens to the room it has.
+        collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
         finalFocus={finalFocus}
       >
         {command}

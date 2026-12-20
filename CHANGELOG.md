@@ -8,6 +8,13 @@ All notable changes to Louez are documented here.
 
 ## [Unreleased]
 
+### 🤖 API & Agents
+
+- **`reservations_list` with `period=today` returns the whole day** — Without `operation`, it now lists what starts or ends today, plus what was picked up or returned today, on the store's clock (it used to return today's departures only, on the server's clock). Send `operation=departure` to keep the departures alone.
+- **`period=overdue` on `reservations_list`** — Lists what previous days left over: a hand-over never recorded (confirmed, its start before today) or a return never recorded (ongoing, its end before today). `operation` keeps one of the two.
+- **`get_dashboard_stats` gives the home's figures** — The dashboard home and the tool now read the same counters. `reservations.pending` counts every pending reservation, as the home and the `?status=pending` list do. New fields: `reservations.thisMonth`, `reservations.overdue` (`departures`, `returns`, the same as `period=overdue`) and `revenue.lastMonthToDate`, the same stretch of the previous month that `monthToDate` compares with. The `daily-briefing` prompt and the `louez://dashboard/summary` and `louez://dashboard/reservations/pending` resources give the same figures.
+- **Closures can be continuous** — `settings_update_business_hours` takes `timeMode` on a closure with hours: `continuous` closes from `startDate` `startTime` until `endDate` `endTime`, `daily` (the default, and how closures saved before read) closes each day from `startTime` to `endTime`. The settings read returns the mode.
+
 ---
 
 ## [2.4.0] - December 11, 2026
@@ -1119,6 +1126,13 @@ Toutes les évolutions notables de Louez sont documentées ici.
 ---
 
 ## [À venir]
+
+### 🤖 API et agents
+
+- **`reservations_list` avec `period=today` renvoie toute la journée** — Sans `operation`, la liste donne ce qui part ou revient aujourd'hui, et ce qui a été remis ou rendu aujourd'hui, à l'heure de la boutique (elle ne donnait que les départs du jour, à l'heure du serveur). `operation=departure` garde les départs seuls.
+- **`period=overdue` sur `reservations_list`** — Liste ce que les jours précédents ont laissé en plan : une remise jamais enregistrée (confirmée, début avant aujourd'hui) ou un retour jamais enregistré (en cours, fin avant aujourd'hui). `operation` garde l'un des deux.
+- **`get_dashboard_stats` donne les chiffres de l'accueil** — L'accueil du tableau de bord et l'outil lisent désormais les mêmes compteurs. `reservations.pending` compte toutes les réservations en attente, comme l'accueil et la liste `?status=pending`. Nouveaux champs : `reservations.thisMonth`, `reservations.overdue` (`departures`, `returns`, les mêmes que `period=overdue`) et `revenue.lastMonthToDate`, la même période du mois précédent, à laquelle `monthToDate` se compare. Le prompt `daily-briefing` et les ressources `louez://dashboard/summary` et `louez://dashboard/reservations/pending` donnent les mêmes chiffres.
+- **Une fermeture peut être continue** — `settings_update_business_hours` accepte `timeMode` sur une fermeture avec horaires : `continuous` ferme du `startDate` à `startTime` jusqu'au `endDate` à `endTime`, `daily` (par défaut, et la lecture des fermetures enregistrées avant) ferme chaque jour de `startTime` à `endTime`. La lecture des réglages renvoie le mode.
 
 ---
 

@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { DEMO_LOCALE_HEADER, DEMO_ROUTE_HEADER } from "@/lib/landing-demos/policy";
 import { isDemoRequest } from "@/lib/demo/demo-request";
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import { connection } from "next/server";
 import { getLocale } from "next-intl/server";
 
@@ -26,6 +27,18 @@ import { clientTrackingFor } from "@/lib/util.client-tracking";
 import messages from "@/messages/fr.json";
 
 import "./globals.css";
+
+// Development only: `?statuts=<id>` swaps the reservation status palette app-wide
+// (components/dev/status-palette-switcher.tsx). The condition is folded at build time, so
+// neither the component nor its stylesheet reaches a production bundle.
+const StatusPaletteSwitcher =
+  process.env.NODE_ENV === "development"
+    ? dynamic(() =>
+        import("@/components/dev/status-palette-switcher").then(
+          (loaded) => loaded.StatusPaletteSwitcher,
+        ),
+      )
+    : null;
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -68,7 +81,9 @@ export default async function RootLayout({
   await connection();
   const requestHeaders = await headers();
   const isPublicDemo = requestHeaders.get(DEMO_ROUTE_HEADER) === "1";
-  const inDemoStore = await isDemoRequest({ headers: requestHeaders, cookies: await cookies() });
+  const browserDemo = requestHeaders.get(DEMO_ROUTE_HEADER) === "browser";
+  const inDemoStore =
+    browserDemo || (await isDemoRequest({ headers: requestHeaders, cookies: await cookies() }));
   const tracking = clientTrackingFor({ headers: requestHeaders, isPublicDemo, inDemoStore });
   const instanceConfig = getInstanceConfig();
   const publicEnv = getPublicEnv();
@@ -104,7 +119,7 @@ export default async function RootLayout({
             crossOrigin="anonymous"
           />
         </head>
-        <body className="font-sans antialiased">
+        <body className="font-body antialiased">
           <PublicEnvProvider config={publicEnv}>
             {isPublicDemo ? (
               children
@@ -119,6 +134,7 @@ export default async function RootLayout({
               </>
             )}
           </PublicEnvProvider>
+          {StatusPaletteSwitcher && <StatusPaletteSwitcher />}
         </body>
       </html>
     </>

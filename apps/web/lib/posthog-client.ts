@@ -12,6 +12,8 @@ type AcquisitionBootstrap = {
   sessionID?: string;
 };
 
+export const isPostHogDevelopment = () => process.env.NODE_ENV === "development";
+
 let initializedProjectKey: string | undefined;
 
 const isValidPostHogId = (value: string | null): value is string =>
@@ -35,10 +37,15 @@ const hasPersistedPostHogIdentity = (projectKey: string): boolean => {
     // localStorage can be unavailable in strict privacy modes.
   }
 
-  return document.cookie.split("; ").some((cookie) => cookie.startsWith(`${persistenceName}=`));
+  try {
+    return document.cookie.split("; ").some((cookie) => cookie.startsWith(`${persistenceName}=`));
+  } catch {
+    // When storage is inaccessible, do not overwrite a possible existing identity.
+    return true;
+  }
 };
 
-const readAcquisitionBootstrap = ({
+export const readAcquisitionBootstrap = ({
   isDashboard,
   projectKey,
 }: {
@@ -64,16 +71,21 @@ const readAcquisitionBootstrap = ({
   };
 };
 
-const removeAcquisitionFragment = () => {
+export const removeAcquisitionFragment = () => {
   const url = new URL(window.location.href);
   const fragment = new URLSearchParams(url.hash.slice(1));
 
-  if (!fragment.has(POSTHOG_DISTINCT_ID_FRAGMENT) && !fragment.has(POSTHOG_SESSION_ID_FRAGMENT)) {
+  if (
+    !fragment.has(POSTHOG_DISTINCT_ID_FRAGMENT) &&
+    !fragment.has(POSTHOG_SESSION_ID_FRAGMENT) &&
+    !fragment.has("demo_run_id")
+  ) {
     return;
   }
 
   fragment.delete(POSTHOG_DISTINCT_ID_FRAGMENT);
   fragment.delete(POSTHOG_SESSION_ID_FRAGMENT);
+  fragment.delete("demo_run_id");
   url.hash = fragment.toString();
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
 };
@@ -118,7 +130,7 @@ export const initializePostHog = (config: PublicEnv): void => {
     ui_host: "https://eu.posthog.com",
     defaults: "2025-11-30",
     loaded: (posthogClient) => {
-      if (process.env.NODE_ENV === "development") {
+      if (isPostHogDevelopment()) {
         posthogClient.opt_out_capturing();
       }
     },

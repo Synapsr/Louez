@@ -1,10 +1,10 @@
-import { BaseLayout } from "./base-layout";
+import { BaseLayoutSimple } from "./base-layout-simple";
+import { LOUEZ_BRAND_COLOR } from "./components/theme";
 import { CtaButton, EmailHeading, EmailText } from "./components";
 import { getEmailTranslations, type EmailLocale } from "../i18n";
 
 interface StripeAccountMigratedEmailProps {
   storeName: string;
-  primaryColor?: string;
   /** Stripe pays the new account out already; else it still checks the bank account. */
   payoutsEnabled: boolean;
   /** The store's payment settings in the dashboard. */
@@ -20,7 +20,6 @@ interface StripeAccountMigratedEmailProps {
  */
 export function StripeAccountMigratedEmail({
   storeName,
-  primaryColor,
   payoutsEnabled,
   ctaUrl,
   locale = "fr",
@@ -28,21 +27,15 @@ export function StripeAccountMigratedEmail({
   const t = getEmailTranslations(locale).stripeAccountMigrated;
 
   return (
-    <BaseLayout
-      preview={t.subject.replace("{storeName}", storeName)}
-      storeName={storeName}
-      logoUrl={null}
-      primaryColor={primaryColor}
-      locale={locale}
-    >
+    <BaseLayoutSimple preview={t.subject.replace("{storeName}", storeName)} locale={locale}>
       <EmailHeading>{t.title}</EmailHeading>
 
       <EmailText>{t.firstPayout}</EmailText>
 
       {!payoutsEnabled && <EmailText>{t.payoutsPending}</EmailText>}
 
-      <CtaButton href={ctaUrl} label={t.cta} primaryColor={primaryColor} />
-    </BaseLayout>
+      <CtaButton href={ctaUrl} label={t.cta} primaryColor={LOUEZ_BRAND_COLOR} />
+    </BaseLayoutSimple>
   );
 }
 

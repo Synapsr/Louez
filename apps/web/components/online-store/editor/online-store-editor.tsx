@@ -19,7 +19,6 @@ import { OnlineStoreEditorProvider, useOnlineStoreForm } from "../online-store-e
 import { ONLINE_STORE_DEFAULT_SECTION, type OnlineStoreDevice } from "../online-store.constants";
 import { usePendingImageUploads } from "../use-pending-image-uploads";
 import { useResizablePanel } from "../use-resizable-panel";
-import { useUnsavedChangesGuard } from "../use-unsaved-changes-guard";
 import {
   type OnlineStoreEditorStore,
   type OnlineStoreFormValues,
@@ -111,8 +110,9 @@ export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) =
     },
   });
 
+  // The top bar's leave guard asks before leaving with unsaved changes (links
+  // and tab close alike).
   const isDirty = useStore(form.store, (state) => state.isDirty);
-  useUnsavedChangesGuard(isDirty);
   // The panel width is the one thing the editor remembers per browser.
   const panel = useResizablePanel({
     defaultWidth: PANEL_DEFAULT_WIDTH,
@@ -157,7 +157,7 @@ export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) =
               style={{ "--panel-width": `${panel.width}px` } as CSSProperties}
               className="min-h-0 flex-1 overflow-y-auto lg:w-(--panel-width) lg:flex-none"
             >
-              <div className="mx-auto w-full max-w-2xl p-4 sm:p-6 lg:max-w-none">
+              <div className="mx-auto w-full max-w-2xl p-xl sm:p-xxl lg:max-w-none">
                 <StoreSettingsAccess>{children}</StoreSettingsAccess>
               </div>
             </div>
@@ -170,8 +170,8 @@ export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) =
       </form.AppForm>
 
       <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
-        <SheetPopup side="bottom" className="h-[88dvh] p-0">
-          <SheetHeader className="flex-row items-center gap-3 px-4 pt-4 pe-14">
+        <SheetPopup side="bottom" className="h-[88dvh] p-zero">
+          <SheetHeader className="flex-row items-center gap-l px-xl pt-xl pe-[calc(var(--space-xxl)*7/3)]">
             <SheetTitle>{t("preview")}</SheetTitle>
             <OnlineStoreDeviceToggle value={device} onChange={setDevice} className="ms-auto" />
           </SheetHeader>

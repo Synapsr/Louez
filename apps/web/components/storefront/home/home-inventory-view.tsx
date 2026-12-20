@@ -27,7 +27,7 @@ export const HomeInventoryView = ({ kind, children, linkPrefetch }: HomeInventor
           <StorefrontLink
             href="/catalog"
             prefetch={linkPrefetch}
-            className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center text-body-m font-medium underline-offset-4 hover:underline"
           >
             {t("home.viewAll")}
           </StorefrontLink>

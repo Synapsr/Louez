@@ -6,6 +6,7 @@ import { Handshake, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, Input } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import type { useCheckoutPartner } from "../hooks/use-checkout-partner";
 
@@ -23,8 +24,8 @@ export const CheckoutPartnerCode = ({ partner }: CheckoutPartnerCodeProps) => {
 
   if (partner.typed) {
     return (
-      <div className="bg-muted/50 flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex items-center justify-between gap-l corner-m bg-muted px-l py-m text-body-m">
+        <div className="flex min-w-0 items-center gap-m">
           <Handshake aria-hidden className="text-muted-foreground size-4 shrink-0" />
           <span className="truncate">{t("credited", { partner: partner.typed.name })}</span>
         </div>
@@ -45,13 +46,13 @@ export const CheckoutPartnerCode = ({ partner }: CheckoutPartnerCodeProps) => {
 
   return (
     <Collapsible>
-      <CollapsibleTrigger className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm transition-colors duration-200">
+      <CollapsibleTrigger className="text-muted-foreground hover:text-foreground flex items-center gap-s text-body-m transition-colors duration-200">
         <Handshake aria-hidden className="size-4" />
         {t("question")}
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <div className="flex flex-col gap-2 pt-3">
-          <div className="flex gap-2">
+        <div className="flex flex-col gap-m pt-l">
+          <div className="flex gap-m">
             <Input
               placeholder={t("placeholder")}
               value={code}
@@ -82,7 +83,7 @@ export const CheckoutPartnerCode = ({ partner }: CheckoutPartnerCodeProps) => {
               {t("apply")}
             </Button>
           </div>
-          {partner.issue && <p className="text-destructive text-xs">{t(partner.issue)}</p>}
+          {partner.issue && <FieldError className="text-body-s">{t(partner.issue)}</FieldError>}
         </div>
       </CollapsiblePanel>
     </Collapsible>

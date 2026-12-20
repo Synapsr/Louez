@@ -66,7 +66,10 @@ export const OnlineStoreResizeHandle = ({ panel, className }: OnlineStoreResizeH
       onDoubleClick={panel.reset}
       onKeyDown={onKeyDown}
       className={cn(
-        "group relative z-10 -mx-1.5 w-3 shrink-0 cursor-col-resize touch-none focus-visible:outline-none",
+        "group relative z-10 w-3 shrink-0",
+        "-mx-s",
+        "cursor-col-resize touch-none",
+        "focus-visible:outline-none",
         className,
       )}
       data-slot="online-store-resize-handle"

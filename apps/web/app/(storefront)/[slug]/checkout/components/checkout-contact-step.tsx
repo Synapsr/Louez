@@ -12,6 +12,7 @@ import type {
 } from "@louez/validations";
 
 import type { CustomerProfileFormValues } from "@/components/storefront/customer-fields/customer-fields.types";
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import type { AddressInputSource } from "@/components/ui/address-input";
 import { buildLoginPath } from "@/lib/customer-auth/util.account-redirect";
@@ -29,6 +30,8 @@ import { CheckoutStepActions } from "./checkout-step-actions";
 
 const IS_DEVELOPMENT = process.env.NODE_ENV === "development";
 interface CheckoutContactStepProps {
+  /** Show a fixed example customer without sign-in, autofill or business lookups. */
+  sampleNotice?: string;
   storeId: string;
   /** ISO-2 country of the store — drives the phone prefix and the company identifier fields. */
   storeCountry: string;
@@ -64,6 +67,7 @@ export const CheckoutContactStep = withForm({
   props: checkoutStepProps<CheckoutContactStepProps>(),
   render: ({
     form,
+    sampleNotice,
     storeId,
     storeCountry,
     showAddressFields,
@@ -102,20 +106,19 @@ export const CheckoutContactStep = withForm({
 
     return (
       <>
-        <StepContent className="flex flex-col gap-4" direction={stepDirection}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
-                {t("steps.contact")}
-              </h2>
-              {!sessionCustomer && !testModeEmail && (
-                <p className="text-sm text-muted-foreground">
+        <StepContent className="flex flex-col gap-xl" direction={stepDirection}>
+          <div className="flex items-start justify-between gap-l">
+            <div className="flex flex-col gap-xs">
+              <SectionHeader title={t("steps.contact")} level="h2" className="mb-zero sm:mb-zero" />
+              {sampleNotice && <p className="text-body-m text-muted-foreground">{sampleNotice}</p>}
+              {!sampleNotice && !sessionCustomer && !testModeEmail && (
+                <p className="text-body-m text-muted-foreground">
                   {t.rich("returningCustomer.loginLink", {
                     signin: (chunks) => (
                       <StorefrontLink
                         href={buildLoginPath({ redirect: "/checkout" })}
                         prefetch={false}
-                        className="rounded-sm font-medium text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="corner-s font-medium text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {chunks}
                       </StorefrontLink>
@@ -124,7 +127,7 @@ export const CheckoutContactStep = withForm({
                 </p>
               )}
             </div>
-            {IS_DEVELOPMENT && (
+            {IS_DEVELOPMENT && !sampleNotice && (
               <Button type="button" variant="outline" size="sm" onClick={handleDevAutofill}>
                 <Wand2 data-slot="icon" />
                 Remplir dev
@@ -133,7 +136,7 @@ export const CheckoutContactStep = withForm({
           </div>
 
           {sessionCustomer && (
-            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2 text-sm">
+            <div className="flex items-center justify-between gap-l corner-m bg-muted px-l py-m text-body-m">
               <span className="truncate">
                 {t("returningCustomer.signedInAs", {
                   name:
@@ -153,106 +156,111 @@ export const CheckoutContactStep = withForm({
             </div>
           )}
 
-          <form.AppField name="email">
-            {(field) => (
-              <field.Input
-                label={t("email")}
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                placeholder={t("emailPlaceholder")}
-                {...(testModeEmail
-                  ? {
-                      readOnly: true,
-                      description: tTestMode("emailLocked", { email: testModeEmail }),
-                    }
-                  : {})}
-              />
-            )}
-          </form.AppField>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <form.AppField name="firstName">
+          <fieldset className="contents" disabled={Boolean(sampleNotice)}>
+            <form.AppField name="email">
               {(field) => (
                 <field.Input
-                  label={t("firstName")}
-                  placeholder={t("firstNamePlaceholder")}
-                  autoComplete="given-name"
+                  label={t("email")}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder={t("emailPlaceholder")}
+                  {...(testModeEmail
+                    ? {
+                        readOnly: true,
+                        description: tTestMode("emailLocked", { email: testModeEmail }),
+                      }
+                    : {})}
                 />
               )}
             </form.AppField>
-            <form.AppField name="lastName">
+
+            <div className="grid gap-l sm:grid-cols-2">
+              <form.AppField name="firstName">
+                {(field) => (
+                  <field.Input
+                    label={t("firstName")}
+                    placeholder={t("firstNamePlaceholder")}
+                    autoComplete="given-name"
+                  />
+                )}
+              </form.AppField>
+              <form.AppField name="lastName">
+                {(field) => (
+                  <field.Input
+                    label={t("lastName")}
+                    placeholder={t("lastNamePlaceholder")}
+                    autoComplete="family-name"
+                  />
+                )}
+              </form.AppField>
+            </div>
+
+            <form.AppField name="phone">
               {(field) => (
-                <field.Input
-                  label={t("lastName")}
-                  placeholder={t("lastNamePlaceholder")}
-                  autoComplete="family-name"
+                <field.PhoneInput
+                  label={t("phone")}
+                  placeholder={t("phonePlaceholder")}
+                  autoComplete="tel"
+                  defaultCountry={storeCountry}
                 />
               )}
             </form.AppField>
-          </div>
 
-          <form.AppField name="phone">
-            {(field) => (
-              <field.PhoneInput
-                label={t("phone")}
-                placeholder={t("phonePlaceholder")}
-                autoComplete="tel"
-                defaultCountry={storeCountry}
+            {showAddressFields && (
+              <CheckoutAddressFields
+                form={form}
+                pick={addressPick}
+                onPickChange={onAddressPickChange}
+                source={addressSource}
               />
             )}
-          </form.AppField>
+          </fieldset>
+          {!sampleNotice && (
+            <>
+              <form.AppField name="isBusinessCustomer">
+                {(field) => (
+                  <field.Checkbox
+                    label={t("isBusinessCustomer")}
+                    className="flex min-h-11 items-center gap-m"
+                  />
+                )}
+              </form.AppField>
 
-          {showAddressFields && (
-            <CheckoutAddressFields
-              form={form}
-              pick={addressPick}
-              onPickChange={onAddressPickChange}
-              source={addressSource}
-            />
-          )}
+              {isBusinessCustomer && (
+                <CheckoutBusinessFields form={form} storeId={storeId} country={storeCountry} />
+              )}
 
-          <form.AppField name="isBusinessCustomer">
-            {(field) => (
-              <field.Checkbox
-                label={t("isBusinessCustomer")}
-                className="flex min-h-11 items-center gap-2"
+              <CheckoutCustomerFields
+                form={form}
+                profileFields={profileFields}
+                fields={customerFields}
+                layout={customerLayout}
+                savedValues={savedCustomerFieldValues}
+                savedProfile={savedCustomerProfileValues}
               />
-            )}
-          </form.AppField>
 
-          {isBusinessCustomer && (
-            <CheckoutBusinessFields form={form} storeId={storeId} country={storeCountry} />
+              <Collapsible defaultOpen={hasNotes}>
+                <CollapsibleTrigger className="text-body-m text-muted-foreground transition-colors duration-200 hover:text-foreground">
+                  {t("notesDisclosure")}
+                </CollapsibleTrigger>
+                <CollapsiblePanel>
+                  <div className="pt-l">
+                    <form.AppField name="notes">
+                      {(field) => (
+                        <field.Textarea
+                          label={t("notes")}
+                          placeholder={t("notesPlaceholder")}
+                          rows={3}
+                          className="text-body-l sm:text-body-m"
+                        />
+                      )}
+                    </form.AppField>
+                  </div>
+                </CollapsiblePanel>
+              </Collapsible>
+            </>
           )}
-
-          <CheckoutCustomerFields
-            form={form}
-            profileFields={profileFields}
-            fields={customerFields}
-            layout={customerLayout}
-            savedValues={savedCustomerFieldValues}
-            savedProfile={savedCustomerProfileValues}
-          />
-
-          <Collapsible defaultOpen={hasNotes}>
-            <CollapsibleTrigger className="text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground">
-              {t("notesDisclosure")}
-            </CollapsibleTrigger>
-            <CollapsiblePanel>
-              <div className="pt-3">
-                <form.AppField name="notes">
-                  {(field) => (
-                    <field.Textarea
-                      label={t("notes")}
-                      placeholder={t("notesPlaceholder")}
-                      rows={3}
-                      className="text-base sm:text-sm"
-                    />
-                  )}
-                </form.AppField>
-              </div>
-            </CollapsiblePanel>
-          </Collapsible>
         </StepContent>
 
         <CheckoutStepActions>

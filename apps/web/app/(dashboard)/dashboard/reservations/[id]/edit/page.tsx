@@ -43,23 +43,15 @@ export default async function EditReservationPage({ params }: EditReservationPag
 
   const { id } = await params;
 
-  // Reservation, catalogue and availability come through TanStack Query on the
-  // client; this server load only seeds the first render.
-  const initialContext = await loadEditContext({
-    reservationId: id,
-    storeId: store.id,
-  });
-
-  // Only a pending, quote, confirmed or ongoing reservation is edited (T3):
-  // any other opens its own page.
-  if (!initialContext.editable) {
-    redirect(`/dashboard/reservations/${id}`);
-  }
-
   const deliverySettings = (store.settings as Record<string, unknown> | null)?.delivery as
     | DeliverySettings
     | undefined;
-  const [activeStoreLocations, tulipIntegration, [priced]] = await Promise.all([
+  // Reservation, catalogue and availability come through TanStack Query on the
+  // client; this server load only seeds the first render. Everything runs at
+  // once: each query is a round trip, and waiting on one before the next made
+  // opening the editor slow.
+  const [initialContext, activeStoreLocations, tulipIntegration, [priced]] = await Promise.all([
+    loadEditContext({ reservationId: id, storeId: store.id }),
     deliverySettings?.multiLocationEnabled
       ? db.query.storeLocations.findMany({
           where: and(eq(storeLocations.storeId, store.id), eq(storeLocations.isActive, true)),
@@ -74,6 +66,12 @@ export default async function EditReservationPage({ params }: EditReservationPag
       .from(reservations)
       .where(and(eq(reservations.id, id), eq(reservations.storeId, store.id))),
   ]);
+
+  // Only a pending, quote, confirmed or ongoing reservation is edited (T3):
+  // any other opens its own page.
+  if (!initialContext.editable) {
+    redirect(`/dashboard/reservations/${id}`);
+  }
 
   const locationOptions: ReservationLocationOption[] = [
     {

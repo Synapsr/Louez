@@ -1,31 +1,24 @@
 import { BaseLayout } from "./base-layout";
 import {
+  Callout,
   CtaButton,
   EmailHeading,
   EmailText,
-  InfoCard,
   ItemsTable,
-  ReservationPlaces,
+  ReservationPeriod,
+  StoreNote,
   getReservationEmailPlaces,
   getReservationEmailTotals,
   resolveCustomContent,
+  type EmailItem,
   type ReservationEmailAmounts,
   type ReservationEmailPlacesSource,
 } from "./components";
-import {
-  getEmailTranslations,
-  getDateFormatPatterns,
-  getCurrencyFormatter,
-  type EmailLocale,
-} from "../i18n";
+import { getEmailTranslations, getCurrencyFormatter, type EmailLocale } from "../i18n";
 import type { EmailCustomContent } from "@louez/types";
-import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
 
-interface ReservationItem {
-  name: string;
-  quantity: number;
+interface ReservationItem extends EmailItem {
   unitPrice: number;
-  totalPrice: number;
 }
 
 interface ReservationConfirmationEmailProps
@@ -74,13 +67,7 @@ export function ReservationConfirmationEmail({
   const t = getEmailTranslations(locale);
   const messages = t.confirmReservation;
   const tc = t.common;
-  const datePatterns = getDateFormatPatterns(locale);
   const formatCurrency = getCurrencyFormatter(locale, currency);
-  const timezoneLabel = getStoreTimezoneLabel(startDate, storeTimezone, storeCountry);
-  const timezoneLine =
-    typeof tc.timezone === "string"
-      ? tc.timezone.replace("{timezone}", timezoneLabel)
-      : `Timezone: ${timezoneLabel}`;
   const contractSignatureText =
     typeof messages.contractSignature === "string"
       ? messages.contractSignature
@@ -89,9 +76,6 @@ export function ReservationConfirmationEmail({
     typeof messages.signContract === "string"
       ? messages.signContract
       : t.requestAccepted.viewContract;
-
-  const formatDate = (date: Date) =>
-    formatEmailDateInStoreTimezone(date, locale, datePatterns.full, storeTimezone, storeCountry);
 
   const { greeting, message } = resolveCustomContent(
     customContent,
@@ -122,44 +106,48 @@ export function ReservationConfirmationEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "confirmed", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{greeting}</EmailText>
 
       <EmailText>{messages.body.replace("{number}", reservationNumber)}</EmailText>
 
-      {/* Custom message from store settings */}
-      {message && <EmailText>{message}</EmailText>}
+      <StoreNote message={message} primaryColor={primaryColor} />
 
-      <InfoCard
-        label={tc.period}
-        value={
-          <>
-            {tc.periodFrom.replace("{startDate}", formatDate(startDate))}
-            <br />
-            {tc.periodTo.replace("{endDate}", formatDate(endDate))}
-          </>
-        }
-        footnote={timezoneLine}
-      >
-        <ReservationPlaces places={places} messages={tc} />
-      </InfoCard>
+      <ReservationPeriod
+        startDate={startDate}
+        endDate={endDate}
+        locale={locale}
+        storeTimezone={storeTimezone}
+        storeCountry={storeCountry}
+        places={places}
+      />
 
-      <EmailText bold>{messages.summary}</EmailText>
-
-      <ItemsTable items={items} totals={totals} formatCurrency={formatCurrency} />
+      <ItemsTable
+        items={items}
+        totals={totals}
+        formatCurrency={formatCurrency}
+        quantityLabel={tc.quantity}
+      />
 
       <CtaButton href={reservationUrl} label={tc.viewReservation} primaryColor={primaryColor} />
 
       {contractSignatureUrl && (
-        <>
-          <EmailText>{contractSignatureText}</EmailText>
+        <Callout>
+          <EmailText style={{ margin: "0" }}>{contractSignatureText}</EmailText>
           <CtaButton
             href={contractSignatureUrl}
             label={contractSignatureLabel}
             primaryColor={primaryColor}
+            variant="outline"
+            compact
           />
-        </>
+        </Callout>
       )}
     </BaseLayout>
   );

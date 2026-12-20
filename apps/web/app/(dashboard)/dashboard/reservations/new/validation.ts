@@ -35,10 +35,11 @@ export function createManualReservationSchema(t: ValidationTranslator) {
           message: t("required"),
           path: ["endDate"],
         });
-      } else if (data.startDate && data.endDate < data.startDate) {
+      } else if (data.startDate && data.endDate.getTime() <= data.startDate.getTime()) {
+        // A period ends after it starts: equal dates are refused too.
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: t("endDateBeforeStart"),
+          message: t("dateRange"),
           path: ["endDate"],
         });
       }

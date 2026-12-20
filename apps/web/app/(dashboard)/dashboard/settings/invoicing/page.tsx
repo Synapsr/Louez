@@ -12,6 +12,7 @@ import { getCurrentStore } from "@/lib/store-context";
 
 import { DevResetButton } from "./dev-reset-button";
 import { InvoicingFlow } from "./invoicing-flow";
+import { PdpEnrollmentButton } from "./pdp-enrollment-button";
 import { PdpEnrollmentResultAlert } from "./pdp-enrollment-result-alert";
 import { PurchaseInvoicesDialog } from "./purchase-invoices-dialog";
 import { PdpTransmissionPanel } from "./pdp-transmission-panel";
@@ -73,11 +74,11 @@ const InvoicingSettingsPage = async ({ searchParams }: InvoicingSettingsPageProp
       : null;
 
   const pageActions = (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-m">
       {inboxPage !== null && (
         <PurchaseInvoicesDialog>
           {inboxPage.totalCount === 0 ? (
-            <p className="text-muted-foreground text-sm">{tPurchase("empty.title")}</p>
+            <p className="text-muted-foreground text-body-m">{tPurchase("empty.title")}</p>
           ) : (
             <PurchaseInvoicesTable invoices={inboxPage.invoices} />
           )}
@@ -99,6 +100,15 @@ const InvoicingSettingsPage = async ({ searchParams }: InvoicingSettingsPageProp
         progress={progress}
         transmissionEnvironment={enrollment?.environment ?? null}
         transmissionPanel={<PdpTransmissionPanel enrollment={enrollment} view={view} />}
+        transmissionView={view}
+        transmissionAction={
+          // The panel's own call to action, raised onto the intro's connection step.
+          view.state === "actionRequired" ? (
+            <PdpEnrollmentButton labelKey="reconnectAction" disabled={view.lockReason !== null} />
+          ) : view.state === "pending" && view.canResumeEnrollment ? (
+            <PdpEnrollmentButton labelKey="resumeAction" disabled={view.lockReason !== null} />
+          ) : null
+        }
         verificationStatus={view.verificationStatus}
       />
     </SettingsPageShell>

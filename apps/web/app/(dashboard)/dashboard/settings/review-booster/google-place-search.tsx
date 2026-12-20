@@ -1,284 +1,232 @@
 "use client";
 
-import { useControlsDisabled } from "@louez/ui";
-
-import { useState, useCallback, useEffect, useRef } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
+import { X } from "lucide-react";
+
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  Spinner,
+  useControlsDisabled,
+} from "@louez/ui";
 import { SearchIcon, StarIcon, StoreIcon } from "@louez/ui/icons";
-import { X, Check } from "lucide-react";
-import { Input, Spinner } from "@louez/ui";
-import { Button } from "@louez/ui";
-import { searchGooglePlaces, fetchGooglePlaceDetails } from "./actions";
+import { cn } from "@louez/utils";
+
 import type { PlaceSearchResult } from "@/lib/google-places";
 
+import { fetchGooglePlaceDetails, searchGooglePlaces } from "./actions";
+
+export type GooglePlace = {
+  placeId: string;
+  name: string;
+  address: string;
+  rating: number | null;
+  reviewCount: number | null;
+};
+
 interface GooglePlaceSearchProps {
-  selectedPlace: {
-    placeId: string | null;
-    name: string | null;
-    address: string | null;
-    rating: number | null;
-    reviewCount: number | null;
-  };
-  onPlaceSelect: (place: {
-    placeId: string;
-    name: string;
-    address: string;
-    rating: number | null;
-    reviewCount: number | null;
-  }) => void;
-  onPlaceClear: () => void;
+  onPlaceSelect: (place: GooglePlace) => void;
   disabled?: boolean;
+  /** The id a visible label points to; without one, the field names itself. */
+  inputId?: string;
+  autoFocus?: boolean;
 }
 
+/**
+ * A search for a Google listing by name. The results are listed under the
+ * field, in the flow (not floating), so the search works the same in a card
+ * and in a dialog.
+ */
 export function GooglePlaceSearch({
-  selectedPlace,
   onPlaceSelect,
-  onPlaceClear,
   disabled = false,
+  inputId,
+  autoFocus,
 }: GooglePlaceSearchProps) {
   const controlsDisabled = useControlsDisabled();
   const t = useTranslations("dashboard.settings.reviewBooster");
+  const tc = useTranslations("common");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlaceSearchResult[]>([]);
+  const [hasSearched, setHasSearched] = useState(false);
+  // The search itself failed (refused or unreachable): said as an error, not "no results".
+  const [searchFailed, setSearchFailed] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node) &&
-        inputRef.current &&
-        !inputRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    }
+  useEffect(
+    () => () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    },
+    [],
+  );
 
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleSearch = useCallback(async (searchQuery: string) => {
-    if (searchQuery.length < 2) {
+  const search = async (searchQuery: string) => {
+    if (searchQuery.trim().length < 2) {
       setResults([]);
-      setIsOpen(false);
+      setHasSearched(false);
       return;
     }
-
     setIsSearching(true);
     try {
       const response = await searchGooglePlaces(searchQuery);
-      if (response.results) {
-        setResults(response.results);
-        setIsOpen(response.results.length > 0);
-      }
+      setResults(response.results ?? []);
+      setSearchFailed("error" in response && Boolean(response.error));
+      setHasSearched(true);
     } catch (error) {
       console.error("Error searching places:", error);
+      setResults([]);
+      setSearchFailed(true);
+      setHasSearched(true);
     } finally {
       setIsSearching(false);
     }
-  }, []);
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setQuery(value);
-
-    // Debounce search
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-    }
-    debounceRef.current = setTimeout(() => {
-      handleSearch(value);
-    }, 300);
   };
 
-  const handleSelectPlace = async (place: PlaceSearchResult) => {
-    setIsLoadingDetails(true);
-    setIsOpen(false);
-    setQuery("");
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value;
+    setQuery(value);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => search(value), 300);
+  };
 
+  const reset = () => {
+    setQuery("");
+    setResults([]);
+    setHasSearched(false);
+    setSearchFailed(false);
+  };
+
+  const handleSelect = async (place: PlaceSearchResult) => {
+    const fromResult: GooglePlace = {
+      placeId: place.placeId,
+      name: place.name,
+      address: place.address,
+      rating: place.rating || null,
+      reviewCount: place.reviewCount || null,
+    };
+    setIsLoadingDetails(true);
     try {
-      // Fetch full details including reviews
+      // The full details carry the current rating and review count.
       const response = await fetchGooglePlaceDetails(place.placeId);
-      if (response.details) {
-        onPlaceSelect({
-          placeId: response.details.placeId,
-          name: response.details.name,
-          address: response.details.address,
-          rating: response.details.rating,
-          reviewCount: response.details.reviewCount,
-        });
-      } else {
-        // Fallback to search result data
-        onPlaceSelect({
-          placeId: place.placeId,
-          name: place.name,
-          address: place.address,
-          rating: place.rating || null,
-          reviewCount: place.reviewCount || null,
-        });
-      }
+      const details = response.details;
+      onPlaceSelect(
+        details
+          ? {
+              placeId: details.placeId,
+              name: details.name,
+              address: details.address,
+              rating: details.rating,
+              reviewCount: details.reviewCount,
+            }
+          : fromResult,
+      );
     } catch (error) {
       console.error("Error fetching place details:", error);
-      // Fallback to search result data
-      onPlaceSelect({
-        placeId: place.placeId,
-        name: place.name,
-        address: place.address,
-        rating: place.rating || null,
-        reviewCount: place.reviewCount || null,
-      });
+      onPlaceSelect(fromResult);
     } finally {
       setIsLoadingDetails(false);
+      reset();
     }
   };
 
-  // If a place is already selected, show the selected place card
-  if (selectedPlace.placeId) {
-    return (
-      <div className="min-w-0 rounded-lg border bg-card p-4">
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 flex-shrink-0">
-              <StoreIcon className="h-5 w-5 text-primary" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-center gap-2">
-                <h4 className="font-medium truncate">{selectedPlace.name}</h4>
-                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-success/10 flex-shrink-0">
-                  <Check className="h-3 w-3 text-success" />
-                </div>
-              </div>
-              <p className="text-sm text-muted-foreground truncate">{selectedPlace.address}</p>
-              {selectedPlace.rating && (
-                <div className="mt-1 flex min-w-0 items-center gap-2">
-                  <div className="flex shrink-0 items-center gap-1">
-                    <StarIcon className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" />
-                    <span className="text-sm font-medium">{selectedPlace.rating.toFixed(1)}</span>
-                  </div>
-                  {selectedPlace.reviewCount && (
-                    <span className="min-w-0 truncate text-sm text-muted-foreground">
-                      ({selectedPlace.reviewCount} {t("reviews")})
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            onClick={onPlaceClear}
-            disabled={disabled}
-            className="w-fit flex-shrink-0"
-          >
-            {t("changePlace")}
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  const busy = isSearching || isLoadingDetails;
+  const showsList = hasSearched && query.trim().length >= 2;
 
   return (
-    <div className="relative min-w-0">
-      <div className="relative">
-        <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          ref={inputRef}
+    <div className="min-w-0 space-y-s">
+      <InputGroup>
+        <InputGroupAddon>
+          <SearchIcon aria-hidden="true" />
+        </InputGroupAddon>
+        <InputGroupInput
+          id={inputId}
           type="text"
-          placeholder={t("searchPlaceholder")}
+          aria-label={inputId ? undefined : t("searchPlace")}
+          placeholder={t("intro.searchPlaceholder")}
           value={query}
           onChange={handleInputChange}
-          onFocus={() => results.length > 0 && setIsOpen(true)}
           disabled={disabled || isLoadingDetails}
-          className="pl-10 pr-10"
+          autoFocus={autoFocus}
+          // Breathing room after the search icon, as in SearchInput.
+          className="pl-xs"
         />
-        {(isSearching || isLoadingDetails) && (
-          <Spinner className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        {(busy || query) && (
+          <InputGroupAddon align="inline-end">
+            {busy ? (
+              <Spinner className="size-4" />
+            ) : (
+              <InputGroupButton
+                size="icon-xs"
+                disabled={controlsDisabled}
+                onClick={reset}
+                aria-label={tc("reset")}
+              >
+                <X aria-hidden="true" />
+              </InputGroupButton>
+            )}
+          </InputGroupAddon>
         )}
-        {query && !isSearching && !isLoadingDetails && (
-          <button disabled={controlsDisabled}
-            type="button"
-            onClick={() => {
-              setQuery("");
-              setResults([]);
-              setIsOpen(false);
-            }}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+      </InputGroup>
 
-      {/* Dropdown results */}
-      {isOpen && results.length > 0 && (
-        <div
-          ref={dropdownRef}
-          className="absolute z-50 mt-1 w-full min-w-0 rounded-lg border bg-popover shadow-lg"
-        >
-          <ul className="py-1">
+      {showsList &&
+        (results.length > 0 ? (
+          <ul className="min-w-0 corner-l edge-s p-xs">
             {results.map((place) => (
               <li key={place.placeId}>
-                <button disabled={controlsDisabled}
+                <button
+                  disabled={controlsDisabled || isLoadingDetails}
                   type="button"
-                  onClick={() => handleSelectPlace(place)}
-                  className="w-full px-4 py-3 text-left transition-colors hover:bg-muted/50"
+                  onClick={() => handleSelect(place)}
+                  className={cn(
+                    "flex w-full min-w-0 items-center gap-l corner-m px-m py-s text-left outline-none",
+                    "hover:bg-well-hover focus-visible:bg-well-hover transition-colors",
+                  )}
                 >
-                  <div className="flex min-w-0 items-start gap-3">
-                    {place.photoUrl ? (
-                      <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
-                        <Image
-                          src={place.photoUrl}
-                          alt={place.name}
-                          fill
-                          className="object-cover"
-                          unoptimized
-                        />
-                      </div>
-                    ) : (
-                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted flex-shrink-0">
-                        <StoreIcon className="h-5 w-5 text-muted-foreground" />
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium truncate">{place.name}</p>
-                      <p className="text-sm text-muted-foreground truncate">{place.address}</p>
+                  {place.photoUrl ? (
+                    <span className="bg-muted relative size-10 shrink-0 overflow-hidden corner-s">
+                      <Image
+                        src={place.photoUrl}
+                        alt=""
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    </span>
+                  ) : (
+                    <span className="bg-muted flex size-10 shrink-0 items-center justify-center corner-s">
+                      <StoreIcon className="text-muted-foreground size-4" />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{place.name}</span>
+                    <span className="text-muted-foreground flex min-w-0 items-center gap-xs text-body-s">
+                      <span className="truncate">{place.address}</span>
                       {place.rating && (
-                        <div className="mt-1 flex min-w-0 items-center gap-1">
-                          <StarIcon className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-400" />
-                          <span className="text-xs">{place.rating.toFixed(1)}</span>
-                          {place.reviewCount && (
-                            <span className="min-w-0 truncate text-xs text-muted-foreground">
-                              ({place.reviewCount})
-                            </span>
-                          )}
-                        </div>
+                        <span className="flex shrink-0 items-center gap-xxs">
+                          · <StarIcon className="fill-rating text-rating size-3" />
+                          {place.rating.toFixed(1)}
+                          {place.reviewCount ? ` (${place.reviewCount})` : null}
+                        </span>
                       )}
-                    </div>
-                  </div>
+                    </span>
+                  </span>
                 </button>
               </li>
             ))}
           </ul>
-        </div>
-      )}
-
-      {/* No results message */}
-      {isOpen && results.length === 0 && query.length >= 2 && !isSearching && (
-        <div
-          ref={dropdownRef}
-          className="absolute z-50 mt-1 w-full rounded-lg border bg-popover p-4 shadow-lg"
-        >
-          <p className="text-sm text-muted-foreground text-center">{t("noResults")}</p>
-        </div>
-      )}
+        ) : busy ? null : searchFailed ? (
+          <p role="alert" className="text-destructive-ink px-m py-s text-body-m">
+            {t("searchFailed")}
+          </p>
+        ) : (
+          <p className="text-muted-foreground px-m py-s text-body-m">{t("noResults")}</p>
+        ))}
     </div>
   );
 }

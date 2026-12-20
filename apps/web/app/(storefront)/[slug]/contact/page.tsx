@@ -112,19 +112,19 @@ const ContactPage = async ({ params, searchParams }: ContactPageProps) => {
         level="h1"
         title={t("title", { name: store.name })}
         description={channels.intro ?? t("intro")}
-        className="mt-2 mb-0"
+        className="mt-m mb-zero"
       />
     </div>
   );
 
   const form = channels.form ? (
-    <section aria-labelledby="contact-form-title" className="flex flex-col gap-4">
+    <section aria-labelledby="contact-form-title" className="flex flex-col gap-xl">
       <SectionHeader
         id="contact-form-title"
         level="h2"
         title={t("formTitle")}
         description={t("formDescription")}
-        className="mb-0"
+        className="mb-zero"
       />
       <ContactForm
         storeSlug={store.slug}
@@ -159,7 +159,7 @@ const ContactPage = async ({ params, searchParams }: ContactPageProps) => {
           {header}
           {form}
           {channels.email ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-body-m text-muted-foreground">
               {t("orEmail")}{" "}
               <a
                 href={`mailto:${channels.email}`}
@@ -182,15 +182,15 @@ const ContactPage = async ({ params, searchParams }: ContactPageProps) => {
       <JsonLd data={[generateLocalBusinessSchema(store)]} />
       <StorefrontSection contentClassName="flex flex-col gap-8 sm:gap-10">
         {header}
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-12">
-          <div className="flex flex-col gap-8">
+        <div className="grid gap-[calc(var(--space-xxl)*4/3)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-[calc(var(--space-xxl)*2)]">
+          <div className="flex flex-col gap-[calc(var(--space-xxl)*4/3)]">
             {hasRows ? (
               <section aria-labelledby="contact-channels-title">
                 <SectionHeader
                   id="contact-channels-title"
                   level="h2"
                   title={t("channelsTitle")}
-                  className="mb-2"
+                  className="mb-m"
                 />
                 <StoreContactDetails
                   address={store.address}
@@ -201,7 +201,7 @@ const ContactPage = async ({ params, searchParams }: ContactPageProps) => {
                 />
               </section>
             ) : (
-              <p className="text-sm text-muted-foreground">{t("noChannels")}</p>
+              <p className="text-body-m text-muted-foreground">{t("noChannels")}</p>
             )}
             <ContactAside {...asideProps} direction="column" />
           </div>

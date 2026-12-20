@@ -37,14 +37,14 @@ export const TimeSelectField = ({
   return (
     <div
       className={cn(
-        "flex min-w-0 gap-2",
-        stacked ? "flex-col items-stretch gap-1.5" : "items-center",
+        "flex min-w-0 gap-m",
+        stacked ? "flex-col items-stretch gap-s" : "items-center",
         className,
       )}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-m">
         <ClockIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <Label htmlFor={id} className="text-sm font-medium">
+        <Label htmlFor={id} className="text-body-m font-medium">
           {label}
         </Label>
       </div>
@@ -57,7 +57,7 @@ export const TimeSelectField = ({
       >
         <SelectTrigger
           id={id}
-          className={cn("h-11 tabular-nums sm:h-9", stacked ? "w-full" : "w-28")}
+          className={cn("h-11 min-w-0 tabular-nums sm:h-9", stacked ? "w-full" : "w-28")}
         >
           <SelectValue placeholder="--:--">{isEmpty ? emptyMessage : value}</SelectValue>
         </SelectTrigger>

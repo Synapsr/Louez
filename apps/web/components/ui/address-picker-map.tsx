@@ -40,7 +40,7 @@ export const AddressPickerMap = ({
   }, [hasCoordinates, latitude, longitude]);
 
   return (
-    <div className="bg-muted h-[250px] overflow-hidden rounded-lg border [&_.maplibregl-ctrl-attrib]:text-[10px] [&_.maplibregl-ctrl-attrib_a]:text-muted-foreground">
+    <div className="bg-muted h-[250px] overflow-hidden corner-m edge-s [&_.maplibregl-ctrl-attrib]:text-body-xs [&_.maplibregl-ctrl-attrib_a]:text-muted-foreground">
       <MapGl
         ref={mapRef}
         initialViewState={{

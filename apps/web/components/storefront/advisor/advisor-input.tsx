@@ -52,10 +52,12 @@ export const AdvisorInput = ({
   return (
     <div
       className={cn(
-        "flex items-end gap-2 rounded-lg border bg-background px-3 py-1.5",
+        "flex items-end gap-m",
+        "corner-m edge-s px-l py-s",
+        "bg-background",
         "transition-[border-color,box-shadow] duration-200 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30",
         highlight && "animate-attention-pulse",
-        className ?? "mx-3",
+        className ?? "mx-l",
       )}
     >
       <textarea
@@ -72,7 +74,11 @@ export const AdvisorInput = ({
         maxLength={AI_ADVISOR_MESSAGE_MAX_LENGTH}
         rows={1}
         className={cn(
-          "field-sizing-content max-h-25 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-base outline-none placeholder:text-muted-foreground sm:text-sm",
+          "field-sizing-content max-h-25 min-h-9 flex-1",
+          "py-s",
+          "text-body-l",
+          "resize-none bg-transparent outline-none",
+          "placeholder:text-muted-foreground sm:text-body-m",
           isLoading && "opacity-50",
         )}
       />
@@ -80,7 +86,7 @@ export const AdvisorInput = ({
         type="button"
         size="icon-lg"
         aria-label={t("send")}
-        className="mb-0.5 shrink-0 sm:size-9"
+        className="mb-xxs shrink-0 sm:size-9"
         disabled={!hasInput || isLoading}
         onClick={handleSend}
       >

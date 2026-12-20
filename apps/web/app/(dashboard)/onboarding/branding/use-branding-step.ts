@@ -23,6 +23,7 @@ import {
 import { useAppForm } from "@/hooks/form/form";
 import { useImageUpload } from "@/hooks/use-image-upload";
 
+import { ONBOARDING_DEFAULT_COLOR, resolveDraftColor } from "../_lib/brand-colors";
 import { useOnboardingErrorToast } from "../_lib/onboarding-error-toast";
 import { useOnboardingPreview } from "../_lib/preview-context";
 import { useOnboardingDraft } from "../_lib/use-onboarding-draft";
@@ -32,7 +33,7 @@ const HEX_COLOR_PATTERN = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 const DEFAULT_BRANDING_VALUES: BrandingInput = {
   logoUrl: "",
-  primaryColor: "#0066FF",
+  primaryColor: ONBOARDING_DEFAULT_COLOR,
   theme: "light",
 };
 
@@ -93,7 +94,7 @@ export const useBrandingStep = () => {
           has_logo: Boolean(logoUrl),
           theme: value.theme,
           primary_color: value.primaryColor,
-          is_default_primary_color: value.primaryColor === "#0066FF",
+          is_default_primary_color: value.primaryColor === ONBOARDING_DEFAULT_COLOR,
         });
 
         selectedLogoFile.current = null;
@@ -133,7 +134,7 @@ export const useBrandingStep = () => {
     const logoUrl = draft.logoUrl && isValidImageUrlClient(draft.logoUrl) ? draft.logoUrl : "";
 
     form.setFieldValue("logoUrl", logoUrl);
-    form.setFieldValue("primaryColor", draft.primaryColor || "#0066FF");
+    form.setFieldValue("primaryColor", resolveDraftColor(draft.primaryColor));
     // The store draft has a database-level light default before this step is
     // completed, so it must not override the user's resolved dashboard theme.
 

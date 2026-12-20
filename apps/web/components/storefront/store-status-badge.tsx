@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { BusinessHours } from "@louez/types";
+import { Badge } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -73,23 +74,15 @@ export const StoreStatusBadge = ({
   if (!status) return null;
 
   return (
-    <span
+    // A status badge: in the back office's scope it carries its state's dot
+    // (globals.css, « Badges »); on a storefront the wash alone says it.
+    <Badge
       role="status"
-      className={cn(
-        "inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm font-medium",
-        status.isOpen ? "bg-success/12 text-success" : "bg-destructive/12 text-destructive",
-        className,
-      )}
-      data-slot="store-status-badge"
+      variant={status.isOpen ? "success" : "failed"}
+      size="lg"
+      className={cn("h-8 gap-m corner-full px-l text-body-m", className)}
     >
-      <span
-        aria-hidden
-        className={cn(
-          "size-2 rounded-full",
-          status.isOpen ? "bg-success motion-safe:animate-pulse" : "bg-destructive",
-        )}
-      />
       {describeStatus(status, t, locale, timezone)}
-    </span>
+    </Badge>
   );
 };

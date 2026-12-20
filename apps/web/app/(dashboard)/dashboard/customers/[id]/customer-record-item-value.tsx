@@ -48,7 +48,16 @@ export const CustomerRecordItemValue = ({
 
   switch (item.key) {
     case "email":
-      return <EmailContactPopover email={customer.email} disabled={readOnly} />;
+      // One line, cut with "…": the full address shows on hover.
+      return (
+        <span title={customer.email} className="block">
+          <EmailContactPopover
+            email={customer.email}
+            disabled={readOnly}
+            className="block max-w-full truncate"
+          />
+        </span>
+      );
     case "phone":
       return customer.phone ? (
         <PhoneContactPopover phone={customer.phone} disabled={readOnly} />

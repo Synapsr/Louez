@@ -68,5 +68,9 @@ export const getSettingsSearchScore = ({
   if (normalizedLabel.startsWith(normalizedQuery)) return 1;
   if (normalizedLabel.includes(normalizedQuery)) return 2;
   if (normalizedDescription.includes(normalizedQuery)) return 3;
-  return 4;
+  // The words of the query side by side in the page beat the same words
+  // scattered over it: "mot de passe" is the account first, then the promo
+  // codes, which only hold it inside "pro-mot-ionnels" and "dé-passe-r".
+  if (normalizedContent.includes(normalizedQuery)) return 4;
+  return 5;
 };

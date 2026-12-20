@@ -133,6 +133,7 @@ const SA = {
   hours: `${DASH}/settings/hours/actions.ts`,
   inspectionSettings: `${DASH}/settings/inspections/actions.ts`,
   integrations: `${DASH}/settings/integrations/actions.ts`,
+  requestIntegration: `${DASH}/settings/integrations/request-integration-action.ts`,
   invoicing: `${DASH}/settings/invoicing/actions.ts`,
   marketplace: `${DASH}/settings/marketplace/actions.ts`,
   notifications: `${DASH}/settings/notifications/actions.ts`,
@@ -296,6 +297,14 @@ export const capabilities = [
     sensitive: "send",
     plan: { lot: "2a" },
     migrated: true,
+  },
+  {
+    // The stock check Accept runs, read ahead without row locks: the detail page only.
+    id: "reservations.previewConfirmationStock",
+    sources: [procedure("reservations", "previewConfirmationStock")],
+    kind: "read",
+    plan: { lot: "2a" },
+    actors: ["session"],
   },
   {
     id: "reservations.cancel",
@@ -984,6 +993,16 @@ export const capabilities = [
     migrated: true,
   },
   {
+    id: "products.listUpcomingReservations",
+    sources: [procedure("products", "listUpcomingReservations")],
+    kind: "read",
+    plan: {
+      exclude:
+        "The dashboard's archive and delete dialogs; agents read a product's reservations with products.getReservationTimeline",
+    },
+    actors: ["session"],
+  },
+  {
     id: "products.listSeasonalPricings",
     sources: [procedure("products", "listSeasonalPricings")],
     kind: "read",
@@ -1228,7 +1247,7 @@ export const capabilities = [
   },
   {
     id: "customers.get",
-    sources: [tool(MCP.customers, "get_customer")],
+    sources: [procedure("customers", "get"), tool(MCP.customers, "get_customer")],
     kind: "read",
     plan: { lot: "4" },
   },
@@ -1241,12 +1260,6 @@ export const capabilities = [
   {
     id: "customers.update",
     sources: [action(SA.customers, "updateCustomer"), tool(MCP.customers, "update_customer")],
-    kind: "write",
-    plan: { lot: "4" },
-  },
-  {
-    id: "customers.updateSection",
-    sources: [action(SA.customers, "updateCustomerSection")],
     kind: "write",
     plan: { lot: "4" },
   },
@@ -1611,12 +1624,6 @@ export const capabilities = [
     plan: { lot: "6" },
   },
   {
-    id: "settings.getReviewBoosterTemplate",
-    sources: [action(SA.reviewBooster, "getReviewBoosterTemplate")],
-    kind: "read",
-    plan: { lot: "6" },
-  },
-  {
     id: "settings.updateReviewBoosterTemplate",
     sources: [action(SA.reviewBooster, "updateReviewBoosterTemplate")],
     kind: "write",
@@ -1901,6 +1908,15 @@ export const capabilities = [
   },
 
   // --- Integrations, purchase invoices, SMS, AI (7) -----------------------
+  {
+    id: "integrations.request",
+    sources: [action(SA.requestIntegration, "requestIntegration")],
+    kind: "write",
+    plan: {
+      exclude:
+        "asks the Louez team by email and Discord for an integration it lacks: a message to us, not a store capability",
+    },
+  },
   {
     id: "integrations.listCatalog",
     sources: [

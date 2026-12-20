@@ -72,7 +72,7 @@ export const CheckoutCompanySearchField = ({
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-m">
       <Label htmlFor="checkout-company-search">{t("companySearch.label")}</Label>
       <div className="relative">
         <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 start-3 z-10 size-4 -translate-y-1/2" />
@@ -80,7 +80,7 @@ export const CheckoutCompanySearchField = ({
           id="checkout-company-search"
           type="search"
           autoComplete="off"
-          className="[&_input]:ps-9 [&_input]:pe-9"
+          className="[&_input]:ps-[calc(var(--space-xxl)*1.5)] [&_input]:pe-[calc(var(--space-xxl)*1.5)]"
           placeholder={t("companySearch.placeholder")}
           value={query}
           onChange={(event) => handleQueryChange(event.target.value)}
@@ -89,25 +89,25 @@ export const CheckoutCompanySearchField = ({
           <Spinner className="text-muted-foreground pointer-events-none absolute top-1/2 end-3 z-10 size-4 -translate-y-1/2" />
         )}
       </div>
-      <p className="text-muted-foreground text-sm">{t("companySearch.description")}</p>
+      <p className="text-muted-foreground text-body-m">{t("companySearch.description")}</p>
 
       {results.length > 0 && (
-        <ul className="divide-border divide-y rounded-lg border">
+        <ul className="divide-border divide-y corner-m edge-s">
           {results.map((company) => (
             <li key={company.siren}>
               <button
                 type="button"
                 onClick={() => handleSelect(company)}
-                className="hover:bg-muted/50 w-full px-4 py-3 text-left transition-colors"
+                className="hover:bg-muted/50 w-full px-xl py-l text-left transition-colors"
               >
-                <span className="flex flex-wrap items-center gap-2">
+                <span className="flex flex-wrap items-center gap-m">
                   <span className="font-medium">{company.legalName}</span>
                   {company.legalForm && <Badge variant="tertiary">{company.legalForm}</Badge>}
                   {!company.isActive && (
                     <Badge variant="warning">{t("companySearch.closed")}</Badge>
                   )}
                 </span>
-                <span className="text-muted-foreground block truncate text-sm">
+                <span className="text-muted-foreground block truncate text-body-m">
                   {company.siren} — {company.address} {company.postalCode} {company.city}
                 </span>
               </button>
@@ -117,7 +117,7 @@ export const CheckoutCompanySearchField = ({
       )}
 
       {hasSearched && !isSearching && results.length === 0 && (
-        <p className="text-muted-foreground text-sm">{t("companySearch.noResults")}</p>
+        <p className="text-muted-foreground text-body-m">{t("companySearch.noResults")}</p>
       )}
     </div>
   );

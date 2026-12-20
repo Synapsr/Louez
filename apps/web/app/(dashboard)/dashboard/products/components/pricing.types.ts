@@ -27,4 +27,12 @@ export interface PricingSectionProps {
   showValidationErrors?: boolean;
   /** Rows the server rejected as duplicate durations. */
   duplicateRateTierIndexes?: number[];
+  /**
+   * `stack`: everything in one column (creation, demo). `rates`: only what
+   * changes with the period shown — its rates and their simulation; the
+   * settings shared by every period live in the column beside it. `ladder`:
+   * the rates alone (a new product sets how they bill and simulates them
+   * under them, product-form-create-card.tsx).
+   */
+  layout?: "stack" | "rates" | "ladder";
 }

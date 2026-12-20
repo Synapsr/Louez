@@ -28,7 +28,17 @@ import {
   getUnitTimelineSchema,
 } from "@louez/validations";
 
+import { getRentalPaid } from "@louez/utils";
+
 import type { Reservation } from "@/app/(dashboard)/dashboard/reservations/reservations-types";
+import { bucketIndexSql, runningTotal, sumPerBucket } from "@/lib/dashboard/util.bucket-sql";
+import {
+  addStoreDays,
+  getStoreDay,
+  getStoreDayStart,
+  getStoreWeekStart,
+  shiftStoreDays,
+} from "@/lib/dashboard/util.store-day";
 import { getCurrentStore } from "@/lib/store-context";
 import { getUnitConflictFlags, unitConflictWindows } from "@louez/api/services/unit-conflicts";
 
@@ -57,6 +67,33 @@ interface ProductRentalPaymentStats {
   reservationCount: number;
 }
 
+/**
+ * Each reservation holding the product, with its lines' total and the
+ * product's share of it: a receipt counts for the product by that share.
+ */
+function productReceiptShares(storeId: string, productId: string) {
+  return (
+    db
+      .select({
+        reservationId: reservationItems.reservationId,
+        total: sql<string>`SUM(${reservationItems.totalPrice})`.as("item_total"),
+        productTotal:
+          sql<string>`SUM(CASE WHEN ${reservationItems.productId} = ${productId} THEN ${reservationItems.totalPrice} ELSE 0 END)`.as(
+            "product_total",
+          ),
+      })
+      .from(reservationItems)
+      .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
+      // A test reservation's simulated payment is no revenue.
+      .where(and(eq(reservations.storeId, storeId), excludeTestReservations()))
+      .groupBy(reservationItems.reservationId)
+      .having(
+        sql`SUM(CASE WHEN ${reservationItems.productId} = ${productId} THEN 1 ELSE 0 END) > 0`,
+      )
+      .as("item_totals")
+  );
+}
+
 /** Allocate rental receipts by line-item price, matching the sales product ranking. */
 async function getProductRentalPaymentStats(params: {
   storeId: string;
@@ -66,22 +103,7 @@ async function getProductRentalPaymentStats(params: {
 }): Promise<ProductRentalPaymentStats> {
   const { storeId, productId, startDate, endDateExclusive } = params;
 
-  const itemTotals = db
-    .select({
-      reservationId: reservationItems.reservationId,
-      total: sql<string>`SUM(${reservationItems.totalPrice})`.as("item_total"),
-      productTotal:
-        sql<string>`SUM(CASE WHEN ${reservationItems.productId} = ${productId} THEN ${reservationItems.totalPrice} ELSE 0 END)`.as(
-          "product_total",
-        ),
-    })
-    .from(reservationItems)
-    .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
-    // A test reservation's simulated payment is no revenue.
-    .where(and(eq(reservations.storeId, storeId), excludeTestReservations()))
-    .groupBy(reservationItems.reservationId)
-    .having(sql`SUM(CASE WHEN ${reservationItems.productId} = ${productId} THEN 1 ELSE 0 END) > 0`)
-    .as("item_totals");
+  const itemTotals = productReceiptShares(storeId, productId);
 
   const allocatedRevenue = sql`CASE WHEN ${itemTotals.total} > 0 THEN ${payments.amount} * ${itemTotals.productTotal} / ${itemTotals.total} ELSE 0 END`;
 
@@ -116,29 +138,41 @@ async function getProductRentalPaymentStats(params: {
   };
 }
 
+/**
+ * The last 30 days on the store's calendar, today included up to now, and
+ * the same stretch 30 days earlier: from midnight 59 days ago to this time
+ * of day 30 days ago. Like the home's month to date, the comparison stops
+ * at the same moment, so a morning never compares to a whole day.
+ */
+const last30DaysWindows = (now: Date, timezone: string | null | undefined) => {
+  const day = getStoreDay(now, timezone);
+  return {
+    day,
+    last: { start: getStoreDayStart(day, -29), end: now },
+    previous: { start: getStoreDayStart(day, -59), end: shiftStoreDays(now, -30, day.timezone) },
+  };
+};
+
 export async function getProductRevenueStats(params: {
   storeId: string;
   productId: string;
+  timezone?: string | null;
 }): Promise<ProductRevenueStats> {
   const { storeId, productId } = params;
-  const now = new Date();
-  const last30DaysStart = subDays(now, 30);
-  const previous30DaysStart = subDays(now, 60);
+  const { last, previous } = last30DaysWindows(new Date(), params.timezone);
 
-  // Compare two contiguous rolling periods so the KPI is independent of
-  // calendar-month length and never counts a boundary payment twice.
   const [last30Days, previous30Days, allTime] = await Promise.all([
     getProductRentalPaymentStats({
       storeId,
       productId,
-      startDate: last30DaysStart,
-      endDateExclusive: now,
+      startDate: last.start,
+      endDateExclusive: last.end,
     }),
     getProductRentalPaymentStats({
       storeId,
       productId,
-      startDate: previous30DaysStart,
-      endDateExclusive: last30DaysStart,
+      startDate: previous.start,
+      endDateExclusive: previous.end,
     }),
     getProductRentalPaymentStats({ storeId, productId }),
   ]);
@@ -311,6 +345,110 @@ export async function getProductUtilizationRate(params: {
 }
 
 // ============================================================================
+// 3b. The figures' small charts
+// ============================================================================
+
+export interface ProductFigureSeries {
+  /**
+   * Receipts over the last 30 days of the store's calendar as a running
+   * total, one point per day, today partial: it ends on `last30DaysRevenue`.
+   */
+  revenue30Days: number[];
+  /**
+   * Reservations received (any status, tests aside) per calendar week of the
+   * store (Monday to Sunday), the last 12 weeks, this week partial.
+   */
+  reservationsPerWeek: number[];
+  /** Units out right now: blocking reservations under way, by quantity. */
+  outNow: number;
+}
+
+/**
+ * The series behind the header's small charts, read the way their figures
+ * are: receipts allocated by the product's share (as getProductRevenueStats,
+ * over the same window), reservations as getProductReservationCounts counts
+ * them, units out as getProductUtilizationRate counts them busy. Days and
+ * weeks follow the store's timezone, as the home's month series does.
+ */
+export async function getProductFigureSeries(params: {
+  storeId: string;
+  productId: string;
+  timezone?: string | null;
+}): Promise<ProductFigureSeries> {
+  const { storeId, productId } = params;
+  const now = new Date();
+  const { day, last } = last30DaysWindows(now, params.timezone);
+  const dayStarts = Array.from({ length: 30 }, (_, index) =>
+    addStoreDays(last.start, index, day.timezone),
+  );
+  const thisWeekStart = getStoreWeekStart(now, day.timezone);
+  const weekStarts = Array.from({ length: 12 }, (_, index) =>
+    addStoreDays(thisWeekStart, (index - 11) * 7, day.timezone),
+  );
+
+  const paidAt = sql`COALESCE(${payments.paidAt}, ${payments.createdAt})`;
+  const itemTotals = productReceiptShares(storeId, productId);
+  const dayIndex = bucketIndexSql(paidAt, dayStarts);
+  const weekIndex = bucketIndexSql(reservations.createdAt, weekStarts);
+
+  const [revenueRows, weekRows, outRows] = await Promise.all([
+    db
+      .select({
+        index: dayIndex,
+        amount: sql<string>`COALESCE(SUM(CASE WHEN ${itemTotals.total} > 0 THEN ${payments.amount} * ${itemTotals.productTotal} / ${itemTotals.total} ELSE 0 END), 0)`,
+      })
+      .from(payments)
+      .innerJoin(itemTotals, eq(payments.reservationId, itemTotals.reservationId))
+      .where(
+        and(
+          eq(payments.status, "completed"),
+          eq(payments.type, "rental"),
+          isPaymentReceiptSql(),
+          sql`${paidAt} >= ${last.start}`,
+          sql`${paidAt} < ${last.end}`,
+        ),
+      )
+      .groupBy(dayIndex),
+    db
+      .select({ index: weekIndex, amount: countDistinct(reservations.id) })
+      .from(reservationItems)
+      .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
+      .where(
+        and(
+          eq(reservations.storeId, storeId),
+          eq(reservationItems.productId, productId),
+          excludeTestReservations(),
+          sql`${reservations.createdAt} >= ${weekStarts[0]}`,
+        ),
+      )
+      .groupBy(weekIndex),
+    db
+      .select({ amount: sql<string>`COALESCE(SUM(${reservationItems.quantity}), 0)` })
+      .from(reservationItems)
+      .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
+      .where(
+        and(
+          eq(reservations.storeId, storeId),
+          eq(reservationItems.productId, productId),
+          inArray(reservations.status, BLOCKING_RESERVATION_STATUSES),
+          excludeTestReservations(),
+          sql`${reservations.startDate} <= ${now}`,
+          sql`${reservations.endDate} > ${now}`,
+        ),
+      ),
+  ]);
+
+  return {
+    // Rounded to the cent so the running sum lands on the figure's total.
+    revenue30Days: runningTotal(dayStarts.length, revenueRows).map(
+      (amount) => Math.round(amount * 100) / 100,
+    ),
+    reservationsPerWeek: sumPerBucket(weekStarts.length, weekRows),
+    outNow: Number(outRows[0]?.amount ?? 0),
+  };
+}
+
+// ============================================================================
 // 4. Inventory detail
 // ============================================================================
 
@@ -408,7 +546,10 @@ export async function getProductInventoryDetail(params: {
           eq(productUnitDowntimes.storeId, storeId),
           or(isNull(productUnitDowntimes.endsAt), gt(productUnitDowntimes.endsAt, now)),
         ),
-      ),
+      )
+      // Earliest first: a unit's downtime under way wins over one still to
+      // come (the Stock tile counts it out of service, as the list does).
+      .orderBy(asc(productUnitDowntimes.startsAt)),
   ]);
 
   // Mirrors apps/web/app/(dashboard)/dashboard/products/[id]/page.tsx's
@@ -490,8 +631,10 @@ export async function getProductReservationsPage(params: {
   productId: string;
   page: number;
   pageSize: number;
+  /** The store's currency: a reservation stored without its own is in it. */
+  storeCurrency: string;
 }): Promise<{ items: Reservation[]; total: number }> {
-  const { storeId, productId, page, pageSize } = params;
+  const { storeId, productId, page, pageSize, storeCurrency } = params;
 
   const whereClause = and(
     eq(reservations.storeId, storeId),
@@ -531,13 +674,21 @@ export async function getProductReservationsPage(params: {
       items: { with: { product: true } },
       payments: true,
     },
-    orderBy: (reservations, { desc }) => [
-      desc(reservations.startDate),
-      desc(reservations.id),
-    ],
+    orderBy: (reservations, { desc }) => [desc(reservations.startDate), desc(reservations.id)],
   });
 
-  return { items: items as unknown as Reservation[], total };
+  // The same reading as the reservations list's API: the reservation's
+  // currency (the store's when it has none) and what settles its rental.
+  const withPayments = items.map((row) => {
+    const currency = row.currency ?? storeCurrency;
+    return {
+      ...row,
+      currency,
+      rentalPaid: getRentalPaid(row.payments, currency).toFixed(2),
+    };
+  });
+
+  return { items: withPayments as unknown as Reservation[], total };
 }
 
 // ============================================================================

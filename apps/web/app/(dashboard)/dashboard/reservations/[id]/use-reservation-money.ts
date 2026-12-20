@@ -13,8 +13,14 @@ import { useFormatMoney } from "@/hooks/use-format-money";
 export const useReservationMoney = (currency: string) => {
   const formatMoney = useFormatMoney();
   return useCallback(
+    // The narrow no-break space French groups thousands with is all but
+    // invisible in the dashboard's font ("1900,00 €"): a plain no-break space
+    // keeps "1 900,00 €" readable and on one line.
     (amount: number | string) =>
-      formatMoney(typeof amount === "string" ? parseFloat(amount) : amount, { currency }),
+      formatMoney(typeof amount === "string" ? parseFloat(amount) : amount, { currency }).replace(
+        /\u202f/g,
+        "\u00a0",
+      ),
     [formatMoney, currency],
   );
 };

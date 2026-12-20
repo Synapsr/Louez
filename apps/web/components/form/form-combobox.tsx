@@ -1,9 +1,10 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
-import type { ChangeEvent, KeyboardEvent, ReactNode } from 'react';
+import { useId, useMemo, useRef, useState } from "react";
+import type { ChangeEvent, KeyboardEvent, ReactNode } from "react";
 
-import { Loader2, Plus } from 'lucide-react';
+import { Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import {
   Combobox,
@@ -16,12 +17,19 @@ import {
   ComboboxList,
   ComboboxPopup,
   ComboboxValue,
-  Label,
-} from '@louez/ui';
+  Spinner,
+} from "@louez/ui";
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@louez/ui/components/field";
 
-import { useFieldContext, getFieldError } from '@/hooks/form/form-context';
+import { useFieldContext, getFieldError } from "@/hooks/form/form-context";
 
-const CREATE_OPTION_VALUE = '__create__';
+const CREATE_OPTION_VALUE = "__create__";
 
 export interface FormComboboxOption {
   value: string;
@@ -29,7 +37,7 @@ export interface FormComboboxOption {
 }
 
 interface ComboboxItemData extends FormComboboxOption {
-  kind?: 'create';
+  kind?: "create";
 }
 
 export interface FormComboboxProps {
@@ -72,7 +80,16 @@ export const FormCombobox = ({
 }: FormComboboxProps) => {
   const field = useFieldContext<string[] | string | null>();
   const errors = field.state.meta.errors;
-  const [query, setQuery] = useState('');
+  const tCommon = useTranslations("common");
+  // The label names the input and the list; the Field has the description
+  // and the error read after it (`baseId` keeps the ids they always had).
+  const baseId = useId();
+  const labelId = `${baseId}-label`;
+  const hasError = errors.length > 0;
+  const labelledBy = label ? labelId : undefined;
+  const footerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
   // Names being created, shown as optimistic chips with a loader (multiple mode)
   const [pendingCreations, setPendingCreations] = useState<string[]>([]);
 
@@ -87,18 +104,13 @@ export const FormCombobox = ({
       trimmed &&
       !base.some((item) => item.label.toLowerCase() === trimmed.toLowerCase())
     ) {
-      base.push({ value: CREATE_OPTION_VALUE, label: trimmed, kind: 'create' });
+      base.push({ value: CREATE_OPTION_VALUE, label: trimmed, kind: "create" });
     }
     return base;
   }, [options, query, onCreateOption]);
 
   const itemsByValue = useMemo(
-    () =>
-      new Map(
-        items
-          .filter((item) => item.kind !== 'create')
-          .map((item) => [item.value, item]),
-      ),
+    () => new Map(items.filter((item) => item.kind !== "create").map((item) => [item.value, item])),
     [items],
   );
 
@@ -112,23 +124,21 @@ export const FormCombobox = ({
     return item ? [item] : [];
   });
   const singleSelectedItem =
-    !multiple && typeof field.state.value === 'string'
+    !multiple && typeof field.state.value === "string"
       ? (itemsByValue.get(field.state.value) ?? null)
       : null;
 
   const createOption = async (name: string): Promise<string | null> => {
     if (!onCreateOption) return null;
     const createdId = await onCreateOption(name);
-    if (createdId) setQuery('');
+    if (createdId) setQuery("");
     return createdId;
   };
 
   const handleMultipleChange = async (next: ComboboxItemData[] | null) => {
     const nextItems = next ?? [];
-    const createItem = nextItems.find((item) => item.kind === 'create');
-    const values = nextItems
-      .filter((item) => item.kind !== 'create')
-      .map((item) => item.value);
+    const createItem = nextItems.find((item) => item.kind === "create");
+    const values = nextItems.filter((item) => item.kind !== "create").map((item) => item.value);
 
     field.handleChange(values);
     if (!createItem) return;
@@ -137,7 +147,7 @@ export const FormCombobox = ({
     // then commit the created option's value once the creation resolves.
     const name = createItem.label;
     setPendingCreations((prev) => [...prev, name]);
-    setQuery('');
+    setQuery("");
     try {
       const createdId = await createOption(name);
       if (createdId) {
@@ -145,9 +155,7 @@ export const FormCombobox = ({
         // append to the value at commit time rather than a stale snapshot.
         field.handleChange((prev) => {
           const current = Array.isArray(prev) ? prev : [];
-          return current.includes(createdId)
-            ? current
-            : [...current, createdId];
+          return current.includes(createdId) ? current : [...current, createdId];
         });
       }
     } finally {
@@ -164,7 +172,7 @@ export const FormCombobox = ({
       return;
     }
 
-    if (item.kind === 'create') {
+    if (item.kind === "create") {
       const createdId = await createOption(item.label);
       if (createdId) field.handleChange(createdId);
       return;
@@ -173,31 +181,51 @@ export const FormCombobox = ({
     field.handleChange(item.value);
   };
 
-  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) =>
-    setQuery(event.target.value);
+  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value);
 
   // Enter selects (or creates) the highlighted option — Base UI otherwise lets
-  // the event through and the surrounding form submits.
+  // the event through and the surrounding form submits. With the list open,
+  // Tab reaches the popup's footer action (« Gérer les catégories ») instead
+  // of leaving the field, so it is not a mouse-only way in.
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') event.preventDefault();
+    if (event.key === "Enter") event.preventDefault();
+    if (
+      event.key === "Tab" &&
+      !event.shiftKey &&
+      event.currentTarget.getAttribute("aria-expanded") === "true"
+    ) {
+      const action = footerRef.current?.querySelector<HTMLElement>(
+        "button:not(:disabled), a[href]",
+      );
+      if (action) {
+        event.preventDefault();
+        action.focus();
+      }
+    }
+  };
+
+  // Shift+Tab from the footer action goes back to the input, list still open.
+  const handleFooterKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Tab" && event.shiftKey && inputRef.current) {
+      event.preventDefault();
+      inputRef.current.focus();
+    }
   };
 
   const popup = (
     <ComboboxPopup>
       {emptyText && <ComboboxEmpty>{emptyText}</ComboboxEmpty>}
-      <ComboboxList>
+      <ComboboxList aria-labelledby={labelledBy}>
         {(item: ComboboxItemData) =>
-          item.kind === 'create' ? (
+          item.kind === "create" ? (
             <ComboboxItem key={CREATE_OPTION_VALUE} value={item}>
-              <span className="text-primary flex items-center gap-1.5 font-medium">
+              <span className="text-primary flex items-center gap-s font-medium">
                 {isCreatingOption ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Spinner className="h-3.5 w-3.5" />
                 ) : (
                   <Plus className="h-3.5 w-3.5" />
                 )}
-                {getCreateOptionLabel
-                  ? getCreateOptionLabel(item.label)
-                  : item.label}
+                {getCreateOptionLabel ? getCreateOptionLabel(item.label) : item.label}
               </span>
             </ComboboxItem>
           ) : (
@@ -207,16 +235,20 @@ export const FormCombobox = ({
           )
         }
       </ComboboxList>
-      {popupFooter && <div className="border-t p-1">{popupFooter}</div>}
+      {popupFooter && (
+        <div ref={footerRef} className="edge-t-s p-xs" onKeyDown={handleFooterKeyDown}>
+          {popupFooter}
+        </div>
+      )}
     </ComboboxPopup>
   );
 
   return (
-    <div className={className ?? 'flex flex-col gap-2'}>
+    <Field id={baseId} invalid={hasError} className={className}>
       {label && (
-        <Label helper={labelHelper} data-error={errors.length > 0}>
+        <FieldLabel id={labelId} helper={labelHelper}>
           {label}
-        </Label>
+        </FieldLabel>
       )}
       {multiple ? (
         <Combobox
@@ -226,32 +258,44 @@ export const FormCombobox = ({
           value={selectedItems}
           onValueChange={handleMultipleChange}
         >
-          <ComboboxChips showTrigger scrollFade>
+          <ComboboxChips showTrigger scrollFade triggerLabel={label}>
             <ComboboxValue>
               {(value: ComboboxItemData[]) => (
                 <>
                   {value.map((item) => (
-                    <ComboboxChip key={item.value}>{item.label}</ComboboxChip>
+                    <ComboboxChip
+                      key={item.value}
+                      removeLabel={`${tCommon("remove")} ${item.label}`}
+                    >
+                      {item.label}
+                    </ComboboxChip>
                   ))}
                   {pendingCreations.map((name, index) => (
                     <span
                       key={`${name}-${index}`}
-                      className="bg-accent text-accent-foreground flex shrink-0 items-center gap-1.5 rounded-[calc(var(--radius-md)-1px)] px-2 text-sm font-medium opacity-70 sm:text-xs/(--text-xs--line-height)"
+                      aria-busy="true"
+                      className="bg-accent text-foreground flex shrink-0 items-center gap-s rounded-[calc(var(--radius-md)-1px)] px-m text-body-m font-medium opacity-70 sm:text-xs/(--text-xs--line-height)"
                     >
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Spinner aria-hidden className="h-3.5 w-3.5" />
                       {name}
                     </span>
                   ))}
-                  <ComboboxChipsInput
-                    className="w-12"
-                    placeholder={
-                      value.length === 0 && pendingCreations.length === 0
-                        ? placeholder
-                        : undefined
+                  <FieldControl
+                    render={
+                      <ComboboxChipsInput
+                        ref={inputRef}
+                        aria-labelledby={labelledBy}
+                        className="w-12"
+                        placeholder={
+                          value.length === 0 && pendingCreations.length === 0
+                            ? placeholder
+                            : undefined
+                        }
+                        disabled={disabled}
+                        onChange={handleInputChange}
+                        onKeyDown={handleInputKeyDown}
+                      />
                     }
-                    disabled={disabled}
-                    onChange={handleInputChange}
-                    onKeyDown={handleInputKeyDown}
                   />
                 </>
               )}
@@ -266,25 +310,25 @@ export const FormCombobox = ({
           value={singleSelectedItem}
           onValueChange={handleSingleChange}
         >
-          <ComboboxInput
-            showTrigger
-            showClear={Boolean(field.state.value)}
-            placeholder={placeholder}
-            disabled={disabled || isCreatingOption}
-            onChange={handleInputChange}
-            onKeyDown={handleInputKeyDown}
+          <FieldControl
+            render={
+              <ComboboxInput
+                ref={inputRef}
+                aria-labelledby={labelledBy}
+                showTrigger
+                showClear={Boolean(field.state.value)}
+                placeholder={placeholder}
+                disabled={disabled || isCreatingOption}
+                onChange={handleInputChange}
+                onKeyDown={handleInputKeyDown}
+              />
+            }
           />
           {popup}
         </Combobox>
       )}
-      {description && (
-        <p className="text-muted-foreground text-sm">{description}</p>
-      )}
-      {errors.length > 0 && (
-        <p className="text-destructive text-sm font-medium">
-          {getFieldError(errors[0])}
-        </p>
-      )}
-    </div>
+      {description && <FieldDescription>{description}</FieldDescription>}
+      <FieldError className="font-medium">{hasError ? getFieldError(errors[0]) : null}</FieldError>
+    </Field>
   );
 };

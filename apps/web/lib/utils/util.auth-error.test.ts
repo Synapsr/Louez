@@ -43,6 +43,15 @@ describe("mapAuthErrorCodeToMessageKey", () => {
     }
   });
 
+  test("maps the OAuth codes Google's sign-in comes back with", () => {
+    assert.equal(mapAuthErrorCodeToMessageKey("access_denied"), "errors.accessDenied");
+    assert.equal(
+      mapAuthErrorCodeToMessageKey("account_already_linked_to_different_user"),
+      "errors.accountNotLinked",
+    );
+    assert.equal(mapAuthErrorCodeToMessageKey("state_mismatch"), "errors.oauthError");
+  });
+
   test("falls back to the generic message, never to a raw one", () => {
     assert.equal(mapAuthErrorCodeToMessageKey("SOMETHING_NEW"), "errors.default");
     assert.equal(mapAuthErrorCodeToMessageKey(null), null);

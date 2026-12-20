@@ -24,6 +24,13 @@ const requireUserVerification = (userVerified: boolean | undefined): void => {
   });
 };
 
+/**
+ * The only origin a passkey ceremony can succeed on: AUTH_URL's. The sign-in page reads it to
+ * offer passkeys there and nowhere else (another host, plain http, a frame).
+ */
+export const passkeyOrigin = (authUrl: string | undefined): string | null =>
+  authUrl ? new URL(authUrl).origin : null;
+
 export const createPasskeyOptions = (
   authUrl: string | undefined,
 ): Parameters<typeof passkey>[0] => {
@@ -34,7 +41,7 @@ export const createPasskeyOptions = (
     rpName: "Louez",
     // Keep management credentials scoped to the auth host, not tenant subdomains.
     rpID: url?.hostname ?? "passkeys.invalid",
-    origin: url?.origin ?? [],
+    origin: passkeyOrigin(authUrl) ?? [],
     authenticatorSelection: { residentKey: "required", userVerification: "required" },
     registration: {
       requireSession: true,

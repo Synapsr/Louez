@@ -7,6 +7,7 @@ import { ShieldCheckIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { createDepositAuthorizationLink } from "@/app/(storefront)/[slug]/account/reservations/[reservationId]/actions";
 
@@ -38,7 +39,7 @@ export const AuthorizeDepositButton = ({
   });
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-m">
       <Button
         size="xl"
         className="w-full"
@@ -48,12 +49,8 @@ export const AuthorizeDepositButton = ({
         <ShieldCheckIcon data-slot="icon" />
         {t("authorize")}
       </Button>
-      <p className="text-center text-xs text-muted-foreground">{t("authorizeHelp")}</p>
-      {failed ? (
-        <p role="alert" className="text-sm text-destructive">
-          {t("authorizeError")}
-        </p>
-      ) : null}
+      <p className="text-center text-body-s text-muted-foreground">{t("authorizeHelp")}</p>
+      {failed ? <FieldError role="alert">{t("authorizeError")}</FieldError> : null}
     </div>
   );
 };

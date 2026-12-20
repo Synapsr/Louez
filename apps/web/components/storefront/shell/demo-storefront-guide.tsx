@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ShoppingBag } from "l
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { StepMarker } from "@louez/ui/components/step-marker";
 import { cn } from "@louez/utils";
 
 import { useCartActions } from "@/contexts/cart-context";
@@ -44,7 +45,7 @@ function writeMemory(storeId: string, memory: GuideMemory): void {
 }
 
 /**
- * « Choisissez votre cas »: the trade's two bookings to try on the demo
+ * « Essayer une réservation »: the trade's two bookings to try on the demo
  * storefront, the one only this trade has first, then a simple one, each with
  * its product's photo. Picking one puts its dates in the cart and opens its
  * product; the card then lists the few actions left. It folds to its header on the checkout (and steps aside
@@ -103,8 +104,11 @@ export const DemoStorefrontGuide = ({
     <aside
       data-slot="demo-storefront-guide"
       className={cn(
-        "fixed bottom-4 left-4 z-40 w-[calc(100vw-2rem)] max-w-sm rounded-2xl border bg-background text-foreground shadow-lg",
-        onProduct && "max-lg:bottom-[calc(--spacing(26)+env(safe-area-inset-bottom,0px))]",
+        "fixed bottom-(--space-xl) left-(--space-xl) z-40 flex max-h-[calc(100dvh-5rem)] w-[calc(100vw-2*var(--space-xl))] max-w-sm flex-col",
+        "corner-xl edge-s",
+        "bg-background text-foreground shadow-overlay",
+        onProduct &&
+          "max-lg:bottom-[calc(--spacing(26)+env(safe-area-inset-bottom,0px))] max-lg:max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom,0px))]",
         // A small screen's checkout keeps its own button at the bottom: the card steps aside.
         onCheckout && "max-lg:hidden",
       )}
@@ -112,11 +116,15 @@ export const DemoStorefrontGuide = ({
     >
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold"
+        className={cn(
+          "flex w-full shrink-0 items-center gap-m",
+          "px-xl py-l",
+          "text-left text-body-m font-heavy",
+        )}
         aria-expanded={memory.open}
         onClick={() => update({ ...memory, open: !memory.open })}
       >
-        <ShoppingBag className="size-4 text-primary" aria-hidden />
+        <ShoppingBag className="size-4 text-foreground" aria-hidden />
         <span className="flex-1">{active ? active.title : t("title")}</span>
         <ChevronDown
           className={cn("size-4 transition-transform", memory.open ? "rotate-180" : "")}
@@ -124,27 +132,24 @@ export const DemoStorefrontGuide = ({
         />
       </button>
       {memory.open ? (
-        <div className="border-t px-4 pt-2 pb-3">
+        <div className="overflow-y-auto overscroll-contain edge-t-s px-xl pt-m pb-l">
           {active ? (
             <>
-              <p className="text-xs text-muted-foreground">{active.pitch}</p>
-              <ol className="mt-3 space-y-2">
+              <p className="text-body-s text-muted-foreground">{active.pitch}</p>
+              <ol className="mt-l space-y-m">
                 {active.steps.map((step, index) => (
-                  <li key={step} className="flex gap-3 text-sm">
-                    <span
-                      className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold text-muted-foreground"
-                      aria-hidden
-                    >
+                  <li key={step} className="flex gap-l text-body-m">
+                    <StepMarker state="upcoming" size="sm" className="mt-xxs" aria-hidden>
                       {index + 1}
-                    </span>
+                    </StepMarker>
                     <span>{step}</span>
                   </li>
                 ))}
               </ol>
-              <div className="mt-4 flex items-center justify-between gap-3">
+              <div className="mt-xl flex flex-wrap items-center justify-between gap-l">
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  className="inline-flex items-center gap-xs text-body-s text-muted-foreground hover:text-foreground"
                   onClick={() => update({ open: true, active: null })}
                 >
                   <ArrowLeft className="size-3.5" aria-hidden />
@@ -152,7 +157,7 @@ export const DemoStorefrontGuide = ({
                 </button>
                 <a
                   href={guide.rentalSideUrl}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  className="inline-flex items-center gap-xs text-body-s font-medium text-foreground hover:underline"
                 >
                   {t("ownerSide")}
                   <ArrowUpRight className="size-3.5" aria-hidden />
@@ -161,38 +166,42 @@ export const DemoStorefrontGuide = ({
             </>
           ) : (
             <>
-              <ul className="-mx-2 space-y-1">
+              <ul className="-mx-m space-y-xs">
                 {guide.scenarios.map((scenario) => (
                   <li key={scenario.key}>
                     <button
                       type="button"
                       onClick={() => start(scenario)}
-                      className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted"
+                      className={cn(
+                        "group flex w-full items-center gap-l",
+                        "corner-l p-m",
+                        "text-left",
+                        "transition-colors",
+                        "hover:bg-muted",
+                      )}
                     >
                       {scenario.image ? (
                         <img
                           src={scenario.image}
                           alt=""
-                          className="size-14 shrink-0 rounded-lg bg-muted object-cover"
+                          className="size-14 shrink-0 corner-m bg-muted object-cover"
                         />
                       ) : null}
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium leading-snug">
-                          {scenario.title}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                        <span className="block text-body-m font-medium">{scenario.title}</span>
+                        <span className="mt-xxs block text-body-s text-muted-foreground">
                           {scenario.pitch}
                         </span>
                       </span>
                       <ArrowRight
-                        className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                        className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
                         aria-hidden
                       />
                     </button>
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-[11px] text-muted-foreground">{t("simulated")}</p>
+              <p className="mt-m text-body-s text-muted-foreground">{t("simulated")}</p>
             </>
           )}
         </div>

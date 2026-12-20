@@ -14,7 +14,8 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
-import { ArrowRightIcon, CreditCardIcon } from "@louez/ui/icons";
+import { ArrowRightIcon } from "@louez/ui/icons";
+import { BillingFillIcon } from "@louez/ui/icons/fill";
 
 interface StripeRequiredDialogProps {
   open: boolean;
@@ -28,31 +29,27 @@ export const StripeRequiredDialog = ({ open, onOpenChange }: StripeRequiredDialo
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader className="space-y-4">
-          <div className="bg-primary/10 mx-auto flex h-14 w-14 items-center justify-center rounded-full">
-            <CreditCardIcon className="text-primary h-7 w-7" />
-          </div>
-          <div className="space-y-2 text-center">
-            <DialogTitle>{t("title")}</DialogTitle>
-            <DialogDescription>{t("description")}</DialogDescription>
-          </div>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<BillingFillIcon />}>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="border-primary/20 bg-primary/5 rounded-lg border p-4">
-            <p className="text-muted-foreground text-sm">{t("benefits")}</p>
+          <div className="bg-muted corner-l p-xl">
+            <p className="text-muted-foreground text-body-m">{t("benefits")}</p>
           </div>
         </DialogPanel>
-        <DialogFooter className="flex-col gap-2 sm:flex-col">
-          <Button render={<Link href="/dashboard/settings/payments" />} className="w-full">
-            {t("configureStripe")}
-            <ArrowRightIcon className="ml-2 h-4 w-4" />
-          </Button>
+        <DialogFooter>
           <Button
+            data-dismiss
             variant="ghost"
-            className="text-muted-foreground w-full"
+            className="text-muted-foreground"
             onClick={() => onOpenChange(false)}
           >
             {t("keepRequest")}
+          </Button>
+          <Button render={<Link href="/dashboard/settings/payments" />}>
+            {t("configureStripe")}
+            <ArrowRightIcon className="ml-m h-4 w-4" />
           </Button>
         </DialogFooter>
       </DialogPopup>

@@ -3,8 +3,10 @@
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import { cn } from "@louez/utils";
+import { MODAL_DISMISS_ATTRIBUTE, MODAL_FOOTER_DISMISS_START } from "@louez/ui/lib/modal-footer";
 import { Button } from "./button";
 import { ScrollArea } from "./scroll-area";
+import { useUiLabels } from "./ui-labels-provider";
 
 const Sheet = SheetPrimitive.Root;
 
@@ -15,7 +17,8 @@ function SheetTrigger(props: SheetPrimitive.Trigger.Props) {
 }
 
 function SheetClose(props: SheetPrimitive.Close.Props) {
-  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
+  // `data-dismiss` reaches the rendered button: the footer puts it at its start.
+  return <SheetPrimitive.Close data-slot="sheet-close" {...MODAL_DISMISS_ATTRIBUTE} {...props} />;
 }
 
 function SheetBackdrop({ className, ...props }: SheetPrimitive.Backdrop.Props) {
@@ -44,11 +47,11 @@ function SheetViewport({
     <SheetPrimitive.Viewport
       className={cn(
         "fixed inset-0 z-50 grid",
-        side === "bottom" && "grid grid-rows-[1fr_auto] pt-12",
-        side === "top" && "grid grid-rows-[auto_1fr] pb-12",
+        side === "bottom" && "grid grid-rows-[1fr_auto] pt-[calc(var(--space-xxl)*2)]",
+        side === "top" && "grid grid-rows-[auto_1fr] pb-[calc(var(--space-xxl)*2)]",
         side === "left" && "flex justify-start",
         side === "right" && "flex justify-end",
-        variant === "inset" && "sm:p-4",
+        variant === "inset" && "sm:p-xl",
       )}
       data-slot="sheet-viewport"
       {...props}
@@ -68,23 +71,28 @@ function SheetPopup({
   side?: "right" | "left" | "top" | "bottom";
   variant?: "default" | "inset";
 }) {
+  const uiLabels = useUiLabels();
   return (
     <SheetPortal>
       <SheetBackdrop />
       <SheetViewport side={side} variant={variant}>
         <SheetPrimitive.Popup
           className={cn(
-            "relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-popover not-dark:bg-clip-padding text-popover-foreground shadow-lg/5 transition-[opacity,translate] duration-200 ease-in-out will-change-transform before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:opacity-0 data-starting-style:opacity-0 max-sm:before:hidden dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+            "relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-card not-dark:bg-clip-padding text-foreground shadow-lg/5 transition-[opacity,translate] duration-200 ease-in-out will-change-transform before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:opacity-0 data-starting-style:opacity-0 max-sm:before:hidden dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+            // Back office: a sheet's panel has no inner highlight, the overlay
+            // elevation carries its edge (so the border goes), and a bottom
+            // sheet opens on a 20px top edge.
+            "in-[.theme-lagon]:before:hidden in-[.theme-lagon]:shadow-overlay in-[.theme-lagon]:border-transparent",
             side === "bottom" &&
-              "row-start-2 border-t data-ending-style:translate-y-8 data-starting-style:translate-y-8",
+              "row-start-2 edge-t-s data-ending-style:translate-y-8 data-starting-style:translate-y-8 in-[.theme-lagon]:corner-t-xl",
             side === "top" &&
-              "data-ending-style:-translate-y-8 data-starting-style:-translate-y-8 border-b",
+              "data-ending-style:-translate-y-8 data-starting-style:-translate-y-8 edge-b-s",
             side === "left" &&
-              "data-ending-style:-translate-x-8 data-starting-style:-translate-x-8 w-[calc(100%-(var(--spacing)*12))] max-w-md border-e",
+              "data-ending-style:-translate-x-8 data-starting-style:-translate-x-8 w-[calc(100%-(var(--spacing)*12))] max-w-md edge-e-s",
             side === "right" &&
-              "col-start-2 w-[calc(100%-(var(--spacing)*12))] max-w-md border-s data-ending-style:translate-x-8 data-starting-style:translate-x-8",
+              "col-start-2 w-[calc(100%-(var(--spacing)*12))] max-w-md edge-s-s data-ending-style:translate-x-8 data-starting-style:translate-x-8",
             variant === "inset" &&
-              "before:hidden sm:rounded-2xl sm:border sm:before:rounded-[calc(var(--radius-2xl)-1px)] sm:**:data-[slot=sheet-footer]:rounded-b-[calc(var(--radius-2xl)-1px)]",
+              "before:hidden sm:corner-xl sm:edge-s sm:before:rounded-[calc(var(--radius-2xl)-1px)] sm:**:data-[slot=sheet-footer]:rounded-b-[calc(var(--radius-2xl)-1px)] in-[.theme-lagon]:sm:corner-xl in-[.theme-lagon]:sm:**:data-[slot=sheet-footer]:corner-b-xl",
             className,
           )}
           data-slot="sheet-popup"
@@ -93,7 +101,7 @@ function SheetPopup({
           {children}
           {showCloseButton && (
             <SheetPrimitive.Close
-              aria-label="Close"
+              aria-label={uiLabels.close}
               className="absolute end-2 top-2"
               render={
                 <Button
@@ -116,7 +124,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-2 p-6 in-[[data-slot=sheet-popup]:has([data-slot=sheet-panel])]:pb-3 max-sm:pb-4",
+        "flex flex-col gap-m p-xxl in-[[data-slot=sheet-popup]:has([data-slot=sheet-panel])]:pb-l max-sm:pb-xl",
         className,
       )}
       data-slot="sheet-header"
@@ -135,13 +143,18 @@ function SheetFooter({
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-2 px-4 max-sm:[&_[data-slot=button]]:min-h-12 max-sm:[&_[data-slot=button]]:min-w-12 sm:flex-row sm:justify-end sm:px-6",
+        "flex flex-col-reverse gap-m",
+        // The header's and the panel's inset on every width, the phone too.
+        "px-xxl",
+        "max-sm:[&_[data-slot=button]]:min-h-12 max-sm:[&_[data-slot=button]]:min-w-12 sm:flex-row sm:justify-end",
+        MODAL_FOOTER_DISMISS_START,
         variant === "default" &&
-          "border-t bg-muted/72 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(3))] sm:py-4",
+          "edge-t-s bg-muted/72 pt-l pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(3))] sm:py-xl",
         variant === "bare" &&
-          "in-[[data-slot=sheet-popup]:has([data-slot=sheet-panel])]:pt-3 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] sm:pt-4 sm:pb-6",
+          "in-[[data-slot=sheet-popup]:has([data-slot=sheet-panel])]:pt-l pt-l pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] sm:pt-xl sm:pb-xxl",
         className,
       )}
+      data-band={variant === "default" || undefined}
       data-slot="sheet-footer"
       {...props}
     />
@@ -151,7 +164,7 @@ function SheetFooter({
 function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
   return (
     <SheetPrimitive.Title
-      className={cn("font-heading font-semibold text-xl leading-none", className)}
+      className={cn("font-heavy text-body-xl leading-none", className)}
       data-slot="sheet-title"
       {...props}
     />
@@ -161,7 +174,7 @@ function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
 function SheetDescription({ className, ...props }: SheetPrimitive.Description.Props) {
   return (
     <SheetPrimitive.Description
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn("text-muted-foreground text-body-m", className)}
       data-slot="sheet-description"
       {...props}
     />
@@ -177,7 +190,10 @@ function SheetPanel({
     <ScrollArea scrollFade={scrollFade}>
       <div
         className={cn(
-          "p-6 in-[[data-slot=sheet-popup]:has([data-slot=sheet-header])]:pt-1 in-[[data-slot=sheet-popup]:has([data-slot=sheet-footer]:not(.border-t))]:pb-1",
+          "p-xxl in-[[data-slot=sheet-popup]:has([data-slot=sheet-header])]:pt-xs",
+          // 24px above the footer: the full padding over a band, 8px over
+          // bare actions, whose own top padding makes up the rest.
+          "in-[[data-slot=sheet-popup]:has([data-slot=sheet-footer]:not([data-band]))]:pb-m",
           className,
         )}
         data-slot="sheet-panel"

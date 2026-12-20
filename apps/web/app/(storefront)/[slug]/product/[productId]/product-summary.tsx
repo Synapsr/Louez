@@ -17,6 +17,7 @@ import { ProductDeliveryBadge } from "@/components/storefront/product/product-de
 import { CancellationPolicyNotice } from "@/components/storefront/ui/cancellation-policy-notice";
 import { CategoryPill } from "@/components/storefront/ui/category-pill";
 import { Price } from "@/components/storefront/ui/price";
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 
 import type { ProductPageBooking, ProductPageProduct } from "@/lib/storefront/product-page.loader";
 import { getSeasonalHeadline } from "@/lib/utils/util.storefront-seasonal-pricing";
@@ -85,9 +86,9 @@ export const ProductSummary = ({
       );
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-l">
       {product.category || ratingSummary ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-s">
           {product.category ? (
             <CategoryPill
               size="sm"
@@ -104,17 +105,15 @@ export const ProductSummary = ({
               rating={ratingSummary.rating}
               reviewCount={ratingSummary.reviewCount}
               href={ratingSummary.href}
-              className="h-7 border bg-card px-2.5 text-xs"
+              className="h-7 edge-s bg-card px-l text-body-s pointer-coarse:h-9"
             />
           ) : null}
         </div>
       ) : null}
-      <h1 className="text-balance text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
-        {product.name}
-      </h1>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <SectionHeader level="h1" title={product.name} className="mb-zero sm:mb-zero" />
+      <div className="flex flex-wrap items-baseline gap-x-l gap-y-xs">
         {headline.mode === "from" ? (
-          <span className="text-sm text-muted-foreground">{ts("from")}</span>
+          <span className="text-body-m text-muted-foreground">{ts("from")}</span>
         ) : null}
         <Price
           amount={offer.subtotal}
@@ -128,9 +127,11 @@ export const ProductSummary = ({
       </div>
       <CancellationPolicyNotice policy={cancellationPolicy} variant="badge" className="w-fit" />
       {headline.mode === "season" ? (
-        <p className="text-sm text-muted-foreground">{headline.seasonName ?? ts("baseSeason")}</p>
+        <p className="text-body-m text-muted-foreground">
+          {headline.seasonName ?? ts("baseSeason")}
+        </p>
       ) : headline.mode === "period" ? (
-        <p className="text-sm text-muted-foreground">{ts("averageRate")}</p>
+        <p className="text-body-m text-muted-foreground">{ts("averageRate")}</p>
       ) : null}
       {getProductDeliveryBadge(product.deliveryMode, deliveryAvailability) ? (
         <div>

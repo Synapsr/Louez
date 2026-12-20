@@ -1,60 +1,124 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronsUpDown, LogOut } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { trackDemoStep } from "./track-demo-step";
+import { Button } from "@louez/ui";
 
-/**
- * The one-line bar across the top of a demo store's dashboard, above the
- * sidebar and the header, on every page: it is a demonstration, for how long,
- * a way to its storefront, and the sign-up. Narrow screens keep the sign-up.
- */
-export function DemoBanner({
-  storefrontUrl,
-  signupUrl,
-  hoursLeft,
-}: {
-  storefrontUrl: string;
-  signupUrl: string;
-  /** Whole hours before the store is erased; null when unknown. */
-  hoursLeft: number | null;
-}) {
+type DemoBannerProps = { signupUrl: string } & (
+  | { storefrontUrl: string; hoursLeft: number | null }
+  | { appUrl: string }
+  | {
+      pickerUrl: string;
+      loginUrl: string;
+      owner: boolean;
+      onSwitch: () => void;
+      onSignup: () => void;
+      onExit: () => void;
+      onChangeTrade: () => void;
+    }
+);
+
+/** Keep the same 40px bar on both sides. The fixed dashboard sidebar starts just below it. */
+export const DemoBanner = ({ signupUrl, ...side }: DemoBannerProps) => {
   const t = useTranslations("demo.banner");
-  const line =
-    hoursLeft === null
-      ? t("line")
-      : hoursLeft < 1
-        ? t("lineSoon")
-        : t("lineHours", { hours: hoursLeft });
+  const picker = useTranslations("demo.browser");
+  const browser = "onSwitch" in side;
+  const storefront = browser ? !side.owner : "appUrl" in side;
+  const switchLabel = storefront ? t("openDashboard") : t("openStorefront");
+  const detail = storefront
+    ? t("simulated")
+    : !("hoursLeft" in side) || side.hoursLeft === null
+      ? t("sample")
+      : side.hoursLeft < 1
+        ? t("expiresSoon")
+        : t("expires", { hours: side.hoursLeft });
 
+  const exit = (
+    <>
+      <LogOut aria-hidden className="size-4" />
+      <span className="hidden lg:inline">{t("exit")}</span>
+    </>
+  );
+  const exitProps = {
+    title: t("exit"),
+    "aria-label": t("exit"),
+    className: "flex h-9 min-w-6 shrink-0 items-center justify-center gap-s hover:underline",
+  };
   return (
     <div
+      data-slot={storefront ? "demo-store-banner" : "demo-banner"}
       role="region"
       aria-label={t("short")}
-      className="relative z-30 flex h-10 shrink-0 items-center gap-3 border-b border-white/10 bg-neutral-950 px-3 text-white sm:px-4"
+      className="relative z-30 flex h-10 shrink-0 items-center gap-m bg-inverse px-m text-body-s text-inverse-foreground sm:gap-xl sm:px-xl"
     >
-      <p className="min-w-0 flex-1 truncate text-[13px] text-white/75">
-        <span className="sm:hidden">{t("short")}</span>
-        <span className="hidden sm:inline">{line}</span>
-      </p>
-      <a
-        href={storefrontUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={() => trackDemoStep("storefront_opened")}
-        className="hidden shrink-0 items-center gap-1 text-[13px] text-white/75 transition-colors hover:text-white md:inline-flex"
+      <div className="flex min-w-fit flex-1 items-center gap-l md:min-w-0">
+        {browser ? (
+          <Link
+            href={side.pickerUrl}
+            onClick={side.onChangeTrade}
+            title={picker("change")}
+            aria-label={picker("change")}
+            className="flex h-9 shrink-0 items-center gap-xs hover:underline"
+          >
+            <span className="max-[359px]:sr-only">{t("short")}</span>
+            <ChevronsUpDown className="size-4" aria-hidden />
+          </Link>
+        ) : (
+          <span className="shrink-0 font-medium">{t("short")}</span>
+        )}
+        <span className="hidden truncate text-inverse-foreground/75 md:inline" title={detail}>
+          {detail}
+        </span>
+      </div>
+      {browser ? (
+        <button
+          type="button"
+          className="h-full shrink-0 cursor-pointer hover:underline"
+          onClick={side.onSwitch}
+        >
+          {switchLabel}
+        </button>
+      ) : (
+        <a
+          href={"appUrl" in side ? `${side.appUrl}/demo/rental-side` : side.storefrontUrl}
+          target={storefront ? undefined : "_blank"}
+          rel={storefront ? undefined : "noopener noreferrer"}
+          className="inline-flex h-full shrink-0 items-center gap-xs hover:underline"
+        >
+          {switchLabel}
+          {!storefront && <ArrowUpRight className="hidden size-3.5 sm:block" aria-hidden />}
+        </a>
+      )}
+      <Button
+        variant="inverse"
+        size="xs"
+        className="min-w-0 corner-full"
+        render={
+          <a
+            href={signupUrl}
+            onClick={browser ? side.onSignup : undefined}
+            onAuxClick={(event) => {
+              if (browser && event.button === 1) side.onSignup();
+            }}
+          />
+        }
       >
-        {t("openStorefront")}
-        <ArrowUpRight className="size-3.5" aria-hidden />
-      </a>
-      <a
-        href={signupUrl}
-        className="inline-flex h-7 shrink-0 items-center rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-      >
-        <span className="sm:hidden">{t("signupShort")}</span>
+        <span className="truncate sm:hidden">{t("signupShort")}</span>
         <span className="hidden sm:inline">{t("signup")}</span>
-      </a>
+      </Button>
+      {browser ? (
+        <a href={side.loginUrl} {...exitProps} onClick={side.onExit}>
+          {exit}
+        </a>
+      ) : (
+        <form method="post" action={"appUrl" in side ? `${side.appUrl}/demo/exit` : "/demo/exit"}>
+          <button type="submit" {...exitProps}>
+            {exit}
+          </button>
+        </form>
+      )}
     </div>
   );
-}
+};

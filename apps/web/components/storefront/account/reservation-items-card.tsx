@@ -1,5 +1,11 @@
 import { useTranslations } from "next-intl";
 
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 import { cn } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
@@ -85,9 +91,9 @@ export const ReservationItemsCard = ({
 
   return (
     <AccountCard title={t("rentedItems")}>
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-l">
         {items.map((item) => (
-          <li key={item.id} className="flex items-center gap-3">
+          <li key={item.id} className="flex items-center gap-l">
             <ProductImage
               src={item.imageUrl ?? undefined}
               alt={item.name}
@@ -95,11 +101,11 @@ export const ReservationItemsCard = ({
               containerClassName="w-16 shrink-0 rounded-lg bg-muted"
             />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1">
-                <p className="truncate text-base font-medium leading-snug">{item.name}</p>
+              <div className="flex items-center gap-xs">
+                <p className="truncate text-body-l font-medium">{item.name}</p>
                 {item.insured ? <InsuredProductShield label={t("insuredProductTooltip")} /> : null}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-body-s text-muted-foreground">
                 {t("quantityLabel")}: {item.quantity}
               </p>
             </div>
@@ -108,62 +114,68 @@ export const ReservationItemsCard = ({
         ))}
       </ul>
 
-      <dl className="flex flex-col gap-2 border-t pt-4 text-sm">
+      <DescriptionList className="edge-t-s pt-xl">
         {rows.map((row, index) =>
           row.kind === "total" ? (
-            <div
-              key={row.kind}
-              className={cn(
-                "flex items-baseline justify-between gap-4",
-                index > 0 && "border-t pt-2",
-              )}
-            >
-              <dt className="text-base font-medium">{labels.total}</dt>
-              <dd>
+            <DescriptionItem key={row.kind} emphasis={index > 0 ? "total" : undefined}>
+              <DescriptionTerm
+                // Alone, the total keeps its weight (the emphasis comes with a row above).
+                className={cn("text-body-l", index === 0 && "font-medium text-foreground")}
+              >
+                {labels.total}
+              </DescriptionTerm>
+              <DescriptionDetails>
                 <Price currency={currency} amount={row.amount} size="lg" tone="primary" />
-              </dd>
-            </div>
+              </DescriptionDetails>
+            </DescriptionItem>
           ) : (
-            <div
+            <DescriptionItem
               key={row.kind}
               className={cn(
-                "flex justify-between gap-4",
-                ROW_CLASS_NAMES[row.kind],
                 // The sum before tax closes the rows above it, when there are any.
-                row.kind === "totalExclTax" && index > 0 && "border-t pt-2",
+                row.kind === "totalExclTax" && index > 0 && "edge-t-s pt-m",
               )}
             >
-              <dt>{labels[row.kind]}</dt>
-              <dd>
+              <DescriptionTerm className={ROW_CLASS_NAMES[row.kind]}>
+                {labels[row.kind]}
+              </DescriptionTerm>
+              <DescriptionDetails>
                 <Price
                   currency={currency}
                   amount={row.amount}
                   size="sm"
                   className={AMOUNT_CLASS_NAMES[row.kind]}
                 />
-              </dd>
-            </div>
+              </DescriptionDetails>
+            </DescriptionItem>
           ),
         )}
         {amountPaid > 0 ? (
-          <div className="flex justify-between gap-4 text-success">
-            <dt>{t("amountPaid")}</dt>
-            <dd>
-              <Price currency={currency} amount={amountPaid} size="sm" className="text-success" />
-            </dd>
-          </div>
+          <DescriptionItem>
+            <DescriptionTerm className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success">
+              {t("amountPaid")}
+            </DescriptionTerm>
+            <DescriptionDetails>
+              <Price
+                currency={currency}
+                amount={amountPaid}
+                size="sm"
+                className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success"
+              />
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
         {amountPaid > 0 && remainingDue > 0 ? (
-          <div className="flex justify-between gap-4 text-warning">
-            <dt>{t("remainingDue")}</dt>
-            <dd>
+          <DescriptionItem>
+            <DescriptionTerm className="text-warning">{t("remainingDue")}</DescriptionTerm>
+            <DescriptionDetails>
               <Price currency={currency} amount={remainingDue} size="sm" className="text-warning" />
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
         {deposit > 0 ? (
-          <div className="flex justify-between gap-4 border-t pt-2">
-            <dt className="text-muted-foreground">
+          <DescriptionItem className="edge-t-s pt-m">
+            <DescriptionTerm>
               {t("deposit")}
               {depositLabel ? (
                 <>
@@ -171,35 +183,35 @@ export const ReservationItemsCard = ({
                   {depositLabel}
                 </>
               ) : null}
-            </dt>
-            <dd>
+            </DescriptionTerm>
+            <DescriptionDetails>
               <Price currency={currency} amount={deposit} size="sm" />
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
         {damageFees > 0 ? (
-          <div className="flex justify-between gap-4 text-destructive">
-            <dt>{t("damageFees")}</dt>
-            <dd>
+          <DescriptionItem>
+            <DescriptionTerm className="text-destructive">{t("damageFees")}</DescriptionTerm>
+            <DescriptionDetails>
               <Price
                 currency={currency}
                 amount={damageFees}
                 size="sm"
                 className="text-destructive"
               />
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
-      </dl>
+      </DescriptionList>
 
       {isUnsettled ? (
-        <p className="text-xs text-muted-foreground">{t("nothingChargedYet")}</p>
+        <p className="text-body-s text-muted-foreground">{t("nothingChargedYet")}</p>
       ) : null}
 
       {notes ? (
-        <div className="rounded-lg bg-muted p-3">
-          <p className="text-xs font-medium text-muted-foreground">{t("notes")}</p>
-          <p className="mt-1 whitespace-pre-line text-sm">{notes}</p>
+        <div className="corner-m bg-muted p-l">
+          <p className="text-body-s font-medium text-muted-foreground">{t("notes")}</p>
+          <p className="mt-xs whitespace-pre-line text-body-m">{notes}</p>
         </div>
       ) : null}
     </AccountCard>
@@ -215,8 +227,8 @@ const ROW_CLASS_NAMES: Record<AmountRowKind, string> = {
   totalExclTax: "text-muted-foreground",
   tax: "text-muted-foreground",
   // What the total includes, beneath it and quieter, so nobody adds it again.
-  includedExclTax: "pl-3 text-xs text-muted-foreground",
-  includedTax: "pl-3 text-xs text-muted-foreground",
+  includedExclTax: "pl-m text-body-s text-muted-foreground",
+  includedTax: "pl-m text-body-s text-muted-foreground",
   deposit: "text-muted-foreground",
 };
 

@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Link2, QrCode } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Button } from "@louez/ui";
+
 import { PartnerSpacePosterDialog, type PartnerPosterProps } from "./partner-space-poster-dialog";
 import { useCopyPartnerLink } from "./use-copy-partner-link";
 
@@ -18,24 +20,27 @@ export const PartnerSpaceQuickActions = (props: PartnerPosterProps) => {
   const copy = useCopyPartnerLink(props.link);
 
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-2">
-      <button
-        type="button"
+    <div className="mt-xxl flex flex-wrap items-center gap-m">
+      {/* Frosted pills on the store's photo or colour (40px, as before). */}
+      <Button
+        variant="overlay"
+        size="lg"
+        className="gap-m corner-full px-xl text-body-m font-heavy"
         onClick={() => void copy()}
-        className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-neutral-900 shadow-sm transition-colors hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
       >
-        <Link2 className="size-4" aria-hidden />
+        <Link2 aria-hidden />
         {t("copy")}
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
+        variant="overlay"
+        size="icon-lg"
+        className="size-10 corner-full"
         onClick={() => setPosterOpen(true)}
         aria-label={t("poster")}
         title={t("poster")}
-        className="inline-flex size-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm transition-colors hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
       >
         <QrCode className="size-5" aria-hidden />
-      </button>
+      </Button>
       <PartnerSpacePosterDialog {...props} open={posterOpen} onOpenChange={setPosterOpen} />
     </div>
   );

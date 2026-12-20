@@ -1,25 +1,32 @@
 import { Section, Text } from "@react-email/components";
-import { emailTheme } from "./theme";
+import { DEFAULT_PRIMARY_COLOR, emailTheme } from "./theme";
+
+interface StoreNoteProps {
+  message?: string | null;
+  /** The rule beside the note takes the store's colour: the store's own words. */
+  primaryColor?: string;
+}
 
 /**
- * Free-text note the store owner typed when sending the email by hand from the
- * dashboard. Rendered apart from the template's own copy so the customer reads
- * it as a personal word rather than as part of the automated wording.
+ * Words the store wrote itself, apart from the template's own copy: the
+ * message set in the notification settings, or the note typed when sending
+ * the email by hand from the dashboard. A rule in the store's colour sets it
+ * off, so the customer reads it as a personal word rather than as part of
+ * the automated wording.
  */
-export function StoreNote({ message }: { message?: string | null }) {
+export function StoreNote({ message, primaryColor = DEFAULT_PRIMARY_COLOR }: StoreNoteProps) {
   if (!message?.trim()) return null;
 
   return (
-    <Section style={noteBox}>
+    <Section style={{ ...noteBox, borderLeft: `3px solid ${primaryColor}` }}>
       <Text style={noteText}>{message}</Text>
     </Section>
   );
 }
 
 const noteBox = {
-  borderLeft: `2px solid ${emailTheme.colors.border}`,
-  padding: "4px 0 4px 16px",
-  margin: "24px 0",
+  padding: "2px 0 2px 14px",
+  margin: "4px 0 16px 0",
 };
 
 const noteText = {

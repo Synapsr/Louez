@@ -20,10 +20,10 @@ export const CatalogAvailabilityFilter = ({
   const id = useId();
 
   return (
-    <div className="flex flex-col gap-1.5" data-slot="catalog-availability-filter">
-      <div className="flex items-center gap-2.5">
+    <div className="flex flex-col gap-s" data-slot="catalog-availability-filter">
+      <div className="flex items-center gap-l">
         <Checkbox id={id} checked={checked} onCheckedChange={(next) => onChange(next === true)} />
-        <Label htmlFor={id} className="text-sm font-normal">
+        <Label htmlFor={id} className="text-body-m font-regular">
           {t("showUnavailable")}
         </Label>
       </div>

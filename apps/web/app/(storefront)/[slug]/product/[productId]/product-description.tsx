@@ -25,12 +25,12 @@ export const ProductDescription = ({ html, className }: ProductDescriptionProps)
         id="product-description"
         level="h2"
         title={t("description")}
-        className="mb-3"
+        className="mb-l"
       />
       <RichTextHtml
         safeHtml={html}
         size="base"
-        className="leading-relaxed sm:leading-relaxed prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5 prose-li:leading-relaxed [&_li>p]:my-0 [&>:first-child]:mt-0"
+        className="leading-relaxed sm:leading-relaxed prose-p:my-m prose-ul:my-m prose-ol:my-m prose-li:my-xxs prose-li:leading-relaxed [&_li>p]:my-zero [&>:first-child]:mt-zero"
       />
     </section>
   );

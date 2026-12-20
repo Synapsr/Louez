@@ -53,10 +53,10 @@ export const CustomerFieldsPreviewCheckout = ({
 
   return (
     <>
-      <div inert className="flex flex-col gap-4">
+      <div inert className="flex flex-col gap-xl">
         <CustomerFieldsPreviewContact />
         <CustomerExtraFieldsGrid
-          className="pt-2"
+          className="pt-m"
           items={extraItems}
           renderItem={(item) =>
             item.kind === "builtin" ? (
@@ -74,12 +74,10 @@ export const CustomerFieldsPreviewCheckout = ({
       </div>
 
       {itemFields.length > 0 && (
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold leading-tight tracking-tight">
-              {t("steps.details")}
-            </h2>
-            <p className="text-sm text-muted-foreground">
+        <div className="flex flex-col gap-xl">
+          <div className="flex flex-col gap-xs">
+            <h2 className="text-body-xl font-heavy">{t("steps.details")}</h2>
+            <p className="text-body-m text-muted-foreground">
               {t("customFields.detailsIntro", { store: storeName })}
             </p>
           </div>
@@ -89,7 +87,7 @@ export const CustomerFieldsPreviewCheckout = ({
             unitIndex={0}
             quantity={1}
           >
-            <div inert className="grid items-start gap-3 sm:grid-cols-2">
+            <div inert className="grid items-start gap-l sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <RentalUnitParticipantField
                   id="preview-participant"
@@ -112,12 +110,12 @@ export const CustomerFieldsPreviewCheckout = ({
               ))}
             </div>
           </RentalUnitCard>
-          <p className="text-xs text-muted-foreground">{tPreview("oneCardPerUnit")}</p>
+          <p className="text-body-s text-muted-foreground">{tPreview("oneCardPerUnit")}</p>
         </div>
       )}
 
       {isEmpty && (
-        <div className="rounded-2xl border border-dashed">
+        <div className="corner-xl edge-s border-dashed">
           <DashboardEmptyState
             icon={MousePointerClick}
             title={product ? tPreview("emptyProduct") : tPreview("emptyAll")}

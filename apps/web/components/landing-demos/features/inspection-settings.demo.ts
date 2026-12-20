@@ -7,12 +7,12 @@ export const demo: FeatureDemoConfig = {
     {
       at: 700,
       selector:
-        '[data-demo-target="inspection-mode"] [data-slot="label"]:nth-child(3) [data-slot="radio"]',
+        '[data-demo-target="inspection-mode"] [data-slot="radio-card"]:nth-child(3) [data-slot="radio"]',
     },
     {
       at: 1500,
       selector:
-        '[data-demo-target="inspection-mode"] [data-slot="label"]:nth-child(3) [data-slot="radio"]',
+        '[data-demo-target="inspection-mode"] [data-slot="radio-card"]:nth-child(3) [data-slot="radio"]',
       click: true,
     },
     {

@@ -6,6 +6,7 @@ import { CreditCardIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { resumeCheckoutPayment, type ResumeCheckoutPaymentResult } from "./actions";
 
@@ -65,7 +66,7 @@ export const ResumePaymentButton = ({ slug, reservationId }: ResumePaymentButton
           : t(`errors.${ERROR_MESSAGE_KEYS[failed.error]}`);
 
   return (
-    <div className="flex w-full flex-col gap-2 sm:w-auto">
+    <div className="flex w-full flex-col gap-m sm:w-auto">
       <Button
         size="xl"
         className="h-12 w-full lg:h-10 sm:w-auto"
@@ -76,8 +77,8 @@ export const ResumePaymentButton = ({ slug, reservationId }: ResumePaymentButton
         <CreditCardIcon data-slot="icon" />
         {t("resume")}
       </Button>
-      {paid ? <p className="text-xs text-muted-foreground">{t("alreadyPaidTitle")}</p> : null}
-      {failure ? <p className="text-xs text-destructive">{failure}</p> : null}
+      {paid ? <p className="text-body-s text-muted-foreground">{t("alreadyPaidTitle")}</p> : null}
+      {failure ? <FieldError className="text-body-s">{failure}</FieldError> : null}
     </div>
   );
 };

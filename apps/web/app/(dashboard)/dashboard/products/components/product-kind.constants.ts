@@ -9,6 +9,14 @@ import {
   UnitTrackingStockIcon,
   UntrackedStockIcon,
 } from "@louez/ui/icons";
+import {
+  ConsumableStockFillIcon,
+  DurationPricingFillIcon,
+  FlatRatePricingFillIcon,
+  QuantityStockFillIcon,
+  UnitBarcodeFillIcon,
+  UntrackedStockFillIcon,
+} from "@louez/ui/icons/fill";
 
 import type { StockOption } from "../utils/util.product-kind-choices";
 
@@ -24,6 +32,19 @@ export const STOCK_OPTION_ICONS: Record<StockOption, KindIcon> = {
   units: UnitTrackingStockIcon,
   consumable: ConsumableStockIcon,
   untracked: UntrackedStockIcon,
+};
+
+/** The same options, filled, for the glass key of a hero dialog. */
+export const PRICING_KIND_HERO_ICONS: Record<PricingKind, KindIcon> = {
+  duration: DurationPricingFillIcon,
+  fixed: FlatRatePricingFillIcon,
+};
+
+export const STOCK_OPTION_HERO_ICONS: Record<StockOption, KindIcon> = {
+  quantity: QuantityStockFillIcon,
+  units: UnitBarcodeFillIcon,
+  consumable: ConsumableStockFillIcon,
+  untracked: UntrackedStockFillIcon,
 };
 
 /** Same ids as the onboarding product categories, whose labels name the tabs. */

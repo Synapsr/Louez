@@ -19,6 +19,8 @@ import {
   DialogTrigger,
   toastManager,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
+import { KeyFillIcon } from "@louez/ui/icons/fill";
 
 import { useChangePasswordForm } from "./use-change-password-form";
 
@@ -47,14 +49,14 @@ export const ChangePasswordDialog = () => {
         {t("signIn.changePassword")}
       </DialogTrigger>
       <DialogPopup>
-        <DialogHeader>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<KeyFillIcon />}>
           <DialogTitle>{t("changePassword")}</DialogTitle>
           <DialogDescription>{t("signIn.changePasswordDescription")}</DialogDescription>
         </DialogHeader>
 
         <form.AppForm>
           <form.Form className="contents" formName="account.change-password">
-            <DialogPanel className="space-y-4">
+            <DialogPanel className="space-y-xl">
               <form.AppField name="currentPassword">
                 {(field) => (
                   <field.Password
@@ -75,15 +77,11 @@ export const ChangePasswordDialog = () => {
                 )}
               </form.AppField>
 
-              {rootError && (
-                <p className="text-destructive text-sm" role="alert">
-                  {rootError}
-                </p>
-              )}
+              <FieldError role="alert">{rootError}</FieldError>
             </DialogPanel>
 
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>
+              <DialogClose render={<Button type="button" variant="ghost" />}>
                 {t("signIn.cancel")}
               </DialogClose>
               <form.SubscribeButton>{t("signIn.changePasswordSubmit")}</form.SubscribeButton>

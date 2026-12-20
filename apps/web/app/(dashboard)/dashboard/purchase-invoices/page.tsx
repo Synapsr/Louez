@@ -2,6 +2,14 @@ import { redirect } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
 
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
+
 import { getSuperPdpEnrollment } from "@/app/(dashboard)/dashboard/settings/invoicing/queries";
 import { ElectronicInvoicingNotAvailable } from "@/components/dashboard/electronic-invoicing-not-available";
 import { isElectronicInvoicingEnabled } from "@/lib/invoicing/feature";
@@ -13,23 +21,35 @@ import { PurchaseInvoicesNotConnected } from "./purchase-invoices-not-connected"
 import { PurchaseInvoicesPagination } from "./purchase-invoices-pagination";
 import { PurchaseInvoicesTable } from "./purchase-invoices-table";
 import { SyncPurchaseInvoicesButton } from "./sync-purchase-invoices-button";
-import { isPdpReceptionActive, parsePurchaseInvoicesPage } from "./util.purchase-invoices";
+import {
+  isPdpReceptionActive,
+  parsePurchaseInvoicesPage,
+  parsePurchaseInvoicesSort,
+} from "./util.purchase-invoices";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
 type PurchaseInvoicesPageProps = {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    sort?: string;
+    desc?: string;
+  }>;
 };
 
-/** Inbox of the supplier invoices Super PDP delivered to this store. */
+/** Inbox of the supplier invoices Super PDP delivered to this store, sorted as asked (`?sort=&desc=`). */
 const PurchaseInvoicesPage = async ({ searchParams }: PurchaseInvoicesPageProps) => {
   const store = await getCurrentStore();
 
   if (!store) {
     redirect("/onboarding");
   }
+
+  const params = await searchParams;
+  const page = parsePurchaseInvoicesPage(params.page);
+  const sorting = parsePurchaseInvoicesSort(params.sort, params.desc);
 
   const [t, featureEnabled] = await Promise.all([
     getTranslations("dashboard.purchaseInvoices"),
@@ -38,35 +58,36 @@ const PurchaseInvoicesPage = async ({ searchParams }: PurchaseInvoicesPageProps)
 
   if (!featureEnabled) {
     return (
-      <div className="mx-auto max-w-6xl space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-          <p className="text-muted-foreground mt-1">{t("description")}</p>
-        </div>
+      <div className="mx-auto max-w-6xl space-y-xxl">
+        <PageHeader>
+          <PageHeaderContent>
+            <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+            <PageHeaderDescription>{t("description")}</PageHeaderDescription>
+          </PageHeaderContent>
+        </PageHeader>
         <ElectronicInvoicingNotAvailable />
       </div>
     );
   }
 
-  const [enrollment, params] = await Promise.all([getSuperPdpEnrollment(store.id), searchParams]);
-
-  const isConnected = isPdpReceptionActive(enrollment);
+  const isConnected = isPdpReceptionActive(await getSuperPdpEnrollment(store.id));
   const invoicesPage = isConnected
-    ? await getReceivedInvoicesPage({
-        page: parsePurchaseInvoicesPage(params.page),
-        storeId: store.id,
-      })
+    ? await getReceivedInvoicesPage({ page, storeId: store.id, sorting })
     : null;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-          <p className="text-muted-foreground mt-1">{t("description")}</p>
-        </div>
-        {isConnected && <SyncPurchaseInvoicesButton />}
-      </div>
+    <div className="mx-auto max-w-6xl space-y-xxl">
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+          <PageHeaderDescription>{t("description")}</PageHeaderDescription>
+        </PageHeaderContent>
+        {isConnected && (
+          <PageHeaderActions>
+            <SyncPurchaseInvoicesButton />
+          </PageHeaderActions>
+        )}
+      </PageHeader>
 
       {invoicesPage === null && <PurchaseInvoicesNotConnected />}
 
@@ -79,6 +100,9 @@ const PurchaseInvoicesPage = async ({ searchParams }: PurchaseInvoicesPageProps)
             page={invoicesPage.page}
             pageCount={invoicesPage.pageCount}
             totalCount={invoicesPage.totalCount}
+            query={{
+              ...(sorting && { sort: sorting.sort, desc: String(sorting.desc) }),
+            }}
           />
         </>
       )}

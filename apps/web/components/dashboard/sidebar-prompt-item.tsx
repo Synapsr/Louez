@@ -1,15 +1,14 @@
 "use client";
 
-import * as React from "react";
+import type * as React from "react";
 
 import { X } from "lucide-react";
 
 import { SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from "@louez/ui";
 
 interface SidebarPromptItemProps {
-  /** Glass icon, so the row reads as one of the nav entries. */
   icon: React.ComponentType<{ className?: string }>;
-  /** Imperative and short — the row is the whole pitch, details live in the dialog. */
+  /** Imperative and short: the row is the whole pitch, the dialog says the rest. */
   label: string;
   onOpen: () => void;
   onDismiss: () => void;
@@ -17,14 +16,11 @@ interface SidebarPromptItemProps {
 }
 
 /**
- * A nudge (install the app, turn push on) shaped as a sidebar nav row rather
- * than a card: same glass icon, same height, same hover light. It carries a
- * single line of text and defers every explanation to the dialog it opens, so
- * the footer stays quiet until the user asks.
- *
- * The attention dot rides the icon rather than the right edge: that edge
- * belongs to the dismiss ×, which is permanently visible on touch (`showOnHover`
- * only hides it from `md` up) and would otherwise sit on top of the dot.
+ * A nudge (install the app, turn push on) shaped as a footer row of the
+ * sidebar, as in prod: the same icon column and height as « Aide », an
+ * attention dot on the icon, and a × to put it away. The dot rides the icon
+ * because the right edge belongs to the ×, always visible on touch
+ * (`showOnHover` only hides it from `md` up).
  */
 export const SidebarPromptItem = ({
   icon: Icon,
@@ -35,17 +31,15 @@ export const SidebarPromptItem = ({
 }: SidebarPromptItemProps) => (
   <SidebarMenuItem>
     <SidebarMenuButton onClick={onOpen} tooltip={label}>
-      <Icon />
+      <span className="relative flex shrink-0">
+        <Icon />
+        <span
+          aria-hidden
+          className="bg-primary ring-sidebar pointer-events-none absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2"
+        />
+      </span>
       <span>{label}</span>
     </SidebarMenuButton>
-    {/* Pinned to the icon's top-right corner: `left-5.5`/`top-2` is where that
-        corner falls in an expanded `h-10 p-2` row with a `size-5` icon. Once
-        collapsed the button is a centred 32px square, so the dot switches to
-        the same right-hand offsets the other sidebar markers use. */}
-    <span
-      aria-hidden
-      className="bg-primary ring-sidebar pointer-events-none absolute top-2 left-5.5 size-2.5 rounded-full ring-2 group-data-[collapsible=icon]:top-1 group-data-[collapsible=icon]:right-1.5 group-data-[collapsible=icon]:left-auto"
-    />
     <SidebarMenuAction
       showOnHover
       onClick={onDismiss}

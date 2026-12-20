@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Archive, ArchiveRestore, Loader2 } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle, Button, toastManager } from "@louez/ui";
@@ -54,7 +54,8 @@ export const ReservationArchivedBanner = ({
   );
 
   return (
-    <Alert variant="info" data-reservation-archived>
+    // A state of the file, not news: the quiet ink alert (Outremer is for notifications).
+    <Alert variant="neutral" data-reservation-archived>
       <Archive />
       <AlertTitle>
         {t("banner.title", {
@@ -63,8 +64,12 @@ export const ReservationArchivedBanner = ({
       </AlertTitle>
       <AlertDescription>
         <p>{t("banner.description")}</p>
-        <Link href="/dashboard/reservations/archive" className="w-fit underline">
+        <Link
+          href="/dashboard/reservations/archive"
+          className="inline-flex w-fit items-center gap-xs font-medium text-foreground hover:underline"
+        >
           {t("banner.openArchive")}
+          <ArrowRight className="size-3.5" aria-hidden />
         </Link>
       </AlertDescription>
       {canRestore && (
@@ -72,14 +77,10 @@ export const ReservationArchivedBanner = ({
           <Button
             size="sm"
             variant="outline"
-            disabled={restore.isPending}
+            isPending={restore.isPending}
             onClick={() => restore.mutate({ id: reservationId })}
           >
-            {restore.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <ArchiveRestore className="h-4 w-4" />
-            )}
+            <ArchiveRestore data-slot="icon" />
             {t("restore")}
           </Button>
         </AlertAction>

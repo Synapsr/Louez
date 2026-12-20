@@ -1,9 +1,9 @@
-'use server';
+"use server";
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath } from "next/cache";
 
-import { and, eq, inArray, not } from 'drizzle-orm';
-import { nanoid } from 'nanoid';
+import { and, eq, inArray, not } from "drizzle-orm";
+import { nanoid } from "nanoid";
 
 import {
   buildUnitRentableDuringPredicate,
@@ -21,25 +21,25 @@ import {
   reservationItems,
   reservations,
   runReservationTransaction,
-} from '@louez/db';
+} from "@louez/db";
 import {
   type ReassignReservationItemUnitInput,
   reassignReservationItemUnitSchema,
-} from '@louez/validations';
+} from "@louez/validations";
 
-import { auth } from '@/lib/auth';
-import { getCurrentStore } from '@/lib/store-context';
-import { buildUnitEvent } from '@louez/api/services/unit-mutations';
+import { auth } from "@/lib/auth";
+import { getCurrentStore } from "@/lib/store-context";
+import { buildUnitEvent } from "@louez/api/services/unit-mutations";
 import {
   lockReservationProducts,
   reserveInventory,
-} from '@louez/api/services/reservation-inventory';
-import { ACTIVE_RETURNS } from '@louez/api/services';
-import { clearReservationPreparation } from '@louez/api/services/reservation-preparation';
+} from "@louez/api/services/reservation-inventory";
+import { ACTIVE_RETURNS } from "@louez/api/services";
+import { clearReservationPreparation } from "@louez/api/services/reservation-preparation";
 import {
   resolveUnitAssignmentScope,
   unitMatchesAssignmentScope,
-} from '@louez/api/services/unit-availability';
+} from "@louez/api/services/unit-availability";
 
 // Units, downtimes and the variant catalog are procedures of the products
 // router (packages/api). Moving a booking to another unit stays here until
@@ -56,7 +56,7 @@ async function getActorUserId(): Promise<string | null> {
 
 async function logReservationActivity(
   reservationId: string,
-  activityType: 'modified',
+  activityType: "modified",
   metadata?: Record<string, unknown>,
 ) {
   const session = await auth();
@@ -72,11 +72,10 @@ async function logReservationActivity(
 }
 
 function revalidateInventoryPaths(productId?: string, reservationId?: string) {
-  revalidatePath('/dashboard/products');
+  revalidatePath("/dashboard/products");
 
   if (productId) {
     revalidatePath(`/dashboard/products/${productId}`);
-    revalidatePath(`/dashboard/products/${productId}/edit`);
   }
 
   if (reservationId) {
@@ -94,16 +93,16 @@ export async function reassignReservationItemUnit(
 }> {
   const store = await getStoreForUser();
   if (!store) {
-    return { error: 'errors.unauthorized' };
+    return { error: "errors.unauthorized" };
   }
 
   const validated = reassignReservationItemUnitSchema.safeParse(input);
   if (!validated.success) {
-    return { error: 'errors.invalidData' };
+    return { error: "errors.invalidData" };
   }
 
   if (validated.data.fromUnitId === validated.data.toUnitId) {
-    return { error: 'errors.invalidData' };
+    return { error: "errors.invalidData" };
   }
 
   const [item] = await db
@@ -118,10 +117,7 @@ export async function reassignReservationItemUnit(
       endDate: reservations.endDate,
     })
     .from(reservationItems)
-    .innerJoin(
-      reservations,
-      eq(reservationItems.reservationId, reservations.id),
-    )
+    .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
     .where(
       and(
         eq(reservationItems.id, validated.data.reservationItemId),
@@ -131,7 +127,7 @@ export async function reassignReservationItemUnit(
     .limit(1);
 
   if (!item || !item.productId) {
-    return { error: 'errors.notFound' };
+    return { error: "errors.notFound" };
   }
 
   const actorUserId = await getActorUserId();
@@ -145,10 +141,7 @@ export async function reassignReservationItemUnit(
   const turnoverBufferMinutes = store.settings?.turnoverBufferMinutes ?? 0;
 
   try {
-    const reassignUnit = async (
-      tx: Transaction,
-      owner: ReservationTransaction,
-    ) => {
+    const reassignUnit = async (tx: Transaction, owner: ReservationTransaction) => {
       // Locks come first, in the lock order of every reservation writer: the
       // reservation's products by id, then the reservation, then the units by
       // id. The owner entry runs READ COMMITTED, so every validation below,
@@ -160,44 +153,36 @@ export async function reassignReservationItemUnit(
       const [lockedReservation] = await tx
         .select({ id: reservations.id })
         .from(reservations)
-        .where(
-          and(
-            eq(reservations.id, item.reservationId),
-            eq(reservations.storeId, store.id),
-          ),
-        );
+        .where(and(eq(reservations.id, item.reservationId), eq(reservations.storeId, store.id)));
 
       if (!lockedReservation) {
-        return { error: 'errors.notFound' };
+        return { error: "errors.notFound" };
       }
 
       const sortedLockUnitIds = [
         ...new Set([validated.data.fromUnitId, validated.data.toUnitId]),
-      ].sort((a, b) => a.localeCompare(b, 'en'));
+      ].sort((a, b) => a.localeCompare(b, "en"));
 
       await tx
         .select({ id: productUnits.id })
         .from(productUnits)
         .where(inArray(productUnits.id, sortedLockUnitIds))
         .orderBy(productUnits.id)
-        .for('update');
+        .for("update");
 
       const [currentItem] = await tx
         .select({
           id: reservationItems.id,
           productId: reservationItems.productId,
           combinationKey: reservationItems.combinationKey,
-      selectedAttributes: reservationItems.selectedAttributes,
-      quantity: reservationItems.quantity,
+          selectedAttributes: reservationItems.selectedAttributes,
+          quantity: reservationItems.quantity,
           reservationId: reservationItems.reservationId,
           startDate: reservations.startDate,
           endDate: reservations.endDate,
         })
         .from(reservationItems)
-        .innerJoin(
-          reservations,
-          eq(reservationItems.reservationId, reservations.id),
-        )
+        .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
         .where(
           and(
             eq(reservationItems.id, validated.data.reservationItemId),
@@ -207,7 +192,7 @@ export async function reassignReservationItemUnit(
         .limit(1);
 
       if (!currentItem || !currentItem.productId) {
-        return { error: 'errors.notFound' };
+        return { error: "errors.notFound" };
       }
 
       // A line of the reservation found under its lock: its product is one the
@@ -227,21 +212,14 @@ export async function reassignReservationItemUnit(
         })
         .from(productUnits)
         .innerJoin(products, eq(productUnits.productId, products.id))
-        .where(
-          and(
-            inArray(productUnits.id, sortedLockUnitIds),
-            eq(products.storeId, store.id),
-          ),
-        );
+        .where(and(inArray(productUnits.id, sortedLockUnitIds), eq(products.storeId, store.id)));
 
-      const fromUnit = units.find(
-        (unit) => unit.id === validated.data.fromUnitId,
-      );
+      const fromUnit = units.find((unit) => unit.id === validated.data.fromUnitId);
       const toUnit = units.find((unit) => unit.id === validated.data.toUnitId);
 
       if (!fromUnit || !toUnit) {
         return {
-          error: 'errors.invalidUnits',
+          error: "errors.invalidUnits",
           failedUnitIds: !toUnit ? [validated.data.toUnitId] : undefined,
         };
       }
@@ -251,13 +229,13 @@ export async function reassignReservationItemUnit(
         toUnit.productId !== currentItem.productId
       ) {
         return {
-          error: 'errors.unitProductMismatch',
+          error: "errors.unitProductMismatch",
           failedUnitIds: [toUnit.id],
         };
       }
 
-      if (toUnit.lifecycleStatus !== 'active') {
-        return { error: 'errors.invalidUnits', failedUnitIds: [toUnit.id] };
+      if (toUnit.lifecycleStatus !== "active") {
+        return { error: "errors.invalidUnits", failedUnitIds: [toUnit.id] };
       }
 
       // The replacement must be able to serve the line: its exact combination,
@@ -278,7 +256,7 @@ export async function reassignReservationItemUnit(
         })
       ) {
         return {
-          error: 'errors.unitCombinationMismatch',
+          error: "errors.unitCombinationMismatch",
           failedUnitIds: [toUnit.id],
         };
       }
@@ -295,7 +273,7 @@ export async function reassignReservationItemUnit(
         .limit(1);
 
       if (!existingAssignment) {
-        return { error: 'errors.notFound' };
+        return { error: "errors.notFound" };
       }
 
       // A unit that came back stays on its line while its return stands
@@ -311,7 +289,7 @@ export async function reassignReservationItemUnit(
         ),
       );
       if (returnedUnitIds.has(fromUnit.id)) {
-        return { error: 'errors.partialReturn.unitReturned', failedUnitIds: [fromUnit.id] };
+        return { error: "errors.partialReturn.unitReturned", failedUnitIds: [fromUnit.id] };
       }
 
       // A pooled line may move to a unit of another combination, as long as
@@ -359,13 +337,13 @@ export async function reassignReservationItemUnit(
           });
         const strictStock = await checkStock(0);
         if (!strictStock.ok) {
-          return { error: 'errors.invalidUnits', failedUnitIds: [toUnit.id] };
+          return { error: "errors.invalidUnits", failedUnitIds: [toUnit.id] };
         }
         if (!validated.data.overrideTurnoverBuffer && turnoverBufferMinutes > 0) {
           const bufferedStock = await checkStock(turnoverBufferMinutes);
           if (!bufferedStock.ok) {
             return {
-              error: 'errors.turnoverBufferConflict',
+              error: "errors.turnoverBufferConflict",
               bufferConflict: true,
               failedUnitIds: [toUnit.id],
             };
@@ -385,7 +363,7 @@ export async function reassignReservationItemUnit(
         .limit(1);
 
       if (duplicateAssignment) {
-        return { error: 'errors.invalidUnits', failedUnitIds: [toUnit.id] };
+        return { error: "errors.invalidUnits", failedUnitIds: [toUnit.id] };
       }
 
       const [siblingAssignment] = await tx
@@ -405,7 +383,7 @@ export async function reassignReservationItemUnit(
         .limit(1);
 
       if (siblingAssignment) {
-        return { error: 'errors.invalidUnits', failedUnitIds: [toUnit.id] };
+        return { error: "errors.invalidUnits", failedUnitIds: [toUnit.id] };
       }
 
       const rentableUnits = await tx
@@ -414,15 +392,11 @@ export async function reassignReservationItemUnit(
         .where(
           and(
             eq(productUnits.id, toUnit.id),
-            buildUnitRentableDuringPredicate(
-              tx,
-              currentItem.startDate,
-              currentItem.endDate,
-            ),
+            buildUnitRentableDuringPredicate(tx, currentItem.startDate, currentItem.endDate),
           ),
         );
       if (rentableUnits.length === 0) {
-        return { error: 'errors.invalidUnits', failedUnitIds: [toUnit.id] };
+        return { error: "errors.invalidUnits", failedUnitIds: [toUnit.id] };
       }
 
       const busyUnitIds = await findBusyUnitIds(tx, {
@@ -434,12 +408,12 @@ export async function reassignReservationItemUnit(
         excludeReservationItemId: currentItem.id,
       });
       const busyReason = busyUnitIds.get(toUnit.id);
-      if (busyReason === 'overlap') {
-        return { error: 'errors.invalidUnits', failedUnitIds: [toUnit.id] };
+      if (busyReason === "overlap") {
+        return { error: "errors.invalidUnits", failedUnitIds: [toUnit.id] };
       }
-      if (busyReason === 'buffer' && !validated.data.overrideTurnoverBuffer) {
+      if (busyReason === "buffer" && !validated.data.overrideTurnoverBuffer) {
         return {
-          error: 'errors.turnoverBufferConflict',
+          error: "errors.turnoverBufferConflict",
           bufferConflict: true,
           failedUnitIds: [toUnit.id],
         };
@@ -462,7 +436,7 @@ export async function reassignReservationItemUnit(
           productUnitId: fromUnit.id,
           event: {
             storeId: store.id,
-            type: 'unassigned',
+            type: "unassigned",
             actorUserId,
             identifierSnapshot: fromUnit.identifier,
             payload: eventPayload,
@@ -472,7 +446,7 @@ export async function reassignReservationItemUnit(
           productUnitId: toUnit.id,
           event: {
             storeId: store.id,
-            type: 'assigned',
+            type: "assigned",
             actorUserId,
             identifierSnapshot: toUnit.identifier,
             payload: eventPayload,
@@ -483,7 +457,7 @@ export async function reassignReservationItemUnit(
       await clearReservationPreparation(tx, {
         storeId: store.id,
         reservationIds: [currentItem.reservationId],
-        reason: 'units_changed',
+        reason: "units_changed",
         userId: actorUserId,
       });
 
@@ -497,12 +471,12 @@ export async function reassignReservationItemUnit(
       reservationId: item.reservationId,
     });
 
-    if ('error' in reassignmentResult && reassignmentResult.error) {
+    if ("error" in reassignmentResult && reassignmentResult.error) {
       return reassignmentResult;
     }
 
-    await logReservationActivity(item.reservationId, 'modified', {
-      action: 'unit_reassigned',
+    await logReservationActivity(item.reservationId, "modified", {
+      action: "unit_reassigned",
       reservationItemId: item.id,
       unitIdentifiers: {
         from: reassignmentResult.fromIdentifier,
@@ -510,8 +484,8 @@ export async function reassignReservationItemUnit(
       },
     });
   } catch (error) {
-    console.error('Error reassigning reservation item unit:', error);
-    return { error: 'errors.invalidData' };
+    console.error("Error reassigning reservation item unit:", error);
+    return { error: "errors.invalidData" };
   }
 
   revalidateInventoryPaths(item.productId, item.reservationId);

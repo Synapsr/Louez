@@ -1,4 +1,5 @@
 "use client";
+import type { BrowserCatalog } from "@/lib/demo/browser-catalog";
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { CatalogLayout } from "@/app/(storefront)/[slug]/catalog/catalog-layout";
@@ -34,8 +35,9 @@ import {
 } from "@/lib/utils/util.rental-browse";
 
 export const StorefrontScene = ({
+  catalog,
   compact,
-  period: initialPeriod,
+  period: suppliedPeriod,
   onBookingChange,
   onOpenProduct,
   onQuickAdd,
@@ -43,6 +45,7 @@ export const StorefrontScene = ({
   cartControl,
   products: suppliedProducts,
 }: {
+  catalog?: BrowserCatalog;
   compact: boolean;
   period: RentalPeriodValue;
   onBookingChange: (booking: DemoBooking) => void;
@@ -55,8 +58,9 @@ export const StorefrontScene = ({
   const t = useTranslations("storefront");
   const locale = useDemoLocale();
   const DEMO_PRODUCTS = suppliedProducts ?? getDemoProducts(locale);
-  const DEMO_CATEGORIES = getDemoCategories(locale);
-  const [period, setPeriod] = useState(initialPeriod);
+  const DEMO_CATEGORIES = catalog?.categories ?? getDemoCategories(locale);
+  const [localPeriod, setLocalPeriod] = useState(suppliedPeriod);
+  const period = onPeriodChange ? suppliedPeriod : localPeriod;
   const [params, setParams] = useState(() => new URLSearchParams());
   const [search, setSearch] = useState("");
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -66,15 +70,14 @@ export const StorefrontScene = ({
     if (patch.search !== undefined) setSearch(patch.search ?? "");
     setParams((current) => applyCatalogParams(current, patch));
   };
-  const cart = getDemoCart(quantities, period, locale);
+  const cart = getDemoCart(quantities, period, locale, DEMO_PRODUCTS);
   const changeCart = (next: Record<string, number>, nextPeriod = period) => {
     setQuantities(next);
-    const nextCart = getDemoCart(next, nextPeriod, locale);
+    const nextCart = getDemoCart(next, nextPeriod, locale, DEMO_PRODUCTS);
     if (nextCart.booking) onBookingChange(nextCart.booking);
   };
   const changePeriod = (next: RentalPeriodValue) => {
-    setPeriod(next);
-    onPeriodChange?.(next);
+    (onPeriodChange ?? setLocalPeriod)(next);
     changeCart(quantities, next);
   };
   const products = DEMO_PRODUCTS.map((product) => ({
@@ -119,7 +122,8 @@ export const StorefrontScene = ({
       }}
     >
       <StoreHeader
-        storeName="Maison du Vélo"
+        storeName={catalog?.name ?? "Maison du Vélo"}
+        showAccount={!catalog}
         homeHref="/demos/landing/storefront"
         accountPrefetch={false}
         periodRules={DEMO_RULES}
@@ -135,7 +139,9 @@ export const StorefrontScene = ({
             onPeriodChange={changePeriod}
           />
         }
-        cartControl={cartControl ?? <CartTriggerView count={cart.summary.count} open={() => setOpen(true)} />}
+        cartControl={
+          cartControl ?? <CartTriggerView count={cart.summary.count} open={() => setOpen(true)} />
+        }
       />
       <CatalogLayout
         title={getCatalogTitle(filters.category, DEMO_CATEGORIES, {
@@ -163,7 +169,9 @@ export const StorefrontScene = ({
           onClickCapture={(event) => {
             if (event.target instanceof Element && event.target.closest("a")) {
               event.preventDefault();
-              const productId = event.target.closest("[data-product-id]")?.getAttribute("data-product-id");
+              const productId = event.target
+                .closest("[data-product-id]")
+                ?.getAttribute("data-product-id");
               if (productId) onOpenProduct?.(productId);
             }
           }}

@@ -6,6 +6,7 @@ import { getMarketplaceChannelState, getMarketplaceCohortStatus } from "@louez/a
 
 import { env } from "@/env";
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
+import { buildMarketplaceListingUrl } from "@/lib/marketplace-listing-url";
 import { fetchMarketplaceMatches, inferMarketplaceMatchCity } from "@/lib/marketplace-match";
 import { getCurrentStore } from "@/lib/store-context";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -47,7 +48,6 @@ export default async function MarketplaceChannelSettingsPage() {
     <SettingsPageShell
       title={t("title")}
       description={t("description")}
-      width="wide"
       actions={
         isEnabled && (claimedBusinessId !== null || candidates.length > 0) ? (
           <DirectoryClaimDialog candidates={candidates} claimedBusinessId={claimedBusinessId} />
@@ -58,6 +58,10 @@ export default async function MarketplaceChannelSettingsPage() {
         channelState={channelState}
         cohortRemaining={cohort.remaining}
         storefrontUrl={getStorefrontUrl(store.slug, "/")}
+        storeFaviconUrl={store.faviconUrl}
+        listingUrl={
+          channelState.channel?.status === "published" ? buildMarketplaceListingUrl(store.id) : null
+        }
       />
     </SettingsPageShell>
   );

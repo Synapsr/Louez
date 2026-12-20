@@ -116,7 +116,7 @@ export const CustomerExtraFieldsForm = ({
 
   return (
     <form.AppForm>
-      <form.Form className="mt-4 flex flex-col gap-6">
+      <form.Form className="mt-xl flex flex-col gap-xxl">
         <CustomerExtraFieldsGrid
           items={joinCustomerExtraLayout(layout, profileFields, fields)}
           renderItem={(item) =>

@@ -31,20 +31,22 @@ export const EmbedTimeGrid = ({ slots, intervalMinutes, value, onSelect }: Embed
 
   if (groups.length === 0) {
     return (
-      <p className="py-6 text-center text-xs text-muted-foreground">{tHours("storeClosed")}</p>
+      <p className="py-xxl text-center text-body-s text-muted-foreground">
+        {tHours("storeClosed")}
+      </p>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3" role="radiogroup">
+    <div className="flex flex-col gap-l" role="radiogroup">
       {groups.map((group) => (
-        <div key={group.key} className="flex flex-col gap-1.5">
+        <div key={group.key} className="flex flex-col gap-s">
           {groups.length > 1 ? (
-            <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <span className="text-body-s font-medium uppercase text-muted-foreground">
               {t(`slotGroups.${group.period}`)}
             </span>
           ) : null}
-          <div className="grid grid-cols-4 gap-1.5 @[24rem]:grid-cols-5">
+          <div className="grid grid-cols-4 gap-s @[24rem]:grid-cols-5">
             {group.slots.map((slot) => {
               const selected = slot === value;
               return (
@@ -55,9 +57,13 @@ export const EmbedTimeGrid = ({ slots, intervalMinutes, value, onSelect }: Embed
                   aria-checked={selected}
                   onClick={() => onSelect(slot)}
                   className={cn(
-                    "relative h-9 rounded-lg text-sm tabular-nums transition-[color,transform] duration-150 active:scale-95",
+                    "relative h-9",
+                    "corner-m",
+                    "text-body-m tabular-nums",
+                    "transition-[color,transform] duration-150",
+                    "active:scale-95",
                     selected
-                      ? "font-semibold text-primary-foreground"
+                      ? "font-heavy text-primary-foreground"
                       : "bg-muted/60 text-foreground hover:bg-muted",
                   )}
                 >
@@ -66,7 +72,7 @@ export const EmbedTimeGrid = ({ slots, intervalMinutes, value, onSelect }: Embed
                       layoutId={`${id}-pill`}
                       transition={reduceMotion ? { duration: 0 } : pillTransition}
                       aria-hidden
-                      className="absolute inset-0 rounded-lg bg-primary"
+                      className="absolute inset-0 corner-m bg-primary"
                     />
                   ) : null}
                   <span className="relative">{slot}</span>

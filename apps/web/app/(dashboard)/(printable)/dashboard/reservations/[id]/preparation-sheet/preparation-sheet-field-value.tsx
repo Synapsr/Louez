@@ -33,7 +33,7 @@ export const PreparationSheetFieldValue = ({ field }: PreparationSheetFieldValue
   })();
 
   return (
-    <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-s">
       <dt className="text-muted-foreground">{field.label}</dt>
       <dd className="min-w-0 font-medium break-words whitespace-pre-wrap">
         {display === null ? (

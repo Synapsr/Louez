@@ -16,37 +16,37 @@ export const ReeentPaymentPanel = () => {
   const tPanel = useTranslations("onboarding.stripe.panel.payment");
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 space-y-8 duration-500">
-      <section className="space-y-4">
+    <div className="animate-in fade-in slide-in-from-bottom-2 space-y-[calc(var(--space-xxl)*4/3)] duration-500">
+      <section className="space-y-xl">
         <PanelSectionTitle>{t("panelWhyTitle")}</PanelSectionTitle>
-        <div className="space-y-3">
-          <p className="text-sm leading-relaxed">{t("why1")}</p>
-          <p className="text-sm leading-relaxed">{t("why2")}</p>
-          <p className="text-muted-foreground text-sm leading-relaxed">{t("withoutStripe")}</p>
+        <div className="space-y-l">
+          <p className="text-body-m">{t("why1")}</p>
+          <p className="text-body-m">{t("why2")}</p>
+          <p className="text-muted-foreground text-body-m">{t("withoutStripe")}</p>
         </div>
       </section>
 
-      <section className="space-y-4">
+      <section className="space-y-xl">
         <PanelSectionTitle>{tPanel("benefitsTitle")}</PanelSectionTitle>
-        <ul className="space-y-3">
+        <ul className="space-y-l">
           {PAYMENT_BENEFITS.map(({ key, icon: Icon }) => (
-            <li key={key} className="flex items-center gap-3">
+            <li key={key} className="flex items-center gap-l">
               <Icon className="text-muted-foreground size-4 shrink-0" />
-              <p className="text-sm">{tPanel(key)}</p>
+              <p className="text-body-m">{tPanel(key)}</p>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="space-y-4">
+      <section className="space-y-xl">
         <PanelSectionTitle>{tPanel("kycTitle")}</PanelSectionTitle>
-        <ol className="space-y-3">
+        <ol className="space-y-l">
           {PAYMENT_KYC_STEPS.map((key, index) => (
-            <li key={key} className="flex gap-3">
-              <span className="text-muted-foreground w-4 shrink-0 text-sm tabular-nums">
+            <li key={key} className="flex gap-l">
+              <span className="text-muted-foreground w-4 shrink-0 text-body-m tabular-nums">
                 {index + 1}.
               </span>
-              <p className="text-sm">{tPanel(key)}</p>
+              <p className="text-body-m">{tPanel(key)}</p>
             </li>
           ))}
         </ol>

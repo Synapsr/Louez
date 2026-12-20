@@ -73,10 +73,8 @@ const has = (key: string) => products.some((product) => product.key === key);
 
 export const VELO_VERTICAL: DemoVertical = {
   key: "velo",
-  label: "Location de vélos",
   store: {
     name: DEMO_STORE.name,
-    slugBase: DEMO_STORE.slug,
     tagline: "<p>Vélos, VAE, paddles et kayaks pour explorer la côte et la voie verte.</p>",
     description: DEMO_STORE.description,
     email: "contact@ar-mor-location.example",
@@ -274,56 +272,21 @@ export const VELO_VERTICAL: DemoVertical = {
   scenarios: [
     {
       key: "trade",
-      title: "Le bon cadre, et un casque avec",
-      pitch: "La bonne taille de cadre, un casque, et la taille du cycliste.",
       productKey: "vae-trekking",
       quantity: 1,
       startWeekday: 6,
       days: 2,
-      steps: [
-        "Choisissez la taille de cadre : le guide des tailles est sur la fiche.",
-        "Ajoutez le casque proposé avec le vélo.",
-        "Au paiement, indiquez la taille du cycliste, puis payez l'acompte (simulé).",
-      ],
+      steps: ["frame", "helmet", "rider"],
     },
     {
       key: "simple",
-      title: "Un vélo de ville pour la journée",
-      pitch: "Réservé en trois clics, acompte en ligne.",
       productKey: "ville",
       quantity: 1,
       startWeekday: 6,
       days: 1,
-      steps: [
-        "La date est déjà choisie : ajoutez le vélo au panier.",
-        "Validez le panier : vos coordonnées sont déjà remplies.",
-        "Payez l'acompte (simulé).",
-      ],
+      steps: ["add", "checkout", "advance"],
     },
   ],
-  guide: [
-    {
-      key: "book",
-      title: "Réservez un vélo électrique",
-      description:
-        "Ouvrez la boutique, choisissez un VAE et sa taille, puis réservez comme un client. L'acompte est simulé.",
-    },
-    {
-      key: "see_booking",
-      title: "Voyez la réservation arriver",
-      description: "Elle apparaît dans Réservations, avec le vélo attribué à la taille choisie.",
-    },
-    {
-      key: "check_in",
-      title: "Faites l'état des lieux de départ",
-      description: "Sur un départ du jour : freins, batterie, accessoires, signature du client.",
-    },
-    {
-      key: "deposit",
-      title: "Gérez la caution",
-      description:
-        "Sur une location en cours : la caution enregistrée, puis sa restitution au retour.",
-    },
-  ],
+  guide: ["book", "see_booking", "check_in", "deposit"],
   cgv: "<h2>Conditions générales de location</h2><p>Boutique de démonstration : ces conditions sont un exemple.</p><p>Le matériel est loué pour la durée indiquée dans la réservation. Une caution est demandée au retrait. Casque et antivol fournis.</p>",
 };

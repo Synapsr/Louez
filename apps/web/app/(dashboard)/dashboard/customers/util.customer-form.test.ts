@@ -6,11 +6,13 @@ import { resolveCustomerProfileSettings, resolveStoreCustomerFormLayout } from "
 
 import type { CustomerFormCustomer } from "./customer-form.types";
 import {
+  formatCompanyNumber,
   getCompanyNumberLabelKey,
   getCustomerFormDefaults,
   isCustomerRecordItemFilled,
+  layoutCustomerFormItems,
   listCustomerRecordItems,
-  toCustomerRecordInput,
+  toCustomerInput,
 } from "./util.customer-form";
 
 const licence: CustomerFieldDefinition = {
@@ -74,7 +76,6 @@ const items = resolveStoreCustomerFormLayout({
 describe("getCustomerFormDefaults", () => {
   test("a new customer starts blank, with what the search already typed", () => {
     const values = getCustomerFormDefaults(undefined, {}, { firstName: "Tom", phone: "0612" });
-    assert.equal(values.customerType, "individual");
     assert.equal(values.firstName, "Tom");
     assert.equal(values.phone, "0612");
     assert.equal(values.email, "");
@@ -93,6 +94,34 @@ describe("getCustomerFormDefaults", () => {
     assert.deepEqual(values.customFields, { [licence.id]: "B-42" });
     // A blank link is not a link.
     assert.deepEqual(values.socialLinks, {});
+  });
+});
+
+describe("the customer type", () => {
+  test("a new customer starts as a person", () => {
+    assert.equal(getCustomerFormDefaults(undefined, {}).customerType, "individual");
+  });
+
+  test("an existing business keeps its type once saved again", () => {
+    const values = getCustomerFormDefaults(customer, {});
+    assert.equal(values.customerType, "business");
+    assert.equal(toCustomerInput(values).customerType, "business");
+  });
+
+  test("a person with a company name on file stays a person: never changed silently", () => {
+    const person = { ...customer, customerType: "individual" as const };
+    const values = getCustomerFormDefaults(person, {});
+    assert.equal(values.customerType, "individual");
+    const input = toCustomerInput(values);
+    assert.equal(input.customerType, "individual");
+    // The name on file is kept as it is.
+    assert.equal(input.companyName, "Glisse SARL");
+  });
+
+  test("only the owner's « Ajouter une entreprise » makes a business", () => {
+    const values = { ...getCustomerFormDefaults(undefined, {}), companyName: "Glisse SARL" };
+    assert.equal(toCustomerInput(values).customerType, "individual");
+    assert.equal(toCustomerInput({ ...values, customerType: "business" }).customerType, "business");
   });
 });
 
@@ -122,26 +151,56 @@ describe("the record's Informations", () => {
       .map((item) => item.key);
     assert.deepEqual(filled, ["email", "address", "companyNumber", "acquisitionSource"]);
   });
+});
 
-  test("the Sheet sends only what it shows: never the names, the notes or a hidden field", () => {
-    const values = getCustomerFormDefaults(customer, { [licence.id]: "B-42", other: "x" });
-    const input = toCustomerRecordInput({ ...values, city: "Auray" }, recordItems);
-
-    assert.deepEqual(input, {
-      email: "lea@example.test",
-      phone: "",
-      address: "",
-      city: "Auray",
-      postalCode: "",
-      country: "FR",
-      companyNumber: "123456789",
-      vatNumber: "",
-      birthDate: "",
-      acquisitionSource: "other",
-      acquisitionSourceDetail: "Salon",
-      customFields: { [licence.id]: "B-42" },
-    });
+describe("layoutCustomerFormItems", () => {
+  const keysOf = (entries: ReturnType<typeof layoutCustomerFormItems>) =>
+    entries.map((entry) => (entry.kind === "item" ? entry.item.key : "+company"));
+  const forBusiness = { ...licence, id: "kbis00000000000000000x", appliesTo: "business" as const };
+  const layout = resolveStoreCustomerFormLayout({
+    settings: {
+      // The owner put the licence first, the phone before the e-mail, the VAT number early.
+      customerFormLayout: {
+        phone: { position: 1, width: "half" },
+        vatNumber: { position: 2, width: "half" },
+        email: { position: 3, width: "half" },
+      },
+    },
+    scope: "customer",
+    definitions: [{ ...licence, position: 0 }, forBusiness],
   });
+
+  test("a business: every field in the owner's order, « Ajouter une entreprise » where the company starts", () => {
+    const keys = keysOf(layoutCustomerFormItems(layout, "business"));
+    const layoutKeys = layout.map((item) => item.key);
+    const companyAt = layoutKeys.findIndex((key) =>
+      ["companyName", "companyNumber", "vatNumber"].includes(key),
+    );
+    assert.deepEqual(keys, [
+      ...layoutKeys.slice(0, companyAt),
+      "+company",
+      ...layoutKeys.slice(companyAt),
+    ]);
+    assert.ok(keys.indexOf("phone") < keys.indexOf("email"));
+    assert.ok(keys.includes(forBusiness.id));
+  });
+
+  test("a person: the toggle stays, the company's fields and those for businesses do not", () => {
+    const keys = keysOf(layoutCustomerFormItems(layout, "individual"));
+    assert.ok(keys.includes("+company"));
+    for (const key of ["companyName", "companyNumber", "vatNumber", forBusiness.id]) {
+      assert.ok(!keys.includes(key), key);
+    }
+    assert.ok(keys.includes(licence.id));
+    assert.ok(keys.indexOf("phone") < keys.indexOf("email"));
+  });
+});
+
+test("a company number reads grouped, out of its field", () => {
+  assert.equal(formatCompanyNumber("FR", "123456789"), "123 456 789");
+  assert.equal(formatCompanyNumber("BE", "0123456789"), "0123.456.789");
+  assert.equal(formatCompanyNumber("DE", "HRB 1234"), "HRB 1234");
+  assert.equal(formatCompanyNumber("FR", "12345"), "12345");
 });
 
 test("the company number is named after the customer's country", () => {

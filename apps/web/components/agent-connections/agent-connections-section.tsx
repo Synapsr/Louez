@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Skeleton } from "@louez/ui";
 import { BotIcon } from "@louez/ui/icons";
 
-import { EmptyState } from "@/components/ui/empty-state";
+import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 
 import { AgentConnectionEditDialog } from "./agent-connection-edit-dialog";
 import { AgentConnectionRevokeDialog } from "./agent-connection-revoke-dialog";
@@ -14,8 +14,9 @@ import { useAgentConnections } from "./use-agent-connections";
 import { shownClientName } from "./util.agent-client";
 
 /**
- * "Agents connectés": the OAuth clients the user authorized, with their
- * terms; each can be changed or revoked here, never by the agent itself.
+ * "Agents connectés": the OAuth clients the user authorized, one line each in
+ * a single frame; « Gérer » opens their terms, where they can be changed or
+ * the agent disconnected, never by the agent itself.
  */
 export const AgentConnectionsSection = () => {
   const t = useTranslations("agentConnections");
@@ -33,38 +34,34 @@ export const AgentConnectionsSection = () => {
   } = useAgentConnections();
 
   return (
-    <section className="space-y-4">
-      <div className="space-y-1">
-        <h3 className="text-sm font-medium">{t("list.title")}</h3>
-        <p className="text-muted-foreground text-sm">{t("list.description")}</p>
+    <section className="space-y-xl">
+      <div className="space-y-xs">
+        <h3 className="text-body-m font-medium">{t("list.title")}</h3>
+        <p className="text-muted-foreground text-body-m">{t("list.description")}</p>
       </div>
 
       {list.isPending ? (
-        <div className="space-y-2">
-          <Skeleton className="h-36 w-full rounded-lg" />
+        <div className="space-y-m">
+          <Skeleton className="h-24 w-full corner-l" />
         </div>
       ) : items.length === 0 ? (
-        <EmptyState
+        <DashboardEmptyState
           icon={BotIcon}
           title={t("list.empty")}
           description={t("list.emptyDescription")}
-          className="rounded-lg border py-10"
+          className="corner-m edge-s py-[calc(var(--space-xxl)*5/3)]"
         />
       ) : (
-        <div className="space-y-2">
+        <ul className="bg-card divide-border/70 divide-y corner-l edge-s">
           {items.map((connection) => (
             <AgentConnectionRow
               key={connection.id}
               connection={connection}
               pending={pending}
-              onToggleConfirm={(confirmSensitive) =>
-                update.mutate({ id: connection.id, confirmSensitive })
-              }
-              onEdit={() => setEditingId(connection.id)}
-              onRevoke={() => setRevokingId(connection.id)}
+              onManage={() => setEditingId(connection.id)}
             />
           ))}
-        </div>
+        </ul>
       )}
 
       {editing && (
@@ -74,6 +71,10 @@ export const AgentConnectionsSection = () => {
           pending={update.isPending}
           onSave={(terms) => update.mutate({ id: editing.id, ...terms })}
           onClose={() => setEditingId(null)}
+          onRevoke={() => {
+            setEditingId(null);
+            setRevokingId(editing.id);
+          }}
         />
       )}
       {revoking && (

@@ -62,7 +62,9 @@ export const ReservationRentalDetails = ({
         />
       ) : (
         <>
-          {canEdit && <p className="-mt-2 text-sm text-muted-foreground">{t("editableHint")}</p>}
+          {canEdit && (
+            <p className="-mt-m text-body-m text-muted-foreground">{t("editableHint")}</p>
+          )}
           <ReservationRentalDetailsList items={data.items} />
         </>
       )}

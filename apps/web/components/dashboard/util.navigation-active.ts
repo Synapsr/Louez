@@ -24,3 +24,11 @@ export const isSubItemActive = (
       sibling.href.startsWith(`${subItem.href}/`) &&
       isNavigationItemActive(pathname, sibling.href),
   );
+
+/**
+ * Where « Réservations » leads (nav, tab bar, shortcut, palette): the bare
+ * page, which reopens the last view used, list, calendar or planning, as in
+ * prod. The Liste / Calendrier / Planning tabs of the page switch it and
+ * remember the choice.
+ */
+export const RESERVATIONS_NAV_HREF = "/dashboard/reservations";

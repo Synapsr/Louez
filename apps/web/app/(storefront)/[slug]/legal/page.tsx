@@ -3,6 +3,13 @@ import { notFound } from "next/navigation";
 
 import { getLocale, getTranslations } from "next-intl/server";
 
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
+
 import { LegalPageShell } from "@/components/storefront/shell/legal-page-shell";
 import { LegalSection } from "@/components/storefront/shell/legal-section";
 import { RichText } from "@/components/storefront/ui/rich-text";
@@ -78,36 +85,40 @@ const LegalNoticePage = async ({ params }: LegalNoticePageProps) => {
         {hasRichTextContent(store.legalNotice) ? (
           <RichText html={store.legalNotice} />
         ) : (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-            <dt className="font-medium text-foreground">{t("legalNotice.companyName")}</dt>
-            <dd>{store.name}</dd>
+          <DescriptionList layout="stacked">
+            <DescriptionItem>
+              <DescriptionTerm>{t("legalNotice.companyName")}</DescriptionTerm>
+              <DescriptionDetails>{store.name}</DescriptionDetails>
+            </DescriptionItem>
             {store.address ? (
-              <>
-                <dt className="font-medium text-foreground">{t("legalNotice.headquarters")}</dt>
-                <dd className="whitespace-pre-line">{store.address}</dd>
-              </>
+              <DescriptionItem>
+                <DescriptionTerm>{t("legalNotice.headquarters")}</DescriptionTerm>
+                <DescriptionDetails className="whitespace-pre-line">
+                  {store.address}
+                </DescriptionDetails>
+              </DescriptionItem>
             ) : null}
             {store.email ? (
-              <>
-                <dt className="font-medium text-foreground">{t("legalNotice.email")}</dt>
-                <dd>
+              <DescriptionItem>
+                <DescriptionTerm>{t("legalNotice.email")}</DescriptionTerm>
+                <DescriptionDetails>
                   <a href={`mailto:${store.email}`} className="underline underline-offset-4">
                     {store.email}
                   </a>
-                </dd>
-              </>
+                </DescriptionDetails>
+              </DescriptionItem>
             ) : null}
             {store.phone ? (
-              <>
-                <dt className="font-medium text-foreground">{t("legalNotice.phone")}</dt>
-                <dd>
+              <DescriptionItem>
+                <DescriptionTerm>{t("legalNotice.phone")}</DescriptionTerm>
+                <DescriptionDetails>
                   <a href={`tel:${store.phone}`} className="underline underline-offset-4">
                     {store.phone}
                   </a>
-                </dd>
-              </>
+                </DescriptionDetails>
+              </DescriptionItem>
             ) : null}
-          </dl>
+          </DescriptionList>
         )}
       </LegalSection>
 

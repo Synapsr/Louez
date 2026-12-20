@@ -50,14 +50,14 @@ export const CheckoutStorePausedDialog = ({
       }}
     >
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader className="gap-4">
+        <DialogHeader className="gap-xl">
           <span
             aria-hidden
-            className="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-full"
+            className="bg-muted text-muted-foreground flex size-12 items-center justify-center corner-full"
           >
             <StoreIcon className="size-6" />
           </span>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-m">
             <DialogTitle>{t("title")}</DialogTitle>
             <DialogDescription>
               {storeName ? t("descriptionNamed", { storeName }) : t("description")}{" "}

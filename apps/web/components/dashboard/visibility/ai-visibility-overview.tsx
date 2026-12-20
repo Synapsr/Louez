@@ -1,35 +1,34 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChartLine, ChevronDown, ExternalLink, ListChecks, Sparkles } from "lucide-react";
+import { CircleCheck, ExternalLink, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { AiVisibilityView } from "@louez/api/contracts/ai-visibility";
+import { Alert, AlertDescription, Button } from "@louez/ui";
 import {
-  Alert,
-  AlertDescription,
-  Badge,
-  Button,
-  Collapsible,
-  CollapsiblePanel,
-  CollapsibleTrigger,
-} from "@louez/ui";
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
+import { cn } from "@louez/utils";
 
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
 import { visibilityQueries } from "@/lib/queries/visibility.queries";
 
-import { AiAssistantTable } from "./ai-assistant-table";
 import { AiReadinessRow } from "./ai-readiness-row";
-import { AiVisibilityStat } from "./ai-visibility-stat";
+import { AiResultsSection } from "./ai-results-section";
+import { AiVisibilityHowItWorks } from "./ai-visibility-how-it-works";
 import { useVisibilityAnalytics } from "./use-visibility-analytics";
-import { toAiAssistantRows } from "./util.ai-assistant-rows";
 
 interface AiVisibilityOverviewProps {
   storeId: string;
+  /** Written into the question the empty state asks an assistant. */
+  storeName: string;
   /** Read by the page on the server. */
   initialView: AiVisibilityView;
   /** The storefront's llms.txt, the file assistants read; null while the store is not online. */
@@ -39,21 +38,33 @@ interface AiVisibilityOverviewProps {
 }
 
 /**
- * « Être trouvé par les IA », its own page: what the store's data lacks for an
- * assistant to describe it, each with the page that fixes it, then what came
- * of it over 28 days. The per-assistant breakdown stays folded.
+ * « Être trouvé par les IA », its own page: why it is worth it (three drawn
+ * steps), what the store's data lacks for an assistant to describe it, each
+ * with the button that fixes it (once all is there, one line that folds the
+ * list), then what came of it over 28 days. « Revérifier » sits in the
+ * header: it reads the whole page again.
  */
 export const AiVisibilityOverview = ({
   storeId,
+  storeName,
   initialView,
   llmsTxtUrl,
   indexingEnabled,
 }: AiVisibilityOverviewProps) => {
   const t = useTranslations("dashboard.visibility.ai");
   const analytics = useVisibilityAnalytics(storeId);
-  const { data: view } = useQuery({ ...visibilityQueries.getAi(), initialData: initialView });
+  // Readiness is computed from the store's data on every read: refetching
+  // the view is the re-check, after a fix made in another tab.
+  const {
+    data: view,
+    refetch,
+    isRefetching,
+  } = useQuery({ ...visibilityQueries.getAi(), initialData: initialView });
   const readyCount = view.readiness.filter((item) => item.ready).length;
   const itemCount = view.readiness.length;
+  const allReady = readyCount === itemCount;
+  // A ready store has nothing to do here: the list waits behind its summary.
+  const [showDetails, setShowDetails] = useState(false);
 
   const tracked = useRef(false);
   useEffect(() => {
@@ -68,11 +79,19 @@ export const AiVisibilityOverview = ({
   }, [analytics, initialView]);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-        <p className="text-muted-foreground mt-1">{t("description")}</p>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-xxl">
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+          <PageHeaderDescription>{t("description")}</PageHeaderDescription>
+        </PageHeaderContent>
+        <PageHeaderActions>
+          <Button disabled={isRefetching} onClick={() => void refetch()} variant="outline">
+            <RefreshCw aria-hidden className={cn(isRefetching && "animate-spin")} />
+            {isRefetching ? t("readiness.checking") : t("readiness.recheck")}
+          </Button>
+        </PageHeaderActions>
+      </PageHeader>
 
       {!indexingEnabled && (
         <Alert variant="warning">
@@ -80,73 +99,69 @@ export const AiVisibilityOverview = ({
         </Alert>
       )}
 
-      <DashboardSectionCard
-        title={t("readiness.title")}
-        icon={ListChecks}
-        accent="progress"
-        action={
-          <Badge variant={readyCount === itemCount ? "success" : "tertiary"}>
-            {t("readyCount", { ready: readyCount, total: itemCount })}
-          </Badge>
-        }
-      >
-        <ul className="divide-y rounded-xl border">
-          {view.readiness.map((item) => (
-            <AiReadinessRow
-              key={item.key}
-              item={item}
-              onFix={() => analytics.aiFixOpened("page", item.key)}
-            />
-          ))}
-        </ul>
-      </DashboardSectionCard>
+      <AiVisibilityHowItWorks />
 
-      <DashboardSectionCard
-        title={t("results.title")}
-        description={t("stats.period")}
-        icon={Sparkles}
-        accent="success"
-        contentClassName="space-y-4"
-      >
-        <div className="grid gap-3 sm:grid-cols-3">
-          <AiVisibilityStat value={view.visits.total} label={t("stats.visits")} />
-          <AiVisibilityStat value={view.bookings.total} label={t("stats.bookings")} />
-          <AiVisibilityStat value={view.crawls.total} label={t("stats.crawls")} />
+      <section className="space-y-l">
+        <div className="flex flex-col gap-m sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-body-l font-medium">{t("readiness.title")}</h2>
+            <p aria-live="polite" className="text-muted-foreground text-body-m">
+              {t("readyCount", { ready: readyCount, total: itemCount })}
+            </p>
+          </div>
+          {/* The file assistants read, written from these same facts. */}
+          {llmsTxtUrl && (
+            <Button
+              onClick={() => analytics.aiFixOpened("page", "llms_txt")}
+              render={<a href={llmsTxtUrl} rel="noopener noreferrer" target="_blank" />}
+              size="sm"
+              touch
+              variant="ghost"
+            >
+              {t("readiness.llmsTxt")}
+              <ExternalLink />
+            </Button>
+          )}
         </div>
 
-        <Button variant="outline" size="sm" render={<Link href="/dashboard/analytics/ai" />}>
-          <ChartLine />
-          {t("results.openAnalytics")}
-        </Button>
-
-        <Collapsible>
-          <CollapsibleTrigger className="text-muted-foreground hover:text-foreground group flex items-center gap-1 text-sm">
-            {t("details")}
-            <ChevronDown className="size-3.5 transition-transform group-data-[panel-open]:rotate-180" />
-          </CollapsibleTrigger>
-          <CollapsiblePanel>
-            <div className="space-y-4 pt-3 text-sm">
-              <AiAssistantTable rows={toAiAssistantRows(view)} />
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <p>{t("llmsTxt.reads", { count: view.crawls.llmsTxt })}</p>
-                {llmsTxtUrl && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="self-start"
-                    render={<a href={llmsTxtUrl} target="_blank" rel="noopener noreferrer" />}
-                    onClick={() => analytics.aiFixOpened("page", "llms_txt")}
-                  >
-                    {t("llmsTxt.open")}
-                    <ExternalLink />
-                  </Button>
-                )}
+        <ul className={cn(LIST_TABLE_FRAME, "divide-y divide-border/70")}>
+          {allReady && (
+            <li className="flex items-center gap-l px-xl py-l">
+              <CircleCheck aria-hidden className="text-success size-5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-body-m font-medium">{t("readiness.allReady.title")}</p>
+                <p className="text-muted-foreground text-body-m text-pretty">
+                  {t("readiness.allReady.description", { total: itemCount })}
+                </p>
               </div>
-              <p className="text-muted-foreground">{t("note")}</p>
-            </div>
-          </CollapsiblePanel>
-        </Collapsible>
-      </DashboardSectionCard>
+              <Button
+                aria-expanded={showDetails}
+                className="shrink-0"
+                onClick={() => setShowDetails((shown) => !shown)}
+                size="sm"
+                touch
+                variant="ghost"
+              >
+                {showDetails ? t("readiness.hideDetails") : t("readiness.showDetails")}
+              </Button>
+            </li>
+          )}
+          {(!allReady || showDetails) &&
+            view.readiness.map((item) => (
+              <AiReadinessRow
+                item={item}
+                key={item.key}
+                onFix={() => analytics.aiFixOpened("page", item.key)}
+              />
+            ))}
+        </ul>
+      </section>
+
+      <AiResultsSection
+        onAsk={(assistant) => analytics.aiFixOpened("page", `ask_${assistant}`)}
+        storeName={storeName}
+        view={view}
+      />
     </div>
   );
 };

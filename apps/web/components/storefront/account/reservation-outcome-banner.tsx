@@ -46,7 +46,7 @@ export const ReservationOutcomeBanner = ({
   const Icon = ICON[key];
 
   return (
-    <Alert variant={TONE[key]} className="rounded-2xl" data-slot="reservation-outcome">
+    <Alert variant={TONE[key]} className="corner-xl" data-slot="reservation-outcome">
       <Icon />
       <AlertTitle>{t(`${key}.title`)}</AlertTitle>
       <AlertDescription>{t(`${key}.description`)}</AlertDescription>

@@ -21,7 +21,7 @@ export const CustomerSocialLinks = ({ links, getOpenLabel }: CustomerSocialLinks
 
   return (
     <TooltipProvider>
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap gap-m">
         {entries.map(({ network, value }) => (
           <li key={network}>
             <Tooltip>
@@ -32,7 +32,7 @@ export const CustomerSocialLinks = ({ links, getOpenLabel }: CustomerSocialLinks
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={getOpenLabel(SOCIAL_NETWORK_LABELS[network])}
-                    className="bg-muted text-muted-foreground hover:text-foreground hover:bg-accent flex size-9 items-center justify-center rounded-lg transition-colors"
+                    className="bg-muted text-muted-foreground hover:text-foreground hover:bg-accent flex size-9 items-center justify-center corner-m transition-colors"
                   />
                 }
               >

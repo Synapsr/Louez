@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 
 import { Checkbox, Label } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
+import { List, ListItem } from "@louez/ui/components/list";
 
 import { withStore, type AgentStores } from "./util.agent-terms";
 
@@ -17,48 +19,48 @@ export const AgentStoresField = ({ stores, value, onChange, disabled }: AgentSto
   const t = useTranslations("agentConnections");
   const listed = value.all ? stores.map((store) => store.id) : value.ids;
   return (
-    <fieldset className="space-y-3">
-      <legend className="text-sm font-medium">{t("storesTitle")}</legend>
-      <div className="divide-y rounded-lg border">
+    <fieldset className="space-y-l">
+      <legend className="text-body-m font-medium">{t("storesTitle")}</legend>
+      <List variant="divided" className="corner-m edge-s">
         {stores.map((store) => (
-          <Label
-            key={store.id}
-            className="flex cursor-pointer items-center gap-3 px-3 py-2.5 font-normal"
-          >
+          <ListItem key={store.id} density="none">
+            {/* The whole row is the label, so its padding toggles the box too. */}
+            <Label className="flex min-w-0 flex-1 cursor-pointer items-center gap-l px-l py-l font-regular">
+              <Checkbox
+                checked={listed.includes(store.id)}
+                disabled={disabled || value.all}
+                onCheckedChange={(checked) => onChange(withStore(value, store.id, checked))}
+              />
+              <span className="min-w-0 flex-1 truncate text-body-m">{store.name}</span>
+              <span className="text-muted-foreground shrink-0 text-body-s">
+                {t(`roles.${store.role}`)}
+              </span>
+            </Label>
+          </ListItem>
+        ))}
+        <ListItem density="none">
+          <Label className="flex min-w-0 flex-1 cursor-pointer items-start gap-l px-l py-l font-regular">
             <Checkbox
-              checked={listed.includes(store.id)}
-              disabled={disabled || value.all}
-              onCheckedChange={(checked) => onChange(withStore(value, store.id, checked))}
+              className="mt-xxs"
+              checked={value.all}
+              // With no store yet, the only choice is every store to come.
+              disabled={disabled || stores.length === 0}
+              onCheckedChange={(checked) =>
+                onChange(
+                  checked ? { all: true } : { all: false, ids: stores.map((store) => store.id) },
+                )
+              }
             />
-            <span className="min-w-0 flex-1 truncate text-sm">{store.name}</span>
-            <span className="text-muted-foreground shrink-0 text-xs">
-              {t(`roles.${store.role}`)}
+            <span className="space-y-xxs">
+              <span className="block text-body-m font-medium">{t("storesAll")}</span>
+              <span className="text-muted-foreground block text-body-m">{t("storesAllHint")}</span>
             </span>
           </Label>
-        ))}
-        <Label className="flex cursor-pointer items-start gap-3 px-3 py-2.5 font-normal">
-          <Checkbox
-            className="mt-0.5"
-            checked={value.all}
-            // With no store yet, the only choice is every store to come.
-            disabled={disabled || stores.length === 0}
-            onCheckedChange={(checked) =>
-              onChange(
-                checked ? { all: true } : { all: false, ids: stores.map((store) => store.id) },
-              )
-            }
-          />
-          <span className="space-y-0.5">
-            <span className="block text-sm font-medium">{t("storesAll")}</span>
-            <span className="text-muted-foreground block text-sm">{t("storesAllHint")}</span>
-          </span>
-        </Label>
-      </div>
-      {!value.all && value.ids.length === 0 && (
-        <p className="text-destructive text-sm" role="alert">
-          {t("storesNone")}
-        </p>
-      )}
+        </ListItem>
+      </List>
+      <FieldError role="alert">
+        {!value.all && value.ids.length === 0 ? t("storesNone") : null}
+      </FieldError>
     </fieldset>
   );
 };

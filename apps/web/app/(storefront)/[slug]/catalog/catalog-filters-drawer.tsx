@@ -61,7 +61,7 @@ export const CatalogFiltersDrawer = ({
         className={cn(isSidePanel ? "w-full max-w-sm" : "max-h-[85dvh]")}
       >
         <DrawerHeader>
-          <DrawerTitle className="text-xl font-semibold tracking-tight">{t("filters")}</DrawerTitle>
+          <DrawerTitle className="text-body-xl font-heavy">{t("filters")}</DrawerTitle>
         </DrawerHeader>
 
         <DrawerPanel>{children}</DrawerPanel>

@@ -26,6 +26,7 @@ import {
 } from "@/lib/testing/dom";
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
+import { formatCurrency } from "@louez/utils";
 import messages from "@/messages/en.json";
 
 import { useNewReservationDelivery } from "../hooks/use-new-reservation-delivery";
@@ -116,6 +117,16 @@ const renderStep = ({
         onReturnLocationChange={state.handleReturnLocationChange}
         onReturnAddressChange={state.handleReturnAddressChange}
         totalFee={state.totalFee}
+        outboundTooFar={state.outboundTooFar}
+        returnTooFar={state.returnTooFar}
+        beyondRangeAccepted={state.beyondRangeAccepted}
+        onBeyondRangeAcceptedChange={state.setBeyondRangeAccepted}
+        outboundTariff={state.outboundTariff}
+        returnTariff={state.returnTariff}
+        manualOutboundFee={state.manualOutboundFee}
+        onManualOutboundFeeChange={state.setManualOutboundFee}
+        manualReturnFee={state.manualReturnFee}
+        onManualReturnFeeChange={state.setManualReturnFee}
       />
     );
   };
@@ -304,4 +315,79 @@ test("a store that does not let its products set their own mode: each one follow
   const text = step.container.textContent ?? "";
   assert.ok(!text.includes("Pickup only"), text);
   assert.ok(!text.includes("Delivery required"), text);
+});
+
+// A delivery past the maximum distance, which the back office may make anyway.
+
+const NEARBY_ONLY: DeliverySettings = { ...DELIVERY, maximumDistance: 5 };
+
+const pickCarquefou = async (step: ReturnType<typeof renderStep>) => {
+  typeInto(step.input, "24 rue du moulin");
+  await tick(SEARCH_DELAY);
+  step.requests
+    .findLast((request) => request.endpoint === "autocomplete")
+    ?.answer.resolve({ suggestions: [carquefouSuggestion] });
+  await settle();
+  pointerClick(
+    document.querySelector('[data-address-suggestion="carquefou"]') as unknown as HTMLElement,
+  );
+  await settle();
+  step.lookups()[0].answer.resolve({ details: carquefou });
+  await settle();
+  await tick(BLUR_DELAY);
+};
+
+const buttonNamed = (name: string) =>
+  [...document.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === name,
+  ) as unknown as HTMLElement;
+
+test("a leg past the maximum distance, accepted, costs the rates over its real distance, or nothing once offered", async () => {
+  const step = renderStep({ settings: NEARBY_ONLY });
+  unmount = step.unmount;
+  await pickCarquefou(step);
+
+  // 12 km past a 5 km reach: refused until the owner accepts, priced at nothing meanwhile.
+  assert.equal(step.delivery.current?.outboundTooFar, true);
+  assert.equal(step.delivery.current?.outboundFee, 0);
+  assert.equal(step.delivery.current?.beyondRangeFee, undefined);
+
+  pointerClick(buttonNamed(copy.beyondRange.accept));
+  await settle();
+
+  // The rates over the 12 km measured: 12 × 1.50 = 18.
+  assert.equal(step.delivery.current?.outboundTariff, 18);
+  assert.equal(step.delivery.current?.outboundFee, 18);
+  assert.equal(step.delivery.current?.totalFee, 18);
+  assert.equal(step.delivery.current?.beyondRangeFee, 18, "the whole fee goes with the creation");
+  assert.ok(
+    step.container.textContent?.includes(`Your rates: ${formatCurrency(18, "EUR")} for 12.0 km`),
+  );
+
+  pointerClick(buttonNamed(copy.beyondRange.offer));
+  await settle();
+
+  assert.equal(step.delivery.current?.outboundFee, 0);
+  assert.equal(step.delivery.current?.beyondRangeFee, 0);
+  assert.ok(buttonNamed(copy.beyondRange.applyTariff), "the rates can be applied again");
+
+  pointerClick(buttonNamed(copy.beyondRange.applyTariff));
+  await settle();
+  assert.equal(step.delivery.current?.outboundFee, 18);
+});
+
+test("below the order minimum, the delivery card says so before it is chosen", async () => {
+  const step = renderStep({
+    settings: ON_DEMAND,
+    products: [{ id: "tent", name: "Tent", deliveryMode: "inherit" }],
+  });
+  unmount = step.unmount;
+  await settle();
+  // Folded at first: opened to choose the legs.
+  pointerClick(buttonNamed(messages.dashboard.reservations.storeLegsSummary.edit));
+  await settle();
+
+  const text = () => step.container.textContent ?? "";
+  assert.ok(text().includes(`Min. ${formatCurrency(500, "EUR")}`), text());
+  assert.ok(!text().includes("normally available from"), "no warning before a delivery is chosen");
 });

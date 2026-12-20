@@ -16,6 +16,13 @@ interface DashboardSectionCardProps {
   children: ReactNode;
   className?: string;
   contentClassName?: string;
+  /**
+   * `compact` pads the card 12px all round at every width (the default takes
+   * 16, then 24 on wide screens): the home's two cards, where the room goes
+   * to the lists. Their rows bleed 8px into that padding and pad 8px inside,
+   * so a row's text stays on the title's edge.
+   */
+  density?: "default" | "compact";
 }
 
 /**
@@ -31,20 +38,41 @@ export const DashboardSectionCard = ({
   children,
   className,
   contentClassName,
+  density = "default",
 }: DashboardSectionCardProps) => (
   <Card className={cn("flex min-w-0 flex-col", className)}>
-    <CardHeader className="flex flex-row items-center gap-3 p-4 pb-3 sm:p-5 sm:pb-3">
-      {icon && <DashboardIconTile icon={icon} accent={accent} />}
+    <CardHeader
+      className={cn(
+        "flex flex-row items-center gap-l",
+        density === "default" ? "p-xl sm:p-xxl" : "p-l",
+        // After the padding above, so the merge keeps it; the last one beats
+        // the 16px `CardHeader` keeps above a panel.
+        "pb-l sm:pb-l in-[[data-slot=card]:has(>[data-slot=card-panel])]:pb-l",
+      )}
+    >
+      {/* A section's icon names it, it does not rank it: stone, colour being
+          kept for what is chosen. Only an alarm (failed) keeps its red. */}
+      {icon && (
+        <DashboardIconTile icon={icon} accent={accent === "failed" ? "failed" : "neutral"} />
+      )}
       <div className="min-w-0 flex-1">
         {/* Wraps rather than truncates: section titles get long once translated. */}
-        <CardTitle className="line-clamp-2 text-base leading-snug">{title}</CardTitle>
+        <CardTitle className="line-clamp-2 text-body-l">{title}</CardTitle>
         {description && (
-          <CardDescription className="mt-0.5 line-clamp-1">{description}</CardDescription>
+          <CardDescription className="mt-xxs line-clamp-2 sm:line-clamp-1">
+            {description}
+          </CardDescription>
         )}
       </div>
-      {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+      {action && <div className="flex shrink-0 items-center gap-m">{action}</div>}
     </CardHeader>
-    <CardPanel className={cn("flex-1 p-4 pt-0 sm:p-5 sm:pt-0", contentClassName)}>
+    <CardPanel
+      className={cn(
+        "flex-1",
+        density === "default" ? "p-xl pt-zero sm:p-xxl sm:pt-zero" : "p-l pt-zero",
+        contentClassName,
+      )}
+    >
       {children}
     </CardPanel>
   </Card>

@@ -1,69 +1,84 @@
 "use client";
 
-import type { ComponentType } from "react";
-
-import { Check, ChevronRight, MapPin, QrCode, Send } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import type { VisibilityStep, VisibilityStepKey } from "@louez/api/contracts/visibility";
-import { Badge, Button } from "@louez/ui";
+import type { VisibilityStep } from "@louez/api/contracts/visibility";
+import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import { cn } from "@louez/utils";
 
-const STEP_ICONS: Record<VisibilityStepKey, ComponentType<{ className?: string }>> = {
-  share_contacts: Send,
-  qr_poster: QrCode,
-  google_business: MapPin,
-};
+/** Stretches the row's one button over the whole row: a click anywhere opens the step. */
+const STRETCHED = "after:absolute after:inset-0 after:content-['']";
 
 interface VisibilityStepRowProps {
   step: VisibilityStep;
   index: number;
+  /** The first step still to do: its button is the filled one, the path reads in order. */
+  isNext: boolean;
   onOpen: () => void;
 }
 
-/** One step of the guide: what it is, why, and its status or the button that opens its tool. */
-export const VisibilityStepRow = ({ step, index, onOpen }: VisibilityStepRowProps) => {
+/**
+ * One step of the guide, a row of the framed list: its number (a check once
+ * done), what it is and why, then « Commencer » or its status. The whole row
+ * opens the step's tool.
+ */
+export const VisibilityStepRow = ({ step, index, isNext, onOpen }: VisibilityStepRowProps) => {
   const t = useTranslations("dashboard.visibility");
-  const Icon = STEP_ICONS[step.key];
+  const title = t(`steps.${step.key}.title`);
+  const done = step.status === "done";
   const decided = step.status !== "todo";
 
   return (
-    <div className="flex items-start gap-3 p-4 sm:items-center sm:gap-4 sm:p-5">
+    <li className="hover:bg-accent/50 relative flex items-center gap-l px-xl py-l transition-colors">
       <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-xl",
-          step.status === "done"
-            ? "bg-badge-success-background text-badge-success-foreground"
-            : "bg-muted text-muted-foreground",
-        )}
         aria-hidden
-      >
-        {step.status === "done" ? <Check className="size-5" /> : <Icon className="size-5" />}
-      </span>
-      {/* On a phone the action goes under the text, which keeps the full width. */}
-      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <div className="min-w-0 flex-1">
-          <p className={cn("font-medium", decided && "text-muted-foreground")}>
-            <span className="sr-only">{index + 1}. </span>
-            {t(`steps.${step.key}.title`)}
-          </p>
-          <p className="text-muted-foreground text-sm">{t(`steps.${step.key}.description`)}</p>
-        </div>
-        {decided ? (
-          <div className="flex shrink-0 items-center gap-1">
-            <Badge variant={step.status === "done" ? "success" : "tertiary"}>
-              {t(`status.${step.status}`)}
-            </Badge>
-            <Button variant="ghost" size="icon-sm" aria-label={t("actions.open")} onClick={onOpen}>
-              <ChevronRight />
-            </Button>
-          </div>
-        ) : (
-          <Button size="sm" className="shrink-0 self-start sm:self-center" onClick={onOpen}>
-            {t("actions.start")}
-          </Button>
+        className={cn(
+          "flex size-6 shrink-0 items-center justify-center self-start rounded-full text-body-s font-medium tabular-nums",
+          done ? "bg-success text-success-foreground" : "text-muted-foreground edge-s",
         )}
+      >
+        {done ? <Check className="size-3.5" /> : index + 1}
+      </span>
+      <div className="min-w-0 flex-1 space-y-xxs">
+        <p className={cn("text-body-m font-medium", decided && "text-muted-foreground")}>
+          <span className="sr-only">{`${index + 1}. `}</span>
+          {title}
+        </p>
+        <p className="text-muted-foreground text-body-m text-pretty">
+          {t(`steps.${step.key}.description`)}
+        </p>
       </div>
-    </div>
+      {decided ? (
+        <div className="flex shrink-0 items-center gap-xs">
+          <Badge variant={done ? "success" : "tertiary"}>{t(`status.${step.status}`)}</Badge>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  aria-label={`${t("actions.open")} : ${title}`}
+                  className={STRETCHED}
+                  onClick={onOpen}
+                  size="icon-sm"
+                  variant="ghost"
+                />
+              }
+            >
+              <ChevronRight />
+            </TooltipTrigger>
+            <TooltipContent>{t("actions.open")}</TooltipContent>
+          </Tooltip>
+        </div>
+      ) : (
+        <Button
+          className={cn("shrink-0", STRETCHED)}
+          onClick={onOpen}
+          size="sm"
+          variant={isNext ? "default" : "outline"}
+        >
+          {t("actions.start")}
+        </Button>
+      )}
+    </li>
   );
 };

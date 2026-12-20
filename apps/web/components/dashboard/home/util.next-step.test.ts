@@ -5,7 +5,7 @@ import {
   canClaimLaunchSeat,
   homeNextSteps,
   isEstablishedStore,
-  pickHomeNextStep,
+  pickHomeNextSteps,
   type HomeNextStepFacts,
 } from "./util.next-step";
 
@@ -14,6 +14,7 @@ const fresh: HomeNextStepFacts = {
   dismissedNoticeIds: [],
   reeentAwaitsStripe: false,
   hasActiveProduct: false,
+  firstProductOnRequestsCard: false,
   established: false,
   hasRealReservation: false,
   testReservationStatus: null,
@@ -37,7 +38,7 @@ const established: HomeNextStepFacts = {
   hasRealReservation: true,
 };
 
-describe("home next step: one card for the store's stage", () => {
+describe("home next steps: the cards for the store's stage", () => {
   const stages: Array<[string, HomeNextStepFacts, string | null]> = [
     ["no product", fresh, "firstProduct"],
     [
@@ -118,9 +119,20 @@ describe("home next step: one card for the store's stage", () => {
 
   for (const [stage, facts, expected] of stages) {
     test(stage, () => {
-      assert.equal(pickHomeNextStep(facts).step, expected);
+      assert.equal(pickHomeNextSteps(facts).steps[0] ?? null, expected);
     });
   }
+
+  test("no first product card while the requests card walks to it", () => {
+    assert.equal(
+      homeNextSteps({ ...fresh, firstProductOnRequestsCard: true }).includes("firstProduct"),
+      false,
+    );
+  });
+
+  test("two cards side by side at most", () => {
+    assert.deepEqual(pickHomeNextSteps(fresh).steps, ["firstProduct", "agentAssistant"]);
+  });
 
   test("the test card goes once a real reservation exists", () => {
     const steps = homeNextSteps({ ...withProduct, hasRealReservation: true });
@@ -148,38 +160,41 @@ describe("home next step: one card for the store's stage", () => {
 
   test("an established store with nothing to offer sees no card", () => {
     assert.deepEqual(
-      pickHomeNextStep({
+      pickHomeNextSteps({
         ...established,
         canOfferPlan: false,
         launchSeatOpen: false,
       }),
-      { step: null, fallback: null },
+      { steps: [], fallback: null },
     );
   });
 
-  test("an empty plan offer leaves an established store the next offer, not the guide", () => {
-    assert.deepEqual(pickHomeNextStep(established), {
-      step: "planOffer",
-      fallback: "cohort",
-    });
-  });
-
-  test("an established reeent member: an empty plan offer leaves the slot empty", () => {
-    assert.deepEqual(pickHomeNextStep({ ...established, launchSeatOpen: false }), {
-      step: "planOffer",
+  test("an established store: the plan offer beside the next offer, not the guide", () => {
+    assert.deepEqual(pickHomeNextSteps(established), {
+      steps: ["planOffer", "cohort"],
       fallback: null,
     });
   });
 
-  test("an empty plan offer hands its place to the next card", () => {
-    assert.deepEqual(pickHomeNextStep({ ...withProduct, hasRealReservation: true }), {
-      step: "planOffer",
-      fallback: "visibility",
+  test("an established reeent member: an empty plan offer leaves the slot empty", () => {
+    assert.deepEqual(pickHomeNextSteps({ ...established, launchSeatOpen: false }), {
+      steps: ["planOffer"],
+      fallback: null,
     });
   });
 
-  test("only the plan offer has a fallback", () => {
-    assert.deepEqual(pickHomeNextStep(withProduct), { step: "testReservation", fallback: null });
+  test("an empty plan offer hands its place to the next card in line", () => {
+    assert.deepEqual(pickHomeNextSteps({ ...withProduct, hasRealReservation: true }), {
+      steps: ["planOffer", "visibility"],
+      fallback: "agentAssistant",
+    });
+  });
+
+  test("the featured test card takes the row alone, without a fallback", () => {
+    assert.deepEqual(pickHomeNextSteps(withProduct), {
+      steps: ["testReservation"],
+      fallback: null,
+    });
   });
 });
 

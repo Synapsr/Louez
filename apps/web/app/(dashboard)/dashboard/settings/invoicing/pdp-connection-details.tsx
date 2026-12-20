@@ -1,6 +1,12 @@
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@louez/ui";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 
 import type { SuperPdpEnrollment } from "./queries";
 import type { PdpVerificationStatus } from "./util.pdp-transmission";
@@ -37,23 +43,23 @@ export const PdpConnectionDetails = async ({
   const t = await getTranslations("dashboard.settings.invoicing.transmission");
 
   return (
-    <dl className="grid gap-4 sm:grid-cols-3">
-      <div className="space-y-1.5">
-        <dt className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+    <DescriptionList layout="grid" className="gap-xl sm:grid-cols-3">
+      <DescriptionItem className="gap-s">
+        <DescriptionTerm className="text-body-s font-medium uppercase">
           {t("details.verification")}
-        </dt>
-        <dd>
+        </DescriptionTerm>
+        <DescriptionDetails>
           <Badge variant={verificationVariants[verificationStatus]}>
             {t(`verificationStatus.${verificationStatus}`)}
           </Badge>
-        </dd>
-      </div>
+        </DescriptionDetails>
+      </DescriptionItem>
 
-      <div className="space-y-1.5">
-        <dt className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+      <DescriptionItem className="gap-s">
+        <DescriptionTerm className="text-body-s font-medium uppercase">
           {t("details.directory")}
-        </dt>
-        <dd>
+        </DescriptionTerm>
+        <DescriptionDetails>
           {directoryEntryStatus ? (
             <Badge variant={directoryVariants[directoryEntryStatus]}>
               {t(`directoryStatus.${directoryEntryStatus}`)}
@@ -61,19 +67,19 @@ export const PdpConnectionDetails = async ({
           ) : (
             <Badge variant="tertiary">{t("directoryStatus.missing")}</Badge>
           )}
-        </dd>
-      </div>
+        </DescriptionDetails>
+      </DescriptionItem>
 
-      <div className="space-y-1.5">
-        <dt className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+      <DescriptionItem className="gap-s">
+        <DescriptionTerm className="text-body-s font-medium uppercase">
           {t("details.environment")}
-        </dt>
-        <dd>
+        </DescriptionTerm>
+        <DescriptionDetails>
           <Badge variant={environmentVariants[environment]}>
             {t(`environments.${environment}`)}
           </Badge>
-        </dd>
-      </div>
-    </dl>
+        </DescriptionDetails>
+      </DescriptionItem>
+    </DescriptionList>
   );
 };

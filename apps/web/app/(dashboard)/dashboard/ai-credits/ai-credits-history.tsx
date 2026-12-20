@@ -1,38 +1,30 @@
 "use client";
 
-import type { ComponentType } from "react";
+import { useOptimistic, useTransition, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  History,
-  ImagePlus,
-  MessagesSquare,
-  Phone,
-  PhoneCall,
-} from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import {
   Badge,
-  Button,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Tabs,
-  TabsList,
-  TabsTab,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetPanel,
+  SheetTitle,
 } from "@louez/ui";
+import { cn } from "@louez/utils";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { AI_FOCUS, AI_LINK } from "@/components/dashboard/ai-credits/ai-tone";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
+import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
+import { formatCredits, secondsToMinutes } from "@/components/dashboard/ai-credits/util.ai-credits";
+import { Pagination } from "@/components/ui/pagination";
 
-import { formatCredits, secondsToMinutes } from "./credits-format";
+import { AiCreditsUsageThumbnail } from "./ai-credits-usage-thumbnail";
 
 export type AiCreditsUsageRow = {
   id: string;
@@ -57,13 +49,41 @@ export type AiCreditsPurchaseRow = {
 export type AiCreditsHistoryTab = "usage" | "purchases";
 
 interface AiCreditsHistoryProps {
-  tab: AiCreditsHistoryTab;
+  /** The ledger open in its drawer (`?history=`), none when closed. */
+  open: AiCreditsHistoryTab | null;
   usage: AiCreditsUsageRow[];
   usageTotal: number;
   page: number;
   pageSize: number;
   purchases: AiCreditsPurchaseRow[];
+  /** Credits spent since the 1st: the "used" row's one line. */
+  spentThisMonth: number;
+  /** This month's summary, at the head of the "used" drawer (hidden for a newcomer). */
+  recap?: ReactNode;
 }
+
+/**
+ * The ledgers are grids whose rows share their columns (subgrid): the date
+ * column is as narrow as its longest date, like a table's `w-px` column.
+ */
+const ROW = "col-span-full grid grid-cols-subgrid items-center";
+
+/** Column names, shown from `sm` where the rows line up as columns. */
+const HEADER_ROW = cn(ROW, "text-muted-foreground hidden pb-m text-body-s font-medium sm:grid");
+
+/**
+ * The way from a row to what it paid for: visible, not a hidden link, and
+ * stretched over the whole row so a thumb never has to aim at it.
+ */
+const ROW_LINK = cn(
+  "inline-flex items-center gap-xs",
+  "mt-xxs corner-s",
+  "text-body-s font-medium",
+  "outline-none",
+  "after:absolute after:inset-0 focus-visible:ring-[3px]",
+  AI_LINK,
+  AI_FOCUS,
+);
 
 const STATUS_VARIANT: Record<AiCreditsPurchaseRow["status"], "success" | "pending" | "failed"> = {
   completed: "success",
@@ -72,244 +92,296 @@ const STATUS_VARIANT: Record<AiCreditsPurchaseRow["status"], "success" | "pendin
 };
 
 /**
- * The wallet's two ledgers side by side: what was spent (with a way back into
- * the conversation that spent it) and what was bought. Paging lives in the URL
- * so a shared or reloaded link lands on the same page of the same tab.
+ * The wallet's history, kept out of the way: what people look up now and
+ * then, not every visit. On the page, two lines — the credits used (this
+ * month's spend) and the credits added (the last one) — each opening its
+ * ledger in a side drawer. The open drawer and its page live in the URL
+ * (`?history=usage&page=2`), so a shared or reloaded link lands on it.
  */
 export const AiCreditsHistory = ({
-  tab,
+  open,
   usage,
   usageTotal,
   page,
   pageSize,
   purchases,
+  spentThisMonth,
+  recap,
 }: AiCreditsHistoryProps) => {
   const t = useTranslations("dashboard.aiCredits");
+  const tReservation = useTranslations("dashboard.reservations.advisor");
   const format = useFormatter();
+  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
+  const credits = (value: number) => formatCredits(value, locale);
+  const formatDay = (value: string) => format.dateTime(new Date(value), { dateStyle: "medium" });
+  const formatTime = (value: string) => format.dateTime(new Date(value), { timeStyle: "short" });
 
-  const totalPages = Math.max(1, Math.ceil(usageTotal / pageSize));
+  // The drawer and its page are read on the server: inside a transition the
+  // drawer opens (or closes) at once, the old rows dimmed until the new ones land.
+  const [isNavigating, startNavigation] = useTransition();
+  const [shown, setShown] = useOptimistic(open);
 
-  const hrefFor = (nextTab: AiCreditsHistoryTab, nextPage: number) =>
-    `${pathname}?tab=${nextTab}${nextPage > 1 ? `&page=${nextPage}` : ""}`;
+  const openLedger = (ledger: AiCreditsHistoryTab | null) =>
+    startNavigation(() => {
+      setShown(ledger);
+      router.replace(ledger ? `${pathname}?history=${ledger}` : pathname, { scroll: false });
+    });
 
-  const handleTabChange = (value: unknown) => {
-    if (value === "usage" || value === "purchases") {
-      router.replace(hrefFor(value, 1), { scroll: false });
+  /** The paging stays real links (new tab, copy link); a plain click goes through the transition. */
+  const handlePageClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
     }
+    event.preventDefault();
+    startNavigation(() => router.push(href, { scroll: false }));
   };
 
-  const describeUsage = (
-    row: AiCreditsUsageRow,
-  ): { icon: ComponentType<{ className?: string }>; label: string; detail?: string } => {
-    if (row.kind === "number_rental") {
-      return { icon: Phone, label: t("page.usageNumberRental") };
-    }
-    if (row.kind === "image_enhancement") {
-      return { icon: ImagePlus, label: t("page.usageImageEnhancement") };
-    }
+  /** Day over time from `sm`, in its own column. */
+  const dateCell = (value: string) => (
+    <span className="hidden whitespace-nowrap sm:block">
+      <span className="block text-body-m">{formatDay(value)}</span>
+      <span className="text-muted-foreground block text-body-s tabular-nums">
+        {formatTime(value)}
+      </span>
+    </span>
+  );
+
+  /** On a phone, under the label: the day, then the time, quieter. */
+  const inlineDate = (value: string) => (
+    <span className="whitespace-nowrap sm:hidden">
+      {formatDay(value)}
+      <span className="text-muted-foreground"> · {formatTime(value)}</span>
+    </span>
+  );
+
+  const describeUsage = (row: AiCreditsUsageRow): { label: string; detail?: string } => {
+    if (row.kind === "number_rental") return { label: t("page.usageNumberRental") };
+    if (row.kind === "image_enhancement") return { label: t("page.usageImageEnhancement") };
     if (row.audioSeconds > 0) {
       return {
-        icon: PhoneCall,
         label: t("page.usageVoiceCall"),
         detail: t("page.usageCallDuration", { minutes: secondsToMinutes(row.audioSeconds) }),
       };
     }
-    return { icon: MessagesSquare, label: t("page.usageConversation") };
+    return { label: t("page.usageConversation") };
   };
 
-  return (
-    <DashboardSectionCard
-      title={t("page.historyTitle")}
-      description={t("page.historyDescription")}
-      icon={History}
-      accent="neutral"
-      contentClassName="space-y-4"
-    >
+  const totalPages = Math.max(1, Math.ceil(usageTotal / pageSize));
+  // The last credits actually bought (a top-up, by hand or automatic, that went
+  // through): not a pending or failed attempt, nor a grant or an adjustment.
+  const lastPurchase = purchases.find(
+    (row) => row.status === "completed" && (row.type === "topup" || row.type === "auto_topup"),
+  );
+
+  /** One line of the history on the page: its name, one fact, the way in. */
+  const entry = (ledger: AiCreditsHistoryTab, label: string, hint: string) => (
+    <li>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => openLedger(ledger)}
+        className="hover:bg-accent/50 focus-visible:ring-ring/50 flex w-full items-center gap-l px-xl py-l text-start outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-inset"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-body-m font-medium">{label}</span>
+          <span className="text-muted-foreground block text-body-s">{hint}</span>
+        </span>
+        <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
+      </button>
+    </li>
+  );
+
+  const usageLedger =
+    usage.length === 0 ? (
+      <HomeEmptyState
+        illustration="list"
+        title={t("page.usageEmpty")}
+        description={t("page.usageEmptyDescription")}
+      />
+    ) : (
       <>
-        <Tabs value={tab} onValueChange={handleTabChange}>
-          <TabsList className="w-full sm:w-auto">
-            <TabsTab value="usage" className="flex-1 sm:flex-none">
-              {t("page.tabUsage")}
-            </TabsTab>
-            <TabsTab value="purchases" className="flex-1 sm:flex-none">
-              {t("page.tabPurchases")}
-            </TabsTab>
-          </TabsList>
-        </Tabs>
-
-        {tab === "usage" ? (
-          usage.length === 0 ? (
-            <DashboardEmptyState
-              icon={MessagesSquare}
-              title={t("page.usageEmpty")}
-              description={t("page.usageEmptyDescription")}
-            />
-          ) : (
-            <>
-              <div className="overflow-x-auto rounded-xl border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("page.columnDate")}</TableHead>
-                      <TableHead>{t("page.columnDetail")}</TableHead>
-                      <TableHead className="text-right">{t("page.columnCredits")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {usage.map((row) => {
-                      const { icon: Icon, label, detail } = describeUsage(row);
-                      return (
-                        <TableRow key={row.id}>
-                          <TableCell className="text-muted-foreground whitespace-nowrap text-sm">
-                            {format.dateTime(new Date(row.createdAt), {
-                              dateStyle: "medium",
-                              timeStyle: "short",
-                            })}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {row.kind === "image_enhancement" && row.imageUrl ? (
-                                <a
-                                  href={row.imageUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  aria-label={label}
-                                  title={label}
-                                  className="bg-muted focus-visible:ring-ring relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border focus-visible:ring-2 focus-visible:outline-none"
-                                >
-                                  <ImagePlus className="text-muted-foreground size-4" />
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={row.imageUrl}
-                                    alt={label}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="absolute inset-0 size-full object-contain"
-                                    onError={(event) => event.currentTarget.remove()}
-                                  />
-                                </a>
-                              ) : (
-                                <Icon className="text-muted-foreground h-4 w-4 shrink-0" />
-                              )}
-                              <div className="min-w-0">
-                                {row.conversationId ? (
-                                  <Link
-                                    href={`/dashboard/ai-assistant/conversations?conversation=${row.conversationId}`}
-                                    className="hover:text-primary truncate text-sm font-medium underline-offset-4 hover:underline"
-                                  >
-                                    {label}
-                                  </Link>
-                                ) : (
-                                  <p className="truncate text-sm font-medium">{label}</p>
-                                )}
-                                {detail && (
-                                  <p className="text-muted-foreground truncate text-xs tabular-nums">
-                                    {detail}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right text-sm font-medium tabular-nums">
-                            −{formatCredits(row.credits)}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {usageTotal > pageSize && (
-                <div className="flex items-center justify-between">
-                  <p className="text-muted-foreground text-sm">
-                    {t("page.pagination", { page, totalPages })}
-                  </p>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-8 w-8"
-                      aria-label={t("page.previousPage")}
-                      disabled={page <= 1}
-                      render={page > 1 ? <Link href={hrefFor("usage", page - 1)} /> : undefined}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-8 w-8"
-                      aria-label={t("page.nextPage")}
-                      disabled={page >= totalPages}
-                      render={
-                        page < totalPages ? <Link href={hrefFor("usage", page + 1)} /> : undefined
-                      }
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
+        {/* A statement, not a table: rows split by hairlines, the date in its
+            own narrow column from `sm` (day over time), under the label on a
+            phone. */}
+        <ul className="divide-border/70 grid grid-cols-[minmax(0,1fr)_auto] gap-x-l divide-y sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-xl">
+          <li aria-hidden className={HEADER_ROW}>
+            <span>{t("page.columnDate")}</span>
+            <span>{t("page.columnDetail")}</span>
+            <span className="text-right">{t("page.columnCredits")}</span>
+          </li>
+          {usage.map((row) => {
+            const { label, detail } = describeUsage(row);
+            return (
+              <li key={row.id} className={cn(ROW, "relative py-l")}>
+                {dateCell(row.createdAt)}
+                <div className="flex min-w-0 items-center gap-l">
+                  {/* An image shows itself; other rows are their label. */}
+                  {row.kind === "image_enhancement" && row.imageUrl && (
+                    <AiCreditsUsageThumbnail src={row.imageUrl} label={label} />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-body-m font-medium">{label}</p>
+                    <p className="text-muted-foreground flex flex-wrap items-center gap-x-s text-body-s">
+                      {inlineDate(row.createdAt)}
+                      {detail && (
+                        <>
+                          <span aria-hidden className="sm:hidden">
+                            ·
+                          </span>
+                          <span className="tabular-nums">{detail}</span>
+                        </>
+                      )}
+                    </p>
+                    {row.conversationId ? (
+                      <Link
+                        href={`/dashboard/ai-assistant/conversations?conversation=${row.conversationId}`}
+                        className={ROW_LINK}
+                      >
+                        {tReservation("viewConversation")}
+                        <ArrowRight className="size-3" aria-hidden />
+                      </Link>
+                    ) : row.kind === "image_enhancement" && row.imageUrl ? (
+                      <a href={row.imageUrl} target="_blank" rel="noreferrer" className={ROW_LINK}>
+                        {t("page.viewImage")}
+                        <ArrowUpRight className="size-3" aria-hidden />
+                      </a>
+                    ) : null}
                   </div>
                 </div>
-              )}
-            </>
-          )
-        ) : purchases.length === 0 ? (
-          <DashboardEmptyState
-            icon={History}
-            title={t("page.purchasesEmpty")}
-            description={t("page.purchasesEmptyDescription")}
+                <span className="text-right text-body-m font-heavy tabular-nums">
+                  −{credits(row.credits)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+
+        {usageTotal > pageSize && (
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            pageHref={{ pathname, searchParams: { history: "usage" } }}
+            onLinkClick={handlePageClick}
+            className="px-zero"
           />
-        ) : (
-          <div className="overflow-x-auto rounded-xl border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("page.columnDate")}</TableHead>
-                  <TableHead>{t("page.columnDetail")}</TableHead>
-                  <TableHead className="text-right">{t("page.columnCredits")}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">
-                    {t("page.columnAmount")}
-                  </TableHead>
-                  <TableHead className="text-right">{t("page.columnStatus")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {purchases.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="text-muted-foreground whitespace-nowrap text-sm">
-                      {format.dateTime(new Date(row.createdAt), {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </TableCell>
-                    <TableCell className="text-sm font-medium">
-                      {t(`history.type.${row.type}`)}
-                    </TableCell>
-                    <TableCell className="text-right text-sm font-medium tabular-nums">
-                      +{formatCredits(row.credits)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground hidden text-right text-sm tabular-nums sm:table-cell">
-                      {row.amountCents > 0
-                        ? format.number(row.amountCents / 100, {
-                            style: "currency",
-                            currency: row.currency.toUpperCase(),
-                          })
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Badge variant={STATUS_VARIANT[row.status]}>
-                        {t(`page.status.${row.status}`)}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
         )}
       </>
-    </DashboardSectionCard>
+    );
+
+  const purchasesLedger =
+    purchases.length === 0 ? (
+      <HomeEmptyState
+        illustration="list"
+        title={t("page.purchasesEmpty")}
+        description={t("page.purchasesEmptyDescription")}
+      />
+    ) : (
+      <ul className="divide-border/70 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-l divide-y sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:gap-x-xl">
+        <li aria-hidden className={HEADER_ROW}>
+          <span>{t("page.columnDate")}</span>
+          <span>{t("page.columnDetail")}</span>
+          <span className="text-right">{t("page.columnCredits")}</span>
+          <span className="text-right">{t("page.columnStatus")}</span>
+        </li>
+        {purchases.map((row) => {
+          const amount =
+            row.amountCents > 0
+              ? format.number(row.amountCents / 100, {
+                  style: "currency",
+                  currency: row.currency.toUpperCase(),
+                })
+              : null;
+          return (
+            <li key={row.id} className={cn(ROW, "py-l")}>
+              {dateCell(row.createdAt)}
+              <div className="min-w-0">
+                <p className="truncate text-body-m font-medium">{t(`history.type.${row.type}`)}</p>
+                <p className="text-muted-foreground text-body-s">
+                  {inlineDate(row.createdAt)}
+                  {amount && (
+                    <span className="tabular-nums">
+                      <span className="sm:hidden"> · </span>
+                      {amount}
+                    </span>
+                  )}
+                </p>
+              </div>
+              <span className="text-right text-body-m font-heavy tabular-nums">
+                {/* An adjustment can take credits back: its sign is its own. */}
+                {row.credits < 0 ? `−${credits(-row.credits)}` : `+${credits(row.credits)}`}
+              </span>
+              <span className="flex justify-end">
+                <Badge variant={STATUS_VARIANT[row.status]}>{t(`page.status.${row.status}`)}</Badge>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+
+  return (
+    <section aria-labelledby="ai-credits-history-title" className="min-w-0 space-y-l">
+      <div className="space-y-xs">
+        <h2 id="ai-credits-history-title" className="text-body-l font-medium">
+          {t("page.historyTitle")}
+        </h2>
+        <p className="text-muted-foreground text-body-m">{t("page.historyDescription")}</p>
+      </div>
+
+      <ul className={cn(LIST_TABLE_FRAME, "divide-border/70 divide-y")}>
+        {entry(
+          "usage",
+          t("page.tabUsage"),
+          spentThisMonth > 0
+            ? t("page.usageEntryHint", { credits: credits(spentThisMonth) })
+            : t("page.recapQuiet"),
+        )}
+        {entry(
+          "purchases",
+          t("page.tabPurchases"),
+          lastPurchase
+            ? t("page.purchasesEntryHint", { date: formatDay(lastPurchase.createdAt) })
+            : t("page.purchasesEmpty"),
+        )}
+      </ul>
+
+      <Sheet
+        open={shown !== null}
+        onOpenChange={(next) => {
+          if (!next) openLedger(null);
+        }}
+      >
+        <SheetContent side="right" variant="inset" className="sm:max-w-xl">
+          <SheetHeader>
+            <SheetTitle>
+              {shown === "purchases" ? t("page.tabPurchases") : t("page.tabUsage")}
+            </SheetTitle>
+            <SheetDescription>
+              {shown === "purchases"
+                ? t("page.purchasesDrawerDescription")
+                : t("page.recapDescription")}
+            </SheetDescription>
+          </SheetHeader>
+          <SheetPanel
+            aria-busy={isNavigating}
+            className={cn(
+              "space-y-xl transition-opacity",
+              isNavigating && "pointer-events-none opacity-60",
+            )}
+          >
+            {shown === "purchases" ? (
+              purchasesLedger
+            ) : (
+              <>
+                {recap}
+                {usageLedger}
+              </>
+            )}
+          </SheetPanel>
+        </SheetContent>
+      </Sheet>
+    </section>
   );
 };

@@ -81,18 +81,23 @@ export const EmbedMonthGrid = ({
   const slide = reduceMotion ? 0 : 20;
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-xs">
       <div className="flex items-center justify-between">
         <button
           type="button"
           onClick={() => goTo(-1)}
           disabled={!canGoBack}
           aria-label={t("previousMonth")}
-          className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent"
+          className={cn(
+            "flex size-8 items-center justify-center",
+            "corner-full",
+            "text-muted-foreground transition-colors",
+            "hover:bg-muted hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent",
+          )}
         >
           <ChevronLeftIcon className="size-4" />
         </button>
-        <div className="relative h-6 flex-1 overflow-hidden text-center text-sm font-semibold capitalize">
+        <div className="relative h-6 flex-1 overflow-hidden text-center text-body-m font-heavy capitalize">
           <AnimatePresence initial={false} mode="popLayout" custom={direction}>
             <motion.span
               key={monthKey}
@@ -111,15 +116,20 @@ export const EmbedMonthGrid = ({
           type="button"
           onClick={() => goTo(1)}
           aria-label={t("nextMonth")}
-          className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className={cn(
+            "flex size-8 items-center justify-center",
+            "corner-full",
+            "text-muted-foreground transition-colors",
+            "hover:bg-muted hover:text-foreground",
+          )}
         >
           <ChevronRightIcon className="size-4" />
         </button>
       </div>
 
-      <div className="grid grid-cols-7 text-center text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+      <div className="grid grid-cols-7 text-center text-body-s font-medium uppercase text-muted-foreground">
         {weekdays.map((weekday) => (
-          <span key={weekday.key} className="py-1">
+          <span key={weekday.key} className="py-xs">
             {weekday.label}
           </span>
         ))}
@@ -134,7 +144,7 @@ export const EmbedMonthGrid = ({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -slide * direction }}
             transition={monthTransition}
-            className="grid grid-cols-7 gap-y-0.5"
+            className="grid grid-cols-7 gap-y-xxs"
           >
             {days.map((day) => {
               const outside = !isSameMonth(day, month);
@@ -148,7 +158,7 @@ export const EmbedMonthGrid = ({
                       layoutId={`${id}-cap`}
                       transition={reduceMotion ? { duration: 0 } : capTransition}
                       aria-hidden
-                      className="absolute inset-0.5 rounded-full bg-primary"
+                      className="absolute inset-0.5 corner-full bg-primary"
                     />
                   ) : null}
                   <button
@@ -158,20 +168,24 @@ export const EmbedMonthGrid = ({
                     aria-label={format(day, "EEEE d MMMM", { locale })}
                     aria-pressed={selected}
                     className={cn(
-                      "relative z-10 flex size-full items-center justify-center rounded-full text-sm tabular-nums transition-[color,transform] duration-150 active:scale-95",
-                      outside && "text-muted-foreground/50",
+                      "relative z-10 flex size-full items-center justify-center",
+                      "corner-full",
+                      "text-body-m tabular-nums",
+                      "transition-[color,transform] duration-150",
+                      "active:scale-95",
+                      outside && "text-muted-foreground",
                       disabled &&
                         "cursor-not-allowed text-muted-foreground/40 line-through decoration-muted-foreground/40",
                       !disabled && !selected && "hover:bg-primary/10",
-                      selected && "font-semibold text-primary-foreground",
-                      today && !selected && "font-semibold text-primary",
+                      selected && "font-heavy text-primary-foreground",
+                      today && !selected && "font-heavy text-primary",
                     )}
                   >
                     {format(day, "d")}
                     {today && !selected ? (
                       <span
                         aria-hidden
-                        className="absolute bottom-1 size-1 rounded-full bg-primary"
+                        className="absolute bottom-1 size-1 corner-full bg-primary"
                       />
                     ) : null}
                   </button>

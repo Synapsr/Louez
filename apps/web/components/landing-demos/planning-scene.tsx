@@ -1,4 +1,5 @@
 "use client";
+import type { BrowserCatalog } from "@/lib/demo/browser-catalog";
 import { useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Calendar, Clock, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -28,12 +29,20 @@ import { useDemoLocale } from "./use-demo-locale";
 
 export type DemoView = "dashboard" | "list" | "calendar" | "planning";
 export const PlanningScene = ({
+  catalog,
+  firstStatus,
+  onCreate,
+  onViewChange,
   period,
   onOpenReservation,
   booking,
   initialView = "dashboard",
   busy = false,
 }: {
+  catalog?: BrowserCatalog;
+  firstStatus?: ReservationStatus;
+  onCreate?: () => void;
+  onViewChange?: (view: DemoView) => void;
   period: RentalPeriodValue;
   booking: DemoBooking;
   initialView?: DemoView;
@@ -48,13 +57,18 @@ export const PlanningScene = ({
 }) => {
   const t = useTranslations("dashboard.home");
   const tReservations = useTranslations("dashboard.reservations");
-  const [view, setView] = useState<DemoView>(initialView);
+  const [view, setCurrentView] = useState<DemoView>(initialView);
+  const setView = (next: DemoView) => {
+    if (view === next) return;
+    onViewChange?.(next);
+    setCurrentView(next);
+  };
   const [sort, setSort] = useState<SortField>("number");
   const [direction, setDirection] = useState<SortDirection>("asc");
   const locale = useDemoLocale();
   const data = useMemo(
-    () => createDemoReservationPages(period, booking, locale, busy),
-    [period, booking, locale, busy],
+    () => createDemoReservationPages(period, booking, locale, busy, catalog?.products, firstStatus),
+    [period, booking, locale, busy, catalog, firstStatus],
   );
   const anchor = busy ? getDemoToday(period) : period.start;
   const planning = useMemo(() => createDemoPlanningEntries(data.calendar), [data.calendar]);
@@ -115,21 +129,25 @@ export const PlanningScene = ({
               actionHref="/demos/landing/planning"
               onNavigate={() => setView("list")}
               metrics={{
-                productCount: 12,
-                activeProductCount: 12,
+                productCount: data.products.length,
+                activeProductCount: data.products.length,
                 draftProductCount: 0,
                 customerCount: 24,
                 newCustomersThisMonth: 6,
                 totalReservations: 24,
+                reservationsThisMonth: 9,
                 completedReservations: 0,
                 pendingReservations: pendingCount,
                 confirmedReservations: 16,
                 ongoingReservations: 4,
                 todaysDepartures: 3,
                 todaysReturns: 2,
+                overdueDepartures: 0,
+                overdueReturns: 0,
                 monthlyRevenue: 1280,
-                lastMonthRevenue: 1080,
-                allTimeRevenue: 4680,
+                previousPeriodRevenue: 1080,
+                // The header reads no series; one day keeps the shape whole.
+                monthSeries: { revenue: [1280], reservations: [9], customers: [6] },
               }}
             />
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -196,7 +214,8 @@ export const PlanningScene = ({
                 <>
                   <ReservationsViewSwitcher view={view} onViewChange={setView} />
                   <Button
-                    disabled
+                    disabled={!onCreate}
+                    onClick={onCreate}
                     aria-label={tReservations("createReservation")}
                     className="max-xl:size-9 max-xl:px-0"
                   >

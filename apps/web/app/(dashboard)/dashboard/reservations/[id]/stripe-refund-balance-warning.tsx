@@ -51,17 +51,18 @@ export const StripeRefundBalanceWarning = ({
       <TriangleAlertIcon />
       <AlertDescription>
         <p>{message}</p>
-        <div className="mt-2 flex items-start gap-2">
+        <div className="flex items-start gap-m">
           <Checkbox
             id="stripe-refund-balance-confirm"
-            className="mt-0.5"
+            className="mt-xxs"
             checked={confirmed}
             disabled={disabled}
             onCheckedChange={(checked) => onConfirmedChange(checked === true)}
           />
+          {/* The label in ink: it is the person's answer, not the alert's text. */}
           <Label
             htmlFor="stripe-refund-balance-confirm"
-            className="cursor-pointer text-sm font-normal"
+            className="cursor-pointer text-body-m font-normal text-foreground"
           >
             {t("confirm")}
           </Label>

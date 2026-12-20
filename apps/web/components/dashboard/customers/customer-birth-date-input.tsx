@@ -2,8 +2,11 @@
 
 import { useTranslations } from "next-intl";
 
-import { Input, Label } from "@louez/ui";
+import { Label } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
+import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
+import { dateToIsoDay, isoDayToDate } from "@/components/form/util.iso-day";
 import { getAgeFromBirthDate } from "@/lib/customers/util.customer-age";
 
 interface CustomerBirthDateInputProps {
@@ -17,7 +20,10 @@ interface CustomerBirthDateInputProps {
   error?: string;
 }
 
-/** The birth date on the team's forms, with the age it gives next to it. */
+// A typed date ("12/03/1985") or one picked in the calendar, whose menus reach back to 1900.
+const BIRTH_CALENDAR_BOUNDS = { startMonth: new Date(1900, 0, 1), endMonth: new Date() };
+
+/** The birth date on the team's forms, typed or picked in a calendar, with the age it gives next to it. */
 export const CustomerBirthDateInput = ({
   id,
   value,
@@ -27,28 +33,37 @@ export const CustomerBirthDateInput = ({
   error,
 }: CustomerBirthDateInputProps) => {
   const t = useTranslations("dashboard.customers.form");
+  const tPicker = useTranslations("common.dateTimePicker");
   const age = getAgeFromBirthDate(value);
+  const today = new Date();
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-m">
       <Label htmlFor={id} data-error={Boolean(error)}>
         {required ? `${t("birthDate")} *` : t("birthDate")}
       </Label>
-      <div className="flex items-center gap-3">
-        <Input
+      <div className="flex items-center gap-l">
+        <ReservationDatePickerControl
           id={id}
-          type="date"
-          value={value}
-          max={new Date().toISOString().slice(0, 10)}
-          aria-invalid={Boolean(error)}
-          onChange={(event) => onChange(event.target.value)}
-          onBlur={onBlur}
+          value={isoDayToDate(value)}
+          onChange={(date) => {
+            onChange(dateToIsoDay(date));
+            onBlur?.();
+          }}
+          showTime={false}
+          placeholder={tPicker("chooseDate")}
+          disabledDates={(date) => date > today}
+          // Years away: the calendar's menus reach back to 1900.
+          calendarBounds={BIRTH_CALENDAR_BOUNDS}
+          className="min-w-0 flex-1"
         />
         {age !== null && (
-          <span className="text-muted-foreground shrink-0 text-sm">{t("ageYears", { age })}</span>
+          <span className="text-muted-foreground shrink-0 text-body-m">
+            {t("ageYears", { age })}
+          </span>
         )}
       </div>
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      <FieldError>{error}</FieldError>
     </div>
   );
 };

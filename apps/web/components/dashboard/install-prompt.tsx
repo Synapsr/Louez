@@ -15,12 +15,12 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
+  LogoIcon,
   toastManager,
 } from "@louez/ui";
-import { InstallAppGlassIcon } from "@louez/ui/icons/glass";
+import { IconTile } from "@louez/ui/components/icon-tile";
 
 import { PromptBenefits } from "@/components/dashboard/prompt-benefits";
-import { SidebarPromptItem } from "@/components/dashboard/sidebar-prompt-item";
 
 import { useInstallPrompt } from "@/hooks/use-install-prompt";
 
@@ -55,12 +55,18 @@ const IosSteps = ({ safari }: { safari: boolean }) => {
   ];
 
   return (
-    <ol className="flex flex-col gap-3">
+    <ol className="flex flex-col gap-l">
       {steps.map((step, index) => (
-        <li key={step.label} className="flex items-center gap-3 text-sm">
-          <span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium">
+        <li key={step.label} className="flex items-center gap-l text-body-m">
+          <IconTile
+            size="xs"
+            shape="round"
+            tone="muted"
+            aria-hidden={false}
+            className="text-body-s font-medium"
+          >
             {index + 1}
-          </span>
+          </IconTile>
           <span className="text-muted-foreground shrink-0">{step.icon}</span>
           <span>{step.label}</span>
         </li>
@@ -70,13 +76,18 @@ const IosSteps = ({ safari }: { safari: boolean }) => {
 };
 
 /**
- * Sidebar nudge to install the PWA. The row carries the offer in one line and
- * the dialog carries everything else — the benefits, and on iOS the manual
- * "Add to Home Screen" steps that have no programmatic equivalent.
+ * The offer to install the PWA: a footer row of the sidebar with its dot and
+ * its × (prod), and an entry of the account menu. The entry carries the
+ * offer in one line and the dialog carries everything else — the benefits,
+ * and on iOS the manual "Add to Home Screen" steps that have no programmatic
+ * equivalent. The dialog is returned apart so it outlives the menu it is
+ * opened from; "Plus tard" hides the entry as the row's close did.
  */
-export const InstallPrompt = () => {
+export const useInstallPromptEntry = ({
+  ignoreSnooze = false,
+}: { ignoreSnooze?: boolean } = {}) => {
   const t = useTranslations("dashboard.installPrompt");
-  const { status, promptInstall, dismiss } = useInstallPrompt();
+  const { status, promptInstall, dismiss } = useInstallPrompt({ ignoreSnooze });
   const [installing, setInstalling] = React.useState(false);
   const [open, setOpen] = React.useState(false);
 
@@ -98,61 +109,64 @@ export const InstallPrompt = () => {
     dismiss();
   };
 
-  if (status === "hidden") return null;
-
   const isActionable = status === "android" || status === "desktop";
   const isWebview = status === "in-app";
   const showIosSteps = status === "ios-safari" || status === "ios-other";
 
-  return (
-    <>
-      <SidebarPromptItem
-        icon={InstallAppGlassIcon}
-        label={t("sidebarLabel")}
-        onOpen={() => setOpen(true)}
-        onDismiss={handleDismiss}
-        dismissLabel={t("close")}
-      />
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogPopup className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{showIosSteps ? t("ios.title") : t("title")}</DialogTitle>
-            <DialogDescription>{isWebview ? t("inApp") : t("subtitle")}</DialogDescription>
-          </DialogHeader>
-          {/* A webview can't install at all: the description is the whole
+  const dialog = (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogPopup className="max-w-sm">
+        {/* The app's mark on the glass key: the app the sheet installs. */}
+        <DialogHeader sky="lagon" layout="hero" heroKey={<LogoIcon className="text-white" />}>
+          <DialogTitle>{showIosSteps ? t("ios.title") : t("title")}</DialogTitle>
+          <DialogDescription>{isWebview ? t("inApp") : t("subtitle")}</DialogDescription>
+        </DialogHeader>
+        {/* A webview can't install at all: the description is the whole
               answer, so there is nothing to put in the panel. */}
-          {!isWebview && (
-            <DialogPanel>
-              {showIosSteps ? (
-                <IosSteps safari={status === "ios-safari"} />
-              ) : (
-                <PromptBenefits
-                  items={[
-                    { icon: SquarePlus, label: t("benefits.home") },
-                    { icon: Maximize2, label: t("benefits.fullscreen") },
-                    { icon: BellRing, label: t("benefits.push") },
-                  ]}
-                />
-              )}
-            </DialogPanel>
-          )}
-          {/* No toolbar band on a promo sheet: the actions sit on the sheet
-              surface. Mobile stacks them full-width (DialogFooter); desktop
-              keeps dismiss-left / commit-right. */}
-          <DialogFooter variant="bare" className="sm:justify-between">
-            <DialogClose render={<Button variant="tertiary" />} onClick={handleDismiss}>
-              {t("later")}
-            </DialogClose>
-            {isActionable && (
-              <Button onClick={handleInstall} isPending={installing}>
-                <Download />
-                {t("install")}
-              </Button>
+        {!isWebview && (
+          <DialogPanel>
+            {showIosSteps ? (
+              <IosSteps safari={status === "ios-safari"} />
+            ) : (
+              <PromptBenefits
+                items={[
+                  { icon: SquarePlus, label: t("benefits.home") },
+                  { icon: Maximize2, label: t("benefits.fullscreen") },
+                  { icon: BellRing, label: t("benefits.push") },
+                ]}
+              />
             )}
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
-    </>
+          </DialogPanel>
+        )}
+        {/* No toolbar band on a promo sheet: the actions sit on the sheet
+              surface, stacked full-width, the commit on top. */}
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost" />} onClick={handleDismiss}>
+            {t("later")}
+          </DialogClose>
+          {isActionable && (
+            <Button onClick={handleInstall} isPending={installing}>
+              <Download />
+              {t("install")}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
   );
+
+  return {
+    visible: status !== "hidden",
+    label: t("sidebarLabel"),
+    title: t("title"),
+    subtitle: t("subtitle"),
+    // iOS and webviews have no install button: the dialog shows the way.
+    action: isActionable ? t("install") : t("ios.cta"),
+    open: () => setOpen(true),
+    /** The footer row's ×: hides the offer, as « Plus tard » does. */
+    dismiss: handleDismiss,
+    dismissLabel: t("close"),
+    // Kept while open: an accepted install hides the offer before it closes.
+    dialog: status !== "hidden" || open ? dialog : null,
+  };
 };

@@ -34,16 +34,16 @@ export const ReservationInvoicesCard = ({ invoices }: ReservationInvoicesCardPro
         {invoices.map((invoice) => (
           <li
             key={invoice.id}
-            className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+            className="flex items-center justify-between gap-l py-l first:pt-zero last:pb-zero"
           >
             <div className="min-w-0">
-              <p className="text-sm font-medium">
+              <p className="text-body-m font-medium">
                 {t(`types.${invoice.type}`)} {invoice.number}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-body-s text-muted-foreground">
                 {invoice.dateLabel}
                 <span aria-hidden> · </span>
-                <Price amount={invoice.amount} size="sm" className="font-normal" />
+                <Price amount={invoice.amount} size="sm" className="font-regular" />
               </p>
             </div>
             <Button

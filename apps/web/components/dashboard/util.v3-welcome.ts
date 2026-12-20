@@ -1,0 +1,23 @@
+import { z } from "zod";
+
+import { parseDismissedNotices } from "@louez/api/contracts/dismissed-notices";
+
+import { V3_RELEASE } from "@/lib/whats-new.constants";
+
+const replayPath = z.literal("/dashboard?welcome=v3");
+
+/** Only this explicit staging link can replay the tour regardless of account history. */
+export const isV3WelcomeReplay = (appUrl: string, path: string | null, isDemo: boolean): boolean =>
+  !isDemo &&
+  new URL(appUrl).origin === "https://app.louez.app" &&
+  replayPath.safeParse(path).success;
+
+/** New accounts have only ever known V3. A returning account may own several stores. */
+export const shouldShowV3Welcome = (
+  user: { createdAt: Date; dismissedNotices: unknown } | undefined,
+  isDemo: boolean,
+): boolean =>
+  !isDemo &&
+  !!user &&
+  user.createdAt.getTime() < Date.parse(V3_RELEASE.at) &&
+  !parseDismissedNotices(user.dismissedNotices).includes(V3_RELEASE.noticeId);

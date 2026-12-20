@@ -46,7 +46,7 @@ export const GoogleReviewsWidget = ({ reviews }: GoogleReviewsWidgetProps) => {
             type="button"
             variant="outline"
             size="icon-lg"
-            className="pointer-events-auto size-11 -translate-x-1/2 rounded-full bg-background shadow-raised lg:size-9"
+            className="pointer-events-auto size-11 -translate-x-1/2 corner-full bg-background shadow-raised lg:size-9"
             onClick={() => scrollReviews("previous")}
             aria-label={t("previous")}
           >
@@ -56,7 +56,7 @@ export const GoogleReviewsWidget = ({ reviews }: GoogleReviewsWidgetProps) => {
             type="button"
             variant="outline"
             size="icon-lg"
-            className="pointer-events-auto size-11 translate-x-1/2 rounded-full bg-background shadow-raised lg:size-9"
+            className="pointer-events-auto size-11 translate-x-1/2 corner-full bg-background shadow-raised lg:size-9"
             onClick={() => scrollReviews("next")}
             aria-label={t("next")}
           >
@@ -67,16 +67,23 @@ export const GoogleReviewsWidget = ({ reviews }: GoogleReviewsWidgetProps) => {
 
       <ul
         ref={carouselRef}
-        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:gap-4 lg:-mx-8 lg:px-8 [&::-webkit-scrollbar]:hidden"
+        className="-mx-xl flex snap-x snap-mandatory gap-l overflow-x-auto px-xl pb-m [scrollbar-width:none] sm:-mx-xxl sm:px-xxl md:gap-xl lg:-mx-[calc(var(--space-xxl)*4/3)] lg:px-[calc(var(--space-xxl)*4/3)] [&::-webkit-scrollbar]:hidden"
       >
         {reviews.map((review) => (
           <li
             key={`${review.authorName}-${review.time}`}
             className="flex w-[85vw] shrink-0 snap-start sm:w-[360px] md:w-[calc((100%-2rem)/3)]"
           >
-            <article className="flex w-full flex-col gap-4 rounded-2xl bg-card p-4 shadow-card sm:p-6">
+            <article
+              className={cn(
+                "flex w-full flex-col gap-xl",
+                "corner-xl p-xl",
+                "bg-card shadow-card",
+                "sm:p-xxl",
+              )}
+            >
               <div
-                className="flex items-center gap-0.5"
+                className="flex items-center gap-xxs"
                 role="img"
                 aria-label={t("starRating", { rating: review.rating })}
               >
@@ -94,11 +101,11 @@ export const GoogleReviewsWidget = ({ reviews }: GoogleReviewsWidgetProps) => {
                 ))}
               </div>
 
-              <p className="line-clamp-5 text-pretty text-sm text-muted-foreground sm:text-base">
+              <p className="line-clamp-5 text-pretty text-body-m text-muted-foreground sm:text-body-l">
                 {review.text || t("noReviewText")}
               </p>
 
-              <div className="mt-auto flex items-center gap-3">
+              <div className="mt-auto flex items-center gap-l">
                 {review.authorPhotoBase64 || review.authorPhotoUrl ? (
                   <Image
                     src={review.authorPhotoBase64 ?? review.authorPhotoUrl ?? ""}
@@ -106,19 +113,24 @@ export const GoogleReviewsWidget = ({ reviews }: GoogleReviewsWidgetProps) => {
                     width={44}
                     height={44}
                     unoptimized
-                    className="size-11 shrink-0 rounded-full object-cover"
+                    className="size-11 shrink-0 corner-full object-cover"
                   />
                 ) : (
                   <span
                     aria-hidden
-                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-base font-semibold text-muted-foreground"
+                    className={cn(
+                      "flex size-11 shrink-0 items-center justify-center",
+                      "corner-full",
+                      "text-body-l font-heavy",
+                      "bg-muted text-muted-foreground",
+                    )}
                   >
                     {review.authorName.charAt(0).toUpperCase()}
                   </span>
                 )}
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{review.authorName}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="truncate text-body-m font-medium">{review.authorName}</p>
+                  <p className="text-body-s text-muted-foreground">
                     {formatRelativeTime(new Date(review.time * 1000), locale)}
                   </p>
                 </div>

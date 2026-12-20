@@ -233,6 +233,8 @@ const create = accountProcedure
       confirmedPricing: credential.confirmSensitive ? pricing : null,
     });
     ports.dispatchEffects(created.effectIds);
+    // Its policy comes back in seconds: until then its reservations are paused.
+    ports.newStores.syncBillingSoon(created.id);
     // The dashboard's onboarding goes on with the new store.
     if (credential.kind === "session") {
       setCookies(

@@ -4,30 +4,24 @@ import { redirect } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
 
-import { Skeleton } from "@louez/ui";
-import {
-  CartSolidIcon,
-  ChartColumnIcon,
-  EyeIcon,
-  MonitorIcon,
-  ParticipantsSolidIcon,
-  ProductSolidIcon,
-  TrendingUpSolidIcon,
-} from "@louez/ui/icons";
-
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
-import { DashboardStatCard } from "@/components/dashboard/shared/dashboard-stat-card";
-
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { getCurrentStore } from "@/lib/store-context";
 
 import { DeviceBreakdown } from "../device-breakdown";
 import { FunnelChart, type FunnelStep } from "../funnel-chart";
+import { MetricStrip, MetricStripSkeleton } from "../metric-strip";
 import { parsePeriod, type Period } from "../period";
-import { STATS_GRID_CLASS_NAME, StatsGridSkeleton } from "../stats-grid";
+import { createAnalyticsNumberFormat } from "../analytics-number-format";
 import { TopProductsAnalytics } from "../top-products-analytics";
 import { TrendChart } from "../trend-chart";
 import { getRawEventStats, getTopProductsByViews, getTrafficStats, getTrendData } from "./queries";
+import { TrafficAnalyticsContent } from "./traffic-analytics-content";
+import {
+  DevicesSkeleton,
+  FunnelSkeleton,
+  TopProductsSkeleton,
+  TrendChartSkeleton,
+} from "./traffic-analytics-skeleton";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -39,6 +33,13 @@ interface TrafficAnalyticsPageProps {
 
 async function TrafficStatsSection({ storeId, period }: { storeId: string; period: Period }) {
   const t = await getTranslations("dashboard.analytics");
+  const { intl } = await getRequestFormatLocale();
+  const formatCount = createAnalyticsNumberFormat(intl);
+  const formatRate = createAnalyticsNumberFormat(intl, {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
   // Try aggregated stats first, fallback to raw events
   let stats = await getTrafficStats(storeId, period);
@@ -49,41 +50,43 @@ async function TrafficStatsSection({ storeId, period }: { storeId: string; perio
     stats = await getRawEventStats(storeId, period);
   }
 
+  // Visitors, the rate and orders are the curve's tabs.
   return (
-    <div className={STATS_GRID_CLASS_NAME}>
-      <DashboardStatCard
-        title={t("visitors")}
-        value={stats.visitors.toLocaleString()}
-        icon={ParticipantsSolidIcon}
-        accent="progress"
-        trend={stats.visitorsChange}
-        subtitle={t("vsPreviousPeriod")}
-      />
-      <DashboardStatCard
-        title={t("productViews")}
-        value={stats.productViews.toLocaleString()}
-        icon={EyeIcon}
-        accent="submitted"
-        trend={stats.viewsChange}
-        subtitle={t("vsPreviousPeriod")}
-      />
-      <DashboardStatCard
-        title={t("conversionRate")}
-        value={`${stats.conversionRate.toFixed(1)}%`}
-        icon={CartSolidIcon}
-        accent="success"
-        trend={stats.conversionRateChange}
-        subtitle={t("vsPreviousPeriod")}
-      />
-      <DashboardStatCard
-        title={t("conversions")}
-        value={stats.conversions.toLocaleString()}
-        icon={TrendingUpSolidIcon}
-        accent="pending"
-        trend={stats.conversionsChange}
-        subtitle={t("vsPreviousPeriod")}
-      />
-    </div>
+    <MetricStrip
+      metrics={[
+        {
+          key: "visitors",
+          label: t("visitors"),
+          value: formatCount(Number(stats.visitors)),
+          trend: stats.visitorsChange,
+          detail: t("vsPreviousPeriod"),
+          charted: true,
+        },
+        {
+          key: "productViews",
+          label: t("productViews"),
+          value: formatCount(Number(stats.productViews)),
+          trend: stats.viewsChange,
+          detail: t("vsPreviousPeriod"),
+        },
+        {
+          key: "rate",
+          label: t("conversionRate"),
+          value: formatRate(Number(stats.conversionRate) / 100),
+          trend: stats.conversionRateChange,
+          detail: t("vsPreviousPeriod"),
+          charted: true,
+        },
+        {
+          key: "conversions",
+          label: t("conversions"),
+          value: formatCount(Number(stats.conversions)),
+          trend: stats.conversionsChange,
+          detail: t("vsPreviousPeriod"),
+          charted: true,
+        },
+      ]}
+    />
   );
 }
 
@@ -128,7 +131,6 @@ async function TopProductsByViewsSection({ storeId, period }: { storeId: string;
 }
 
 export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnalyticsPageProps) {
-  const t = await getTranslations("dashboard.analytics");
   const store = await getCurrentStore();
   const { period: periodParam } = await searchParams;
   const period = parsePeriod(periodParam);
@@ -138,60 +140,32 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <Suspense fallback={<StatsGridSkeleton />}>
-        <TrafficStatsSection storeId={store.id} period={period} />
-      </Suspense>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <DashboardSectionCard
-          title={t("trafficTrend")}
-          description={t("trafficTrendDescription")}
-          icon={ChartColumnIcon}
-          accent="progress"
-          className="lg:col-span-2"
-        >
-          <Suspense fallback={<Skeleton className="h-64 w-full sm:h-80" />}>
-            <TrendChartSection storeId={store.id} period={period} />
-          </Suspense>
-        </DashboardSectionCard>
-
-        <DashboardSectionCard
-          title={t("conversionFunnel")}
-          description={t("conversionFunnelDescription")}
-          icon={CartSolidIcon}
-          accent="submitted"
-        >
-          <Suspense fallback={<Skeleton className="h-70 w-full" />}>
-            <FunnelSection storeId={store.id} period={period} />
-          </Suspense>
-        </DashboardSectionCard>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <DashboardSectionCard
-          title={t("topProducts")}
-          description={t("topProductsDescription")}
-          icon={ProductSolidIcon}
-          accent="success"
-          className="lg:col-span-2"
-        >
-          <Suspense fallback={<Skeleton className="h-75 w-full" />}>
-            <TopProductsByViewsSection storeId={store.id} period={period} />
-          </Suspense>
-        </DashboardSectionCard>
-
-        <DashboardSectionCard
-          title={t("devices")}
-          description={t("devicesDescription")}
-          icon={MonitorIcon}
-          accent="neutral"
-        >
-          <Suspense fallback={<Skeleton className="h-50 w-full" />}>
-            <DeviceSection storeId={store.id} period={period} />
-          </Suspense>
-        </DashboardSectionCard>
-      </div>
-    </div>
+    <TrafficAnalyticsContent
+      metrics={
+        <Suspense fallback={<MetricStripSkeleton />}>
+          <TrafficStatsSection storeId={store.id} period={period} />
+        </Suspense>
+      }
+      trendChart={
+        <Suspense fallback={<TrendChartSkeleton />}>
+          <TrendChartSection storeId={store.id} period={period} />
+        </Suspense>
+      }
+      funnel={
+        <Suspense fallback={<FunnelSkeleton />}>
+          <FunnelSection storeId={store.id} period={period} />
+        </Suspense>
+      }
+      topProducts={
+        <Suspense fallback={<TopProductsSkeleton />}>
+          <TopProductsByViewsSection storeId={store.id} period={period} />
+        </Suspense>
+      }
+      devices={
+        <Suspense fallback={<DevicesSkeleton />}>
+          <DeviceSection storeId={store.id} period={period} />
+        </Suspense>
+      }
+    />
   );
 }

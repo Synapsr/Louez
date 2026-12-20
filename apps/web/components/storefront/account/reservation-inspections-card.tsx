@@ -39,16 +39,16 @@ export const ReservationInspectionsCard = ({ inspections }: ReservationInspectio
         {inspections.map((inspection) => (
           <li
             key={inspection.id}
-            className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+            className="flex items-center justify-between gap-l py-l first:pt-zero last:pb-zero"
           >
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-sm font-medium">{t(inspection.type)}</p>
-              <p className="text-xs text-muted-foreground">
+            <div className="flex min-w-0 flex-col gap-xs">
+              <p className="text-body-m font-medium">{t(inspection.type)}</p>
+              <p className="text-body-s text-muted-foreground">
                 {inspection.signedLabel
                   ? t("signed", { date: inspection.signedLabel })
                   : t("completed", { date: inspection.dateLabel })}
               </p>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-s">
                 <Badge variant={inspection.hasDamage ? "warning" : "success"} size="sm">
                   {t(inspection.hasDamage ? "damage" : "noDamage")}
                 </Badge>
@@ -60,12 +60,12 @@ export const ReservationInspectionsCard = ({ inspections }: ReservationInspectio
                 ) : null}
               </div>
               {inspection.hasDamage && inspection.estimatedDamageCost !== null ? (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-body-s text-muted-foreground">
                   {t("estimatedCost")}{" "}
                   <Price
                     amount={inspection.estimatedDamageCost}
                     size="sm"
-                    className="font-normal"
+                    className="font-regular"
                   />
                 </p>
               ) : null}

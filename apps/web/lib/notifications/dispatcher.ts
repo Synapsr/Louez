@@ -42,6 +42,8 @@ import {
   sendSupplierInvoiceReceivedEmail,
 } from "@/lib/email/send";
 import type { DigestEntry } from "@/lib/email/templates";
+import type { ReservationEmailPlacesSource } from "@/lib/email/templates/components/util.reservation-email-places";
+import { toReservationEmailPlacesSource } from "@/lib/email/util.reservation-email-details";
 import { sendAdminEventEmail } from "@/lib/notifications/admin-email";
 import {
   paymentCurrencyOf,
@@ -1111,7 +1113,7 @@ export interface AdminReminderContext {
     totalAmount: number;
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
     currency?: string | null;
-  };
+  } & ReservationEmailPlacesSource;
   customer: {
     firstName: string;
     lastName: string;
@@ -1159,6 +1161,7 @@ export async function dispatchAdminReminder(
         await sendReminderPickupAdminEmail({
           ...emailArgs,
           reservation: {
+            ...toReservationEmailPlacesSource(ctx.reservation),
             id: ctx.reservation.id,
             number: ctx.reservation.number,
             startDate: ctx.reservation.startDate,
@@ -1170,6 +1173,7 @@ export async function dispatchAdminReminder(
         await sendReminderReturnAdminEmail({
           ...emailArgs,
           reservation: {
+            ...toReservationEmailPlacesSource(ctx.reservation),
             id: ctx.reservation.id,
             number: ctx.reservation.number,
             endDate: ctx.reservation.endDate,

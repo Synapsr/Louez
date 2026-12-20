@@ -3,9 +3,10 @@
 import { useMemo } from "react";
 
 import { hashKey, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { AlertCircleIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@louez/ui";
+import { Alert, AlertAction, AlertDescription, Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { PageTracker } from "@/components/storefront/page-tracker";
@@ -201,23 +202,26 @@ export const CatalogBrowser = ({
       >
         <div
           className={cn(
-            "flex flex-col gap-6 motion-safe:transition-opacity motion-safe:duration-200",
+            "flex flex-col gap-xxl motion-safe:transition-opacity motion-safe:duration-200",
             isPending && "opacity-60",
           )}
           aria-busy={isPending || undefined}
         >
           {query.isError ? (
-            <div role="alert" className="flex items-center gap-3 rounded-xl border p-4">
-              <p className="text-sm text-muted-foreground">{t("error.title")}</p>
-              <Button
-                variant="outline"
-                onClick={() =>
-                  void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())
-                }
-              >
-                {t("error.retry")}
-              </Button>
-            </div>
+            <Alert variant="error">
+              <AlertCircleIcon />
+              <AlertDescription>{t("error.title")}</AlertDescription>
+              <AlertAction>
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())
+                  }
+                >
+                  {t("error.retry")}
+                </Button>
+              </AlertAction>
+            </Alert>
           ) : null}
           {visibleProducts.length === 0 ? (
             isPending ? (

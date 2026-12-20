@@ -998,13 +998,13 @@ export const stores = mysqlTable(
     // empty, llms.txt answers 404 and the store stays off the marketplace.
     allowSearchIndexing: boolean("allow_search_indexing").default(true).notNull(),
 
-    // Demo store (apps/web lib/demo): a sandbox a visitor opened from /demo/<trade>.
+    // Legacy sandbox store pending expiry. Browser demos have no database rows.
     // Set: nothing leaves the store (no e-mail, SMS, push, Stripe, paid AI), and it
     // stays out of search engines, the marketplace, KPIs and billing
     // (packages/db demo-stores.ts). Deleted with its owner once it expires.
     demoVertical: varchar("demo_vertical", { length: 32 }),
     demoExpiresAt: timestamp("demo_expires_at", { mode: "date" }),
-    // Null while the demo store waits in the pool, ready for the next visitor.
+    // Null for legacy sandboxes that were never claimed.
     demoClaimedAt: timestamp("demo_claimed_at", { mode: "date" }),
 
     // Metadata
@@ -1070,6 +1070,23 @@ export const storeStripeAccounts = mysqlTable(
 );
 
 export type StoreStripeAccountStatus = (typeof storeStripeAccounts.$inferSelect)["status"];
+
+/**
+ * The features a store has in addition to its plan (`feature`: an on/off key of
+ * PlanFeatures). getStorePlan switches them on (apps/web lib/plan-limits.ts); a key the
+ * app does not know is ignored.
+ */
+export const storeExtraFeatures = mysqlTable(
+  "store_extra_features",
+  {
+    storeId: varchar("store_id", { length: 21 })
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    feature: varchar("feature", { length: 64 }).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.storeId, table.feature] })],
+);
 
 export const storeLegalProfiles = mysqlTable(
   "store_legal_profiles",
@@ -2350,6 +2367,12 @@ export const reservationItems = mysqlTable(
     // product line is not. Null: not recorded (a line written before 0107).
     taxExempt: boolean("tax_exempt"),
 
+    // Covered by the reservation's Tulip contract, line by line (a manual
+    // reservation insures the lines its team chose). Null: not recorded (a
+    // line written before 0129, or from the storefront), which follows the
+    // reservation's opt-in: every insurable line, as before.
+    tulipInsured: boolean("tulip_insured"),
+
     // Pricing breakdown for audit trail (tiered pricing details)
     pricingBreakdown: json("pricing_breakdown").$type<PricingBreakdown>(),
 
@@ -2790,23 +2813,31 @@ export const reservationContractSignatures = mysqlTable("reservation_contract_si
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 });
 
-export const documents = mysqlTable("documents", {
-  id: id(),
-  // Received supplier invoices are not tied to a Louez reservation.
-  reservationId: varchar("reservation_id", { length: 21 }),
+export const documents = mysqlTable(
+  "documents",
+  {
+    id: id(),
+    // Received supplier invoices are not tied to a Louez reservation.
+    reservationId: varchar("reservation_id", { length: 21 }),
 
-  type: documentType.notNull(),
-  number: varchar("number", { length: 50 }).notNull(),
+    type: documentType.notNull(),
+    number: varchar("number", { length: 50 }).notNull(),
 
-  // File (longtext to support base64-encoded PDFs with embedded images)
-  fileUrl: longtext("file_url").notNull(),
-  fileName: varchar("file_name", { length: 255 }).notNull(),
-  cgvSnapshot: longtext("cgv_snapshot"),
+    // File (longtext to support base64-encoded PDFs with embedded images)
+    fileUrl: longtext("file_url").notNull(),
+    fileName: varchar("file_name", { length: 255 }).notNull(),
+    cgvSnapshot: longtext("cgv_snapshot"),
 
-  // Metadata
-  generatedAt: timestamp("generated_at", { mode: "date" }).defaultNow().notNull(),
-  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
-});
+    // Metadata
+    generatedAt: timestamp("generated_at", { mode: "date" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    // A reservation's page reads its documents: without it, a full scan of a
+    // table of base64 PDFs.
+    reservationIdx: index("documents_reservation_idx").on(table.reservationId),
+  }),
+);
 
 // Global account-departure totals. Deliberately stores no user, Store,
 // free-text answer, or timestamp so a response cannot be linked back to a

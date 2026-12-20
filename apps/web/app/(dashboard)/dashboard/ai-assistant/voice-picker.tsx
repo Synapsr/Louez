@@ -5,7 +5,7 @@ import { LIVE_VOICES, liveVoicesForLanguage, resolveLiveVoice } from "@louez/voi
 import { useVoicePreview } from "@/hooks/use-voice-preview";
 import { VoicePreviewButton } from "@/components/dashboard/voice/voice-preview-button";
 import { useTranslations } from "next-intl";
-import { AudioLinesIcon, CheckCircleIcon, CircleIcon, RotateCcwIcon } from "@louez/ui/icons";
+import { CheckCircleIcon, CircleIcon, PauseIcon, PlayIcon, RotateCcwIcon } from "@louez/ui/icons";
 
 import {
   Badge,
@@ -17,11 +17,26 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-  Label,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
+import {
+  RadioCard,
+  RadioCardAside,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardTitle,
+} from "@louez/ui/components/radio-card";
+import { VoiceFillIcon } from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
 
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { isLocale, localeNames } from "@/i18n/config";
+
+/** Above this many voices, a gender filter helps; below, the list reads at a glance. */
+const GENDER_FILTER_MIN_VOICES = 4;
+
+/** Voices listed in the page itself; the dialog holds the rest. */
+const INLINE_VOICES = 4;
 
 interface VoicePickerProps {
   value: string;
@@ -30,13 +45,15 @@ interface VoicePickerProps {
   language: string;
   defaultVoice?: string;
   previewEnabled: boolean;
+  /** The id of the setting's label, naming the list of voices. */
+  labelledBy?: string;
 }
 
 /**
- * Compact voice control: a single row showing the voice in use (the operator's
- * per-language recommendation until the store picks one), with the full picker
- * (gender filter + audio previews) in a dedicated dialog — the settings form
- * stays short, choosing a voice becomes a focused moment.
+ * The voices of the selected language, listed in the settings row: each one
+ * selectable, with "Écouter" beside it and the recommended one marked, so
+ * choosing a voice is listening, not opening a dialog. The full catalogue
+ * (every voice, a gender filter on long lists) stays in a dedicated dialog.
  */
 export const VoicePicker = ({
   value,
@@ -44,6 +61,7 @@ export const VoicePicker = ({
   language,
   defaultVoice,
   previewEnabled,
+  labelledBy,
 }: VoicePickerProps) => {
   const t = useTranslations("dashboard.settings.aiVoiceAgent");
 
@@ -52,160 +70,174 @@ export const VoicePicker = ({
   const [gender, setGender] = useState<"female" | "male" | null>(null);
   const preview = useVoicePreview(language);
   const effectiveId = resolveLiveVoice(language, value, defaultVoice);
+  const recommendedId = resolveLiveVoice(language, "", defaultVoice);
   const availableVoices = showAllVoices ? LIVE_VOICES : liveVoicesForLanguage(language);
   const voices = availableVoices
     .map((voice) => ({
       ...voice,
-      recommended: voice.id === resolveLiveVoice(language, "", defaultVoice),
+      recommended: voice.id === recommendedId,
     }))
     .sort((a, b) => Number(b.recommended) - Number(a.recommended));
-  const effectiveVoice = LIVE_VOICES.find((voice) => voice.id === effectiveId);
   const isUsingDefault = !value;
   const activeGender = voices.some((voice) => voice.gender === gender) ? gender : null;
   const filtered = activeGender ? voices.filter((voice) => voice.gender === activeGender) : voices;
+
+  // In the page: the language's first voices, recommended first, plus the
+  // voice in use when it was picked further down (or in another language) in
+  // the dialog — the selection is always visible.
+  const languageVoices = liveVoicesForLanguage(language)
+    .map((voice) => ({ ...voice, recommended: voice.id === recommendedId }))
+    .sort((a, b) => Number(b.recommended) - Number(a.recommended));
+  const inlineVoices = languageVoices.slice(0, INLINE_VOICES);
+  const selectedVoice = LIVE_VOICES.find((voice) => voice.id === effectiveId);
+  if (selectedVoice && !inlineVoices.some((voice) => voice.id === effectiveId)) {
+    inlineVoices.push({ ...selectedVoice, recommended: selectedVoice.id === recommendedId });
+  }
 
   const closeModal = (open: boolean) => {
     if (!open) preview.stop();
     setModalOpen(open);
   };
 
+  const languageName = isLocale(language) ? localeNames[language] : language;
+  const languageScope = `${t("voiceModal.languageVoices")} · ${languageName}`;
+
   return (
-    <div className="space-y-2">
-      <Label>
-        {t("voice")} <span className="text-muted-foreground text-xs">GPT-Live</span>
-      </Label>
+    <div className="space-y-m">
+      <RadioCardGroup
+        aria-labelledby={labelledBy}
+        value={effectiveId}
+        onValueChange={(next) => {
+          preview.stop();
+          onChange(String(next));
+        }}
+        density="row"
+      >
+        {inlineVoices.map((voice) => {
+          const playing = preview.playingId === voice.id;
+          return (
+            <RadioCard key={voice.id} value={voice.id} className="min-w-0 gap-l py-s pe-s">
+              {/* The old label's height (44px on a phone, 36px above), inside
+                  the card's padding as before. */}
+              <RadioCardContent className="min-h-11 justify-center gap-zero sm:min-h-9">
+                <RadioCardTitle className="flex min-w-0 flex-wrap items-center gap-x-m gap-y-xxs">
+                  <span className="truncate">{voice.label}</span>
+                  {voice.recommended && (
+                    <Badge variant="info" className="shrink-0">
+                      {t("voiceRecommended")}
+                    </Badge>
+                  )}
+                </RadioCardTitle>
+                {voice.gender && (
+                  <RadioCardDescription className="text-body-s">
+                    {t(`voiceGender.${voice.gender}`)}
+                  </RadioCardDescription>
+                )}
+              </RadioCardContent>
+              {/* A button inside the card's label: clicking it plays the voice
+                  without choosing it (a label ignores clicks on its buttons). */}
+              <RadioCardAside>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  touch
+                  aria-label={`${t("voicePreview")} ${voice.label}`}
+                  aria-pressed={playing}
+                  disabled={!previewEnabled}
+                  title={!previewEnabled ? t("voicePreviewUnavailable") : undefined}
+                  isPending={preview.loadingId === voice.id}
+                  onClick={() => preview.toggle(voice.id)}
+                >
+                  {playing ? <PauseIcon data-slot="icon" /> : <PlayIcon data-slot="icon" />}
+                  {t("voicePreview")}
+                </Button>
+              </RadioCardAside>
+            </RadioCard>
+          );
+        })}
+      </RadioCardGroup>
 
-      {/* Current voice, one compact row */}
-      <div className="flex items-center justify-between gap-2 rounded-lg border p-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="bg-primary/10 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
-            <AudioLinesIcon className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-medium">
-                {effectiveVoice?.label ?? t("voiceModal.defaultVoice")}
-              </span>
-              {isUsingDefault && (
-                <Badge variant="info" className="shrink-0 text-[10px]">
-                  {t("voiceModal.defaultBadge")}
-                </Badge>
-              )}
-            </div>
-            {effectiveVoice?.gender && (
-              <p className="text-muted-foreground text-xs">
-                {t(`voiceGender.${effectiveVoice.gender}`)}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {effectiveVoice && (
-            <VoicePreviewButton
-              voiceId={effectiveVoice.id}
-              label={effectiveVoice.label}
-              disabled={!previewEnabled}
-              playing={preview.playingId === effectiveVoice.id}
-              loading={preview.loadingId === effectiveVoice.id}
-              onToggle={preview.toggle}
-            />
-          )}
-          <Button type="button" variant="outline" size="sm" onClick={() => setModalOpen(true)}>
-            {t("voiceModal.change")}
-          </Button>
-        </div>
-      </div>
+      {/* The link says "every voice": the dialog opens on the whole catalogue. */}
+      <Button
+        type="button"
+        variant="link"
+        size="sm"
+        touch
+        className="px-zero in-[.theme-lagon]:px-zero"
+        onClick={() => {
+          preview.stop();
+          setShowAllVoices(true);
+          setGender(null);
+          setModalOpen(true);
+        }}
+      >
+        {t("voiceModal.allVoices")}
+      </Button>
 
-      <p className="text-muted-foreground text-sm">{t("voiceDescription")}</p>
       {!previewEnabled && (
-        <p className="text-muted-foreground text-sm">{t("voicePreviewUnavailable")}</p>
+        <p className="text-muted-foreground text-body-m">{t("voicePreviewUnavailable")}</p>
       )}
-      {preview.failed && (
-        <p role="alert" className="text-destructive text-sm">
-          {t("voicePreviewError")}
-        </p>
-      )}
+      {preview.failed && <FieldError role="alert">{t("voicePreviewError")}</FieldError>}
 
       {/* Full picker in a dedicated dialog */}
       <Dialog open={modalOpen} onOpenChange={closeModal}>
         <DialogPopup className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2.5">
-              <DashboardIconTile icon={AudioLinesIcon} accent="primary" />
-              {t("voiceModal.title")}
-            </DialogTitle>
+          <DialogHeader sky="nuit" layout="hero" heroKey={<VoiceFillIcon />}>
+            <DialogTitle>{t("voiceModal.title")}</DialogTitle>
             <DialogDescription>{t("voiceModal.description")}</DialogDescription>
           </DialogHeader>
 
           <DialogPanel>
-            {preview.failed && (
-              <p role="alert" className="text-destructive text-sm">
-                {t("voicePreviewError")}
-              </p>
-            )}
+            {preview.failed && <FieldError role="alert">{t("voicePreviewError")}</FieldError>}
             {!previewEnabled && (
-              <p className="text-muted-foreground text-sm">{t("voicePreviewUnavailable")}</p>
+              <p className="text-muted-foreground text-body-m">{t("voicePreviewUnavailable")}</p>
             )}
-            <div className="space-y-3 pt-1">
-              <div className="flex flex-wrap gap-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={showAllVoices ? "outline" : "default"}
-                  aria-pressed={!showAllVoices}
-                  onClick={() => {
-                    preview.stop();
-                    setShowAllVoices(false);
-                    setGender(null);
-                  }}
-                >
-                  {t("voiceModal.languageVoices")}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={showAllVoices ? "default" : "outline"}
-                  aria-pressed={showAllVoices}
-                  onClick={() => {
-                    preview.stop();
-                    setShowAllVoices(true);
-                    setGender(null);
-                  }}
-                >
-                  {t("voiceModal.allVoices")}
-                </Button>
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {([null, "female", "male"] as const).map((option) => {
-                  if (option !== null && !voices.some((voice) => voice.gender === option))
-                    return null;
-                  return (
-                    <Button
-                      key={option ?? "all"}
-                      type="button"
-                      size="sm"
-                      variant={activeGender === option ? "default" : "outline"}
-                      aria-pressed={activeGender === option}
-                      onClick={() => {
-                        preview.stop();
-                        setGender(option);
-                      }}
-                    >
-                      {option === null ? t("voiceGender.all") : t(`voiceGender.${option}`)}
-                    </Button>
-                  );
-                })}
-              </div>
+            <div className="space-y-l pt-xs">
+              <p className="text-muted-foreground text-body-m">
+                {showAllVoices ? t("voiceModal.allVoices") : languageScope}
+              </p>
 
-              <div className="max-h-72 divide-y overflow-y-auto rounded-lg border">
+              {/* Choosing between a handful of voices is listening, not
+                  filtering: the gender filter only helps on a long list. */}
+              {voices.length > GENDER_FILTER_MIN_VOICES && (
+                <div className="flex flex-wrap gap-xs">
+                  {([null, "female", "male"] as const).map((option) => {
+                    if (option !== null && !voices.some((voice) => voice.gender === option))
+                      return null;
+                    return (
+                      <Button
+                        key={option ?? "all"}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        // Chosen is Outremer, ink being kept for actions.
+                        className={cn(
+                          activeGender === option &&
+                            "text-primary-ink bg-muted inset-ring-2 inset-ring-primary dark:bg-primary/15",
+                        )}
+                        aria-pressed={activeGender === option}
+                        onClick={() => {
+                          preview.stop();
+                          setGender(option);
+                        }}
+                      >
+                        {option === null ? t("voiceGender.all") : t(`voiceGender.${option}`)}
+                      </Button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="bg-muted max-h-80 divide-y overflow-y-auto corner-l">
                 {filtered.map((voice) => {
                   const isSelected = effectiveId === voice.id;
                   return (
                     <div
                       key={voice.id}
                       className={cn(
-                        "flex items-center justify-between gap-2 p-2.5",
-                        isSelected && "bg-accent/50",
+                        "flex min-h-12 items-center justify-between gap-m px-l py-xs",
+                        isSelected && "bg-primary/5",
                       )}
                     >
                       <Button
@@ -216,16 +248,21 @@ export const VoicePicker = ({
                           preview.stop();
                           onChange(voice.id);
                         }}
-                        className="h-auto min-w-0 flex-1 justify-start gap-2 px-0 py-1 text-left [&>span]:min-w-0"
+                        className={cn(
+                          "h-auto min-h-10 min-w-0 flex-1 justify-start gap-m",
+                          "px-zero py-xs",
+                          "text-left",
+                          "hover:bg-transparent [&>span]:min-w-0",
+                        )}
                       >
                         {isSelected ? (
                           <CheckCircleIcon className="text-primary h-4 w-4 shrink-0" />
                         ) : (
                           <CircleIcon className="text-muted-foreground h-4 w-4 shrink-0" />
                         )}
-                        <span className="truncate text-sm font-medium">{voice.label}</span>
+                        <span className="truncate text-body-m font-medium">{voice.label}</span>
                         {voice.gender && (
-                          <span className="text-muted-foreground shrink-0 text-xs">
+                          <span className="text-muted-foreground shrink-0 text-body-s">
                             {t(`voiceGender.${voice.gender}`)}
                           </span>
                         )}
@@ -242,21 +279,35 @@ export const VoicePicker = ({
                         playing={preview.playingId === voice.id}
                         loading={preview.loadingId === voice.id}
                         onToggle={preview.toggle}
+                        className="size-10 corner-full"
                       />
                     </div>
                   );
                 })}
               </div>
+
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="px-zero in-[.theme-lagon]:px-zero"
+                onClick={() => {
+                  preview.stop();
+                  setShowAllVoices((value) => !value);
+                  setGender(null);
+                }}
+              >
+                {showAllVoices ? languageScope : t("voiceModal.allVoices")}
+              </Button>
             </div>
           </DialogPanel>
 
-          <DialogFooter className="flex items-center justify-between gap-2">
-            {!isUsingDefault ? (
+          <DialogFooter>
+            {!isUsingDefault && (
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className="gap-1.5"
+                className="gap-s"
                 onClick={() => {
                   preview.stop();
                   onChange("");
@@ -265,8 +316,6 @@ export const VoicePicker = ({
                 <RotateCcwIcon className="h-3.5 w-3.5" />
                 {t("voiceModal.resetToRecommended")}
               </Button>
-            ) : (
-              <span />
             )}
             <Button type="button" onClick={() => closeModal(false)}>
               {t("voiceModal.done")}

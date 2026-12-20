@@ -13,7 +13,8 @@ export interface CustomersActiveFilter {
 interface CustomersActiveFiltersProps {
   filters: CustomersActiveFilter[];
   onRemove: (key: string) => void;
-  onReset: () => void;
+  /** Left out when the bar above carries « Réinitialiser les filtres ». */
+  onReset?: () => void;
 }
 
 /** What currently narrows the list, each removable: a filter hidden in a popover must stay visible. */
@@ -26,23 +27,26 @@ export const CustomersActiveFilters = ({
   if (filters.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-m">
       {filters.map((filter) => (
-        <Badge key={filter.key} variant="secondary" className="gap-1 pr-1">
+        <Badge key={filter.key} variant="secondary" className="gap-xs pr-xs">
           {filter.label}
           <button
             type="button"
             aria-label={`${t("remove")} : ${filter.label}`}
-            className="hover:bg-background/60 rounded-lg p-0.5"
+            // A 44 px touch area around the small cross, on touch screens.
+            className="hover:bg-background/60 relative corner-m p-xxs pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2"
             onClick={() => onRemove(filter.key)}
           >
             <X className="size-3" />
           </button>
         </Badge>
       ))}
-      <Button type="button" variant="ghost" size="sm" onClick={onReset}>
-        {t("reset")}
-      </Button>
+      {onReset && (
+        <Button type="button" variant="ghost" size="sm" onClick={onReset}>
+          {t("reset")}
+        </Button>
+      )}
     </div>
   );
 };

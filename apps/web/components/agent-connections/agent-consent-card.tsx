@@ -16,7 +16,7 @@ import {
   Separator,
   Skeleton,
 } from "@louez/ui";
-import { WarningIcon } from "@louez/ui/icons";
+import { TriangleAlertIcon, WarningIcon } from "@louez/ui/icons";
 
 import { apiErrorKey } from "@/lib/orpc/errors";
 
@@ -44,7 +44,7 @@ export const AgentConsentCard = ({ oauthQuery }: AgentConsentCardProps) => {
   if (authorization.isPending) {
     return (
       <Card>
-        <CardPanel className="space-y-4 p-6">
+        <CardPanel className="space-y-xl p-xxl">
           <Skeleton className="h-10 w-2/3" />
           <Skeleton className="h-32 w-full" />
           <Skeleton className="h-32 w-full" />
@@ -56,7 +56,7 @@ export const AgentConsentCard = ({ oauthQuery }: AgentConsentCardProps) => {
   if (authorization.isError || !authorization.data || !terms) {
     return (
       <Alert variant="error">
-        <WarningIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <WarningIcon className="mt-xxs size-4 shrink-0" aria-hidden="true" />
         <AlertTitle>{t("consent.invalidTitle")}</AlertTitle>
         <AlertDescription>{t("consent.invalidDescription")}</AlertDescription>
       </Alert>
@@ -73,21 +73,21 @@ export const AgentConsentCard = ({ oauthQuery }: AgentConsentCardProps) => {
 
   return (
     <Card>
-      <CardHeader className="space-y-4 p-5 sm:p-6">
+      <CardHeader className="space-y-xl p-xxl sm:p-xxl">
         <AgentClientIdentity client={client} size="large" />
-        <div className="space-y-1">
-          <CardTitle className="text-xl">{t("consent.title", { client: clientName })}</CardTitle>
+        <div className="space-y-xs">
+          <CardTitle className="text-body-xl">
+            {t("consent.title", { client: clientName })}
+          </CardTitle>
           <CardDescription>{t("consent.description", { client: clientName })}</CardDescription>
         </div>
       </CardHeader>
       <Separator />
-      <CardPanel className="space-y-6 p-5 sm:p-6">
+      <CardPanel className="space-y-xxl p-xxl sm:p-xxl">
         {stores.length === 0 && (
           <Alert variant="info">
             <AlertTitle>{t("consent.noStoreTitle")}</AlertTitle>
-            <AlertDescription>
-              {t(noStoreDescription, { client: clientName })}
-            </AlertDescription>
+            <AlertDescription>{t(noStoreDescription, { client: clientName })}</AlertDescription>
           </Alert>
         )}
         <AgentTermsFields
@@ -99,24 +99,27 @@ export const AgentConsentCard = ({ oauthQuery }: AgentConsentCardProps) => {
         />
       </CardPanel>
       <Separator />
-      <CardFooter className="flex flex-col gap-3 p-5 sm:p-6">
+      <CardFooter className="flex flex-col gap-l p-xxl sm:p-xxl">
         {answer.isError && (
-          <p className="text-destructive w-full text-sm" role="alert">
-            {answerError && tErrors.has(answerError) ? tErrors(answerError) : tErrors("generic")}
-          </p>
+          <Alert variant="error" className="w-full">
+            <TriangleAlertIcon />
+            <AlertDescription>
+              {answerError && tErrors.has(answerError) ? tErrors(answerError) : tErrors("generic")}
+            </AlertDescription>
+          </Alert>
         )}
         {client.redirectHost && (
-          <p className="w-full text-sm">
+          <p className="w-full text-body-m">
             {t("consent.redirectNotice", { host: client.redirectHost })}
           </p>
         )}
         {client.loopbackRedirect && (
           <Alert variant="warning" className="w-full">
-            <WarningIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <WarningIcon className="mt-xxs size-4 shrink-0" aria-hidden="true" />
             <AlertDescription>{t("consent.loopbackWarning")}</AlertDescription>
           </Alert>
         )}
-        <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="flex w-full flex-col-reverse gap-m sm:flex-row sm:justify-end">
           <Button variant="outline" size="lg" onClick={refuse} disabled={answer.isPending}>
             {t("consent.refuse")}
           </Button>
@@ -124,7 +127,7 @@ export const AgentConsentCard = ({ oauthQuery }: AgentConsentCardProps) => {
             {t("consent.accept")}
           </Button>
         </div>
-        <p className="text-muted-foreground w-full text-xs">{t("consent.footer")}</p>
+        <p className="text-muted-foreground w-full text-body-s">{t("consent.footer")}</p>
       </CardFooter>
     </Card>
   );

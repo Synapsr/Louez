@@ -48,7 +48,7 @@ export const WhatsNewLinkCard = ({
   const title = t(announcement.titleKey);
 
   return (
-    <div className={cn("bg-muted/40 space-y-2 rounded-lg border p-2", className)}>
+    <div className={cn("bg-muted space-y-m corner-m edge-s p-m", className)}>
       {announcement.media && (
         <WhatsNewEntryThumbnail
           className="w-full"
@@ -59,19 +59,30 @@ export const WhatsNewLinkCard = ({
       )}
 
       <Link
-        className="group hover:bg-muted flex items-center gap-3 rounded-md p-1 transition-colors"
+        className={cn(
+          "group flex items-center gap-l",
+          "corner-s p-xs",
+          "transition-colors",
+          "hover:bg-muted",
+        )}
         href={getWhatsNewDetailHref(announcement.id)}
         // A tab of its own: these cards sit inside forms, and navigating away
         // would drop whatever is being typed.
         rel="noreferrer"
         target="_blank"
       >
-        <span className="bg-background text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md border">
+        <span
+          className={cn(
+            "flex size-8 shrink-0 items-center justify-center",
+            "corner-s edge-s",
+            "bg-background text-muted-foreground",
+          )}
+        >
           <Icon className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="text-muted-foreground block text-xs">{t("title")}</span>
-          <span className="line-clamp-2 block text-sm font-medium">{title}</span>
+          <span className="text-muted-foreground block text-body-s">{t("title")}</span>
+          <span className="line-clamp-2 block text-body-m font-medium">{title}</span>
         </span>
         <ArrowUpRightIcon className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-colors" />
       </Link>

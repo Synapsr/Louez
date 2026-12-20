@@ -134,6 +134,28 @@ const toResolvedAttributes = (
 ): UnitAttributes => ({ ...selected, ...resolved });
 
 /**
+ * The cart's products of the store, read as they are now, by id. Takes no
+ * lock: a check that only reads (`previewConfirmationStock`) reads them from
+ * its transaction's snapshot; a write locks them first
+ * (`lockReservationProducts`).
+ */
+export const readReservationProducts = async (
+  tx: Transaction,
+  storeId: string,
+  productIds: string[],
+): Promise<Map<string, LockedProduct>> => {
+  const requestedProductIds = [...new Set(productIds)];
+  if (requestedProductIds.length === 0) {
+    return new Map();
+  }
+
+  const rows = await tx.query.products.findMany({
+    where: and(eq(products.storeId, storeId), inArray(products.id, requestedProductIds)),
+  });
+  return new Map(rows.map((product) => [product.id, product]));
+};
+
+/**
  * First step of the reservation transaction: take row locks on the cart's
  * products so competing checkouts for the same products are serialized, and
  * read them back as they are at that instant.
@@ -150,10 +172,7 @@ export const lockReservationProducts = async (
 
   await lockProductRows(tx, storeId, requestedProductIds);
 
-  const lockedProducts = await tx.query.products.findMany({
-    where: and(eq(products.storeId, storeId), inArray(products.id, requestedProductIds)),
-  });
-  return new Map(lockedProducts.map((product) => [product.id, product]));
+  return readReservationProducts(tx, storeId, requestedProductIds);
 };
 
 interface ReserveInventoryInput {
@@ -753,7 +772,7 @@ export class ReservationUnitConflictError extends ReservationInventoryError {
  * `hard` when the unit is retired or in downtime, or held by another blocking
  * booking whose dates overlap; `buffer` when only the turnover buffer around
  * another booking reaches it. The units are locked, after the products and
- * the reservation.
+ * the reservation, unless `lock` is false (a check that only reads).
  */
 const findReservationUnitConflicts = async (
   tx: Transaction,
@@ -765,6 +784,8 @@ const findReservationUnitConflicts = async (
     window: { start: Date; end: Date };
     blockingStatuses: BlockingReservationStatus[];
     turnoverBufferMinutes: number;
+    /** False: read the units without taking their row locks. */
+    lock?: boolean;
   },
 ): Promise<{
   hard: ReservationUnitConflict[];
@@ -787,13 +808,13 @@ const findReservationUnitConflicts = async (
   const unitIds = [...new Set(heldByItem.flatMap((item) => item.units.map((unit) => unit.unitId)))];
   if (unitIds.length === 0) return { hard, buffer, identifiers };
 
-  const lockedUnits = await tx
+  const unitsQuery = tx
     .select({ id: productUnits.id, identifier: productUnits.identifier })
     .from(productUnits)
     .where(inArray(productUnits.id, unitIds))
-    .orderBy(productUnits.id)
-    .for("update");
-  const identifierById = new Map(lockedUnits.map((unit) => [unit.id, unit.identifier]));
+    .orderBy(productUnits.id);
+  const heldUnits = await (params.lock === false ? unitsQuery : unitsQuery.for("update"));
+  const identifierById = new Map(heldUnits.map((unit) => [unit.id, unit.identifier]));
   const rentableUnits = await tx
     .select({ id: productUnits.id })
     .from(productUnits)
@@ -898,6 +919,12 @@ async function checkConfirmationStock(
     cancelledReturnId?: string;
     /** The only units whose conflict refuses: those the change holds again. */
     unitIds?: ReadonlySet<string>;
+    /**
+     * False: read the products and the units without their row locks, for a
+     * check that writes nothing (`previewConfirmationStock`). The verdict is
+     * the same code; only a write needs the locks.
+     */
+    lock?: boolean;
   } = {},
 ) {
   const reservation = await tx.query.reservations.findFirst({
@@ -943,7 +970,9 @@ async function checkConfirmationStock(
         ]
       : [],
   );
-  const lockedProductsById = await lockReservationProducts(
+  const lockedProductsById = await (
+    options.lock === false ? readReservationProducts : lockReservationProducts
+  )(
     tx,
     storeId,
     lines.map((line) => line.productId),
@@ -983,6 +1012,7 @@ async function checkConfirmationStock(
     window,
     blockingStatuses,
     turnoverBufferMinutes,
+    lock: options.lock,
   });
   const refuses = (unitId: string) => !options.unitIds || options.unitIds.has(unitId);
   const hardConflicts = unitConflicts.hard.filter((conflict) => refuses(conflict.unitId));
@@ -1080,6 +1110,53 @@ export const checkExistingReservationInventory = async (
     throw new ReservationInventoryError(STOCK_GONE);
   }
   return confirmationVerdict(tx, reservationId, [], stock.bufferOnlyUnitIds);
+};
+
+/** What the store's confirmation would find of the stock now, read before anyone accepts. */
+export interface ConfirmationStockPreview {
+  /** Lines the stock itself lacks, counted without the turnover buffer. */
+  capacityShortfalls: CapacityShortfall[];
+  /** Lines that fit without the turnover buffer and not with it. */
+  bufferOnlyShortfalls: CapacityShortfall[];
+  turnoverBufferMinutes: number;
+  /** Units the reservation holds that cannot serve it: no override books over them. */
+  unitConflicts: ReservationUnitConflict[];
+}
+
+/**
+ * Would the store's confirmation go through now, and if not, what would stop
+ * it: the same check (`checkConfirmationStock`) as
+ * `checkStoreConfirmationInventory`, with no override, answered instead of
+ * refused. A unit conflict comes back in `unitConflicts`, with no shortfall
+ * read past it; any other refusal is thrown. It writes nothing and takes no
+ * row lock (`lock: false`): it never waits on, nor holds up, a checkout of
+ * the same products. Run it in a plain transaction (read only), which reads
+ * one consistent snapshot. The detail page reads it before Accept, so the
+ * store sees a shortfall on the button, not after a refusal; the
+ * confirmation still runs the locked check.
+ */
+export const previewConfirmationStock = async (
+  tx: Transaction,
+  reservationId: string,
+  storeId: string,
+): Promise<ConfirmationStockPreview> => {
+  try {
+    const stock = await checkConfirmationStock(tx, reservationId, storeId, { lock: false });
+    return {
+      capacityShortfalls: stock.capacityShortfalls,
+      bufferOnlyShortfalls: stock.bufferOnlyShortfalls,
+      turnoverBufferMinutes: stock.turnoverBufferMinutes,
+      unitConflicts: [],
+    };
+  } catch (error) {
+    if (!(error instanceof ReservationUnitConflictError)) throw error;
+    return {
+      capacityShortfalls: [],
+      bufferOnlyShortfalls: [],
+      turnoverBufferMinutes: 0,
+      unitConflicts: error.conflicts,
+    };
+  }
 };
 
 /**

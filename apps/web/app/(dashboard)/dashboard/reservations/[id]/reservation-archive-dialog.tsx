@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Archive, Info, Loader2 } from "lucide-react";
+import { Archive, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -87,7 +87,7 @@ export const ReservationArchiveDialog = ({
               <Info />
               <AlertTitle>{t("dialog.blockedTitle")}</AlertTitle>
               <AlertDescription>
-                <ul className="list-disc space-y-1 pl-4">
+                <ul className="list-disc space-y-xs ps-xl">
                   {blockers.map((blocker) => (
                     <li key={blocker}>{tAll(ARCHIVE_BLOCKER_TEXTS[blocker].i18nKey)}</li>
                   ))}
@@ -98,6 +98,7 @@ export const ReservationArchiveDialog = ({
         )}
         <DialogFooter>
           <Button
+            data-dismiss
             variant="outline"
             disabled={archive.isPending}
             onClick={() => onOpenChange(false)}
@@ -105,14 +106,11 @@ export const ReservationArchiveDialog = ({
             {tCommon("cancel")}
           </Button>
           <Button
-            disabled={blocked || archive.isPending}
+            disabled={blocked}
+            isPending={archive.isPending}
             onClick={() => archive.mutate({ id: reservationId })}
           >
-            {archive.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Archive className="h-4 w-4" />
-            )}
+            <Archive data-slot="icon" />
             {t("action")}
           </Button>
         </DialogFooter>

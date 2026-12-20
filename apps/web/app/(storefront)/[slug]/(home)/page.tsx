@@ -118,7 +118,7 @@ const StorefrontPage = async ({ params }: StorefrontPageProps) => {
                 rating={place.rating}
                 reviewCount={place.reviewCount}
                 href={ratingHref}
-                className={hero.shape === "split" ? "border" : undefined}
+                className={hero.shape === "split" ? "edge-s" : undefined}
               />
             ) : null}
           </>

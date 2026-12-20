@@ -12,6 +12,7 @@ import { sendThankYouReviewSms } from "@/lib/sms/send";
 import { buildReviewUrl } from "@/lib/google-places";
 import { sendThankYouReviewEmail } from "@/lib/email/send";
 import { getLocaleFromCountry, type EmailLocale } from "@/lib/email/i18n";
+import { getStorePlan } from "@/lib/plan-limits";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import type { ReviewBoosterSettings } from "@louez/types";
 
@@ -55,6 +56,10 @@ export async function processReviewRequests(): Promise<ProcessResult> {
     for (const store of storesWithReviewBooster) {
       const settings = store.reviewBoosterSettings as ReviewBoosterSettings | null;
       if (!settings?.googlePlaceId) continue;
+      if (!settings.autoSendThankYouEmail && !settings.autoSendThankYouSms) continue;
+
+      const plan = await getStorePlan(store.id);
+      if (!plan.features.reviewBoosterAutomation) continue;
 
       // Full Google URL for emails (more trustworthy)
       const fullReviewUrl = buildReviewUrl(settings.googlePlaceId);
@@ -168,6 +173,11 @@ async function processEmailRequests(
           endDate: reservation.endDate,
         },
         reviewUrl,
+        // The store's Review Booster template: its subject and its message.
+        customContent: {
+          subject: settings.template?.subject,
+          message: settings.template?.emailMessage,
+        },
         locale,
       });
 
@@ -283,99 +293,4 @@ async function processSmsRequests(
   }
 
   return result;
-}
-
-/**
- * Manually trigger a review request for a specific reservation
- */
-export async function sendManualReviewRequest(
-  reservationId: string,
-  channel: "email" | "sms",
-): Promise<{ success: boolean; error?: string }> {
-  const reservation = await db.query.reservations.findFirst({
-    where: eq(reservations.id, reservationId),
-    with: {
-      store: true,
-      customer: true,
-    },
-  });
-
-  if (!reservation) {
-    return { success: false, error: "Reservation not found" };
-  }
-
-  const store = reservation.store;
-  const customer = reservation.customer;
-  const settings = store.reviewBoosterSettings as ReviewBoosterSettings | null;
-
-  if (!settings?.googlePlaceId) {
-    return { success: false, error: "Review Booster not configured" };
-  }
-
-  // Use short URL for both email and SMS
-  const reviewUrl = buildShortReviewUrl(store.slug);
-  // Get locale from store's country (from store settings)
-  const storeSettings = store.settings as { country?: string } | null;
-  const locale = getLocaleFromCountry(storeSettings?.country);
-
-  try {
-    if (channel === "email") {
-      await sendThankYouReviewEmail({
-        to: customer.email,
-        store: {
-          id: store.id,
-          name: store.name,
-          logoUrl: store.logoUrl,
-          darkLogoUrl: (store as unknown as { darkLogoUrl: string | null }).darkLogoUrl,
-          email: store.email,
-          phone: store.phone,
-          address: store.address,
-          theme: store.theme as { mode?: "light" | "dark"; primaryColor?: string } | null,
-        },
-        customer: { firstName: customer.firstName },
-        reservation: {
-          id: reservation.id,
-          number: reservation.number,
-          startDate: reservation.startDate,
-          endDate: reservation.endDate,
-        },
-        reviewUrl,
-        locale,
-      });
-    } else {
-      if (!customer.phone) {
-        return { success: false, error: "Customer has no phone number" };
-      }
-
-      const smsResult = await sendThankYouReviewSms({
-        store: { id: store.id, name: store.name },
-        customer: {
-          id: customer.id,
-          firstName: customer.firstName,
-          lastName: customer.lastName,
-          phone: customer.phone,
-        },
-        reservation: { id: reservation.id, number: reservation.number },
-        reviewUrl,
-        customMessage: settings.template?.smsMessage,
-        locale,
-      });
-
-      if (!smsResult.success) {
-        return { success: false, error: smsResult.error };
-      }
-    }
-
-    // Log the sent request
-    await db.insert(reviewRequestLogs).values({
-      reservationId: reservation.id,
-      storeId: store.id,
-      customerId: customer.id,
-      channel,
-    });
-
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : "Unknown error" };
-  }
 }

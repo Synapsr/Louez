@@ -12,6 +12,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPopup,
   AlertDialogTitle,
   AlertDialogTrigger,
@@ -38,6 +39,8 @@ import {
   OpenInNewIcon,
   RepeatSolidIcon,
 } from "@louez/ui/icons";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
+import { CalendarSyncFillIcon } from "@louez/ui/icons/fill";
 
 import { getCalendarSyncState, regenerateIcsToken } from "./actions";
 import { useStoreHasPermission } from "@/contexts/store-context";
@@ -91,7 +94,8 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
   const t = useTranslations("dashboard.calendar.export");
   const [token, setToken] = useState<string | null>(null);
   const [googleConnected, setGoogleConnected] = useState(false);
-  const [copied, setCopied] = useState(false);
+  // The textarea fallback serves browsers without the async clipboard API.
+  const { copy, copied } = useCopyToClipboard({ legacyFallback: true });
   const [regenerating, setRegenerating] = useState(false);
 
   // Load the ICS token (creating one on first open) plus the Google connection
@@ -127,21 +131,7 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
 
   const handleCopy = async () => {
     if (!icsUrl) return;
-    try {
-      await navigator.clipboard.writeText(icsUrl);
-    } catch {
-      // Fallback for browsers without the async clipboard API.
-      const textarea = document.createElement("textarea");
-      textarea.value = icsUrl;
-      textarea.setAttribute("readonly", "");
-      textarea.className = "sr-only";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      textarea.remove();
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    await copy(icsUrl);
   };
 
   const handleRegenerate = async () => {
@@ -157,18 +147,18 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<CalendarSyncFillIcon />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
-        <DialogPanel className="space-y-5">
+        <DialogPanel className="space-y-xxl">
           {/* Recommended path — the real integration */}
-          <div className="flex items-center gap-3 rounded-lg border p-3">
+          <div className="flex items-center gap-l corner-m edge-s p-l">
             <GoogleCalendarIcon className="size-7 shrink-0" />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-medium">{t("google.title")}</span>
+              <div className="flex items-center gap-s">
+                <span className="text-body-m font-medium">{t("google.title")}</span>
                 <Badge variant={googleConnected ? "success" : "progress"} size="sm">
                   {googleConnected ? t("google.connected") : t("google.recommended")}
                 </Badge>
@@ -185,12 +175,12 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
           </div>
 
           {/* Everything else — one click per calendar app */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-1.5">
-              <h3 className="text-sm font-medium">{t("subscribe.title")}</h3>
+          <div className="space-y-m">
+            <div className="flex items-center gap-s">
+              <h3 className="text-body-m font-medium">{t("subscribe.title")}</h3>
               <InfoTooltip label={t("subscribe.help")} />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-m">
               <SubscribeButton href={webcalUrl} label={t("subscribe.apple")} />
               <SubscribeButton href={outlookUrl} label={t("subscribe.outlook")} />
               <SubscribeButton href={googleUrl} label={t("subscribe.google")} />
@@ -209,7 +199,7 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
                     {copied ? t("subscribe.copied") : t("subscribe.copy")}
                   </TooltipTrigger>
                   <TooltipContent side="top" className="max-w-xs">
-                    <p className="font-mono break-all">{icsUrl ?? t("loading")}</p>
+                    <p className="font-data break-all">{icsUrl ?? t("loading")}</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -217,31 +207,34 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
           </div>
         </DialogPanel>
 
-        <DialogFooter className="sm:justify-between">
-          {canManage && <AlertDialog>
-            <AlertDialogTrigger
-              render={<Button variant="ghost" size="sm" isPending={regenerating} />}
-            >
-              <RepeatSolidIcon data-slot="icon" />
-              {t("regenerate.action")}
-            </AlertDialogTrigger>
-            <AlertDialogPopup className="sm:max-w-sm">
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t("regenerate.confirmTitle")}</AlertDialogTitle>
-                <AlertDialogDescription>{t("regenerate.hint")}</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogClose render={<Button variant="outline" />}>
-                  {t("cancel")}
-                </AlertDialogClose>
-                <AlertDialogClose
-                  render={<Button variant="destructive" onClick={handleRegenerate} />}
-                >
-                  {t("regenerate.action")}
-                </AlertDialogClose>
-              </AlertDialogFooter>
-            </AlertDialogPopup>
-          </AlertDialog>}
+        <DialogFooter>
+          {canManage && (
+            <AlertDialog>
+              <AlertDialogTrigger render={<Button variant="ghost" isPending={regenerating} />}>
+                <RepeatSolidIcon data-slot="icon" />
+                {t("regenerate.action")}
+              </AlertDialogTrigger>
+              <AlertDialogPopup className="sm:max-w-sm">
+                <AlertDialogHeader>
+                  <AlertDialogIcon tone="destructive">
+                    <RepeatSolidIcon />
+                  </AlertDialogIcon>
+                  <AlertDialogTitle>{t("regenerate.confirmTitle")}</AlertDialogTitle>
+                  <AlertDialogDescription>{t("regenerate.hint")}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter variant="stacked">
+                  <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
+                    {t("cancel")}
+                  </AlertDialogClose>
+                  <AlertDialogClose
+                    render={<Button variant="destructive" size="xl" onClick={handleRegenerate} />}
+                  >
+                    {t("regenerate.action")}
+                  </AlertDialogClose>
+                </AlertDialogFooter>
+              </AlertDialogPopup>
+            </AlertDialog>
+          )}
 
           <DialogClose render={<Button variant="outline" />}>{t("done")}</DialogClose>
         </DialogFooter>

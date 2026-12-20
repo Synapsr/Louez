@@ -34,17 +34,19 @@ export const ContactPrimaryAction = async ({ action }: ContactPrimaryActionProps
   const external = action.kind === "whatsapp";
 
   return (
-    <div className="flex flex-col items-center gap-4 rounded-3xl bg-muted px-6 py-10 text-center sm:py-14">
+    <div className="flex flex-col items-center gap-xl corner-xl bg-muted px-xxl py-[calc(var(--space-xxl)*5/3)] text-center sm:py-[calc(var(--space-xxl)*7/3)]">
       <span
         aria-hidden
-        className="flex size-16 items-center justify-center rounded-full bg-background text-primary"
+        className="flex size-16 items-center justify-center corner-full bg-background text-primary"
       >
         <Icon className="size-7" />
       </span>
-      <div className="flex flex-col gap-1">
-        <p className="text-xl font-semibold sm:text-2xl">{t(`${action.kind}.title`)}</p>
+      <div className="flex flex-col gap-xs">
+        <p className="text-body-xl font-heavy sm:text-body-xxl">{t(`${action.kind}.title`)}</p>
         {action.kind === "whatsapp" ? null : (
-          <p className="break-all text-base text-muted-foreground sm:text-lg">{action.value}</p>
+          <p className="break-all text-body-l text-muted-foreground sm:text-body-l">
+            {action.value}
+          </p>
         )}
       </div>
       <Button

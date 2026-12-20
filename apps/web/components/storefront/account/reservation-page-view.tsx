@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { StorefrontSection } from "@/components/storefront/ui/storefront-section";
 import { BackLink } from "@/components/storefront/ui/back-link";
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import type { ReservationStatus } from "@/components/storefront/account/reservation-status.constants";
 import { ReservationOutcomeBanner } from "@/components/storefront/account/reservation-outcome-banner";
 import { ReservationStatusCard } from "@/components/storefront/account/reservation-status-card";
@@ -84,23 +85,26 @@ export const ReservationPageView = ({
     <StorefrontSection contentClassName="flex max-w-6xl flex-col gap-4 sm:gap-6">
       <div>
         <BackLink href={readOnly ? "#" : "/account"}>{t("backToAccount")}</BackLink>
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-balance text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
-            {t(status === "pending" || cancelledRequest ? "requestNumber" : "reservationNumber", {
-              number: number,
-            })}
-          </h1>
+        <div className="mt-m flex flex-wrap items-center gap-x-l gap-y-xs">
+          <SectionHeader
+            level="h1"
+            title={t(
+              status === "pending" || cancelledRequest ? "requestNumber" : "reservationNumber",
+              { number: number },
+            )}
+            className="mb-zero sm:mb-zero"
+          />
           <ReservationStatusBadge status={status} />
           {isTest ? <Badge variant="warning">{tTestMode("badge")}</Badge> : null}
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">{periodLabel}</p>
+        <p className="mt-xs text-body-m text-muted-foreground">{periodLabel}</p>
       </div>
 
       <ReservationOutcomeBanner {...outcome} />
 
       {demoPrompt}
 
-      <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
+      <div className="flex flex-col gap-l corner-xl bg-card p-xl shadow-card sm:flex-row sm:items-center sm:justify-between sm:gap-xxl sm:px-xxl">
         <ReservationStatusCard {...statusCard} />
 
         <ReservationActions {...actions} readOnly={readOnly} onAcceptQuote={onAcceptQuote} />
@@ -108,8 +112,8 @@ export const ReservationPageView = ({
 
       {reviewPrompt}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex min-w-0 flex-col gap-6">
+      <div className="grid items-start gap-xxl lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-xxl">
           <AccountCard
             title={t("timeline.title")}
             aside={
@@ -128,7 +132,7 @@ export const ReservationPageView = ({
 
           <ReservationUpdatesCard {...updates} />
         </div>
-        <aside className="flex min-w-0 flex-col gap-6">
+        <aside className="flex min-w-0 flex-col gap-xxl">
           {deposit ? <ReservationDepositCard {...deposit} /> : null}
           <ReturnDateRequestCard {...returnDateRequest} readOnly={readOnly} />
           <ReservationPaymentsCard {...payments} />

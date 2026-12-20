@@ -65,6 +65,18 @@ const fulfillmentOf = (row: ReservationLegFields): ReservationLegFields => ({
   returnLocationSnapshot: row.returnLocationSnapshot ?? null,
 });
 
+/**
+ * Where a reservation's legs happen, and nothing else, for an e-mail that
+ * names a place without the amounts (a reminder). A row that carries none of
+ * the fields records nothing, unless it says so itself.
+ */
+export const toReservationEmailPlacesSource = (
+  row: ReservationLegFields & { placesRecorded?: boolean },
+): ReservationLegFields & { placesRecorded: boolean } => ({
+  ...fulfillmentOf(row),
+  placesRecorded: row.placesRecorded ?? FULFILLMENT_KEYS.some((key) => key in row),
+});
+
 export const toReservationEmailDetails = (
   row: StoredReservationEmailDetails,
 ): ReservationEmailDetails => {

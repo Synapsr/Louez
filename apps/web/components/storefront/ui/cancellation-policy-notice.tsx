@@ -42,7 +42,7 @@ export const CancellationPolicyNotice = ({
   if (variant === "badge") {
     if (!window) return null;
     return (
-      <Badge variant="tertiary" className={cn("inline-flex items-center gap-1.5", className)}>
+      <Badge variant="tertiary" className={cn("inline-flex items-center gap-s", className)}>
         <RotateCcw aria-hidden="true" className="size-3.5 shrink-0" />
         <span>{headline}</span>
       </Badge>
@@ -50,11 +50,11 @@ export const CancellationPolicyNotice = ({
   }
 
   return (
-    <div className={cn("flex items-start gap-2.5 text-sm text-muted-foreground", className)}>
-      <RotateCcw aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
+    <div className={cn("flex items-start gap-m text-body-m text-muted-foreground", className)}>
+      <RotateCcw aria-hidden="true" className="mt-xxs size-4 shrink-0 text-success" />
       <div className="min-w-0">
         <p className="font-medium text-foreground">{headline}</p>
-        {customNote ? <p className="text-xs text-muted-foreground">{customNote}</p> : null}
+        {customNote ? <p className="text-body-s text-muted-foreground">{customNote}</p> : null}
       </div>
     </div>
   );

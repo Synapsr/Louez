@@ -39,7 +39,7 @@ export const CheckoutBusinessFields = withForm({
     };
 
     return (
-      <div className="flex flex-col gap-3 rounded-2xl bg-muted p-4">
+      <div className="flex flex-col gap-l corner-xl bg-muted p-xl">
         {country === "FR" && (
           <CheckoutCompanySearchField storeId={storeId} onSelect={handleCompanySelect} />
         )}
@@ -54,7 +54,7 @@ export const CheckoutBusinessFields = withForm({
           )}
         </form.AppField>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-l sm:grid-cols-2">
           <form.AppField name="companyNumber">
             {(field) => (
               <field.Input

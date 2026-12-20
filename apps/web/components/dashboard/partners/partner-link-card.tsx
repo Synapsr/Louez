@@ -3,12 +3,13 @@
 import { useState } from "react";
 
 import { log } from "evlog/next/client";
-import { Copy, Mail, MessageCircle, QrCode } from "lucide-react";
+import { Copy, Link2, Mail, MessageCircle, QrCode } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { Partner } from "@louez/api/contracts/partners";
 import {
   Button,
+  Card,
   Dialog,
   DialogDescription,
   DialogHeader,
@@ -17,8 +18,9 @@ import {
   DialogTitle,
   toastManager,
 } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
+import { cn } from "@louez/utils";
 
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import { QrPoster } from "@/components/dashboard/visibility/qr-poster";
 import { toDisplayUrl } from "@/components/dashboard/visibility/util.poster";
 
@@ -34,9 +36,13 @@ interface PartnerLinkCardProps {
   accentColor: string | null;
   logoUrl: string | null;
   onShared: (channel: PartnerShareChannel) => void;
+  className?: string;
 }
 
-/** The partner's link, ready to copy, print as a QR poster, or send to the partner. */
+/**
+ * The partner's link, ready to copy, and its kit: the QR poster, the ready
+ * message by e-mail or WhatsApp. Narrow: it lives in the page's side column.
+ */
 export const PartnerLinkCard = ({
   partner,
   storeName,
@@ -45,19 +51,18 @@ export const PartnerLinkCard = ({
   onShared,
   accentColor,
   logoUrl,
+  className,
 }: PartnerLinkCardProps) => {
   const t = useTranslations("dashboard.partners.link");
   const [posterOpen, setPosterOpen] = useState(false);
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
+  const { copy } = useCopyToClipboard({
+    onCopy: () => {
       onShared("copy");
       toastManager.add({ title: t("copied"), type: "success" });
-    } catch (error) {
-      log.warn({ action: "partner_link_copy_failed", error: String(error) });
-    }
-  };
+    },
+    onError: (error) => log.warn({ action: "partner_link_copy_failed", error: String(error) }),
+  });
 
   const open = (channel: PartnerShareChannel, href: string) => {
     onShared(channel);
@@ -67,46 +72,79 @@ export const PartnerLinkCard = ({
   const subject = t("emailSubject", { store: storeName });
   const email = partner.contact.email ?? "";
 
+  const kit = [
+    {
+      key: "poster",
+      icon: QrCode,
+      label: t("poster"),
+      tint: "bg-muted text-foreground",
+      onClick: () => setPosterOpen(true),
+    },
+    {
+      key: "email",
+      icon: Mail,
+      label: t("sendEmail"),
+      tint: "bg-muted text-foreground",
+      onClick: () =>
+        open(
+          "email",
+          `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`,
+        ),
+    },
+    {
+      key: "whatsapp",
+      icon: MessageCircle,
+      label: "WhatsApp",
+      tint: "bg-[#25d366]/12 text-[#128c4a] dark:text-[#4ade80]",
+      onClick: () => open("whatsapp", `https://wa.me/?text=${encodeURIComponent(message)}`),
+    },
+  ] as const;
+
   return (
-    <DashboardSectionCard
-      title={t("title")}
-      description={t("description", { partner: partner.name })}
-    >
-      <div className="space-y-3">
-        <p className="bg-muted/50 rounded-lg px-3 py-2 font-mono text-sm break-all">
-          {toDisplayUrl(link)}
+    <Card className={cn("gap-zero overflow-hidden p-zero", className)}>
+      <div className="px-xl pt-xl sm:px-xxl sm:pt-xxl">
+        <h2 className="font-heavy">{t("title")}</h2>
+        <p className="text-muted-foreground mt-xs text-body-s text-pretty">
+          {t("description", { partner: partner.name })}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => void copy()}>
+      </div>
+
+      {/* The link itself, on the Lagon Ciel (still) like the posters it ends
+          up on: a white pill on a cover, flat (no glass, no tinted shadow). */}
+      <div className="sky sky-ciel-lagon relative isolate mx-m mt-l overflow-hidden corner-m p-l">
+        <div
+          className={cn(
+            "flex items-center gap-m",
+            "corner-full py-xs pr-xs pl-xl",
+            "bg-card shadow-hairline",
+          )}
+        >
+          <Link2 aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
+          <p className="min-w-0 flex-1 truncate text-body-m font-medium" title={link}>
+            {toDisplayUrl(link)}
+          </p>
+          <Button className="shrink-0" onClick={() => void copy(link)} size="sm">
             <Copy />
             {t("copy")}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setPosterOpen(true)}>
-            <QrCode />
-            {t("poster")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              open(
-                "email",
-                `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`,
-              )
-            }
-          >
-            <Mail />
-            {t("sendEmail")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => open("whatsapp", `https://wa.me/?text=${encodeURIComponent(message)}`)}
-          >
-            <MessageCircle />
-            WhatsApp
-          </Button>
         </div>
+      </div>
+
+      {/* Its kit: three ways to hand it over. */}
+      <div className="grid grid-cols-3 gap-m p-m pt-l">
+        {kit.map(({ key, icon: Icon, label, tint, onClick }) => (
+          <button
+            className="hover:bg-muted focus-visible:ring-ring flex min-w-0 flex-col items-center gap-s corner-l px-xs py-l transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]"
+            key={key}
+            onClick={onClick}
+            type="button"
+          >
+            <span className={cn("flex size-9 items-center justify-center corner-full", tint)}>
+              <Icon className="size-4" />
+            </span>
+            <span className="max-w-full truncate text-body-s font-medium">{label}</span>
+          </button>
+        ))}
       </div>
 
       <Dialog open={posterOpen} onOpenChange={setPosterOpen}>
@@ -128,6 +166,6 @@ export const PartnerLinkCard = ({
           </DialogPanel>
         </DialogPopup>
       </Dialog>
-    </DashboardSectionCard>
+    </Card>
   );
 };

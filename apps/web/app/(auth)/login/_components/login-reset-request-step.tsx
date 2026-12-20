@@ -26,18 +26,18 @@ export const LoginResetRequestStep = ({
   const { form, isPending, rootError } = useResetRequestStep({ onCodeSent });
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-semibold">{t("forgotPasswordTitle")}</h2>
-        <p className="text-muted-foreground mx-auto max-w-sm text-sm text-balance">
+    <div className="space-y-xxl">
+      <div className="space-y-m text-center">
+        <h1 className="text-body-xxl font-heavy">{t("forgotPasswordTitle")}</h1>
+        <p className="text-muted-foreground mx-auto max-w-sm text-body-m text-balance">
           {emailDelivery ? t("forgotPasswordDescription") : t("forgotPasswordLogsDescription")}
         </p>
       </div>
 
-      <div className="space-y-4">
-        <div className="space-y-2">
+      <div className="space-y-xl">
+        <div className="space-y-m">
           <form.AppForm>
-            <form.Form className="space-y-2" formName="auth.login.reset-request">
+            <form.Form className="space-y-m" formName="auth.login.reset-request">
               <form.AppField name="email">
                 {(field) => (
                   <field.Input
@@ -45,12 +45,18 @@ export const LoginResetRequestStep = ({
                     type="email"
                     autoComplete="email"
                     placeholder={t("emailPlaceholder")}
-                    className="*:h-12"
+                    className="*:h-11.5"
                   />
                 )}
               </form.AppField>
 
-              <form.SubscribeButton size="xl" className="w-full" disabled={isPending}>
+              {/* The back office's XL button is 44 px: here it takes the 48 px of the field
+                  above it. */}
+              <form.SubscribeButton
+                size="xl"
+                className="w-full in-[.theme-lagon]:h-12"
+                disabled={isPending}
+              >
                 {t("sendCode")}
               </form.SubscribeButton>
             </form.Form>

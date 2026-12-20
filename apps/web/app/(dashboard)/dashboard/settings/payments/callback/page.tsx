@@ -12,10 +12,6 @@ import {
   requireConnectClient,
   syncConnectStatus,
 } from "@louez/api/services/stripe-connect";
-import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
-import { Button } from "@louez/ui";
-import { CheckCircleIcon, WarningIcon } from "@louez/ui/icons";
-import Link from "next/link";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { dispatchApiEffects } from "@/lib/api/effects";
@@ -28,6 +24,7 @@ import {
   sanitizeStripeNextPath,
   stripeMigrationPaths,
 } from "../stripe-return";
+import { StripeConnectedCard } from "./stripe-connected-card";
 import { StripeMigrationReturnCard } from "./stripe-migration-return";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -126,27 +123,8 @@ export default async function StripeCallbackPage({
       <DashboardBreadcrumbLabel
         label={isActive ? t("callback.successTitle") : t("callback.incompleteTitle")}
       />
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <CardTitle className="flex items-center justify-center gap-2">
-              {isActive ? (
-                <CheckCircleIcon className="h-5 w-5 shrink-0 text-green-500" />
-              ) : (
-                <WarningIcon className="h-5 w-5 shrink-0 text-yellow-500" />
-              )}
-              {isActive ? t("callback.successTitle") : t("callback.incompleteTitle")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-center">
-            <p className="text-muted-foreground">
-              {isActive ? t("callback.successDescription") : t("callback.incompleteDescription")}
-            </p>
-            <Button render={<Link href="/dashboard/settings/payments" />} className="w-full">
-              {t("callback.backToSettings")}
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="flex min-h-[60vh] items-center justify-center py-xxl">
+        <StripeConnectedCard active={isActive} currency={store.settings?.currency || "EUR"} />
       </div>
     </>
   );

@@ -5,6 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { isAIChatConfigured } from "@/lib/ai/provider";
 import { getStorePlan } from "@/lib/plan-limits";
 import { getCurrentStore } from "@/lib/store-context";
+import { getStorefrontUrl } from "@/lib/storefront-url";
+import { DEFAULT_STORE_THEME, type StoreThemeInput } from "@/lib/theme/util.store-theme";
 import { StoreSettingsAccess } from "@/components/dashboard/store-settings-access";
 
 import { AiAdvisorForm } from "../ai-advisor-form";
@@ -36,6 +38,9 @@ export default async function AiAdvisorPage({
     getStorePlan(store.id),
   ]);
 
+  // The advisor tried from the page wears the storefront's own colors.
+  const theme: StoreThemeInput = store.theme ?? DEFAULT_STORE_THEME;
+
   return (
     <AiAssistantSettingsChrome
       topup={topup}
@@ -45,6 +50,8 @@ export default async function AiAdvisorPage({
       <StoreSettingsAccess>
         <AiAdvisorForm
           store={{ id: store.id, aiAdvisorSettings: store.aiAdvisorSettings }}
+          storeTheme={{ mode: theme.mode, primaryColor: theme.primaryColor }}
+          storefrontUrl={getStorefrontUrl(store.slug)}
           hasFeatureAccess={plan.features.aiAdvisor}
           aiConfigured={isAIChatConfigured()}
         />

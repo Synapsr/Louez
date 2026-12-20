@@ -1,0 +1,123 @@
+/* The perks' visuals: only what Tailwind cannot write, the looping keyframes
+   and the comparison's range thumb. Every loop runs without
+   `prefers-reduced-motion` only; at rest each visual shows its final state
+   (the welcome message, a still wave, the photo half and half). */
+
+/* Advisor: the welcome message, then the typing dots, then the message
+   again. The two share one grid cell, so nothing moves around them. */
+.typing {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .typing {
+    display: block;
+    opacity: 0;
+    animation: advisor-typing 10s ease-in-out infinite;
+  }
+
+  .welcome {
+    animation: advisor-welcome 10s ease-in-out infinite;
+  }
+}
+
+@keyframes advisor-typing {
+  0%,
+  72% {
+    opacity: 0;
+  }
+  76%,
+  90% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes advisor-welcome {
+  0%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  74%,
+  92% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  97%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Voice: the bars of a voice, each a beat apart. Transform only. */
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    animation: voice-wave 1.2s ease-in-out infinite;
+  }
+
+  .bar:nth-child(2n) {
+    animation-delay: -0.3s;
+  }
+
+  .bar:nth-child(3n) {
+    animation-delay: -0.6s;
+  }
+
+  .bar:nth-child(5n) {
+    animation-delay: -0.9s;
+  }
+}
+
+@keyframes voice-wave {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* Photos: a native range laid over the picture, reduced to its thumb. The
+   input lets every touch through but the thumb's (a 44px square on the
+   knob), so a swipe across the photo still scrolls the phone's row. */
+.range {
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+  cursor: ew-resize;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 44px;
+  background: transparent;
+}
+
+.range::-moz-range-track {
+  height: 44px;
+  background: transparent;
+}
+
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+
+.range::-moz-range-thumb {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: ew-resize;
+}

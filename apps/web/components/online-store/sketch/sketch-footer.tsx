@@ -46,18 +46,29 @@ export const SketchFooter = ({
 
   return (
     <div
-      className={cn("transition-colors duration-300", phone ? "px-4 py-8" : "px-8 py-12", p.band)}
+      className={cn(
+        "transition-colors duration-300",
+        phone
+          ? "px-xl py-[calc(var(--space-xxl)*4/3)]"
+          : "px-[calc(var(--space-xxl)*4/3)] py-[calc(var(--space-xxl)*2)]",
+        p.band,
+      )}
       data-slot="sketch-footer"
     >
       <div className="mx-auto w-full max-w-7xl">
-        <div className={cn("grid gap-x-6 gap-y-8", phone ? "grid-cols-2" : "grid-cols-4")}>
-          <div className={cn("flex flex-col gap-3", phone && "col-span-2")}>
-            <span className={cn("truncate text-base font-semibold", p.text)}>{name}</span>
+        <div
+          className={cn(
+            "grid gap-x-xxl gap-y-[calc(var(--space-xxl)*4/3)]",
+            phone ? "grid-cols-2" : "grid-cols-4",
+          )}
+        >
+          <div className={cn("flex flex-col gap-l", phone && "col-span-2")}>
+            <span className={cn("truncate text-body-l font-heavy", p.text)}>{name}</span>
             <div className="flex flex-col">
               {rows.map(({ key, icon: Icon, value }) => (
                 <span
                   key={key}
-                  className={cn("flex min-h-9 items-center gap-2 text-sm", p.textSoft)}
+                  className={cn("flex min-h-9 items-center gap-m text-body-m", p.textSoft)}
                 >
                   <Icon className="size-4 shrink-0" />
                   <span className="truncate">{value}</span>
@@ -65,7 +76,7 @@ export const SketchFooter = ({
               ))}
             </div>
             {networks.length > 0 ? (
-              <div className={cn("-ms-2 flex flex-wrap", p.textSoft)}>
+              <div className={cn("-ms-m flex flex-wrap", p.textSoft)}>
                 {networks.map((network) => (
                   <span key={network} className="flex size-9 items-center justify-center">
                     <SocialNetworkIcon network={network} className="size-4" />
@@ -76,7 +87,7 @@ export const SketchFooter = ({
           </div>
 
           {LINK_COLUMNS.map((count, column) => (
-            <div key={column} className="flex flex-col gap-2">
+            <div key={column} className="flex flex-col gap-m">
               <SketchBar className={cn("h-2.5 w-20", p.ink)} />
               <div className="flex flex-col">
                 {Array.from({ length: count }, (_, index) => (
@@ -93,16 +104,16 @@ export const SketchFooter = ({
 
         <div
           className={cn(
-            "mt-8 flex gap-3 border-t pt-6 text-xs",
+            "mt-[calc(var(--space-xxl)*4/3)] flex gap-l edge-t-s pt-xxl text-body-s",
             phone ? "flex-col" : "flex-row items-center justify-between",
             p.line,
           )}
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-m">
             {note ? <p className={cn("max-w-xl whitespace-pre-line", p.textSoft)}>{note}</p> : null}
             <SketchBar className={cn("h-2.5 w-48", p.inkSoft)} />
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-l">
             <SketchBar className={cn("h-2.5 w-8", p.inkSoft)} />
             <SketchBar className={cn("h-2.5 w-28", p.inkSoft)} />
           </div>

@@ -69,6 +69,8 @@ export function createInspectionStyles(_primaryColor: string = "#0066FF", locale
       textAlign: "right",
     },
     documentInfo: {
+      // Each line hugs the right edge, under the title (textAlign alone leaves them ragged).
+      alignItems: "flex-end",
       textAlign: "right",
     },
     documentNumber: {

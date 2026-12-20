@@ -14,6 +14,7 @@ import {
   SelectValue,
   Switch,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { ExternalLinkIcon, ClockIcon } from "@louez/ui/icons";
 
 import { AddressInput } from "@/components/ui/address-input";
@@ -77,7 +78,7 @@ export const ContactSection = withForm({
 
           <form.Field name="contact.address">
             {(field) => (
-              <div className="grid min-w-0 gap-2">
+              <div className="grid min-w-0 gap-m">
                 <Label htmlFor={field.name} helper={tStore("addressDescription")}>
                   {tStore("address")}
                 </Label>
@@ -94,9 +95,7 @@ export const ContactSection = withForm({
                   placeholder={tStore("addressPlaceholder")}
                 />
                 {field.state.meta.errors.length > 0 ? (
-                  <p className="text-destructive text-sm">
-                    {getFieldError(field.state.meta.errors[0])}
-                  </p>
+                  <FieldError>{getFieldError(field.state.meta.errors[0])}</FieldError>
                 ) : null}
               </div>
             )}
@@ -119,7 +118,7 @@ export const ContactSection = withForm({
             href="/dashboard/settings/hours"
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex w-fit items-center gap-2 rounded-md text-muted-foreground text-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group flex w-fit items-center gap-m corner-s text-muted-foreground text-body-m transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ClockIcon aria-hidden className="size-4" />
             {t("hours.link")}
@@ -135,7 +134,7 @@ export const ContactSection = withForm({
         </PanelGroup>
 
         <PanelGroup title={tContact("channels.title")}>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-m">
             <form.Field name="contact.channels.phone">
               {(field) => (
                 <PanelSwitchRow

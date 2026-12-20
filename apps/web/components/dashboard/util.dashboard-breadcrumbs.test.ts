@@ -23,7 +23,7 @@ test("covers every static dashboard breadcrumb route", () => {
     ["/dashboard/analytics/traffic", ["analytics", "analyticsTraffic"]],
     ["/dashboard/team", ["team"]],
     ["/dashboard/referrals", ["referrals"]],
-    ["/dashboard/sms", ["sms"]],
+    ["/dashboard/sms", ["settings", "subscription", "sms"]],
     ["/dashboard/subscription", ["subscription"]],
     ["/dashboard/account", ["account"]],
     ["/dashboard/whats-new", ["whatsNew"]],

@@ -19,7 +19,6 @@ import {
 import type {
   AvailabilityResponse,
   BookingAttributeAxis,
-  BusinessHours,
   CombinationAvailability,
   ProductAvailability,
   StockKind,
@@ -34,7 +33,7 @@ import {
   getAvailableStockQuantity,
   getDeterministicCombinationSortValue,
   getProductCombinationAvailabilityKey,
-  normalizeDaySchedule,
+  validateRentalPeriod,
 } from "@louez/utils";
 
 import { ApiServiceError } from "./errors";
@@ -289,16 +288,6 @@ export function computeReservedNetOfExcludedUnits(
   });
 }
 
-const WEEKDAY_INDEX: Record<string, 0 | 1 | 2 | 3 | 4 | 5 | 6> = {
-  Sun: 0,
-  Mon: 1,
-  Tue: 2,
-  Wed: 3,
-  Thu: 4,
-  Fri: 5,
-  Sat: 6,
-};
-
 export function normalizeTimezone(timezone: unknown): string | undefined {
   if (typeof timezone !== "string") {
     return undefined;
@@ -319,130 +308,6 @@ export function normalizeTimezone(timezone: unknown): string | undefined {
 
 function getMinStartDateTime(advanceNoticeMinutes: number = 0): Date {
   return new Date(Date.now() + advanceNoticeMinutes * 60 * 1000);
-}
-
-function getDateKeyInTimezone(date: Date, timezone?: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
-}
-
-function getWeekdayAndTimeInTimezone(
-  date: Date,
-  timezone?: string,
-): { weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6; time: string } {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-
-  const weekdayLabel = parts.find((p) => p.type === "weekday")?.value ?? "Sun";
-  const hour = parts.find((p) => p.type === "hour")?.value ?? "00";
-  const minute = parts.find((p) => p.type === "minute")?.value ?? "00";
-
-  return {
-    weekday: WEEKDAY_INDEX[weekdayLabel] ?? 0,
-    time: `${hour}:${minute}`,
-  };
-}
-
-function getClosureReason(
-  date: Date,
-  businessHours: BusinessHours,
-  timezone?: string,
-): "closure_period" | null {
-  if (!businessHours.closurePeriods?.length) {
-    return null;
-  }
-
-  const dayKey = getDateKeyInTimezone(date, timezone);
-  const { time } = getWeekdayAndTimeInTimezone(date, timezone);
-
-  for (const period of businessHours.closurePeriods) {
-    if (!period.startDate || !period.endDate) {
-      continue;
-    }
-
-    if (dayKey >= period.startDate && dayKey <= period.endDate) {
-      if (period.startTime && period.endTime) {
-        if (time >= period.startTime && time <= period.endTime) {
-          return "closure_period";
-        }
-
-        continue;
-      }
-
-      return "closure_period";
-    }
-  }
-
-  return null;
-}
-
-function validateDateTimeInBusinessHours(
-  date: Date,
-  businessHours: BusinessHours | undefined,
-  timezone?: string,
-): {
-  valid: boolean;
-  reason?: "closure_period" | "day_closed" | "outside_hours";
-} {
-  if (!businessHours?.enabled) {
-    return { valid: true };
-  }
-
-  const closureReason = getClosureReason(date, businessHours, timezone);
-  if (closureReason) {
-    return { valid: false, reason: closureReason };
-  }
-
-  const { weekday, time } = getWeekdayAndTimeInTimezone(date, timezone);
-  const schedule = normalizeDaySchedule(
-    businessHours.schedule[weekday] as unknown as Record<string, unknown>,
-  );
-
-  if (!schedule.isOpen) {
-    return { valid: false, reason: "day_closed" };
-  }
-
-  const inRange = schedule.ranges.some((r) => time >= r.openTime && time <= r.closeTime);
-
-  if (!inRange) {
-    return { valid: false, reason: "outside_hours" };
-  }
-
-  return { valid: true };
-}
-
-function validateRentalPeriod(
-  startDate: Date,
-  endDate: Date,
-  businessHours: BusinessHours | undefined,
-  timezone?: string,
-) {
-  if (!businessHours?.enabled) {
-    return { valid: true, errors: [] as string[] };
-  }
-
-  const errors: string[] = [];
-
-  const pickup = validateDateTimeInBusinessHours(startDate, businessHours, timezone);
-  if (!pickup.valid && pickup.reason) {
-    errors.push(`pickup_${pickup.reason}`);
-  }
-
-  const dropoff = validateDateTimeInBusinessHours(endDate, businessHours, timezone);
-  if (!dropoff.valid && dropoff.reason) {
-    errors.push(`return_${dropoff.reason}`);
-  }
-
-  return { valid: errors.length === 0, errors };
 }
 
 /** The store columns availability depends on. */

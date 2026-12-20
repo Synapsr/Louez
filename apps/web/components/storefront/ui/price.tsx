@@ -35,17 +35,17 @@ interface PriceProps {
 }
 
 const AMOUNT_CLASS_NAMES: Record<PriceSize, string> = {
-  sm: "text-sm",
-  md: "text-base",
-  lg: "text-lg",
-  xl: "text-2xl",
+  sm: "text-body-m",
+  md: "text-body-l",
+  lg: "text-body-xl",
+  xl: "text-body-xxl",
 };
 
 const SUFFIX_CLASS_NAMES: Record<PriceSize, string> = {
-  sm: "text-xs",
-  md: "text-xs",
-  lg: "text-sm",
-  xl: "text-sm",
+  sm: "text-body-s",
+  md: "text-body-s",
+  lg: "text-body-m",
+  xl: "text-body-m",
 };
 
 /**
@@ -80,22 +80,22 @@ export const Price = ({
   return (
     <span
       className={cn(
-        "inline-flex flex-wrap items-baseline gap-x-1 tabular-nums",
+        "inline-flex flex-wrap items-baseline gap-x-xs tabular-nums",
         tone === "primary" ? "text-primary" : "text-foreground",
         className,
       )}
       data-slot="price"
     >
       {compareAt != null && compareAt > amount ? (
-        <s className={cn("font-normal text-muted-foreground", SUFFIX_CLASS_NAMES[size])}>
+        <s className={cn("font-regular text-muted-foreground", SUFFIX_CLASS_NAMES[size])}>
           {formatMoney(compareAt, { currency })}
         </s>
       ) : null}
-      <data value={amount} className={cn("font-semibold tracking-tight", AMOUNT_CLASS_NAMES[size])}>
+      <data value={amount} className={cn("font-heavy", AMOUNT_CLASS_NAMES[size])}>
         {formatMoney(amount, { currency })}
       </data>
       {suffix ? (
-        <span className={cn("font-normal text-muted-foreground", SUFFIX_CLASS_NAMES[size])}>
+        <span className={cn("font-regular text-muted-foreground", SUFFIX_CLASS_NAMES[size])}>
           {suffix}
         </span>
       ) : null}

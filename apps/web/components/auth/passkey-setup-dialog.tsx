@@ -4,6 +4,8 @@ import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
+  Alert,
+  AlertDescription,
   Button,
   Dialog,
   DialogDescription,
@@ -13,7 +15,8 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
-import { CheckIcon, FingerprintIcon, ShieldCheckIcon } from "@louez/ui/icons";
+import { ShieldCheckIcon, TriangleAlertIcon } from "@louez/ui/icons";
+import { DoneFillIcon, PasskeyFillIcon } from "@louez/ui/icons/fill";
 import { passkeyMutations } from "@/lib/queries/passkey.queries";
 import { PasskeyReauthenticate } from "./passkey-reauthenticate";
 import { passkeyErrorKey } from "./util.passkey-errors";
@@ -47,52 +50,43 @@ export const PasskeySetupDialog = ({ open, email, onClose }: PasskeySetupDialogP
         initialFocus={actionRef}
         showCloseButton={!mutation.isPending}
       >
-        <DialogHeader className="items-center pt-8 text-center">
-          <div
-            className="bg-primary/10 text-primary mb-3 flex size-16 items-center justify-center rounded-2xl"
-            aria-hidden="true"
-          >
-            {mutation.isSuccess ? (
-              <CheckIcon className="size-8" />
-            ) : (
-              <FingerprintIcon className="size-8" />
-            )}
-          </div>
-          <DialogTitle className="text-balance leading-tight">
-            {t(mutation.isSuccess ? "setup.successTitle" : "setup.title")}
-          </DialogTitle>
-          <DialogDescription className="text-pretty leading-relaxed">
+        <DialogHeader
+          sky="lagon"
+          layout="hero"
+          heroKey={mutation.isSuccess ? <DoneFillIcon /> : <PasskeyFillIcon />}
+        >
+          <DialogTitle>{t(mutation.isSuccess ? "setup.successTitle" : "setup.title")}</DialogTitle>
+          <DialogDescription>
             {t(mutation.isSuccess ? "setup.successDescription" : "setup.description")}
           </DialogDescription>
         </DialogHeader>
-        <DialogPanel className="space-y-4">
-          <div className="bg-muted/60 rounded-xl px-4 py-3 text-center">
-            <p className="text-muted-foreground mb-1 text-xs">{t("setup.account")}</p>
-            <p className="text-sm font-medium break-all">{email}</p>
+        <DialogPanel className="space-y-xl">
+          <div className="bg-muted corner-l px-xl py-l text-center">
+            <p className="text-muted-foreground mb-xs text-body-s">{t("setup.account")}</p>
+            <p className="text-body-m font-medium break-all">{email}</p>
           </div>
           {!mutation.isSuccess && (
-            <p className="text-muted-foreground flex gap-2.5 text-pretty text-sm leading-relaxed">
-              <ShieldCheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p className="text-muted-foreground flex gap-l text-pretty text-body-m">
+              <ShieldCheckIcon className="mt-xxs size-4 shrink-0" aria-hidden="true" />
               {t("setup.privacy")}
             </p>
           )}
           {errorKey && (
-            <p className="text-destructive text-sm" role="alert">
-              {t(errorKey)}
-            </p>
+            <Alert variant="error">
+              <TriangleAlertIcon />
+              <AlertDescription>{t(errorKey)}</AlertDescription>
+            </Alert>
           )}
           {errorKey === "errors.reauthenticate" && <PasskeyReauthenticate />}
         </DialogPanel>
-        <DialogFooter variant="bare" className="sm:flex-col-reverse">
+        <DialogFooter>
           {!mutation.isSuccess && (
-            <Button size="lg" variant="ghost" onClick={close} disabled={mutation.isPending}>
+            <Button data-dismiss variant="ghost" onClick={close} disabled={mutation.isPending}>
               {t("setup.later")}
             </Button>
           )}
           <Button
             ref={actionRef}
-            size="xl"
-            className="w-full"
             onClick={mutation.isSuccess ? close : () => mutation.mutate()}
             disabled={mutation.isPending || errorKey === "errors.reauthenticate"}
             isPending={mutation.isPending}

@@ -6,7 +6,8 @@ import { useMutation } from "@tanstack/react-query";
 import { LockIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Alert, AlertDescription, Button, Checkbox, Label } from "@louez/ui";
+import { Alert, AlertDescription, Button, Card, Checkbox, Label } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { Price } from "@/components/storefront/ui/price";
 import { SectionHeader } from "@/components/storefront/ui/section-header";
@@ -103,21 +104,21 @@ export const PaymentRequestPage = ({
         title={t("amountDue")}
         description={t("subtitle", { number: reservation.number })}
       />
-      <div className="flex flex-col gap-4 rounded-2xl bg-card p-4 shadow-card sm:p-6">
-        <div className="flex flex-col items-center gap-1 rounded-2xl bg-muted p-4 text-center">
-          <span className="text-xs text-muted-foreground">
+      <Card variant="raised" className="gap-xl p-(--card-padding)">
+        <div className="flex flex-col items-center gap-xs corner-xl bg-muted p-xl text-center">
+          <span className="text-body-s text-muted-foreground">
             {t(`requestKind.${paymentRequest.type}`)}
           </span>
           <Price amount={paymentRequest.amount} size="xl" tone="primary" />
         </div>
 
-        <p className="text-pretty text-sm text-muted-foreground">
+        <p className="text-pretty text-body-m text-muted-foreground">
           {t("greeting", { name: customerFirstName, store: storeName })}
         </p>
 
         {requiresContractAcceptance ? (
-          <div className="flex flex-col gap-1">
-            <div className="flex min-h-11 items-center gap-3">
+          <div className="flex flex-col gap-xs">
+            <div className="flex min-h-11 items-center gap-l">
               <Checkbox
                 id="accept-contract"
                 checked={contractAccepted}
@@ -128,7 +129,7 @@ export const PaymentRequestPage = ({
                 aria-invalid={showAcceptanceError}
                 aria-describedby={showAcceptanceError ? "accept-contract-error" : undefined}
               />
-              <Label htmlFor="accept-contract" className="text-sm font-normal">
+              <Label htmlFor="accept-contract" className="text-body-m font-regular">
                 {t.rich("acceptContractRich", {
                   terms: (chunks) => (
                     <StorefrontLink
@@ -143,9 +144,9 @@ export const PaymentRequestPage = ({
               </Label>
             </div>
             {showAcceptanceError ? (
-              <p id="accept-contract-error" className="text-xs text-destructive">
+              <FieldError id="accept-contract-error" className="text-body-s">
                 {t("acceptContractRequired")}
-              </p>
+              </FieldError>
             ) : null}
           </div>
         ) : null}
@@ -167,8 +168,8 @@ export const PaymentRequestPage = ({
           {t("payButton", { amount: formattedAmount })}
         </Button>
 
-        <p className="text-center text-xs text-muted-foreground">{t("securePayment")}</p>
-      </div>
+        <p className="text-center text-body-s text-muted-foreground">{t("securePayment")}</p>
+      </Card>
     </>
   );
 };

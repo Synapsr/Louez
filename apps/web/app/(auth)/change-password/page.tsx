@@ -3,9 +3,13 @@ import { redirect } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
 
+import { LouezLockup } from "@/components/shared/louez-lockup";
+import { Matiere } from "@/components/shared/matiere";
 import { auth, passwordChangeSession } from "@/lib/auth";
 import { internalPath } from "@/lib/utils/util.url";
 
+import { AuthLagonScope } from "../auth-lagon-scope";
+import { LOGIN_SKIES, pickLoginSky } from "../login/_components/login-panel";
 import { RequiredPasswordChangeForm } from "./_components/required-password-change-form";
 
 // Reads the session: request-bound, like the sign-in page.
@@ -37,12 +41,24 @@ const ChangePasswordPage = async ({
   const { callbackUrl } = await searchParams;
   const returnTo = internalPath([callbackUrl].flat()[0]);
 
+  // The sign-in's frame: the lockup over a centred column, a sky beside it.
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <RequiredPasswordChangeForm email={session.user.email} returnTo={returnTo} />
-      </div>
-    </main>
+    <AuthLagonScope>
+      <main className="flex min-h-screen p-m">
+        <div className="bg-background flex flex-1 flex-col items-center p-xxl lg:p-[calc(var(--space-xxl)*2)]">
+          <LouezLockup className="w-full" />
+          <div className="my-auto w-full max-w-md py-xxl">
+            <RequiredPasswordChangeForm email={session.user.email} returnTo={returnTo} />
+          </div>
+          {/* The lockup's twin, so the form stays centred on the column. */}
+          <div aria-hidden className="h-7 shrink-0" />
+        </div>
+        <Matiere
+          settings={LOGIN_SKIES[pickLoginSky()]}
+          className="hidden overflow-hidden corner-xl lg:flex lg:w-1/2"
+        />
+      </main>
+    </AuthLagonScope>
   );
 };
 

@@ -1,126 +1,124 @@
-'use client'
+"use client";
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition } from "react";
 
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-import { ChevronRight, Zap } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { CalendarDays, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@louez/ui'
+import { Alert, AlertDescription, Button } from "@louez/ui";
 
-import { switchToPayAsYouGo } from './actions'
-import { PayAsYouGoPricing, type PricingBand } from './pay-as-you-go-pricing'
+import { SettingsSection } from "@/components/dashboard/settings-section";
+
+import { switchToPayAsYouGo } from "./actions";
+import { PayAsYouGoPricing, type PricingBand } from "./pay-as-you-go-pricing";
 
 type PayAsYouGoPreviewProps = {
   /** True when the store has an active paid plan → activation is deferred. */
-  isPaidPlan: boolean
+  isPaidPlan: boolean;
 } & (
   | {
       /** Louez's own pricing, for a store Louez's legacy code bills. */
-      flatRateCents: number | null
-      bands: PricingBand[]
-      currency: string
-      offerLabel?: undefined
+      flatRateCents: number | null;
+      bands: PricingBand[];
+      currency: string;
+      offerLabel?: undefined;
     }
   | {
       /**
        * For a store the billing service bills: the service's words for the offer it
        * returns to, in place of Louez's pricing; null until Louez holds a policy.
        */
-      offerLabel: string | null
+      offerLabel: string | null;
     }
-)
+);
 
+/**
+ * The switch to pay-as-you-go, before it is made: laid out like the current plan's
+ * card (the name, what it costs, the action on the right), then how it bills.
+ */
 export function PayAsYouGoPreview(props: PayAsYouGoPreviewProps) {
-  const { isPaidPlan } = props
-  const t = useTranslations('dashboard.settings.subscription.payAsYouGo')
-  const tBilling = useTranslations('dashboard.settings.billing')
-  const router = useRouter()
-  const [isPending, startTransition] = useTransition()
-  const [error, setError] = useState(false)
+  const { isPaidPlan } = props;
+  const t = useTranslations("dashboard.settings.subscription");
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState(false);
 
   const handleActivate = () => {
-    setError(false)
+    setError(false);
     startTransition(async () => {
-      const result = await switchToPayAsYouGo()
+      const result = await switchToPayAsYouGo();
       if (result?.error) {
-        setError(true)
-        return
+        setError(true);
+        return;
       }
-      router.push('/dashboard/settings/subscription')
-      router.refresh()
-    })
-  }
+      router.push("/dashboard/settings/subscription");
+      router.refresh();
+    });
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       <Link
         href="/dashboard/settings/subscription"
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-xs text-body-m"
       >
-        <ChevronRight className="h-4 w-4 rotate-180" />
-        {t('backToPlans')}
+        <ChevronRight className="size-4 rotate-180" />
+        {t("payAsYouGo.backToPlans")}
       </Link>
 
-      <div>
-        <h2 className="flex items-center gap-2 text-xl font-semibold">
-          <Zap className="h-5 w-5" />
-          {t('previewTitle')}
-        </h2>
-        <p className="text-muted-foreground">{t('previewDescription')}</p>
-      </div>
+      {error && (
+        <Alert variant="error">
+          <AlertDescription>{t("payAsYouGo.switchError")}</AlertDescription>
+        </Alert>
+      )}
 
-      {props.offerLabel === undefined ? (
+      <SettingsSection>
+        <div className="min-w-0 space-y-xl">
+          <div className="flex flex-col gap-l @xl/section:flex-row @xl/section:items-start @xl/section:justify-between">
+            <div className="min-w-0 space-y-xs">
+              <div className="flex flex-wrap items-baseline gap-x-m gap-y-xs">
+                <h2 className="text-display-xxs font-heavy">{t("payAsYouGo.previewTitle")}</h2>
+                {props.offerLabel !== undefined && (
+                  <span className="text-muted-foreground text-body-l">
+                    {props.offerLabel ?? t("currentPlan.offerPending")}
+                  </span>
+                )}
+              </div>
+              <p className="text-muted-foreground text-body-m">
+                {t("payAsYouGo.previewDescription")}
+              </p>
+            </div>
+            <Button className="shrink-0" onClick={handleActivate} isPending={isPending}>
+              {t("payAsYouGo.activate")}
+            </Button>
+          </div>
+
+          <div className="space-y-s">
+            <p className="text-body-m font-medium">{t("payAsYouGo.previewHowTitle")}</p>
+            <p className="text-muted-foreground max-w-prose text-body-m">
+              {t("payAsYouGo.previewHowDescription")}
+            </p>
+          </div>
+
+          {isPaidPlan && (
+            <p className="text-muted-foreground flex max-w-prose items-start gap-m text-body-m">
+              <CalendarDays aria-hidden className="mt-xxs size-4 shrink-0" />
+              {t("payAsYouGo.deferredNote")}
+            </p>
+          )}
+        </div>
+      </SettingsSection>
+
+      {props.offerLabel === undefined && (
         <PayAsYouGoPricing
           flatRateCents={props.flatRateCents}
           bands={props.bands}
           currency={props.currency}
         />
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardDescription>{tBilling('offerTitle')}</CardDescription>
-            {props.offerLabel ? (
-              <CardTitle className="text-2xl">{props.offerLabel}</CardTitle>
-            ) : (
-              <CardDescription>{tBilling('offerPending')}</CardDescription>
-            )}
-          </CardHeader>
-        </Card>
       )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('previewHowTitle')}</CardTitle>
-          <CardDescription>{t('previewHowDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {error && (
-            <Alert variant="error">
-              <AlertDescription>{t('switchError')}</AlertDescription>
-            </Alert>
-          )}
-          {isPaidPlan && (
-            <Alert variant="warning">
-              <AlertDescription>{t('deferredNote')}</AlertDescription>
-            </Alert>
-          )}
-          <Button onClick={handleActivate} isPending={isPending}>
-            {t('activate')}
-          </Button>
-        </CardContent>
-      </Card>
     </div>
-  )
+  );
 }

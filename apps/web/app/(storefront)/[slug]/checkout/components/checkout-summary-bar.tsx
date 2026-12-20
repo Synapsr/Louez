@@ -41,16 +41,16 @@ export const CheckoutSummaryBar = (props: CheckoutSummaryBarProps) => {
     <Collapsible
       open={open}
       onOpenChange={setOpen}
-      className="rounded-2xl bg-card shadow-card lg:hidden"
+      className="corner-xl bg-card shadow-card lg:hidden"
     >
-      <CollapsibleTrigger className="flex min-h-14 w-full items-center gap-3 px-4 text-left">
+      <CollapsibleTrigger className="flex min-h-14 w-full items-center gap-l px-xl text-left">
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-medium">
+          <span className="truncate text-body-m font-medium">
             {t("summary")} · <Price amount={totals.total} size="sm" />
           </span>
-          {dates && <span className="truncate text-xs text-muted-foreground">{dates}</span>}
+          {dates && <span className="truncate text-body-s text-muted-foreground">{dates}</span>}
         </div>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-body-s text-muted-foreground">
           {open ? t("summaryBar.hide") : t("summaryBar.show")}
         </span>
         <ChevronDown
@@ -62,7 +62,7 @@ export const CheckoutSummaryBar = (props: CheckoutSummaryBarProps) => {
         />
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <CheckoutOrderSummary {...props} variant="bare" className="border-t px-4 pt-4 pb-4" />
+        <CheckoutOrderSummary {...props} variant="bare" className="edge-t-s px-xl pt-xl pb-xl" />
       </CollapsiblePanel>
     </Collapsible>
   );

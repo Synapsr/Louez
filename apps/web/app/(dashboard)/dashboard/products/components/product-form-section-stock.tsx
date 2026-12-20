@@ -2,30 +2,28 @@
 
 import { useMemo } from "react";
 
-import Link from "next/link";
-
 import { useTranslations } from "next-intl";
 
 import type { StockKindChangeBlocker } from "@louez/db";
 import {
-  Button,
   Card,
   CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
+  InputQuantity,
 } from "@louez/ui";
-import { DatabaseIcon } from "@louez/ui/icons";
+import { IconTile } from "@louez/ui/components/icon-tile";
 
 import { UnitTrackingEditor } from "@/components/dashboard/unit-tracking-editor";
 
-import { useChoiceStep } from "../hooks/use-choice-step";
-import { useProductKindLabels } from "../hooks/use-product-kind-labels";
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
 import { getStockOption } from "../utils/util.product-kind-choices";
-import { ProductFormChoiceHeaderAction } from "./product-form-choice-header-action";
+import { ProductFormCardNumber } from "./product-form-card-number";
 import { ProductFormStockChoice } from "./product-form-stock-choice";
+import { ProductFormStockSwitch } from "./product-form-stock-switch";
+import { STOCK_OPTION_ICONS } from "./product-kind.constants";
 
 type QuantityFieldMeta = {
   errorMap?: Record<string, unknown>;
@@ -41,6 +39,16 @@ interface ProductFormSectionStockProps {
   showValidationErrors?: boolean;
   /** The member may delete catalog variants and their values. */
   canDelete?: boolean;
+  /**
+   * The product page (its Stock tab or « Gérer le stock » dialog): the way the
+   * stock is followed is the card's first block, not a small header menu.
+   */
+  prominentMode?: boolean;
+  /**
+   * The « Gérer le stock » dialog is the frame: no card at all (its edge
+   * doubled the blocks' own), and no title, the dialog's names it.
+   */
+  inDialog?: boolean;
 }
 
 export function ProductFormSectionStock({
@@ -52,22 +60,24 @@ export function ProductFormSectionStock({
   disabled,
   showValidationErrors = false,
   canDelete = false,
+  prominentMode = false,
+  inDialog = false,
 }: ProductFormSectionStockProps) {
   const t = useTranslations("dashboard.products.form");
-  const tInventory = useTranslations("dashboard.inventory.productScoped");
 
-  // A new product opens on the stock choice, unless the form already carries
-  // one; an existing product opens on its stock.
-  const step = useChoiceStep(
-    Boolean(productId) ||
-      (watchedValues.stockKind ?? "returnable") !== "returnable" ||
-      Boolean(watchedValues.trackUnits) ||
-      (watchedValues.units?.length ?? 0) > 0 ||
-      (parseInt(watchedValues.quantity || "1", 10) || 1) > 1,
-  );
-
-  const labels = useProductKindLabels();
   const option = getStockOption(watchedValues);
+  // « Sans suivi » keeps its four cards: they are the answer, already prominent.
+  const showsModeBlock = prominentMode && option !== "untracked";
+  const OptionIcon = STOCK_OPTION_ICONS[option];
+
+  // Typing a quantity clears the « required » error the last submit left on it.
+  const setQuantity = (value: string) => {
+    form.setFieldMeta("quantity", (prev: QuantityFieldMeta | undefined) => ({
+      ...prev,
+      errorMap: { ...prev?.errorMap, onSubmit: undefined },
+    }));
+    form.setFieldValue("quantity", value);
+  };
 
   // "Vélo gravel VFD" → "VELO-" : accent-stripped first word, used as the
   // suggested reference prefix for generated units.
@@ -82,81 +92,118 @@ export function ProductFormSectionStock({
     return firstWord ? `${firstWord}-` : "";
   }, [watchedValues.name]);
 
-  const description = step.isChoosing
-    ? t("stockKindQuestion")
-    : option === "untracked"
-      ? t("untrackedStockHelp")
-      : option === "consumable"
-        ? t("consumableQuantityHelp")
-        : t("quantityHelp");
+  const modeBlock = (
+    <ProductFormStockSwitch
+      variant="block"
+      form={form}
+      watchedValues={watchedValues}
+      productId={productId}
+      stockKindChangeBlockers={stockKindChangeBlockers}
+      disabled={disabled}
+    />
+  );
+
+  // What the card asks, by the way the stock is followed.
+  const body =
+    option === "untracked" ? (
+      // Nothing to fill in: the answer is the choice itself, so the four
+      // cards stay, the chosen one ticked; they replace the header menu.
+      <ProductFormStockChoice
+        form={form}
+        watchedValues={watchedValues}
+        productId={productId}
+        stockKindChangeBlockers={stockKindChangeBlockers}
+        showCurrent
+        disabled={disabled}
+        invalid={false}
+        onChosen={() => undefined}
+      />
+    ) : option === "units" ? (
+      <UnitTrackingEditor
+        canDelete={canDelete}
+        currency={currency}
+        trackUnits
+        bookingAttributeAxes={watchedValues.bookingAttributeAxes || []}
+        onBookingAttributeAxesChange={(axes) => form.setFieldValue("bookingAttributeAxes", axes)}
+        units={watchedValues.units || []}
+        onChange={(units) => form.setFieldValue("units", units)}
+        quantity={watchedValues.quantity || "1"}
+        onQuantityChange={setQuantity}
+        defaultPrefix={defaultPrefix}
+        disabled={disabled}
+        showValidationErrors={showValidationErrors}
+        productId={productId}
+      />
+    ) : (
+      // One block for the one thing to set: the option's icon, the field's
+      // name and what the count means for this option, the stepper on the
+      // right — on the muted tint of the app's insets, so the block reads against the white card.
+      <div className="bg-muted/70 flex flex-wrap items-center gap-x-xl max-sm:items-start gap-y-l corner-l p-xl">
+        <IconTile size="lg" tone="primary" variant="key">
+          <OptionIcon />
+        </IconTile>
+        <div className="flex min-w-0 flex-1 basis-48 flex-col gap-xxs">
+          <p className="text-body-m font-heavy">{t("unitTracking.quantityLabel")}</p>
+          <p className="text-muted-foreground text-body-m">
+            {option === "consumable"
+              ? t("consumableQuantityHelp")
+              : t("unitTracking.modeQuantityDescription")}
+          </p>
+        </div>
+        <InputQuantity
+          variant="field"
+          className="max-sm:ms-[calc(var(--space-xxl)*7/3)]"
+          value={parseInt(watchedValues.quantity || "1", 10) || 1}
+          onChange={(next) => setQuantity(String(next))}
+          min={1}
+          disabled={disabled}
+          ariaLabel={t("unitTracking.quantityLabel")}
+        />
+      </div>
+    );
+
+  // In the dialog, the blocks alone, one after the other.
+  if (inDialog) {
+    return (
+      <div className="space-y-xxl">
+        {showsModeBlock ? modeBlock : null}
+        {body}
+      </div>
+    );
+  }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <DatabaseIcon className="text-primary h-5 w-5 shrink-0 stroke-2" />
+        <CardTitle className="flex items-center gap-m">
+          <ProductFormCardNumber value={3} />
           {t("stock")}
         </CardTitle>
-        <CardDescription>{description}</CardDescription>
-        <CardAction className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-          <ProductFormChoiceHeaderAction
-            step={step}
-            choice={labels.stock[option]}
-            disabled={disabled}
-          />
-          {productId && option !== "untracked" && !step.isChoosing ? (
-            <Button
-              variant="outline"
-              size="sm"
-              render={<Link href={`/dashboard/products/${productId}`} />}
-            >
-              <DatabaseIcon className="h-4 w-4" />
-              {tInventory("openInventory")}
-            </Button>
-          ) : null}
+        {showsModeBlock ? null : (
+          <CardDescription className="max-sm:col-span-2">{t("stockKindQuestion")}</CardDescription>
+        )}
+        {/* On a phone the action box dissolves into the header grid, as on the
+            pricing card: the answer beside the title, so the question keeps the
+            card's width. On the product page of a product tracking units,
+            this card is the « Gérer le stock » dialog. */}
+        <CardAction className="flex min-w-0 flex-wrap items-center justify-end gap-m max-sm:contents">
+          {option === "untracked" || showsModeBlock ? null : (
+            <div className="max-sm:col-start-2 max-sm:row-start-1">
+              <ProductFormStockSwitch
+                form={form}
+                watchedValues={watchedValues}
+                productId={productId}
+                stockKindChangeBlockers={stockKindChangeBlockers}
+                disabled={disabled}
+              />
+            </div>
+          )}
         </CardAction>
       </CardHeader>
 
-      {step.isChoosing ? (
-        <CardContent>
-          <ProductFormStockChoice
-            form={form}
-            watchedValues={watchedValues}
-            productId={productId}
-            stockKindChangeBlockers={stockKindChangeBlockers}
-            showCurrent={step.isAnswered}
-            disabled={disabled}
-            invalid={showValidationErrors}
-            onChosen={step.answer}
-          />
-        </CardContent>
-      ) : option === "untracked" ? null : (
-        <CardContent className="space-y-6">
-          <UnitTrackingEditor
-            canDelete={canDelete}
-            currency={currency}
-            trackUnits={option === "units"}
-            bookingAttributeAxes={watchedValues.bookingAttributeAxes || []}
-            onBookingAttributeAxesChange={(axes) =>
-              form.setFieldValue("bookingAttributeAxes", axes)
-            }
-            units={watchedValues.units || []}
-            onChange={(units) => form.setFieldValue("units", units)}
-            quantity={watchedValues.quantity || "1"}
-            onQuantityChange={(value) => {
-              form.setFieldMeta("quantity", (prev: QuantityFieldMeta | undefined) => ({
-                ...prev,
-                errorMap: { ...prev?.errorMap, onSubmit: undefined },
-              }));
-              form.setFieldValue("quantity", value);
-            }}
-            defaultPrefix={defaultPrefix}
-            disabled={disabled}
-            showValidationErrors={showValidationErrors}
-            productId={productId}
-          />
-        </CardContent>
-      )}
+      {showsModeBlock ? <CardContent className="mb-xxl">{modeBlock}</CardContent> : null}
+
+      <CardContent>{body}</CardContent>
     </Card>
   );
 }

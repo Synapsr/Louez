@@ -48,8 +48,10 @@ export const SketchHeader = ({
       {websiteUrl ? (
         <span
           className={cn(
-            "flex h-9 shrink-0 items-center gap-1.5 rounded-full border transition-colors duration-300",
-            phone ? "w-9 justify-center" : "px-3",
+            "flex h-9 shrink-0 items-center gap-s",
+            "corner-full edge-s",
+            "transition-colors duration-300",
+            phone ? "w-9 justify-center" : "px-l",
             p.line,
             p.textSoft,
           )}
@@ -61,7 +63,7 @@ export const SketchHeader = ({
       {logoUrl ? (
         <img src={logoUrl} alt="" className="h-9 w-auto max-w-32 object-contain" />
       ) : (
-        <span className="truncate text-base font-semibold tracking-tight">{name}</span>
+        <span className="truncate text-body-l font-heavy">{name}</span>
       )}
     </>
   );
@@ -69,22 +71,28 @@ export const SketchHeader = ({
   const capsule = (
     <div
       className={cn(
-        "flex h-12 items-center rounded-full border p-0.5 transition-colors duration-300",
+        "flex h-12 items-center",
+        "corner-full edge-s p-xxs",
+        "transition-colors duration-300",
         p.line,
         p.surface,
         phone ? "w-full" : "w-full max-w-xl",
       )}
     >
-      <div className="flex h-10 min-w-0 flex-1 items-center ps-4 pe-1">
+      <div className="flex h-10 min-w-0 flex-1 items-center ps-xl pe-xs">
         <SketchBar className={cn("h-3 w-36", p.fill)} />
       </div>
       <span aria-hidden className={cn("h-6 w-px shrink-0", p.fill)} />
-      <div className={cn("flex h-10 shrink-0 items-center gap-2 px-3", p.textSoft)}>
+      <div className={cn("flex h-10 shrink-0 items-center gap-m px-l", p.textSoft)}>
         <CalendarIcon className="size-4" />
         <SketchBar className={cn("h-3 w-28", p.fill)} />
       </div>
       <span
-        className="ms-1 flex size-10 shrink-0 items-center justify-center rounded-full transition-colors duration-300"
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center",
+          "ms-xs corner-full",
+          "transition-colors duration-300",
+        )}
         style={{ backgroundColor: primaryColor, color: onPrimary }}
       >
         <SearchIcon className="size-4" />
@@ -93,30 +101,30 @@ export const SketchHeader = ({
   );
 
   const actions = (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-xs">
       {showPhone ? (
-        <span className={cn("flex size-12 items-center justify-center rounded-full", p.text)}>
+        <span className={cn("flex size-12 items-center justify-center corner-full", p.text)}>
           <PhoneIcon className="size-5" />
         </span>
       ) : null}
-      <span
-        className={cn("relative flex size-12 items-center justify-center rounded-full", p.text)}
-      >
+      <span className={cn("relative flex size-12 items-center justify-center corner-full", p.text)}>
         <ShoppingBagIcon className="size-5" />
         <span
-          className="absolute top-1.5 right-1.5 size-4 rounded-full transition-colors duration-300"
+          className="absolute top-1.5 right-1.5 size-4 corner-full transition-colors duration-300"
           style={{ backgroundColor: primaryColor }}
         />
       </span>
       <span
         className={cn(
-          "flex h-12 items-center gap-2 rounded-full border px-1.5 transition-colors duration-300",
-          phone ? "border-transparent" : cn(p.line, "ps-3"),
+          "flex h-12 items-center gap-m",
+          "corner-full edge-s px-s",
+          "transition-colors duration-300",
+          phone ? "border-transparent" : cn(p.line, "ps-l"),
         )}
       >
         {phone ? null : <SketchBar className={cn("h-3 w-20", p.fill)} />}
         <span
-          className="flex size-8 items-center justify-center rounded-full transition-colors duration-300"
+          className="flex size-8 items-center justify-center corner-full transition-colors duration-300"
           style={{ backgroundColor: primaryColor, color: onPrimary }}
         >
           <UserIcon className="size-4" />
@@ -127,20 +135,20 @@ export const SketchHeader = ({
 
   return (
     <div
-      className={cn("border-b transition-colors duration-300", p.line, p.page)}
+      className={cn("edge-b-s transition-colors duration-300", p.line, p.page)}
       data-slot="sketch-header"
     >
       {phone ? (
-        <div className="flex flex-col gap-2 px-4 py-3">
-          <div className="flex h-11 items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-3">{logo}</div>
+        <div className="flex flex-col gap-m px-xl py-l">
+          <div className="flex h-11 items-center justify-between gap-m">
+            <div className="flex min-w-0 items-center gap-l">{logo}</div>
             {actions}
           </div>
           {capsule}
         </div>
       ) : (
-        <div className="relative mx-auto flex h-18 w-full max-w-7xl items-center justify-between gap-3 px-8">
-          <div className="flex min-w-0 items-center gap-3">{logo}</div>
+        <div className="relative mx-auto flex h-18 w-full max-w-7xl items-center justify-between gap-l px-[calc(var(--space-xxl)*4/3)]">
+          <div className="flex min-w-0 items-center gap-l">{logo}</div>
           <div className="absolute top-1/2 left-1/2 w-full max-w-xl -translate-x-1/2 -translate-y-1/2">
             {capsule}
           </div>

@@ -1,22 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { format } from "date-fns";
-import { CalendarRange, Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { BusinessHours, SeasonalBusinessHours } from "@louez/types";
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@louez/ui";
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 
-import { EmptyState } from "@/components/ui/empty-state";
+import { SettingsSection } from "@/components/dashboard/settings-section";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { SeasonalScheduleDialog } from "./seasonal-schedule-dialog";
@@ -66,83 +59,84 @@ export const SeasonalSchedulesCard = ({
     setEditingIndex(null);
   };
 
+  const iconButton = (label: string, onClick: () => void, icon: ReactNode, danger = false) => (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={
+              danger
+                ? "text-muted-foreground hover:text-destructive shrink-0"
+                : "text-muted-foreground hover:text-foreground shrink-0"
+            }
+            onClick={onClick}
+            aria-label={label}
+          />
+        }
+      >
+        {icon}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+
   return (
-    <Card className="min-w-0">
-      <CardHeader>
-        <div className="flex min-w-0 items-center justify-between gap-4">
-          <div className="min-w-0 space-y-1">
-            <CardTitle className="flex min-w-0 items-center gap-2">
-              <CalendarRange className="h-5 w-5 shrink-0" />
-              {t("seasonal.title")}
-            </CardTitle>
-            <CardDescription>{t("seasonal.description")}</CardDescription>
-          </div>
-          <Button type="button" size="sm" variant="outline" onClick={openCreate}>
-            <Plus className="mr-1.5 h-4 w-4" />
+    <>
+      <SettingsSection
+        title={t("seasonal.title")}
+        description={t("seasonal.description")}
+        action={
+          <Button type="button" variant="outline" onClick={openCreate}>
+            <Plus className="size-4" />
             {t("seasonal.add")}
           </Button>
-        </div>
-      </CardHeader>
-
-      <CardContent className="min-w-0">
+        }
+      >
         {seasons.length === 0 ? (
-          <EmptyState
-            icon={CalendarRange}
-            title={t("seasonal.emptyTitle")}
-            description={t("seasonal.emptyDescription")}
-            className="py-8"
-          />
-        ) : (
-          <div className="space-y-2">
-            {seasons.map((season, index) => {
-              const openDays = Object.values(season.schedule).filter((day) => day.isOpen).length;
-              return (
-                <div
-                  key={season.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border p-3"
-                >
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="truncate text-sm font-medium">{season.name}</p>
-                    <p className="text-muted-foreground text-xs">
-                      {format(new Date(`${season.startDate}T12:00:00`), "dd MMM yyyy", {
-                        locale: dateLocale,
-                      })}
-                      {" – "}
-                      {format(new Date(`${season.endDate}T12:00:00`), "dd MMM yyyy", {
-                        locale: dateLocale,
-                      })}
-                      {" · "}
-                      {t("seasonal.openDaysCount", { count: openDays })}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => openEdit(index)}
-                      aria-label={t("seasonal.editTitle")}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => onRemove(index)}
-                      aria-label={t("seasonal.delete")}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="space-y-xxs">
+            <p className="text-body-m font-medium">{t("seasonal.emptyTitle")}</p>
+            <p className="text-muted-foreground text-body-m">{t("seasonal.emptyDescription")}</p>
           </div>
+        ) : (
+          seasons.map((season, index) => {
+            const openDays = Object.values(season.schedule).filter((day) => day.isOpen).length;
+            return (
+              <div key={season.id} className="flex min-w-0 items-start justify-between gap-xl">
+                <div className="min-w-0 space-y-xxs">
+                  <p className="truncate text-body-m font-medium">{season.name}</p>
+                  <p className="text-muted-foreground text-body-m tabular-nums">
+                    {format(new Date(`${season.startDate}T12:00:00`), "dd MMM yyyy", {
+                      locale: dateLocale,
+                    })}
+                    {" – "}
+                    {format(new Date(`${season.endDate}T12:00:00`), "dd MMM yyyy", {
+                      locale: dateLocale,
+                    })}
+                    {" · "}
+                    {t("seasonal.openDaysCount", { count: openDays })}
+                  </p>
+                </div>
+                <div className="-my-s flex shrink-0 items-center gap-xs">
+                  {iconButton(
+                    t("seasonal.editTitle"),
+                    () => openEdit(index),
+                    <Pencil className="size-4" />,
+                  )}
+                  {iconButton(
+                    t("seasonal.delete"),
+                    () => onRemove(index),
+                    <Trash2 className="size-4" />,
+                    true,
+                  )}
+                </div>
+              </div>
+            );
+          })
         )}
-      </CardContent>
+      </SettingsSection>
 
       {dialogOpen ? (
         <SeasonalScheduleDialog
@@ -154,6 +148,6 @@ export const SeasonalSchedulesCard = ({
           onSave={handleSave}
         />
       ) : null}
-    </Card>
+    </>
   );
 };

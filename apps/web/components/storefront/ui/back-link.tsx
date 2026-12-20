@@ -24,7 +24,11 @@ export const BackLink = ({ href, className, children }: BackLinkProps) => {
     <StorefrontLink
       href={href}
       className={cn(
-        "-ml-1 inline-flex min-h-11 items-center gap-1.5 pr-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground",
+        "inline-flex min-h-11 items-center gap-s",
+        "-ml-xs pr-m",
+        "text-body-m",
+        "text-muted-foreground transition-colors",
+        "hover:text-foreground focus-visible:text-foreground",
         className,
       )}
       data-slot="back-link"

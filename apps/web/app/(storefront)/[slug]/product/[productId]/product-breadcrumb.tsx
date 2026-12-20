@@ -16,7 +16,12 @@ interface ProductBreadcrumbProps {
 }
 
 /** Home / Catalogue / Catégorie / Produit — the crawlable path above the page. */
-export const ProductBreadcrumb = ({ productName, category, className, getHref }: ProductBreadcrumbProps) => {
+export const ProductBreadcrumb = ({
+  productName,
+  category,
+  className,
+  getHref,
+}: ProductBreadcrumbProps) => {
   const t = useTranslations("storefront.product.breadcrumb");
   const links = [
     { href: "/", label: t("home") },
@@ -28,7 +33,7 @@ export const ProductBreadcrumb = ({ productName, category, className, getHref }:
 
   return (
     <nav aria-label={t("label")} className={cn("min-w-0", className)}>
-      <ol className="flex min-w-0 items-center gap-x-2 whitespace-nowrap text-sm text-muted-foreground">
+      <ol className="flex min-w-0 items-center gap-x-m whitespace-nowrap text-body-m text-muted-foreground">
         {links.map((link) => (
           <li key={link.href} className="contents">
             <StorefrontLink

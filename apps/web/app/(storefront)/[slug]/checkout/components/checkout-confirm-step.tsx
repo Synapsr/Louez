@@ -13,7 +13,9 @@ import {
   Label,
   StepContent,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { PaymentMethodBadges } from "@/components/storefront/product/payment-method-badges";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import { withForm } from "@/hooks/form/form";
@@ -69,6 +71,8 @@ interface CheckoutConfirmStepProps {
   /** Direction the step flow moved in, for the entrance animation. */
   stepDirection: "forward" | "backward";
   termsPrefetch?: boolean;
+  /** In a simulation, no real terms page or payment is opened. */
+  simulatedPaymentLabel?: string;
 }
 
 export const CheckoutConfirmStep = withForm({
@@ -96,6 +100,7 @@ export const CheckoutConfirmStep = withForm({
     onEditDetails,
     stepDirection,
     termsPrefetch,
+    simulatedPaymentLabel,
   }) => {
     const t = useTranslations("storefront.checkout");
     const tCart = useTranslations("storefront.cart");
@@ -135,19 +140,17 @@ export const CheckoutConfirmStep = withForm({
 
     return (
       <>
-        <StepContent className="flex flex-col gap-6" direction={stepDirection}>
-          <h2 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
-            {t("steps.confirm")}
-          </h2>
+        <StepContent className="flex flex-col gap-xxl" direction={stepDirection}>
+          <SectionHeader title={t("steps.confirm")} level="h2" className="mb-zero sm:mb-zero" />
 
-          <div className="flex flex-col gap-1 rounded-2xl bg-muted p-4 text-sm">
-            <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-xs corner-xl bg-muted p-xl text-body-m">
+            <div className="flex items-center justify-between gap-l">
               <span className="font-medium">{t("customerInfo")}</span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="text-muted-foreground"
+                className="text-foreground/60"
                 onClick={onEditContact}
               >
                 {t("modify")}
@@ -159,14 +162,14 @@ export const CheckoutConfirmStep = withForm({
             <p>
               {values.firstName} {values.lastName}
             </p>
-            <p className="text-muted-foreground">{values.email}</p>
-            <p className="text-muted-foreground">{values.phone}</p>
+            <p className="text-foreground/60">{values.email}</p>
+            <p className="text-foreground/60">{values.phone}</p>
             {values.address && (
-              <p className="text-muted-foreground">
+              <p className="text-foreground/60">
                 {values.address}, {values.postalCode} {values.city}
               </p>
             )}
-            {logisticsLabel && <p className="text-muted-foreground">{logisticsLabel}</p>}
+            {logisticsLabel && <p className="text-foreground/60">{logisticsLabel}</p>}
           </div>
 
           {detailsLines && onEditDetails && (
@@ -180,7 +183,7 @@ export const CheckoutConfirmStep = withForm({
           {advanceNoticeIssue && (
             <Alert variant="warning">
               <AlertTitle>{t("advanceNotice.title")}</AlertTitle>
-              <AlertDescription className="flex flex-col gap-3">
+              <AlertDescription className="flex flex-col gap-l">
                 <p>
                   {t("advanceNotice.guidance", {
                     duration: advanceNoticeIssue.duration,
@@ -247,34 +250,38 @@ export const CheckoutConfirmStep = withForm({
             {(field) => {
               const showError = submissionAttempts > 0 && field.state.meta.errors.length > 0;
               return (
-                <div className="flex flex-col gap-1">
-                  <div className="flex min-h-11 items-center gap-3">
+                <div className="flex flex-col gap-xs">
+                  <div className="flex min-h-11 items-center gap-l">
                     <Checkbox
                       data-demo-target="checkout-accept-terms"
                       id={field.name}
                       checked={field.state.value}
                       onCheckedChange={(checked) => field.handleChange(Boolean(checked))}
                       aria-invalid={showError}
+                      aria-describedby={showError ? `${field.name}-error` : undefined}
                     />
-                    <Label htmlFor={field.name} className="text-sm font-normal">
+                    <Label htmlFor={field.name} className="text-body-m font-regular">
                       {t.rich("acceptCgvRich", {
-                        terms: (chunks) => (
-                          <StorefrontLink
-                            href="/terms"
-                            prefetch={termsPrefetch}
-                            target="_blank"
-                            className="underline underline-offset-2"
-                          >
-                            {chunks}
-                          </StorefrontLink>
-                        ),
+                        terms: (chunks) =>
+                          simulatedPaymentLabel ? (
+                            chunks
+                          ) : (
+                            <StorefrontLink
+                              href="/terms"
+                              prefetch={termsPrefetch}
+                              target="_blank"
+                              className="underline underline-offset-2"
+                            >
+                              {chunks}
+                            </StorefrontLink>
+                          ),
                       })}
                     </Label>
                   </div>
                   {showError && (
-                    <p className="text-xs text-destructive">
+                    <FieldError id={`${field.name}-error`} className="text-body-s">
                       {getFieldError(field.state.meta.errors[0])}
-                    </p>
+                    </FieldError>
                   )}
                 </div>
               );
@@ -283,17 +290,11 @@ export const CheckoutConfirmStep = withForm({
         </StepContent>
 
         <CheckoutStepActions>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={onBack}
-            className="h-12 lg:h-10"
-          >
+          <Button type="button" variant="outline" size="lg" onClick={onBack} touch="lg">
             <ChevronLeft data-slot="icon" />
             {t("back")}
           </Button>
-          <div className="flex min-w-0 flex-1 flex-col items-stretch gap-1 lg:flex-none lg:items-end">
+          <div className="flex min-w-0 flex-1 flex-col items-stretch gap-xs lg:flex-none lg:items-end">
             <Button
               type="submit"
               id={CHECKOUT_SUBMIT_ID}
@@ -302,21 +303,23 @@ export const CheckoutConfirmStep = withForm({
               isPending={isSubmitting}
               pendingContent={t("processing")}
               disabled={blockedReason !== null}
-              className="h-12 lg:h-10"
+              touch="lg"
             >
               {submitLabel.kind === "request" ? (
                 <Send data-slot="icon" />
               ) : (
                 <CreditCard data-slot="icon" />
               )}
-              {buttonLabel}
+              {simulatedPaymentLabel ?? buttonLabel}
             </Button>
-            {blockedMessage && <p className="text-xs text-muted-foreground">{blockedMessage}</p>}
+            {blockedMessage && (
+              <p className="text-body-s text-muted-foreground">{blockedMessage}</p>
+            )}
           </div>
         </CheckoutStepActions>
 
         {submitLabel.kind !== "request" ? (
-          <PaymentMethodBadges showSecureLabel className="mt-3 lg:hidden" />
+          <PaymentMethodBadges showSecureLabel className="mt-l lg:hidden" />
         ) : null}
       </>
     );

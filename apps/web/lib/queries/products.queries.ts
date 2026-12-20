@@ -46,9 +46,25 @@ export const productsQueries = {
         return { items, nextCursor: null };
       },
     }),
-  /** Reservations and unit downtimes of a product over a window. */
+  /**
+   * The pending, confirmed and ongoing reservations of a product not ended
+   * yet, read fresh each time archiving or deleting it is asked.
+   */
+  upcomingReservations: (id: string) =>
+    orpc.dashboard.products.listUpcomingReservations.queryOptions({
+      input: { id },
+      staleTime: 0,
+      // A member without access to reservations is refused: no retry, the
+      // action goes on without the list.
+      retry: false,
+    }),
+  /**
+   * Reservations and unit downtimes of a product over a window. The timeline
+   * reads them with `fetchQuery`, so no observer keeps them: they stay cached
+   * for the invalidation the timeline listens to (see its refresh effect).
+   */
   reservationTimeline: (input: { id: string; from: Date; to: Date }) =>
-    orpc.dashboard.products.getReservationTimeline.queryOptions({ input }),
+    orpc.dashboard.products.getReservationTimeline.queryOptions({ input, gcTime: Infinity }),
   /** One unit's events, assignments and downtimes. */
   unitHistory: (unitId: string) =>
     orpc.dashboard.products.getUnitHistory.queryOptions({

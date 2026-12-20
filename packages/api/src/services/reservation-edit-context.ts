@@ -113,6 +113,8 @@ function mapProduct(p: RawProduct) {
     tulipInsurable: Boolean(p.tulipMapping?.productId),
     pricingTiers: mapPricingTiers(p.pricingTiers),
     seasonalPricings: mapSeasonalPricings(p.seasonalPricings),
+    // Its axes' names, to read a line's chosen options ("Pointure : 38").
+    bookingAttributeAxes: p.bookingAttributeAxes ?? null,
     // The product as the server's catalogue holds it (`loadPricingCatalog`):
     // the form prices a line the edit adds with it, as the server does.
     catalogue: toPricingCatalogProduct(
@@ -201,7 +203,17 @@ export async function getDashboardReservationEditContext(params: {
         columns: { id: true, metadata: true },
         orderBy: (activity, { desc }) => [desc(activity.createdAt)],
       },
-      customer: { columns: { firstName: true, lastName: true } },
+      customer: {
+        columns: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          phone: true,
+          customerType: true,
+          companyName: true,
+        },
+      },
       // Read for what settles the rental (`getRentalPaid`), as the payment section reads it.
       payments: {
         columns: {
@@ -345,12 +357,21 @@ export async function getDashboardReservationEditContext(params: {
         taxRate: item.taxRate,
         isCustomItem: item.isCustomItem,
         pricingBreakdown: item.pricingBreakdown,
+        // Covered by the Tulip contract; null for a line saved before the choice was recorded.
+        tulipInsured: item.tulipInsured,
         productSnapshot: item.productSnapshot,
         product: item.product ? mapProduct(withEffectiveQuantity(item.product)) : null,
       })),
+      // Shown as the creation shows it (its initials, name and e-mail),
+      // never changed by an edit.
       customer: {
+        id: reservation.customer.id,
         firstName: reservation.customer.firstName,
         lastName: reservation.customer.lastName,
+        email: reservation.customer.email,
+        phone: reservation.customer.phone,
+        customerType: reservation.customer.customerType,
+        companyName: reservation.customer.companyName,
       },
     },
     availableProducts: availableProducts.map((product) =>

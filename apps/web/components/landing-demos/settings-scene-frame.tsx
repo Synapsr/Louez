@@ -25,7 +25,7 @@ export const SettingsSceneFrame = ({
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{t("title")}</h1>
         </div>
         <div className="flex flex-col gap-4 sm:gap-6 xl:grid xl:grid-cols-[260px_1fr] xl:gap-10">
-          <SettingsNav pathname={pathname} onNavigate={() => undefined} />
+          <SettingsNav pathname={pathname} onNavigate={() => undefined} mobileList={false} />
           <main className="min-w-0">
             <StoreSettingsAccess>{children}</StoreSettingsAccess>
           </main>

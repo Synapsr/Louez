@@ -1,0 +1,853 @@
+diff --git a/dist/internal/components/ui-editor/host/installed-theme.js b/dist/internal/components/ui-editor/host/installed-theme.js
+--- a/dist/internal/components/ui-editor/host/installed-theme.js
++++ b/dist/internal/components/ui-editor/host/installed-theme.js
+@@ -2,8 +2,8 @@
+ import { useLayoutEffect, useMemo, useRef } from 'react';
+ import { useCommittedCallback } from "../../editor-controls/use-committed-callback.js";
+ import { appearancePaints } from "../../../lib/live-appearance.js";
+-import { fixedHostColorMode, resolveHostTokens, resolveHostObject, hostRoleVariables, } from "../../../lib/host-role-map.js";
+-import { appearancePropertySelector, regionCss, tokenOverrideCss, } from "../../../lib/live-overrides.js";
++import { fixedHostColorMode, parseGraphicalToken, resolveHostTokens, resolveHostObject, hostRoleVariables, roleToken, } from "../../../lib/host-role-map.js";
++import { appearancePropertySelector } from "../../../lib/live-overrides.js";
+ import { previewCssVariables, } from "../../../lib/theme-model.js";
+ import { EDITOR_ATTRIBUTE, isEditorOwned } from "./markers.js";
+ import { hostStylesheets, visitStylesheetRules, watchHostStylesheets, } from "./stylesheets.js";
+@@ -41,10 +41,10 @@ export function applyHostThemeObject(theme, values) {
+     }
+     return result;
+ }
+-function tokenOverrideRules(values, sites) {
++function tokenOverrideRules(values, sites, fallback = [':root']) {
+     const bySelector = new Map();
+     for (const [variable, value] of Object.entries(values)) {
+-        for (const selector of new Set([':root', ...(sites[variable] ?? [])])) {
++        for (const selector of new Set([...fallback, ...(sites[variable] ?? [])])) {
+             if (!bySelector.has(selector))
+                 bySelector.set(selector, []);
+             bySelector.get(selector).push([variable, `${value}`]);
+@@ -55,8 +55,116 @@ function tokenOverrideRules(values, sites) {
+         declarations,
+     }));
+ }
+-function regionRules(paints) {
+-    return paints.flatMap(({ selector, variables = {}, properties = {} }) => {
++/** A role whose token is a color in either mode: `neutral-4`, `on:error`, `primary`. */
++function isColorRole(role) {
++    return ['light', 'dark'].some((mode) => {
++        const token = roleToken(role, mode);
++        try {
++            return (!!token &&
++                ['color', 'on', 'primary'].includes(parseGraphicalToken(token).kind));
++        }
++        catch {
++            return false;
++        }
++    });
++}
++/** Graphical's own color variables, as theme.css's Colors section lists them. */
++const THEME_COLOR_VARIABLE = /^--(?:(?:color|neutral)-\d+(?:-translucent|-transparent)?|(?:success|warning|error)(?:-translucent|-transparent)?|color-none|on-(?:color|neutral)-\d+|on-(?:success|warning|error))$/;
++/** Selector list split at its top-level commas. */
++function selectorList(selector) {
++    const parts = [];
++    let depth = 0;
++    let part = '';
++    for (const character of selector.replace(/\/\*[\s\S]*?\*\//g, '')) {
++        depth += '(['.includes(character) ? 1 : ')]'.includes(character) ? -1 : 0;
++        if (character === ',' && !depth) {
++            parts.push(part.trim());
++            part = '';
++        }
++        else
++            part += character;
++    }
++    parts.push(part.trim());
++    return parts.filter(Boolean);
++}
++/** Whether every selector in a list names the role map's `colorScope`, as install's inColorScope. */
++function inColorScope(selector, scope) {
++    const named = new RegExp(`${scope.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`);
++    return selectorList(selector).every((entry) => named.test(entry));
++}
++/**
++ * Where the scope's dark colors apply, as install's dark block writes them:
++ * `.dark .scope, .dark.scope`. Undefined when the mode isn't a class or attribute.
++ */
++function darkScopeSelector(modes, scope) {
++    const escape = (value) => value.replace(/[^\w-]/g, '\\$&');
++    const dark = modes?.kind === 'class'
++        ? `.${escape(modes.dark)}`
++        : modes?.kind === 'attribute'
++            ? `[${escape(modes.attribute)}="${modes.dark.replace(/["\\]/g, '\\$&')}"]`
++            : undefined;
++    return dark && `${dark} ${scope}, ${dark}${scope}`;
++}
++/**
++ * Overrides for a role map with a `colorScope`, mirroring install's files:
++ * colors (Graphical's, the app's color roles and whatever changes with the
++ * mode) only under the scope, light there and dark under its dark selector,
++ * so pages outside it keep their own colors in every mode. Structure (type,
++ * spacing, corners, strokes) stays global, at `:root` and the app's own sites.
++ */
++function scopedOverrideRules({ variables, tokens, mode }, map, sites) {
++    const scope = map.colorScope;
++    const darkScope = darkScopeSelector(map.modes, scope);
++    const own = new Set([scope, ...(darkScope ? selectorList(darkScope) : [])]);
++    const custom = (values) => Object.fromEntries(Object.entries(values).filter(([name]) => name.startsWith('--')));
++    // Both modes resolve under a color scope; `mode` names the current one.
++    const graphical = {
++        light: custom(variables.light),
++        dark: custom(variables.dark),
++    };
++    const graphicalColor = (name) => THEME_COLOR_VARIABLE.test(name) ||
++        `${graphical.light[name]}` !== `${graphical.dark[name]}`;
++    const roleColors = new Set(map.tokens
++        .filter(isColorRole)
++        .flatMap((role) => role.alphaVariable ? [role.variable, role.alphaVariable] : [role.variable]));
++    const pick = (values, keep) => Object.fromEntries(Object.entries(values).filter(([name]) => keep(name)));
++    const colors = (slot) => ({
++        ...pick(graphical[slot], graphicalColor),
++        ...pick(tokens[slot], (name) => roleColors.has(name)),
++    });
++    // The app's own definitions of a color inside the scope, such as a nested
++    // `.theme-lagon` element, take the current mode's value; the scope's
++    // selectors below follow each mode.
++    const scopedSites = Object.fromEntries(Object.entries(sites)
++        .filter(([name]) => roleColors.has(name))
++        .map(([name, list]) => [
++        name,
++        list.filter((selector) => inColorScope(selector, scope) &&
++            !selectorList(selector).every((entry) => own.has(entry))),
++    ]));
++    const declarations = (values) => Object.entries(values).map(([name, value]) => [name, `${value}`]);
++    const perMode = (darkScope
++        ? [
++            { selector: scope, declarations: declarations(colors('light')) },
++            { selector: darkScope, declarations: declarations(colors('dark')) },
++        ]
++        : [{ selector: scope, declarations: declarations(colors(mode)) }]).filter((rule) => rule.declarations.length);
++    return [
++        ...tokenOverrideRules(pick(graphical[mode], (name) => !graphicalColor(name)), {}),
++        ...tokenOverrideRules(pick(tokens[mode], (name) => !roleColors.has(name)), sites),
++        ...tokenOverrideRules(pick(tokens[mode], (name) => roleColors.has(name)), scopedSites, []),
++        ...perMode,
++    ];
++}
++/** A region selector inside the color scope: `.scope X` for each X of its list. */
++function scopedRegionSelector(selector, scope) {
++    return selectorList(selector)
++        .map((entry) => `${scope} ${entry}`)
++        .join(', ');
++}
++function regionRules(paints, scope) {
++    return paints.flatMap(({ selector: region, variables = {}, properties = {} }) => {
++        const selector = scope ? scopedRegionSelector(region, scope) : region;
+         const rules = [];
+         const entries = (values) => Object.entries(values).map(([name, value]) => [
+             name,
+@@ -165,8 +273,17 @@ export function InstalledHostTheme({ document: themeDocument, map, mode, mediaCo
+         lastObjects.current = '';
+         notifyObjects(null);
+     }, [notifyObjects]);
+-    const tokens = useMemo(() => resolveHostTokens(themeDocument, map, { mode }).values, [themeDocument, map, mode]);
+-    const variables = useMemo(() => previewCssVariables(themeDocument.theme, mode), [themeDocument.theme, mode]);
++    // A color scope writes each mode's colors under its own selector, so both
++    // modes resolve; otherwise only the current one.
++    const slots = useMemo(() => (map.colorScope ? ['light', 'dark'] : [mode]), [map, mode]);
++    const tokens = useMemo(() => Object.fromEntries(slots.map((slot) => [
++        slot,
++        resolveHostTokens(themeDocument, map, { mode: slot }).values,
++    ])), [themeDocument, map, slots]);
++    const variables = useMemo(() => Object.fromEntries(slots.map((slot) => [
++        slot,
++        previewCssVariables(themeDocument.theme, slot),
++    ])), [themeDocument.theme, slots]);
+     const appearanceRules = useMemo(() => appearancePaints({
+         document: themeDocument,
+         map,
+@@ -247,7 +364,7 @@ export function InstalledHostTheme({ document: themeDocument, map, mode, mediaCo
+         let patched = false;
+         const updateStyles = () => {
+             const { tokens, variables, appearanceRules, mode, mediaColorMode } = currentPlan.current;
+-            const declarations = Object.fromEntries(Object.entries(variables).filter(([key]) => key.startsWith('--')));
++            const declarations = Object.fromEntries(Object.entries(variables[mode]).filter(([key]) => key.startsWith('--')));
+             // Native form controls and scrollbars must follow the forced preview too.
+             // This lives in our removable sheet, never the host's authored styles.
+             const previewColorScheme = fixedHostColorMode(map.modes)
+@@ -261,12 +378,20 @@ export function InstalledHostTheme({ document: themeDocument, map, mode, mediaCo
+                     },
+                 ]
+                 : [];
+-            const groups = [
+-                tokenOverrideRules(declarations, {}),
+-                tokenOverrideRules(tokens, sites),
+-                regionRules(appearanceRules.paints),
+-                modeRules,
+-            ];
++            // With a `colorScope`, colors stay inside it: the app's pages
++            // outside it keep their authored colors while the editor is open.
++            const groups = map.colorScope
++                ? [
++                    scopedOverrideRules({ variables, tokens, mode }, map, sites),
++                    regionRules(appearanceRules.paints, map.colorScope),
++                    modeRules,
++                ]
++                : [
++                    tokenOverrideRules(declarations, {}),
++                    tokenOverrideRules(tokens[mode], sites),
++                    regionRules(appearanceRules.paints),
++                    modeRules,
++                ];
+             const rules = groups.flat();
+             // A theme tick changes a few values within the same rules. Update those
+             // declarations in place; changed selectors, sites or regions reparse
+@@ -285,12 +410,9 @@ export function InstalledHostTheme({ document: themeDocument, map, mode, mediaCo
+                 previous.rules = rules;
+                 return;
+             }
+-            const css = [
+-                tokenOverrideCss(declarations, {}),
+-                tokenOverrideCss(tokens, sites),
+-                regionCss(appearanceRules.paints),
+-                modeRules.map(ruleText).join('\n'),
+-            ].join('\n');
++            const css = groups
++                .map((group) => group.map(ruleText).join('\n'))
++                .join('\n');
+             // In-place updates leave the text behind the sheet; always rewrite it.
+             if (patched || style.textContent !== css)
+                 style.textContent = css;
+diff --git a/dist/internal/lib/app-install.d.ts b/dist/internal/lib/app-install.d.ts
+--- a/dist/internal/lib/app-install.d.ts
++++ b/dist/internal/lib/app-install.d.ts
+@@ -179,12 +179,14 @@ export type InstallPlan = {
+  * writes them for the Graphical theme; applying another project theme
+  * writes them again from that theme's document.
+  */
+-export declare function themeFiles({ document, modes, tailwind, source, }: {
++export declare function themeFiles({ document, modes, tailwind, source, colorScope, }: {
+     document: ThemeDocument;
+     modes?: HostModeStrategy;
+     tailwind: InstallTailwind;
+     /** The theme document's path in the project, for the stylesheet header. */
+     source: string;
++    /** The role map's `colorScope`: colors switch to dark only inside it. */
++    colorScope?: string;
+ }): {
+     light: Record<string, string | number | undefined>;
+     css: string;
+diff --git a/dist/internal/lib/graphical-project.js b/dist/internal/lib/graphical-project.js
+--- a/dist/internal/lib/graphical-project.js
++++ b/dist/internal/lib/graphical-project.js
+@@ -190,6 +190,8 @@ export function readRoleMap(value) {
+     }
+     if (value.root !== undefined)
+         check(text(value.root), 'root must be a selector.');
++    if (value.colorScope !== undefined)
++        check(text(value.colorScope) && !/[\s,>+~]/.test(value.colorScope), 'colorScope must be one compound selector, such as .admin.');
+     if (value.fixed !== undefined)
+         check(Array.isArray(value.fixed) && value.fixed.every(text), 'fixed must be a list of names.');
+     if (value.modes !== undefined) {
+diff --git a/dist/internal/lib/host-role-map.d.ts b/dist/internal/lib/host-role-map.d.ts
+--- a/dist/internal/lib/host-role-map.d.ts
++++ b/dist/internal/lib/host-role-map.d.ts
+@@ -128,6 +128,12 @@ export type HostRoleMap = {
+     profile: string;
+     /** Element whose tokens describe the app. Defaults to `html`. */
+     root?: string;
++    /**
++     * One compound selector, such as `.admin`, where Graphical's colors apply:
++     * install aliases color roles only inside it and switches colors to dark
++     * there only. Structure (type, spacing, corners, strokes) stays global.
++     */
++    colorScope?: string;
+     modes?: HostModeStrategy;
+     tokens: readonly HostTokenRole[];
+     /** Values in the app's JavaScript theme object, applied by its theme bridge. */
+diff --git a/dist/internal/lib/install-classes.d.ts b/dist/internal/lib/install-classes.d.ts
+--- a/dist/internal/lib/install-classes.d.ts
++++ b/dist/internal/lib/install-classes.d.ts
+@@ -145,10 +145,20 @@ export declare function trackingStepOfClass(word: string): string | undefined;
+ export declare function isKeptTextSize(word: string): boolean;
+ /**
+  * A bare stroke class names Tailwind's default width on its sides, such as
+- * `border` or `border-l`. Converted, it's the M step on those sides:
+- * `edge-m`, `edge-l-m`.
++ * `border` or `border-l`. Converted, it's the step of the fitted stroke
++ * scale closest to Tailwind's 1px on those sides, such as `edge-s` and
++ * `edge-l-s` when S is 1px.
+  */
+-export declare function bareEdgeClass(word: string): string | undefined;
++export declare function bareEdgeClass(word: string, step?: string): string | undefined;
++/** A role whose token is a color in either mode: `neutral-4`, `on:error`, `primary`. */
++export declare function isColorRole(role: HostTokenRole): boolean;
++/**
++ * Whether a rule's selector list sits in the role map's `colorScope`: every
++ * selector in it names the scope, such as `.theme-lagon` or
++ * `.dark .theme-lagon` for `.theme-lagon`. Comments don't count. Install
++ * tests each rule around a definition, so one nested in the scope is in it.
++ */
++export declare function inColorScope(selector: string, scope: string): boolean;
+ /** Bare corner classes, such as `rounded` or `rounded-t`, take Tailwind's default radius. */
+ export declare const isDefaultRadiusClass: (word: string) => boolean;
+ type Variables = Readonly<Record<string, string | number | undefined>>;
+@@ -207,9 +217,10 @@ export declare function aliasValue(role: HostTokenRole, mode: ColorMode, theme:
+ /**
+  * The app's tokens as aliases of Graphical's variables, the base mode at `:root`
+  * and dark where the app's mode strategy puts it. It replaces the app's own
+- * token definitions: load it after them, or delete them.
++ * token definitions: load it after them, or delete them. With a `colorScope`,
++ * color tokens alias under that selector only, other tokens at `:root`.
+  */
+-export declare function aliasStylesheet(roleMap: Pick<HostRoleMap, 'tokens' | 'modes'>, theme: ThemeDefinition, source: string): string | undefined;
++export declare function aliasStylesheet(roleMap: Pick<HostRoleMap, 'tokens' | 'modes' | 'colorScope'>, theme: ThemeDefinition, source: string): string | undefined;
+ /** A color token's Tailwind key: its variable without `--` or a `--color-` prefix. */
+ export declare function tailwindColorKey(role: HostTokenRole): string;
+ /**
+@@ -233,11 +244,13 @@ export declare function darkModeSelector(modes: HostModeStrategy | undefined): s
+  * and display text, spacing, corners and edges, shadows and motion, so an
+  * unchanged theme writes an identical file.
+  */
+-export declare function themeStylesheet({ light, dark, modes, source, }: {
++export declare function themeStylesheet({ light, dark, modes, source, colorScope, }: {
+     light: Variables;
+     dark: Variables;
+     modes?: HostModeStrategy;
+     /** The theme document the variables come from, for the header. */
+     source: string;
++    /** The role map's `colorScope`: colors switch to dark only inside it. */
++    colorScope?: string;
+ }): string;
+ export {};
+diff --git a/dist/internal/packages/editor/src/install/convert.d.ts b/dist/internal/packages/editor/src/install/convert.d.ts
+--- a/dist/internal/packages/editor/src/install/convert.d.ts
++++ b/dist/internal/packages/editor/src/install/convert.d.ts
+@@ -11,6 +11,12 @@ export type InstallConversionOptions = {
+     input?: string;
+     /** Value keys to keep as authored. */
+     keep?: readonly string[];
++    /**
++     * Sets the role map's `colorScope`, one compound selector: color tokens
++     * alias Graphical's only in CSS rules that select it or sit inside it, and
++     * keep their authored values elsewhere. Overrides the import's.
++     */
++    colorScope?: string;
+     /** Plan and report without writing anything. */
+     dryRun?: boolean;
+     /**
+diff --git a/dist/node/lib/app-install.js b/dist/node/lib/app-install.js
+--- a/dist/node/lib/app-install.js
++++ b/dist/node/lib/app-install.js
+@@ -4,7 +4,7 @@ import { classOwnership } from "./install-class-ownership.js";
+ import { groupClassList, hasMergeConflicts } from "./install-groups.js";
+ import { readSpaceMultiple, spaceMultipleLabel } from "./space-multiples.js";
+ import { dedupeLiteral, emptyArguments, matchingVariantMaps, tidyConditionals, unreadNames, } from "./install-tidy.js";
+-import { aliasStylesheet, aliasValue, bareEdgeClass, darkModeSelector, fixedRoleVariable, fontClassRole, fontClassRoles, formatClassToken, installClass, installCssValue, installFamily, installFontClass, isDefaultRadiusClass, isGraphicalClass, isKeptTextSize, isLeadingEdge, isReplacedLeading, missingPresetKey, parseClassToken, parseUtility, presetKeys, tailwindColors, tailwindMergeConfig, tailwindPreset, tailwindV4Theme, textStyleOfClass, textStyleOfToken, textStyleVariables, themeStylesheet, trackingStepOfClass, utilityFamilies, } from "./install-classes.js";
++import { aliasStylesheet, aliasValue, bareEdgeClass, darkModeSelector, fixedRoleVariable, fontClassRole, fontClassRoles, formatClassToken, inColorScope, installClass, installCssValue, installFamily, installFontClass, isColorRole, isDefaultRadiusClass, isGraphicalClass, isKeptTextSize, isLeadingEdge, isReplacedLeading, missingPresetKey, parseClassToken, parseUtility, presetKeys, tailwindColors, tailwindMergeConfig, tailwindPreset, tailwindV4Theme, textStyleOfClass, textStyleOfToken, textStyleVariables, themeStylesheet, trackingStepOfClass, utilityFamilies, } from "./install-classes.js";
+ import { GRAPHICAL_PROJECT_FORMAT, readProjectFile, } from "./graphical-project.js";
+ import { roleToken, } from "./host-role-map.js";
+ import { LETTER_SPACING_KEYS, letterSpacingScale, previewCssVariables, textLetterSpacingKey, themePx, themeScale, } from "./theme-model.js";
+@@ -638,9 +638,9 @@ function finishClassLists(context, scopes, applied = false, related = () => [])
+                 : undefined;
+             // Bare `border` and `rounded` classes, such as `border-l` or
+             // `rounded-t`, take Tailwind's default width and radius, which are
+-            // steps of the converted scales: `edge-l-m` and `corner-t-s`.
++            // steps of the converted scales: `edge-l-s` and `corner-t-s`.
+             const bare = context.utilities && context.rewriteFonts;
+-            const edge = bare ? bareEdgeClass(token.text) : undefined;
++            const edge = bare ? bareEdgeClass(token.text, context.defaultEdge) : undefined;
+             if (font)
+                 record(token, 'font-family', (token.next = font));
+             else if (edge)
+@@ -1552,7 +1552,11 @@ function selectorAt(text, at) {
+             let start = index - 1;
+             while (start >= 0 && !'{};'.includes(text[start]))
+                 start--;
+-            return text.slice(start + 1, index);
++            // A comment before the rule isn't its selector, even one naming `.dark`.
++            return text
++                .slice(start + 1, index)
++                .replace(/\/\*[\s\S]*?\*\//g, '')
++                .replace(/^[\s\S]*\*\//, '');
+         }
+     }
+     return '';
+@@ -1606,7 +1610,7 @@ function applyLearned(context, list) {
+  * Tokens defined in JavaScript take `aliases.css` instead.
+  */
+ function definitionEdits(context, edits) {
+-    const { text, ledger, path, roles, darkSelector, theme } = context;
++    const { text, ledger, path, roles, darkSelector, theme, colorScope } = context;
+     if (!roles.size)
+         return [];
+     const result = [];
+@@ -1627,8 +1631,17 @@ function definitionEdits(context, edits) {
+         const role = roles.get(match[2]);
+         if (!role)
+             continue;
+-        context.aliased.add(role.variable);
+         const start = match.index + match[0].length - match[3].length;
++        // With a `colorScope`, a color role's definitions outside it keep
++        // their authored values: those pages keep their own colors. A rule
++        // nested in the scope, at any depth, is inside it.
++        if (colorScope &&
++            isColorRole(role) &&
++            !rulesAround(text, start).some((selector) => inColorScope(selector, colorScope))) {
++            context.unscoped.add(`${path}:${text.slice(0, start).split('\n').length}`);
++            continue;
++        }
++        context.aliased.add(role.variable);
+         const end = start + match[3].length;
+         if (edits.some((edit) => edit.start < end && start < edit.end))
+             continue;
+@@ -1647,6 +1660,16 @@ function definitionEdits(context, edits) {
+     }
+     return result;
+ }
++/** The selectors of the rules around a position, innermost first, without comments; at-rules aside. */
++function rulesAround(text, at) {
++    const selectors = [];
++    for (let block = blockAround(text, at); block; block = blockAround(text, block.start - 1)) {
++        const selector = selectorAt(text, block.start).replace(/\/\*[\s\S]*?\*\//g, '').trim();
++        if (selector && !selector.startsWith('@'))
++            selectors.push(selector);
++    }
++    return selectors;
++}
+ /** Rewrite converted values in CSS, SCSS and Less declarations. */
+ function rewriteStylesheet(context) {
+     const { text, path, ledger } = context;
+@@ -1779,12 +1802,12 @@ function projectDocument(current, id, name) {
+  * writes them for the Graphical theme; applying another project theme
+  * writes them again from that theme's document.
+  */
+-export function themeFiles({ document, modes, tailwind, source, }) {
++export function themeFiles({ document, modes, tailwind, source, colorScope, }) {
+     const variables = (mode) => previewCssVariables(document.theme, mode);
+     const light = variables(modes?.kind === 'fixed' ? modes.mode : 'light');
+     return {
+         light,
+-        css: themeStylesheet({ light: variables('light'), dark: variables('dark'), modes, source }),
++        css: themeStylesheet({ light: variables('light'), dark: variables('dark'), modes, source, colorScope }),
+         /** Graphical's classes for the app's Tailwind, by generated file name. */
+         tailwind: tailwind
+             ? {
+@@ -1970,6 +1993,7 @@ export function planAppInstall(input) {
+         modes: conversion.roleMap.modes,
+         tailwind: input.tailwind,
+         source: 'themes/graphical.json',
++        colorScope: conversion.roleMap.colorScope,
+     });
+     const { light } = applied;
+     const fontFaces = { body: [], display: [], data: [] };
+@@ -2009,6 +2033,15 @@ export function planAppInstall(input) {
+             Math.abs(Math.log(theme.theme.radius[best] / 4))
+         ? key
+         : best, undefined) ?? 's';
++    // Tailwind's default stroke, 1px, as a step of the converted scale.
++    const edges = ['s', 'm', 'l'].filter((key) => theme.theme.border[key] > 0);
++    const defaultEdge = edges.reduce((best, key) => !best ||
++        Math.abs(Math.log(theme.theme.border[key])) <
++            Math.abs(Math.log(theme.theme.border[best]))
++        ? key
++        : best, undefined) ?? 'm';
++    // Color definitions kept as authored, outside the role map's `colorScope`.
++    const unscoped = new Set();
+     const utilities = input.tailwind !== null ||
+         inventory.values.some((entry) => entry.uses.some((use) => SCRIPT.test(use.path) && !/\s/.test(use.text) && !!parseUtility(use.text)));
+     // What recorded classes say about the app's scales: the keys it uses, and
+@@ -2099,9 +2132,12 @@ export function planAppInstall(input) {
+             utilities,
+             installed: !!input.installed,
+             defaultRadius,
++            defaultEdge,
+             roles,
+             aliased,
+             darkSelector,
++            colorScope: roleMap.colorScope,
++            unscoped,
+             baseMode: roleMap.modes?.kind === 'fixed' ? roleMap.modes.mode : 'light',
+             group: input.group ?? true,
+         };
+@@ -2143,6 +2179,11 @@ export function planAppInstall(input) {
+     if (input.tailwindMerge)
+         files.set(file('generated/tailwind-merge.cjs'), tailwindMergeConfig(light, input.tailwindMerge));
+     const warnings = [...(input.warnings ?? [])];
++    if (unscoped.size)
++        warnings.push(`${unscoped.size} color token definitions outside the color scope \`${roleMap.colorScope}\` keep their authored values, such as ${[...unscoped]
++            .slice(0, 3)
++            .map((at) => `\`${at}\``)
++            .join(', ')}. Only rules in \`${roleMap.colorScope}\` take Graphical’s colors.`);
+     if (!['class', 'attribute', 'media', 'fixed'].includes(conversion.roleMap.modes?.kind ?? 'none'))
+         warnings.push('The role map names no class, attribute or media dark mode, so theme.css has light values only.');
+     const graphical = new Set([
+diff --git a/dist/node/lib/graphical-project.js b/dist/node/lib/graphical-project.js
+--- a/dist/node/lib/graphical-project.js
++++ b/dist/node/lib/graphical-project.js
+@@ -190,6 +190,8 @@ export function readRoleMap(value) {
+     }
+     if (value.root !== undefined)
+         check(text(value.root), 'root must be a selector.');
++    if (value.colorScope !== undefined)
++        check(text(value.colorScope) && !/[\s,>+~]/.test(value.colorScope), 'colorScope must be one compound selector, such as .admin.');
+     if (value.fixed !== undefined)
+         check(Array.isArray(value.fixed) && value.fixed.every(text), 'fixed must be a list of names.');
+     if (value.modes !== undefined) {
+diff --git a/dist/node/lib/install-class-ownership.js b/dist/node/lib/install-class-ownership.js
+--- a/dist/node/lib/install-class-ownership.js
++++ b/dist/node/lib/install-class-ownership.js
+@@ -1,4 +1,6 @@
+ import ts from 'typescript';
++import fs from 'node:fs';
++import nodePath from 'node:path';
+ const absolutePath = (value) => {
+     const parts = [];
+     for (const part of value.split('/')) {
+@@ -26,19 +28,91 @@ export function classOwnership(files) {
+         names.set(absolute, name);
+         sources.set(absolute, ts.createSourceFile(absolute, text, ts.ScriptTarget.Latest, true, /\.[jt]sx$/.test(name) ? ts.ScriptKind.TSX : ts.ScriptKind.TS));
+     }
+-    const resolve = (specifier, from) => {
+-        const bases = specifier.startsWith('.')
+-            ? [absolutePath(`${from.slice(0, from.lastIndexOf('/'))}/${specifier}`)]
+-            : specifier.startsWith('@/')
+-                ? [absolutePath(specifier.slice(2)), absolutePath(`/src/${specifier.slice(2)}`)]
+-                : [];
+-        const candidates = bases.flatMap((base) => {
++    // Louez patch: resolve like TypeScript in a monorepo. Relative imports; then the `paths` of the
++    // nearest tsconfig.json (`@/…` per app); then a workspace package by its package.json `exports`.
++    // Paths are relative to the analysis root, which is the working directory.
++    const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', '.cjs'];
++    const pick = (bases) => {
++        const found = bases.flatMap((base) => {
+             const stem = base.replace(/\.[cm]?jsx?$/, '');
+-            return [base, ...['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', '.cjs'].flatMap((extension) => [`${stem}${extension}`, `${base}/index${extension}`])];
++            return [base, ...EXTENSIONS.flatMap((extension) => [`${stem}${extension}`, `${base}/index${extension}`])];
+         }).filter((candidate) => sources.has(candidate));
+-        const unique = [...new Set(candidates)];
++        const unique = [...new Set(found)];
+         return unique.length === 1 ? unique[0] : undefined;
+     };
++    const onDisk = (relative) => nodePath.join(process.cwd(), relative);
++    const tsconfigPaths = new Map();
++    const pathsAt = (dir) => {
++        if (!tsconfigPaths.has(dir)) {
++            let entry = null;
++            const file = onDisk(`${dir}/tsconfig.json`);
++            if (fs.existsSync(file)) {
++                const { config } = ts.readConfigFile(file, ts.sys.readFile);
++                const options = config?.compilerOptions ?? {};
++                entry = { base: absolutePath(`${dir}/${options.baseUrl ?? '.'}`), paths: options.paths ?? {} };
++            }
++            tsconfigPaths.set(dir, entry);
++        }
++        return tsconfigPaths.get(dir);
++    };
++    const fromTsconfig = (specifier, from) => {
++        for (let dir = from.slice(0, from.lastIndexOf('/')); dir; dir = dir.slice(0, dir.lastIndexOf('/'))) {
++            const config = pathsAt(dir);
++            if (!config)
++                continue;
++            for (const [key, targets] of Object.entries(config.paths)) {
++                const [pre, post = ''] = key.split('*');
++                const matches = key.includes('*') ? specifier.startsWith(pre) && specifier.endsWith(post) : specifier === key;
++                if (!matches)
++                    continue;
++                const middle = key.includes('*') ? specifier.slice(pre.length, specifier.length - post.length) : '';
++                const hit = pick(targets.map((target) => absolutePath(`${config.base}/${target.replace('*', middle)}`)));
++                if (hit)
++                    return hit;
++            }
++            return undefined;
++        }
++        return undefined;
++    };
++    let workspace;
++    const fromWorkspace = (specifier) => {
++        if (!workspace) {
++            workspace = new Map();
++            const dirs = new Set([...sources.keys()].map((file) => file.match(/^\/((?:packages|apps)\/[^/]+)\//)?.[1]).filter(Boolean));
++            for (const dir of dirs) {
++                try {
++                    const pkg = JSON.parse(fs.readFileSync(onDisk(`${dir}/package.json`), 'utf8'));
++                    if (pkg.name)
++                        workspace.set(pkg.name, { dir, exports: pkg.exports ?? { '.': pkg.main ?? './index.js' } });
++                }
++                catch { }
++            }
++        }
++        for (const [name, { dir, exports }] of workspace) {
++            if (specifier !== name && !specifier.startsWith(`${name}/`))
++                continue;
++            const sub = `.${specifier.slice(name.length)}`;
++            const map = typeof exports === 'string' ? { '.': exports } : exports;
++            for (const [key, value] of Object.entries(map)) {
++                const target = typeof value === 'string' ? value : value?.import ?? value?.default;
++                if (typeof target !== 'string')
++                    continue;
++                if (key === sub)
++                    return pick([absolutePath(`${dir}/${target}`)]);
++                const [pre, post = ''] = key.split('*');
++                if (key.includes('*') && sub.startsWith(pre) && sub.endsWith(post))
++                    return pick([absolutePath(`${dir}/${target.replace('*', sub.slice(pre.length, sub.length - post.length))}`)]);
++            }
++        }
++        return undefined;
++    };
++    const resolve = (specifier, from) => {
++        if (specifier.startsWith('.'))
++            return pick([absolutePath(`${from.slice(0, from.lastIndexOf('/'))}/${specifier}`)]);
++        return fromTsconfig(specifier, from)
++            ?? fromWorkspace(specifier)
++            ?? (specifier.startsWith('@/') ? pick([absolutePath(specifier.slice(2)), absolutePath(`/src/${specifier.slice(2)}`)]) : undefined);
++    };
+     const program = ts.createProgram([...sources.keys()], {
+         noLib: true, noResolve: false, allowJs: true, target: ts.ScriptTarget.Latest,
+         module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+diff --git a/dist/node/lib/install-classes.js b/dist/node/lib/install-classes.js
+--- a/dist/node/lib/install-classes.js
++++ b/dist/node/lib/install-classes.js
+@@ -371,13 +371,60 @@ export function isKeptTextSize(word) {
+ }
+ /**
+  * A bare stroke class names Tailwind's default width on its sides, such as
+- * `border` or `border-l`. Converted, it's the M step on those sides:
+- * `edge-m`, `edge-l-m`.
++ * `border` or `border-l`. Converted, it's the step of the fitted stroke
++ * scale closest to Tailwind's 1px on those sides, such as `edge-s` and
++ * `edge-l-s` when S is 1px.
+  */
+-export function bareEdgeClass(word) {
++export function bareEdgeClass(word, step = 'm') {
+     const token = parseClassToken(word);
+     const side = token.utility.match(/^border(-[xytrblse])?$/);
+-    return side ? formatClassToken(token, `edge${side[1] ?? ''}-m`) : undefined;
++    return side ? formatClassToken(token, `edge${side[1] ?? ''}-${step}`) : undefined;
++}
++/** A role whose token is a color in either mode: `neutral-4`, `on:error`, `primary`. */
++export function isColorRole(role) {
++    return ['light', 'dark'].some((mode) => {
++        const token = roleToken(role, mode);
++        try {
++            return !!token && ['color', 'on', 'primary'].includes(parseGraphicalToken(token).kind);
++        }
++        catch {
++            return false;
++        }
++    });
++}
++/**
++ * Whether a rule's selector list sits in the role map's `colorScope`: every
++ * selector in it names the scope, such as `.theme-lagon` or
++ * `.dark .theme-lagon` for `.theme-lagon`. Comments don't count. Install
++ * tests each rule around a definition, so one nested in the scope is in it.
++ */
++export function inColorScope(selector, scope) {
++    const parts = [];
++    let depth = 0;
++    let part = '';
++    for (const character of selector.replace(/\/\*[\s\S]*?\*\//g, '')) {
++        // Commas inside `:is(…)` or `[…]` don't split the list.
++        depth += '(['.includes(character) ? 1 : ')]'.includes(character) ? -1 : 0;
++        if (character === ',' && !depth) {
++            parts.push(part);
++            part = '';
++        }
++        else
++            part += character;
++    }
++    parts.push(part);
++    const named = new RegExp(`${scope.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`);
++    return parts.every((entry) => named.test(entry));
++}
++/**
++ * A block of declarations for the dark mode. With a `colorScope`, colors
++ * switch only inside it (`.dark .scope, .dark.scope`); outside it they keep
++ * the base mode's values, whatever the mode.
++ */
++function darkBlock(selector, scope, declarations) {
++    if (selector.startsWith('@media'))
++        return `${selector} {\n  ${scope ?? ':root'} {\n${declarations('    ')}\n  }\n}`;
++    return `${scope ? `${selector} ${scope},\n${selector}${scope}` : selector} {\n${declarations('  ')}\n}`;
+ }
+ /** Bare corner classes, such as `rounded` or `rounded-t`, take Tailwind's default radius. */
+ export const isDefaultRadiusClass = (word) => /^rounded(?:-(?:[trblse]|[tb][lr]|[se][se]))?$/.test(parseClassToken(word).utility);
+@@ -876,7 +923,8 @@ function aliasSection(token) {
+ /**
+  * The app's tokens as aliases of Graphical's variables, the base mode at `:root`
+  * and dark where the app's mode strategy puts it. It replaces the app's own
+- * token definitions: load it after them, or delete them.
++ * token definitions: load it after them, or delete them. With a `colorScope`,
++ * color tokens alias under that selector only, other tokens at `:root`.
+  */
+ export function aliasStylesheet(roleMap, theme, source) {
+     const baseMode = fixedHostColorMode(roleMap.modes) ?? 'light';
+@@ -907,12 +955,17 @@ export function aliasStylesheet(roleMap, theme, source) {
+     const selector = darkModeSelector(roleMap.modes);
+     const blocks = [
+         generatedHeader(`Generated by graphical-install from ${source}: app-token aliases and mode-pinned backing values. Load it after the app’s token definitions. Don’t edit this file; install writes it, and theme changes update it.`, 'css'),
+-        `:root {\n${declarations(light, '  ')}\n}`,
+     ];
+-    if (selector && dark.length)
+-        blocks.push(selector.startsWith('@media')
+-            ? `${selector} {\n  :root {\n${declarations(dark, '    ')}\n  }\n}`
+-            : `${selector} {\n${declarations(dark, '  ')}\n}`);
++    // With a `colorScope`, color roles alias inside it only; other roles stay global.
++    const scope = roleMap.colorScope;
++    const colors = new Set(scope ? roleMap.tokens.filter(isColorRole).map((role) => role.variable) : []);
++    for (const [where, colored] of [[':root', false], ...(scope ? [[scope, true]] : [])]) {
++        const own = (entries) => entries.filter(([name]) => colors.has(name) === colored);
++        if (own(light).length || !scope)
++            blocks.push(`${where} {\n${declarations(own(light), '  ')}\n}`);
++        if (selector && own(dark).length)
++            blocks.push(darkBlock(selector, colored ? scope : undefined, (indent) => declarations(own(dark), indent)));
++    }
+     return `${blocks.join('\n\n')}\n`;
+ }
+ /** A color token's Tailwind key: its variable without `--` or a `--color-` prefix. */
+@@ -1221,7 +1274,7 @@ function sectionedDeclarations(entries, indent) {
+  * and display text, spacing, corners and edges, shadows and motion, so an
+  * unchanged theme writes an identical file.
+  */
+-export function themeStylesheet({ light, dark, modes, source, }) {
++export function themeStylesheet({ light, dark, modes, source, colorScope, }) {
+     const base = fixedHostColorMode(modes) === 'dark' ? dark : light;
+     const root = [
+         ...Object.entries(base),
+@@ -1237,8 +1290,6 @@ export function themeStylesheet({ light, dark, modes, source, }) {
+         `:root {\n${sectionedDeclarations(root, '  ')}\n}`,
+     ];
+     if (selector && changed.length)
+-        blocks.push(selector.startsWith('@media')
+-            ? `${selector} {\n  :root {\n${sectionedDeclarations(changed, '    ')}\n  }\n}`
+-            : `${selector} {\n${sectionedDeclarations(changed, '  ')}\n}`);
++        blocks.push(darkBlock(selector, colorScope, (indent) => sectionedDeclarations(changed, indent)));
+     return `${blocks.join('\n\n')}\n`;
+ }
+diff --git a/dist/node/packages/editor/src/install/cli.js b/dist/node/packages/editor/src/install/cli.js
+--- a/dist/node/packages/editor/src/install/cli.js
++++ b/dist/node/packages/editor/src/install/cli.js
+@@ -1,7 +1,7 @@
+ import { installConversion } from "./convert.js";
+ import { checkPassed, checkSummary, installSummary } from "./report.js";
+ import { applyProjectTheme } from "./theme.js";
+-export const INSTALL_USAGE = `Usage: graphical-install [--root .] [--inventory graphical/install/style-inventory.json] [--input graphical/install/import.json] [--keep <value key>]… [--dry-run] [--no-tidy]
++export const INSTALL_USAGE = `Usage: graphical-install [--root .] [--inventory graphical/install/style-inventory.json] [--input graphical/install/import.json] [--keep <value key>]… [--color-scope <selector>] [--dry-run] [--no-tidy]
+        graphical-install --check [--root .] [--inventory …] [--input …]
+        graphical-install --theme <id> [--root .] [--project graphical] [--dry-run]
+ 
+@@ -16,6 +16,12 @@ long class lists by layout, box, type and appearance, then states, and
+ formats the files it writes with the project's Prettier. --no-tidy skips
+ the grouping and formatting.
+ 
++--color-scope sets the role map's colorScope, one compound selector: color
++tokens alias Graphical's only in CSS rules that select it or sit inside it,
++such as .theme-lagon and .dark .theme-lagon, and keep their authored values
++elsewhere; the report lists those. Spacing, type, corners and strokes alias
++everywhere.
++
+ With --check, after re-running the analysis on the installed app, converts
+ it onto the installed theme without refitting and reports anything still
+ left to convert, which should be nothing. Writes nothing. It reads source
+@@ -49,6 +55,8 @@ export async function runInstallCli(argv, output = console) {
+                 options.input = value();
+             else if (flag === '--keep')
+                 keep.push(value());
++            else if (flag === '--color-scope')
++                options.colorScope = value();
+             else if (flag === '--theme')
+                 theme = value();
+             else if (flag === '--project')
+@@ -70,8 +78,9 @@ export async function runInstallCli(argv, output = console) {
+             (options.check ||
+                 options.inventory !== undefined ||
+                 options.input !== undefined ||
++                options.colorScope !== undefined ||
+                 keep.length))
+-            throw new Error('--theme cannot be combined with --check, --inventory, --input, or --keep. Use --theme <id> --dry-run to preview a theme without writing files.');
++            throw new Error('--theme cannot be combined with --check, --inventory, --input, --color-scope, or --keep. Use --theme <id> --dry-run to preview a theme without writing files.');
+         if (theme !== undefined) {
+             const applied = await applyProjectTheme({
+                 root: options.root,
+diff --git a/dist/node/packages/editor/src/install/convert.js b/dist/node/packages/editor/src/install/convert.js
+--- a/dist/node/packages/editor/src/install/convert.js
++++ b/dist/node/packages/editor/src/install/convert.js
+@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
+ import path from 'node:path';
+ import { convertAppStyles } from "../../../../lib/app-conversion.js";
+ import { installReportMarkdown, json, planAppInstall, } from "../../../../lib/app-install.js";
+-import { readProjectTheme } from "../../../../lib/graphical-project.js";
++import { readProjectTheme, readRoleMap } from "../../../../lib/graphical-project.js";
+ import { parseUtility } from "../../../../lib/install-classes.js";
+ import { exists, checkedPath, fileReader, inBatches, outputSnapshots, writePlan, } from "./files.js";
+ import { parseJson, readImport, readInventory, readProjectJson, readWith, } from "./input.js";
+@@ -40,6 +40,9 @@ export async function installConversion(options = {}) {
+     const app = project ? path.dirname(path.resolve(root, project)) : root;
+     const keep = [...(options.keep ?? [])];
+     const imported = readImport(parseJson(await read(inputFile), relative(inputFile)), relative(inputFile));
++    // A color scope given here overrides the import's.
++    if (options.colorScope !== undefined)
++        imported.roleMap = readWith({ ...imported.roleMap, colorScope: options.colorScope }, `${relative(inputFile)} roleMap`, readRoleMap);
+     const inventory = readInventory(parseJson(await read(inventoryFile), relative(inventoryFile)), relative(inventoryFile));
+     // A check converts onto the theme install wrote, as it stands, with the
+     // import's own role map and authored values, so the app's token uses
+diff --git a/dist/node/packages/editor/src/install/theme.js b/dist/node/packages/editor/src/install/theme.js
+--- a/dist/node/packages/editor/src/install/theme.js
++++ b/dist/node/packages/editor/src/install/theme.js
+@@ -71,6 +71,7 @@ export async function applyProjectTheme(options) {
+         modes: roleMap?.modes,
+         tailwind,
+         source: entry.path,
++        colorScope: roleMap?.colorScope,
+     });
+     // Refresh aliases already generated, including backing values for scoped
+     // CSS definitions pinned to an authored mode. Ordinary CSS aliases stay
+diff --git a/dist/skills/graphical-import/references/install-script.md b/dist/skills/graphical-import/references/install-script.md
+--- a/dist/skills/graphical-import/references/install-script.md
++++ b/dist/skills/graphical-import/references/install-script.md
+@@ -3,7 +3,7 @@
+ `npx graphical-install` runs `installConversion()` from `@graphical/editor/install`. It's Node-only: no React and no CSS imports.
+ 
+ ```sh
+-npx graphical-install [--root .] [--inventory graphical/install/style-inventory.json] [--input graphical/install/import.json] [--keep <value key>]… [--dry-run] [--no-tidy]
++npx graphical-install [--root .] [--inventory graphical/install/style-inventory.json] [--input graphical/install/import.json] [--keep <value key>]… [--color-scope <selector>] [--dry-run] [--no-tidy]
+ npx graphical-install --check
+ ```
+ 
+@@ -20,9 +20,9 @@ Run it where the package is installed, usually the app root. In a monorepo, run
+ - **Converts text as a unit,** in class lists, CSS rules and style objects alike. A size becomes the text style of its role: display when it sets the display font or runs past Body XXL, body otherwise. The style carries its line height and tracking, so install removes leading beside it, on its descendants (`[&_li]:leading-7`) and on wrappers of converted text, and tracking within a step of the style's, and adds both to a CSS rule or style object that set only a size. It reads class strings named through constants, such as `${titleSizeClass}`.
+ - **Keeps what isn't the style's** and lists it in the report's overrides: leading that sets a box's height (`leading-none`), tracking more than a step from the style's, and values kept as authored.
+ - **Rewrites channel reads.** When the role map marks a token as channels, its `rgb(var(--x) / 0.5)` reads become `color-mix(in srgb, var(--x) 50%, transparent)`, since the token now holds a full color.
+-- **Names corners and strokes `corner-*` and `edge-*`:** `rounded-lg` becomes `corner-s`, `rounded-t-xl` becomes `corner-t-m`, and `border-2` becomes `edge-l`. Tailwind's own `rounded-*` and `border-*` keep their meaning, so a directional class such as `rounded-s` or `border-l` never reads as a step. Bare classes take Tailwind's defaults on the converted scales: `rounded` and `rounded-t` become the radius step nearest 4px, and `border` and `border-l` become `edge-m` and `edge-l-m`. Border colors stay `border-*`.
++- **Names corners and strokes `corner-*` and `edge-*`:** `rounded-lg` becomes `corner-s`, `rounded-t-xl` becomes `corner-t-m`, and `border-2` becomes the stroke step nearest 2px, such as `edge-m`. Tailwind's own `rounded-*` and `border-*` keep their meaning, so a directional class such as `rounded-s` or `border-l` never reads as a step. Bare classes take Tailwind's defaults on the converted scales: `rounded` and `rounded-t` become the radius step nearest 4px, and `border` and `border-l` become the stroke step nearest 1px, such as `edge-s` and `edge-l-s`. Border colors stay `border-*`.
+ - **Checks before writing.** Inventory hashes must match the current source. Stale or unreadable input aborts a write. All destinations are checked and all output is formatted and staged before replacing source. Files are compared again before replacement so a concurrent edit is not overwritten. Existing malformed or future-version project metadata is an error, never an empty project.
+-- **Rewrites token definitions written in CSS as aliases,** in every rule that defines them: a global `:root` and dark block, or each CSS module's own copy of the palette. A definition under the dark selector takes the dark alias. Definitions in JavaScript, such as a Tailwind plugin or a theme package, stay for `aliases.css` to replace.
++- **Rewrites token definitions written in CSS as aliases,** in every rule that defines them: a global `:root` and dark block, or each CSS module's own copy of the palette. A definition under the dark selector takes the dark alias. With the role map's [color scope](role-map.md#color-scope), or `--color-scope <selector>`, color roles alias only in rules that select the scope or sit inside it; the report warns with how many definitions elsewhere keep their authored values, and where. Definitions in JavaScript, such as a Tailwind plugin or a theme package, stay for `aliases.css` to replace.
+ - **Never touches** geometry, preserved values or kept values.
+ - **Cleans up what conversion leaves,** in the class lists it rewrote:
+   - It removes a class it made a duplicate of another in the same string, such as `text-sm text-[14px]`.
+diff --git a/dist/skills/graphical-import/references/role-map.md b/dist/skills/graphical-import/references/role-map.md
+--- a/dist/skills/graphical-import/references/role-map.md
++++ b/dist/skills/graphical-import/references/role-map.md
+@@ -21,6 +21,10 @@ Each entry in `tokens` names one of the app's CSS custom properties. Apps styled
+ 
+ Set `root` to a selector when the tokens live on a wrapper. See [appearance](appearance.md) for `appearance`.
+ 
++### Color scope
++
++Set `colorScope` to one compound selector, such as `".admin"`, when only part of the app takes Graphical's colors while structure (type, spacing, corners, strokes) is shared. Color roles then alias only in rules whose every selector names the scope (`.admin`, `.dark .admin`), or in rules nested inside such a rule; their definitions elsewhere, such as `:root` and `.dark`, keep their authored values, and the install report warns with how many and where. `aliases.css` writes color aliases under the scope for roles the scope never defines. `graphical-install --color-scope <selector>` sets it for one install; it can't be combined with `--theme`. `theme.css` keeps the light palette at `:root`, so converted classes resolve everywhere, and switches colors to dark only inside the scope (`.dark .admin, .dark.admin`): outside it, converted colors keep their light values in both modes.
++
+ ## Graphical tokens
+ 
+ Discover the app's [starting palette](starting-palette.md) before filling the color slots: up to ten accents selected from actual usage, with separate neutrals and statuses. A package's default colors are not evidence about the receiving app.
+diff --git a/dist/styles.css b/dist/styles.css
+--- a/dist/styles.css
++++ b/dist/styles.css
+@@ -35,7 +35,7 @@
+       BlinkMacSystemFont,
+       'Segoe UI',
+       sans-serif
+-    );white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.theme-workflow:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){--sbs-ink: var(--chrome-text);--sbs-well: var(--chrome-control-surface);display:flex;flex-direction:column;gap:12px;min-width:0;background:var(--chrome-surface);color:var(--chrome-text);font:400 14px/20px var(--chrome-font)}.theme-workflow>*:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){flex-shrink:0}.theme-workflow :is(h2,h3,p):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin:0}.theme-workflow :is(h2,h3):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){font:600 16px/24px var(--chrome-font)}.theme-workflow button:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){cursor:pointer}.theme-workflow button:disabled:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){cursor:default}.theme-workflow button:focus-visible:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){outline:2px solid var(--chrome-focus);outline-offset:4px}.tw-picker:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin-bottom:24px}.tw-picker .sa-style-picker:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin-bottom:0}.tw-picker>.tw-note:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin:8px 4px 0}.tw-style-positioner:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){z-index:var(--editor-overlay-z, 80)}.theme-workflow.tw-style-popup:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){width:320px;max-width:calc(100vw - 24px);min-height:0;max-height:var(--available-height);overflow-y:auto;overscroll-behavior:contain;padding:16px;border:0;border-radius:16px;background:var(--chrome-popup-surface);box-shadow:0 0 0 1px var(--chrome-border),0 12px 32px rgb(0 0 0/24%)}.tw-style-popup .tw-bottom-actions:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin-top:0}.tw-inline-action:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){padding:0;border:0;background:transparent;color:var(--chrome-text);font:500 12px/16px var(--chrome-font);text-decoration:underline;text-underline-offset:4px}.tw-note:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){color:var(--chrome-muted);font:400 12px/16px var(--chrome-font);overflow-wrap:anywhere}.tw-note strong:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){font-weight:500}.tw-bottom-actions:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:grid;gap:8px;margin-top:auto;padding-top:12px}.tw-heading:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:flex;align-items:center;gap:8px;margin-bottom:8px}.tw-heading h2:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){flex:1;outline:none}.tw-icon-button:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--chrome-muted)}.tw-icon-button:hover:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){background:var(--chrome-control-surface);color:var(--chrome-text)}.tw-source-control:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){--catalog-header-control-height: 44px;--catalog-chrome-background: var(--chrome-control-surface);display:flex;width:100%}.tw-source-control>.catalog-section-control:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){width:100%;height:var(--catalog-header-control-height);flex:1}.tw-library:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){padding:4px 0}.tw-theme-card>.sa-style-option:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){border:0;width:100%;height:100%}.tw-theme-card:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){position:relative;min-width:0}.tw-theme-rename:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){position:absolute;top:4px;right:4px;width:24px;height:24px;opacity:0}.tw-theme-card:is(:hover,:focus-within) .tw-theme-rename:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){opacity:1}@media (hover:none){.tw-theme-rename:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){opacity:1}}.theme-workflow .editor-primary-action:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){min-height:40px;padding-block:8px;overflow-wrap:anywhere}.theme-workflow .sa-save-theme-form:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){gap:16px;margin-top:8px}.theme-workflow .sa-save-theme-preview:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){min-height:144px}.editor-token-option:has(.theme-starting-preview):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){gap:16px;min-height:72px}.token-option-preview:has(.theme-starting-preview):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){width:112px;height:48px;flex-basis:112px}.theme-starting-preview:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:grid;place-items:center;width:100%;min-width:0}.gui-update-card:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:grid;grid-template-columns:16px minmax(0,1fr) 24px;align-items:start;column-gap:8px;row-gap:8px;margin-bottom:8px;padding:16px;border:0;border-radius:12px;background:var(--chrome-popup-surface);color:var(--chrome-text);box-shadow:0 0 0 1px var(--chrome-border);font:400 14px/20px var(--chrome-font)}.gui-update-icon:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin-top:4px}.gui-update-card h2:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin:0;font:500 14px/24px var(--chrome-font)}.gui-panel-footer .gui-update-card button:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){min-height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--chrome-text);font:500 14px/24px var(--chrome-font);text-align:left;cursor:pointer}.gui-panel-footer .gui-update-card button:hover:enabled:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){background:transparent}.gui-panel-footer .gui-update-card .gui-update-dismiss:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:grid;place-items:center;width:24px;height:24px;color:var(--chrome-muted)}.gui-panel-footer .gui-update-card .gui-update-dismiss:hover:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){background:var(--chrome-hover);color:var(--chrome-text)}.gui-update-summary:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){grid-column:2/-1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0;color:var(--chrome-muted)}.gui-update-actions:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:8px}.gui-update-copy:hover:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){text-decoration:underline;text-underline-offset:4px}.gui-update-card button:focus-visible:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){outline:2px solid var(--chrome-focus);outline-offset:4px}.gui-panel-footer .gui-update-card .gui-update-load:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){min-height:32px;padding:4px 12px;border-radius:8px;background:#fff;color:#101010}.gui-panel-footer .gui-update-card .gui-update-load:hover:enabled:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){background:#eee}.gui-app[data-graphical-app="embedded"]>.gui-preview:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){padding:0}:where(.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-popup,.themed-select-popup *,.combobox-popover,.combobox-popover *):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),:where(.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-popup,.themed-select-popup *,.combobox-popover,.combobox-popover *):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *)::before,:where(.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-popup,.themed-select-popup *,.combobox-popover,.combobox-popover *):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *)::after{box-sizing:border-box;margin:0;padding:0;border:0}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) :where(h1,h2,h3):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){font-size:inherit;font-weight:inherit}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) :where(a):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){color:inherit;text-decoration:inherit}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) :where(ul,ol):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){list-style:none}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) :where(button,input):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){background:transparent;color:inherit}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) svg:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:block;vertical-align:middle}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) [hidden]:not([hidden="until-found"]):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:none!important}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) .sr-only:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.ui-part .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-button .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-select .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-select-popup .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-checkbox .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.combobox-specimen .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.combobox-popover .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){stroke-width:var(--icon-stroke-width, 2)}.themed-button:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-input:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-select:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){min-width:0;transition:background-color var(--motion-duration, 150ms) var(--motion-easing, ease),color var(--motion-duration, 150ms) var(--motion-easing, ease),box-shadow var(--motion-duration, 150ms) var(--motion-easing, ease),transform var(--motion-duration, 150ms) var(--motion-easing, ease)}.themed-button-content:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:inline-grid;gap:inherit;min-height:1lh;place-items:center}.ui-animated-value:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:inline-grid;vertical-align:bottom;font-variant-numeric:tabular-nums}.ui-animated-value>.sr-only:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.themed-button-content-layer:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:inline-flex;gap:inherit;grid-area:1/1;align-items:center;justify-content:center}.themed-button-spinner:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){width:1em;height:1em;animation:themed-button-spin calc(var(--motion-duration, 200ms)*3.5) linear var(--motion-small-iterations, infinite)}@keyframes themed-button-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.themed-button-spinner:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){animation:none}}.themed-select-popup:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){border:0;box-shadow:var(--border-shadow-s, 0 0 0 var(--border-s) var(--cte-border)),var(--shadow-m);border-radius:var(--radius-s);background:var(--cte-surface);color:var(--cte-text);font-family:var(--cte-font);font-size:var(--cte-font-size);letter-spacing:var(--cte-letter-spacing);font-weight:var(--cte-font-weight);line-height:var(--cte-line-height)}.themed-select-popup .themed-select-option:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){padding:var(--space-xs) var(--space-l) var(--space-xs) var(--space-s);font:inherit;letter-spacing:inherit}.themed-select-popup .themed-select-option[data-highlighted]:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){background:var(--cte-surface-muted);color:var(--cte-text)}.combobox-specimen:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:flex;width:320px;max-width:100%;min-width:0;flex-direction:column}.combobox-label:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){align-self:flex-start}.combobox-field:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:flex;width:100%;min-width:0;align-items:center}.combobox-input:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){width:0;min-width:0;flex:1;padding:0;border:0;outline:none;background:transparent;color:inherit;font:inherit;letter-spacing:inherit}.combobox-input:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *)::placeholder{color:currentColor;opacity:0.45}.combobox-field:has(>.combobox-input:focus-visible):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){outline:var(--focus-ring-outline,
++    );white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.theme-workflow:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){--sbs-ink: var(--chrome-text);--sbs-well: var(--chrome-control-surface);display:flex;flex-direction:column;gap:12px;min-width:0;background:var(--chrome-surface);color:var(--chrome-text);font:400 14px/20px var(--chrome-font)}.theme-workflow>*:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){flex-shrink:0}.theme-workflow :is(h2,h3,p):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin:0}.theme-workflow :is(h2,h3):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){font:600 16px/24px var(--chrome-font)}.theme-workflow button:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){cursor:pointer}.theme-workflow button:disabled:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){cursor:default}.theme-workflow button:focus-visible:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){outline:2px solid var(--chrome-focus);outline-offset:4px}.tw-picker:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin-bottom:24px}.tw-picker .sa-style-picker:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin-bottom:0}.tw-picker>.tw-note:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin:8px 4px 0}.tw-style-positioner:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){z-index:var(--editor-overlay-z, 80)}.theme-workflow.tw-style-popup:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){width:320px;max-width:calc(100vw - 24px);min-height:0;max-height:var(--available-height);overflow-y:auto;overscroll-behavior:contain;padding:16px;border:0;border-radius:16px;background:var(--chrome-popup-surface);box-shadow:0 0 0 1px var(--chrome-border),0 12px 32px rgb(0 0 0/24%)}.tw-style-popup .tw-bottom-actions:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin-top:0}.tw-inline-action:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){padding:0;border:0;background:transparent;color:var(--chrome-text);font:500 12px/16px var(--chrome-font);text-decoration:underline;text-underline-offset:4px}.tw-note:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){color:var(--chrome-muted);font:400 12px/16px var(--chrome-font);overflow-wrap:anywhere}.tw-note strong:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){font-weight:500}.tw-bottom-actions:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:grid;gap:8px;margin-top:auto;padding-top:12px}.tw-heading:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:flex;align-items:center;gap:8px;margin-bottom:8px}.tw-heading h2:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){flex:1;outline:none}.tw-icon-button:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--chrome-muted)}.tw-icon-button:hover:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){background:var(--chrome-control-surface);color:var(--chrome-text)}.tw-source-control:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){--catalog-header-control-height: 44px;--catalog-chrome-background: var(--chrome-control-surface);display:flex;width:100%}.tw-source-control>.catalog-section-control:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){width:100%;height:var(--catalog-header-control-height);flex:1}.tw-library:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){padding:4px 0}.tw-theme-card>.sa-style-option:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){border:0;width:100%;height:100%}.tw-theme-card:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){position:relative;min-width:0}.tw-theme-rename:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){position:absolute;top:4px;right:4px;width:24px;height:24px;opacity:0}.tw-theme-card:is(:hover,:focus-within) .tw-theme-rename:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){opacity:1}@media (hover:none){.tw-theme-rename:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){opacity:1}}.theme-workflow .editor-primary-action:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){min-height:40px;padding-block:8px;overflow-wrap:anywhere}.theme-workflow .sa-save-theme-form:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){gap:16px;margin-top:8px}.theme-workflow .sa-save-theme-preview:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){min-height:144px}.editor-token-option:has(.theme-starting-preview):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){gap:16px;min-height:72px}.token-option-preview:has(.theme-starting-preview):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){width:112px;height:48px;flex-basis:112px}.theme-starting-preview:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:grid;place-items:center;width:100%;min-width:0}.gui-update-card:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:grid;grid-template-columns:16px minmax(0,1fr) 24px;align-items:start;column-gap:8px;row-gap:8px;margin-bottom:8px;padding:16px;border:0;border-radius:12px;background:var(--chrome-popup-surface);color:var(--chrome-text);box-shadow:0 0 0 1px var(--chrome-border);font:400 14px/20px var(--chrome-font)}.gui-update-icon:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin-top:4px}.gui-update-card h2:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){margin:0;font:500 14px/24px var(--chrome-font)}.gui-panel-footer .gui-update-card button:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){min-height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--chrome-text);font:500 14px/24px var(--chrome-font);text-align:left;cursor:pointer}.gui-panel-footer .gui-update-card button:hover:enabled:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){background:transparent}.gui-panel-footer .gui-update-card .gui-update-dismiss:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){display:grid;place-items:center;width:24px;height:24px;color:var(--chrome-muted)}.gui-panel-footer .gui-update-card .gui-update-dismiss:hover:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){background:var(--chrome-hover);color:var(--chrome-text)}.gui-update-summary:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){grid-column:2/-1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0;color:var(--chrome-muted)}.gui-update-actions:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:8px}.gui-update-copy:hover:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){text-decoration:underline;text-underline-offset:4px}.gui-update-card button:focus-visible:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){outline:2px solid var(--chrome-focus);outline-offset:4px}.gui-panel-footer .gui-update-card .gui-update-load:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){min-height:32px;padding:4px 12px;border-radius:8px;background:#fff;color:#101010}.gui-panel-footer .gui-update-card .gui-update-load:hover:enabled:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){background:#eee}.gui-app[data-graphical-app="embedded"]>.gui-preview:not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *){padding:0}:where(.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-popup,.themed-select-popup *,.combobox-popover,.combobox-popover *):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))),:where(.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-popup,.themed-select-popup *,.combobox-popover,.combobox-popover *):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *)))::before,:where(.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-popup,.themed-select-popup *,.combobox-popover,.combobox-popover *):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *)))::after{box-sizing:border-box;margin:0;padding:0;border:0}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) :where(h1,h2,h3):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))){font-size:inherit;font-weight:inherit}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) :where(a):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))){color:inherit;text-decoration:inherit}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) :where(ul,ol):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))){list-style:none}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) :where(button,input):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))){background:transparent;color:inherit}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) svg:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))){display:block;vertical-align:middle}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) [hidden]:not([hidden="until-found"]):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))){display:none!important}:where(.graphical-theme,.ui-positioner,.themed-select-popup,.combobox-popover,[data-ui-component]) .sr-only:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *):not(:where([data-graphical-host],[data-graphical-host] *):not(:where([data-graphical-editor],[data-graphical-editor] *))){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.ui-part .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-button .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-select .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-select-popup .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-checkbox .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.combobox-specimen .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.combobox-popover .lucide:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){stroke-width:var(--icon-stroke-width, 2)}.themed-button:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-input:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-select:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){min-width:0;transition:background-color var(--motion-duration, 150ms) var(--motion-easing, ease),color var(--motion-duration, 150ms) var(--motion-easing, ease),box-shadow var(--motion-duration, 150ms) var(--motion-easing, ease),transform var(--motion-duration, 150ms) var(--motion-easing, ease)}.themed-button-content:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:inline-grid;gap:inherit;min-height:1lh;place-items:center}.ui-animated-value:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:inline-grid;vertical-align:bottom;font-variant-numeric:tabular-nums}.ui-animated-value>.sr-only:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.themed-button-content-layer:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:inline-flex;gap:inherit;grid-area:1/1;align-items:center;justify-content:center}.themed-button-spinner:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){width:1em;height:1em;animation:themed-button-spin calc(var(--motion-duration, 200ms)*3.5) linear var(--motion-small-iterations, infinite)}@keyframes themed-button-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.themed-button-spinner:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){animation:none}}.themed-select-popup:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){border:0;box-shadow:var(--border-shadow-s, 0 0 0 var(--border-s) var(--cte-border)),var(--shadow-m);border-radius:var(--radius-s);background:var(--cte-surface);color:var(--cte-text);font-family:var(--cte-font);font-size:var(--cte-font-size);letter-spacing:var(--cte-letter-spacing);font-weight:var(--cte-font-weight);line-height:var(--cte-line-height)}.themed-select-popup .themed-select-option:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){padding:var(--space-xs) var(--space-l) var(--space-xs) var(--space-s);font:inherit;letter-spacing:inherit}.themed-select-popup .themed-select-option[data-highlighted]:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){background:var(--cte-surface-muted);color:var(--cte-text)}.combobox-specimen:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:flex;width:320px;max-width:100%;min-width:0;flex-direction:column}.combobox-label:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){align-self:flex-start}.combobox-field:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:flex;width:100%;min-width:0;align-items:center}.combobox-input:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){width:0;min-width:0;flex:1;padding:0;border:0;outline:none;background:transparent;color:inherit;font:inherit;letter-spacing:inherit}.combobox-input:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *)::placeholder{color:currentColor;opacity:0.45}.combobox-field:has(>.combobox-input:focus-visible):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){outline:var(--focus-ring-outline,
+     max(2px, var(--border-m)) solid var(--cte-focus)
+   );outline-offset:0}.combobox-trigger:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:grid;min-width:1.5em;min-height:1.5em;flex-shrink:0;place-items:center;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}.combobox-trigger:focus-visible:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){outline:var(--focus-ring-outline, 2px solid var(--cte-focus));outline-offset:0}.combobox-trigger svg:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.combobox-option-check svg:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){width:1em;height:1em}.combobox-positioner:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){z-index:40}.combobox-popover:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){width:var(--anchor-width);max-width:var(--available-width);max-height:min(360px,var(--available-height));overflow-y:auto;overscroll-behavior:contain;outline:none;scrollbar-width:thin;scrollbar-color:var(--cte-border) transparent}.combobox-options:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:flex;flex-direction:column;outline:none}.combobox-option:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:flex;min-width:0;align-items:center;justify-content:space-between;outline:none;cursor:pointer}.combobox-option[data-disabled]:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){cursor:default}.combobox-option-check:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){display:flex;flex-shrink:0;margin-inline-start:var(--space-xs)}.combobox-empty:not(:empty):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){padding:var(--space-s)}.themed-checkbox:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){position:relative;isolation:isolate;display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;cursor:pointer;background:var(--color-none)}.themed-checkbox[data-checked]:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *),.themed-checkbox[data-indeterminate]:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){color:var(--control-ink)}.themed-checkbox:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background-color:var(--control-fill);background-image:var(--control-fill-image, none);transform:scale(0);transform-origin:center;transition:transform var(--motion-duration, 200ms) var(--motion-easing, ease)}.themed-checkbox:is([data-checked],[data-indeterminate]):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *)::before{transform:scale(1)}.themed-checkbox:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *)::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;box-shadow:var(--control-inset-shadow, none)}.themed-checkbox [data-slot="checkbox-indicator"] svg:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){width:var(--control-icon-size);height:var(--control-icon-size)}.themed-checkbox [data-slot="checkbox-indicator"]:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){position:relative;display:inline-flex;align-items:center;justify-content:center;pointer-events:none;transform:scale(0);transform-origin:center;transition:transform calc(var(--motion-duration, 200ms)*0.7) var(--motion-easing, ease),color 0s linear calc(var(--motion-duration, 200ms)*0.7)}.themed-checkbox [data-slot="checkbox-indicator"]:is([data-checked],[data-indeterminate]):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){transform:scale(1);transition-duration:calc(var(--motion-duration, 200ms)*0.9),0s;transition-delay:calc(var(--motion-duration, 200ms)*0.35),0s}.themed-switch:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){--switch-stretch: 0px;position:relative;display:inline-flex;flex-shrink:0;border:0;background:var(--neutral-4);cursor:pointer;outline:none}.themed-switch[data-checked]:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){background:var(--control-fill)}.themed-switch-thumb:where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){position:absolute;width:calc(var(--switch-thumb-size) + var(--switch-stretch));height:auto;top:var(--switch-inset);bottom:var(--switch-inset);inset-inline-start:var(--switch-inset);border-radius:inherit;background:var(--control-ink);transform:translateX(0);transition:width var(--motion-duration, 200ms) var(--motion-easing, ease),transform var(--motion-duration, 200ms) var(--motion-easing, ease)}.themed-switch:active:not([data-disabled],[data-readonly]):where(.gui-app,.gui-app *,[data-graphical-editor],[data-graphical-editor] *,[data-editor-color-mode],[data-editor-color-mode] *,.graphical-theme,.graphical-theme *,[data-ui-component],[data-ui-component] *,.ui-positioner,.ui-positioner *,.themed-select-positioner,.themed-select-positioner *,.combobox-positioner,.combobox-positioner *,.ui-toast-viewport,.ui-toast-viewport *){--switch-stretch: calc(
+     min(6px, calc(var(--switch-thumb-size) / 4)) * var(--motion-enabled, 1)

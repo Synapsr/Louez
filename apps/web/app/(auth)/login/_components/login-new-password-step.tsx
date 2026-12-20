@@ -23,18 +23,18 @@ export const LoginNewPasswordStep = ({
   const { form, isPending, rootError } = useNewPasswordStep({ email, otp });
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-semibold">{t("newPasswordTitle")}</h2>
-        <p className="text-muted-foreground mx-auto max-w-sm text-sm text-balance">
+    <div className="space-y-xxl">
+      <div className="space-y-m text-center">
+        <h1 className="text-body-xxl font-heavy">{t("newPasswordTitle")}</h1>
+        <p className="text-muted-foreground mx-auto max-w-sm text-body-m text-balance">
           {t("newPasswordDescription")}
         </p>
       </div>
 
-      <div className="space-y-4">
-        <div className="space-y-2">
+      <div className="space-y-xl">
+        <div className="space-y-m">
           <form.AppForm>
-            <form.Form className="space-y-4" formName="auth.login.new-password">
+            <form.Form className="space-y-xl" formName="auth.login.new-password">
               <form.AppField name="password">
                 {(field) => (
                   <field.Password
@@ -47,7 +47,13 @@ export const LoginNewPasswordStep = ({
                 )}
               </form.AppField>
 
-              <form.SubscribeButton size="xl" className="w-full" disabled={isPending}>
+              {/* The back office's XL button is 44 px: here it takes the 48 px of the field
+                  above it. */}
+              <form.SubscribeButton
+                size="xl"
+                className="w-full in-[.theme-lagon]:h-12"
+                disabled={isPending}
+              >
                 {t("saveNewPassword")}
               </form.SubscribeButton>
             </form.Form>

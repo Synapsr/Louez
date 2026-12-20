@@ -16,6 +16,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
+import { AiFillIcon, BackgroundRemovalFillIcon } from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
 
 import type { ProductImageEnhanceReviewItem } from "../hooks/use-product-image-enhance";
@@ -89,13 +90,13 @@ export function ProductImageEnhanceComparison({
       : "aiEnhanceTransparencyHint";
 
   return (
-    <div className={cn("space-y-3", className)}>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <figure className="space-y-1.5">
-          <figcaption className="text-muted-foreground text-xs font-medium">
+    <div className={cn("space-y-l", className)}>
+      <div className="grid grid-cols-1 gap-l sm:grid-cols-2">
+        <figure className="space-y-s">
+          <figcaption className="text-muted-foreground text-body-s font-medium">
             {t("aiEnhanceBefore")}
           </figcaption>
-          <div className="bg-muted/20 relative aspect-4/3 overflow-hidden rounded-lg border">
+          <div className="bg-muted relative aspect-4/3 overflow-hidden corner-m edge-s">
             <ReviewImage
               key={item.originalUrl}
               src={item.originalUrl}
@@ -105,14 +106,14 @@ export function ProductImageEnhanceComparison({
           </div>
         </figure>
 
-        <figure className="space-y-1.5">
-          <figcaption className="text-primary flex items-center gap-1.5 text-xs font-medium">
+        <figure className="space-y-s">
+          <figcaption className="text-primary flex items-center gap-s text-body-s font-medium">
             {isBackgroundRemoval ? <Eraser className="size-3" /> : <Sparkles className="size-3" />}
             {t("aiEnhanceAfter")}
           </figcaption>
           <div
             className={cn(
-              "ring-primary/30 relative aspect-4/3 overflow-hidden rounded-lg border ring-1",
+              "ring-primary/30 relative aspect-4/3 overflow-hidden corner-m edge-s ring-1",
               background === "white" && "bg-white",
             )}
             style={background === "checkerboard" ? AI_PREVIEW_CHECKERBOARD_STYLE : undefined}
@@ -127,9 +128,9 @@ export function ProductImageEnhanceComparison({
         </figure>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-muted-foreground text-xs">{t(resultHint)}</p>
-        <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-m">
+        <p className="text-muted-foreground text-body-s">{t(resultHint)}</p>
+        <div className="flex items-center gap-xs">
           <Button
             type="button"
             size="sm"
@@ -176,7 +177,11 @@ export function ProductImageEnhanceDialog({
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <DialogPopup className="max-w-3xl">
-        <DialogHeader>
+        <DialogHeader
+          sky="nuit"
+          layout="hero"
+          heroKey={isBackgroundRemoval ? <BackgroundRemovalFillIcon /> : <AiFillIcon />}
+        >
           <DialogTitle>
             {t(isBackgroundRemoval ? "removeBackgroundDialogTitle" : "aiEnhanceDialogTitle")}
           </DialogTitle>
@@ -184,7 +189,7 @@ export function ProductImageEnhanceDialog({
           {/* Under the description rather than in the header's top-right, where
               it ran into the close button. */}
           {isMultiItemReview && (
-            <span className="text-muted-foreground text-xs font-medium tabular-nums">
+            <span className="text-muted-foreground text-body-s font-medium tabular-nums">
               {t("aiEnhanceRemaining", { count: items.length })}
             </span>
           )}

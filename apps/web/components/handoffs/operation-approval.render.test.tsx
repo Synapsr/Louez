@@ -90,10 +90,12 @@ const textOf = (html: string) =>
 const DISCLOSURE = /<details\b([^>]*)>([\s\S]*?)<\/details>/g;
 /** The page as a person sees it before opening anything: every disclosure's body left out. */
 const visible = (html: string) =>
-  textOf(html.replace(DISCLOSURE, (_whole, attributes: string, body: string) => {
-    const summary = /<summary\b[^>]*>([\s\S]*?)<\/summary>/.exec(body)?.[1] ?? "";
-    return /\bopen\b/.test(attributes) ? body : `<summary>${summary}</summary>`;
-  }));
+  textOf(
+    html.replace(DISCLOSURE, (_whole, attributes: string, body: string) => {
+      const summary = /<summary\b[^>]*>([\s\S]*?)<\/summary>/.exec(body)?.[1] ?? "";
+      return /\bopen\b/.test(attributes) ? body : `<summary>${summary}</summary>`;
+    }),
+  );
 /** Each disclosure: whether it is open, what its summary says, and its body. */
 const disclosures = (html: string) =>
   [...html.matchAll(DISCLOSURE)].map((match) => ({
@@ -230,7 +232,11 @@ describe("the approval's page", () => {
       assert.equal(box.name, "acknowledged");
       const buttons = tags(html, "button").filter((button) => button.name === "decision");
       assert.deepEqual(
-        buttons.map((button) => [button.value, has(button, "formnovalidate"), has(button, "disabled")]),
+        buttons.map((button) => [
+          button.value,
+          has(button, "formnovalidate"),
+          has(button, "disabled"),
+        ]),
         [
           ["refuse", true, false],
           ["approve", false, false],
@@ -252,7 +258,9 @@ describe("the approval's page", () => {
     assert.doesNotMatch(html, /data-slot="alert"/);
     assert.equal(tags(html, "input").filter((input) => input.type === "checkbox").length, 0);
     const buttons = tags(html, "button");
-    assert.ok(buttons.every((button) => !has(button, "disabled") && !has(button, "formnovalidate")));
+    assert.ok(
+      buttons.every((button) => !has(button, "disabled") && !has(button, "formnovalidate")),
+    );
   });
 
   test("nothing Louez knows of what it does: asked as a request, with the box, and no stake named", () => {
@@ -266,10 +274,14 @@ describe("the approval's page", () => {
     const html = renderPage({ consequences: ["customer_message", "stock_override"] });
     const shown = visible(html);
     assert.match(shown, /Approve booking past your stock\?/);
-    assert.match(shown, /Allows a booking past your stock or your turnover buffer\.\s*Sends a message to a customer: it can’t be taken back\./);
+    assert.match(
+      shown,
+      /Allows a booking past your stock or your turnover buffer\.\s*Sends a message to a customer: it can’t be taken back\./,
+    );
     const alerts = tags(html, "div").filter((div) => div["data-slot"] === "alert");
     assert.equal(alerts.length, 1);
-    assert.match(alerts[0]?.class ?? "", /border-warning/);
+    // The warning tone (the redesign's alert reads its colour from --alert-tone).
+    assert.match(alerts[0]?.class ?? "", /--alert-tone:var\(--warning\)/);
     // Shown as a note, not announced as an error.
     assert.equal(alerts[0]?.role, "note");
   });
@@ -282,7 +294,10 @@ describe("the approval's page", () => {
         details: [{ label: "Customer <i>", value: { kind: "text", text: "שרה <img src=x>" } }],
       },
     });
-    assert.match(html, /<p class="[^"]*">Pay &lt;b&gt;Ann&lt;\/b&gt; \[now\]\(https:\/\/evil\.test\) then stop<\/p>/);
+    assert.match(
+      html,
+      /<p class="[^"]*">Pay &lt;b&gt;Ann&lt;\/b&gt; \[now\]\(https:\/\/evil\.test\) then stop<\/p>/,
+    );
     // Nothing on the page keeps a line break the text holds.
     assert.doesNotMatch(html, /whitespace-pre|<br/);
     assert.doesNotMatch(html, /<b>Ann/);
@@ -296,9 +311,9 @@ describe("the approval's page", () => {
 
   test("the summary's box and each value's box clip what they would draw past themselves", () => {
     const html = renderPage();
-    const [summary] = tags(html, "p").filter((p) => (p.class ?? "").includes("text-base"));
+    const [summary] = tags(html, "p").filter((p) => (p.class ?? "").includes("text-body-l"));
     assert.match(summary?.class ?? "", /\boverflow-hidden\b/);
-    const values = tags(html, "dd").filter((dd) => !(dd.class ?? "").includes("border-l"));
+    const values = tags(html, "dd").filter((dd) => !(dd.class ?? "").includes("edge-l"));
     assert.ok(values.length >= 3);
     assert.ok(values.every((dd) => /\boverflow-hidden\b/.test(dd.class ?? "")));
   });
@@ -315,7 +330,10 @@ describe("the approval's page", () => {
               kind: "group",
               entries: [
                 { label: "Number", value: { kind: "text", text: "1042" } },
-                { label: "Start date", value: { kind: "date", iso: "2026-11-21T09:00:00.000Z", dateOnly: false } },
+                {
+                  label: "Start date",
+                  value: { kind: "date", iso: "2026-11-21T09:00:00.000Z", dateOnly: false },
+                },
                 { label: "End date", value: { kind: "date", iso: "2026-11-23", dateOnly: true } },
                 { label: "Total amount", value: { kind: "money", amount: 180, currency: "EUR" } },
               ],
@@ -346,7 +364,10 @@ describe("the approval's page", () => {
     });
     const details = textOf(disclosures(html)[0]?.body ?? "");
     // Paris time: 09:00 UTC is 10:00; a date alone is that day, whatever the zone.
-    assert.match(details, /Reservation Number 1042 Start date Nov 21, 2026, 10:00 AM End date Nov 23, 2026 Total amount €180\.00/);
+    assert.match(
+      details,
+      /Reservation Number 1042 Start date Nov 21, 2026, 10:00 AM End date Nov 23, 2026 Total amount €180\.00/,
+    );
     assert.match(details, /Shortfalls Kayak biplace Requested 2 Available 1/);
     assert.match(details, /Reduces availability Yes/);
     assert.match(details, /Buffer 1,200/);
@@ -356,12 +377,13 @@ describe("the approval's page", () => {
     assert.doesNotMatch(checkedList(html), NARROW);
     // Groups are set in by a rule on one side, never boxed.
     // Reservation, Shortfalls, and the named item Kayak biplace.
-    const groups = tags(html, "dd").filter((dd) => (dd.class ?? "").includes("border-l"));
+    const groups = tags(html, "dd").filter((dd) => (dd.class ?? "").includes("edge-l"));
     assert.equal(groups.length, 3);
   });
 
   test("the provenance line's names are bounded and isolated; the details keep the store's name whole", () => {
-    const long = `Location de vélos et kayaks de la baie de Morlaix ${"et environs ".repeat(5)}`.trim();
+    const long =
+      `Location de vélos et kayaks de la baie de Morlaix ${"et environs ".repeat(5)}`.trim();
     const html = renderPage({
       store: { id: "store_000000000000001", name: long, timeZone: "Europe/Paris" },
       agent: { kind: "api_key", name: "שרה agent", shownName: "שרה agent" },
@@ -379,7 +401,10 @@ describe("the approval's page", () => {
     assert.ok(textOf(disclosures(html)[0]?.body ?? "").includes(`in “${long}”`));
     // Unnamed, the store's name is isolated all the same.
     const unnamed = renderPage({ agent: { kind: "api_key", name: null, shownName: null } });
-    assert.match(unnamed, /data-slot="card-description"><bdi>Roscoff Voile<\/bdi> · asked by an API key/);
+    assert.match(
+      unnamed,
+      /data-slot="card-description"><bdi>Roscoff Voile<\/bdi> · asked by an API key/,
+    );
   });
 
   test("an empty list says None; every label, heading and value is clipped and isolated", () => {
@@ -391,7 +416,10 @@ describe("the approval's page", () => {
           { label: "Messages", value: { kind: "group", entries: [] } },
           {
             label: "Customer",
-            value: { kind: "group", entries: [{ label: "Name", value: { kind: "text", text: "Ann" } }] },
+            value: {
+              kind: "group",
+              entries: [{ label: "Name", value: { kind: "text", text: "Ann" } }],
+            },
           },
         ],
       },
@@ -400,7 +428,10 @@ describe("the approval's page", () => {
     const list = checkedList(html);
     const dts = tags(list, "dt");
     assert.equal(dts.length, 3);
-    assert.ok(dts.every((dt) => /\boverflow-hidden\b/.test(dt.class ?? "")), "every label and heading clipped");
+    assert.ok(
+      dts.every((dt) => /\boverflow-hidden\b/.test(dt.class ?? "")),
+      "every label and heading clipped",
+    );
     assert.equal((list.match(/<dt\b[^>]*><bdi>/g) ?? []).length, 3);
   });
 
@@ -429,22 +460,34 @@ describe("the approval's page", () => {
       // payment's reservationId has no reservationNumber beside it (its bare
       // `number` names a bare `id`), so it is shown; the booking's and the
       // member's records are named, so their ids are not.
-      const shownIds = sample.procedure === "dashboard.payments.record" ? /sample_membership/ : /res_7Hk2|sample_membership/;
+      const shownIds =
+        sample.procedure === "dashboard.payments.record"
+          ? /sample_membership/
+          : /res_7Hk2|sample_membership/;
       assert.doesNotMatch(details, shownIds, sample.label);
       assert.doesNotMatch(details, /\bId\b|T\d{2}:\d{2}:\d{2}|\.000Z/, sample.label);
       assert.ok(checkedList(html).length > 0, sample.label);
       assert.doesNotMatch(checkedList(html), NARROW, sample.label);
     }
     const [payment, booking, removal] = samples.map((sample) =>
-      textOf(disclosures(renderPage({ preview: shownPreview(sample.payload.preview) ?? PREVIEW }))[0]?.body ?? ""),
+      textOf(
+        disclosures(renderPage({ preview: shownPreview(sample.payload.preview) ?? PREVIEW }))[0]
+          ?.body ?? "",
+      ),
     );
-    assert.match(payment ?? "", /What Louez checked .*Reservation id res_7Hk2pQ9xLmN4vB1cD3eF Number 1042/);
+    assert.match(
+      payment ?? "",
+      /What Louez checked .*Reservation id res_7Hk2pQ9xLmN4vB1cD3eF Number 1042/,
+    );
     assert.match(payment ?? "", /Amount 120/);
     assert.match(booking ?? "", /Reservation .*Number 1042/);
     assert.match(booking ?? "", /Start date Nov 21, 2026, 10:00 AM/);
     assert.match(booking ?? "", /Total amount €180\.00/);
     assert.match(booking ?? "", /Kayak biplace Requested 2 Available 1/);
-    assert.match(booking ?? "", /Customer .*Name Camille Martin .*Email camille\.martin@example\.com/);
+    assert.match(
+      booking ?? "",
+      /Customer .*Name Camille Martin .*Email camille\.martin@example\.com/,
+    );
     assert.match(removal ?? "", /Member .*Name Lucas Bernard .*Email lucas\.bernard@example\.com/);
   });
 
@@ -474,7 +517,9 @@ describe("the approval's page", () => {
     // On the screen, its name alone, under the title.
     assert.match(visible(html), /Roscoff Voile · asked by “Claude”/);
     assert.doesNotMatch(visible(html), /Name declared|Verified/);
-    const unknown = renderPage({ agent: { kind: "oauth", name: null, client: null, shownName: null } });
+    const unknown = renderPage({
+      agent: { kind: "oauth", name: null, client: null, shownName: null },
+    });
     assert.match(textOf(unknown), /An AI assistant/);
     assert.match(visible(unknown), /Roscoff Voile · asked by an AI assistant/);
     const unnamedKey = renderPage({ agent: { kind: "api_key", name: null, shownName: null } });
@@ -484,7 +529,11 @@ describe("the approval's page", () => {
 
   test("a request that changed while the page was open says so on the screen", () => {
     const html = renderPage({}, "This request changed while you were reading");
-    assert.match(html, /role="alert"[^>]*>This request changed while you were reading</);
+    // Announced: the note is an alert (its text sits in the alert's description).
+    assert.match(
+      html,
+      /role="alert"[^>]*>(?:(?!<\/div><\/div>)[\s\S])*?This request changed while you were reading</,
+    );
     assert.match(visible(html), /This request changed while you were reading/);
   });
 });
@@ -497,14 +546,29 @@ describe("the approval's result", () => {
 
   test("the screen says the outcome in one line; what it means is in the closed details", () => {
     const expected: Record<EndedApprovalState, [string, RegExp]> = {
-      approved: ["Approved", /Your assistant can now carry it out\. If it doesn’t, your approval lapses in 59 minutes and nothing is done\./],
+      approved: [
+        "Approved",
+        /Your assistant can now carry it out\. If it doesn’t, your approval lapses in 59 minutes and nothing is done\./,
+      ],
       completed: ["Done", /Your assistant carried it out 5 minutes ago\./],
-      approved_expired: ["Your approval lapsed", /Your approval lapsed after an hour without Louez recording that it was carried out\. If your assistant carried it out at the very last moment, this page shows it once reloaded; otherwise nothing is done\./],
+      approved_expired: [
+        "Your approval lapsed",
+        /Your approval lapsed after an hour without Louez recording that it was carried out\. If your assistant carried it out at the very last moment, this page shows it once reloaded; otherwise nothing is done\./,
+      ],
       refused: ["Refused", /Nothing was done\./],
-      state_changed: ["Not carried out: the request no longer matched", /What your assistant asked, or your store, no longer matched what you approved, so nothing was done\. It will ask again if it still needs it\./],
+      state_changed: [
+        "Not carried out: the request no longer matched",
+        /What your assistant asked, or your store, no longer matched what you approved, so nothing was done\. It will ask again if it still needs it\./,
+      ],
       approver_not_allowed: ["Not carried out: your role changed", /nothing was done\./],
-      connection_revoked: ["Ended: the assistant was disconnected", /The assistant’s connection to Louez was removed, so this request can no longer be answered or carried out\. If your assistant carried it out at the very last moment before that, this page shows it once reloaded; otherwise nothing is done\./],
-      expired: ["This request lapsed", /Nobody answered within a day, so the request lapsed\. If an answer was being recorded at that very moment, this page shows it once reloaded; otherwise nothing is done/],
+      connection_revoked: [
+        "Ended: the assistant was disconnected",
+        /The assistant’s connection to Louez was removed, so this request can no longer be answered or carried out\. If your assistant carried it out at the very last moment before that, this page shows it once reloaded; otherwise nothing is done\./,
+      ],
+      expired: [
+        "This request lapsed",
+        /Nobody answered within a day, so the request lapsed\. If an answer was being recorded at that very moment, this page shows it once reloaded; otherwise nothing is done/,
+      ],
       ended: ["This request ended", /nothing was done\./],
     };
     for (const [state, [title, meaning]] of Object.entries(expected) as Array<
@@ -526,7 +590,10 @@ describe("the approval's result", () => {
     const html = renderDoneHtml("refused", {
       decision: { outcome: "refused", at: minutes(-1), reason: "Pas en <b>espèces</b>" },
     });
-    assert.match(textOf(disclosures(html)[0]?.body ?? ""), /Your words Pas en &lt;b&gt;espèces&lt;\/b&gt;/);
+    assert.match(
+      textOf(disclosures(html)[0]?.body ?? ""),
+      /Your words Pas en &lt;b&gt;espèces&lt;\/b&gt;/,
+    );
     assert.doesNotMatch(visible(html), /Your words/);
     assert.doesNotMatch(renderDone("state_changed"), /Your words/);
     const approvedWithWords = renderDone("approved", {
@@ -551,21 +618,33 @@ describe("the approval's result", () => {
 describe("an approval without a display", () => {
   // Any action but the six pull request 7 switches, and every older row: the
   // page and its result exactly as they were, to the byte. A digest changes
-  // only with a change meant for every approval page (the stake sentences).
+  // only with a change meant for every approval page (the stake sentences, the
+  // design system's tokens of the redesign).
   const digest = (html: string) => createHash("sha256").update(html).digest("hex");
   const PAGES: Array<[string, () => string, string]> = [
-    ["the page", () => renderPage(), "206666bd294383a3faf9ef20f39a1aecb43372f79d0865c42a4fc8e0a281be9b"],
-    ["the page with a note", () => renderPage({}, "This request changed while you were reading"), "ab85b33ae1a6c7e0f8658c697abcdef5a59629191020beb8a9515e5dbba5c7b4"],
+    [
+      "the page",
+      () => renderPage(),
+      "efb35bc2a01e71b2acfa2457092b19951fc449d6fc7a2345eb578f513f724493",
+    ],
+    [
+      "the page with a note",
+      () => renderPage({}, "This request changed while you were reading"),
+      "2f9cb136137df8d2794ae03af80e1c283a6d07d6242cd6c6e901e4b4d4437296",
+    ],
     [
       "the result",
       () =>
         wrap(
           <OperationApprovalDone
-            approval={approval({ state: "refused", decision: { outcome: "refused", at: minutes(-1), reason: "Non" } })}
+            approval={approval({
+              state: "refused",
+              decision: { outcome: "refused", at: minutes(-1), reason: "Non" },
+            })}
             state="refused"
           />,
         ),
-      "a9c927d8c680a3ea22e8d3cd5a761cd3b2170b43ca2812a388f5cff00f9bb85c",
+      "946d88aabe970371892b0e2abc8d018534bda08fcc0d3b80c41ed3b734273157",
     ],
   ];
   for (const [name, render, expected] of PAGES) {
@@ -583,9 +662,11 @@ describe("the texts", () => {
       ? Object.entries(value).flatMap(([key, entry]) => keys(entry, `${prefix}.${key}`))
       : [prefix];
   const approvalTexts = (file: string) =>
-    (JSON.parse(readFileSync(join(directory, file), "utf8")) as {
-      handoff: { operation_approval: unknown };
-    }).handoff.operation_approval;
+    (
+      JSON.parse(readFileSync(join(directory, file), "utf8")) as {
+        handoff: { operation_approval: unknown };
+      }
+    ).handoff.operation_approval;
 
   test("every locale of the hand-off pages has every text of the approval's pages", () => {
     const english = keys(approvalTexts("en.json")).sort();

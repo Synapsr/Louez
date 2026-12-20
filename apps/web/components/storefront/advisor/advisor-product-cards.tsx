@@ -33,14 +33,14 @@ export const AdvisorProductCards = ({ products }: AdvisorProductCardsProps) => {
   if (products.length === 0) return null;
 
   return (
-    <div className="my-2 flex flex-col gap-2">
+    <div className="my-m flex flex-col gap-m">
       {products.map((product) => (
         <StorefrontLink
           key={product.id}
           href={`/product/${product.id}`}
-          className="flex min-h-11 items-center gap-3 rounded-lg border bg-background p-2 transition-colors hover:bg-muted"
+          className="flex min-h-11 items-center gap-l corner-m edge-s bg-background p-m transition-colors hover:bg-muted"
         >
-          <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
+          <div className="relative size-14 shrink-0 overflow-hidden corner-m bg-muted">
             {product.image ? (
               <Image
                 src={product.image}
@@ -57,8 +57,8 @@ export const AdvisorProductCards = ({ products }: AdvisorProductCardsProps) => {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-foreground">{product.name}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">
+            <p className="line-clamp-2 text-body-m font-medium text-foreground">{product.name}</p>
+            <p className="text-body-s text-muted-foreground tabular-nums">
               {formatMoney(Number(product.price))}
               {isFixedPriceProduct(product)
                 ? ` · ${t("fixedPricingLabel")}`

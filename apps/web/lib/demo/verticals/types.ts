@@ -1,8 +1,5 @@
 /**
- * What a demo trade (« métier ») is made of: the store a visitor opens from
- * /demo/<trade>, its catalog, the shape of its bookings, and the guide shown to
- * the visitor. lib/demo/seed-demo-store.ts turns one into a store.
- *
+ * Browser demo catalog and scenarios for remaining sandbox sessions.
  * Every person, address, phone number and e-mail in a trade is invented:
  * e-mails end in the reserved `.example` domain (RFC 2606) and phone numbers
  * are in the ranges ARCEP keeps for fiction.
@@ -132,33 +129,36 @@ export interface DemoItemField {
  */
 export interface DemoScenario {
   key: "simple" | "trade";
-  title: string;
-  /** What it shows, in one line. */
-  pitch: string;
   productKey: string;
   quantity: number;
   /** The rental starts on the next such weekday (0 Sunday … 6 Saturday), two days out at least. */
   startWeekday: number;
   days: number;
   /** The few actions to do, in order. */
-  steps: string[];
+  steps: Array<
+    | "add"
+    | "checkout"
+    | "pay"
+    | "advance"
+    | "pickup"
+    | "twoPacks"
+    | "skiers"
+    | "frame"
+    | "helmet"
+    | "rider"
+    | "tent"
+    | "guests"
+    | "deliver"
+  >;
 }
 
 /** A guided step on the dashboard: what to try, and where it leads. */
-export interface DemoGuideStep {
-  key: "book" | "see_booking" | "check_in" | "deposit" | "catalog";
-  title: string;
-  description: string;
-}
+export type DemoGuideStep = "book" | "see_booking" | "check_in" | "deposit";
 
 export interface DemoVertical {
   key: DemoVerticalKey;
-  /** The trade, as the demo names it: « Location de ski ». */
-  label: string;
   store: {
     name: string;
-    /** The store slug is this plus a random suffix: each visitor has their own store. */
-    slugBase: string;
     tagline: string;
     description: string;
     email: string;

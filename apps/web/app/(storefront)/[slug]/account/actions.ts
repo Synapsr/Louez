@@ -9,7 +9,7 @@ import { nanoid } from "nanoid";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 
-import { customers, db, stores, verificationCodes } from "@louez/db";
+import { customers, db, verificationCodes } from "@louez/db";
 import { isEmailConfigured } from "@louez/email";
 import type { EmailLocale } from "@louez/email";
 
@@ -236,51 +236,4 @@ export async function logout(): Promise<{ ok: true } | { ok: false; error: "logo
  */
 export async function getCustomerSession(storeSlug: string) {
   return getCustomerSessionBySlug(storeSlug);
-}
-
-/** Legacy result shape of the id-based actions, kept for the checkout "returning customer" step. */
-interface LegacyCodeResult {
-  success?: true;
-  error?: string;
-  retryAfter?: number;
-}
-
-const toLegacyResult = (result: SendCodeResult | VerifyCodeResult): LegacyCodeResult =>
-  result.ok
-    ? { success: true }
-    : { error: `errors.${result.error}`, retryAfter: result.retryAfterSeconds };
-
-const findStoreSlugById = async (storeId: string): Promise<string | null> => {
-  if (storeId.length !== 21) return null;
-  const store = await db.query.stores.findFirst({
-    columns: { slug: true },
-    where: eq(stores.id, storeId),
-  });
-  return store?.slug ?? null;
-};
-
-/**
- * @deprecated Shim over `requestLoginCode({ storeSlug, email })`: takes the
- * store id, returns `errors.`-prefixed keys. The email locale now comes
- * from the request (`getLocale()`), so the third argument is ignored.
- */
-export async function sendVerificationCode(
-  storeId: string,
-  email: string,
-  _locale?: string,
-): Promise<LegacyCodeResult> {
-  const storeSlug = await findStoreSlugById(storeId);
-  if (!storeSlug) return { error: "errors.storeNotFound" };
-  return toLegacyResult(await requestLoginCode({ storeSlug, email }));
-}
-
-/** @deprecated Shim over `verifyLoginCode({ storeSlug, email, code })`. */
-export async function verifyCode(
-  storeId: string,
-  email: string,
-  code: string,
-): Promise<LegacyCodeResult> {
-  const storeSlug = await findStoreSlugById(storeId);
-  if (!storeSlug) return { error: "errors.storeNotFound" };
-  return toLegacyResult(await verifyLoginCode({ storeSlug, email, code }));
 }

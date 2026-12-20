@@ -16,7 +16,10 @@ import {
   hasNumberRentalFunds,
   isNumberRentalEnabled,
 } from "@/lib/ai/phone/number-billing";
-import { releaseNumberBinding } from "@/lib/ai/phone/number-release";
+import {
+  releaseNumberBinding,
+  switchVoiceAgentOffWithoutNumber,
+} from "@/lib/ai/phone/number-release";
 import { log } from "@/lib/evlog";
 import { getStorePlan } from "@/lib/plan-limits";
 import type { Plan } from "@/lib/plans";
@@ -338,6 +341,8 @@ export async function releaseVoiceNumber(): Promise<{ success: true } | { error:
 
   const released = await releaseNumberBinding(binding);
   if (!released.ok) return { error: "errors.releaseFailed" };
+  // No number, nothing answers: the agent reads as off everywhere.
+  await switchVoiceAgentOffWithoutNumber(store.id);
 
   revalidatePath("/dashboard/ai-assistant/voice");
   return { success: true };

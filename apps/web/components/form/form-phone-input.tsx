@@ -1,54 +1,43 @@
-'use client';
+"use client";
 
-import { Label } from '@louez/ui';
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@louez/ui/components/field";
 
-import { PhoneInput, type PhoneInputProps } from '@/components/ui/phone-input';
+import { PhoneInput, type PhoneInputProps } from "@/components/ui/phone-input";
 
-import { getFieldError, useFieldContext } from '@/hooks/form/form-context';
+import { getFieldError, useFieldContext } from "@/hooks/form/form-context";
 
-interface FormPhoneInputProps extends Omit<
-  PhoneInputProps,
-  'value' | 'onChange'
-> {
+interface FormPhoneInputProps extends Omit<PhoneInputProps, "value" | "onChange"> {
   label?: string;
   description?: string;
 }
 
-export const FormPhoneInput = ({
-  label,
-  description,
-  ...props
-}: FormPhoneInputProps) => {
+export const FormPhoneInput = ({ label, description, ...props }: FormPhoneInputProps) => {
   const field = useFieldContext<string>();
   const errors = field.state.meta.errors;
   const error = errors[0];
-  const errorId = `${field.name}-error`;
 
   return (
-    <div className="min-w-0 space-y-2">
-      {label && (
-        <Label htmlFor={field.name} data-error={errors.length > 0}>
-          {label}
-        </Label>
-      )}
-      <PhoneInput
-        id={field.name}
-        name={field.name}
-        value={field.state.value}
-        onChange={field.handleChange}
-        onBlur={field.handleBlur}
-        aria-invalid={errors.length > 0}
-        aria-describedby={error ? errorId : undefined}
-        {...props}
+    <Field id={props.id ?? field.name} invalid={errors.length > 0}>
+      {label && <FieldLabel>{label}</FieldLabel>}
+      <FieldControl
+        render={
+          <PhoneInput
+            name={field.name}
+            value={field.state.value}
+            onChange={field.handleChange}
+            onBlur={field.handleBlur}
+            {...props}
+          />
+        }
       />
-      {description && (
-        <p className="text-muted-foreground text-sm">{description}</p>
-      )}
-      {error && (
-        <p id={errorId} className="text-destructive text-sm">
-          {getFieldError(error)}
-        </p>
-      )}
-    </div>
+      {description && <FieldDescription>{description}</FieldDescription>}
+      <FieldError>{error ? getFieldError(error) : null}</FieldError>
+    </Field>
   );
 };

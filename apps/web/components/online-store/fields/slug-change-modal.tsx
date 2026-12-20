@@ -1,7 +1,7 @@
 "use client";
 
 import { useDebounce } from "@/hooks/use-debounce";
-import { LinkIcon, WarningIcon } from "@louez/ui/icons";
+import { WarningIcon } from "@louez/ui/icons";
 import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -24,6 +24,8 @@ import {
   Label,
   Spinner,
 } from "@louez/ui";
+import { LinkFillIcon } from "@louez/ui/icons/fill";
+import { InfoCallout } from "@/components/dashboard/info-callout";
 import { orpcClient } from "@/lib/orpc/client";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
@@ -180,27 +182,24 @@ export function SlugChangeModal({ open, onOpenChange, currentSlug, domain }: Slu
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <LinkIcon className="h-5 w-5" />
-            {t("dashboard.settings.slugChange.title")}
-          </DialogTitle>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<LinkFillIcon />}>
+          <DialogTitle>{t("dashboard.settings.slugChange.title")}</DialogTitle>
           <DialogDescription>{t("dashboard.settings.slugChange.description")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
           {!showConfirmation ? (
             <>
-              <div className="space-y-2">
+              <div className="space-y-m">
                 <Label htmlFor="slug">{t("dashboard.settings.slugChange.label")}</Label>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-m">
                   <div className="relative flex-1">
                     <Input
                       id="slug"
                       value={slug}
                       onChange={(e) => handleSlugChange(e.target.value)}
                       placeholder={t("dashboard.settings.slugChange.placeholder")}
-                      className="pr-10"
+                      className="pr-[calc(var(--space-xxl)*5/3)]"
                       autoComplete="off"
                     />
                     <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -208,12 +207,12 @@ export function SlugChangeModal({ open, onOpenChange, currentSlug, domain }: Slu
                     </div>
                   </div>
                 </div>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-body-m text-muted-foreground">
                   {slug ? `${slug}.${domain}` : `votre-boutique.${domain}`}
                 </p>
                 {status !== "idle" && status !== "checking" && (
                   <p
-                    className={`text-sm ${
+                    className={`text-body-m ${
                       status === "available"
                         ? "text-success"
                         : status === "same"
@@ -226,11 +225,7 @@ export function SlugChangeModal({ open, onOpenChange, currentSlug, domain }: Slu
                 )}
               </div>
 
-              <div className="rounded-lg border border-muted bg-muted/30 p-3">
-                <p className="text-sm text-muted-foreground">
-                  {t("dashboard.settings.slugChange.formatHelp")}
-                </p>
-              </div>
+              <InfoCallout>{t("dashboard.settings.slugChange.formatHelp")}</InfoCallout>
 
               {error && (
                 <Alert variant="error">
@@ -239,12 +234,12 @@ export function SlugChangeModal({ open, onOpenChange, currentSlug, domain }: Slu
               )}
             </>
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-m">
               <Alert variant="warning">
                 <WarningIcon className="h-4 w-4" />
-                <AlertDescription className="ml-2">
+                <AlertDescription>
                   <p className="font-medium">{t("dashboard.settings.slugChange.warning.title")}</p>
-                  <ul className="mt-2 list-disc pl-4 space-y-1 text-sm">
+                  <ul className="mt-m list-disc pl-xl space-y-xs text-body-m">
                     <li>{t("dashboard.settings.slugChange.warning.point1")}</li>
                     <li>{t("dashboard.settings.slugChange.warning.point2")}</li>
                     <li>{t("dashboard.settings.slugChange.warning.point3")}</li>
@@ -252,20 +247,20 @@ export function SlugChangeModal({ open, onOpenChange, currentSlug, domain }: Slu
                 </AlertDescription>
               </Alert>
 
-              <div className="rounded-lg border bg-muted/50 p-4 space-y-2">
-                <div className="flex items-center justify-between text-sm">
+              <div className="corner-m edge-s bg-muted p-xl space-y-m">
+                <div className="flex items-center justify-between text-body-m">
                   <span className="text-muted-foreground">
                     {t("dashboard.settings.slugChange.currentUrl")}
                   </span>
-                  <span className="font-mono line-through text-muted-foreground">
+                  <span className="font-data line-through text-muted-foreground">
                     {currentSlug}.{domain}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center justify-between text-body-m">
                   <span className="text-muted-foreground">
                     {t("dashboard.settings.slugChange.newUrl")}
                   </span>
-                  <span className="font-mono font-medium text-foreground">
+                  <span className="font-data font-medium text-foreground">
                     {slug}.{domain}
                   </span>
                 </div>
@@ -277,7 +272,12 @@ export function SlugChangeModal({ open, onOpenChange, currentSlug, domain }: Slu
         <DialogFooter>
           {!showConfirmation ? (
             <>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button
+                data-dismiss
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
                 {t("common.cancel")}
               </Button>
               <Button type="button" onClick={handleSubmit} disabled={!canSubmit}>
@@ -287,6 +287,7 @@ export function SlugChangeModal({ open, onOpenChange, currentSlug, domain }: Slu
           ) : (
             <>
               <Button
+                data-dismiss
                 type="button"
                 variant="outline"
                 onClick={() => setShowConfirmation(false)}

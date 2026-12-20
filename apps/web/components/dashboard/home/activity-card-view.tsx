@@ -79,7 +79,7 @@ export const ActivityCardView = ({
       {reservations.length === 0 ? (
         <DashboardEmptyState icon={CheckCircleIcon} description={emptyMessage} />
       ) : (
-        <div className="-mx-2 space-y-0.5 sm:-mx-3">
+        <div className="-mx-m space-y-xxs sm:-mx-l">
           {reservations.map((reservation) => (
             <ActivityListItem
               key={reservation.id}

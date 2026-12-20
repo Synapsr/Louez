@@ -52,7 +52,7 @@ export const HeroPositionField = ({
       <div
         role="radiogroup"
         aria-label={t("title")}
-        className="grid shrink-0 grid-cols-3 gap-0.5 rounded-lg bg-muted p-1"
+        className="grid shrink-0 grid-cols-3 gap-xxs corner-m bg-muted p-xs"
       >
         {ROWS.map((row) =>
           COLUMNS.map((column) => {
@@ -68,14 +68,17 @@ export const HeroPositionField = ({
                 disabled={controlsDisabled || disabled}
                 onClick={() => onChange({ align: column, verticalAlign: row })}
                 className={cn(
-                  "group flex size-7 items-center justify-center rounded-md transition-colors hover:bg-background/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30",
-                  selected && "bg-background shadow-xs hover:bg-background",
+                  "group flex size-7 items-center justify-center",
+                  "corner-s",
+                  "transition-colors",
+                  "hover:bg-background/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30",
+                  selected && "bg-background shadow-hairline hover:bg-background",
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
-                    "size-2 rounded-full transition-[scale,background-color]",
+                    "size-2 corner-full transition-[scale,background-color]",
                     selected
                       ? "bg-primary"
                       : "scale-50 bg-muted-foreground/50 group-hover:scale-75 group-hover:bg-muted-foreground",

@@ -8,8 +8,8 @@ export const getDemoCart = (
   quantities: Readonly<Record<string, number>>,
   period: RentalPeriodValue,
   locale?: Locale,
+  products = getDemoProducts(locale),
 ) => {
-  const products = getDemoProducts(locale);
   const cartPeriod = { startDate: period.start.toISOString(), endDate: period.end.toISOString() };
   const items: CartItem[] = products.flatMap((product) => {
     const requested = quantities[product.id] ?? 0;
@@ -46,3 +46,5 @@ export const getDemoCart = (
   const booking: DemoBooking | null = lines[0] ? { ...lines[0], lines, period } : null;
   return { items, period: cartPeriod, summary: summarizeCart(items, cartPeriod, null), booking };
 };
+
+export type DemoCheckoutCart = ReturnType<typeof getDemoCart> & { booking: DemoBooking };

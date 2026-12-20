@@ -15,6 +15,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
+import { InvoiceFillIcon } from "@louez/ui/icons/fill";
 
 import { SyncPurchaseInvoicesButton } from "@/app/(dashboard)/dashboard/purchase-invoices/sync-purchase-invoices-button";
 
@@ -40,12 +41,10 @@ export const PurchaseInvoicesDialog = ({ children }: PurchaseInvoicesDialogProps
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup className="sm:max-w-4xl">
-          <DialogHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-              <DialogTitle>{t("title")}</DialogTitle>
-              <SyncPurchaseInvoicesButton />
-            </div>
+          <DialogHeader sky="ambre" layout="hero" heroKey={<InvoiceFillIcon />}>
+            <DialogTitle>{t("title")}</DialogTitle>
             <DialogDescription>{t("description")}</DialogDescription>
+            <SyncPurchaseInvoicesButton />
           </DialogHeader>
 
           <DialogPanel className="max-h-[60vh] overflow-y-auto">{children}</DialogPanel>

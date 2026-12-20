@@ -1,26 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  toastManager,
-} from "@louez/ui";
-import { ExternalLinkIcon, InfoCircleIcon, WalletIcon, WarningIcon } from "@louez/ui/icons";
+import { Button, toastManager } from "@louez/ui";
+import { ExternalLinkIcon, InfoCircleIcon, WarningIcon } from "@louez/ui/icons";
+
+import { SettingsSection } from "@/components/dashboard/settings-section";
 
 import type { LegacyStripeAccountView } from "@/lib/stripe/account-migration-core";
 import { openPendingTab } from "@/lib/utils/util.pending-tab";
 
 import { getLegacyStripeDashboardUrl } from "./actions";
-import { formatStripeAmount } from "./format-stripe-amount";
+import { StripeBalanceCard } from "./stripe-balance-card";
 
 interface StripeLegacyAccountCardProps {
   account: LegacyStripeAccountView;
@@ -39,7 +31,6 @@ export const StripeLegacyAccountCard = ({
   account,
   defaultCurrency,
 }: StripeLegacyAccountCardProps) => {
-  const locale = useLocale();
   const t = useTranslations("dashboard.stripeAccountMigration.legacy");
   const tPayments = useTranslations("dashboard.settings.payments");
   const tErrors = useTranslations("errors");
@@ -70,58 +61,38 @@ export const StripeLegacyAccountCard = ({
     }
   };
 
+  // The same layout as the store's own account, its card in grey: money that
+  // still sits there, but no longer the store's way of being paid.
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <WalletIcon className="size-5 shrink-0" />
-          {t("title")}
-        </CardTitle>
-        <CardDescription>{t("description")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {account.shared ? (
-          <Alert variant="info">
-            <InfoCircleIcon />
-            <AlertDescription>{tPayments("sharedAccount")}</AlertDescription>
-          </Alert>
-        ) : account.balances === null ? (
-          <Alert variant="warning">
-            <WarningIcon />
-            <AlertDescription>{tPayments("finances.unavailable")}</AlertDescription>
-          </Alert>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {(["available", "pending"] as const).map((kind) => (
-              <div key={kind} className="bg-muted/32 rounded-xl border p-4">
-                <p className="text-muted-foreground text-sm font-medium">
-                  {tPayments(`finances.${kind}`)}
-                </p>
-                <div className="mt-1 space-y-1">
-                  {balances.map((balance) => (
-                    <p
-                      key={`${kind}-${balance.currency}`}
-                      className="text-xl font-semibold tracking-tight tabular-nums"
-                    >
-                      {formatStripeAmount(
-                        kind === "available" ? balance.availableAmount : balance.pendingAmount,
-                        balance.currency,
-                        locale,
-                      )}
-                    </p>
-                  ))}
-                </div>
-              </div>
-            ))}
+    <SettingsSection>
+      <div className="grid min-w-0 gap-xl @lg/section:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] @lg/section:items-center @lg/section:gap-xxl">
+        <StripeBalanceCard
+          tone="muted"
+          balances={account.shared || account.balances === null ? null : balances}
+        />
+        <div className="min-w-0 space-y-l">
+          <div className="space-y-xs">
+            <h3 className="text-body-l font-heavy">{t("title")}</h3>
+            <p className="text-muted-foreground max-w-prose text-body-m">{t("description")}</p>
           </div>
-        )}
-        {!account.shared && account.dashboardKind !== "none" && (
-          <Button variant="outline" onClick={open} isPending={isOpening}>
-            <ExternalLinkIcon className="mr-2 size-4" />
-            {account.dashboardKind === "express" ? t("open") : tPayments("openDashboard")}
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+          {(account.shared || account.balances === null) && (
+            <p className="text-muted-foreground flex max-w-prose items-start gap-s text-body-s">
+              {account.shared ? (
+                <InfoCircleIcon className="text-info-ink mt-xxs size-4 shrink-0" />
+              ) : (
+                <WarningIcon className="text-warning-ink mt-xxs size-4 shrink-0" />
+              )}
+              {account.shared ? tPayments("sharedAccount") : tPayments("finances.unavailable")}
+            </p>
+          )}
+          {!account.shared && account.dashboardKind !== "none" && (
+            <Button variant="outline" onClick={open} isPending={isOpening}>
+              <ExternalLinkIcon data-slot="icon" />
+              {account.dashboardKind === "express" ? t("open") : tPayments("openDashboard")}
+            </Button>
+          )}
+        </div>
+      </div>
+    </SettingsSection>
   );
 };

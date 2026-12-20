@@ -1,157 +1,127 @@
 "use client";
 
-import {
-  ClockSolidIcon,
-  RepeatSolidIcon,
-  SuccessSolidIcon,
-  XCircleSolidIcon,
-} from "@louez/ui/icons";
-import { useTranslations, useLocale } from "next-intl";
-import { format } from "date-fns";
-import { resolveFormatLocale } from "@/lib/i18n/format-locale";
-import { History } from "lucide-react";
-import { formatStoreDate } from "@/lib/utils/store-date";
-import { useFormatLocale } from "@/hooks/use-format-locale";
-import { useStoreTimezone } from "@/contexts/store-context";
+import { useFormatter, useTranslations } from "next-intl";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
-import { Badge } from "@louez/ui";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@louez/ui";
+import {
+  Badge,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetPanel,
+  SheetTitle,
+} from "@louez/ui";
+import { cn } from "@louez/utils";
 
 import type { TopupTransaction } from "./actions";
 
-interface TopupHistoryProps {
+const STATUS_VARIANT: Record<
+  Exclude<TopupTransaction["status"], "completed">,
+  "pending" | "failed" | "expired"
+> = {
+  pending: "pending",
+  failed: "failed",
+  refunded: "expired",
+};
+
+/** Rows sharing their columns (subgrid): the date column as narrow as its longest date. */
+const ROW = "col-span-full grid grid-cols-subgrid items-center";
+
+/**
+ * The SMS credits the store bought, in a side drawer opened from the SMS
+ * page's gauge: looked up now and then, not every visit. A completed top-up
+ * says nothing more than its amount; the others carry their status.
+ */
+export function TopupHistorySheet({
+  open,
+  onOpenChange,
+  transactions,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   transactions: TopupTransaction[];
-}
-
-export function TopupHistory({ transactions }: TopupHistoryProps) {
+}) {
   const t = useTranslations("dashboard.sms.topupHistory");
-  const locale = useLocale();
-  const { intl: formatLocale } = useFormatLocale();
-  const timezone = useStoreTimezone();
-  const dateLocale = resolveFormatLocale(locale).dateFns;
+  const tList = useTranslations("dashboard.sms.topupList");
+  const format = useFormatter();
 
-  const formatPrice = (cents: number) => {
-    return (cents / 100).toFixed(2).replace(".", ",") + "€";
-  };
+  const money = (cents: number, currency: string) =>
+    format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() });
+  const day = (date: Date) => format.dateTime(new Date(date), { dateStyle: "medium" });
+  const time = (date: Date) => format.dateTime(new Date(date), { timeStyle: "short" });
 
-  const getStatusBadge = (status: TopupTransaction["status"]) => {
-    switch (status) {
-      case "completed":
-        return (
-          <Badge variant="success">
-            <SuccessSolidIcon className="mr-1 h-3 w-3" />
-            {t("status.completed")}
-          </Badge>
-        );
-      case "pending":
-        return (
-          <Badge variant="pending">
-            <ClockSolidIcon className="mr-1 h-3 w-3" />
-            {t("status.pending")}
-          </Badge>
-        );
-      case "failed":
-        return (
-          <Badge variant="failed">
-            <XCircleSolidIcon className="mr-1 h-3 w-3" />
-            {t("status.failed")}
-          </Badge>
-        );
-      case "refunded":
-        return (
-          <Badge variant="expired">
-            <RepeatSolidIcon className="mr-1 h-3 w-3" />
-            {t("status.refunded")}
-          </Badge>
-        );
-    }
-  };
-
-  // Calculate totals for completed transactions
-  const completedTransactions = transactions.filter((t) => t.status === "completed");
-  const totalSms = completedTransactions.reduce((sum, t) => sum + t.quantity, 0);
-  const totalSpent = completedTransactions.reduce((sum, t) => sum + t.totalAmountCents, 0);
-
-  if (transactions.length === 0) {
-    return null;
-  }
+  const completed = transactions.filter((transaction) => transaction.status === "completed");
+  const totalSms = completed.reduce((sum, transaction) => sum + transaction.quantity, 0);
+  const totalSpent = completed.reduce((sum, transaction) => sum + transaction.totalAmountCents, 0);
+  const currency = transactions[0]?.currency ?? "eur";
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-muted">
-            <History className="h-5 w-5 text-muted-foreground" />
-          </div>
-          <div>
-            <CardTitle className="text-lg">{t("title")}</CardTitle>
-            <CardDescription>{t("description")}</CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("date")}</TableHead>
-                <TableHead className="text-right">{t("quantity")}</TableHead>
-                <TableHead className="text-right">{t("unitPrice")}</TableHead>
-                <TableHead className="text-right">{t("total")}</TableHead>
-                <TableHead className="text-center">{t("statusColumn")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {transactions.map((transaction) => (
-                <TableRow key={transaction.id}>
-                  <TableCell>
-                    <div className="text-sm">
-                      {format(new Date(transaction.createdAt), "dd MMM yyyy", {
-                        locale: dateLocale,
-                      })}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {formatStoreDate(
-                        new Date(transaction.createdAt),
-                        timezone,
-                        "TIME_ONLY",
-                        formatLocale,
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right font-medium">
-                    {transaction.quantity} SMS
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    {formatPrice(transaction.unitPriceCents)}
-                  </TableCell>
-                  <TableCell className="text-right font-semibold">
-                    {formatPrice(transaction.totalAmountCents)}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    {getStatusBadge(transaction.status)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" variant="inset" className="sm:max-w-lg">
+        <SheetHeader>
+          <SheetTitle>{t("title")}</SheetTitle>
+          <SheetDescription>{t("description")}</SheetDescription>
+        </SheetHeader>
+        <SheetPanel className="space-y-xl">
+          <ul className="divide-border/70 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-xl divide-y">
+            <li
+              aria-hidden
+              className={cn(ROW, "text-muted-foreground pb-m text-body-s font-medium")}
+            >
+              <span>{t("date")}</span>
+              <span>{t("quantity")}</span>
+              <span className="text-end">{t("total")}</span>
+            </li>
+            {transactions.map((transaction) => (
+              <li key={transaction.id} className={cn(ROW, "py-l")}>
+                <span className="whitespace-nowrap">
+                  <span className="block text-body-m">{day(transaction.createdAt)}</span>
+                  <span className="text-muted-foreground block text-body-s tabular-nums">
+                    {time(transaction.createdAt)}
+                  </span>
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-body-m font-medium tabular-nums">
+                    {tList("quantity", { count: transaction.quantity })}
+                  </span>
+                  <span className="text-muted-foreground block text-body-s tabular-nums">
+                    {tList("unitPrice", {
+                      price: money(transaction.unitPriceCents, transaction.currency),
+                    })}
+                  </span>
+                </span>
+                <span className="flex flex-col items-end gap-xs">
+                  <span className="text-body-m font-heavy tabular-nums">
+                    {money(transaction.totalAmountCents, transaction.currency)}
+                  </span>
+                  {transaction.status !== "completed" && (
+                    <Badge variant={STATUS_VARIANT[transaction.status]}>
+                      {t(`status.${transaction.status}`)}
+                    </Badge>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
 
-        {/* Summary */}
-        {completedTransactions.length > 0 && (
-          <div className="mt-4 flex items-center justify-end gap-6 text-sm">
-            <div className="text-muted-foreground">
-              {t("totalPurchased")}:{" "}
-              <span className="font-medium text-foreground">{totalSms} SMS</span>
-            </div>
-            <div className="text-muted-foreground">
-              {t("totalSpent")}:{" "}
-              <span className="font-medium text-foreground">{formatPrice(totalSpent)}</span>
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          {completed.length > 0 && (
+            <p className="text-muted-foreground flex flex-wrap justify-end gap-x-xl text-body-m">
+              <span>
+                {t("totalPurchased")}{" "}
+                <span className="text-foreground font-medium tabular-nums">
+                  {tList("quantity", { count: totalSms })}
+                </span>
+              </span>
+              <span>
+                {t("totalSpent")}{" "}
+                <span className="text-foreground font-medium tabular-nums">
+                  {money(totalSpent, currency)}
+                </span>
+              </span>
+            </p>
+          )}
+        </SheetPanel>
+      </SheetContent>
+    </Sheet>
   );
 }

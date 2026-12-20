@@ -136,11 +136,20 @@ describe(
       return { ...row, history: cleared.map((entry) => entry.metadata) };
     };
 
+    // The whole record, as the customer form sends it.
+    const recordWith = (changes: { birthDate: string; acquisitionSource?: "word_of_mouth" }) => ({
+      customerType: "individual" as const,
+      email: `${customer}@prep.test`,
+      firstName: "Ada",
+      lastName: "Lovelace",
+      ...changes,
+    });
+
     test("a new birth date clears the mark and counts the change", async () => {
-      assert.deepEqual(await actions.updateCustomerSection(customer, { birthDate: "1991-02-03" }), {
-        success: true,
-        customFields: {},
-      });
+      assert.deepEqual(
+        await actions.updateCustomer(customer, recordWith({ birthDate: "1991-02-03" })),
+        { success: true },
+      );
       const state = await stateOf();
       assert.equal(state.preparedAt, null);
       assert.equal(state.detailsRevision, 1);
@@ -148,10 +157,10 @@ describe(
     });
 
     test("the same birth date, or an optional field, keeps the mark", async () => {
-      await actions.updateCustomerSection(customer, {
-        birthDate: "1990-04-12",
-        acquisitionSource: "word_of_mouth",
-      });
+      await actions.updateCustomer(
+        customer,
+        recordWith({ birthDate: "1990-04-12", acquisitionSource: "word_of_mouth" }),
+      );
       const state = await stateOf();
       assert.notEqual(state.preparedAt, null);
       assert.equal(state.detailsRevision, 0);

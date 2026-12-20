@@ -1,8 +1,9 @@
 import type { ComponentType, ReactNode } from "react";
 
+import { IconTile, type IconTileProps } from "@louez/ui/components/icon-tile";
 import { cn } from "@louez/utils";
 
-import { DASHBOARD_ACCENT_SURFACE, type DashboardAccent } from "./dashboard-accent";
+import type { DashboardAccent } from "./dashboard-accent";
 
 type DashboardIconTileProps = {
   accent?: DashboardAccent;
@@ -15,7 +16,23 @@ type DashboardIconTileProps = {
   | { icon?: never; children: ReactNode }
 );
 
-/** The single icon-container shape used across the dashboard. */
+/**
+ * The dashboard accents as `IconTile` tones: the badge tones they always
+ * borrowed, `failed` as the error wash, and the AI put forward like the rest.
+ */
+const ACCENT_TONE: Record<DashboardAccent, NonNullable<IconTileProps["tone"]>> = {
+  success: "success",
+  progress: "progress",
+  pending: "pending",
+  submitted: "submitted",
+  review: "review",
+  neutral: "neutral",
+  primary: "primary",
+  failed: "error",
+  ai: "primary",
+};
+
+/** The single icon-container shape used across the dashboard: a flat `IconTile`. */
 export const DashboardIconTile = ({
   icon: Icon,
   accent = "neutral",
@@ -23,23 +40,9 @@ export const DashboardIconTile = ({
   className,
   children,
 }: DashboardIconTileProps) => (
-  <span
-    aria-hidden="true"
-    className={cn(
-      "relative isolate flex shrink-0 items-center justify-center overflow-hidden rounded-lg",
-      size === "sm" ? "size-8" : "size-9",
-      DASHBOARD_ACCENT_SURFACE[accent],
-      className,
-    )}
-  >
-    {/* Fades the accent surface into the surrounding card so the tile reads as a
-        soft dome. Uses `--card` rather than a hard white: it is white in light
-        mode (the original value) and dark in dark mode, where a white rim glowed. */}
-    <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_50%,var(--card)_105%)]" />
-    {Icon ? (
-      <Icon className={cn("relative z-10", size === "sm" ? "size-4" : "size-4.5")} />
-    ) : (
-      <span className="relative z-10 flex">{children}</span>
-    )}
-  </span>
+  // `flex`, as the tile always was: a block in its row, no baseline gap under
+  // it where a caller sets it in a plain block.
+  <IconTile size={size} tone={ACCENT_TONE[accent]} variant="soft" className={cn("flex", className)}>
+    {Icon ? <Icon /> : <span className="flex">{children}</span>}
+  </IconTile>
 );

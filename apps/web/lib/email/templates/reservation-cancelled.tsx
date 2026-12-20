@@ -7,12 +7,13 @@ import {
   EmailText,
   InfoCard,
   InfoCardItem,
+  ReservationPeriod,
   Signature,
+  StoreNote,
   emailTheme,
   resolveCustomContent,
 } from "./components";
-import { getEmailTranslations, getDateFormatPatterns, type EmailLocale } from "../i18n";
-import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
+import { getEmailTranslations, type EmailLocale } from "../i18n";
 
 interface ReservationCancelledEmailProps {
   storeName: string;
@@ -60,16 +61,6 @@ export function ReservationCancelledEmail({
   const t = getEmailTranslations(locale);
   const messages = t.reservationCancelled;
   const tc = t.common;
-  const datePatterns = getDateFormatPatterns(locale);
-  const timezoneLabel = getStoreTimezoneLabel(startDate, storeTimezone, storeCountry);
-  const timezoneLine =
-    typeof tc.timezone === "string"
-      ? tc.timezone.replace("{timezone}", timezoneLabel)
-      : `Timezone: ${timezoneLabel}`;
-
-  const formatDate = (date: Date) =>
-    formatEmailDateInStoreTimezone(date, locale, datePatterns.full, storeTimezone, storeCountry);
-
   const { greeting, message, signature } = resolveCustomContent(
     customContent,
     {
@@ -93,29 +84,30 @@ export function ReservationCancelledEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "cancelled", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{greeting}</EmailText>
 
       <EmailText>{messages.body.replace("{number}", reservationNumber)}</EmailText>
 
-      {/* Custom message from store settings */}
-      {message && <EmailText>{message}</EmailText>}
+      <StoreNote message={message} primaryColor={primaryColor} />
 
-      <InfoCard
-        label={messages.cancelledPeriod}
-        value={
-          <>
-            {tc.periodFrom.replace("{startDate}", formatDate(startDate))}
-            <br />
-            {tc.periodTo.replace("{endDate}", formatDate(endDate))}
-          </>
-        }
-        footnote={timezoneLine}
+      <ReservationPeriod
+        startDate={startDate}
+        endDate={endDate}
+        locale={locale}
+        storeTimezone={storeTimezone}
+        storeCountry={storeCountry}
       >
         {items.length > 0 && (
           <InfoCardItem
             label={messages.itemsLabel}
+            quiet
             value={items.map((item, index) => (
               <Fragment key={index}>
                 {index > 0 && <br />}
@@ -125,7 +117,7 @@ export function ReservationCancelledEmail({
             ))}
           />
         )}
-      </InfoCard>
+      </ReservationPeriod>
 
       <EmailText>{messages.contactForQuestions}</EmailText>
 
@@ -144,7 +136,7 @@ export function ReservationCancelledEmail({
 
       {/* Quiet link to the storefront */}
       {storefrontUrl && (
-        <EmailText center>
+        <EmailText>
           <Link href={storefrontUrl} style={quietLink}>
             {messages.browseEquipment}
           </Link>

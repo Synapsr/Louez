@@ -44,6 +44,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@louez/ui";
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@louez/ui/components/field";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { cn } from "@louez/utils";
 
@@ -111,6 +118,11 @@ export type ReservationDatePickerControlProps = {
   referenceDate?: Date;
   /** When false, the control is date-only: no time UI, date-only formatting. */
   showTime?: boolean;
+  /**
+   * The months the calendar's menus reach, when the default (5 years back,
+   * 10 ahead) does not fit: a birth date goes back decades.
+   */
+  calendarBounds?: { startMonth: Date; endMonth: Date };
 };
 
 function generateTimeOptions(step = 30, minTime = "00:00", maxTime = "23:59") {
@@ -344,6 +356,7 @@ export function ReservationDatePickerControl({
   id,
   referenceDate,
   showTime = true,
+  calendarBounds,
 }: ReservationDatePickerControlProps) {
   const t = useTranslations("common.dateTimePicker");
   const locale = useLocale();
@@ -455,10 +468,13 @@ export function ReservationDatePickerControl({
       ? { from: pickerFixedStart, to: pickerDate }
       : undefined;
   const calendarNavigationBounds = React.useMemo(
-    () => getCalendarNavigationBounds(pickerDate ?? pickerOtherDate),
-    [pickerDate, pickerOtherDate],
+    () => calendarBounds ?? getCalendarNavigationBounds(pickerDate ?? pickerOtherDate),
+    [calendarBounds, pickerDate, pickerOtherDate],
   );
   const inputId = id ?? label;
+  // The hint and the error get ids of their own: `inputId` may be the label,
+  // spaces and all, which would split in `aria-describedby`.
+  const hintId = React.useId();
   const formattedValue = React.useCallback(
     (date: Date) => {
       const format = showTime ? "PPPp" : "PPP";
@@ -581,16 +597,11 @@ export function ReservationDatePickerControl({
   };
 
   // Day cells are square by default, so a full-width grid grows as tall as it
-  // is wide and pushes the time controls off the sheet. Keeping the width but
-  // capping the height fits a six-week month with room to spare.
+  // is wide and pushes the time controls off the sheet. `fill` keeps the width
+  // but caps the rows, so a six-week month fits with room to spare.
   const mobileCalendarProps = {
-    className:
-      "w-full p-0 [--cell-size:2.25rem] [&_td]:aspect-auto [&_td]:h-(--cell-size) [&_td_button]:aspect-auto [&_td_button]:h-(--cell-size)",
-    classNames: {
-      root: "w-full",
-      month: "flex w-full flex-col gap-2",
-      week: "mt-1 flex w-full",
-    },
+    fill: true,
+    className: "p-zero [--cell-size:2.25rem]",
   };
 
   const calendarElement =
@@ -646,14 +657,11 @@ export function ReservationDatePickerControl({
   // wraps into a ragged column instead of reading as two fields.
   const renderTimeField = (fieldLabel: string, control: React.ReactNode) => (
     <div
-      className={cn(
-        "flex items-center gap-2",
-        isMobile && "min-w-0 flex-col items-stretch gap-1.5",
-      )}
+      className={cn("flex items-center gap-m", isMobile && "min-w-0 flex-col items-stretch gap-s")}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-m">
         <Clock className="text-muted-foreground h-4 w-4 shrink-0" />
-        <Label className="text-sm font-medium">{fieldLabel}</Label>
+        <Label className="text-body-m font-medium">{fieldLabel}</Label>
       </div>
       {control}
     </div>
@@ -670,8 +678,8 @@ export function ReservationDatePickerControl({
   const timeControls = !showTime ? null : range ? (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2",
-        isMobile && "grid grid-cols-2 items-start gap-3",
+        "flex flex-wrap items-center justify-between gap-x-xl gap-y-m",
+        isMobile && "grid grid-cols-2 items-start gap-l",
       )}
     >
       {renderTimeField(
@@ -720,54 +728,70 @@ export function ReservationDatePickerControl({
       type="button"
       variant="ghost"
       size="icon"
-      className="text-muted-foreground absolute top-1/2 right-1 z-10 size-7 -translate-y-1/2 rounded-md"
+      className={cn(
+        "absolute top-1/2 right-1 z-10 size-7",
+        "corner-s",
+        "text-muted-foreground -translate-y-1/2",
+      )}
       disabled={disabled}
       aria-label={t("select")}
     />
   );
 
   return (
-    <div className={cn("space-y-2 min-w-0", className)}>
-      {label && (
-        <Label htmlFor={inputId} data-error={Boolean(error)}>
-          {label}
-        </Label>
-      )}
+    <Field id={inputId} invalid={Boolean(error)} className={className}>
+      {label && <FieldLabel>{label}</FieldLabel>}
       <div className="relative">
-        <Input
-          id={inputId}
-          value={inputValue}
-          onChange={(event) => setInputValue(event.target.value)}
-          onBlur={() => {
-            setIsFocused(false);
-            commitInput();
-          }}
-          onFocus={() => setIsFocused(true)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              commitInput();
-              setIsFocused(false);
-            }
-          }}
-          placeholder={placeholder ?? t("naturalPlaceholder")}
-          disabled={disabled}
-          aria-invalid={Boolean(error)}
-          className={cn("**:data-[slot=input]:pr-12 py-0.5", inputClassName)}
-          nativeInput
+        <FieldControl
+          render={
+            <Input
+              value={inputValue}
+              onChange={(event) => setInputValue(event.target.value)}
+              onBlur={() => {
+                setIsFocused(false);
+                commitInput();
+              }}
+              onFocus={() => setIsFocused(true)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  commitInput();
+                  setIsFocused(false);
+                }
+              }}
+              placeholder={placeholder ?? t("naturalPlaceholder")}
+              disabled={disabled}
+              className={cn(
+                "**:data-[slot=input]:pr-[calc(var(--space-xxl)*2)] py-xxs",
+                inputClassName,
+              )}
+              nativeInput
+            />
+          }
         />
         {isFocused && suggestions.length > 0 && (
-          <div className="border-border bg-popover text-popover-foreground absolute left-0 right-0 top-[calc(100%+0.375rem)] z-30 rounded-lg border p-1 shadow-lg">
+          <div
+            className={cn(
+              "absolute left-0 right-0 top-[calc(100%+0.375rem)] z-30",
+              "corner-m edge-s p-xs",
+              "border-border bg-card text-foreground shadow-raised",
+            )}
+          >
             {suggestions.map((suggestion) => (
               <button
                 key={`${suggestion.label}-${suggestion.date.toISOString()}`}
                 type="button"
-                className="hover:bg-accent flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-sm"
+                className={cn(
+                  "flex w-full items-center justify-between gap-l",
+                  "corner-s px-m py-s",
+                  "text-left text-body-m",
+                  "hover:bg-accent",
+                )}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => applySuggestion(suggestion)}
               >
                 <span className="truncate">{suggestion.label}</span>
-                <span className="text-muted-foreground shrink-0 text-xs">
+                <span className="text-muted-foreground shrink-0 text-body-s">
                   {formatStoreDate(suggestion.date, resolvedTimezone, "P HH:mm", locale)}
                 </span>
               </button>
@@ -785,9 +809,9 @@ export function ReservationDatePickerControl({
               <DrawerHeader>
                 <DrawerTitle>{range ? t("choosePeriod") : t("chooseDate")}</DrawerTitle>
               </DrawerHeader>
-              <DrawerPanel className="space-y-3">
+              <DrawerPanel className="space-y-l">
                 {calendarElement}
-                {timeControls && <div className="border-t pt-3">{timeControls}</div>}
+                {timeControls && <div className="edge-t-s pt-l">{timeControls}</div>}
               </DrawerPanel>
               <DrawerFooter variant="bare">
                 <Button
@@ -809,18 +833,22 @@ export function ReservationDatePickerControl({
             </PopoverTrigger>
             <PopoverContent
               sideOffset={12}
-              className="w-auto p-0 *:data-[slot=popover-viewport]:py-0 "
+              className="w-auto p-zero *:data-[slot=popover-viewport]:py-zero "
               align="end"
             >
               {calendarElement}
-              {timeControls && <div className="border-t p-3">{timeControls}</div>}
+              {timeControls && <div className="edge-t-s p-l">{timeControls}</div>}
             </PopoverContent>
           </Popover>
         )}
       </div>
-      {description && <p className="text-muted-foreground text-sm">{description}</p>}
-      {error && <p className="text-destructive text-sm font-medium">{error}</p>}
-    </div>
+      {description && (
+        <FieldDescription id={`${hintId}-description`}>{description}</FieldDescription>
+      )}
+      <FieldError id={`${hintId}-error`} className="font-medium">
+        {error}
+      </FieldError>
+    </Field>
   );
 }
 

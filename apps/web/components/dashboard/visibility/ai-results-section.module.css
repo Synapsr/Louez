@@ -1,0 +1,78 @@
+/*
+ * The empty state's assistant marks: round, overlapping, they pop in one
+ * after the other. A click on them sends two ripples out behind, once.
+ * Still for anyone who asks for less motion.
+ */
+.marks {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ripples {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mark {
+  position: relative;
+  opacity: 0;
+  animation: pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.mark + .mark {
+  margin-inline-start: -0.625rem;
+}
+
+.ripple {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--foreground) 14%, transparent);
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  animation: ripple 1.6s ease-out forwards;
+  pointer-events: none;
+}
+
+.ripple + .ripple {
+  animation-delay: 300ms;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ripple {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark {
+    opacity: 1;
+    animation: none;
+  }
+
+  .ripple {
+    display: none;
+  }
+}

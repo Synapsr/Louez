@@ -1,8 +1,14 @@
 import { BaseLayout } from "./base-layout";
-import { EmailHeading, EmailText, InfoCard, Signature, resolveCustomContent } from "./components";
-import { getEmailTranslations, getDateFormatPatterns, type EmailLocale } from "../i18n";
+import {
+  EmailHeading,
+  EmailText,
+  ReservationPeriod,
+  Signature,
+  StoreNote,
+  resolveCustomContent,
+} from "./components";
+import { getEmailTranslations, type EmailLocale } from "../i18n";
 import type { EmailCustomContent } from "@louez/types";
-import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
 
 interface RequestReceivedEmailProps {
   storeName: string;
@@ -40,22 +46,6 @@ export function RequestReceivedEmail({
   const t = getEmailTranslations(locale);
   const messages = t.requestReceived;
   const tc = t.common;
-  const datePatterns = getDateFormatPatterns(locale);
-  const timezoneLabel = getStoreTimezoneLabel(startDate, storeTimezone, storeCountry);
-  const timezoneLine =
-    typeof tc.timezone === "string"
-      ? tc.timezone.replace("{timezone}", timezoneLabel)
-      : `Timezone: ${timezoneLabel}`;
-
-  const formatDate = (date: Date) =>
-    formatEmailDateInStoreTimezone(
-      date,
-      locale,
-      datePatterns.dateTime,
-      storeTimezone,
-      storeCountry,
-    );
-
   const { greeting, message, signature } = resolveCustomContent(
     customContent,
     {
@@ -79,30 +69,30 @@ export function RequestReceivedEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "pending", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{greeting}</EmailText>
 
       <EmailText>{messages.body}</EmailText>
 
-      {/* Custom message from store settings */}
-      {message && <EmailText>{message}</EmailText>}
-
-      <InfoCard
-        label={tc.reservationNumber.replace("{number}", reservationNumber)}
-        value={
-          <>
-            {tc.periodFrom.replace("{startDate}", formatDate(startDate))}
-            <br />
-            {tc.periodTo.replace("{endDate}", formatDate(endDate))}
-          </>
-        }
-        footnote={timezoneLine}
-      />
-
       <EmailText>{messages.review}</EmailText>
 
       <EmailText>{messages.confirmation}</EmailText>
+
+      <StoreNote message={message} primaryColor={primaryColor} />
+
+      <ReservationPeriod
+        startDate={startDate}
+        endDate={endDate}
+        locale={locale}
+        storeTimezone={storeTimezone}
+        storeCountry={storeCountry}
+      />
 
       <Signature text={signature} />
     </BaseLayout>

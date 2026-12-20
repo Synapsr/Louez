@@ -7,7 +7,7 @@ export const instant = false;
 
 const MultiStoreLayout = ({ children }: { children: React.ReactNode }) => {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-muted/30" />}>
+    <Suspense fallback={<div className="theme-lagon bg-sidebar min-h-screen" />}>
       <MultiStoreLayoutContent>{children}</MultiStoreLayoutContent>
     </Suspense>
   );

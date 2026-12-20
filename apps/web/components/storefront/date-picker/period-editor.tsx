@@ -122,14 +122,16 @@ export const PeriodEditor = ({
       .filter((_, index) => calendar.data?.[index]?.available === false)
       .map(({ day }) => day),
   );
-  const isProductUnavailable = suppliedAvailability?.isDayUnavailable ?? (
-    productId ? (day: Date) => unavailableDays.has(format(day, "yyyy-MM-dd")) : undefined
-  );
+  const isProductUnavailable =
+    suppliedAvailability?.isDayUnavailable ??
+    (productId ? (day: Date) => unavailableDays.has(format(day, "yyyy-MM-dd")) : undefined);
   const checking =
-    !suppliedAvailability && Boolean(productId) &&
+    !suppliedAvailability &&
+    Boolean(productId) &&
     (calendar.isFetching || (core.canSubmit && availability.isFetching));
   const failed =
-    !suppliedAvailability && Boolean(productId) &&
+    !suppliedAvailability &&
+    Boolean(productId) &&
     (calendar.isError || (core.canSubmit && availability.isError));
   const unavailable = suppliedAvailability
     ? core.canSubmit && !canSubmit
@@ -141,7 +143,7 @@ export const PeriodEditor = ({
       !canSubmit;
   const availabilityStatus =
     productId && (failed || unavailable) ? (
-      <div role="status" aria-live="polite" className="text-sm text-muted-foreground">
+      <div role="status" aria-live="polite" className="text-body-m text-muted-foreground">
         {failed ? (
           <button
             type="button"
@@ -185,7 +187,13 @@ export const PeriodEditor = ({
           {availabilityStatus}
         </DialogPanel>
         <DialogFooter variant="bare" className="sm:flex-col-reverse sm:items-stretch">
-          <Button data-demo-target="period-apply" size="xl" className="w-full" onClick={handleApply} disabled={!canSubmit}>
+          <Button
+            data-demo-target="period-apply"
+            size="xl"
+            className="w-full"
+            onClick={handleApply}
+            disabled={!canSubmit}
+          >
             {t("validate")}
           </Button>
           <PeriodSummary period={core.period} timezone={rules.timezone} />
@@ -195,10 +203,10 @@ export const PeriodEditor = ({
   }
 
   return (
-    <div className={cn("flex flex-col gap-3 p-3", className)}>
+    <div className={cn("flex flex-col gap-l p-l", className)}>
       {panel}
       {availabilityStatus}
-      <div className="flex items-center justify-between gap-3 border-t pt-3">
+      <div className="flex items-center justify-between gap-l edge-t-s pt-l">
         <PeriodSummary
           period={core.period}
           timezone={rules.timezone}

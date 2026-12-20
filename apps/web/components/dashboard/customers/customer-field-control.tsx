@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -15,8 +17,11 @@ import {
   Switch,
   Textarea,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { hasSuspiciousIdentityValue } from "@louez/validations";
 
+import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
+import { dateToIsoDay, isoDayToDate } from "@/components/form/util.iso-day";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { useStoreCountry } from "@/contexts/store-context";
 
@@ -49,10 +54,20 @@ interface CustomerFieldControlProps {
   preview?: boolean;
   /** Needed when the same field is rendered several times on one page (one block per rented unit). */
   inputId?: string;
+  /** Shown at the end of the label row: the record's quick actions (open, call, write). */
+  labelAside?: ReactNode;
+  /** Focuses the input on mount: a sensitive value just unlocked for editing. */
+  autoFocus?: boolean;
 }
 
 const getInputType = (type: ControlDefinition["type"]) =>
-  type === "email" || type === "url" || type === "date" ? type : "text";
+  type === "email" || type === "url" ? type : "text";
+
+// A custom date can be far back (a licence obtained) or ahead (one expiring).
+const DATE_CALENDAR_BOUNDS = {
+  startMonth: new Date(1900, 0, 1),
+  endMonth: new Date(new Date().getFullYear() + 30, 11, 31),
+};
 
 const getInputMode = (type: ControlDefinition["type"]) => {
   if (type === "number") return "decimal";
@@ -70,8 +85,11 @@ export const CustomerFieldControl = ({
   customerId,
   preview = false,
   inputId,
+  labelAside,
+  autoFocus,
 }: CustomerFieldControlProps) => {
   const t = useTranslations("dashboard.customers.fields");
+  const tPicker = useTranslations("common.dateTimePicker");
   const storeCountry = useStoreCountry();
   const id = inputId ?? `custom-field-${definition.id}`;
   const label = definition.isRequired ? `${definition.label} *` : definition.label;
@@ -79,11 +97,11 @@ export const CustomerFieldControl = ({
 
   if (definition.type === "checkbox") {
     return (
-      <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-        <div className="min-w-0 space-y-0.5">
+      <div className="flex items-center justify-between gap-xl corner-m edge-s p-l">
+        <div className="min-w-0 space-y-xxs">
           <Label htmlFor={id}>{label}</Label>
           {definition.helpText && (
-            <p className="text-muted-foreground text-sm">{definition.helpText}</p>
+            <p className="text-muted-foreground text-body-m">{definition.helpText}</p>
           )}
         </div>
         <Switch
@@ -106,6 +124,7 @@ export const CustomerFieldControl = ({
             aria-invalid={Boolean(error)}
             onChange={(event) => onChange(event.target.value)}
             onBlur={onBlur}
+            autoFocus={autoFocus}
             {...sensitive}
           />
         );
@@ -117,7 +136,8 @@ export const CustomerFieldControl = ({
             value={value || null}
             onValueChange={(next) => onChange(next ?? "")}
           >
-            <SelectTrigger id={id} aria-invalid={Boolean(error)}>
+            {/* The select's own id is replaced by its library: the label names it by id. */}
+            <SelectTrigger id={id} aria-labelledby={`${id}-label`} aria-invalid={Boolean(error)}>
               <SelectValue placeholder={t("selectPlaceholder")} />
             </SelectTrigger>
             <SelectContent>
@@ -130,6 +150,21 @@ export const CustomerFieldControl = ({
           </Select>
         );
       }
+      case "date":
+        // Typed ("12/03/2031") or picked in the calendar, its menus a century wide.
+        return (
+          <ReservationDatePickerControl
+            id={id}
+            value={isoDayToDate(value)}
+            onChange={(date) => {
+              onChange(dateToIsoDay(date));
+              onBlur?.();
+            }}
+            showTime={false}
+            placeholder={tPicker("chooseDate")}
+            calendarBounds={DATE_CALENDAR_BOUNDS}
+          />
+        );
       case "phone":
         return (
           <PhoneInput
@@ -151,13 +186,14 @@ export const CustomerFieldControl = ({
               inputMode={getInputMode(definition.type)}
               autoComplete="off"
               aria-invalid={Boolean(error)}
-              className={definition.unit ? "pr-12" : undefined}
+              className={definition.unit ? "pr-[calc(var(--space-xxl)*2)]" : undefined}
               onChange={(event) => onChange(event.target.value)}
               onBlur={onBlur}
+              autoFocus={autoFocus}
               {...sensitive}
             />
             {definition.unit && (
-              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm">
+              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-body-m">
                 {definition.unit}
               </span>
             )}
@@ -167,21 +203,27 @@ export const CustomerFieldControl = ({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <Label htmlFor={id} data-error={Boolean(error)}>
-        {label}
-      </Label>
+    <div className="flex min-w-0 flex-col gap-m">
+      {labelAside ? (
+        <div className="flex min-w-0 items-center justify-between gap-s">
+          <Label id={`${id}-label`} htmlFor={id} data-error={Boolean(error)}>
+            {label}
+          </Label>
+          <div className="-my-xs flex shrink-0 items-center gap-xxs">{labelAside}</div>
+        </div>
+      ) : (
+        <Label id={`${id}-label`} htmlFor={id} data-error={Boolean(error)}>
+          {label}
+        </Label>
+      )}
       {renderInput()}
       {definition.helpText && !error && (
-        <p className="text-muted-foreground text-sm">{definition.helpText}</p>
+        <p className="text-muted-foreground text-body-m">{definition.helpText}</p>
       )}
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      <FieldError>{error}</FieldError>
       {!error && hasSuspiciousIdentityValue(definition.format, value) && (
-        <p className="flex items-start gap-1.5 text-sm">
-          <TriangleAlert
-            aria-hidden
-            className="text-badge-warning-foreground mt-0.5 size-4 shrink-0"
-          />
+        <p className="flex items-start gap-s text-body-m">
+          <TriangleAlert aria-hidden className="text-warning-ink mt-xxs size-4 shrink-0" />
           {t("suspicious")}
         </p>
       )}

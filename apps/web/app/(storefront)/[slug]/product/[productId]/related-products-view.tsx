@@ -55,14 +55,14 @@ export const RelatedProductsView = ({
         }}
         aria-labelledby="related-products"
       >
-        <div className="mb-5 flex items-center justify-between gap-4">
+        <div className="mb-xxl flex items-center justify-between gap-xl">
           <SectionHeader
             id="related-products"
             level="h2"
             title={t("storefront.product.relatedProducts")}
-            className="mb-0 sm:mb-0"
+            className="mb-zero sm:mb-zero"
           />
-          <div className="hidden shrink-0 gap-2 has-[button:not(:disabled)]:sm:flex">
+          <div className="hidden shrink-0 gap-m has-[button:not(:disabled)]:sm:flex">
             <CarouselPrevious
               aria-label={t("common.previous")}
               className="static size-10 translate-y-0"
@@ -70,7 +70,7 @@ export const RelatedProductsView = ({
             <CarouselNext aria-label={t("common.next")} className="static size-10 translate-y-0" />
           </div>
         </div>
-        <CarouselContent className="-ml-4 py-1 max-sm:flex-wrap max-sm:gap-y-4">
+        <CarouselContent className="-ml-xl py-xs max-sm:flex-wrap max-sm:gap-y-xl">
           {products.map((product) => {
             const limit = getQuickAddLimit(product, null);
             return (
@@ -78,7 +78,7 @@ export const RelatedProductsView = ({
                 key={product.id}
                 // Past the fourth card the mobile grid would outgrow the page it
                 // belongs to; the carousel still holds them all from `sm` up.
-                className="flex basis-1/2 pl-4 max-sm:nth-[n+5]:hidden lg:basis-1/4"
+                className="flex basis-1/2 pl-xl max-sm:nth-[n+5]:hidden lg:basis-1/4"
               >
                 <ProductCard
                   product={product}

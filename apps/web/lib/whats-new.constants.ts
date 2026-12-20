@@ -1,5 +1,6 @@
 import type { ComponentProps, ComponentType } from "react";
 
+import type { DismissibleNoticeId } from "@louez/api/contracts/dismissed-notices";
 import type { Badge } from "@louez/ui";
 import {
   AccentSparklesIcon,
@@ -100,17 +101,24 @@ export const parseWhatsNewDate = (date: string) => {
   return new Date(year, month - 1, day);
 };
 
-/**
- * Newest first. Nothing sorts this array — the declaration order is the
- * changelog order, so dates must stay non-increasing from top to bottom.
- *
- * Every entry is commented out while its copy and its demo video are being
- * written. Uncomment one the day it is ready — nothing else to touch: the
- * sidebar counter, the changelog page and the contextual `NewFeatureBadge`
- * indicators all read this array, and each entry's write-up already waits in
- * `content/whats-new/<id>/<locale>.md`.
- */
+/** The Paris rollout determines both the welcome cutoff and the announcement date. */
+export const V3_RELEASE = {
+  id: "a-calmer-dashboard",
+  noticeId: "v3-welcome" satisfies DismissibleNoticeId,
+  at: "2026-12-20T17:00:00+01:00",
+} as const;
+
+/** Newest first. Declaration order is the changelog order. */
 export const WHATS_NEW_ANNOUNCEMENTS: WhatsNewAnnouncement[] = [
+  {
+    id: V3_RELEASE.id,
+    date: V3_RELEASE.at.slice(0, 10),
+    category: "improvement",
+    titleKey: "announcements.a-calmer-dashboard.title",
+    descriptionKey: "announcements.a-calmer-dashboard.description",
+    href: "/dashboard",
+    icon: LayoutIcon,
+  },
   {
     id: "customer-custom-fields",
     category: "feature",
@@ -223,7 +231,8 @@ export const WHATS_NEW_ANNOUNCEMENTS: WhatsNewAnnouncement[] = [
     titleKey: "announcements.navigation-refresh.title",
     descriptionKey: "announcements.navigation-refresh.description",
     featureId: "navigation-refresh",
-    href: "/dashboard/settings",
+    // The form itself: on a phone the settings root is now a menu.
+    href: "/dashboard/settings/company",
     media: {
       type: "video",
       src: "/videos/whats-new/navigation-refresh.mp4",

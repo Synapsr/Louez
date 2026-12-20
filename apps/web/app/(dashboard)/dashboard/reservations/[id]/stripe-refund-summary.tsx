@@ -3,6 +3,12 @@
 import { useTranslations } from "next-intl";
 
 import type { PreviewRefundOutput } from "@louez/api/contracts/stripe-refunds";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 
 import { useStoreTimezone } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -41,65 +47,67 @@ export const StripeRefundSummary = ({
   const available = preview.stripeBalance?.available ?? null;
 
   return (
-    <div className="space-y-3 rounded-lg border bg-muted/40 p-3 text-sm">
+    <div className="space-y-l corner-m edge-s bg-muted p-l text-body-m">
       <p className="font-medium">{t("stripeRefund.summary.title")}</p>
-      <dl className="space-y-1.5">
-        <div className="flex justify-between gap-3">
-          <dt className="text-muted-foreground">{t("stripeRefund.summary.amount")}</dt>
-          <dd className="font-mono font-medium">{shown}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-muted-foreground">{t("stripeRefund.summary.to")}</dt>
-          <dd className="text-right">
+      <DescriptionList>
+        <DescriptionItem>
+          <DescriptionTerm>{t("stripeRefund.summary.amount")}</DescriptionTerm>
+          <DescriptionDetails className="font-data">{shown}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>{t("stripeRefund.summary.to")}</DescriptionTerm>
+          <DescriptionDetails>
             {preview.card
               ? t("stripeRefund.summary.card", {
                   brand: cardBrandLabel(preview.card.brand),
                   last4: preview.card.last4,
                 })
               : t("stripeRefund.summary.payer")}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-muted-foreground">{t("stripeRefund.summary.payment")}</dt>
-          <dd className="text-right">
+          </DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>{t("stripeRefund.summary.payment")}</DescriptionTerm>
+          <DescriptionDetails>
             {t("stripeRefund.summary.paymentValue", {
               type: t(`types.${paymentTypeKey(preview.type)}`),
               amount: money(preview.paid),
               date: formatStoreDate(preview.paidAt, timezone, "TIMESTAMP", formatLocale),
             })}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-muted-foreground">{t("stripeRefund.summary.reservation")}</dt>
-          <dd className="text-right">
+          </DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>{t("stripeRefund.summary.reservation")}</DescriptionTerm>
+          <DescriptionDetails>
             {t("stripeRefund.summary.reservationValue", {
               number: preview.number,
               customer: customerName,
             })}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-muted-foreground">{t("stripeRefund.summary.alreadyRefunded")}</dt>
-          <dd className="font-mono">{money(preview.refunded)}</dd>
-        </div>
+          </DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>{t("stripeRefund.summary.alreadyRefunded")}</DescriptionTerm>
+          <DescriptionDetails className="font-data">{money(preview.refunded)}</DescriptionDetails>
+        </DescriptionItem>
         {Number(preview.inFlight) > 0 && (
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted-foreground">{t("stripeRefund.summary.inFlight")}</dt>
-            <dd className="font-mono">{money(preview.inFlight)}</dd>
-          </div>
+          <DescriptionItem>
+            <DescriptionTerm>{t("stripeRefund.summary.inFlight")}</DescriptionTerm>
+            <DescriptionDetails className="font-data">{money(preview.inFlight)}</DescriptionDetails>
+          </DescriptionItem>
         )}
-        <div className="flex justify-between gap-3">
-          <dt className="text-muted-foreground">{t("stripeRefund.summary.remainingAfter")}</dt>
-          <dd className="font-mono">{remainingAfter === null ? "—" : money(remainingAfter)}</dd>
-        </div>
+        <DescriptionItem>
+          <DescriptionTerm>{t("stripeRefund.summary.remainingAfter")}</DescriptionTerm>
+          <DescriptionDetails className="font-data">
+            {remainingAfter === null ? "—" : money(remainingAfter)}
+          </DescriptionDetails>
+        </DescriptionItem>
         {available !== null && (
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted-foreground">{t("stripeRefund.summary.stripeBalance")}</dt>
-            <dd className="font-mono">{money(available)}</dd>
-          </div>
+          <DescriptionItem>
+            <DescriptionTerm>{t("stripeRefund.summary.stripeBalance")}</DescriptionTerm>
+            <DescriptionDetails className="font-data">{money(available)}</DescriptionDetails>
+          </DescriptionItem>
         )}
-      </dl>
-      <ul className="list-disc space-y-1 ps-4 text-muted-foreground">
+      </DescriptionList>
+      <ul className="list-disc space-y-xs ps-xl text-muted-foreground">
         <li>{t("stripeRefund.summary.balance")}</li>
         <li>{t("stripeRefund.summary.noMessage")}</li>
         <li>{t("stripeRefund.summary.final")}</li>

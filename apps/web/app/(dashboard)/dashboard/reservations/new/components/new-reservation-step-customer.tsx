@@ -1,19 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { User, UserPlus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
+import { Button } from "@louez/ui";
+import { Field, FieldError } from "@louez/ui/components/field";
 
 import { CustomerCombobox } from "@/components/dashboard/customer-combobox";
 import { CustomerCreateDialog } from "@/components/dashboard/customer-create-dialog";
-import { NewFeatureBadge } from "@/components/dashboard/new-feature-badge";
+import { CustomerNotePreview } from "@/components/dashboard/customer-note-preview";
 import { parseCustomerQuery } from "@/components/dashboard/util.customer-query";
 import { useWhatsNew } from "@/hooks/use-whats-new";
 
 import type { Customer, NewReservationFormComponentApi, StepFieldName } from "../types";
+import { ReservationBlock } from "./new-reservation-section";
 
 interface NewReservationStepCustomerProps {
   form: NewReservationFormComponentApi;
@@ -21,83 +23,108 @@ interface NewReservationStepCustomerProps {
   clearStepFieldError: (name: StepFieldName) => void;
   getFieldErrorMessage: (error: unknown) => string;
   onCustomerCreated: (customer: Customer) => void;
+  /** The new customer's e-mail was already known: that customer is booked instead. */
+  onExistingCustomerChosen: (customerId: string) => void;
+  /** The new-customer dialog opened (analytics). */
+  onNewCustomerOpened: () => void;
 }
 
+/**
+ * « Pour qui » : find the customer, or create one in a dialog with the
+ * new-customer page's fields (customer-create-dialog.tsx), selected once made.
+ * The picker's own « create » from a typed query opens the same dialog.
+ */
 export function NewReservationStepCustomer({
   form,
   customers,
   clearStepFieldError,
   getFieldErrorMessage,
   onCustomerCreated,
+  onExistingCustomerChosen,
+  onNewCustomerOpened,
 }: NewReservationStepCustomerProps) {
   const t = useTranslations("dashboard.reservations.manualForm");
-  const tCustomerSearch = useTranslations("common.customerSearch");
   const { dismissFeature } = useWhatsNew();
-  const [createDialog, setCreateDialog] = useState({ isOpen: false, query: "" });
+  // The dialog opens with what the search had typed.
+  const [newCustomer, setNewCustomer] = useState<{ open: boolean; query: string }>({
+    open: false,
+    query: "",
+  });
 
-  const openCreateDialog = () => {
+  // The new-customer form is long (address, the store's own fields): it is
+  // rendered, hidden, once the page is idle, so opening it is instant.
+  const [warmDialog, setWarmDialog] = useState(false);
+  useEffect(() => {
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(() => setWarmDialog(true), { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(() => setWarmDialog(true), 1000);
+    return () => window.clearTimeout(id);
+  }, []);
+  const prefill = useMemo(() => parseCustomerQuery(newCustomer.query), [newCustomer.query]);
+
+  const openNewCustomer = (query: string) => {
     dismissFeature("reservation-creation-simplified");
-    setCreateDialog({ isOpen: true, query: "" });
+    setNewCustomer({ open: true, query });
+    onNewCustomerOpened();
   };
 
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <User className="h-5 w-5" />
-            {t("customer")}
-          </CardTitle>
-          <CardDescription>{t("customerStepDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form.Field name="customerId">
-            {(field) => (
-              <div className="space-y-2">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                  <CustomerCombobox
-                    className="sm:flex-1"
-                    customers={customers}
-                    value={field.state.value}
-                    onValueChange={(value) => {
-                      field.handleChange(value);
-                      clearStepFieldError("customerId");
-                    }}
-                    onCreateRequest={(query) => setCreateDialog({ isOpen: true, query })}
-                  />
-                  <Button
-                    className="h-11 shrink-0 max-sm:w-full"
-                    onClick={openCreateDialog}
-                    type="button"
-                    variant="outline"
-                  >
-                    <UserPlus className="h-4 w-4" />
-                    {tCustomerSearch("createCustomer")}
-                    {/* Dot rather than a pill: the button shares its row with the combobox. */}
-                    <NewFeatureBadge
-                      className="absolute -top-1 -right-1"
-                      featureId="reservation-creation-simplified"
-                      mode="dot"
-                    />
-                  </Button>
-                </div>
-                {field.state.meta.errors.length > 0 && (
-                  <p className="text-sm font-medium text-destructive">
-                    {getFieldErrorMessage(field.state.meta.errors[0])}
-                  </p>
-                )}
+    <ReservationBlock id="section-customer" title={t("sections.who")}>
+      <form.Field name="customerId">
+        {(field) => (
+          <Field invalid={field.state.meta.errors.length > 0}>
+            {/* The picker across the row and, at its far end, the way to a new
+                customer. */}
+            <div className="flex flex-wrap items-center gap-m">
+              <div data-attr="reservation-customer-search" className="min-w-0 flex-1 basis-64">
+                <CustomerCombobox
+                  customers={customers}
+                  value={field.state.value}
+                  onValueChange={(value) => {
+                    field.handleChange(value);
+                    clearStepFieldError("customerId");
+                  }}
+                  onCreateRequest={openNewCustomer}
+                  // Empty, as tall as the button beside it; a chosen customer's
+                  // avatar keeps its taller row.
+                  className={field.state.value ? undefined : "min-h-9 py-zero"}
+                />
               </div>
-            )}
-          </form.Field>
-        </CardContent>
-      </Card>
-
+              {!field.state.value && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-attr="reservation-new-customer-open"
+                  className="shrink-0"
+                  onClick={() => openNewCustomer("")}
+                >
+                  <Plus data-slot="icon" className="size-4" />
+                  {t("addNewCustomer")}
+                </Button>
+              )}
+            </div>
+            <CustomerNotePreview
+              key={field.state.value}
+              note={customers.find((customer) => customer.id === field.state.value)?.notes}
+            />
+            <FieldError className="font-medium">
+              {field.state.meta.errors.length > 0
+                ? getFieldErrorMessage(field.state.meta.errors[0])
+                : null}
+            </FieldError>
+          </Field>
+        )}
+      </form.Field>
       <CustomerCreateDialog
-        open={createDialog.isOpen}
-        onOpenChange={(isOpen) => setCreateDialog((prev) => ({ ...prev, isOpen }))}
-        prefill={parseCustomerQuery(createDialog.query)}
+        open={newCustomer.open}
+        onOpenChange={(open) => setNewCustomer((current) => ({ ...current, open }))}
+        prefill={prefill}
         onCreated={onCustomerCreated}
+        onUseExisting={onExistingCustomerChosen}
+        keepMounted={warmDialog}
       />
-    </>
+    </ReservationBlock>
   );
 }

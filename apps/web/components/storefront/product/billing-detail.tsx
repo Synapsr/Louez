@@ -18,7 +18,7 @@ export const BillingDetail = ({ detail, className }: BillingDetailProps) => {
 
   return (
     <span
-      className={cn("block text-xs text-muted-foreground", className)}
+      className={cn("block text-body-s text-muted-foreground", className)}
       data-slot="billing-detail"
     >
       {detail.mode === "prorated"

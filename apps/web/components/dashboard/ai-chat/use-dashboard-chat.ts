@@ -11,12 +11,16 @@ import { loadChatMessages } from "@/app/(dashboard)/dashboard/ai-chat-actions";
 import { approvalFollowUp, type ApprovalCard } from "@/lib/ai/approval-card";
 
 import type { ChatHistoryHandle } from "./chat-history";
+import { conversationTitleOf } from "./util.chat-activity";
 
 /** Error codes returned by the API route */
 const RATE_LIMIT_CODES = new Set(["rate_limit:minute", "rate_limit:hour", "rate_limit:day"]);
 
+/** Which limit the API answered, if the error is one. */
+export type ChatLimitKind = "upgrade" | "minute" | "hour" | "day";
+
 /**
- * The dashboard copilot's client wiring, shared by the Cmd+Shift+K modal and
+ * The dashboard copilot's client wiring, shared by the ⌘J modal and
  * the full-page chat: one `useChat` whose transport sends the current
  * conversation id, intercepts the `X-Chat-Id` the API mints for brand-new
  * conversations, loads stored conversations back into UI messages, and maps
@@ -53,7 +57,9 @@ export const useDashboardChat = () => {
     [customFetch],
   );
 
-  const { messages, sendMessage, status, setMessages, error, clearError } = useChat({ transport });
+  const { messages, sendMessage, regenerate, status, setMessages, error, clearError } = useChat({
+    transport,
+  });
 
   const isLoading = status === "submitted" || status === "streaming";
 
@@ -61,6 +67,11 @@ export const useDashboardChat = () => {
   const errorCode = error?.message?.trim() ?? "";
   const isUpgradeRequired = errorCode === "upgrade_required";
   const isRateLimited = RATE_LIMIT_CODES.has(errorCode);
+  const limitKind: ChatLimitKind | null = isUpgradeRequired
+    ? "upgrade"
+    : isRateLimited
+      ? (errorCode.slice("rate_limit:".length) as ChatLimitKind)
+      : null;
 
   // Resolve the translated error message
   const errorMessage = error
@@ -115,8 +126,20 @@ export const useDashboardChat = () => {
     [isLoading, clearError, sendMessage],
   );
 
+  /** Sends the turn the API refused again, as it was: the question stays where it is. */
+  const retry = useCallback(() => {
+    if (isLoading) return;
+    clearError();
+    void regenerate();
+  }, [isLoading, clearError, regenerate]);
+
   // The approvals whose follow-up this chat sent: once each, on its own.
   const continuedRef = useRef(new Set<string>());
+  // The same, for the cards: "Continue" stays hidden once the follow-up left.
+  const [continuedIds, setContinuedIds] = useState<ReadonlySet<string>>(() => new Set());
+  // The approval whose follow-up turn left last: if that turn fails, its card
+  // offers "Continue" again (the automatic one never fires twice).
+  const [lastFollowUpOf, setLastFollowUpOf] = useState<string | null>(null);
   // The follow-up turns this chat sent, by the id it gave them: only these
   // read as "Approved, continuing", whatever any other message says.
   const [followUpIds, setFollowUpIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -133,6 +156,8 @@ export const useDashboardChat = () => {
       if (isLoading) return;
       if (!options.manual && continuedRef.current.has(card.approvalId)) return;
       continuedRef.current.add(card.approvalId);
+      setContinuedIds(new Set(continuedRef.current));
+      setLastFollowUpOf(card.approvalId);
       clearError();
       const id = crypto.randomUUID();
       setFollowUpIds((sent) => new Set(sent).add(id));
@@ -141,19 +166,30 @@ export const useDashboardChat = () => {
     [isLoading, clearError, sendMessage],
   );
 
+  const visibleContinuedIds = useMemo(() => {
+    if (!error || !lastFollowUpOf || !continuedIds.has(lastFollowUpOf)) return continuedIds;
+    const ids = new Set(continuedIds);
+    ids.delete(lastFollowUpOf);
+    return ids;
+  }, [error, lastFollowUpOf, continuedIds]);
+
   return {
     messages,
     isLoading,
     chatId,
+    /** The open conversation's title, as the server stores it, or null for a new one. */
+    title: conversationTitleOf(messages),
     /** Attach to the ChatHistory that must refresh when a chat is created. */
     historyRef,
     errorMessage,
-    /** Limit-shaped errors (rate limit / plan gate): softer banner + upgrade CTA. */
-    isLimitError: isUpgradeRequired || isRateLimited,
+    limitKind,
     startNewChat,
     selectChat,
     send,
+    retry,
     continueApproval,
     followUpIds,
+    /** The approvals whose follow-up turn this chat sent (not one whose turn just failed). */
+    continuedIds: visibleContinuedIds,
   };
 };

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { revalidateLogic } from "@tanstack/react-form";
+import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
@@ -16,8 +16,10 @@ import type {
   BillingDetailsForm,
   BillingDetailsView,
 } from "@/lib/billing-sync/pages";
+import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
+import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 
 import { saveBillingDetailsAction } from "./actions";
 
@@ -74,6 +76,8 @@ export const BillingDetailsFormView = ({
       const result = await save.mutateAsync(value).catch(() => ({ error: "failed" as const }));
       if ("ok" in result) {
         toastManager.add({ type: "success", title: t("saved") });
+        form.options.defaultValues = value;
+        form.reset();
         router.refresh();
         return;
       }
@@ -84,6 +88,13 @@ export const BillingDetailsFormView = ({
       setRootError(result.error === "unavailable" ? t("errors.unavailable") : t("errors.failed"));
     },
   });
+
+  const { isDirty, changeCount } = useUnsavedChanges(form);
+  // A country filled in from the store, never saved yet: the details as shown
+  // differ from the stored ones, so they can be saved untouched (prod's button
+  // always could).
+  const prefilled = !details.address.country && Boolean(details.storeCountry);
+  const isSubmitting = useStore(form.store, (s) => s.isSubmitting);
 
   /** A field the service or Stripe refused, said under the field. */
   const refuse = (field: BillingDetailsField) =>
@@ -99,7 +110,7 @@ export const BillingDetailsFormView = ({
   return (
     <DisabledControlsProvider disabled={readOnly}>
       <form.AppForm>
-        <form.Form className="space-y-4" formName="settings.billing.details">
+        <form.Form className="space-y-xl" formName="settings.billing.details">
           <form.AppField name="legalName">
             {(field) => (
               <field.Input
@@ -125,7 +136,7 @@ export const BillingDetailsFormView = ({
           <form.AppField name="line2">
             {(field) => <field.Input label={t("line2")} autoComplete="address-line2" />}
           </form.AppField>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-xl sm:grid-cols-2">
             <form.AppField name="postalCode">
               {(field) => <field.Input label={t("postalCode")} autoComplete="postal-code" />}
             </form.AppField>
@@ -133,7 +144,7 @@ export const BillingDetailsFormView = ({
               {(field) => <field.Input label={t("city")} autoComplete="address-level2" />}
             </form.AppField>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-xl sm:grid-cols-2">
             <form.AppField name="state">
               {(field) => <field.Input label={t("state")} autoComplete="address-level1" />}
             </form.AppField>
@@ -157,7 +168,16 @@ export const BillingDetailsFormView = ({
           </form.AppField>
 
           <RootError error={rootError} />
-          {!readOnly && <form.SubscribeButton>{t("save")}</form.SubscribeButton>}
+          {/* Saved like every other settings page: the bar shows once something changed, or
+              while a prefilled value waits to be saved. */}
+          {!readOnly && (
+            <FloatingSaveBar
+              isDirty={isDirty || prefilled}
+              changeCount={Math.max(changeCount, prefilled ? 1 : 0)}
+              isLoading={isSubmitting || save.isPending}
+              onReset={() => form.reset()}
+            />
+          )}
         </form.Form>
       </form.AppForm>
     </DisabledControlsProvider>

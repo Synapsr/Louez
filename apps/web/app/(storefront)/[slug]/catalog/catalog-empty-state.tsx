@@ -40,7 +40,7 @@ export const CatalogEmptyState = ({
       title={search ? t("noProductsFor", { search }) : t("noProducts")}
       description={t("noProductsDescription")}
       action={
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-l">
           {period ? (
             <RentalPeriodPicker
               layout="compact"
@@ -50,11 +50,11 @@ export const CatalogEmptyState = ({
             />
           ) : null}
           {onShowUnavailable ? (
-            <Button variant="outline" className="h-12 lg:h-10" onClick={onShowUnavailable}>
+            <Button variant="outline" size="lg" touch="lg" onClick={onShowUnavailable}>
               {t("showUnavailable")}
             </Button>
           ) : null}
-          <Button variant="ghost" className="h-12 lg:h-10" onClick={onShowAll}>
+          <Button variant="ghost" size="lg" touch="lg" onClick={onShowAll}>
             {t("clearFilters")}
           </Button>
         </div>

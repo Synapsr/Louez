@@ -998,7 +998,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/products/{id}/duplicate",
       "summary": "Duplicate Product",
-      "description": "Copies a product as a draft named \"<name> (copy)\", with its pricing, tiers, deposit, taxes, delivery mode, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).",
+      "description": "Copies a product as a draft named `name`, \"<name> (copy)\" by default, with its pricing, tiers, deposit, taxes, delivery mode, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).",
       "pathParams": [
         {
           "name": "id",
@@ -1008,7 +1008,17 @@ export const manifest: Manifest = {
         }
       ],
       "query": [],
-      "body": null,
+      "body": {
+        "required": false,
+        "fields": [
+          {
+            "name": "name",
+            "flag": "name",
+            "kind": "string",
+            "description": "The copy's name, 2 to 255 characters; \"<name> (copy)\" by default."
+          }
+        ]
+      },
       "idempotent": true,
       "confirmation": false
     },
@@ -2180,9 +2190,10 @@ export const manifest: Manifest = {
           "enum": [
             "today",
             "week",
-            "month"
+            "month",
+            "overdue"
           ],
-          "description": "Only reservations that start (or end, with operation return) today, this week (Monday to Sunday) or this month."
+          "description": "today: on the store's clock, what starts or ends today and what was picked up or returned today; with an operation, only what starts (departure) or ends (return) today. week (Monday to Sunday) and month: what starts in it, or ends with operation return. overdue: left over from a previous day of the store, a hand-over never recorded (confirmed, its start before today) or a return never recorded (ongoing, its end before today), the figures get_dashboard_stats gives; operation keeps one of the two."
         },
         {
           "name": "operation",
@@ -2192,7 +2203,7 @@ export const manifest: Manifest = {
             "departure",
             "return"
           ],
-          "description": "Which date `period` reads: departure (the start, default) or return (the end)."
+          "description": "Narrows `period` to departures (the start) or returns (the end). Without it, today and overdue hold both, week and month read the start."
         },
         {
           "name": "paymentMethod",
@@ -3818,7 +3829,7 @@ export const manifest: Manifest = {
       "method": "PATCH",
       "path": "/settings/business-hours",
       "summary": "Update Business Hours",
-      "description": "Changes the opening hours and closures; with `enabled: true`, pickups and returns are only offered within them, and with `enabled: false` the store takes bookings at any time. `schedule` names the days to change (`monday` … `sunday`), each with `isOpen` and up to 4 `ranges` of `openTime` and `closeTime` (HH:mm, in the store's time zone); days left out stay as they are. `closurePeriods` replaces every closure, 200 at most: send the current ones, as `GET /settings` returns them with their `id`, along with your change to keep them. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Returns the hours. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
+      "description": "Changes the opening hours and closures; with `enabled: true`, pickups and returns are only offered within them, and with `enabled: false` the store takes bookings at any time. `schedule` names the days to change (`monday` … `sunday`), each with `isOpen` and up to 4 `ranges` of `openTime` and `closeTime` (HH:mm, in the store's time zone); days left out stay as they are. `closurePeriods` replaces every closure, 200 at most: whole days, or with `startTime` and `endTime` a `timeMode` of `continuous` (closed without a break from the start date and time to the end date and time) or `daily` (closed every day of the period between those hours, the default). Send the current ones, as `GET /settings` returns them with their `id`, along with your change to keep them. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Returns the hours. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -3840,7 +3851,7 @@ export const manifest: Manifest = {
             "name": "closurePeriods",
             "flag": "closure-periods",
             "kind": "json",
-            "description": "Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, with startTime and endTime (HH:mm) for part of a day. Send the current list with your change to keep the others."
+            "description": "Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, for whole days; add startTime and endTime (HH:mm) with timeMode \"continuous\" (closed from startDate startTime until endDate endTime) or \"daily\" (closed each day from startTime to endTime, the default). Send the current list with your change to keep the others."
           },
           {
             "name": "seasonalSchedules",

@@ -2,8 +2,7 @@
 
 import { type ReactNode, useId } from "react";
 
-import { Badge } from "@louez/ui";
-import { CheckIcon, InfoCircleIcon } from "@louez/ui/icons";
+import { InfoCircleIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 interface ProductFormChoiceCardProps {
@@ -12,14 +11,17 @@ interface ProductFormChoiceCardProps {
   title: string;
   /** One line: the card stays short enough for a row of options to scan. */
   description: string;
-  badge?: string;
-  /** A small control right after the title and badge, such as an info popover. */
+  /** A small control right after the title, such as an info popover. */
   titleInfo?: ReactNode;
+  /** A link under the description (e.g. « En savoir plus »), above the card's
+   *  click target so it stays its own control. */
+  link?: ReactNode;
   /** What choosing the card changes elsewhere, or why it is out of reach. Stays
    *  readable on a disabled card, since that is when it matters most. */
   note?: string;
-  /** A button at the end of the card, centred on its height and above the
-   *  card's click target, so it stays its own control. */
+  /** A small help button right after the title (and its info), above the
+   *  card's click target so it stays its own control. Not at the card's end:
+   *  a round icon there reads as the card's radio button. */
   action?: ReactNode;
   isCurrent?: boolean;
   disabled?: boolean;
@@ -36,8 +38,8 @@ export const ProductFormChoiceCard = ({
   icon,
   title,
   description,
-  badge,
   titleInfo,
+  link,
   note,
   action,
   isCurrent = false,
@@ -53,9 +55,12 @@ export const ProductFormChoiceCard = ({
   return (
     <div
       className={cn(
-        "bg-background relative flex gap-3 rounded-lg border px-3.5 py-3 transition-colors",
+        "relative flex gap-l",
+        "corner-m edge-s px-xl py-l",
+        "bg-background transition-colors",
         !disabled && "hover:border-primary/48 hover:bg-accent/50",
-        isCurrent && "border-primary/50 bg-accent/40",
+        // Chosen as the calculation-mode cards: blue border, soft blue ground.
+        isCurrent && "border-primary bg-primary/5 hover:border-primary hover:bg-primary/5",
         invalid &&
           "border-destructive/32 bg-destructive/4 hover:border-destructive/48 hover:bg-destructive/8",
       )}
@@ -66,15 +71,19 @@ export const ProductFormChoiceCard = ({
         disabled={disabled}
         aria-labelledby={titleId}
         aria-describedby={note ? `${descriptionId} ${noteId}` : descriptionId}
-        aria-current={isCurrent || undefined}
+        // One answer of the card group's radiogroup, as the calculation modes.
+        role="radio"
+        aria-checked={isCurrent}
         aria-invalid={invalid || undefined}
-        className="focus-visible:ring-ring/50 absolute inset-0 rounded-lg outline-none focus-visible:ring-2 disabled:cursor-not-allowed"
+        className="focus-visible:ring-ring/50 absolute inset-0 corner-m outline-none focus-visible:ring-2 disabled:cursor-not-allowed"
       />
 
       <span
         aria-hidden
         className={cn(
-          "bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-md transition-colors",
+          "flex size-8 shrink-0 items-center justify-center",
+          "corner-s",
+          "bg-muted text-foreground transition-colors",
           isCurrent && "bg-primary/10 text-primary",
           disabled && "opacity-50",
         )}
@@ -83,33 +92,42 @@ export const ProductFormChoiceCard = ({
       </span>
 
       <div className="min-w-0 flex-1">
-        <div className="flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1">
-          <p id={titleId} className={cn("text-sm font-semibold", disabled && "opacity-50")}>
+        <div className="flex min-h-5 flex-wrap items-center gap-x-m gap-y-xs">
+          <p id={titleId} className={cn("text-body-m font-heavy", disabled && "opacity-50")}>
             {title}
           </p>
-          {badge ? (
-            <Badge variant="expired" size="sm" className={cn(disabled && "opacity-50")}>
-              {badge}
-            </Badge>
-          ) : null}
           {titleInfo ? <div className="relative z-10 flex">{titleInfo}</div> : null}
-          {isCurrent ? <CheckIcon className="text-primary ms-auto size-4 shrink-0" /> : null}
+          {action ? <div className="relative z-10 flex">{action}</div> : null}
         </div>
         <p
           id={descriptionId}
-          className={cn("text-muted-foreground mt-0.5 text-xs", disabled && "opacity-50")}
+          className={cn("text-muted-foreground mt-xxs text-body-s", disabled && "opacity-50")}
         >
           {description}
         </p>
+        {link ? <div className="relative z-10 mt-xs flex">{link}</div> : null}
         {note ? (
-          <p id={noteId} className="text-foreground mt-1.5 flex items-start gap-1.5 text-xs">
+          <p id={noteId} className="text-foreground mt-s flex items-start gap-s text-body-s">
             <InfoCircleIcon className="text-info mt-px size-3.5 shrink-0" />
             {note}
           </p>
         ) : null}
       </div>
 
-      {action ? <div className="relative z-10 flex shrink-0 self-center">{action}</div> : null}
+      {/* A real radio at the card's end, as the calculation-mode cards: empty
+          until an answer is chosen, filled on the chosen card. */}
+      <span
+        aria-hidden
+        className={cn(
+          "flex size-4 shrink-0 items-center justify-center self-center",
+          "corner-full edge-s",
+          "transition-colors",
+          isCurrent ? "border-primary" : "border-input",
+          disabled && "opacity-50",
+        )}
+      >
+        {isCurrent ? <span className="bg-primary size-2 corner-full" /> : null}
+      </span>
     </div>
   );
 };

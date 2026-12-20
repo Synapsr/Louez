@@ -1,6 +1,7 @@
 import type {
   CustomerDetail,
   CustomerHistoryReservation,
+  CustomerReservationBalance,
 } from "@/app/(dashboard)/dashboard/customers/[id]/customer-detail.types";
 import { getCustomerStats } from "@/app/(dashboard)/dashboard/customers/[id]/util.customer-stats";
 import type { CustomersFilterValue } from "@/app/(dashboard)/dashboard/customers/customers-filters";
@@ -11,6 +12,18 @@ import type { DemoBooking } from "./fixtures";
 import { INDIVIDUAL_BILLING } from "@louez/utils";
 import { createDemoReservationPages, getDemoCustomer, getDemoToday } from "./reservations";
 import { getDemoCustomerText } from "./text.customers";
+
+const getDemoPaidBalance = (totalAmount: string): CustomerReservationBalance => {
+  const rentalAmount = Number(totalAmount);
+  return {
+    rentalAmount,
+    rentalPaid: rentalAmount,
+    rentalRemaining: 0,
+    depositAmount: 0,
+    depositCollected: 0,
+    depositReturned: 0,
+  };
+};
 
 export const createDemoCustomers = (
   period: RentalPeriodValue,
@@ -58,6 +71,10 @@ export const createDemoCustomers = (
           ...row,
           status,
           billingSnapshot: INDIVIDUAL_BILLING,
+          // Rentals that began are paid in full, without deposit: the demo owes nothing.
+          ...(status === "completed" || status === "ongoing"
+            ? { balance: getDemoPaidBalance(row.totalAmount) }
+            : {}),
         };
         return [
           {
@@ -78,10 +95,8 @@ export const createDemoCustomers = (
     const listCustomer: Customer = {
       ...customer,
       reservationCount: stats.totalReservations,
-      // The list API sums all rentals; the detail stats count only completed/ongoing ones.
-      totalSpent: reservations
-        .reduce((sum, reservation) => sum + Number(reservation.totalAmount), 0)
-        .toFixed(2),
+      // One rule for the list and the record: the rental payments received.
+      totalSpent: stats.totalSpent.toFixed(2),
       lastReservation: history[0]
         ? new Date(Math.min(today.getTime(), history[0].reservation.startDate.getTime()) - 240_000)
         : null,

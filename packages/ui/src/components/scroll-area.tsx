@@ -41,7 +41,7 @@ function ScrollArea({
           scrollFade &&
             orientation !== "vertical" &&
             "mask-l-from-[calc(100%-min(var(--fade-size),round(up,var(--scroll-area-overflow-x-start),var(--fade-size))))] mask-r-from-[calc(100%-min(var(--fade-size),round(up,var(--scroll-area-overflow-x-end),var(--fade-size))))]",
-          scrollbarGutter && "data-has-overflow-y:pe-2.5 data-has-overflow-x:pb-2.5",
+          scrollbarGutter && "data-has-overflow-y:pe-l data-has-overflow-x:pb-l",
           viewportClassName,
         )}
         data-slot="scroll-area-viewport"
@@ -67,7 +67,18 @@ function ScrollBar({
   return (
     <ScrollAreaPrimitive.Scrollbar
       className={cn(
-        "m-1 flex opacity-0 transition-opacity delay-300 data-[orientation=horizontal]:h-1.5 data-[orientation=vertical]:w-1.5 data-[orientation=horizontal]:flex-col data-hovering:opacity-100 data-scrolling:opacity-100 data-hovering:delay-0 data-scrolling:delay-0 data-hovering:duration-100 data-scrolling:duration-100",
+        "flex",
+        "m-xs",
+        "opacity-0 transition-opacity delay-300",
+        "data-[orientation=horizontal]:h-1.5",
+        "data-[orientation=vertical]:w-1.5",
+        "data-[orientation=horizontal]:flex-col",
+        "data-hovering:opacity-100",
+        "data-scrolling:opacity-100",
+        "data-hovering:delay-0",
+        "data-scrolling:delay-0",
+        "data-hovering:duration-100",
+        "data-scrolling:duration-100",
         className,
       )}
       data-slot="scroll-area-scrollbar"
@@ -75,7 +86,7 @@ function ScrollBar({
       {...props}
     >
       <ScrollAreaPrimitive.Thumb
-        className="relative flex-1 rounded-full bg-foreground/20"
+        className="relative flex-1 corner-full bg-foreground/20"
         data-slot="scroll-area-thumb"
       />
     </ScrollAreaPrimitive.Scrollbar>

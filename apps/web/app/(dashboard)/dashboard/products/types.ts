@@ -17,6 +17,8 @@ import type { ProductAccessoryLinkInput, ProductInput } from "@louez/validations
 
 import type { orpcClient } from "@/lib/orpc/client";
 
+import type { ProductFormFieldPlace } from "./utils/util.product-form-field-section";
+
 export interface Category {
   id: string;
   name: string;
@@ -34,12 +36,16 @@ export interface ProductListItem {
   price: string;
   deposit: string | null;
   quantity: number;
+  /** A product tracking units: those no downtime holds now; null or left out otherwise. */
+  unitsInService?: number | null;
   stockKind: StockKind;
   status: "draft" | "active" | "archived" | null;
   category: {
     id: string;
     name: string;
   } | null;
+  /** The other categories, in the product's order (the main one left out). */
+  otherCategories?: Category[];
 }
 
 export interface ProductCounts {
@@ -148,12 +154,33 @@ export interface ProductFormProps {
   currency?: string;
   storeTaxSettings?: TaxSettings;
   storeTimezone?: string;
+  /** The store's colour and mode, for the catalog card preview. */
+  storeTheme?: { mode: "light" | "dark"; primaryColor: string } | null;
   availableAccessories?: AvailableAccessory[];
   showAiContext?: boolean;
   imageEnhanceEnabled?: boolean;
   imageBackgroundRemovalEnabled?: boolean;
   /** The member may delete what the form deletes (seasonal prices). */
   canDelete?: boolean;
+  /**
+   * A saved product, on its page: only this card of the form shows (the
+   * others stay mounted, hidden, so unsaved changes survive a tab switch),
+   * and saving stays on the page. `null` hides every card (the page shows
+   * something else).
+   */
+  visibleSection?: ProductFormSectionKey | null;
+  /**
+   * In place, for a product tracking units: the stock card opens in this
+   * dialog (« Gérer le stock ») over the inventory, with its own Annuler /
+   * Enregistrer, instead of taking the Stock tab.
+   */
+  stockDialog?: { open: boolean; onOpenChange: (open: boolean) => void };
+  /**
+   * In place: a save refused by validation opens the tab holding the first
+   * faulty field (`delivery`: the delivery mode under Stock), so the field
+   * it brings into view is on screen.
+   */
+  onRevealField?: (place: ProductFormFieldPlace) => void;
   /** The store has no active product yet: its creation offers the test reservation. */
   isFirstProduct?: boolean;
   /**
@@ -161,7 +188,13 @@ export interface ProductFormProps {
    * delivery mode is shown only while the store lets products set their own.
    */
   storeDelivery: DeliveryAvailability;
+  /** A new product's page title and line: the form adds « Modèles » beside them. */
+  pageHeader?: { title: string; description: string };
 }
+
+export type ProductFormSectionKey = "product" | "pricing" | "stock" | "accessories";
+
+export type { ProductFormFieldPlace };
 
 export type ProductFormValues = Omit<ProductInput, "taxSettings"> & {
   taxSettings: ProductTaxSettings;

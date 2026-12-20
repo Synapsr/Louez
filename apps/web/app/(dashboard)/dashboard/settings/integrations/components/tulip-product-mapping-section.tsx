@@ -5,18 +5,8 @@ import { useMemo, useState } from "react";
 import { Pencil, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Tabs,
-  TabsList,
-  TabsTab,
-} from "@louez/ui";
+import { Badge, Button, Card, Tabs, TabsList, TabsTab } from "@louez/ui";
+import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import {
   Combobox,
   ComboboxEmpty,
@@ -26,21 +16,21 @@ import {
   ComboboxPopup,
 } from "@louez/ui";
 import {
-  Sheet,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetPanel,
-  SheetPopup,
-  SheetTitle,
+  Drawer,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerPanel,
+  DrawerPopup,
+  DrawerTitle,
 } from "@louez/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@louez/ui";
-import { LinkIcon } from "@louez/ui/icons";
 
 import type {
   TulipCatalogItem,
   TulipProductDraft,
 } from "@/lib/integrations/tulip/product-form-utils";
+import { SettingsSection } from "@/components/dashboard/settings-section";
 import { SearchInput } from "@/components/ui/search-input";
 import {
   buildActionInput,
@@ -105,13 +95,15 @@ export function TulipProductMappingSection({
   onRefresh,
 }: TulipProductMappingSectionProps) {
   const t = useTranslations("dashboard.settings.integrationsPage.assurance.mapping");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
 
   // Filter state
   const [statusFilter, setStatusFilter] = useState<"all" | "mapped" | "unmapped">("all");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Sheet state
+  // Drawer state
+  const isMobile = useIsMobile();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [sheetDraft, setSheetDraft] = useState<TulipProductDraft | null>(null);
@@ -241,261 +233,277 @@ export function TulipProductMappingSection({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2">
-              <LinkIcon className="h-5 w-5 shrink-0" />
-              {t("title")}
-            </CardTitle>
-            <CardDescription>{t("description")}</CardDescription>
-          </div>
+    <SettingsSection
+      title={t("title")}
+      description={t("description")}
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-full @lg/section:w-auto"
+          onClick={() => void onRefresh()}
+          isPending={isRefreshing}
+          pendingContent={t("refreshingButton")}
+          disabled={disabled}
+        >
+          <RefreshCw data-slot="icon" />
+          {t("refreshButton")}
+        </Button>
+      }
+      contentClassName="divide-y-0 space-y-4 *:py-0"
+    >
+      {disabled && (
+        <Card
+          variant="inset"
+          render={<p />}
+          className="text-muted-foreground corner-m px-l py-m text-body-m"
+        >
+          {t("disabledMessage")}
+        </Card>
+      )}
+
+      {/* Filter bar */}
+      <div className="flex flex-col gap-l @xl/section:flex-row @xl/section:items-center @xl/section:justify-between">
+        <Tabs
+          value={statusFilter}
+          onValueChange={(value) => setStatusFilter(value as "all" | "mapped" | "unmapped")}
+        >
+          <TabsList variant="underline" className="max-w-full justify-start overflow-x-auto">
+            {(["all", "mapped", "unmapped"] as const).map((status) => (
+              <TabsTab key={status} value={status}>
+                {t(`filters.${status}`)}
+                <Badge variant={statusFilter === status ? "progress" : "expired"} size="sm">
+                  {statusCounts[status]}
+                </Badge>
+              </TabsTab>
+            ))}
+          </TabsList>
+        </Tabs>
+        <SearchInput
+          placeholder={t("searchPlaceholder")}
+          clearLabel={t("searchPlaceholder")}
+          groupClassName="w-full @xl/section:w-[250px]"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onClear={() => setSearchQuery("")}
+          enableShortcut={false}
+        />
+      </div>
+
+      {/* A subtle zone, not a box inside the card. */}
+      <Card
+        variant="inset"
+        className="flex-row flex-wrap items-center justify-between gap-l corner-m px-l py-m"
+      >
+        <p className="text-muted-foreground text-body-m">
+          {t("coverageSummary", {
+            insured: statusCounts.mapped,
+            total: statusCounts.all,
+          })}
+        </p>
+        {statusCounts.unmapped > 0 && (
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void onRefresh()}
-            isPending={isRefreshing}
-            pendingContent={t("refreshingButton")}
-            disabled={disabled}
+            onClick={() => setStatusFilter("unmapped")}
           >
-            <RefreshCw data-slot="icon" />
-            {t("refreshButton")}
+            {t("viewUnmappedCta", { count: statusCounts.unmapped })}
           </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {disabled && (
-          <p className="text-muted-foreground rounded-md border border-dashed p-3 text-sm">
-            {t("disabledMessage")}
-          </p>
         )}
+      </Card>
 
-        {/* Filter bar */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Tabs
-            value={statusFilter}
-            onValueChange={(value) => setStatusFilter(value as "all" | "mapped" | "unmapped")}
-          >
-            <TabsList variant="underline">
-              {(["all", "mapped", "unmapped"] as const).map((status) => (
-                <TabsTab key={status} value={status}>
-                  {t(`filters.${status}`)}
-                  <Badge variant={statusFilter === status ? "progress" : "expired"} size="sm">
-                    {statusCounts[status]}
+      {/* Product table: straight on the card, its rows already split by hairlines. */}
+      <div className="-mx-xs">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("columns.product")}</TableHead>
+              <TableHead>{t("columns.tulipProduct")}</TableHead>
+              {/* The mapping cell already says "Non mappé" on phones. */}
+              <TableHead className="hidden sm:table-cell">{t("statusBadge.label")}</TableHead>
+              <TableHead className="w-[80px] text-right">{t("columns.actions")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {products.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={4}
+                  className="text-muted-foreground py-[calc(var(--space-xxl)*4/3)] text-center whitespace-normal"
+                >
+                  {t("emptyState")}
+                </TableCell>
+              </TableRow>
+            )}
+
+            {products.length > 0 && filteredProducts.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={4}
+                  className="text-muted-foreground py-[calc(var(--space-xxl)*4/3)] text-center whitespace-normal"
+                >
+                  {t("noFilterResults")}
+                </TableCell>
+              </TableRow>
+            )}
+
+            {filteredProducts.map((product) => (
+              <TableRow key={product.id}>
+                <TableCell className="min-w-32 font-medium whitespace-normal">
+                  {product.name}
+                </TableCell>
+                <TableCell>
+                  {(() => {
+                    const hasMappedStatus = hasValidMapping(product.tulipProductId);
+                    const selectedTulipItem = hasMappedStatus
+                      ? (tulipItems.find((i) => i.value === product.tulipProductId) ?? null)
+                      : null;
+
+                    return (
+                      <div className="min-w-48 sm:min-w-56">
+                        <Combobox
+                          items={tulipItems}
+                          value={selectedTulipItem}
+                          onValueChange={(item) => {
+                            void onMappingChange(product.id, item?.value ?? null);
+                          }}
+                        >
+                          <ComboboxInput
+                            showTrigger
+                            showClear={!!product.tulipProductId}
+                            placeholder={t("notMapped")}
+                            aria-label={`${t("columns.tulipProduct")} – ${product.name}`}
+                            size="sm"
+                            disabled={
+                              disabled ||
+                              isMappingPending ||
+                              isRefreshing ||
+                              tulipProducts.length === 0
+                            }
+                          />
+                          <ComboboxPopup>
+                            <ComboboxEmpty>{t("noResults")}</ComboboxEmpty>
+                            <ComboboxList>
+                              {(item) => (
+                                <ComboboxItem key={item.value} value={item}>
+                                  <div className="min-w-0">
+                                    <div className="truncate font-medium">{item.label}</div>
+                                    <div className="text-muted-foreground truncate text-body-s">
+                                      {formatTulipProductMeta(item)}
+                                    </div>
+                                  </div>
+                                </ComboboxItem>
+                              )}
+                            </ComboboxList>
+                          </ComboboxPopup>
+                        </Combobox>
+                        {isMappingPending && mappingProductId === product.id && (
+                          <p className="text-muted-foreground mt-xs text-body-s">
+                            {t("savingMapping")}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  <Badge
+                    variant={hasValidMapping(product.tulipProductId) ? "success" : "expired"}
+                    size="sm"
+                  >
+                    {hasValidMapping(product.tulipProductId)
+                      ? t("statusBadge.mapped")
+                      : t("statusBadge.notMapped")}
                   </Badge>
-                </TabsTab>
-              ))}
-            </TabsList>
-          </Tabs>
-          <SearchInput
-            placeholder={t("searchPlaceholder")}
-            clearLabel={t("searchPlaceholder")}
-            groupClassName="w-full sm:w-[250px]"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onClear={() => setSearchQuery("")}
-            enableShortcut={false}
-          />
-        </div>
+                </TableCell>
+                <TableCell className="text-right">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`${tCommon("edit")} – ${product.name}`}
+                    onClick={() => handleEditClick(product.id)}
+                    disabled={disabled || isRefreshing}
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
-          <p className="text-muted-foreground text-sm">
-            {t("coverageSummary", {
-              insured: statusCounts.mapped,
-              total: statusCounts.all,
-            })}
-          </p>
-          {statusCounts.unmapped > 0 && (
+      {/* Edit sheet */}
+      {/* A drawer inset from the screen's edges, from the right (the bottom on a phone). */}
+      <Drawer position={isMobile ? "bottom" : "right"} open={sheetOpen} onOpenChange={setSheetOpen}>
+        <DrawerPopup variant="inset" className="max-w-md" showCloseButton>
+          <DrawerHeader>
+            <DrawerTitle>{editingProduct?.name}</DrawerTitle>
+            <DrawerDescription>{t("sheet.description")}</DrawerDescription>
+          </DrawerHeader>
+          <DrawerPanel>
+            {editingProduct && sheetDraft && (
+              <div className="space-y-xl">
+                {/* Current mapping status */}
+                <div className="flex flex-wrap items-center gap-m">
+                  <Badge variant={editingProductHasValidMapping ? "success" : "expired"} size="sm">
+                    {editingProductHasValidMapping
+                      ? t("statusBadge.mapped")
+                      : t("statusBadge.notMapped")}
+                  </Badge>
+                  {editingProductHasValidMapping && editingTulipProduct && (
+                    <span className="text-muted-foreground text-body-m">
+                      &rarr; {editingDefaultTitle}
+                    </span>
+                  )}
+                </div>
+
+                <TulipProductFormFields
+                  draft={sheetDraft}
+                  onDraftChange={(updater) =>
+                    setSheetDraft((prev) => (prev ? updater(prev) : prev))
+                  }
+                  disabled={disabled || isRefreshing}
+                  supportsMargin={supportsMargin}
+                  disableMargin={editingProductHasValidMapping}
+                  defaultPrice={editingProduct.price}
+                  defaultTitle={editingDefaultTitle}
+                  resolvedCatalog={resolvedCatalog}
+                  tulipProducts={tulipProducts}
+                  t={t}
+                  validation={validation}
+                />
+              </div>
+            )}
+          </DrawerPanel>
+          <DrawerFooter>
             <Button
+              data-dismiss
               type="button"
               variant="outline"
-              size="sm"
-              onClick={() => setStatusFilter("unmapped")}
+              onClick={() => setSheetOpen(false)}
             >
-              {t("viewUnmappedCta", { count: statusCounts.unmapped })}
+              {t("sheet.cancel")}
             </Button>
-          )}
-        </div>
-
-        {/* Product table */}
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("columns.product")}</TableHead>
-                <TableHead>{t("columns.tulipProduct")}</TableHead>
-                <TableHead>{t("statusBadge.label")}</TableHead>
-                <TableHead className="w-[80px] text-right">{t("columns.actions")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {products.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground py-8 text-center">
-                    {t("emptyState")}
-                  </TableCell>
-                </TableRow>
-              )}
-
-              {products.length > 0 && filteredProducts.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground py-8 text-center">
-                    {t("noFilterResults")}
-                  </TableCell>
-                </TableRow>
-              )}
-
-              {filteredProducts.map((product) => (
-                <TableRow key={product.id}>
-                  <TableCell className="font-medium">{product.name}</TableCell>
-                  <TableCell>
-                    {(() => {
-                      const hasMappedStatus = hasValidMapping(product.tulipProductId);
-                      const selectedTulipItem = hasMappedStatus
-                        ? (tulipItems.find((i) => i.value === product.tulipProductId) ?? null)
-                        : null;
-
-                      return (
-                        <div className="min-w-[220px]">
-                          <Combobox
-                            items={tulipItems}
-                            value={selectedTulipItem}
-                            onValueChange={(item) => {
-                              void onMappingChange(product.id, item?.value ?? null);
-                            }}
-                          >
-                            <ComboboxInput
-                              showTrigger
-                              showClear={!!product.tulipProductId}
-                              placeholder={t("notMapped")}
-                              size="sm"
-                              disabled={
-                                disabled ||
-                                isMappingPending ||
-                                isRefreshing ||
-                                tulipProducts.length === 0
-                              }
-                            />
-                            <ComboboxPopup>
-                              <ComboboxEmpty>{t("noResults")}</ComboboxEmpty>
-                              <ComboboxList>
-                                {(item) => (
-                                  <ComboboxItem key={item.value} value={item}>
-                                    <div className="min-w-0">
-                                      <div className="truncate font-medium">{item.label}</div>
-                                      <div className="text-muted-foreground truncate text-xs">
-                                        {formatTulipProductMeta(item)}
-                                      </div>
-                                    </div>
-                                  </ComboboxItem>
-                                )}
-                              </ComboboxList>
-                            </ComboboxPopup>
-                          </Combobox>
-                          {isMappingPending && mappingProductId === product.id && (
-                            <p className="text-muted-foreground mt-1 text-xs">
-                              {t("savingMapping")}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })()}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={hasValidMapping(product.tulipProductId) ? "success" : "expired"}
-                      size="sm"
-                    >
-                      {hasValidMapping(product.tulipProductId)
-                        ? t("statusBadge.mapped")
-                        : t("statusBadge.notMapped")}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleEditClick(product.id)}
-                      disabled={disabled || isRefreshing}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-
-        {/* Edit sheet */}
-        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-          <SheetPopup side="right">
-            <SheetHeader>
-              <SheetTitle>{editingProduct?.name}</SheetTitle>
-              <SheetDescription>{t("sheet.description")}</SheetDescription>
-            </SheetHeader>
-            <SheetPanel>
-              {editingProduct && sheetDraft && (
-                <div className="space-y-4">
-                  {/* Current mapping status */}
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant={editingProductHasValidMapping ? "success" : "expired"}
-                      size="sm"
-                    >
-                      {editingProductHasValidMapping
-                        ? t("statusBadge.mapped")
-                        : t("statusBadge.notMapped")}
-                    </Badge>
-                    {editingProductHasValidMapping && editingTulipProduct && (
-                      <span className="text-muted-foreground text-sm">
-                        &rarr; {editingDefaultTitle}
-                      </span>
-                    )}
-                  </div>
-
-                  <TulipProductFormFields
-                    draft={sheetDraft}
-                    onDraftChange={(updater) =>
-                      setSheetDraft((prev) => (prev ? updater(prev) : prev))
-                    }
-                    disabled={disabled || isRefreshing}
-                    supportsMargin={supportsMargin}
-                    disableMargin={editingProductHasValidMapping}
-                    defaultPrice={editingProduct.price}
-                    defaultTitle={editingDefaultTitle}
-                    resolvedCatalog={resolvedCatalog}
-                    tulipProducts={tulipProducts}
-                    t={t}
-                    validation={validation}
-                  />
-                </div>
-              )}
-            </SheetPanel>
-            <SheetFooter>
-              <Button type="button" variant="outline" onClick={() => setSheetOpen(false)}>
-                {t("sheet.cancel")}
-              </Button>
-              <Button
-                type="button"
-                onClick={() => void handleSheetSave()}
-                disabled={disableSaveButton}
-              >
-                {editingProductHasValidMapping
-                  ? isPushPending && pushProductId === editingProductId
-                    ? t("updatingButton")
-                    : t("updateButton")
-                  : isCreatePending && createProductId === editingProductId
-                    ? t("creatingButton")
-                    : t("createButton")}
-              </Button>
-            </SheetFooter>
-          </SheetPopup>
-        </Sheet>
-      </CardContent>
-    </Card>
+            <Button
+              type="button"
+              onClick={() => void handleSheetSave()}
+              disabled={disableSaveButton}
+            >
+              {editingProductHasValidMapping
+                ? isPushPending && pushProductId === editingProductId
+                  ? t("updatingButton")
+                  : t("updateButton")
+                : isCreatePending && createProductId === editingProductId
+                  ? t("creatingButton")
+                  : t("createButton")}
+            </Button>
+          </DrawerFooter>
+        </DrawerPopup>
+      </Drawer>
+    </SettingsSection>
   );
 }

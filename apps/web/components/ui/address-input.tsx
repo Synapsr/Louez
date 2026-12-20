@@ -1,35 +1,20 @@
-'use client';
+"use client";
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
-import { Loader2, MapPin, Search, X } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import { createPortal } from 'react-dom';
-import { useDebouncedCallback } from 'use-debounce';
+import { MapPin, Search, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { createPortal } from "react-dom";
+import { useDebouncedCallback } from "use-debounce";
 
-import type { AddressDetails, AddressSuggestion } from '@louez/types';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@louez/ui';
-import { cn } from '@louez/utils';
+import type { AddressDetails, AddressSuggestion } from "@louez/types";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, Spinner } from "@louez/ui";
+import { cn } from "@louez/utils";
 
-import { AddressMapModal } from '@/components/ui/address-map-modal';
-import {
-  AddressRequestTimeout,
-  askWithinBound,
-} from '@/components/ui/util.address-input';
+import { AddressMapModal } from "@/components/ui/address-map-modal";
+import { AddressRequestTimeout, askWithinBound } from "@/components/ui/util.address-input";
 
-import { orpcClient } from '@/lib/orpc/client';
+import { orpcClient } from "@/lib/orpc/client";
 
 export interface AddressInputSource {
   search: (query: string) => AddressSuggestion[] | Promise<AddressSuggestion[]>;
@@ -92,9 +77,9 @@ interface AddressInputProps {
 export const AddressInput = ({
   id,
   name,
-  value = '',
-  displayAddress = '',
-  additionalInfo = '',
+  value = "",
+  displayAddress = "",
+  additionalInfo = "",
   latitude,
   longitude,
   onChange,
@@ -112,7 +97,7 @@ export const AddressInput = ({
   autoComplete,
   relatedValues,
 }: AddressInputProps) => {
-  const t = useTranslations('common.addressInput');
+  const t = useTranslations("common.addressInput");
   const [inputValue, setInputValueState] = useState(value);
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   // The spinner belongs to the request that last started one: an earlier
@@ -219,14 +204,13 @@ export const AddressInput = ({
       if (
         containerRef.current &&
         !containerRef.current.contains(event.target as Node) &&
-        (!dropdownRef.current ||
-          !dropdownRef.current.contains(event.target as Node))
+        (!dropdownRef.current || !dropdownRef.current.contains(event.target as Node))
       ) {
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   // Position the portal dropdown relative to the input
@@ -237,7 +221,7 @@ export const AddressInput = ({
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       setDropdownStyle({
-        position: 'fixed',
+        position: "fixed",
         top: rect.bottom + 4,
         left: rect.left,
         width: rect.width,
@@ -247,11 +231,11 @@ export const AddressInput = ({
 
     updatePosition();
 
-    window.addEventListener('scroll', updatePosition, true);
-    window.addEventListener('resize', updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
     return () => {
-      window.removeEventListener('scroll', updatePosition, true);
-      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
     };
   }, [isOpen, suggestions.length]);
 
@@ -288,7 +272,7 @@ export const AddressInput = ({
       } catch (error) {
         // A search a newer one replaced, or that its field took with it, is no failure.
         if (!ask.signal.aborted || error instanceof AddressRequestTimeout) {
-          console.error('Address search error:', error);
+          console.error("Address search error:", error);
         }
         // Failed or given up: the field is back to no list, so Enter or a
         // focus searches the text again.
@@ -314,7 +298,7 @@ export const AddressInput = ({
 
     // If user types manually, clear coordinates
     if (newValue !== value) {
-      emitChange(newValue, null, null, newValue, '');
+      emitChange(newValue, null, null, newValue, "");
     }
   };
 
@@ -326,13 +310,7 @@ export const AddressInput = ({
       const request = startLoading();
       const keepDescription = () => {
         setInputValue(suggestion.description);
-        emitChange(
-          suggestion.description,
-          null,
-          null,
-          suggestion.description,
-          '',
-        );
+        emitChange(suggestion.description, null, null, suggestion.description, "");
       };
       pickRequestRef.current?.abort();
       const ask = new AbortController();
@@ -352,7 +330,7 @@ export const AddressInput = ({
         if (details) {
           const { formattedAddress, latitude: lat, longitude: lng } = details;
           setInputValue(formattedAddress);
-          emitChange(formattedAddress, lat, lng, formattedAddress, '');
+          emitChange(formattedAddress, lat, lng, formattedAddress, "");
           onAddressResolved?.(details);
         } else {
           keepDescription();
@@ -360,7 +338,7 @@ export const AddressInput = ({
       } catch (error) {
         // A pick a newer one replaced, or that its field took with it, is no failure.
         if (!ask.signal.aborted || error instanceof AddressRequestTimeout) {
-          console.error('Error fetching address details:', error);
+          console.error("Error fetching address details:", error);
         }
         if (isCurrent()) keepDescription();
       } finally {
@@ -381,20 +359,17 @@ export const AddressInput = ({
 
   const handleClear = () => {
     claimWrite();
-    setInputValue('');
-    emitChange('', null, null, '', '');
+    setInputValue("");
+    emitChange("", null, null, "", "");
     setSuggestions([]);
     setIsOpen(false);
     if (autoFocus) inputRef.current?.focus();
   };
 
   const hasCoordinates =
-    latitude !== null &&
-    latitude !== undefined &&
-    longitude !== null &&
-    longitude !== undefined;
+    latitude !== null && latitude !== undefined && longitude !== null && longitude !== undefined;
   // Text the person typed, or that was set without a place: nothing chosen yet.
-  const needsChoice = needsCoordinates && inputValue.trim() !== '' && !hasCoordinates;
+  const needsChoice = needsCoordinates && inputValue.trim() !== "" && !hasCoordinates;
 
   /** Shows the suggestions for the text the field holds, searching them if needed. */
   const offerSuggestions = () => {
@@ -416,7 +391,7 @@ export const AddressInput = ({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     // The list counts as open only while it shows suggestions.
     if (!isOpen || suggestions.length === 0) {
-      if (e.key === 'Enter' && needsCoordinates) {
+      if (e.key === "Enter" && needsCoordinates) {
         // Enter never sends a form from here: it shows what can be chosen.
         e.preventDefault();
         if (needsChoice) offerSuggestions();
@@ -425,23 +400,21 @@ export const AddressInput = ({
     }
 
     switch (e.key) {
-      case 'ArrowDown':
+      case "ArrowDown":
         e.preventDefault();
-        setSelectedIndex((prev) =>
-          prev < suggestions.length - 1 ? prev + 1 : prev,
-        );
+        setSelectedIndex((prev) => (prev < suggestions.length - 1 ? prev + 1 : prev));
         break;
-      case 'ArrowUp':
+      case "ArrowUp":
         e.preventDefault();
         setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
         break;
-      case 'Enter':
+      case "Enter":
         e.preventDefault();
         if (selectedIndex >= 0 && suggestions[selectedIndex]) {
           handleSelect(suggestions[selectedIndex]);
         }
         break;
-      case 'Escape':
+      case "Escape":
         setIsOpen(false);
         setSelectedIndex(-1);
         break;
@@ -483,12 +456,11 @@ export const AddressInput = ({
     );
   };
 
-  const showsChoiceHint =
-    showChoiceHint && needsChoice && !disabled && !isFocused && !isLoading;
+  const showsChoiceHint = showChoiceHint && needsChoice && !disabled && !isFocused && !isLoading;
 
   return (
     <>
-      <div ref={containerRef} className={cn('relative', className)}>
+      <div ref={containerRef} className={cn("relative", className)}>
         <InputGroup>
           <InputGroupInput
             ref={inputRef}
@@ -501,26 +473,20 @@ export const AddressInput = ({
             onKeyDown={handleKeyDown}
             onBlur={handleBlur}
             onFocus={handleFocus}
-            placeholder={placeholder || t('placeholder')}
+            placeholder={placeholder || t("placeholder")}
             disabled={disabled}
             aria-invalid={ariaInvalid}
             aria-describedby={showsChoiceHint ? hintId : undefined}
-            autoComplete={autoComplete ?? 'one-time-code'}
+            autoComplete={autoComplete ?? "one-time-code"}
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
-            {...(autoComplete
-              ? {}
-              : { 'data-form-type': 'other', 'data-lpignore': 'true' })}
+            {...(autoComplete ? {} : { "data-form-type": "other", "data-lpignore": "true" })}
           />
-          <InputGroupAddon align="inline-end" className="gap-0.5 py-1">
+          <InputGroupAddon align="inline-end" className="gap-xxs py-xs">
             {isLoading && (
-              <InputGroupButton
-                type="button"
-                size="icon-xs"
-                title={t('editLocation')}
-              >
-                <Loader2 className="text-muted-foreground size-4 animate-spin" />
+              <InputGroupButton type="button" size="icon-xs" title={t("editLocation")}>
+                <Spinner className="text-muted-foreground size-4" />
               </InputGroupButton>
             )}
             {!isLoading && showMapPicker && (
@@ -529,11 +495,11 @@ export const AddressInput = ({
                 size="icon-xs"
                 className={cn(
                   hasCoordinates
-                    ? 'text-primary hover:text-primary hover:bg-primary/10'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted',
+                    ? "text-primary hover:text-primary hover:bg-primary/10 in-[.theme-lagon]:hover:bg-accent"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted",
                 )}
                 onClick={() => setIsModalOpen(true)}
-                title={t('editLocation')}
+                title={t("editLocation")}
               >
                 <MapPin className="h-4 w-4" />
               </InputGroupButton>
@@ -552,12 +518,8 @@ export const AddressInput = ({
         </InputGroup>
       </div>
       {showsChoiceHint && (
-        <p
-          id={hintId}
-          data-address-choice-hint=""
-          className="text-muted-foreground text-sm"
-        >
-          {showMapPicker ? t('chooseFromListOrMap') : t('chooseFromList')}
+        <p id={hintId} data-address-choice-hint="" className="text-muted-foreground text-body-m">
+          {showMapPicker ? t("chooseFromListOrMap") : t("chooseFromList")}
         </p>
       )}
 
@@ -568,7 +530,7 @@ export const AddressInput = ({
           <div
             ref={dropdownRef}
             style={dropdownStyle}
-            className="bg-popover rounded-md border p-1 shadow-md"
+            className="bg-card corner-s edge-s p-xs shadow-raised"
           >
             {suggestions.map((suggestion, index) => (
               <button
@@ -580,17 +542,20 @@ export const AddressInput = ({
                 }}
                 onClick={() => handleSelect(suggestion)}
                 className={cn(
-                  'flex w-full items-start gap-2 rounded-sm px-2 py-2 text-left text-sm transition-colors',
+                  "flex w-full items-start gap-m",
+                  "corner-s px-m py-m",
+                  "text-left text-body-m",
+                  "transition-colors",
                   index === selectedIndex
-                    ? 'bg-accent text-accent-foreground'
-                    : 'hover:bg-accent hover:text-accent-foreground',
+                    ? "bg-accent text-foreground"
+                    : "hover:bg-accent hover:text-foreground",
                 )}
               >
-                <Search className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+                <Search className="text-muted-foreground mt-xxs h-4 w-4 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{suggestion.mainText}</p>
                   {suggestion.secondaryText && (
-                    <p className="text-muted-foreground truncate text-xs">
+                    <p className="text-muted-foreground truncate text-body-s">
                       {suggestion.secondaryText}
                     </p>
                   )}

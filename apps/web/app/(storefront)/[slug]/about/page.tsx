@@ -23,7 +23,7 @@ interface AboutPageProps {
 
 export const unstable_dynamicStaleTime = 300;
 
-const LINK_CLASS_NAME = "text-sm font-medium underline underline-offset-4 hover:opacity-70";
+const LINK_CLASS_NAME = "text-body-m font-medium underline underline-offset-4 hover:opacity-70";
 
 export const generateMetadata = async ({ params }: AboutPageProps): Promise<Metadata> => {
   const { slug } = await params;
@@ -86,7 +86,7 @@ const AboutPage = async ({ params }: AboutPageProps) => {
           <SectionHeader
             level="h1"
             title={t("title", { name: store.name })}
-            className="mt-2 mb-0"
+            className="mt-m mb-zero"
           />
         </div>
 
@@ -101,7 +101,7 @@ const AboutPage = async ({ params }: AboutPageProps) => {
           demoVertical={store.demoVertical}
         />
 
-        <nav aria-label={t("moreTitle")} className="flex flex-wrap gap-x-6 gap-y-2">
+        <nav aria-label={t("moreTitle")} className="flex flex-wrap gap-x-xxl gap-y-m">
           <StorefrontLink href="/catalog" className={LINK_CLASS_NAME}>
             {t("catalog")}
           </StorefrontLink>

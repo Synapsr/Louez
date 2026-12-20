@@ -54,6 +54,10 @@ export function customRequestAmount(
   return { ok: true, amount };
 }
 
+/** The description a request states, in the customer's e-mail and on the payment. */
+export const paymentRequestDescription = (type: "rental" | "deposit" | "custom") =>
+  type === "rental" ? "Rental" : type === "deposit" ? "Deposit" : "Payment";
+
 /**
  * What the store asks its customer to pay on a reservation: the rental still due,
  * the deposit, or an amount of its choice. It is owed in the reservation's currency,
@@ -80,7 +84,12 @@ export function paymentRequestTerms(input: {
   if (input.type === "custom") {
     const custom = customRequestAmount(input.customAmount, currency);
     if (!custom.ok) return custom;
-    return { ok: true, amount: custom.amount, description: "Payment", currency };
+    return {
+      ok: true,
+      amount: custom.amount,
+      description: paymentRequestDescription("custom"),
+      currency,
+    };
   }
 
   if (input.type === "rental") {
@@ -89,12 +98,12 @@ export function paymentRequestTerms(input: {
     const amount = getRentalBalance(reservation, currency).due;
     // In hundredths, exact: 0.57 less 0.07 leaves fifty cents due, not a float below.
     if (Math.round(amount * 100) < 50) return { ok: false, error: "errors.noAmountDue" };
-    return { ok: true, amount, description: "Rental", currency };
+    return { ok: true, amount, description: paymentRequestDescription("rental"), currency };
   }
 
   const amount = parseFloat(reservation.depositAmount || "0");
   if (amount < 0.5) return { ok: false, error: "errors.noDepositRequired" };
-  return { ok: true, amount, description: "Deposit", currency };
+  return { ok: true, amount, description: paymentRequestDescription("deposit"), currency };
 }
 
 /** What the server says it sent of a payment request, by channel; a channel not tried is absent. */

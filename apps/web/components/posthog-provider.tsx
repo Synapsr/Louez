@@ -4,6 +4,8 @@ import posthog from "posthog-js";
 import { PostHogProvider as PHProvider, usePostHog } from "posthog-js/react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, Suspense } from "react";
+import { DEMO_SIGNUP_COOKIE, demoSignupProperties } from "@/lib/demo/browser-attribution";
+import { readCookie } from "@/lib/acquisition/attribution-values";
 import { usePublicEnv } from "@/components/shared/public-env-provider";
 
 type SalesChannel = "marketplace";
@@ -24,7 +26,16 @@ function PostHogPageView({ channel }: { channel?: SalesChannel }) {
       if (search) {
         url = url + "?" + search;
       }
+      let demo = {};
+      if (pathname === "/signup") {
+        try {
+          demo = demoSignupProperties(readCookie(document.cookie, DEMO_SIGNUP_COOKIE));
+        } catch {
+          // A browser can block all cookie access.
+        }
+      }
       posthogClient.capture("$pageview", {
+        ...demo,
         $current_url: url,
         ...(channel && { channel }),
       });
@@ -43,6 +54,13 @@ function PostHogIdentify({ user }: { user: PostHogProviderProps["user"] }) {
 
   useEffect(() => {
     if (posthogClient && user) {
+      try {
+        if (readCookie(document.cookie, DEMO_SIGNUP_COOKIE)) {
+          document.cookie = `${DEMO_SIGNUP_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; Secure`;
+        }
+      } catch {
+        // The attribution also expires on its own.
+      }
       posthogClient.identify(user.id, {
         email: user.email,
         name: user.name || undefined,

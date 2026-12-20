@@ -201,8 +201,9 @@ export const toAppearanceView = (row: {
     darkLogoUrl: row.darkLogoUrl || null,
     faviconUrl: row.faviconUrl || null,
     heroImages: theme.heroImages ?? [],
-    heroLayout: theme.heroLayout ?? "cover",
-    heroAlign: theme.heroAlign ?? "center",
+    // Same defaults as the storefront (apps/web/lib/utils/util.store-hero.ts).
+    heroLayout: theme.heroLayout ?? "split",
+    heroAlign: theme.heroAlign ?? "end",
     heroVerticalAlign: theme.heroVerticalAlign ?? "center",
     catalogBrowseMode: theme.catalogBrowseMode ?? "products",
   };

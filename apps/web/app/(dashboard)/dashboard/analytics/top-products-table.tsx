@@ -14,10 +14,11 @@ import {
   TableHeader,
   TableRow,
 } from "@louez/ui";
-import { ProductSolidIcon } from "@louez/ui/icons";
 import { formatCurrency } from "@louez/utils";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { useFormatLocale } from "@/hooks/use-format-locale";
+
+import { AnalyticsNothing } from "./analytics-section";
 
 interface TopProduct {
   productId: string | null;
@@ -55,9 +56,11 @@ export const TopProductsTable = ({
   readOnly = false,
 }: TopProductsTableProps) => {
   const t = useTranslations("dashboard.statistics");
+  const { intl: formatLocale } = useFormatLocale();
+  const money = (amount: number) => formatCurrency(amount, currency, formatLocale);
 
   if (products.length === 0 && totalRevenue === 0) {
-    return <DashboardEmptyState icon={ProductSolidIcon} description={t("noRentalData")} />;
+    return <AnalyticsNothing>{t("noRentalData")}</AnalyticsNothing>;
   }
 
   // What the ten rows leave out, so the footer adds up to the receipts KPI.
@@ -70,11 +73,11 @@ export const TopProductsTable = ({
     );
 
   return (
-    <div data-demo-target="analytics-top-products" className="-mx-1 overflow-x-auto px-1">
+    <div data-demo-target="analytics-top-products" className="-mx-xs overflow-x-auto px-xs">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-12.5">#</TableHead>
+            <TableHead className="w-10 sm:w-12.5">#</TableHead>
             <TableHead>{t("topProducts.product")}</TableHead>
             <TableHead className="text-center">{t("topProducts.rentals")}</TableHead>
             <TableHead className="hidden text-center md:table-cell">
@@ -95,27 +98,30 @@ export const TopProductsTable = ({
                   <span className="text-muted-foreground tabular-nums">{index + 1}</span>
                 )}
               </TableCell>
-              <TableCell className="max-w-55">
+              {/* Below `md` the name takes what the figures leave (`w-full max-w-0`)
+                  — on two lines at most — and the total quantity moves under it,
+                  so every column fits. */}
+              <TableCell className="w-full max-w-0 md:w-auto md:max-w-55">
                 <Link
                   href={readOnly ? "#" : `/dashboard/products/${product.productId}`}
                   prefetch={readOnly ? false : undefined}
                   onClick={readOnly ? (event) => event.preventDefault() : undefined}
                   aria-disabled={readOnly || undefined}
-                  className="block truncate font-medium hover:underline"
+                  title={product.productName}
+                  className="focus-visible:ring-ring line-clamp-2 corner-s font-medium break-words whitespace-normal hover:underline focus-visible:ring-2 focus-visible:outline-none md:block md:truncate md:line-clamp-none"
                 >
                   {product.productName}
                 </Link>
+                <span className="text-muted-foreground block truncate text-body-s tabular-nums md:hidden">
+                  {t("topProducts.units", { count: product.totalQuantity })}
+                </span>
               </TableCell>
-              <TableCell className="text-center">
-                <Badge variant="expired" className="tabular-nums">
-                  {product.reservationCount}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-muted-foreground hidden text-center md:table-cell">
+              <TableCell className="text-center tabular-nums">{product.reservationCount}</TableCell>
+              <TableCell className="text-muted-foreground hidden text-center tabular-nums md:table-cell">
                 {t("topProducts.units", { count: product.totalQuantity })}
               </TableCell>
               <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">
-                {formatCurrency(parseFloat(product.totalRevenue), currency)}
+                {money(parseFloat(product.totalRevenue))}
               </TableCell>
             </TableRow>
           ))}
@@ -123,38 +129,47 @@ export const TopProductsTable = ({
         <TableFooter>
           {othersCount > 0 && (
             <TableRow>
-              <TableCell colSpan={3} className="text-muted-foreground font-normal">
+              <TableCell
+                colSpan={3}
+                className="text-muted-foreground font-regular whitespace-normal"
+              >
                 {t("topProducts.othersRow", { count: othersCount })}
               </TableCell>
               <TableCell className="hidden md:table-cell" />
-              <TableCell className="text-muted-foreground text-right font-normal tabular-nums whitespace-nowrap">
-                {formatCurrency(othersRevenue, currency)}
+              <TableCell className="text-muted-foreground text-right font-regular tabular-nums whitespace-nowrap">
+                {money(othersRevenue)}
               </TableCell>
             </TableRow>
           )}
           {nonCatalogRevenue !== 0 && (
             <TableRow>
-              <TableCell colSpan={3}>{t("topProducts.nonCatalog")}</TableCell>
+              <TableCell colSpan={3} className="whitespace-normal">
+                {t("topProducts.nonCatalog")}
+              </TableCell>
               <TableCell className="hidden md:table-cell" />
               <TableCell className="text-right tabular-nums whitespace-nowrap">
-                {formatCurrency(nonCatalogRevenue, currency)}
+                {money(nonCatalogRevenue)}
               </TableCell>
             </TableRow>
           )}
           {unallocatedRevenue !== 0 && (
             <TableRow>
-              <TableCell colSpan={3}>{t("topProducts.unallocated")}</TableCell>
+              <TableCell colSpan={3} className="whitespace-normal">
+                {t("topProducts.unallocated")}
+              </TableCell>
               <TableCell className="hidden md:table-cell" />
               <TableCell className="text-right tabular-nums whitespace-nowrap">
-                {formatCurrency(unallocatedRevenue, currency)}
+                {money(unallocatedRevenue)}
               </TableCell>
             </TableRow>
           )}
           <TableRow>
-            <TableCell colSpan={3}>{t("topProducts.totalRow")}</TableCell>
+            <TableCell colSpan={3} className="whitespace-normal">
+              {t("topProducts.totalRow")}
+            </TableCell>
             <TableCell className="hidden md:table-cell" />
             <TableCell className="text-right tabular-nums whitespace-nowrap">
-              {formatCurrency(totalRevenue, currency)}
+              {money(totalRevenue)}
             </TableCell>
           </TableRow>
         </TableFooter>

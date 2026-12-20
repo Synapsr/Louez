@@ -9,7 +9,7 @@ import { useInstanceConfig } from "@/components/instance-provider";
 const VARIANT_CLASS_NAMES = {
   default: {
     notice:
-      "text-muted-foreground absolute right-6 bottom-2 left-6 text-center text-[13.5px] lg:right-12 lg:bottom-2.5 lg:left-12",
+      "text-muted-foreground absolute right-6 bottom-2 left-6 text-center text-body-m lg:right-12 lg:bottom-2.5 lg:left-12",
     link: "hover:text-primary underline underline-offset-4",
   },
   // The sign-in opened from reeent: reeent's type, and on phones the notice follows the form.

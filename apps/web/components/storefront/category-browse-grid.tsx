@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { LayersIcon, ProductIcon, TagIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import { SharedImage } from "@/components/ui/shared-image";
 
@@ -57,7 +58,7 @@ const VARIANT_ICON = {
 
 /** Same surface as a product card: inset image, hairline that darkens, image zoom. */
 const tileClassName =
-  "group flex h-full w-full flex-col gap-2 rounded-2xl bg-card text-left shadow-card outline-none transition-shadow duration-150 hover:ring-1 hover:ring-foreground/12 focus-visible:ring-2 focus-visible:ring-ring";
+  "group flex h-full w-full flex-col gap-m corner-xl bg-card text-left shadow-card outline-none transition-shadow duration-150 hover:ring-1 hover:ring-foreground/12 focus-visible:ring-2 focus-visible:ring-ring";
 
 interface CategoryTileProps {
   entry: CategoryBrowseEntry;
@@ -96,12 +97,17 @@ export const CategoryBrowseGrid = ({
   const showTotals = showTotalsOnly || isAvailabilityLoading;
 
   return (
-    <div className={cn("flex flex-col gap-3", className)} data-slot="category-browse-grid">
+    <div className={cn("flex flex-col gap-l", className)} data-slot="category-browse-grid">
       {showTitle ? (
-        <h2 className="text-lg font-semibold leading-snug">{t("categoryBrowse.title")}</h2>
+        <SectionHeader
+          title={t("categoryBrowse.title")}
+          level="h2"
+          size="subtitle"
+          className="mb-zero sm:mb-zero"
+        />
       ) : null}
 
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-l md:grid-cols-3 md:gap-xl lg:grid-cols-4">
         {entries.map((entry) => {
           const Icon = VARIANT_ICON[entry.variant];
           const isAll = entry.variant === "all";
@@ -114,8 +120,8 @@ export const CategoryBrowseGrid = ({
               <CategoryTile entry={entry} onSelect={onSelect}>
                 {/* Inset image, as on the product card: the frame's radius is
                     concentric with the tile's (outer = inner + padding). */}
-                <div className="p-1 pb-0">
-                  <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-muted shadow-[0_0_1px_0.75px_var(--color-border)]">
+                <div className="p-xs pb-zero">
+                  <div className="relative aspect-4/3 overflow-hidden corner-l bg-muted shadow-hairline">
                     {entry.imageUrl ? (
                       <SharedImage
                         src={entry.imageUrl}
@@ -138,23 +144,23 @@ export const CategoryBrowseGrid = ({
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-1 px-2 pb-2">
+                <div className="flex flex-col gap-xs px-m pb-m">
                   <h3
                     className={cn(
-                      "line-clamp-1 text-sm font-medium sm:text-base",
-                      isAll && "font-semibold",
+                      "line-clamp-1 text-body-m font-medium sm:text-body-l",
+                      isAll && "font-heavy",
                     )}
                   >
                     {entry.name}
                   </h3>
                   {entry.description ? (
-                    <p className="line-clamp-1 text-xs text-muted-foreground">
+                    <p className="line-clamp-1 text-body-s text-muted-foreground">
                       {entry.description}
                     </p>
                   ) : null}
                   <p
                     className={cn(
-                      "text-xs tabular-nums",
+                      "text-body-s tabular-nums",
                       showTotals ? "text-muted-foreground" : "font-medium text-success",
                     )}
                   >

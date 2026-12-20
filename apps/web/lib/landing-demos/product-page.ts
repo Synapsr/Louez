@@ -1,6 +1,7 @@
 import { addDays, format, startOfDay } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import type { Locale } from "@/i18n/config";
+import type { BrowserCatalog } from "@/lib/demo/browser-catalog";
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
 import type {
   ProductPageBooking,
@@ -19,12 +20,15 @@ export const getDemoProductPage = (
   locale: Locale = "fr",
   productId = "demo-city-bike",
   withAccessories = false,
+  catalog?: BrowserCatalog,
 ) => {
-  const products = getDemoProducts(locale);
+  const products = catalog?.products ?? getDemoProducts(locale);
   const source = products.find((product) => product.id === productId) ?? products[0];
   if (!source) throw new Error("The demo catalog must contain a product");
   const text = getDemoProductPageText(locale);
-  const category = getDemoCategories(locale).find((entry) => source.categoryIds.includes(entry.id));
+  const category = (catalog?.categories ?? getDemoCategories(locale)).find((entry) =>
+    source.categoryIds.includes(entry.id),
+  );
   const helmet: AccessoryLink = {
     id: "demo-helmet",
     name: text.helmet,
@@ -53,21 +57,25 @@ export const getDemoProductPage = (
     id: source.id,
     name: source.name,
     slug: source.id,
-    description: source.categoryIds.includes("accessories") ? null : `<p>${text.description}</p>`,
+    description: catalog
+      ? (catalog.descriptions[source.id] ?? null)
+      : source.categoryIds.includes("accessories")
+        ? null
+        : `<p>${text.description}</p>`,
     images: source.id === "demo-city-bike" ? [IMG.city, IMG.cityAlt] : (source.images ?? []),
     videoUrl: null,
     price: source.price,
     deposit: source.deposit ?? "0",
     pricingKind: "duration",
     pricingMode: "day",
-    basePeriodMinutes: source.id === "demo-city-bike" ? null : 1440,
+    basePeriodMinutes: !catalog && source.id === "demo-city-bike" ? null : 1440,
     enforceStrictTiers: false,
     seasonalPricings: [],
     stockKind: "returnable",
     deliveryMode: "inherit",
     trackUnits: false,
     pricingTiers:
-      source.id === "demo-city-bike"
+      !catalog && source.id === "demo-city-bike"
         ? [
             {
               id: "demo-three-days",
@@ -105,10 +113,12 @@ export const getDemoProductPage = (
   };
   const store: ProductPageStore = {
     id: "demo-store",
-    name: "Maison du Vélo",
+    name: catalog?.name ?? "Maison du Vélo",
     slug: "maison-du-velo",
     currency: "EUR",
-    address: "12 rue des Cyclistes, 44000 Nantes",
+    address: catalog
+      ? [catalog.address, catalog.postalCode, catalog.city].join(" ")
+      : "12 rue des Cyclistes, 44000 Nantes",
     latitude: null,
     longitude: null,
     reservationMode: "payment",

@@ -3,12 +3,16 @@
 import { useState } from "react";
 
 import { AlertTriangle, CheckCircle2, CreditCard, Sparkles, Wallet } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { Badge, Button, Input, Switch } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { AiCreditsTopupModal } from "@/components/dashboard/ai-credits-topup-modal";
+import {
+  formatCredits,
+  LOW_BALANCE_CREDITS,
+} from "@/components/dashboard/ai-credits/util.ai-credits";
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import type { AiCreditPackage } from "@/lib/plans";
 
@@ -42,16 +46,6 @@ export type AiCreditsSectionProps = {
   numberRentalCredits?: number | null;
 };
 
-const LOW_BALANCE_CREDITS = 5;
-
-function fmtCredits(n: number): string {
-  const r = Math.round(n * 10) / 10;
-  return Number.isInteger(r) ? String(r) : r.toFixed(1);
-}
-function fmtPrice(cents: number): string {
-  return (cents / 100).toFixed(2).replace(".", ",") + "€";
-}
-
 export function AiCreditsSection({
   monthlyIncludedCredits,
   monthlyRemainingCredits,
@@ -67,6 +61,10 @@ export function AiCreditsSection({
 }: AiCreditsSectionProps) {
   const t = useTranslations("dashboard.aiCredits");
   const format = useFormatter();
+  const locale = useLocale();
+  const fmtCredits = (credits: number) => formatCredits(credits, locale);
+  const fmtPrice = (cents: number) =>
+    format.number(cents / 100, { style: "currency", currency: "EUR" });
   const [modalOpen, setModalOpen] = useState(false);
 
   const [autoEnabled, setAutoEnabled] = useState(autoTopup.enabled);
@@ -118,29 +116,35 @@ export function AiCreditsSection({
     >
       <>
         {topupStatus === "success" && (
-          <div className="bg-badge-success-background/60 text-badge-success-foreground ring-badge-success-foreground/15 flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm ring-1 ring-inset">
+          <div className="bg-reservation-confirmed-soft/60 text-reservation-confirmed-text ring-reservation-confirmed/15 flex items-center gap-m corner-l px-l py-l text-body-m ring-1 ring-inset">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             {t("topupSuccess")}
           </div>
         )}
         {topupStatus === "cancelled" && (
-          <div className="bg-muted/40 text-muted-foreground rounded-xl px-3 py-2.5 text-sm">
+          <div className="bg-muted text-muted-foreground corner-l px-l py-l text-body-m">
             {t("topupCancelled")}
           </div>
         )}
 
         {/* Balance */}
-        <div className="bg-muted/40 flex flex-wrap items-end justify-between gap-4 rounded-xl p-4">
+        <div
+          className={cn(
+            "flex flex-wrap items-end justify-between gap-xl",
+            "corner-l p-xl",
+            "bg-muted",
+          )}
+        >
           <div className="min-w-0">
-            <p className="text-3xl font-bold text-foreground">
+            <p className="text-display-xs font-heavy text-foreground">
               {isUnlimited ? t("unlimited") : fmtCredits(totalAvailable ?? 0)}
               {!isUnlimited && (
-                <span className="ml-1.5 text-sm font-normal text-muted-foreground">
+                <span className="ml-s text-body-m font-regular text-muted-foreground">
                   {t("creditsUnit")}
                 </span>
               )}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-xs text-body-s text-muted-foreground">
               {isUnlimited
                 ? t("breakdownUnlimited", {
                     prepaid: fmtCredits(prepaidCredits),
@@ -155,7 +159,7 @@ export function AiCreditsSection({
                     })}
             </p>
             {!isUnlimited && (
-              <p className="mt-0.5 text-xs text-muted-foreground/70">
+              <p className="mt-xxs text-body-s text-muted-foreground">
                 {t("conversationsHint", {
                   count: Math.floor(totalAvailable ?? 0),
                 })}
@@ -164,29 +168,31 @@ export function AiCreditsSection({
           </div>
           {canTopup && (
             <Button type="button" className="max-sm:w-full" onClick={() => setModalOpen(true)}>
-              <CreditCard className="mr-2 h-4 w-4" />
+              <CreditCard className="mr-m h-4 w-4" />
               {t("recharge")}
             </Button>
           )}
         </div>
 
         {isLow && (
-          <div className="bg-badge-warning-background/60 ring-badge-warning-foreground/15 flex items-start gap-2.5 rounded-xl px-3 py-2.5 ring-1 ring-inset">
-            <AlertTriangle className="text-badge-warning-foreground mt-0.5 h-4 w-4 shrink-0" />
-            <p className="text-muted-foreground text-xs leading-relaxed">{t("lowBalanceHint")}</p>
+          <div className="bg-warning/6 ring-warning/15 flex items-start gap-l corner-l px-l py-l ring-1 ring-inset">
+            <AlertTriangle className="text-warning mt-xxs h-4 w-4 shrink-0" />
+            <p className="text-muted-foreground text-body-s">{t("lowBalanceHint")}</p>
           </div>
         )}
 
         {/* Auto-recharge */}
         {!compact && canTopup && (
-          <div className="space-y-3 rounded-xl border p-4">
-            <div className="flex items-start justify-between gap-3">
+          <div className="space-y-l corner-l edge-s p-xl">
+            <div className="flex items-start justify-between gap-l">
               <div className="min-w-0">
-                <p className="flex items-center gap-2 text-sm font-medium">
+                <p className="flex items-center gap-m text-body-m font-medium">
                   <Sparkles className="h-4 w-4 text-primary" />
                   {t("autoTopup.title")}
                 </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{t("autoTopup.description")}</p>
+                <p className="mt-xxs text-body-s text-muted-foreground">
+                  {t("autoTopup.description")}
+                </p>
               </div>
               <Switch
                 checked={autoEnabled}
@@ -195,9 +201,9 @@ export function AiCreditsSection({
             </div>
 
             {autoEnabled && (
-              <div className="space-y-3 border-t pt-3">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">
+              <div className="space-y-l edge-t-s pt-l">
+                <div className="flex flex-col gap-s">
+                  <label className="text-body-s font-medium text-muted-foreground">
                     {t("autoTopup.thresholdLabel")}
                   </label>
                   <Input
@@ -208,18 +214,18 @@ export function AiCreditsSection({
                     className="max-w-40"
                   />
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">
+                <div className="flex flex-col gap-s">
+                  <label className="text-body-s font-medium text-muted-foreground">
                     {t("autoTopup.packLabel")}
                   </label>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-m">
                     {packages.map((pkg, index) => (
                       <button
                         key={`${pkg.credits}-${pkg.priceCents}`}
                         type="button"
                         onClick={() => setAutoPackIndex(index)}
                         className={cn(
-                          "rounded-lg border px-3 py-1.5 text-xs transition-colors",
+                          "corner-m edge-s px-l py-s text-body-s transition-colors",
                           index === autoPackIndex
                             ? "border-primary bg-primary/5 text-primary"
                             : "border-border text-muted-foreground hover:border-primary/30",
@@ -233,11 +239,11 @@ export function AiCreditsSection({
                     ))}
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground/70">{t("autoTopup.cardNote")}</p>
+                <p className="text-body-s text-muted-foreground">{t("autoTopup.cardNote")}</p>
               </div>
             )}
 
-            <div className="flex items-center gap-3 pt-1">
+            <div className="flex items-center gap-l pt-xs">
               <Button
                 type="button"
                 variant="outline"
@@ -247,26 +253,26 @@ export function AiCreditsSection({
               >
                 {t("autoTopup.save")}
               </Button>
-              {saved && <span className="text-xs text-success">{t("autoTopup.saved")}</span>}
+              {saved && <span className="text-body-s text-success">{t("autoTopup.saved")}</span>}
             </div>
           </div>
         )}
 
         {/* History */}
         {!compact && history.length > 0 && (
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">{t("history.title")}</p>
-            <div className="divide-y rounded-xl border">
+          <div className="space-y-m">
+            <p className="text-body-s font-medium text-muted-foreground">{t("history.title")}</p>
+            <div className="divide-y corner-l edge-s">
               {history.map((row) => (
                 <div
                   key={row.id}
-                  className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+                  className="flex items-center justify-between gap-l px-l py-m text-body-m"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-medium text-foreground">
                       {t(`history.type.${row.type}`)}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-body-s text-muted-foreground">
                       {format.dateTime(new Date(row.createdAt), {
                         day: "2-digit",
                         month: "short",
@@ -279,7 +285,9 @@ export function AiCreditsSection({
                       +{fmtCredits(row.credits)} {t("creditsUnit")}
                     </p>
                     {row.amountCents > 0 && (
-                      <p className="text-xs text-muted-foreground">{fmtPrice(row.amountCents)}</p>
+                      <p className="text-body-s text-muted-foreground">
+                        {fmtPrice(row.amountCents)}
+                      </p>
                     )}
                   </div>
                 </div>

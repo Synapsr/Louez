@@ -1,13 +1,4 @@
-import {
-  format,
-  isWithinInterval,
-  parseISO,
-  startOfDay,
-  endOfDay,
-  addDays,
-  setHours,
-  setMinutes,
-} from "date-fns";
+import { format, parseISO, startOfDay, endOfDay, addDays, setHours, setMinutes } from "date-fns";
 import { toZonedTime, fromZonedTime, formatInTimeZone } from "date-fns-tz";
 import type {
   BusinessHours,
@@ -15,6 +6,13 @@ import type {
   DaySchedule,
   SeasonalBusinessHours,
 } from "@louez/types";
+
+import {
+  isClosedAllDay,
+  isInClosurePeriod,
+  isLegacyTimedClosure,
+  subtractClosures,
+} from "./closure-periods";
 
 /**
  * Normalizes a DaySchedule from either legacy or current format,
@@ -48,47 +46,6 @@ export function normalizeDaySchedule(schedule: Record<string, unknown>): DaySche
       },
     ],
   };
-}
-
-/**
- * Check if a date falls within any closure period.
- */
-export function isInClosurePeriod(
-  date: Date,
-  closurePeriods: ClosurePeriod[] | undefined,
-  timezone?: string,
-): ClosurePeriod | null {
-  if (!closurePeriods || closurePeriods.length === 0) {
-    return null;
-  }
-
-  const dateStart = startOfDay(date);
-
-  for (const period of closurePeriods) {
-    if (!period.startDate || !period.endDate) continue;
-
-    try {
-      const periodStart = startOfDay(parseISO(period.startDate));
-      const periodEnd = endOfDay(parseISO(period.endDate));
-
-      if (isWithinInterval(dateStart, { start: periodStart, end: periodEnd })) {
-        if (period.startTime && period.endTime) {
-          const time = timezone ? formatInTimeZone(date, timezone, "HH:mm") : format(date, "HH:mm");
-          if (time >= period.startTime && time <= period.endTime) {
-            return period;
-          }
-
-          continue;
-        }
-
-        return period;
-      }
-    } catch {
-      console.warn("Invalid closure period dates:", period);
-    }
-  }
-
-  return null;
 }
 
 /**
@@ -132,7 +89,9 @@ export function resolveScheduleForDate(
   date: Date,
   timezone?: string,
 ): BusinessHours["schedule"] {
-  return findActiveSeasonalSchedule(businessHours, date, timezone)?.schedule ?? businessHours.schedule;
+  return (
+    findActiveSeasonalSchedule(businessHours, date, timezone)?.schedule ?? businessHours.schedule
+  );
 }
 
 /**
@@ -147,9 +106,7 @@ export function getDaySchedule(
   const zonedDate = timezone ? toZonedTime(date, timezone) : date;
   const dayOfWeek = zonedDate.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
   const effectiveSchedule = resolveScheduleForDate(businessHours, date, timezone);
-  return normalizeDaySchedule(
-    effectiveSchedule[dayOfWeek] as unknown as Record<string, unknown>,
-  );
+  return normalizeDaySchedule(effectiveSchedule[dayOfWeek] as unknown as Record<string, unknown>);
 }
 
 /**
@@ -190,7 +147,17 @@ export function isWithinBusinessHours(
 }
 
 /**
- * Check if an entire date is available (day is open and not in closure period).
+ * A calendar day as the date pickers hand it over (its own date, at any
+ * time): its `YYYY-MM-DD` key and noon of that day on the store's clock, so
+ * a visitor in another time zone still gets the store's day.
+ */
+function toStoreCalendarDay(date: Date, timezone?: string): { key: string; storeNoon: Date } {
+  return { key: format(date, "yyyy-MM-dd"), storeNoon: buildStoreDate(date, "12:00", timezone) };
+}
+
+/**
+ * Check if an entire date is available: the day is open and its closures
+ * leave some of its opening hours.
  */
 export function isDateAvailable(
   date: Date,
@@ -201,14 +168,29 @@ export function isDateAvailable(
     return { available: true };
   }
 
-  const closurePeriod = isInClosurePeriod(date, businessHours.closurePeriods, timezone);
-  if (closurePeriod && !closurePeriod.startTime && !closurePeriod.endTime) {
-    return { available: false, reason: "closure_period", closurePeriod };
-  }
+  const { key, storeNoon } = toStoreCalendarDay(date, timezone);
+  const closed = () => ({
+    available: false,
+    reason: "closure_period",
+    closurePeriod:
+      isInClosurePeriod(storeNoon, businessHours.closurePeriods, timezone) ?? undefined,
+  });
 
-  const daySchedule = getDaySchedule(date, businessHours, timezone);
+  // A closure saved with hours before the modes existed never closed a whole
+  // date in prod (only its slots): it is left out of the date-level checks.
+  const dayClosures = businessHours.closurePeriods?.filter(
+    (period) => !isLegacyTimedClosure(period),
+  );
+
+  if (isClosedAllDay(key, dayClosures)) return closed();
+
+  const daySchedule = getDaySchedule(storeNoon, businessHours, timezone);
   if (!daySchedule.isOpen) {
     return { available: false, reason: "day_closed" };
+  }
+
+  if (subtractClosures(daySchedule.ranges, key, dayClosures).length === 0) {
+    return closed();
   }
 
   return { available: true };
@@ -235,7 +217,11 @@ export function getAvailableTimeSlots(
     return [];
   }
 
-  const daySchedule = getDaySchedule(date, businessHours, timezone);
+  const daySchedule = getDaySchedule(
+    toStoreCalendarDay(date, timezone).storeNoon,
+    businessHours,
+    timezone,
+  );
 
   // Ranges are sorted by normalizeDaySchedule(), so concatenation preserves order.
   const allSlots: string[] = [];

@@ -1,22 +1,12 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  CreditCard,
-  Shield,
-  Send,
-  Mail,
-  MessageSquare,
-  Copy,
-  Check,
-  AlertCircle,
-  Receipt,
-} from "lucide-react";
+import { Send, Mail, MessageSquare, Copy, Check, AlertCircle } from "lucide-react";
 import { toastManager } from "@louez/ui";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@louez/ui";
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import {
   Dialog,
   DialogPopup,
@@ -28,14 +18,26 @@ import {
 } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Textarea } from "@louez/ui";
-import { Input } from "@louez/ui";
+import { InputPrice } from "@louez/ui";
+import {
+  RadioCard,
+  RadioCardAside,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardTitle,
+} from "@louez/ui/components/radio-card";
 import { Checkbox } from "@louez/ui";
+import { Field, FieldError, FieldLabel } from "@louez/ui/components/field";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn, currencyMinorDigits } from "@louez/utils";
 import { paymentAmount } from "@louez/api/services/payment-amount";
 
+import type { CustomerNoticePreview } from "@/lib/email/util.customer-notice-preview";
 import { orpc } from "@/lib/orpc/react";
 import {
   customRequestAmount,
+  paymentRequestDescription,
   type PaymentRequestDelivery,
   paymentRequestDelivery,
 } from "@/lib/reservations/util.payment-request";
@@ -47,6 +49,7 @@ import {
   captureReservationActionStarted,
 } from "@/lib/product-analytics/reservation-analytics-client";
 
+import { CustomerEmailPreview } from "./customer-email-preview";
 import { useReservationMoney } from "./use-reservation-money";
 
 interface RequestPaymentModalProps {
@@ -56,6 +59,7 @@ interface RequestPaymentModalProps {
   reservationNumber: string;
   customer: {
     firstName: string;
+    lastName?: string;
     email: string;
     phone?: string | null;
   };
@@ -65,6 +69,8 @@ interface RequestPaymentModalProps {
   depositStatus?: string | null;
   currency: string;
   stripeConfigured: boolean;
+  /** What the request opens on (the deposit, asked from the counter); the store picks otherwise. */
+  initialType?: PaymentType | null;
 }
 
 type PaymentType = "rental" | "deposit" | "custom";
@@ -81,10 +87,12 @@ export function RequestPaymentModal({
   depositStatus,
   currency,
   stripeConfigured,
+  initialType = null,
 }: RequestPaymentModalProps) {
   const t = useTranslations("dashboard.reservations.requestPaymentModal");
   const tReservations = useTranslations("dashboard.reservations");
   const tCommon = useTranslations("common");
+  const tErrors = useTranslations("errors");
   const money = useReservationMoney(currency);
   const queryClient = useQueryClient();
 
@@ -99,7 +107,7 @@ export function RequestPaymentModal({
   const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
   // What the server sent of the request, by the channels chosen.
   const [delivery, setDelivery] = useState<PaymentRequestDelivery | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copy, copied, reset: resetCopied } = useCopyToClipboard();
 
   // In hundredths, as the server compares it: 0.57 due with 0.07 paid leaves 0.50, not 0.4999….
   const remainingRental = (Math.round(totalAmount * 100) - Math.round(paidAmount * 100)) / 100;
@@ -108,44 +116,27 @@ export function RequestPaymentModal({
   const canRequestRental = remainingRental >= 0.5;
   const hasPhone = !!customer.phone;
 
+  // Two requests, two windows: the deposit (a card authorization, its amount
+  // fixed) or a payment toward the rental (the balance, or another amount).
+  const depositMode = initialType === "deposit";
+
+  // Opened with its choice made: the deposit, or the balance when some is left.
+  useEffect(() => {
+    if (!open) return;
+    if (depositMode) {
+      setSelectedType(canRequestDeposit ? "deposit" : null);
+      return;
+    }
+    setSelectedType(canRequestRental ? "rental" : "custom");
+  }, [open, depositMode, canRequestDeposit, canRequestRental]);
+
+  // A payment toward the rental: the balance left, or another amount.
   const paymentTypes = useMemo(() => {
-    const types: Array<{
-      id: PaymentType;
-      icon: React.ReactNode;
-      iconBg: string;
-      available: boolean;
-      amount?: number;
-    }> = [];
-
-    if (canRequestRental) {
-      types.push({
-        id: "rental",
-        icon: <Receipt className="h-4 w-4" />,
-        iconBg: "bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400",
-        available: true,
-        amount: remainingRental,
-      });
-    }
-
-    if (canRequestDeposit) {
-      types.push({
-        id: "deposit",
-        icon: <Shield className="h-4 w-4" />,
-        iconBg: "bg-amber-100 text-amber-600 dark:bg-amber-900/50 dark:text-amber-400",
-        available: true,
-        amount: depositAmount,
-      });
-    }
-
-    types.push({
-      id: "custom",
-      icon: <CreditCard className="h-4 w-4" />,
-      iconBg: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
-      available: true,
-    });
-
+    const types: Array<{ id: "rental" | "custom"; amount?: number }> = [];
+    if (canRequestRental) types.push({ id: "rental", amount: remainingRental });
+    types.push({ id: "custom" });
     return types;
-  }, [canRequestRental, canRequestDeposit, remainingRental, depositAmount]);
+  }, [canRequestRental, remainingRental]);
 
   // A custom amount as typed, judged by the action's own function: the
   // reservation's currency and its decimals, never a number rounded first.
@@ -178,6 +169,26 @@ export function RequestPaymentModal({
           ? t("minAmount", { amount: money(fieldMinimum) })
           : tReservations("payment.invalidAmount");
   const hasChannel = sendEmail || sendSms;
+  // The e-mail the request sends, as `requestPayment` words it (`paymentRequestTerms`).
+  const trimmedMessage = customMessage || undefined;
+  const emailPreview = useMemo<CustomerNoticePreview | null>(() => {
+    if (!selectedType || !isValidAmount) return null;
+    if (selectedType === "deposit") {
+      return {
+        kind: "depositAuthorizationRequest",
+        amount: selectedAmount,
+        currency,
+        customMessage: trimmedMessage,
+      };
+    }
+    return {
+      kind: "paymentRequest",
+      amount: selectedAmount,
+      description: paymentRequestDescription(selectedType),
+      currency,
+      customMessage: trimmedMessage,
+    };
+  }, [selectedType, isValidAmount, selectedAmount, currency, trimmedMessage]);
   const canSubmit = selectedType && isValidAmount && hasChannel && stripeConfigured;
 
   const requestPaymentMutation = useMutation(
@@ -191,7 +202,7 @@ export function RequestPaymentModal({
   const handleSubmit = async () => {
     if (!canSubmit) return;
 
-    captureReservationActionStarted({
+    const startedAt = captureReservationActionStarted({
       reservationId,
       action: reservationAnalyticsActions.requestPayment,
       properties: {
@@ -223,18 +234,26 @@ export function RequestPaymentModal({
       if (result.paymentUrl) {
         setPaymentUrl(result.paymentUrl);
       }
-    } catch {
+    } catch (error) {
       captureReservationActionFailed({
         reservationId,
         action: reservationAnalyticsActions.requestPayment,
+        startedAt,
+        error,
         properties: {
           payment_type: selectedType,
           channel_email: sendEmail,
           channel_sms: sendSms,
-          error_code: "payment_request_failed",
         },
       });
-      toastManager.add({ title: t("error"), type: "error" });
+      // The server's refusal when it has words for it (no Stripe, a test reservation, no
+      // phone…), else the generic failure.
+      const message = error instanceof Error ? error.message : "";
+      const key = message.startsWith("errors.") ? message.slice("errors.".length) : null;
+      toastManager.add({
+        title: key && tErrors.has(key) ? tErrors(key) : t("error"),
+        type: "error",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -242,12 +261,9 @@ export function RequestPaymentModal({
 
   const handleCopyLink = async () => {
     if (!paymentUrl) return;
-    try {
-      await navigator.clipboard.writeText(paymentUrl);
-      setCopied(true);
+    if (await copy(paymentUrl)) {
       toastManager.add({ title: t("linkCopied"), type: "success" });
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } else {
       toastManager.add({ title: t("copyFailed"), type: "error" });
     }
   };
@@ -261,7 +277,7 @@ export function RequestPaymentModal({
     setCustomMessage("");
     setPaymentUrl(null);
     setDelivery(null);
-    setCopied(false);
+    resetCopied();
   };
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -280,14 +296,7 @@ export function RequestPaymentModal({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogPopup className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {nothingSent ? (
-                <AlertCircle className="h-5 w-5 text-amber-600" />
-              ) : (
-                <Check className="h-5 w-5 text-green-600" />
-              )}
-              {t(nothingSent ? "notSentTitle" : "successTitle")}
-            </DialogTitle>
+            <DialogTitle>{t(nothingSent ? "notSentTitle" : "successTitle")}</DialogTitle>
             {delivery && (
               <DialogDescription>
                 {delivery.state === "sent"
@@ -300,24 +309,40 @@ export function RequestPaymentModal({
           </DialogHeader>
 
           <DialogPanel>
-            <div className="space-y-4">
-              <div className="p-3 rounded-lg bg-muted/50 text-sm">
-                <Label className="text-xs text-muted-foreground mb-2 block">
+            <div className="space-y-xl">
+              <div className="p-l corner-m bg-muted text-body-m">
+                <Label className="text-body-s text-muted-foreground mb-m block">
                   {t("paymentLink")}
                 </Label>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 text-xs break-all font-mono bg-background p-2 rounded border">
+                <div className="flex items-center gap-m">
+                  <code
+                    className={cn(
+                      "flex-1",
+                      "p-m corner-s edge-s",
+                      "text-body-s break-all font-data",
+                      "bg-background",
+                    )}
+                  >
                     {paymentUrl}
                   </code>
                   {!linkFirst && (
-                    <Button
-                      variant="outline"
-                      onClick={handleCopyLink}
-                      className="shrink-0"
-                      aria-label={t("copyLink")}
-                    >
-                      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    </Button>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={handleCopyLink}
+                            className="shrink-0"
+                            aria-label={t("copyLink")}
+                            data-attr="reservation-detail.request-payment-copy-link"
+                          />
+                        }
+                      >
+                        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                      </TooltipTrigger>
+                      <TooltipContent>{t("copyLink")}</TooltipContent>
+                    </Tooltip>
                   )}
                 </div>
               </div>
@@ -327,7 +352,7 @@ export function RequestPaymentModal({
           <DialogFooter>
             {linkFirst ? (
               <>
-                <Button variant="outline" onClick={() => handleOpenChange(false)}>
+                <Button data-dismiss variant="ghost" onClick={() => handleOpenChange(false)}>
                   {tCommon("close")}
                 </Button>
                 <Button onClick={handleCopyLink}>
@@ -348,112 +373,103 @@ export function RequestPaymentModal({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            {t("title")}
+          <DialogTitle>
+            {depositMode ? tReservations("counter.action.requestDeposit") : t("title")}
           </DialogTitle>
-          <DialogDescription>{t("description", { name: customer.firstName })}</DialogDescription>
+          <DialogDescription>
+            {depositMode
+              ? t("types.deposit.description")
+              : t("description", {
+                  name: `${customer.firstName} ${customer.lastName ?? ""}`.trim(),
+                })}
+          </DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
           {!stripeConfigured ? (
-            <div className="flex items-start gap-3 p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
-              <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-              <div className="text-sm">
-                <p className="font-medium text-amber-800 dark:text-amber-200">
-                  {t("stripeNotConfigured")}
-                </p>
-                <p className="text-amber-700 dark:text-amber-300 mt-1">
-                  {t("stripeNotConfiguredDescription")}
-                </p>
+            <div
+              className={cn(
+                "flex items-start gap-l",
+                "p-xl corner-m edge-s",
+                "bg-warning/10 border-warning/30",
+              )}
+            >
+              <AlertCircle className="h-5 w-5 text-warning-ink shrink-0 mt-xxs" />
+              <div className="text-body-m">
+                <p className="font-medium text-warning-ink">{t("stripeNotConfigured")}</p>
+                <p className="text-warning-ink mt-xs">{t("stripeNotConfiguredDescription")}</p>
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
-              {/* Payment type selection */}
-              <div className="space-y-2">
-                <Label>{t("paymentType")}</Label>
-                <div className="grid gap-2">
-                  {paymentTypes.map((type) => {
-                    const isSelected = selectedType === type.id;
-
-                    return (
-                      <button
-                        key={type.id}
-                        type="button"
-                        onClick={() => setSelectedType(type.id)}
-                        className={cn(
-                          "flex items-start gap-3 p-3 rounded-lg border text-left transition-all",
-                          "hover:border-primary/50 hover:bg-muted/50",
-                          isSelected && "border-primary bg-primary/5 ring-1 ring-primary/20",
-                        )}
-                      >
-                        <div className={cn("mt-0.5 p-2 rounded-lg shrink-0", type.iconBg)}>
-                          {type.icon}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-medium text-sm">
-                              {t(`types.${type.id}.name`)}
-                            </span>
-                            {type.amount && (
-                              <span className="text-sm font-semibold">{money(type.amount)}</span>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-0.5">
+            <div className="space-y-l">
+              {/* What to ask for: the balance, or another amount (never the deposit). */}
+              {!depositMode && (
+                <div className="space-y-s">
+                  <Label id="payment-type-label">{t("paymentType")}</Label>
+                  <RadioCardGroup
+                    aria-labelledby="payment-type-label"
+                    density="row"
+                    value={selectedType ?? ""}
+                    onValueChange={(value) => setSelectedType(value as PaymentType)}
+                  >
+                    {paymentTypes.map((type) => (
+                      <RadioCard key={type.id} value={type.id}>
+                        <RadioCardContent>
+                          <RadioCardTitle>{t(`types.${type.id}.name`)}</RadioCardTitle>
+                          <RadioCardDescription>
                             {t(`types.${type.id}.description`)}
-                          </p>
-                        </div>
-                        <div
-                          className={cn(
-                            "w-4 h-4 rounded-full border-2 shrink-0 mt-1 transition-colors",
-                            isSelected ? "border-primary bg-primary" : "border-muted-foreground/30",
-                          )}
-                        >
-                          {isSelected && (
-                            <Check className="h-full w-full p-0.5 text-primary-foreground" />
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
+                          </RadioCardDescription>
+                        </RadioCardContent>
+                        {type.amount ? (
+                          <RadioCardAside className="font-data tabular-nums">
+                            {money(type.amount)}
+                          </RadioCardAside>
+                        ) : null}
+                      </RadioCard>
+                    ))}
+                  </RadioCardGroup>
                 </div>
-              </div>
+              )}
 
               {/* Custom amount input */}
               {selectedType === "custom" && (
-                <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                  <Label htmlFor="amount">{t("customAmount")}</Label>
-                  <div className="relative">
-                    <Input
-                      id="amount"
-                      type="number"
-                      step={currencyMinorDigits(currency) === 0 ? "1" : "0.01"}
-                      min={fieldMinimum}
-                      value={customAmount}
-                      onChange={(e) => {
-                        setCustomAmount(e.target.value);
-                        setCustomTouched(true);
-                      }}
-                      placeholder="0.00"
-                      className="pr-12"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                      {currency}
-                    </span>
-                  </div>
-                  {customTouched && customRefusal && (
-                    <p className="text-xs text-destructive">{customRefusal}</p>
-                  )}
-                </div>
+                <Field
+                  id="amount"
+                  invalid={customTouched && Boolean(customRefusal)}
+                  className="animate-in fade-in slide-in-from-top-2 duration-200"
+                >
+                  <FieldLabel>{t("customAmount")}</FieldLabel>
+                  <InputPrice
+                    autoFocus
+                    value={Number(customAmount) || 0}
+                    displayEmpty={customAmount === ""}
+                    onValueCommitted={(value) => {
+                      setCustomAmount(String(value));
+                      setCustomTouched(true);
+                    }}
+                    onEmptyCommitted={() => {
+                      setCustomAmount("");
+                      setCustomTouched(true);
+                    }}
+                    suffix={currency}
+                    ariaLabel={t("customAmount")}
+                    placeholder="0.00"
+                    aria-invalid={customTouched && Boolean(customRefusal)}
+                    className="w-full"
+                    wrapperClassName="w-full"
+                  />
+                  <FieldError className="text-body-s">
+                    {customTouched && customRefusal ? customRefusal : null}
+                  </FieldError>
+                </Field>
               )}
 
               {/* Send via channels */}
               {selectedType && (
-                <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="space-y-s animate-in fade-in slide-in-from-top-2 duration-200">
                   <Label>{t("sendVia")}</Label>
-                  <div className="space-y-2">
-                    <div className="flex items-center space-x-2">
+                  <div className="space-y-s">
+                    <div className="flex items-center space-x-m">
                       <Checkbox
                         id="email"
                         checked={sendEmail}
@@ -461,14 +477,22 @@ export function RequestPaymentModal({
                       />
                       <label
                         htmlFor="email"
-                        className="flex items-center gap-2 text-sm cursor-pointer"
+                        className="flex items-center gap-m text-body-m cursor-pointer"
                       >
                         <Mail className="h-4 w-4 text-muted-foreground" />
                         {t("email")}
                         <span className="text-muted-foreground">({customer.email})</span>
                       </label>
+                      {sendEmail && (
+                        <CustomerEmailPreview
+                          reservationId={reservationId}
+                          customerName={`${customer.firstName} ${customer.lastName ?? ""}`.trim()}
+                          preview={emailPreview}
+                          className="ms-auto -me-s"
+                        />
+                      )}
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-m">
                       <Checkbox
                         id="sms"
                         checked={sendSms}
@@ -478,7 +502,7 @@ export function RequestPaymentModal({
                       <label
                         htmlFor="sms"
                         className={cn(
-                          "flex items-center gap-2 text-sm cursor-pointer",
+                          "flex items-center gap-m text-body-m cursor-pointer",
                           !hasPhone && "opacity-50 cursor-not-allowed",
                         )}
                       >
@@ -492,17 +516,19 @@ export function RequestPaymentModal({
                       </label>
                     </div>
                   </div>
-                  {!hasChannel && <p className="text-xs text-destructive">{t("selectChannel")}</p>}
+                  {!hasChannel && (
+                    <FieldError className="text-body-s">{t("selectChannel")}</FieldError>
+                  )}
                 </div>
               )}
 
               {/* Custom message */}
               {selectedType && (
-                <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="space-y-s animate-in fade-in slide-in-from-top-2 duration-200">
                   <Label htmlFor="message">
                     {t("customMessage")}
-                    <span className="text-muted-foreground font-normal ml-1">
-                      ({tCommon("other").toLowerCase()})
+                    <span className="text-muted-foreground font-regular ml-xs">
+                      ({tCommon("optional")})
                     </span>
                   </Label>
                   <Textarea
@@ -518,10 +544,17 @@ export function RequestPaymentModal({
 
               {/* Summary */}
               {selectedType && isValidAmount && (
-                <div className="p-3 rounded-lg bg-muted/50 text-sm animate-in fade-in slide-in-from-top-2 duration-200">
+                <div
+                  className={cn(
+                    "fade-in slide-in-from-top-2",
+                    "p-l corner-m",
+                    "text-body-m",
+                    "bg-muted animate-in duration-200",
+                  )}
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">{t("amountToRequest")}</span>
-                    <span className="font-semibold text-lg">{money(selectedAmount)}</span>
+                    <span className="font-heavy text-body-l">{money(selectedAmount)}</span>
                   </div>
                 </div>
               )}
@@ -529,8 +562,13 @@ export function RequestPaymentModal({
           )}
         </DialogPanel>
 
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={isLoading}>
+        <DialogFooter>
+          <Button
+            data-dismiss
+            variant="ghost"
+            onClick={() => handleOpenChange(false)}
+            disabled={isLoading}
+          >
             {tCommon("cancel")}
           </Button>
           <Button onClick={handleSubmit} isPending={isLoading} disabled={!canSubmit}>

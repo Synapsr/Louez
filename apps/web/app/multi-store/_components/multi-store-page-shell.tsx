@@ -1,24 +1,38 @@
 import type { ReactNode } from "react";
 
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
+
 export const MultiStorePageShell = ({
   title,
   description,
+  titleBadge,
   periodFilter,
   children,
 }: {
   title: string;
   description: string;
-  periodFilter: ReactNode;
+  /** Beside the title, e.g. ExtraFeatureBadge when the plan lacks the view. */
+  titleBadge?: ReactNode;
+  periodFilter?: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="space-y-8">
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-        <p className="mt-1 text-muted-foreground">{description}</p>
-      </div>
+  <div className="space-y-xl sm:space-y-xxl">
+    {/* Same title block as the dashboard pages (Analyses, Clients…). */}
+    <PageHeader className="flex-col flex-nowrap items-stretch sm:flex-row sm:items-center sm:gap-xl">
+      <PageHeaderContent>
+        <div className="flex min-w-0 items-center gap-m">
+          <PageHeaderTitle className="min-w-0 truncate">{title}</PageHeaderTitle>
+          {titleBadge}
+        </div>
+        <PageHeaderDescription className="sm:text-body-l">{description}</PageHeaderDescription>
+      </PageHeaderContent>
       {periodFilter}
-    </div>
+    </PageHeader>
     {children}
   </div>
 );

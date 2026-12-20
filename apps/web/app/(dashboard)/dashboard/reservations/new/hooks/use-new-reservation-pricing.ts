@@ -6,6 +6,7 @@ import { calculateDuration } from "@louez/utils";
 import { getDetailedDuration } from "@/lib/utils/duration";
 
 import type { CustomItem, Product, ProductPricingDetails, SelectedProduct } from "../types";
+import { customItemPeriods } from "../utils/custom-item-form";
 import { productLinePricing } from "../utils/product-line-pricing";
 
 interface UseNewReservationPricingParams {
@@ -62,7 +63,10 @@ export function useNewReservationPricing({
       return (
         item.unitPrice *
         item.quantity *
-        calculateDurationForMode(startDate, endDate, item.pricingMode)
+        customItemPeriods(
+          item.pricingKind,
+          calculateDurationForMode(startDate, endDate, item.pricingMode),
+        )
       );
     },
     [calculateDurationForMode, endDate, startDate],
@@ -83,8 +87,19 @@ export function useNewReservationPricing({
 
       const productDeposit = parseFloat(product.deposit || "0");
       const pricing = getProductPricingDetails(product, item);
+      // The price a line would have had: the catalogue's before its rates,
+      // or the rate's before a discount set on this line, whichever is
+      // higher. A rate billing more than the base (a week for three days) is
+      // no saving, so it never takes from the savings of the other lines.
+      const calculatedSubtotal = item.priceOverride
+        ? getProductPricingDetails(product, { ...item, priceOverride: undefined }).lineSubtotal
+        : pricing.lineSubtotal;
 
-      originalAmount += pricing.lineOriginalSubtotal;
+      originalAmount += Math.max(
+        pricing.lineOriginalSubtotal,
+        calculatedSubtotal,
+        pricing.lineSubtotal,
+      );
       subtotalAmount += pricing.lineSubtotal;
       depositAmount += productDeposit * item.quantity;
     }

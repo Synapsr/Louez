@@ -12,7 +12,7 @@ interface CustomerFieldTargetChipContentProps {
 
 /** A picked target in a chip: a folder for a category, the photo for a product. */
 export const CustomerFieldTargetChipContent = ({ item }: CustomerFieldTargetChipContentProps) => (
-  <span className="flex min-w-0 items-center gap-1.5">
+  <span className="flex min-w-0 items-center gap-s">
     {item.target.type === "category" ? (
       <Folder aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
     ) : (

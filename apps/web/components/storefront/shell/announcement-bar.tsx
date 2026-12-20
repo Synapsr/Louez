@@ -1,3 +1,5 @@
+import { Alert } from "@louez/ui";
+
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import type { StoreAnnouncementLine } from "@/lib/utils/util.store-announcement";
 
@@ -15,10 +17,7 @@ const LINK_CLASS_NAME = "text-primary-foreground underline-offset-4 hover:underl
 export const AnnouncementBar = ({
   announcement: { text, href, external },
 }: AnnouncementBarProps) => (
-  <div
-    data-slot="announcement-bar"
-    className="bg-primary px-4 py-2 text-center text-sm text-balance text-primary-foreground"
-  >
+  <Alert layout="banner" variant="primary" role={null} className="text-balance">
     {href === null ? (
       <p>{text}</p>
     ) : external ? (
@@ -30,5 +29,5 @@ export const AnnouncementBar = ({
         {text}
       </StorefrontLink>
     )}
-  </div>
+  </Alert>
 );

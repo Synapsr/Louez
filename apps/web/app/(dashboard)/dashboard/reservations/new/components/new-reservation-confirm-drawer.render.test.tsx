@@ -34,6 +34,7 @@ const renderDrawer = async (asQuote: boolean) => {
     >
       <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
         <NewReservationConfirmDrawer
+          position="right"
           open
           onOpenChange={() => {}}
           asQuote={asQuote}
@@ -49,7 +50,7 @@ const renderDrawer = async (asQuote: boolean) => {
           outboundLeg={null}
           returnLeg={null}
           subtotal={0}
-          tulipInsuranceAmount={0}
+          tulipInsurance={{ state: "none" }}
           deliveryFee={0}
           discountAmount={0}
           deposit={0}
@@ -72,13 +73,13 @@ const renderDrawer = async (asQuote: boolean) => {
 test("sent as a quote, the recap says the stock stays available until acceptance", async () => {
   const text = await renderDrawer(true);
   assert.ok(text.includes(words.confirmDrawer.titleQuote));
-  assert.ok(text.includes(words.quoteStockHint));
+  assert.ok(text.includes(words.confirmDrawer.quoteHoldsNoStock));
 });
 
 test("created as a reservation, the recap says nothing about quotes", async () => {
   const text = await renderDrawer(false);
   assert.ok(text.includes(words.confirmDrawer.title));
-  assert.ok(!text.includes(words.quoteStockHint));
+  assert.ok(!text.includes(words.confirmDrawer.quoteHoldsNoStock));
 });
 
 test("every language has the quote's stock hint", () => {

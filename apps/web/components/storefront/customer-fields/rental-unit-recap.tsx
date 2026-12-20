@@ -27,11 +27,11 @@ export const RentalUnitRecap = ({ fields, participantName, values }: RentalUnitR
   });
 
   if (!name && filled.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t("unitEmpty")}</p>;
+    return <p className="text-body-m text-muted-foreground">{t("unitEmpty")}</p>;
   }
 
   return (
-    <p className="text-sm">
+    <p className="text-body-m">
       {name && <span className="font-medium">{name}</span>}
       {name && filled.length > 0 && <span className="text-muted-foreground"> — </span>}
       {filled.length > 0 && (

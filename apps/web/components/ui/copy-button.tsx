@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-
 import { Check, Copy } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Button, type ButtonProps } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 
 type CopyButtonProps = {
   /** Text copied to the clipboard on click. */
@@ -13,6 +13,8 @@ type CopyButtonProps = {
   label?: string;
   /** Optional label shown while in the copied state. */
   copiedLabel?: string;
+  /** Accessible name of the icon-only button (no `label`); « Copier » by default. */
+  ariaLabel?: string;
   className?: string;
   size?: ButtonProps["size"];
   variant?: ButtonProps["variant"];
@@ -22,29 +24,25 @@ export const CopyButton = ({
   value,
   label,
   copiedLabel,
+  ariaLabel,
   className,
   size = "icon",
   variant = "ghost",
 }: CopyButtonProps) => {
-  const [copied, setCopied] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    },
-    [],
-  );
-
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(value);
-    setCopied(true);
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => setCopied(false), 2000);
-  };
+  const t = useTranslations("common");
+  const { copy, copied } = useCopyToClipboard();
+  // Without a visible label the button is an icon: it still needs a name.
+  const accessibleName = label ? undefined : (ariaLabel ?? t("copy"));
 
   return (
-    <Button type="button" size={size} variant={variant} className={className} onClick={handleCopy}>
+    <Button
+      type="button"
+      size={size}
+      variant={variant}
+      className={className}
+      aria-label={accessibleName}
+      onClick={() => void copy(value)}
+    >
       {copied ? <Check className="text-success" /> : <Copy />}
       {copied ? (copiedLabel ?? label) : label}
     </Button>

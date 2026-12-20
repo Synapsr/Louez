@@ -12,22 +12,22 @@ interface SketchContactRowProps {
 
 /** One contact row at its real size: a round icon, a small label, the value, an optional tag. */
 export const SketchContactRow = ({ palette: p, icon: Icon, text, note }: SketchContactRowProps) => (
-  <div className="flex items-center gap-4">
+  <div className="flex items-center gap-xl">
     <span
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-full",
+        "flex size-10 shrink-0 items-center justify-center corner-full",
         p.fillSoft,
         p.icon,
       )}
     >
       <Icon className="size-4" />
     </span>
-    <span className="flex min-w-0 flex-col gap-1.5">
+    <span className="flex min-w-0 flex-col gap-s">
       <SketchBar className={cn("h-2.5 w-12", p.inkSoft)} />
-      <span className="flex items-center gap-2">
-        <span className={cn("truncate text-base", p.text)}>{text}</span>
+      <span className="flex items-center gap-m">
+        <span className={cn("truncate text-body-l", p.text)}>{text}</span>
         {note ? (
-          <span className={cn("shrink-0 rounded-md px-1.5 text-xs", p.fillSoft, p.textSoft)}>
+          <span className={cn("shrink-0 corner-s px-s text-body-s", p.fillSoft, p.textSoft)}>
             {note}
           </span>
         ) : null}

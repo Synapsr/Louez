@@ -15,7 +15,7 @@ import {
   toastManager,
 } from "@louez/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, PenLine } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -100,15 +100,12 @@ export const ContractInStoreSignDialog = ({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <PenLine className="h-5 w-5" />
-            {t("title")}
-          </DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
-          <div className="space-y-4">
+          <div className="space-y-xl">
             <Button
               variant="outline"
               className="w-full"
@@ -124,7 +121,7 @@ export const ContractInStoreSignDialog = ({
               {t("viewContract")}
             </Button>
 
-            <div className="space-y-2">
+            <div className="space-y-m">
               <Label htmlFor="contract-signer-name">{t("signerName")}</Label>
               <Input
                 id="contract-signer-name"
@@ -143,7 +140,7 @@ export const ContractInStoreSignDialog = ({
               disabled={signMutation.isPending}
             />
 
-            <div className="flex items-start space-x-3">
+            <div className="flex items-start space-x-l">
               <Checkbox
                 id="contract-acceptance"
                 checked={accepted}
@@ -151,7 +148,7 @@ export const ContractInStoreSignDialog = ({
               />
               <label
                 htmlFor="contract-acceptance"
-                className="text-sm text-muted-foreground leading-tight cursor-pointer"
+                className="text-body-m text-muted-foreground cursor-pointer"
               >
                 {t("acceptance")}
               </label>
@@ -159,16 +156,11 @@ export const ContractInStoreSignDialog = ({
           </div>
         </DialogPanel>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2">
-          <Button variant="outline" onClick={() => handleOpenChange(false)} className="sm:flex-1">
+        <DialogFooter>
+          <Button data-dismiss variant="ghost" onClick={() => handleOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
-          <Button
-            onClick={handleSubmit}
-            isPending={signMutation.isPending}
-            disabled={!canSubmit}
-            className="sm:flex-1"
-          >
+          <Button onClick={handleSubmit} isPending={signMutation.isPending} disabled={!canSubmit}>
             {t("confirm")}
           </Button>
         </DialogFooter>

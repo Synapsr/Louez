@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, before, mock, test } from "node:test";
 import { NextRequest, type NextResponse } from "next/server";
 
+import { AUTH_LOCALE_HEADER } from "@/i18n/config";
 import { EMBED_MODE_HEADER } from "@/lib/embed/util.embed-request";
 import { clientTrackingFor } from "@/lib/util.client-tracking";
 import { HANDOFF_ROUTE_HEADER } from "@/lib/handoffs/handoff-privacy";
@@ -250,8 +251,13 @@ test("local preview distinguishes dashboard segments from prefix-sharing storefr
   }
 });
 
-test("caller-supplied demo and handoff markers are rejected before document routing", async () => {
-  for (const marker of [DEMO_ROUTE_HEADER, DEMO_LOCALE_HEADER, HANDOFF_ROUTE_HEADER]) {
+test("caller-supplied language, demo and handoff markers are rejected before document routing", async () => {
+  for (const marker of [
+    AUTH_LOCALE_HEADER,
+    DEMO_ROUTE_HEADER,
+    DEMO_LOCALE_HEADER,
+    HANDOFF_ROUTE_HEADER,
+  ]) {
     for (const path of ["/dashboard", "/login-bikes/embed", "/api-bikes/about"]) {
       const response = await proxy(
         new NextRequest(`https://app.example.com${path}`, {

@@ -20,6 +20,32 @@
   src: url("/fonts/Inter-4.1/web/InterVariable-Italic.woff2") format("woff2");
 }
 
+/* Plus Jakarta Sans 2.7, the Lagon brand face (SIL OFL 1.1, licence next to
+   the files). Self-hosted like Inter, latin + latin-ext subsets. Only the
+   `.theme-lagon` surfaces use it: storefronts keep the tenant's typography. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/PlusJakartaSans-2.7/web/PlusJakartaSans-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/PlusJakartaSans-2.7/web/PlusJakartaSans-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
 @font-face {
   font-family: "Inter Variable Fallback";
   font-style: normal;
@@ -45,19 +71,21 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Inter Variable", "Inter Variable Fallback", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  --color-sidebar-ring: var(--sidebar-ring);
+  --font-sans: var(--font-body);
+  --font-brand: "Plus Jakarta Sans", var(--font-sans);
+  /* Back office only (a literal under `.theme-lagon`): the pale end of the
+     home header's gradient. */
+  --color-ecume-soft: var(--ecume-soft);
+  /* Lagon motion: `ease-lagon` for almost everything (arrivals, hovers,
+     validations), `ease-lagon-glide` for panels that travel. */
+  --ease-lagon: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-lagon-glide: cubic-bezier(0.65, 0, 0.35, 1);
+  --animate-enter: lagon-enter 0.32s var(--ease-lagon) both;
+  --animate-draw: lagon-draw 0.32s var(--ease-lagon) both;
+  --font-mono: var(--font-data);
   --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-current: var(--sidebar-current);
   --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-season-1: var(--season-1);
@@ -75,74 +103,59 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
-  --color-louez-blue: var(--louez-blue);
-  --color-louez-green: var(--louez-green);
-  --color-louez-orange: var(--louez-orange);
-  --color-louez-yellow: var(--louez-yellow);
-  --color-louez-red: var(--louez-red);
-  --color-louez-gray: var(--louez-gray);
-  --color-louez-cyan: var(--louez-cyan);
-  --color-louez-purple: var(--louez-purple);
-  --color-louez-pink: var(--louez-pink);
   --color-reservation-pending: var(--reservation-pending);
-  --color-reservation-pending-hover: var(--reservation-pending-hover);
-  --color-reservation-pending-foreground: var(--reservation-pending-foreground);
   --color-reservation-pending-soft: var(--reservation-pending-soft);
-  --color-reservation-pending-border: var(--reservation-pending-border);
   --color-reservation-pending-text: var(--reservation-pending-text);
   --color-reservation-confirmed: var(--reservation-confirmed);
-  --color-reservation-confirmed-hover: var(--reservation-confirmed-hover);
-  --color-reservation-confirmed-foreground: var(--reservation-confirmed-foreground);
   --color-reservation-confirmed-soft: var(--reservation-confirmed-soft);
-  --color-reservation-confirmed-border: var(--reservation-confirmed-border);
   --color-reservation-confirmed-text: var(--reservation-confirmed-text);
   --color-reservation-ongoing: var(--reservation-ongoing);
-  --color-reservation-ongoing-hover: var(--reservation-ongoing-hover);
-  --color-reservation-ongoing-foreground: var(--reservation-ongoing-foreground);
   --color-reservation-ongoing-soft: var(--reservation-ongoing-soft);
-  --color-reservation-ongoing-border: var(--reservation-ongoing-border);
   --color-reservation-ongoing-text: var(--reservation-ongoing-text);
   --color-reservation-completed: var(--reservation-completed);
-  --color-reservation-completed-hover: var(--reservation-completed-hover);
-  --color-reservation-completed-foreground: var(--reservation-completed-foreground);
   --color-reservation-completed-soft: var(--reservation-completed-soft);
-  --color-reservation-completed-border: var(--reservation-completed-border);
   --color-reservation-completed-text: var(--reservation-completed-text);
   --color-reservation-cancelled: var(--reservation-cancelled);
-  --color-reservation-cancelled-hover: var(--reservation-cancelled-hover);
-  --color-reservation-cancelled-foreground: var(--reservation-cancelled-foreground);
   --color-reservation-cancelled-soft: var(--reservation-cancelled-soft);
-  --color-reservation-cancelled-border: var(--reservation-cancelled-border);
   --color-reservation-cancelled-text: var(--reservation-cancelled-text);
   --color-reservation-rejected: var(--reservation-rejected);
-  --color-reservation-rejected-hover: var(--reservation-rejected-hover);
-  --color-reservation-rejected-foreground: var(--reservation-rejected-foreground);
   --color-reservation-rejected-soft: var(--reservation-rejected-soft);
-  --color-reservation-rejected-border: var(--reservation-rejected-border);
   --color-reservation-rejected-text: var(--reservation-rejected-text);
   --color-reservation-quote: var(--reservation-quote);
-  --color-reservation-quote-hover: var(--reservation-quote-hover);
-  --color-reservation-quote-foreground: var(--reservation-quote-foreground);
   --color-reservation-quote-soft: var(--reservation-quote-soft);
-  --color-reservation-quote-border: var(--reservation-quote-border);
   --color-reservation-quote-text: var(--reservation-quote-text);
   --color-reservation-declined: var(--reservation-declined);
-  --color-reservation-declined-hover: var(--reservation-declined-hover);
-  --color-reservation-declined-foreground: var(--reservation-declined-foreground);
   --color-reservation-declined-soft: var(--reservation-declined-soft);
-  --color-reservation-declined-border: var(--reservation-declined-border);
   --color-reservation-declined-text: var(--reservation-declined-text);
-  --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
+  --color-primary-ink: var(--primary-ink);
+  /* The main action's hover (ink in the back office, the store's primary
+     elsewhere). */
+  --color-primary-hover: var(--primary-hover);
+  /* Two fixed inks that never flip with the mode, back office only (defined
+     under `.theme-lagon`): the white pill over a sky, the crop stage. */
+  --color-pierre-100: var(--pierre-100);
+  --color-pierre-950: var(--pierre-950);
+  /* Brand tones, back office only (defined under `.theme-lagon`): the
+     marketing moments' accents (offers, what's new, the eyebrow over a
+     title), never a control's colour. */
+  --color-brand-outremer: var(--brand-outremer);
+  --color-brand-ember: var(--brand-ember);
+  --color-brand-stone: var(--brand-stone);
+  --color-brand-eyebrow: var(--brand-eyebrow);
+  --color-photo-ground: var(--photo-ground);
+  /* An ink strip set on the page (a demo band, a promo bar): dark on the
+     storefront in both modes, the primary's ink in the back office. */
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  /* The dark stage a photo is framed or cropped on, whatever the mode. */
+  --color-stage: var(--stage);
+  --color-stage-foreground: var(--stage-foreground);
+  --color-well-hover: var(--well-hover);
   --color-card: var(--card);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -151,44 +164,63 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
-  --shadow-border: var(--shadow-border);
-  /* Elevation scale, three steps and no more (see "Elevation" below):
-     `shadow-card` for a resting surface, `shadow-raised` for hover and
-     popovers, `shadow-overlay` for sheets, dialogs and sticky bars. */
+  /* Elevation, five levels and no more (see "Elevation" below):
+     `shadow-none`; `shadow-hairline` (+ `shadow-hairline-hover`) the edge of
+     a borderless control or an inset frame; `shadow-card` a surface at rest;
+     `shadow-raised` the hover lift, menus, popovers, selects and toasts;
+     `shadow-overlay` dialogs, sheets, drawers, the command palette, floating
+     bars and anything over a photo. */
+  --shadow-hairline: var(--hairline);
+  --shadow-hairline-hover: var(--hairline-hover);
   --shadow-card: var(--shadow-card);
   --shadow-raised: var(--shadow-raised);
   --shadow-overlay: var(--shadow-overlay);
+  /* The one exception: the white key of IconTile `key`, DialogIcon and
+     StatusCover, a hairline and a long soft fall. */
+  --shadow-key: var(--shadow-key);
   --animate-skeleton: skeleton 2s -1s infinite linear;
 
-  /* badges */
-  --color-badge-pending-background: var(--badge-pending-background);
-  --color-badge-pending-foreground: var(--badge-pending-foreground);
-  --color-badge-progress-background: var(--badge-progress-background);
-  --color-badge-progress-foreground: var(--badge-progress-foreground);
-  --color-badge-submitted-background: var(--badge-submitted-background);
-  --color-badge-submitted-foreground: var(--badge-submitted-foreground);
-  --color-badge-review-background: var(--badge-review-background);
-  --color-badge-review-foreground: var(--badge-review-foreground);
-  --color-badge-success-background: var(--badge-success-background);
-  --color-badge-success-foreground: var(--badge-success-foreground);
-  --color-badge-failed-background: var(--badge-failed-background);
-  --color-badge-failed-foreground: var(--badge-failed-foreground);
-  --color-badge-expired-background: var(--badge-expired-background);
-  --color-badge-expired-foreground: var(--badge-expired-foreground);
-  --color-badge-warning-background: var(--badge-warning-background);
-  --color-badge-warning-foreground: var(--badge-warning-foreground);
-  --color-badge-gray-background: var(--badge-gray-background);
-  --color-badge-gray-foreground: var(--badge-gray-foreground);
-  /* Promotion (discount, offer): a strong neutral pill that never fights a
-     tenant's primary colour, unlike the status hues above. */
-  --color-badge-promo-background: var(--badge-promo-background);
-  --color-badge-promo-foreground: var(--badge-promo-foreground);
+  /* Inks: a status hue as TEXT (an error line, « nouveau », a « supprimer »
+     label), dark enough to read by day, lifted by night. The fills
+     (`success`, `warning`, `destructive`, `info`) stay for grounds, borders
+     and icons. `text-success`, `text-warning`, `text-destructive` and
+     `text-info` already read these (see the utilities below). */
+  --color-success-ink: var(--success-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-destructive-ink: var(--destructive-ink);
+  --color-info-ink: var(--info-ink);
+  /* Review stars: amber, the same in both modes. */
+  --color-rating: var(--rating);
+  /* Edge of an unchecked switch, radio or checkbox. */
+  --color-control: var(--control);
 
   --thumb-size: var(--spacing) * 5;
 
   @keyframes skeleton {
     to {
       background-position: -200% 0;
+    }
+  }
+
+  /* Content settling in once, on arrival: 8px of rise and a fade. */
+  @keyframes lagon-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* A stroke drawing itself (validation ticks). Needs a 24-unit dash array. */
+  @keyframes lagon-draw {
+    from {
+      stroke-dashoffset: 24;
+    }
+    to {
+      stroke-dashoffset: 0;
     }
   }
 }
@@ -204,9 +236,25 @@
      body     text-base sm:text-sm (inputs stay text-base on phones: iOS zoom)
      caption  text-xs text-muted-foreground
 
-   Elevation — three shadow tokens (`shadow-card`, `shadow-raised`,
-   `shadow-overlay`) and two radii (`rounded-lg` for controls, `rounded-2xl`
-   for surfaces). Anything else is a one-off and a review comment. */
+   Elevation — five levels: `shadow-none`, `shadow-hairline` (+ `-hover`),
+   `shadow-card`, `shadow-raised`, `shadow-overlay`; `shadow-key` is the one
+   exception (the white key of IconTile, DialogIcon, StatusCover). In the back
+   office by day, Graphical's s/m/l (the editor's Shadows panel) feed the
+   hairline, raised and overlay lifts; the night lifts and the storefront's
+   are written here. Two radii: `rounded-lg` for controls, `rounded-2xl` for
+   surfaces.
+
+   Documented exceptions, outside the scale on purpose:
+   - tone edges: the home-row tile, the dialog tile-tone ring, the timeline's
+     currentColor edge;
+   - filter drop-shadows on shaped artwork: mobile-tab-bar, map-pin-marker,
+     storefront-preview;
+   - illustration CSS modules (feature-intro *.module.css, ai-mascot,
+     advisor-visual);
+   - motion and tool chrome in app/globals.css (ai-glow, pulse, crop);
+   - the photo inset ring (shared-image) and colour swatch inset edges.
+   Focus and selection are rings, not elevation. Anything else is a one-off
+   and a review comment. */
 
 /* `.light` mirrors `.dark`: it re-declares the light palette on a subtree, so a
    surface can opt out of the ambient theme — a storefront preview showing both
@@ -215,89 +263,84 @@
    but `dark:` utilities still match — style such subtrees with tokens only. */
 :root,
 .light {
-  --radius: 0.625rem;
-  --shadow-border: 0px 0px 0px 1px rgba(0, 0, 0, 0.15);
+  --radius: var(--radius-m);
   --shadow-card: 0 1px 2px oklch(0 0 0 / 4%), 0 0 0 1px oklch(0 0 0 / 6%);
   --shadow-raised: 0 4px 12px -2px oklch(0 0 0 / 8%), 0 0 0 1px oklch(0 0 0 / 6%);
   --shadow-overlay: 0 8px 32px -8px oklch(0 0 0 / 16%), 0 0 0 1px oklch(0 0 0 / 6%);
+  --shadow-key:
+    0 0 0 0.5px oklch(0 0 0 / 14%), 0 1px 2px oklch(0 0 0 / 6%),
+    0 10px 24px -12px oklch(0 0 0 / 22%);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.598 0.211 258);
+  /* Primary as text and small icons: on a dark ground the fill colour is too dim to read. */
+  --primary-ink: oklch(0.598 0.211 258);
+  /* Behind product photos, shot for a light storefront and often cut out. */
+  --photo-ground: oklch(1 0 0);
+  /* Ink strips and the photo stage keep their dark in both modes: the former
+     neutral-950 / white demo strips and the zinc-950 crop stage. */
+  --inverse: oklch(0.145 0 0);
+  --inverse-foreground: oklch(1 0 0);
+  --stage: oklch(0.141 0.005 285.823);
+  --stage-foreground: oklch(0.985 0 0);
+  /* The hover of a zone set inside a card (`bg-muted`): a step darker. */
+  --well-hover: oklch(0.94 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
+  /* The main action's hover: outside the back office the action is the
+     store's primary, a touch lighter. */
+  --primary-hover: color-mix(in oklab, var(--primary) 90%, transparent);
+  --hairline: 0 0 0 1px var(--border);
+  --hairline-hover: 0 0 0 1px var(--input);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* A step darker (audit AA 2026-11-30): #737373 read 4.34:1 on --muted, the
+     ground of the storefront's bands, boxes and footer; #6e6e6e reads 4.64:1
+     there and 5.06:1 on white. The back office (Lagon) has its own grey. */
+  --muted-foreground: oklch(0.54 0 0);
+  /* The hover layer (ghost buttons, menu rows, hovered tabs): the foreground
+     at 5%, translucent so it shows on any ground, the page or a muted band
+     (#f3f3f3 on white, #e9e9e9 on --muted). Written as a literal, not a
+     color-mix of var(--foreground): browsers without color-mix would fall
+     back to the solid foreground. */
+  --accent: oklch(0.145 0 0 / 5%);
+  /* Same red, a step darker (audit AA 2026-11-30): red text on its own
+     10 % tint read 3.99:1 (error badges, the danger button's hover, alerts)
+     and 4.45:1 on --muted; now 4.55 and 5.09, 5.46 on white, white on it 5.2. */
+  --destructive: oklch(0.53 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
+  /* Info keeps a fixed blue on every store, never the store's primary: it
+     sits beside success, warning and error in the same widgets. */
   --info: oklch(0.546 0.228 264);
   --info-foreground: oklch(0.985 0 0);
-  --success: oklch(0.596 0.145 163.225);
+  /* Info as text: the fill already reads on white. */
+  --info-ink: var(--info);
   --success-foreground: oklch(0.985 0 0);
-  --warning: oklch(0.795 0.184 86.047);
   --warning-foreground: oklch(0.205 0 0);
-  --louez-blue: oklch(0.649 0.193 251.78);
-  --louez-green: oklch(0.595 0.123 157.68);
-  --louez-orange: oklch(0.689 0.192 44.745);
-  --louez-yellow: oklch(84.6% 0.173 85.6deg);
-  --louez-red: oklch(0.626 0.193 23.026);
-  --louez-gray: oklch(0.643 0 89.876);
-  --louez-cyan: oklch(0.66 0.122 221.771);
-  --louez-purple: oklch(0.556 0.183 305.86);
-  --louez-pink: oklch(0.617 0.208 346.003);
-  --reservation-pending: var(--louez-yellow);
-  --reservation-pending-hover: oklch(0.776 0.164 85.568);
-  --reservation-pending-foreground: oklch(0.145 0 0);
+  /* Reservation status: the fill (a block, a dot), its soft wash and its
+     words. */
+  --reservation-pending: oklch(84.6% 0.173 85.6deg);
   --reservation-pending-soft: oklch(0.96 0.024 85.568);
-  --reservation-pending-border: oklch(0.865 0.103 85.568);
   --reservation-pending-text: oklch(0.46 0.12 85.568);
-  --reservation-confirmed: var(--louez-green);
-  --reservation-confirmed-hover: oklch(0.571 0.126 157.68);
-  --reservation-confirmed-foreground: oklch(0.985 0 0);
+  --reservation-confirmed: oklch(0.595 0.123 157.68);
   --reservation-confirmed-soft: oklch(0.96 0.024 157.68);
-  --reservation-confirmed-border: oklch(0.81 0.094 157.68);
   --reservation-confirmed-text: oklch(0.402 0.106 157.68);
-  --reservation-ongoing: var(--louez-blue);
-  --reservation-ongoing-hover: oklch(0.579 0.184 251.78);
-  --reservation-ongoing-foreground: oklch(0.985 0 0);
+  --reservation-ongoing: oklch(0.649 0.193 251.78);
   --reservation-ongoing-soft: oklch(0.96 0.024 251.78);
-  --reservation-ongoing-border: oklch(0.812 0.109 251.78);
   --reservation-ongoing-text: oklch(0.421 0.15 251.78);
-  --reservation-completed: var(--louez-gray);
-  --reservation-completed-hover: oklch(0.573 0 89.876);
-  --reservation-completed-foreground: oklch(0.985 0 0);
+  --reservation-completed: oklch(0.643 0 89.876);
   --reservation-completed-soft: oklch(0.96 0 89.876);
-  --reservation-completed-border: oklch(0.82 0 89.876);
   --reservation-completed-text: oklch(0.426 0 89.876);
-  --reservation-cancelled: var(--louez-orange);
-  --reservation-cancelled-hover: oklch(0.619 0.184 44.745);
-  --reservation-cancelled-foreground: oklch(0.145 0 0);
+  --reservation-cancelled: oklch(0.689 0.192 44.745);
   --reservation-cancelled-soft: oklch(0.96 0.024 44.745);
-  --reservation-cancelled-border: oklch(0.832 0.104 44.745);
   --reservation-cancelled-text: oklch(0.472 0.13 44.745);
-  --reservation-rejected: var(--louez-red);
-  --reservation-rejected-hover: oklch(0.556 0.184 23.026);
-  --reservation-rejected-foreground: oklch(0.985 0 0);
+  --reservation-rejected: oklch(0.626 0.193 23.026);
   --reservation-rejected-soft: oklch(0.96 0.024 23.026);
-  --reservation-rejected-border: oklch(0.8 0.094 23.026);
   --reservation-rejected-text: oklch(0.468 0.164 23.026);
-  --reservation-quote: var(--louez-purple);
-  --reservation-quote-hover: oklch(0.496 0.176 305.86);
-  --reservation-quote-foreground: oklch(0.985 0 0);
+  --reservation-quote: oklch(0.556 0.183 305.86);
   --reservation-quote-soft: oklch(0.96 0.024 305.86);
-  --reservation-quote-border: oklch(0.784 0.104 305.86);
   --reservation-quote-text: oklch(0.427 0.158 305.86);
-  --reservation-declined: var(--louez-pink);
-  --reservation-declined-hover: oklch(0.547 0.198 346.003);
-  --reservation-declined-foreground: oklch(0.985 0 0);
+  --reservation-declined: oklch(0.617 0.208 346.003);
   --reservation-declined-soft: oklch(0.96 0.024 346.003);
-  --reservation-declined-border: oklch(0.797 0.101 346.003);
   --reservation-declined-text: oklch(0.462 0.168 346.003);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
@@ -305,9 +348,6 @@
   --ring: oklch(0.649 0.193 252);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
   /* Season markers: the rate that applies to a day, drawn as a bar under the
      date. They stay off the neutral and primary ramps so a rental period
      (background) and its season (marker) never read as the same signal. */
@@ -316,173 +356,977 @@
   --season-3: oklch(0.72 0.115 195);
   --season-4: oklch(0.68 0.16 12);
   --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.489 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-current: var(--card);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  /* Hovered nav row: the light a glass card catches. There is no room above
-     white on the light sidebar, so there the "light" is the card surface plus
-     the shadow the icon casts once it lifts; the dark sidebar really glows. */
-  --sidebar-hover-light: oklch(1 0 0);
-  --sidebar-hover-ring: oklch(0 0 0 / 10%);
-  --sidebar-hover-glow: oklch(0 0 0 / 22%);
-  --sidebar-hover-shadow: oklch(0 0 0 / 10%);
 
-  /* badges — the former rgb() values converted to OKLCH, same colours */
-  --badge-pending-background: oklch(0.974 0.014 50.6);
-  --badge-pending-foreground: oklch(0.776 0.137 57.4);
-  --badge-progress-background: oklch(0.957 0.021 241.4);
-  --badge-progress-foreground: oklch(0.641 0.197 253);
-  --badge-submitted-background: oklch(0.947 0.029 296.7);
-  --badge-submitted-foreground: oklch(0.533 0.269 283.7);
-  --badge-review-background: oklch(0.98 0.026 90.1);
-  --badge-review-foreground: oklch(0.818 0.151 81);
-  --badge-success-background: oklch(0.966 0.016 154.8);
-  --badge-success-foreground: oklch(0.72 0.156 150);
-  --badge-failed-background: oklch(0.963 0.015 22.1);
-  --badge-failed-foreground: oklch(0.665 0.165 31.6);
-  --badge-expired-background: oklch(0.958 0 0);
-  --badge-expired-foreground: oklch(0.573 0 0);
-  --badge-warning-background: oklch(0.974 0.021 76.5);
-  --badge-warning-foreground: oklch(0.74 0.152 65);
-  --badge-gray-background: oklch(0.958 0 0);
-  --badge-gray-foreground: oklch(0.573 0 0);
-  --badge-promo-background: oklch(0.205 0 0);
-  --badge-promo-foreground: oklch(0.985 0 0);
+  /* Inks: the same hue, dark enough to be READ (AA 4.5:1), for text only.
+     The fills and edges keep the brighter tokens (audit AA 2026-11-30):
+     green text 3.67 → 5.61:1, amber text 1.91 → 5.5:1 on white. */
+  --success-ink: oklch(0.5 0.14 150);
+  --warning-ink: oklch(0.53 0.14 60);
+  /* Red text (the former red-700), amber stars (amber-400). */
+  --destructive-ink: oklch(0.505 0.213 27.518);
+  --rating: oklch(0.828 0.189 84.429);
+  /* Edge of an unchecked switch, radio or checkbox: 3:1 against the page
+     (1.4.11); --input, at 1.4:1, stays for the fields' borders. */
+  --control: color-mix(in oklab, var(--muted-foreground) 80%, transparent);
+}
+
+/* The storefront keeps its fixed success and warning fills. Inside the back
+   office (<html> wears `.theme-lagon` while a back-office page is mounted,
+   components/dashboard/lagon-theme-root.tsx) Graphical's --success and
+   --warning from graphical/generated/theme.css `:root` win instead, so the
+   editor's edits reach the back office in light too. The two pairs are
+   ΔE 0.1 apart: nothing moves on screen, and the server render before the
+   class lands shows the same colour. `.dark` is left out so the storefront's
+   dark values below keep winning (this selector outweighs `.dark`), and
+   `.light` skips `.theme-lagon` because next-themes puts `light` on <html>
+   in the back office too. A storefront preview marked `.light` inside the
+   back office still gets these fills. */
+:root:not(.theme-lagon, .dark),
+.light:not(.theme-lagon) {
+  --success: oklch(0.596 0.145 163.225);
+  --warning: oklch(0.795 0.184 86.047);
 }
 
 .dark {
-  --shadow-border: inset 0 0 0 1px rgb(255 255 255 / 15%), 0 0 0 1px rgb(255 255 255 / 10%);
   /* Shadows vanish on a dark ground; the hairline ring carries the edge. */
   --shadow-card: 0 1px 2px oklch(0 0 0 / 24%), 0 0 0 1px oklch(1 0 0 / 8%);
   --shadow-raised: 0 4px 12px -2px oklch(0 0 0 / 40%), 0 0 0 1px oklch(1 0 0 / 10%);
   --shadow-overlay: 0 8px 32px -8px oklch(0 0 0 / 60%), 0 0 0 1px oklch(1 0 0 / 10%);
+  --shadow-key: 0 0 0 0.5px oklch(1 0 0 / 16%), 0 10px 24px -12px oklch(0 0 0 / 60%);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
+  --primary-ink: oklch(0.922 0 0);
+  --photo-ground: oklch(0.93 0.004 264);
+  --inverse: oklch(0.145 0 0);
+  --inverse-foreground: oklch(1 0 0);
+  --stage: oklch(0.141 0.005 285.823);
+  --stage-foreground: oklch(0.985 0 0);
+  --well-hover: oklch(0.3 0 0);
   --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  /* The hover layer, the foreground at 10%, a step stronger than by day: 5%
+     would vanish on the dark grounds (#2e2e2e on a card, #222222 on the
+     page). A literal for the same reason as by day. */
+  --accent: oklch(0.985 0 0 / 10%);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
   --info: oklch(0.65 0.22 258);
   --info-foreground: oklch(0.985 0 0);
+  --info-ink: var(--info);
   --success: oklch(0.696 0.17 162.48);
   --success-foreground: oklch(0.985 0 0);
   --warning: oklch(0.828 0.189 84.429);
   --warning-foreground: oklch(0.205 0 0);
-  --reservation-pending: var(--louez-yellow);
-  --reservation-pending-hover: oklch(0.902 0.145 85.568);
-  --reservation-pending-foreground: oklch(0.145 0 0);
+  --reservation-pending: oklch(84.6% 0.173 85.6deg);
   --reservation-pending-soft: oklch(0.33 0.062 85.568 / 65%);
-  --reservation-pending-border: oklch(0.572 0.114 85.568);
   --reservation-pending-text: oklch(0.858 0.143 85.568);
   --reservation-confirmed: oklch(0.704 0.133 157.68);
-  --reservation-confirmed-hover: oklch(0.764 0.122 157.68);
-  --reservation-confirmed-foreground: oklch(0.145 0 0);
   --reservation-confirmed-soft: oklch(0.32 0.082 157.68 / 65%);
-  --reservation-confirmed-border: oklch(0.526 0.096 157.68);
   --reservation-confirmed-text: oklch(0.782 0.116 157.68);
   --reservation-ongoing: oklch(0.714 0.174 251.78);
-  --reservation-ongoing-hover: oklch(0.774 0.158 251.78);
-  --reservation-ongoing-foreground: oklch(0.145 0 0);
   --reservation-ongoing-soft: oklch(0.32 0.105 251.78 / 65%);
-  --reservation-ongoing-border: oklch(0.535 0.137 251.78);
   --reservation-ongoing-text: oklch(0.786 0.147 251.78);
   --reservation-completed: oklch(0.704 0 89.876);
-  --reservation-completed-hover: oklch(0.764 0 89.876);
-  --reservation-completed-foreground: oklch(0.145 0 0);
   --reservation-completed-soft: oklch(0.32 0 89.876 / 60%);
-  --reservation-completed-border: oklch(0.535 0 89.876);
   --reservation-completed-text: oklch(0.772 0 89.876);
   --reservation-cancelled: oklch(0.749 0.171 44.745);
-  --reservation-cancelled-hover: oklch(0.809 0.154 44.745);
-  --reservation-cancelled-foreground: oklch(0.145 0 0);
   --reservation-cancelled-soft: oklch(0.33 0.082 44.745 / 65%);
-  --reservation-cancelled-border: oklch(0.55 0.128 44.745);
   --reservation-cancelled-text: oklch(0.813 0.132 44.745);
   --reservation-rejected: oklch(0.702 0.178 23.026);
-  --reservation-rejected-hover: oklch(0.761 0.163 23.026);
-  --reservation-rejected-foreground: oklch(0.145 0 0);
   --reservation-rejected-soft: oklch(0.32 0.1 23.026 / 65%);
-  --reservation-rejected-border: oklch(0.532 0.134 23.026);
   --reservation-rejected-text: oklch(0.786 0.143 23.026);
   --reservation-quote: oklch(0.694 0.174 305.86);
-  --reservation-quote-hover: oklch(0.754 0.159 305.86);
-  --reservation-quote-foreground: oklch(0.145 0 0);
   --reservation-quote-soft: oklch(0.32 0.105 305.86 / 65%);
-  --reservation-quote-border: oklch(0.526 0.128 305.86);
   --reservation-quote-text: oklch(0.779 0.139 305.86);
   --reservation-declined: oklch(0.704 0.184 346.003);
-  --reservation-declined-hover: oklch(0.764 0.166 346.003);
-  --reservation-declined-foreground: oklch(0.145 0 0);
   --reservation-declined-soft: oklch(0.32 0.1 346.003 / 65%);
-  --reservation-declined-border: oklch(0.533 0.139 346.003);
   --reservation-declined-text: oklch(0.787 0.145 346.003);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.546 0.228 264);
   --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
   --season-1: oklch(0.8 0.145 62);
   --season-2: oklch(0.74 0.14 305);
   --season-3: oklch(0.78 0.105 195);
   --season-4: oklch(0.75 0.145 12);
   --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(68.9% 0.000000000000000238 0deg);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-current: var(--card);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-  --sidebar-hover-light: oklch(1 0 0 / 14%);
-  --sidebar-hover-ring: oklch(1 0 0 / 12%);
-  --sidebar-hover-glow: oklch(1 0 0 / 30%);
-  --sidebar-hover-shadow: oklch(0 0 0 / 40%);
-  --badge-pending-background: oklch(0.776 0.137 57.4 / 18%);
-  --badge-pending-foreground: oklch(0.837 0.116 66.3);
-  --badge-progress-background: oklch(0.641 0.197 253 / 18%);
-  --badge-progress-foreground: oklch(0.828 0.101 230.3);
-  --badge-submitted-background: oklch(0.533 0.269 283.7 / 18%);
-  --badge-submitted-foreground: oklch(0.811 0.101 293.6);
-  --badge-review-background: oklch(0.818 0.151 81 / 18%);
-  --badge-review-foreground: oklch(0.905 0.166 98.1);
-  --badge-success-background: oklch(0.72 0.156 150 / 18%);
-  --badge-success-foreground: oklch(0.871 0.136 154.5);
-  --badge-failed-background: oklch(0.665 0.165 31.6 / 18%);
-  --badge-failed-foreground: oklch(0.808 0.103 19.5);
-  --badge-expired-background: oklch(0.573 0 0 / 22%);
-  --badge-expired-foreground: oklch(0.871 0.006 286);
-  --badge-warning-background: oklch(0.74 0.152 65 / 18%);
-  --badge-warning-foreground: oklch(0.867 0.108 76.3);
-  --badge-gray-background: oklch(0.573 0 0 / 22%);
-  --badge-gray-foreground: oklch(0.871 0.006 286);
-  --badge-promo-background: oklch(0.922 0 0);
-  --badge-promo-foreground: oklch(0.205 0 0);
 
   /* Nucleo Glass icons: the solid "origin" layer flips to light so it stays
      readable on the dark sidebar; the frosted pane keeps its translucent
      defaults. */
   --nc-gradient-1-color-1: #fafafa;
   --nc-gradient-1-color-2: #a1a1aa;
+  /* Inks (see the light block): on dark grounds the bright tokens already read. */
+  --success-ink: oklch(0.696 0.17 162.48);
+  --warning-ink: oklch(0.828 0.189 84.429);
+  /* Red text lifted for the dark grounds (red-300); the stars stay amber. */
+  --destructive-ink: oklch(0.808 0.114 19.571);
+  --rating: oklch(0.828 0.189 84.429);
+  --control: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
+}
+
+/* ---------------------------------------------------------------------------
+   Louez — the back-office art direction (dashboard, onboarding, auth).
+   Scoped to `.theme-lagon` (the historical name of the back-office scope) so
+   storefronts keep their tenant palette. The class sits on the dashboard
+   shell and, while the dashboard is mounted, on <html> too, so portalled
+   menus, dialogs and tooltips inherit it. The full rules live in
+   docs/design/DA.md; in short:
+
+   - Pierre: warm, near-neutral greys. The ground (nav and frame) is one
+     step of stone, the content a white sheet on it.
+   - Encre: the main actions are ink (near black), the text too.
+   - Outremer: ONE colour, and only for what is chosen or put forward: the
+     current page, the selected day, a checked control, links, focus. Never
+     a big surface, never a decoration.
+   - Ciels: the Matière skies, still (textures/ciels/*.webp + a grain tile)
+     or live, in a few moments only (sign in, heads, banners, the
+     assistant). Never behind running text without a measured veil.
+   - Shape: every control is a pill (buttons, fields, selects, tabs, badges);
+     surfaces are 12px (cards, menus, popovers), 20px (dialogs).
+   - Flat: no tinted shadow, no gradient or sheen on a button, a hairline
+     ring instead of a drop shadow at rest.
+   --------------------------------------------------------------------------- */
+.theme-lagon .font-sans,
+.theme-lagon .font-mono,
+.theme-lagon.font-sans {
+  font-family: var(--font-sans);
+}
+
+.theme-lagon .font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-lagon {
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  font-weight: var(--weight-body-regular);
+
+  /* Every colour here is one of Graphical's (apps/web/graphical, edited in
+     the editor: color-1, neutral-1..10, success, warning, error, their
+     generated levels and on-*), or a color-mix of them, so an edit in the
+     editor reaches the screen. color-1 is Outremer, the one colour: a true
+     ultramarine leaning to violet; the neutrals are Pierre, warm greys. */
+
+  /* The pale end of the home header's gradient (the former Outremer 50),
+     kept as a literal until that gradient is decided. */
+  --ecume-soft: #f4f6ff;
+
+  /* Two fixed inks that never flip with the mode: the white pill over a
+     sky, the crop stage (Pierre 100 and 950). */
+  --pierre-100: #f3f1ed;
+  --pierre-950: #100e0b;
+
+  /* Brand tones: the accents of the marketing moments (offers, what's new,
+     an eyebrow over a title), never a control's colour. */
+  --brand-outremer: var(--color-1);
+  --brand-ember: #d9531e;
+  --brand-stone: var(--neutral-9);
+  --brand-eyebrow: oklch(0.45 0.19 350);
+
+  --background: var(--neutral-1);
+  --foreground: var(--neutral-10);
+  --card: var(--neutral-1);
+  /* Chosen = ink, like the actions: the page in course, the chosen day, a
+     ticked box, a link, the focus. Colour is kept for notifications only. */
+  --primary: var(--neutral-10);
+  --primary-ink: var(--neutral-10);
+  --primary-foreground: var(--on-neutral-10);
+  /* The main action is the primary: ink. Hover lifts it a step, press sinks
+     it back. */
+  --primary-hover: var(--neutral-9);
+  /* Ink surfaces follow the primary's ink (light at night), like the tooltip. */
+  --inverse: var(--primary);
+  --inverse-foreground: var(--primary-foreground);
+  --photo-ground: #ffffff;
+  --well-hover: var(--neutral-4);
+  --muted: var(--neutral-3);
+  --muted-foreground: var(--neutral-8);
+  /* The hover layer (ghost buttons, menu rows, sidebar rows, hovered tabs):
+     the ink at a few percent, translucent so it shows on white and on stone
+     alike. Never blue (blue means chosen). */
+  --accent: var(--neutral-10-transparent);
+  /* Info and notification markers (dots, counts, « nouveau »): Outremer. */
+  --info: var(--color-1);
+  --info-foreground: #ffffff;
+  /* As text: Outremer itself, 6.8:1 on white. */
+  --info-ink: var(--color-1);
+  /* Status inks, derived from the editor's fills so they follow its edits:
+     green 6.2:1 on white, amber 5.6:1, red 6.9:1. */
+  --success-ink: color-mix(in oklab, var(--success) 80%, black);
+  --warning-ink: color-mix(in oklab, var(--warning) 65%, black);
+  --destructive-ink: color-mix(in oklab, var(--error) 85%, black);
+  /* Card edges and dividers: Pierre 7 at 26 %, one value in both modes,
+     translucent so it reads on white, on stone and on the dark card alike
+     (1.32:1 on white, 1.31:1 on stone, 1.30:1 on the dark card): lighter
+     than the generated translucent steps (Pierre 6 at 40 % reads 1.36:1),
+     so it is written here and kept out of the editor's role map (`fixed`).
+     The editor's card paint takes the nearest token, Pierre 6 translucent
+     (`surfaceDetails.edgeColor`), and the rule after the dark block keeps
+     the cards on this value. */
+  --border: color-mix(in srgb, var(--neutral-7) 26%, transparent);
+  --input: var(--neutral-5);
+  --ring: var(--neutral-10);
+  /* A control's edge at rest, the way a white pill sits on the page: a
+     half-pixel ring and a breath of shadow (Graphical's `s`). */
+  --hairline: 0 0 0 0.5px oklch(0 0 0 / 14%), var(--shadow-s);
+  --hairline-hover: 0 0 0 0.5px oklch(0 0 0 / 24%), 0 1px 2px oklch(0 0 0 / 6%);
+
+  /* The ground the content sheet sits on: the nav shares it. */
+  --sidebar: var(--neutral-3);
+  /* The current page: the stone a step darker than hover (4.5%). */
+  --sidebar-current: oklch(0 0 0 / 7.5%);
+  --sidebar-border: var(--neutral-5);
+
+  /* Flat: a hairline at rest, a soft neutral lift for what floats. The card
+     edge is the divider colour (`--border`, the editor's colour panel, both
+     modes); the lifts take Graphical's `m` and `l` (the editor's Shadows
+     panel) under a half-pixel ring. */
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-raised: 0 0 0 0.5px oklch(0 0 0 / 12%), var(--shadow-m);
+  --shadow-overlay: 0 0 0 0.5px oklch(0 0 0 / 10%), var(--shadow-l);
+  --shadow-key:
+    0 0 0 0.5px oklch(0 0 0 / 14%), 0 1px 2px oklch(0 0 0 / 6%),
+    0 10px 24px -12px oklch(0 0 0 / 22%);
+
+  --radius: var(--radius-m);
+
+  /* Nucleo Glass, kept for the illustrations (empty states, offer tiles):
+     one hue, the ink of the buttons. The ink (#100e0b) seen through a
+     neutral frosted pane, like the original Outremer set was an ink seen
+     through a pane of its own colour. At night the buttons turn to the
+     light ink, and so do the icons, under a dark smoked pane. The
+     navigation draws line icons. */
+  --glass-ink-1: #3d3a37;
+  --glass-ink-2: #100e0b;
+  --glass-pane-1: #f5f4f2f0;
+  --glass-pane-2: #b4b0abd0;
+  --glass-rim: #ffffff;
+  --nc-gradient-1-color-1: var(--glass-ink-1);
+  --nc-gradient-1-color-2: var(--glass-ink-2);
+  --nc-gradient-2-color-1: var(--glass-pane-1);
+  --nc-gradient-2-color-2: var(--glass-pane-2);
+  --nc-light: var(--glass-rim);
+  /* Edge of an unchecked switch, radio or checkbox (1.4.11 asks 3:1):
+     3.6:1 on white, 3.2:1 on stone, 3.3:1 on the dark card. */
+  --control: var(--neutral-7);
+}
+
+.dark.theme-lagon,
+.dark .theme-lagon {
+  /* Only what differs from the light block: the roles written as
+     var(--neutral-N) there already flip with the mode. */
+  --card: var(--neutral-2);
+  /* The light ink's hover lifts it to white. */
+  --primary-hover: #ffffff;
+  /* Outremer lifted toward white: as text on the dark card, 6.8:1 (color-1
+     itself reads 4.1:1 there). */
+  --info-ink: color-mix(in oklab, var(--color-1) 70%, white);
+  --brand-outremer: color-mix(in oklab, var(--color-1) 70%, white);
+  /* On the dark grounds the green and amber fills already read; red is
+     lifted toward white (9.4:1 on the card). */
+  --success-ink: var(--success);
+  --warning-ink: var(--warning);
+  --destructive-ink: color-mix(in oklab, var(--error) 60%, white);
+  --brand-ember: #f07a45;
+  --brand-eyebrow: oklch(0.86 0.1 350);
+  --photo-ground: #ece9e5;
+  --input: var(--neutral-10-transparent);
+  /* The night lifts stay written here: a Graphical shadow has one opacity for
+     both modes, and on a dark ground the fall needs 60-75% where the day
+     takes 14-28%. The card edge inherits `0 0 0 1px var(--border)`. */
+  --hairline: 0 0 0 0.5px oklch(1 0 0 / 16%);
+  --hairline-hover: 0 0 0 0.5px oklch(1 0 0 / 28%);
+  --sidebar: var(--neutral-1);
+  --sidebar-current: oklch(1 0 0 / 10%);
+  --sidebar-border: var(--neutral-10-transparent);
+  --shadow-raised: 0 0 0 0.5px oklch(1 0 0 / 12%), 0 10px 28px -10px oklch(0 0 0 / 60%);
+  --shadow-overlay: 0 0 0 0.5px oklch(1 0 0 / 10%), 0 28px 70px -24px oklch(0 0 0 / 75%);
+  --shadow-key: 0 0 0 0.5px oklch(1 0 0 / 16%), 0 10px 24px -12px oklch(0 0 0 / 60%);
+  /* At night: the light ink of the buttons under a dark smoked pane. */
+  --glass-ink-1: #ffffff;
+  --glass-ink-2: #c9c4bd;
+  --glass-pane-1: #7a7672d9;
+  --glass-pane-2: #3a3734c7;
+}
+
+/* Back-office cards: Graphical's "cards, outlined" treatment (role-map.json
+   `appearance.initial`), the paint the editor gives every card in
+   development. `:where()` and `!important` as the editor writes them: they
+   beat any utility a card carries (corner-xl, bg-muted, border-t,
+   shadow-none) and still lose to the two rules that settle a card's edge,
+   the one below and `#settings-content` (app/globals.css). */
+:where(.theme-lagon [data-slot="card"]) {
+  background-color: var(--card) !important;
+  background-image: none !important;
+  border-width: 0 !important;
+  border-color: transparent !important;
+  border-radius: var(--radius-l) !important;
+  box-shadow: var(--border-shadow-s) !important;
+}
+
+/* A card that asks for `shadow-card` keeps it (`--border`): more specific,
+   this outranks the theme's edge ring above. */
+.theme-lagon [data-slot="card"].shadow-card {
+  box-shadow: var(--shadow-card) !important;
+}
+
+/* Headings: Inter at its display optical size and tighter than the body, the
+   way the brand speaks (one family, no second face). DA.md sets titles at
+   500, the display role's medium. Unlayered on purpose: it settles the
+   `font-heavy` or `font-semibold` a heading's classes carry. */
+.theme-lagon :is(h1, h2) {
+  font-weight: var(--weight-display-medium);
+  letter-spacing: var(--tracking-xs);
+}
+
+.theme-lagon h3 {
+  font-weight: var(--weight-display-medium);
+  letter-spacing: var(--tracking-s);
+}
+
+/* Tailwind's `font-semibold` and `font-bold`, where they remain (previews,
+   device artwork, `data-*:` states), follow DA.md in the back office:
+   semibold is the body's heavy (560) and bold sits 60 above it (620). Set on
+   the variables, so the state variants follow too. */
+.theme-lagon {
+  --font-weight-semibold: var(--weight-body-heavy);
+  --font-weight-bold: calc(var(--weight-body-heavy) + 60);
+}
+
+/* Status colours, back office: one hue per state (amber, violet, green,
+   blue, red; done and declined are stone). These are today's values, kept as
+   they are in wave 3 while the status covers moved to the Matière Ciels; a
+   dev-only switcher (`?statuts=`) compares the proposed palettes before one
+   is chosen. They paint the calendar's blocks, the list's edge and the badge's
+   dot (`--status-dot-*`); a status badge itself is a stone pill with ink
+   words, the colour lives in its dot only. */
+.theme-lagon {
+  --reservation-pending: oklch(0.78 0.15 70);
+  --reservation-pending-soft: oklch(0.965 0.0255 70);
+  --reservation-pending-text: oklch(0.5 0.12 70);
+  --reservation-quote: oklch(0.58 0.17 295);
+  --reservation-quote-soft: oklch(0.965 0.0289 295);
+  --reservation-quote-text: oklch(0.47 0.136 295);
+  --reservation-confirmed: oklch(0.58 0.13 158);
+  --reservation-confirmed-soft: oklch(0.965 0.0221 158);
+  --reservation-confirmed-text: oklch(0.47 0.104 158);
+  --reservation-ongoing: oklch(0.58 0.17 262);
+  --reservation-ongoing-soft: oklch(0.965 0.0289 262);
+  --reservation-ongoing-text: oklch(0.47 0.136 262);
+  --reservation-completed: oklch(0.58 0.006 75);
+  --reservation-completed-soft: oklch(0.965 0.00102 75);
+  --reservation-completed-text: oklch(0.47 0.0048 75);
+  --reservation-cancelled: oklch(0.58 0.17 22);
+  --reservation-cancelled-soft: oklch(0.965 0.0289 22);
+  --reservation-cancelled-text: oklch(0.47 0.136 22);
+  --reservation-rejected: oklch(0.58 0.17 22);
+  --reservation-rejected-soft: oklch(0.965 0.0289 22);
+  --reservation-rejected-text: oklch(0.47 0.136 22);
+  --reservation-declined: oklch(0.58 0.006 75);
+  --reservation-declined-soft: oklch(0.965 0.00102 75);
+  --reservation-declined-text: oklch(0.47 0.0048 75);
+  --status-dot-pending: oklch(0.62 0.15 65);
+  --status-dot-quote: oklch(0.58 0.17 295);
+  --status-dot-confirmed: oklch(0.58 0.13 158);
+  --status-dot-ongoing: oklch(0.58 0.17 262);
+  --status-dot-done: oklch(0.58 0.006 75);
+  --status-dot-cancelled: oklch(0.58 0.17 22);
+}
+
+.dark .theme-lagon,
+.dark.theme-lagon {
+  --reservation-pending: oklch(0.72 0.15 70);
+  --reservation-pending-soft: oklch(0.32 0.06 70 / 65%);
+  --reservation-pending-text: oklch(0.84 0.09 70);
+  --reservation-quote: oklch(0.72 0.17 295);
+  --reservation-quote-soft: oklch(0.32 0.068 295 / 65%);
+  --reservation-quote-text: oklch(0.84 0.102 295);
+  --reservation-confirmed: oklch(0.72 0.13 158);
+  --reservation-confirmed-soft: oklch(0.32 0.052 158 / 65%);
+  --reservation-confirmed-text: oklch(0.84 0.078 158);
+  --reservation-ongoing: oklch(0.72 0.17 262);
+  --reservation-ongoing-soft: oklch(0.32 0.068 262 / 65%);
+  --reservation-ongoing-text: oklch(0.84 0.102 262);
+  --reservation-completed: oklch(0.72 0.006 75);
+  --reservation-completed-soft: oklch(0.32 0.0024 75 / 65%);
+  --reservation-completed-text: oklch(0.84 0.0036 75);
+  --reservation-cancelled: oklch(0.72 0.17 22);
+  --reservation-cancelled-soft: oklch(0.32 0.068 22 / 65%);
+  --reservation-cancelled-text: oklch(0.84 0.102 22);
+  --reservation-rejected: oklch(0.72 0.17 22);
+  --reservation-rejected-soft: oklch(0.32 0.068 22 / 65%);
+  --reservation-rejected-text: oklch(0.84 0.102 22);
+  --reservation-declined: oklch(0.72 0.006 75);
+  --reservation-declined-soft: oklch(0.32 0.0024 75 / 65%);
+  --reservation-declined-text: oklch(0.84 0.0036 75);
+  --status-dot-pending: oklch(0.76 0.15 65);
+  --status-dot-quote: oklch(0.76 0.17 295);
+  --status-dot-confirmed: oklch(0.76 0.13 158);
+  --status-dot-ongoing: oklch(0.76 0.17 262);
+  --status-dot-done: oklch(0.76 0.006 75);
+  --status-dot-cancelled: oklch(0.76 0.17 22);
+}
+
+/* Badges: one shape for every badge, whatever it says. A pill, 22px high,
+   12px words at 500, one marker (a dot or a 12px icon) 6px from the words.
+   Three readings, told by the ground and the marker, never by the shape:
+   - a status: a stone pill, ink words, a 6px dot of the state's colour (its
+     icon steps aside, the dot says it);
+   - a fact (where a booking came from, paid, signed): a stone pill, ink
+     words, its icon in the secondary ink;
+   - something to do (contract unsigned, a payment owed): the alert's tinted
+     wash, its ink and icon, so the eye finds it in a row of stone.
+   Small badges and counters (`sm`, `xs`, `count`) keep their own compact
+   shape and get no dot. `data-badge` because a tooltip's trigger takes over
+   `data-slot`. */
+.theme-lagon [data-badge]:not([data-size="sm"], [data-size="xs"], [data-size="count"]) {
+  min-height: 1.375rem;
+  border-radius: var(--radius-full);
+  padding-inline: var(--space-l);
+  font-size: var(--size-s);
+  letter-spacing: var(--letter-spacing-s);
+  line-height: var(--line-s);
+  font-weight: var(--weight-body-medium);
+  gap: var(--space-s);
+}
+
+.theme-lagon
+  [data-badge]:not([data-size="sm"], [data-size="xs"], [data-size="count"]):is(
+    [data-status],
+    :has(> svg)
+  ) {
+  padding-inline: var(--space-m) var(--space-l);
+}
+
+.theme-lagon [data-badge]:not([data-size="sm"], [data-size="xs"], [data-size="count"]) > svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  opacity: 1;
+}
+
+.theme-lagon
+  [data-badge]:not([data-size="sm"], [data-size="xs"], [data-size="count"]):is(
+    [data-tone="status"],
+    [data-tone="fact"]
+  ) {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.theme-lagon [data-badge][data-tone="fact"] > svg {
+  color: var(--muted-foreground);
+}
+
+.theme-lagon
+  [data-badge][data-status]:not([data-size="sm"], [data-size="xs"], [data-size="count"])::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: var(--radius-full);
+  background-color: var(--status-dot);
+}
+
+/* The dot stands in for the icon; `xs` and `count` have no dot, so they
+   keep theirs. */
+.theme-lagon [data-badge][data-status]:not([data-size="xs"], [data-size="count"]) > svg {
+  display: none;
+}
+
+.theme-lagon [data-badge][data-status="pending"] {
+  --status-dot: var(--status-dot-pending);
+}
+.theme-lagon [data-badge][data-status="quote"] {
+  --status-dot: var(--status-dot-quote);
+}
+.theme-lagon [data-badge][data-status="confirmed"] {
+  --status-dot: var(--status-dot-confirmed);
+}
+.theme-lagon [data-badge][data-status="ongoing"] {
+  --status-dot: var(--status-dot-ongoing);
+}
+.theme-lagon [data-badge][data-status="done"] {
+  --status-dot: var(--status-dot-done);
+}
+.theme-lagon [data-badge][data-status="cancelled"] {
+  --status-dot: var(--status-dot-cancelled);
+}
+
+/* Dark: `text-primary` takes `--primary-ink` (today the same light ink as
+   `--primary`; kept so a coloured primary can return in one place). Same specificity as the utility and later in
+   the layer, so other `hover:` / `data-*:` colours still win; a chip that
+   keeps a white ground (`bg-primary-foreground`) keeps the true primary. */
+@layer utilities {
+  :where(.dark .theme-lagon, .dark.theme-lagon) .text-primary:where(:not(.bg-primary-foreground)),
+  :where(.dark .theme-lagon, .dark.theme-lagon) .hover\:text-primary:hover,
+  :where(.dark .theme-lagon, .dark.theme-lagon) .data-active\:text-primary[data-active],
+  :where(.dark .theme-lagon, .dark.theme-lagon) .data-checked\:text-primary[data-checked],
+  :where(.dark .theme-lagon, .dark.theme-lagon) .data-pressed\:text-primary[data-pressed],
+  :where(.dark .theme-lagon, .dark.theme-lagon) .aria-expanded\:text-primary[aria-expanded="true"],
+  :where(.dark .theme-lagon, .dark.theme-lagon) .group:hover .group-hover\:text-primary {
+    color: var(--primary-ink);
+  }
+}
+
+/* Green, amber, red and info used as TEXT take their ink: the bright
+   tokens read 3.7:1 (green) and 1.9:1 (amber) on white, red sits below 4.5:1
+   on its own tint and on stone, Outremer at 4.1:1 on the dark card. The ink
+   is the same hue, dark enough by day and lifted by night. Fills, borders
+   and icons drawn with bg-/border-/fill- (and the `[&>svg]:` and toast-icon
+   variants) keep the bright token. The variants below are the ones the code
+   writes on words: hover, focus, a highlighted menu row, a destructive menu
+   item, a label in error. */
+@layer utilities {
+  .text-success {
+    color: var(--success-ink);
+  }
+  .text-warning {
+    color: var(--warning-ink);
+  }
+  .text-destructive,
+  .focus\:text-destructive:focus,
+  .data-highlighted\:text-destructive[data-highlighted],
+  .data-\[variant\=destructive\]\:text-destructive[data-variant="destructive"],
+  .data-\[variant\=destructive\]\:data-highlighted\:text-destructive[data-variant="destructive"][data-highlighted],
+  .data-\[error\=true\]\:text-destructive[data-error="true"] {
+    color: var(--destructive-ink);
+  }
+  /* Like Tailwind's own `hover:`, only where a pointer can hover. */
+  @media (hover: hover) {
+    .hover\:text-destructive:hover {
+      color: var(--destructive-ink);
+    }
+  }
+  .text-info {
+    color: var(--info-ink);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Ciels — the brand's skies: the thirteen Matière Ciels
+   (apps/web/lib/matieres/ciels.ts), still or live (DA.md, « Ciels »).
+   Still: `sky sky-ciel-<name>`, pure CSS, the sky's first frame as a WebP
+   (public/images/textures/ciels) under a grain tile blended in overlay, so
+   the grain stays sharp at any size and on retina screens. Live:
+   <Ciel name animated> (apps/web/components/shared/ciel.tsx) draws the sky
+   with WebGL under the same veil and grain. Rare: one live sky per view.
+   Text never sits on a sky without a measured veil; most moments put a
+   white pill or card on it instead. The element brings its own
+   `relative overflow-hidden` (or `absolute`): these rules set no position.
+   In the components layer, so a utility can tune `--sky-veil`,
+   `--sky-grain`, `--sky-size` or `--sky-position`.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .sky {
+    --sky-veil: transparent;
+    --sky-grain: 0.32;
+    isolation: isolate;
+  }
+
+  /* By night every sky dims a step. */
+  .dark .sky,
+  .dark.sky {
+    --sky-veil: oklch(0.16 0.01 75 / 28%);
+  }
+
+  /* `sky-ciel-terre-cuite` for Terre cuite. A still is redrawn when a
+     palette, a seed or the look changes. */
+  .sky-ciel-braise {
+    --sky-image: url("/images/textures/ciels/braise.webp");
+  }
+  .sky-ciel-prune {
+    --sky-image: url("/images/textures/ciels/prune.webp");
+  }
+  .sky-ciel-jade {
+    --sky-image: url("/images/textures/ciels/jade.webp");
+  }
+  .sky-ciel-violet {
+    --sky-image: url("/images/textures/ciels/violet.webp");
+  }
+  .sky-ciel-mousse {
+    --sky-image: url("/images/textures/ciels/mousse.webp");
+  }
+  .sky-ciel-outremer {
+    --sky-image: url("/images/textures/ciels/outremer.webp");
+  }
+  .sky-ciel-bleu {
+    --sky-image: url("/images/textures/ciels/bleu.webp");
+  }
+  .sky-ciel-lagon {
+    --sky-image: url("/images/textures/ciels/lagon.webp");
+  }
+  .sky-ciel-ambre {
+    --sky-image: url("/images/textures/ciels/ambre.webp");
+  }
+  .sky-ciel-terre-cuite {
+    --sky-image: url("/images/textures/ciels/terre-cuite.webp");
+  }
+  .sky-ciel-corail {
+    --sky-image: url("/images/textures/ciels/corail.webp");
+  }
+  .sky-ciel-grenat {
+    --sky-image: url("/images/textures/ciels/grenat.webp");
+  }
+  .sky-ciel-ardoise {
+    --sky-image: url("/images/textures/ciels/ardoise.webp");
+  }
+  .sky-ciel-nuit {
+    --sky-image: url("/images/textures/ciels/nuit.webp");
+  }
+
+  /* The sky and its veil. */
+  .sky::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: linear-gradient(var(--sky-veil), var(--sky-veil)), var(--sky-image);
+    background-size: var(--sky-size, cover);
+    background-position: var(--sky-position, center);
+  }
+
+  /* A live sky: its canvas (z-index -2) holds the picture, this layer only
+     the veil, so the veil and the grain lie over the moving sky too. */
+  .sky[data-sky-live]::before {
+    background-image: linear-gradient(var(--sky-veil), var(--sky-veil));
+  }
+
+  /* The grain: a 192px noise tile in overlay over the sky, still or live. */
+  .sky::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url("/images/textures/grain.png");
+    background-size: 192px 192px;
+    mix-blend-mode: overlay;
+    opacity: var(--sky-grain);
+  }
+}
+
+/* The dashboard's ground: flat stone, shared by the nav and the frame
+   around the white content sheet. No sky here: the brand speaks in the
+   moments, the tool stays quiet. */
+.sky-ground {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--sidebar);
+}
+
+/* The nav column sits straight on the ground (no card, no glass): its rows
+   keep the page's 10px rhythm on top, left and bottom. */
+.sky-ground [data-slot="sidebar-container"] {
+  padding: var(--space-l) var(--space-zero) var(--space-l) var(--space-l);
+}
+
+/* Navigation "subtle" (role-map.json `appearance.initial`): the nav one step
+   lighter than the ground. The desktop column is transparent over
+   `.sky-ground`, so only the mobile sheet (bg-sidebar) shows it. */
+.theme-lagon :is([data-slot="sidebar-container"], [data-sidebar="sidebar"]) {
+  --sidebar: var(--neutral-2);
+}
+
+.sky-ground [data-slot="sidebar"]:not([data-mobile]) {
+  --sidebar-width: 17rem;
+}
+
+.sky-ground [data-state="expanded"] [data-slot="sidebar-inner"] {
+  padding: var(--space-xs) var(--space-s) var(--space-m) var(--space-xs);
+}
+
+/* ---------------------------------------------------------------------------
+   Formes — one shape per family, in the back office only. Unlayered on
+   purpose: a family moves as one (shape, ring, height), whatever one-off
+   radius a screen passed in `className`.
+     controls  → pill: fields, selects, comboboxes, tabs, toggles, badges,
+                 chips, segmented controls, quantity fields
+     textarea, rich-text editor → 16px (multi-line text cannot sit in a pill)
+     menus, popovers, select lists → 12px, their rows 8px
+     tooltips  → 8px, ink
+     dialogs, sheets' panels → 20px
+   --------------------------------------------------------------------------- */
+.theme-lagon
+  :is(
+    [data-slot="input-control"],
+    [data-slot="select-trigger"],
+    [data-slot="input-group"]:not(:has(textarea)),
+    [data-slot="combobox-chips"],
+    [data-slot="sidebar-input"],
+    [data-slot="toggle-group"],
+    [data-slot="toggle"],
+    [data-slot="badge"],
+    [data-slot="chip"],
+    [data-slot="segmented-control"],
+    [data-slot="segmented-control-item"],
+    :where([data-slot="input-quantity"][data-variant="field"]) [data-slot="input-quantity-group"]
+  ),
+.theme-lagon
+  :is(
+    [data-slot="input-control"],
+    [data-slot="select-trigger"],
+    [data-slot="input-group"]:not(:has(textarea)),
+    [data-slot="combobox-chips"],
+    :where([data-slot="input-quantity"][data-variant="field"]) [data-slot="input-quantity-group"]
+  )::before {
+  border-radius: var(--radius-full);
+}
+
+/* A field's text keeps clear of the round end. */
+.theme-lagon [data-slot="input-control"] > [data-slot="input"] {
+  padding-inline: var(--space-xl);
+}
+
+.theme-lagon [data-slot="select-trigger"] {
+  padding-inline: var(--space-xl) var(--space-l);
+}
+
+.theme-lagon
+  :is(
+    [data-slot="textarea-control"],
+    [data-slot="rich-text-editor"],
+    [data-slot="input-group"]:has(textarea)
+  ),
+.theme-lagon :is([data-slot="textarea-control"], [data-slot="input-group"]:has(textarea))::before {
+  border-radius: var(--radius-xl);
+}
+
+/* Badges: a pill, a medium label, a little more room either side. Counters
+   and `xs` badges keep their own compact padding (`:where`, so the rule
+   keeps its weight under the `[data-badge]` rules above). */
+.theme-lagon [data-slot="badge"]:where(:not([data-size="xs"], [data-size="count"])) {
+  padding-inline: var(--space-m);
+  font-weight: var(--weight-body-medium);
+  letter-spacing: var(--tracking-l);
+}
+
+/* Floating lists and panels. A select, combobox or autocomplete draws its
+   surface on a wrapper (`*-surface`), not on the popup: it takes the 12px
+   too, so its 8px rows stay concentric (8 + the list's 4px inset = 12). */
+.theme-lagon
+  :is(
+    [data-slot="menu-popup"],
+    [data-slot="menu-sub-content"],
+    [data-slot="popover-popup"],
+    [data-slot="select-popup"],
+    [data-slot="select-surface"],
+    [data-slot="combobox-popup"],
+    [data-slot="combobox-surface"],
+    [data-slot="autocomplete-popup"],
+    [data-slot="autocomplete-surface"],
+    [data-slot="preview-card-content"]
+  ),
+.theme-lagon
+  :is(
+    [data-slot="menu-popup"],
+    [data-slot="menu-sub-content"],
+    [data-slot="popover-popup"],
+    [data-slot="select-popup"],
+    [data-slot="combobox-popup"],
+    [data-slot="autocomplete-popup"],
+    [data-slot="preview-card-content"]
+  )::before {
+  border-radius: var(--radius-l);
+}
+
+.theme-lagon
+  :is(
+    [data-slot="menu-popup"],
+    [data-slot="menu-sub-content"],
+    [data-slot="popover-popup"],
+    [data-slot="select-popup"],
+    [data-slot="combobox-popup"],
+    [data-slot="autocomplete-popup"],
+    [data-slot="preview-card-content"]
+  ) {
+  border-color: transparent;
+}
+
+.theme-lagon
+  :is(
+    [data-slot="menu-item"],
+    [data-slot="menu-checkbox-item"],
+    [data-slot="menu-radio-item"],
+    [data-slot="menu-sub-trigger"],
+    [data-slot="select-item"],
+    [data-slot="combobox-item"],
+    [data-slot="autocomplete-item"],
+    [data-slot="command-item"]
+  ) {
+  border-radius: var(--radius-m);
+}
+
+/* Tooltips: a small ink label, no border. */
+.theme-lagon [data-slot="tooltip-popup"],
+.theme-lagon [data-slot="tooltip-popup"]::before {
+  border-radius: var(--radius-m);
+}
+
+.theme-lagon [data-slot="tooltip-popup"] {
+  border-color: transparent;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+
+/* Dialogs. */
+.theme-lagon :is([data-slot="dialog-popup"], [data-slot="command-dialog-popup"]),
+.theme-lagon :is([data-slot="dialog-popup"], [data-slot="command-dialog-popup"])::before {
+  border-radius: var(--radius-xl);
+}
+
+/* Tabs — one family: the chosen tab is a white pill. In a well (default) the
+   well is stone; without one (the former underline) the pill sits on the
+   page with its hairline, the way the brand's filters do. */
+.theme-lagon [data-slot="tabs-list"][data-variant="default"] {
+  border-radius: var(--radius-full);
+  padding: var(--space-xs);
+}
+
+.theme-lagon [data-slot="tabs-list"] [data-slot="tabs-tab"] {
+  border-radius: var(--radius-full);
+  padding-inline: var(--space-xl);
+}
+
+.theme-lagon [data-slot="tabs-list"][data-variant="default"] [data-slot="tab-indicator"] {
+  border-radius: var(--radius-full);
+  background-color: var(--card);
+  box-shadow: var(--hairline);
+}
+
+/* A column of tabs is no pill: stretched tall, a full radius turned the well
+   into a disc. The column is a rectangle whose corners stay concentric with
+   its tabs (list radius = tab radius + the inset between them). */
+.theme-lagon [data-slot="tabs-list"][data-orientation="vertical"] [data-slot="tabs-tab"],
+.theme-lagon [data-slot="tabs-list"][data-orientation="vertical"] [data-slot="tab-indicator"] {
+  border-radius: var(--radius-m);
+  padding-inline: var(--space-m);
+}
+
+.theme-lagon [data-slot="tabs-list"][data-variant="default"][data-orientation="vertical"] {
+  border-radius: calc(var(--radius-m) + var(--space-xs));
+}
+
+.theme-lagon
+  [data-slot="tabs-list"][data-variant="underline"][data-orientation="horizontal"]
+  [data-slot="tab-indicator"] {
+  top: 0;
+  bottom: auto;
+  height: var(--active-tab-height);
+  translate: var(--active-tab-left) var(--active-tab-top);
+  z-index: -1;
+  border-radius: var(--radius-full);
+  background-color: var(--card);
+  box-shadow: var(--hairline);
+}
+
+/* In the dark the card is darker than the well: the chosen pill rises a step
+   above the well instead, or it would sink into it. */
+:is(.dark .theme-lagon, .dark.theme-lagon)
+  [data-slot="tabs-list"][data-variant][data-orientation]
+  [data-slot="tab-indicator"] {
+  background-color: var(--neutral-5);
+}
+
+/* The pill sits under the labels (z-index -1): the list is its own stacking
+   context, so a white scrolling parent (mobile) cannot cover it. */
+.theme-lagon [data-slot="tabs-list"][data-variant="underline"] {
+  isolation: isolate;
+}
+
+/* No preview line under the pill family. */
+.theme-lagon [data-slot="tabs-list"][data-variant="underline"] [data-slot="tabs-tab"]::after {
+  display: none;
+}
+
+.theme-lagon
+  [data-slot="tabs-list"][data-variant="underline"]
+  [data-slot="tabs-tab"]:not([data-active]):hover {
+  background-color: var(--accent);
+}
+
+/* Checked controls are chosen: Outremer. */
+.theme-lagon [data-slot="checkbox"] {
+  border-radius: var(--radius-s);
+}
+
+/* Calendar — the chosen day is an Outremer disc, a range an Outremer wash,
+   today an Outremer figure (no fill: the fill means chosen). */
+.theme-lagon
+  [data-slot="calendar"]
+  :is([data-selected-single="true"], [data-range-start="true"], [data-range-end="true"]) {
+  border-radius: 9999px;
+}
+
+.theme-lagon [data-slot="calendar"] [data-range-middle="true"] {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.theme-lagon [data-slot="calendar"] .rdp-range_start,
+.theme-lagon [data-slot="calendar"] .rdp-range_end,
+.theme-lagon [data-slot="calendar"] .rdp-range_middle {
+  background-color: var(--muted);
+}
+
+.dark .theme-lagon [data-slot="calendar"] [data-range-middle="true"],
+.dark .theme-lagon [data-slot="calendar"] :is(.rdp-range_start, .rdp-range_end, .rdp-range_middle) {
+  background-color: oklch(1 0 0 / 10%);
+  color: var(--foreground);
+}
+
+.theme-lagon [data-slot="calendar"] .rdp-today:not([data-selected="true"]) {
+  background-color: transparent;
+}
+
+.theme-lagon [data-slot="calendar"] .rdp-today:not([data-selected="true"]) button {
+  color: var(--foreground);
+  font-weight: 600;
+  /* Chosen is ink now, so today needs a mark that is not a colour: an
+     underline (a filled disc would read as « chosen »). */
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* Links inside running text are ink like the words around them: an
+   underline tells them apart (WCAG 1.4.1), light at rest and full on hover.
+   Standalone links (« Voir tout → ») are told by their place and arrow. */
+.theme-lagon :is(p, dd) a {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.theme-lagon :is(p, dd) a:hover {
+  text-decoration-color: currentColor;
 }
 
 @layer base {
+  @media (prefers-reduced-motion: reduce) {
+    /* Arrivals keep their fade and lose their travel. */
+    .animate-enter {
+      animation-name: lagon-fade;
+    }
+  }
+
+  @keyframes lagon-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
   * {
     @apply border-border outline-ring/50;
   }

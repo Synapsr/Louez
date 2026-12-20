@@ -25,8 +25,10 @@ import {
   StarIcon,
   StoreIcon,
   TagIcon,
+  TeamIcon,
   TerminalIcon,
   TruckIcon,
+  UserCircleIcon,
   UsersIcon,
 } from "@louez/ui/icons";
 
@@ -53,10 +55,24 @@ export type SettingsNavigationItem = {
    * (lib/billing/billing-access.ts), which need the service.
    */
   requiresBillingPages?: boolean;
+  /**
+   * Hidden while Louez's own billing still bills this store (legacyBillingEnabled):
+   * its card lives in the subscription, the page would have nothing to show.
+   */
+  hiddenWithLegacyBilling?: boolean;
   /** Hidden unless the store's electronic-invoicing rollout flag is on. */
   requiresElectronicInvoicing?: boolean;
   searchPaths: string[];
 };
+
+/**
+ * The settings pages that can carry the "À terminer" marker: a feature the
+ * merchant started and left unfinished (app/(dashboard)/dashboard/settings/unfinished-setups.ts).
+ */
+export type SettingsNavigationUnfinishedId = "invoicing" | "review-booster";
+
+/** Opens the company settings on a computer and the list of settings pages on a phone. */
+export const SETTINGS_ROOT_HREF = "/dashboard/settings";
 
 export const SETTINGS_NAVIGATION_GROUPS: SettingsNavigationGroupId[] = [
   "store",
@@ -79,11 +95,15 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
   },
   {
     id: "store",
-    href: "/dashboard/settings",
+    href: "/dashboard/settings/company",
     icon: BuildingIcon,
     labelPath: "dashboard.settings.company",
     descriptionPath: "dashboard.settings.companySettings.description",
-    searchPaths: ["dashboard.settings.storeSettings", "dashboard.settings.billingAddress"],
+    searchPaths: [
+      "dashboard.settings.storeSettings",
+      "dashboard.settings.companySettings",
+      "dashboard.settings.billingAddress",
+    ],
     group: "store",
     navigation: true,
   },
@@ -341,6 +361,29 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     group: "communication",
     navigation: false,
   },
+  // The account and the team have pages of their own, outside the settings
+  // (the user menu, the sidebar). They stay out of this menu but the search
+  // finds them: "mot de passe" or "inviter" is looked for here too.
+  {
+    id: "account",
+    href: "/dashboard/account",
+    icon: UserCircleIcon,
+    labelPath: "dashboard.settings.accountSettings.title",
+    descriptionPath: "dashboard.settings.accountSettings.description",
+    searchPaths: ["dashboard.settings.accountSettings"],
+    group: "accountData",
+    navigation: false,
+  },
+  {
+    id: "team",
+    href: "/dashboard/team",
+    icon: TeamIcon,
+    labelPath: "dashboard.team.title",
+    descriptionPath: "dashboard.team.description",
+    searchPaths: ["dashboard.team"],
+    group: "accountData",
+    navigation: false,
+  },
   {
     id: "subscription",
     href: "/dashboard/settings/subscription",
@@ -364,6 +407,7 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     group: "accountData",
     navigation: true,
     requiresBillingPages: true,
+    hiddenWithLegacyBilling: true,
   },
   {
     id: "export",
@@ -389,6 +433,13 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
   },
 ];
 
+/**
+ * The entries that open the full-screen online store editor rather than a page
+ * of the dashboard: they carry the "other space" icon of « Voir ma boutique ».
+ */
+export const opensOnlineStoreEditor = (href: string) =>
+  href === "/online-store" || href.startsWith("/online-store/");
+
 /** The items this viewer may see on this instance. */
 export const filterSettingsNavigationItems = ({
   billingEnabled,
@@ -409,5 +460,6 @@ export const filterSettingsNavigationItems = ({
       (!item.requiresBilling || billingEnabled) &&
       (!item.requiresLegacyBilling || legacyBillingEnabled) &&
       (!item.requiresBillingPages || billingPagesEnabled) &&
+      (!item.hiddenWithLegacyBilling || !legacyBillingEnabled) &&
       (!item.requiresElectronicInvoicing || electronicInvoicingEnabled),
   );

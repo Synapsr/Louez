@@ -1,4 +1,13 @@
-import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@louez/ui";
+import {
+  Alert,
+  AlertDescription,
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@louez/ui";
+import { TriangleAlertIcon } from "@louez/ui/icons";
 
 interface HandoffCardProps {
   title: string;
@@ -13,17 +22,18 @@ interface HandoffCardProps {
 /** The one card of a handoff page: what this step is, and what to do now. */
 export const HandoffCard = ({ title, description, note, children }: HandoffCardProps) => (
   <Card>
-    <CardHeader className="space-y-2 p-5 sm:p-6">
-      <CardTitle className="text-xl">{title}</CardTitle>
+    <CardHeader className="space-y-m p-xxl sm:p-xxl">
+      <CardTitle className="text-body-xl">{title}</CardTitle>
       {description && <CardDescription>{description}</CardDescription>}
       {note && (
-        <p className="text-destructive text-sm" role="alert">
-          {note}
-        </p>
+        <Alert variant="error">
+          <TriangleAlertIcon />
+          <AlertDescription>{note}</AlertDescription>
+        </Alert>
       )}
     </CardHeader>
     {children && (
-      <CardFooter className="flex flex-col gap-2 p-5 pt-0 sm:flex-row sm:justify-end sm:p-6 sm:pt-0">
+      <CardFooter className="flex flex-col gap-m p-xxl pt-zero sm:flex-row sm:justify-end sm:p-xxl sm:pt-zero">
         {children}
       </CardFooter>
     )}

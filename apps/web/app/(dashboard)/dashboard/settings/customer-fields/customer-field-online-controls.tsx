@@ -4,9 +4,9 @@ import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { CUSTOMER_FIELD_COLLECT_MODES, CUSTOMER_FIELD_TARGET_MODES } from "@louez/types";
-import { Label } from "@louez/ui";
+import { Alert, AlertDescription, Label } from "@louez/ui";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
-import { PanelSegmentedControl } from "@/components/online-store/panel/panel-segmented-control";
 import { PanelSwitchRow } from "@/components/online-store/panel/panel-switch-row";
 
 import { CustomerFieldTargetPicker } from "./customer-field-target-picker";
@@ -47,37 +47,43 @@ export const CustomerFieldOnlineControls = ({
   const targetsHelpId = `${idPrefix}-targets-help`;
 
   const collectControl = (
-    <div className="space-y-2">
+    <div className="space-y-m">
       <Label>{t("collect")}</Label>
-      <PanelSegmentedControl
+      <SegmentedControl
+        fullWidth
         aria-label={t("collect")}
         value={value.collectMode}
-        options={CUSTOMER_FIELD_COLLECT_MODES.filter(
-          (mode) => allowsRequired || mode !== "required",
-        ).map((mode) => ({
-          value: mode,
-          label: t(`collectModes.${mode}`),
-        }))}
-        onChange={(collectMode) => onChange(patchOnlineSettings(value, { collectMode }))}
-      />
-      <p className="text-muted-foreground text-xs">
+        onValueChange={(collectMode) => onChange(patchOnlineSettings(value, { collectMode }))}
+      >
+        {CUSTOMER_FIELD_COLLECT_MODES.filter((mode) => allowsRequired || mode !== "required").map(
+          (mode) => (
+            <SegmentedControlItem key={mode} value={mode}>
+              {t(`collectModes.${mode}`)}
+            </SegmentedControlItem>
+          ),
+        )}
+      </SegmentedControl>
+      <p className="text-muted-foreground text-body-s">
         {asked ? t(`collectHelp.${scopeKey}.${value.collectMode}`) : t("collectHelp.never")}
       </p>
     </div>
   );
 
   const targetControl = showsTargetChoice({ carriesItems, collectMode: value.collectMode }) && (
-    <div className="space-y-2">
+    <div className="space-y-m">
       <Label htmlFor={`${idPrefix}-targets`}>{t("target")}</Label>
-      <PanelSegmentedControl
+      <SegmentedControl
+        fullWidth
         aria-label={t("target")}
         value={value.targetMode}
-        options={CUSTOMER_FIELD_TARGET_MODES.map((mode) => ({
-          value: mode,
-          label: t(`targetModes.${mode}`),
-        }))}
-        onChange={(targetMode) => onChange(patchOnlineSettings(value, { targetMode }))}
-      />
+        onValueChange={(targetMode) => onChange(patchOnlineSettings(value, { targetMode }))}
+      >
+        {CUSTOMER_FIELD_TARGET_MODES.map((mode) => (
+          <SegmentedControlItem key={mode} value={mode}>
+            {t(`targetModes.${mode}`)}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
       {value.targetMode === "products" && (
         <CustomerFieldTargetPicker
           id={`${idPrefix}-targets`}
@@ -87,15 +93,13 @@ export const CustomerFieldOnlineControls = ({
         />
       )}
       {value.targetMode === "products" && value.targets.length === 0 ? (
-        <p
-          id={targetsHelpId}
-          className="text-badge-warning-foreground flex items-start gap-1.5 text-xs font-medium"
-        >
-          <TriangleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
-          {t("targetsNone")}
-        </p>
+        // An alert, not a hint: as it stands the field reaches no booking.
+        <Alert id={targetsHelpId} variant="warning" role="status">
+          <TriangleAlert aria-hidden />
+          <AlertDescription>{t("targetsNone")}</AlertDescription>
+        </Alert>
       ) : (
-        <p id={targetsHelpId} className="text-muted-foreground text-xs">
+        <p id={targetsHelpId} className="text-muted-foreground text-body-s">
           {t(`targetHelp.${scopeKey}.${value.targetMode}`)}
         </p>
       )}
@@ -103,11 +107,11 @@ export const CustomerFieldOnlineControls = ({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-xxl">
       {targetsFirst ? targetControl : collectControl}
       {targetsFirst ? collectControl : targetControl}
 
-      <div className="border-t pt-4">
+      <div className="edge-t-s pt-xl">
         <PanelSwitchRow
           id={`${idPrefix}-customer-editable`}
           label={t("customerEditable")}

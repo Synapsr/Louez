@@ -1,25 +1,37 @@
 "use client";
 
-import { useMemo } from "react";
+import { type ComponentProps, type ReactNode, useMemo } from "react";
 
-import { PenLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingMode } from "@louez/types";
-import { Button, Card, CardContent } from "@louez/ui";
 import type { StockQuantityLimit } from "@louez/utils";
 
-import { ProductAddCombobox } from "@/components/dashboard/product-add-combobox";
-
-import type { AvailabilityWarning, Product, ReservationCalculations } from "../types";
+import { ReservationAddActions } from "../../../new/components/new-reservation-add-actions";
+import { ReservationLineList } from "../../../new/components/new-reservation-line-card";
+import { ReadingSection } from "../../reservation-reading-sections";
+import type {
+  AvailabilityWarning,
+  CalculatedEditableItem,
+  Product,
+  ReservationCalculations,
+} from "../types";
 
 import { EditReservationItemCard } from "./edit-reservation-item-card";
 
+type LineInsurance = ComponentProps<typeof EditReservationItemCard>["insurance"];
+
 interface EditReservationItemsSectionProps {
+  /** The dates, first in the card: the prices and the stock read them. */
+  period: ReactNode;
   calculations: ReservationCalculations;
+  /** Per line id, the price it had before its savings, or null. */
+  originalTotals: ReadonlyMap<string, number | null>;
   availabilityWarnings: AvailabilityWarning[];
   availableToAdd: Product[];
   availableQuantityByProduct: Map<string, StockQuantityLimit>;
+  /** What one unit of each product costs for the dates, shown in the catalogue. */
+  priceLabelByProduct: Map<string, string>;
   itemsCount: number;
   currencySymbol: string;
   /** The reservation's currency, the amounts shown in it. */
@@ -48,13 +60,22 @@ interface EditReservationItemsSectionProps {
     pricingMode?: PricingMode,
   ) => void;
   onRemoveItem: (itemId: string) => void;
+  /** The Tulip insurance chip of a line, when its product is insurable. */
+  getLineInsurance?: (item: CalculatedEditableItem) => LineInsurance;
 }
 
+/**
+ * The reservation's products, as a new reservation lays them out: the dates
+ * first, how many items the basket holds, its lines, then the ways to add one.
+ */
 export function EditReservationItemsSection({
+  period,
   calculations,
+  originalTotals,
   availabilityWarnings,
   availableToAdd,
   availableQuantityByProduct,
+  priceLabelByProduct,
   itemsCount,
   currencySymbol,
   currency,
@@ -67,10 +88,10 @@ export function EditReservationItemsSection({
   onDepositChange,
   onToggleManualPrice,
   onRemoveItem,
+  getLineInsurance,
 }: EditReservationItemsSectionProps) {
   const t = useTranslations("dashboard.reservations");
   const tForm = useTranslations("dashboard.reservations.manualForm");
-  const tCommon = useTranslations("common");
 
   // What the add sheet echoes back per row, so a tap has a visible answer even
   // though the item cards it updates sit behind the sheet on mobile.
@@ -86,64 +107,53 @@ export function EditReservationItemsSection({
     return map;
   }, [calculations.items]);
 
-  return (
-    <Card>
-      <CardContent className="p-4 sm:p-6">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-muted-foreground text-sm font-medium">{t("edit.items")}</h2>
-          {/* Same row as the new-reservation step: the custom item takes only
-              what its label needs, the product picker gets the rest. */}
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              className="min-w-0 shrink max-sm:max-w-[50%]"
-              onClick={onOpenCustomItemDialog}
-            >
-              <PenLine data-slot="icon" className="size-4" />
-              <span className="truncate">{tForm("customItem.button")}</span>
-            </Button>
-            {availableToAdd.length > 0 && (
-              <ProductAddCombobox
-                products={availableToAdd}
-                availableQuantityByProduct={availableQuantityByProduct}
-                onAddProduct={onAddProduct}
-                placeholder={t("edit.addItem")}
-                searchPlaceholder={t("edit.searchProductsPlaceholder", {
-                  count: availableToAdd.length,
-                })}
-                emptyLabel={t("edit.noProductsFound")}
-                unavailableLabel={t("edit.unavailableForPeriod")}
-                availableLabel={tForm("available")}
-                doneLabel={tCommon("done")}
-                selectedQuantityByProduct={selectedQuantityByProduct}
-                className="min-w-0 flex-1"
-              />
-            )}
-          </div>
-        </div>
+  const unitCount = calculations.items.reduce((sum, item) => sum + item.quantity, 0);
 
-        <div className="space-y-3">
-          {calculations.items.map((item) => (
-            <EditReservationItemCard
-              key={item.id}
-              item={item}
-              warning={availabilityWarnings.find(
-                (candidate) => candidate.productId === item.productId,
-              )}
-              itemsCount={itemsCount}
-              currencySymbol={currencySymbol}
-              currency={currency}
-              getDurationUnit={getDurationUnit}
-              onQuantityChange={onQuantityChange}
-              onPriceChange={onPriceChange}
-              onTotalPriceChange={onTotalPriceChange}
-              onDepositChange={onDepositChange}
-              onToggleManualPrice={onToggleManualPrice}
-              onRemoveItem={onRemoveItem}
-            />
-          ))}
+  return (
+    <ReadingSection title={tForm("products")}>
+      <div className="space-y-xxl">
+        {period}
+
+        <div className="space-y-l">
+          <p className="text-body-m font-medium tabular-nums">
+            {t("itemsCount", { count: unitCount })}
+          </p>
+          <ReservationLineList>
+            {calculations.items.map((item) => (
+              <EditReservationItemCard
+                key={item.id}
+                item={item}
+                warning={availabilityWarnings.find(
+                  (candidate) => candidate.productId === item.productId,
+                )}
+                originalTotal={originalTotals.get(item.id) ?? null}
+                itemsCount={itemsCount}
+                currencySymbol={currencySymbol}
+                currency={currency}
+                getDurationUnit={getDurationUnit}
+                onQuantityChange={onQuantityChange}
+                onPriceChange={onPriceChange}
+                onTotalPriceChange={onTotalPriceChange}
+                onDepositChange={onDepositChange}
+                onToggleManualPrice={onToggleManualPrice}
+                onRemoveItem={onRemoveItem}
+                insurance={getLineInsurance?.(item)}
+              />
+            ))}
+          </ReservationLineList>
+
+          {/* The ways to add, closing the list: the same actions as at creation. */}
+          <ReservationAddActions
+            products={availableToAdd}
+            availableQuantityByProduct={availableQuantityByProduct}
+            onAddProduct={onAddProduct}
+            onAddCustomItem={onOpenCustomItemDialog}
+            selectedQuantityByProduct={selectedQuantityByProduct}
+            priceLabelByProduct={priceLabelByProduct}
+            emphasis="outline"
+          />
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </ReadingSection>
   );
 }

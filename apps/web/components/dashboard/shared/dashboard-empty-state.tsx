@@ -1,33 +1,45 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 
-import { cn } from "@louez/utils";
-
-import { DashboardIconTile } from "./dashboard-icon-tile";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateContent,
+  EmptyStateDescription,
+  EmptyStateMedia,
+  EmptyStateTitle,
+} from "@louez/ui/components/empty-state";
+import { IconTile } from "@louez/ui/components/icon-tile";
 
 interface DashboardEmptyStateProps {
-  icon: ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   title?: string;
   description: string;
   className?: string;
+  action?: ReactNode;
 }
 
-/** Uniform empty state for every dashboard section. */
+/**
+ * Uniform empty state for every dashboard section: a white key (48px, its
+ * icon 20px), the icon in ink.
+ */
 export const DashboardEmptyState = ({
-  icon,
+  icon: Icon,
   title,
   description,
   className,
+  action,
 }: DashboardEmptyStateProps) => (
-  <div
-    className={cn(
-      "flex flex-col items-center justify-center gap-3 px-4 py-8 text-center",
-      className,
-    )}
-  >
-    <DashboardIconTile icon={icon} accent="neutral" />
-    <div className="space-y-1">
-      {title && <p className="font-medium">{title}</p>}
-      <p className="text-muted-foreground text-sm text-balance">{description}</p>
-    </div>
-  </div>
+  <EmptyState className={className}>
+    <EmptyStateMedia>
+      {/* The dialogs' 1.75 stroke, kept at this size too. */}
+      <IconTile variant="key" size="xl" className="[&_svg]:stroke-[1.75]">
+        <Icon aria-hidden />
+      </IconTile>
+    </EmptyStateMedia>
+    <EmptyStateContent>
+      {title && <EmptyStateTitle>{title}</EmptyStateTitle>}
+      <EmptyStateDescription>{description}</EmptyStateDescription>
+    </EmptyStateContent>
+    {action && <EmptyStateActions>{action}</EmptyStateActions>}
+  </EmptyState>
 );

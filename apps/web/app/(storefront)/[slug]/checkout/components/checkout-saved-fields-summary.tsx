@@ -18,12 +18,12 @@ export const CheckoutSavedFieldsSummary = ({ fields, onEdit }: CheckoutSavedFiel
   const t = useTranslations("storefront.checkout");
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2 text-sm">
-      <div className="flex min-w-0 items-start gap-2">
-        <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+    <div className="flex items-center justify-between gap-l corner-m bg-muted px-l py-m text-body-m">
+      <div className="flex min-w-0 items-start gap-m">
+        <CircleCheck aria-hidden className="mt-xxs size-4 shrink-0 text-success" />
         <div className="min-w-0">
           <p>{t("customFields.savedSummary")}</p>
-          <p className="truncate text-xs text-muted-foreground">
+          <p className="truncate text-body-s text-muted-foreground">
             {fields.map((field) => field.label).join(", ")}
           </p>
         </div>

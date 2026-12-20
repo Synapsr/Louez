@@ -84,7 +84,10 @@ export const ProductCard = ({
     : null;
 
   const shellClassName = cn(
-    "relative flex h-full flex-col gap-2 rounded-2xl bg-card text-left outline-none",
+    "relative flex h-full flex-col gap-m",
+    "corner-xl",
+    "text-left",
+    "bg-card outline-none",
     // Browsing: the hairline of the resting card darkens under the pointer.
     // No elevation — the image zoom below is what answers the hover. The ring
     // follows the title link, the only thing here a keyboard can focus.
@@ -101,8 +104,8 @@ export const ProductCard = ({
     <>
       {/* Inset image: a frame of card around it, its radius concentric with
           the card's own (outer radius = inner radius + padding). */}
-      <div className="p-1 pb-0">
-        <div className="relative aspect-4/3 overflow-hidden rounded-xl shadow-[0_0_1px_0.75px_var(--color-border)] bg-muted">
+      <div className="p-xs pb-zero">
+        <div className="relative aspect-4/3 overflow-hidden corner-l shadow-hairline bg-muted">
           <ProductImage
             src={product.images?.[0]}
             alt={product.name}
@@ -117,7 +120,7 @@ export const ProductCard = ({
               isUnavailable && "opacity-60 grayscale",
             )}
           />
-          <div className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1">
+          <div className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-xs">
             {pricing.promoPercent > 0 && !isUnavailable ? (
               <Badge variant="promo" className="shadow-card">
                 -{pricing.promoPercent}%
@@ -136,7 +139,9 @@ export const ProductCard = ({
             <span
               aria-hidden="true"
               className={cn(
-                "absolute right-2 top-2 flex size-6 items-center justify-center rounded-full border bg-background/90 text-transparent shadow-card backdrop-blur transition-colors",
+                "absolute right-2 top-2 flex size-6 items-center justify-center",
+                "corner-full edge-s",
+                "bg-background/90 text-transparent shadow-card backdrop-blur transition-colors",
                 selection.selected && "border-primary bg-primary text-primary-foreground",
               )}
             >
@@ -148,15 +153,15 @@ export const ProductCard = ({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col justify-between gap-1 px-2 pb-2">
-        <h3 className="line-clamp-2 text-sm leading-snug font-medium sm:text-base">
+      <div className="flex flex-1 flex-col justify-between gap-xs px-m pb-m">
+        <h3 className="line-clamp-2 text-body-m font-medium sm:text-body-l">
           {href === undefined ? (
             product.name
           ) : (
             // Stretched link: the pseudo-element covers the card, so the whole
             // surface navigates without a button ever nesting inside a link.
             <StorefrontLink
-              className="outline-none after:absolute after:inset-0 after:rounded-2xl"
+              className="outline-none after:absolute after:inset-0 after:corner-xl"
               href={href}
               data-demo-target="product-link"
             >
@@ -180,7 +185,7 @@ export const ProductCard = ({
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-0 rounded-2xl ring-inset transition-shadow duration-200",
+            "pointer-events-none absolute inset-0 corner-xl ring-inset transition-shadow duration-200",
             selection.selected
               ? "ring-2 ring-primary"
               : "ring-1 ring-border group-hover:ring-foreground/16",

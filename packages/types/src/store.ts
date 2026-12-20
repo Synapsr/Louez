@@ -10,6 +10,13 @@ export interface DaySchedule {
   ranges: TimeRange[]; // At least 1 range when isOpen=true
 }
 
+/**
+ * How a closure's hours read. `continuous`: closed without a break from
+ * `startDate` at `startTime` to `endDate` at `endTime`. `daily`: closed every
+ * day of the period from `startTime` to `endTime`.
+ */
+export type ClosureTimeMode = "continuous" | "daily";
+
 export interface ClosurePeriod {
   id: string;
   name: string;
@@ -17,6 +24,8 @@ export interface ClosurePeriod {
   endDate: string; // ISO date string
   startTime?: string; // "HH:mm" for partial-day closures
   endTime?: string; // "HH:mm" for partial-day closures
+  /** Only with both times; a closure with times and no mode reads as `daily`. */
+  timeMode?: ClosureTimeMode;
   reason?: string;
 }
 
@@ -718,13 +727,23 @@ export interface PlanFeatures {
   whiteLabel: boolean;
   onlinePayment: boolean;
   customerPortal: boolean;
+  /** Google Business listing link, storefront review display, and client portal review prompt. */
   reviewBooster: boolean;
+  /** Automated post-return review follow-ups (email & SMS, custom delays & templates). */
+  reviewBoosterAutomation: boolean;
   aiAdvisor: boolean;
   /** AI phone receptionist (inbound voice channel over the same AI agent). */
   aiPhone: boolean;
+  /** Consolidated multi-store overview dashboard (requires at least one owned Ultra store). */
+  multiStoreDashboard: boolean;
   phoneSupport: boolean;
   dedicatedManager: boolean;
 }
+
+/** A feature a plan has or lacks (PlanFeatures without its limits). */
+export type BooleanPlanFeature = {
+  [Key in keyof PlanFeatures]: PlanFeatures[Key] extends boolean ? Key : never;
+}[keyof PlanFeatures];
 
 // ============================================================================
 // Review Booster Types
@@ -792,7 +811,11 @@ export interface AiAdvisorSettings {
   welcomeMessage?: string;
   /** Widget title (falls back to i18n) */
   displayName?: string;
+  /** Storefront launcher: icon + "Ask for advice" label (default) or the icon alone. */
+  launcherStyle?: AiAdvisorLauncherStyle;
 }
+
+export type AiAdvisorLauncherStyle = "label" | "icon";
 
 /**
  * Cart snapshot frozen when the advisor validates a conversation

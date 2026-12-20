@@ -68,10 +68,10 @@ export const DepositAttemptDialog = ({
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <p className="text-sm text-muted-foreground">{t("explanation")}</p>
+          <p className="text-body-m text-muted-foreground">{t("explanation")}</p>
         </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button data-dismiss variant="ghost" onClick={() => onOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
           <Button isPending={resolve.isPending} disabled={resolve.isPending} onClick={close}>

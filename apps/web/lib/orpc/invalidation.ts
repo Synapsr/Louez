@@ -1,14 +1,14 @@
-import type { QueryClient } from '@tanstack/react-query'
+import type { QueryClient } from "@tanstack/react-query";
 
-import { orpc } from '@/lib/orpc/react'
-import { productsQueries } from '@/lib/queries/products.queries'
-import { reservationCalendarQueries } from '@/lib/queries/reservation-calendar.queries'
-import { reservationPlanningQueries } from '@/lib/queries/reservation-planning.queries'
-import { reservationsQueries } from '@/lib/queries/reservations.queries'
+import { orpc } from "@/lib/orpc/react";
+import { productsQueries } from "@/lib/queries/products.queries";
+import { reservationCalendarQueries } from "@/lib/queries/reservation-calendar.queries";
+import { reservationPlanningQueries } from "@/lib/queries/reservation-planning.queries";
+import { reservationsQueries } from "@/lib/queries/reservations.queries";
 
 /** Invalidates every filter combination of the dashboard products list. */
 export async function invalidateProductsList(queryClient: QueryClient) {
-  await queryClient.invalidateQueries({ queryKey: productsQueries.listKey() })
+  await queryClient.invalidateQueries({ queryKey: productsQueries.listKey() });
 }
 
 /**
@@ -18,7 +18,7 @@ export async function invalidateProductsList(queryClient: QueryClient) {
  * still need `router.refresh()`.
  */
 export async function invalidateProductInventory(queryClient: QueryClient) {
-  await queryClient.invalidateQueries({ queryKey: productsQueries.key() })
+  await queryClient.invalidateQueries({ queryKey: productsQueries.key() });
 }
 
 /** The store's variant catalog and which products use each variant. */
@@ -30,7 +30,7 @@ export async function invalidateVariantCatalog(queryClient: QueryClient) {
     queryClient.invalidateQueries({
       queryKey: orpc.dashboard.products.getVariantUsage.key(),
     }),
-  ])
+  ]);
 }
 
 /**
@@ -45,46 +45,43 @@ export async function invalidateManualCreationQuotes(queryClient: QueryClient) {
       queryKey: orpc.dashboard.reservations.previewManualTulipQuote.key(),
     }),
     queryClient.invalidateQueries({ queryKey: orpc.public.address.distance.key() }),
-  ])
+  ]);
 }
 
-export async function invalidateReservationDetail(
-  queryClient: QueryClient,
-  reservationId: string,
-) {
+export async function invalidateReservationDetail(queryClient: QueryClient, reservationId: string) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: reservationsQueries.detailKey(reservationId) }),
+    queryClient.invalidateQueries({
+      queryKey: reservationsQueries.confirmationStockKey(reservationId),
+    }),
     queryClient.invalidateQueries({
       queryKey: orpc.dashboard.reservations.getEditContext.key({
         input: { reservationId },
       }),
     }),
-  ])
+  ]);
 }
 
 export async function invalidateReservationList(queryClient: QueryClient) {
-  await queryClient.invalidateQueries({ queryKey: reservationsQueries.listKey() })
+  await queryClient.invalidateQueries({ queryKey: reservationsQueries.listKey() });
 }
 
 export async function invalidateReservationPoll(queryClient: QueryClient) {
-  await queryClient.invalidateQueries({ queryKey: reservationsQueries.pollKey() })
+  await queryClient.invalidateQueries({ queryKey: reservationsQueries.pollKey() });
 }
 
 export async function invalidateReservationTimelines(queryClient: QueryClient) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: reservationCalendarQueries.key() }),
     queryClient.invalidateQueries({ queryKey: reservationPlanningQueries.key() }),
-  ])
+  ]);
 }
 
-export async function invalidateReservationAll(
-  queryClient: QueryClient,
-  reservationId: string,
-) {
+export async function invalidateReservationAll(queryClient: QueryClient, reservationId: string) {
   await Promise.all([
     invalidateReservationDetail(queryClient, reservationId),
     invalidateReservationList(queryClient),
     invalidateReservationPoll(queryClient),
     invalidateReservationTimelines(queryClient),
-  ])
+  ]);
 }

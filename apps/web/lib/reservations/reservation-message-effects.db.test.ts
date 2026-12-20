@@ -111,9 +111,9 @@ const OTHER_RESERVATION = "res_msg_outbox_other";
 const A = { startDate: "2030-06-01T12:00:00.000Z", endDate: "2030-06-03T12:00:00.000Z" };
 const B = { startDate: "2030-06-04T12:00:00.000Z", endDate: "2030-06-06T12:00:00.000Z" };
 const C = { startDate: "2030-06-10T12:00:00.000Z", endDate: "2030-06-12T12:00:00.000Z" };
-/** Whether an e-mail names this day of June 2030, as the store's English dates write it. */
+/** The previous schedule spells out June, the two-column period abbreviates it to Jun. */
 const names = (html: string | undefined, day: number) =>
-  new RegExp(`\\b${day} June 2030|June ${day}, 2030`).test(html ?? "");
+  new RegExp(`\\b(?:${day} June 2030|Jun(?:e)? ${day}, 2030)\\b`).test(html ?? "");
 
 describe(
   "reservation messages through the outbox (database)",
@@ -376,7 +376,7 @@ describe(
         const [email] = transport.sent;
         assert.equal(email?.to, TO);
         assert.match(email?.subject ?? "", /2030-0002/);
-        assert.ok(names(email?.html, 1) && names(email?.html, 4));
+        for (const day of [1, 3, 4, 6]) assert.ok(names(email?.html, day), `June ${day}`);
         assert.deepEqual(await activity(), [
           {
             id: effect.id,

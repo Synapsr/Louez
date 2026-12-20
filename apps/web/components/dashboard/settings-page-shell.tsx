@@ -2,6 +2,14 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderBack,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
 import { ArrowLeftIcon } from "@louez/ui/icons";
 
 import { cn } from "@louez/utils";
@@ -14,6 +22,8 @@ type SettingsPageShellProps = {
   children: ReactNode;
   description?: string;
   title: string;
+  /** `h1` for a page shown outside the settings, which has no "Paramètres" h1 above it. */
+  titleLevel?: "h1" | "h2";
   width?: "default" | "wide";
 };
 
@@ -23,36 +33,58 @@ export const SettingsPageShell = ({
   children,
   description,
   title,
+  titleLevel = "h2",
   width = "default",
 }: SettingsPageShellProps) => {
+  const Title = titleLevel;
   return (
     <>
       <DashboardBreadcrumbLabel label={title} />
+      {/* While a feature intro is shown (a selling step), its headline
+          replaces the page heading: the description goes, and the title is
+          kept for screen readers only from `sm`, where the breadcrumb names
+          the page in full. On a phone the breadcrumb is truncated, so the
+          title stays. Actions (if any) keep their place. */}
       <div
         className={cn(
-          "mx-auto w-full min-w-0 space-y-4 sm:space-y-6",
+          "mx-auto w-full min-w-0 space-y-xl sm:space-y-xxl",
+          "[&:has([data-feature-intro])_[data-page-description]]:hidden sm:[&:has([data-feature-intro])_[data-page-title]]:sr-only sm:[&:has([data-feature-intro])_[data-page-actions]]:ms-auto",
           width === "wide" ? "max-w-5xl" : "max-w-4xl",
         )}
       >
         {back && (
-          <Link
-            href={back.href}
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition"
-          >
+          <PageHeaderBack render={<Link href={back.href} />}>
             <ArrowLeftIcon className="h-4 w-4" />
             {back.label}
-          </Link>
+          </PageHeaderBack>
         )}
 
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
-            <h2 className="text-lg sm:text-xl font-semibold tracking-tight">{title}</h2>
+        {/* The settings already open on their h1 ("Paramètres"): a page here
+            takes the section title step. The description keeps its larger
+            size from `sm` and the actions stay on one line, as before. */}
+        <PageHeader>
+          <PageHeaderContent data-page-title="">
+            {/* From 1024 px it sits level with "Paramètres" at the head of the
+                menu column, so it takes the same size. */}
+            <PageHeaderTitle
+              size="section"
+              className={cn(titleLevel === "h2" && "lg:text-body-xxl")}
+              render={<Title />}
+            >
+              {title}
+            </PageHeaderTitle>
             {description && (
-              <p className="text-sm sm:text-base text-muted-foreground">{description}</p>
+              <PageHeaderDescription data-page-description="" className="sm:text-body-l">
+                {description}
+              </PageHeaderDescription>
             )}
-          </div>
-          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-        </div>
+          </PageHeaderContent>
+          {actions && (
+            <PageHeaderActions data-page-actions="" className="flex-nowrap">
+              {actions}
+            </PageHeaderActions>
+          )}
+        </PageHeader>
 
         {children}
       </div>

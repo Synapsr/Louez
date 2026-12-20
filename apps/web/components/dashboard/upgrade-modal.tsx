@@ -1,24 +1,26 @@
 "use client";
 
-import { StarSolidIcon } from "@louez/ui/icons";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Check } from "lucide-react";
 import {
-  Sparkles,
-  TrendingUp,
-  Package,
-  CalendarCheck,
-  Users,
-  ArrowRight,
-  Check,
-  Zap,
-  MessageSquare,
-} from "lucide-react";
-import { Dialog, DialogPopup, DialogHeader, DialogTitle, DialogDescription } from "@louez/ui";
+  Dialog,
+  DialogPopup,
+  DialogHeader,
+  DialogPanel,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@louez/ui";
 import { Button } from "@louez/ui";
-import { Badge } from "@louez/ui";
 import { cn } from "@louez/utils";
+
+import { ULTRA_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
+import { UltraFadeCard } from "@/components/dashboard/ultra/ultra-fade-card";
+import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
+import ultraStyles from "@/components/dashboard/ultra/ultra-look.module.css";
 
 export type LimitType = "products" | "reservations" | "customers" | "sms";
 
@@ -28,165 +30,108 @@ interface UpgradeModalProps {
   limitType: LimitType;
   currentCount: number;
   limit: number;
-  currentPlan?: string;
-  suggestedPlan?: string;
 }
 
-const LIMIT_ICONS = {
-  products: Package,
-  reservations: CalendarCheck,
-  customers: Users,
-  sms: MessageSquare,
+// What Ultra lifts, the limit just hit first (dashboard.settings.subscription.plans.features).
+const ULTRA_UNLIMITED: Record<LimitType, string[]> = {
+  reservations: ["unlimitedReservations", "unlimitedCollaborators"],
+  products: ["unlimitedProducts", "unlimitedReservations", "unlimitedCollaborators"],
+  customers: ["unlimitedCustomers", "unlimitedReservations", "unlimitedCollaborators"],
+  sms: ["unlimitedReservations", "unlimitedCollaborators"],
 };
+const ULTRA_EXTRAS = ["aiPhone", "whiteLabel", "prioritySupport"];
 
+/**
+ * A creation refused at a plan limit. Only Pro has limits, so the way out is always
+ * Ultra, and the dialog wears its look, as the limit banners do (LimitBanner): Ultra's
+ * night card on top with the usage against the limit, what Ultra lifts below, and the
+ * white-on-black « Unlock unlimited with Ultra » straight to its confirmation on the
+ * plan page (price, discount and proration said there, never guessed here).
+ */
 export function UpgradeModal({
   open,
   onOpenChange,
   limitType,
   currentCount,
   limit,
-  currentPlan = "pro",
-  suggestedPlan: _suggestedPlan = "ultra",
 }: UpgradeModalProps) {
   const router = useRouter();
   const t = useTranslations("upgradeModal");
+  const tPlan = useTranslations("dashboard.settings.subscription.plans");
   const [isNavigating, setIsNavigating] = useState(false);
 
-  const Icon = LIMIT_ICONS[limitType];
   const isOverLimit = currentCount > limit;
+  const percentUsed = limit > 0 ? Math.min(100, Math.round((currentCount / limit) * 100)) : 100;
 
   const handleUpgrade = () => {
     setIsNavigating(true);
-    router.push("/dashboard/settings/subscription");
+    router.push(ULTRA_UPGRADE_HREF);
   };
-
-  // Limits only bite on Pro (Ultra and pay-as-you-go are unlimited), so a store
-  // hitting a limit is upgraded toward Ultra.
-  const targetPlan = currentPlan === "pro" ? "ultra" : "pro";
-  const targetPlanName = targetPlan === "pro" ? "Pro" : "Ultra";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup className="sm:max-w-md overflow-hidden p-0">
-        {/* Gradient header */}
-        <div className="relative bg-gradient-to-br from-primary/10 via-primary/5 to-transparent px-6 pt-8 pb-6">
-          {/* Decorative elements */}
-          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-          <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/5 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2" />
-
-          <div className="relative">
-            {/* Icon with glow */}
-            <div className="flex justify-center mb-4">
-              <div className="relative">
-                <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl scale-150" />
-                <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-primary shadow-lg">
-                  {isOverLimit ? (
-                    <TrendingUp className="h-8 w-8 text-primary-foreground" />
-                  ) : (
-                    <Icon className="h-8 w-8 text-primary-foreground" />
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <DialogHeader className="space-y-3">
-              <DialogTitle className="text-center text-xl">
-                {isOverLimit
-                  ? t(`${limitType}.overLimitTitle`)
-                  : t(`${limitType}.limitReachedTitle`)}
-              </DialogTitle>
-              <DialogDescription className="text-center text-base">
-                {isOverLimit
-                  ? t(`${limitType}.overLimitDescription`, {
-                      count: currentCount,
-                      limit,
-                    })
-                  : t(`${limitType}.limitReachedDescription`, {
-                      count: currentCount,
-                      limit,
-                    })}
-              </DialogDescription>
-            </DialogHeader>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="px-6 pb-6">
-          {/* Success message */}
-          {isOverLimit && (
-            <div className="mb-6 rounded-lg bg-green-500/5 border border-green-500/20 p-4">
-              <div className="flex gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500/10 flex-shrink-0">
-                  <Sparkles className="h-4 w-4 text-green-600" />
-                </div>
-                <div>
-                  <p className="font-medium text-green-700 dark:text-green-400">
-                    {t(`${limitType}.successMessage`)}
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {t(`${limitType}.successSubtext`)}
-                  </p>
-                </div>
-              </div>
-            </div>
+      <DialogPopup className="overflow-hidden p-zero sm:max-w-md">
+        {/* Ultra's night card, as on the plan page; `data-layout="hero"` gives the
+            dialog's cross its light look over it. */}
+        <div
+          data-layout="hero"
+          className={cn(
+            "relative isolate m-s shrink-0 space-y-l overflow-hidden corner-l p-xl",
+            ultraStyles.prisme,
+            ultraStyles.grain,
           )}
-
-          {/* Upgrade CTA card */}
-          <div className="rounded-lg border bg-card p-4 mb-6">
-            <div className="flex items-center gap-3 mb-3">
-              <Badge variant="progress" className="border-0 gap-1">
-                <StarSolidIcon className="h-3 w-3" />
-                {targetPlanName}
-              </Badge>
-              <Badge variant="success">{t("earlyBird")}</Badge>
-            </div>
-
-            <p className="text-sm text-muted-foreground mb-4">
-              {t(`${limitType}.upgradeDescription`, { plan: targetPlanName })}
-            </p>
-
-            {/* Key benefits */}
-            <ul className="space-y-2 mb-4">
-              {[
-                t(`${limitType}.benefit1`, { plan: targetPlanName }),
-                t(`${limitType}.benefit2`),
-                t(`${limitType}.benefit3`),
-              ].map((benefit, i) => (
-                <li key={i} className="flex items-center gap-2 text-sm">
-                  <Check className="h-4 w-4 text-primary flex-shrink-0" />
-                  <span>{benefit}</span>
-                </li>
-              ))}
-            </ul>
+        >
+          <div className="flex items-center gap-m">
+            <UltraMark />
+            <span className="text-body-s text-white/65">{tPlan("ultraTagline")}</span>
           </div>
-
-          {/* Actions */}
-          <div className="flex flex-col gap-2">
-            <Button
-              onClick={handleUpgrade}
-              disabled={isNavigating}
-              className="w-full gap-2"
-              size="lg"
-            >
-              {isNavigating ? (
-                t("loading")
-              ) : (
-                <>
-                  <Zap className="h-4 w-4" />
-                  {t("upgradeNow")}
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-              className="w-full text-muted-foreground"
-            >
-              {t("maybeLater")}
-            </Button>
+          <div className="space-y-s">
+            <p className="text-display-xxs font-heavy tabular-nums">
+              {currentCount}
+              <span className="text-body-l font-medium text-white/55"> / {limit}</span>
+            </p>
+            <div className="h-1.5 w-full max-w-60 overflow-hidden corner-full bg-white/15">
+              <div className="h-full corner-full bg-white" style={{ width: `${percentUsed}%` }} />
+            </div>
           </div>
         </div>
+
+        <DialogHeader>
+          <DialogTitle>
+            {isOverLimit ? t(`${limitType}.overLimitTitle`) : t(`${limitType}.limitReachedTitle`)}
+          </DialogTitle>
+          <DialogDescription>
+            {isOverLimit
+              ? t(`${limitType}.overLimitDescription`, { count: currentCount, limit })
+              : t(`${limitType}.limitReachedDescription`, { count: currentCount, limit })}
+          </DialogDescription>
+        </DialogHeader>
+
+        <DialogPanel>
+          <ul className="space-y-s text-body-m">
+            {[...ULTRA_UNLIMITED[limitType], ...ULTRA_EXTRAS].map((feature) => (
+              <li key={feature} className="flex items-start gap-m">
+                <Check aria-hidden className="mt-xxs size-4 shrink-0" />
+                {tPlan(`features.${feature}`)}
+              </li>
+            ))}
+          </ul>
+        </DialogPanel>
+
+        <DialogFooter>
+          <Button data-dismiss variant="ghost" onClick={() => onOpenChange(false)}>
+            {t("maybeLater")}
+          </Button>
+          <Button onClick={handleUpgrade} isPending={isNavigating} className="gap-m !pe-[4px]">
+            {t.rich("unlockUnlimited", {
+              plan: (chunks) => (
+                <UltraMark className="h-7 px-m text-body-s ring-1 ring-white/25">
+                  {chunks}
+                </UltraMark>
+              ),
+            })}
+          </Button>
+        </DialogFooter>
       </DialogPopup>
     </Dialog>
   );
@@ -198,43 +143,47 @@ export function UpgradeModal({
 
 interface BlurOverlayProps {
   limitType: LimitType;
-  currentPlan?: string;
-  onUpgradeClick: () => void;
   className?: string;
 }
 
-export function BlurOverlay({
-  limitType,
-  currentPlan = "pro",
-  onUpgradeClick,
-  className,
-}: BlurOverlayProps) {
+/**
+ * Over the rows past the limit: Ultra's night card, small, centred on the blurred rows,
+ * what is hidden and the way to see it, the white button straight to Ultra's
+ * confirmation, as the limit banner and dialog.
+ */
+export function BlurOverlay({ limitType, className }: BlurOverlayProps) {
   const t = useTranslations("upgradeModal");
-  const Icon = LIMIT_ICONS[limitType];
-  const targetPlan = currentPlan === "pro" ? "Ultra" : "Pro";
 
   return (
     <div
       className={cn(
-        "absolute inset-0 z-10 flex items-center justify-center",
-        "bg-gradient-to-t from-background via-background/95 to-background/80",
-        "backdrop-blur-[2px]",
+        "absolute inset-0 z-10 flex items-center justify-center p-xl",
+        "bg-gradient-to-t from-background via-background/90 to-background/60",
         className,
       )}
     >
-      <div className="text-center px-4 py-6 max-w-sm">
-        <div className="flex justify-center mb-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <Icon className="h-6 w-6 text-primary" />
-          </div>
+      <div
+        className={cn(
+          "relative isolate w-full max-w-sm space-y-l overflow-hidden corner-l p-xl text-center",
+          ultraStyles.prisme,
+          ultraStyles.grain,
+        )}
+      >
+        <UltraMark />
+        <div className="space-y-xs">
+          <h3 className="text-body-l font-heavy">{t(`${limitType}.blurTitle`)}</h3>
+          <p className="text-body-m text-white/65">
+            {t(`${limitType}.blurDescription`, { plan: "Ultra" })}
+          </p>
         </div>
-        <h3 className="font-semibold text-lg mb-2">{t(`${limitType}.blurTitle`)}</h3>
-        <p className="text-sm text-muted-foreground mb-4">
-          {t(`${limitType}.blurDescription`, { plan: targetPlan })}
-        </p>
-        <Button onClick={onUpgradeClick} className="gap-2">
-          <Zap className="h-4 w-4" />
-          {t("unlock", { plan: targetPlan })}
+        <Button
+          render={<Link href={ULTRA_UPGRADE_HREF} />}
+          variant="outline"
+          className="gap-s border-transparent bg-white !pe-[4px] text-neutral-950 hover:bg-white/90"
+        >
+          {t.rich("unlockUnlimited", {
+            plan: (chunks) => <UltraMark className="h-7 px-m text-body-s">{chunks}</UltraMark>,
+          })}
         </Button>
       </div>
     </div>
@@ -249,72 +198,53 @@ interface LimitBannerProps {
   limitType: LimitType;
   current: number;
   limit: number;
-  currentPlan?: string;
-  onUpgradeClick: () => void;
   className?: string;
 }
 
-export function LimitBanner({
-  limitType,
-  current,
-  limit,
-  currentPlan: _currentPlan = "pro",
-  onUpgradeClick,
-  className,
-}: LimitBannerProps) {
+export function LimitBanner({ limitType, current, limit, className }: LimitBannerProps) {
   const t = useTranslations("upgradeModal");
   const percentUsed = Math.min(100, Math.round((current / limit) * 100));
   const isAtLimit = current >= limit;
 
   if (percentUsed < 80) return null;
 
+  // Only Pro has limits, so the way out is always Ultra: the card fades into
+  // Ultra's night behind the white button (UltraFadeCard).
   return (
-    <div
-      className={cn(
-        "rounded-lg border p-4",
-        isAtLimit ? "bg-amber-500/5 border-amber-500/20" : "bg-primary/5 border-primary/20",
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div
-            className={cn(
-              "flex h-10 w-10 items-center justify-center rounded-full flex-shrink-0",
-              isAtLimit ? "bg-amber-500/10" : "bg-primary/10",
-            )}
-          >
-            <TrendingUp className={cn("h-5 w-5", isAtLimit ? "text-amber-600" : "text-primary")} />
-          </div>
-          <div>
-            <p className="font-medium">
-              {isAtLimit ? t(`${limitType}.bannerAtLimit`) : t(`${limitType}.bannerNearLimit`)}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {t("usage", { current, limit, percent: percentUsed })}
-            </p>
-          </div>
-        </div>
+    <UltraFadeCard
+      className={className}
+      action={
+        // Straight to Ultra's confirmation on the plan page (price, proration,
+        // « Confirmer »): the banner already says why. The same button as the
+        // limit dialog's and the hidden rows': the plan's mark with 4px above,
+        // below and after it (`!` because Lagon's padding outranks a plain one).
         <Button
-          onClick={onUpgradeClick}
-          variant={isAtLimit ? "default" : "outline"}
-          className="flex-shrink-0 gap-1"
+          render={<Link href={ULTRA_UPGRADE_HREF} />}
+          variant="outline"
+          className="shrink-0 gap-s border-transparent bg-white !pe-[4px] text-neutral-950 hover:bg-white/90"
         >
-          <Zap className="h-3.5 w-3.5" />
-          {t("upgrade")}
+          {t.rich("unlockUnlimited", {
+            plan: (chunks) => <UltraMark className="h-7 px-m text-body-s">{chunks}</UltraMark>,
+          })}
         </Button>
+      }
+    >
+      <div className="space-y-s">
+        <p className="font-heavy">
+          {isAtLimit ? t(`${limitType}.bannerAtLimit`) : t(`${limitType}.bannerNearLimit`)}
+        </p>
+        <div className="flex items-center gap-l">
+          <div className="h-1.5 w-full max-w-60 overflow-hidden corner-full bg-white/15">
+            <div
+              className="h-full corner-full bg-white transition-all"
+              style={{ width: `${percentUsed}%` }}
+            />
+          </div>
+          <span className="text-body-m whitespace-nowrap text-white/55 tabular-nums">
+            {t("usage", { current, limit, percent: percentUsed })}
+          </span>
+        </div>
       </div>
-
-      {/* Progress bar */}
-      <div className="mt-3 h-2 rounded-full bg-muted overflow-hidden">
-        <div
-          className={cn(
-            "h-full rounded-full transition-all",
-            isAtLimit ? "bg-amber-500" : "bg-primary",
-          )}
-          style={{ width: `${percentUsed}%` }}
-        />
-      </div>
-    </div>
+    </UltraFadeCard>
   );
 }

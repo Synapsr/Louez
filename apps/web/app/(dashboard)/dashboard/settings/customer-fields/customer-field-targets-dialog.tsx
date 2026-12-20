@@ -73,7 +73,7 @@ export const CustomerFieldTargetsDialog = ({ followUp }: CustomerFieldTargetsDia
               </form.Subscribe>
             </DialogPanel>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={closeTargetsFollowUp}>
+              <Button data-dismiss type="button" variant="outline" onClick={closeTargetsFollowUp}>
                 {t("later")}
               </Button>
               <form.SubscribeButton>{t("apply")}</form.SubscribeButton>

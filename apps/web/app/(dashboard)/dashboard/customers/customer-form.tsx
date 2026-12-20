@@ -1,122 +1,132 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useTransition } from "react";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useStore } from "@tanstack/react-form";
 import { useTranslations } from "next-intl";
 
-import type { CustomerFieldValues } from "@louez/types";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
-import { type CustomerFormLayoutItem, selectCustomerFormItems } from "@louez/validations";
+import { Button, toastManager } from "@louez/ui";
+import { ActionBar, ActionBarActions } from "@louez/ui/components/action-bar";
+import type { CustomerFormLayoutItem } from "@louez/validations";
 
 import { RootError } from "@/components/form/root-error";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { trackOpenReplayEvent } from "@/lib/openreplay/client";
 import { openReplayEvents } from "@/lib/openreplay/events";
 
+import { ReadingSection } from "../reservations/[id]/reservation-reading-sections";
+import { CustomerCustomFieldsHint } from "./customer-custom-fields-hint";
 import { CustomerFormFields } from "./customer-form-fields";
-import { CustomerFormTypeSwitch } from "./customer-form-type-switch";
-import type { CustomerFormCustomer, CustomerFormOpenReplaySource } from "./customer-form.types";
+import type { CustomerFormOpenReplaySource } from "./customer-form.types";
 import { useCustomerForm } from "./use-customer-form";
+import { useCustomerFormEntries } from "./use-customer-form-entries";
 
 interface CustomerFormProps {
-  customer?: CustomerFormCustomer;
   /** The customer form's layout, hidden items left out, both customer types. */
   items: CustomerFormLayoutItem[];
-  initialCustomFields?: CustomerFieldValues;
   /** Owners get a shortcut to the field editor. */
   canCustomize: boolean;
   openReplaySource?: CustomerFormOpenReplaySource;
 }
 
+/**
+ * The new-customer page: one readable column, the fields in the owner's
+ * layout order (Settings → Fiche client), all in view; on a phone its
+ * actions stay at hand at the bottom.
+ */
 export const CustomerForm = ({
-  customer,
   items,
-  initialCustomFields = {},
   canCustomize,
   openReplaySource = "direct",
 }: CustomerFormProps) => {
   const router = useRouter();
-  const t = useTranslations("dashboard.customers.form");
+  const t = useTranslations("dashboard.customers");
   const tCommon = useTranslations("common");
-  const isEditing = customer !== undefined;
-  const { form, rootError, fieldIssues } = useCustomerForm({
-    customer,
-    initialCustomFields,
+  // The way to the new record: the button stays pending until it has loaded,
+  // so a second click cannot create the customer twice.
+  const [isRedirecting, startRedirect] = useTransition();
+  const { form, rootError, fieldIssues, emailOwner } = useCustomerForm({
+    initialCustomFields: {},
     items,
-    save: customer ? { kind: "update", customerId: customer.id } : { kind: "create" },
+    save: { kind: "create" },
     onSaved: (customerId) => {
-      if (!isEditing) {
-        trackOpenReplayEvent(openReplayEvents.dashboardCustomerCreationCompleted, {
-          journey: "customer_creation",
-          step: "completed",
-          source: openReplaySource,
-        });
-      }
-      router.push(`/dashboard/customers/${customerId}`);
+      trackOpenReplayEvent(openReplayEvents.dashboardCustomerCreationCompleted, {
+        journey: "customer_creation",
+        step: "completed",
+        source: openReplaySource,
+      });
+      toastManager.add({ title: t("customerCreated"), type: "success" });
+      startRedirect(() => router.push(`/dashboard/customers/${customerId}`));
     },
   });
+  const entries = useCustomerFormEntries(form, items);
+  // Saved, the typed values are on their way to the record: nothing to ask.
+  const isDirty = useStore(form.store, (state) => !state.isDefaultValue);
+  const { guard, dialog: leaveDialog } = useLeaveGuard(isDirty && !isRedirecting);
 
   useEffect(() => {
-    if (isEditing) return;
-
     trackOpenReplayEvent(openReplayEvents.dashboardCustomerCreationStarted, {
       journey: "customer_creation",
       step: "started",
       source: openReplaySource,
     });
-  }, [isEditing, openReplaySource]);
-
-  const customerType = useStore(form.store, (state) => state.values.customerType);
+  }, [openReplaySource]);
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-4 sm:space-y-6">
-        <RootError error={rootError} />
+      <form.Form className="flex flex-col gap-xxl" formName="customer-create">
+        {/* A taken e-mail is told under its field. */}
+        <RootError error={emailOwner ? null : rootError} />
+        {leaveDialog}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("fieldsTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-6">
-            <CustomerFormTypeSwitch form={form} />
+        <ReadingSection id="customer-info" title={t("form.fieldsTitle")}>
+          <div className="space-y-xxl">
             <CustomerFormFields
               form={form}
-              items={selectCustomerFormItems(items, { customerType })}
+              entries={entries}
               fieldIssues={fieldIssues}
-              customerId={customer?.id}
+              emailOwner={emailOwner}
             />
-            {canCustomize && (
-              <Link
-                href="/dashboard/settings/customer-fields"
-                className="text-muted-foreground hover:text-foreground justify-self-start text-sm underline underline-offset-2"
-              >
-                {t("customizeFields")}
-              </Link>
-            )}
-          </CardContent>
-        </Card>
+            {/* The store's own fields: where to add them, in the form itself. */}
+            {canCustomize && <CustomerCustomFieldsHint />}
+          </div>
+        </ReadingSection>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("internalNotes")}</CardTitle>
-            <CardDescription>{t("internalNotesDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <ReadingSection id="customer-note" title={t("form.internalNotes")}>
+          <div className="space-y-m">
+            <p className="text-muted-foreground text-body-m">
+              {t("form.internalNotesDescription")}
+            </p>
             <form.AppField name="notes">
-              {(field) => <field.Textarea rows={4} placeholder={t("notesPlaceholder")} />}
+              {(field) => <field.Textarea rows={4} placeholder={t("form.notesPlaceholder")} />}
             </form.AppField>
-          </CardContent>
-        </Card>
+          </div>
+        </ReadingSection>
 
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
-            {tCommon("cancel")}
-          </Button>
-          <form.SubscribeButton>{isEditing ? t("save") : t("createCustomer")}</form.SubscribeButton>
-        </div>
+        {/* Phones keep the actions in reach: the bar runs down under the floating tab
+            bar, its buttons just above it, and takes the page's bottom padding over.
+            From `md` up it drops back into the flow as the form's last row. */}
+        <ActionBar
+          placement="sticky"
+          className="z-10 -mx-(--dashboard-gutter) mb-[calc(-1*(var(--dashboard-tabbar-h,0px)+--spacing(2)))] bg-background/95 pb-[calc(var(--dashboard-tabbar-h,0px)+--spacing(3))] backdrop-blur md:static md:mx-zero md:mb-zero md:edge-none md:bg-transparent md:p-zero md:backdrop-blur-none"
+        >
+          <ActionBarActions className="gap-l">
+            <Button
+              type="button"
+              variant="outline"
+              touch
+              className="max-md:flex-1"
+              onClick={() => guard(() => router.back())}
+            >
+              {tCommon("cancel")}
+            </Button>
+            <form.SubscribeButton touch className="max-md:flex-1" isPending={isRedirecting}>
+              {t("form.createCustomer")}
+            </form.SubscribeButton>
+          </ActionBarActions>
+        </ActionBar>
       </form.Form>
     </form.AppForm>
   );

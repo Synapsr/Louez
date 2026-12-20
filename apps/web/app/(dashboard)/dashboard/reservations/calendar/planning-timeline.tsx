@@ -9,11 +9,11 @@ import { useQueries } from "@tanstack/react-query";
 import { CalendarIcon, ChevronDown, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Alert, AlertDescription, Button } from "@louez/ui";
+import { Alert, AlertDescription, Button, Skeleton } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 
 import {
   getTimelineStatus,
@@ -32,6 +32,8 @@ import {
 import { reservationPlanningQueries } from "@/lib/queries/reservation-planning.queries";
 
 import { type CalendarRange, matchesTodayOperation } from "./calendar-query";
+import { TimelineResetFiltersButton } from "./timeline-controls";
+import { skeletonBarAt } from "./timeline-skeleton";
 import { TimelineToolbar, useTimelineFilters } from "./timeline-toolbar";
 import type { Product, StoreTimelineReservation } from "./types";
 import { useTimelineDateAnchor } from "./use-timeline-date-anchor";
@@ -224,6 +226,7 @@ export function PlanningTimeline({
     if (hasCompletedInitialLoad || isFetching) return;
     setHasCompletedInitialLoad(true);
   }, [hasCompletedInitialLoad, isFetching]);
+  const isInitialLoading = !hasCompletedInitialLoad && isFetching && !hasError;
 
   // ---------------------------------------------------------------------------
   // Derived layout data
@@ -362,6 +365,7 @@ export function PlanningTimeline({
   );
   const [visibleDate, setVisibleDate] = useState(anchorDateRef.current);
   const [leftmostVisibleDayIndex, setLeftmostVisibleDayIndex] = useState(0);
+  const [rightmostVisibleDayIndex, setRightmostVisibleDayIndex] = useState(0);
 
   // ---------------------------------------------------------------------------
   // Scrolling: initial position, label sync, infinite extension
@@ -378,6 +382,16 @@ export function PlanningTimeline({
     const label = formatMonthLabel(centeredDate);
     setLeftmostVisibleDayIndex((previous) =>
       previous === leftmostIndex ? previous : leftmostIndex,
+    );
+    const rightmostIndex = Math.max(
+      leftmostIndex,
+      Math.min(
+        daysCount - 1,
+        Math.ceil((element.scrollLeft + element.clientWidth - PRODUCT_COLUMN_WIDTH) / dayWidth) - 1,
+      ),
+    );
+    setRightmostVisibleDayIndex((previous) =>
+      previous === rightmostIndex ? previous : rightmostIndex,
     );
     setVisibleDate((previous) =>
       previous.getTime() === centeredDate.getTime() ? previous : centeredDate,
@@ -614,18 +628,23 @@ export function PlanningTimeline({
   // ---------------------------------------------------------------------------
 
   if (products.length === 0) {
-    return <EmptyState icon={CalendarIcon} title={tCalendar("productsView.noProducts")} />;
+    return (
+      <DashboardEmptyState icon={CalendarIcon} description={tCalendar("productsView.noProducts")} />
+    );
   }
 
   const timelineWidth = daysCount * dayWidth;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-m">
       <TimelineToolbar
         products={products}
         filters={filters}
         currentDate={visibleDate}
         monthLabel={visibleMonthLabel}
+        isTodayVisible={
+          todayIndex >= leftmostVisibleDayIndex && todayIndex <= rightmostVisibleDayIndex
+        }
         isFetching={isFetching && hasCompletedInitialLoad}
         onPrevious={() => scrollByDays(-NAV_DAYS[zoom])}
         onNext={() => scrollByDays(NAV_DAYS[zoom])}
@@ -636,7 +655,7 @@ export function PlanningTimeline({
 
       {hasError && (
         <Alert variant="error">
-          <AlertDescription className="flex items-center justify-between gap-3">
+          <AlertDescription className="flex items-center justify-between gap-l">
             {t("loadError")}
             <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void retry()}>
               {t("retry")}
@@ -645,33 +664,55 @@ export function PlanningTimeline({
         </Alert>
       )}
 
+      {/* Filters that leave nothing to show: say so, with the way back */}
+      {filters.hasActiveFilters &&
+        hasCompletedInitialLoad &&
+        !isFetching &&
+        blocks.every((block) => block.reservationCount === 0) && (
+          <div
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-x-xl gap-y-m",
+              "corner-m px-xl py-l",
+              "bg-muted",
+            )}
+          >
+            <p className="text-body-m font-medium">{t("emptyPeriodTitle")}</p>
+            <TimelineResetFiltersButton onReset={filters.resetFilters} />
+          </div>
+        )}
+
       {/* Timeline grid */}
       <div
         ref={scrollerRef}
         data-reservations-planning-scroll
         onScroll={handleScroll}
-        className="bg-card relative min-h-0 flex-1 overflow-auto overscroll-x-contain overscroll-y-none rounded-lg border select-none"
+        className="bg-card relative min-h-0 flex-1 overflow-auto overscroll-x-contain overscroll-y-none corner-m edge-s select-none"
       >
         <div className="relative" style={{ width: PRODUCT_COLUMN_WIDTH + timelineWidth }}>
           {/* Sticky header: months + days */}
-          <div className="bg-card sticky top-0 z-30 border-b" style={{ height: HEADER_HEIGHT }}>
+          <div className="bg-card sticky top-0 z-30 edge-b-s" style={{ height: HEADER_HEIGHT }}>
             <div
               className="absolute top-0 bottom-0"
               style={{ left: PRODUCT_COLUMN_WIDTH, width: timelineWidth }}
             >
               {/* Month row — labels stay pinned until pushed by the next month */}
-              <div className="relative border-b" style={{ height: MONTH_ROW_HEIGHT }}>
+              <div className="relative edge-b-s" style={{ height: MONTH_ROW_HEIGHT }}>
                 {monthSegments.map((segment) => (
                   <div
                     key={segment.startIndex}
-                    className="absolute inset-y-0 flex items-center overflow-clip border-r whitespace-nowrap last:border-r-0"
+                    className={cn(
+                      "absolute inset-y-0 flex items-center overflow-clip",
+                      "edge-r-s",
+                      "whitespace-nowrap",
+                      "last:edge-r-none",
+                    )}
                     style={{
                       left: segment.startIndex * dayWidth,
                       width: segment.days * dayWidth,
                     }}
                   >
                     <span
-                      className="text-muted-foreground sticky inline-block px-2 text-[11px] font-medium"
+                      className="text-muted-foreground sticky inline-block px-m text-body-s font-medium"
                       style={{ left: PRODUCT_COLUMN_WIDTH }}
                     >
                       {formatMonthLabel(segment.date)}
@@ -697,7 +738,7 @@ export function PlanningTimeline({
                       {zoom !== "month" && (
                         <span
                           className={cn(
-                            "text-[10px] font-medium uppercase",
+                            "text-body-xs font-medium uppercase",
                             isToday ? "text-primary" : "text-muted-foreground",
                           )}
                         >
@@ -706,8 +747,10 @@ export function PlanningTimeline({
                       )}
                       <span
                         className={cn(
-                          "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold tabular-nums",
-                          isToday && "bg-primary text-primary-foreground",
+                          "flex h-5 min-w-5 items-center justify-center",
+                          "corner-full px-xs",
+                          "text-body-s font-heavy tabular-nums",
+                          isToday && "text-primary",
                         )}
                       >
                         {date.getDate()}
@@ -720,14 +763,18 @@ export function PlanningTimeline({
 
             {/* Corner cell */}
             <div
-              className="bg-card sticky left-0 z-40 flex h-full items-end border-r px-3 pb-1.5"
+              className={cn(
+                "sticky left-0 z-40 flex h-full items-end",
+                "edge-r-s px-l pb-s",
+                "bg-card",
+              )}
               style={{ width: PRODUCT_COLUMN_WIDTH }}
             >
-              <div className="flex w-full items-center justify-between gap-1">
-                <span className="text-muted-foreground text-xs font-medium">
+              <div className="flex w-full items-center justify-between gap-xs">
+                <span className="text-muted-foreground text-body-s font-medium">
                   {tCalendar("productsView.products")}
                 </span>
-                <span className="bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums">
+                <span className="bg-muted text-muted-foreground corner-full px-s py-xxs text-body-xs leading-none font-medium tabular-nums">
                   {displayProducts.length}
                 </span>
               </div>
@@ -763,24 +810,22 @@ export function PlanningTimeline({
               )}
             </div>
 
-            {/* Initial loading shimmer */}
-            {!hasCompletedInitialLoad && isFetching && !hasError && (
-              <div
-                className="bg-muted/40 absolute inset-y-0 animate-pulse"
-                style={{ left: PRODUCT_COLUMN_WIDTH, width: timelineWidth }}
-              />
-            )}
-
             {/* Product blocks */}
             {blocks.map((block, productIndex) => (
-              <div key={block.product.id} className="border-b last:border-b-0">
+              <div key={block.product.id} className="edge-b-s last:edge-b-none">
                 {/* Product header — collapse toggle + stock badge */}
                 <div className="flex" style={{ height: PRODUCT_HEADER_HEIGHT }}>
                   <button
                     type="button"
                     aria-expanded={!block.isCollapsed}
                     onClick={() => toggleProductCollapsed(block.product.id)}
-                    className="bg-card hover:bg-muted/50 sticky left-0 z-20 flex shrink-0 items-center gap-1.5 border-r px-2 text-left transition-colors"
+                    className={cn(
+                      "sticky left-0 z-20 flex shrink-0 items-center gap-s",
+                      "edge-r-s px-m",
+                      "text-left",
+                      "bg-card transition-colors",
+                      "hover:bg-muted/50",
+                    )}
                     style={{ width: PRODUCT_COLUMN_WIDTH }}
                   >
                     {block.isCollapsed ? (
@@ -795,13 +840,13 @@ export function PlanningTimeline({
                       containerClassName="w-8 shrink-0 rounded-md"
                     />
                     <span
-                      className="text-foreground min-w-0 flex-1 truncate text-xs font-medium"
+                      className="text-foreground min-w-0 flex-1 truncate text-body-s font-medium"
                       title={block.product.name}
                     >
                       {block.product.name}
                     </span>
                     {block.product.stockKind === "untracked" ? null : (
-                      <span className="bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums">
+                      <span className="bg-muted text-muted-foreground corner-full px-s py-xxs text-body-xs leading-none font-medium tabular-nums">
                         {block.product.quantity}
                       </span>
                     )}
@@ -809,7 +854,14 @@ export function PlanningTimeline({
 
                   <div className="relative" style={{ width: timelineWidth }}>
                     {block.isCollapsed && block.reservationCount > 0 && (
-                      <span className="text-muted-foreground absolute inset-y-0 left-0 flex items-center px-2 text-xs">
+                      <span
+                        className={cn(
+                          "absolute inset-y-0 left-0 flex items-center",
+                          "px-m",
+                          "text-body-s",
+                          "text-muted-foreground",
+                        )}
+                      >
                         {tCalendar("productsView.reservationsCount", {
                           count: block.reservationCount,
                         })}
@@ -822,15 +874,15 @@ export function PlanningTimeline({
                 {!block.isCollapsed && (
                   <div className="flex" style={{ height: block.rows.length * ROW_HEIGHT }}>
                     <div
-                      className="bg-card sticky left-0 z-20 shrink-0 border-r"
+                      className="bg-card sticky left-0 z-20 shrink-0 edge-r-s"
                       style={{ width: PRODUCT_COLUMN_WIDTH }}
                     >
                       {block.rows.map((row, rowIndex) => (
                         <div
                           key={row.key}
                           className={cn(
-                            "text-muted-foreground flex items-center truncate pr-3 pl-7 text-xs",
-                            rowIndex > 0 && "border-border/60 border-t",
+                            "text-muted-foreground flex items-center truncate pr-l pl-[calc(var(--space-xxl)*1.25)] text-body-s",
+                            rowIndex > 0 && "border-border/60 edge-t-s",
                           )}
                           style={{ height: ROW_HEIGHT }}
                           title={row.label ?? undefined}
@@ -855,7 +907,7 @@ export function PlanningTimeline({
                         <div
                           key={row.key}
                           aria-hidden
-                          className="border-border/60 absolute inset-x-0 border-t"
+                          className="border-border/60 absolute inset-x-0 edge-t-s"
                           style={{ top: (index + 1) * ROW_HEIGHT }}
                         />
                       ))}
@@ -863,7 +915,11 @@ export function PlanningTimeline({
                       {/* Drag-to-create selection */}
                       {dragSelection?.productIndex === productIndex && (
                         <div
-                          className="border-primary/60 bg-primary/10 pointer-events-none absolute inset-y-1 z-6 rounded-md border-2 border-dashed"
+                          className={cn(
+                            "absolute inset-y-1 z-6",
+                            "corner-s edge-m border-dashed",
+                            "border-primary/60 bg-primary/10 pointer-events-none",
+                          )}
                           style={{
                             left: dragSelection.startIndex * dayWidth + 1,
                             width:
@@ -872,6 +928,25 @@ export function PlanningTimeline({
                           }}
                         />
                       )}
+
+                      {/* First load: a bar in each row where the bookings will stand */}
+                      {isInitialLoading &&
+                        block.rows.map((row, rowIndex) => {
+                          const { from, length } = skeletonBarAt(productIndex + rowIndex);
+                          return (
+                            <Skeleton
+                              key={row.key}
+                              aria-hidden
+                              className="absolute corner-s"
+                              style={{
+                                left: (leftmostVisibleDayIndex + from) * dayWidth + 2,
+                                width: length * dayWidth - 4,
+                                top: rowIndex * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2,
+                                height: BAR_HEIGHT,
+                              }}
+                            />
+                          );
+                        })}
 
                       {/* Reservations */}
                       {block.placed.map((placed) => {
@@ -914,7 +989,7 @@ export function PlanningTimeline({
       </div>
 
       {!readOnly && (
-        <p className="text-muted-foreground hidden text-xs sm:block">{t("dragHint")}</p>
+        <p className="text-muted-foreground hidden text-body-s sm:block">{t("dragHint")}</p>
       )}
     </div>
   );

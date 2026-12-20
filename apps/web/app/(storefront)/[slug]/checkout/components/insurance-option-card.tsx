@@ -3,7 +3,7 @@
 import { ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Label, Switch } from "@louez/ui";
+import { Badge, Label, Switch } from "@louez/ui";
 
 import { useFormatMoney } from "@/hooks/use-format-money";
 
@@ -65,34 +65,31 @@ export const InsuranceOptionCard = ({
       : null;
 
   return (
-    <div className="flex items-start gap-3 rounded-2xl bg-muted p-4">
-      <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <Label
-          htmlFor={isRequired ? undefined : fieldId}
-          className="text-base font-medium leading-snug"
-        >
+    <div className="flex items-start gap-l corner-xl bg-muted p-xl">
+      <ShieldCheck aria-hidden className="mt-xxs size-5 shrink-0 text-muted-foreground" />
+      <div className="flex min-w-0 flex-1 flex-col gap-xs">
+        <Label htmlFor={isRequired ? undefined : fieldId} className="text-body-l font-medium">
           {t(isIncluded ? "insuranceIncludedLabel" : "insuranceLineLabel")}
           {priceLabel && <span className="text-muted-foreground"> · {priceLabel}</span>}
         </Label>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-body-s text-muted-foreground">
           {t(isIncluded ? "insuranceIncludedHelp" : "insuranceOptionalHelp")}
         </p>
         {isCoverApplied && preview.uninsuredProductCount > 0 && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-body-s text-muted-foreground">
             {t("insurancePartialCoverage", {
               insured: preview.insuredProductCount,
               uninsured: preview.uninsuredProductCount,
             })}
           </p>
         )}
-        {errorMessage && <p className="text-xs text-warning">{errorMessage}</p>}
+        {errorMessage && <p className="text-body-s text-warning">{errorMessage}</p>}
       </div>
       {isRequired ? (
         isCoverApplied && (
-          <span className="shrink-0 rounded-full bg-success/12 px-2.5 py-1 text-xs font-medium text-success">
+          <Badge variant="success" className="shrink-0">
             {t(isIncluded ? "insuranceIncluded" : "insuranceRequiredBadge")}
-          </span>
+          </Badge>
         )
       ) : (
         <Switch

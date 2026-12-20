@@ -14,6 +14,7 @@ let monthOf: typeof import("./partner-commission").monthOf;
 let monthRange: typeof import("./partner-commission").monthRange;
 let monthTotals: typeof import("./partner-commission").monthTotals;
 let recentMonths: typeof import("./partner-commission").recentMonths;
+let monthsStillDue: typeof import("./partner-commission").monthsStillDue;
 
 before(async () => {
   ({
@@ -24,6 +25,7 @@ before(async () => {
     monthRange,
     monthTotals,
     recentMonths,
+    monthsStillDue,
   } = await import("./partner-commission"));
 });
 
@@ -97,6 +99,27 @@ describe("partner commission", () => {
       "2025-12",
       "2025-11",
     ]);
+  });
+
+  test("the months still owed: due bookings not covered by that month's payments", () => {
+    const booking = (end: string, commission: number, state: "due" | "upcoming") => ({
+      endDate: new Date(end),
+      commission,
+      state,
+    });
+    const due = monthsStillDue(
+      ["2026-12", "2026-11", "2026-10", "2026-09"],
+      [
+        booking("2026-12-05T10:00:00Z", 20, "upcoming"),
+        booking("2026-11-10T10:00:00Z", 15, "due"),
+        booking("2026-10-03T10:00:00Z", 12, "due"),
+      ],
+      [{ month: "2026-10", amount: 12 }],
+      "UTC",
+      "EUR",
+    );
+    // December: only upcoming; October: paid in full; September: nothing booked.
+    assert.deepEqual(due, ["2026-11"]);
   });
 
   test("a month's totals: due and upcoming apart, cancelled in neither, what is left after payments", () => {

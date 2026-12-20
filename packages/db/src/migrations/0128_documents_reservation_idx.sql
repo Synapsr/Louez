@@ -1,0 +1,1 @@
+CREATE INDEX `documents_reservation_idx` ON `documents` (`reservation_id`);

@@ -55,7 +55,7 @@ export const SeoSection = withForm({
         </PanelGroup>
 
         <PanelGroup title={t("verification.title")}>
-          <p className="text-muted-foreground text-sm">{t("verification.accessDescription")}</p>
+          <p className="text-muted-foreground text-body-m">{t("verification.accessDescription")}</p>
           <form.AppField name="seo.googleSiteVerification">
             {(field) => (
               <>
@@ -84,19 +84,19 @@ export const SeoSection = withForm({
             )}
           </form.AppField>
 
-          <p className="text-muted-foreground text-sm">{t("verification.revokeHelp")}</p>
+          <p className="text-muted-foreground text-body-m">{t("verification.revokeHelp")}</p>
           <a
             href="https://support.google.com/webmasters/answer/7687615"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-sm underline underline-offset-4"
+            className="inline-flex items-center gap-xs text-body-m underline underline-offset-4"
           >
             {t("verification.manageAccess")}
             <ExternalLinkIcon className="size-3.5" />
           </a>
 
           <Collapsible>
-            <CollapsibleTrigger className="group flex items-center gap-1 rounded-md text-muted-foreground text-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <CollapsibleTrigger className="group flex items-center gap-xs corner-s text-muted-foreground text-body-m transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {tOnline("verificationHowTo")}
               <ChevronDown
                 aria-hidden
@@ -104,7 +104,7 @@ export const SeoSection = withForm({
               />
             </CollapsibleTrigger>
             <CollapsiblePanel>
-              <ol className="list-decimal space-y-1.5 pt-3 pl-5 text-muted-foreground text-sm">
+              <ol className="list-decimal space-y-s pt-l pl-xxl text-muted-foreground text-body-m">
                 <li>
                   {t.rich("verification.step1", {
                     link: (chunks) => (
@@ -112,7 +112,7 @@ export const SeoSection = withForm({
                         href={SEARCH_CONSOLE_URL}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4"
+                        className="inline-flex items-center gap-xs font-medium text-foreground underline underline-offset-4"
                       >
                         {chunks}
                         <ExternalLinkIcon className="size-3.5" />
@@ -122,7 +122,7 @@ export const SeoSection = withForm({
                 </li>
                 <li>
                   {t("verification.step2")}{" "}
-                  <code className="break-all rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                  <code className="break-all corner-s bg-muted px-s py-xxs font-data text-body-s">
                     {storefrontUrl}
                   </code>
                 </li>
@@ -146,7 +146,9 @@ export const SeoSection = withForm({
               />
             )}
           </form.Field>
-          <p className="text-muted-foreground text-sm">{tOnline("searchIndexing.description")}</p>
+          <p className="text-muted-foreground text-body-m">
+            {tOnline("searchIndexing.description")}
+          </p>
         </PanelGroup>
       </>
     );

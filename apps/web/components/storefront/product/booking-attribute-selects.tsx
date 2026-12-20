@@ -18,6 +18,7 @@ interface BookingAttributeSelectsProps {
 /**
  * One select per attribute axis. "Any" is a real `null` item, not a
  * sentinel string: leaving an axis open lets the cart pick a combination.
+ * A single axis titles the block with its own name ("Size").
  */
 export const BookingAttributeSelects = ({
   axes,
@@ -39,9 +40,13 @@ export const BookingAttributeSelects = ({
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label className="text-sm font-medium">{t("bookingAttributes")}</Label>
-      <div className="grid gap-2 sm:grid-cols-2">
+    <div className="flex flex-col gap-s">
+      <Label className="text-body-m font-medium">
+        {axes.length === 1 ? axes[0].label : t("bookingAttributes")}
+      </Label>
+      {/* Stacked, never side by side: the booking panel is too narrow for
+          two "Axis · value" triggers, which truncated mid-word. */}
+      <div className="flex flex-col gap-m">
         {axes.map((axis) => {
           const options = values[axis.key] ?? [];
           return (
@@ -50,7 +55,10 @@ export const BookingAttributeSelects = ({
               value={selected[axis.key] ?? null}
               onValueChange={(value: string | null) => setAxis(axis.key, value)}
             >
-              <SelectTrigger aria-label={axis.label} className="h-11 text-base sm:h-9 sm:text-sm">
+              <SelectTrigger
+                aria-label={axis.label}
+                className="h-11 text-body-l sm:h-9 sm:text-body-m"
+              >
                 <SelectValue>
                   {selected[axis.key]
                     ? `${axis.label} · ${selected[axis.key]}`
@@ -77,7 +85,7 @@ export const BookingAttributeSelects = ({
           );
         })}
       </div>
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="text-body-s text-muted-foreground">{hint}</p> : null}
     </div>
   );
 };

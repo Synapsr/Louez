@@ -5,8 +5,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { Alert, AlertAction, AlertTitle, Button } from "@louez/ui";
 
 import { AgentAssistantInfo } from "./agent-assistant-info";
 import { AgentLogos } from "./agent-logos";
@@ -37,40 +36,40 @@ export const AgentAssistantCard = ({
   const t = useTranslations("agentConnections.assistantCard");
   const [guideOpen, setGuideOpen] = useState(false);
   return (
-    <div
-      className={cn(
-        "bg-muted/40 ring-border flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl py-2 ps-3 pe-2 ring-1 ring-inset",
-        className,
-      )}
-    >
-      <AgentLogos />
-      <p className="min-w-0 flex-1 basis-40 text-sm font-medium">
-        {t("title")} <AgentAssistantInfo />
-      </p>
-      <div className="ms-auto flex items-center gap-1">
-        <Button variant="outline" size="sm" onClick={() => setGuideOpen(true)}>
-          {t("action")}
-        </Button>
-        {onDismiss && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={onDismiss}
-            disabled={dismissing}
-            aria-label={t("dismiss")}
-            title={t("dismiss")}
-            className="text-muted-foreground"
-          >
-            <X />
+    <>
+      {/* An offer that is part of the page, not news: no role. */}
+      <Alert variant="neutral" role={null} className={className}>
+        <AlertTitle className="flex flex-wrap items-center gap-x-l gap-y-m">
+          <AgentLogos />
+          <p className="min-w-0 flex-1 basis-40">
+            {t("title")} <AgentAssistantInfo />
+          </p>
+        </AlertTitle>
+        <AlertAction className="items-center">
+          <Button variant="outline" size="sm" onClick={() => setGuideOpen(true)}>
+            {t("action")}
           </Button>
-        )}
-      </div>
+          {onDismiss && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={onDismiss}
+              disabled={dismissing}
+              aria-label={t("dismiss")}
+              title={t("dismiss")}
+              className="text-muted-foreground"
+            >
+              <X />
+            </Button>
+          )}
+        </AlertAction>
+      </Alert>
       <ConnectAgentDialog
         open={guideOpen}
         onOpenChange={setGuideOpen}
         mcpUrl={mcpUrl}
         oauthAvailable={oauthAvailable}
       />
-    </div>
+    </>
   );
 };

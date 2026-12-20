@@ -29,3 +29,16 @@ export const vscodeInstallLink = (mcpUrl: string) =>
   `vscode:mcp/install?${encodeURIComponent(
     JSON.stringify({ name: CONNECTOR_NAME, type: "http", url: mcpUrl }),
   )}`;
+
+/**
+ * The help page on louez.io that connects each assistant, opened at its section
+ * for developers (the MCP server, Claude Code, code editors, API keys). The site
+ * speaks French and English: every other language reads the English page.
+ */
+export const assistantsHelpUrl = (locale: string) =>
+  locale === "fr"
+    ? "https://louez.io/fr/aide/assistants-ia#other-tools-title"
+    : "https://louez.io/en/help/ai-assistants#other-tools-title";
+
+/** The MCP page's sub-page for the technical side: API keys, servers, code tools. */
+export const MCP_DEVELOPERS_HREF = "/dashboard/settings/integrations/mcp/developers";

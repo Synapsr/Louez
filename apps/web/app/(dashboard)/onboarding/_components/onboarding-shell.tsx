@@ -8,11 +8,12 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
-import { Button, Logo } from "@louez/ui";
+import { Button, Progress } from "@louez/ui";
 import { ArrowLeftIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { useInstanceConfig } from "@/components/instance-provider";
+import { LouezLockup } from "@/components/shared/louez-lockup";
 
 import {
   onboardingAnalyticsBaseProperties,
@@ -23,8 +24,8 @@ import { OnboardingPreviewProvider, type OnboardingPreviewState } from "../_lib/
 import { ReeentIntroProvider, type ReeentIntroSeed } from "../_lib/reeent-intro-context";
 import { type OnboardingStep, getOnboardingStepIndex } from "../_lib/steps";
 import { OnboardingStepsProvider } from "../_lib/steps-context";
-import { DashboardPreview } from "./dashboard-preview";
 import { FounderNotePanel } from "./founder-note-panel";
+import { OnboardingSceneBackdrop } from "./onboarding-scene-backdrop";
 import { PaymentModePanel } from "./payment-mode-panel";
 import { ReeentIntroPanel } from "./reeent-intro-panel";
 import { StepTransition } from "./step-transition";
@@ -93,8 +94,11 @@ export function OnboardingShell({
       : isReeentStep
         ? "reeent"
         : isProfileStep
-          ? "dashboard-preview"
+          ? "none"
           : "storefront-preview";
+  // The profile step has nothing to show yet: the form stands alone, and the
+  // right column opens on the store step, when the storefront starts to exist.
+  const hasSideColumn = !isProfileStep;
 
   const shell = (
     <OnboardingStepsProvider steps={steps}>
@@ -102,8 +106,8 @@ export function OnboardingShell({
         <div className="dashboard bg-background flex min-h-svh">
           {/* Left: form column */}
           <div className="flex w-full flex-col lg:flex-1">
-            <header className="flex items-center justify-between gap-4 px-6 pt-8 lg:px-12">
-              <Logo className="h-5 w-auto" />
+            <header className="flex items-center justify-between gap-xl px-xxl pt-[calc(var(--space-xxl)*4/3)] lg:px-[calc(var(--space-xxl)*2)]">
+              <LouezLockup />
               {isPlatformAdmin && billingEnabled && (
                 <Button variant="ghost" size="sm" render={<Link href="/admin" />}>
                   <ArrowLeftIcon className="size-4" />
@@ -112,26 +116,16 @@ export function OnboardingShell({
               )}
             </header>
 
-            <main className="flex flex-1 flex-col justify-center px-6 py-10 lg:px-12">
+            <main className="flex flex-1 flex-col justify-center px-xxl py-[calc(var(--space-xxl)*5/3)] lg:px-[calc(var(--space-xxl)*2)]">
               <div className="mx-auto w-full max-w-md">
-                <div
-                  role="progressbar"
-                  aria-valuemin={1}
-                  aria-valuemax={steps.length}
-                  aria-valuenow={currentStepIndex + 1}
+                {/* One segment per step, filled up to the step reached. */}
+                <Progress
                   aria-label={t("welcome.description")}
-                  className="mb-10 flex gap-1.5"
-                >
-                  {steps.map((step, index) => (
-                    <div
-                      key={step.path}
-                      className={cn(
-                        "h-[4px] flex-1 rounded-full transition-colors duration-500",
-                        index <= currentStepIndex ? "bg-foreground" : "bg-border",
-                      )}
-                    />
-                  ))}
-                </div>
+                  segments={steps.length}
+                  size="xs"
+                  value={currentStepIndex + 1}
+                  className="mb-[calc(var(--space-xxl)*5/3)]"
+                />
 
                 <StepTransition stepKey={pathname} stepIndex={currentStepIndex}>
                   {children}
@@ -139,14 +133,26 @@ export function OnboardingShell({
               </div>
             </main>
 
-            <footer className="px-6 pb-8 lg:px-12">
-              <p className="text-muted-foreground text-xs">© Louez {new Date().getFullYear()}</p>
+            <footer className="px-xxl pb-[calc(var(--space-xxl)*4/3)] lg:px-[calc(var(--space-xxl)*2)]">
+              <p className="text-muted-foreground text-body-s">
+                © Louez {new Date().getFullYear()}
+              </p>
             </footer>
           </div>
 
           {/* Right: live preview, bleeds off the right edge like the moodboard.
             Steps that need words swap it for a readable panel instead. */}
-          <aside className="bg-background relative hidden flex-1 items-center overflow-hidden border-l lg:flex lg:flex-1">
+          <aside
+            aria-hidden={!hasSideColumn}
+            className={cn(
+              "relative hidden min-w-0 grow basis-0 items-center overflow-hidden",
+              "edge-l-s",
+              "bg-background ease-lagon transition-[flex-grow,border-color] duration-700",
+              "motion-reduce:transition-none lg:flex",
+              !hasSideColumn && "grow-0 border-l-transparent",
+            )}
+          >
+            <OnboardingSceneBackdrop shown={!sidePanel && hasSideColumn} />
             {/* Fades only when the panel itself changes: the storefront preview
                 stays put from the store step to the branding step. */}
             <StepTransition
@@ -155,13 +161,11 @@ export function OnboardingShell({
               slide={false}
               className={
                 sidePanel
-                  ? "mx-auto max-h-full w-full max-w-md overflow-y-auto px-10 py-10"
-                  : "w-216 shrink-0 pl-10 xl:pl-16"
+                  ? "relative mx-auto max-h-full w-full max-w-md overflow-y-auto px-[calc(var(--space-xxl)*5/3)] py-[calc(var(--space-xxl)*5/3)]"
+                  : "relative w-216 shrink-0 pl-[calc(var(--space-xxl)*5/3)] xl:pl-[calc(var(--space-xxl)*8/3)]"
               }
             >
-              {/* The profile step is the "Louez is your tool" pitch, so it gets
-                  the dashboard preview rather than an empty storefront. */}
-              {sidePanel ?? (isProfileStep ? <DashboardPreview /> : <StorefrontPreview />)}
+              {sidePanel ?? (hasSideColumn ? <StorefrontPreview /> : null)}
             </StepTransition>
           </aside>
         </div>
