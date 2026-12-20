@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Gleap from "gleap";
 import { usePublicEnv } from "@/components/shared/public-env-provider";
 import { useNativeApp } from "@/hooks/use-native-app";
+import { onGleapStarted } from "@/lib/gleap-identity";
 import { restrictGleapInNativeApp } from "@/lib/gleap-privacy";
 
 interface GleapProviderProps {
@@ -26,6 +27,7 @@ export function GleapProvider({ children, user, store }: GleapProviderProps) {
   useEffect(() => {
     if (gleapApiKey) {
       Gleap.initialize(gleapApiKey);
+      onGleapStarted(() => Gleap.clearIdentity());
       // No replay content, network log, console log or page trail in the app.
       if (isNativeApp) restrictGleapInNativeApp(Gleap);
       Gleap.showFeedbackButton(false);
