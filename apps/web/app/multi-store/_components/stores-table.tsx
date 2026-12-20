@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import {
   Badge,
@@ -67,7 +66,6 @@ export function StoresTable({
   limitsMap = {},
   readOnly = false,
 }: StoresTableProps) {
-  const router = useRouter();
   const locale = useLocale();
   // Plans only exist on an instance that bills its stores.
   const { billingEnabled } = useInstanceConfig();
@@ -75,8 +73,9 @@ export function StoresTable({
   const handleStoreClick = async (storeId: string) => {
     if (readOnly) return;
     await setCurrentStoreAction(storeId);
-    router.push("/dashboard");
-    router.refresh();
+    // A full navigation: nothing of the previous store stays in memory, and
+    // the app sees the page change (it opens the dashboard in its own tab).
+    window.location.assign("/dashboard");
   };
 
   return (

@@ -6,14 +6,15 @@ import {
   type NavigationDecision,
   decideNavigation,
   decideNewWindow,
+  decideReachedPage,
   guardDecision,
   isOnTabRoot,
+  leaveReachedPage,
   pageOfUrl,
   readDashboardTarget,
   readLinkTarget,
   readReturnPath,
   resolvePushTarget,
-  sessionChangeFor,
 } from "./navigation";
 
 const origin = "https://app.louez.io";
@@ -555,37 +556,80 @@ describe("isOnTabRoot", () => {
   });
 });
 
-describe("sessionChangeFor", () => {
-  it("reads the sign-in page in a tab or the full-screen page as the end of the session", () => {
-    assert.deepEqual(
-      sessionChangeFor(`${origin}/login?callbackUrl=%2Fdashboard`, { origin, screen: "tab" }),
-      {
-        action: "signed-out",
-        path: "/login?callbackUrl=%2Fdashboard",
-      },
-    );
-    assert.equal(
-      sessionChangeFor(`${origin}/signup`, { origin, screen: "full-screen" })?.action,
-      "signed-out",
-    );
-    assert.equal(sessionChangeFor(`${origin}/login`, { origin, screen: "signed-out" }), null);
+describe("decideReachedPage", () => {
+  const tab = { origin, screen: "tab", tab: "reservations" } as const;
+  const shown = { origin, screen: "full-screen", tab: null } as const;
+  const out = { origin, screen: "signed-out", tab: null } as const;
+
+  it("leaves a page where it belongs alone", () => {
+    assert.equal(decideReachedPage(`${origin}/dashboard/reservations/r1`, tab), null);
+    assert.equal(decideReachedPage(`${origin}/dashboard/products`, tab), null);
+    assert.equal(decideReachedPage(`${origin}/onboarding/store`, shown), null);
+    assert.equal(decideReachedPage(`${origin}/signup`, out), null);
+    assert.equal(decideReachedPage(`${origin}/onboarding`, out), null);
   });
 
-  it("reads a dashboard page in the signed-out WebView as signed in", () => {
-    assert.deepEqual(sessionChangeFor(`${origin}/dashboard/`, { origin, screen: "signed-out" }), {
+  it("gives a page the router reached the decision a load of it would have had", () => {
+    // The multi-store page, the command palette, a header action…
+    assert.deepEqual(decideReachedPage(`${origin}/dashboard`, tab), {
+      action: "switch-tab",
+      tab: "home",
+      path: "/dashboard",
+    });
+    assert.deepEqual(decideReachedPage(`${origin}/onboarding?step=2`, tab), {
+      action: "full-screen",
+      path: "/onboarding?step=2",
+    });
+    assert.deepEqual(decideReachedPage(`${origin}/dashboard/customers/c1`, shown), {
+      action: "open-in-tab",
+      tab: "customers",
+      path: "/dashboard/customers/c1",
+    });
+    assert.deepEqual(decideReachedPage(`${origin}/demo-store`, tab), {
+      action: "in-app-browser",
+      url: `${origin}/demo-store`,
+    });
+  });
+
+  it("reads the sign-in page as the end of the session, a dashboard page signed out as signed in", () => {
+    assert.deepEqual(decideReachedPage(`${origin}/login?callbackUrl=%2Fdashboard`, tab), {
+      action: "signed-out",
+      path: "/login?callbackUrl=%2Fdashboard",
+    });
+    assert.equal(decideReachedPage(`${origin}/signup`, shown)?.action, "signed-out");
+    assert.equal(decideReachedPage(`${origin}/account-deleted`, tab)?.action, "signed-out");
+    assert.deepEqual(decideReachedPage(`${origin}/dashboard/`, out), {
       action: "signed-in",
       path: "/dashboard",
     });
-    assert.equal(sessionChangeFor(`${origin}/onboarding`, { origin, screen: "signed-out" }), null);
-    assert.equal(sessionChangeFor(`${origin}/dashboard`, { origin, screen: "tab" }), null);
   });
 
-  it("ignores other sites", () => {
-    assert.equal(sessionChangeFor("https://evil.example/login", { origin, screen: "tab" }), null);
+  it("ignores other sites and files", () => {
+    assert.equal(decideReachedPage("https://evil.example/login", tab), null);
+    assert.equal(decideReachedPage("https://evil.example/dashboard", out), null);
+    assert.equal(decideReachedPage(`${origin}/api/reservations/r1/contract`, tab), null);
+  });
+});
+
+describe("leaveReachedPage", () => {
+  it("goes back from another screen's page, to the root when there is nothing before", () => {
     assert.equal(
-      sessionChangeFor("https://evil.example/dashboard", { origin, screen: "signed-out" }),
-      null,
+      leaveReachedPage({ action: "switch-tab", tab: "home", path: "/dashboard" }),
+      "back-or-root",
     );
+    assert.equal(leaveReachedPage({ action: "in-app-browser", url: origin }), "back-or-root");
+    assert.equal(leaveReachedPage({ action: "block" }), "back-or-root");
+    // The tab's root would send to the full-screen page again.
+    assert.equal(leaveReachedPage({ action: "full-screen", path: "/onboarding" }), "back");
+  });
+
+  it("stays when the screen itself goes", () => {
+    assert.equal(leaveReachedPage({ action: "signed-out", path: "/login" }), "stay");
+    assert.equal(
+      leaveReachedPage({ action: "open-in-tab", tab: null, path: "/dashboard" }),
+      "stay",
+    );
+    assert.equal(leaveReachedPage({ action: "load" }), "stay");
   });
 });
 

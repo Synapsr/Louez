@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { signOutToLogin } from "@/lib/sign-out/sign-out";
 import { LogOut, Store, ChevronDown, Shield } from "lucide-react";
@@ -49,14 +48,14 @@ export function MultiStoreHeader({
   const tSettings = useTranslations("dashboard.settings.accountSettings");
   // The platform admin area is billing only (app/admin): absent when billing is off.
   const { billingEnabled } = useInstanceConfig();
-  const router = useRouter();
   const initials = userEmail.slice(0, 2).toUpperCase();
 
   const handleStoreSelect = async (storeId: string) => {
     if (readOnly) return;
     await setCurrentStoreAction(storeId);
-    router.push("/dashboard");
-    router.refresh();
+    // A full navigation: nothing of the previous store stays in memory, and
+    // the app sees the page change (it opens the dashboard in its own tab).
+    window.location.assign("/dashboard");
   };
 
   return (

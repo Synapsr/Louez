@@ -106,11 +106,14 @@ export function isOnScreen(screen: ScreenKey): boolean {
 }
 
 /**
- * A tab behind the screen had its first page refused: unmounted, it starts
- * over at its root once shown (shell-state.ts `setAsideTab`).
+ * A tab behind the screen had its first page refused, or reached a page
+ * that is not its own: unmounted, it starts over at its root once shown
+ * (shell-state.ts `setAsideTab`). False for the tab on screen, which stays.
  */
-export function setTabAside(tab: NativeTabId): void {
+export function setTabAside(tab: NativeTabId): boolean {
+  const before = shellStore.get();
   shellStore.update((state) => setAsideTab(state, tab));
+  return shellStore.get() !== before;
 }
 
 /** Loads a tab's own root page. */

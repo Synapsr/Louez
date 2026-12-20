@@ -292,27 +292,65 @@ export function isOnTabRoot(page: string | null, tab: NativeTabId): boolean {
   return page === null || pathOf(page) === NATIVE_TAB_ROOTS[tab];
 }
 
+/** What the shell does about a page a WebView already shows. */
+export type ReachedPageDecision = NavigationDecision | { action: "signed-in"; path: string };
+
 /**
- * What a page a WebView reached says about the session, for the pages the
- * app was never asked about (client-side navigations, redirects the system
- * followed on its own): a tab or the full-screen page on the sign-in page
- * means the session ended; the signed-out WebView on a dashboard page means
- * the user is in.
+ * A page a WebView reached without the app being asked: a client-side
+ * navigation of the dashboard (its router, a redirect during one) or a
+ * redirect the system followed on its own. It gets the decision a load of
+ * it would have had (`decideNavigation`): another tab's page, a full-screen
+ * page, a signed-out page, a page that is no part of the app. The
+ * signed-out WebView on a dashboard page means the user is in. Null: the
+ * page is where it belongs. Pages of the dashboard's origin only (another
+ * site always went through a decision).
  */
-export function sessionChangeFor(
+export function decideReachedPage(
   url: string,
-  context: { origin: string; screen: ScreenKind },
-): { action: "signed-out" | "signed-in"; path: string } | null {
+  context: Omit<NavigationContext, "isTopFrame">,
+): ReachedPageDecision | null {
   const parsed = parseUrl(url);
   if (!parsed || parsed.origin !== context.origin.toLowerCase()) return null;
-  const path = normalizePath(parsed.path);
-  if (context.screen !== "signed-out" && isNativeSignedOutPath(path)) {
-    return { action: "signed-out", path: path + parsed.rest };
+  const decision = decideNavigation(url, { ...context, isTopFrame: true });
+  switch (decision.action) {
+    case "load": {
+      const path = normalizePath(parsed.path);
+      return context.screen === "signed-out" && isDashboardPath(path)
+        ? { action: "signed-in", path: path + parsed.rest }
+        : null;
+    }
+    case "signed-out":
+    case "switch-tab":
+    case "open-in-tab":
+    case "full-screen":
+    case "in-app-browser":
+      return decision;
+    default:
+      // A download or a purchase is never a page the router reaches.
+      return null;
   }
-  if (context.screen === "signed-out" && isDashboardPath(path)) {
-    return { action: "signed-in", path: path + parsed.rest };
+}
+
+/**
+ * How a WebView leaves a page it reached once the shell acted on it:
+ * - "stay": nothing to leave (the session ended, the full-screen page
+ *   closed, nothing was done);
+ * - "back": back to the page before, if any (a tab's page that opened the
+ *   full-screen page: its root would only send there again);
+ * - "back-or-root": back, or a tab's root when there is no page before (the
+ *   page belongs to another tab or to no part of the app).
+ */
+export function leaveReachedPage(decision: NavigationDecision): "stay" | "back" | "back-or-root" {
+  switch (decision.action) {
+    case "full-screen":
+      return "back";
+    case "switch-tab":
+    case "in-app-browser":
+    case "block":
+      return "back-or-root";
+    default:
+      return "stay";
   }
-  return null;
 }
 
 /** The dashboard page of a URL of the dashboard's origin (`/x?y`), or null. */

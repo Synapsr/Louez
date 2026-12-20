@@ -75,6 +75,8 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
   const bridge = useWebViewBridge({ screen, ref, context, mountKey: page.mount.key, scope });
   const policy = useNavigationPolicy(screen, {
     open,
+    canGoBack: page.canGoBack,
+    goBack: page.goBack,
     hasLoaded: page.hasLoaded,
     hasRecentTouch: bridge.hasRecentTouch,
     hasRecentViewTouch: bridge.hasRecentViewTouch,
@@ -171,7 +173,10 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
           onLoadEnd={page.handlers.onLoadEnd}
           onError={page.handlers.onError}
           onHttpError={page.handlers.onHttpError}
-          onNavigationStateChange={page.handlers.onNavigationStateChange}
+          onNavigationStateChange={(event) => {
+            page.handlers.onNavigationStateChange(event);
+            policy.onPageReached(event);
+          }}
           onContentProcessDidTerminate={page.handlers.onContentProcessDidTerminate}
           onRenderProcessGone={page.handlers.onRenderProcessGone}
           // One cookie store for every WebView: one session.

@@ -1,19 +1,23 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type {
   ShouldStartLoadRequest,
+  WebViewNavigation,
   WebViewOpenWindowEvent,
 } from "react-native-webview/lib/WebViewTypes";
 
 import { BACKEND_ORIGIN } from "../config";
 import { EffectGate } from "../effect-gate";
+import { NATIVE_TAB_ROOTS } from "../bridge/protocol";
 import {
   type NavigationDecision,
   decideNavigation,
   decideNewWindow,
+  decideReachedPage,
   guardDecision,
+  leaveReachedPage,
   pageOfUrl,
 } from "../navigation";
-import { isOnScreen, runNavigationDecision, setTabAside } from "../shell-actions";
+import { isOnScreen, runNavigationDecision, setTabAside, signIn } from "../shell-actions";
 import { type ScreenKey, kindOf, tabOf } from "../shell-state";
 
 /**
@@ -22,18 +26,24 @@ import { type ScreenKey, kindOf, tabOf } from "../shell-state";
  * tab, a browser, an alert) runs once per navigation, and only from the
  * WebView on screen (`guardDecision`). A browser or a system app needs a
  * recent real touch on the WebView, a new window one on its page (from its
- * bridge).
+ * bridge). A page reached without a load (the dashboard's own router, a
+ * redirect the system followed) gets the same decision once shown, and the
+ * WebView then leaves it (`onPageReached`).
  */
 export function useNavigationPolicy(
   screen: ScreenKey,
   page: {
     open(path: string): void;
+    canGoBack(): boolean;
+    goBack(): void;
     hasLoaded(): boolean;
     hasRecentTouch(): boolean;
     hasRecentViewTouch(): boolean;
   },
 ) {
   const [gate] = useState(() => new EffectGate());
+  // The page last reported: iOS and Android both report the end of a load more than once.
+  const shown = useRef<string | null>(null);
   const context = { origin: BACKEND_ORIGIN, screen: kindOf(screen), tab: tabOf(screen) };
 
   const guard = (decision: NavigationDecision, recentTouch: boolean) =>
@@ -69,5 +79,30 @@ export function useNavigationPolicy(
     runNavigationDecision(decision, screen, { sideEffects: gate.claim(url) });
   };
 
-  return { onShouldStartLoadWithRequest, onOpenWindow };
+  /** The WebView's navigation state: a page shows once it is no longer loading. */
+  const onPageReached = ({ url, loading }: WebViewNavigation): void => {
+    if (loading) {
+      shown.current = null;
+      return;
+    }
+    if (url === shown.current) return;
+    shown.current = url;
+    const decided = decideReachedPage(url, context);
+    if (!decided) return;
+    if (decided.action === "signed-in") {
+      signIn(decided.path);
+      return;
+    }
+    const decision = guard(decided, page.hasRecentViewTouch());
+    const tab = tabOf(screen);
+    // A tab behind the screen on a page that is not its own: it starts over once shown.
+    if (decision !== decided && tab && !isOnScreen(screen) && setTabAside(tab)) return;
+    runNavigationDecision(decision, screen, { sideEffects: true });
+    const leave = leaveReachedPage(decision);
+    if (leave === "stay") return;
+    if (page.canGoBack()) page.goBack();
+    else if (leave === "back-or-root" && tab) page.open(NATIVE_TAB_ROOTS[tab]);
+  };
+
+  return { onShouldStartLoadWithRequest, onOpenWindow, onPageReached };
 }

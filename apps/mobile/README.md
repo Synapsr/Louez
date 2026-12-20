@@ -138,11 +138,17 @@ src/
 - **State.** `shell-state.ts` is a pure reducer (tested). `shell-store.ts`
   holds it and React reads it with `useSyncExternalStore`. The store decides
   which tab shows; the Expo Router tabs follow it.
-- **Navigation decisions.** Every load in every WebView goes through
-  `decideNavigation` (`navigation.ts`): load in place, open in its owner tab,
-  open full screen, leave the signed-in mode, download through the page, block
-  a purchase page, open another site in the in-app browser, or hand
-  `tel:`/`mailto:`/maps to the system. `about:blank` popups are ignored.
+- **Navigation decisions.** Every navigation a WebView asks about (a link,
+  a redirect, a script) goes through `decideNavigation` (`navigation.ts`):
+  load in place, open in its owner tab, open full screen, leave the
+  signed-in mode, download through the page, block a purchase page, open
+  another site in the in-app browser, or hand `tel:`/`mailto:`/maps to the
+  system. `about:blank` popups are ignored.
+  The dashboard's own router changes pages without asking: the injected
+  script turns a tap on a link the app handles into a full navigation, and
+  any page a WebView shows without a load (a `router.push`, a redirect the
+  system followed) gets the same decision once shown, after which the
+  WebView goes back, or to its tab's root (`decideReachedPage`).
   Only the WebView on screen acts beyond its page (`guardDecision`): one
   behind it (a warming tab, the tab under the full-screen page) only loads
   its pages or ends the session, and a tab whose first page is refused that

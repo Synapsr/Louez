@@ -10,14 +10,12 @@ import type {
 
 import { navigateScript } from "../bridge/injected";
 import { BACKEND_ORIGIN, urlFor } from "../config";
-import { pageOfUrl, sessionChangeFor } from "../navigation";
+import { pageOfUrl } from "../navigation";
 import { PageLoad } from "../page-load";
-import { signIn, signOut } from "../shell-actions";
 import {
   type ScreenKey,
   dashboardLoaded,
   documentStarted,
-  kindOf,
   pageShown,
   tabOf,
   visibleScreen,
@@ -41,6 +39,7 @@ export interface WebViewPage {
   reload(): void;
   refresh(): void;
   canGoBack(): boolean;
+  goBack(): void;
   currentPath(): string | null;
   /** A page of this WebView loaded (no error followed). */
   hasLoaded(): boolean;
@@ -57,13 +56,6 @@ export interface WebViewPage {
 
 const PLATFORM = Platform.OS === "android" ? "android" : "ios";
 
-/** Applies what a page reached says about the session (navigation.ts `sessionChangeFor`). */
-function followSession(screen: ScreenKey, url: string): void {
-  const change = sessionChangeFor(url, { origin: BACKEND_ORIGIN, screen: kindOf(screen) });
-  if (change?.action === "signed-out") signOut(change.path);
-  if (change?.action === "signed-in") signIn(change.path);
-}
-
 /** The first page on screen (or its error view) hides the splash. */
 function markShownIfVisible(screen: ScreenKey): void {
   if (visibleScreen(shellStore.get()) === screen) shellStore.update(pageShown);
@@ -72,9 +64,10 @@ function markShownIfVisible(screen: ScreenKey): void {
 /**
  * The life of one WebView's pages: loads, errors and server errors (with a
  * retry that mounts a fresh WebView, also by itself when the phone is back
- * online), pull to refresh, a lost web engine, and the session the pages
- * show. A page counts as loaded (its tab warms the others) only once no
- * error followed its end of load (page-load.ts).
+ * online), pull to refresh and a lost web engine. A page counts as loaded
+ * (its tab warms the others) only once no error followed its end of load
+ * (page-load.ts). What the pages reached mean for the shell is the
+ * navigation policy's (use-navigation-policy.ts `onPageReached`).
  */
 export function useWebViewPage(options: {
   screen: ScreenKey;
@@ -178,7 +171,6 @@ export function useWebViewPage(options: {
     onNavigationStateChange(event) {
       nav.current.url = event.url || nav.current.url;
       nav.current.canGoBack = event.canGoBack;
-      if (!event.loading) followSession(screen, event.url);
     },
     onLoadEnd(event) {
       setRefreshing(false);
@@ -186,7 +178,6 @@ export function useWebViewPage(options: {
       // failed load's end before its error).
       if (load.loadEnd(event.nativeEvent, confirmLoaded)) {
         setLoaded(true);
-        followSession(screen, event.nativeEvent.url);
         onPageLoaded();
       }
       markShownIfVisible(screen);
@@ -218,6 +209,7 @@ export function useWebViewPage(options: {
     reload,
     refresh,
     canGoBack: () => nav.current.canGoBack,
+    goBack: () => ref.current?.goBack(),
     currentPath: () => pageOfUrl(nav.current.url, BACKEND_ORIGIN),
     hasLoaded: () => nav.current.loadedThisMount,
     handlers,
