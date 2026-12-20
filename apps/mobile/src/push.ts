@@ -14,6 +14,7 @@ import { BACKEND_ORIGIN, EAS_PROJECT_ID } from "./config";
 import { currentStrings } from "./i18n/use-strings";
 import { resolvePushTarget } from "./navigation";
 import { openPageWhenSignedIn } from "./shell-actions";
+import { NotificationTaps, readPermission } from "./push-rules";
 import { PALETTES } from "./theme";
 import { webViews } from "./webview-registry";
 
@@ -55,15 +56,6 @@ export async function ensureNotificationChannel(): Promise<void> {
   });
 }
 
-function readStatus(
-  permission: Pick<Notifications.NotificationPermissionsStatus, "status" | "canAskAgain">,
-): PushPermissionStatus {
-  if (permission.status === "granted") return "granted";
-  // Android 13+ reports "denied" before the first prompt: still askable.
-  if (permission.status === "denied" && !permission.canAskAgain) return "denied";
-  return "undetermined";
-}
-
 async function pushToken(status: PushPermissionStatus): Promise<string | null> {
   if (status !== "granted" || !EAS_PROJECT_ID) return null;
   // The iOS simulator never gets one.
@@ -79,7 +71,7 @@ async function pushToken(status: PushPermissionStatus): Promise<string | null> {
 async function statusFrom(
   permission: Pick<Notifications.NotificationPermissionsStatus, "status" | "canAskAgain">,
 ): Promise<NativePushStatus> {
-  const status = readStatus(permission);
+  const status = readPermission(permission);
   return {
     status,
     token: await pushToken(status),
@@ -123,12 +115,14 @@ export function setUpNotifications(): () => void {
   });
   ensureNotificationChannel().catch(() => {});
 
-  let lastHandled: string | null = null;
+  const taps = new NotificationTaps(Notifications.DEFAULT_ACTION_IDENTIFIER);
   const open = (response: Notifications.NotificationResponse | null) => {
-    if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
-    const id = response.notification.request.identifier;
-    if (id === lastHandled) return;
-    lastHandled = id;
+    if (!response) return;
+    const tap = {
+      actionIdentifier: response.actionIdentifier,
+      notificationId: response.notification.request.identifier,
+    };
+    if (!taps.take(tap)) return;
     const target = pageOf(response.notification);
     if (target) openPageWhenSignedIn(target.tab, target.path);
   };
