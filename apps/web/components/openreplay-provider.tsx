@@ -10,7 +10,12 @@ import {
   linkOpenReplaySessionToPostHog,
   resolveOpenReplayUiUrl,
 } from "@/lib/openreplay/posthog-link";
-import { onOpenReplaySessionStart, startTabTracker } from "@/lib/openreplay/tab-tracker";
+import {
+  onOpenReplaySessionStart,
+  releaseTabTracker,
+  startTabTracker,
+  type OpenReplayPrivacyProfile,
+} from "@/lib/openreplay/tab-tracker";
 import { onPostHogIdentityChange } from "@/lib/posthog-client";
 import type { PublicEnv } from "@/lib/validators/validator.public-env";
 
@@ -32,6 +37,7 @@ declare global {
     __louezOpenReplayTracker?: OpenReplayTracker;
     __louezOpenReplayTrackerPromise?: Promise<OpenReplayTracker>;
     __louezOpenReplayProjectKey?: string;
+    __louezOpenReplayPrivacyProfile?: OpenReplayPrivacyProfile;
     __louezOpenReplayStartPromise?: Promise<unknown>;
   }
 }
@@ -62,14 +68,21 @@ function getSurfaceProjectKey(surface: OpenReplaySurface, config: OpenReplayConf
 }
 
 /**
- * The tab's tracker is built once and keeps its options from the auth pages
- * into the dashboard, so both share them: what is typed is recorded, except in
- * a password field. The credential fields (`FormPassword`, `FormOtp`) are
- * marked `data-openreplay-obscured`, which keeps a revealed password and a
- * code's digits out of the recording too.
+ * The auth pages share the dashboard's masking, so its tracker carries on from
+ * one to the other, even when the storefront has the same project key.
  */
-function getSurfaceTrackerOptions(surface: OpenReplaySurface) {
-  if (surface !== "storefront") {
+function getSurfacePrivacyProfile(surface: OpenReplaySurface): OpenReplayPrivacyProfile {
+  return surface === "storefront" ? "storefront" : "dashboard";
+}
+
+/**
+ * `dashboard`: what is typed is recorded, except in a password field. The
+ * credential fields (`FormPassword`, `FormOtp`) are marked
+ * `data-openreplay-obscured`, which keeps a revealed password and a code's
+ * digits out of the recording too.
+ */
+function getPrivacyProfileTrackerOptions(privacyProfile: OpenReplayPrivacyProfile) {
+  if (privacyProfile === "dashboard") {
     return {
       defaultInputMode: 0,
       obscureTextEmails: false,
@@ -99,8 +112,11 @@ function getSurfaceRecordingProjectKey(surface: OpenReplaySurface, config: OpenR
     : undefined;
 }
 
-/** Built by the tab's first recorded surface, whose options it keeps (`startTabTracker`). */
-async function createOpenReplayTracker(projectKey: string, surface: OpenReplaySurface) {
+/** Built by the tab's first recorded surface, whose masking it keeps (`startTabTracker`). */
+async function createOpenReplayTracker(
+  projectKey: string,
+  privacyProfile: OpenReplayPrivacyProfile,
+) {
   const { default: Tracker } = await import("@openreplay/tracker");
 
   return new Tracker({
@@ -108,7 +124,7 @@ async function createOpenReplayTracker(projectKey: string, surface: OpenReplaySu
     // The app forwards to the configured ingest point (app/api/openreplay).
     ingestPoint: `${window.location.origin}${openReplayProxyPath}`,
     respectDoNotTrack: true,
-    ...getSurfaceTrackerOptions(surface),
+    ...getPrivacyProfileTrackerOptions(privacyProfile),
     network: {
       sessionTokenHeader: false,
       failuresOnly: false,
@@ -133,7 +149,8 @@ export const OpenReplayProvider = ({ children, surface, user, store }: OpenRepla
     void startTabTracker({
       tab: window,
       projectKey: getSurfaceRecordingProjectKey(surface, publicEnv),
-      createTracker: (projectKey) => createOpenReplayTracker(projectKey, surface),
+      privacyProfile: getSurfacePrivacyProfile(surface),
+      createTracker: createOpenReplayTracker,
       startTracker: (tracker) =>
         tracker.start({
           userID: user?.email,
@@ -197,8 +214,9 @@ export const OpenReplayProvider = ({ children, surface, user, store }: OpenRepla
     });
 
     return () => {
-      // The tracker keeps recording into the next surface of its project.
+      // The tracker stops unless the next surface, mounted within a grace window, carries it on.
       mounted = false;
+      releaseTabTracker(window);
       for (const stop of stopLinking) {
         stop();
       }

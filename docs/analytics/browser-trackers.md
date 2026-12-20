@@ -101,13 +101,19 @@ servent, tableau de bord compris. Le lien avec PostHog est décrit dans
 [README.md](README.md#lien-avec-openreplay).
 
 **Un tracker par onglet** (`apps/web/lib/openreplay/tab-tracker.ts`) : OpenReplay refuse d'en créer
-un second dans une fenêtre. Le premier construit garde son projet et ses réglages. Une surface du
-même projet (connexion, puis tableau de bord) poursuit le même enregistrement : quitter une page
-ne l'arrête pas. Là où la boutique et le tableau de bord partagent une origine (instance
-standalone), une surface d'un autre projet, ou sans OpenReplay, l'arrête : ses pages ne sont pas
-enregistrées dans le projet de l'onglet, avec son masquage. Revenir sur le projet de l'onglet le
-relance. Une surface démontée avant que le tracker soit prêt ne le démarre pas. Une page sans
-`OpenReplayProvider` (widget dans sa propre iframe, boutique de démo) n'arrête rien.
+un second dans une fenêtre. Le premier construit garde son projet et son profil de confidentialité :
+`dashboard` (connexion et tableau de bord, ce qui est tapé est enregistré) ou `storefront` (boutique,
+mode privé). Une surface du même projet et du même profil (connexion, puis tableau de bord)
+poursuit le même enregistrement. Là où la boutique et le tableau de bord partagent une origine
+(instance standalone), une surface d'un autre projet ou d'un autre profil, même avec la même clé
+de projet, ou sans OpenReplay, l'arrête : ses pages ne sont ni enregistrées dans le
+projet de l'onglet, ni avec le masquage d'une autre surface. Quitter la dernière surface pour une
+page sans `OpenReplayProvider` (`/multi-store`, une boutique de démo) l'arrête aussi, 2 secondes
+plus tard, un démarrage encore en cours compris : une transition de route monte la surface
+suivante dans ce délai, sans couper l'enregistrement. `stop()` garde le jeton de session
+d'OpenReplay, mais perd ce que le tracker n'a pas encore envoyé, et le démarrage suivant
+enregistre une nouvelle page. Revenir sur une surface du tracker le relance. Une surface démontée
+avant que le tracker soit prêt ne le démarre pas.
 
 ## Tests
 
@@ -125,7 +131,8 @@ relance. Une surface démontée avant que le tracker soit prêt ne le démarre p
   refuse (chemins, méthodes, en-têtes, corps trop gros, délai, point d'ingestion absent ou
   invalide) et renvoie, jamais exécutable.
 - `apps/web/lib/openreplay/tab-tracker.test.ts` : un tracker par onglet, poursuivi de la connexion
-  au tableau de bord, arrêté sur un autre projet, jamais démarré pour une surface déjà partie.
+  au tableau de bord, arrêté sur un autre projet ou profil et après la dernière surface, jamais
+  démarré pour une surface déjà partie.
 - `apps/web/lib/openreplay/posthog-link.test.ts` : l'adresse des enregistrements et leur lien avec
   PostHog, avant et après la connexion.
 - CI (`.github/workflows/docker.yml`) : l'image transmet au point d'ingestion de son conteneur, un

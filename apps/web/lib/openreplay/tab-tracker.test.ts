@@ -1,13 +1,25 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { afterEach, beforeEach, describe, mock, test } from "node:test";
 
 import { createOpenReplayPostHogLinker } from "./posthog-link";
-import { onOpenReplaySessionStart, startTabTracker, type OpenReplayTab } from "./tab-tracker";
+import {
+  onOpenReplaySessionStart,
+  releaseTabTracker,
+  startTabTracker,
+  TAB_TRACKER_STOP_DELAY_MS,
+  type OpenReplayPrivacyProfile,
+  type OpenReplayTab,
+} from "./tab-tracker";
 
-// One tracker per tab: a surface of its project carries on its recording, a
-// surface of another project or without OpenReplay stops it, a surface gone
-// before the tracker is built starts nothing, and each start of the tracker
-// reaches the start listeners, attached once.
+// One tracker per tab: a surface of its project and privacy profile carries on
+// its recording, a surface of another project or profile, or without
+// OpenReplay, stops it, and so does leaving the last surface for a page
+// without one, once a grace window has passed. A surface gone before the
+// tracker is built starts nothing, and each start of the tracker reaches the
+// start listeners, attached once.
+
+/** Lets the promises already settled run their callbacks. */
+const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 type FakeTracker = ReturnType<typeof createFakeTracker>;
 
@@ -43,18 +55,25 @@ const createFakeTracker = () => {
 const createTab = () => {
   const tab: OpenReplayTab<FakeTracker> = {};
   const tracker = createFakeTracker();
-  const created: string[] = [];
+  const created: [string, OpenReplayPrivacyProfile][] = [];
   let resolveCreation: (() => void) | undefined;
   let creationHeld = false;
 
   /** Mounts a surface recording into `projectKey`, as the provider does. */
-  const mount = (projectKey: string | undefined, { start = () => Promise.resolve() } = {}) => {
+  const mount = (
+    projectKey: string | undefined,
+    {
+      privacyProfile = "dashboard",
+      start = () => Promise.resolve(),
+    }: { privacyProfile?: OpenReplayPrivacyProfile; start?: () => Promise<unknown> } = {},
+  ) => {
     const surface = { mounted: true };
     const result = startTabTracker({
       tab,
       projectKey,
-      createTracker: async (key) => {
-        created.push(key);
+      privacyProfile,
+      createTracker: async (key, profile) => {
+        created.push([key, profile]);
         if (creationHeld) {
           await new Promise<void>((resolve) => {
             resolveCreation = resolve;
@@ -73,6 +92,7 @@ const createTab = () => {
       result,
       unmount: () => {
         surface.mounted = false;
+        releaseTabTracker(tab);
       },
     };
   };
@@ -90,6 +110,13 @@ const createTab = () => {
 };
 
 describe("the tab's OpenReplay tracker", () => {
+  beforeEach(() => {
+    mock.timers.enable({ apis: ["setTimeout"] });
+  });
+  afterEach(() => {
+    mock.timers.reset();
+  });
+
   test("carries one recording from the sign-in pages into the dashboard", async () => {
     const { tracker, created, mount } = createTab();
 
@@ -100,9 +127,89 @@ describe("the tab's OpenReplay tracker", () => {
     const dashboard = mount("dashboard-project");
     assert.equal(await dashboard.result, tracker);
 
-    assert.deepEqual(created, ["dashboard-project"]);
+    assert.deepEqual(created, [["dashboard-project", "dashboard"]]);
     assert.equal(tracker.starts, 1);
     assert.equal(tracker.stops, 0);
+  });
+
+  test("keeps one recording when the dashboard mounts within the grace window", async () => {
+    const { tracker, mount } = createTab();
+
+    // A route transition leaves the sign-in pages before the dashboard mounts.
+    const auth = mount("dashboard-project");
+    await auth.result;
+    auth.unmount();
+    mock.timers.tick(TAB_TRACKER_STOP_DELAY_MS - 1);
+    const dashboard = mount("dashboard-project");
+    assert.equal(await dashboard.result, tracker);
+
+    // Or mounts the dashboard first.
+    const onboarding = mount("dashboard-project");
+    await onboarding.result;
+    dashboard.unmount();
+
+    mock.timers.tick(TAB_TRACKER_STOP_DELAY_MS * 2);
+    await flush();
+    assert.equal(tracker.starts, 1);
+    assert.equal(tracker.stops, 0);
+  });
+
+  test("stops once the grace window passes on a page without OpenReplay", async () => {
+    const { tracker, mount } = createTab();
+
+    const dashboard = mount("dashboard-project");
+    await dashboard.result;
+    dashboard.unmount();
+
+    mock.timers.tick(TAB_TRACKER_STOP_DELAY_MS - 1);
+    await flush();
+    assert.equal(tracker.stops, 0);
+
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(tracker.stops, 1);
+
+    // Back on a surface of its project, the tracker starts again.
+    assert.equal(await mount("dashboard-project").result, tracker);
+    assert.equal(tracker.starts, 2);
+  });
+
+  test("stops a start still running when its surface leaves for a page without OpenReplay", async () => {
+    const { tracker, mount } = createTab();
+    let finishStart: (() => void) | undefined;
+
+    const dashboard = mount("dashboard-project", {
+      start: () =>
+        new Promise<void>((resolve) => {
+          finishStart = resolve;
+        }),
+    });
+    await flush();
+    dashboard.unmount();
+
+    mock.timers.tick(TAB_TRACKER_STOP_DELAY_MS);
+    await flush();
+    assert.equal(tracker.starts, 1);
+    assert.equal(tracker.stops, 0);
+
+    finishStart?.();
+    assert.equal(await dashboard.result, null);
+    await flush();
+    assert.equal(tracker.stops, 1);
+  });
+
+  test("never records a store under the dashboard's masking, even with the same project key", async () => {
+    const { tracker, created, mount } = createTab();
+
+    const dashboard = mount("shared-project");
+    assert.equal(await dashboard.result, tracker);
+    dashboard.unmount();
+
+    const storefront = mount("shared-project", { privacyProfile: "storefront" });
+    assert.equal(await storefront.result, null);
+    assert.equal(tracker.stops, 1);
+    assert.equal(tracker.starts, 1);
+    assert.deepEqual(created, [["shared-project", "dashboard"]]);
   });
 
   test("starts nothing for a surface gone before its tracker is built", async () => {
@@ -135,7 +242,7 @@ describe("the tab's OpenReplay tracker", () => {
     storefront.unmount();
 
     assert.equal(await mount("dashboard-project").result, tracker);
-    assert.deepEqual(created, ["dashboard-project"]);
+    assert.deepEqual(created, [["dashboard-project", "dashboard"]]);
     assert.equal(tracker.starts, 2);
     assert.equal(tracker.stops, 1);
   });
