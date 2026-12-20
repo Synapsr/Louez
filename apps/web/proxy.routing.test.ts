@@ -101,6 +101,26 @@ test("direct dashboard and apex paths discard caller-supplied store attribution"
   }
 });
 
+test("the analytics proxy forwards neither the session's cookies nor the page it came from", async () => {
+  const response = await proxy(
+    new NextRequest("https://app.example.com/ingest/e/", {
+      method: "POST",
+      headers: {
+        host: "app.example.com",
+        cookie: "better-auth.session_token=secret",
+        authorization: "Bearer secret",
+        referer: "https://shop.example.com/catalog?search=bike",
+        "content-type": "application/json",
+      },
+    }),
+  );
+  const headers = forwardedHeaders(response);
+  assert.equal(headers.get("cookie"), null);
+  assert.equal(headers.get("authorization"), null);
+  assert.equal(headers.get("referer"), null);
+  assert.equal(headers.get("content-type"), "application/json");
+});
+
 test("dashboard store switching, demos and handoffs discard caller-supplied store attribution", async () => {
   for (const path of ["/dashboard?store=s1", "/demos/landing/rental", "/handoffs/token"]) {
     assertNoStore(await visit(path));

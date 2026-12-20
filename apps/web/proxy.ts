@@ -577,7 +577,13 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   // /ingest must reach the next.config.ts rewrites untouched: rewriting it to
   // /{slug}/ingest on storefront subdomains 404s every PostHog capture call.
   if (isPassThroughPath(pathname)) {
-    return NextResponse.next({ request: { headers: routingHeaders(request) } });
+    const headers = routingHeaders(request);
+    // The analytics proxy hands the request to PostHog: neither the session's
+    // cookies nor the page it came from (a renter's search) go with it.
+    if (hasRouteSegmentPrefix(pathname, "/ingest")) {
+      for (const name of ["cookie", "authorization", "referer"]) headers.delete(name);
+    }
+    return NextResponse.next({ request: { headers } });
   }
 
   const publicEnv = getRuntimePublicEnv();
