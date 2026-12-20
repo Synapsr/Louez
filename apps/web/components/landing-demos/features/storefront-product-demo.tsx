@@ -124,7 +124,6 @@ export const StorefrontProductDemo = ({
         ) : (
           <StorefrontScene
             catalog={catalog}
-            key={`${period.start.toISOString()}:${period.end.toISOString()}`}
             onPeriodChange={setPeriod}
             products={products}
             compact={false}

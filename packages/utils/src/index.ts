@@ -66,7 +66,11 @@ export {
   type BillingCustomerLike,
 } from "./reservation-billing";
 
-export { hasReservationInsuranceCoverage } from "./util.reservation-insurance";
+export {
+  hasReservationInsuranceCoverage,
+  isReservationItemInsured,
+  isTulipInsuranceCandidateItem,
+} from "./util.reservation-insurance";
 
 export * from "./pricing/product-promotion";
 

@@ -59,7 +59,7 @@ import {
   refundedPaymentState,
   refundStatusByRow,
 } from "@/lib/reservations/util.payment-status";
-import { getRentalBalance } from "@louez/utils";
+import { getRentalBalance, isReservationItemInsured } from "@louez/utils";
 import { getReservationActions } from "@/lib/reservations/util.reservation-actions";
 import { getReservationUpdates } from "@/lib/reservations/util.reservation-updates";
 import { getCheckoutFailure } from "@/lib/reservations/util.checkout-failure";
@@ -497,7 +497,7 @@ export default async function ReservationDetailPage({
             quantity: item.quantity,
             unitPrice: Number.parseFloat(item.unitPrice),
             totalPrice: Number.parseFloat(item.totalPrice),
-            insured: item.productId !== null && insuredProductIds.has(item.productId),
+            insured: isReservationItemInsured(item, insuredProductIds),
           })),
           totals: toReservationTotalsAmounts({ ...reservation, depositAmount: null }),
           deposit: Number.parseFloat(reservation.depositAmount),

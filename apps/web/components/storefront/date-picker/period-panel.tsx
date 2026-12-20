@@ -89,7 +89,7 @@ export const PeriodPanel = ({
 
   const calendar = (
     <div
-      className={cn("relative", !isPopover && "[&_[data-slot=calendar]]:w-full")}
+      className={cn("relative", !isPopover && "@container [&_[data-slot=calendar]]:w-full")}
       aria-busy={isCheckingAvailability}
     >
       <Calendar
@@ -139,11 +139,13 @@ export const PeriodPanel = ({
         onMonthChange={onMonthChange}
         defaultMonth={core.startDate ?? core.minDate}
         locale={dateLocale}
+        formatters={{ formatMonthDropdown: (date) => format(date, "LLL", { locale: dateLocale }) }}
         density={variant === "sheet" ? "comfortable" : "default"}
         touchTarget={isPopover}
         autoFocus={autoFocus && isPopover}
         components={{ DayButton: PeriodCalendarDayButton }}
-        className={cn(!isPopover && "p-zero")}
+        // Keep all seven columns inside the sheet, including its horizontal padding.
+        className={cn(!isPopover && "p-zero [--cell-size:min(--spacing(11),100cqi/7)]")}
       />
       {isCheckingAvailability ? (
         <div

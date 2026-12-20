@@ -519,6 +519,56 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
     assert.equal(detail.currency, "EUR");
   });
 
+  test("the detail keeps legacy Tulip coverage and excludes unselected lines, even for the same product", async () => {
+    const [legacy, selected, excluded, unmapped] = await Promise.all([
+      product(),
+      product(),
+      product(),
+      product(),
+    ]);
+    await louezDb.db.insert(louezDb.productsTulip).values(
+      [legacy, selected, excluded].map((productId) => ({
+        id: nextId("rs_map"),
+        productId,
+        tulipProductId: productId,
+      })),
+    );
+    const id = await reservation("confirmed", { productId: legacy, tulipContractId: "contract" });
+    const lines = [
+      { productId: selected, tulipInsured: true },
+      { productId: selected, tulipInsured: false },
+      { productId: excluded, tulipInsured: false },
+      { productId: unmapped, tulipInsured: true },
+    ];
+    await louezDb.db.insert(louezDb.reservationItems).values(
+      lines.map((line) => ({
+        ...line,
+        id: nextId("rs_itm"),
+        reservationId: id,
+        quantity: 1,
+        unitPrice: "10.00",
+        depositPerUnit: "0.00",
+        totalPrice: "10.00",
+        productSnapshot: { name: "Kayak", description: null, images: [] },
+      })),
+    );
+    const detail = await run("get", { id }, session());
+    assert.deepEqual(new Set(detail.insuredProductIds), new Set([legacy, selected]));
+    assert.equal(detail.items.find((line) => line.productId === legacy)?.tulipInsured, null);
+    assert.deepEqual(
+      new Set(
+        detail.items.filter((line) => line.productId === selected).map((line) => line.tulipInsured),
+      ),
+      new Set([true, false]),
+    );
+    const { reservationOutput } = await import("../../contracts/reservations");
+    const receipt = {
+      ...detail,
+      items: detail.items.map(({ tulipInsured: _choice, ...line }) => line),
+    };
+    assert.ok(reservationOutput.safeParse(receipt).success);
+  });
+
   test("without payments read, no payment rows nor Stripe ids, only what was paid", async () => {
     const id = await reservation("confirmed", { number: "2030-0300" });
     await louezDb.db

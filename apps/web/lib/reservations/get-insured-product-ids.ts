@@ -1,5 +1,5 @@
 import { getTulipCoverageSummary } from "@/lib/integrations/tulip/contracts-coverage";
-import { hasReservationInsuranceCoverage } from "@louez/utils";
+import { hasReservationInsuranceCoverage, isTulipInsuranceCandidateItem } from "@louez/utils";
 
 interface InsuredProductsReservation {
   tulipContractId: string | null;
@@ -8,8 +8,7 @@ interface InsuredProductsReservation {
     productId: string | null;
     quantity: number;
     isCustomItem: boolean;
-    productSnapshot: unknown;
-    totalPrice: string;
+    tulipInsured: boolean | null;
   }>;
 }
 
@@ -22,11 +21,9 @@ export const getReservationInsuredProductIds = async (
 ): Promise<Set<string>> => {
   if (!hasReservationInsuranceCoverage(reservation)) return new Set();
 
-  const quoteItems = reservation.items.flatMap((item) =>
-    item.productId && !item.isCustomItem
-      ? [{ productId: item.productId, quantity: item.quantity }]
-      : [],
-  );
+  const quoteItems = reservation.items
+    .filter(isTulipInsuranceCandidateItem)
+    .map(({ productId, quantity }) => ({ productId, quantity }));
   if (quoteItems.length === 0) return new Set();
 
   const coverage = await getTulipCoverageSummary(quoteItems);

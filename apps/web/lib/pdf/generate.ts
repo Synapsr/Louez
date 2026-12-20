@@ -16,7 +16,7 @@ import { getContractItemDetailLines } from "./util.contract-item-details";
 import { getReservationInsuredProductIds } from "@/lib/reservations/get-insured-product-ids";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { getCustomerPaymentRows } from "@/lib/reservations/util.payment-status";
-import { resolveReservationBilling } from "@louez/utils";
+import { isReservationItemInsured, resolveReservationBilling } from "@louez/utils";
 
 import { getContractTestWatermark, getContractTranslations } from "./contract-i18n";
 import { isLocale } from "@/lib/i18n/format-locale";
@@ -258,7 +258,7 @@ export async function generateContract({
           totalPrice: item.totalPrice,
           assignedUnitIdentifiers:
             item.assignedUnits?.map((au) => au.identifierSnapshot).filter(Boolean) || [],
-          insured: item.productId !== null && insuredProductIds.has(item.productId),
+          insured: isReservationItemInsured(item, insuredProductIds),
           detailLines: itemDetailLines.get(item.id) ?? [],
         })),
         // Of the deposit holds, the contract states the one on the customer's card, held
@@ -267,14 +267,14 @@ export async function generateContract({
         payments: getCustomerPaymentRows(reservation.payments, reservation.depositPaymentIntentId)
           .filter((payment) => !(payment.type === "deposit_hold" && payment.status === "cancelled"))
           .map((payment) => ({
-          id: payment.id,
-          amount: payment.amount,
-          type: payment.type as "rental" | "deposit" | "deposit_return" | "damage",
-          method: payment.method as "stripe" | "cash" | "card" | "transfer" | "check" | "other",
-          status: payment.status as "pending" | "completed" | "failed" | "refunded",
-          paidAt: payment.paidAt,
-          createdAt: payment.createdAt,
-        })),
+            id: payment.id,
+            amount: payment.amount,
+            type: payment.type as "rental" | "deposit" | "deposit_return" | "damage",
+            method: payment.method as "stripe" | "cash" | "card" | "transfer" | "check" | "other",
+            status: payment.status as "pending" | "completed" | "failed" | "refunded",
+            paidAt: payment.paidAt,
+            createdAt: payment.createdAt,
+          })),
       },
       store: {
         name: store.name,

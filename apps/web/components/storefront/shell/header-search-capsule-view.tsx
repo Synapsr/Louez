@@ -41,7 +41,7 @@ export const HeaderSearchCapsuleView = ({
         onSubmit();
       }}
       className={cn(
-        "flex h-12 items-center",
+        "@container/header-search flex h-12 items-center",
         "corner-full edge-s p-xxs",
         "border-border bg-card",
         className,
@@ -83,7 +83,8 @@ export const HeaderSearchCapsuleView = ({
         rules={rules}
         onChange={onPeriodChange}
         className={cn(
-          "h-10 shrink-0",
+          "h-10 max-w-1/2 shrink-0 [&>span]:min-w-0",
+          "@max-md/header-search:w-11 @max-md/header-search:px-zero",
           "corner-full edge-none px-l",
           "bg-transparent",
           "hover:bg-muted dark:bg-transparent",
