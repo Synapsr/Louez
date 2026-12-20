@@ -179,13 +179,16 @@ src/
   the other tabs.
 - **Platform behaviour.** iOS back swipe in each WebView. Android back:
   close the page's overlay, then go back in the page, then the tab's root,
-  then the home tab, then leave the app. Pull to refresh (Android only when
-  the page is at the top). The tab bar hides while the keyboard is open; on
-  Android the page then ends above the keyboard and scrolls its field into
-  view (the window never pans for a WebView). Offline banner, error view with retry (a network
-  error or a server error of the page), recovery when the WebView's
-  renderer dies, reload after a long time in the background. The status bar
-  follows the page's theme.
+  then the home tab, then leave the app. Pull to refresh (on Android only
+  while the page reports its top shown, `scroll` signal). The tab bar hides
+  while the keyboard is open; on Android the page then ends above the
+  keyboard and scrolls its field into view (the window never pans for a
+  WebView). Offline banner, error view with retry (a network error or a
+  server error of the page), recovery when the WebView's renderer dies. Back
+  in the foreground, the app tells every page how long it was away
+  (`app.foreground`); the page refreshes its data after more than a minute,
+  the WebView itself is not reloaded. The status bar follows the page's
+  theme.
 - **Push.** A notification's `data.url` (a dashboard path) opens in its
   owner tab, also from a cold start. The app opens on the tabs before it
   knows the session (`session: "starting"`): when the sign-in page comes
