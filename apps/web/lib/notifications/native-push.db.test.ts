@@ -461,10 +461,16 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
         },
       });
     const { collectNativePushReceipts } = await import("@/lib/push/expo");
-    assert.deepEqual(await collectNativePushReceipts(), { checked: 4, removed: 1, failed: 1 });
+    assert.deepEqual(await collectNativePushReceipts(), {
+      checked: 3,
+      removed: 1,
+      failed: 1,
+      expired: 1,
+    });
+    // A ticket past Expo's day is dropped without asking.
     assert.deepEqual(
       receiptRequests.map((ids) => ids.sort()),
-      [["t-back", "t-gone", "t-later", "t-limited", "t-lost"]],
+      [["t-back", "t-gone", "t-later", "t-limited"]],
     );
     assert.deepEqual(
       (await db.select({ id: nativePushTokens.id }).from(nativePushTokens)).map((r) => r.id).sort(),
@@ -476,6 +482,49 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
         .sort(),
       ["t-later", "t-new"],
     );
+  });
+
+  test("tickets still waiting for their receipt never hold back newer ones", async () => {
+    const { db, nativePushTokens, nativePushTickets } = schema;
+    const age = (minutes: number) => sql`NOW(3) - INTERVAL ${minutes} MINUTE`;
+    const registeredAt = age(26 * 60);
+    await db.insert(nativePushTokens).values([
+      { ...device("waiting"), registeredAt },
+      { ...device("gone"), registeredAt },
+    ]);
+    // A large batch Expo has no receipts for yet, older than the newest push.
+    await db.insert(nativePushTickets).values(
+      Array.from({ length: 1000 }, (_, i) => ({
+        id: `t-wait-${String(i).padStart(4, "0")}`,
+        deviceId: "waiting",
+        createdAt: age(60),
+      })),
+    );
+    await db
+      .insert(nativePushTickets)
+      .values({ id: "t-gone", deviceId: "gone", createdAt: age(20) });
+    respondReceipts = (ids) =>
+      Response.json({
+        data: ids.includes("t-gone")
+          ? { "t-gone": { status: "error", details: { error: "DeviceNotRegistered" } } }
+          : {},
+      });
+    const { collectNativePushReceipts } = await import("@/lib/push/expo");
+    assert.deepEqual(await collectNativePushReceipts(), {
+      checked: 1,
+      removed: 1,
+      failed: 0,
+      expired: 0,
+    });
+    assert.deepEqual(
+      receiptRequests.map((ids) => ids.length),
+      [1000, 1],
+    );
+    assert.deepEqual(
+      (await db.select({ id: nativePushTokens.id }).from(nativePushTokens)).map((r) => r.id),
+      ["waiting"],
+    );
+    assert.equal((await db.select().from(nativePushTickets)).length, 1000);
   });
 
   test("losing the claim before a send prevents the provider call", async () => {

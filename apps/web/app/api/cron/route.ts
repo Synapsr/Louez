@@ -212,7 +212,8 @@ async function handleCron(request: Request) {
     }
 
     // The Louez app's push receipts: every five minutes, 15 minutes after the
-    // pushes, at most 1000 a run; a phone Expo says is gone is removed (lib/push/expo.ts).
+    // pushes, up to 10,000 a run, oldest first; a phone Expo says is gone is
+    // removed, a ticket past Expo's day dropped (lib/push/expo.ts).
     if (minute % 5 === 3) {
       const receipts = await runIsolatedTasks(
         [

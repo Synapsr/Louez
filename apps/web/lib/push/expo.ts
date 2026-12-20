@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gt, inArray, lte, notExists, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt, lte, notExists, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -24,6 +24,8 @@ const RECEIPT_DELAY_MINUTES = 15;
 const RECEIPT_LIFETIME_HOURS = 24;
 /** Expo answers at most 1000 receipts per request. */
 const RECEIPT_BATCH_SIZE = 1000;
+/** Requests per run (the cron runs every five minutes): up to 10,000 tickets. */
+const RECEIPT_PAGES_PER_RUN = 10;
 
 /** The only verdict that removes a phone: its app is gone or its token was revoked. */
 const DEVICE_NOT_REGISTERED = "DeviceNotRegistered";
@@ -180,7 +182,11 @@ export async function sendNativePush(
         gt(sessions.expiresAt, sql`NOW()`),
       ),
     )
-    .where(reached ? notExists(db.select().from(deliveries).where(reached)) : undefined);
+    .where(
+      reached
+        ? notExists(db.select({ deviceId: deliveries.deviceId }).from(deliveries).where(reached))
+        : undefined,
+    );
 
   let sent = false;
   if (deliveryKey) {
@@ -261,55 +267,69 @@ async function fetchReceipts(
 /**
  * Reads the receipts of accepted pushes, 15 minutes after they went out
  * (cron): a phone whose receipt says it is no longer registered is removed,
- * unless it registered again since that push. A receipt Expo no longer has
- * after a day is given up.
+ * unless it registered again since that push. A ticket Expo has no receipt
+ * for yet is asked again at the next run; past Expo's day it is dropped
+ * without asking. Each run goes through every due ticket, oldest first, a
+ * page at a time, so tickets still waiting never hold back newer ones.
  */
 export async function collectNativePushReceipts(): Promise<{
   checked: number;
   removed: number;
   failed: number;
+  expired: number;
 }> {
-  const due = await db
-    .select({
-      id: tickets.id,
-      deviceId: tickets.deviceId,
-      createdAt: tickets.createdAt,
-      // In the database's time, as the ticket's own.
-      expired: sql<number>`${tickets.createdAt} < NOW(3) - INTERVAL ${RECEIPT_LIFETIME_HOURS} HOUR`,
-    })
-    .from(tickets)
-    .where(lte(tickets.createdAt, sql`NOW(3) - INTERVAL ${RECEIPT_DELAY_MINUTES} MINUTE`))
-    .orderBy(asc(tickets.createdAt))
-    .limit(RECEIPT_BATCH_SIZE);
-  if (!due.length) return { checked: 0, removed: 0, failed: 0 };
+  // Expo no longer has their receipts: nothing left to ask.
+  const [dropped] = await db
+    .delete(tickets)
+    .where(lt(tickets.createdAt, sql`NOW(3) - INTERVAL ${RECEIPT_LIFETIME_HOURS} HOUR`));
+  const result = { checked: 0, removed: 0, failed: 0, expired: dropped.affectedRows };
 
-  const receipts = await fetchReceipts(due.map((ticket) => ticket.id));
-  if (!receipts) {
-    log.warn("notifications", "Expo push receipts request failed");
-    return { checked: 0, removed: 0, failed: 0 };
-  }
+  let after: { createdAt: Date; id: string } | undefined;
+  for (let page = 0; page < RECEIPT_PAGES_PER_RUN; page += 1) {
+    const due = await db
+      .select({ id: tickets.id, deviceId: tickets.deviceId, createdAt: tickets.createdAt })
+      .from(tickets)
+      .where(
+        and(
+          lte(tickets.createdAt, sql`NOW(3) - INTERVAL ${RECEIPT_DELAY_MINUTES} MINUTE`),
+          after
+            ? or(
+                gt(tickets.createdAt, after.createdAt),
+                and(eq(tickets.createdAt, after.createdAt), gt(tickets.id, after.id)),
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(asc(tickets.createdAt), asc(tickets.id))
+      .limit(RECEIPT_BATCH_SIZE);
+    if (!due.length) break;
 
-  const done: string[] = [];
-  let removed = 0;
-  let failed = 0;
-  for (const ticket of due) {
-    const receipt = receipts[ticket.id];
-    if (!receipt) {
-      if (Number(ticket.expired)) done.push(ticket.id);
-      continue;
+    const receipts = await fetchReceipts(due.map((ticket) => ticket.id));
+    if (!receipts) {
+      log.warn("notifications", "Expo push receipts request failed");
+      break;
     }
-    done.push(ticket.id);
-    if (receipt.status === "ok") continue;
-    if (receipt.details?.error !== DEVICE_NOT_REGISTERED) {
-      failed += 1;
-      continue;
+    const done: string[] = [];
+    for (const ticket of due) {
+      const receipt = receipts[ticket.id];
+      // Not ready yet: asked again at the next run.
+      if (!receipt) continue;
+      done.push(ticket.id);
+      if (receipt.status === "ok") continue;
+      if (receipt.details?.error !== DEVICE_NOT_REGISTERED) {
+        result.failed += 1;
+        continue;
+      }
+      const [removed] = await db
+        .delete(tokens)
+        .where(and(eq(tokens.id, ticket.deviceId), lte(tokens.registeredAt, ticket.createdAt)));
+      result.removed += removed.affectedRows;
     }
-    const [result] = await db
-      .delete(tokens)
-      .where(and(eq(tokens.id, ticket.deviceId), lte(tokens.registeredAt, ticket.createdAt)));
-    removed += result.affectedRows;
+    if (done.length) await db.delete(tickets).where(inArray(tickets.id, done));
+    result.checked += done.length;
+    if (due.length < RECEIPT_BATCH_SIZE) break;
+    after = due[due.length - 1];
   }
-  if (done.length) await db.delete(tickets).where(inArray(tickets.id, done));
-  if (failed) log.warn("notifications", `Expo refused ${failed} delivered push(es)`);
-  return { checked: done.length, removed, failed };
+  if (result.failed) log.warn("notifications", `Expo refused ${result.failed} delivered push(es)`);
+  return result;
 }
