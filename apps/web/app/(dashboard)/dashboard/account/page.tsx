@@ -7,7 +7,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { format } from "date-fns";
 
-import { Alert, AlertDescription, Badge, Button } from "@louez/ui";
+import { Alert, AlertDescription, Badge } from "@louez/ui";
 import {
   PageHeader,
   PageHeaderContent,
@@ -27,8 +27,8 @@ import { AccountInfoForm } from "./account-info-form";
 import { KeyboardShortcutsSettings } from "./keyboard-shortcuts-settings";
 import { getSignInOverview } from "./queries";
 import { SignInMethodsCard } from "./sign-in-methods-card";
+import { SignOutButton } from "./sign-out-button";
 import { PasskeySettings } from "@/components/auth/passkey-settings";
-import { NativeSignOutButton } from "@/components/native/native-sign-out-button";
 import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 
@@ -150,17 +150,7 @@ export default async function AccountSettingsPage({
           layout="inline"
           label={t("accountSettings.signOut")}
           description={t("accountSettings.signOutDescription")}
-          control={
-            isNativeApp ? (
-              <NativeSignOutButton label={t("accountSettings.signOut")} />
-            ) : (
-              <form action="/api/auth/signout" method="POST">
-                <Button variant="outline" type="submit">
-                  {t("accountSettings.signOut")}
-                </Button>
-              </form>
-            )
-          }
+          control={<SignOutButton label={t("accountSettings.signOut")} />}
         />
         <SettingsRow
           layout="inline"
