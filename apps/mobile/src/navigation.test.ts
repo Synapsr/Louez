@@ -10,6 +10,7 @@ import {
   guardDecision,
   isOnTabRoot,
   leaveReachedPage,
+  tabAfterFullScreen,
   pageOfUrl,
   readDashboardTarget,
   readLinkTarget,
@@ -630,6 +631,28 @@ describe("leaveReachedPage", () => {
       "stay",
     );
     assert.equal(leaveReachedPage({ action: "load" }), "stay");
+  });
+});
+
+describe("tabAfterFullScreen", () => {
+  it("reloads a tab that shows a page of its own", () => {
+    const shown = { loaded: true, page: "/dashboard/reservations/r1?tab=items" };
+    assert.equal(tabAfterFullScreen("reservations", shown, origin), "reload");
+  });
+
+  it("starts a tab over at its root when reloading would send back", () => {
+    // Its first load opened the page (a ?store= link, a store not set up yet).
+    assert.equal(
+      tabAfterFullScreen("home", { loaded: false, page: "/dashboard?store=s2" }, origin),
+      "root",
+    );
+    assert.equal(tabAfterFullScreen("home", { loaded: true, page: null }, origin), "root");
+    // Its router reached a page that is not its own.
+    assert.equal(tabAfterFullScreen("home", { loaded: true, page: "/onboarding" }, origin), "root");
+    assert.equal(
+      tabAfterFullScreen("menu", { loaded: true, page: "/dashboard/customers" }, origin),
+      "root",
+    );
   });
 });
 

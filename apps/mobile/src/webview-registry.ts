@@ -15,6 +15,8 @@ export interface WebViewHandle {
   goBack(): void;
   /** The dashboard page shown (`/dashboard/x?y`), or null before the first one. */
   currentPath(): string | null;
+  /** A page of this WebView loaded (no error followed). */
+  hasLoaded(): boolean;
   /** Empties the web engine's HTTP cache and, on iOS, the pages' storage (every WebView's). */
   clearData(): void;
 }

@@ -15,6 +15,7 @@ const base: AndroidBackState = {
   overlayOpen: false,
   canGoBack: false,
   onTabRoot: true,
+  closable: true,
 };
 
 describe("androidBackAction", () => {
@@ -52,6 +53,13 @@ describe("androidBackAction", () => {
 
   it("closes a full-screen page without history", () => {
     assert.equal(androidBackAction({ ...base, screen: "full-screen", tab: null }), "close-screen");
+  });
+
+  it("leaves the app from a full-screen page with no way back to the tabs", () => {
+    const locked = { ...base, screen: "full-screen", tab: null, closable: false } as const;
+    assert.equal(androidBackAction(locked), "leave-app");
+    assert.equal(androidBackAction({ ...locked, canGoBack: true }), "page-back");
+    assert.equal(androidBackAction({ ...locked, overlayOpen: true }), "close-overlay");
   });
 
   it("leaves the app from the first signed-out page", () => {

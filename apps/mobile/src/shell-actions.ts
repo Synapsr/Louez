@@ -9,9 +9,10 @@ import { Alert, Linking } from "react-native";
 import { NATIVE_TAB_ROOTS, type NativeTabId } from "./bridge/protocol";
 import { currentStrings } from "./i18n/use-strings";
 import type { ShellSignal } from "./bridge/validate";
-import { type NavigationDecision, isOnTabRoot } from "./navigation";
+import { type NavigationDecision, isOnTabRoot, tabAfterFullScreen } from "./navigation";
 import { clearAppNotifications, setAppBadge } from "./app-badge";
 import { clearTransferFiles } from "./bridge/files";
+import { BACKEND_ORIGIN } from "./config";
 import { playHaptic } from "./haptics";
 import {
   type ScreenKey,
@@ -129,19 +130,30 @@ export function openFullScreenPage(path: string, opener: NativeTabId | null): vo
 }
 
 /**
- * Back to the tabs. The tab it was opened from reloads its page (unless it
- * is about to open another one): what the full-screen page changed (the
- * store, its settings) shows there at once. The web does not say whether
- * anything changed.
+ * Back to the tabs. The tab it was opened from loads again (unless it is
+ * about to open another page): what the full-screen page changed (the
+ * store, its settings) shows there at once, the web does not say whether
+ * anything changed. A tab whose own load opened the page starts over at its
+ * root (navigation.ts `tabAfterFullScreen`), and the same page coming
+ * straight back from it stays (shell-state.ts `reopenGuard`).
  */
 export function closeFullScreenPage(
   options: { reloadOpener: boolean } = { reloadOpener: true },
 ): void {
   const page = shellStore.get().fullScreen;
   if (!page) return;
-  shellStore.update(closeFullScreen);
+  const reopening = options.reloadOpener ? { tab: page.opener, path: page.path } : null;
+  shellStore.update((state) => closeFullScreen(state, reopening));
   if (router.canGoBack()) router.back();
-  if (options.reloadOpener) webViews.get(page.opener)?.reload();
+  if (reopening) showTabAgain(reopening.tab);
+}
+
+function showTabAgain(tab: NativeTabId): void {
+  const handle = webViews.get(tab);
+  if (!handle) return;
+  const shown = { loaded: handle.hasLoaded(), page: handle.currentPath() };
+  if (tabAfterFullScreen(tab, shown, BACKEND_ORIGIN) === "root") handle.open(NATIVE_TAB_ROOTS[tab]);
+  else handle.reload();
 }
 
 const sessionEndCleanups = new Set<() => void>();

@@ -17,6 +17,8 @@ export type AndroidBackAction =
   | "home-tab"
   /** Close the full-screen page and show the tabs again. */
   | "close-screen"
+  /** The full-screen page has no way back to the tabs: the app goes to the background. */
+  | "leave-app"
   /** Not ours: a native sheet closes, or the system sends the app to the background. */
   | "pass";
 
@@ -32,13 +34,15 @@ export interface AndroidBackState {
   canGoBack: boolean;
   /** The tab is on its own root page. */
   onTabRoot: boolean;
+  /** The full-screen page offers a way back to the tabs (shell-state.ts `fullScreenClosable`). */
+  closable: boolean;
 }
 
 export function androidBackAction(state: AndroidBackState): AndroidBackAction {
   if (state.sheetOpen) return "pass";
   if (state.overlayOpen) return "close-overlay";
   if (state.canGoBack) return "page-back";
-  if (state.screen === "full-screen") return "close-screen";
+  if (state.screen === "full-screen") return state.closable ? "close-screen" : "leave-app";
   if (state.screen === "signed-out") return "pass";
   if (!state.onTabRoot) return "tab-root";
   if (state.tab !== null && state.tab !== "home") return "home-tab";

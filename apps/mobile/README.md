@@ -132,9 +132,14 @@ src/
   (`NATIVE_TAB_ROOTS`) is its own WebView with its own history. A tab mounts
   when it is first shown; once the first page has loaded (with no error
   after it), the others warm one after another, and visited tabs stay
-  mounted. A failed page pauses the warmup until a page loads again. Full-screen paths
-  (onboarding, store editor…) open in a modal WebView with a native close
-  button.
+  mounted. A failed page pauses the warmup until a page loads again.
+  Full-screen paths (onboarding, store editor…) open in a modal WebView with
+  a native close button; another one asked for meanwhile replaces it there.
+  Closing reloads the tab it came from, or starts that tab over at its root
+  when its own load opened the page (a `?store=` link, a store not set up
+  yet). There is no close button (and Android's Back leaves the app) on the
+  first setup before any tab showed the dashboard, nor on a page that the
+  tab just closed onto sent straight back: closing would only loop.
 - **State.** `shell-state.ts` is a pure reducer (tested). `shell-store.ts`
   holds it and React reads it with `useSyncExternalStore`. The store decides
   which tab shows; the Expo Router tabs follow it.

@@ -5,6 +5,7 @@
  * it runs under `node --test`; shell-store.ts holds the live value.
  */
 import {
+  NATIVE_FULL_SCREEN_PATHS,
   NATIVE_TAB_ORDER,
   NATIVE_TAB_ROOTS,
   type NativeShellSignalMap,
@@ -42,6 +43,17 @@ export interface Destination {
   openedIn: NativeTabId | null;
 }
 
+export interface FullScreen {
+  /** The page asked for (`/onboarding…`). */
+  path: string;
+  opener: NativeTabId;
+  seq: number;
+  /** The native screen showing it: kept when another page replaces it there. */
+  screen: number;
+  /** Closing it would only bring it back (`reopenGuard`): no way back to the tabs. */
+  locked: boolean;
+}
+
 export interface ShellState {
   mode: "tabs" | "signed-out";
   /**
@@ -74,7 +86,15 @@ export interface ShellState {
   identity: { userId: string | null; storeId: string | null } | null;
   pendingReservations: number;
   /** The full-screen page over the tabs, and the tab it was opened from. */
-  fullScreen: { path: string; opener: NativeTabId; seq: number } | null;
+  fullScreen: FullScreen | null;
+  /** A tab showed a dashboard page this session: there are tabs to go back to. */
+  dashboardShown: boolean;
+  /**
+   * The tab a closed full-screen page went back to, and that page's root,
+   * until the tab shows a dashboard page: the same page coming back from it
+   * meanwhile was sent by the server again, and stays.
+   */
+  reopenGuard: { tab: NativeTabId; root: string } | null;
   createSheetOpen: boolean;
   /** A page finished loading on screen (the splash is gone, the other tabs may warm). */
   firstPageShown: boolean;
@@ -107,6 +127,8 @@ export function initialShellState(): ShellState {
     identity: null,
     pendingReservations: 0,
     fullScreen: null,
+    dashboardShown: false,
+    reopenGuard: null,
     createSheetOpen: false,
     firstPageShown: false,
     seq: 0,
@@ -204,7 +226,13 @@ export function dashboardLoaded(
   page: string | null,
 ): ShellState {
   if (state.mode !== "tabs" || key === "signed-out" || page === null) return state;
-  return isDashboardPath(pathOf(page)) ? confirmSession(state, key) : state;
+  if (!isDashboardPath(pathOf(page))) return state;
+  const confirmed = confirmSession(state, key);
+  if (key === "full-screen") return confirmed;
+  // A tab of its own: the tabs have something to show, and that tab got past any redirect.
+  const reopenGuard = confirmed.reopenGuard?.tab === key ? null : confirmed.reopenGuard;
+  if (confirmed.dashboardShown && reopenGuard === confirmed.reopenGuard) return confirmed;
+  return { ...confirmed, dashboardShown: true, reopenGuard };
 }
 
 /** Mounts a tab's WebView afresh, at its root. */
@@ -264,6 +292,8 @@ export function enterSignedOut(state: ShellState, path: string): ShellState {
     identity: null,
     pendingReservations: 0,
     fullScreen: null,
+    dashboardShown: false,
+    reopenGuard: null,
     createSheetOpen: false,
   };
 }
@@ -375,6 +405,19 @@ export function badgeSignal(state: ShellState, count: number): ShellState {
   return state.pendingReservations === count ? state : { ...state, pendingReservations: count };
 }
 
+/** The full-screen root a page is under (`/onboarding` for `/onboarding/store`), or null. */
+function fullScreenRoot(page: string): string | null {
+  const path = pathOf(page);
+  return (
+    NATIVE_FULL_SCREEN_PATHS.find((root) => path === root || path.startsWith(`${root}/`)) ?? null
+  );
+}
+
+/**
+ * Shows a full-screen page over the tabs, or in place of the one shown (on
+ * the same native screen). The page a closed one went back to sends right
+ * away (`reopenGuard`) comes back locked: closing it would loop.
+ */
 export function openFullScreen(
   state: ShellState,
   path: string,
@@ -382,19 +425,54 @@ export function openFullScreen(
 ): ShellState {
   if (state.mode !== "tabs") return state;
   const seq = state.seq + 1;
-  return { ...state, seq, fullScreen: { path, opener: opener ?? state.activeTab, seq } };
+  const from = opener ?? state.activeTab;
+  const guard = state.reopenGuard;
+  const locked = guard !== null && guard.tab === from && guard.root === fullScreenRoot(path);
+  return {
+    ...state,
+    seq,
+    reopenGuard: null,
+    fullScreen: { path, opener: from, seq, screen: state.fullScreen?.screen ?? seq, locked },
+  };
 }
 
-export function closeFullScreen(state: ShellState): ShellState {
+/**
+ * Back to the tabs. `reopening`: the tab under it loads again, and a page
+ * it sends back to the same full-screen page before showing its own stays
+ * locked (`openFullScreen`).
+ */
+export function closeFullScreen(
+  state: ShellState,
+  reopening: { tab: NativeTabId; path: string } | null = null,
+): ShellState {
   if (!state.fullScreen) return state;
+  const root = reopening ? fullScreenRoot(reopening.path) : null;
   return {
     ...state,
     fullScreen: null,
+    reopenGuard: reopening && root ? { tab: reopening.tab, root } : null,
     pages: forget(state.pages, ["full-screen"]),
     overlayOpen: forget(state.overlayOpen, ["full-screen"]),
     tabBarHidden: forget(state.tabBarHidden, ["full-screen"]),
     atTop: forget(state.atTop, ["full-screen"]),
   };
+}
+
+/** The native screen `screen` went away (a close, a swipe, the system): the page it showed is gone. */
+export function fullScreenGone(state: ShellState, screen: number): ShellState {
+  return state.fullScreen?.screen === screen ? closeFullScreen(state) : state;
+}
+
+/**
+ * Whether the full-screen page offers a way back to the tabs. Not when it
+ * is locked, nor on the first setup before any tab showed a dashboard page
+ * (a new account, a store not set up yet): every tab would send back to it.
+ */
+export function fullScreenClosable(state: ShellState): boolean {
+  const page = state.fullScreen;
+  if (!page || page.locked) return false;
+  if (state.dashboardShown) return true;
+  return fullScreenRoot(state.pages["full-screen"]?.path || page.path) !== "/onboarding";
 }
 
 export function pageShown(state: ShellState): ShellState {

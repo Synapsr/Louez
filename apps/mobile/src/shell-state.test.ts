@@ -11,6 +11,8 @@ import {
   enterSignedOut,
   enterTabs,
   flagSignal,
+  fullScreenClosable,
+  fullScreenGone,
   initialShellState,
   openDestination,
   openFullScreen,
@@ -300,7 +302,13 @@ describe("full-screen page", () => {
   it("opens over the tab it came from and closes back to it", () => {
     let state = selectTab(initialShellState(), "menu");
     state = openFullScreen(state, "/online-store", null);
-    assert.deepEqual(state.fullScreen, { path: "/online-store", opener: "menu", seq: 1 });
+    assert.deepEqual(state.fullScreen, {
+      path: "/online-store",
+      opener: "menu",
+      seq: 1,
+      screen: 1,
+      locked: false,
+    });
     assert.equal(visibleScreen(state), "full-screen");
     state = flagSignal(state, "overlayOpen", "full-screen", true);
     state = closeFullScreen(state);
@@ -312,6 +320,79 @@ describe("full-screen page", () => {
   it("does not open while signed out", () => {
     const state = signedOut();
     assert.equal(openFullScreen(state, "/onboarding", null), state);
+  });
+
+  it("shows another page in place of the one shown, on the same screen", () => {
+    let state = openFullScreen(initialShellState(), "/online-store", "home");
+    state = openFullScreen(state, "/multi-store", "home");
+    assert.equal(state.fullScreen?.path, "/multi-store");
+    assert.equal(state.fullScreen?.screen, 1);
+    assert.equal(state.fullScreen?.seq, 2);
+  });
+
+  it("forgets a page only when its own screen goes", () => {
+    let state = openFullScreen(initialShellState(), "/online-store", "home");
+    const first = state.fullScreen?.screen ?? -1;
+    state = closeFullScreen(state);
+    state = openFullScreen(state, "/onboarding", "home");
+    // The first screen leaves after the second one showed.
+    assert.equal(fullScreenGone(state, first), state);
+    state = fullScreenGone(state, state.fullScreen?.screen ?? -1);
+    assert.equal(state.fullScreen, null);
+  });
+
+  it("offers no way back from the first setup before a dashboard page showed", () => {
+    let state = openFullScreen(initialShellState(), "/onboarding", "home");
+    assert.equal(fullScreenClosable(state), false);
+    state = pageSignal(state, "full-screen", page({ path: "/onboarding/store", storeId: null }));
+    assert.equal(fullScreenClosable(state), false);
+    assert.equal(
+      fullScreenClosable(openFullScreen(initialShellState(), "/invitation/i1", null)),
+      true,
+    );
+    // Once a tab showed the dashboard, there is somewhere to go back to.
+    state = dashboardLoaded(initialShellState(), "home", "/dashboard");
+    assert.equal(state.dashboardShown, true);
+    assert.equal(fullScreenClosable(openFullScreen(state, "/onboarding", "home")), true);
+    assert.equal(dashboardLoaded(state, "full-screen", "/dashboard").dashboardShown, true);
+    assert.equal(
+      dashboardLoaded(initialShellState(), "full-screen", "/dashboard").dashboardShown,
+      false,
+    );
+  });
+
+  it("locks the page the closed one went back to sends straight back to", () => {
+    let state = dashboardLoaded(initialShellState(), "home", "/dashboard");
+    state = openFullScreen(state, "/onboarding", "home");
+    state = closeFullScreen(state, { tab: "home", path: "/onboarding" });
+    assert.deepEqual(state.reopenGuard, { tab: "home", root: "/onboarding" });
+    // The server sends the tab there again: closing would loop.
+    const again = openFullScreen(state, "/onboarding?step=1", "home");
+    assert.equal(again.fullScreen?.locked, true);
+    assert.equal(fullScreenClosable(again), false);
+    assert.equal(again.reopenGuard, null);
+    // Another page, or one opened from another tab, is the user's own.
+    assert.equal(openFullScreen(state, "/online-store", "home").fullScreen?.locked, false);
+    assert.equal(openFullScreen(state, "/onboarding", "menu").fullScreen?.locked, false);
+    // The tab showed its own page: the guard is done.
+    const back = dashboardLoaded(state, "home", "/dashboard");
+    assert.equal(back.reopenGuard, null);
+    assert.equal(openFullScreen(back, "/onboarding", "home").fullScreen?.locked, false);
+    assert.deepEqual(dashboardLoaded(state, "menu", "/dashboard/settings").reopenGuard, {
+      tab: "home",
+      root: "/onboarding",
+    });
+  });
+
+  it("forgets the dashboard and the guard once signed out", () => {
+    let state = dashboardLoaded(initialShellState(), "home", "/dashboard");
+    state = closeFullScreen(openFullScreen(state, "/onboarding", "home"), {
+      tab: "home",
+      path: "/onboarding",
+    });
+    state = enterSignedOut(state, "/login");
+    assert.equal(state.dashboardShown, false);
+    assert.equal(state.reopenGuard, null);
   });
 });
 

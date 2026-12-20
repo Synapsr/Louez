@@ -113,7 +113,7 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
   }, [request, open]);
 
   const { deliver } = bridge;
-  const { retry, reload, canGoBack, currentPath } = page;
+  const { retry, reload, canGoBack, currentPath, hasLoaded } = page;
   useEffect(
     () =>
       webViews.register(screen, {
@@ -123,11 +123,12 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
         canGoBack,
         goBack: () => ref.current?.goBack(),
         currentPath,
+        hasLoaded,
         // iOS: memory and disk caches, local and session storage, IndexedDB
         // (not the cookies). Android: the HTTP cache only.
         clearData: () => ref.current?.clearCache?.(true),
       }),
-    [screen, deliver, open, reload, canGoBack, currentPath],
+    [screen, deliver, open, reload, canGoBack, currentPath, hasLoaded],
   );
 
   // Files this WebView's pages handed over go with it.

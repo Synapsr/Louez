@@ -10,7 +10,8 @@ interface FullScreenHeaderProps {
   closeLabel: string;
   palette: Palette;
   background: string;
-  onClose(): void;
+  /** Null: no way back to the tabs (shell-state.ts `fullScreenClosable`), no button. */
+  onClose: (() => void) | null;
 }
 
 /** The bar over a full-screen page: the way back to the tabs, and the page's title. */
@@ -33,27 +34,31 @@ export const FullScreenHeader = ({
         },
       ]}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={closeLabel}
-        testID="full-screen-close"
-        onPress={onClose}
-        hitSlop={8}
-        android_ripple={{ color: palette.muted, borderless: true, radius: 22 }}
-        style={({ pressed }) => [
-          styles.close,
-          { backgroundColor: palette.muted },
-          pressed && styles.pressed,
-        ]}
-      >
-        <LineIcon
-          shapes={LUCIDE_ICONS.close}
-          color={palette.text}
-          size={20}
-          viewBox={24}
-          strokeWidth={2}
-        />
-      </Pressable>
+      {onClose ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={closeLabel}
+          testID="full-screen-close"
+          onPress={onClose}
+          hitSlop={8}
+          android_ripple={{ color: palette.muted, borderless: true, radius: 22 }}
+          style={({ pressed }) => [
+            styles.close,
+            { backgroundColor: palette.muted },
+            pressed && styles.pressed,
+          ]}
+        >
+          <LineIcon
+            shapes={LUCIDE_ICONS.close}
+            color={palette.text}
+            size={20}
+            viewBox={24}
+            strokeWidth={2}
+          />
+        </Pressable>
+      ) : (
+        <View style={styles.side} />
+      )}
       <Text
         numberOfLines={1}
         accessibilityRole="header"

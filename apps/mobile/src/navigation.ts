@@ -353,6 +353,22 @@ export function leaveReachedPage(decision: NavigationDecision): "stay" | "back" 
   }
 }
 
+/**
+ * How a tab shows again once the full-screen page over it closed: reloaded
+ * as it is, or afresh at its root when it never showed a page (the
+ * full-screen page came from its first load, a `?store=` link: loading that
+ * again would only bring it back) or shows a page that is not its own.
+ */
+export function tabAfterFullScreen(
+  tab: NativeTabId,
+  shown: { loaded: boolean; page: string | null },
+  origin: string,
+): "reload" | "root" {
+  if (!shown.loaded || shown.page === null) return "root";
+  const own = decideReachedPage(`${origin}${shown.page}`, { origin, screen: "tab", tab }) === null;
+  return own ? "reload" : "root";
+}
+
 /** The dashboard page of a URL of the dashboard's origin (`/x?y`), or null. */
 export function pageOfUrl(url: string, origin: string): string | null {
   const parsed = parseUrl(url);
