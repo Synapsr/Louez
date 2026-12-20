@@ -387,17 +387,12 @@ describe("injected script", () => {
     assert.equal(p.reloads(), 1);
   });
 
-  it("reports on Android whether the page is at its top", () => {
+  it("leaves the scroll signal to the page: a side scroller never turns pull to refresh on", () => {
     const p = page({ platform: "android" });
-    p.fire("scroll", { target: { scrollTop: 120 } });
-    p.fire("scroll", { target: { scrollTop: 300 } });
-    p.fire("scroll", { target: { scrollTop: 0 } });
-    const bodies = p.posted.map((raw) => JSON.parse(openEnvelope(raw, nonce) ?? "null"));
-    assert.deepEqual(bodies, [
-      { channel: "louez-shell", type: "scroll", params: { atTop: false } },
-      { channel: "louez-shell", type: "scroll", params: { atTop: true } },
-    ]);
-    assert.equal(page({ platform: "ios" }).posted.length, 0);
+    p.fire("scroll", { target: { scrollTop: 300, scrollLeft: 0 } });
+    p.fire("scroll", { target: { scrollTop: 0, scrollLeft: 50 } });
+    p.fire("scroll", { target: p.run("document") });
+    assert.deepEqual(p.posted, []);
   });
 });
 

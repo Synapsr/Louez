@@ -18,8 +18,6 @@
  *   real touch on the WebView itself too (request-gate.ts);
  * - answers `too_large` for a message the app would drop unread;
  * - marks `<html data-native-app>` and sets the two inset CSS variables;
- * - Android: reports whether the page is scrolled to its top (pull to
- *   refresh), from the window or whichever element scrolls;
  * - reloads a page restored from the back/forward cache (its bridge state
  *   and data would be stale);
  * - turns a click on a same-origin link that the app handles natively
@@ -311,24 +309,6 @@ export function buildInjectedScript(options: {
     event.preventDefault();
     location.assign(url.href);
   }, true);
-
-  if (platform === 'android') {
-    var lastAtTop = true;
-    var reportScroll = function (event) {
-      var target = event && event.target;
-      var top = 0;
-      if (!target || target === document || target === document.documentElement || target === window) {
-        top = window.scrollY || (document.scrollingElement ? document.scrollingElement.scrollTop : 0);
-      } else if (typeof target.scrollTop === 'number') {
-        top = target.scrollTop;
-      }
-      var atTop = top <= 0;
-      if (atTop === lastAtTop) return;
-      lastAtTop = atTop;
-      send(stringify({ channel: 'louez-shell', type: 'scroll', params: { atTop: atTop } }));
-    };
-    window.addEventListener('scroll', reportScroll, { capture: true, passive: true });
-  }
 })();
 true;`;
 }
