@@ -1,4 +1,3 @@
-import type { BottomTabBarProps } from "expo-router/tabs";
 import { useEffect, useState } from "react";
 import { Animated, Platform, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,20 +23,12 @@ import { CreateButton } from "./create-button";
 import { TabBarButton } from "./tab-bar-button";
 import { TabBarIsland } from "./tab-bar-island";
 
-/** Expo Router route of each tab (src/app/(tabs)). */
-export const TAB_ROUTES: Readonly<Record<NativeTabId, string>> = {
-  home: "index",
-  reservations: "reservations",
-  customers: "customers",
-  menu: "menu",
-};
-
 /**
  * The floating island of the dashboard's phone tab bar, drawn natively over
  * the pages: four tabs and the + in its notch. It fades out while the page
  * asks for room, shows a dialog, or the keyboard is up.
  */
-export const TabBar = ({ state, navigateToTab }: BottomTabBarProps) => {
+export const TabBar = () => {
   const activeTab = useShell((shell) => shell.activeTab);
   const pageHidesTabBar = useShell((shell) => shell.tabBarHidden[shell.activeTab] === true);
   const overlayOpen = useShell((shell) => shell.overlayOpen[shell.activeTab] === true);
@@ -51,13 +42,6 @@ export const TabBar = ({ state, navigateToTab }: BottomTabBarProps) => {
   const safeArea = useSafeAreaInsets();
   const layout = islandLayout(width, safeArea, Platform.OS === "android" ? "android" : "ios");
   const shown = isTabBarShown({ pageHidesTabBar, keyboardVisible, overlayOpen });
-
-  // The shell decides the tab; the navigator follows.
-  const focusedRoute = state.routes[state.index]?.name;
-  const targetKey = state.routes.find((route) => route.name === TAB_ROUTES[activeTab])?.key;
-  useEffect(() => {
-    if (focusedRoute !== TAB_ROUTES[activeTab] && targetKey) navigateToTab(targetKey);
-  }, [activeTab, focusedRoute, targetKey, navigateToTab]);
 
   const [opacity] = useState(() => new Animated.Value(1));
   useEffect(() => {
@@ -134,6 +118,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
+    zIndex: 10,
   },
   // Includes the rise of the +: on Android a touch outside a parent never reaches its child.
   frame: {

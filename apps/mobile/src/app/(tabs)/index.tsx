@@ -1,5 +1,4 @@
-import { TabScreen } from "../../components/tab-screen";
+/** Route anchor for `/` (TabsLayout renders every tab pane directly). */
+const TabsIndex = () => null;
 
-const HomeTab = () => <TabScreen tab="home" />;
-
-export default HomeTab;
+export default TabsIndex;
