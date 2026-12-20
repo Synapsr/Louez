@@ -427,6 +427,20 @@ describe("readReturnPath", () => {
     assert.equal(readReturnPath("louez://native-return/?to=/dashboard", origin), "/dashboard");
   });
 
+  it("takes every page the web may return to, and only those", () => {
+    assert.equal(
+      readReturnPath("louez://native-return?to=%2Fonboarding%2Fstripe%3Fdone%3D1", origin),
+      "/onboarding/stripe?done=1",
+    );
+    for (const to of ["/onboardingx", "/multi-store", "/account/delete", "/api/export"]) {
+      assert.equal(
+        readReturnPath(`louez://native-return?to=${encodeURIComponent(to)}`, origin),
+        null,
+        to,
+      );
+    }
+  });
+
   it("refuses other addresses and pages", () => {
     for (const url of [
       undefined,

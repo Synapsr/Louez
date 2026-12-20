@@ -14,6 +14,7 @@ import {
   isNativeDownloadPath,
   isNativeFullScreenPath,
   isNativeResourcePath,
+  isNativeReturnPath,
   isNativeSignedOutPath,
   ownerTabForPath,
 } from "./bridge/protocol";
@@ -182,12 +183,16 @@ export function decideNewWindow(
 }
 
 /**
- * A dashboard page given by a notification, a return URL or the shell:
- * `/dashboard…` (or the same page as an absolute URL of the dashboard's
- * origin), never a download, never another site. Returns the page as
- * `path?query#hash`, or null.
+ * A page of the app given from outside (a notification, a link, a return
+ * URL): a path that `accepts` (or the same page as an absolute URL of the
+ * dashboard's origin), never a download, never another site. Returns the
+ * page as `path?query#hash`, or null.
  */
-export function readDashboardTarget(raw: unknown, origin: string): string | null {
+function readAppTarget(
+  raw: unknown,
+  origin: string,
+  accepts: (path: string) => boolean,
+): string | null {
   if (typeof raw !== "string") return null;
   const value = raw.trim();
   if (!value || value.length > 2048 || /[\s\\]/.test(value)) return null;
@@ -206,8 +211,13 @@ export function readDashboardTarget(raw: unknown, origin: string): string | null
   }
   if (/(^|\/)\.\.?(\/|$)/.test(path) || /%2e|%2f|%5c/i.test(path)) return null;
   const normalized = normalizePath(path);
-  if (!isDashboardPath(normalized) || isNativeDownloadPath(normalized)) return null;
+  if (!accepts(normalized) || isNativeDownloadPath(normalized)) return null;
   return normalized + rest;
+}
+
+/** A dashboard page (`/dashboard…`) given by a notification or the shell, or null. */
+export function readDashboardTarget(raw: unknown, origin: string): string | null {
+  return readAppTarget(raw, origin, isDashboardPath);
 }
 
 /** Where a notification tap opens: its page, in its owner tab (null: the current tab). */
@@ -222,8 +232,10 @@ export function resolvePushTarget(
 }
 
 /**
- * The dashboard page a system browser session hands back:
- * `louez://native-return?to=<dashboard path>`. Null for anything else.
+ * The page a system browser session hands back:
+ * `louez://native-return?to=<path>`, a path the web may return to
+ * (`NATIVE_RETURN_ROOTS`: the dashboard, the onboarding). Null for anything
+ * else.
  */
 export function readReturnPath(returnUrl: unknown, origin: string): string | null {
   if (typeof returnUrl !== "string" || !returnUrl.startsWith(LOUEZ_NATIVE_RETURN_URL_PREFIX))
@@ -231,7 +243,7 @@ export function readReturnPath(returnUrl: unknown, origin: string): string | nul
   const rest = returnUrl.slice(LOUEZ_NATIVE_RETURN_URL_PREFIX.length);
   if (rest && !rest.startsWith("?") && !rest.startsWith("#") && !rest.startsWith("/?")) return null;
   const query = rest.startsWith("/") ? rest.slice(1) : rest;
-  return readDashboardTarget(queryParam(query, "to"), origin);
+  return readAppTarget(queryParam(query, "to"), origin, isNativeReturnPath);
 }
 
 /** True when `page` is the tab's own root page (re-tap there sends `tab.reselected`). */

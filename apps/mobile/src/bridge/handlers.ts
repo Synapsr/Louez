@@ -8,10 +8,10 @@ import { AccessibilityInfo, AppState, Linking, Platform, Share } from "react-nat
 
 import { BACKEND_ORIGIN } from "../config";
 import { playHaptic } from "../haptics";
-import { readReturnPath } from "../navigation";
 import { getPushStatus, requestPushPermission } from "../push";
 import { onSessionEnd, openInAppBrowser } from "../shell-actions";
 import { parseUrl } from "../url";
+import { mayStartAuthSession, readAuthSessionEnd } from "./auth-session";
 import { FileCleanup } from "./file-cleanup";
 import { sanitizePrintHtml } from "./print-html";
 import {
@@ -61,8 +61,6 @@ const failed = (code: NativeErrorCode, message: string): RequestOutcome => ({
   message,
 });
 
-/** Sites a system browser session may start on: the dashboard, and Stripe's account onboarding. */
-const AUTH_SESSION_HOSTS: ReadonlySet<string> = new Set(["connect.stripe.com"]);
 const PURCHASE_HOSTS: ReadonlySet<string> = new Set(NATIVE_PURCHASE_HOSTS);
 
 export const transfers = new TransferBook({
@@ -171,17 +169,14 @@ async function authSession(
   params: NativeRequestParams<"browser.authSession">,
   context: RequestContext,
 ): Promise<RequestOutcome> {
-  const parsed = parseUrl(params.url);
-  if (!parsed || (parsed.origin !== BACKEND_ORIGIN && !AUTH_SESSION_HOSTS.has(parsed.hostname))) {
+  if (!mayStartAuthSession(params.url, BACKEND_ORIGIN)) {
     return failed("not_allowed", "This site cannot start a browser session");
   }
-  const result = await WebBrowser.openAuthSessionAsync(params.url, LOUEZ_NATIVE_RETURN_URL_PREFIX);
-  if (result.type !== "success") {
-    return done({ type: result.type === "cancel" ? "cancel" : "dismiss", returnPath: null });
-  }
-  const returnPath = readReturnPath(result.url, BACKEND_ORIGIN);
-  if (returnPath) context.openPage(returnPath);
-  return done({ type: "success", returnPath });
+  const end = await WebBrowser.openAuthSessionAsync(params.url, LOUEZ_NATIVE_RETURN_URL_PREFIX);
+  const answer = readAuthSessionEnd(end, BACKEND_ORIGIN);
+  if (!answer.ok) return failed("failed", answer.message);
+  if (answer.result.returnPath) context.openPage(answer.result.returnPath);
+  return done(answer.result);
 }
 
 function startTransfer(

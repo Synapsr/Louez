@@ -1,4 +1,9 @@
-import { LOUEZ_NATIVE_RETURN_PATH, LOUEZ_NATIVE_RETURN_URL_PREFIX } from "./protocol";
+import {
+  LOUEZ_NATIVE_RETURN_PATH,
+  LOUEZ_NATIVE_RETURN_URL_PREFIX,
+  NATIVE_TAB_ROOTS,
+  isNativeReturnPath,
+} from "./protocol";
 
 /**
  * The way back from a flow the Louez app runs in a system browser session
@@ -8,12 +13,7 @@ import { LOUEZ_NATIVE_RETURN_PATH, LOUEZ_NATIVE_RETURN_URL_PREFIX } from "./prot
  * `<path>` in its WebView.
  */
 
-/** Where a return may lead: the dashboard and the onboarding, nothing else. */
-const NATIVE_RETURN_ROOTS = ["/dashboard", "/onboarding"];
-const FALLBACK_PATH = "/dashboard";
-
-const isUnderRoot = (pathname: string) =>
-  NATIVE_RETURN_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`));
+const FALLBACK_PATH = NATIVE_TAB_ROOTS.home;
 
 /** A dot, slash or backslash as `%2e`, `%2f` or `%5c`: the app may decode it into a step out. */
 const ENCODED_SEPARATOR = /%(?:2e|2f|5c)/i;
@@ -36,7 +36,8 @@ export function sanitizeNativeReturnPath(to: string | null | undefined): string 
   } catch {
     return FALLBACK_PATH;
   }
-  if (url.origin !== base || !isUnderRoot(url.pathname)) return FALLBACK_PATH;
+  // Where a return may lead (protocol.ts `NATIVE_RETURN_ROOTS`), the same list the app checks.
+  if (url.origin !== base || !isNativeReturnPath(url.pathname)) return FALLBACK_PATH;
   return `${url.pathname}${url.search}`;
 }
 

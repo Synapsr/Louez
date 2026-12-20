@@ -61,6 +61,17 @@ export const LOUEZ_APP_SCHEME = "louez";
 export const LOUEZ_NATIVE_RETURN_PATH = "/api/native/return";
 export const LOUEZ_NATIVE_RETURN_URL_PREFIX = `${LOUEZ_APP_SCHEME}://native-return`;
 
+/**
+ * Pages a system browser session may come back to: the dashboard and the
+ * first setup (Stripe started from the onboarding), each with its sub-pages.
+ * The web sends anything else back to /dashboard; the app refuses it.
+ */
+export const NATIVE_RETURN_ROOTS: readonly string[] = ["/dashboard", "/onboarding"];
+
+export function isNativeReturnPath(pathname: string): boolean {
+  return NATIVE_RETURN_ROOTS.some((root) => isUnder(pathname, root));
+}
+
 /** Largest file the web may hand to the app through `file.*` (bytes). */
 export const LOUEZ_NATIVE_MAX_FILE_BYTES = 50 * 1024 * 1024;
 /** Size of one `file.chunk.append` piece before base64 (bytes). */
