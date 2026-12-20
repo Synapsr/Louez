@@ -57,7 +57,7 @@ export const TimeSelectField = ({
       >
         <SelectTrigger
           id={id}
-          className={cn("h-11 tabular-nums sm:h-9", stacked ? "w-full" : "w-28")}
+          className={cn("h-11 min-w-0 tabular-nums sm:h-9", stacked ? "w-full" : "w-28")}
         >
           <SelectValue placeholder="--:--">{isEmpty ? emptyMessage : value}</SelectValue>
         </SelectTrigger>
