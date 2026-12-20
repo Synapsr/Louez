@@ -119,15 +119,58 @@ the first sign-in), never rotated, and the sign-in asks for no e-mail code.
 
 ## Privacy (App Store labels, Google Play Data safety)
 
-- **Contact info** (the store owner's name, e-mail, phone): account management, linked to the user.
-- **User content** (inspection and product photos, signatures): app functionality, linked.
-- **Identifiers** (user id, device push token): app functionality, linked.
-- **Usage data and diagnostics** (PostHog product analytics, Gleap support): analytics and app
-  functionality, linked, not used for tracking. Inside the app, no marketing tag, affiliate tag,
-  CRM identification or session replay loads. Gleap records sessions only if its project setting
-  `enableWebReplays` is on: keep it off, or declare it.
-- **Financial info**: none collected by the app (Stripe hosts the payout onboarding).
-- **The store's customers' data** is processed on behalf of the store: declare it as user
-  content and contact info collected for app functionality.
-- **Tracking**: none, so no App Tracking Transparency prompt.
+What the app sends, as the code stands. "Linked" means tied to the user's Louez account. Nothing
+is used for tracking (no data combined with other companies' data for ads, none sold, no data
+broker), so no App Tracking Transparency prompt. Every recipient below acts for Louez (a service
+provider), so for Google Play nothing is "shared"; it is all "collected". Data is encrypted in
+transit (HTTPS only), and the user can delete their account in the app (Menu → Mon compte →
+Supprimer mon compte).
+
+| Data (App Store type / Google Play type) | What exactly | Purpose | Linked | Tracking | Who receives it |
+| --- | --- | --- | --- | --- | --- |
+| Name, e-mail, phone (Contact info / Personal info) | The store owner's account details | App functionality (account), Analytics, Developer's marketing | Yes | No | Louez servers; PostHog (identify: id, e-mail, name); Gleap (identity, for support); fromHello CRM, server side (sign-in event with the owner's e-mail, store events without any renter or invitee detail) |
+| User ID (Identifiers / Personal info: user IDs) | The Louez user id | App functionality, Analytics | Yes | No | Louez servers; PostHog; Gleap; fromHello |
+| Device ID (Identifiers / Device or other IDs) | The device's push token (Expo token, APNs or FCM underneath) | App functionality (notifications) | Yes | No | Louez servers; Expo push service; Apple (APNs) or Google (FCM) |
+| Other people's contact info (Contact info / Personal info: name, e-mail, phone, address) | The store's customers, entered or read by the owner | App functionality | Yes | No | Louez servers; the AI provider only after the user's consent and when a question needs it (see AI below); push notifications carry a customer's name in their text (Expo, APNs, FCM) |
+| Photos (User content / Photos) | Product and inspection photos, signatures | App functionality | Yes | No | Louez servers (object storage); OpenAI, only for a photo the user asks to enhance, after consent |
+| Other user content (User content / Messages: other in-app messages) | What the user writes to the AI assistant | App functionality | Yes | No | Louez servers (conversation history); the configured AI provider, after consent |
+| Customer support (User content / Messages) | Messages and screenshots the user sends to support | App functionality (support) | Yes | No | Gleap |
+| Product interaction (Usage data / App activity: app interactions) | Page views and named product events (ids, amounts, statuses; no renter data, no free text) | Analytics | Yes | No | PostHog (EU, through Louez's `/ingest` proxy) |
+| Other diagnostic data (Diagnostics / App info and performance) | Device, OS and browser details sent with analytics events and support reports | Analytics, App functionality | Yes | No | PostHog; Gleap |
+| Coarse location (Location / Approximate location) | Derived from the IP address, only if the PostHog project keeps IP-based geolocation | Analytics | Yes | No | PostHog |
+
+**What the app turns off, whatever the remote settings say** (web dashboard in a browser unchanged):
+
+- PostHog: no session recording, autocapture, heatmaps, dead clicks, surveys, web experiments or
+  performance capture; query strings and fragments are stripped from every captured URL and
+  referrer. In a browser, search terms in dashboard URLs are masked.
+- Gleap: no network logs, no console logs, no page tracking; a replay, if its project setting
+  `enableWebReplays` is on, carries no page content (events are emptied before upload), but
+  keep that setting off anyway.
+- No marketing tag, affiliate tag, ad pixel, OpenReplay or client-side CRM identification loads.
+- Sign-out forgets the PostHog and Gleap identities and the account's stored browser data.
+
+**AI** (Apple guideline 5.1.2(i)). Before the first use in the app, the user is told what is sent,
+to whom and why, and must agree; without it the feature stays off and the server refuses it to
+the app. The consent is kept on the account, per feature and per provider, and can be given or
+withdrawn later in Menu → "Données envoyées à l'IA".
+
+- AI assistant and the storefront advisor's test: what the user writes, and the store data the
+  assistant's tools read (products, reservations, figures; a customer by name in lists and in a
+  reservation; contact details only when the user asks about that one customer), sent to the
+  provider set by `AI_PROVIDER` (Anthropic, OpenAI or Google).
+- Photo enhancement: the photo, sent to OpenAI. Background removal runs on Louez's own server.
+
+**Not collected by the app**: purchases (no in-app purchase; subscriptions are not sold in the
+app), financial info (Stripe hosts the payout onboarding), precise location, contacts, health,
+browsing history, sensitive info.
+
+**Before submitting**, check in the services' settings what the code cannot enforce:
+
+- PostHog project: whether IP-based geolocation is kept (declare coarse location, or turn on
+  "Discard client IP data").
+- Gleap project: `enableWebReplays` off.
+- fromHello: its journeys (activation e-mails) are why "Developer's marketing" is declared; drop it
+  if none uses the app's events.
+
 - **Encryption**: HTTPS only (`ITSAppUsesNonExemptEncryption = false`).
