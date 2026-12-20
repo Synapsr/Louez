@@ -12559,7 +12559,7 @@
   },
   "nativeApp": {
     "fileFailed": "앱에서 이 파일을 열 수 없습니다. 다시 시도해 주세요.",
-    "planManagedOutside": "구독과 충전은 앱에서 관리할 수 없습니다.",
+    "planManagedOutside": "요금제는 앱에서 관리할 수 없습니다.",
     "push": {
       "blocked": "이 휴대폰에서 차단됨",
       "deniedDetail": "알림이 꺼져 있습니다. 알림을 받으려면 휴대폰 설정에서 허용해 주세요.",

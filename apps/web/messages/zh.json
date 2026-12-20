@@ -12559,7 +12559,7 @@
   },
   "nativeApp": {
     "fileFailed": "无法在应用中打开此文件，请重试。",
-    "planManagedOutside": "订阅和充值无法在应用中管理。",
+    "planManagedOutside": "你的套餐无法在应用中管理。",
     "push": {
       "blocked": "已在此手机上屏蔽",
       "deniedDetail": "通知已关闭。请在手机设置中允许通知以接收提醒。",

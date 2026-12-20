@@ -12559,7 +12559,7 @@
   },
   "nativeApp": {
     "fileFailed": "File ini tidak dapat dibuka di aplikasi. Silakan coba lagi.",
-    "planManagedOutside": "Langganan dan isi ulang tidak dikelola dari aplikasi.",
+    "planManagedOutside": "Paket Anda tidak dikelola dari aplikasi.",
     "push": {
       "blocked": "Diblokir di ponsel ini",
       "deniedDetail": "Notifikasi dinonaktifkan. Izinkan di pengaturan ponsel Anda untuk menerimanya.",

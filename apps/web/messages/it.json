@@ -12559,7 +12559,7 @@
   },
   "nativeApp": {
     "fileFailed": "Impossibile aprire questo file nell’app. Riprova.",
-    "planManagedOutside": "Abbonamento e ricariche non si gestiscono dall’app.",
+    "planManagedOutside": "Il tuo piano non si gestisce dall’app.",
     "push": {
       "blocked": "Bloccate su questo telefono",
       "deniedDetail": "Le notifiche sono disattivate. Consentile nelle impostazioni del telefono per riceverle.",

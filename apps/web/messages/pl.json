@@ -12559,7 +12559,7 @@
   },
   "nativeApp": {
     "fileFailed": "Nie udało się otworzyć tego pliku w aplikacji. Spróbuj ponownie.",
-    "planManagedOutside": "Subskrypcją i doładowaniami nie zarządza się w aplikacji.",
+    "planManagedOutside": "Twoim planem nie zarządza się w aplikacji.",
     "push": {
       "blocked": "Zablokowane na tym telefonie",
       "deniedDetail": "Powiadomienia są wyłączone. Zezwól na nie w ustawieniach telefonu, aby je otrzymywać.",

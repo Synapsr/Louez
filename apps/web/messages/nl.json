@@ -12559,7 +12559,7 @@
   },
   "nativeApp": {
     "fileFailed": "Dit bestand kon niet in de app worden geopend. Probeer het opnieuw.",
-    "planManagedOutside": "Abonnement en opwaarderingen worden niet via de app beheerd.",
+    "planManagedOutside": "Je abonnement wordt niet via de app beheerd.",
     "push": {
       "blocked": "Geblokkeerd op deze telefoon",
       "deniedDetail": "Meldingen zijn uitgeschakeld. Sta ze toe in de instellingen van uw telefoon om ze te ontvangen.",

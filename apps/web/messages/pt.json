@@ -12559,7 +12559,7 @@
   },
   "nativeApp": {
     "fileFailed": "Não foi possível abrir este ficheiro na aplicação. Tente novamente.",
-    "planManagedOutside": "A subscrição e os carregamentos não são geridos a partir da aplicação.",
+    "planManagedOutside": "O seu plano não é gerido a partir da aplicação.",
     "push": {
       "blocked": "Bloqueadas neste telemóvel",
       "deniedDetail": "As notificações estão desativadas. Autorize-as nas definições do telemóvel para as receber.",

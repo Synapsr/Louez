@@ -12559,7 +12559,7 @@
   },
   "nativeApp": {
     "fileFailed": "Diese Datei konnte in der App nicht geöffnet werden. Bitte versuchen Sie es erneut.",
-    "planManagedOutside": "Abonnement und Aufladungen werden nicht in der App verwaltet.",
+    "planManagedOutside": "Ihr Tarif wird nicht in der App verwaltet.",
     "push": {
       "blocked": "Auf diesem Telefon blockiert",
       "deniedDetail": "Benachrichtigungen sind deaktiviert. Erlauben Sie sie in den Einstellungen Ihres Telefons, um sie zu erhalten.",

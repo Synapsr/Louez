@@ -12559,7 +12559,7 @@
   },
   "nativeApp": {
     "fileFailed": "This file couldn't be opened in the app. Please try again.",
-    "planManagedOutside": "Your plan and top-ups aren't managed from the app.",
+    "planManagedOutside": "Your plan isn't managed from the app.",
     "push": {
       "blocked": "Blocked on this phone",
       "deniedDetail": "Notifications are turned off. Allow them in your phone's settings to receive them.",
