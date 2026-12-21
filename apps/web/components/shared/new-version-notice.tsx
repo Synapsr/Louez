@@ -42,6 +42,7 @@ export function showNewVersionToast(
         : t(storefront ? "storefrontAvailableTitle" : "availableTitle"),
     description: t(state === "stale" ? "staleDescription" : "availableDescription"),
     actionProps: { children: t("reload"), onClick: () => window.location.reload() },
+    data: { actionBelow: true },
   });
 }
 
