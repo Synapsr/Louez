@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   DocumentScope,
   FILE_FLOW_WINDOW_MS,
+  HAPTICS_BURST,
   HAPTICS_INTERVAL_MS,
   RequestLimits,
   TOUCH_WINDOW_MS,
@@ -142,11 +143,45 @@ describe("RequestLimits", () => {
   it("plays haptics at a human pace", () => {
     const time = clock();
     const limits = new RequestLimits(time.now);
-    assert.equal(limits.haptic(), true);
-    assert.equal(limits.haptic(), false);
+    for (let index = 0; index < HAPTICS_BURST; index++) {
+      assert.equal(limits.haptic("selection"), true);
+    }
+    assert.equal(limits.haptic("selection"), false);
     time.advance(HAPTICS_INTERVAL_MS - 1);
-    assert.equal(limits.haptic(), false);
+    assert.equal(limits.haptic("light"), false);
     time.advance(1);
-    assert.equal(limits.haptic(), true);
+    assert.equal(limits.haptic("light"), true);
+    assert.equal(limits.haptic("light"), false);
+  });
+
+  it("caps a page that plays haptics without end", () => {
+    const time = clock();
+    const limits = new RequestLimits(time.now);
+    let played = 0;
+    // Every 10 ms for a second.
+    for (let index = 0; index < 100; index++) {
+      if (limits.haptic("selection")) played++;
+      time.advance(10);
+    }
+    assert.ok(played <= HAPTICS_BURST + 1000 / HAPTICS_INTERVAL_MS, `${played} haptics`);
+  });
+
+  it("plays two taps on two controls 55 ms apart", () => {
+    const time = clock();
+    const limits = new RequestLimits(time.now);
+    assert.equal(limits.haptic("selection"), true);
+    time.advance(55);
+    assert.equal(limits.haptic("selection"), true);
+  });
+
+  it("plays the outcome of a tap right after its tick", () => {
+    const time = clock();
+    const limits = new RequestLimits(time.now);
+    // A page used up its taps' pace…
+    while (limits.haptic("light"));
+    // …the success its mutation ends with still plays, at once.
+    assert.equal(limits.haptic("success"), true);
+    assert.equal(limits.haptic("error"), true);
+    assert.equal(limits.haptic("warning"), false);
   });
 });

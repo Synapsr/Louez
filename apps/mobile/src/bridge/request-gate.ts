@@ -12,12 +12,13 @@
  *   a file the page fetched and handed over first may take longer, when its
  *   transfer started right after a touch;
  * - one sheet, dialog or browser at a time, across the app;
- * - haptics at a human pace;
+ * - haptics at a human pace: a tap's tick and the outcome it leads to
+ *   (success, warning, error) are paced apart, so neither hides the other;
  * - a request belongs to the document that sent it: once the WebView starts
  *   another one (or a new WebView mounts), its delayed steps and its answer
  *   are dropped, and the touches seen before count no more.
  */
-import { NATIVE_USER_GESTURE_REQUESTS, type NativeRequestType } from "./protocol";
+import { type HapticStyle, NATIVE_USER_GESTURE_REQUESTS, type NativeRequestType } from "./protocol";
 
 /** Requests that need a real touch on the calling WebView. */
 const TOUCH_REQUIRED: ReadonlySet<NativeRequestType> = new Set(NATIVE_USER_GESTURE_REQUESTS);
@@ -36,8 +37,38 @@ export const MODAL_REQUESTS: ReadonlySet<NativeRequestType> = new Set<NativeRequ
 export const TOUCH_WINDOW_MS = 10_000;
 /** How long a file transfer started right after a touch may take before it is shown. */
 export const FILE_FLOW_WINDOW_MS = 120_000;
-/** Shortest time between two haptics. */
+/** Haptics of one kind (a tap's tick, an outcome): one more allowed every this long… */
 export const HAPTICS_INTERVAL_MS = 80;
+/** …and this many at once at most, so two quick taps on two controls both tick. */
+export const HAPTICS_BURST = 2;
+
+/** The haptics that tell how something ended, after the tap that started it. */
+const OUTCOME_HAPTICS: ReadonlySet<HapticStyle> = new Set<HapticStyle>([
+  "success",
+  "warning",
+  "error",
+]);
+
+/**
+ * A pace for one kind of haptic: up to HAPTICS_BURST at once, then one every
+ * HAPTICS_INTERVAL_MS (a token bucket). A page that plays haptics without
+ * end gets about twelve a second, never more.
+ */
+class HapticPace {
+  private tokens = HAPTICS_BURST;
+  private updatedAt: number | null = null;
+
+  take(now: number): boolean {
+    if (this.updatedAt !== null) {
+      const earned = (now - this.updatedAt) / HAPTICS_INTERVAL_MS;
+      this.tokens = Math.min(HAPTICS_BURST, this.tokens + Math.max(0, earned));
+    }
+    this.updatedAt = now;
+    if (this.tokens < 1) return false;
+    this.tokens -= 1;
+    return true;
+  }
+}
 
 /** The real touches on one WebView. */
 export class TouchClock {
@@ -120,16 +151,14 @@ export function touchAllows(
 /** What is open over the app, and the pace of haptics: shared by every WebView. */
 export class RequestLimits {
   private modalOpen = false;
-  private lastHapticAt = Number.NEGATIVE_INFINITY;
+  private readonly taps = new HapticPace();
+  private readonly outcomes = new HapticPace();
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  /** True when a haptic may play now. */
-  haptic(): boolean {
-    const now = this.now();
-    if (now - this.lastHapticAt < HAPTICS_INTERVAL_MS) return false;
-    this.lastHapticAt = now;
-    return true;
+  /** True when a haptic of `style` may play now. */
+  haptic(style: HapticStyle): boolean {
+    return (OUTCOME_HAPTICS.has(style) ? this.outcomes : this.taps).take(this.now());
   }
 
   /**

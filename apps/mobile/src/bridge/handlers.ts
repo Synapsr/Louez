@@ -329,7 +329,7 @@ export async function handleRequest(
     file: fileFlowOf(request, context),
   });
   if (!allowed) return failed("not_allowed", `${request.type} needs a touch on the page`);
-  if (request.type === "haptics" && !limits.haptic()) {
+  if (request.type === "haptics" && !limits.haptic(request.params.style)) {
     return failed("not_allowed", "Too many haptics");
   }
   const release = MODAL_REQUESTS.has(request.type) ? limits.openModal() : null;

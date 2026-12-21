@@ -40,9 +40,30 @@ const NESTED_RADIO = '[role="radio"], input[type="radio"]';
 const stateOf = (control: HTMLElement): Element =>
   (control.matches(SEGMENT) ? control.querySelector(NESTED_RADIO) : null) ?? control;
 
+/** A switch, a checkbox or a radio, whose state Base UI keeps in a hidden input next to it. */
+const STATEFUL_CONTROL = `${TOGGLE_CONTROL}, ${CHOICE_CONTROL}`;
+/** Base UI's hidden input, the one a label speaks for (`label.control`). */
+const HIDDEN_INPUT = 'input[aria-hidden="true"]';
+
+/**
+ * The element a tap on `target` reaches: a tap on a label (its `for`, or
+ * the label around the field) acts on its field, and Base UI's hidden input
+ * stands for the visible control just before it, which holds the role and
+ * the state.
+ */
+function reachedBy(target: Element): Element {
+  let reached = target;
+  if (!reached.closest(CONTROL)) reached = reached.closest("label")?.control ?? reached;
+  if (reached.matches(HIDDEN_INPUT)) {
+    const visible = reached.previousElementSibling;
+    if (visible?.matches(STATEFUL_CONTROL)) return visible;
+  }
+  return reached;
+}
+
 /** The control a tap on `target` acts on, if it plays a haptic. */
 export function hapticControlOf(target: Element | null): HTMLElement | null {
-  const control = target?.closest<HTMLElement>(CONTROL) ?? null;
+  const control = target ? reachedBy(target).closest<HTMLElement>(CONTROL) : null;
   if (!control || control.matches(DISABLED) || stateOf(control).matches(DISABLED)) return null;
   return control;
 }
