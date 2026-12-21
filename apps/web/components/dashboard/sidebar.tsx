@@ -31,6 +31,7 @@ import {
   HelpLineIcon,
   LogoutIcon,
   OpenInNewIcon,
+  ShieldCheckIcon,
 } from "@louez/ui/icons";
 
 // import { ReferralSidebarWidget } from '@/components/dashboard/referral-sidebar-widget';
@@ -225,6 +226,7 @@ const UserMenu = ({
 }) => {
   const t = useTranslations("dashboard.settings.accountSettings");
   const tAuth = useTranslations("auth");
+  const tPrivacy = useTranslations("legalPages.privacy");
   // The platform admin area is billing only (app/admin): absent when billing is off.
   const { billingEnabled } = useInstanceConfig();
   // The nudges to install the app and turn on push also sit here, beside
@@ -343,6 +345,14 @@ const UserMenu = ({
               </DropdownMenuItem>
             </>
           )}
+          {/* The privacy policy stays one click away once signed in, in a
+              tab of its own, as the sign-in page opens it. */}
+          <DropdownMenuItem
+            render={<a href="/privacy" target="_blank" rel="noopener noreferrer" />}
+          >
+            <ShieldCheckIcon />
+            {tPrivacy("title")}
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"

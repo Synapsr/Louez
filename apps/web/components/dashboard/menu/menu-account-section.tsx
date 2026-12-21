@@ -27,12 +27,13 @@ import { useDashboardSidebarData } from "@/contexts/dashboard-sidebar-data-conte
 import { useWhatsNew } from "@/hooks/use-whats-new";
 import { WHATS_NEW_PAGE_PATH } from "@/lib/whats-new.constants";
 
+import { MenuPrivacyPolicyRow } from "./menu-privacy-policy-row";
 import { MenuPromptRow } from "./menu-prompt-row";
 
 /**
  * What the sidebar's account menu and its foot hold: the account, theme and
  * language, the nudges to turn push on and install the app, what's new, help,
- * and the admin area for Louez staff.
+ * the privacy policy, and the admin area for Louez staff.
  */
 export const MenuAccountSection = () => {
   const t = useTranslations("dashboard.settings.accountSettings");
@@ -98,6 +99,7 @@ export const MenuAccountSection = () => {
         >
           {tSidebar("help")}
         </GroupedListRow>
+        <MenuPrivacyPolicyRow />
         {isPlatformAdmin && billingEnabled && (
           <GroupedListRow render={<Link href="/admin" />} icon={AdminShieldIcon} chevron>
             {t("administration")}
