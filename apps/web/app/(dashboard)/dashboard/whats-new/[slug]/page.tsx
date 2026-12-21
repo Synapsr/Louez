@@ -8,6 +8,7 @@ import { Badge, Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
+import { nativeBackLinkProps } from "@/components/native/util.native-back";
 import { isNativeAppRequest } from "@/lib/native/app-context.server";
 import { getCurrentStore } from "@/lib/store-context";
 import { getWhatsNewBodyHtml } from "@/lib/whats-new.content";
@@ -68,7 +69,7 @@ export default async function WhatsNewEntryPage({ params }: WhatsNewEntryPagePro
 
       <Button
         className="-ml-m"
-        render={<Link href={WHATS_NEW_PAGE_PATH} />}
+        render={<Link href={WHATS_NEW_PAGE_PATH} {...nativeBackLinkProps} />}
         size="sm"
         variant="ghost"
       >
@@ -142,7 +143,11 @@ export default async function WhatsNewEntryPage({ params }: WhatsNewEntryPagePro
         />
 
         <footer className="mt-[calc(var(--space-xxl)*5/3)] edge-t-s pt-xxl">
-          <Button render={<Link href={WHATS_NEW_PAGE_PATH} />} size="sm" variant="outline">
+          <Button
+            render={<Link href={WHATS_NEW_PAGE_PATH} {...nativeBackLinkProps} />}
+            size="sm"
+            variant="outline"
+          >
             <ArrowLeft className="size-4" />
             {t("backToList")}
           </Button>

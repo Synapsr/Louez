@@ -27,6 +27,7 @@ import {
   PageHeaderTitle,
 } from "@louez/ui/components/page-header";
 
+import { nativeBackLinkProps } from "@/components/native/util.native-back";
 import { Pagination } from "@/components/ui/pagination";
 
 import { useDebounce } from "@/hooks/use-debounce";
@@ -81,7 +82,9 @@ export const ReservationArchiveContent = ({
   return (
     <div className="space-y-xxl">
       <div className="space-y-l">
-        <PageHeaderBack render={<Link href="/dashboard/reservations?view=list" />}>
+        <PageHeaderBack
+          render={<Link href="/dashboard/reservations?view=list" {...nativeBackLinkProps} />}
+        >
           <ArrowLeft className="size-4" />
           {t("back")}
         </PageHeaderBack>

@@ -19,6 +19,7 @@ import { cn } from "@louez/utils";
 import { EmailContactPopover } from "@/components/dashboard/email-contact-popover";
 import { PhoneContactPopover } from "@/components/dashboard/phone-contact-popover";
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
+import { nativeBackLinkProps } from "@/components/native/util.native-back";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
 import type { CustomerDetail } from "./customer-detail.types";
@@ -72,7 +73,9 @@ export const CustomerDetailHeader = ({
           touch
           aria-label={tCommon("back")}
           disabled={readOnly && !onBack}
-          render={readOnly ? undefined : <Link href="/dashboard/customers" />}
+          render={
+            readOnly ? undefined : <Link href="/dashboard/customers" {...nativeBackLinkProps} />
+          }
           onClick={onBack}
         >
           <ArrowLeft className="size-4" />

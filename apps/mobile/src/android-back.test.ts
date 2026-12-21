@@ -6,7 +6,7 @@ import vm from "node:vm";
 import { type AndroidBackState, androidBackAction } from "./android-back";
 import { navigateScript } from "./bridge/injected";
 import { NATIVE_TAB_ROOTS, type NativeTabId } from "./bridge/protocol";
-import { isOnTabRoot } from "./navigation";
+import { decideNavigation, isOnTabRoot } from "./navigation";
 
 const base: AndroidBackState = {
   screen: "tab",
@@ -143,6 +143,37 @@ describe("several Back presses", () => {
       home: new TabHistory(`${origin}/dashboard`),
     };
     assert.deepEqual(pressBack(tabs, "customers"), ["page-back", "page-back", "home-tab", "pass"]);
+  });
+
+  it("go back from another tab's page opened in this one to the page it was opened from", () => {
+    const tabs = {
+      customers: new TabHistory(
+        `${origin}/dashboard/customers`,
+        `${origin}/dashboard/customers/c1`,
+      ),
+      home: new TabHistory(`${origin}/dashboard`),
+    };
+    // A tap on one of the customer's reservations: pushed on the Customers tab.
+    const url = `${origin}/dashboard/reservations/r1`;
+    const decision = decideNavigation(url, {
+      origin,
+      screen: "tab",
+      tab: "customers",
+      isTopFrame: true,
+    });
+    assert.deepEqual(decision, { action: "load" });
+    tabs.customers.run(`location.assign(${JSON.stringify(url)})`);
+    assert.deepEqual(pressBack(tabs, "customers"), ["page-back", "page-back", "home-tab", "pass"]);
+    assert.equal(tabs.customers.index, 0);
+  });
+
+  it("leave another tab's page with no history before it for this tab's root", () => {
+    const tabs = {
+      customers: new TabHistory(`${origin}/dashboard/reservations/r1`),
+      home: new TabHistory(`${origin}/dashboard`),
+    };
+    assert.deepEqual(pressBack(tabs, "customers"), ["tab-root", "home-tab", "pass"]);
+    assert.deepEqual(tabs.customers.entries, [`${origin}/dashboard/customers`]);
   });
 
   it("from Home on an inner page with no history: its root, then the system", () => {

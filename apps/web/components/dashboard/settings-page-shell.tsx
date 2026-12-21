@@ -15,6 +15,7 @@ import { ArrowLeftIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
+import { nativeBackLinkProps } from "@/components/native/util.native-back";
 
 type SettingsPageShellProps = {
   actions?: ReactNode;
@@ -53,7 +54,7 @@ export const SettingsPageShell = ({
         )}
       >
         {back && (
-          <PageHeaderBack render={<Link href={back.href} />}>
+          <PageHeaderBack render={<Link href={back.href} {...nativeBackLinkProps} />}>
             <ArrowLeftIcon className="h-4 w-4" />
             {back.label}
           </PageHeaderBack>

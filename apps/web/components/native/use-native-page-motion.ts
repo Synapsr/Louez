@@ -21,6 +21,7 @@ import {
   pageMotionSurface,
   tapIntent,
 } from "./util.native-page-motion";
+import { canTraverseHistory } from "./util.native-back";
 
 /**
  * Outside React on purpose: a tap or a history step is noted before the
@@ -70,24 +71,8 @@ export function notePageMotionTap(link: Element): void {
   if (intent) remember(intent, TAP_INTENT_MS);
 }
 
-/**
- * Whether a step of `delta` in the history surely lands on a page of this
- * document, so a `popstate` will follow. Without the Navigation API, a step
- * forward is never counted: the newest entry cannot be told from the others
- * (a `forward()` there goes nowhere, and a swipe soon after would play twice),
- * and the dashboard has no forward button. A step back goes somewhere unless
- * the history has a single entry.
- */
-function canTraverse(delta: number): boolean {
-  // The Navigation API, where the WebView has it (Android's, recent iOS).
-  const navigation: Navigation | undefined = window.navigation;
-  const index = navigation?.currentEntry?.index;
-  if (!navigation || index === undefined || index < 0) {
-    return delta < 0 && window.history.length > 1;
-  }
-  const target = index + delta;
-  return target >= 0 && target < navigation.entries().length;
-}
+/** Whether a step of `delta` in the history surely lands on a page of this document. */
+const canTraverse = (delta: number): boolean => canTraverseHistory(window, delta);
 
 /**
  * Notes the page's own steps in the history (an in-page back button, through

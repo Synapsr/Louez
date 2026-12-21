@@ -150,10 +150,20 @@ src/
   of screen readers).
 - **Navigation decisions.** Every navigation a WebView asks about (a link,
   a redirect, a script) goes through `decideNavigation` (`navigation.ts`):
-  load in place, open in its owner tab, open full screen, leave the
+  load in place, open another tab's root, open full screen, leave the
   signed-in mode, download through the page, block a purchase page, open
   another site in the in-app browser, or hand `tel:`/`mailto:`/maps to the
   system. `about:blank` popups are ignored.
+  As in a native app, a page tapped in a tab is pushed on that tab, even a
+  page of another tab (a customer's reservation, opened in Customers): Back
+  (the iOS swipe, Android's Back, the page's own arrow) returns to the page
+  it came from, and the tab bar keeps the tab. Only another tab's root page
+  (its list, Home, the calendar view of Reservations) shows that tab. A
+  notification, a link that opens the app, and the Create sheet's new
+  reservation or customer open in their owner tab.
+  A page's back arrow (`NATIVE_BACK_LINK_ATTRIBUTE`) steps back in the
+  tab's history when there is a page before, rather than loading its
+  parent page.
   The dashboard's own router changes pages without asking: the injected
   script turns a tap on a link the app handles into a full navigation, and
   any page a WebView shows without a load (a `router.push`, a redirect the

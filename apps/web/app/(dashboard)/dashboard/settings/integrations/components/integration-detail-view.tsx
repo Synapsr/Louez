@@ -21,6 +21,7 @@ import { ArrowLeftIcon, ExternalLinkIcon, WarningIcon } from "@louez/ui/icons";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import { nativeBackLinkProps } from "@/components/native/util.native-back";
 import { getIntegration } from "@/lib/integrations/registry";
 import type { IntegrationDetail } from "@/lib/integrations/registry/types";
 import { orpc } from "@/lib/orpc/react";
@@ -131,6 +132,7 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
   const backLink = (
     <Link
       href="/dashboard/settings/integrations"
+      {...nativeBackLinkProps}
       className="text-muted-foreground hover:text-foreground inline-flex items-center gap-s text-body-m transition"
     >
       <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />

@@ -8,6 +8,7 @@ import type { NativeSessionSummary } from "@/lib/native/session-summary";
 
 import { NativePageMotion } from "./native-page-motion";
 import { useNativeAppEvents } from "./use-native-app-events";
+import { useNativeBackLinks } from "./use-native-back-links";
 import { useNativeChromeSignal } from "./use-native-chrome-signal";
 import { useNativeHapticMoments } from "./use-native-haptic-moments";
 import { useNativeLinkRouting } from "./use-native-link-routing";
@@ -27,7 +28,8 @@ interface NativePageBridgeProps {
  * The page's side of the Louez app (lib/native/protocol.ts), on the app's own
  * pages only (NativeShellBridge): it reports the page, its chrome, its
  * overlays and its scroll to the app, answers the app's events, and routes
- * files and outside links to the phone, keeps a page without the header
+ * files and outside links to the phone, takes its back links back in the
+ * tab's history (useNativeBackLinks), keeps a page without the header
  * below the status bar (useNativePageHeader), and slides pages in and out
  * (NativePageMotion). Renders nothing.
  */
@@ -43,6 +45,7 @@ export const NativePageBridge = ({ session, labels }: NativePageBridgeProps) => 
   useNativeScrollSignal();
   useNativeAppEvents(onDownloadFailed);
   useNativeLinkRouting(onDownloadFailed);
+  useNativeBackLinks();
   useNativeHapticMoments();
   useNativePageHeader();
 
