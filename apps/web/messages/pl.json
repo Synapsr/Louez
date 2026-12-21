@@ -6806,7 +6806,7 @@
           "name": "Imię i nazwisko podpisującego",
           "skip": "Pomiń",
           "skipDescription": "Protokół zostanie zapisany bez podpisu",
-          "signedAt": "Podpisano"
+          "signedAt": "Podpisano {date}"
         },
         "summary": {
           "totalItems": "Sprzęt",

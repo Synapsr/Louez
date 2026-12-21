@@ -6938,13 +6938,13 @@
         },
         "signature": {
           "title": "客户签名",
-          "instruction": "在下面的框中登录",
+          "instruction": "请在下方框内签名",
           "clear": "清除",
           "confirm": "我确认我已验证设备状况",
           "name": "签字人姓名",
           "skip": "跳过",
           "skipDescription": "检查结果将被保存，无需签名",
-          "signedAt": "已登录"
+          "signedAt": "签署时间：{date}"
         },
         "summary": {
           "totalItems": "设备",

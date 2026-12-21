@@ -6938,13 +6938,13 @@
         },
         "signature": {
           "title": "顧客の署名",
-          "instruction": "下のボックスにサインインしてください",
+          "instruction": "下の枠内に署名してください",
           "clear": "クリア",
           "confirm": "機器の状態を確認したことを確認します",
           "name": "署名者名",
           "skip": "スキップ",
           "skipDescription": "点検は署名なしで保存されます",
-          "signedAt": "サインオンしました"
+          "signedAt": "署名日時：{date}"
         },
         "summary": {
           "totalItems": "機材",

@@ -6806,7 +6806,7 @@
           "name": "Nome do signatário",
           "skip": "Pular",
           "skipDescription": "A vistoria será salva sem assinatura",
-          "signedAt": "Assinado em"
+          "signedAt": "Assinado em {date}"
         },
         "summary": {
           "totalItems": "Equipamento",

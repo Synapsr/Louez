@@ -6806,7 +6806,7 @@
           "name": "Nome del firmatario",
           "skip": "Salta",
           "skipDescription": "Il verbale verrà salvato senza firma",
-          "signedAt": "Firmato il"
+          "signedAt": "Firmato il {date}"
         },
         "summary": {
           "totalItems": "Attrezzatura",

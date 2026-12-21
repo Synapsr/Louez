@@ -6806,7 +6806,7 @@
           "name": "Nombre del firmante",
           "skip": "Omitir",
           "skipDescription": "El acta se guardará sin firma",
-          "signedAt": "Firmado el"
+          "signedAt": "Firmado el {date}"
         },
         "summary": {
           "totalItems": "Equipo",

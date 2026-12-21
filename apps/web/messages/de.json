@@ -6806,7 +6806,7 @@
           "name": "Name des Unterzeichners",
           "skip": "Überspringen",
           "skipDescription": "Das Protokoll wird ohne Unterschrift gespeichert",
-          "signedAt": "Unterschrieben am"
+          "signedAt": "Unterschrieben am {date}"
         },
         "summary": {
           "totalItems": "Ausrüstung",

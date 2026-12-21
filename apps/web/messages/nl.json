@@ -6806,7 +6806,7 @@
           "name": "Naam van ondertekenaar",
           "skip": "Overslaan",
           "skipDescription": "Het verslag wordt opgeslagen zonder handtekening",
-          "signedAt": "Ondertekend op"
+          "signedAt": "Ondertekend op {date}"
         },
         "summary": {
           "totalItems": "Apparatuur",

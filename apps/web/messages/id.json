@@ -6938,13 +6938,13 @@
         },
         "signature": {
           "title": "Tanda Tangan Pelanggan",
-          "instruction": "Masuk ke kotak di bawah ini",
-          "clear": "Jelas",
+          "instruction": "Tanda tangani di kotak di bawah ini",
+          "clear": "Hapus",
           "confirm": "Saya mengonfirmasi bahwa saya telah memverifikasi kondisi peralatan",
           "name": "Nama penandatangan",
           "skip": "Lewati",
           "skipDescription": "Inspeksi akan disimpan tanpa tanda tangan",
-          "signedAt": "Masuk"
+          "signedAt": "Ditandatangani {date}"
         },
         "summary": {
           "totalItems": "Peralatan",
