@@ -663,7 +663,7 @@
     "title": "Panel",
     "notifications": {
       "newReservation": "Nowa rezerwacja #{number}",
-      "newReservationDescription": "Otrzymano nowe żądanie rezerwacji"
+      "newReservationDescription": "Otrzymano nową prośbę o rezerwację"
     },
     "reservationGate": {
       "pausedTitle": "Nowe rezerwacje są wstrzymane",
@@ -697,8 +697,8 @@
       "openDashboard": "Przejdź do panelu"
     },
     "pendingAlert": {
-      "singlePending": "1 oczekujące żądanie",
-      "multiplePending": "{count} oczekujących żądań",
+      "singlePending": "1 oczekująca prośba",
+      "multiplePending": "Oczekujące prośby: {count}",
       "clickToView": "Kliknij, aby przetworzyć"
     },
     "theme": {
@@ -971,8 +971,8 @@
         "reservationConfirmation": "Potwierdzenie",
         "reminderPickup": "Przypomnienie o odbiorze",
         "reminderReturn": "Przypomnienie o zwrocie",
-        "requestReceived": "Żądanie otrzymane",
-        "requestAccepted": "Żądanie zaakceptowane",
+        "requestReceived": "Prośba otrzymana",
+        "requestAccepted": "Prośba zaakceptowana",
         "custom": "Niestandardowy",
         "thankYouReview": "Prośba o opinię"
       },
@@ -1231,14 +1231,14 @@
         "subtitle": {
           "virgin": "Witamy w Louez. Skonfigurujmy Twój sklep.",
           "building": "{count, plural, one {# produkt utworzony} few {# produkty utworzone} other {# produktów utworzonych}}. Udostępnij swój sklep!",
-          "pending": "{count, plural, one {# oczekujące żądanie} few {# oczekujące żądania} other {# oczekujących żądań}}",
+          "pending": "{count, plural, one {# oczekująca prośba} few {# oczekujące prośby} other {# oczekujących próśb}}",
           "operations": "{count, plural, one {# operacja dziś} few {# operacje dziś} other {# operacji dziś}}",
           "calm": "Dziś wszystko spokojnie.",
           "overdue": "{count, plural, one {# spóźniona rezerwacja} few {# spóźnione rezerwacje} many {# spóźnionych rezerwacji} other {# spóźnionej rezerwacji}}"
         },
         "cta": {
           "addFirstProduct": "Dodaj mój pierwszy produkt",
-          "handleRequests": "Obsłuż żądania ({count})",
+          "handleRequests": "Obsłuż prośby ({count})",
           "addReservation": "Nowa rezerwacja"
         }
       },
@@ -1279,7 +1279,7 @@
         "drafts": "{count, plural, one {# szkic} few {# szkice} other {# szkiców}}",
         "todaysDepartures": "Dzisiejsze odbiory",
         "todaysReturns": "Dzisiejsze zwroty",
-        "pendingRequests": "Oczekujące żądania",
+        "pendingRequests": "Oczekujące prośby",
         "monthlyRevenue": "Miesięczne wpływy",
         "totalReservations": "Rezerwacje",
         "toDeliver": "do wydania",
@@ -1302,9 +1302,9 @@
         "notPrepared": "Nieprzygotowana"
       },
       "pending": {
-        "title": "Oczekujące żądania",
+        "title": "Oczekujące prośby",
         "description": "Rezerwacje wymagające Twojej akceptacji",
-        "empty": "Brak oczekujących żądań",
+        "empty": "Brak oczekujących próśb",
         "urgency": {
           "past": "Data minęła",
           "today": "Zaczyna się dziś",
@@ -1475,7 +1475,7 @@
             "start": "Skonfiguruj Stripe",
             "modeTitle": "Sposób płatności",
             "switchToOnline": "Przejdź na płatność online",
-            "requestTitle": "Płatność na zapytanie"
+            "requestTitle": "Płatność po akceptacji prośby"
           }
         },
         "stepOf": "Krok {current} z {total}"
@@ -2771,7 +2771,7 @@
         "point": {
           "quoted": "„{text}”",
           "stockUnchecked": "Dostępność nie sprawdzona",
-          "stockUncheckedDetail": "Otwórz planowanie, aby sprawdzić",
+          "stockUncheckedDetail": "Otwórz harmonogram, aby sprawdzić",
           "stockShort": "{count, plural, one {# pozycja niedostępna w tych dniach} few {# pozycje niedostępne w tych dniach} many {# pozycji niedostępnych w tych dniach} other {# pozycji niedostępnej w tych dniach}}",
           "stockBuffer": "Mieści się tylko bez {minutes} min przerwy",
           "stockLine": "{line} · zamówiono {requested}, wolne {available}",
@@ -2829,7 +2829,7 @@
           "release": "Zwolnij",
           "requestDeposit": "Poproś o kaucję",
           "review": "Przejrzyj",
-          "seePlanning": "Zobacz planowanie",
+          "seePlanning": "Zobacz harmonogram",
           "start": "Rozpocznij",
           "view": "Zobacz",
           "resume": "Wznów"
@@ -3118,8 +3118,8 @@
       "tulipPastStartWarning": "Rezerwacja już się rozpoczęła: nie utworzono umowy Tulip. Dostosuj okres wynajmu, jeśli musisz utworzyć ochronę ubezpieczeniową.",
       "tulipContractCardTitle": "Umowa ubezpieczeniowa",
       "manageStatus": "Zarządzaj statusem rezerwacji",
-      "acceptRequest": "Zaakceptuj żądanie",
-      "rejectRequest": "Odrzuć żądanie",
+      "acceptRequest": "Zaakceptuj prośbę",
+      "rejectRequest": "Odrzuć prośbę",
       "reservationCompleted": "Rezerwacja zakończona",
       "reservationRejected": "Rezerwacja odrzucona",
       "cancelReservation": "Anuluj rezerwację",
@@ -3570,7 +3570,7 @@
         "deliveryMinimumBadge": "Min. {amount}"
       },
       "rejectDialog": {
-        "title": "Odrzuć żądanie",
+        "title": "Odrzuć prośbę",
         "description": "Klient zostanie powiadomiony emailem o odrzuceniu.",
         "reasonLabel": "Powód odrzucenia (opcjonalnie)",
         "reasonPlaceholder": "Sprzęt niedostępny, niezgodne daty...",
@@ -3578,8 +3578,8 @@
       },
       "awaitingResponse": "Oczekiwanie na odpowiedź",
       "itemsCount": "{count, plural, one {# przedmiot} few {# przedmioty} many {# przedmiotów} other {# przedmiotów}}",
-      "rejectConfirmTitle": "Odrzucić żądanie?",
-      "rejectConfirmDescription": "To odrzuci żądanie rezerwacji. Klient zostanie powiadomiony emailem.",
+      "rejectConfirmTitle": "Odrzucić prośbę?",
+      "rejectConfirmDescription": "Prośba o rezerwację zostanie odrzucona. Klient zostanie powiadomiony e-mailem.",
       "activity": {
         "created": "Rezerwacja utworzona",
         "confirmed": "Rezerwacja potwierdzona",
@@ -4024,7 +4024,7 @@
         "selectChannel": "Wybierz co najmniej jeden kanał wysyłki",
         "customMessage": "Wiadomość niestandardowa",
         "customMessagePlaceholder": "Dodaj wiadomość dla klienta...",
-        "amountToRequest": "Żądana kwota",
+        "amountToRequest": "Kwota do zapłaty",
         "send": "Wyślij prośbę",
         "success": "Prośba o płatność wysłana",
         "successTitle": "Prośba wysłana!",
@@ -4089,8 +4089,8 @@
             "description": "Wyślij umowę najmu do pobrania"
           },
           "payment_request": {
-            "name": "Żądanie płatności",
-            "description": "Wyślij żądanie płatności do klienta"
+            "name": "Prośba o płatność",
+            "description": "Wyślij klientowi prośbę o płatność"
           },
           "reminder_pickup": {
             "name": "Przypomnienie o odbiorze",
@@ -4133,7 +4133,7 @@
         "label": "Tryb widoku",
         "list": "Lista",
         "calendar": "Kalendarz",
-        "planning": "Planning"
+        "planning": "Harmonogram"
       },
       "displayCards": "Widok kart",
       "displayTable": "Widok tabeli",
@@ -5326,19 +5326,19 @@
         "title": "Ustawienia rezerwacji",
         "description": "Skonfiguruj działanie rezerwacji",
         "mode": "Tryb rezerwacji",
-        "modeRequest": "Żądanie rezerwacji",
-        "modeRequestDescription": "Ręcznie zatwierdzasz żądania",
+        "modeRequest": "Prośba o rezerwację",
+        "modeRequestDescription": "Ręcznie zatwierdzasz prośby",
         "modePayment": "Płatność natychmiastowa",
         "modePaymentDescription": "Klienci płacą od razu",
-        "pendingBlocksAvailability": "Blokuj dostępność podczas oczekującego żądania",
-        "pendingBlocksAvailabilityDescription": "Po włączeniu oczekujące żądanie rezerwacji natychmiast blokuje dostępność produktu. Wyłącz, aby umożliwić wielokrotne żądania na te same daty.",
+        "pendingBlocksAvailability": "Blokuj dostępność, gdy prośba oczekuje",
+        "pendingBlocksAvailabilityDescription": "Po włączeniu oczekująca prośba o rezerwację od razu blokuje dostępność produktu. Wyłącz, aby przyjmować kilka próśb na te same daty.",
         "stockRules": {
           "title": "Kiedy zapas jest rezerwowany",
           "quote": "Wyceny",
           "quoteDescription": "Sprzęt pozostaje dostępny do momentu zaakceptowania wyceny. Dostępność jest wtedy sprawdzana ponownie.",
-          "pending": "Oczekujące żądanie",
-          "pendingBlocks": "Zapas jest zablokowany, dopóki żądanie oczekuje.",
-          "pendingAvailable": "Zapas pozostaje dostępny, dopóki żądanie oczekuje. Dostępność jest sprawdzana przy potwierdzeniu.",
+          "pending": "Oczekująca prośba",
+          "pendingBlocks": "Zapas jest zablokowany, dopóki prośba oczekuje.",
+          "pendingAvailable": "Zapas pozostaje dostępny, dopóki prośba oczekuje. Dostępność jest sprawdzana przy potwierdzeniu.",
           "confirmed": "Potwierdzona rezerwacja",
           "confirmedDescription": "Sprzęt jest zarezerwowany na okres rezerwacji. Potwierdzenie sprawdza bieżącą dostępność."
         },
@@ -5371,7 +5371,7 @@
           "description": "Tryb natychmiastowej płatności wymaga Stripe do przetwarzania płatności online.",
           "benefits": "Konfiguracja zajmuje tylko kilka minut. Będziesz mógł przyjmować płatności kartą i zabezpieczać rezerwacje kaucjami.",
           "configureStripe": "Skonfiguruj Stripe",
-          "keepRequest": "Pozostań w trybie zapytania"
+          "keepRequest": "Pozostań w trybie próśb o rezerwację"
         },
         "durationRounding": "Zaokrąglanie mieszanych okresów",
         "durationRoundingExact": "Dokładne (proporcjonalne)",
@@ -5413,10 +5413,10 @@
         "emailTypes": {
           "confirmationContent": "Potwierdzenie",
           "confirmationContentDescription": "Email wysyłany do klienta po potwierdzeniu rezerwacji.",
-          "requestAcceptedContent": "Żądanie zaakceptowane",
-          "requestAcceptedContentDescription": "Email wysyłany do klienta po zaakceptowaniu żądania rezerwacji.",
+          "requestAcceptedContent": "Prośba zaakceptowana",
+          "requestAcceptedContentDescription": "Email wysyłany do klienta po zaakceptowaniu prośby o rezerwację.",
           "rejectionContent": "Odrzucenie",
-          "rejectionContentDescription": "Email wysyłany do klienta po odrzuceniu żądania rezerwacji. Możesz wyjaśnić możliwe przyczyny.",
+          "rejectionContentDescription": "Email wysyłany do klienta po odrzuceniu prośby o rezerwację. Możesz wyjaśnić możliwe przyczyny.",
           "pickupReminderContent": "Przypomnienie o odbiorze",
           "pickupReminderContentDescription": "Email przypominający wysyłany dzień przed rozpoczęciem wynajmu.",
           "returnReminderContent": "Przypomnienie o zwrocie",
@@ -5563,16 +5563,16 @@
           "reservation": {
             "title": "Wydarzenia rezerwacji",
             "reservation_new": {
-              "label": "Nowe zapytanie",
-              "description": "Gdy klient wysyła nowe zapytanie"
+              "label": "Nowa prośba",
+              "description": "Gdy klient wysyła nową prośbę"
             },
             "reservation_confirmed": {
               "label": "Rezerwacja potwierdzona",
-              "description": "Gdy akceptujesz zapytanie"
+              "description": "Gdy akceptujesz prośbę"
             },
             "reservation_rejected": {
               "label": "Rezerwacja odrzucona",
-              "description": "Gdy odrzucasz zapytanie"
+              "description": "Gdy odrzucasz prośbę"
             },
             "reservation_cancelled": {
               "label": "Rezerwacja anulowana",
@@ -6951,14 +6951,14 @@
           "title": "Proces rezerwacji",
           "subtitle": "Oto jak klienci doświadczają procesu w zależności od konfiguracji",
           "modes": {
-            "request": "Żądanie rezerwacji",
+            "request": "Prośba o rezerwację",
             "instant": "Natychmiastowa płatność",
             "configRequired": "Wymagana konfiguracja"
           },
           "steps": {
-            "requestSubmitted": "Klient składa zapytanie o rezerwację",
-            "youReview": "Otrzymujesz email i sprawdzasz zapytanie",
-            "acceptOrReject": "Akceptujesz lub odrzucasz zapytanie",
+            "requestSubmitted": "Klient wysyła prośbę o rezerwację",
+            "youReview": "Otrzymujesz e-mail i sprawdzasz prośbę",
+            "acceptOrReject": "Akceptujesz lub odrzucasz prośbę",
             "paymentOnSite": "Klient płaci na miejscu (gotówka, karta, przelew...)",
             "customerPays": "Klient płaci natychmiast kartą",
             "reservationConfirmed": "Rezerwacja jest automatycznie potwierdzona",
@@ -8494,7 +8494,7 @@
         "pending": "Oczekujące",
         "toCheck": "Do sprawdzenia"
       },
-      "pendingEmptyTitle": "Brak oczekujących zapytań",
+      "pendingEmptyTitle": "Brak oczekujących próśb",
       "aiCreditsLow": "Twoje kredyty AI się kończą",
       "aiCreditsEmpty": "Kredyty AI wyczerpane"
     },
@@ -8574,7 +8574,7 @@
         },
         "reservations-unified-views": {
           "title": "Rezerwacje otwierają się na kalendarzu",
-          "description": "Strona Rezerwacje otwiera się teraz na kalendarzu. Przewija się płynnie z tygodnia na tydzień bez zmiany strony, a najechanie kursorem pokazuje całą rezerwację. Lista i planowanie według produktu są o jedno kliknięcie stąd."
+          "description": "Strona Rezerwacje otwiera się teraz na kalendarzu. Przewija się płynnie z tygodnia na tydzień bez zmiany strony, a najechanie kursorem pokazuje całą rezerwację. Lista i harmonogram według produktu są o jedno kliknięcie stąd."
         },
         "product-creation-flow-redesign": {
           "title": "Jedna strona i produkt jest online",
@@ -9859,7 +9859,7 @@
     "checkout": {
       "title": "Dokończ rezerwację",
       "paymentMode": "Uzupełnij dane, aby przejść do płatności",
-      "requestMode": "Uzupełnij dane, aby wysłać żądanie rezerwacji",
+      "requestMode": "Uzupełnij dane, aby wysłać prośbę o rezerwację",
       "customerInfo": "Twoje dane",
       "summary": "Twoje zamówienie",
       "dayAbbreviation": "d",
@@ -10000,11 +10000,11 @@
       "acceptCgv": "Akceptuję regulamin wynajmu",
       "readCgv": "Przeczytaj regulamin",
       "pay": "Przejdź do płatności",
-      "submitRequest": "Wyślij żądanie",
+      "submitRequest": "Wyślij prośbę",
       "processing": "Przetwarzanie...",
       "emptyCart": "Twój koszyk jest pusty",
       "emptyCartDescription": "Dodaj produkty przed zamówieniem",
-      "requestSent": "Twoje żądanie rezerwacji zostało wysłane!",
+      "requestSent": "Twoja prośba o rezerwację została wysłana!",
       "quantityLabel": "Ilość",
       "errors": {
         "required": "To pole jest wymagane",
@@ -10162,9 +10162,9 @@
     },
     "confirmation": {
       "title": "Rezerwacja potwierdzona!",
-      "titleRequest": "Żądanie wysłane!",
+      "titleRequest": "Prośba wysłana!",
       "subtitle": "Twoja rezerwacja została potwierdzona. Otrzymasz email z potwierdzeniem.",
-      "subtitleRequest": "Twoje żądanie rezerwacji zostało wysłane. Skontaktujemy się wkrótce.",
+      "subtitleRequest": "Twoja prośba o rezerwację została wysłana. Skontaktujemy się wkrótce.",
       "reservationNumber": "Rezerwacja #{number}",
       "rentalPeriod": "Okres wynajmu",
       "pickup": "Odbiór",
@@ -10177,7 +10177,7 @@
       "depositLabel": "Kaucja",
       "totalLabel": "Suma",
       "whatNext": "Następne kroki",
-      "stepRequest1": "Przeglądamy Twoje żądanie rezerwacji",
+      "stepRequest1": "Rozpatrujemy Twoją prośbę o rezerwację",
       "stepRequest2": "Otrzymasz email z potwierdzeniem lub odmową",
       "stepRequest3": "Jeśli zaakceptowane, możesz odebrać sprzęt w zaplanowanym dniu",
       "stepPayment1": "Otrzymasz email z potwierdzeniem i szczegółami",
@@ -10218,9 +10218,9 @@
         "expiredDescription": "Ten link do płatności wygasł. Skontaktuj się ze sklepem, aby uzyskać nowy.",
         "alreadyPaidTitle": "Już zapłacono",
         "alreadyPaidDescription": "Ta płatność została już zrealizowana.",
-        "noLongerCurrentDescription": "To żądanie płatności nie odpowiada już kwocie pozostałej do zapłaty za rezerwację. Skontaktuj się ze sklepem.",
+        "noLongerCurrentDescription": "Ta prośba o płatność nie odpowiada już kwocie pozostałej do zapłaty za rezerwację. Skontaktuj się ze sklepem.",
         "cancelledTitle": "Płatność anulowana",
-        "cancelledDescription": "To żądanie płatności zostało anulowane przez sklep.",
+        "cancelledDescription": "Ta prośba o płatność została anulowana przez sklep.",
         "unavailableTitle": "Płatność niedostępna",
         "unavailableDescription": "Płatności online nie są dostępne dla tego sklepu.",
         "errorTitle": "Błąd",
@@ -10366,7 +10366,7 @@
         "cancelled": "Anulowana",
         "cancelledDescription": "Ta rezerwacja została anulowana",
         "rejected": "Odrzucona",
-        "rejectedDescription": "To żądanie zostało odrzucone",
+        "rejectedDescription": "Ta prośba została odrzucona",
         "quote": "Wycena",
         "quoteDescription": "Wysłano do Ciebie wycenę. Zaakceptuj ją lub odrzuć.",
         "declined": "Odrzucono",
@@ -10714,8 +10714,8 @@
           "description": "Autoryzacja kaucji została zarejestrowana."
         },
         "requested": {
-          "title": "Zapytanie wysłane",
-          "description": "Sklep sprawdzi zapytanie i potwierdzi dostępność."
+          "title": "Prośba wysłana",
+          "description": "Sklep rozpatrzy Twoją prośbę i potwierdzi dostępność."
         },
         "processing": {
           "title": "Weryfikacja płatności",
@@ -10923,29 +10923,29 @@
       }
     },
     "about": {
-      "title": "About {name}",
-      "metaTitle": "About - {name}",
-      "metaDescription": "{name}: opening hours, address, contact and how renting works.",
-      "hoursTitle": "Opening hours",
-      "noHours": "Hours on request",
-      "closed": "Closed",
-      "closuresTitle": "Exceptional closures",
+      "title": "O sklepie {name}",
+      "metaTitle": "O sklepie - {name}",
+      "metaDescription": "{name}: godziny otwarcia, adres, kontakt i zasady wypożyczania.",
+      "hoursTitle": "Godziny otwarcia",
+      "noHours": "Godziny na zapytanie",
+      "closed": "Zamknięte",
+      "closuresTitle": "Wyjątkowe dni zamknięcia",
       "closureDailyHours": "codziennie od {start} do {end}",
-      "servicesTitle": "How it works",
-      "paymentMode": "Book and pay online, instant confirmation",
-      "requestMode": "Booking request online, confirmed by the store",
-      "pickup": "Pickup and return in store",
-      "deliveryOptional": "Delivery available",
-      "deliveryRequired": "Delivery to the address of your choice",
-      "deliveryIncluded": "Delivery included",
-      "deliveryRadius": "up to {km} km",
-      "deliveryFree": "free from {amount}",
-      "deliveryFrom": "from {amount} per trip",
-      "moreTitle": "Learn more",
-      "catalog": "Browse the catalog",
+      "servicesTitle": "Jak to działa",
+      "paymentMode": "Rezerwacja i płatność online, natychmiastowe potwierdzenie",
+      "requestMode": "Prośba o rezerwację online, potwierdzana przez sklep",
+      "pickup": "Odbiór i zwrot w sklepie",
+      "deliveryOptional": "Możliwa dostawa",
+      "deliveryRequired": "Dostawa pod wskazany adres",
+      "deliveryIncluded": "Dostawa w cenie",
+      "deliveryRadius": "do {km} km",
+      "deliveryFree": "bezpłatnie od {amount}",
+      "deliveryFrom": "od {amount} za kurs",
+      "moreTitle": "Dowiedz się więcej",
+      "catalog": "Przeglądaj katalog",
       "contact": "Skontaktuj się z nami",
-      "terms": "Terms and conditions",
-      "legal": "Legal notice",
+      "terms": "Regulamin",
+      "legal": "Informacje prawne",
       "standardHours": "Standardowe godziny",
       "currentSeason": "Aktywne"
     },
@@ -10988,7 +10988,7 @@
       "closed": "zamknięte",
       "bookingPayment": "Rezerwacja i płatność online, potwierdzone od razu",
       "bookingPartialPayment": "Rezerwacja online z zaliczką {percent}%; resztę płaci się w sklepie",
-      "bookingRequest": "Rezerwacja online na zapytanie: sklep potwierdza każdą rezerwację",
+      "bookingRequest": "Prośba o rezerwację online: sklep potwierdza każdą rezerwację",
       "minDuration": "Minimalny czas wynajmu: {duration}",
       "maxDuration": "Maksymalny czas wynajmu: {duration}",
       "advanceNotice": "Rezerwuj co najmniej {duration} wcześniej",
@@ -11727,7 +11727,7 @@
     "unexpected": "Coś poszło nie tak. Spróbuj ponownie.",
     "standaloneSingleStore": "Ta instancja obsługuje tylko jeden sklep",
     "emailLoginUnavailable": "Logowanie przez e-mail jest obecnie niedostępne",
-    "stripeNotConfigured": "Płatności online są niedostępne: ta instancja nie ma skonfigurowanych kluczy Stripe. Rezerwacje działają w trybie zapytania.",
+    "stripeNotConfigured": "Płatności online są niedostępne: ta instancja nie ma skonfigurowanych kluczy Stripe. Rezerwacje działają w trybie próśb o rezerwację.",
     "emailSendFailed": "Nie udało się wysłać wiadomości e-mail.",
     "marketplaceChannelNotFound": "Nie znaleziono kanału marketplace",
     "marketplaceSearchIndexingDisabled": "Twój sklep jest ukryty przed wyszukiwarkami, więc nie można go opublikować w reeent. Najpierw ponownie pozwól wyszukiwarkom go indeksować.",

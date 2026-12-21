@@ -95,7 +95,7 @@ export const NATIVE_MESSAGES: Record<Locale, NativeMessages> = {
     retry: "重试",
     purchaseTitle: "应用内不可用",
     purchaseBody: "此操作在应用内不可用。",
-    ok: "好",
+    ok: "确定",
   },
   ja: {
     errorTitle: "ページを読み込めませんでした",

@@ -744,12 +744,12 @@
     "sidebar": {
       "catalog": "カタログ",
       "analytics": "分析",
-      "manage": "管理する",
+      "manage": "管理",
       "dashboard": "ダッシュボード",
       "viewStore": "ストアを見る",
-      "viewOnReeent": "私のReeentページを見る",
+      "viewOnReeent": "reeent の自分のページを見る",
       "openStorefront": "私のサイト",
-      "openReeentListing": "私のページを再生",
+      "openReeentListing": "私のreeentページ",
       "newReservation": "新規予約",
       "reservationLimitReached": "限界に達しました",
       "help": "ヘルプ",
@@ -1113,7 +1113,7 @@
           "title": "ページセクション",
           "description": "ホームページのカタログの後のオプションのブロック。",
           "reassurance": "安心ライン",
-          "reassuranceDescription": "確認、安全な支払い、集荷または配達、検索中。",
+          "reassuranceDescription": "確認、安全な支払い、受け取りまたは配達を検索欄の下に表示します。",
           "reviews": "Googleのレビュー",
           "reviewsDescription": "レビュー ブースターが設定されると、ヘッダーとレビュー セクションの評価が表示されます。",
           "map": "住所と地図",
@@ -1307,7 +1307,7 @@
         "descriptions": {
           "addFirstProduct": "最初の商品を追加して、顧客が予約を開始できるようにします。",
           "connectStripe": "Stripe を接続して、顧客が予約するときにオンライン カード支払いを受け入れます。",
-          "connectStripeReeent": "Stripe がアクティブになるまで、ストアは再エントに表示されません。 Stripe を接続して公開し、カード支払いを受け入れます。",
+          "connectStripeReeent": "Stripe が有効になるまで、ストアは reeent に表示されません。Stripe を接続すると、ストアが公開され、カード決済を受け付けられるようになります。",
           "firstReservation": "ストアを顧客と共有するか、手動で予約を作成します。",
           "firstCompleted": "レンタル品が返却されたら、予約を完了としてマークします。"
         },
@@ -1323,8 +1323,8 @@
         "products": "商品",
         "customers": "お客様",
         "drafts": "{count,plural,one{# ドラフト} other{# 下書き}}",
-        "todaysDepartures": "本日の出発",
-        "todaysReturns": "今日の返品",
+        "todaysDepartures": "本日の貸出",
+        "todaysReturns": "本日の返却",
         "pendingRequests": "保留中のリクエスト",
         "monthlyRevenue": "毎月の領収書",
         "totalReservations": "予約",
@@ -1335,12 +1335,12 @@
         "completed": "{count,plural,one{# 完了しました} other{# 完了しました}}"
       },
       "activity": {
-        "departures": "本日の出発",
+        "departures": "本日の貸出",
         "departuresDescription": "本日お渡しのご予約",
-        "returns": "今日の返品",
-        "returnsDescription": "本日予約受付中",
+        "returns": "本日の返却",
+        "returnsDescription": "本日返却予定のご予約",
         "noDepartures": "本日は引き継ぎの予定はありません",
-        "noReturns": "今日は返品の予定はありません",
+        "noReturns": "本日の返却予定はありません",
         "noActivityTitle": "静かな日",
         "noActivityDescription": "本日は運行予定はありません",
         "overdue": "期限を過ぎました",
@@ -2817,7 +2817,7 @@
         "point": {
           "quoted": "「{text}」",
           "stockUnchecked": "在庫未確認",
-          "stockUncheckedDetail": "プランニングで確認してください",
+          "stockUncheckedDetail": "スケジュールで確認してください",
           "stockShort": "{count, plural, other {この期間に#行が在庫不足}}",
           "stockBuffer": "{minutes}分のバッファなしでのみ収まります",
           "stockLine": "{line} · 依頼{requested}、空き{available}",
@@ -2875,7 +2875,7 @@
           "release": "解除",
           "requestDeposit": "保証金を依頼",
           "review": "確認",
-          "seePlanning": "プランニングを見る",
+          "seePlanning": "スケジュールを見る",
           "start": "開始",
           "view": "表示",
           "resume": "再開"
@@ -2991,46 +2991,46 @@
       "items": "アイテム",
       "total": "合計",
       "deposit": {
-        "title": "デポジット（照会保留）",
-        "description": "この予約のデポジット承認保留を管理します",
-        "amount": "入金額",
+        "title": "デポジット（仮押さえ）",
+        "description": "この予約のデポジットの仮押さえを管理します",
+        "amount": "デポジット金額",
         "status": {
           "none": "不要",
           "pending": "カードが保存されていません",
           "cardSaved": "準備完了",
           "authorized": "与信枠を確保済み",
-          "captured": "捕らえられた",
-          "released": "リリースされました",
+          "captured": "請求済み",
+          "released": "解除済み",
           "failed": "失敗しました"
         },
         "pendingTitle": "カードが保存されていません",
         "pendingDescription": "支払いは受領されましたが、カードをデポジットとして保存できませんでした。デポジットを手動で回収するか、顧客にカードの提示を求める必要があります。",
         "cardSavedTitle": "カードが保存されました",
-        "cardSavedDescription": "お客様のカードは保存されます。保留を作成して入金額をブロックすることができます。",
+        "cardSavedDescription": "お客様のカードが保存されています。仮押さえを作成して、デポジット金額を確保できます。",
         "authorizedTitle": "仮押さえ有効",
-        "authorizedDescription": "入金額は顧客のカードに保持されます。損害賠償のために引き取ることも、レンタル終了時に解放することもできます。",
-        "capturedDescription": "デポジット金額は顧客のカードから取得されました。",
+        "authorizedDescription": "デポジット金額はお客様のカードに仮押さえされています。損傷があった場合は請求でき、レンタル終了時には解除できます。",
+        "capturedDescription": "デポジット金額をお客様のカードに請求しました。",
         "releasedDescription": "承認は解除され、請求は行われませんでした。",
-        "failedDescription": "認証に失敗しました。顧客は別のカードを使用する必要がある場合があります。",
+        "failedDescription": "仮押さえに失敗しました。お客様に別のカードを使っていただく必要があるかもしれません。",
         "expiresIn": "期限切れ {time}",
-        "expired": "認証の有効期限が切れました",
-        "createHold": "承認の作成",
-        "release": "デポジットのリリース",
-        "capture": "キャプチャ",
-        "holdCreated": "認可が正常に作成されました",
-        "released": "デポジットは正常に解放されました",
-        "captured": "デポジットは正常に取得されました",
-        "captureTitle": "デポジットのキャプチャ",
-        "captureDescription": "損害や損失をカバーするために、デポジットの全部または一部を回収します。",
+        "expired": "仮押さえの期限が切れました",
+        "createHold": "仮押さえを作成",
+        "release": "デポジットを解除",
+        "capture": "請求",
+        "holdCreated": "仮押さえを作成しました",
+        "released": "デポジットを解除しました",
+        "captured": "デポジットを請求しました",
+        "captureTitle": "デポジットを請求",
+        "captureDescription": "損傷や紛失の補償として、デポジットの全額または一部を請求します。",
         "maxCapturable": "上限額",
-        "captureAmount": "捕獲量",
-        "captureReason": "捕獲の理由",
-        "captureReasonPlaceholder": "被害状況や捕獲の理由を説明してください...",
+        "captureAmount": "請求金額",
+        "captureReason": "請求の理由",
+        "captureReasonPlaceholder": "損傷の内容や請求の理由を入力してください...",
         "captureReasonHint": "この理由は履歴に記録され、顧客に表示されます。",
-        "confirmCapture": "キャプチャの確認",
-        "releaseTitle": "デポジットのリリース",
-        "releaseDescription": "{amount} デポジットを解放してもよろしいですか?承認はキャンセルされ、料金は請求されません。",
-        "confirmRelease": "デポジットのリリース",
+        "confirmCapture": "請求を確定",
+        "releaseTitle": "デポジットを解除",
+        "releaseDescription": "{amount} のデポジットを解除しますか？仮押さえは取り消され、請求は発生しません。",
+        "confirmRelease": "デポジットを解除",
         "invalidCaptureAmount": "無効な金額です",
         "captureExceedsDeposit": "金額がデポジットを超えています",
         "reasonRequired": "理由を教えてください",
@@ -3038,7 +3038,7 @@
           "open": "Stripe で解決",
           "title": "未確認のオーソリ",
           "description": "Stripe はこのオーソリ要求を一度も確認していません。要求先アカウントの Stripe ダッシュボードの「支払い」を確認してください。",
-          "explanation": "要求を閉じても Stripe 側では何も取り消されません。Louez はまず自らオーソリを探し、要求と一致すれば記録します。一致しないオーソリ（金額、カード、または参照が変更されたもの）が見つかった場合、要求は開いたままとなり、Louez がその旨をお知らせします。Stripe でそのオーソリをキャンセルして（確保された金額が解放されます）から、もう一度要求を閉じてください。代わりに Stripe で回収した場合、Louez はその金額を記録せず、要求は開いたままになります。Louez サポートにお問い合わせください。後からオーソリが現れた場合、要求と一致していれば、Stripe から通知があった時点で Louez が記録します。この予約にデポジットがなければそれがデポジットになり、別のオーソリですでに確保されていれば解放されます。そのため、オーソリが存在する状態で要求を閉じると、お客様のカードに余分なオーソリがしばらく残ることがあります。Stripe で確認できても Louez が記録していないオーソリは、Stripe 側でキャンセルしてください。",
+          "explanation": "要求を閉じても Stripe 側では何も取り消されません。Louez はまず自らオーソリを探し、要求と一致すれば記録します。一致しないオーソリ（金額、カード、または参照が変更されたもの）が見つかった場合、要求は開いたままとなり、Louez がその旨をお知らせします。Stripe でそのオーソリをキャンセルして（確保された金額が解除されます）から、もう一度要求を閉じてください。代わりに Stripe で請求した場合、Louez はその金額を記録せず、要求は開いたままになります。Louez サポートにお問い合わせください。後からオーソリが現れた場合、要求と一致していれば、Stripe から通知があった時点で Louez が記録します。この予約にデポジットがなければそれがデポジットになり、別のオーソリですでに確保されていれば解除されます。そのため、オーソリが存在する状態で要求を閉じると、お客様のカードに余分なオーソリがしばらく残ることがあります。Stripe で確認できても Louez が記録していないオーソリは、Stripe 側でキャンセルしてください。",
           "confirm": "要求を閉じる",
           "closed": "要求を閉じました。新しいオーソリを作成できます。",
           "recorded": "Louez が Stripe でオーソリを見つけ、記録しました。"
@@ -3083,7 +3083,7 @@
       "history": "歴史",
       "reservationCreated": "予約が作成されました",
       "itemsPickedUp": "拾ったアイテム",
-      "itemsReturned": "返品された商品",
+      "itemsReturned": "返却済みの商品",
       "payments": "支払い",
       "noPayments": "支払いは記録されていません",
       "paymentType": "種類",
@@ -3147,7 +3147,7 @@
       "includedExclTax": "うち税抜金額",
       "includedTax": "うちVAT ({rate}%)",
       "includedTaxNoRate": "うちVAT",
-      "totalDeposit": "入金額合計",
+      "totalDeposit": "デポジット合計",
       "totalAmount": "合計",
       "storeLegsSummary": {
         "sameLocation": "店頭での受取・返却",
@@ -3179,7 +3179,7 @@
         "completed": "完了",
         "cancelled": "キャンセルされました",
         "rejected": "拒否されました",
-        "quote": "引用",
+        "quote": "見積もり",
         "declined": "見積は却下されました"
       },
       "filters": {
@@ -3464,7 +3464,7 @@
         "differentReturnAddressDescription": "機器は別の住所に返却されます",
         "returnAddress": "返送先住所",
         "returnAddressPlaceholder": "返送先住所を入力してください...",
-        "returnDistance": "戻り距離",
+        "returnDistance": "返却時の距離",
         "roundTripNote": "往復：{distance}km × 2 = {total}km",
         "roundTripNoteDifferentReturn": "配送: {deliveryKm} km + 返却: {returnKm} km = {total} km",
         "freeDeliveryApplied": "送料無料適用",
@@ -3547,7 +3547,7 @@
           "canContinue": "管理者は、警告があってもこの予約を作成できます。",
           "productConflict": "{name}: 可用性の競合",
           "productConflictDetails": "リクエスト数量: {requested}、この期間に入手可能: {available}",
-          "turnoverBufferConflictDetails": "この計算には、各戻り後の {duration} 最小バッファーが含まれます。",
+          "turnoverBufferConflictDetails": "この計算には、各返却後の {duration} 分のバッファが含まれます。",
           "conflictCanContinue": "こちらの商品は期間中すでにご予約となっております。可用性を手動で管理する場合は続行できます。",
           "insufficientStock": "在庫不足",
           "periodTitle": "この日程で確認すべき点が {count} 件あります"
@@ -3632,7 +3632,7 @@
         "rejected": "予約が拒否されました",
         "cancelled": "予約がキャンセルされました",
         "picked_up": "拾ったアイテム",
-        "returned": "返品された商品",
+        "returned": "返却済みの商品",
         "note_updated": "ノートが更新されました",
         "payment_added": "支払いが追加されました",
         "payment_updated": "支払いが更新されました",
@@ -3640,8 +3640,8 @@
         "payment_initiated": "オンライン支払いが開始されました",
         "payment_failed": "オンライン決済に失敗しました",
         "payment_expired": "オンライン支払いの有効期限が切れました",
-        "deposit_authorized": "入金承認が作成されました",
-        "deposit_captured": "捕獲された預金",
+        "deposit_authorized": "デポジットの仮押さえを作成しました",
+        "deposit_captured": "デポジットを請求しました",
         "deposit_released": "デポジットの解放",
         "deposit_failed": "認証に失敗しました",
         "access_link_sent": "アクセスリンクが送信されました",
@@ -3662,12 +3662,12 @@
           "dates_changed": "日付の変更",
           "details_changed": "必須情報の変更"
         },
-        "inspection_departure_started": "貸出時の検査を開始",
-        "inspection_departure_completed": "貸出時の検査が完了",
-        "inspection_return_started": "返却時の検査を開始",
-        "inspection_return_completed": "返却時の検査が完了",
-        "inspection_damage_detected": "検査で損傷を確認",
-        "inspection_signed": "お客様が検査報告書に署名",
+        "inspection_departure_started": "貸出時の点検を開始",
+        "inspection_departure_completed": "貸出時の点検が完了",
+        "inspection_return_started": "返却時の点検を開始",
+        "inspection_return_completed": "返却時の点検が完了",
+        "inspection_damage_detected": "点検で損傷を確認",
+        "inspection_signed": "お客様が点検報告書に署名",
         "contractUnsigned": "契約未署名",
         "signedBy": "署名者：{name}",
         "showAll": "すべて表示 ({count} イベント)",
@@ -3686,14 +3686,14 @@
             "recovered": "以前の試行は失敗しましたが、支払いは {date} で正常に完了しました。"
           },
           "deposit_failed": {
-            "authenticationRequired": "銀行認証が完了していないため、入金承認に失敗しました。 3D セキュアを再試行して検証するようお客様に依頼します。",
-            "cardDeclined": "預金承認が銀行によって拒否されました。お客様に別のカードを使用するよう依頼してください。",
-            "insufficientFunds": "カードには、この入金承認に必要な十分な残高がありません。",
-            "expiredCard": "入金認証に使用したカードの有効期限が切れています。",
-            "incorrectCvc": "カード セキュリティ コード (CVC) は、この入金承認には無効です。",
-            "processingError": "一時的な処理の問題により、入金の承認が失敗しました。数分後に再試行してください。",
-            "doNotHonor": "銀行は詳細を示さずに預金承認を拒否した。銀行に連絡するか、別のカードを使用するようお客様に依頼します。",
-            "generic": "入金の承認に失敗しました。再試行するか、別のカードを使用するようお客様に依頼します。",
+            "authenticationRequired": "銀行の本人認証が完了しなかったため、デポジットの仮押さえに失敗しました。お客様に再試行して 3D セキュアを完了するよう依頼してください。",
+            "cardDeclined": "デポジットの仮押さえが銀行に拒否されました。お客様に別のカードを使うよう依頼してください。",
+            "insufficientFunds": "このデポジットの仮押さえに必要な利用可能額がカードにありません。",
+            "expiredCard": "デポジットの仮押さえに使用したカードの有効期限が切れています。",
+            "incorrectCvc": "このデポジットの仮押さえでは、カードのセキュリティコード（CVC）が無効です。",
+            "processingError": "一時的な処理の問題により、デポジットの仮押さえに失敗しました。数分後に再試行してください。",
+            "doNotHonor": "銀行が理由を示さずにデポジットの仮押さえを拒否しました。お客様に銀行へ問い合わせるか、別のカードを使うよう依頼してください。",
+            "generic": "デポジットの仮押さえに失敗しました。お客様に再試行するか、別のカードを使うよう依頼してください。",
             "closedByStore": "ストアが要求を閉じました：Stripe にオーソリは見つかりませんでした。"
           }
         },
@@ -3834,17 +3834,17 @@
         "unpaid": "未払い",
         "partial": "部分的",
         "collected": "集めた",
-        "returned": "返されました",
-        "toReturn": "戻る",
+        "returned": "返還済み",
+        "toReturn": "未返還",
         "record": "記録",
-        "return": "返却",
+        "return": "返還",
         "recordPayment": "支払いを記録する",
         "recordRental": "レンタル料金の支払いを記録する",
-        "recordDeposit": "記録的な預金の徴収",
+        "recordDeposit": "デポジットの受領を記録",
         "recordRentalDescription": "レンタル料金の支払いを記録する",
-        "recordDepositDescription": "預金の徴収を記録する",
-        "returnDeposit": "デポジットの返却",
-        "returnDepositDescription": "手付金の全部または一部を顧客に返還する",
+        "recordDepositDescription": "デポジットの受領を記録します",
+        "returnDeposit": "デポジットの返還",
+        "returnDepositDescription": "デポジットの全額または一部をお客様に返還します",
         "recordDamage": "記録的な被害",
         "recordDamageDescription": "この予約に損害賠償請求を記録する",
         "amount": "金額",
@@ -3852,7 +3852,7 @@
         "method": "お支払い方法",
         "notes": "注意事項",
         "notesPlaceholder": "小切手番号、転送リファレンス...",
-        "returnNotesPlaceholder": "返品理由（一部または全額）...",
+        "returnNotesPlaceholder": "返還理由（一部または全額）...",
         "damageAmount": "ダメージ量",
         "damageDescription": "ダメージの説明",
         "damageNotesPlaceholder": "観察されたダメージを説明してください...",
@@ -3862,10 +3862,10 @@
         "rentalRemaining": "残り: {formattedAmount}",
         "depositRemaining": "残りの収集: {formattedAmount}",
         "depositCollected": "保証金受領済み",
-        "alreadyReturned": "すでに返却済み",
+        "alreadyReturned": "返還済み",
         "damagesDeducted": "控除される損害賠償額",
-        "suggestedReturn": "返品の提案",
-        "maxReturnable": "返却可能な最大値",
+        "suggestedReturn": "返還額の目安",
+        "maxReturnable": "最大返還可能額",
         "history": "支払い履歴",
         "recorded": "支払いが記録されました",
         "refundBadge": "払い戻し",
@@ -3892,15 +3892,15 @@
         "pendingBadge": "保留中",
         "depositToReturnBadge": "保証金返金待ち",
         "toCollect": "集める",
-        "fullyReturned": "全額返却",
+        "fullyReturned": "全額返還済み",
         "showAll": "すべての {count} 支払いを表示",
         "types": {
           "rental": "レンタル",
           "deposit": "保証金",
-          "depositReturn": "預金の返還",
+          "depositReturn": "デポジットの返還",
           "damage": "損害賠償",
-          "depositHold": "認証保留",
-          "depositCapture": "捕獲された預金",
+          "depositHold": "仮押さえ",
+          "depositCapture": "デポジットの請求",
           "adjustment": "調整"
         },
         "type": "支払いタイプ",
@@ -4054,7 +4054,7 @@
           },
           "deposit": {
             "name": "デポジット（カード認証）",
-            "description": "入金のためのカード承認をリクエストする"
+            "description": "デポジットのカード仮押さえを依頼する"
           },
           "custom": {
             "name": "カスタム金額",
@@ -4179,7 +4179,7 @@
         "label": "ビューモード",
         "list": "リスト",
         "calendar": "カレンダー",
-        "planning": "企画"
+        "planning": "スケジュール"
       },
       "displayCards": "カードビュー",
       "displayTable": "テーブルビュー",
@@ -4495,14 +4495,14 @@
         "completed": "完了",
         "cancelled": "キャンセルされました",
         "rejected": "拒否されました",
-        "quote": "引用",
+        "quote": "見積もり",
         "declined": "見積は却下されました"
       },
       "logistics": {
-        "legend": "配送・お客様への返品",
+        "legend": "配送・お客様の返却",
         "delivery": "配送",
-        "return": "顧客の返品",
-        "deliveryAndReturn": "配送+顧客返品",
+        "return": "お客様の返却",
+        "deliveryAndReturn": "配送 + お客様の返却",
         "deliveryLocation": "配達場所",
         "returnLocation": "収集場所"
       },
@@ -4536,8 +4536,8 @@
         "rangeLabel": "表示期間",
         "operationFilter": "本日の運用で絞り込む",
         "allOperations": "すべての操作",
-        "todaysDepartures": "本日の出発",
-        "todaysReturns": "今日の返品",
+        "todaysDepartures": "本日の貸出",
+        "todaysReturns": "本日の返却",
         "showAll": "すべて表示",
         "retry": "再試行",
         "loadingReservations": "予約を読み込んでいます…",
@@ -4585,7 +4585,7 @@
           "recommended": "おすすめ",
           "connected": "接続済み",
           "connect": "接続する",
-          "manage": "管理する",
+          "manage": "管理",
           "help": "自動同期: 色、プライベート可視性、可用性、自動再試行。最も信頼できるオプションです。"
         },
         "subscribe": {
@@ -5697,7 +5697,7 @@
           "confirmed": "確定した予約",
           "confirmedDescription": "機材は予約期間中確保されます。確定時に現在の空き状況が確認されます。"
         },
-        "depositPercentage": "入金額",
+        "depositPercentage": "前払い金の金額",
         "depositPercentageDescription": "オンライン予約時に徴収する合計金額の割合",
         "depositPercentageFull": "予約時に全額支払い",
         "depositPercentagePartial": "{percentage}% 予約時、残りは受け取り時",
@@ -5712,7 +5712,7 @@
         "leadTime": "最低限の通知",
         "leadTimeHelp": "最初に利用可能な日付までの時間",
         "turnoverBuffer": "予約間のバッファ",
-        "turnoverBufferDescription": "返品のたびに在庫が再び利用可能になるまでの時間が追加されます。",
+        "turnoverBufferDescription": "返却のたびに、在庫が再び利用可能になるまでに追加される時間です。",
         "turnoverBufferHelp": "このバッファは可用性をブロックするだけです。レンタル期間や料金は変わりません。",
         "durationUnit": {
           "day": "数日で",
@@ -5959,7 +5959,7 @@
           },
           "reminder": {
             "title": "自動リマインダー",
-            "description": "集荷と返却の前に通知を受け取る",
+            "description": "受け取りと返却の前に通知を受け取る",
             "reservation_reminder_pickup": {
               "label": "ピックアップリマインダー",
               "description": "顧客がレンタル品を受け取る前に"
@@ -5976,7 +5976,7 @@
           "lowCredits": "今月は {limit} SMS のうち {current} が残っています。",
           "buyMore": "SMS をさらに購入する",
           "quotaLabel": "SMS クレジット",
-          "manage": "管理する",
+          "manage": "管理",
           "noCreditsLeft": "SMS クレジットが残っていない",
           "noCreditsDescription": "クレジットを購入して顧客に SMS を送信する",
           "buyCredits": "クレジットを購入する",
@@ -6013,7 +6013,7 @@
           },
           "customer_reminder_pickup": {
             "label": "ピックアップリマインダー",
-            "description": "集荷日より前に送信"
+            "description": "受け取り日より前に送信"
           },
           "customer_reminder_return": {
             "label": "返却リマインダー",
@@ -6027,24 +6027,24 @@
           "emailOnly": "メールのみで送信"
         },
         "reminderTiming": {
-          "pickupLabel": "ピックアップリマインダーの遅延",
-          "returnLabel": "返品リマインダーの遅延",
+          "pickupLabel": "受け取りリマインダーの送信タイミング",
+          "returnLabel": "返却リマインダーの送信タイミング",
           "pickupDescription": "レンタル開始までの時間",
           "returnDescription": "レンタル終了までの時間",
           "hours": "{count,plural,other{# 時間} =1{1時間}}"
         },
         "adminReminderTiming": {
-          "pickupLabel": "ピックアップリマインダーの遅延",
-          "returnLabel": "返品リマインダーの遅延",
-          "pickupDescription": "お迎えまでの時間にアラートを送信する",
-          "returnDescription": "警告が返されるまでの時間"
+          "pickupLabel": "受け取りリマインダーの送信タイミング",
+          "returnLabel": "返却リマインダーの送信タイミング",
+          "pickupDescription": "受け取り前に通知するタイミング",
+          "returnDescription": "返却前に通知するタイミング"
         },
         "adminReminderMode": {
           "label": "リマインダーの頻度",
           "per_reservation": "予約ごとに 1 つのリマインダー",
           "daily_digest": "毎日のまとめ",
           "per_reservationDescription": "受け取りと返却の前に個別のリマインダーを受け取ります。",
-          "daily_digestDescription": "その日のすべての集荷と返品をリストした概要を毎日 1 つ取得します。",
+          "daily_digestDescription": "その日のすべての受け取りと返却をまとめた概要を毎日1通受け取ります。",
           "digestTimeLabel": "毎日の概要を次のアドレスに送信します",
           "digestTimeDescription": "ダイジェストを送信する時刻 (ストアのタイムゾーン)。"
         },
@@ -6745,7 +6745,7 @@
         "oneWayDescription": "価格は配達のみで計算されます",
         "roundTrip": "往復",
         "roundTripDescription": "価格には配達と引き取りが含まれます",
-        "roundTripNote": "{distance} km x 2 = {total} km 充電",
+        "roundTripNote": "{distance} km × 2 = {total} km 分を請求",
         "optionalSection": "エリアと条件",
         "maximumDistance": "最大距離",
         "maximumDistanceDescription": "これを超える距離には配送を提供しません。制限を設けない場合は空のままにします。",
@@ -6798,10 +6798,10 @@
         }
       },
       "inspection": {
-        "title": "在庫検査",
+        "title": "状態点検",
         "description": "受け取り時と返却時の機器の状態を文書化する",
-        "nav": "検査",
-        "enabled": "検査を有効にする",
+        "nav": "点検",
+        "enabled": "点検を有効にする",
         "enabledDescription": "機器ごとの写真と、必要に応じて顧客の署名を残せます。",
         "modeSection": "受け取り・返却のたびに",
         "modeOptional": "オプション",
@@ -6811,14 +6811,14 @@
         "modeRequired": "必須",
         "modeRequiredDescription": "Louezが実施を求め、この手順はスキップできません。",
         "requireCustomerSignature": "署名が必要",
-        "requireCustomerSignatureDescription": "検査は画面上での顧客の署名で終わります。署名がないと完了できません。",
+        "requireCustomerSignatureDescription": "点検は画面上でのお客様の署名で終わります。署名がないと完了できません。",
         "autoGeneratePdf": "PDF を自動生成",
-        "autoGeneratePdfDescription": "各検査後に PDF レポートが作成されます",
+        "autoGeneratePdfDescription": "各点検後に PDF レポートが作成されます",
         "maxPhotosPerItem": "機器ごとの写真",
-        "maxPhotosPerItemDescription": "検査する機器1台あたりの写真の上限（1〜50枚）。",
-        "saved": "検査設定が保存されました",
+        "maxPhotosPerItemDescription": "点検する機器1台あたりの写真の上限（1〜50枚）。",
+        "saved": "点検設定が保存されました",
         "types": {
-          "departure": "出発",
+          "departure": "貸出",
           "return": "返却"
         },
         "status": {
@@ -6827,9 +6827,9 @@
           "signed": "署名済み"
         },
         "draft": {
-          "title": "この検査は完了していません",
+          "title": "この点検は完了していません",
           "description": "開始されましたが完了していないため、まだ記録として扱われません。内容を確認してから完了してください。",
-          "finish": "検査を完了する"
+          "finish": "点検を完了する"
         },
         "condition": {
           "excellent": "素晴らしい",
@@ -6838,7 +6838,7 @@
           "damaged": "破損した"
         },
         "card": {
-          "departure": "出発",
+          "departure": "貸出",
           "return": "返却",
           "notDone": "未完了",
           "photos": "{count,plural,one{# 写真} other{# 写真}}",
@@ -6847,9 +6847,9 @@
           "downloadPdf": "PDFをダウンロード"
         },
         "wizard": {
-          "title": "検査 - {type}",
-          "titleDeparture": "検査～出発",
-          "titleReturn": "検査 - 返却",
+          "title": "点検 - {type}",
+          "titleDeparture": "点検 - 貸出",
+          "titleReturn": "点検 - 返却",
           "step": "{current}/{total}のステップ",
           "step_overview": "概要",
           "step_items": "アイテム",
@@ -6859,8 +6859,8 @@
           "items": "アイテム",
           "summary": "概要",
           "signature": "署名",
-          "departureInspection": "出国検査",
-          "returnInspection": "返品検査",
+          "departureInspection": "貸出時の点検",
+          "returnInspection": "返却時の点検",
           "reservation": "予約",
           "defaultOkHint": "すべての品目は初期状態で OK です。摩耗や損傷がある場合のみ、必要に応じて写真とメモを添えて記録してください。",
           "allOk": "すべてOK",
@@ -6872,7 +6872,7 @@
           "notesPlaceholder": "機器の状態に関するメモを追加...",
           "damageDetected": "損傷が検出されました",
           "globalNotes": "一般的な注意事項",
-          "globalNotesPlaceholder": "検査に関する一般的な注意事項を追加...",
+          "globalNotesPlaceholder": "点検に関する全体的なメモを追加...",
           "signingAs": "{name} として署名",
           "signHere": "ここに署名してください",
           "clearSignature": "クリア",
@@ -6880,14 +6880,14 @@
           "signatureComplete": "署名が検証されました",
           "customerSignature": "顧客の署名",
           "signatureTitle": "署名",
-          "signatureDescription": "顧客は検査を検証するために署名する必要があります",
+          "signatureDescription": "点検を確定するには、お客様の署名が必要です",
           "back": "戻る",
           "previous": "前へ",
           "complete": "完了",
           "saving": "保存中...",
-          "saved": "検査が保存されました",
-          "inspectionComplete": "検査は無事完了しました",
-          "inspectionError": "検査保存エラー",
+          "saved": "点検が保存されました",
+          "inspectionComplete": "点検が完了しました",
+          "inspectionError": "点検の保存中にエラーが発生しました",
           "photoInvalidType": "サポートされていない画像形式です",
           "photoTooLarge": "画像が大きすぎます (最大 20 MB)",
           "photoError": "画像処理エラー",
@@ -6897,10 +6897,10 @@
           "deletePhoto": "写真を削除",
           "repairDowntime": {
             "title": "修理のダウンタイム",
-            "description": "返品検査では追跡ユニットに損傷があるとマークされました。無制限の修復ダウンタイムに置くユニットを選択します。",
+            "description": "返却時の点検で、追跡ユニットに損傷があると記録されました。期限なしの修理停止にするユニットを選択してください。",
             "singleQuestion": "{identifier} の修復ダウンタイムを作成しますか?",
             "multipleQuestion": "修復ダウンタイムを作成する {count,plural,one{# 破損したユニット} other{# 損傷したユニット}}?",
-            "note": "返却検査 - 予約 #{reservationNumber}",
+            "note": "返却時の点検 - 予約 #{reservationNumber}",
             "noneSelected": "少なくとも 1 つのユニットを選択してください",
             "createdToast": "{count,plural,one{修復のダウンタイムが発生しました} other{修復のダウンタイムが発生する}}",
             "conflictsToast": "競合が検出されました - 製品ページから管理します",
@@ -6911,7 +6911,7 @@
           },
           "close": "閉じる",
           "itemsWithIssues": "問題のあるアイテム",
-          "summaryItems": "{count,plural,one{# 検査された品目} other{# 検査項目}}",
+          "summaryItems": "{count,plural,one{# 品目を点検済み} other{# 品目を点検済み}}",
           "allGood": "すべてが順調です",
           "photos": "写真"
         },
@@ -6943,7 +6943,7 @@
           "confirm": "機器の状態を確認したことを確認します",
           "name": "署名者名",
           "skip": "スキップ",
-          "skipDescription": "検査は署名なしで保存されます",
+          "skipDescription": "点検は署名なしで保存されます",
           "signedAt": "サインオンしました"
         },
         "summary": {
@@ -6953,8 +6953,8 @@
           "noDamage": "損傷なし"
         },
         "sections": {
-          "inspectionDetails": "検査内容",
-          "equipment": "検査済みの設備",
+          "inspectionDetails": "点検内容",
+          "equipment": "点検した機器",
           "notes": "注意事項",
           "signature": "署名"
         },
@@ -6967,13 +6967,13 @@
         "comparison": {
           "items": "アイテム",
           "sideBySide": "並べて表示",
-          "startDeparture": "出発時の点検を行う",
+          "startDeparture": "貸出時の点検を行う",
           "startReturn": "返却時の点検を行う",
           "title": "比較",
-          "departure": "出発",
+          "departure": "貸出",
           "return": "返却",
-          "noDepartureInspection": "出国検査なし",
-          "noReturnInspection": "返品検査なし",
+          "noDepartureInspection": "貸出時の点検なし",
+          "noReturnInspection": "返却時の点検なし",
           "noPhotos": "写真はありません",
           "changes": "検出された変更"
         },
@@ -6981,19 +6981,19 @@
           "title": "損傷が検出されました",
           "description": "ダメージの説明",
           "estimatedCost": "推定コスト",
-          "captureDeposit": "デポジットからの回収",
+          "captureDeposit": "デポジットから請求",
           "createPayment": "支払いの作成"
         },
         "prompt": {
-          "departureTitle": "検査を行いますか?",
+          "departureTitle": "点検を行いますか?",
           "departureDescription": "顧客に引き渡す前に、機器の状態を文書化します。",
-          "returnTitle": "検査を行いますか?",
+          "returnTitle": "点検を行いますか?",
           "returnDescription": "返却時に機器の状態を確認してください。",
           "yes": "はい、始めます",
           "skip": "このステップをスキップしてください"
         },
         "templates": {
-          "title": "検査テンプレート",
+          "title": "点検テンプレート",
           "description": "カテゴリごとにチェックポイントを定義する",
           "default": "デフォルト",
           "bikes": "バイク/スクーター",
@@ -7002,14 +7002,14 @@
           "generic": "ジェネリック"
         },
         "smartActions": {
-          "departureInspectionTitle": "出国検査",
-          "returnInspectionTitle": "返品検査",
-          "inspectionRequiredDescription": "続行する前に検査が必要です。",
-          "inspectionRecommendedDescription": "検査の実施をお勧めします。",
+          "departureInspectionTitle": "貸出時の点検",
+          "returnInspectionTitle": "返却時の点検",
+          "inspectionRequiredDescription": "続行する前に点検が必要です。",
+          "inspectionRecommendedDescription": "点検の実施をお勧めします。",
           "departureInspectionBenefit": "顧客に引き渡す前に機器の状態を文書化する",
           "returnInspectionBenefit": "機器の状態を確認し、損傷があるかどうかを確認します",
           "inspectionDuration": "約2分",
-          "startInspection": "検査開始"
+          "startInspection": "点検を開始"
         },
         "modeSectionDescription": "顧客が機器を受け取った、または返却したことを確認するときの動作です。",
         "contentSection": "写真・署名・レポート"
@@ -7157,7 +7157,7 @@
           "noCollaborators": "チームメンバーがいない",
           "storefront": "オンラインストア",
           "contracts": "オンライン契約締結",
-          "onlinePayment": "オンラインでの支払いと入金",
+          "onlinePayment": "オンライン決済とデポジット",
           "analytics": "詳細な分析",
           "prioritySupport": "優先チャットサポート",
           "customDomain": "カスタムドメイン",
@@ -7672,9 +7672,9 @@
             "description": "あなたの商品は reeent の公開検索に表示され、直接予約されます。",
             "viewAction": "reeentで見る",
             "recommended": "おすすめ",
-            "enableLabel": "再送信チャネルを有効にする",
+            "enableLabel": "reeent チャネルを有効にする",
             "benefits": {
-              "visibility": "リート検索からの新規顧客。",
+              "visibility": "reeent の検索から新しいお客様が訪れます。",
               "seo": "検索エンジンによってインデックス付けされる、あなたのビジネス専用のページ。"
             }
           },
@@ -7704,7 +7704,7 @@
         "checklist": {
           "openAction": "出版物チェックリスト",
           "title": "出版物チェックリスト",
-          "description": "すべてのアイテムがチェックされるとすぐに、ストアは再起動されます。",
+          "description": "すべての項目が完了すると、ストアが reeent に公開されます。",
           "progress": "{total} の {done} が完了しました",
           "fixAction": "完了",
           "doneLabel": "完了",
@@ -7742,7 +7742,7 @@
         },
         "claim": {
           "openAction": "一致するリスト",
-          "title": "あなたのビジネスはすでに再検討されている可能性があります",
+          "title": "お店はすでに reeent に掲載されているかもしれません",
           "description": "自分のビジネスであると認識できるリスティングのみを確認してください。リストが自動的に照合されることはありません。",
           "confirmAction": "これは私のビジネスです",
           "noneAction": "これらのビジネスはいずれもありません",
@@ -7759,10 +7759,10 @@
           "unlinkedToast": "ビジネスリンクが削除されました。"
         },
         "disable": {
-          "title": "リーンをオフにしますか?",
+          "title": "reeent をオフにしますか？",
           "description": "あなたの製品は reeent で提供されなくなります。いつでもチャンネルをオンに戻すことができます。",
           "consequences": {
-            "search": "あなたの商品はすぐに再検索から消えてしまいます。",
+            "search": "商品はまもなく reeent の検索結果に表示されなくなります。",
             "redirect": "すでにインデックス付けされている商品ページは、ビジネス リスティングにリダイレクトされます。",
             "links": "リストはオンラインのディレクトリに残り、既存のリンクは機能し続けます。"
           },
@@ -7770,16 +7770,16 @@
           "cancel": "キャンセル"
         },
         "toasts": {
-          "enabled": "チャンネルを再起動して有効にします。",
-          "disabled": "チャネルを無効にします。",
+          "enabled": "reeent チャネルを有効にしました。",
+          "disabled": "reeent チャネルを無効にしました。",
           "termsAccepted": "マーケットプレイスの規約に同意しました。"
         },
         "cohort": {
-          "memberTitle": "リーエント生涯オファー — リーエント手数料 0 ユーロ",
+          "memberTitle": "reeent 永久特典 — reeent 手数料 0 €",
           "memberRank": "会員番号起動コホートの {rank}",
           "lifetimeBadge": "手数料0%（永久）",
           "incentiveBadge": "ローンチオファー",
-          "incentiveLine": "{remaining} スポットは永続手数料 0 ユーロで残ります",
+          "incentiveLine": "reeent 手数料が永久に 0 € になる枠は残り {remaining} 件",
           "dismiss": "非表示"
         }
       },
@@ -7800,7 +7800,7 @@
       },
       "reservationPreparation": {
         "title": "予約の準備",
-        "description": "チームは受け取り前に確定済みの予約を準備済みにでき、本日の出発でどれが準備できているかを確認できます。",
+        "description": "チームは受け取り前に確定済みの予約を準備済みにでき、本日の貸出でどれが準備できているかを確認できます。",
         "enabled": "準備状況を管理する",
         "enabledDescription": "確定済みの予約に「準備済み」の印を付けられます。アイテム、ユニット、日付、必須情報を変更すると印は外れます。無効にすると印は非表示になり、記録された内容は保持されます。"
       },
@@ -8359,7 +8359,7 @@
         "upgrade": "アップグレード"
       },
       "suggestions": {
-        "reservations": "今日、集荷または返却の予定はありますか?",
+        "reservations": "今日、受け取りまたは返却の予定はありますか?",
         "stats": "今月の収益と人気の製品を表示します",
         "products": "最も多くレンタルされている製品は何ですか?",
         "customers": "今月の新規顧客は何人ですか?",
@@ -8461,7 +8461,7 @@
       "settingsEmbed": "埋め込む",
       "settingsExport": "データのエクスポート",
       "settingsHours": "営業時間",
-      "settingsInspections": "検査",
+      "settingsInspections": "点検",
       "settingsIntegrations": "連携",
       "settingsInvoicing": "電子請求書発行",
       "settingsLegal": "法的ページ",
@@ -8546,7 +8546,7 @@
         },
         "fixed-pricing": {
           "title": "期間に依存しない価格",
-          "description": "清掃、配達、サービスなど、すべてが時間単位で請求されるわけではありません。価格設定を「定額」に切り替えると、レンタル期間が 2 時間であっても 2 週間であっても、価格は変動しなくなります。階層、シーズン、チャートは脇に置きます。税金と預金を合わせて 1 つの金額が残ります。"
+          "description": "清掃、配達、サービスなど、すべてが時間単位で請求されるわけではありません。価格設定を「定額」に切り替えると、レンタル期間が 2 時間であっても 2 週間であっても、価格は変動しなくなります。階層、シーズン、チャートは脇に置き、税とデポジットを含む 1 つの金額だけが残ります。"
         },
         "consumable-stock": {
           "title": "顧客のもとに残るもの",
@@ -8574,7 +8574,7 @@
         },
         "reservations-unified-views": {
           "title": "カレンダーでご予約が開始されました",
-          "description": "カレンダー上に予約ページが開きます。ページを変更することなく、ある週から次の週まで継続的にスクロールし、ホバーすると予約全体が表示されます。リストと製品ごとの計画は、ワンクリックで実行できます。"
+          "description": "予約ページはカレンダー表示で開くようになりました。ページを切り替えずに週から週へ続けてスクロールでき、カーソルを合わせると予約の内容がすべて表示されます。リストと商品ごとのスケジュールにもワンクリックで移動できます。"
         },
         "product-creation-flow-redesign": {
           "title": "たった 1 ページで製品が公開されます",
@@ -9928,7 +9928,7 @@
       "differentReturnAddress": "返送先住所が異なる",
       "differentReturnAddressDescription": "機器は別の住所で引き取られます",
       "returnAddress": "返送先住所",
-      "returnDistance": "戻り距離",
+      "returnDistance": "返却時の距離",
       "returnTooFar": "申し訳ありませんが、返送先住所は {maxKm} km を超えています",
       "contactDescription": "あなたに連絡するためにこの情報が必要です",
       "addressDescription": "続行するには住所の詳細を入力してください",
@@ -10029,10 +10029,10 @@
       },
       "depositInfo": "{amount} の保証金が必要です。",
       "toPayNow": "今すぐ支払うには",
-      "remainingAtPickup": "受け取り時の残りの支払い期限: {amount}",
-      "payDeposit": "{amount} のデポジットを支払う",
+      "remainingAtPickup": "受け取り時にお支払いいただく残額: {amount}",
+      "payDeposit": "前払い金 {amount} を支払う",
       "depositLabel": "デポジット（認可）",
-      "depositAuthorizationInfo": "あなたのカードは保存されます。受け取り時に照会保留が行われます。すべてが良好な状態で返された場合、料金は請求されません。",
+      "depositAuthorizationInfo": "カードが保存されます。受け取り時にデポジットの仮押さえが行われます。すべて良好な状態で返却された場合、料金は請求されません。",
       "success": {
         "confirmedTitle": "支払いが確認されました！",
         "confirmedDescription": "お支払いは受理されました。確認メールが届きます。",
@@ -10042,7 +10042,7 @@
         "dates": "日付",
         "total": "合計",
         "depositSaved": "デポジット用にカードが保存されました",
-        "depositSavedDescription": "カードが保存されました。受け取り時に {amount} の照会が行われます。すべてが良好な状態で返された場合、料金は請求されません。",
+        "depositSavedDescription": "カードが保存されました。受け取り時に {amount} の仮押さえが行われます。すべて良好な状態で返却された場合、料金は請求されません。",
         "deposit": "保証金",
         "items": "予約商品",
         "emailSent": "確認メールが {email} に送信されました",
@@ -10229,20 +10229,20 @@
       }
     },
     "authorizeDeposit": {
-      "title": "入金承認",
+      "title": "デポジットの承認",
       "subtitle": "予約番号 #{number}",
-      "description": "レンタルプロバイダーは、{amount} のデポジット承認を要求しています。",
+      "description": "レンタル事業者から {amount} のデポジットの承認を求められています。",
       "howItWorks": "仕組み",
-      "step1": "カードが認証され、金額が一時的に保留されます",
+      "step1": "カードが確認され、金額が一時的に仮押さえされます",
       "step2": "金額はアカウントに請求されません",
-      "step3": "レンタル終了後、承認は自動的にキャンセルされます",
+      "step3": "レンタル終了時に、仮押さえは自動的に取り消されます",
       "step4": "破損の場合は一部または全額をご請求させていただく場合がございます",
-      "depositAmount": "入金額",
+      "depositAmount": "デポジット金額",
       "cardDetails": "カード詳細",
       "authorizeButton": "{amount}を承認する",
-      "authorizing": "認証中...",
+      "authorizing": "承認中...",
       "securePayment": "Stripe による安全な支払い",
-      "infoBox": "この金額は請求されません。これはカード上に一時的に保持され、機器を良好な状態で返却すると解除されます。",
+      "infoBox": "この金額は請求されません。カードで一時的に仮押さえされ、機器を良好な状態で返却すると解除されます。",
       "processing": "処理中...",
       "redirecting": "リダイレクト中...",
       "paymentInitError": "支払いを初期化できません。後でもう一度試してください。",
@@ -10250,8 +10250,8 @@
       "unexpectedStatus": "予期しない支払いステータス",
       "unexpectedError": "予期しないエラーが発生しました",
       "success": {
-        "title": "入金が承認されました!",
-        "description": "{amount} の金額はカードに一時的に保持されています。",
+        "title": "デポジットを承認しました！",
+        "description": "{amount} がカードで一時的に仮押さえされました。",
         "whatHappensNext": "次に何が起こるでしょうか?",
         "willBeReleased": "機器が良好な状態で返却された場合、この金額はレンタル終了時に自動的に解除されます。破損等がない限り料金は頂きません。",
         "viewReservations": "予約を表示する",
@@ -10265,7 +10265,7 @@
         "noDepositRequired": "この予約にはデポジットは必要ありません。",
         "generic": "エラーが発生しました。もう一度試してください。",
         "cardDeclined": "カードが拒否されました。情報を確認するか、別のカードをお試しください。",
-        "insufficientFunds": "資金が不足しています。金額を保持できませんでした。",
+        "insufficientFunds": "残高不足です。金額を仮押さえできませんでした。",
         "invalidCard": "無効なカードです。入力内容をご確認ください。"
       },
       "backToStore": "ストアに戻る"
@@ -10273,7 +10273,7 @@
     "account": {
       "communications": {
         "title": "コミュニケーション",
-        "description": "レンタル会社が提供する場合、集荷と返却のリマインダーを受け取る方法を選択します。",
+        "description": "レンタル会社が提供する場合、受け取りと返却のリマインダーを受け取る方法を選択します。",
         "email": "電子メールでリマインダーを受け取る",
         "sms": "SMSでリマインダーを受け取る",
         "essential": "これらの設定はリマインダーにのみ適用されます。サインインと予約の更新 (確認、拒否、支払い、または重要な変更) は引き続き送信されます。"
@@ -10367,7 +10367,7 @@
         "cancelledDescription": "この予約はキャンセルされました",
         "rejected": "拒否されました",
         "rejectedDescription": "このリクエストは拒否されました",
-        "quote": "引用",
+        "quote": "見積もり",
         "quoteDescription": "見積書が送られてきました。受け入れるか拒否するか。",
         "declined": "拒否されました",
         "declinedDescription": "この見積もりを拒否しました",
@@ -10401,71 +10401,71 @@
       "damageFees": "損害賠償金",
       "remainingDue": "期限が残っています",
       "depositCard": {
-        "title": "保証金",
-        "amount": "入金額",
-        "capturedAmount": "摂取量",
-        "returnedAmount": "返金額",
+        "title": "デポジット",
+        "amount": "デポジット金額",
+        "capturedAmount": "請求額",
+        "returnedAmount": "返還額",
         "reason": "お店側の理由",
-        "heldUntil": "{date}まで開催。",
-        "restReleased": "残り ({amount}) は解放されており、請求されていません。",
-        "authorize": "オンラインで入金を承認する",
-        "authorizeHelp": "Stripe によって保護されています。金額はカードに保持され、請求されません。",
-        "authorizeError": "入金認証を開くことができませんでした。もう一度お試しいただくか、販売店にお問い合わせください。",
+        "heldUntil": "{date}まで仮押さえされます。",
+        "restReleased": "残り（{amount}）は解除され、請求されていません。",
+        "authorize": "オンラインでデポジットを承認する",
+        "authorizeHelp": "Stripe で保護されています。金額はカードで仮押さえされるだけで、請求はされません。",
+        "authorizeError": "デポジットの承認ページを開けませんでした。もう一度お試しいただくか、ストアにお問い合わせください。",
         "states": {
           "to_provide": {
-            "badge": "提供する",
-            "title": "受け取り時に期限がかかる",
-            "description": "機器を回収する際、ストアは {amount} のデポジットを要求します。機器が良好な状態で戻ってきたら返却されます。"
+            "badge": "未提出",
+            "title": "受け取り時にお預かり",
+            "description": "機器の受け取り時に、ストアから {amount} のデポジットを求められます。機器が良好な状態で返却されると返還されます。"
           },
           "to_provide_online": {
-            "badge": "認可するには",
-            "title": "カードホールドはこれから",
-            "description": "受け取り前にカードで {amount} の保留が要求されます。金額は保持されるだけであり、理由なく請求されることはありません。"
+            "badge": "要承認",
+            "title": "カードの仮押さえ予定",
+            "description": "受け取り前に、カードで {amount} の仮押さえが求められます。金額は仮押さえされるだけで、理由なく請求されることはありません。"
           },
           "card_saved": {
             "badge": "カードが保存されました",
             "title": "カードが保存されました",
-            "description": "あなたのカードは {amount} のデポジットとして保存されます。ストアは、この金額をチャージすることなく、受け取りの直前に保留します。"
+            "description": "{amount} のデポジット用にカードが保存されています。ストアは受け取りの少し前にこの金額を仮押さえします（請求はされません）。"
           },
           "held": {
-            "badge": "開催",
+            "badge": "仮押さえ中",
             "title": "仮押さえ有効",
-            "description": "{amount} はカードに保持され、請求されません。機器が良好な状態に戻った場合、保留は解除されます。"
+            "description": "{amount} がカードで仮押さえされています（請求はされていません）。機器が良好な状態で返却されると、仮押さえは解除されます。"
           },
           "hold_expired": {
             "badge": "期限切れ",
-            "title": "保留の有効期限が切れました",
-            "description": "{amount} の保留は期限切れになりました。ストアは新しい承認を求める場合があります。"
+            "title": "仮押さえの期限切れ",
+            "description": "{amount} の仮押さえは期限が切れました。ストアから新たに承認を求められる場合があります。"
           },
           "released": {
-            "badge": "リリースされました",
-            "title": "デポジットの解放",
-            "description": "{amount} の保留はキャンセルされました。何も請求されませんでした。保留は数日以内に明細書から消えます。"
+            "badge": "解除済み",
+            "title": "デポジット解除済み",
+            "description": "{amount} の仮押さえは取り消されました。請求はされておらず、仮押さえは数日以内に明細から消えます。"
           },
           "captured": {
-            "badge": "充電済み",
-            "title": "保証金の請求",
-            "description": "ストアは、{amount} のデポジットのうち {captured} を請求しました。"
+            "badge": "請求済み",
+            "title": "デポジット請求済み",
+            "description": "ストアは {amount} のデポジットのうち {captured} を請求しました。"
           },
           "failed": {
             "badge": "拒否されました",
             "title": "承認が拒否されました",
-            "description": "{amount} 保留をカードに設定できませんでした。別のカードが必要になる場合があります。"
+            "description": "{amount} の仮押さえをカードに設定できませんでした。別のカードが必要になる場合があります。"
           },
           "collected": {
-            "badge": "受け取りました",
+            "badge": "受領済み",
             "title": "デポジットを受け取りました",
-            "description": "ストアは、{date} で {amount} のデポジット ({method}) を受け取りました。機器返却時に返却いたします。"
+            "description": "ストアは {date} に {amount} のデポジット（{method}）を受領しました。機器の返却時に返還されます。"
           },
           "returned": {
-            "badge": "返されました",
-            "title": "保証金返金済み",
-            "description": "{amount} のデポジットは、{date} に返金されました。"
+            "badge": "返還済み",
+            "title": "デポジット返還済み",
+            "description": "{amount} のデポジットは {date} に返還されました。"
           },
           "partially_returned": {
-            "badge": "一部返品",
+            "badge": "一部返還",
             "title": "デポジット一部返還",
-            "description": "{amount} のデポジットのうち {returned} は、{date} に返金されました。"
+            "description": "{amount} のデポジットのうち {returned} が {date} に返還されました。"
           }
         }
       },
@@ -10498,16 +10498,16 @@
         "modified": "店舗側による予約変更",
         "extension_confirmed": "レンタル延長",
         "return_date_requested": "返却日変更リクエスト",
-        "inspection_departure_completed": "集荷状況レポート完了",
-        "inspection_return_completed": "返品条件レポート完了",
+        "inspection_departure_completed": "受け取り時の状態報告が完了しました",
+        "inspection_return_completed": "返却時の状態報告が完了しました",
         "inspection_damage_detected": "コンディションレポートに記載されたダメージ",
         "inspection_signed": "状態報告書に署名",
         "stripe_refund_count": "この支払いについてStripeが計上した返金：{amount}"
       },
       "inspections": {
         "title": "状態レポート",
-        "departure": "ピックアップ状況レポート",
-        "return": "返品条件レポート",
+        "departure": "受け取り時の状態報告",
+        "return": "返却時の状態報告",
         "completed": "{date} で完了",
         "signed": "{date} で署名されました",
         "photoCount": "{count,plural,one{# 写真} other{# 写真}}",
@@ -10520,9 +10520,9 @@
         "holdStatus": {
           "pending": "保留中",
           "authorized": "与信枠を確保済み",
-          "completed": "充電済み",
+          "completed": "請求済み",
           "failed": "拒否されました",
-          "cancelled": "リリースされました",
+          "cancelled": "解除済み",
           "refunded": "返金されました"
         },
         "title": "支払い履歴",
@@ -10571,7 +10571,7 @@
       "successToast": {
         "payment": "支払いが成功しました",
         "paymentDescription": "お支払いは記録されました。",
-        "deposit": "入金が正常に承認されました",
+        "deposit": "デポジットを承認しました",
         "depositDescription": "金額はカードに一時的に保留されています。"
       },
       "quote": {
@@ -10599,8 +10599,8 @@
         "sameAsPickup": "ピックアップと同じ場所",
         "storeFallback": "ストア",
         "directions": "行き方",
-        "calendarPickup": "ピックアップ: {when} — {place}",
-        "calendarReturn": "戻り値: {when} — {place}"
+        "calendarPickup": "受け取り: {when} — {place}",
+        "calendarReturn": "返却: {when} — {place}"
       },
       "timeline": {
         "title": "あなたのレンタル品",
@@ -10621,12 +10621,12 @@
       "confirmSign": "契約書に署名します",
       "dateChange": {
         "title": "返却日の変更",
-        "description": "もっと時間が必要ですか、それとも早く帰りたいですか?新しい日付をリクエストしてください。レンタルプロバイダーはそれを承認する必要があり、価格を調整する場合があります。",
+        "description": "もっと時間が必要ですか？早めに返却したいですか？新しい日付をリクエストしてください。レンタル事業者の承認が必要で、料金が変更される場合があります。",
         "open": "変更をリクエストする",
-        "newEnd": "返品要求",
+        "newEnd": "希望返却日",
         "timezone": "ストアのタイムゾーン: {timezone}",
         "reason": "理由（任意）",
-        "error": "リクエストを保存できませんでした。集荷後、現在の返却日とは異なる将来の日付を選択して、もう一度お試しください。",
+        "error": "リクエストを保存できませんでした。受け取り後、現在の返却日とは異なる将来の日付を選択して、もう一度お試しください。",
         "sending": "送信中…",
         "submit": "リクエストの送信",
         "close": "閉じる",
@@ -10657,7 +10657,7 @@
         "title": "レンタル期間を延長する",
         "description": "遅い返却日を選択してください。確認する前に、空き状況と追加料金を確認してください。",
         "open": "レンタル期間を延長する",
-        "newEnd": "新しい帰国日",
+        "newEnd": "新しい返却日",
         "supplement": "追加費用",
         "newTotal": "新規レンタル合計: {amount}",
         "check": "空き状況を確認する",
@@ -10684,7 +10684,7 @@
           "location": "レンタルプロバイダーは返却場所の空き状況を確認する必要があります。"
         },
         "errors": {
-          "invalidDate": "現在の帰国日より後の日付を選択してください。",
+          "invalidDate": "現在の返却日より後の日付を選択してください。",
           "invalidStatus": "このレンタルは延長できません。",
           "pending": "拡張はすでに進行中です。続行するには更新してください。",
           "tooLong": "この日付はレンタルまたは延長の最大期間を超えています。",
@@ -10711,7 +10711,7 @@
         },
         "deposit_authorized": {
           "title": "保証金の仮押さえ完了",
-          "description": "入金承認が記録されました。"
+          "description": "デポジットの承認が記録されました。"
         },
         "requested": {
           "title": "リクエストを送信しました",
@@ -10731,7 +10731,7 @@
         "confirm": "リクエストのキャンセル",
         "cancelled": "リクエストがキャンセルされました",
         "done": "このリクエストをキャンセルしました。",
-        "paymentDescription": "店舗に通知されます。すでに支払いまたはデポジットを提供した場合は、返金またはリリースについてストアにお問い合わせください。このアクションでは、自動返金は行われません。"
+        "paymentDescription": "ストアに通知されます。すでにお支払いやデポジットの提供がお済みの場合は、返金または仮押さえの解除についてストアにお問い合わせください。この操作で自動的に返金されることはありません。"
       },
       "customerFields": {
         "title": "追加情報",
@@ -10824,7 +10824,7 @@
       "steps": {
         "startDate": "受け取り日",
         "startTime": "ピックアップ時間",
-        "endDate": "帰国日",
+        "endDate": "返却日",
         "endTime": "返却時間"
       },
       "slotGroups": {
@@ -10834,7 +10834,7 @@
       },
       "errors": {
         "selectStartDate": "受け取り日を選択してください",
-        "selectEndDate": "帰国日を選択してください",
+        "selectEndDate": "返却日を選択してください",
         "endTimeAfterStart": "返却時間はピックアップ時間以降である必要があります"
       }
     },
@@ -11153,7 +11153,7 @@
         "panelWhyTitle": "なぜ reeent で Stripe なのでしょうか?",
         "why1": "支払いは、Stripe を通じて顧客からあなたの銀行口座に直接送られます。 reeent も Louez もお金には決して触れません。",
         "why2": "それが即時予約を可能にする理由です。追いかけるものは何もなく、未払いのまま残されるものは何もありません。",
-        "withoutStripe": "アクティブな Stripe アカウントがなくても、Louez ストアは引き続き機能します (予約は手動承認に戻ります) が、Stripe がアクティブになると再エントにのみ表示されます。",
+        "withoutStripe": "Stripe アカウントが有効でなくても Louez のストアは使えます（予約は手動承認になります）が、reeent に表示されるのは Stripe が有効になってからです。",
         "later": "後で",
         "laterNote": "いつでもダッシュボードからオンにできます。 Stripe がアクティブになるとすぐに、ストアは reeent に自動的に公開されます。それまでは、Louez の予約は手動で承認されます。"
       },
@@ -11202,7 +11202,7 @@
           "consTitle": "あなたが諦めるもの",
           "cons1": "対処すべきリマインダーと未払いの予約",
           "cons2": "前払いなしのノーショーの増加",
-          "cons3": "自動入金なし",
+          "cons3": "デポジットの自動仮押さえなし",
           "switchNote": "設定からいつでもオンライン支払いに切り替えることができます。",
           "headline": "すべての予約をご自身で判断できます",
           "goodToKnow": "知っておきたいこと",
@@ -11254,7 +11254,7 @@
       "payment": "支払い",
       "profile": "プロフィール",
       "source": "ソース",
-      "reeent": "リーント"
+      "reeent": "reeent"
     },
     "reeent": {
       "title": "<reeent>reeent</reeent> から来ています",
@@ -11266,7 +11266,7 @@
         "professionalHint": "会社、協会、または登録された活動があります。",
         "individual": "個人として",
         "individualHint": "会社を介さずに自分のものをレンタルします。",
-        "hint": "あなたのステータスは Reeent に表示され、以下の内容に適応します。"
+        "hint": "ステータスは reeent に表示され、この後の手順に反映されます。"
       },
       "panel": {
         "title": "知っておくべきこと",
@@ -11277,7 +11277,7 @@
         },
         "offer": {
           "title": "ローンチオファー",
-          "body": "Reeent で公開された最初の {total} 所有者は、永久に Reeent コミッション 0 ユーロを維持します。",
+          "body": "reeent に最初に掲載された {total} 店舗は、reeent の手数料がずっと 0 € です。",
           "remaining": "{remaining} スポットが {total} から除外されました。",
           "closedBody": "ローンチオファーはいっぱいです。 reeent で公開するのが、見てもらうための最も簡単な方法です。"
         },
@@ -11420,7 +11420,7 @@
     },
     "conditions": {
       "condition1": "機器は正常に動作する状態でレンタルされています",
-      "condition2": "テナントは機器を受け取ったときの状態で返却することに同意します",
+      "condition2": "借主は、受け取ったときと同じ状態で機器を返却することに同意します",
       "condition3": "破損または紛失の場合、保証金の全部または一部が保留される場合があります",
       "termsLink": "利用規約: {slug}.{domain}/terms"
     },
@@ -11515,7 +11515,7 @@
     "generic": "エラーが発生しました",
     "contractNotSignable": "この契約はもう署名できません。",
     "contractSignatureRequired": "このストアでは、受け取り前にお客様が契約に署名する必要があります。",
-    "inspectionRequired": "このストアでは、この手順の前に在庫検査が必要です。先に記録してから、もう一度お試しください。",
+    "inspectionRequired": "このストアでは、この手順の前に状態点検が必要です。先に記録してから、もう一度お試しください。",
     "reservationNotPreparable": "準備済みにできるのは、確定済みでまだ受け取られていない予約のみです。",
     "reservationPreparationDisabled": "このストアでは予約の準備状況を管理していません。予約設定で有効にしてください。",
     "pageLoadError": "このページを読み込めませんでした。もう一度試してください。",
@@ -11585,7 +11585,7 @@
     "updateNotesError": "ノートの更新中にエラーが発生しました",
     "createReservationError": "予約作成エラー",
     "businessHoursViolation": "選択された時間は店舗の営業時間外です",
-    "returnAddressInvalid": "無効な戻り先アドレス座標",
+    "returnAddressInvalid": "返却先住所の座標が無効です",
     "returnAddressRequired": "有効な返送先住所を入力してください",
     "returnAddressTooFar": "返送先住所が遠すぎます (最大 {maxKm} km)",
     "advanceNoticeViolation": "少なくとも{duration}までに予約する必要があります",
@@ -11617,7 +11617,7 @@
       "dashboardLinkFailed": "Stripe ダッシュボードを開くときにエラーが発生しました",
       "alreadyConnected": "Stripe アカウントはすでに接続されています",
       "noSavedCard": "この顧客にはカードが保存されていません",
-      "invalidDepositStatus": "入金ステータスではこの操作は許可されていません",
+      "invalidDepositStatus": "デポジットのステータスにより、この操作は実行できません",
       "noDepositRequired": "この予約にはデポジットは必要ありません",
       "authorizationFailed": "承認保留を作成できません",
       "authorizationInProgress": "この予約のデポジットのオーソリはすでに作成中です。しばらくしてからもう一度お試しください。",

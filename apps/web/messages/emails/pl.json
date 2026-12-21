@@ -74,17 +74,17 @@
     "signContract": "Podpisz umowę"
   },
   "requestReceived": {
-    "subject": "Żądanie rezerwacji #{number} otrzymane",
-    "title": "Żądanie otrzymane",
-    "body": "Otrzymaliśmy Twoje żądanie rezerwacji.",
-    "review": "Nasz zespół przegląda Twoje żądanie i wkrótce się odezwiemy.",
+    "subject": "Otrzymaliśmy prośbę o rezerwację #{number}",
+    "title": "Prośba otrzymana",
+    "body": "Otrzymaliśmy Twoją prośbę o rezerwację.",
+    "review": "Nasz zespół rozpatruje Twoją prośbę i wkrótce się odezwiemy.",
     "confirmation": "Otrzymasz email z potwierdzeniem, gdy rezerwacja zostanie zatwierdzona.",
     "seeYouSoon": "Do zobaczenia wkrótce,"
   },
   "requestAccepted": {
-    "subject": "Twoje żądanie #{number} zostało zaakceptowane!",
-    "title": "Żądanie zaakceptowane!",
-    "body": "Dobre wieści! Twoje żądanie rezerwacji #{number} zostało zaakceptowane.",
+    "subject": "Twoja prośba #{number} została zaakceptowana!",
+    "title": "Prośba zaakceptowana!",
+    "body": "Dobre wieści! Twoja prośba o rezerwację #{number} została zaakceptowana.",
     "proceedPayment": "Przejdź do płatności",
     "legalAcceptance": "Potwierdzenie rezerwacji oznacza akceptację umowy najmu i regulaminu.",
     "contractAvailable": "Zobacz umowę najmu powiązaną z Twoją rezerwacją.",
@@ -92,9 +92,9 @@
     "viewTerms": "Zobacz regulamin"
   },
   "requestRejected": {
-    "subject": "Żądanie rezerwacji #{number}",
-    "title": "Żądanie niezaakceptowane",
-    "body": "Przepraszamy, Twoje żądanie rezerwacji #{number} nie mogło zostać zaakceptowane.",
+    "subject": "Prośba o rezerwację #{number}",
+    "title": "Prośba niezaakceptowana",
+    "body": "Przepraszamy, Twoja prośba o rezerwację #{number} nie mogła zostać zaakceptowana.",
     "contactForAlternative": "Skontaktuj się z nami, aby uzyskać więcej informacji lub znaleźć alternatywę, która może Ci odpowiadać."
   },
   "reminderPickup": {
@@ -160,16 +160,16 @@
     "smsReview": "Twoja opinia się liczy:"
   },
   "newRequestLandlord": {
-    "subject": "Nowe żądanie rezerwacji #{number}",
-    "title": "Nowe żądanie rezerwacji",
-    "body": "Otrzymałeś nowe żądanie w {storeName}.",
+    "subject": "Nowa prośba o rezerwację #{number}",
+    "title": "Nowa prośba o rezerwację",
+    "body": "Masz nową prośbę o rezerwację w {storeName}.",
     "customer": "Klient:",
     "email": "Email:",
     "period": "Okres:",
     "amount": "Kwota:",
     "notes": "Wiadomość od klienta",
-    "viewRequest": "Zobacz żądanie",
-    "connectToManage": "Zaloguj się do panelu, aby zaakceptować lub odrzucić to żądanie."
+    "viewRequest": "Zobacz prośbę",
+    "connectToManage": "Zaloguj się do panelu, aby zaakceptować lub odrzucić tę prośbę."
   },
   "paymentAdmin": {
     "customer": "Klient",
