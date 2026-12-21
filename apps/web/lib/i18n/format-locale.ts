@@ -44,6 +44,20 @@ const canonicalizeLocale = (locale: string | undefined): string | undefined => {
 export const isLocale = (locale: string): locale is Locale =>
   locales.some((supportedLocale) => supportedLocale === locale);
 
+/**
+ * The region whose conventions a language is formatted with, where it is not
+ * the language's own flag country (`localeCountries`). English and Portuguese
+ * read as ICU reads a bare `en` and `pt`, which next-intl's `useFormatter`
+ * uses: en-US ("$340.00", "Sun, Jul 4", "2:00 PM") and pt-BR ("R$ 600,00"),
+ * the Portuguese the messages are written in. With en-GB here the same page
+ * printed "US$3,270.00" in one card and "$340.00" in the next.
+ * `NEXT_PUBLIC_FORMAT_LOCALE` (e.g. en-GB) still overrides it per deployment.
+ */
+const FORMAT_REGIONS: Partial<Record<Locale, string>> = {
+  en: "US",
+  pt: "BR",
+};
+
 const DATE_FNS_BY_LOCALE: Record<Locale, DateFnsLocale> = {
   fr,
   en: enGB,
@@ -80,7 +94,7 @@ export const resolveFormatLocale = (
       : !requestedLocale && overrideLocale?.language && isLocale(overrideLocale.language)
         ? overrideLocale.language
         : defaultLocale;
-  const derivedLocale = `${activeLocale}-${localeCountries[activeLocale]}`;
+  const derivedLocale = `${activeLocale}-${FORMAT_REGIONS[activeLocale] ?? localeCountries[activeLocale]}`;
   const matchingRegionalLocale = [canonicalOverride, canonicalLocale].find((candidate) => {
     if (!candidate) {
       return false;

@@ -4,12 +4,13 @@ import { useCallback, useEffect, useImperativeHandle, useState, useTransition } 
 import type { Ref } from "react";
 
 import { MessageSquare, PenSquare, Plus } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { Button, Skeleton } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { listChats, type ChatSummary } from "@/app/(dashboard)/dashboard/ai-chat-actions";
+import { clockTimeOptions } from "@/lib/i18n/clock-time";
 
 import { activityDay, isDefaultChatTitle } from "./util.chat-activity";
 
@@ -78,6 +79,7 @@ export const ChatHistory = ({
 }: ChatHistoryProps) => {
   const t = useTranslations("dashboard.aiChat");
   const format = useFormatter();
+  const locale = useLocale();
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [isPending, startTransition] = useTransition();
 
@@ -103,7 +105,7 @@ export const ChatHistory = ({
   const activityLabel = (updatedAt: Date) =>
     activityDay(new Date(updatedAt), now) === "earlier"
       ? format.dateTime(updatedAt, { day: "numeric", month: "short" })
-      : format.dateTime(updatedAt, { hour: "2-digit", minute: "2-digit" });
+      : format.dateTime(updatedAt, clockTimeOptions(locale));
 
   const groups = groupByDate(chats, {
     today: t("history.today"),

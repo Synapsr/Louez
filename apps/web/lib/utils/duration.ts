@@ -8,6 +8,8 @@
 
 import { getMinStartDateTime } from "@louez/utils";
 
+import { clockTimeOptions } from "@/lib/i18n/clock-time";
+
 import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 
 export type { PricingMode } from "@louez/types";
@@ -177,8 +179,7 @@ export function formatDateTime(
   });
 
   const timeStr = d.toLocaleTimeString(locale, {
-    hour: "2-digit",
-    minute: "2-digit",
+    ...clockTimeOptions(locale),
     ...(options?.timezone && { timeZone: options.timezone }),
   });
 

@@ -103,7 +103,38 @@ const CJK_DATE_FORMATS: Record<DateFormatPreset, string> = {
   PRECISE_DATETIME: "PPP HH:mm:ss",
 };
 
+// en-US puts the month first and reads a 12-hour clock: "Sun, Jul 4 at 2:00 PM".
+const EN_US_DATE_FORMATS: Record<DateFormatPreset, string> = {
+  FULL_DATETIME: "EEEE, MMMM d, yyyy 'at' h:mm a",
+  SHORT_DATETIME: "EEE, MMM d 'at' h:mm a",
+  COMPACT_DATETIME: "MMM d, yyyy h:mm a",
+  TIMESTAMP: "MM/dd/yy h:mm a",
+  DATE_AT_TIME: "MMM d, yyyy 'at' h:mm a",
+  SHORT_DATE_AT_TIME: "MMM d 'at' h:mm a",
+  RANGE_ELEMENT: "MMM d, h:mm a",
+  TIME_ONLY: "h:mm a",
+  FULL_DATE: "EEEE, MMMM d, yyyy",
+  MEDIUM_DATE: "MMMM d, yyyy",
+  SHORT_DATE: "MMM d, yyyy",
+  SHORTEST_DATE: "MMM d",
+  WEEKDAY_DATE: "EEE, MMM d",
+  DAY_AND_DATE: "EEEE, MMMM d",
+  COMPACT_DATE: "MM/dd",
+  PRECISE_DATETIME: "MMMM d, yyyy 'at' h:mm:ss a",
+};
+
+/** Presets written out for the date-fns locales whose order or clock the defaults get wrong. */
+const REGIONAL_DATE_FORMATS: Record<string, Record<DateFormatPreset, string>> = {
+  "zh-CN": CJK_DATE_FORMATS,
+  ja: CJK_DATE_FORMATS,
+  ko: CJK_DATE_FORMATS,
+  "en-US": EN_US_DATE_FORMATS,
+};
+
 const isDateFormatPreset = (value: string): value is DateFormatPreset => value in DATE_FORMATS;
+
+/** Whether the locale reads the month before the day ("Jul 4", not "4 Jul"). */
+const isMonthFirst = (locale: string) => resolveFormatLocale(locale).dateFns.code === "en-US";
 
 /**
  * Format a date in the store's timezone.
@@ -128,17 +159,24 @@ export function formatStoreDate(
   const localizedDateTimePattern = localizedParts
     ? dateFnsLocale.formatLong?.dateTime({ width: "long" })
     : undefined;
-  const isCjk = ["zh-CN", "ja", "ko"].includes(dateFnsLocale.code);
-  const pattern =
-    isCjk && isDateFormatPreset(preset)
-      ? CJK_DATE_FORMATS[preset]
-      : localizedParts && localizedDateTimePattern
+  const regionalPattern = isDateFormatPreset(preset)
+    ? REGIONAL_DATE_FORMATS[dateFnsLocale.code ?? ""]?.[preset]
+    : undefined;
+  const localePattern =
+    regionalPattern ??
+    (localizedParts && localizedDateTimePattern
         ? localizedDateTimePattern
             .replace("{{date}}", localizedParts.date)
             .replace("{{time}}", localizedParts.time)
         : isDateFormatPreset(preset)
           ? DATE_FORMATS[preset]
-          : preset;
+          : preset);
+
+  // date-fns' pt-BR spells "EEE" out in full ("domingo"): its short day is "EEEEEE" ("dom").
+  const pattern =
+    dateFnsLocale.code === "pt-BR"
+      ? localePattern.replace(/(?<!E)EEE(?!E)/g, "EEEEEE")
+      : localePattern;
 
   const tz = timezone?.trim() || null;
 
@@ -231,10 +269,17 @@ export function formatRentalPeriod(
 
   const currentYear = part(now, "yyyy");
   const showYear = part(start, "yyyy") !== currentYear || part(end, "yyyy") !== currentYear;
-  const dayPattern = showYear ? "d MMM yyyy" : "d MMM";
+  const monthFirst = isMonthFirst(locale);
+  const dayPattern = monthFirst
+    ? showYear
+      ? "MMM d, yyyy"
+      : "MMM d"
+    : showYear
+      ? "d MMM yyyy"
+      : "d MMM";
 
-  const startTime = part(start, "HH:mm");
-  const endTime = part(end, "HH:mm");
+  const startTime = formatStoreDate(start, timezone, "TIME_ONLY", locale);
+  const endTime = formatStoreDate(end, timezone, "TIME_ONLY", locale);
 
   if (style === "long") {
     return `${part(start, dayPattern)} ${startTime} → ${part(end, dayPattern)} ${endTime}`;
@@ -247,7 +292,9 @@ export function formatRentalPeriod(
 
   const sameMonth = part(start, "yyyy-MM") === part(end, "yyyy-MM");
   if (sameMonth) {
-    return `${part(start, "d")}–${part(end, dayPattern)}`;
+    return monthFirst
+      ? `${part(start, "MMM d")}–${part(end, showYear ? "d, yyyy" : "d")}`
+      : `${part(start, "d")}–${part(end, dayPattern)}`;
   }
 
   return `${part(start, dayPattern)} – ${part(end, dayPattern)}`;

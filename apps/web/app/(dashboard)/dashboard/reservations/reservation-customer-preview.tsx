@@ -137,7 +137,7 @@ export function ReservationCustomerPreview({
             [t("totalReservations"), details ? String(details.reservationCount) : null],
             [
               t("totalSpent"),
-              details ? formatCurrency(Number.parseFloat(details.totalSpent), currency) : null,
+              details ? formatCurrency(Number.parseFloat(details.totalSpent), currency, formatLocale) : null,
             ],
             [
               t("customerSince"),
