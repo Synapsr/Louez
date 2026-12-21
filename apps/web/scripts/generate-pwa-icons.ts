@@ -14,7 +14,8 @@
  *   public/icons/icon-512.png       512x512  white ground, purpose "any"
  *   public/icons/maskable-192.png   192x192  white ground, purpose "maskable"
  *   public/icons/maskable-512.png   512x512  white ground, purpose "maskable"
- *   ../../.github/assets/logo.png   160x160  transparent  (README header)
+ *   ../../.github/assets/logo.png        160x160  transparent  (README header)
+ *   ../../.github/assets/logo-dark.png   160x160  transparent, white mark (README header, dark theme)
  *
  * Run with:  pnpm pwa:icons   (from apps/web)
  *
@@ -48,7 +49,8 @@ async function readMark(): Promise<{ viewBox: string; body: string }> {
   return { viewBox, body: body.trim() };
 }
 
-type Variant = { ground?: string; coverage: number };
+/** `fill` repaints the whole mark, for a ground the browser's own colour scheme cannot see (GitHub dark). */
+type Variant = { ground?: string; coverage: number; fill?: string };
 
 /** Composes the mark at `size` px, centred, optionally on a solid ground. */
 function compose(mark: { viewBox: string; body: string }, size: number, variant: Variant): string {
@@ -57,11 +59,12 @@ function compose(mark: { viewBox: string; body: string }, size: number, variant:
   const ground = variant.ground
     ? `<rect width="${size}" height="${size}" fill="${variant.ground}"/>`
     : '';
+  const fill = variant.fill ? `<style>path { fill: ${variant.fill}; }</style>` : '';
   return [
     `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"`,
     ` xmlns="http://www.w3.org/2000/svg">${ground}`,
     `<svg x="${offset}" y="${offset}" width="${inner}" height="${inner}"`,
-    ` viewBox="${mark.viewBox}">${mark.body}</svg></svg>`,
+    ` viewBox="${mark.viewBox}">${mark.body}${fill}</svg></svg>`,
   ].join('');
 }
 
@@ -101,6 +104,7 @@ function packIco(images: Array<{ size: number; png: Buffer }>): Buffer {
 const BARE: Variant = { coverage: 0.92 };
 const GROUNDED: Variant = { ground: GROUND, coverage: 0.72 };
 const MASKABLE: Variant = { ground: GROUND, coverage: 0.58 };
+const BARE_WHITE: Variant = { coverage: 0.92, fill: '#FFFFFF' };
 
 async function main() {
   const mark = await readMark();
@@ -128,6 +132,7 @@ async function main() {
     [path.join(iconsDir, 'maskable-192.png'), await png(192, MASKABLE)],
     [path.join(iconsDir, 'maskable-512.png'), await png(512, MASKABLE)],
     [path.join(githubAssetsDir, 'logo.png'), await png(160, BARE)],
+    [path.join(githubAssetsDir, 'logo-dark.png'), await png(160, BARE_WHITE)],
   ];
 
   for (const [file, buffer] of outputs) {
