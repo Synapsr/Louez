@@ -1,4 +1,5 @@
 import type { AiContentReportFacts } from "@louez/api/contracts/ai-content-reports";
+import { getPlatformAdminEmails } from "@louez/auth/platform-admin";
 import type {
   ApiEffectPayloads,
   ApiEffectSenders,
@@ -10,7 +11,6 @@ import { NO_EMAIL } from "@/lib/api/effect-outcomes";
 import { withEffectSignal } from "@/lib/api/effect-signal";
 import { sendAiContentReported } from "@/lib/discord/platform-notifications";
 import { sendEmail } from "@/lib/email/client";
-import { env } from "@/env";
 import { log } from "@/lib/evlog";
 import { isSelfHosted } from "@/lib/hosting";
 import { LOUEZ_SUPPORT_EMAIL } from "@/lib/support-email";
@@ -18,10 +18,11 @@ import { LOUEZ_SUPPORT_EMAIL } from "@/lib/support-email";
 // The sender of a member's report of AI-generated content (packages/api
 // services/ai-content-reports.ts), one row per channel. The e-mail carries
 // the report to the team that runs the instance: Louez's support where Louez
-// hosts it, the operator's staff (PLATFORM_ADMIN_EMAILS) elsewhere. The
-// Discord line only says one came in. Each throws when nothing went out (the
-// row is retried); the e-mail is given up at once, its payload kept 30 days,
-// when the instance cannot send it.
+// hosts it, the operator's staff (PLATFORM_ADMIN_EMAILS) elsewhere, one
+// e-mail per address. The Discord line only says one came in. Each throws
+// when something did not go out (the row is retried, and an address that
+// already had it may get it twice); the e-mail is given up at once, its
+// payload kept 30 days, when the instance cannot send it.
 
 type Payload = ApiEffectPayloads["ai.contentReport"];
 
@@ -30,9 +31,14 @@ export const NO_REPORT_RECIPIENT = {
   abandoned: "no_recipient: set PLATFORM_ADMIN_EMAILS to receive reports of AI content",
 } as const;
 
-/** Where a report's e-mail goes: Louez's support on an instance Louez hosts, the operator's staff elsewhere. */
+/**
+ * Where a report's e-mail goes: Louez's support on an instance Louez hosts,
+ * the operator's staff elsewhere, each address once. PLATFORM_ADMIN_EMAILS is
+ * read as `isPlatformAdmin` reads it: the app's parsed `env` is a raw string
+ * under SKIP_ENV_VALIDATION.
+ */
 export function contentReportRecipients(): string[] {
-  return isSelfHosted() ? env.PLATFORM_ADMIN_EMAILS : [LOUEZ_SUPPORT_EMAIL];
+  return isSelfHosted() ? [...new Set(getPlatformAdminEmails())] : [LOUEZ_SUPPORT_EMAIL];
 }
 
 const escapeHtml = (text: string) =>
@@ -120,7 +126,13 @@ export function createContentReportEffectSenders(
           channel: payload.channel,
         };
         if (payload.channel === "discord") {
-          return deps.sendAiContentReported(report, () => context.assertClaim());
+          const outcome = await deps.sendAiContentReported(report, () => context.assertClaim());
+          if (outcome) {
+            log.info({ aiContentReport: { event: "not_sent", ...facts, why: outcome.skipped } });
+          } else {
+            log.info({ aiContentReport: { event: "sent", ...facts } });
+          }
+          return outcome;
         }
 
         const to = deps.recipients();
@@ -131,14 +143,18 @@ export function createContentReportEffectSenders(
         }
 
         const { subject, html } = contentReportEmail(payload.report);
-        await context.assertClaim();
-        await deps.sendEmail({
-          to: to.join(", "),
-          subject,
-          html,
-          replyTo: payload.report.reporterEmail ?? undefined,
-        });
-        log.info({ aiContentReport: { event: "sent", ...facts } });
+        // One e-mail per address: the e-mail service checks a single recipient
+        // (a reserved domain, the dev allowlist), never a list.
+        for (const recipient of to) {
+          await context.assertClaim();
+          await deps.sendEmail({
+            to: recipient,
+            subject,
+            html,
+            replyTo: payload.report.reporterEmail ?? undefined,
+          });
+        }
+        log.info({ aiContentReport: { event: "sent", ...facts, recipients: to.length } });
         return undefined;
       }),
   };

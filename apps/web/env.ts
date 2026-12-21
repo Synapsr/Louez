@@ -108,7 +108,14 @@ export const env = createEnv({
     PLATFORM_ADMIN_EMAILS: z
       .string()
       .default("")
-      .transform((val) => (val ? val.split(",").map((email) => email.trim()) : [])),
+      // A stray comma or space is no address. Read it with getPlatformAdminEmails
+      // (@louez/auth/platform-admin): SKIP_ENV_VALIDATION skips this transform.
+      .transform((val) =>
+        val
+          .split(",")
+          .map((email) => email.trim())
+          .filter(Boolean),
+      ),
 
     // ===== Discord Notifications (Required for platform notifications) =====
     DISCORD_ADMIN_WEBHOOK_URL: z.url("DISCORD_ADMIN_WEBHOOK_URL must be a valid URL").optional(),

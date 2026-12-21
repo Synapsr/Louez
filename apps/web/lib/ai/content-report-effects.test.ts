@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
-import { before, beforeEach, describe, test } from "node:test";
+import { afterEach, before, beforeEach, describe, test } from "node:test";
 
 import type { AiContentReportFacts } from "@louez/api/contracts/ai-content-reports";
 import type { EffectSendContext } from "@louez/api/platform/effects";
@@ -49,6 +49,10 @@ describe("AI content report sender", () => {
   let claims = 0;
   let recipients: string[] = [];
   let emailConfigured = true;
+  /** Lost after this many checks: the row went to another sender. */
+  let claimHeldFor = Infinity;
+  /** The e-mail service refuses the next send. */
+  let failNextSend: Error | null = null;
 
   const context: EffectSendContext = {
     effectId: "effect_test",
@@ -57,6 +61,7 @@ describe("AI content report sender", () => {
     throwIfAborted: () => {},
     assertClaim: async () => {
       claims += 1;
+      if (claims > claimHeldFor) throw new Error("The claim was lost.");
     },
   };
 
@@ -72,7 +77,12 @@ describe("AI content report sender", () => {
       isEmailConfigured: () => emailConfigured,
       recipients: () => recipients,
       sendEmail: async (options) => {
-        assert.equal(claims, 1, "the claim is checked before sending");
+        assert.equal(claims, mails.length + 1, "the claim is checked before each e-mail");
+        if (failNextSend) {
+          const error = failNextSend;
+          failNextSend = null;
+          throw error;
+        }
         mails.push(options);
         return { success: true, messageId: "m1" };
       },
@@ -90,14 +100,20 @@ describe("AI content report sender", () => {
     claims = 0;
     recipients = ["team@instance.test", "ops@instance.test"];
     emailConfigured = true;
+    claimHeldFor = Infinity;
+    failNextSend = null;
   });
 
-  test("e-mails the report to the team, its reply going to the member", async () => {
+  test("e-mails the report to each address of the team, its reply going to the member", async () => {
     const outcome = await senders["ai.contentReport"]({ channel: "email", report }, context);
     assert.equal(outcome, undefined);
-    assert.equal(mails.length, 1);
+    assert.deepEqual(
+      mails.map((mail) => mail.to),
+      ["team@instance.test", "ops@instance.test"],
+      "one e-mail per address: the e-mail service checks one recipient",
+    );
+    assert.equal(claims, 2);
     const [mail] = mails;
-    assert.equal(mail.to, "team@instance.test, ops@instance.test");
     assert.equal(mail.replyTo, "member@report.test");
     assert.equal(mail.subject, "AI content report: Offensive or harmful (Vélos <du> Port)");
     for (const fact of [
@@ -131,6 +147,44 @@ describe("AI content report sender", () => {
     assert.equal(mails.length, 0);
   });
 
+  test("a member without an address gets no reply-to", async () => {
+    await senders["ai.contentReport"](
+      { channel: "email", report: { ...report, reporterEmail: null } },
+      context,
+    );
+    assert.equal(mails.length, 2);
+    for (const mail of mails) assert.equal(mail.replyTo, undefined);
+  });
+
+  test("a lost claim stops the sender before the next e-mail", async () => {
+    claimHeldFor = 0;
+    await assert.rejects(
+      senders["ai.contentReport"]({ channel: "email", report }, context),
+      /The claim was lost/,
+    );
+    assert.equal(mails.length, 0);
+
+    claims = 0;
+    claimHeldFor = 1;
+    await assert.rejects(
+      senders["ai.contentReport"]({ channel: "email", report }, context),
+      /The claim was lost/,
+    );
+    assert.deepEqual(
+      mails.map((mail) => mail.to),
+      ["team@instance.test"],
+    );
+  });
+
+  test("an e-mail the service refused fails the row, for the outbox to retry it", async () => {
+    failNextSend = new Error("SMTP 451: try again later");
+    await assert.rejects(
+      senders["ai.contentReport"]({ channel: "email", report }, context),
+      /SMTP 451/,
+    );
+    assert.equal(mails.length, 0);
+  });
+
   test("the Discord row goes to the platform notice, after the claim is checked", async () => {
     const notice = {
       reportId: report.reportId,
@@ -143,5 +197,52 @@ describe("AI content report sender", () => {
     assert.deepEqual(notices, [notice]);
     assert.equal(claims, 1);
     assert.equal(mails.length, 0);
+  });
+});
+
+// Who receives the e-mail: Louez's support where Louez hosts the instance,
+// PLATFORM_ADMIN_EMAILS elsewhere, read from the raw variable as
+// SKIP_ENV_VALIDATION leaves it.
+describe("AI content report recipients", () => {
+  let contentReportRecipients: typeof import("./content-report-effects").contentReportRecipients;
+  const saved = {
+    hostedBy: process.env.LOUEZ_HOSTED_BY,
+    admins: process.env.PLATFORM_ADMIN_EMAILS,
+  };
+
+  before(async () => {
+    ({ contentReportRecipients } = await import("./content-report-effects"));
+  });
+
+  const restore = (name: string, value: string | undefined) => {
+    if (value === undefined) Reflect.deleteProperty(process.env, name);
+    else process.env[name] = value;
+  };
+  afterEach(() => {
+    restore("LOUEZ_HOSTED_BY", saved.hostedBy);
+    restore("PLATFORM_ADMIN_EMAILS", saved.admins);
+  });
+
+  test("an instance Louez hosts sends reports to Louez's support, whoever its admins", () => {
+    process.env.LOUEZ_HOSTED_BY = "lumycloud";
+    process.env.PLATFORM_ADMIN_EMAILS = "ops@instance.test";
+    assert.deepEqual(contentReportRecipients(), ["contact@louez.io"]);
+  });
+
+  test("a self-hosted instance sends them to each of its admins, once", () => {
+    Reflect.deleteProperty(process.env, "LOUEZ_HOSTED_BY");
+    process.env.PLATFORM_ADMIN_EMAILS =
+      " Team@Instance.test, ops@instance.test,,team@instance.test, ";
+    assert.deepEqual(contentReportRecipients(), ["team@instance.test", "ops@instance.test"]);
+  });
+
+  test("blanks and stray commas are nobody: no recipient, the e-mail is given up", () => {
+    Reflect.deleteProperty(process.env, "LOUEZ_HOSTED_BY");
+    for (const value of ["", " ", ",", " , ,"]) {
+      process.env.PLATFORM_ADMIN_EMAILS = value;
+      assert.deepEqual(contentReportRecipients(), [], JSON.stringify(value));
+    }
+    Reflect.deleteProperty(process.env, "PLATFORM_ADMIN_EMAILS");
+    assert.deepEqual(contentReportRecipients(), []);
   });
 });
