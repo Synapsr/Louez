@@ -8,6 +8,7 @@ import { validation } from "files-sdk/validation";
 
 import { env } from "@/env";
 import { publicImageAssets } from "@/lib/storage/public-image-assets-plugin";
+import { stripImageMetadataPlugin } from "@/lib/storage/strip-image-metadata-plugin";
 import { IMAGE_UPLOAD_MIME_TYPES } from "@/lib/uploads/image-upload";
 
 let imageFiles: ReturnType<typeof createImageFiles> | undefined;
@@ -76,6 +77,8 @@ const imagePlugins = (): FilesPlugin[] => [
     allowedTypes: [...IMAGE_UPLOAD_MIME_TYPES],
     key: /^[a-zA-Z0-9/_-]+\.(?:jpe?g|png|gif|webp)$/,
   }),
+  // Inside the checks: they judge the bytes sent, the bucket gets them clean.
+  stripImageMetadataPlugin(),
 ];
 
 const createImageFiles = () => {

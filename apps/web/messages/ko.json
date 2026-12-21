@@ -9320,6 +9320,10 @@
         "title": "AI로 전송되는 데이터",
         "provider": "{provider}(으)로 전송"
       }
+    },
+    "legalLinks": {
+      "privacy": "개인정보 처리방침",
+      "terms": "서비스 약관"
     }
   },
   "storefront": {

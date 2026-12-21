@@ -9320,6 +9320,10 @@
         "title": "Gegevens naar AI verstuurd",
         "provider": "Verstuurd naar {provider}"
       }
+    },
+    "legalLinks": {
+      "privacy": "Privacybeleid",
+      "terms": "Gebruiksvoorwaarden"
     }
   },
   "storefront": {

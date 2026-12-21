@@ -221,8 +221,9 @@ async function readChecked(
 /**
  * Checks an upload and publishes it. Only a staging key this store minted for
  * this kind passes. The staging file is read once and checked
- * (`readChecked`), and those bytes are written as they are to the image's key
- * (`imageKeyOf`), with the type they show, and published there; the staging
+ * (`readChecked`), and those bytes are written to the image's key
+ * (`imageKeyOf`), with the type they show, and published there (the storage
+ * strips a photo's metadata as it writes it); the staging
  * file is then deleted. A refused file is left private in staging. Once the
  * image is in place, completing again checks it again and publishes it,
  * never reading staging again, whatever was sent there since. Simultaneous
@@ -405,9 +406,10 @@ async function download(imageUrl: string, maxBytes: number): Promise<Uint8Array>
  * Uploads an image sent in the call (base64) or found at a public URL. The
  * bytes are checked before anything is stored: the size, and the type, the
  * one they show, never the declared one alone (a declared type that differs
- * is refused). They then go, as they are, under a fresh key of the store's
- * folder for the kind, published there: no staging, since nobody else can
- * change them.
+ * is refused). They then go under a fresh key of the store's folder for the
+ * kind, published there: no staging, since nobody else can change them. The
+ * storage writes them without their metadata (EXIF, GPS position, XMP), as
+ * every image it stores.
  */
 export async function uploadImage(
   storage: StoragePort,
@@ -444,7 +446,9 @@ export async function uploadImage(
   try {
     await storage.put(key, bytes, found);
     const url = await storage.publish(key);
-    return { key, url, contentType: found, size: bytes.byteLength };
+    // The storage may store fewer bytes than sent: it strips a photo's metadata.
+    const size = (await storage.head(key))?.size ?? bytes.byteLength;
+    return { key, url, contentType: found, size };
   } catch (error) {
     // Nobody else knows this key: a failed upload leaves nothing behind, so
     // a retry does not add a second object.

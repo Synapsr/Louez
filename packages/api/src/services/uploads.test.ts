@@ -663,6 +663,16 @@ describe("uploadImage", () => {
     assert.equal(storage.objects.get(sent.key)?.public, true);
   });
 
+  test("the answer gives the size stored, which cleaning a photo's metadata makes smaller", async () => {
+    // The app's storage strips a photo's EXIF as it writes it.
+    const put = storage.put;
+    storage.put = (key, body, contentType) => put(key, body.subarray(0, 40), contentType);
+
+    const sent = await upload({ contentBase64: pngBase64(64) });
+
+    assert.equal(sent.size, 40);
+  });
+
   test("base64 is sized from its data, with padding only where it belongs", async () => {
     // 5,242,880 bytes: the limit, with its padding or without.
     const atLimit = pngBase64(MAX);

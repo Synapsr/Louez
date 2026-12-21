@@ -898,7 +898,10 @@ export interface StoragePort {
   ) => Promise<UploadTarget | null>;
   /** Absolute URL of the app's upload endpoint for an upload token. */
   uploadUrl: (token: string) => string;
-  /** Stores bytes under a key, with their type. */
+  /**
+   * Stores bytes under a key, with their type. An image is stored without
+   * its metadata (EXIF, GPS position, XMP): fewer bytes than were given.
+   */
   put: (key: string, body: Uint8Array, contentType: string) => Promise<void>;
   /** Size and type of a stored object, or null when there is none. */
   head: (key: string) => Promise<{ size: number; contentType: string } | null>;

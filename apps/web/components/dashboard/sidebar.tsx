@@ -55,6 +55,7 @@ import { WhatsNewSidebarItem } from "@/components/dashboard/whats-new-sidebar-it
 import { LanguageMenuSub } from "@/components/ui/language-switcher";
 
 import { useReservationPolling } from "@/contexts/reservation-polling-context";
+import { useLegalLinks } from "@/hooks/use-legal-links";
 import { aiCreditsQueries } from "@/lib/queries/ai-credits.queries";
 import { cn } from "@/lib/utils";
 import { DashboardNavigation } from "./dashboard-navigation";
@@ -227,10 +228,13 @@ const UserMenu = ({
 }) => {
   const t = useTranslations("dashboard.settings.accountSettings");
   const tAuth = useTranslations("auth");
+  const tLegal = useTranslations("dashboard.legalLinks");
   // The platform admin area is billing only (app/admin): absent when billing is off.
   const { billingEnabled } = useInstanceConfig();
   // A shell outside the app (the demo) has nobody signed in to sign out.
   const local = useDashboardLocalNavigation();
+  const showsAdmin = Boolean(isPlatformAdmin && billingEnabled);
+  const legal = useLegalLinks();
   // The nudges to install the app and turn on push also sit here, beside
   // their footer rows; their dialogs live in the sidebar so they stay open
   // once the menu closes.
@@ -337,7 +341,7 @@ const UserMenu = ({
               </span>
             </DropdownMenuItem>
           )}
-          {isPlatformAdmin && billingEnabled && (
+          {showsAdmin && (
             <>
               {/* The install card is a block of its own: no rule under it. */}
               {!install.visible && <DropdownMenuSeparator />}
@@ -347,6 +351,20 @@ const UserMenu = ({
               </DropdownMenuItem>
             </>
           )}
+          {/* The install card is a block of its own: no rule under it. */}
+          {(!install.visible || showsAdmin) && <DropdownMenuSeparator />}
+          {legal.links.map(({ id, href, icon: Icon }) => (
+            <DropdownMenuItem
+              key={id}
+              render={
+                <a href={href} target="_blank" rel="noopener noreferrer" onClick={legal.onOpen} />
+              }
+            >
+              <Icon />
+              {tLegal(id)}
+              <OpenInNewIcon className="ml-auto size-4" aria-hidden />
+            </DropdownMenuItem>
+          ))}
           {!local && (
             <>
               <DropdownMenuSeparator />
