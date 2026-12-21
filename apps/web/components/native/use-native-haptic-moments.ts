@@ -4,9 +4,15 @@ import { useEffect } from "react";
 
 import { haptic } from "@/lib/native/capabilities";
 
-import { hapticControlOf, hapticForControl, hapticForToast } from "./util.native-haptics";
+import {
+  type PlayedTap,
+  continuesTap,
+  hapticControlOf,
+  hapticForControl,
+  hapticForToast,
+} from "./util.native-haptics";
 
-/** One tap plays one haptic: a label forwards its click to the field inside it. */
+/** How soon a label forwards its click to its field: one tap plays one haptic (continuesTap). */
 const SAME_TAP_MS = 120;
 
 /**
@@ -17,13 +23,15 @@ const SAME_TAP_MS = 120;
  */
 export function useNativeHapticMoments() {
   useEffect(() => {
-    let lastTapAt = Number.NEGATIVE_INFINITY;
+    let last: (PlayedTap & { at: number }) | null = null;
     const onClick = (event: MouseEvent) => {
-      const control = hapticControlOf(event.target instanceof Element ? event.target : null);
-      if (!control || event.timeStamp - lastTapAt < SAME_TAP_MS) return;
+      const target = event.target instanceof Element ? event.target : null;
+      const control = hapticControlOf(target);
+      if (!target || !control) return;
+      if (last && event.timeStamp - last.at < SAME_TAP_MS && continuesTap(last, control)) return;
       const style = hapticForControl(control);
       if (!style) return;
-      lastTapAt = event.timeStamp;
+      last = { control, target, at: event.timeStamp };
       haptic(style);
     };
 

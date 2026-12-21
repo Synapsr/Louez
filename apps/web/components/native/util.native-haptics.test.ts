@@ -2,7 +2,12 @@ import "@/lib/testing/install-dom";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
-import { hapticControlOf, hapticForControl, hapticForToast } from "./util.native-haptics";
+import {
+  continuesTap,
+  hapticControlOf,
+  hapticForControl,
+  hapticForToast,
+} from "./util.native-haptics";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -73,4 +78,27 @@ test("a toast plays its outcome; information and loading stay quiet", () => {
   assert.equal(hapticForToast("info"), null);
   assert.equal(hapticForToast("loading"), null);
   assert.equal(hapticForToast(null), null);
+});
+
+test("a label's forwarded click is the same tap, another control a new one", () => {
+  document.body.innerHTML = `
+    <label id="label" for="notify">Notify</label>
+    <button role="switch" id="notify" aria-checked="false"></button>
+    <button role="checkbox" id="other" aria-checked="false"></button>
+    <label data-slot="segmented-control-item" id="segment"><span role="radio" aria-checked="false"></span><input type="radio" id="segment-input" /></label>`;
+  const at = (id: string): HTMLElement => {
+    const element = document.getElementById(id);
+    assert.ok(element, `#${id}`);
+    return element;
+  };
+  const notify = { control: at("notify"), target: at("label") };
+  assert.equal(continuesTap(notify, at("notify")), true);
+  assert.equal(continuesTap(notify, at("other")), false);
+  const segment = { control: at("segment"), target: at("segment") };
+  const forwarded = hapticControlOf(at("segment-input"));
+  assert.ok(forwarded);
+  assert.equal(continuesTap(segment, forwarded), true);
+  assert.equal(continuesTap(segment, at("other")), false);
+  // A second tap on the same switch is the same control: the hook times it.
+  assert.equal(continuesTap({ control: at("other"), target: at("other") }, at("other")), true);
 });
