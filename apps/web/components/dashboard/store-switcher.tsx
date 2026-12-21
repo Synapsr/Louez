@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 
 import Image from "next/image";
+import Link from "next/link";
 
 import { RotateCcw, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -36,10 +37,7 @@ import {
 import { cn } from "@louez/utils";
 
 import { switchStore } from "@/app/(dashboard)/dashboard/actions";
-import {
-  useDashboardPathname,
-  useDashboardRouter,
-} from "@/components/dashboard/dashboard-local-navigation";
+import { useDashboardPathname } from "@/components/dashboard/dashboard-local-navigation";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { useStoreShare } from "@/contexts/store-share-context";
 import { canOptimizeImage } from "@/lib/storage/image-optimizer";
@@ -217,7 +215,6 @@ export function StoreSwitcher({
   const { copy: copyStoreLink, copied: linkCopied } = useCopyToClipboard({
     timeout: STORE_LINK_COPIED_MS,
   });
-  const router = useDashboardRouter();
   const pathname = useDashboardPathname();
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -262,16 +259,6 @@ export function StoreSwitcher({
       // does not leak into the next store context on same-route switches.
       window.location.assign(nextPath);
     });
-  };
-
-  const handleCreateStore = () => {
-    setOpen(false);
-    router.push("/onboarding?new=true");
-  };
-
-  const handleMultiStoreView = () => {
-    setOpen(false);
-    router.push("/multi-store");
   };
 
   // Standalone instances host a single store: creating another one and the
@@ -501,16 +488,21 @@ export function StoreSwitcher({
              store stays in sight however long the list is. */
           <div className="border-border/70 flex flex-col gap-xxs edge-t-s p-xs">
             {showMultiStore && (
-              <button type="button" onClick={handleMultiStoreView} className={MENU_ACTION}>
+              // Links, not router.push: the app opens these pages full screen.
+              <Link href="/multi-store" onClick={() => setOpen(false)} className={MENU_ACTION}>
                 <BuildingIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
                 <span className="truncate">{t("multiStoreView")}</span>
-              </button>
+              </Link>
             )}
             {showCreateStore && (
-              <button type="button" onClick={handleCreateStore} className={MENU_ACTION}>
+              <Link
+                href="/onboarding?new=true"
+                onClick={() => setOpen(false)}
+                className={MENU_ACTION}
+              >
                 <PlusIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
                 <span className="truncate">{t("createNewStore")}</span>
-              </button>
+              </Link>
             )}
             {showReplayOnboarding && (
               // A development tool, never shipped: its label stays unlocalised.

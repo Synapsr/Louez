@@ -11,6 +11,7 @@ import { Badge } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { AI_DOT, AI_FOCUS, AI_LINK } from "@/components/dashboard/ai-credits/ai-tone";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 import { AdvisorMiniature } from "./perks/advisor-miniature";
 import { PhotoCompare } from "./perks/photo-compare";
@@ -57,6 +58,7 @@ export const AiCreditsPerks = ({
   const tNav = useTranslations("dashboard.navigation");
   const tProduct = useTranslations("dashboard.products.form");
   const tVoice = useTranslations("dashboard.settings.aiVoiceAgent.setup");
+  const purchasesAllowed = usePurchasesAllowed();
 
   const listRef = useRef<HTMLUListElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -90,7 +92,10 @@ export const AiCreditsPerks = ({
         voiceCreditsPerMinute > 0
           ? tVoice("perMinuteChip", { credits: voiceCreditsPerMinute })
           : null,
-        numberRentalCredits > 0 ? tVoice("rentalChip", { credits: numberRentalCredits }) : null,
+        // No number is rented inside the Louez app: its price is not shown there.
+        numberRentalCredits > 0 && purchasesAllowed
+          ? tVoice("rentalChip", { credits: numberRentalCredits })
+          : null,
       ],
       enabled: voiceEnabled,
       href: "/dashboard/ai-assistant/voice",

@@ -201,6 +201,8 @@
     "verifying": "Verifiëren...",
     "or": "of",
     "loginTitle": "Welkom terug",
+    "welcomeTitle": "Welkom bij Louez",
+    "welcomeDescription": "Log in of maak je verhuurwinkel aan in een paar minuten.",
     "loginDescription": "Log in om verder te gaan met je reserveringen en je winkel.",
     "reeentLoginTitle": "Welkom bij <logos></logos>",
     "reeentLoginDescription": "reeent is de etalage, Louez is uw tool: reserveringen, betalingen en agenda beheert u hier. Als u geen account heeft, wordt er automatisch een aangemaakt.",
@@ -600,7 +602,8 @@
             }
           },
           "trust": {
-            "cost": "Altijd uit te schakelen · <link>mijn tegoed bekijken</link>"
+            "cost": "Altijd uit te schakelen · <link>mijn tegoed bekijken</link>",
+            "reversible": "Altijd uit te schakelen"
           }
         },
         "voice": {
@@ -609,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Kies het nummer",
-              "description": "Een nieuw nummer, of doorschakeling van uw huidige lijn."
+              "description": "Een nieuw nummer, of doorschakeling van uw huidige lijn.",
+              "descriptionInApp": "Doorschakeling van uw huidige lijn."
             },
             "brief": {
               "title": "Instrueer het als een nieuwe medewerker",
@@ -813,9 +817,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Teamleden niet beschikbaar",
       "featureNotAvailableDescription": "Teamleden zijn niet inbegrepen in je huidige plan. Upgrade naar Pro om leden uit te nodigen.",
+      "featureNotAvailableDescriptionInApp": "Teamleden zijn niet inbegrepen in je huidige plan.",
       "upgradeToPro": "Upgrade naar Pro",
       "limitReachedTitle": "Limiet bereikt",
       "limitReachedDescription": "Je gebruikt {current} van {limit} teamleden. Upgrade om meer toe te voegen.",
+      "limitReachedDescriptionInApp": "Je gebruikt {current} van de {limit} teamleden van je huidige plan.",
       "upgradeForMore": "Meer toevoegen",
       "invitationLinkCopied": "Uitnodigingslink gekopieerd — e-mail is niet geconfigureerd, deel hem direct",
       "listLabel": "Teamleden",
@@ -908,11 +914,14 @@
         "sent": "{count, plural, =0 {Deze maand niets verstuurd} one {# verstuurd deze maand} other {# verstuurd deze maand}}",
         "sentIn": "Verstuurde sms'jes in {month}",
         "gaugeLabel": "Abonnement: {left} van {limit} sms'jes. Gekochte tegoeden: {credits} sms'jes.",
+        "gaugeLabelInApp": "Abonnement: {left} van {limit} sms'jes. Ontvangen tegoed: {credits} sms'jes.",
         "plan": "Bundel van deze maand",
         "planDetail": "{left} van {limit}, vernieuwd op {date}",
         "prepaid": "Gekocht tegoed",
+        "prepaidInApp": "Ontvangen tegoed",
         "prepaidDetail": "{count}, verloopt nooit",
-        "topups": "{count, plural, one {# opwaardering} other {# opwaarderingen}}"
+        "topups": "{count, plural, one {# opwaardering} other {# opwaarderingen}}",
+        "topupsInApp": "Geschiedenis"
       },
       "log": {
         "title": "Verzonden",
@@ -997,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "Opwaardeergeschiedenis",
+        "titleInApp": "Tegoedgeschiedenis",
         "description": "Uw SMS-tegoed aankopen",
+        "descriptionInApp": "De sms-tegoeden die aan uw winkel zijn toegevoegd",
         "date": "Datum",
         "quantity": "Hoeveelheid",
         "total": "Totaal",
@@ -1007,6 +1018,7 @@
           "refunded": "Terugbetaald"
         },
         "totalPurchased": "Totaal gekocht",
+        "totalReceivedInApp": "Totaal ontvangen",
         "totalSpent": "Totaal besteed"
       }
     },
@@ -1184,6 +1196,16 @@
       "analyticsAi": "AI-bezoeken",
       "visibilityPartners": "Partners",
       "menu": "Menu"
+    },
+    "menu": {
+      "groups": {
+        "activity": "Activiteit",
+        "store": "Winkel en catalogus"
+      },
+      "signOut": {
+        "title": "Uitloggen?",
+        "description": "U moet opnieuw inloggen om uw winkels op dit apparaat terug te vinden."
+      }
     },
     "home": {
       "viewAll": "Alles bekijken",
@@ -1657,6 +1679,7 @@
         "aiCreditsLearnMoreLink": "Mijn AI-credits bekijken",
         "aiCreditsExhaustedTitle": "Niet genoeg AI-credits",
         "aiCreditsExhaustedDescription": "Fotoverbetering staat op pauze: je saldo dekt geen foto meer. Laad credits op om verder te gaan.",
+        "aiCreditsExhaustedDescriptionInApp": "Fotoverbetering staat op pauze: je saldo dekt geen foto meer.",
         "aiCreditsRecharge": "Opwaarderen",
         "aiChoiceTitle": "Wat doen we met deze foto?",
         "aiChoiceDescription": "Kies het resultaat — je kunt het altijd nog aanpassen.",
@@ -4723,6 +4746,7 @@
       "locked": {
         "title": "Geconsolideerd multi-store overzicht",
         "description": "Volg uw totale omzet en vergelijk uw winkels in één oogopslag. Vereist minimaal één winkel op het Ultra-abonnement.",
+        "descriptionInApp": "Volg uw totale omzet en vergelijk uw winkels in één oogopslag. Niet inbegrepen in de abonnementen van uw winkels.",
         "upgrade": "Upgraden naar Ultra",
         "backToStore": "Terug naar winkel"
       }
@@ -5420,6 +5444,7 @@
         "error": "Fout bij opslaan",
         "locked": {
           "title": "Ontgrendel Review Booster",
+          "titleInApp": "Review Booster zit niet in je huidige abonnement",
           "description": "Verzamel meer reviews en toon ze in uw winkel",
           "upgrade": "Upgrade naar Pro"
         },
@@ -5446,7 +5471,9 @@
         "searchFailed": "Het zoeken is mislukt. Probeer het zo opnieuw.",
         "lockedAutomation": {
           "title": "Ontgrendel automatische beoordelingsverzoeken",
+          "titleInApp": "Automatische beoordelingsverzoeken zitten niet in je huidige abonnement",
           "description": "Stuur automatisch een e-mail of sms na elke retour met het Pro- of Ultra-abonnement.",
+          "descriptionInApp": "Stuur automatisch een e-mail of sms na elke retour.",
           "upgrade": "Upgraden naar Pro"
         }
       },
@@ -5461,6 +5488,7 @@
           "emailStatus": "Altijd aan",
           "emailDetail": "Naar het adres van uw account",
           "smsCredits": "{remaining} / {total} credits",
+          "smsUnlimited": "Onbeperkt sms",
           "edit": "Bewerken",
           "add": "Nummer toevoegen",
           "notConnected": "Niet verbonden",
@@ -6900,7 +6928,9 @@
         "refresh": {
           "title": "Link verlopen",
           "description": "De configuratielink is verlopen. Probeer opnieuw via de instellingen.",
-          "backToSettings": "Terug naar instellingen"
+          "backToSettings": "Terug naar instellingen",
+          "resumeDescription": "Er staat een nieuwe link klaar: ga verder met de configuratie van je Stripe-account waar je was gebleven.",
+          "resume": "Stripe-configuratie hervatten"
         },
         "flowExplanation": {
           "title": "Reserveringsproces",
@@ -7058,6 +7088,9 @@
           "blockedTitle": "Account kan nog niet worden verwijderd",
           "blockedDescription": "Een winkel waarvan u eigenaar bent heeft nog andere leden. Verwijder hen via de teampagina of neem contact op met support om het eigendom over te dragen.",
           "blockedStore": "{name} — {count, plural, one {# ander lid} other {# andere leden}}",
+          "blockedOpenTeam": "Team openen",
+          "blockedTransfer": "Wil je een winkel liever aan een van de leden overdragen? Schrijf vanaf het adres van je account naar <link>{email}</link> om het eigendom te laten overdragen.",
+          "blockedThen": "Zodra geen van je winkels nog andere leden heeft, kom je hier terug om je account te verwijderen.",
           "genericError": "Verwijderen kon niet worden gestart. Probeer het opnieuw.",
           "invalidLink": "Deze link is ongeldig, verlopen of al gebruikt. Start een nieuw verzoek via de accountinstellingen.",
           "confirmPageTitle": "Laatste bevestiging",
@@ -8303,8 +8336,11 @@
       "limits": {
         "rate_limit_minute": "U verstuurt te snel berichten. Probeer het over een minuut opnieuw.",
         "rate_limit_hour": "Je hebt je uurlimiet bereikt. Upgrade voor meer gesprekken.",
+        "rate_limit_hourInApp": "Je hebt je uurlimiet bereikt. Probeer het later opnieuw.",
         "rate_limit_day": "Je hebt al je berichten voor vandaag gebruikt. Upgrade om door te gaan.",
+        "rate_limit_dayInApp": "Je hebt al je berichten voor vandaag gebruikt. Probeer het morgen opnieuw.",
         "upgradeRequired": "AI Assistent is beschikbaar op Pro en Ultra plannen. Ontgrendel het om je productiviteit te verhogen.",
+        "upgradeRequiredInApp": "AI Assistent is niet inbegrepen in je huidige plan.",
         "upgrade": "Upgraden"
       },
       "suggestions": {
@@ -8427,7 +8463,8 @@
       "visibility": "Maak je bekend",
       "visibilityAi": "Gevonden worden door AI",
       "analyticsAi": "AI-bezoeken",
-      "visibilityPartners": "Partners"
+      "visibilityPartners": "Partners",
+      "menu": "Menu"
     },
     "notificationsCenter": {
       "title": "Meldingen",
@@ -8555,6 +8592,8 @@
       "description": "Tegoed voedt de AI-adviseur van je winkel.",
       "lowBalance": "Laag",
       "lowBalanceHint": "Je AI-tegoed raakt op. Waardeer op zodat de adviseur beschikbaar blijft voor je klanten.",
+      "lowBalanceHintInApp": "Je AI-tegoed raakt op.",
+      "emptyBalanceHintInApp": "Uw AI-tegoed is op: de adviseur en de spraakagent antwoorden uw klanten niet meer.",
       "topupSuccess": "Betaling geslaagd — je tegoed is toegevoegd.",
       "topupCancelled": "Betaling geannuleerd.",
       "unlimited": "Onbeperkt",
@@ -9222,6 +9261,27 @@
         "description": "Betalingen die op dit account zijn ontvangen, blijven daar: hun terugbetalingen gaan van het saldo ervan af. Uw nieuwe betalingen komen binnen op uw eigen Stripe-account.",
         "open": "Mijn vorige Stripe-omgeving openen",
         "badge": "Vorig Stripe-account"
+      }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "AI-assistent",
+        "title": "Voordat je de assistent gebruikt",
+        "description": "Om je te antwoorden stuurt Louez naar {provider} wat je schrijft en de winkelgegevens die de assistent daarvoor leest: producten, reserveringen, cijfers en de gegevens van een klant als je naar die klant vraagt. {provider} gebruikt ze om het antwoord te schrijven."
+      },
+      "productImages": {
+        "label": "Fotoverbetering",
+        "title": "Voordat je een foto verbetert",
+        "description": "Om een foto te verbeteren stuurt Louez die naar {provider}, dat de bewerkte afbeelding terugstuurt. Vermijd foto's waarop mensen staan."
+      },
+      "notice": "Er wordt niets verstuurd zolang je niet akkoord gaat. Je kunt je keuze altijd wijzigen in het Menu.",
+      "privacy": "Privacybeleid",
+      "agree": "Akkoord en doorgaan",
+      "notNow": "Niet nu",
+      "error": "Je keuze kon niet worden opgeslagen. Probeer het opnieuw.",
+      "menu": {
+        "title": "Gegevens naar AI verstuurd",
+        "provider": "Verstuurd naar {provider}"
       }
     }
   },
@@ -11037,6 +11097,7 @@
       "themeLight": "Licht",
       "themeDark": "Donker",
       "logoDropTitle": "Sleep je logo hierheen of <browse>blader</browse>",
+      "logoPickTitle": "Kies je logo",
       "customColor": "Aangepast",
       "hexLabel": "Hexcode"
     },
@@ -11706,7 +11767,8 @@
       "lineHasReturns": "Een regel met geregistreerde retouren kan niet worden verwijderd. Annuleer eerst de retouren.",
       "unitReturned": "Deze eenheid is al geretourneerd en kan niet worden verwijderd of vervangen. Annuleer eerst de retour.",
       "tooManyUnits": "Er zijn meer eenheden toegewezen dan er op deze regel nog uit zijn."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Deze actie is niet beschikbaar in de app."
   },
   "welcome": {
     "hello": "Welkom bij Louez, {name}",
@@ -11796,6 +11858,30 @@
         "title": "Gegevensbeveiliging",
         "body": "Wij implementeren passende technische en organisatorische maatregelen om uw gegevens te beschermen tegen verlies, ongeoorloofde toegang, wijziging of openbaarmaking: versleuteling van communicatie, toegangscontrole, regelmatige back-ups en beveiligde hosting binnen de Europese Unie."
       }
+    },
+    "accountDeletion": {
+      "title": "Je Louez-account verwijderen",
+      "intro": "Je kunt je Louez-account op elk moment verwijderen. Zo doe je dat, en dit gebeurt er met je gegevens.",
+      "signedInAs": "Ingelogd als {email}.",
+      "signInPrompt": "Log in met het account dat je wilt verwijderen om te beginnen.",
+      "signIn": "Inloggen om door te gaan",
+      "howTitle": "Zo verwijder je je account",
+      "howSignIn": "Log in en kies Account verwijderen: op deze pagina, in het dashboard onder Mijn account, of in de Louez-app onder Menu → Mijn account.",
+      "howConfirm": "Vertel ons eventueel waarom, en typ ter bevestiging het e-mailadres van je account.",
+      "howEmail": "Open de link die we je e-mailen terwijl je bent ingelogd, en bevestig nog één keer. Daarvoor wordt niets verwijderd.",
+      "howPassword": "Voer je huidige wachtwoord in: het account wordt meteen verwijderd.",
+      "howSharedStore": "Een winkel van jou die nog andere leden heeft, moet eerst worden overgedragen of leeggemaakt: verwijder de leden via de pagina Team van de winkel, of schrijf naar <link>{email}</link> om het eigendom aan een van hen te laten overdragen.",
+      "howNoAccess": "Je kunt je recht op verwijdering ook uitoefenen door te schrijven naar <link>{email}</link>.",
+      "deletedTitle": "Wat er wordt verwijderd",
+      "deletedAccount": "Je account: je profiel, je inlogmethoden en je sessies.",
+      "deletedStores": "Elke winkel van jou, met zijn actieve gegevens: producten, boekingen, klanten, inspecties, bestanden en statistieken, inclusief de uitgegeven of ontvangen facturen. Exporteer ze eerst als je ze moet bewaren.",
+      "deletedServices": "De koppelingen die Louez voor die winkels met andere diensten heeft gemaakt, zoals online betalingen, een agenda of een telefoonnummer, worden gesloten of ingetrokken.",
+      "deletedAnalytics": "Je profielen voor gebruiksanalyse en support worden gewist.",
+      "deletedMemberships": "Je verlaat de winkels waarvan je alleen lid bent: hun gegevens blijven van hen.",
+      "keptTitle": "Wat er wordt bewaard, en hoe lang",
+      "keptBilling": "Louez-facturatiebewijzen die we wettelijk moeten bewaren, worden verplaatst naar een afzonderlijk archief met beperkte toegang, tien jaar na afsluiting van het boekjaar bewaard en daarna verwijderd.",
+      "keptBackups": "Back-ups worden nooit teruggezet in actieve systemen: ze worden gewist volgens hun eigen vervalcyclus.",
+      "keptReason": "Als je ons vertelt waarom je vertrekt, wordt je antwoord zonder je identiteit opgeslagen."
     }
   },
   "platformAdmin": {
@@ -12484,6 +12570,15 @@
       "title": "Je boeking staat op het dashboard",
       "description": "Bekijk de klantgegevens, de benodigde spullen, de betaling en de borg.",
       "cta": "Bekijk op dashboard"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "Dit bestand kon niet in de app worden geopend. Probeer het opnieuw.",
+    "planManagedOutside": "Je abonnement wordt niet via de app beheerd.",
+    "push": {
+      "blocked": "Geblokkeerd op deze telefoon",
+      "deniedDetail": "Meldingen zijn uitgeschakeld. Sta ze toe in de instellingen van uw telefoon om ze te ontvangen.",
+      "openSettings": "Instellingen openen"
     }
   }
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { authClient } from "@louez/auth/client";
+import { signOutToLogin } from "@/lib/sign-out/sign-out";
 import { ArrowLeft, LineChart, LogOut, Shield } from "lucide-react";
 
 import { Button } from "@louez/ui";
@@ -107,15 +107,7 @@ export function AdminHeader({ userEmail, userImage }: AdminHeaderProps) {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() =>
-                  authClient.signOut({
-                    fetchOptions: {
-                      onSuccess: () => {
-                        window.location.href = "/login";
-                      },
-                    },
-                  })
-                }
+                onClick={() => signOutToLogin()}
                 className="text-destructive cursor-pointer"
               >
                 <LogOut className="mr-m h-4 w-4" />

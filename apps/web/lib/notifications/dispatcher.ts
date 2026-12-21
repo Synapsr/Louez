@@ -6,6 +6,7 @@ import { formatSupplementalMessage } from "@/lib/i18n/supplemental-messages";
  * - Email (to the store's address, see admin-email.ts)
  * - SMS (to owner phone with full i18n support - 13 languages)
  * - Discord (via webhooks)
+ * - Web and native push to store members
  *
  * Supports: fr, en, de, es, it, nl, pl, pt, zh, ja, ru, id, ko
  */
@@ -49,10 +50,16 @@ import {
   paymentCurrencyOf,
   reservationCurrencyOf,
 } from "@/lib/notifications/util.notification-currency";
-import { isPushConfigured, sendPush } from "@/lib/push/client";
+import { isPushConfigured, sendPush, type PushPayload } from "@/lib/push/client";
+import {
+  deliveredPushProviders,
+  recordPushDelivery,
+  type PushProvider,
+} from "@/lib/push/delivery-record";
+import { sendNativePush } from "@/lib/push/expo";
 import { planReservationDispatch, sendWithTestMark } from "@/lib/test-reservations/message-policy";
 import { log } from "@/lib/evlog";
-import { buildAdminPushPayload } from "@/lib/push/notifications";
+import { buildAdminNativePushPayload, buildAdminPushPayload } from "@/lib/push/notifications";
 import type { NotificationEventType, NotificationSettings } from "@louez/types";
 
 // ============================================================================
@@ -812,16 +819,105 @@ function getDiscordSender(eventType: NotificationEventType) {
 // Main Dispatch Function
 // ============================================================================
 
-/** Pushes the event to every device of the store's members; prunes the dead ones. */
+interface PushOutcome {
+  /** At least one device got it, now or on an earlier run of the same outbox row. */
+  sent: boolean;
+  /** Devices tried in this run. */
+  devices: number;
+  error?: string;
+  /** A provider still owes the push to some of its devices: a retry is owed. */
+  incomplete: boolean;
+}
+
+/** What one provider did with the push. */
+interface ProviderDelivery {
+  sent: boolean;
+  devices: number;
+  /** Devices still owed the push: the outbox row's retry sends it to them. */
+  owed: number;
+  error?: string;
+}
+
+/**
+ * Pushes the event to every device of the store's members, through both
+ * providers (browsers, the Louez app); prunes the dead ones. With the outbox
+ * row's id, a provider that already reached its devices on an earlier run is
+ * skipped, and one that reaches them now is recorded: a retry sends only to
+ * the provider that failed. The app's provider also records each phone it
+ * reaches, so its retry sends only to the phones still owed the push.
+ */
 async function pushToStoreMembers(
   eventType: NotificationEventType,
   ctx: NotificationContext,
   locale: ReturnType<typeof getLocaleFromCountry>,
   /** Runs before each device's push: an outbox sender checks its claim there. */
   beforeEach: () => Promise<void> = async () => {},
-): Promise<{ sent: boolean; error?: string; devices: number }> {
+  /** The outbox row's id. */
+  deliveryKey?: string,
+): Promise<PushOutcome> {
   const payload = buildAdminPushPayload(eventType, ctx, locale);
-  if (!payload) return { sent: false, devices: 0 };
+  const native = buildAdminNativePushPayload(eventType, ctx, locale);
+  if (!payload || !native) return { sent: false, devices: 0, incomplete: false };
+  const { title, body, url, ttl } = native;
+  const delivered = deliveryKey
+    ? await deliveredPushProviders(deliveryKey)
+    : new Set<PushProvider>();
+  const providers: Array<{ provider: PushProvider; send: () => Promise<ProviderDelivery> }> = [
+    { provider: "browser", send: () => pushToBrowsers(ctx.store.id, payload, beforeEach) },
+    {
+      provider: "native",
+      send: () =>
+        sendNativePush(
+          { title, body, ttl, data: { storeId: ctx.store.id, event: eventType, url } },
+          beforeEach,
+          deliveryKey,
+        ),
+    },
+  ];
+  const pending = providers.filter(({ provider }) => !delivered.has(provider));
+  // Neither provider needs the other's credentials or a successful send
+  // from it. Wait for both, so a retry never races a send still in flight.
+  const deliveries = await Promise.allSettled(pending.map(({ send }) => send()));
+
+  const outcome: PushOutcome = {
+    sent: delivered.size > 0,
+    devices: 0,
+    incomplete: false,
+  };
+  for (const [index, delivery] of deliveries.entries()) {
+    if (delivery.status === "rejected") {
+      // Driver and provider errors can include the push destination.
+      outcome.error = "Push delivery failed";
+      outcome.incomplete = true;
+      log.error("notifications", outcome.error);
+      continue;
+    }
+    const { sent, devices, owed, error } = delivery.value;
+    outcome.devices += devices;
+    outcome.error ??= error;
+    if (owed > 0) outcome.incomplete = true;
+    if (!sent) continue;
+    outcome.sent = true;
+    // Done with its devices: a later run of the row skips the provider.
+    if (!deliveryKey || owed > 0) continue;
+    try {
+      await recordPushDelivery(deliveryKey, pending[index].provider);
+    } catch {
+      // Unrecorded, a retry owed by the other provider may send this one again.
+      log.warn("notifications", "Failed to record a push delivery");
+    }
+  }
+  if (!outcome.devices && !outcome.sent && outcome.error) throw new Error(outcome.error);
+  return outcome;
+}
+
+/** Browsers are not told apart: they are owed the push only when none got it. */
+async function pushToBrowsers(
+  storeId: string,
+  payload: PushPayload,
+  beforeEach: () => Promise<void>,
+): Promise<ProviderDelivery> {
+  if (!isPushConfigured()) return { sent: false, devices: 0, owed: 0 };
   const subs = await db
     .select({
       id: pushSubscriptions.id,
@@ -831,7 +927,7 @@ async function pushToStoreMembers(
     })
     .from(pushSubscriptions)
     .innerJoin(storeMembers, eq(storeMembers.userId, pushSubscriptions.userId))
-    .where(eq(storeMembers.storeId, ctx.store.id));
+    .where(eq(storeMembers.storeId, storeId));
 
   let sent = false;
   let error: string | undefined;
@@ -853,7 +949,7 @@ async function pushToStoreMembers(
       error = `Push failed${sendResult.statusCode ? ` (${sendResult.statusCode})` : ""}`;
     }
   }
-  return { sent, error, devices: subs.length };
+  return { sent, error, devices: subs.length, owed: sent ? 0 : subs.length };
 }
 
 /** The store's own Discord webhook. */
@@ -886,7 +982,7 @@ export async function sendStoreNotificationChannel(
   ctx: NotificationContext,
   channel: "sms" | "push" | "discord",
   beforeSend: () => Promise<void>,
-  /** The outbox row's id, which keeps its SMS to one. */
+  /** The outbox row's id, which keeps its SMS to one and its push to one per provider. */
   deliveryKey?: string,
 ): Promise<{ skipped: string } | undefined> {
   const settings = ctx.store.notificationSettings || DEFAULT_SETTINGS;
@@ -913,10 +1009,11 @@ export async function sendStoreNotificationChannel(
   }
 
   if (channel === "push") {
-    if (!isPushConfigured()) return { skipped: "push is not set up" };
-    const pushed = await pushToStoreMembers(eventType, ctx, locale, beforeSend);
-    if (pushed.devices === 0) return { skipped: "no device is registered" };
-    if (!pushed.sent) throw new Error(pushed.error || "No device got the push.");
+    const pushed = await pushToStoreMembers(eventType, ctx, locale, beforeSend, deliveryKey);
+    if (!pushed.sent && pushed.devices === 0) return { skipped: "no device is registered" };
+    if (pushed.incomplete) throw new Error(pushed.error || "No device got the push.");
+    // Every device was gone or refused it for good: nothing is owed.
+    if (!pushed.sent) return { skipped: "no device took the push" };
     return undefined;
   }
 
@@ -1008,8 +1105,8 @@ export async function dispatchNotification(
     }
   }
 
-  // Web push to every store member's registered devices
-  if (prefs.push && isPushConfigured()) {
+  // Web and native push share the store's event preference.
+  if (prefs.push) {
     try {
       result.push = await pushToStoreMembers(eventType, ctx, locale);
     } catch (error) {

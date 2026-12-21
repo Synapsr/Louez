@@ -11,7 +11,7 @@ export default function AiAssistantLoading() {
   return (
     <div
       aria-busy="true"
-      className="-mx-(--dashboard-gutter) -mt-(--dashboard-gutter) -mb-m flex h-[calc(100svh-3.5rem-var(--dashboard-tabbar-h,0px))] overflow-hidden md:-mb-xxl md:h-[calc(100svh-3.5rem-2*var(--space-l))]"
+      className="-mx-(--dashboard-gutter) -mt-(--dashboard-gutter) -mb-m flex h-[calc(100svh-var(--dashboard-header-h,3.5rem)-var(--dashboard-tabbar-h,0px))] overflow-hidden md:-mb-xxl md:h-[calc(100svh-var(--dashboard-header-h,3.5rem)-2*var(--space-l))]"
     >
       <div className="bg-muted hidden w-64 shrink-0 space-y-xs edge-r-s p-l lg:block xl:w-72">
         <Skeleton className="mb-l h-9 w-full" />

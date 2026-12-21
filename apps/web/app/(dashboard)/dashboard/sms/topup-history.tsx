@@ -13,6 +13,8 @@ import {
 } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
+
 import type { TopupTransaction } from "./actions";
 
 const STATUS_VARIANT: Record<
@@ -30,7 +32,8 @@ const ROW = "col-span-full grid grid-cols-subgrid items-center";
 /**
  * The SMS credits the store bought, in a side drawer opened from the SMS
  * page's gauge: looked up now and then, not every visit. A completed top-up
- * says nothing more than its amount; the others carry their status.
+ * says nothing more than its amount; the others carry their status. Inside
+ * the Louez app the credits are listed as received, with no price.
  */
 export function TopupHistorySheet({
   open,
@@ -44,6 +47,7 @@ export function TopupHistorySheet({
   const t = useTranslations("dashboard.sms.topupHistory");
   const tList = useTranslations("dashboard.sms.topupList");
   const format = useFormatter();
+  const purchasesAllowed = usePurchasesAllowed();
 
   const money = (cents: number, currency: string) =>
     format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() });
@@ -59,8 +63,10 @@ export function TopupHistorySheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" variant="inset" className="sm:max-w-lg">
         <SheetHeader>
-          <SheetTitle>{t("title")}</SheetTitle>
-          <SheetDescription>{t("description")}</SheetDescription>
+          <SheetTitle>{t(purchasesAllowed ? "title" : "titleInApp")}</SheetTitle>
+          <SheetDescription>
+            {t(purchasesAllowed ? "description" : "descriptionInApp")}
+          </SheetDescription>
         </SheetHeader>
         <SheetPanel className="space-y-xl">
           <ul className="divide-border/70 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-xl divide-y">
@@ -70,7 +76,7 @@ export function TopupHistorySheet({
             >
               <span>{t("date")}</span>
               <span>{t("quantity")}</span>
-              <span className="text-end">{t("total")}</span>
+              <span className="text-end">{purchasesAllowed && t("total")}</span>
             </li>
             {transactions.map((transaction) => (
               <li key={transaction.id} className={cn(ROW, "py-l")}>
@@ -84,16 +90,20 @@ export function TopupHistorySheet({
                   <span className="block text-body-m font-medium tabular-nums">
                     {tList("quantity", { count: transaction.quantity })}
                   </span>
-                  <span className="text-muted-foreground block text-body-s tabular-nums">
-                    {tList("unitPrice", {
-                      price: money(transaction.unitPriceCents, transaction.currency),
-                    })}
-                  </span>
+                  {purchasesAllowed && (
+                    <span className="text-muted-foreground block text-body-s tabular-nums">
+                      {tList("unitPrice", {
+                        price: money(transaction.unitPriceCents, transaction.currency),
+                      })}
+                    </span>
+                  )}
                 </span>
                 <span className="flex flex-col items-end gap-xs">
-                  <span className="text-body-m font-heavy tabular-nums">
-                    {money(transaction.totalAmountCents, transaction.currency)}
-                  </span>
+                  {purchasesAllowed && (
+                    <span className="text-body-m font-heavy tabular-nums">
+                      {money(transaction.totalAmountCents, transaction.currency)}
+                    </span>
+                  )}
                   {transaction.status !== "completed" && (
                     <Badge variant={STATUS_VARIANT[transaction.status]}>
                       {t(`status.${transaction.status}`)}
@@ -107,17 +117,19 @@ export function TopupHistorySheet({
           {completed.length > 0 && (
             <p className="text-muted-foreground flex flex-wrap justify-end gap-x-xl text-body-m">
               <span>
-                {t("totalPurchased")}{" "}
+                {t(purchasesAllowed ? "totalPurchased" : "totalReceivedInApp")}{" "}
                 <span className="text-foreground font-medium tabular-nums">
                   {tList("quantity", { count: totalSms })}
                 </span>
               </span>
-              <span>
-                {t("totalSpent")}{" "}
-                <span className="text-foreground font-medium tabular-nums">
-                  {money(totalSpent, currency)}
+              {purchasesAllowed && (
+                <span>
+                  {t("totalSpent")}{" "}
+                  <span className="text-foreground font-medium tabular-nums">
+                    {money(totalSpent, currency)}
+                  </span>
                 </span>
-              </span>
+              )}
             </p>
           )}
         </SheetPanel>

@@ -12,6 +12,7 @@ import {
   getMutationAuthCode,
   resolveAuthErrorMessage,
 } from "@/lib/utils/util.auth-error";
+import { endAccountSession } from "@/lib/sign-out/sign-out";
 
 import { revokePasswordAccessAction } from "./actions";
 
@@ -21,7 +22,13 @@ export const useRevokePasswordAccess = () => {
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const result = await revokePasswordAccessAction();
+      // Every session ends, this one too: inside the Louez app the phone stops
+      // receiving the account's notifications while it still may ask, and once
+      // they have ended this browser forgets the account.
+      const result = await endAccountSession(
+        () => revokePasswordAccessAction(),
+        (answer) => answer.success,
+      );
       if (!result.success) {
         throw createAuthMutationError(result.code);
       }

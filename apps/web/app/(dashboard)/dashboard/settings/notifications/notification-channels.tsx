@@ -24,7 +24,9 @@ import { BellIcon, ExternalLinkIcon, WarningIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { useInstallPromptEntry } from "@/components/dashboard/install-prompt";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { useNativeApp } from "@/hooks/use-native-app";
 import { usePushSubscription } from "@/hooks/use-push-subscription";
 
 /** Whether a channel reaches you yet: a dot and a word, green once it does. */
@@ -124,10 +126,15 @@ export const NotificationChannels = ({
           name="SMS"
           tone={smsStatus.tone}
           status={smsStatus.label}
-          detail={t("channels.smsCredits", {
-            remaining: smsQuota.remaining,
-            total: smsQuota.totalAvailable,
-          })}
+          detail={
+            // No quota (billing off, or an unlimited plan): Infinity, said in words.
+            Number.isFinite(smsQuota.totalAvailable)
+              ? t("channels.smsCredits", {
+                  remaining: smsQuota.remaining,
+                  total: smsQuota.totalAvailable,
+                })
+              : t("channels.smsUnlimited")
+          }
           action={
             <Button variant="outline" size="sm" onClick={() => setOpenDrawer("sms")}>
               {hasPhone ? t("channels.edit") : t("channels.add")}
@@ -188,7 +195,9 @@ export const NotificationChannels = ({
 const PushChannelCard = () => {
   const t = useTranslations("dashboard.settings.notifications");
   const tErrors = useTranslations("errors");
-  const { state, busy, enable, disable } = usePushSubscription();
+  const tNative = useTranslations("nativeApp.push");
+  const { state, busy, enable, disable, openSettings } = usePushSubscription();
+  const { isNativeApp } = useNativeApp();
   const install = useInstallPromptEntry({ ignoreSnooze: true });
 
   const handleEnable = async () => {
@@ -198,6 +207,8 @@ const PushChannelCard = () => {
       return;
     }
     toastManager.add({ title: t("push.confirmTitle"), type: "success" });
+    // The app has no service worker: its notifications come from the phone.
+    if (isNativeApp) return;
     // A real notification doubles as proof the pipeline works end to end.
     try {
       const registration = await navigator.serviceWorker.ready;
@@ -212,7 +223,13 @@ const PushChannelCard = () => {
   };
 
   const handleDisable = async () => {
-    await disable();
+    try {
+      await disable();
+    } catch {
+      // Turned off on this phone; the server is told again later.
+      toastManager.add({ title: tErrors("generic"), type: "error" });
+      return;
+    }
     toastManager.add({ title: t("push.disabledToast") });
   };
 
@@ -257,6 +274,19 @@ const PushChannelCard = () => {
         tone="off"
         status={t("channels.pushNeedsApp")}
         action={installButton}
+      />
+    ) : state === "denied" && openSettings ? (
+      // Refused in the app: the phone's settings, one tap away.
+      <ChannelCard
+        name="Push"
+        tone="warning"
+        status={tNative("blocked")}
+        detail={tNative("deniedDetail")}
+        action={
+          <Button variant="outline" size="sm" onClick={() => void openSettings()}>
+            {tNative("openSettings")}
+          </Button>
+        }
       />
     ) : state === "denied" ? (
       // Blocked in the browser: how to unblock it (prod's help), on the card.
@@ -389,32 +419,41 @@ const SmsDrawer = ({
         />
       </div>
       <div className="flex flex-wrap items-center gap-x-m gap-y-xs text-body-m">
-        <span className="text-muted-foreground">{t("sms.quotaLabel")}</span>
-        <span className="font-heavy tabular-nums">
-          {smsQuota.remaining} / {smsQuota.totalAvailable}
-        </span>
-        <span className="text-muted-foreground">{t("sms.remaining")}</span>
+        {Number.isFinite(smsQuota.totalAvailable) ? (
+          <>
+            <span className="text-muted-foreground">{t("sms.quotaLabel")}</span>
+            <span className="font-heavy tabular-nums">
+              {smsQuota.remaining} / {smsQuota.totalAvailable}
+            </span>
+            <span className="text-muted-foreground">{t("sms.remaining")}</span>
+          </>
+        ) : (
+          <span className="text-muted-foreground">{t("channels.smsUnlimited")}</span>
+        )}
         {(smsLow || smsLimitReached) && (
           <span className="text-warning inline-flex items-center gap-s">
             <WarningIcon className="h-3.5 w-3.5 shrink-0" />
             {smsLimitReached ? t("sms.noCreditsLeft") : t("sms.lowWarning")}
           </span>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="-my-xs ms-auto"
-          render={
-            <Link
-              href="/dashboard/sms"
-              prefetch={readOnly ? false : undefined}
-              onClick={readOnly ? (event) => event.preventDefault() : undefined}
-            />
-          }
-        >
-          {smsLimitReached ? t("sms.buyCredits") : t("sms.manage")}
-          <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden />
-        </Button>
+        {/* The SMS page sells top-ups: no way there from the Louez app. */}
+        <PurchaseEntry>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-my-xs ms-auto"
+            render={
+              <Link
+                href="/dashboard/sms"
+                prefetch={readOnly ? false : undefined}
+                onClick={readOnly ? (event) => event.preventDefault() : undefined}
+              />
+            }
+          >
+            {smsLimitReached ? t("sms.buyCredits") : t("sms.manage")}
+            <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden />
+          </Button>
+        </PurchaseEntry>
       </div>
     </ChannelDrawer>
   );

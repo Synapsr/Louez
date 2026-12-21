@@ -81,6 +81,8 @@ export interface AuthSession {
     image: string | null;
   };
   expires: string;
+  /** The session row's id (never its token): what lives only as long as the session keys on it. */
+  sessionId: string;
 }
 
 const subjectTranslations: Record<string, string> = {
@@ -543,6 +545,7 @@ async function readSessionState(): Promise<SessionState | null> {
         image: session.user.image ?? null,
       },
       expires: session.session.expiresAt.toISOString(),
+      sessionId: session.session.id,
     },
     passwordChangeRequired: access.passwordChangeRequired,
   };

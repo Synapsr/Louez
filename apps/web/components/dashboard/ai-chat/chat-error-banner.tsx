@@ -13,7 +13,8 @@ import {
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { useInstanceConfig } from "@/components/instance-provider";
 
-import type { ChatLimitKind } from "./use-dashboard-chat";
+import type { ChatLimitKind } from "./util.chat-limits";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 interface ChatErrorBannerProps {
   message: string;
@@ -45,7 +46,9 @@ export const ChatErrorBanner = ({
   // No plan to upgrade to on an instance that does not bill its stores.
   const { billingEnabled } = useInstanceConfig();
   const isLimit = limitKind !== null;
-  const offersUpgrade = isLimit && billingEnabled;
+  // Never a plan to buy inside the Louez app (lib/native/purchases.ts).
+  const purchasesAllowed = usePurchasesAllowed();
+  const offersUpgrade = isLimit && billingEnabled && purchasesAllowed;
   // No chat on the plan: Pro opens it. A cap with a plan above: Ultra. Otherwise
   // (the minute's pace, or already on the top plan): the subscription page.
   const upgradeHref =

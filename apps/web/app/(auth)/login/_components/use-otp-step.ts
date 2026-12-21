@@ -13,12 +13,18 @@ import {
   createAuthMutationError,
   getAuthErrorCode,
   getMutationAuthCode,
+  hasAuthError,
   resolveAuthErrorMessage,
 } from "@/lib/utils/util.auth-error";
 
 import { useAppForm } from "@/hooks/form/form";
 
 import { useCallbackUrl } from "./use-callback-url";
+import {
+  forgetPendingSignInCode,
+  pendingSignInCodeStorage,
+  rememberPendingSignInCode,
+} from "./util.pending-sign-in-code";
 
 /**
  * What a valid code does. Signing in consumes it on the spot; a password
@@ -51,6 +57,20 @@ export const useOtpStep = ({ email, flow }: UseOtpStepParams) => {
             });
 
       if (result.error) {
+        throw createAuthMutationError(getAuthErrorCode(result.error));
+      }
+    },
+  });
+
+  // An expired code, or one tried too many times: a new one to the same address.
+  const newCodeMutation = useMutation({
+    mutationFn: async () => {
+      const result =
+        flow.purpose === "sign-in"
+          ? await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" })
+          : await authClient.emailOtp.requestPasswordReset({ email });
+
+      if (hasAuthError(result)) {
         throw createAuthMutationError(getAuthErrorCode(result.error));
       }
     },
@@ -89,9 +109,32 @@ export const useOtpStep = ({ email, flow }: UseOtpStepParams) => {
         flow.onVerified(value.otp);
         return;
       }
+      forgetPendingSignInCode(pendingSignInCodeStorage());
       window.location.href = callbackUrl;
     },
   });
 
-  return { form, isPending: verifyOtpMutation.isPending, rootError };
+  const requestNewCode = async () => {
+    setRootError(null);
+
+    try {
+      await newCodeMutation.mutateAsync();
+    } catch (error) {
+      setRootError(resolveAuthErrorMessage(t, getMutationAuthCode(error)));
+      return;
+    }
+
+    if (flow.purpose === "sign-in") {
+      rememberPendingSignInCode(pendingSignInCodeStorage(), email);
+    }
+    form.reset();
+  };
+
+  return {
+    form,
+    isPending: verifyOtpMutation.isPending || newCodeMutation.isPending,
+    isRequestingNewCode: newCodeMutation.isPending,
+    requestNewCode,
+    rootError,
+  };
 };

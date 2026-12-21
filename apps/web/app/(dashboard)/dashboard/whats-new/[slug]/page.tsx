@@ -8,6 +8,7 @@ import { Badge, Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
+import { isNativeAppRequest } from "@/lib/native/app-context.server";
 import { getCurrentStore } from "@/lib/store-context";
 import { getWhatsNewBodyHtml } from "@/lib/whats-new.content";
 import {
@@ -52,7 +53,9 @@ export default async function WhatsNewEntryPage({ params }: WhatsNewEntryPagePro
   const t = await getTranslations("dashboard.whatsNew");
   const format = await getFormatter();
   const locale = await getLocale();
-  const bodyHtml = await getWhatsNewBodyHtml(announcement.id, locale);
+  const bodyHtml = await getWhatsNewBodyHtml(announcement.id, locale, {
+    inApp: await isNativeAppRequest(),
+  });
 
   const category = WHATS_NEW_CATEGORIES[announcement.category];
   const title = t(announcement.titleKey);

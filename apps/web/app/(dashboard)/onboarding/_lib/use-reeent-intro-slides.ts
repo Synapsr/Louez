@@ -8,6 +8,7 @@ import { GlobeIcon, PricingIcon, RewardIcon } from "@louez/ui/icons";
 
 import type { DashboardAccent } from "@/components/dashboard/shared/dashboard-accent";
 import { useInstanceConfig } from "@/components/instance-provider";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 import { useReeentIntro } from "./reeent-intro-context";
 
@@ -30,15 +31,19 @@ export interface ReeentIntroSlide {
  * The explanations the step walks through, in order. Both columns read them:
  * the step renders one at a time, the panel lists their titles as progress.
  * The launch offer and the pricing are Louez Cloud's: an instance that does not
- * bill its stores only explains the two products.
+ * bill its stores only explains the two products. Inside the Louez app the
+ * pricing says what a store costs, not that a subscription can be taken
+ * (lib/native/purchases.ts).
  */
 export const useReeentIntroSlides = (): ReeentIntroSlide[] => {
   const t = useTranslations("onboarding.reeent.panel");
   const format = useFormatter();
   const { cohort, pricing, status } = useReeentIntro();
   const { billingEnabled } = useInstanceConfig();
+  const purchasesAllowed = usePurchasesAllowed();
 
   const isIndividual = status === "individual";
+  const planBullets = purchasesAllowed ? [t("pricing.subscription"), t("pricing.switch")] : [];
   const cohortIsOpen = cohort.remaining > 0;
 
   const products: ReeentIntroSlide = {
@@ -81,7 +86,7 @@ export const useReeentIntroSlides = (): ReeentIntroSlide[] => {
             unit: t("pricing.amountUnit"),
             detail: t("pricing.amountDetail"),
           },
-          bullets: [t("pricing.quietMonth"), t("pricing.subscription"), t("pricing.switch")],
+          bullets: [t("pricing.quietMonth"), ...planBullets],
           note: isIndividual ? t("pricing.individualNote") : undefined,
         }
       : {
@@ -94,7 +99,7 @@ export const useReeentIntroSlides = (): ReeentIntroSlide[] => {
           title: t("pricing.title"),
           amount: pricing.offer ? { value: pricing.offer } : undefined,
           body: t("pricing.details"),
-          bullets: [t("pricing.subscription"), t("pricing.switch")],
+          bullets: planBullets.length > 0 ? planBullets : undefined,
           note: isIndividual ? t("pricing.individualNote") : undefined,
         },
   ];

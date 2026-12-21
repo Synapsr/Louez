@@ -22,6 +22,7 @@ import { WhatsNewLinkCard } from "@/components/dashboard/whats-new-link-card";
 
 import type { ProductImageEnhancePromoReason } from "../hooks/use-product-image-enhance";
 import { AI_CREDITS_RECHARGE_HREF } from "./product-image-credits-hint";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 interface ProductImageEnhancePromoDialogProps {
   open: boolean;
@@ -94,13 +95,15 @@ export function ProductImageEnhancePromoDialog({
           >
             {t("aiEnhancePromoClose")}
           </Button>
-          <Button
-            render={<Link href={AI_CREDITS_RECHARGE_HREF} target="_blank" rel="noreferrer" />}
-            onClick={onClose}
-          >
-            <Coins data-slot="icon" />
-            {t("aiCreditsRecharge")}
-          </Button>
+          <PurchaseEntry>
+            <Button
+              render={<Link href={AI_CREDITS_RECHARGE_HREF} target="_blank" rel="noreferrer" />}
+              onClick={onClose}
+            >
+              <Coins data-slot="icon" />
+              {t("aiCreditsRecharge")}
+            </Button>
+          </PurchaseEntry>
         </DialogFooter>
       </DialogPopup>
     </Dialog>

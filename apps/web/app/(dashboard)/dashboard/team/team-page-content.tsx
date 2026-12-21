@@ -72,6 +72,7 @@ export const TeamPageContent = ({
             <TeamLimitNotice
               title={t("featureNotAvailable")}
               description={t("featureNotAvailableDescription")}
+              inAppDescription={t("featureNotAvailableDescriptionInApp")}
               actionLabel={t("upgradeToPro")}
               plan="pro"
             />
@@ -79,6 +80,10 @@ export const TeamPageContent = ({
             <TeamLimitNotice
               title={t("limitReachedTitle")}
               description={t("limitReachedDescription", {
+                current: limits.current,
+                limit: limits.limit ?? 0,
+              })}
+              inAppDescription={t("limitReachedDescriptionInApp", {
                 current: limits.current,
                 limit: limits.limit ?? 0,
               })}

@@ -121,6 +121,13 @@ export const env = createEnv({
     // NEXT_PUBLIC_APP_URL in the sender when unset.
     VAPID_SUBJECT: z.string().optional(),
 
+    // Native push uses Expo independently of the web VAPID keys.
+    EXPO_ACCESS_TOKEN: z.string().trim().optional(),
+    // The public association routes validate each platform separately.
+    NATIVE_APP_IOS_APP_IDS: z.string().trim().optional(),
+    NATIVE_APP_ANDROID_PACKAGE: z.string().trim().optional(),
+    NATIVE_APP_ANDROID_SHA256: z.string().trim().optional(),
+
     // ===== Tulip Integrations (Optional) =====
     TULIP_API_KEY: z.string().optional(),
     TULIP_API_BASE_URL: z
@@ -467,6 +474,10 @@ export const env = createEnv({
     DISCORD_ADMIN_WEBHOOK_URL: process.env.DISCORD_ADMIN_WEBHOOK_URL,
     VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
     VAPID_SUBJECT: process.env.VAPID_SUBJECT,
+    EXPO_ACCESS_TOKEN: process.env.EXPO_ACCESS_TOKEN,
+    NATIVE_APP_IOS_APP_IDS: process.env.NATIVE_APP_IOS_APP_IDS,
+    NATIVE_APP_ANDROID_PACKAGE: process.env.NATIVE_APP_ANDROID_PACKAGE,
+    NATIVE_APP_ANDROID_SHA256: process.env.NATIVE_APP_ANDROID_SHA256,
     TULIP_API_BASE_URL: process.env.TULIP_API_BASE_URL,
     TULIP_API_KEY: process.env.TULIP_API_KEY,
     TULIP_CALENDLY_URL: process.env.TULIP_CALENDLY_URL,

@@ -19,6 +19,11 @@ import { accountRefusal, allows, type ProcedureScope } from "./permissions";
 import { consumeRateLimit, rateLimitKey } from "./rate-limit";
 import { recordedSetupAction, setupProcedureName } from "./setup-analytics";
 import { demoStoreRefusal, isRefusedOnDemoStore } from "./demo-store-policy";
+import {
+  isNativeAppRequest,
+  isRefusedInNativeApp,
+  nativeAppPurchaseRefusal,
+} from "./native-app-policy";
 
 /** Store row handed to agent-ready procedures. */
 export type ActorStore = typeof stores.$inferSelect;
@@ -323,6 +328,14 @@ export const storeProcedure = authenticated.use(
       (credential.kind !== "session" || isRefusedOnDemoStore(path, meta.capability))
     ) {
       throw demoStoreRefusal();
+    }
+    // No purchase from inside the Louez app (platform/native-app-policy.ts).
+    if (
+      credential.kind === "session" &&
+      isRefusedInNativeApp(path, meta.capability) &&
+      isNativeAppRequest(context.headers)
+    ) {
+      throw nativeAppPurchaseRefusal();
     }
 
     const nextContext = { actor: storeActor, store: store as ActorStore, ports };

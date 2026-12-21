@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useContext, useMemo, useState } from "re
 
 import { ShareModal } from "@/components/dashboard/home/share-modal";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
+import { resolveStoreShareUrl } from "@/lib/util.store-share-url";
 
 interface StoreShareContextValue {
   /** The public address to share; null when there is none yet. */
@@ -44,7 +45,7 @@ export const StoreShareProvider = ({
 }: StoreShareProviderProps) => {
   const { getAbsoluteUrl } = useStorefrontUrl(storeSlug);
   const [isOpen, setIsOpen] = useState(false);
-  const url = isFromReeent ? listingUrl : getAbsoluteUrl();
+  const url = resolveStoreShareUrl({ isFromReeent, listingUrl, storefrontUrl: getAbsoluteUrl() });
   const value = useMemo(() => ({ url, open: () => setIsOpen(true) }), [url]);
 
   return (

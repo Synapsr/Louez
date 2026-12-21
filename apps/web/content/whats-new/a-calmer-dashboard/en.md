@@ -30,7 +30,7 @@ We also made the dashboard easier to read for everyone, following the web access
 - **Analytics**: the pages are now called Sales analytics, Traffic analytics and AI visits.
 - **Settings on mobile**: the list of pages comes first.
 - **Sign-in**: after your email, "Send code" emails you a code. Just below, choose "Use a password" or "Use a passkey" (Face ID, Touch ID or your device's code).
-- **Subscription**: when you reach a limit of your plan, the button takes you straight to the plan that lifts it, on the Subscription page.
+- **Subscription**: when you reach a limit of your plan, the button takes you straight to the plan that lifts it, on the Subscription page. <!-- purchase -->
 
 ## A few new things along the way
 

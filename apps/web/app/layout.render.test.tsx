@@ -27,11 +27,24 @@ let inDemoStore = false;
 mock.module("next/headers", {
   namedExports: {
     headers: async () => requestHeaders,
-    cookies: async () => ({ has: () => false }),
+    cookies: async () => ({ has: () => false, get: () => undefined }),
   },
 });
 mock.module("next/server", { namedExports: { connection: async () => {} } });
-mock.module("next-intl/server", { namedExports: { getLocale: async () => "fr" } });
+mock.module("next-intl/server", {
+  namedExports: { getLocale: async () => "fr", getTranslations: async () => (key: string) => key },
+});
+mock.module("@/lib/native/session-summary.server", {
+  namedExports: {
+    getNativeSessionSummary: async () => ({
+      signedIn: false,
+      userId: null,
+      sessionKey: null,
+      storeId: null,
+      storeUrl: null,
+    }),
+  },
+});
 mock.module("@/lib/demo/demo-request", {
   namedExports: { isDemoRequest: async () => inDemoStore },
 });
@@ -118,5 +131,52 @@ describe("root layout trackers", async () => {
       assert.equal(tree.includes(MarketingTrackers), false);
       assert.equal(tree.includes(PostHogBootstrap), false);
     }
+  });
+});
+
+describe("root layout in the Louez app", async () => {
+  const { NativeShellBridge } = await import("@/components/native/native-shell-bridge");
+  const APP = {
+    "user-agent": "Mozilla/5.0 (Linux; Android 16) LouezApp/1.0.0 (android; protocol 1)",
+  };
+
+  const htmlFor = async (headers: Record<string, string>) => {
+    requestHeaders = new Headers(headers);
+    const { default: RootLayout } = await import("./layout");
+    const elements = elementsIn(await RootLayout({ children: null }));
+    return { elements, html: elements.find(({ type }) => type === "html") };
+  };
+
+  test("the app's page is marked with its platform and carries the shell bridge", async () => {
+    const { elements, html } = await htmlFor(APP);
+    assert.equal(html?.props["data-native-app"], "android");
+    assert.ok(elements.some(({ type }) => type === NativeShellBridge));
+  });
+
+  test("the app's page loads PostHog and no marketing tracker", async () => {
+    const { MarketingTrackers } = await import("@/components/marketing-trackers");
+    const { PostHogBootstrap } = await import("@/components/shared/posthog-bootstrap");
+    const { elements } = await htmlFor(APP);
+    const tree = elements.map(({ type }) => type);
+    assert.equal(tree.includes(MarketingTrackers), false);
+    assert.ok(tree.includes(PostHogBootstrap));
+  });
+
+  test("a store's own host gets no shell bridge, even in the app", async () => {
+    const { elements, html } = await htmlFor({ ...APP, ...STOREFRONT });
+    assert.equal(html?.props["data-native-app"], "android");
+    assert.equal(
+      elements.some(({ type }) => type === NativeShellBridge),
+      false,
+    );
+  });
+
+  test("a browser's page has neither", async () => {
+    const { elements, html } = await htmlFor({});
+    assert.equal(html?.props["data-native-app"], undefined);
+    assert.equal(
+      elements.some(({ type }) => type === NativeShellBridge),
+      false,
+    );
   });
 });

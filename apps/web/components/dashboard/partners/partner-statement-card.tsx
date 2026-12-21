@@ -34,6 +34,7 @@ import {
 import { formatCurrency } from "@louez/utils";
 
 import { useStoreHasPermission } from "@/contexts/store-context";
+import { downloadFile } from "@/lib/native/capabilities";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { partnersMutations, partnersQueries } from "@/lib/queries/partners.queries";
 
@@ -152,13 +153,14 @@ export const PartnerStatementCard = ({
         cancelled: t("states.cancelled"),
       },
     });
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = partnerStatementFileName(partner.code, statement.month);
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    analytics.statementExported();
+    // A download in a browser, the phone's share sheet inside the Louez app.
+    downloadFile(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+      partnerStatementFileName(partner.code, statement.month),
+    ).then(
+      () => analytics.statementExported(),
+      () => toastManager.add({ title: tErrors("generic"), type: "error" }),
+    );
   };
 
   const paidShare = totals.due > 0 ? Math.min(1, Math.max(0, totals.paid / totals.due)) : 0;

@@ -1,3 +1,6 @@
+import { hasNativeBridge } from "@/lib/native/bridge";
+import { openExternal } from "@/lib/native/capabilities";
+
 /** A tab opened from the person's click, before the address it leads to is known. */
 export interface PendingTab {
   /** Sends the tab to `url`; when the browser opened none, this tab goes there instead. */
@@ -11,6 +14,10 @@ export interface PendingTab {
  * back is blocked as a popup. The tab gets no access to this page.
  */
 export function openPendingTab(): PendingTab {
+  // Inside the Louez app no blank tab: the address opens in its browser once known.
+  if (hasNativeBridge()) {
+    return { go: (url) => void openExternal(url), close: () => {} };
+  }
   const tab = window.open("about:blank", "_blank");
   if (tab) tab.opener = null;
   return {

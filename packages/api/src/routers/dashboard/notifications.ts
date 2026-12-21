@@ -3,6 +3,8 @@ import {
   customerNotificationTemplateSchema,
   getCustomerTemplateInputSchema,
   pushSubscriptionSchema,
+  registerNativePushSchema,
+  unregisterNativePushSchema,
   unsubscribePushSchema,
   updateAdminReminderSettingsInputSchema,
   updateCustomerPreferenceInputSchema,
@@ -34,6 +36,10 @@ import {
   subscribePush,
   unsubscribePush,
 } from "../../services/push-notifications";
+import {
+  registerNativePushToken,
+  unregisterNativePushToken,
+} from "../../services/native-push-notifications";
 import { toORPCError } from "../../utils/orpc-error";
 
 const successOutputSchema = z.object({ success: z.literal(true) });
@@ -78,6 +84,53 @@ const unsubscribe = dashboardProcedure
       });
     } catch (error) {
       throw toORPCError(error);
+    }
+  });
+
+// Database errors can include the bound token and device name. Never pass
+// those errors to the generic handler, which logs unexpected exceptions.
+function nativePushError(error: unknown) {
+  return toORPCError(
+    error instanceof ApiServiceError
+      ? error
+      : new ApiServiceError("INTERNAL_SERVER_ERROR", "errors.internalServerError"),
+  );
+}
+
+// Register the Louez native app's push token of this phone for the current
+// user, whatever the store it is sent from, for as long as this session
+// lasts. Same delivery rules as web push: the phone gets the events of every
+// store the user belongs to, as each store's notificationSettings decide.
+const registerNativePush = dashboardProcedure
+  .input(registerNativePushSchema)
+  .output(successOutputSchema)
+  .handler(async ({ context, input }) => {
+    try {
+      const sessionId = context.session.sessionId;
+      if (!sessionId) throw new ApiServiceError("UNAUTHORIZED", "errors.unauthorized");
+      return await registerNativePushToken({
+        db,
+        userId: getSessionUserId(context.session.user?.id),
+        sessionId,
+        input,
+      });
+    } catch (error) {
+      throw nativePushError(error);
+    }
+  });
+
+const unregisterNativePush = dashboardProcedure
+  .input(unregisterNativePushSchema)
+  .output(successOutputSchema)
+  .handler(async ({ context, input }) => {
+    try {
+      return await unregisterNativePushToken({
+        db,
+        userId: getSessionUserId(context.session.user?.id),
+        installationId: input.installationId,
+      });
+    } catch (error) {
+      throw nativePushError(error);
     }
   });
 
@@ -243,6 +296,8 @@ const updateAdminReminderSettings = requirePermission("manage_settings")
 export const dashboardNotificationsRouter = {
   subscribe,
   unsubscribe,
+  registerNativePush,
+  unregisterNativePush,
   list,
   updateSinglePreference,
   getCustomerPreferences,

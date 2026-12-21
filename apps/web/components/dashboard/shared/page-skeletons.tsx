@@ -20,6 +20,8 @@ import { PageHeader, PageHeaderContent } from "@louez/ui/components/page-header"
 import { cn } from "@louez/utils";
 
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import { GroupedListRow } from "@/components/dashboard/shared/grouped-list-row";
+import { GroupedListSection } from "@/components/dashboard/shared/grouped-list-section";
 import {
   LIST_CONTROL,
   LIST_TABLE_FRAME,
@@ -38,7 +40,8 @@ import {
  * - the bar above a list: `ListToolbarSkeleton`;
  * - a list: `DataTableSkeleton` on a computer, `ListCardsSkeleton` on a phone
  *   (`ListSkeleton` puts the two together, switched where the list switches);
- * - a page of settings: `SettingsPageSkeleton`, built of `SettingsSectionSkeleton`s.
+ * - a page of settings: `SettingsPageSkeleton`, built of `SettingsSectionSkeleton`s;
+ * - a group of an iOS-style list (the Menu): `GroupedListSectionSkeleton`.
  *
  * A loading screen composes them in its page's own layout; anything a page has
  * alone (a calendar, a chart) stays in its own file.
@@ -390,4 +393,42 @@ export const SettingsPageSkeleton = ({
       <SettingsSectionSkeleton key={index} title={index > 0} controls={controls} />
     ))}
   </div>
+);
+
+/**
+ * A group of an iOS-style list while it loads, drawn with the real
+ * `GroupedListSection` and `GroupedListRow`: its heading if it has one, then
+ * rows of an icon and a label, or a tile and two lines (`twoLines`: a store,
+ * an account).
+ */
+export const GroupedListSectionSkeleton = ({
+  title = true,
+  rows = 3,
+  twoLines = false,
+}: {
+  title?: boolean;
+  rows?: number;
+  twoLines?: boolean;
+}) => (
+  <GroupedListSection title={title ? <Skeleton as="span" className="h-4 w-28" /> : undefined}>
+    {range(rows).map((row) => (
+      <GroupedListRow
+        key={row}
+        interactive={false}
+        leading={
+          <Skeleton
+            className={cn(
+              "shrink-0",
+              twoLines ? "size-[calc(var(--line-m)+var(--line-s))] corner-m" : "size-5 corner-s",
+            )}
+          />
+        }
+      >
+        <span className="flex min-w-0 flex-col gap-xs">
+          <Skeleton as="span" className={cn("h-4", ["w-32", "w-40", "w-28"][row % 3])} />
+          {twoLines && <Skeleton as="span" className="h-3.5 w-24" />}
+        </span>
+      </GroupedListRow>
+    ))}
+  </GroupedListSection>
 );

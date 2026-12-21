@@ -1,96 +1,88 @@
 <div align="right">
 
-🌐 **Langue**: **Français** | [English](README.md)
+[English](README.md) · **Français**
 
 </div>
 
 <div align="center">
 
-<img src=".github/assets/logo.png" alt="" width="80" height="80">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.png">
+  <img src=".github/assets/logo.png" alt="" width="72" height="72">
+</picture>
 
 # Louez
 
-### La plateforme open-source de gestion de location
+**Le logiciel de location qui s'adapte à votre métier.**
 
-**Arrêtez de payer des abonnements SaaS coûteux. Possédez votre logiciel de location.**
+À l'heure, à la journée ou au week-end, vous fixez vos tarifs.<br>
+Louez réunit vos réservations en ligne et au comptoir dans un seul planning.
 
-[![Docker Pulls](https://img.shields.io/docker/pulls/synapsr/louez?style=for-the-badge&logo=docker)](https://hub.docker.com/r/synapsr/louez)
-[![GitHub Stars](https://img.shields.io/github/stars/Synapsr/Louez?style=for-the-badge&logo=github)](https://github.com/Synapsr/Louez)
-[![License](https://img.shields.io/badge/License-AGPL_v3-blue?style=for-the-badge)](LICENSE)
-[![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
+Open source : utilisez-le sur [Louez Cloud](https://louez.io/fr) ou installez-le sur votre serveur.
 
-[☁️ Cloud](https://louez.io) • [🚀 Auto-hébergé](#-auto-hébergez-en-une-commande) • [✨ Fonctionnalités](#-fonctionnalités) • [📋 Changelog](CHANGELOG.md)
+[![Dernière version](https://img.shields.io/github/v/release/Synapsr/Louez?label=version&color=100E0B)](CHANGELOG.md)
+[![Téléchargements Docker](https://img.shields.io/docker/pulls/synapsr/louez?color=100E0B&logo=docker&logoColor=white)](https://hub.docker.com/r/synapsr/louez)
+[![Licence : AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-100E0B)](LICENSE)
 
-</div>
-
----
-
-## 🎬 Louez en action
-
-<div align="center">
-
-<img src=".github/assets/demo.gif" alt="Un client réserve sur la vitrine, le loueur accepte dans le tableau de bord" width="100%">
-
-_Un client choisit ses dates sur votre vitrine — la demande arrive dans votre tableau de bord_
-
-|                                         Catalogue de la vitrine                                          |                                                     Calendrier des réservations                                                      |                                                      Inventaire                                                       |
-| :------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------: |
-| [<img src=".github/assets/storefront.png" alt="Catalogue de la vitrine">](.github/assets/storefront.png) | [<img src=".github/assets/dashboard-reservations.png" alt="Calendrier des réservations">](.github/assets/dashboard-reservations.png) | [<img src=".github/assets/dashboard-products.png" alt="Gestion des produits">](.github/assets/dashboard-products.png) |
-
-[▶️ Voir la démo complète](demo-fr.mp4) • [☁️ Essayer la version hébergée](https://louez.io)
-
-**⭐ Si Louez peut remplacer un abonnement chez vous, mettez une étoile** — c'est comme ça que le prochain loueur le découvre.
+[Explorer la démo](https://app.louez.io/demo?locale=fr) · [Louez Cloud](https://louez.io/fr) · [Auto-hébergement](#auto-hébergez-en-une-commande) · [Changelog](CHANGELOG.md)
 
 </div>
 
----
+<br>
 
-## 💡 Pourquoi Louez ?
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/screens/home.dark.webp">
+  <img src=".github/assets/screens/home.light.webp" alt="L'accueil du tableau de bord de Louez : demandes en attente, retraits et retours du jour, encaissements, réservations et nouveaux clients du mois" width="100%">
+</picture>
 
-Que vous louiez des appareils photo, des outils, du matériel événementiel ou des véhicules — **Louez** vous offre tout ce dont vous avez besoin pour gérer votre activité de location de manière professionnelle.
+<p align="center"><sub>Votre journée d'un coup d'œil : les demandes à traiter, les retraits et retours du jour, les chiffres du mois</sub></p>
 
-|                            💸 **Aucun frais mensuel**                            |                           🎨 **Belles vitrines**                            |       🔒 **Vos données vous appartiennent**        |
-| :------------------------------------------------------------------------------: | :-------------------------------------------------------------------------: | :------------------------------------------------: |
-| Auto-hébergez gratuitement. Pas d'abonnement, pas de commission par réservation. | Chaque boutique dispose d'un catalogue en ligne personnalisable et élégant. | Votre serveur, votre base de données, vos clients. |
+## Ce qu'est Louez
 
-|                ⚡ **Déployez en minutes**                 |                             🌍 **Multilingue**                             |            📱 **Mobile Ready**             |
-| :-------------------------------------------------------: | :------------------------------------------------------------------------: | :----------------------------------------: |
-| Une commande et c'est en ligne — base de données incluse. | 13 langues intégrées : FR, EN, DE, ES, IT, NL, PL, PT, ZH, JA, RU, ID, KO. | Design responsive pour tous les appareils. |
+Louez est un logiciel de location de matériel pour les loueurs indépendants : vélos, ski et outdoor, événementiel, audiovisuel, outillage, nautisme, puériculture. Il réunit la boutique en ligne, les réservations, le stock, les paiements, les cautions et les contrats.
 
----
-
-## ☁️ Cloud ou Auto-hébergé — À vous de choisir
+Louez a été lancé en 2024 par une équipe installée à Brest qui gère sa propre activité de location. Le code est open source, et Louez Cloud héberge ses données en France et dans l'Union européenne.
 
 <table>
-<tr>
-<td align="center" width="50%">
-
-### ☁️ Louez Cloud
-
-**Vous ne voulez pas gérer de serveurs ?**
-
-Nous gérons pour vous l'hébergement, les mises à jour, les sauvegardes, les emails, les paiements et l'assistant IA.
-
-**[Commencez gratuitement → louez.io](https://louez.io)**
-
-</td>
-<td align="center" width="50%">
-
-### 🖥️ Auto-hébergé
-
-**Vous voulez garder le contrôle ?**
-
-Déployez sur votre propre infrastructure. 100 % gratuit, pour toujours.
-
-**[Déployer maintenant ↓](#-auto-hébergez-en-une-commande)**
-
-</td>
-</tr>
+  <tr>
+    <td width="50%" align="center"><a href=".github/assets/screens/storefront.light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screens/storefront.dark.webp"><img src=".github/assets/screens/storefront.light.webp" alt="La boutique en ligne d'un loueur : les dates à choisir, puis le catalogue"></picture></a><br><sub>Votre boutique en ligne</sub></td>
+    <td width="50%" align="center"><a href=".github/assets/screens/planning.light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screens/planning.dark.webp"><img src=".github/assets/screens/planning.light.webp" alt="Le planning : les réservations de chaque unité sur la semaine"></picture></a><br><sub>Planning par unité</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href=".github/assets/screens/reservations.light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screens/reservations.dark.webp"><img src=".github/assets/screens/reservations.light.webp" alt="La liste des réservations avec leurs statuts, paiements et contrats signés"></picture></a><br><sub>Réservations</sub></td>
+    <td width="50%" align="center"><a href=".github/assets/screens/reservation.light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screens/reservation.dark.webp"><img src=".github/assets/screens/reservation.light.webp" alt="Un dossier de réservation avec ses articles, le paiement, la caution, la facture et le contrat"></picture></a><br><sub>Un dossier de réservation</sub></td>
+  </tr>
 </table>
 
----
+<p align="center"><a href="https://app.louez.io/demo?locale=fr">Explorez la démo</a> dans votre navigateur, sans compte</p>
 
-## 🚀 Auto-hébergez en une commande
+## Pourquoi Louez
+
+- **Un dossier par location.** Paiement, caution et contrat restent sur la même réservation, de la commande au retour.
+- **Le stock en direct.** Chaque unité est suivie : le même vélo ou la même paire de skis ne peut pas être réservé deux fois.
+- **Vos tarifs, à votre façon.** Tarifs dégressifs, saisons, codes promo et une caution par produit.
+- **Un code ouvert.** Vous pouvez vérifier ce que le logiciel fait de vos clients, de vos réservations et de vos contrats, exporter vos données ou passer sur votre propre serveur. Votre outil ne peut pas disparaître du jour au lendemain.
+- **13 langues.** Français, anglais, allemand, espagnol, italien, néerlandais, polonais, portugais, chinois, japonais, russe, indonésien et coréen.
+
+## Cloud ou auto-hébergé
+
+Le même logiciel dans les trois cas, avec toutes les fonctionnalités. Ce qui change, c'est qui gère l'infrastructure.
+
+|                           | Louez Cloud                                   | Auto-hébergé                                      | Accompagné                                           |
+| ------------------------- | --------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------- |
+| Qui le gère               | Notre équipe                                  | Vous                                              | Notre équipe, sur vos serveurs                       |
+| Hébergement               | France et Union européenne                    | Votre serveur                                     | Votre infrastructure                                 |
+| Installation              | En ligne en 2 minutes, rien à installer       | `docker compose up -d`                            | Installé et configuré par notre équipe               |
+| Mises à jour, sauvegardes | Automatiques                                  | Par vous                                          | Par notre équipe                                     |
+| Emails                    | Inclus                                        | Votre serveur SMTP                                | Configurés pour vous                                 |
+| Coût                      | [Voir les tarifs](https://louez.io/fr/tarifs) | 0 €, plus un serveur (5 à 10 € par mois)          | Sur devis                                            |
+|                           | **[Ouvrir ma boutique](https://louez.io/fr)** | **[L'installer](#auto-hébergez-en-une-commande)** | **[Parler à l'équipe](https://louez.io/fr/contact)** |
+
+La formule accompagnée s'adresse aux collectivités, aux réseaux et aux exigences de souveraineté. Sur votre propre serveur, les SMS, l'IA et la téléphonie passent aussi par des fournisseurs que vous branchez vous-même.
+
+<a name="-auto-hébergez-en-une-commande"></a>
+
+## Auto-hébergez en une commande
 
 ```bash
 git clone https://github.com/Synapsr/Louez.git
@@ -98,271 +90,179 @@ cd Louez
 docker compose up -d
 ```
 
-**C'est tout.** Ouvrez [http://localhost:3000](http://localhost:3000), créez votre compte et configurez votre boutique. Votre vitrine est servie à la racine du site ; votre tableau de bord vit sous `/dashboard`.
+Ouvrez [http://localhost:3000](http://localhost:3000), créez votre compte et configurez votre boutique. La boutique en ligne est servie à la racine du site et le tableau de bord sous `/dashboard`.
 
-> Ça a marché du premier coup ? [Mettez une ⭐](https://github.com/Synapsr/Louez) — ça vous coûte un clic, et c'est comme ça que le prochain loueur trouve Louez plutôt qu'un abonnement à 99 €/mois.
+Le [docker-compose.yml](docker-compose.yml) fourni fait tourner tout ce dont Louez a besoin :
 
-Le [docker-compose.yml](docker-compose.yml) fourni est un déploiement complet et autonome :
+- **MySQL 8.4.** Le schéma s'installe tout seul au premier démarrage, et les migrations passent à chaque démarrage.
+- **Stockage des images.** Un bucket MinIO privé, servi par l'application sous `/files` : pas de port en plus, pas de CDN.
+- **Détourage.** Un service privé construit sur `rembg` (licence MIT) détoure les photos produit sans clé d'API.
+- **Aucun secret à générer.** Un secret d'authentification est créé au premier démarrage et conservé dans le volume `louez_data`.
+- **Aucun serveur email requis.** Connectez-vous par mot de passe, et ajoutez un fournisseur SMTP plus tard pour envoyer des emails.
+- **Mode boutique unique.** L'instance héberge votre boutique.
 
-- 🗄️ **Base de données incluse** — MySQL tourne à côté de l'application et le schéma s'installe tout seul au premier démarrage
-- 🖼️ **Stockage d'images inclus** — un bucket MinIO privé, servi par l'application (pas de port supplémentaire, pas de CDN à configurer)
-- 🔑 **Aucun secret à générer** — un secret d'authentification est créé et persisté automatiquement
-- ✉️ **Aucun serveur email requis** — connectez-vous par mot de passe ; branchez n'importe quel fournisseur SMTP plus tard pour activer les emails sortants
-- 🏪 **Mode boutique unique** — l'instance héberge votre boutique, pas un SaaS
+Prévoyez au moins 2 Go de RAM pour l'ensemble, 4 Go pour être à l'aise en production. Le service de détourage occupe environ 450 Mo une fois chargé.
 
-### Utiliser votre propre domaine
+### Mettre à jour
 
-Placez un reverse proxy (Caddy, Nginx, Traefik) avec TLS devant le port 3000 et définissez deux variables dans un fichier `.env` à côté du compose :
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Les migrations s'appliquent au démarrage de l'application. Les images sont publiées par version (`3.0.0`, `3.0`, `3`) et en `latest`. Pour rester sur une version majeure, définissez `LOUEZ_IMAGE_TAG=3` dans un fichier `.env` à côté du compose. Chaque version indique dans le [changelog](CHANGELOG.md) ce que les auto-hébergeurs doivent savoir.
+
+### Votre propre domaine
+
+Placez un reverse proxy avec TLS (Caddy, Nginx, Traefik) devant le port 3000 et définissez deux variables dans le fichier `.env` :
 
 ```bash
 NEXT_PUBLIC_APP_URL="https://locations.exemple.fr"
 AUTH_URL="https://locations.exemple.fr"
 ```
 
-### Déploiement en un clic
+### Panneaux d'hébergement et déploiement en un clic
 
-Vous préférez un panneau d'hébergement à un terminal ? Louez démarre en un clic — l'application et la base de données ensemble (le blueprint Render déploie aussi un stockage d'images MinIO privé ; sur Heroku, l'envoi d'images reste désactivé tant que vous n'avez pas configuré votre propre bucket S3) :
+Le Compose fourni s'importe dans **EasyPanel, Dokploy, Coolify, CapRover ou Portainer** et déploie ensemble l'application, MySQL, MinIO et le service de détourage. L'image publiée `synapsr/louez` tourne aussi seule en mode boutique unique avec une base MySQL ; le détourage demande alors le service compagnon `synapsr/louez-background-removal`.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Synapsr/Louez)
 [![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/Synapsr/Louez)
 
-Ou importez le `docker-compose.yml` fourni dans **EasyPanel, Dokploy, Coolify, CapRover ou Portainer**. L'image publiée `synapsr/louez` fonctionne aussi seule en mode boutique unique — fournissez une base MySQL et les variables ci-dessus et elle démarre partout. Voir [.env.example](.env.example) pour toute la surface de configuration (stockage S3, SMTP, Stripe, etc.).
+Le blueprint Render déploie l'application, MySQL et un stockage MinIO privé. Sur Heroku, l'envoi d'images reste désactivé tant que vous n'avez pas configuré votre propre bucket S3. Aucun des deux n'inclut le service de détourage.
 
-### Déploiements multi-boutiques
+### Plusieurs boutiques sur une instance
 
-Louez peut aussi tourner en plateforme multi-boutiques (comme [louez.io](https://louez.io)) : un sous-domaine pour le tableau de bord, un sous-domaine par boutique. Définissez `LOUEZ_MODE=platform` ainsi que les variables de domaine documentées dans [.env.example](.env.example).
-
-> ⬆️ **Vous mettez à jour un auto-hébergement multi-boutiques existant ?** Ajoutez `LOUEZ_MODE=platform` à votre environnement pour conserver le routage par sous-domaines — les nouvelles images démarrent par défaut en mode boutique unique.
-
----
-
-## ✨ Fonctionnalités
-
-### 📊 Tableau de bord complet
-
-Tout ce qu'il faut pour gérer votre activité de location au même endroit.
-
-|     | Fonctionnalité   | Ce qu'elle apporte                                                 |
-| :-: | ---------------- | ------------------------------------------------------------------ |
-| 📦  | **Produits**     | Gérez l'inventaire avec images, tarifs flexibles et suivi du stock |
-| 📅  | **Réservations** | Gérez les demandes, les statuts, les départs et les retours        |
-| 🗓️  | **Calendrier**   | Vue semaine/mois de toutes vos réservations                        |
-| 👥  | **Clients**      | Base clients complète avec historique                              |
-| 📈  | **Statistiques** | Chiffre d'affaires, meilleurs produits, taux d'occupation          |
-| 📄  | **Contrats**     | Contrats PDF générés automatiquement                               |
-| ✉️  | **Emails**       | Confirmations, rappels et notifications automatiques               |
-| 👨‍👩‍👧‍👦  | **Équipe**       | Invitez vos collaborateurs avec des permissions par rôle           |
-
-### 🛍️ Des vitrines élégantes
-
-Chaque activité de location dispose de sa propre boutique en ligne à son image.
-
-- 🎨 **Personnalisation** — Logo, couleurs, thème clair/sombre
-- 📱 **Catalogue produits** — Grille filtrable avec disponibilité en temps réel
-- 🛒 **Panier** — Choix des dates, quantités, tarification dynamique
-- ✅ **Commande** — Formulaire client, récapitulatif, acceptation des CGV
-- 👤 **Espace client** — Connexion sans mot de passe, suivi des réservations
-- 📜 **Pages légales** — Conditions générales éditables
-
-### 🤖 Assistant IA
-
-Louez embarque une couche IA complète qui travaille pour votre boutique en continu.
-
-- 💬 **Conseiller IA sur la vitrine** — un assistant de chat sur votre boutique qui recommande le bon matériel depuis votre catalogue en direct, vérifie la vraie disponibilité aux dates du client, répond aux questions sur vos horaires et conditions, et accompagne les visiteurs jusqu'à la réservation. Vous le briefez en langage naturel, comme un nouvel employé.
-- 📞 **Réceptionniste vocal IA** — un assistant qui répond à la ligne téléphonique de votre boutique : il traite les questions sur les produits, les prix et la disponibilité, prend des _demandes_ de réservation que vous validez depuis le tableau de bord, envoie un récapitulatif SMS à l'appelant et peut transférer vers un humain. Choisissez sa voix (avec pré-écoute), sa langue (8 disponibles), et s'il répond à tous les appels ou seulement hors horaires d'ouverture. Vous pouvez même obtenir un numéro de téléphone sans quitter le tableau de bord.
-- 🎛️ **Un seul panneau de contrôle** — configurez les deux assistants, réécoutez les conversations et les appels, et voyez quels échanges se sont transformés en réservations.
-
-L'assistant IA est disponible immédiatement sur **[Louez Cloud](https://louez.io)**. Les auto-hébergeurs peuvent connecter leurs propres fournisseurs d'IA et de téléphonie — la configuration se trouve dans [.env.example](.env.example).
-
----
-
-## 🛠️ Environnement de développement
-
-Envie de personnaliser ou de contribuer ? Voici comment lancer le projet en local :
-
-```bash
-# Cloner le dépôt
-git clone https://github.com/Synapsr/Louez.git
-cd Louez
-
-# Installer les dépendances
-pnpm install
-
-# Configurer l'environnement (crée .env.local à la racine et dans apps/web)
-cp .env.example .env.local
-cp apps/web/.env.example apps/web/.env.local
-
-# Initialiser la base de données
-pnpm db:push
-
-# Lancer le serveur de développement
-pnpm dev
-```
-
-Ouvrez [http://localhost:3000](http://localhost:3000) 🎉
-
----
-
-## 🏗️ Stack technique
-
-Construit avec des technologies modernes et éprouvées :
-
-|     | Technologie        | Rôle                                                 |
-| :-: | ------------------ | ---------------------------------------------------- |
-| ⚡  | **Next.js 16**     | Framework React avec App Router                      |
-| 📘  | **TypeScript**     | Développement typé                                   |
-| 🎨  | **Tailwind CSS 4** | Styles utilitaires                                   |
-| 🧩  | **Base UI**        | Primitives UI accessibles                            |
-| 🗄️  | **Drizzle ORM**    | Requêtes typées vers la base (MySQL)                 |
-| 🔐  | **better-auth**    | Authentification (mot de passe, codes email, Google) |
-| ✉️  | **React Email**    | Templates d'emails soignés                           |
-| 📄  | **React PDF**      | Génération des contrats                              |
-| 🌍  | **next-intl**      | Internationalisation                                 |
-
----
-
-## 📖 Documentation
-
-- [Guide d'ajout d'intégrations](docs/integrations/adding-an-integration.md)
+Louez peut aussi faire tourner plusieurs boutiques, comme [louez.io](https://louez.io/fr) : un sous-domaine pour le tableau de bord et un par boutique. Définissez `LOUEZ_MODE=platform` et les variables de domaine documentées dans [.env.example](.env.example). Les images démarrent en mode boutique unique : une instance multi-boutiques existante a besoin de `LOUEZ_MODE=platform` pour garder ses sous-domaines.
 
 <details>
-<summary><strong>📋 Variables d'environnement</strong></summary>
+<summary><strong>Variables d'environnement</strong></summary>
 
-Le déploiement docker-compose fourni configure toutes les variables requises pour vous. Pour un déploiement personnalisé :
+<br>
 
-| Variable                                | Requise | Description                                                                        |
-| --------------------------------------- | :-----: | ---------------------------------------------------------------------------------- |
-| `DATABASE_URL`                          |   ✅    | Chaîne de connexion MySQL                                                          |
-| `NEXT_PUBLIC_APP_URL`                   |   ✅    | URL publique de votre application                                                  |
-| `NEXT_PUBLIC_APP_DOMAIN`                |   ✅    | Domaine public de votre application                                                |
-| `AUTH_URL`                              |   ✅    | URL de connexion (généralement l'URL de l'application)                             |
-| `AUTH_SECRET`                           |         | Secret aléatoire (généré automatiquement par le compose)                           |
-| `S3_*`                                  |         | Stockage S3-compatible pour les images (MinIO inclus dans le compose)              |
-| `LOUEZ_MODE`                            |         | `standalone` (défaut) ou `platform` (routage multi-boutiques)                      |
-| `LOUEZ_BILLING`                         |         | `off` (défaut) : l'instance ne facture aucune boutique. `cloud` sert à Louez Cloud |
-| `LOUEZ_HOSTED_BY`                       |         | Vide (défaut) : vous hébergez l'instance. `lumycloud` sert à Louez Cloud           |
-| `LOUEZ_SEARCH_INDEXING`                 |         | `on` (défaut) : boutiques indexables. `off` cache une instance de préproduction    |
-| `SMTP_*`                                |         | Emails sortants — optionnel ; les fonctions email se désactivent proprement        |
-| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` |         | Connexion Google — optionnel                                                       |
-| `STRIPE_*`                              |         | Paiements en ligne — optionnel ; la vitrine bascule en mode demande de réservation |
+Le Compose fourni définit toutes les variables requises. Pour un déploiement personnalisé :
 
-Les intégrations avancées (fournisseurs d'IA, téléphonie, SMS, analytics, synchronisation calendrier…) sont documentées dans [.env.example](.env.example) et [apps/web/.env.example](apps/web/.env.example).
+| Variable                                | Requise | Description                                                                             |
+| --------------------------------------- | :-----: | --------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                          |   Oui   | Chaîne de connexion MySQL                                                               |
+| `NEXT_PUBLIC_APP_URL`                   |   Oui   | URL publique de votre application                                                       |
+| `NEXT_PUBLIC_APP_DOMAIN`                |   Oui   | Domaine public de votre application                                                     |
+| `AUTH_URL`                              |   Oui   | URL de connexion (généralement l'URL de l'application)                                  |
+| `AUTH_SECRET`                           |         | Secret aléatoire (généré par le déploiement Compose)                                    |
+| `S3_*`                                  |         | Stockage S3-compatible pour les images (MinIO dans le déploiement Compose)              |
+| `LOUEZ_MODE`                            |         | `standalone` (défaut) ou `platform` (plusieurs boutiques, routage par sous-domaine)     |
+| `LOUEZ_BILLING`                         |         | `off` (défaut) : l'instance ne facture aucune boutique                                  |
+| `LOUEZ_SEARCH_INDEXING`                 |         | `on` (défaut) : boutiques indexables. `off` cache une instance de préproduction         |
+| `LOUEZ_IMAGE_TAG`                       |         | Tag d'image utilisé par le Compose (`latest` par défaut)                                |
+| `BACKGROUND_REMOVAL_API_TOKEN`          |         | Jeton Bearer partagé quand le service de détourage est joignable publiquement           |
+| `AI_IMAGE_OPENAI_API_KEY`               |         | Amélioration GPT Image optionnelle ; le détourage local est inclus                      |
+| `SMTP_*`                                |         | Emails sortants. Optionnel : sans lui, les fonctions email se désactivent               |
+| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` |         | Connexion Google. Optionnel                                                             |
+| `STRIPE_*`                              |         | Paiements en ligne. Optionnel : sans lui, la boutique prend des demandes de réservation |
+
+Ouvrez le tableau de bord sur `NEXT_PUBLIC_APP_URL` (ou `AUTH_URL`) ou sur une origine listée dans `BETTER_AUTH_TRUSTED_ORIGINS` (séparées par des virgules). L'assistant intégré refuse les requêtes venues d'une autre origine, et le serveur journalise l'origine refusée.
+
+Les fournisseurs d'IA, la téléphonie, les SMS, les analytics et la synchronisation des calendriers sont documentés dans [.env.example](.env.example) et [apps/web/.env.example](apps/web/.env.example).
 
 </details>
 
+## Fonctionnalités
+
+**Boutique en ligne.** Votre catalogue avec la disponibilité en direct, un panier avec dates et quantités, et une commande avec paiement en ligne ou demande de réservation. Votre logo et vos couleurs, en clair et en sombre. Un widget de réservation pour le site que vous avez déjà. Un espace client où vos clients suivent, paient et prolongent leurs locations.
+
+**Réservations et stock.** Un accueil qui s'ouvre sur les départs et les retours du jour et regroupe ceux restés en attente des jours précédents. Un calendrier et un planning. Variantes, accessoires et consommables. Livraison, et plusieurs lieux de retrait. États des lieux au départ et au retour avec photos, comparés côte à côte.
+
+**Paiements et documents.** Paiement en ligne et empreinte de caution avec Stripe, ou paiement sur place en espèces, par carte, virement ou chèque. Contrats générés en PDF et signés par le client. Fiches de préparation à imprimer.
+
+**Clients et équipe.** Fiches clients avec leur historique, et collaborateurs invités avec des permissions par rôle. Notifications par email, SMS, Discord et push. Statistiques de chiffre d'affaires et d'occupation.
+
+**Louez IA.** Un conseiller en ligne sur votre boutique recommande le matériel de votre catalogue en direct et vérifie la disponibilité aux dates du client. Un agent téléphonique IA répond à votre ligne en 8 langues, prend des demandes de réservation que vous validez, et peut passer la main à une personne. Un assistant s'ouvre à côté de n'importe quelle page du tableau de bord avec ⌘J. En auto-hébergement, vous branchez vos propres fournisseurs d'IA et de téléphonie.
+
+**Pour les développeurs.** Une [API REST](https://app.louez.io/api/v1/docs) (`/api/v1`), un serveur MCP (`/api/mcp`) pour Claude, ChatGPT et d'autres agents, et un client en ligne de commande dans [packages/cli](packages/cli/README.md). Synchronisation Google Agenda et ICS, et assurance Tulip.
+
+**Sur tous les écrans.** Une version téléphone avec une barre en bas de l'écran, une application installable, la connexion par clé d'accès (passkey), et un contraste et une navigation au clavier qui suivent les WCAG.
+
+## Développement
+
+Il vous faut Node.js 22 ou plus récent, pnpm 10 et une base MySQL 8.
+
+```bash
+git clone https://github.com/Synapsr/Louez.git
+cd Louez
+pnpm install
+
+cp .env.example .env.local
+cp apps/web/.env.example apps/web/.env.local
+cp packages/db/.env.example packages/db/.env   # DATABASE_URL pour les outils de schéma
+
+pnpm db:migrate:run   # créer le schéma
+pnpm dev:web          # http://localhost:3000
+```
+
 <details>
-<summary><strong>📁 Structure du projet</strong></summary>
+<summary><strong>Structure du projet</strong></summary>
 
 ```
 louez/
 ├── apps/
-│   ├── web/               # Application Next.js (dashboard + vitrines + API)
-│   │   ├── app/           # Routes App Router
-│   │   ├── components/    # Composants dashboard & vitrine
-│   │   ├── lib/           # Logique métier, email, PDF, IA
-│   │   └── messages/      # Traductions i18n (13 langues)
-│   └── voice-relay/       # Pont vocal streaming optionnel (réceptionniste IA)
+│   ├── web/                 # Application Next.js : tableau de bord, boutiques, API, MCP
+│   ├── voice-relay/         # Pont vocal en streaming pour l'agent téléphonique IA
+│   └── background-removal/  # Service de détourage (rembg)
 ├── packages/
-│   ├── api/               # Routeurs & services oRPC
-│   ├── auth/              # Configuration better-auth
-│   ├── db/                # Schéma & migrations Drizzle (MySQL)
-│   ├── email/             # Transport & templates email
-│   ├── ui/                # Composants UI partagés
-│   └── ...                # types, utils, validations, pdf, config
-└── docker/                # Dockerfiles de production & entrypoint
+│   ├── api/                 # Routeurs et services oRPC
+│   ├── auth/                # Configuration better-auth
+│   ├── db/                  # Schéma et migrations Drizzle (MySQL)
+│   ├── cli/                 # Client en ligne de commande de l'API REST
+│   ├── mcp/                 # Serveur MCP
+│   ├── voice/               # Transport vocal partagé de l'agent téléphonique
+│   ├── email/  pdf/  ui/    # Emails, contrats, composants partagés
+│   └── ...                  # config, types, utils, validations
+└── docker/                  # Dockerfiles de production et entrypoint
 ```
 
 </details>
 
 <details>
-<summary><strong>🔧 Scripts disponibles</strong></summary>
+<summary><strong>Scripts</strong></summary>
 
 ```bash
-pnpm dev          # Serveur de développement
-pnpm build        # Build de production
-pnpm --filter @louez/web start  # Serveur de production (après pnpm build)
-pnpm lint         # Linter
-pnpm format       # Formatage du code
-pnpm type-check   # Vérification des types du monorepo
-pnpm test         # Lancer toutes les suites de tests
-pnpm db:push      # Synchroniser le schéma vers la base
-pnpm db:studio    # Ouvrir Drizzle Studio
-pnpm db:generate  # Générer les migrations
-pnpm db:migrate   # Exécuter les migrations
+pnpm dev:web        # Lancer l'application web en développement
+pnpm build          # Build de production
+pnpm check          # Lint, audit des doublons et vérification des types
+pnpm format:check   # Vérifier le formatage
+pnpm test           # Toutes les suites de tests
+pnpm db:migrate:run # Appliquer les migrations en attente
+pnpm db:generate    # Générer une migration depuis le schéma
+pnpm db:studio      # Ouvrir Drizzle Studio
 ```
 
 </details>
 
----
+**Stack :** Next.js 16, TypeScript, Tailwind CSS 4, Base UI, oRPC, Drizzle ORM avec MySQL, better-auth, React Email, React PDF, next-intl, dans un monorepo pnpm et Turborepo.
 
-## 🤝 Contribuer
+Pour aller plus loin : [architecture de l'API et des agents](docs/architecture/api-and-agents.md), [agent téléphonique IA](docs/ai-phone-receptionist.md), [ajouter une intégration](docs/integrations/adding-an-integration.md) (en anglais).
 
-Les contributions sont les bienvenues ! Voici comment aider :
+## Contribuer
 
-- 🐛 **Signaler des bugs** — Un problème ? Dites-le nous
-- 💡 **Proposer des fonctionnalités** — Une idée ? Ouvrez une discussion
-- 🔧 **Soumettre des PRs** — Les contributions de code sont bienvenues
-- 📖 **Améliorer la doc** — Aidez les autres à démarrer
+Les signalements de bugs, traductions, corrections de documentation et fonctionnalités sont les bienvenus. Lisez d'abord [CONTRIBUTING.md](CONTRIBUTING.md). En bref :
 
-### Workflow de développement
+- Ouvrez une issue avant tout ce qui dépasse la correction d'un bug.
+- Signez chaque commit (`git commit -s`), selon le [DCO](DCO).
+- Lancez `pnpm check`, `pnpm format:check` et `pnpm test` avant d'ouvrir une pull request.
 
-```bash
-# Fork & clone
-git clone https://github.com/VOTRE_USERNAME/louez.git
+Pour signaler une vulnérabilité, écrivez à [security@louez.io](mailto:security@louez.io) plutôt que d'ouvrir une issue. Voir [SECURITY.md](SECURITY.md).
 
-# Créer une branche
-git checkout -b feature/super-fonctionnalite
+## Licence
 
-# Modifier & committer
-git commit -m 'Ajoute une super fonctionnalité'
+Louez est sous licence **GNU AGPLv3** ([LICENSE](LICENSE)). Vous pouvez l'utiliser, y compris commercialement, le modifier et l'héberger. Si vous modifiez Louez et le proposez à des tiers via un réseau, vous partagez vos modifications sous la même licence.
 
-# Pousser & ouvrir une PR
-git push origin feature/super-fonctionnalite
-```
+« Louez » et le logo Louez sont des marques de Synapsr. La licence couvre le code, pas la marque.
 
----
+**Ressources tierces.** Le tableau de bord utilise des icônes [Nucleo](https://nucleoapp.com) © Nucleo. Elles ne sont pas couvertes par la licence de ce dépôt et nécessitent une [licence Nucleo](https://nucleoapp.com/license) valide. Les icônes ne sont pas incluses dans le dépôt : elles proviennent des packages npm officiels [`nucleo-glass`](https://www.npmjs.com/package/nucleo-glass) et [`nucleo-ui-outline-18`](https://www.npmjs.com/package/nucleo-ui-outline-18) à l'installation. Ne les extrayez pas et ne les réutilisez pas hors de l'application. Les contributeurs gardent le total sous 100, avec un usage centralisé dans `packages/ui/src/icons/`, et chaque personne qui auto-héberge Louez reste responsable de la conformité de son usage. L'image de détourage inclut [`rembg`](https://github.com/danielgatis/rembg) sous licence MIT et le [modèle `isnet-general-use` de DIS/IS-Net](https://github.com/xuebinqin/DIS) sous licence Apache 2.0. Leurs attributions figurent dans [NOTICE](NOTICE).
 
-## 🔒 Sécurité
-
-Vous avez trouvé une vulnérabilité ? Merci de la signaler de manière responsable.
-
-📧 **Email** : [security@louez.io](mailto:security@louez.io)
-
-Voir [SECURITY.md](SECURITY.md) pour notre politique de sécurité complète.
-
----
-
-## 📄 Licence
-
-**GNU AGPLv3** — voir [LICENSE](LICENSE). Louez est un logiciel libre et open source.
-
-✅ Libre d'utilisation, d'auto-hébergement et de modification — pour toujours
-✅ **Usage commercial libre** — faites tourner votre activité de location dessus
-✅ Contributions bienvenues
-↩️ Si vous modifiez Louez et le proposez à des tiers via un réseau, partagez vos modifications sous AGPL
-
-> **Marque** : « Louez » et le logo Louez sont des marques de Synapsr. L'AGPL couvre le code, pas la marque.
-
-### Ressources tierces
-
-Le dashboard utilise des icônes [Nucleo](https://nucleoapp.com) © Nucleo — voir [NOTICE](NOTICE). Elles ne sont **pas** couvertes par la licence de ce dépôt et nécessitent une [licence Nucleo](https://nucleoapp.com/license) valide. Les sources ne sont pas incluses dans le dépôt : elles proviennent des packages npm officiels [`nucleo-glass`](https://www.npmjs.com/package/nucleo-glass) et [`nucleo-ui-outline-18`](https://www.npmjs.com/package/nucleo-ui-outline-18) à l'installation. N'extrayez pas et ne réutilisez pas ces icônes hors de l'application. Les contributeurs doivent garder le total sous 100, avec un usage centralisé dans `packages/ui/src/icons/` ; chaque personne qui auto-héberge Louez reste responsable de la conformité de son usage.
-
-L'image de détourage inclut [`rembg`](https://github.com/danielgatis/rembg) sous licence MIT et le [modèle `isnet-general-use` de DIS/IS-Net](https://github.com/xuebinqin/DIS) sous licence Apache 2.0. Leurs attributions figurent dans [NOTICE](NOTICE).
-
----
+<br>
 
 <div align="center">
 
-### ⭐ Mettez une étoile sur GitHub !
-
-Si Louez aide votre activité, montrez-le avec une étoile.
-
-[![Star on GitHub](https://img.shields.io/github/stars/Synapsr/Louez?style=social)](https://github.com/Synapsr/Louez)
-
----
-
-**Construit avec ❤️ par [Synapsr](https://github.com/synapsr)**
-
-[Signaler un bug](https://github.com/Synapsr/Louez/issues) • [Proposer une fonctionnalité](https://github.com/Synapsr/Louez/discussions) • [Documentation](#-documentation)
+Fait à Brest par [Synapsr](https://github.com/Synapsr) · [louez.io](https://louez.io/fr) · [Signaler un bug](https://github.com/Synapsr/Louez/issues) · [Proposer une fonctionnalité](https://github.com/Synapsr/Louez/discussions)
 
 </div>

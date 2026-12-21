@@ -1,6 +1,7 @@
 "use server";
 
 import { refuseOnDemoStore } from "@/lib/demo/refuse-on-demo-store";
+import { refuseInNativeApp } from "@/lib/native/purchase-guard.server";
 
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -145,6 +146,10 @@ export async function provisionVoiceNumber(input: {
   // A demo store (lib/demo) never reaches a provider from here.
   const demoRefusal = await refuseOnDemoStore();
   if (demoRefusal) return demoRefusal;
+  // A rented number is paid in credits every month: never from the Louez app
+  // (lib/native/purchases.ts). Linking a number the store owns stays open.
+  const nativeRefusal = await refuseInNativeApp();
+  if (nativeRefusal) return nativeRefusal;
   const auth = await authorizeProvisioning();
   if (!auth.ok) return { error: auth.error };
   const { store, plan } = auth;

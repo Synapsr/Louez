@@ -35,6 +35,7 @@ import {
   Label,
   Switch,
   Textarea,
+  toastManager,
 } from "@louez/ui";
 import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
@@ -45,6 +46,8 @@ import { usePosterLogo } from "@/components/dashboard/visibility/use-poster-logo
 import { useVisibilityAnalytics } from "@/components/dashboard/visibility/use-visibility-analytics";
 import { useStore } from "@/contexts/store-context";
 import { withVisitSource } from "@/lib/visibility/util.visit-source";
+import { hasNativeBridge } from "@/lib/native/bridge";
+import { downloadFile, shareLink } from "@/lib/native/capabilities";
 
 const COPIED_FEEDBACK_MS = 1800;
 const QR_EXPORT_SIZE = 480;
@@ -156,6 +159,7 @@ export function ShareModal({
   const t = useTranslations("dashboard.home.share");
   const tShare = useTranslations("dashboard.visibility.share");
   const tEmail = useTranslations("dashboard.emailContact");
+  const tErrors = useTranslations("errors");
   const { storeId } = useStore();
   const analytics = useVisibilityAnalytics(storeId);
   const qrUrl = withVisitSource(storeUrl, "qr");
@@ -187,7 +191,9 @@ export function ShareModal({
     // Touch devices only: on a desktop the channels below already cover it,
     // and a second "share" entry there only blurs the choice.
     setCanNativeShare(
-      typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches,
+      // Inside the Louez app the share sheet comes through the app.
+      hasNativeBridge() ||
+        (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches),
     );
   }, []);
 
@@ -213,11 +219,9 @@ export function ShareModal({
   };
 
   const handleNativeShare = async () => {
-    try {
-      await navigator.share({ title: storeName, text: message, url: storeUrl });
-    } catch {
-      // Dismissed by the user: nothing to do.
-    }
+    // The app's share sheet inside the Louez app, the browser's elsewhere;
+    // dismissed by the user: nothing to do.
+    await shareLink({ title: storeName, text: message, url: storeUrl });
   };
 
   // The plain code, drawn when the sheet opens.
@@ -288,10 +292,14 @@ export function ShareModal({
       ctx.fillStyle = "white";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(image, QR_EXPORT_PADDING, QR_EXPORT_PADDING, QR_EXPORT_SIZE, QR_EXPORT_SIZE);
-      const anchor = document.createElement("a");
-      anchor.download = `qr-code-${toFileSlug(storeName)}.png`;
-      anchor.href = canvas.toDataURL("image/png");
-      anchor.click();
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        // A download in a browser, the phone's share sheet inside the Louez app.
+        downloadFile(blob, `qr-code-${toFileSlug(storeName)}.png`).catch((error: unknown) => {
+          log.warn({ action: "share_modal_qr_download_failed", error: String(error) });
+          toastManager.add({ title: tErrors("generic"), type: "error" });
+        });
+      }, "image/png");
     };
     image.src = code;
   };

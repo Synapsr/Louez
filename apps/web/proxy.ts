@@ -40,6 +40,8 @@ import {
 } from "@/lib/utils/signup-origin";
 import { LOGIN_CALLBACK_PATH_HEADER } from "@/lib/utils/util.url";
 import { readPublicEnvRuntime, type PublicEnv } from "@/lib/validators/validator.public-env";
+import { applyNativeAppCachePolicy } from "@/lib/native/cache-policy";
+import { markNativeAppSession } from "@/lib/native/marker-cookie";
 
 // =============================================================================
 // CONFIGURATION
@@ -152,6 +154,8 @@ const DASHBOARD_ROUTES = [
   "/multi-store",
   "/admin", // platform-admin area (gated in its layout)
   "/demo", // the browser demo, never a storefront slug
+  "/account/delete", // how to delete a Louez account, and its e-mail's confirmation
+  "/account-deleted",
 ];
 
 /** A route owns its path and descendants, never another segment sharing its prefix. */
@@ -169,6 +173,15 @@ function isDashboardRoute(pathname: string): boolean {
  */
 function isStaticAsset(pathname: string): boolean {
   return pathname.startsWith("/_next") || pathname.startsWith("/favicon") || pathname.includes(".");
+}
+
+/** API routes, the PostHog ingest proxy and static assets: no page, passed through untouched. */
+function isPassThroughPath(pathname: string): boolean {
+  return (
+    hasRouteSegmentPrefix(pathname, "/api") ||
+    hasRouteSegmentPrefix(pathname, "/ingest") ||
+    isStaticAsset(pathname)
+  );
 }
 
 function createInternalRewriteUrl(request: NextRequest, pathname: string) {
@@ -508,8 +521,20 @@ function isAbsentLouezTerms(pathname: string): boolean {
   return pathname === LOUEZ_TERMS_PATH && !isBillingEnabled();
 }
 
+/**
+ * A page the Louez app may show (the dashboard host's, the handoffs): its WebView is
+ * remembered in a cookie (lib/native/marker-cookie.ts), which keeps off APIs, files,
+ * storefronts and publicly cached answers.
+ */
+function withNativeAppMarker(request: NextRequest, response: NextResponse): NextResponse {
+  markNativeAppSession(request, response);
+  return response;
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const response = await routeRequest(request);
+  // A page is rendered for a browser or for the Louez app: no cache mixes them.
+  if (!isPassThroughPath(request.nextUrl.pathname)) applyNativeAppCachePolicy(request, response);
   // A staging instance (LOUEZ_SEARCH_INDEXING=off): every answer stays out of search.
   if (!isSearchIndexingEnabled()) response.headers.set("X-Robots-Tag", NO_INDEX_DIRECTIVE);
   return response;
@@ -554,7 +579,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
     response.headers.set("Referrer-Policy", "no-referrer");
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
-    return response;
+    return withNativeAppMarker(request, response);
   }
 
   // -----------------------------------------------------------------------------
@@ -562,12 +587,14 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   // -----------------------------------------------------------------------------
   // /ingest must reach the next.config.ts rewrites untouched: rewriting it to
   // /{slug}/ingest on storefront subdomains 404s every PostHog capture call.
-  if (
-    hasRouteSegmentPrefix(pathname, "/api") ||
-    hasRouteSegmentPrefix(pathname, "/ingest") ||
-    isStaticAsset(pathname)
-  ) {
-    return NextResponse.next({ request: { headers: routingHeaders(request) } });
+  if (isPassThroughPath(pathname)) {
+    const headers = routingHeaders(request);
+    // The analytics proxy hands the request to PostHog: neither the session's
+    // cookies nor the page it came from (a renter's search) go with it.
+    if (hasRouteSegmentPrefix(pathname, "/ingest")) {
+      for (const name of ["cookie", "authorization", "referer"]) headers.delete(name);
+    }
+    return NextResponse.next({ request: { headers } });
   }
 
   const publicEnv = getRuntimePublicEnv();
@@ -592,11 +619,14 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   // deliberately absent here — the referral program is platform machinery.
   if (isStandaloneMode()) {
     if (isDashboardRoute(pathname)) {
-      return withRuntimeSecurityHeaders(
-        createActiveStoreSwitch(request) ??
-          NextResponse.next({ request: { headers: routingHeaders(request) } }),
-        pathname,
-        publicEnv,
+      return withNativeAppMarker(
+        request,
+        withRuntimeSecurityHeaders(
+          createActiveStoreSwitch(request) ??
+            NextResponse.next({ request: { headers: routingHeaders(request) } }),
+          pathname,
+          publicEnv,
+        ),
       );
     }
 
@@ -605,10 +635,13 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
       // Fresh install: no onboarded store yet. Fall through to the dashboard
       // root, which walks the visitor to /login and /onboarding.
       if (isAbsentLouezTerms(pathname)) return notFoundResponse(pathname, publicEnv);
-      return withRuntimeSecurityHeaders(
-        NextResponse.next({ request: { headers: routingHeaders(request) } }),
-        pathname,
-        publicEnv,
+      return withNativeAppMarker(
+        request,
+        withRuntimeSecurityHeaders(
+          NextResponse.next({ request: { headers: routingHeaders(request) } }),
+          pathname,
+          publicEnv,
+        ),
       );
     }
 
@@ -650,11 +683,19 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   if (subdomain === dashboardSubdomain || (isLocalhost && !subdomain)) {
     if (isAbsentLouezTerms(pathname)) return notFoundResponse(pathname, publicEnv);
     const storeSwitch = createActiveStoreSwitch(request);
-    if (storeSwitch) return withRuntimeSecurityHeaders(storeSwitch, pathname, publicEnv);
-    return withRuntimeSecurityHeaders(
-      captureAcquisition(request, createDashboardResponse(request), host, appDomain),
-      pathname,
-      publicEnv,
+    if (storeSwitch) {
+      return withNativeAppMarker(
+        request,
+        withRuntimeSecurityHeaders(storeSwitch, pathname, publicEnv),
+      );
+    }
+    return withNativeAppMarker(
+      request,
+      withRuntimeSecurityHeaders(
+        captureAcquisition(request, createDashboardResponse(request), host, appDomain),
+        pathname,
+        publicEnv,
+      ),
     );
   }
 

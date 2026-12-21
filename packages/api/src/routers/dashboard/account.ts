@@ -1,7 +1,9 @@
 import { getProfileInput, getProfileOutput } from "../../contracts/account";
+import { setAiDataConsentInput, setAiDataConsentOutput } from "../../contracts/ai-data-consent";
 import { dismissNoticeInput, dismissNoticeOutput } from "../../contracts/dismissed-notices";
 import { accountProcedure } from "../../platform/procedures";
 import { getAccountProfile } from "../../services/account-profile";
+import { setAiDataConsent as recordAiDataConsent } from "../../services/ai-data-consent";
 import { dismissNotice as closeNotice } from "../../services/dismissed-notices";
 
 /**
@@ -54,7 +56,20 @@ const dismissNotice = preferences
     }),
   }));
 
+/**
+ * Records, or withdraws, the user's consent to send a feature's data to an AI
+ * provider: the Louez app asks for it before the feature's first use.
+ */
+const setAiDataConsent = preferences
+  .meta({ capability: "ui.setAiDataConsent" })
+  .input(setAiDataConsentInput)
+  .output(setAiDataConsentOutput)
+  .handler(async ({ context, input }) => ({
+    consents: await recordAiDataConsent({ userId: context.actor.credential.userId, ...input }),
+  }));
+
 export const dashboardAccountRouter = {
   getProfile,
   dismissNotice,
+  setAiDataConsent,
 };

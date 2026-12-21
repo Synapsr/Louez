@@ -201,6 +201,8 @@
     "verifying": "正在验证...",
     "or": "或",
     "loginTitle": "欢迎回来",
+    "welcomeTitle": "欢迎使用 Louez",
+    "welcomeDescription": "登录，或在几分钟内创建您的租赁商店。",
     "loginDescription": "登录以继续管理您的预订和商店。",
     "reeentLoginTitle": "欢迎来到 <logos></logos>",
     "reeentLoginDescription": "reeent 是店面，Louez 是您的工具：预订、付款和日历都在这里处理。如果您没有帐户，我们将为您创建一个帐户。",
@@ -600,7 +602,8 @@
             }
           },
           "trust": {
-            "cost": "可随时停用 · <link>查看我的额度余额</link>"
+            "cost": "可随时停用 · <link>查看我的额度余额</link>",
+            "reversible": "可随时停用"
           }
         },
         "voice": {
@@ -609,7 +612,8 @@
           "steps": {
             "number": {
               "title": "选择号码",
-              "description": "新号码，或从现有线路转接。"
+              "description": "新号码，或从现有线路转接。",
+              "descriptionInApp": "从现有线路转接。"
             },
             "brief": {
               "title": "像培训新员工一样设定",
@@ -811,9 +815,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "团队成员不可用",
       "featureNotAvailableDescription": "团队成员不包含在您当前的计划中。升级到专业版以邀请成员加入您的团队。",
+      "featureNotAvailableDescriptionInApp": "团队成员不包含在您当前的计划中。",
       "upgradeToPro": "升级到专业版",
       "limitReachedTitle": "达到限制",
       "limitReachedDescription": "您正在使用 {limit} 团队成员中的 {current}。升级以添加更多。",
+      "limitReachedDescriptionInApp": "您正在使用当前计划中 {limit} 名团队成员中的 {current} 名。",
       "upgradeForMore": "添加更多",
       "invitationLinkCopied": "邀请链接已复制——电子邮件未配置，直接分享",
       "googleAccessReminder": "当成员离开时，还要检查他们的 Google Search Console 访问权限。将他们从 Louez 中删除并不会撤销他们的 Google 访问权限。",
@@ -908,11 +914,14 @@
         "sent": "{count, plural, =0 {本月尚未发送} other {本月已发送 # 条}}",
         "sentIn": "{month}发送的短信",
         "gaugeLabel": "套餐：剩余 {left} 条，共 {limit} 条。已购额度：{credits} 条。",
+        "gaugeLabelInApp": "套餐：剩余 {left} 条，共 {limit} 条。已获额度：{credits} 条。",
         "plan": "本月套餐",
         "planDetail": "剩余 {left} / {limit}，{date} 重置",
         "prepaid": "已购额度",
+        "prepaidInApp": "已获额度",
         "prepaidDetail": "{count} 条，永不过期",
-        "topups": "{count, plural, other {# 次充值}}"
+        "topups": "{count, plural, other {# 次充值}}",
+        "topupsInApp": "历史记录"
       },
       "log": {
         "title": "发送记录",
@@ -997,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "充值历史",
+        "titleInApp": "额度记录",
         "description": "您的短信积分购买",
+        "descriptionInApp": "添加到您店铺的短信额度",
         "date": "日期",
         "quantity": "数量",
         "total": "总计",
@@ -1007,6 +1018,7 @@
           "refunded": "已退款"
         },
         "totalPurchased": "购买总额",
+        "totalReceivedInApp": "获得总额",
         "totalSpent": "总支出"
       }
     },
@@ -1185,6 +1197,16 @@
       "visibilityPartners": "合作伙伴",
       "menu": "菜单"
     },
+    "menu": {
+      "groups": {
+        "activity": "动态",
+        "store": "店铺与目录"
+      },
+      "signOut": {
+        "title": "要退出吗？",
+        "description": "您需要重新登录才能在此设备上访问您的店铺。"
+      }
+    },
     "multiStore": {
       "title": "多店",
       "description": "您的概述 {count,plural,one{# 商店} other{# 商店}}",
@@ -1226,6 +1248,7 @@
       "locked": {
         "title": "多门店汇总概览",
         "description": "一站式查看总营收并对比各门店表现。需要至少一家门店订阅 Ultra 方案。",
+        "descriptionInApp": "一站式查看总营收并对比各门店表现。您门店的方案不包含此功能。",
         "upgrade": "升级到 Ultra 方案",
         "backToStore": "返回门店"
       }
@@ -1702,6 +1725,7 @@
         "aiCreditsLearnMoreLink": "查看我的 AI 学分",
         "aiCreditsExhaustedTitle": "没有足够的人工智能学分",
         "aiCreditsExhaustedDescription": "照片增强已暂停：您的余额不再覆盖单张照片。充值您的积分以恢复。",
+        "aiCreditsExhaustedDescriptionInApp": "照片增强已暂停：您的余额已不足以处理一张照片。",
         "aiCreditsRecharge": "充值",
         "aiChoiceTitle": "我们应该如何处理这张照片？",
         "aiChoiceDescription": "选择一个外观 - 之后您可以随时更改它。",
@@ -5775,6 +5799,7 @@
         "error": "保存设置时出错",
         "locked": {
           "title": "解锁评论助推器",
+          "titleInApp": "评论助推器不包含在您当前的方案中",
           "description": "收集更多评论并将其显示在您的店面上",
           "upgrade": "升级到专业版"
         },
@@ -5801,7 +5826,9 @@
         "searchFailed": "搜索未成功，请稍后再试。",
         "lockedAutomation": {
           "title": "解锁自动评价邀约",
+          "titleInApp": "自动评价邀约不包含在您当前的方案中",
           "description": "使用 Pro 或 Ultra 方案，在每次归还后自动发送邮件或短信邀请评价。",
+          "descriptionInApp": "在每次归还后自动发送邮件或短信邀请评价。",
           "upgrade": "升级到 Pro 方案"
         }
       },
@@ -5816,6 +5843,7 @@
           "emailStatus": "始终开启",
           "emailDetail": "发送至您的账户邮箱",
           "smsCredits": "{remaining} / {total} 条额度",
+          "smsUnlimited": "短信不限量",
           "edit": "编辑",
           "add": "添加号码",
           "notConnected": "未连接",
@@ -7038,7 +7066,9 @@
         "refresh": {
           "title": "链接已过期",
           "description": "设置链接已过期。请从设置中重试。",
-          "backToSettings": "返回设置"
+          "backToSettings": "返回设置",
+          "resumeDescription": "新链接已准备好：从上次中断的地方继续设置您的 Stripe 账户。",
+          "resume": "继续设置 Stripe"
         },
         "flowExplanation": {
           "title": "预约流程",
@@ -7196,6 +7226,9 @@
           "blockedTitle": "帐户尚无法删除",
           "blockedDescription": "您拥有的商店还有其他会员。将它们从“团队”页面中删除，或联系支持人员以转让所有权。",
           "blockedStore": "{name} — {count,plural,one{# 其他成员} other{# 其他成员}}",
+          "blockedOpenTeam": "打开其团队",
+          "blockedTransfer": "如需改为将门店交给其中一位成员，请使用您帐户的邮箱地址写信至 <link>{email}</link>，申请转移其所有权。",
+          "blockedThen": "当您拥有的门店不再有其他成员时，请返回此处删除您的帐户。",
           "genericError": "无法开始删除。再试一次。",
           "invalidLink": "该链接无效、已过期或已被使用。从帐户设置启动新请求。",
           "confirmPageTitle": "最终确认",
@@ -8303,8 +8336,11 @@
       "limits": {
         "rate_limit_minute": "您发送消息的速度过快。请一分钟后再试。",
         "rate_limit_hour": "您已达到每小时消息限制。升级以获得更多对话。",
+        "rate_limit_hourInApp": "您已达到每小时消息限制。请稍后再试。",
         "rate_limit_day": "您已用完今天的所有消息。升级以保持对话继续。",
+        "rate_limit_dayInApp": "您已用完今天的所有消息。请明天再试。",
         "upgradeRequired": "AI Assistant 适用于 Pro 和 Ultra 套餐。解锁它可以提高您的工作效率。",
+        "upgradeRequiredInApp": "AI Assistant 不包含在您当前的套餐中。",
         "upgrade": "升级"
       },
       "suggestions": {
@@ -8427,7 +8463,8 @@
       "visibility": "让客户找到你",
       "visibilityAi": "让 AI 找到你",
       "analyticsAi": "AI 访问",
-      "visibilityPartners": "合作伙伴"
+      "visibilityPartners": "合作伙伴",
+      "menu": "菜单"
     },
     "notificationsCenter": {
       "title": "通知",
@@ -8555,6 +8592,8 @@
       "description": "积分为您的店面人工智能顾问提供支持。",
       "lowBalance": "低",
       "lowBalanceHint": "您的 AI 积分即将耗尽。充值以便让顾问随时为您的客户服务。",
+      "lowBalanceHintInApp": "您的 AI 积分即将耗尽。",
+      "emptyBalanceHintInApp": "您的 AI 额度已用完：顾问和语音代理将不再回复您的客户。",
       "topupSuccess": "付款成功 - 您的积分已添加。",
       "topupCancelled": "付款已取消。",
       "unlimited": "无限",
@@ -9222,6 +9261,27 @@
         "description": "在此账户收到的付款仍保留在该账户中，其退款从该账户的余额中扣除。您的新付款将进入您自己的 Stripe 账户。",
         "open": "打开我原来的 Stripe 空间",
         "badge": "原 Stripe 账户"
+      }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "AI 助手",
+        "title": "使用助手之前",
+        "description": "为了回答您，Louez 会将您输入的内容以及助手为此读取的店铺数据（商品、预订、数据，以及您询问的客户的信息）发送给 {provider}。{provider} 使用这些数据撰写回答。"
+      },
+      "productImages": {
+        "label": "照片优化",
+        "title": "优化照片之前",
+        "description": "为了优化照片，Louez 会将照片发送给 {provider}，由其返回处理后的图片。请避免使用有人物出现的照片。"
+      },
+      "notice": "在您同意之前不会发送任何内容。您可以随时在菜单中更改选择。",
+      "privacy": "隐私政策",
+      "agree": "同意并继续",
+      "notNow": "暂不",
+      "error": "无法保存您的选择，请重试。",
+      "menu": {
+        "title": "发送给 AI 的数据",
+        "provider": "发送给 {provider}"
       }
     }
   },
@@ -11037,6 +11097,7 @@
       "themeLight": "光",
       "themeDark": "黑暗",
       "logoDropTitle": "将徽标拖到此处，或<browse>浏览文件</browse>",
+      "logoPickTitle": "选择您的标志",
       "customColor": "自定义",
       "hexLabel": "十六进制代码"
     },
@@ -11706,7 +11767,8 @@
       "lineHasReturns": "已有归还记录的明细不能删除。请先取消其归还。",
       "unitReturned": "此单件已归还，不能移除或替换。请先取消其归还。",
       "tooManyUnits": "分配的单件多于此明细仍在外的数量。"
-    }
+    },
+    "nativeAppPurchaseUnavailable": "此操作在应用中不可用。"
   },
   "welcome": {
     "hello": "欢迎来到 Louez，{name}",
@@ -11796,6 +11858,30 @@
         "title": "数据安全",
         "body": "我们采取适当的技术和组织措施来保护您的数据免遭丢失、未经授权的访问、更改或披露：通信加密、访问控制、定期备份和欧盟境内的安全托管。"
       }
+    },
+    "accountDeletion": {
+      "title": "删除您的 Louez 帐户",
+      "intro": "您可以随时删除您的 Louez 帐户。以下说明删除方法以及您的数据将如何处理。",
+      "signedInAs": "当前登录帐户：{email}。",
+      "signInPrompt": "请登录要删除的帐户以开始。",
+      "signIn": "登录以继续",
+      "howTitle": "如何删除您的帐户",
+      "howSignIn": "登录后选择“删除帐户”：可在本页面、控制台的“我的帐户”中，或在 Louez 应用的“菜单 → 我的帐户”中进行。",
+      "howConfirm": "如您愿意，可告诉我们原因，然后输入帐户的电子邮箱地址进行确认。",
+      "howEmail": "在登录状态下打开我们通过电子邮件发送的链接，并进行最后一次确认。在此之前不会删除任何内容。",
+      "howPassword": "输入您当前的密码：帐户将立即被删除。",
+      "howSharedStore": "如果您拥有的门店仍有其他成员，需要先移交或清空：在门店的“团队”页面移除其成员，或写信至 <link>{email}</link>，申请将所有权转移给其中一位成员。",
+      "howNoAccess": "您也可以写信至 <link>{email}</link> 行使删除权。",
+      "deletedTitle": "将被删除的内容",
+      "deletedAccount": "您的帐户：个人资料、登录方式和会话。",
+      "deletedStores": "您拥有的每家门店及其活动数据：商品、预订、客户、检查记录、文件和统计数据，包括其开具或收到的发票。如需保留，请先导出。",
+      "deletedServices": "Louez 为这些门店与其他服务建立的连接（如在线支付、日历或电话号码）将被关闭或撤销。",
+      "deletedAnalytics": "您的使用分析和支持档案将被清除。",
+      "deletedMemberships": "您将退出仅以成员身份加入的门店：这些门店的数据仍归其所有。",
+      "keptTitle": "保留的内容及期限",
+      "keptBilling": "法律要求保留的 Louez 账单记录将移至访问受限的独立档案，在财政年度结束后保留十年，然后删除。",
+      "keptBackups": "备份副本绝不会恢复到活动系统中，并按其自身的到期周期清除。",
+      "keptReason": "如果您告诉我们离开的原因，您的回答将以匿名方式保存。"
     }
   },
   "platformAdmin": {
@@ -12484,6 +12570,15 @@
       "title": "预订已显示在商家后台",
       "description": "查看顾客信息、待准备的装备、付款情况和押金。",
       "cta": "在商家后台查看"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "无法在应用中打开此文件，请重试。",
+    "planManagedOutside": "你的套餐无法在应用中管理。",
+    "push": {
+      "blocked": "已在此手机上屏蔽",
+      "deniedDetail": "通知已关闭。请在手机设置中允许通知以接收提醒。",
+      "openSettings": "打开设置"
     }
   }
 }

@@ -1,9 +1,11 @@
 import { supplementalMessages } from "@/lib/i18n/supplemental-messages";
 /**
- * Localized Web Push payload builders, mirroring the admin SMS/Discord template
- * approach: one title per event dispatchNotification can push. The admin
+ * Localized web and native push payloads, mirroring the admin SMS/Discord template
+ * approach: one title per event dispatchNotification can push. The native
+ * variant keeps payment details off the phone's lock screen. The admin
  * reminders go through dispatchAdminReminder, which has no push channel.
  */
+import { dashboardPath } from "@louez/api/platform/links";
 import type { NotificationEventType } from "@louez/types";
 import { formatCurrencyForSms } from "@louez/utils";
 
@@ -140,19 +142,57 @@ const PUSH_TITLES: Record<EmailLocale, Record<PushEventType, string>> = {
 const isPushEvent = (eventType: NotificationEventType): eventType is PushEventType =>
   eventType !== "reservation_reminder_pickup" && eventType !== "reservation_reminder_return";
 
+const isPaymentEvent = (eventType: PushEventType) =>
+  eventType === "payment_received" ||
+  eventType === "payment_failed" ||
+  eventType === "payment_disputed";
+
+// What a payment push to the app says instead of the customer and the amount.
+const PAYMENT_DETAILS_IN_APP: Record<EmailLocale, string> = {
+  fr: "Ouvrez la réservation pour voir le détail.",
+  en: "Open the reservation to see the details.",
+  de: "Öffnen Sie die Reservierung, um die Details zu sehen.",
+  es: "Abra la reserva para ver los detalles.",
+  it: "Apri la prenotazione per vedere i dettagli.",
+  nl: "Open de reservering om de details te bekijken.",
+  pl: "Otwórz rezerwację, aby zobaczyć szczegóły.",
+  pt: "Abra a reserva para ver os detalhes.",
+  zh: "打开预订查看详情。",
+  ja: "予約を開いて詳細を確認してください。",
+  ru: "Откройте бронирование, чтобы увидеть подробности.",
+  id: "Buka reservasi untuk melihat detailnya.",
+  ko: "예약을 열어 자세한 내용을 확인하세요.",
+};
+
+const HOUR = 60 * 60;
+const DAY = 24 * HOUR;
+
+/**
+ * How long Expo keeps trying a phone that is off or out of reach, in seconds,
+ * instead of weeks: a request or a payment problem waits for an answer for a
+ * day, and the news of a change already made is stale after an hour.
+ */
+const NATIVE_PUSH_TTL: Record<PushEventType, number> = {
+  reservation_new: DAY,
+  reservation_cancelled: DAY,
+  payment_failed: DAY,
+  payment_disputed: DAY,
+  reservation_confirmed: HOUR,
+  reservation_rejected: HOUR,
+  reservation_picked_up: HOUR,
+  reservation_completed: HOUR,
+  payment_received: HOUR,
+};
+
 export function buildAdminPushPayload(
   eventType: NotificationEventType,
   ctx: NotificationContext,
   locale: EmailLocale,
-): PushPayload | null {
+): (PushPayload & { url: string }) | null {
   if (!isPushEvent(eventType) || !ctx.reservation) return null;
 
-  const isPayment =
-    eventType === "payment_received" ||
-    eventType === "payment_failed" ||
-    eventType === "payment_disputed";
   const amount =
-    isPayment && ctx.payment
+    isPaymentEvent(eventType) && ctx.payment
       ? formatCurrencyForSms(ctx.payment.amount, paymentCurrencyOf(ctx))
       : formatCurrencyForSms(ctx.reservation.totalAmount, reservationCurrencyOf(ctx));
   const customerName = ctx.customer
@@ -163,7 +203,33 @@ export function buildAdminPushPayload(
   return {
     title: `${ctx.store.name} · ${title}`,
     body: bodyParts.join(" · "),
-    url: `/dashboard/reservations/${ctx.reservation.id}`,
+    url: dashboardPath(
+      ctx.store,
+      `/dashboard/reservations/${encodeURIComponent(ctx.reservation.id)}`,
+    ),
     tag: `reservation-${ctx.reservation.id}`,
+  };
+}
+
+/**
+ * The push to the Louez app, which iOS and Android show on the lock screen
+ * and which goes through Expo, Apple and Google: a payment says what happened
+ * and opens the reservation, without the customer's name or the amount. A
+ * reservation keeps the web push's body, which the owner needs to answer it.
+ */
+export function buildAdminNativePushPayload(
+  eventType: NotificationEventType,
+  ctx: NotificationContext,
+  locale: EmailLocale,
+): { title: string; body: string; url: string; ttl: number } | null {
+  const payload = buildAdminPushPayload(eventType, ctx, locale);
+  if (!payload || !isPushEvent(eventType)) return null;
+  return {
+    title: payload.title,
+    body: isPaymentEvent(eventType)
+      ? (PAYMENT_DETAILS_IN_APP[locale] ?? PAYMENT_DETAILS_IN_APP.en)
+      : payload.body,
+    url: payload.url,
+    ttl: NATIVE_PUSH_TTL[eventType],
   };
 }

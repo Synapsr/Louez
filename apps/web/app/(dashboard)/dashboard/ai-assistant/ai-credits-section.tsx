@@ -17,6 +17,7 @@ import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-se
 import type { AiCreditPackage } from "@/lib/plans";
 
 import { updateAiCreditsAutoTopup } from "./credit-actions";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 export type AiCreditsHistoryRow = {
   id: string;
@@ -66,6 +67,7 @@ export function AiCreditsSection({
   const fmtPrice = (cents: number) =>
     format.number(cents / 100, { style: "currency", currency: "EUR" });
   const [modalOpen, setModalOpen] = useState(false);
+  const purchasesAllowed = usePurchasesAllowed();
 
   const [autoEnabled, setAutoEnabled] = useState(autoTopup.enabled);
   const [autoThreshold, setAutoThreshold] = useState(String(autoTopup.thresholdCredits || ""));
@@ -79,7 +81,8 @@ export function AiCreditsSection({
   const hasMonthlyAllowance = monthlyIncludedCredits !== null && monthlyIncludedCredits > 0;
   const totalAvailable = isUnlimited ? null : (monthlyRemainingCredits ?? 0) + prepaidCredits;
   const isLow = totalAvailable !== null && totalAvailable < LOW_BALANCE_CREDITS;
-  const canTopup = packages.length > 0;
+  // No recharge inside the Louez app (lib/native/purchases.ts): the balance stays.
+  const canTopup = packages.length > 0 && purchasesAllowed;
 
   const handleSaveAutoTopup = async () => {
     setSaving(true);
@@ -177,7 +180,9 @@ export function AiCreditsSection({
         {isLow && (
           <div className="bg-warning/6 ring-warning/15 flex items-start gap-l corner-l px-l py-l ring-1 ring-inset">
             <AlertTriangle className="text-warning mt-xxs h-4 w-4 shrink-0" />
-            <p className="text-muted-foreground text-body-s">{t("lowBalanceHint")}</p>
+            <p className="text-muted-foreground text-body-s">
+              {t(purchasesAllowed ? "lowBalanceHint" : "lowBalanceHintInApp")}
+            </p>
           </div>
         )}
 

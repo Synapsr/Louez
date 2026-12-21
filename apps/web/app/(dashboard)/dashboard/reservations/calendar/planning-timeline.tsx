@@ -685,6 +685,7 @@ export function PlanningTimeline({
       <div
         ref={scrollerRef}
         data-reservations-planning-scroll
+        data-native-scroll-root
         onScroll={handleScroll}
         className="bg-card relative min-h-0 flex-1 overflow-auto overscroll-x-contain overscroll-y-none corner-m edge-s select-none"
       >

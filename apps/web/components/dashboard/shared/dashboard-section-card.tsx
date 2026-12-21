@@ -55,7 +55,9 @@ export const DashboardSectionCard = ({
       {icon && (
         <DashboardIconTile icon={icon} accent={accent === "failed" ? "failed" : "neutral"} />
       )}
-      <div className="min-w-0 flex-1">
+      {/* Never narrower than its longest word (no « Aujo… » on a phone): the
+          action gives way and wraps instead. */}
+      <div className="flex-1">
         {/* Wraps rather than truncates: section titles get long once translated. */}
         <CardTitle className="line-clamp-2 text-body-l">{title}</CardTitle>
         {description && (
@@ -64,7 +66,7 @@ export const DashboardSectionCard = ({
           </CardDescription>
         )}
       </div>
-      {action && <div className="flex shrink-0 items-center gap-m">{action}</div>}
+      {action && <div className="flex flex-wrap items-center justify-end gap-m">{action}</div>}
     </CardHeader>
     <CardPanel
       className={cn(

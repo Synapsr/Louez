@@ -1,3 +1,6 @@
+import { hasNativeBridge } from "@/lib/native/bridge";
+import { downloadFile } from "@/lib/native/capabilities";
+
 function getDownloadFilename(response: Response, fallback: string): string {
   const contentDisposition = response.headers.get("Content-Disposition");
   const encodedFilename = contentDisposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
@@ -16,6 +19,11 @@ function getDownloadFilename(response: Response, fallback: string): string {
 
 export async function triggerExportDownload(response: Response, fallback: string): Promise<void> {
   const blob = await response.blob();
+  // Inside the Louez app the file goes to the phone's share sheet or preview.
+  if (hasNativeBridge()) {
+    await downloadFile(blob, getDownloadFilename(response, fallback));
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
 
