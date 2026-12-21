@@ -6,6 +6,7 @@ import { toastManager } from "@louez/ui";
 
 import type { NativeSessionSummary } from "@/lib/native/session-summary";
 
+import { NativePageMotion } from "./native-page-motion";
 import { useNativeAppEvents } from "./use-native-app-events";
 import { useNativeChromeSignal } from "./use-native-chrome-signal";
 import { useNativeHapticMoments } from "./use-native-haptic-moments";
@@ -25,7 +26,8 @@ interface NativePageBridgeProps {
  * The page's side of the Louez app (lib/native/protocol.ts), on the app's own
  * pages only (NativeShellBridge): it reports the page, its chrome, its
  * overlays and its scroll to the app, answers the app's events, and routes
- * files and outside links to the phone. Renders nothing.
+ * files and outside links to the phone. It renders only the sentinel that
+ * slides pages in and out (NativePageMotion).
  */
 export const NativePageBridge = ({ session, labels }: NativePageBridgeProps) => {
   const onDownloadFailed = useCallback(
@@ -41,5 +43,5 @@ export const NativePageBridge = ({ session, labels }: NativePageBridgeProps) => 
   useNativeLinkRouting(onDownloadFailed);
   useNativeHapticMoments();
 
-  return null;
+  return <NativePageMotion />;
 };

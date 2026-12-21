@@ -129,6 +129,126 @@
   }
 }
 
+/* Page motion (components/native/native-page-motion.tsx): a page the user
+   opens slides in as an app's do, and back out when they return; the
+   document's root snapshot moves, the native tab bar stays. iOS pushes over
+   the page it leaves, which shifts by a third and dims; Android shifts and
+   fades through, as Material's shared axis. Without the attribute (a refresh,
+   a redirect) nothing here applies. */
+[data-native-app]::view-transition {
+  /* Taps reach the new page while it settles. */
+  pointer-events: none;
+}
+[data-native-app]::view-transition-old(*.native-page-motion),
+[data-native-app]::view-transition-new(*.native-page-motion) {
+  animation: none;
+  opacity: 0;
+}
+[data-native-app][data-native-page-motion]::view-transition-old(root),
+[data-native-app][data-native-page-motion]::view-transition-new(root) {
+  /* Two opaque screens over each other: no additive blend where they overlap. */
+  mix-blend-mode: normal;
+}
+[data-native-app="ios"][data-native-page-motion="push"]::view-transition-old(root) {
+  animation: 420ms cubic-bezier(0.32, 0.72, 0, 1) both native-page-recede;
+}
+[data-native-app="ios"][data-native-page-motion="push"]::view-transition-new(root) {
+  animation: 420ms cubic-bezier(0.32, 0.72, 0, 1) both native-page-enter-from-end;
+  box-shadow: 0 0 24px rgb(0 0 0 / 0.14);
+}
+[data-native-app="ios"][data-native-page-motion="pop"]::view-transition-old(root) {
+  z-index: 1;
+  animation: 420ms cubic-bezier(0.32, 0.72, 0, 1) both native-page-leave-to-end;
+  box-shadow: 0 0 24px rgb(0 0 0 / 0.14);
+}
+[data-native-app="ios"][data-native-page-motion="pop"]::view-transition-new(root) {
+  animation: 420ms cubic-bezier(0.32, 0.72, 0, 1) both native-page-return;
+}
+[data-native-app="android"][data-native-page-motion="push"]::view-transition-old(root) {
+  animation:
+    300ms cubic-bezier(0.2, 0, 0, 1) both native-page-shift-to-start,
+    90ms linear both native-page-fade-out;
+}
+[data-native-app="android"][data-native-page-motion="push"]::view-transition-new(root) {
+  animation:
+    300ms cubic-bezier(0.2, 0, 0, 1) both native-page-shift-from-end,
+    210ms linear 90ms both native-page-fade-in;
+}
+[data-native-app="android"][data-native-page-motion="pop"]::view-transition-old(root) {
+  animation:
+    300ms cubic-bezier(0.2, 0, 0, 1) both native-page-shift-to-end,
+    90ms linear both native-page-fade-out;
+}
+[data-native-app="android"][data-native-page-motion="pop"]::view-transition-new(root) {
+  animation:
+    300ms cubic-bezier(0.2, 0, 0, 1) both native-page-shift-from-start,
+    210ms linear 90ms both native-page-fade-in;
+}
+/* Reduce motion: the page fades, it never travels. */
+@media (prefers-reduced-motion: reduce) {
+  [data-native-app][data-native-page-motion]::view-transition-old(root) {
+    z-index: auto;
+    box-shadow: none;
+    animation: 150ms linear both native-page-fade-out;
+  }
+  [data-native-app][data-native-page-motion]::view-transition-new(root) {
+    box-shadow: none;
+    animation: 150ms linear both native-page-fade-in;
+  }
+}
+@keyframes native-page-enter-from-end {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes native-page-leave-to-end {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes native-page-recede {
+  to {
+    transform: translateX(-30%);
+    filter: brightness(0.9);
+  }
+}
+@keyframes native-page-return {
+  from {
+    transform: translateX(-30%);
+    filter: brightness(0.9);
+  }
+}
+@keyframes native-page-shift-to-start {
+  to {
+    transform: translateX(-8%);
+  }
+}
+@keyframes native-page-shift-from-end {
+  from {
+    transform: translateX(8%);
+  }
+}
+@keyframes native-page-shift-to-end {
+  to {
+    transform: translateX(8%);
+  }
+}
+@keyframes native-page-shift-from-start {
+  from {
+    transform: translateX(-8%);
+  }
+}
+@keyframes native-page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes native-page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* A page without the dashboard's header that paints its own ground
    (`data-page-ground` on its screen-high block: the preparation sheet's
    stone) runs it under the status bar, so the band there takes the page's
