@@ -68,3 +68,27 @@ for (const trade of DEMO_VERTICAL_KEYS) {
     }
   });
 }
+
+test("the ski and event shops read in English outside French, with nothing left untranslated", () => {
+  for (const trade of ["ski", "evenementiel"] as const) {
+    const french = browserCatalog(trade, "fr");
+    for (const locale of ["en", "de", "ja"] as const) {
+      const catalog = browserCatalog(trade, locale);
+      assert.equal(catalog.products.length, french.products.length);
+      catalog.products.forEach((product, index) => {
+        assert.notEqual(product.name, french.products[index].name, product.id);
+        assert.notEqual(
+          catalog.descriptions[product.id],
+          french.descriptions[product.id],
+          product.id,
+        );
+      });
+      catalog.categories.forEach((category, index) => {
+        assert.equal(category.id, french.categories[index].id);
+        if (category.id !== "Skis" && category.id !== "Snowboard") {
+          assert.notEqual(category.name, french.categories[index].name, category.id);
+        }
+      });
+    }
+  }
+});
