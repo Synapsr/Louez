@@ -2,7 +2,8 @@ import "@/lib/testing/install-dom";
 
 import assert from "node:assert/strict";
 import { afterEach, before, beforeEach, mock, test } from "node:test";
-import { act, useState, type ReactNode } from "react";
+import { act, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
@@ -10,6 +11,7 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReportAiContentInput } from "@louez/api/contracts/ai-content-reports";
 import { toastManager } from "@louez/ui";
 
+import { closesChatPanel } from "@/components/dashboard/ai-chat/util.chat-dock";
 import { enableMockTimers, mount, pressKey, tick, typeInto } from "@/lib/testing/dom";
 import messages from "@/messages/en.json";
 
@@ -264,4 +266,38 @@ test("each photo of the viewer is its own report: the next one starts unreported
   await tick(500);
   assert.equal(trigger().textContent?.trim(), words.action);
   assert.equal(trigger().disabled, false);
+});
+
+test("Escape in the report closes it, never the copilot's panel it was opened from", async () => {
+  // The dock's panel (chat-dock.tsx) closes on Escape typed inside it. The
+  // dialog claims its Escape; a portal that would let it bubble through
+  // React's tree to the panel is still not the panel's.
+  let panelClosed = 0;
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (closesChatPanel(event)) panelClosed += 1;
+  };
+  const elsewhere = document.createElement("div");
+  document.body.append(elsewhere);
+  renderTree(
+    <aside onKeyDown={onKeyDown}>
+      <AiReportButton target={{ surface: "assistant_chat", content: ANSWER }} />
+      {createPortal(<input aria-label="portaled field" />, elsewhere)}
+    </aside>,
+  );
+  await openDialog();
+  const popup = document.querySelector<HTMLElement>('[role="dialog"]');
+  assert.ok(popup);
+  pressKey(reasonRadio(words.reasons.offensive), "Escape");
+  await tick(500);
+  assert.equal(document.querySelector('[role="dialog"]'), null, "the report closed");
+  assert.equal(panelClosed, 0, "the panel stays open");
+
+  const portaled = elsewhere.querySelector("input");
+  assert.ok(portaled);
+  pressKey(portaled, "Escape");
+  assert.equal(panelClosed, 0, "a key from a portal is not the panel's");
+
+  // In the panel itself, Escape still closes it.
+  pressKey(trigger(), "Escape");
+  assert.equal(panelClosed, 1);
 });
