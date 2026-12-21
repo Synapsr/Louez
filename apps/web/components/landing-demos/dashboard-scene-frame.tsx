@@ -1,47 +1,67 @@
 "use client";
 import { useStore } from "@/contexts/store-context";
 import { useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
-import {
-  Logo,
-  Sidebar,
-  SidebarHeader,
-  SidebarFooter,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@louez/ui";
+import { SidebarProvider } from "@louez/ui";
+import { ChatDockProvider } from "@/components/dashboard/ai-chat/chat-dock-context";
 import { DashboardBreadcrumbs } from "@/components/dashboard/dashboard-breadcrumbs";
 import { DashboardBreadcrumbsProvider } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { DashboardContentFrame } from "@/components/dashboard/dashboard-content-frame";
-import { DashboardNavigation } from "@/components/dashboard/dashboard-navigation";
+import { DashboardHeaderActions } from "@/components/dashboard/dashboard-header-actions";
+import { DashboardLocalNavigationProvider } from "@/components/dashboard/dashboard-local-navigation";
+import { DashboardSidebarTrigger } from "@/components/dashboard/dashboard-sidebar-trigger";
 import { LagonThemeRoot } from "@/components/dashboard/lagon-theme-root";
-import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
-import { getDemoText } from "@/lib/landing-demos/text";
-import { useDemoLocale } from "./use-demo-locale";
+import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar";
+import { DashboardSidebar } from "@/components/dashboard/sidebar";
+import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
+import { WhatsNewContext } from "@/components/shared/whats-new-provider";
+import { ReservationPollingContext } from "@/contexts/reservation-polling-context";
+import { StoreShareProvider } from "@/contexts/store-share-context";
+import { useStorefrontUrl } from "@/hooks/use-storefront-url";
+import {
+  DASHBOARD_SCENE_PAGES,
+  getDashboardSceneExit,
+  getDashboardScenePage,
+  type DashboardSceneExit,
+  type DashboardScenePage,
+} from "./util.dashboard-scene-pages";
 
-// The sidebar entry each demo page lights up, and its label in `dashboard.navigation`.
-const PAGES = {
-  dashboard: { href: "/dashboard", label: "home" },
-  reservations: { href: "/dashboard/reservations", label: "reservations" },
-  customers: { href: "/dashboard/customers", label: "customers" },
-  products: { href: "/dashboard/products", label: "products" },
-  analytics: { href: "/dashboard/analytics/sales", label: "analytics" },
-  team: { href: "/dashboard/team", label: "team" },
-  settings: { href: "/dashboard/settings", label: "settings" },
-} as const;
-export type DashboardScenePage = keyof typeof PAGES;
-const isScenePage = (value: string): value is DashboardScenePage => value in PAGES;
+export type { DashboardSceneExit, DashboardScenePage };
 
+// No changelog to read and nothing to mark as seen: a visitor has no account.
+const READ_NEWS = {
+  unseenIds: [],
+  markSeen: () => undefined,
+  isFeatureDismissed: () => true,
+  dismissFeature: () => undefined,
+};
+// A demo store books without a plan limit.
+const NO_LIMIT = {
+  current: 0,
+  limit: null,
+  remaining: null,
+  isAtLimit: false,
+  isOverLimit: false,
+  percentUsed: 0,
+};
+
+/**
+ * The dashboard as an owner sees it, its real sidebar, header and phone tab
+ * bar, around a demo page. Nothing in it leaves the scene: a link to one of
+ * `pages` opens it with `onNavigate`, any other destination (another page,
+ * the storefront, a creation form, an account menu entry) goes to `onLeave`.
+ */
 export const DashboardSceneFrame = ({
   page,
   pages = [page],
   pathname,
+  pendingCount = 0,
   onNavigate,
+  onLeave,
   breadcrumbs,
   children,
 }: {
   page: DashboardScenePage;
-  /** Sidebar entries the visitor can open; every other entry is shown disabled. */
+  /** Sidebar entries the visitor can open; without `onLeave` the others are shown disabled. */
   pages?: DashboardScenePage[];
   /**
    * The dashboard path of a page deeper than a sidebar entry (`/dashboard/products/demo-city-bike`,
@@ -49,66 +69,120 @@ export const DashboardSceneFrame = ({
    * page's own `DashboardBreadcrumbLabel`.
    */
   pathname?: string;
-  onNavigate?: (page: DashboardScenePage) => void;
+  /** Requests waiting on the owner: the Réservations badge, the bell and the tab bar's. */
+  pendingCount?: number;
+  /** A page of `pages`, with the address followed (its query or reservation id). */
+  onNavigate?: (page: DashboardScenePage, href: string) => void;
+  /** Anything else the visitor asks for; nothing happens without it. */
+  onLeave?: (exit: DashboardSceneExit) => void;
   breadcrumbs?: ReactNode;
   children: ReactNode;
 }) => {
-  const { storeName } = useStore();
+  const { storeId, storeName, storeSlug } = useStore();
   const [open, setOpen] = useState(true);
-  const t = useTranslations("dashboard.navigation");
-  const text = getDemoText(useDemoLocale());
+  const { getAbsoluteUrl } = useStorefrontUrl(storeSlug);
+  const shown = pathname ?? DASHBOARD_SCENE_PAGES[page].href;
+  const navigate = (href: string) => {
+    const target = getDashboardScenePage(href);
+    if (!target || !pages.includes(target)) {
+      onLeave?.(getDashboardSceneExit(href, getAbsoluteUrl()));
+      return;
+    }
+    onNavigate?.(target, href);
+    // A new page opens at its top, as after a route change: the document on a phone, the
+    // content box from md.
+    window.scrollTo({ top: 0 });
+    document.querySelector("[data-dashboard-content]")?.scrollTo({ top: 0 });
+  };
   return (
-    <DashboardBreadcrumbsProvider pathname={pathname ?? PAGES[page].href}>
-      <LagonThemeRoot />
-      <div className="dashboard theme-lagon relative h-svh overflow-hidden">
-        <SidebarProvider
-          open={open}
-          onOpenChange={setOpen}
-          className="h-full min-h-0 overflow-hidden"
+    <KeyboardShortcutsProvider initialShortcuts={{}}>
+      <WhatsNewContext value={READ_NEWS}>
+        <ReservationPollingContext
+          value={{
+            pendingCount,
+            pendingSupplierInvoices: 0,
+            pendingReservations: [],
+            isPolling: false,
+            lastUpdated: null,
+            refresh: async () => undefined,
+          }}
         >
-          <Sidebar variant="inset" collapsible="icon">
-            <SidebarHeader className="border-sidebar-border gap-3 border-b px-4 py-3">
-              <Logo className="h-5 w-auto self-start group-data-[collapsible=icon]:hidden" />
-              <div className="flex items-center gap-2 py-2">
-                <UserAvatar seed={storeName} size={28} />
-                <span className="truncate text-sm font-medium group-data-[collapsible=icon]:hidden">
-                  {storeName}
-                </span>
-              </div>
-            </SidebarHeader>
-            <DashboardNavigation
-              pathname={PAGES[page].href}
-              localNavigation={{
-                href: "/demos/landing/planning",
-                availableHrefs: pages.map((key) => PAGES[key].href),
-                onNavigate: (href) => {
-                  for (const key of Object.keys(PAGES)) {
-                    if (isScenePage(key) && PAGES[key].href === href) onNavigate?.(key);
-                  }
-                },
-              }}
-            />
-            <SidebarFooter className="border-sidebar-border flex-row items-center gap-2 border-t p-3">
-              <UserAvatar seed="demo-loueur" size={28} />
-              <span className="text-sm group-data-[collapsible=icon]:hidden">{storeName}</span>
-            </SidebarFooter>
-          </Sidebar>
-          <DashboardContentFrame
-            mobileTrigger={<SidebarTrigger className="md:hidden" aria-label={text.toggleMenu} />}
-            trigger={<SidebarTrigger aria-label={text.toggleMenu} />}
-            breadcrumbs={
-              breadcrumbs ??
-              (pathname ? (
-                <DashboardBreadcrumbs inert />
-              ) : (
-                <span className="text-sm font-medium">{t(PAGES[page].label)}</span>
-              ))
-            }
-          >
-            {children}
-          </DashboardContentFrame>
-        </SidebarProvider>
-      </div>
-    </DashboardBreadcrumbsProvider>
+          <ChatDockProvider available={false}>
+            <DashboardBreadcrumbsProvider pathname={shown}>
+              <LagonThemeRoot />
+              <DashboardLocalNavigationProvider
+                value={{
+                  pathname: shown,
+                  availableHrefs: onLeave
+                    ? undefined
+                    : pages.map((key) => DASHBOARD_SCENE_PAGES[key].href),
+                  onNavigate: navigate,
+                }}
+                // As the dashboard layout: from md the shell fills the screen and its page
+                // scrolls inside; on a phone the document scrolls, under a sticky header.
+                className="dashboard theme-lagon relative max-md:min-h-svh md:h-svh md:overflow-hidden"
+              >
+                <StoreShareProvider
+                  storeSlug={storeSlug}
+                  storeName={storeName}
+                  isFromReeent={false}
+                  listingUrl={null}
+                >
+                  <SidebarProvider
+                    open={open}
+                    onOpenChange={setOpen}
+                    className="sky-ground min-h-0 md:h-full md:overflow-hidden"
+                  >
+                    <DashboardSidebar
+                      stores={[
+                        {
+                          id: storeId,
+                          name: storeName,
+                          slug: storeSlug,
+                          logoUrl: null,
+                          onboardingCompleted: true,
+                          role: "owner",
+                        },
+                      ]}
+                      currentStoreId={storeId}
+                      storeSlug={storeSlug}
+                      userId={storeId}
+                      userEmail={`hello@${storeSlug}.example`}
+                      planSlug="ultra"
+                      marketplaceListingUrl={null}
+                      isFromReeent={false}
+                      reservationsPaused={false}
+                      setup={{
+                        // An established store: the setup list has nothing left to show.
+                        counts: {
+                          activeProductCount: 12,
+                          customerCount: 24,
+                          totalReservations: 24,
+                          completedReservations: 12,
+                        },
+                        isOnline: true,
+                        onlinePaymentsStep: "done",
+                        onlinePaymentsContext: "default",
+                        assistant: null,
+                      }}
+                    />
+                    <DashboardContentFrame
+                      trigger={<DashboardSidebarTrigger />}
+                      breadcrumbs={breadcrumbs ?? <DashboardBreadcrumbs />}
+                      actions={
+                        <DashboardHeaderActions showAIChat={false} reservationLimits={NO_LIMIT} />
+                      }
+                      bottomBar={<MobileTabBar reservationLimits={NO_LIMIT} />}
+                    >
+                      {children}
+                    </DashboardContentFrame>
+                  </SidebarProvider>
+                </StoreShareProvider>
+              </DashboardLocalNavigationProvider>
+            </DashboardBreadcrumbsProvider>
+          </ChatDockProvider>
+        </ReservationPollingContext>
+      </WhatsNewContext>
+    </KeyboardShortcutsProvider>
   );
 };

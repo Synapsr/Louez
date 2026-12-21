@@ -29,7 +29,7 @@ interface ReservationPollingContextValue {
   refresh: () => Promise<void>
 }
 
-const ReservationPollingContext = createContext<ReservationPollingContextValue | null>(null)
+export const ReservationPollingContext = createContext<ReservationPollingContextValue | null>(null)
 
 interface ReservationPollingProviderProps {
   children: ReactNode

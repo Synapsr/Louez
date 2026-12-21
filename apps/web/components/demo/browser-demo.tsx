@@ -22,6 +22,7 @@ import {
 import { Spinner } from "@louez/ui/components/spinner";
 
 import type { ReservationStatus } from "@/app/(dashboard)/dashboard/reservations/reservations-types";
+import type { DashboardSceneExit } from "@/components/landing-demos/dashboard-scene-frame";
 import { PlanningScene, ReservationScene } from "@/components/landing-demos/demo-scene-loaders";
 import { StorefrontProductDemo } from "@/components/landing-demos/features/storefront-product-demo";
 import { CartPeriodSummary } from "@/components/storefront/cart/cart-period-summary";
@@ -124,11 +125,14 @@ export const BrowserDemo = ({ catalog, period, trade }: Props) => {
   const reservations = useTranslations("dashboard.reservations");
   // Dashboard badges must never read the signed-in store or share its cache.
   const [queries] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } }),
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { enabled: false, gcTime: Infinity, retry: false } },
+      }),
   );
   const [cartVersion, setCartVersion] = useState(0);
   const [screen, setScreen] = useState<Screen>("shop");
-  const [prompt, setPrompt] = useState<"create" | "contract" | null>(null);
+  const [prompt, setPrompt] = useState<"create" | "contract" | "page" | null>(null);
   const [draft, setDraft] = useState<DemoCheckoutCart | null>(null);
   const [booking, setBooking] = useState<DemoBooking>({
     period,
@@ -162,7 +166,7 @@ export const BrowserDemo = ({ catalog, period, trade }: Props) => {
       {t("banner.signup")}
     </Button>
   );
-  const showPrompt = (reason: "contract" | "create") => {
+  const showPrompt = (reason: "contract" | "create" | "page") => {
     track({ event: "demo_step", step: "signup_prompt_shown", prompt: reason });
     setPrompt(reason);
   };
@@ -170,6 +174,13 @@ export const BrowserDemo = ({ catalog, period, trade }: Props) => {
     if (prompt) track({ event: "demo_step", step: "signup_prompt_dismissed", prompt });
     setPrompt(null);
   };
+  const openStorefront = (from: "banner" | "dashboard") => {
+    track({ event: "demo_step", step: "storefront_opened", from });
+    setScreen("shop");
+  };
+  // The dashboard's other pages, its creation forms and its account menu stay for a real store.
+  const leaveOwner = (exit: DashboardSceneExit) =>
+    exit === "storefront" ? openStorefront("dashboard") : showPrompt(exit);
   const openOwner = (from: "banner" | "confirmation") => {
     track({
       event: "demo_step",
@@ -197,7 +208,15 @@ export const BrowserDemo = ({ catalog, period, trade }: Props) => {
             basePath=""
             periodRules={DEMO_RULES}
           >
-            <div className="flex h-dvh flex-col overflow-hidden">
+            {/* The dashboard scrolls the document on a phone, as the real one: its header
+                sticks and its tab bar stays at the foot of the screen. */}
+            <div
+              className={
+                owner
+                  ? "flex flex-col max-md:min-h-svh md:h-dvh md:overflow-hidden"
+                  : "flex h-dvh flex-col overflow-hidden"
+              }
+            >
               <DemoBanner
                 signupUrl={signupUrl}
                 loginUrl={`/login?locale=${locale}`}
@@ -205,8 +224,7 @@ export const BrowserDemo = ({ catalog, period, trade }: Props) => {
                 owner={owner}
                 onSwitch={() => {
                   if (!owner) return openOwner("banner");
-                  track({ event: "demo_step", step: "storefront_opened", from: "banner" });
-                  setScreen("shop");
+                  openStorefront("banner");
                 }}
                 onSignup={() => signupClick("banner")}
                 onExit={() => track({ event: "demo_exited", screen })}
@@ -269,10 +287,10 @@ export const BrowserDemo = ({ catalog, period, trade }: Props) => {
                 />
               )}
               {owner && (
-                <div className="min-h-0 flex-1 [&>.dashboard]:h-full [&_[data-slot=sidebar-container]]:top-10 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.5rem)]">
+                <div className="flex flex-1 flex-col [--demo-banner-h:2.5rem] max-md:[&>.dashboard]:min-h-[calc(100svh-2.5rem)] md:min-h-0 md:[&>.dashboard]:h-full [&_[data-slot=sidebar-container]]:top-10 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.5rem)]">
                   <Suspense
                     fallback={
-                      <div className="grid h-full place-items-center">
+                      <div className="grid flex-1 place-items-center">
                         <Spinner />
                       </div>
                     }
@@ -289,6 +307,7 @@ export const BrowserDemo = ({ catalog, period, trade }: Props) => {
                           track({ event: "demo_step", step: "owner_view_changed", view });
                           setScreen(view);
                         }}
+                        onLeave={leaveOwner}
                       >
                         {!detail && (
                           <div
@@ -332,7 +351,7 @@ export const BrowserDemo = ({ catalog, period, trade }: Props) => {
                         booking={booking}
                         firstStatus={status}
                         initialView={screen === "dashboard" ? "dashboard" : "list"}
-                        onCreate={() => showPrompt("create")}
+                        onLeave={leaveOwner}
                         onViewChange={(view) =>
                           track({ event: "demo_step", step: "owner_view_changed", view })
                         }
@@ -363,9 +382,13 @@ export const BrowserDemo = ({ catalog, period, trade }: Props) => {
                 <DialogPopup>
                   <DialogHeader>
                     <DialogTitle>
-                      {reservations(
-                        prompt === "contract" ? "actions.downloadContract" : "createReservation",
-                      )}
+                      {prompt === "page"
+                        ? t("banner.signup")
+                        : reservations(
+                            prompt === "contract"
+                              ? "actions.downloadContract"
+                              : "createReservation",
+                          )}
                     </DialogTitle>
                     <DialogDescription>{t("browser.account")}</DialogDescription>
                   </DialogHeader>

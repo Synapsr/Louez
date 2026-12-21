@@ -31,6 +31,5 @@
   "owner": "业主",
   "play": "播放演示",
   "pause": "暂停",
-  "restart": "重新开始",
-  "toggleMenu": "显示或隐藏菜单"
+  "restart": "重新开始"
 }

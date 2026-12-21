@@ -3,7 +3,6 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Clock, FileText, TriangleAlert } from "lucide-react";
@@ -40,6 +39,7 @@ import { cn } from "@louez/utils";
 
 import { aiCreditsAlert } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
+import { useDashboardPathname } from "@/components/dashboard/dashboard-local-navigation";
 import { ProductPhoto } from "@/components/dashboard/home/product-photo";
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
@@ -158,7 +158,7 @@ export const DashboardNotificationsButton = () => {
   const queryClient = useQueryClient();
   const needsALookQuery = useQuery(needsALookQueries.summary(storeId));
   // Other screens settle items without telling the bell: each page reads them again.
-  const pathname = usePathname();
+  const pathname = useDashboardPathname();
   useEffect(() => {
     void needsALookQueries.readAgain(queryClient, storeId);
   }, [pathname, queryClient, storeId]);

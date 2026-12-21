@@ -71,8 +71,11 @@ export const LandingDemo = ({
   const [planningView, setPlanningView] = useState<"dashboard" | "list">("dashboard");
   const [queryClient] = useState(
     () =>
+      // The dashboard frame's badges (AI credits, the bell) must never read a signed-in store.
       new QueryClient({
-        defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+        defaultOptions: {
+          queries: { enabled: false, gcTime: Infinity, retry: false, refetchOnWindowFocus: false },
+        },
       }),
   );
   // A feature scene sits at step 0; opening a reservation from it moves to step 2 like the rest.

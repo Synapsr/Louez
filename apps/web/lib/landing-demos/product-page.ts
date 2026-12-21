@@ -62,7 +62,8 @@ export const getDemoProductPage = (
       : source.categoryIds.includes("accessories")
         ? null
         : `<p>${text.description}</p>`,
-    images: source.id === "demo-city-bike" ? [IMG.city, IMG.cityAlt] : (source.images ?? []),
+    images:
+      !catalog && source.id === "demo-city-bike" ? [IMG.city, IMG.cityAlt] : (source.images ?? []),
     videoUrl: null,
     price: source.price,
     deposit: source.deposit ?? "0",

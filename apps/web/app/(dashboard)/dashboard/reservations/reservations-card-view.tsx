@@ -6,7 +6,7 @@ import { useFormatLocale } from "@/hooks/use-format-locale";
 import { cn, formatCurrency, isPaymentReceipt } from "@louez/utils";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import {
   ArrowDownRight,
@@ -54,6 +54,7 @@ import {
   isReservationAnalyticsSource,
 } from "@/lib/product-analytics/reservation-analytics";
 import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
+import { useDashboardRouter } from "@/components/dashboard/dashboard-local-navigation";
 
 interface ReservationsCardViewProps {
   reservations: Reservation[];
@@ -86,7 +87,7 @@ export function ReservationsCardView({
   const storeTimezone = resolveStoreTimezone(timezone);
   const now = new Date();
   const { intl: formatLocale } = useFormatLocale();
-  const router = useRouter();
+  const router = useDashboardRouter();
   const searchParams = useSearchParams();
   const sourceParam = searchParams.get("source");
   const reservationSource = isReservationAnalyticsSource(sourceParam)

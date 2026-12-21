@@ -31,6 +31,5 @@
   "owner": "Loueur",
   "play": "Lancer la démo",
   "pause": "Pause",
-  "restart": "Recommencer",
-  "toggleMenu": "Afficher ou masquer le menu"
+  "restart": "Recommencer"
 }

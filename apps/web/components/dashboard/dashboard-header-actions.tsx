@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { ChevronDown, Lock, PackagePlus, Plus, Share2, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -34,6 +33,7 @@ import { useChatDock } from "./ai-chat/chat-dock-context";
 import { ChatQuickAccess } from "./ai-chat/chat-quick-access";
 import { DashboardCommandPalette } from "./ai-chat/command-palette";
 import { DashboardNotificationsButton } from "./dashboard-notifications-button";
+import { useDashboardRouter } from "./dashboard-local-navigation";
 
 export const DashboardHeaderActions = ({
   showAIChat,
@@ -51,7 +51,7 @@ export const DashboardHeaderActions = ({
   electronicInvoicingEnabled?: boolean;
 }) => {
   const t = useTranslations("dashboard");
-  const router = useRouter();
+  const router = useDashboardRouter();
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const isAtReservationLimit = reservationLimits.isAtLimit;
   const createReservationShortcut = useKeyboardShortcutSequence("createReservation");

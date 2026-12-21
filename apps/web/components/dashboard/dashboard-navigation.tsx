@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useId, useState, type ComponentProps } from "react";
+import { useId, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import {
@@ -30,6 +30,7 @@ import {
   SettingsLineIcon,
   VisibilityLineIcon,
 } from "@louez/ui/icons";
+import { useDashboardLocalNavigation } from "@/components/dashboard/dashboard-local-navigation";
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
 import { AiAssistantNavIcon } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { useHoverIntent } from "@/hooks/use-hover-intent";
@@ -39,13 +40,6 @@ import {
   RESERVATIONS_NAV_HREF,
 } from "@/components/dashboard/util.navigation-active";
 import { cn } from "@/lib/utils";
-
-type LocalNavigation = {
-  href: string;
-  availableHrefs?: string[];
-  onNavigate: (href: string) => void;
-};
-const NavigationContext = createContext<LocalNavigation | undefined>(undefined);
 
 const ANALYTICS_PATH = "/dashboard/analytics/";
 
@@ -63,7 +57,8 @@ const analyticsHrefKeepingPeriod = (href: string): string | null => {
 };
 
 function NavigationLink({ href, onClick, ...props }: ComponentProps<typeof SidebarLink>) {
-  const local = useContext(NavigationContext);
+  // A shell outside the app's routes follows the entry itself (dashboard-local-navigation).
+  const local = useDashboardLocalNavigation();
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
   const unavailable = local?.availableHrefs && !local.availableHrefs.includes(String(href));
@@ -72,16 +67,11 @@ function NavigationLink({ href, onClick, ...props }: ComponentProps<typeof Sideb
       {...props}
       aria-disabled={unavailable || undefined}
       tabIndex={unavailable ? -1 : undefined}
-      href={local?.href ?? href}
+      href={href}
       prefetch={local ? false : undefined}
       data-navigation-href={String(href)}
       onClick={(event) => {
         onClick?.(event);
-        if (local && !event.defaultPrevented) {
-          event.preventDefault();
-          if (!unavailable) local.onNavigate(String(href));
-          return;
-        }
         if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return;
         const keepingPeriod = typeof href === "string" ? analyticsHrefKeepingPeriod(href) : null;
         if (keepingPeriod) {
@@ -542,35 +532,29 @@ export const DashboardNavigation = ({
   pathname,
   aiCredits = null,
   pendingRequestCount = 0,
-  localNavigation,
 }: {
   pathname: string;
   aiCredits?: { low: boolean; credits: number | null; hasUsedCredits: boolean } | null;
   /** Requests waiting on the owner, shown on Réservations. */
   pendingRequestCount?: number;
-  localNavigation?: LocalNavigation;
 }) => {
   return (
-    <NavigationContext value={localNavigation}>
-      <SidebarContent className="max-md:px-m ">
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {buildNavigationItems(aiCredits).map((item) => (
-                <DashboardNavItem
-                  key={item.href}
-                  item={
-                    item.key === "reservations"
-                      ? { ...item, badgeCount: pendingRequestCount }
-                      : item
-                  }
-                  pathname={pathname}
-                />
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-    </NavigationContext>
+    <SidebarContent className="max-md:px-m ">
+      <SidebarGroup>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            {buildNavigationItems(aiCredits).map((item) => (
+              <DashboardNavItem
+                key={item.href}
+                item={
+                  item.key === "reservations" ? { ...item, badgeCount: pendingRequestCount } : item
+                }
+                pathname={pathname}
+              />
+            ))}
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+    </SidebarContent>
   );
 };

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import Gleap from "gleap";
 import { useTranslations } from "next-intl";
@@ -38,6 +37,10 @@ import {
 } from "@louez/ui/icons";
 
 // import { ReferralSidebarWidget } from '@/components/dashboard/referral-sidebar-widget';
+import {
+  useDashboardLocalNavigation,
+  useDashboardPathname,
+} from "@/components/dashboard/dashboard-local-navigation";
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { AppTile } from "@/components/dashboard/app-tile";
@@ -285,6 +288,8 @@ const UserMenu = ({
   const tAuth = useTranslations("auth");
   // The platform admin area is billing only (app/admin): absent when billing is off.
   const { billingEnabled } = useInstanceConfig();
+  // A shell outside the app (the demo) has nobody signed in to sign out.
+  const local = useDashboardLocalNavigation();
   // The nudges to install the app and turn on push also sit here, beside
   // their footer rows; their dialogs live in the sidebar so they stay open
   // once the menu closes.
@@ -401,23 +406,27 @@ const UserMenu = ({
               </DropdownMenuItem>
             </>
           )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() =>
-              authClient.signOut({
-                fetchOptions: {
-                  onSuccess: () => {
-                    window.location.href = "/login";
-                  },
-                },
-              })
-            }
-            className="cursor-pointer"
-          >
-            <LogoutIcon />
-            {tAuth("logout")}
-          </DropdownMenuItem>
+          {!local && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() =>
+                  authClient.signOut({
+                    fetchOptions: {
+                      onSuccess: () => {
+                        window.location.href = "/login";
+                      },
+                    },
+                  })
+                }
+                className="cursor-pointer"
+              >
+                <LogoutIcon />
+                {tAuth("logout")}
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </>
@@ -454,7 +463,7 @@ export const DashboardSidebar = ({
   setup,
 }: DashboardSidebarProps) => {
   const tNavigation = useTranslations("dashboard.navigation");
-  const pathname = usePathname();
+  const pathname = useDashboardPathname();
   const install = useInstallPromptEntry();
   const push = usePushPrimerEntry();
   // Requests waiting on the owner, refreshed with the reservations poll.
