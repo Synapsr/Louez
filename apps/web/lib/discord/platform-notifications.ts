@@ -74,7 +74,13 @@ async function sendOrThrow(message: string): Promise<void> {
     // An outbox sender's abort and timeout (lib/api/effect-signal.ts).
     signal: providerSignal(),
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content: message, username: "Louez", flags: 4 }),
+    // No line pings anyone: a store or product name such as "@everyone" stays text.
+    body: JSON.stringify({
+      content: message,
+      username: "Louez",
+      flags: 4,
+      allowed_mentions: { parse: [] },
+    }),
   });
   if (!res.ok) {
     throw new Error(
@@ -182,9 +188,19 @@ async function setFromHelloProfile(
   }
 }
 
+/**
+ * A name a user chose (a store's, a product's) as Discord shows it: on one
+ * line, its markdown escaped, so "](https://…)" can neither end the store's
+ * link nor start another, and "<@…>" is no mention. Pings are off for every
+ * line besides (`allowed_mentions`).
+ */
+function discordText(text: string): string {
+  return text.replace(/[\r\n]+/g, " ").replace(/[\\`*_~|>#[\]()<]/g, "\\$&");
+}
+
 /** Build a Discord markdown link to a store's storefront. */
 function storeLink(name: string, slug: string): string {
-  return `[${name}](${getStorefrontUrl(slug)})`;
+  return `[${discordText(name)}](${getStorefrontUrl(slug)})`;
 }
 
 /** The store's plan or tariff (lib/billing/louez-take.ts); null when it cannot be read. */
@@ -653,7 +669,7 @@ export async function notifyProductCreated(store: StoreInfo, productName: string
   ).catch(() => {});
   if (!isEnabled()) return;
   const prefix = await storePrefix(store);
-  await send(`🏷️ ${prefix} new product: ${productName}`);
+  await send(`🏷️ ${prefix} new product: ${discordText(productName)}`);
 }
 
 export async function notifyProductUpdated(store: StoreInfo, productName: string): Promise<void> {
@@ -666,7 +682,7 @@ export async function notifyProductUpdated(store: StoreInfo, productName: string
   ).catch(() => {});
   if (!isEnabled()) return;
   const prefix = await storePrefix(store);
-  await send(`📝 ${prefix} updated product: ${productName}`);
+  await send(`📝 ${prefix} updated product: ${discordText(productName)}`);
 }
 
 /** A store's new customer: the fact only, never who the renter is. */

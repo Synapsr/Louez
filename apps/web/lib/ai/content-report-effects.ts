@@ -6,6 +6,7 @@ import type {
   EffectSendContext,
 } from "@louez/api/platform/effects";
 import { isEmailConfigured } from "@louez/email";
+import { z } from "zod";
 
 import { NO_EMAIL } from "@/lib/api/effect-outcomes";
 import { withEffectSignal } from "@/lib/api/effect-signal";
@@ -48,6 +49,15 @@ const escapeHtml = (text: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
+/** A header's text on one line: a store's name never adds a header to the e-mail. */
+const oneLine = (text: string) => text.replace(/[\r\n]+/g, " ").trim();
+
+const emailAddress = z.email();
+
+/** Where the team's answer goes: the member's address, when it is one. */
+const replyToOf = (reporterEmail: string | null): string | undefined =>
+  reporterEmail && emailAddress.safeParse(reporterEmail).success ? reporterEmail : undefined;
+
 const SURFACE_LABELS: Record<AiContentReportFacts["surface"], string> = {
   assistant_chat: "Dashboard assistant",
   product_photo: "AI product photo",
@@ -89,7 +99,7 @@ export function contentReportEmail(report: AiContentReportFacts): {
     report.comment ? `<p><strong>Member's comment</strong></p>${block(report.comment)}` : "",
   ].join("");
   return {
-    subject: `AI content report: ${REASON_LABELS[report.reason]} (${report.store.name})`,
+    subject: `AI content report: ${REASON_LABELS[report.reason]} (${oneLine(report.store.name)})`,
     html,
   };
 }
@@ -151,7 +161,7 @@ export function createContentReportEffectSenders(
             to: recipient,
             subject,
             html,
-            replyTo: payload.report.reporterEmail ?? undefined,
+            replyTo: replyToOf(payload.report.reporterEmail),
           });
         }
         log.info({ aiContentReport: { event: "sent", ...facts, recipients: to.length } });

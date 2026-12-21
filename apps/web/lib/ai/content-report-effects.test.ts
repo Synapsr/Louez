@@ -147,13 +147,33 @@ describe("AI content report sender", () => {
     assert.equal(mails.length, 0);
   });
 
-  test("a member without an address gets no reply-to", async () => {
-    await senders["ai.contentReport"](
-      { channel: "email", report: { ...report, reporterEmail: null } },
-      context,
+  test("a member without an address, or with one that is none, gets no reply-to", async () => {
+    for (const reporterEmail of [
+      null,
+      "member@report.test\r\nBcc: everyone@report.test",
+      "nobody",
+    ]) {
+      mails = [];
+      claims = 0;
+      await senders["ai.contentReport"](
+        { channel: "email", report: { ...report, reporterEmail } },
+        context,
+      );
+      assert.equal(mails.length, 2);
+      for (const mail of mails) assert.equal(mail.replyTo, undefined, String(reporterEmail));
+    }
+  });
+
+  test("a store's name on several lines stays on one line of the subject", () => {
+    const { subject } = contentReportEmail({
+      ...report,
+      store: { ...report.store, name: "Vélos\r\nBcc: everyone@report.test\nPort" },
+    });
+    assert.equal(
+      subject,
+      "AI content report: Offensive or harmful (Vélos Bcc: everyone@report.test Port)",
     );
-    assert.equal(mails.length, 2);
-    for (const mail of mails) assert.equal(mail.replyTo, undefined);
+    assert.ok(!/[\r\n]/.test(subject));
   });
 
   test("a lost claim stops the sender before the next e-mail", async () => {
