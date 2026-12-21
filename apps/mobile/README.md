@@ -24,6 +24,10 @@ licensed `nucleo-ui-outline-18` package, which cannot be redistributed in
 this repository) into a gitignored file. EAS build servers do the same at
 install.
 
+EAS installs from the repository's root, whose workspace leaves this package
+out: the `eas-build-pre-install` script installs it from its own lockfile
+first, so the build reads its app config with Expo in place.
+
 ### Run on a device or emulator
 
 The app needs a development build (a dev client): Expo Go cannot load its
