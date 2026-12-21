@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "ignorePatterns": [
+    ".expo/**",
+    "android/**",
+    "ios/**",
+    "dist/**",
+    "node_modules/**",
+    "patches/**",
+    "pnpm-lock.yaml",
+    "**/*.generated.ts",
+    "src/bridge/protocol.ts",
+    "src/i18n/dashboard-messages.ts"
+  ]
+}

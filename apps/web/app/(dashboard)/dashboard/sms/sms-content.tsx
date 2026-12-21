@@ -47,6 +47,8 @@ import { formatStoreDate } from "@/lib/utils/store-date";
 import type { SmsLog, SmsMonthStats, TopupTransaction } from "./actions";
 import { TopupHistorySheet } from "./topup-history";
 import { TopupModal } from "./topup-modal";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
+import { PlanManagedOutsideNotice } from "@/components/native/plan-managed-outside-notice";
 
 interface SmsContentProps {
   quotaStatus: SmsQuotaStatus;
@@ -105,6 +107,9 @@ export function SmsContent({
   const [selectedSms, setSelectedSms] = useState<SmsLog | null>(null);
   const [showTopups, setShowTopups] = useState(false);
   const [showTopupModal, setShowTopupModal] = useState(false);
+  // No SMS pack nor plan to buy inside the Louez app (lib/native/purchases.ts).
+  const purchasesAllowed = usePurchasesAllowed();
+  const tLimits = useTranslations("upgradeModal");
   const [showSuccessAlert, setShowSuccessAlert] = useState(topupSuccess);
   const [showCancelledAlert, setShowCancelledAlert] = useState(topupCancelled);
   const [search, setSearch] = useState("");
@@ -261,7 +266,7 @@ export function SmsContent({
               })}
             </DropdownMenuContent>
           </DropdownMenu>
-          {isCurrentMonth && quotaStatus.canTopup && (
+          {isCurrentMonth && quotaStatus.canTopup && purchasesAllowed && (
             <Button onClick={() => setShowTopupModal(true)}>
               <Plus aria-hidden className="size-4" />
               {t("quota.topup")}
@@ -302,7 +307,7 @@ export function SmsContent({
               {/* One gauge in parts, each as wide as its SMS. */}
               <div
                 role="img"
-                aria-label={t("summary.gaugeLabel", {
+                aria-label={t(purchasesAllowed ? "summary.gaugeLabel" : "summary.gaugeLabelInApp", {
                   left: planLeft,
                   limit: planLimit ?? 0,
                   credits: prepaidBalance,
@@ -332,7 +337,7 @@ export function SmsContent({
                 {(quotaStatus.canTopup || prepaidBalance > 0) && (
                   <span className="flex items-center gap-s">
                     <span aria-hidden className="bg-brand-outremer size-2 shrink-0 corner-full" />
-                    {t("summary.prepaid")}
+                    {t(purchasesAllowed ? "summary.prepaid" : "summary.prepaidInApp")}
                     <span className="text-muted-foreground">
                       {t("summary.prepaidDetail", { count: prepaidBalance })}
                     </span>
@@ -345,7 +350,9 @@ export function SmsContent({
                     onClick={() => setShowTopups(true)}
                     className="decoration-border hover:decoration-foreground focus-visible:ring-ring/50 ms-auto corner-xs underline underline-offset-4 outline-none focus-visible:ring-[3px]"
                   >
-                    {t("summary.topups", { count: topupHistory.length })}
+                    {purchasesAllowed
+                      ? t("summary.topups", { count: topupHistory.length })
+                      : t("summary.topupsInApp")}
                   </button>
                 )}
               </div>
@@ -355,19 +362,34 @@ export function SmsContent({
           {isAtLimit && (
             <Alert variant="warning">
               <AlertTitle>
-                {quotaStatus.canTopup ? t("quota.topupMessage") : t("quota.upgradeMessage")}
+                {!purchasesAllowed
+                  ? tLimits("sms.bannerAtLimit")
+                  : quotaStatus.canTopup
+                    ? t("quota.topupMessage")
+                    : t("quota.upgradeMessage")}
               </AlertTitle>
-              <AlertAction>
-                <Button size="sm" className="corner-full!" onClick={() => setShowTopupModal(true)}>
-                  {quotaStatus.canTopup ? t("quota.topupNow") : t("quota.upgradePlan")}
-                </Button>
-              </AlertAction>
+              {!purchasesAllowed && (
+                <AlertDescription>
+                  <PlanManagedOutsideNotice />
+                </AlertDescription>
+              )}
+              {purchasesAllowed && (
+                <AlertAction>
+                  <Button
+                    size="sm"
+                    className="corner-full!"
+                    onClick={() => setShowTopupModal(true)}
+                  >
+                    {quotaStatus.canTopup ? t("quota.topupNow") : t("quota.upgradePlan")}
+                  </Button>
+                </AlertAction>
+              )}
             </Alert>
           )}
           {isNearLimit && (
             <Alert variant="warning">
               <AlertTitle>{t("quota.nearLimit", { count: quotaStatus.remaining })}</AlertTitle>
-              {quotaStatus.canTopup && (
+              {quotaStatus.canTopup && purchasesAllowed && (
                 <AlertAction>
                   <Button
                     size="sm"

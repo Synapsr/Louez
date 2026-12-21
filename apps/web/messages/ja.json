@@ -201,6 +201,8 @@
     "verifying": "確認中...",
     "or": "または",
     "loginTitle": "おかえりなさい",
+    "welcomeTitle": "Louez へようこそ",
+    "welcomeDescription": "ログインするか、数分でレンタルストアを作成しましょう。",
     "loginDescription": "ログインして、予約とストアに戻りましょう。",
     "reeentLoginTitle": "<logos></logos>へようこそ",
     "reeentLoginDescription": "reeent は店頭、Louez はあなたのツールです。予約、支払い、カレンダーはここで処理されます。アカウントをお持ちでない場合は、アカウントが作成されます。",
@@ -600,7 +602,8 @@
             }
           },
           "trust": {
-            "cost": "いつでも無効にできます · <link>クレジット残高を見る</link>"
+            "cost": "いつでも無効にできます · <link>クレジット残高を見る</link>",
+            "reversible": "いつでも無効にできます"
           }
         },
         "voice": {
@@ -609,7 +612,8 @@
           "steps": {
             "number": {
               "title": "番号を選ぶ",
-              "description": "新しい番号、または現在の回線からの転送。"
+              "description": "新しい番号、または現在の回線からの転送。",
+              "descriptionInApp": "現在の回線からの転送。"
             },
             "brief": {
               "title": "新しいスタッフのように指示する",
@@ -811,9 +815,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "チームメンバーが不在です",
       "featureNotAvailableDescription": "チームメンバーは現在のプランに含まれていません。 Pro にアップグレードして、メンバーをチームに招待します。",
+      "featureNotAvailableDescriptionInApp": "チームメンバーは現在のプランに含まれていません。",
       "upgradeToPro": "プロにアップグレード",
       "limitReachedTitle": "限界に達しました",
       "limitReachedDescription": "あなたは、{limit} チーム メンバーのうち {current} を使用しています。さらに追加するにはアップグレードしてください。",
+      "limitReachedDescriptionInApp": "現在のプランのチームメンバー {limit} 人のうち {current} 人を使用しています。",
       "upgradeForMore": "さらに追加",
       "invitationLinkCopied": "招待リンクがコピーされました - 電子メールが設定されていません。直接共有してください",
       "googleAccessReminder": "メンバーが退会した場合は、Google Search Console アクセスも確認してください。 Louez からユーザーを削除しても、Google アクセスは取り消されません。",
@@ -908,11 +914,14 @@
         "sent": "{count, plural, =0 {今月の送信はありません} other {今月 # 通送信}}",
         "sentIn": "{month}に送信したSMS",
         "gaugeLabel": "プラン：{limit} 通中 残り {left} 通。購入クレジット：{credits} 通。",
+        "gaugeLabelInApp": "プラン：{limit} 通中 残り {left} 通。受け取ったクレジット：{credits} 通。",
         "plan": "今月のプラン",
         "planDetail": "{limit} 通中 残り {left} 通、{date}に更新",
         "prepaid": "購入クレジット",
+        "prepaidInApp": "受け取ったクレジット",
         "prepaidDetail": "{count} 通、有効期限なし",
-        "topups": "{count, plural, other {チャージ # 件}}"
+        "topups": "{count, plural, other {チャージ # 件}}",
+        "topupsInApp": "履歴"
       },
       "log": {
         "title": "送信履歴",
@@ -997,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "チャージ履歴",
+        "titleInApp": "クレジット履歴",
         "description": "SMS クレジットの購入",
+        "descriptionInApp": "ストアに追加された SMS クレジット",
         "date": "日付",
         "quantity": "数量",
         "total": "合計",
@@ -1007,6 +1018,7 @@
           "refunded": "返金されました"
         },
         "totalPurchased": "購入総額",
+        "totalReceivedInApp": "受け取り総数",
         "totalSpent": "支出総額"
       }
     },
@@ -1185,6 +1197,16 @@
       "visibilityPartners": "パートナー",
       "menu": "メニュー"
     },
+    "menu": {
+      "groups": {
+        "activity": "アクティビティ",
+        "store": "ストアとカタログ"
+      },
+      "signOut": {
+        "title": "ログアウトしますか？",
+        "description": "このデバイスでストアに戻るには、もう一度ログインする必要があります。"
+      }
+    },
     "multiStore": {
       "title": "多店舗展開",
       "description": "あなたの概要 {count,plural,one{# 店} other{# 店}}",
@@ -1226,6 +1248,7 @@
       "locked": {
         "title": "マルチ店舗統合概要",
         "description": "複数店舗の合計売上と店舗比較を一目で確認できます。Ultraプランの店舗が1つ以上必要です。",
+        "descriptionInApp": "複数店舗の合計売上と店舗比較を一目で確認できます。ご利用中の店舗のプランには含まれていません。",
         "upgrade": "Ultraプランにアップグレード",
         "backToStore": "店舗に戻る"
       }
@@ -1702,6 +1725,7 @@
         "aiCreditsLearnMoreLink": "AI クレジットを表示する",
         "aiCreditsExhaustedTitle": "AI クレジットが足りません",
         "aiCreditsExhaustedDescription": "写真の補正は一時停止されています。残高は 1 枚の写真に適用されなくなります。再開するにはクレジットを補充してください。",
+        "aiCreditsExhaustedDescriptionInApp": "写真の補正は一時停止されています。残高が写真 1 枚分に足りません。",
         "aiCreditsRecharge": "補充する",
         "aiChoiceTitle": "この写真をどうすればいいでしょうか？",
         "aiChoiceDescription": "外観を選択します。後でいつでも変更できます。",
@@ -5775,6 +5799,7 @@
         "error": "設定の保存中にエラーが発生しました",
         "locked": {
           "title": "レビューブースターのロックを解除する",
+          "titleInApp": "レビューブースターは現在のプランに含まれていません",
           "description": "さらに多くのレビューを集めてストアフロントに表示します",
           "upgrade": "プロにアップグレード"
         },
@@ -5801,7 +5826,9 @@
         "searchFailed": "検索できませんでした。しばらくしてからもう一度お試しください。",
         "lockedAutomation": {
           "title": "自動レビュー依頼を解除",
+          "titleInApp": "自動レビュー依頼は現在のプランに含まれていません",
           "description": "ProまたはUltraプランでは、返却完了後に自動でメールやSMSを送信できます。",
+          "descriptionInApp": "返却完了後に自動でメールやSMSを送信できます。",
           "upgrade": "Proプランにアップグレード"
         }
       },
@@ -5816,6 +5843,7 @@
           "emailStatus": "常に有効",
           "emailDetail": "アカウントのメールアドレス宛",
           "smsCredits": "{remaining} / {total} クレジット",
+          "smsUnlimited": "SMS 無制限",
           "edit": "編集",
           "add": "番号を追加",
           "notConnected": "未接続",
@@ -7038,7 +7066,9 @@
         "refresh": {
           "title": "リンクの有効期限が切れています",
           "description": "セットアップリンクの有効期限が切れています。設定から再度お試しください。",
-          "backToSettings": "設定に戻る"
+          "backToSettings": "設定に戻る",
+          "resumeDescription": "新しいリンクの準備ができました。中断したところから Stripe アカウントのセットアップを再開してください。",
+          "resume": "Stripe のセットアップを再開する"
         },
         "flowExplanation": {
           "title": "予約の流れ",
@@ -7196,6 +7226,9 @@
           "blockedTitle": "アカウントはまだ削除できません",
           "blockedDescription": "あなたが所有するストアにはまだ他のメンバーがいます。チーム ページから削除するか、サポートに連絡して所有権を譲渡してください。",
           "blockedStore": "{name} — {count,plural,one{# 他のメンバー} other{# 他のメンバー}}",
+          "blockedOpenTeam": "チームを開く",
+          "blockedTransfer": "代わりに店舗をメンバーの一人に引き継ぐには、アカウントのメールアドレスから <link>{email}</link> に連絡し、所有権の移転を依頼してください。",
+          "blockedThen": "所有する店舗にほかのメンバーがいなくなったら、ここに戻ってアカウントを削除してください。",
           "genericError": "削除を開始できませんでした。もう一度やり直してください。",
           "invalidLink": "このリンクは無効であるか、有効期限が切れているか、すでに使用されています。アカウント設定から新しいリクエストを開始します。",
           "confirmPageTitle": "最終確認",
@@ -8303,8 +8336,11 @@
       "limits": {
         "rate_limit_minute": "メッセージの送信が速すぎます。1分後にもう一度お試しください。",
         "rate_limit_hour": "1 時間あたりのメッセージ制限に達しました。アップグレードすると、より多くの会話が可能になります。",
+        "rate_limit_hourInApp": "1 時間あたりのメッセージ制限に達しました。しばらくしてからもう一度お試しください。",
         "rate_limit_day": "今日のメッセージはすべて使い切りました。会話を続けるためにアップグレードしてください。",
+        "rate_limit_dayInApp": "今日のメッセージはすべて使い切りました。明日もう一度お試しください。",
         "upgradeRequired": "AI アシスタントは Pro プランと Ultra プランで利用できます。ロックを解除して生産性を向上させましょう。",
+        "upgradeRequiredInApp": "AI アシスタントは現在のプランに含まれていません。",
         "upgrade": "アップグレード"
       },
       "suggestions": {
@@ -8427,7 +8463,8 @@
       "visibility": "お店を知ってもらう",
       "visibilityAi": "AI に見つけてもらう",
       "analyticsAi": "AIからの訪問",
-      "visibilityPartners": "パートナー"
+      "visibilityPartners": "パートナー",
+      "menu": "メニュー"
     },
     "notificationsCenter": {
       "title": "通知",
@@ -8555,6 +8592,8 @@
       "description": "クレジットは店頭 AI アドバイザーを強化します。",
       "lowBalance": "低い",
       "lowBalanceHint": "AI クレジットが不足しています。顧客がアドバイザーを利用できるようにするには、再充電してください。",
+      "lowBalanceHintInApp": "AI クレジットが不足しています。",
+      "emptyBalanceHintInApp": "AIクレジットがなくなりました。アドバイザーと音声エージェントはお客様に応答しません。",
       "topupSuccess": "支払いが成功しました — クレジットが追加されました。",
       "topupCancelled": "支払いがキャンセルされました。",
       "unlimited": "無制限",
@@ -9222,6 +9261,27 @@
         "description": "このアカウントで受け取った決済はこのアカウントに残り、その返金はこのアカウントの残高から行われます。新しい決済はご自身の Stripe アカウントに入金されます。",
         "open": "以前の Stripe 管理画面を開く",
         "badge": "以前の Stripe アカウント"
+      }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "AIアシスタント",
+        "title": "アシスタントを使う前に",
+        "description": "回答のために、Louez はあなたが入力した内容と、アシスタントがそのために読み取るストアのデータ（商品、予約、数値、そして質問の対象となる顧客の情報）を {provider} に送信します。{provider} はそれらを使って回答を作成します。"
+      },
+      "productImages": {
+        "label": "写真の補正",
+        "title": "写真を補正する前に",
+        "description": "写真を補正するため、Louez は写真を {provider} に送信し、{provider} が補正した画像を返します。人物が写っている写真は避けてください。"
+      },
+      "notice": "同意するまで何も送信されません。選択はメニューからいつでも変更できます。",
+      "privacy": "プライバシーポリシー",
+      "agree": "同意して続ける",
+      "notNow": "今はしない",
+      "error": "選択を保存できませんでした。もう一度お試しください。",
+      "menu": {
+        "title": "AIに送信されるデータ",
+        "provider": "{provider} に送信"
       }
     }
   },
@@ -11037,6 +11097,7 @@
       "themeLight": "ライト",
       "themeDark": "暗い",
       "logoDropTitle": "ロゴをここにドロップ、または<browse>ファイルを選択</browse>",
+      "logoPickTitle": "ロゴを選択",
       "customColor": "カスタム",
       "hexLabel": "16進コード"
     },
@@ -11706,7 +11767,8 @@
       "lineHasReturns": "返却が記録された明細は削除できません。先に返却を取り消してください。",
       "unitReturned": "このユニットは返却済みのため、外したり交換したりできません。先に返却を取り消してください。",
       "tooManyUnits": "この明細でまだ貸出中の数量より多くのユニットが割り当てられています。"
-    }
+    },
+    "nativeAppPurchaseUnavailable": "この操作はアプリではご利用いただけません。"
   },
   "welcome": {
     "hello": "Louez へようこそ、{name}さん",
@@ -11796,6 +11858,30 @@
         "title": "データセキュリティ",
         "body": "当社は、通信の暗号化、アクセス制御、定期的なバックアップ、欧州連合内での安全なホスティングなど、紛失、不正アクセス、改ざん、開示からお客様のデータを保護するための適切な技術的および組織的対策を実施します。"
       }
+    },
+    "accountDeletion": {
+      "title": "Louez アカウントの削除",
+      "intro": "Louez アカウントはいつでも削除できます。手順と、データがどうなるかをご説明します。",
+      "signedInAs": "{email} でログイン中です。",
+      "signInPrompt": "削除するアカウントでログインしてください。",
+      "signIn": "ログインして続ける",
+      "howTitle": "アカウントの削除方法",
+      "howSignIn": "ログインし、「アカウントを削除する」を選びます。このページ、ダッシュボードの「私のアカウント」、または Louez アプリの「メニュー → 私のアカウント」から行えます。",
+      "howConfirm": "必要に応じて理由を選び、確認のためアカウントのメールアドレスを入力します。",
+      "howEmail": "ログインした状態で、メールで届くリンクを開き、最後にもう一度確認します。それまでは何も削除されません。",
+      "howPassword": "現在のパスワードを入力すると、アカウントはすぐに削除されます。",
+      "howSharedStore": "ほかのメンバーがいる店舗を所有している場合は、先に引き継ぐか空にする必要があります。店舗の「チーム」ページでメンバーを削除するか、<link>{email}</link> に連絡してメンバーの一人へ所有権を移転してください。",
+      "howNoAccess": "<link>{email}</link> に連絡して、削除の権利を行使することもできます。",
+      "deletedTitle": "削除されるもの",
+      "deletedAccount": "アカウント: プロフィール、ログイン方法、セッション。",
+      "deletedStores": "所有するすべての店舗とそのアクティブなデータ: 商品、予約、顧客、点検、ファイル、統計。発行または受領した請求書も含まれます。保持する必要がある場合は、先にエクスポートしてください。",
+      "deletedServices": "Louez がこれらの店舗のためにほかのサービスと結んだ連携 (オンライン決済、カレンダー、電話番号など) は終了または取り消されます。",
+      "deletedAnalytics": "利用状況分析とサポートのプロフィールは消去されます。",
+      "deletedMemberships": "メンバーとして参加しているだけの店舗からは退出します。それらの店舗のデータはそのまま残ります。",
+      "keptTitle": "保持されるものと期間",
+      "keptBilling": "法律で保持が義務付けられている Louez の請求記録は、アクセスが制限された別のアーカイブに移され、会計年度終了後 10 年間保持された後に削除されます。",
+      "keptBackups": "バックアップ コピーがアクティブなシステムに復元されることはなく、それぞれの有効期限サイクルに従って消去されます。",
+      "keptReason": "退会の理由をお知らせいただいた場合、その回答は個人を特定しない形で保存されます。"
     }
   },
   "platformAdmin": {
@@ -12485,6 +12571,15 @@
       "title": "管理画面に予約が届きました",
       "description": "お客様情報、準備する用品、決済、保証金を確認できます。",
       "cta": "管理画面で見る"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "このファイルをアプリで開けませんでした。もう一度お試しください。",
+    "planManagedOutside": "ご利用のプランはアプリでは管理できません。",
+    "push": {
+      "blocked": "この端末でブロック中",
+      "deniedDetail": "通知がオフになっています。受け取るには端末の設定で許可してください。",
+      "openSettings": "設定を開く"
     }
   }
 }

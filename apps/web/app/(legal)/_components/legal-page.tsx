@@ -1,9 +1,10 @@
 import Link from "next/link";
 
-import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { Button, Logo } from "@louez/ui";
+import { Logo } from "@louez/ui";
+
+import { LegalBackButton } from "./legal-back-button";
 
 interface LegalPageProps {
   namespace: "legalPages.terms" | "legalPages.privacy";
@@ -20,10 +21,7 @@ export const LegalPage = async ({ namespace, sectionCount }: LegalPageProps) => 
   return (
     <div className="container mx-auto max-w-3xl px-xl py-[calc(var(--space-xxl)*4/3)] md:py-[calc(var(--space-xxl)*2)]">
       <div className="mb-[calc(var(--space-xxl)*4/3)] flex items-center justify-between">
-        <Button variant="ghost" render={<Link href="/login" />}>
-          <ArrowLeft className="mr-m h-4 w-4" />
-          {tCommon("back")}
-        </Button>
+        <LegalBackButton fallbackHref="/login" label={tCommon("back")} />
         <Link href="/" aria-label={tApp("name")}>
           <Logo className="h-6 w-auto" />
         </Link>

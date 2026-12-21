@@ -30,7 +30,7 @@ Nous en avons profité pour rendre le tableau de bord plus lisible pour tout le 
 - **Analyses** : les pages s'appellent désormais Analyse des ventes, Analyse du trafic et Visites des IA.
 - **Paramètres sur téléphone** : la liste des pages s'affiche d'abord.
 - **Connexion** : après votre e-mail, « Envoyer le code » vous envoie un code par e-mail. Juste en dessous, choisissez « Utiliser un mot de passe » ou « Utiliser une clé d’accès » (Face ID, Touch ID ou le code de votre appareil).
-- **Abonnement** : quand vous atteignez une limite de votre forfait, le bouton vous mène directement au forfait qui la lève, sur la page Abonnement.
+- **Abonnement** : quand vous atteignez une limite de votre forfait, le bouton vous mène directement au forfait qui la lève, sur la page Abonnement. <!-- purchase -->
 
 ## Quelques nouveautés au passage
 

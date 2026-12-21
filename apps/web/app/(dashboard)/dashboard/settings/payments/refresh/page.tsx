@@ -26,6 +26,10 @@ import {
   stripeReturnUrls,
 } from "../stripe-return";
 import { resolveStripeOnboardingRefresh } from "./util.onboarding-refresh";
+import { NativeAuthSessionRelaunch } from "@/components/native/native-auth-session-relaunch";
+import { isNativeAppRequest } from "@/lib/native/app-context.server";
+
+const PAYMENTS_PATH = "/dashboard/settings/payments";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -51,6 +55,8 @@ export default async function StripeRefreshPage({
   // the account the URL names, while the store, which the dashboard opened, still onboards
   // it. Never the active account, which keeps taking payments meanwhile, and never an
   // onboarding given up, replaced, or another store's.
+  // Inside the Louez app the new link opens in a browser session, not in the WebView.
+  const nativeApp = await isNativeAppRequest();
   if (params.mode === STRIPE_MIGRATION_MODE) {
     const refresh = await resolveStripeMigrationRefresh(
       { storeId: store.id, canManageSettings, accountId: readStripeMigrationAccount(params) },
@@ -60,13 +66,17 @@ export default async function StripeRefreshPage({
           createOnboardingLink(
             requireConnectClient(apiPorts),
             accountId,
-            stripeMigrationReturnUrls({ storeId: store.id, accountId }),
+            stripeMigrationReturnUrls({ storeId: store.id, accountId }, { nativeApp }),
           ),
         onLinkFailed: (error) => logProviderError("Stripe onboarding link failed", error),
       },
     );
     if (refresh.kind === "none") redirect("/dashboard/settings/payments");
-    if (refresh.kind === "link") redirect(refresh.url);
+    if (refresh.kind === "link") {
+      if (nativeApp)
+        return <NativeAuthSessionRelaunch url={refresh.url} cancelPath={PAYMENTS_PATH} />;
+      redirect(refresh.url);
+    }
   } else {
     if (!canManageSettings) {
       redirect("/dashboard/settings/payments");
@@ -84,10 +94,18 @@ export default async function StripeRefreshPage({
     const refresh = await resolveStripeOnboardingRefresh(store.stripeAccountId, {
       readAccess: (accountId) => getStripeAccountAccess(store.id, accountId),
       createLink: (accountId) =>
-        createOnboardingLink(requireConnectClient(apiPorts), accountId, stripeReturnUrls(next)),
+        createOnboardingLink(
+          requireConnectClient(apiPorts),
+          accountId,
+          stripeReturnUrls(next, { nativeApp }),
+        ),
     });
     if (refresh.kind === "none") redirect("/dashboard/settings/payments");
-    if (refresh.kind === "link") redirect(refresh.url);
+    if (refresh.kind === "link") {
+      if (nativeApp)
+        return <NativeAuthSessionRelaunch url={refresh.url} cancelPath={PAYMENTS_PATH} />;
+      redirect(refresh.url);
+    }
   }
 
   // Otherwise show error page

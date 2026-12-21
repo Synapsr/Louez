@@ -15,7 +15,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Avatar, AvatarFallback, AvatarImage } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Label } from "@louez/ui";
-import { authClient } from "@louez/auth/client";
+import { signOutToLogin } from "@/lib/sign-out/sign-out";
 
 import { orpc } from "@/lib/orpc/react";
 
@@ -199,19 +199,7 @@ export function InvitationContent({
           )}
 
           {type === "email_mismatch" && (
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() =>
-                authClient.signOut({
-                  fetchOptions: {
-                    onSuccess: () => {
-                      window.location.href = "/login";
-                    },
-                  },
-                })
-              }
-            >
+            <Button variant="outline" className="w-full" onClick={() => signOutToLogin()}>
               {t("logout")}
             </Button>
           )}

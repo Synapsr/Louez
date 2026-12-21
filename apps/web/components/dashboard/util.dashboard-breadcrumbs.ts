@@ -63,6 +63,7 @@ const staticBreadcrumbRoutes = [
   { href: "/dashboard/subscription", translationKey: "subscription" },
   { href: "/dashboard/account", translationKey: "account" },
   { href: "/dashboard/whats-new", translationKey: "whatsNew" },
+  { href: "/dashboard/menu", translationKey: "menu" },
   { href: "/dashboard/visibility", translationKey: "visibility" },
   { href: "/dashboard/visibility/ai", translationKey: "visibilityAi" },
   { href: "/dashboard/visibility/partners", translationKey: "visibilityPartners" },

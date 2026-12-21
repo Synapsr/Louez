@@ -185,7 +185,8 @@ export const TodayCard = ({
       title={t("today.otherDay.openCalendar")}
     >
       <CalendarDays />
-      {t("today.calendar")}
+      {/* On a phone, its icon alone, as the home's other header buttons. */}
+      <span className="max-sm:sr-only">{t("today.calendar")}</span>
     </Button>
   );
 

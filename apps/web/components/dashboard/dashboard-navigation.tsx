@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useId, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
   Badge,
   PreviewCard,
@@ -19,25 +19,20 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@louez/ui";
-import {
-  AnalyticsLineIcon,
-  ChevronDownIcon,
-  CollaboratorsLineIcon,
-  CustomersLineIcon,
-  HomeLineIcon,
-  ProductLineIcon,
-  ReservationsLineIcon,
-  SettingsLineIcon,
-  VisibilityLineIcon,
-} from "@louez/ui/icons";
+import { ChevronDownIcon } from "@louez/ui/icons";
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
-import { AiAssistantNavIcon } from "@/components/dashboard/ai-mascot/ai-mascot";
+import {
+  buildNavigationItems,
+  type NavigationItem,
+  TAB_BAR_KEYS,
+} from "@/components/dashboard/dashboard-navigation.constants";
+import { NavSubItemBadge } from "@/components/dashboard/nav-sub-item-badge";
 import { useHoverIntent } from "@/hooks/use-hover-intent";
 import {
   isNavigationItemActive,
   isSubItemActive,
-  RESERVATIONS_NAV_HREF,
 } from "@/components/dashboard/util.navigation-active";
+import type { NavigationAiCredits } from "@/components/dashboard/util.navigation-menu";
 import { cn } from "@/lib/utils";
 
 type LocalNavigation = {
@@ -94,154 +89,6 @@ function NavigationLink({ href, onClick, ...props }: ComponentProps<typeof Sideb
     />
   );
 }
-const mainNavigation = [
-  { key: "home", href: "/dashboard", icon: HomeLineIcon },
-  // The bare page reopens the last view used, as prod (RESERVATIONS_NAV_HREF).
-  { key: "reservations", href: RESERVATIONS_NAV_HREF, icon: ReservationsLineIcon },
-  { key: "customers", href: "/dashboard/customers", icon: CustomersLineIcon },
-];
-
-// The orb sizes itself inline, so the rows' 18px (20px in the rail) is
-// restated with `!` to sit on the line icons' grid.
-const RailSizedAiIcon = () => (
-  <AiAssistantNavIcon className="size-4.5! group-data-[collapsible=icon]:size-5!" />
-);
-
-/** What the assistant produces first, then what configures it. */
-const aiAssistantSubItems = [
-  { key: "aiConversations", href: "/dashboard/ai-assistant/conversations" },
-  { key: "aiAdvisor", href: "/dashboard/ai-assistant/advisor" },
-  { key: "aiVoice", href: "/dashboard/ai-assistant/voice" },
-];
-
-const catalogNavigation = [{ key: "products", href: "/dashboard/products", icon: ProductLineIcon }];
-
-/**
- * « Se faire connaître »: always in the sidebar, so the guide and its AI part
- * stay reachable once the home card is closed (docs/product/visibilite-boutiques.md).
- */
-const visibilityNavigation = {
-  key: "visibility",
-  href: "/dashboard/visibility",
-  icon: VisibilityLineIcon,
-  items: [
-    { key: "visibilityFirstCustomers", href: "/dashboard/visibility" },
-    { key: "visibilityAi", href: "/dashboard/visibility/ai" },
-    { key: "visibilityPartners", href: "/dashboard/visibility/partners" },
-  ],
-};
-
-// Money the store pays out, as opposed to the reservations it cashes in. The
-const analyticsNavigation = [
-  {
-    key: "analytics",
-    href: "/dashboard/analytics/sales",
-    icon: AnalyticsLineIcon,
-    // The entry has no landing page of its own, so it lights up for the whole
-    // section rather than for its own href.
-    activeHref: "/dashboard/analytics",
-    items: [
-      { key: "analyticsSales", href: "/dashboard/analytics/sales" },
-      { key: "analyticsTraffic", href: "/dashboard/analytics/traffic" },
-      { key: "analyticsAi", href: "/dashboard/analytics/ai" },
-    ],
-  },
-];
-
-const managementNavigation = [
-  // A briefcase, not people: two people icons side by side (Clients, Équipe)
-  // read as one once the rail shows icons alone.
-  { key: "team", href: "/dashboard/team", icon: CollaboratorsLineIcon },
-  { key: "settings", href: "/dashboard/settings", icon: SettingsLineIcon },
-];
-
-interface NavigationSubItem {
-  key: string;
-  href: string;
-  /** Discreet warning marker on the sub-row (currently: AI credits running out). */
-  alert?: boolean;
-  /** Numeric badge on the sub-row (currently: the AI credit balance). */
-  badgeCount?: number;
-}
-
-interface NavigationItem {
-  key: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  /** Path the active state is derived from, when it is wider than `href`. */
-  activeHref?: string;
-  /** Sub-entries listed under the item (hidden while the sidebar is collapsed). */
-  items?: NavigationSubItem[];
-  /** A count the entry carries: requests waiting on the owner, on Réservations. */
-  badgeCount?: number;
-  /**
-   * Draws the discreet warning marker. The AI credit balance now lives on a
-   * sub-entry, so the parent only ever relays its alert — the rail hides
-   * sub-entries and the expanded tree keeps them closed until you are in the
-   * section, and the warning has to reach you either way.
-   */
-  alert?: boolean;
-}
-
-/**
- * The AI wallet only exists when the operator sells credits, so the assistant
- * section is assembled per render rather than declared once: without credits it
- * is three entries, with them the wallet joins as a fourth.
- */
-const buildAiAssistantItem = (
-  aiCredits: { low: boolean; credits: number | null; hasUsedCredits: boolean } | null,
-): NavigationItem => {
-  const alert = aiCredits !== null && aiCredits.hasUsedCredits && aiCredits.low;
-
-  return {
-    key: "aiAssistant",
-    href: "/dashboard/ai-assistant",
-    // The assistant is the orb, as everywhere else in the dashboard.
-    icon: RailSizedAiIcon,
-    // The balance warning has to survive the wallet moving into a sub-entry:
-    // the rail hides sub-entries, and the expanded tree only reveals them once
-    // you are in the section, so the parent carries the marker.
-    alert,
-    items: aiCredits
-      ? [
-          ...aiAssistantSubItems,
-          {
-            key: "aiCredits",
-            href: "/dashboard/ai-credits",
-            alert,
-            badgeCount:
-              aiCredits.credits !== null && (aiCredits.credits > 0 || aiCredits.hasUsedCredits)
-                ? aiCredits.credits
-                : undefined,
-          },
-        ]
-      : aiAssistantSubItems,
-  };
-};
-
-/**
- * The nav is one flat, evenly spaced list. It used to be split into titled
- * sections ("Catalogue", "Gestion"), then into untitled runs with air between
- * them — but every row already names its page, so the grouping only added
- * height and an uneven rhythm. The order still follows the old sections.
- */
-const buildNavigationItems = (
-  aiCredits: { low: boolean; credits: number | null; hasUsedCredits: boolean } | null,
-): NavigationItem[] => [
-  ...mainNavigation,
-  buildAiAssistantItem(aiCredits),
-  ...catalogNavigation,
-  // Purchase invoices (reception) are reachable from Settings → Facturation
-  // électronique while e-invoicing adoption is low; add them back to the nav
-  // once merchants actually live in that inbox.
-  // « Se faire connaître », then its results.
-  visibilityNavigation,
-  ...analyticsNavigation,
-  ...managementNavigation,
-];
-
-/** Entries the phone's tab bar already shows, so its "Menu" sheet leaves them out. */
-const TAB_BAR_KEYS = new Set(["home", "reservations", "customers"]);
 
 /**
  * A row of the rail's flyout: the app's menu row (`POPUP_ITEM`, 8px), stone
@@ -251,62 +98,11 @@ const TAB_BAR_KEYS = new Set(["home", "reservations", "customers"]);
 const FLYOUT_ROW =
   "ease-lagon hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground data-active:text-primary flex min-h-8 items-center gap-l corner-m px-l py-s text-body-m font-medium outline-none transition-colors duration-100";
 
-/*
- * Every notification marker of the dashboard is the notification `Badge`
- * (`size="count"`, `variant="notification"`, Outremer): requests waiting, AI
- * credits running out, the bell. A small pill with white figures, or its
- * `dot`, no ring around it.
- */
-
 /**
  * A marker dot at the rail square's top-right, just past the icon's edge: on
  * the icon it bit the calendar and melted into the assistant's pink orb.
  */
 const RAIL_DOT = "absolute top-1 left-[calc(50%+10px)] hidden group-data-[collapsible=icon]:block";
-
-/**
- * The parent's badge, shrunk to fit a sub-row: the AI wallet keeps showing its
- * balance (and its warning) now that it hangs under the assistant.
- */
-const NavSubItemBadge = ({ alert, badgeCount }: { alert?: boolean; badgeCount?: number }) => {
-  const t = useTranslations("dashboard.sidebar");
-  const format = useFormatter();
-
-  if (badgeCount == null && !alert) {
-    return null;
-  }
-
-  // Nothing to count: the AI credits run low, the marker's dot says so.
-  if (badgeCount == null) {
-    return (
-      <Badge dot size="count" variant="notification" className="ml-auto">
-        {t("aiCreditsLow")}
-      </Badge>
-    );
-  }
-
-  return (
-    <span
-      className={cn(
-        "ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center corner-full",
-        "px-s",
-        "text-body-s leading-none font-heavy tabular-nums",
-        alert
-          ? /* A balance, not a count: the marker's colour as a wash, its
-               figure in the info ink. */
-            "bg-info/10 text-info-ink"
-          : "bg-accent text-muted-foreground",
-      )}
-    >
-      {/* Under 10 the decimal is kept: 0.7 credit is not "0". */}
-      {format.number(badgeCount < 10 ? Math.floor(badgeCount * 10) / 10 : Math.floor(badgeCount), {
-        maximumFractionDigits: 1,
-        useGrouping: false,
-      })}
-      {alert && <span className="sr-only">{t("aiCreditsLow")}</span>}
-    </span>
-  );
-};
 
 const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: string }) => {
   const t = useTranslations("dashboard.navigation");
@@ -545,7 +341,7 @@ export const DashboardNavigation = ({
   localNavigation,
 }: {
   pathname: string;
-  aiCredits?: { low: boolean; credits: number | null; hasUsedCredits: boolean } | null;
+  aiCredits?: NavigationAiCredits | null;
   /** Requests waiting on the owner, shown on Réservations. */
   pendingRequestCount?: number;
   localNavigation?: LocalNavigation;
@@ -556,16 +352,8 @@ export const DashboardNavigation = ({
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {buildNavigationItems(aiCredits).map((item) => (
-                <DashboardNavItem
-                  key={item.href}
-                  item={
-                    item.key === "reservations"
-                      ? { ...item, badgeCount: pendingRequestCount }
-                      : item
-                  }
-                  pathname={pathname}
-                />
+              {buildNavigationItems(aiCredits, pendingRequestCount).map((item) => (
+                <DashboardNavItem key={item.href} item={item} pathname={pathname} />
               ))}
             </SidebarMenu>
           </SidebarGroupContent>

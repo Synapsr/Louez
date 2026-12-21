@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { ArrowRightIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
+import { useNativeApp } from "@/hooks/use-native-app";
 import { REEENT_SIGNUP_ORIGIN, type SignupOrigin } from "@/lib/utils/signup-origin";
 
 import { EMAIL_STEP_CLASS_NAMES } from "./login-email-step.constants";
@@ -58,6 +59,7 @@ export const LoginEmailStep = ({
   const step = useEmailStep({ mode, onOtpSent });
   const { form } = step;
   const isPending = step.isPending || google.isPending;
+  const { isNativeApp } = useNativeApp();
 
   // With a mouse, the field takes the focus so the browser can offer its passkeys at once; a
   // phone keeps its keyboard down.
@@ -71,6 +73,10 @@ export const LoginEmailStep = ({
   // sign up: reeent is the storefront, Louez is where rentals are run (ADR 010).
   const isFromReeent = signupOrigin === REEENT_SIGNUP_ORIGIN;
   const classNames = EMAIL_STEP_CLASS_NAMES[isFromReeent ? "reeent" : "default"];
+  // The app, never signed in, greets rather than welcomes back: it may be
+  // someone who just found Louez in a store, so both doors are named. The web
+  // keeps its welcome back.
+  const firstVisit = isNativeApp && mode === "login" && lastMethod === null;
 
   return (
     <div className={classNames.root}>
@@ -78,12 +84,18 @@ export const LoginEmailStep = ({
         <h1 className={classNames.title}>
           {isFromReeent
             ? t.rich("reeentLoginTitle", { logos: () => <LoginReeentLogos /> })
-            : t(mode === "signup" ? "signupTitle" : "loginTitle")}
+            : t(mode === "signup" ? "signupTitle" : firstVisit ? "welcomeTitle" : "loginTitle")}
         </h1>
         <p className={classNames.description}>
           {isFromReeent
             ? t("reeentLoginDescription")
-            : t(mode === "signup" ? "signupDescription" : "loginDescription")}
+            : t(
+                mode === "signup"
+                  ? "signupDescription"
+                  : firstVisit
+                    ? "welcomeDescription"
+                    : "loginDescription",
+              )}
         </p>
       </div>
       <div className={classNames.controls}>

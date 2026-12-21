@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { authClient } from "@louez/auth/client";
+import { signOutToLogin } from "@/lib/sign-out/sign-out";
 import { LogOut, Store, ChevronDown, Shield } from "lucide-react";
 
-import { Button } from "@louez/ui";
+import { Button, toastManager } from "@louez/ui";
 import { Logo, LogoIcon } from "@louez/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@louez/ui";
 import { ThemeToggle } from "@/components/dashboard/theme-toggle";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
+import { openStore } from "./util.open-store";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,7 +19,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@louez/ui";
-import { setCurrentStoreAction } from "../actions";
 
 interface StoreWithRole {
   id: string;
@@ -47,16 +46,16 @@ export function MultiStoreHeader({
   const t = useTranslations("dashboard.multiStore");
   const tAuth = useTranslations("auth");
   const tSettings = useTranslations("dashboard.settings.accountSettings");
+  const tErrors = useTranslations("errors");
   // The platform admin area is billing only (app/admin): absent when billing is off.
   const { billingEnabled } = useInstanceConfig();
-  const router = useRouter();
   const initials = userEmail.slice(0, 2).toUpperCase();
 
   const handleStoreSelect = async (storeId: string) => {
     if (readOnly) return;
-    await setCurrentStoreAction(storeId);
-    router.push("/dashboard");
-    router.refresh();
+    if (!(await openStore(storeId))) {
+      toastManager.add({ title: tErrors("generic"), type: "error" });
+    }
   };
 
   return (
@@ -159,15 +158,7 @@ export function MultiStoreHeader({
               )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() =>
-                  authClient.signOut({
-                    fetchOptions: {
-                      onSuccess: () => {
-                        window.location.href = "/login";
-                      },
-                    },
-                  })
-                }
+                onClick={() => signOutToLogin()}
                 className="text-destructive cursor-pointer"
               >
                 <LogOut className="h-4 w-4 mr-m" />

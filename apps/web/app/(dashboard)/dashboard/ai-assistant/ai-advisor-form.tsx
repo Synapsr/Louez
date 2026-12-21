@@ -26,6 +26,7 @@ import { resolveAdvisorStatus, toAdvisorFormValues } from "./advisor-form-state"
 import { AdvisorModePicker } from "./advisor-mode-picker";
 import { AdvisorStatusCard } from "./advisor-status-card";
 import { AdvisorTestSheet } from "./advisor-test-sheet";
+import { AiCostNote } from "./ai-cost-note";
 import { FeatureLockedCard } from "./feature-locked-card";
 import { hasChangedValues } from "./voice/util.voice-agent";
 import { ReadingSection } from "../reservations/[id]/reservation-reading-sections";
@@ -77,6 +78,8 @@ interface AiAdvisorFormProps {
   storefrontUrl: string;
   hasFeatureAccess: boolean;
   aiConfigured: boolean;
+  /** Whether /dashboard/ai-credits exists (AI credits on), for the balance links. */
+  creditsPageAvailable: boolean;
 }
 
 export const AiAdvisorForm = ({
@@ -85,6 +88,7 @@ export const AiAdvisorForm = ({
   storefrontUrl,
   hasFeatureAccess,
   aiConfigured,
+  creditsPageAvailable,
 }: AiAdvisorFormProps) => {
   const router = useRouter();
   const t = useTranslations("dashboard.settings.aiAdvisor");
@@ -195,17 +199,7 @@ export const AiAdvisorForm = ({
             // What it costs and that it stays reversible, in one quiet line.
             note={
               <>
-                {tIntro("ctaHint")} ·{" "}
-                {tIntro.rich("trust.cost", {
-                  link: (chunks) => (
-                    <Link
-                      href="/dashboard/ai-credits"
-                      className="text-foreground font-medium underline-offset-2 hover:underline"
-                    >
-                      {chunks}
-                    </Link>
-                  ),
-                })}
+                {tIntro("ctaHint")} · <AiCostNote creditsPageAvailable={creditsPageAvailable} />
               </>
             }
             visual={<AdvisorVisual />}
@@ -271,13 +265,18 @@ export const AiAdvisorForm = ({
                     <WarningIcon aria-hidden />
                     <AlertDescription>
                       <p>
-                        {t("requiredNoCredits")}{" "}
-                        <Link
-                          href="/dashboard/ai-credits"
-                          className="text-primary-ink font-medium underline-offset-2 hover:underline"
-                        >
-                          {tNav("aiCredits")}
-                        </Link>
+                        {t("requiredNoCredits")}
+                        {creditsPageAvailable && (
+                          <>
+                            {" "}
+                            <Link
+                              href="/dashboard/ai-credits"
+                              className="text-primary-ink font-medium underline-offset-2 hover:underline"
+                            >
+                              {tNav("aiCredits")}
+                            </Link>
+                          </>
+                        )}
                       </p>
                     </AlertDescription>
                   </Alert>

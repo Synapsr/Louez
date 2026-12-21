@@ -22,4 +22,5 @@ Chaque photo garde toutes ses versions : l'originale, la recadrée, l'amélioré
 
 ## Côté crédits
 
-L'amélioration IA consomme des crédits IA ; la suppression du fond a son propre tarif, plus léger — et quand elle est incluse dans votre offre, c'est écrit à la place du prix. Si le solde ne suffit pas, un lien vous emmène directement à la recharge, dans un nouvel onglet, sans perdre votre formulaire.
+L'amélioration IA consomme des crédits IA ; la suppression du fond a son propre tarif, plus léger — et quand elle est incluse dans votre offre, c'est écrit à la place du prix.
+Si le solde ne suffit pas, un lien vous emmène directement à la recharge, dans un nouvel onglet, sans perdre votre formulaire. <!-- purchase -->

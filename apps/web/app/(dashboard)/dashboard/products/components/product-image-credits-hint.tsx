@@ -24,6 +24,7 @@ import type {
   ProductImageEnhanceControls,
   ProductImageOperation,
 } from "../hooks/use-product-image-enhance";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 /** Where the merchant tops up — the AI credits page opens its recharge flow. */
 export const AI_CREDITS_RECHARGE_HREF = "/dashboard/ai-credits?recharge=1";
@@ -135,7 +136,7 @@ interface ProductImageCreditsAlertProps {
 /**
  * Persistent counterpart of the "credits exhausted" toast: a batch that stopped
  * mid-way (or a balance that cannot cover a single photo) must stay visible
- * with its recharge CTA.
+ * with its recharge CTA (inside the Louez app, the pause alone).
  */
 export function ProductImageCreditsAlert({ credits }: ProductImageCreditsAlertProps) {
   const t = useTranslations("dashboard.products.form");
@@ -147,16 +148,23 @@ export function ProductImageCreditsAlert({ credits }: ProductImageCreditsAlertPr
     <Alert variant="warning">
       <TriangleAlert />
       <AlertTitle>{t("aiCreditsExhaustedTitle")}</AlertTitle>
-      <AlertDescription>{t("aiCreditsExhaustedDescription")}</AlertDescription>
+      <AlertDescription>
+        {/* Inside the app, the pause alone: no word of topping up. */}
+        <PurchaseEntry fallback={t("aiCreditsExhaustedDescriptionInApp")}>
+          {t("aiCreditsExhaustedDescription")}
+        </PurchaseEntry>
+      </AlertDescription>
       <AlertAction>
         {/* New tab: topping up must not discard an unsaved product form. */}
-        <Button
-          size="sm"
-          render={<Link href={AI_CREDITS_RECHARGE_HREF} target="_blank" rel="noreferrer" />}
-        >
-          {t("aiCreditsRecharge")}
-          <ExternalLink data-slot="icon" />
-        </Button>
+        <PurchaseEntry>
+          <Button
+            size="sm"
+            render={<Link href={AI_CREDITS_RECHARGE_HREF} target="_blank" rel="noreferrer" />}
+          >
+            {t("aiCreditsRecharge")}
+            <ExternalLink data-slot="icon" />
+          </Button>
+        </PurchaseEntry>
         {/* Only the transient (server-refused) variant can be dismissed: while
             the balance is truly too low the controls stay blocked. */}
         {!credits.isExhausted && (

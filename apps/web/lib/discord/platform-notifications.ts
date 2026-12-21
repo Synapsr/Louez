@@ -9,6 +9,11 @@
  * This is separate from per-store Discord notifications (rich embeds configured
  * per store via discordWebhookUrl in the database).
  *
+ * The Louez team reads them: they carry what happened, in which store, and
+ * never what a store's renters or team members are (their names, e-mails), nor
+ * what a user wrote (an AI prompt). The store owner's own e-mail goes to
+ * fromHello only, keyed on their account.
+ *
  * All functions are fire-and-forget: they never throw and never block the caller.
  */
 
@@ -221,12 +226,6 @@ async function takeSuffix(
 // Tier 1 — Authentication & Account
 // ---------------------------------------------------------------------------
 
-export async function notifyVerificationEmailSent(email: string): Promise<void> {
-  trackFromHello("verification_email_sent", { email }).catch(() => {});
-  if (!isEnabled()) return;
-  await send(`📧 Verification email sent to ${email}`);
-}
-
 /**
  * The platform's notice that a store went live, on one channel: an outbox
  * sender (packages/api services/launch.ts). Throws when it did not go out;
@@ -283,8 +282,8 @@ export async function notifyUserSignedIn(
     }
   }
 
-  // No store yet (new user who hasn't completed onboarding)
-  await send(`🔑 ${email} signed in via ${method}`);
+  // No store yet (new user who hasn't completed onboarding): no e-mail in the channel.
+  await send(`🔑 an account without a store signed in via ${method}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -377,7 +376,6 @@ interface NewReservation {
   /** The reservation's id, to read what Louez gets from it. */
   id: string;
   number: string;
-  customerName: string;
   totalAmount: number;
   currency?: string;
 }
@@ -387,12 +385,11 @@ const newReservationEvent = {
   properties: (store: StoreInfo, reservation: NewReservation) => ({
     storeName: store.name,
     reservationNumber: reservation.number,
-    customerName: reservation.customerName,
     totalAmount: reservation.totalAmount,
     currency: reservation.currency || "EUR",
   }),
   line: (prefix: string, reservation: NewReservation, take: string) =>
-    `📦 ${prefix} new reservation #${reservation.number} from ${reservation.customerName} — ${reservation.totalAmount.toFixed(2)} ${(reservation.currency || "EUR").toUpperCase()}${take}`,
+    `📦 ${prefix} new reservation #${reservation.number} — ${reservation.totalAmount.toFixed(2)} ${(reservation.currency || "EUR").toUpperCase()}${take}`,
 };
 
 /** The Discord line of a new reservation, with what Louez will get from it. */
@@ -671,42 +668,28 @@ export async function notifyProductUpdated(store: StoreInfo, productName: string
   await send(`📝 ${prefix} updated product: ${productName}`);
 }
 
-export async function notifyCustomerCreated(
-  store: StoreInfo,
-  customer: { firstName: string; lastName: string; email: string },
-): Promise<void> {
+/** A store's new customer: the fact only, never who the renter is. */
+export async function notifyCustomerCreated(store: StoreInfo): Promise<void> {
   // A demo store (lib/demo) is no business to report.
   if (await isDemoStore(db, store.id)) return;
-  trackFromHello(
-    "customer_created",
-    {
-      storeName: store.name,
-      customerName: `${customer.firstName} ${customer.lastName}`,
-      customerEmail: customer.email,
-    },
-    { storeId: store.id },
-  ).catch(() => {});
+  trackFromHello("customer_created", { storeName: store.name }, { storeId: store.id }).catch(
+    () => {},
+  );
   if (!isEnabled()) return;
   const prefix = await storePrefix(store);
-  await send(
-    `👤 ${prefix} new customer: ${customer.firstName} ${customer.lastName} (${customer.email})`,
-  );
+  await send(`👤 ${prefix} new customer`);
 }
 
-export async function notifyTeamMemberInvited(
-  store: StoreInfo,
-  invitedEmail: string,
-): Promise<void> {
+/** A store's team invitation: the fact only, never who was invited. */
+export async function notifyTeamMemberInvited(store: StoreInfo): Promise<void> {
   // A demo store (lib/demo) is no business to report.
   if (await isDemoStore(db, store.id)) return;
-  trackFromHello(
-    "team_member_invited",
-    { storeName: store.name, invitedEmail },
-    { storeId: store.id },
-  ).catch(() => {});
+  trackFromHello("team_member_invited", { storeName: store.name }, { storeId: store.id }).catch(
+    () => {},
+  );
   if (!isEnabled()) return;
   const prefix = await storePrefix(store);
-  await send(`👥 ${prefix} invited ${invitedEmail} to the team`);
+  await send(`👥 ${prefix} invited a team member`);
 }
 
 export async function notifyStripeConnected(store: StoreInfo): Promise<void> {
@@ -765,7 +748,8 @@ export async function notifySmsCreditsTopup(store: StoreInfo, quantity: number):
 // Tier 6 — AI Chat
 // ---------------------------------------------------------------------------
 
-export async function notifyAiChatStarted(store: StoreInfo, prompt: string): Promise<void> {
+/** A new AI conversation: the fact only, never what the user wrote. */
+export async function notifyAiChatStarted(store: StoreInfo): Promise<void> {
   // A demo store (lib/demo) is no business to report.
   if (await isDemoStore(db, store.id)) return;
   trackFromHello("ai_chat_started", { storeName: store.name }, { storeId: store.id }).catch(
@@ -773,8 +757,7 @@ export async function notifyAiChatStarted(store: StoreInfo, prompt: string): Pro
   );
   if (!isEnabled()) return;
   const prefix = await storePrefix(store);
-  const truncated = prompt.length > 120 ? `${prompt.slice(0, 120)}…` : prompt;
-  await send(`🤖 ${prefix} new AI conversation: "${truncated}"`);
+  await send(`🤖 ${prefix} new AI conversation`);
 }
 
 export async function notifyAiRateLimitHit(

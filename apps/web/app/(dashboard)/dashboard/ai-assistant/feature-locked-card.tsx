@@ -11,6 +11,8 @@ import {
   PRO_UPGRADE_HREF,
   ULTRA_UPGRADE_HREF,
 } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
+import { PlanManagedOutsideNotice } from "@/components/native/plan-managed-outside-notice";
 
 interface FeatureLockedCardProps {
   variant: "advisor" | "voice" | "assistant";
@@ -43,9 +45,14 @@ export const FeatureLockedCard = ({
   const t = useTranslations("dashboard.settings.aiAdvisor.locked");
   const tHero = useTranslations("dashboard.aiAssistant.hero");
   const tChat = useTranslations("dashboard.aiChat.limits");
+  const purchasesAllowed = usePurchasesAllowed();
 
   const title = t("featureLocked");
-  const body = variant === "assistant" ? tChat("upgradeRequired") : tHero(`${variant}.b1`);
+  // Inside the app the assistant's reason names no plan to unlock it with.
+  const body =
+    variant === "assistant"
+      ? tChat(purchasesAllowed ? "upgradeRequired" : "upgradeRequiredInApp")
+      : tHero(`${variant}.b1`);
   // Voice receptionist is Ultra-only; advisor and dashboard assistant unlock on Pro.
   const upgradeHref = variant === "voice" ? ULTRA_UPGRADE_HREF : PRO_UPGRADE_HREF;
   const upgradeLabel =
@@ -54,11 +61,15 @@ export const FeatureLockedCard = ({
       : variant === "voice"
         ? t("upgradeUltra")
         : t("upgrade");
-  const upgrade = (className: string) => (
-    <Button render={<Link href={upgradeHref} onClick={onUpgrade} />} className={className}>
-      {upgradeLabel}
-    </Button>
-  );
+  // Inside the Louez app the plan is not sold: a neutral line in the button's place.
+  const upgrade = (className: string) =>
+    purchasesAllowed ? (
+      <Button render={<Link href={upgradeHref} onClick={onUpgrade} />} className={className}>
+        {upgradeLabel}
+      </Button>
+    ) : (
+      <PlanManagedOutsideNotice className={className} />
+    );
 
   if (layout === "stacked") {
     return (

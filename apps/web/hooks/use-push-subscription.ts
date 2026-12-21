@@ -6,6 +6,8 @@ import { useMutation } from "@tanstack/react-query";
 import { log } from "evlog/next/client";
 
 import { usePublicEnv } from "@/components/shared/public-env-provider";
+import { useNativeApp } from "@/hooks/use-native-app";
+import { useNativePushSubscription } from "@/hooks/use-native-push-subscription";
 import { detectPlatform, type PlatformInfo } from "@/lib/pwa/detect";
 import { orpc } from "@/lib/orpc/react";
 
@@ -60,9 +62,19 @@ export interface UsePushSubscription {
   enable: () => Promise<boolean>;
   /** Removes this device's subscription. */
   disable: () => Promise<void>;
+  /** In the Louez app: its page in the phone's settings, to allow notifications after a refusal. */
+  openSettings: (() => Promise<boolean>) | null;
 }
 
+/** Push on this device: web push in a browser, the phone's own inside the Louez app. */
 export function usePushSubscription(): UsePushSubscription {
+  const { isNativeApp } = useNativeApp();
+  const web = useWebPushSubscription(!isNativeApp);
+  const native = useNativePushSubscription(isNativeApp);
+  return isNativeApp ? native : web;
+}
+
+function useWebPushSubscription(enabled: boolean): UsePushSubscription {
   const { NEXT_PUBLIC_VAPID_PUBLIC_KEY: vapidPublicKey } = usePublicEnv();
   const subscribeMutation = useMutation(orpc.dashboard.notifications.subscribe.mutationOptions());
   const unsubscribeMutation = useMutation(
@@ -76,6 +88,7 @@ export function usePushSubscription(): UsePushSubscription {
   const [subscribed, setSubscribed] = React.useState<boolean | null>(null);
 
   React.useEffect(() => {
+    if (!enabled) return;
     setPlatform(detectPlatform());
     const isSupported = pushSupported() && Boolean(vapidPublicKey);
     setSupported(isSupported);
@@ -90,7 +103,7 @@ export function usePushSubscription(): UsePushSubscription {
     } else {
       setSubscribed(false);
     }
-  }, [vapidPublicKey]);
+  }, [enabled, vapidPublicKey]);
 
   const enable = React.useCallback(async (): Promise<boolean> => {
     if (!vapidPublicKey) return false;
@@ -173,5 +186,6 @@ export function usePushSubscription(): UsePushSubscription {
     busy: subscribeMutation.isPending || unsubscribeMutation.isPending,
     enable,
     disable,
+    openSettings: null,
   };
 }

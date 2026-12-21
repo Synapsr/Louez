@@ -64,10 +64,13 @@ const assertNoStore = (response: NextResponse) => {
 const assertTracking = (response: NextResponse, embed: boolean) => {
   const headers = forwardedHeaders(response);
   assert.equal(headers.get(EMBED_MODE_HEADER), embed ? "1" : null);
-  assert.deepEqual(clientTrackingFor({ headers, isPublicDemo: false, inDemoStore: false }), {
-    productAnalytics: true,
-    marketingTrackers: !embed,
-  });
+  assert.deepEqual(
+    clientTrackingFor({ headers, isPublicDemo: false, inDemoStore: false, isNativeApp: false }),
+    {
+      productAnalytics: true,
+      marketingTrackers: !embed,
+    },
+  );
   const csp = response.headers.get("content-security-policy") ?? "";
   for (const origin of ["https://engagement.example.net", "https://stats.example.net"]) {
     for (const directive of ["script-src", "connect-src"]) {
@@ -97,6 +100,26 @@ test("direct dashboard and apex paths discard caller-supplied store attribution"
       assertTracking(response, false);
     }
   }
+});
+
+test("the analytics proxy forwards neither the session's cookies nor the page it came from", async () => {
+  const response = await proxy(
+    new NextRequest("https://app.example.com/ingest/e/", {
+      method: "POST",
+      headers: {
+        host: "app.example.com",
+        cookie: "better-auth.session_token=secret",
+        authorization: "Bearer secret",
+        referer: "https://shop.example.com/catalog?search=bike",
+        "content-type": "application/json",
+      },
+    }),
+  );
+  const headers = forwardedHeaders(response);
+  assert.equal(headers.get("cookie"), null);
+  assert.equal(headers.get("authorization"), null);
+  assert.equal(headers.get("referer"), null);
+  assert.equal(headers.get("content-type"), "application/json");
 });
 
 test("dashboard store switching, demos and handoffs discard caller-supplied store attribution", async () => {

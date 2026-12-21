@@ -953,6 +953,41 @@
       "when": 1797760595123,
       "tag": "0130_store_extra_features",
       "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "5",
+      "when": 1797760596123,
+      "tag": "0131_native_push_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "5",
+      "when": 1797760597123,
+      "tag": "0132_native_push_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "5",
+      "when": 1797760598123,
+      "tag": "0133_push_deliveries",
+      "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "5",
+      "when": 1797760599123,
+      "tag": "0134_native_push_deliveries",
+      "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "5",
+      "when": 1797760600123,
+      "tag": "0135_ai_data_consents",
+      "breakpoints": true
     }
   ]
 }

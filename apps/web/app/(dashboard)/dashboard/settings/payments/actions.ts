@@ -37,6 +37,7 @@ import {
   stripeMigrationReturnUrls,
   stripeReturnUrls,
 } from "./stripe-return";
+import { isNativeAppRequest } from "@/lib/native/app-context.server";
 
 // The dashboard's own Stripe Connect flows: they send the browser to Stripe
 // directly. An agent gets the same steps as handoff links
@@ -71,7 +72,9 @@ export async function startStripeOnboarding(options?: { next?: string }): Promis
   }
 
   try {
-    const { returnUrl, refreshUrl } = stripeReturnUrls(sanitizeStripeNextPath(options?.next));
+    const { returnUrl, refreshUrl } = stripeReturnUrls(sanitizeStripeNextPath(options?.next), {
+      nativeApp: await isNativeAppRequest(),
+    });
     const { url } = await startConnectOnboarding({
       client: requireConnectClient(apiPorts),
       store,
@@ -212,11 +215,13 @@ export async function startStripeAccountMigration(options: {
   if (!store) return { error };
   if (options.storeId !== store.id) return { error: "errors.activeStoreChanged" };
   try {
+    const nativeApp = await isNativeAppRequest();
     const started = await startConnectAccountMigration({
       client: requireConnectClient(apiPorts),
       store,
       urls: apiPorts.urls,
-      returnUrls: (accountId) => stripeMigrationReturnUrls({ storeId: store.id, accountId }),
+      returnUrls: (accountId) =>
+        stripeMigrationReturnUrls({ storeId: store.id, accountId }, { nativeApp }),
     });
     await countMigrationStep(
       store.id,

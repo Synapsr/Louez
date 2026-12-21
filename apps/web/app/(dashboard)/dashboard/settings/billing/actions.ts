@@ -1,6 +1,7 @@
 "use server";
 
 import { refuseOnDemoStore } from "@/lib/demo/refuse-on-demo-store";
+import { refuseInNativeApp } from "@/lib/native/purchase-guard.server";
 
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
@@ -78,6 +79,9 @@ export async function startBillingCardSetup(): Promise<
   // A demo store (lib/demo) never reaches a provider from here.
   const demoRefusal = await refuseOnDemoStore();
   if (demoRefusal) return { error: "forbidden" };
+  // Never inside the Louez app (lib/native/purchases.ts).
+  const nativeRefusal = await refuseInNativeApp();
+  if (nativeRefusal) return { error: "forbidden" };
   const owner = await ownerOfActiveStore();
   if (!owner) return { error: "forbidden" };
   const started = await startCardSetup(owner.storeId, {

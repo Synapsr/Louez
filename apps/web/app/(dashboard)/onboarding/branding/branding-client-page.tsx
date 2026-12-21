@@ -46,11 +46,23 @@ export function BrandingClientPage() {
               <field.ImageUpload
                 variant="dropzone"
                 label={t("logo")}
-                dropzoneTitle={t.rich("logoDropTitle", {
-                  browse: (chunks) => (
-                    <span className="text-primary-ink underline underline-offset-3">{chunks}</span>
-                  ),
-                })}
+                // Dragging a file only makes sense with a mouse: a finger is told to choose.
+                dropzoneTitle={
+                  <>
+                    <span className="pointer-coarse:hidden">
+                      {t.rich("logoDropTitle", {
+                        browse: (chunks) => (
+                          <span className="text-primary-ink underline underline-offset-3">
+                            {chunks}
+                          </span>
+                        ),
+                      })}
+                    </span>
+                    <span className="hidden text-primary-ink underline underline-offset-3 pointer-coarse:inline">
+                      {t("logoPickTitle")}
+                    </span>
+                  </>
+                }
                 description={t("logoHelp")}
                 uploadLabel={tCommon("upload")}
                 removeLabel={tCommon("remove")}

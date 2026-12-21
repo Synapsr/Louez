@@ -6,6 +6,11 @@ import { and, eq } from "drizzle-orm";
 import { os, ORPCError } from "@orpc/server";
 import type { BaseContext, DashboardContext, StorefrontContext, StoreData } from "./context";
 import { demoStoreRefusal, isRefusedOnDemoStore } from "./platform/demo-store-policy";
+import {
+  isNativeAppRequest,
+  isRefusedInNativeApp,
+  nativeAppPurchaseRefusal,
+} from "./platform/native-app-policy";
 import { readBetterAuthSession } from "./platform/actor";
 import { platformErrors } from "./platform/errors";
 import { createAvailabilityMemo } from "./services/availability";
@@ -45,6 +50,10 @@ export const dashboardProcedure = publicProcedure.use(async ({ context, next, pa
   // A demo store (packages/db demo-stores.ts) refuses what reaches outside its sandbox.
   if (store.demoVertical && isRefusedOnDemoStore(path)) {
     throw demoStoreRefusal();
+  }
+  // No purchase from inside the Louez app (platform/native-app-policy.ts).
+  if (isRefusedInNativeApp(path) && isNativeAppRequest(context.headers)) {
+    throw nativeAppPurchaseRefusal();
   }
   if (context.errorScope) {
     context.errorScope.client = "session";

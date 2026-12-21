@@ -66,3 +66,6 @@ AGENTS.md
 .codex
 .agents
 .agent-docs
+
+# The native app (Expo) is built by EAS, never in the web image
+apps/mobile

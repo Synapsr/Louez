@@ -1688,17 +1688,11 @@ export async function createManualReservation(data: CreateReservationData) {
   }
 
   // Platform admin notification
-  const customerName = customer
-    ? `${customer.firstName} ${customer.lastName}`
-    : data.newCustomer
-      ? `${data.newCustomer.firstName} ${data.newCustomer.lastName}`
-      : "Unknown";
   notifyNewReservation(
     { id: store.id, name: store.name, slug: store.slug },
     {
       id: reservationId,
       number: reservationNumber,
-      customerName,
       totalAmount,
       currency: store.settings?.currency,
     },

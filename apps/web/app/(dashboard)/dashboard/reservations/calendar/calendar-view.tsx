@@ -760,6 +760,7 @@ export function ReservationsCalendarView({
         <div
           ref={scrollerRef}
           data-reservations-calendar-scroll
+          data-native-scroll-root
           onScroll={handleScroll}
           className="bg-card absolute inset-0 overflow-auto overscroll-x-contain overscroll-y-none corner-m edge-s select-none"
         >

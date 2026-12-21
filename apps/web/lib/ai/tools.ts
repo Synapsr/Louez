@@ -46,6 +46,7 @@ import {
 } from "@louez/api/contracts/payment-records";
 
 import { approvalResultOf, type ApprovalToolResult } from "./payment-approval";
+import { reservationForAssistant } from "./renter-privacy";
 import { readStoreDeliveryAvailability } from "./store-delivery-availability";
 import { productDeliveryFacts } from "./util.product-handover";
 
@@ -408,10 +409,13 @@ export function createAITools(ctx: AIChatContext) {
       inputSchema: z.object({
         reservationId: z.string().describe("The reservation ID"),
       }),
-      // The procedure's answer as it is: its links, and the customer only for
-      // a user who may read customers.
+      // The procedure's answer with its links, and the customer only for a
+      // user who may read customers: by name, without their contact details
+      // or the card saved for the deposit (renter-privacy.ts).
       execute: async ({ reservationId }) => ({
-        reservation: await assistantApi(ctx).reservations.get({ id: reservationId }),
+        reservation: reservationForAssistant(
+          await assistantApi(ctx).reservations.get({ id: reservationId }),
+        ),
       }),
     }),
 
@@ -473,7 +477,8 @@ export function createAITools(ctx: AIChatContext) {
     // ── Customers ─────────────────────────────────────────────────────────
 
     list_customers: tool({
-      description: "List customers with optional search, type filter, and date filter",
+      description:
+        "List customers (names and companies, without contact details) with optional search, type filter, and date filter. get_customer gives one customer's contact details.",
       inputSchema: z.object({
         search: z
           .string()
@@ -525,8 +530,7 @@ export function createAITools(ctx: AIChatContext) {
             id: customers.id,
             firstName: customers.firstName,
             lastName: customers.lastName,
-            email: customers.email,
-            phone: customers.phone,
+            // No e-mail nor phone in a list: get_customer reads them for one customer.
             customerType: customers.customerType,
             companyName: customers.companyName,
             createdAt: customers.createdAt,

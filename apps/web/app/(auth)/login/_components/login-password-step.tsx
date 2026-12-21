@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "@louez/utils";
 
+import { useNativeApp } from "@/hooks/use-native-app";
 import { REEENT_SIGNUP_ORIGIN, type SignupOrigin } from "@/lib/utils/signup-origin";
 
 import { LoginErrorAlert } from "./login-error-alert";
@@ -62,6 +63,7 @@ export const LoginPasswordStep = ({
     authMode: mode,
   });
   const isPending = passwordPending || google.isPending;
+  const { isNativeApp } = useNativeApp();
   const isFromReeent = !signIn && signupOrigin === REEENT_SIGNUP_ORIGIN;
   const showLinks = mode === "login" && signIn && (passkeyReady || onUseEmailCode);
 
@@ -71,7 +73,13 @@ export const LoginPasswordStep = ({
         <h1 className="text-body-xxl font-heavy">
           {isFromReeent
             ? t.rich("reeentLoginTitle", { logos: () => <LoginReeentLogos /> })
-            : t(signIn ? "loginTitle" : "signupTitle")}
+            : t(
+                !signIn
+                  ? "signupTitle"
+                  : isNativeApp && mode === "login" && lastMethod === null
+                    ? "welcomeTitle"
+                    : "loginTitle",
+              )}
         </h1>
         <p
           className={cn(

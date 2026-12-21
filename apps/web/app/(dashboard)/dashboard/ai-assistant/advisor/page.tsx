@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import { isAIChatConfigured } from "@/lib/ai/provider";
 import { getStorePlan } from "@/lib/plan-limits";
+import { areAiCreditsEnabled } from "@/lib/plans";
 import { getCurrentStore } from "@/lib/store-context";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { DEFAULT_STORE_THEME, type StoreThemeInput } from "@/lib/theme/util.store-theme";
@@ -54,6 +55,7 @@ export default async function AiAdvisorPage({
           storefrontUrl={getStorefrontUrl(store.slug)}
           hasFeatureAccess={plan.features.aiAdvisor}
           aiConfigured={isAIChatConfigured()}
+          creditsPageAvailable={areAiCreditsEnabled()}
         />
       </StoreSettingsAccess>
     </AiAssistantSettingsChrome>

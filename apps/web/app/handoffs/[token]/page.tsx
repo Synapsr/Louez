@@ -10,12 +10,14 @@ import {
   readHandoffLink,
 } from "@louez/api/services/handoffs";
 import { readApprovalPage } from "@louez/api/services/approval-page";
+import { isHandoffRefusedInNativeApp } from "@louez/api/platform/native-app-policy";
 import { Button } from "@louez/ui";
 
 import { HandoffCard } from "@/components/handoffs/handoff-card";
 import { OperationApproval } from "@/components/handoffs/operation-approval";
 import { TeamInvitationApproval } from "@/components/handoffs/team-invitation-approval";
 import { auth } from "@/lib/auth";
+import { isNativeAppRequest } from "@/lib/native/app-context.server";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -135,6 +137,13 @@ export default async function HandoffPage({
         note={changed ?? (query.error !== undefined ? t("team_invitation.error.failed") : null)}
       />
     );
+  }
+
+  // No purchase inside the Louez app (lib/native/purchases.ts): the card Louez bills is
+  // added elsewhere, and the page says only that it is not here.
+  if (isHandoffRefusedInNativeApp(kind) && (await isNativeAppRequest())) {
+    const tNative = await getTranslations("nativeApp");
+    return <HandoffCard title={tNative("planManagedOutside")} />;
   }
 
   return (

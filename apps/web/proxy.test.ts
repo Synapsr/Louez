@@ -123,7 +123,7 @@ describe("proxy billing gate", () => {
     assert.equal(response.cookies.get("louez_referral")?.value, REFERRAL_CODE);
   });
 
-  test("on a standalone instance, /signup is the app's page, not the store's", async () => {
+  test("on a standalone instance, /signup and Louez's account pages are the app's, not the store's", async () => {
     const realFetch = globalThis.fetch;
     process.env.LOUEZ_MODE = "standalone";
     try {
@@ -132,6 +132,16 @@ describe("proxy billing gate", () => {
         const response = await visit(path);
         assert.equal(response.headers.get("x-middleware-rewrite"), null, path);
       }
+      // A store's renters have their account under /account: Louez's own pages stay Louez's.
+      for (const path of ["/account/delete", "/account/delete/confirm", "/account-deleted"]) {
+        const response = await visit(path);
+        assert.equal(response.headers.get("x-middleware-rewrite"), null, path);
+      }
+      const renterAccount = await visit("/account/reservations");
+      assert.equal(
+        new URL(renterAccount.headers.get("x-middleware-rewrite") ?? "").pathname,
+        "/solo/account/reservations",
+      );
     } finally {
       globalThis.fetch = realFetch;
       process.env.LOUEZ_MODE = "platform";

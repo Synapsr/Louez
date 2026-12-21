@@ -201,6 +201,8 @@
     "verifying": "Vérification...",
     "or": "ou",
     "loginTitle": "Bon retour",
+    "welcomeTitle": "Bienvenue sur Louez",
+    "welcomeDescription": "Connectez-vous, ou créez votre boutique de location en quelques minutes.",
     "loginDescription": "Connectez-vous pour retrouver vos réservations et votre boutique.",
     "reeentLoginTitle": "Bienvenue sur <logos></logos>",
     "reeentLoginDescription": "reeent est la vitrine, Louez est votre outil : réservations, paiements et calendrier se gèrent ici. Si vous n'avez pas de compte, il sera créé automatiquement.",
@@ -600,7 +602,8 @@
             }
           },
           "trust": {
-            "cost": "Désactivable à tout moment · <link>voir mon solde de crédits</link>"
+            "cost": "Désactivable à tout moment · <link>voir mon solde de crédits</link>",
+            "reversible": "Désactivable à tout moment"
           }
         },
         "voice": {
@@ -609,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Choisissez son numéro",
-              "description": "Un nouveau numéro, ou le renvoi de votre ligne actuelle."
+              "description": "Un nouveau numéro, ou le renvoi de votre ligne actuelle.",
+              "descriptionInApp": "Le renvoi de votre ligne actuelle."
             },
             "brief": {
               "title": "Briefez-le comme un nouvel employé",
@@ -813,9 +817,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Collaborateurs non disponibles",
       "featureNotAvailableDescription": "Les collaborateurs ne sont pas inclus dans votre plan actuel. Passez à Pro pour inviter des membres à rejoindre votre équipe.",
+      "featureNotAvailableDescriptionInApp": "Les collaborateurs ne sont pas inclus dans votre plan actuel.",
       "upgradeToPro": "Passer à Pro",
       "limitReachedTitle": "Limite atteinte",
       "limitReachedDescription": "Vous utilisez {current} collaborateurs sur {limit}. Passez à un plan supérieur pour en ajouter davantage.",
+      "limitReachedDescriptionInApp": "Vous utilisez {current} collaborateurs sur {limit} inclus dans votre plan actuel.",
       "upgradeForMore": "Ajouter plus",
       "invitationLinkCopied": "Lien d'invitation copié — l'e-mail n'est pas configuré, partagez-le directement",
       "listLabel": "Membres de l'équipe",
@@ -908,11 +914,14 @@
         "sent": "{count, plural, =0 {Aucun envoi ce mois} one {# envoyé ce mois} other {# envoyés ce mois}}",
         "sentIn": "SMS envoyés en {month}",
         "gaugeLabel": "Forfait : {left} SMS sur {limit}. Crédits achetés : {credits} SMS.",
+        "gaugeLabelInApp": "Forfait : {left} SMS sur {limit}. Crédits reçus : {credits} SMS.",
         "plan": "Forfait du mois",
         "planDetail": "{left} sur {limit}, renouvelé le {date}",
         "prepaid": "Crédits achetés",
+        "prepaidInApp": "Crédits reçus",
         "prepaidDetail": "{count}, sans expiration",
-        "topups": "{count, plural, one {# recharge} other {# recharges}}"
+        "topups": "{count, plural, one {# recharge} other {# recharges}}",
+        "topupsInApp": "Historique"
       },
       "log": {
         "title": "Envois",
@@ -997,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "Historique des recharges",
+        "titleInApp": "Historique des crédits",
         "description": "Vos achats de crédits SMS",
+        "descriptionInApp": "Les crédits SMS ajoutés à votre boutique",
         "date": "Date",
         "quantity": "Quantité",
         "total": "Total",
@@ -1007,6 +1018,7 @@
           "refunded": "Remboursé"
         },
         "totalPurchased": "Total acheté",
+        "totalReceivedInApp": "Total reçu",
         "totalSpent": "Total dépensé"
       }
     },
@@ -1185,6 +1197,16 @@
       "visibilityPartners": "Partenaires",
       "menu": "Menu"
     },
+    "menu": {
+      "groups": {
+        "activity": "Activité",
+        "store": "Boutique et catalogue"
+      },
+      "signOut": {
+        "title": "Se déconnecter ?",
+        "description": "Vous devrez vous reconnecter pour retrouver vos boutiques sur cet appareil."
+      }
+    },
     "multiStore": {
       "title": "Multi-boutiques",
       "description": "Vue d'ensemble de vos {count, plural, one {# boutique} other {# boutiques}}",
@@ -1226,6 +1248,7 @@
       "locked": {
         "title": "Vue multi-boutiques consolidée",
         "description": "Suivez votre chiffre d’affaires agrégé et comparez vos boutiques en un coup d’œil. Nécessite au moins une boutique sur le plan Ultra.",
+        "descriptionInApp": "Suivez votre chiffre d’affaires agrégé et comparez vos boutiques en un coup d’œil. Non inclus dans les plans de vos boutiques.",
         "upgrade": "Passer au plan Ultra",
         "backToStore": "Retour à la boutique"
       }
@@ -1702,6 +1725,7 @@
         "aiCreditsLearnMoreLink": "Voir mes crédits IA",
         "aiCreditsExhaustedTitle": "Crédits IA insuffisants",
         "aiCreditsExhaustedDescription": "L'amélioration des photos est en pause : votre solde ne couvre plus une photo. Rechargez vos crédits pour reprendre.",
+        "aiCreditsExhaustedDescriptionInApp": "L'amélioration des photos est en pause : votre solde ne couvre plus une photo.",
         "aiCreditsRecharge": "Recharger",
         "aiChoiceTitle": "Que faire de cette photo ?",
         "aiChoiceDescription": "Choisissez le rendu — vous pourrez toujours la modifier ensuite.",
@@ -5776,6 +5800,7 @@
         "error": "Erreur lors de l'enregistrement",
         "locked": {
           "title": "Débloquez le Booster d'avis",
+          "titleInApp": "Le Booster d'avis n'est pas inclus dans votre plan actuel",
           "description": "Collectez plus d'avis et affichez-les sur votre boutique",
           "upgrade": "Passer au plan Pro"
         },
@@ -5802,7 +5827,9 @@
         "searchFailed": "La recherche n'a pas abouti. Réessayez dans un instant.",
         "lockedAutomation": {
           "title": "Débloquez les relances automatiques d’avis",
+          "titleInApp": "Les relances automatiques d’avis ne sont pas incluses dans votre plan actuel",
           "description": "Envoyez automatiquement un email ou un SMS après chaque retour de location avec le plan Pro ou Ultra.",
+          "descriptionInApp": "Envoyez automatiquement un email ou un SMS après chaque retour de location.",
           "upgrade": "Passer au plan Pro"
         }
       },
@@ -5817,6 +5844,7 @@
           "emailStatus": "Toujours actif",
           "emailDetail": "À l'adresse de votre compte",
           "smsCredits": "{remaining} / {total} crédits",
+          "smsUnlimited": "SMS illimités",
           "edit": "Modifier",
           "add": "Ajouter un numéro",
           "notConnected": "Non connecté",
@@ -7039,7 +7067,9 @@
         "refresh": {
           "title": "Lien expiré",
           "description": "Le lien de configuration a expiré. Veuillez réessayer depuis les paramètres.",
-          "backToSettings": "Retour aux paramètres"
+          "backToSettings": "Retour aux paramètres",
+          "resumeDescription": "Un nouveau lien est prêt : reprenez la configuration de votre compte Stripe là où vous l'aviez laissée.",
+          "resume": "Reprendre la configuration Stripe"
         },
         "flowExplanation": {
           "title": "Parcours de réservation",
@@ -7197,6 +7227,9 @@
           "blockedTitle": "Suppression impossible pour le moment",
           "blockedDescription": "Une boutique que vous possédez a encore d’autres membres. Retirez-les depuis la page Équipe, ou contactez le support pour transférer la propriété.",
           "blockedStore": "{name} — {count, plural, one {# autre membre} other {# autres membres}}",
+          "blockedOpenTeam": "Ouvrir son équipe",
+          "blockedTransfer": "Pour confier plutôt une boutique à l’un de ses membres, écrivez à <link>{email}</link> depuis l’adresse de votre compte pour en faire transférer la propriété.",
+          "blockedThen": "Une fois qu’aucune de vos boutiques n’a d’autres membres, revenez ici pour supprimer votre compte.",
           "genericError": "La suppression n’a pas pu être lancée. Réessayez.",
           "invalidLink": "Ce lien est invalide, expiré ou a déjà été utilisé. Relancez la demande depuis les paramètres du compte.",
           "confirmPageTitle": "Dernière confirmation",
@@ -8339,8 +8372,11 @@
       "limits": {
         "rate_limit_minute": "Vous envoyez des messages trop rapidement. Réessayez dans une minute.",
         "rate_limit_hour": "Vous avez atteint votre limite horaire. Passez au plan supérieur pour plus de conversations.",
+        "rate_limit_hourInApp": "Vous avez atteint votre limite horaire. Réessayez plus tard.",
         "rate_limit_day": "Vous avez utilisé tous vos messages du jour. Passez au plan supérieur pour continuer.",
+        "rate_limit_dayInApp": "Vous avez utilisé tous vos messages du jour. Réessayez demain.",
         "upgradeRequired": "L'Assistant IA est disponible sur les plans Pro et Ultra. Débloquez-le pour booster votre productivité.",
+        "upgradeRequiredInApp": "L'Assistant IA n'est pas inclus dans votre plan actuel.",
         "upgrade": "Passer au plan supérieur"
       },
       "suggestions": {
@@ -8427,7 +8463,8 @@
       "visibility": "Se faire connaître",
       "visibilityAi": "Être trouvé par les IA",
       "analyticsAi": "Visites des IA",
-      "visibilityPartners": "Partenaires"
+      "visibilityPartners": "Partenaires",
+      "menu": "Menu"
     },
     "notificationsCenter": {
       "title": "Notifications",
@@ -8555,6 +8592,8 @@
       "description": "Les crédits alimentent le conseiller IA de votre boutique.",
       "lowBalance": "Bas",
       "lowBalanceHint": "Vos crédits IA s'épuisent. Rechargez pour que le conseiller reste disponible pour vos clients.",
+      "lowBalanceHintInApp": "Vos crédits IA s'épuisent.",
+      "emptyBalanceHintInApp": "Vos crédits IA sont épuisés : le conseiller et l'agent vocal ne répondent plus à vos clients.",
       "topupSuccess": "Paiement réussi — vos crédits ont été ajoutés.",
       "topupCancelled": "Paiement annulé.",
       "unlimited": "Illimité",
@@ -9222,6 +9261,27 @@
         "description": "Les paiements reçus sur ce compte y restent : leurs remboursements partent de son solde. Vos nouveaux paiements arrivent sur votre propre compte Stripe.",
         "open": "Ouvrir mon ancien espace Stripe",
         "badge": "Ancien compte Stripe"
+      }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "Assistant IA",
+        "title": "Avant d'utiliser l'assistant",
+        "description": "Pour vous répondre, Louez envoie à {provider} ce que vous écrivez et les données de la boutique que l'assistant lit pour cela : produits, réservations, chiffres, et les coordonnées d'un client quand vous posez une question à son sujet. {provider} s'en sert pour rédiger la réponse."
+      },
+      "productImages": {
+        "label": "Amélioration des photos",
+        "title": "Avant d'améliorer une photo",
+        "description": "Pour améliorer une photo, Louez l'envoie à {provider}, qui renvoie l'image retouchée. Évitez les photos où figurent des personnes."
+      },
+      "notice": "Rien n'est envoyé tant que vous n'avez pas accepté. Vous pouvez changer d'avis à tout moment dans le Menu.",
+      "privacy": "Politique de confidentialité",
+      "agree": "Accepter et continuer",
+      "notNow": "Plus tard",
+      "error": "Votre choix n'a pas pu être enregistré. Réessayez.",
+      "menu": {
+        "title": "Données envoyées à l'IA",
+        "provider": "Envoyées à {provider}"
       }
     }
   },
@@ -11037,6 +11097,7 @@
       "themeLight": "Clair",
       "themeDark": "Sombre",
       "logoDropTitle": "Glissez votre logo ici, ou <browse>parcourez</browse>",
+      "logoPickTitle": "Choisissez votre logo",
       "customColor": "Personnalisée",
       "hexLabel": "Code hexadécimal"
     },
@@ -11706,7 +11767,8 @@
       "lineHasReturns": "Une ligne avec des retours enregistrés ne peut pas être supprimée. Annulez d'abord ses retours.",
       "unitReturned": "Cette unité a déjà été rendue et ne peut être ni retirée ni remplacée. Annulez d'abord son retour.",
       "tooManyUnits": "Plus d'unités sont affectées que la quantité encore sortie sur cette ligne."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Cette action n’est pas disponible dans l’application."
   },
   "welcome": {
     "hello": "Bienvenue sur Louez, {name}",
@@ -11796,6 +11858,30 @@
         "title": "Sécurité des données",
         "body": "Nous mettons en œuvre des mesures techniques et organisationnelles adaptées pour protéger vos données contre la perte, l'accès non autorisé, l'altération ou la divulgation : chiffrement des communications, contrôle d'accès, sauvegardes régulières et hébergement sécurisé au sein de l'Union européenne."
       }
+    },
+    "accountDeletion": {
+      "title": "Supprimer votre compte Louez",
+      "intro": "Vous pouvez supprimer votre compte Louez à tout moment. Voici comment faire, et ce que deviennent vos données.",
+      "signedInAs": "Connecté avec {email}.",
+      "signInPrompt": "Connectez-vous au compte à supprimer pour commencer.",
+      "signIn": "Se connecter pour continuer",
+      "howTitle": "Comment supprimer votre compte",
+      "howSignIn": "Connectez-vous, puis choisissez Supprimer le compte : sur cette page, dans le tableau de bord sous Mon compte, ou dans l’application Louez sous Menu → Mon compte.",
+      "howConfirm": "Dites-nous pourquoi si vous le souhaitez, puis saisissez l’adresse e-mail de votre compte pour confirmer.",
+      "howEmail": "Ouvrez le lien que nous vous envoyons par e-mail, en étant connecté, et confirmez une dernière fois. Rien n’est supprimé avant.",
+      "howPassword": "Saisissez votre mot de passe actuel : le compte est supprimé immédiatement.",
+      "howSharedStore": "Une boutique que vous possédez et qui a encore d’autres membres doit d’abord être confiée ou vidée : retirez ses membres depuis la page Équipe de la boutique, ou écrivez à <link>{email}</link> pour en faire transférer la propriété à l’un d’eux.",
+      "howNoAccess": "Vous pouvez aussi exercer votre droit à l’effacement en écrivant à <link>{email}</link>.",
+      "deletedTitle": "Ce qui est supprimé",
+      "deletedAccount": "Votre compte : votre profil, vos moyens de connexion et vos sessions.",
+      "deletedStores": "Chaque boutique que vous possédez, avec ses données actives : produits, réservations, clients, états des lieux, fichiers et statistiques, y compris les factures émises ou reçues. Exportez-les d’abord si vous devez les conserver.",
+      "deletedServices": "Les connexions que Louez a établies pour ces boutiques avec d’autres services, comme le paiement en ligne, un agenda ou un numéro de téléphone, sont fermées ou révoquées.",
+      "deletedAnalytics": "Vos profils de mesure d’usage et d’assistance sont effacés.",
+      "deletedMemberships": "Vous quittez les boutiques dont vous êtes seulement membre : leurs données restent les leurs.",
+      "keptTitle": "Ce qui est conservé, et combien de temps",
+      "keptBilling": "Les justificatifs de facturation propres à Louez dont la loi impose la conservation sont isolés dans une archive à accès limité, conservés dix ans à compter de la clôture de l’exercice, puis supprimés.",
+      "keptBackups": "Les copies de sauvegarde ne sont jamais réutilisées dans les systèmes actifs : elles sont effacées selon leur propre cycle d’expiration.",
+      "keptReason": "Si vous nous dites pourquoi vous partez, votre réponse est enregistrée sans votre identité."
     }
   },
   "platformAdmin": {
@@ -12485,6 +12571,15 @@
       "title": "Votre réservation est dans le tableau de bord",
       "description": "Retrouvez les coordonnées du client, le matériel à préparer, le paiement et la caution.",
       "cta": "Voir côté loueur"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "Impossible d’ouvrir ce fichier dans l’application. Réessayez.",
+    "planManagedOutside": "Votre offre ne se gère pas depuis l’application.",
+    "push": {
+      "blocked": "Bloqué sur ce téléphone",
+      "deniedDetail": "Les notifications sont refusées. Autorisez-les dans les réglages du téléphone pour les recevoir.",
+      "openSettings": "Ouvrir les réglages"
     }
   }
 }

@@ -188,7 +188,6 @@ export const runPostCreationEffects = async ({
     {
       id: reservation.id,
       number: reservation.number,
-      customerName: `${customer.firstName} ${customer.lastName}`,
       totalAmount: totals.total,
       currency,
     },

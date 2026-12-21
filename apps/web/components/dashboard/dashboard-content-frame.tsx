@@ -23,10 +23,14 @@ export const DashboardContentFrame = ({
           frosted glass (the page scrolls below it, never under it). A
           container: the search field shows by the room the header has, which
           the sidebar and the assistant panel change at any screen width. */}
-      <header className="@container/header bg-background z-30 flex h-14 shrink-0 items-center gap-m edge-b-s pr-xl pl-s max-md:sticky max-md:top-0">
+      <header
+        // The app pads it by its status bar (app/styles/native-app.css).
+        data-dashboard-header
+        className="@container/header bg-background z-30 flex h-14 shrink-0 items-center gap-m edge-b-s pr-xl pl-s max-md:sticky max-md:top-0"
+      >
         <div className="flex min-w-0 flex-1 items-center gap-m">
           {/* On phones the tab bar's "Menu" opens the sidebar instead. */}
-          <div className="hidden shrink-0 items-center gap-m md:flex">
+          <div data-desktop-nav className="hidden shrink-0 items-center gap-m md:flex">
             {trigger}
             <Separator orientation="vertical" className="h-4 shrink-0" />
           </div>
@@ -34,6 +38,7 @@ export const DashboardContentFrame = ({
               breadcrumb instead, and like the sidebar logo it goes home. */}
           {mobileTrigger ?? (
             <Link
+              data-phone-nav
               href="/dashboard"
               aria-label="Louez"
               className="focus-visible:ring-ring/40 shrink-0 corner-m outline-hidden focus-visible:ring-[3px] md:hidden"
