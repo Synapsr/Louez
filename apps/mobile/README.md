@@ -203,7 +203,8 @@ src/
   knows the session (`session: "starting"`): when the sign-in page comes
   first, the page (or a link's) opens once signed in. `push.received` tells
   the open pages.
-  The reservations badge is also the app icon badge.
+  The Reservations tab counts the store shown (`badge`); the app icon counts
+  every store of the account (`appBadge`), as a push does.
 - **Strings.** The few native strings follow the dashboard's language
   (`page.locale`), and the device language before the first page.
 

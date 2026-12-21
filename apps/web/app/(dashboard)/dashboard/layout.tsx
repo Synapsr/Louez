@@ -254,6 +254,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                 <NativeDashboardBridge
                   userId={session.user.id}
                   sessionKey={nativeSessionKey(session.sessionId)}
+                  multiStore={userStores.length > 1}
                 />
               ) : null}
               <div

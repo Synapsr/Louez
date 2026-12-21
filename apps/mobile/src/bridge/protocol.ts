@@ -452,8 +452,14 @@ export interface NativeShellSignalMap {
   overlay: { open: boolean };
   /** Whether the page is scrolled to its top (Android pull-to-refresh only works there). */
   scroll: { atTop: boolean };
-  /** Reservation requests waiting for an answer: the Reservations tab badge and the app icon badge. */
+  /** Reservation requests waiting for an answer in the store shown: the Reservations tab badge. */
   badge: { pendingReservations: number };
+  /**
+   * Reservation requests waiting over every store of the account: the app icon
+   * badge, as a push sets it. An app that does not know this signal badges its
+   * icon with `badge`.
+   */
+  appBadge: { pendingReservations: number };
 }
 
 export type NativeShellSignalType = keyof NativeShellSignalMap;

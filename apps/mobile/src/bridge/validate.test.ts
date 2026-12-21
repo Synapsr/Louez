@@ -229,6 +229,8 @@ describe("readBridgeMessage: shell signals", () => {
     }
     assert.equal(readBridgeMessage(signal("badge", { pendingReservations: -1 })), null);
     assert.equal(readBridgeMessage(signal("badge", { pendingReservations: 1.5 })), null);
+    assert.equal(readBridgeMessage(signal("appBadge", { pendingReservations: -1 })), null);
+    assert.equal(readBridgeMessage(signal("appBadge", {})), null);
     assert.equal(readBridgeMessage(signal("chrome", { tabBarHidden: 1 })), null);
     assert.equal(readBridgeMessage(signal("unknown", {})), null);
   });
@@ -244,6 +246,10 @@ describe("readBridgeMessage: shell signals", () => {
       readBridgeMessage(signal("badge", { pendingReservations: 3 }))?.kind,
       "signal",
     );
+    assert.deepEqual(readBridgeMessage(signal("appBadge", { pendingReservations: 7 })), {
+      kind: "signal",
+      signal: { type: "appBadge", params: { pendingReservations: 7 } },
+    });
   });
 });
 

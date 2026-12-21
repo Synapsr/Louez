@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, count, eq, gt, inArray, lt, lte, notExists, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt, lte, notExists, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -8,10 +8,11 @@ import {
   nativePushDeliveries as deliveries,
   nativePushTickets as tickets,
   nativePushTokens as tokens,
-  reservations,
   sessions,
   storeMembers,
 } from "@louez/db";
+
+import { pendingRequestCounts } from "@louez/api/services/app-badge";
 
 import { env } from "@/env";
 import { providerSignal, throwIfEffectAborted } from "@/lib/api/effect-signal";
@@ -166,24 +167,6 @@ async function recordTickets({ accepted, gone, failed, pending }: ReturnType<typ
   }
   // A phone deleted meanwhile has no ticket to keep: skip its row.
   if (pending.length) await db.insert(tickets).ignore().values(pending);
-}
-
-/**
- * Each recipient's pending reservation requests, over every store they belong
- * to: the app icon badge, counted as the dashboard counts the requests of a
- * store (`pollReservations`, packages/api). One query for the whole push.
- */
-async function pendingRequestCounts(userIds: string[]): Promise<Map<string, number>> {
-  const rows = await db
-    .select({ userId: storeMembers.userId, pending: count(reservations.id) })
-    .from(storeMembers)
-    .innerJoin(
-      reservations,
-      and(eq(reservations.storeId, storeMembers.storeId), eq(reservations.status, "pending")),
-    )
-    .where(inArray(storeMembers.userId, userIds))
-    .groupBy(storeMembers.userId);
-  return new Map(rows.map((row) => [row.userId, row.pending]));
 }
 
 /**

@@ -2674,6 +2674,14 @@ export const capabilities = [
     actors: ["session"],
   },
   {
+    // The Louez app's icon badge (account-wide pending requests).
+    id: "ui.getAppBadge",
+    sources: [procedure("account", "getAppBadge")],
+    kind: "read",
+    plan: { exclude: UI_ONLY },
+    actors: ["session"],
+  },
+  {
     id: "ui.acknowledgeReeentIntro",
     sources: [action(SA.reeent, "acknowledgeReeentIntro")],
     kind: "write",
