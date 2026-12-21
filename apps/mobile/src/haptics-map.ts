@@ -18,7 +18,9 @@ export type ShellHaptic =
   /** The + button opens the Create sheet. */
   | "createPress"
   /** An entry of the Create sheet was chosen. */
-  | "createAction";
+  | "createAction"
+  /** A pull went past the threshold and the page reloads (Android: iOS's control plays its own). */
+  | "pullRefresh";
 
 export type HapticEvent = ShellHaptic | HapticStyle;
 
@@ -62,6 +64,10 @@ export const HAPTIC_PLAN: Readonly<Record<HapticEvent, HapticPlan>> = {
   },
   createPress: { ios: { kind: "impact", style: "medium" }, android: ["virtual-key"] },
   createAction: {
+    ios: { kind: "impact", style: "light" },
+    android: ["context-click", "virtual-key"],
+  },
+  pullRefresh: {
     ios: { kind: "impact", style: "light" },
     android: ["context-click", "virtual-key"],
   },

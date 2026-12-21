@@ -40,5 +40,7 @@ describe("haptics map", () => {
     assert.equal(androidHapticFor("success", 29), "context-click");
     assert.equal(androidHapticFor("error", 26), "long-press");
     assert.equal(androidHapticFor("medium", 24), "virtual-key");
+    assert.equal(androidHapticFor("pullRefresh", 35), "context-click");
+    assert.equal(androidHapticFor("pullRefresh", 22), "virtual-key");
   });
 });

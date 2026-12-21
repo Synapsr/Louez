@@ -185,7 +185,11 @@ src/
 - **Platform behaviour.** iOS back swipe in each WebView. Android back:
   close the page's overlay, then go back in the page, then the tab's root,
   then the home tab, then leave the app. Pull to refresh (on Android only
-  while the page reports its top shown, `scroll` signal). The tab bar hides
+  while the page reports its top shown, `scroll` signal, with a tick once
+  the pull went far enough). Tabs switch at once on iOS; on Android the new
+  tab fades in, unless Reduce Motion is on. Pages slide in and out within a
+  tab by the dashboard's own view transitions
+  (`apps/web/components/native/native-page-motion.tsx`). The tab bar hides
   while the keyboard is open; on Android the page then ends above the
   keyboard and scrolls its field into view (the window never pans for a
   WebView). Offline banner, error view with retry (a network error or a
