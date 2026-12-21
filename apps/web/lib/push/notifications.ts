@@ -7,7 +7,7 @@ import { supplementalMessages } from "@/lib/i18n/supplemental-messages";
  */
 import { dashboardPath } from "@louez/api/platform/links";
 import type { NotificationEventType } from "@louez/types";
-import { formatCurrencyForSms } from "@louez/utils";
+import { formatCurrency } from "@louez/utils";
 
 import type { EmailLocale } from "@/lib/email/i18n";
 import type { NotificationContext } from "@/lib/notifications/dispatcher";
@@ -191,10 +191,11 @@ export function buildAdminPushPayload(
 ): (PushPayload & { url: string }) | null {
   if (!isPushEvent(eventType) || !ctx.reservation) return null;
 
+  // As the dashboard shows the amount: "$340.00", "R$ 600,00", "120,00 €".
   const amount =
     isPaymentEvent(eventType) && ctx.payment
-      ? formatCurrencyForSms(ctx.payment.amount, paymentCurrencyOf(ctx))
-      : formatCurrencyForSms(ctx.reservation.totalAmount, reservationCurrencyOf(ctx));
+      ? formatCurrency(ctx.payment.amount, paymentCurrencyOf(ctx))
+      : formatCurrency(ctx.reservation.totalAmount, reservationCurrencyOf(ctx));
   const customerName = ctx.customer
     ? `${ctx.customer.firstName} ${ctx.customer.lastName}`.trim()
     : "";

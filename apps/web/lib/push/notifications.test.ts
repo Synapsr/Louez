@@ -77,12 +77,22 @@ test("a payment push uses the payment's currency, a reservation push the reserva
   };
   assert.match(
     buildAdminPushPayload("payment_failed", withCurrencies, "en")?.body ?? "",
-    /dollars/,
+    /· \$80\.00$/,
   );
   assert.match(
     buildAdminPushPayload("reservation_confirmed", withCurrencies, "en")?.body ?? "",
-    /livres/,
+    /· £120\.00$/,
   );
+});
+
+test("a push writes the amount as the dashboard does, in its currency's format", () => {
+  const inReais: NotificationContext = {
+    ...ctx,
+    reservation: ctx.reservation && { ...ctx.reservation, currency: "BRL", totalAmount: 600 },
+  };
+  const body = buildAdminPushPayload("reservation_new", inReais, "fr")?.body ?? "";
+  assert.match(body, /R\$\s600,00$/);
+  assert.doesNotMatch(body, /BRL|euros|dollars/);
 });
 
 test("reminders and payloads without a reservation are not pushed", () => {
