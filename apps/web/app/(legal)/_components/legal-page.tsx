@@ -32,7 +32,8 @@ export const LegalPage = async ({ namespace, sectionCount }: LegalPageProps) => 
       <article className="space-y-[calc(var(--space-xxl)*4/3)]">
         <header className="space-y-l">
           <h1 className="text-display-xs font-heavy md:text-display-s">{t("title")}</h1>
-          <p className="text-muted-foreground text-body-m">{tCommon("lastUpdated")}</p>
+          {/* Each document carries its own date: a change to one leaves the other's alone. */}
+          <p className="text-muted-foreground text-body-m">{t("lastUpdated")}</p>
           <p className="text-muted-foreground text-body-l leading-relaxed">{t("intro")}</p>
         </header>
 
