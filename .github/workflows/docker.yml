@@ -27,28 +27,82 @@ on:
       - "apps/web/app/api/standalone/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/docker.yml"
+  # Rebuilds and republishes a release with this version of the workflow:
+  # `tag: v3.0.0` checks out that tag and pushes the same tags as its push did
+  # (3.0.0, 3.0, 3, latest). It skips smoke-test: this file's checks follow
+  # this commit's app (an older tag lacks what they test), and the tag's own
+  # push already ran the checks that belong to it. Without a tag, the
+  # dispatched commit is smoke-tested, built and pushed as `sha-<short sha>`
+  # only, never as a version or `latest`.
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to build (e.g., v1.0.0)"
+        description: "Release tag to rebuild and republish (e.g. v3.0.0); empty pushes sha-<commit> only"
         required: false
-        default: "latest"
+        default: ""
 
 env:
-  REGISTRY_GITHUB: ghcr.io
-  REGISTRY_DOCKER: docker.io
-  IMAGE_NAME: ${{ github.repository }}
+  # Tag rules for both images. `value=` is empty on a tag push, so semver reads
+  # the pushed tag; on a dispatch it reads the `tag` input instead. `latest`
+  # comes from the default flavor (latest=auto), which adds it to any
+  # non-prerelease semver tag: that is why v2.4.0 moved `latest`, while the old
+  # `type=raw,value=latest,enable={{is_default_branch}}` rule never fired on a
+  # tag (a tag ref is no branch) and only tagged main on a bare dispatch.
+  IMAGE_TAGS: |
+    type=semver,pattern={{version}},value=${{ inputs.tag }}
+    type=semver,pattern={{major}}.{{minor}},value=${{ inputs.tag }}
+    type=semver,pattern={{major}},value=${{ inputs.tag }}
+    type=sha,enable=${{ inputs.tag == '' && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  # Picks the commit every job checks out and stamps into the image: the
+  # event's own commit, or the commit behind the `tag` input of a dispatch.
+  resolve:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      ref: ${{ steps.resolve.outputs.ref }}
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - name: Resolve the commit to build
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ -z "$TAG" ]; then
+            echo "ref=" >> "$GITHUB_OUTPUT"
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::The tag input must look like v1.2.3 or v1.2.3-rc.1, got '$TAG'"
+            exit 1
+          fi
+          if ! sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha); then
+            echo "::error::Tag $TAG does not exist in $GITHUB_REPOSITORY"
+            exit 1
+          fi
+          echo "Building $TAG at $sha"
+          echo "ref=refs/tags/$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
   # Boots the production image against an empty MySQL and verifies the app
   # actually sets up its schema and reports healthy. Catches the class of bug
   # where something works in dev but is missing from the pruned standalone
   # image (see issue #28).
   smoke-test:
     runs-on: ubuntu-latest
+    needs: resolve
+    # Not on a republish (see workflow_dispatch above): these checks belong to
+    # this commit's app, not to the older tag being rebuilt.
+    if: inputs.tag == ''
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.ref }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -63,9 +117,10 @@ jobs:
           load: true
           tags: louez-web:smoke
           build-args: |
-            NEXT_PUBLIC_APP_VERSION=${{ github.sha }}
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,mode=max,scope=web
+            NEXT_PUBLIC_APP_VERSION=${{ needs.resolve.outputs.sha }}
+          # Same scope as the amd64 publish build below, which then reuses these layers.
+          cache-from: type=gha,scope=web-amd64
+          cache-to: type=gha,mode=max,scope=web-amd64
 
       - name: Build background-removal image for smoke test
         uses: docker/build-push-action@v5
@@ -75,8 +130,8 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: louez-background-removal:smoke
-          cache-from: type=gha,scope=background-removal
-          cache-to: type=gha,mode=max,scope=background-removal
+          cache-from: type=gha,scope=background-removal-amd64
+          cache-to: type=gha,mode=max,scope=background-removal-amd64
 
       - name: Verify the web image contains no runtime marker
         run: |
@@ -239,7 +294,7 @@ jobs:
             echo "❌ Runtime public value is absent from the React bootstrap payload"
             exit 1
           fi
-          if ! echo "$html" | grep -Fq "${{ github.sha }}"; then
+          if ! echo "$html" | grep -Fq "${{ needs.resolve.outputs.sha }}"; then
             echo "❌ Build version is absent from the React bootstrap payload"
             exit 1
           fi
@@ -349,7 +404,7 @@ jobs:
             echo "❌ Runtime configuration leaked between containers"
             exit 1
           fi
-          if ! echo "$html" | grep -Fq "${{ github.sha }}"; then
+          if ! echo "$html" | grep -Fq "${{ needs.resolve.outputs.sha }}"; then
             echo "❌ Build version changed between runtime configurations"
             exit 1
           fi
@@ -459,9 +514,12 @@ jobs:
   # changing under the bundled stack (see issue #55).
   compose-smoke-test:
     runs-on: ubuntu-latest
+    needs: resolve
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.ref }}
 
       - name: Boot the one-command stack
         run: docker compose up -d --wait --wait-timeout 600
@@ -499,20 +557,54 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  # Each platform builds on a runner of its own architecture, then `merge`
+  # joins the per-platform images into one multi-arch tag (Docker's
+  # "distribute build across multiple runners" pattern). Under QEMU, v3.0.0's
+  # arm64 `pnpm install` died on "qemu: uncaught target signal 4 (Illegal
+  # instruction)" and the job then hung for hours; native runners have no
+  # emulator to crash, and build in minutes rather than most of an hour.
   build:
-    runs-on: ubuntu-latest
-    needs: smoke-test
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.runner }}
+    needs: [resolve, smoke-test]
+    # smoke-test is skipped on a republish, so its result is checked by hand.
+    if: >-
+      !cancelled()
+      && needs.resolve.result == 'success'
+      && (needs.smoke-test.result == 'success' || (needs.smoke-test.result == 'skipped' && inputs.tag != ''))
+      && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+    # A native build takes minutes: a stuck one fails instead of running for hours.
+    timeout-minutes: 90
     permissions:
       contents: read
       packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [web, background-removal]
+        platform: [linux/amd64, linux/arm64]
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - image: web
+            file: docker/Dockerfile.web
+            target: app
+            dockerhub: docker.io/synapsr/louez
+            ghcr: ghcr.io/synapsr/louez
+          - image: background-removal
+            file: apps/background-removal/Dockerfile
+            target: ""
+            dockerhub: docker.io/synapsr/louez-background-removal
+            ghcr: ghcr.io/synapsr/louez-background-removal
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        with:
+          ref: ${{ needs.resolve.outputs.ref }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -520,66 +612,140 @@ jobs:
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY_DOCKER }}
+          registry: docker.io
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY_GITHUB }}
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata (tags, labels)
+      # Only the labels are used here (the tags are set by `merge`); the same
+      # tag rules keep the version label equal to the published version.
+      - name: Extract labels
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: |
-            ${{ env.REGISTRY_DOCKER }}/synapsr/louez
-            ${{ env.REGISTRY_GITHUB }}/${{ github.repository }}
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-            type=raw,value=latest,enable={{is_default_branch}}
+            ${{ matrix.dockerhub }}
+            ${{ matrix.ghcr }}
+          tags: ${{ env.IMAGE_TAGS }}
+          labels: |
+            org.opencontainers.image.revision=${{ needs.resolve.outputs.sha }}
 
-      - name: Extract background-removal metadata
-        id: background-meta
+      # Pushed by digest only, untagged, to both registries; `merge` tags it.
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          platforms: ${{ matrix.platform }}
+          labels: ${{ steps.meta.outputs.labels }}
+          tags: |
+            ${{ matrix.dockerhub }}
+            ${{ matrix.ghcr }}
+          outputs: type=image,push-by-digest=true,name-canonical=true,push=true
+          build-args: ${{ matrix.image == 'web' && format('NEXT_PUBLIC_APP_VERSION={0}', needs.resolve.outputs.sha) || '' }}
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+
+      - name: Upload digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ matrix.image }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+          # A re-run of this leg uploads under the same name, which v4 refuses otherwise.
+          overwrite: true
+
+  # Creates each image's multi-arch tags from the per-platform digests, on
+  # Docker Hub and GHCR. It waits for every build, so a failed platform
+  # leaves all existing tags as they were.
+  merge:
+    runs-on: ubuntu-latest
+    needs: [resolve, build]
+    # Explicit, since a skipped smoke-test upstream would otherwise skip it.
+    if: >-
+      !cancelled()
+      && needs.resolve.result == 'success'
+      && needs.build.result == 'success'
+      && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: web
+            dockerhub: docker.io/synapsr/louez
+            ghcr: ghcr.io/synapsr/louez
+          - image: background-removal
+            dockerhub: docker.io/synapsr/louez-background-removal
+            ghcr: ghcr.io/synapsr/louez-background-removal
+
+    steps:
+      - name: Download digests
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-${{ matrix.image }}-*
+          merge-multiple: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags)
+        id: meta
         uses: docker/metadata-action@v5
         with:
           images: |
-            ${{ env.REGISTRY_DOCKER }}/synapsr/louez-background-removal
-            ${{ env.REGISTRY_GITHUB }}/${{ github.repository }}-background-removal
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-            type=raw,value=latest,enable={{is_default_branch}}
+            ${{ matrix.dockerhub }}
+            ${{ matrix.ghcr }}
+          tags: ${{ env.IMAGE_TAGS }}
 
-      - name: Build and push web image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: docker/Dockerfile.web
-          target: app
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            NEXT_PUBLIC_APP_VERSION=${{ github.sha }}
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,mode=max,scope=web
+      - name: Create manifest lists and push
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          METADATA: ${{ steps.meta.outputs.json }}
+        run: |
+          digests=(*)
+          test "${#digests[@]}" = 2 || { echo "Expected one digest per platform, got: ${digests[*]}"; exit 1; }
+          for repo in "${{ matrix.dockerhub }}" "${{ matrix.ghcr }}"; do
+            tags=$(jq -r --arg repo "$repo" '.tags[] | select(startswith($repo + ":")) | "--tag=" + .' <<< "$METADATA")
+            test -n "$tags" || { echo "No tag for $repo"; exit 1; }
+            # shellcheck disable=SC2086
+            docker buildx imagetools create $tags "${digests[@]/#/$repo@sha256:}"
+          done
 
-      - name: Build and push background-removal image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: apps/background-removal/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.background-meta.outputs.tags }}
-          labels: ${{ steps.background-meta.outputs.labels }}
-          cache-from: type=gha,scope=background-removal
-          cache-to: type=gha,mode=max,scope=background-removal
+      - name: Inspect images
+        run: |
+          docker buildx imagetools inspect "${{ matrix.dockerhub }}:${{ steps.meta.outputs.version }}"
+          docker buildx imagetools inspect "${{ matrix.ghcr }}:${{ steps.meta.outputs.version }}"
