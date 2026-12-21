@@ -94,7 +94,10 @@ export function formatDateTime(date: Date | string, locale?: string): string {
 // Time only formatting
 export function formatTime(date: Date | string, locale?: string): string {
   const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat(locale ?? DEFAULT_FORMAT_LOCALE, clockTimeOptions(locale ?? DEFAULT_FORMAT_LOCALE)).format(d);
+  return new Intl.DateTimeFormat(
+    locale ?? DEFAULT_FORMAT_LOCALE,
+    clockTimeOptions(locale ?? DEFAULT_FORMAT_LOCALE),
+  ).format(d);
 }
 
 // Date range formatting (e.g., "15 - 18 janvier 2025")

@@ -42,11 +42,7 @@ test("a rental period in English reads month first", () => {
   const now = new Date("2027-07-03T16:41:00.000Z");
   const options = { timezone: "UTC", locale: "en", now };
   assert.equal(
-    formatRentalPeriod(
-      new Date("2027-07-09T09:00:00Z"),
-      new Date("2027-07-11T18:00:00Z"),
-      options,
-    ),
+    formatRentalPeriod(new Date("2027-07-09T09:00:00Z"), new Date("2027-07-11T18:00:00Z"), options),
     "Jul 9–11",
   );
   assert.equal(

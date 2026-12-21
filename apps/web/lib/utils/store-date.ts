@@ -165,12 +165,12 @@ export function formatStoreDate(
   const localePattern =
     regionalPattern ??
     (localizedParts && localizedDateTimePattern
-        ? localizedDateTimePattern
-            .replace("{{date}}", localizedParts.date)
-            .replace("{{time}}", localizedParts.time)
-        : isDateFormatPreset(preset)
-          ? DATE_FORMATS[preset]
-          : preset);
+      ? localizedDateTimePattern
+          .replace("{{date}}", localizedParts.date)
+          .replace("{{time}}", localizedParts.time)
+      : isDateFormatPreset(preset)
+        ? DATE_FORMATS[preset]
+        : preset);
 
   // date-fns' pt-BR spells "EEE" out in full ("domingo"): its short day is "EEEEEE" ("dom").
   const pattern =

@@ -18,7 +18,7 @@ import { cn } from "@louez/utils";
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
 import { useStore } from "@/contexts/store-context";
 import type { AgendaEntry } from "@/lib/dashboard/util.day-agenda";
-import { clockTimeOptions } from "@/lib/i18n/clock-time";
+import { clockTimeOptions, splitDayPeriod } from "@/lib/i18n/clock-time";
 import { getLateness } from "@/lib/dashboard/util.lateness";
 import { getReservationDetailHref } from "@/lib/product-analytics/reservation-analytics";
 
@@ -70,6 +70,9 @@ export const AgendaListItem = ({
   const locale = useLocale();
   const latenessText = useLatenessText();
   const { reservation, kind } = entry;
+  const clock = splitDayPeriod(
+    format.dateTime(entry.at, { ...clockTimeOptions(locale), timeZone }),
+  );
   const titleRef = useRef<HTMLSpanElement>(null);
   const isDeparture = kind === "departure";
   const Arrow = isDeparture ? ArrowUpRight : ArrowDownRight;
@@ -112,7 +115,11 @@ export const AgendaListItem = ({
       leading={
         <>
           <span className="flex w-11 shrink-0 flex-col font-data text-body-m font-heavy tabular-nums">
-            {format.dateTime(entry.at, { ...clockTimeOptions(locale), timeZone })}
+            {clock.time}
+            {/* On a 12-hour clock, the period under the figures ("AM"). */}
+            {clock.period ? (
+              <span className="text-body-xs font-medium text-muted-foreground">{clock.period}</span>
+            ) : null}
             {/* Past its time and not recorded: how late, the way the
                 overdue block says it. */}
             {reservation.isOverdue && (

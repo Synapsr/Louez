@@ -12,3 +12,20 @@ export const clockTimeOptions = (
     minute: "2-digit",
   };
 };
+
+/**
+ * A formatted time of day cut into its figures and its day period ("10:30",
+ * "AM"; "9:00", "오전"), for a narrow column that sets the period under the
+ * figures. A 24-hour time has no period.
+ */
+export const splitDayPeriod = (formatted: string): { time: string; period: string } => {
+  const time = formatted.match(/\d{1,2}[:.]\d{2}/)?.[0];
+  if (!time) return { time: formatted, period: "" };
+  return {
+    time,
+    period: formatted
+      .replace(time, "")
+      .replace(/[\s\u202f]+/g, " ")
+      .trim(),
+  };
+};
