@@ -4,25 +4,27 @@ import { useEffect } from "react";
 
 import { haptic } from "@/lib/native/capabilities";
 
-/** A switch or a toggle: the light tick of a selection. */
-const SELECTION_CONTROL = '[role="switch"], [data-slot="toggle"], [role="checkbox"]';
-/** The red button of a confirmation dialog (a deletion, a cancellation). */
-const DESTRUCTIVE_CONFIRM =
-  '[role="alertdialog"] [data-variant="destructive"], [role="dialog"] [data-variant="destructive"]';
+import { hapticControlOf, hapticForControl, hapticForToast } from "./util.native-haptics";
+
+/** One tap plays one haptic: a label forwards its click to the field inside it. */
+const SAME_TAP_MS = 120;
 
 /**
- * Haptics on the moments that matter only: a success or an error toast, a
- * switch or toggle flipped, a destructive confirmation. Read from the DOM, so
- * no component has to call them (pull-to-refresh is the app's own).
+ * Haptics on the moments that matter only (util.native-haptics.ts): a value
+ * or a choice changing, the primary button, a destructive confirmation, and
+ * the success, warning or error toast a mutation ends with. Read from the
+ * DOM, so no component has to call them (pull-to-refresh is the app's own).
  */
 export function useNativeHapticMoments() {
   useEffect(() => {
+    let lastTapAt = Number.NEGATIVE_INFINITY;
     const onClick = (event: MouseEvent) => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (!target) return;
-      const control = target.closest<HTMLElement>(`${DESTRUCTIVE_CONFIRM}, ${SELECTION_CONTROL}`);
-      if (!control || control.matches(":disabled, [aria-disabled='true'], [data-disabled]")) return;
-      haptic(control.matches(DESTRUCTIVE_CONFIRM) ? "warning" : "selection");
+      const control = hapticControlOf(event.target instanceof Element ? event.target : null);
+      if (!control || event.timeStamp - lastTapAt < SAME_TAP_MS) return;
+      const style = hapticForControl(control);
+      if (!style) return;
+      lastTapAt = event.timeStamp;
+      haptic(style);
     };
 
     const toastObserver = new MutationObserver((records) => {
@@ -31,15 +33,16 @@ export function useNativeHapticMoments() {
           if (!(node instanceof Element)) continue;
           const toast = node.matches("[data-type]") ? node : node.querySelector("[data-type]");
           if (!toast?.closest('[data-slot="toast-viewport"]')) continue;
-          const type = toast.getAttribute("data-type");
-          if (type === "success" || type === "error") {
-            haptic(type);
+          const style = hapticForToast(toast.getAttribute("data-type"));
+          if (style) {
+            haptic(style);
             return;
           }
         }
       }
     });
 
+    // Capture: read before the control's own handler changes its state.
     document.addEventListener("click", onClick, true);
     toastObserver.observe(document.body, { childList: true, subtree: true });
     return () => {
