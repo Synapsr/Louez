@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { z } from "zod";
 
 import { env } from "@/env";
@@ -18,7 +19,10 @@ const androidApp = z.object({
 });
 
 // Public discovery for Android App Links and credential sharing.
-export function GET(request: Request): Response {
+// connection() keeps the answer out of the build's prerender: the build has
+// neither the deployment's env nor its host, and would serve a 404 for good.
+export async function GET(request: Request): Promise<Response> {
+  await connection();
   const { data: app } = androidApp.safeParse({
     package_name: env.NATIVE_APP_ANDROID_PACKAGE,
     sha256_cert_fingerprints: env.NATIVE_APP_ANDROID_SHA256,
