@@ -5,18 +5,21 @@ import { after, before, describe, test } from "node:test";
 import { type Browser, type Page, chromium } from "playwright-core";
 
 import {
+  PAGE_HEADER_HIDDEN_ATTRIBUTE,
   PAGE_MOTION_FRAME_ATTRIBUTE,
   PAGE_MOTION_STEADY_ATTRIBUTE,
   PAGE_MOTION_SURFACE_ATTRIBUTE,
+  hidesDashboardHeader,
   pageMotionSurface,
 } from "./util.native-page-motion";
 
 // The page motion in a real browser (app/styles/native-app.css): the page
 // the router committed moves live, so a tap 220 ms into the motion lands on
-// the button it shows, and the header, the sticky bars, a fixed bar and the
-// scroll position stay. What moves is picked as the hook picks it
-// (pageMotionSurface, run in the page as it is). Skipped where no Chrome is
-// installed.
+// the button it shows, and the header, the sticky action bar, a fixed bar
+// and the scroll position stay, while the page's other sticky blocks (a
+// calendar's timeline header) move with what they sit on. What moves is
+// picked as the hook picks it (pageMotionSurface, run in the page as it is).
+// Skipped where no Chrome is installed.
 
 const CSS = readFileSync(new URL("../../app/styles/native-app.css", import.meta.url), "utf8");
 
@@ -55,18 +58,35 @@ const startMotion = (motion: string, at: number) => {
 
 /**
  * The dashboard's frame as dashboard-content-frame.tsx lays it out on a
- * phone, with a form's sticky bottom actions above the tab bar.
+ * phone: the sheet (`SidebarInset`, `overflow-clip`), the header, the content
+ * that clips its own sides (`overflow-x-clip`) inside its gutter. In it, a
+ * block that sticks to the top, a calendar whose timeline header sticks in
+ * its own scroller (calendar-view.tsx), and a form's sticky bottom actions
+ * (the ActionBar of customer-form.tsx: across the gutter, Cancel at the
+ * leading edge, Save at the trailing one), above the tab bar. The utilities
+ * the real markup uses are Tailwind's, as it builds them.
  */
 const PAGE = `<!doctype html>
-<html data-native-app="ios" style="--louez-native-bottom-inset: 64px">
+<html data-native-app="ios" style="--louez-native-bottom-inset: 64px; --louez-native-top-inset: 54px">
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
       body { margin: 0; }
-      main { position: relative; overflow: clip; display: flex; flex-direction: column; }
+      .sticky { position: sticky; }
+      .top-0 { top: 0; }
+      .bottom-0 { bottom: 0; }
+      .overflow-clip { overflow: clip; }
+      .overflow-x-clip { overflow-x: clip; }
+      main { position: relative; display: flex; flex-direction: column; }
       header { position: sticky; top: 0; height: 56px; background: white; z-index: 30; }
-      #sticky { top: 56px; height: 40px; background: #eee; }
-      #bottom { height: 48px; background: #ccc; }
+      [data-dashboard-content] { padding: 0 24px; }
+      #sticky { top: 56px; height: 40px; background: #eee; z-index: 10; }
+      #calendar { position: relative; height: 300px; overflow: auto; }
+      #timeline { position: relative; width: 2000px; height: 600px; }
+      #timeline-head { height: 40px; background: #f5f5f5; z-index: 30; }
+      #booking { position: absolute; top: 80px; left: 40px; width: 200px; height: 30px; }
+      #bottom { display: flex; justify-content: space-between; margin: 0 -24px; height: 48px; background: #ccc; z-index: 10; }
+      #bottom button { width: 120px; }
       #fixed { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #ddd; }
       #dest { display: block; width: 100%; height: 120px; margin-top: 1600px; }
       .tall { height: 3000px; }
@@ -74,18 +94,29 @@ const PAGE = `<!doctype html>
     <style>${CSS}</style>
   </head>
   <body>
-    <main>
+    <main class="overflow-clip">
       <header data-dashboard-header>Header</header>
-      <div data-dashboard-content>
+      <div data-dashboard-content class="overflow-x-clip">
         <div id="sticky" class="sticky">Sticky</div>
+        <div id="calendar">
+          <div id="timeline">
+            <div id="timeline-head" class="sticky top-0">Days</div>
+            <div id="booking">Booking</div>
+          </div>
+        </div>
         <button id="dest" type="button">Destination</button>
         <div class="tall"></div>
-        <div id="bottom" class="sticky bottom-0">Actions</div>
+        <div id="bottom" class="sticky bottom-0" data-slot="action-bar" data-placement="sticky">
+          <button id="cancel" type="button">Cancel</button>
+          <button id="save" type="button">Save</button>
+        </div>
         <div id="fixed"><button id="fixed-action" type="button">Save</button></div>
       </div>
     </main>
   </body>
 </html>`;
+
+type Bar = "header" | "sticky" | "timelineHead" | "booking" | "bottom" | "fixed";
 
 interface Probe {
   hit: string | null;
@@ -93,9 +124,12 @@ interface Probe {
   offset: number;
   opacity: number;
   scrollY: number;
-  /** How far the header, the sticky bars and the fixed bar moved, in px, as [x, y]. */
-  moved: Record<"header" | "sticky" | "bottom" | "fixed", [number, number]>;
+  /** How far the header, the sticky blocks and bars, and the fixed bar moved, in px, as [x, y]. */
+  moved: Record<Bar, [number, number]>;
   fixedHit: string | null;
+  /** What takes a tap at the action bar's two ends. */
+  edgeHits: [string | null, string | null];
+  scrollWidth: number;
   animating: boolean;
 }
 
@@ -125,6 +159,8 @@ async function tapDuringMotion(
       const bars = () => ({
         header: place("header"),
         sticky: place("#sticky"),
+        timelineHead: place("#timeline-head"),
+        booking: place("#booking"),
         bottom: place("#bottom"),
         fixed: place("#fixed"),
       });
@@ -149,6 +185,14 @@ async function tapDuringMotion(
       hit?.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: y }));
       const fixed = document.getElementById("fixed-action")?.getBoundingClientRect();
       const now = bars();
+      const tapAt = (selector: string) => {
+        const target = document.querySelector(selector)?.getBoundingClientRect();
+        if (!target) return null;
+        return (
+          document.elementFromPoint(target.left + target.width / 2, target.top + target.height / 2)
+            ?.id ?? null
+        );
+      };
       return {
         hit: hit?.id ?? hit?.tagName ?? null,
         clicked,
@@ -159,6 +203,8 @@ async function tapDuringMotion(
         moved: {
           header: moved(before.header, now.header),
           sticky: moved(before.sticky, now.sticky),
+          timelineHead: moved(before.timelineHead, now.timelineHead),
+          booking: moved(before.booking, now.booking),
           bottom: moved(before.bottom, now.bottom),
           fixed: moved(before.fixed, now.fixed),
         },
@@ -166,6 +212,8 @@ async function tapDuringMotion(
           ? (document.elementFromPoint(fixed.left + fixed.width / 2, fixed.top + fixed.height / 2)
               ?.id ?? null)
           : null,
+        edgeHits: [tapAt("#cancel"), tapAt("#save")],
+        scrollWidth: document.scrollingElement?.scrollWidth ?? Number.NaN,
         animating: animations > 0,
       };
     },
@@ -197,11 +245,36 @@ describe("the page motion in Chrome", { skip: chrome ? false : "no Chrome instal
         assert.equal(probe.scrollY, 1500, "nothing scrolls");
         const still: [number, number] = [0, 0];
         assert.deepEqual(
-          probe.moved,
-          { header: still, sticky: still, bottom: still, fixed: still },
-          "the bars stay, on both axes",
+          [probe.moved.header, probe.moved.bottom, probe.moved.fixed],
+          [still, still, still],
+          "the header, the action bar and the fixed bar stay, on both axes",
         );
         assert.equal(probe.fixedHit, "fixed-action", "the fixed bar's button takes a tap");
+        assert.deepEqual(
+          probe.edgeHits,
+          ["cancel", "save"],
+          "the action bar takes taps end to end",
+        );
+        assert.equal(probe.scrollWidth, 390, "nothing overflows sideways");
+      });
+    }
+
+    for (const motion of ["push", "pop"]) {
+      test(`${platform} ${motion}: 35 ms in, the action bar shows and takes taps at both ends`, async () => {
+        const probe = await tapDuringMotion(page, platform, motion, 35);
+        assert.notEqual(Math.round(probe.offset), 0, "the page is far from its place");
+        assert.deepEqual(probe.moved.bottom, [0, 0], "the bar holds still");
+        assert.deepEqual(probe.edgeHits, ["cancel", "save"]);
+        assert.equal(probe.scrollWidth, 390, "nothing overflows sideways");
+      });
+
+      test(`${platform} ${motion}: a calendar's sticky header moves with its bookings`, async () => {
+        const probe = await tapDuringMotion(page, platform, motion, 35);
+        const shift = Math.round(probe.offset);
+        assert.notEqual(shift, 0);
+        assert.deepEqual(probe.moved.booking, [shift, 0], "the bookings move with the page");
+        assert.deepEqual(probe.moved.timelineHead, [shift, 0], "their header with them");
+        assert.deepEqual(probe.moved.sticky, [shift, 0], "and the page's own sticky block");
       });
     }
   }
@@ -293,6 +366,50 @@ describe("the page motion in Chrome", { skip: chrome ? false : "no Chrome instal
     assert.equal(probe.scrollWidth, 390, "nothing overflows sideways");
     assert.equal(probe.scrollX, 0, "focusing the edge control scrolls nothing");
     assert.equal(probe.toast, 0, "the toast stays");
+  });
+
+  /** The body's top padding, once the bridge marked the page as useNativePageHeader does (or before it, on the server's first paint). */
+  const bodyPadding = async (html: string, { hydrated }: { hydrated: boolean }) => {
+    await page.setContent(html);
+    await page.evaluate("globalThis.__name = (fn) => fn");
+    if (hydrated) {
+      await page.evaluate(`(() => {
+        const hides = ${hidesDashboardHeader.toString()};
+        document.documentElement.toggleAttribute("${PAGE_HEADER_HIDDEN_ATTRIBUTE}", hides(document));
+      })()`);
+    }
+    return page.evaluate(() => getComputedStyle(document.body).paddingTop);
+  };
+  const withTopInset = (html: string) =>
+    html.replace(
+      '<html data-native-app="ios">',
+      '<html data-native-app="ios" style="--louez-native-top-inset: 54px">',
+    );
+  const PRIVACY_ALONE = withTopInset(HEADERLESS).replace(
+    /<div id="hidden-dashboard"[\s\S]*?<\/main>\s*<\/div>/,
+    "",
+  );
+
+  test("a page without the header stays below the status bar, the dashboard hidden behind it or not", async () => {
+    assert.ok(
+      !PRIVACY_ALONE.includes("hidden-dashboard"),
+      "the page alone, no dashboard behind it",
+    );
+    // Loaded on its own: the server's first paint, then once the bridge ran.
+    assert.equal(await bodyPadding(PRIVACY_ALONE, { hydrated: false }), "54px");
+    assert.equal(await bodyPadding(PRIVACY_ALONE, { hydrated: true }), "54px");
+    // Reached from the dashboard, which the router keeps hidden behind it.
+    assert.equal(await bodyPadding(withTopInset(HEADERLESS), { hydrated: true }), "54px");
+  });
+
+  test("the dashboard: its header takes the status bar, the body none, from the first paint on", async () => {
+    assert.equal(await bodyPadding(PAGE, { hydrated: false }), "0px");
+    assert.equal(await bodyPadding(PAGE, { hydrated: true }), "0px");
+    const header = await page.evaluate(() => {
+      const box = document.querySelector("header");
+      return box ? getComputedStyle(box).paddingTop : null;
+    });
+    assert.equal(header, "54px");
   });
 
   test("no motion outside the app", async () => {

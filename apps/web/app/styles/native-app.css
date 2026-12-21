@@ -28,17 +28,27 @@
   padding-top: var(--louez-native-top-inset, 0px);
 }
 
-/* Pages without the dashboard's header (sign-in, onboarding, invitations)
-   start below the status bar, and what sticks to their top stops there. */
-[data-native-app] body:not(:has([data-dashboard-header])) {
+/* Pages without the dashboard's header (sign-in, onboarding, invitations,
+   /privacy) start below the status bar, and what sticks to their top stops
+   there. A body without the header is one; so is a body whose only header
+   is hidden, in a page the router keeps behind the one that shows (React's
+   Activity: /privacy reached from the dashboard), which
+   `<html data-native-header-hidden>` says once the router committed
+   (use-native-page-header.ts). From the server's first paint on, before
+   any script, the first test alone holds: no Activity is hidden yet. */
+[data-native-app] body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *) {
   padding-top: var(--louez-native-top-inset, 0px);
 }
-[data-native-app] body:not(:has([data-dashboard-header])) .sticky.top-0 {
+[data-native-app]
+  body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *)
+  .sticky.top-0 {
   top: var(--louez-native-top-inset, 0px);
 }
 /* Their screen-high blocks leave that room to the body: the page fits the
    screen and never scrolls its top under the status bar. */
-[data-native-app] body:not(:has([data-dashboard-header])) :is(.min-h-screen, .min-h-svh) {
+[data-native-app]
+  body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *)
+  :is(.min-h-screen, .min-h-svh) {
   min-height: calc(100vh - var(--louez-native-top-inset, 0px));
 }
 
@@ -197,10 +207,16 @@
   inset-inline-start: 0;
 }
 /* The still boxes around it cut off what passes their edge: no sideways
-   scroll, even to a control focused there mid-motion. */
+   scroll, even to a control focused there mid-motion. The dashboard's
+   content, which clips its own sides, hands that clip to its still sheet
+   while it moves: its sticky action bar, held still, runs past the moving
+   content's edge, and must show and take taps there. */
 [data-native-app][data-native-page-motion][data-native-page-frame],
 [data-native-app][data-native-page-motion] [data-native-page-frame] {
   overflow-x: clip;
+}
+[data-native-app][data-native-page-motion] [data-dashboard-content][data-native-page-surface] {
+  overflow-x: visible;
 }
 [data-native-app="ios"][data-native-page-motion="push"] [data-native-page-surface] {
   animation:
@@ -231,11 +247,14 @@
     animation: 150ms linear both native-page-fade-in;
   }
 }
-/* The page's sticky bars (a form's bottom actions) hold still while it
-   moves, as a toolbar does: the offset the page has at each frame, which
-   its children inherit, takes them back. Only where the WebView animates
-   a registered property (`data-native-page-steady`); elsewhere it would
-   jump halfway, so the bars move with the page. */
+/* The page's sticky action bar (a form's bottom actions, the ActionBar of
+   @louez/ui) holds still while the page moves, as a toolbar does: the offset
+   the page has at each frame, which its children inherit, takes it back.
+   That bar alone: any other sticky block (a calendar's timeline header, a
+   table's sticky column, a reservation's label) is part of what it sits on
+   and moves with it. Only where the WebView animates a registered property
+   (`data-native-page-steady`); elsewhere it would jump halfway, so the bar
+   moves with the page. */
 @property --native-page-shift {
   syntax: "<length>";
   inherits: true;
@@ -243,14 +262,8 @@
 }
 [data-native-app][data-native-page-motion][data-native-page-steady]
   [data-native-page-surface]
-  .sticky {
+  [data-slot="action-bar"][data-placement="sticky"] {
   translate: calc(-1 * var(--native-page-shift)) 0;
-}
-[data-native-app][data-native-page-motion][data-native-page-steady]
-  [data-native-page-surface]
-  .sticky
-  .sticky {
-  translate: none;
 }
 @keyframes native-page-from-end {
   from {
@@ -295,10 +308,15 @@
    colour, not the body's: a transparent top border makes the room, the
    block's background running beneath it. */
 @media screen {
-  [data-native-app] body:not(:has([data-dashboard-header])):has([data-page-ground]) {
+  [data-native-app]
+    body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *):has(
+      [data-page-ground]
+    ) {
     padding-top: 0;
   }
-  [data-native-app] body:not(:has([data-dashboard-header])) [data-page-ground] {
+  [data-native-app]
+    body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *)
+    [data-page-ground] {
     border-top: var(--louez-native-top-inset, 0px) solid transparent;
     min-height: 100vh;
   }
@@ -336,10 +354,12 @@
 /* On paper there is no status bar nor screen to fill: a printed page starts
    at its top and ends with its content (no blank trailing page). */
 @media print {
-  [data-native-app] body:not(:has([data-dashboard-header])) {
+  [data-native-app] body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *) {
     padding-top: 0;
   }
-  [data-native-app] body:not(:has([data-dashboard-header])) :is(.min-h-screen, .min-h-svh) {
+  [data-native-app]
+    body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *)
+    :is(.min-h-screen, .min-h-svh) {
     min-height: 0;
   }
 }

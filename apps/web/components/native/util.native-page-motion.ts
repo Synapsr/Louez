@@ -153,3 +153,30 @@ export function pageMotionSurface(doc: Document): { frames: Element[]; surfaces:
   });
   return { frames: [doc.documentElement, doc.body], surfaces };
 }
+
+/**
+ * `<html data-native-header-hidden>` (app/styles/native-app.css): the page
+ * that shows has no dashboard header, though the document holds one, hidden
+ * in a page the router keeps behind it (an Activity boundary: /privacy
+ * reached from the dashboard). Without the mark, the style reads the header
+ * from the document alone, as on the server's first paint.
+ */
+export const PAGE_HEADER_HIDDEN_ATTRIBUTE = "data-native-header-hidden";
+
+/**
+ * Whether the document holds the dashboard's header, but only where nothing
+ * shows (`display: none` on it or around it): the page that shows has none.
+ *
+ * Reads nothing outside itself, so the browser test runs it as it is.
+ */
+export function hidesDashboardHeader(doc: Document): boolean {
+  const view = doc.defaultView;
+  const shown = (element: Element) => {
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      if (view?.getComputedStyle(node).display === "none") return false;
+    }
+    return true;
+  };
+  const headers = Array.from(doc.querySelectorAll("[data-dashboard-header]"));
+  return headers.length > 0 && !headers.some(shown);
+}
