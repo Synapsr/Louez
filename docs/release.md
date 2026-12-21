@@ -34,7 +34,7 @@ What changes for the store, then a "Self-hosting:" paragraph when an operator ha
 
 ## Republishing a tag
 
-When a tag's images failed to publish, run the workflow from `main` with that tag: `gh workflow run docker.yml --ref main -f tag=vX.Y.Z`. It checks out the tag, builds it with the workflow on `main`, and pushes the same tags as the tag push would have (`X.Y.Z`, `X.Y`, `X`, and `latest` unless it is a prerelease), so only republish the newest release, or `latest` moves back. Without `tag`, it publishes the commit it ran on as `sha-<short sha>` only.
+When a tag's images failed to publish, run the workflow from `main` with that tag: `gh workflow run docker.yml --ref main -f tag=vX.Y.Z`. It checks out the tag, builds it with the workflow on `main`, skipping the smoke test (its checks follow `main`'s app, and the tag's own push already ran them: check that run's smoke test passed), and pushes the same tags as the tag push would have (`X.Y.Z`, `X.Y`, `X`, and `latest` unless it is a prerelease), so only republish the newest release, or `latest` moves back. Without `tag`, it publishes the commit it ran on as `sha-<short sha>` only.
 
 ## Related
 
