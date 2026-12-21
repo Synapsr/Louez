@@ -1,13 +1,13 @@
 {
   "documentType": {
-    "departure": "检查报告-交付",
-    "return": "检验报告-归还"
+    "departure": "检查报告 - 交付",
+    "return": "检查报告 - 归还"
   },
   "documentNumber": "编号{number}",
   "reservationNumber": "预订#{number}",
   "sections": {
     "inspectionDetails": "检查详情",
-    "equipment": "检验设备",
+    "equipment": "检查的设备",
     "signature": "签名",
     "notes": "一般说明"
   },

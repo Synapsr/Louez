@@ -1466,7 +1466,7 @@
             "start": "Skonfiguruj Stripe",
             "modeTitle": "Sposób płatności",
             "switchToOnline": "Przejdź na płatność online",
-            "requestTitle": "Płatność na zapytanie"
+            "requestTitle": "Płatność po akceptacji prośby"
           }
         },
         "stepOf": "Krok {current} z {total}"
@@ -4013,7 +4013,7 @@
         "selectChannel": "Wybierz co najmniej jeden kanał wysyłki",
         "customMessage": "Wiadomość niestandardowa",
         "customMessagePlaceholder": "Dodaj wiadomość dla klienta...",
-        "amountToRequest": "Żądana kwota",
+        "amountToRequest": "Kwota do zapłaty",
         "send": "Wyślij prośbę",
         "success": "Prośba o płatność wysłana",
         "successTitle": "Prośba wysłana!",
@@ -5356,7 +5356,7 @@
           "description": "Tryb natychmiastowej płatności wymaga Stripe do przetwarzania płatności online.",
           "benefits": "Konfiguracja zajmuje tylko kilka minut. Będziesz mógł przyjmować płatności kartą i zabezpieczać rezerwacje kaucjami.",
           "configureStripe": "Skonfiguruj Stripe",
-          "keepRequest": "Pozostań w trybie zapytania"
+          "keepRequest": "Pozostań w trybie próśb o rezerwację"
         },
         "durationRounding": "Zaokrąglanie mieszanych okresów",
         "durationRoundingExact": "Dokładne (proporcjonalne)",
@@ -5548,16 +5548,16 @@
           "reservation": {
             "title": "Wydarzenia rezerwacji",
             "reservation_new": {
-              "label": "Nowe zapytanie",
-              "description": "Gdy klient wysyła nowe zapytanie"
+              "label": "Nowa prośba",
+              "description": "Gdy klient wysyła nową prośbę"
             },
             "reservation_confirmed": {
               "label": "Rezerwacja potwierdzona",
-              "description": "Gdy akceptujesz zapytanie"
+              "description": "Gdy akceptujesz prośbę"
             },
             "reservation_rejected": {
               "label": "Rezerwacja odrzucona",
-              "description": "Gdy odrzucasz zapytanie"
+              "description": "Gdy odrzucasz prośbę"
             },
             "reservation_cancelled": {
               "label": "Rezerwacja anulowana",
@@ -6942,8 +6942,8 @@
           },
           "steps": {
             "requestSubmitted": "Klient wysyła prośbę o rezerwację",
-            "youReview": "Otrzymujesz email i sprawdzasz zapytanie",
-            "acceptOrReject": "Akceptujesz lub odrzucasz zapytanie",
+            "youReview": "Otrzymujesz e-mail i sprawdzasz prośbę",
+            "acceptOrReject": "Akceptujesz lub odrzucasz prośbę",
             "paymentOnSite": "Klient płaci na miejscu (gotówka, karta, przelew...)",
             "customerPays": "Klient płaci natychmiast kartą",
             "reservationConfirmed": "Rezerwacja jest automatycznie potwierdzona",
@@ -8479,7 +8479,7 @@
         "pending": "Oczekujące",
         "toCheck": "Do sprawdzenia"
       },
-      "pendingEmptyTitle": "Brak oczekujących zapytań",
+      "pendingEmptyTitle": "Brak oczekujących próśb",
       "aiCreditsLow": "Twoje kredyty AI się kończą",
       "aiCreditsEmpty": "Kredyty AI wyczerpane"
     },
@@ -10699,8 +10699,8 @@
           "description": "Autoryzacja kaucji została zarejestrowana."
         },
         "requested": {
-          "title": "Zapytanie wysłane",
-          "description": "Sklep sprawdzi zapytanie i potwierdzi dostępność."
+          "title": "Prośba wysłana",
+          "description": "Sklep rozpatrzy Twoją prośbę i potwierdzi dostępność."
         },
         "processing": {
           "title": "Weryfikacja płatności",
@@ -10908,29 +10908,29 @@
       }
     },
     "about": {
-      "title": "About {name}",
-      "metaTitle": "About - {name}",
-      "metaDescription": "{name}: opening hours, address, contact and how renting works.",
-      "hoursTitle": "Opening hours",
-      "noHours": "Hours on request",
-      "closed": "Closed",
-      "closuresTitle": "Exceptional closures",
+      "title": "O sklepie {name}",
+      "metaTitle": "O sklepie - {name}",
+      "metaDescription": "{name}: godziny otwarcia, adres, kontakt i zasady wypożyczania.",
+      "hoursTitle": "Godziny otwarcia",
+      "noHours": "Godziny na zapytanie",
+      "closed": "Zamknięte",
+      "closuresTitle": "Wyjątkowe dni zamknięcia",
       "closureDailyHours": "codziennie od {start} do {end}",
-      "servicesTitle": "How it works",
-      "paymentMode": "Book and pay online, instant confirmation",
+      "servicesTitle": "Jak to działa",
+      "paymentMode": "Rezerwacja i płatność online, natychmiastowe potwierdzenie",
       "requestMode": "Prośba o rezerwację online, potwierdzana przez sklep",
-      "pickup": "Pickup and return in store",
-      "deliveryOptional": "Delivery available",
-      "deliveryRequired": "Delivery to the address of your choice",
-      "deliveryIncluded": "Delivery included",
-      "deliveryRadius": "up to {km} km",
-      "deliveryFree": "free from {amount}",
-      "deliveryFrom": "from {amount} per trip",
-      "moreTitle": "Learn more",
-      "catalog": "Browse the catalog",
+      "pickup": "Odbiór i zwrot w sklepie",
+      "deliveryOptional": "Możliwa dostawa",
+      "deliveryRequired": "Dostawa pod wskazany adres",
+      "deliveryIncluded": "Dostawa w cenie",
+      "deliveryRadius": "do {km} km",
+      "deliveryFree": "bezpłatnie od {amount}",
+      "deliveryFrom": "od {amount} za kurs",
+      "moreTitle": "Dowiedz się więcej",
+      "catalog": "Przeglądaj katalog",
       "contact": "Skontaktuj się z nami",
-      "terms": "Terms and conditions",
-      "legal": "Legal notice",
+      "terms": "Regulamin",
+      "legal": "Informacje prawne",
       "standardHours": "Standardowe godziny",
       "currentSeason": "Aktywne"
     },
@@ -10973,7 +10973,7 @@
       "closed": "zamknięte",
       "bookingPayment": "Rezerwacja i płatność online, potwierdzone od razu",
       "bookingPartialPayment": "Rezerwacja online z zaliczką {percent}%; resztę płaci się w sklepie",
-      "bookingRequest": "Rezerwacja online na zapytanie: sklep potwierdza każdą rezerwację",
+      "bookingRequest": "Prośba o rezerwację online: sklep potwierdza każdą rezerwację",
       "minDuration": "Minimalny czas wynajmu: {duration}",
       "maxDuration": "Maksymalny czas wynajmu: {duration}",
       "advanceNotice": "Rezerwuj co najmniej {duration} wcześniej",

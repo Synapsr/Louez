@@ -58,7 +58,7 @@
   },
   "payAsYouGoInvoice": {
     "usageLine": "出租 {billingMonth} — {count,plural,one{# 出租} other{# 租金}}",
-    "marketplaceLine": "最近的预订 {billingMonth} — {count,plural,one{# 预订} other{# 预订}}"
+    "marketplaceLine": "reeent 预订 {billingMonth} — {count,plural,one{# 笔预订} other{# 笔预订}}"
   },
   "verificationCode": {
     "subject": "您的登录码：{code}",
@@ -108,7 +108,7 @@
     "subject": "提醒：您的租赁明天开始！",
     "title": "您的租赁明天开始！",
     "body": "这是您的预订提醒#{number}。",
-    "scheduledPickup": "预约取货",
+    "scheduledPickup": "预计取货",
     "dontForget": "不要忘记：",
     "bringId": "有效身份证件",
     "bringConfirmation": "您的预订确认",
@@ -120,15 +120,15 @@
     "subject": "提醒：{date} 上的设备归还",
     "title": "记得归还你的装备",
     "body": "这是您预订 #{number} 的提醒。设备计划于 {date} 归还。",
-    "scheduledReturn": "预定归还",
-    "returnInfo": "请完好无损地退回设备。押金经核实后将退还。",
+    "scheduledReturn": "预计归还",
+    "returnInfo": "请完好无损地归还设备。押金经核实后将退还给您。",
     "thanks": "感谢您的信任！"
   },
   "reminderPickupAdmin": {
     "subject": "即将取货：预订#{number}",
-    "title": "即将进行的设备拾取",
-    "body": "即将有接送服务供预订#{number}。以下是详细信息，以便您准备好设备。",
-    "scheduledPickup": "预约取货",
+    "title": "设备即将取货",
+    "body": "预订 #{number} 即将取货。以下是详细信息，以便您提前备好设备。",
+    "scheduledPickup": "预计取货",
     "customer": "客户：",
     "email": "电子邮件：",
     "phone": "电话：",
@@ -138,9 +138,9 @@
   },
   "reminderReturnAdmin": {
     "subject": "即将归还：预订 #{number}",
-    "title": "即将归还的设备",
-    "body": "预订#{number} 即将归还。以下是详细信息，以便您准备接收设备。",
-    "scheduledReturn": "预定归还",
+    "title": "设备即将归还",
+    "body": "预订 #{number} 的设备即将归还。以下是详细信息，以便您准备接收设备。",
+    "scheduledReturn": "预计归还",
     "customer": "客户：",
     "email": "电子邮件：",
     "phone": "电话：",
@@ -152,7 +152,7 @@
     "subject": "您的 {date} 日程安排",
     "title": "今天的日程",
     "body": "这是今天 {storeName} 发生的事情。",
-    "pickupsTitle": "拾音器 ({count})",
+    "pickupsTitle": "取货 ({count})",
     "returnsTitle": "归还 ({count})",
     "viewCalendar": "查看日历",
     "connectToManage": "登录您的仪表板来管理您的一天。"

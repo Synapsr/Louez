@@ -1,13 +1,13 @@
 {
   "documentType": {
-    "departure": "検査報告書 - 貸出",
-    "return": "検査報告書 - 返却"
+    "departure": "点検報告書 - 貸出",
+    "return": "点検報告書 - 返却"
   },
   "documentNumber": "No.{number}",
   "reservationNumber": "予約番号 #{number}",
   "sections": {
-    "inspectionDetails": "検査内容",
-    "equipment": "検査対象機器",
+    "inspectionDetails": "点検内容",
+    "equipment": "点検対象機器",
     "signature": "署名",
     "notes": "一般的な注意事項"
   },
