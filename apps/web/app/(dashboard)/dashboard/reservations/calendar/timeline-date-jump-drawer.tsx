@@ -157,7 +157,7 @@ export const TimelineDateJumpDrawer = ({
                 aria-label={`${t("goToDate")}: ${resultLabel}`}
                 onClick={() => handleDateChange(parsedDate)}
               >
-                <span className="truncate capitalize">{resultLabel}</span>
+                <span className="block truncate first-letter:uppercase">{resultLabel}</span>
                 <ArrowRight data-slot="icon" />
               </Button>
             ) : (
@@ -258,13 +258,13 @@ export const TimelineDateJumpDrawer = ({
           <Button
             variant="outline"
             size="default"
-            className="h-11 max-w-36 min-w-0 capitalize"
+            className="h-11 max-w-36 min-w-0"
             aria-label={`${t("goToDate")}: ${triggerLabel}`}
           />
         }
       >
         <CalendarDays data-slot="icon" />
-        <span className="truncate">{triggerLabel}</span>
+        <span className="block truncate first-letter:uppercase">{triggerLabel}</span>
       </DrawerTrigger>
       <DrawerPopup showCloseButton>
         <DrawerHeader>
