@@ -11,7 +11,9 @@
     "demo-trailer": "チャイルドトレーラー",
     "demo-panniers": "ツーリングパニア",
     "demo-child-seat": "チャイルドシート",
-    "demo-touring": "ツーリングバイク"
+    "demo-touring": "ツーリングバイク",
+    "demo-mountain-bike": "マウンテンバイク",
+    "demo-fat-bike": "ファットバイク"
   },
   "categories": {
     "bikes": "バイク",

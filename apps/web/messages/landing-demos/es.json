@@ -11,7 +11,9 @@
     "demo-trailer": "Remolque infantil",
     "demo-panniers": "Alforjas de viaje",
     "demo-child-seat": "Silla infantil",
-    "demo-touring": "Bicicleta de cicloturismo"
+    "demo-touring": "Bicicleta de cicloturismo",
+    "demo-mountain-bike": "Bicicleta de montaña",
+    "demo-fat-bike": "Fat bike"
   },
   "categories": {
     "bikes": "Bicicletas",

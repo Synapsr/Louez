@@ -11,7 +11,9 @@
     "demo-trailer": "儿童拖车",
     "demo-panniers": "旅行包",
     "demo-child-seat": "儿童座椅",
-    "demo-touring": "旅行自行车"
+    "demo-touring": "旅行自行车",
+    "demo-mountain-bike": "山地自行车",
+    "demo-fat-bike": "胖胎自行车"
   },
   "categories": {
     "bikes": "自行车",

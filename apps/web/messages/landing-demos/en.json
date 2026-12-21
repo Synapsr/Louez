@@ -11,7 +11,9 @@
     "demo-trailer": "Child trailer",
     "demo-panniers": "Touring panniers",
     "demo-child-seat": "Child seat",
-    "demo-touring": "Touring bike"
+    "demo-touring": "Touring bike",
+    "demo-mountain-bike": "Mountain bike",
+    "demo-fat-bike": "Fat bike"
   },
   "categories": {
     "bikes": "Bikes",

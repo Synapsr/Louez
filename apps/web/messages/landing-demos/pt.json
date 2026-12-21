@@ -11,7 +11,9 @@
     "demo-trailer": "Atrelado para criança",
     "demo-panniers": "Alforges de viagem",
     "demo-child-seat": "Cadeira de criança",
-    "demo-touring": "Bicicleta de cicloturismo"
+    "demo-touring": "Bicicleta de cicloturismo",
+    "demo-mountain-bike": "BTT",
+    "demo-fat-bike": "Fat bike"
   },
   "categories": {
     "bikes": "Bicicletas",

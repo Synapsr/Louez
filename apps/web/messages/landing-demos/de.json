@@ -11,7 +11,9 @@
     "demo-trailer": "Kinderanhänger",
     "demo-panniers": "Tourentaschen",
     "demo-child-seat": "Kindersitz",
-    "demo-touring": "Tourenrad"
+    "demo-touring": "Tourenrad",
+    "demo-mountain-bike": "Mountainbike",
+    "demo-fat-bike": "Fatbike"
   },
   "categories": {
     "bikes": "Fahrräder",

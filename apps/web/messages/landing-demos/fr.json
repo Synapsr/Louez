@@ -11,7 +11,9 @@
     "demo-trailer": "Remorque enfant",
     "demo-panniers": "Sacoches de randonnée",
     "demo-child-seat": "Siège enfant",
-    "demo-touring": "Vélo de randonnée"
+    "demo-touring": "Vélo de randonnée",
+    "demo-mountain-bike": "VTT",
+    "demo-fat-bike": "Fatbike"
   },
   "categories": {
     "bikes": "Vélos",
