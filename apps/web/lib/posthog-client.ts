@@ -18,6 +18,25 @@ export const isPostHogDevelopment = () => process.env.NODE_ENV === "development"
 
 let initializedProjectKey: string | undefined;
 
+const identityListeners = new Set<() => void>();
+
+/**
+ * Calls `listener` whenever PostHog's distinct id becomes usable or may have
+ * changed: once the SDK has loaded, and after each identification of the
+ * signed-in user. Returns the function that stops it.
+ */
+export const onPostHogIdentityChange = (listener: () => void): (() => void) => {
+  identityListeners.add(listener);
+  return () => {
+    identityListeners.delete(listener);
+  };
+};
+
+/** Tells the listeners of `onPostHogIdentityChange` that the distinct id may have changed. */
+export const notifyPostHogIdentityChange = (): void => {
+  identityListeners.forEach((listener) => listener());
+};
+
 const isValidPostHogId = (value: string | null): value is string =>
   Boolean(
     value &&
@@ -185,6 +204,7 @@ export const initializePostHog = (config: PublicEnv): void => {
       if (isPostHogDevelopment()) {
         posthogClient.opt_out_capturing();
       }
+      notifyPostHogIdentityChange();
     },
     respect_dnt: true,
     capture_pageview: false,

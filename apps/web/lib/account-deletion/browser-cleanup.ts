@@ -16,6 +16,7 @@ const stopOpenReplay = () => {
     "__louezOpenReplayTracker",
     "__louezOpenReplayTrackerPromise",
     "__louezOpenReplayProjectKey",
+    "__louezOpenReplayPrivacyProfile",
     "__louezOpenReplayStartPromise",
     "__louezOpenReplayEventEmitter",
     "__louezOpenReplayEventQueue",

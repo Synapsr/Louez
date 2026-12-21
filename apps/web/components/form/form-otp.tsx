@@ -49,12 +49,15 @@ export const FormOtp = ({
   const slotClass = cn("h-12 w-10 text-body-l sm:h-14 sm:w-12", slotClassName);
   const shouldSplit = separatorAt !== undefined && separatorAt > 0 && separatorAt < length;
 
+  // A code is a credential: session replay records neither the field's value nor the
+  // digits the slots echo.
   return (
     <Field id={field.name} invalid={errors.length > 0}>
       {label && <FieldLabel>{label}</FieldLabel>}
       <FieldControl
         render={
           <InputOTP
+            data-openreplay-obscured
             name={field.name}
             maxLength={length}
             pattern={REGEXP_ONLY_DIGITS}
@@ -71,13 +74,13 @@ export const FormOtp = ({
           >
             {shouldSplit ? (
               <>
-                <InputOTPGroup>
+                <InputOTPGroup data-openreplay-obscured>
                   {Array.from({ length: separatorAt }, (_, index) => (
                     <InputOTPSlot key={index} index={index} className={slotClass} />
                   ))}
                 </InputOTPGroup>
                 <InputOTPSeparator className="text-muted-foreground/60" />
-                <InputOTPGroup>
+                <InputOTPGroup data-openreplay-obscured>
                   {Array.from({ length: length - separatorAt }, (_, index) => (
                     <InputOTPSlot
                       key={separatorAt + index}
@@ -88,7 +91,7 @@ export const FormOtp = ({
                 </InputOTPGroup>
               </>
             ) : (
-              <InputOTPGroup>
+              <InputOTPGroup data-openreplay-obscured>
                 {Array.from({ length }, (_, index) => (
                   <InputOTPSlot key={index} index={index} className={slotClass} />
                 ))}

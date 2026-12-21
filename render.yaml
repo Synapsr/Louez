@@ -15,7 +15,7 @@ services:
     plan: starter
     region: frankfurt
     image:
-      url: docker.io/synapsr/louez:2
+      url: docker.io/synapsr/louez:3
     autoDeployTrigger: "off"
     healthCheckPath: /api/health
     envVars:

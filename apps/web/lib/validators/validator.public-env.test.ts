@@ -52,6 +52,7 @@ test("treats empty optional values as unset, as the bundled Compose file passes 
     NEXT_PUBLIC_FORMAT_LOCALE: "",
     NEXT_PUBLIC_UMAMI_SCRIPT_URL: "",
     NEXT_PUBLIC_OPENREPLAY_INGEST_POINT: "",
+    NEXT_PUBLIC_OPENREPLAY_UI_URL: "",
     NEXT_PUBLIC_FROMHELLO_API_URL: " ",
     NEXT_PUBLIC_POSTHOG_HOST: "",
   };
@@ -63,6 +64,7 @@ test("treats empty optional values as unset, as the bundled Compose file passes 
   assert.equal(config.NEXT_PUBLIC_FORMAT_LOCALE, undefined);
   assert.equal(config.NEXT_PUBLIC_UMAMI_SCRIPT_URL, undefined);
   assert.equal(config.NEXT_PUBLIC_OPENREPLAY_INGEST_POINT, undefined);
+  assert.equal(config.NEXT_PUBLIC_OPENREPLAY_UI_URL, undefined);
   assert.equal(config.NEXT_PUBLIC_FROMHELLO_API_URL, undefined);
   assert.equal(config.NEXT_PUBLIC_POSTHOG_HOST, "https://eu.i.posthog.com");
 });
