@@ -216,13 +216,61 @@ export const NewReservationProductCard = ({
       pricingNote.join(" · "),
     );
 
-  const lineRows = lineStates.map((lineState) => {
-    const { line, pricing, constraints } = lineState;
+  // Every unit in the reservation is a fact about the product: said once, in
+  // its note under the name, where the count of units left would stand.
+  const allUnitsAdded = !canAddLine && selectableQuantity !== null;
+  const productLimitHint = allUnitsAdded
+    ? t("lineMaxReachedAllUnits", { count: selectableQuantity ?? 0 })
+    : null;
+
+  // Why + stops on a line, in the renter's words, when it is the line's own
+  // limit: its variant, or every unit free on these dates, ran out.
+  const getLimitHint = (line: SelectedProduct) => {
+    const selection = hasBookingAttributes
+      ? axes
+          .filter((axis) => line.selectedAttributes?.[axis.key])
+          .map((axis) => `${axis.label} ${line.selectedAttributes?.[axis.key]}`)
+          .join(" · ")
+      : "";
+    return selection && remainingStock !== 0
+      ? t("lineMaxReachedVariant", { selection })
+      : t("lineMaxReachedPeriod");
+  };
+
+  const cappedLineIds = lineStates
+    .filter(({ line, constraints }) => {
+      const lineMaxQuantity = constraints.lineMaxQuantity;
+      const canIncrease = lineMaxQuantity === null || line.quantity < lineMaxQuantity;
+      // A line at its stock says so as soon as it gets there (with + or typed).
+      const reachedMax =
+        lineMaxQuantity !== null && lineMaxQuantity > 0 && line.quantity >= lineMaxQuantity;
+      return reachedMax || (limitLineId === line.lineId && !canIncrease);
+    })
+    .map(({ line }) => line.lineId);
+  const lineRowStates = lineStates.map((lineState) => {
+    const { lineId } = lineState.line;
+    // Every unit added is said once, in the product's note, not under a line.
+    const showLimit = !allUnitsAdded && cappedLineIds.includes(lineId);
+
+    return { ...lineState, limitHint: showLimit ? getLimitHint(lineState.line) : null };
+  });
+  // More asked than is free on these dates: the one conflict the stock says
+  // in the warning tone, as the confirmation's availability warning does.
+  const isOverbooked = productCapacity !== null && selectedQuantity > productCapacity;
+  // Nothing left, and the note or a line already says why: the count would
+  // say it twice.
+  const showRemainingStock =
+    !isOutOfStock &&
+    !productLimitHint &&
+    !(
+      remainingStock === 0 &&
+      !isOverbooked &&
+      lineRowStates.some(({ limitHint }) => limitHint !== null)
+    );
+
+  const lineRows = lineRowStates.map((lineState) => {
+    const { line, pricing, constraints, limitHint } = lineState;
     const lineMaxQuantity = constraints.lineMaxQuantity;
-    const canIncrease = lineMaxQuantity === null || line.quantity < lineMaxQuantity;
-    // A line at its stock says so as soon as it gets there (with + or typed).
-    const reachedMax =
-      lineMaxQuantity !== null && lineMaxQuantity > 0 && line.quantity >= lineMaxQuantity;
 
     return (
       <NewReservationProductLineRow
@@ -241,7 +289,7 @@ export const NewReservationProductCard = ({
             : {}
         }
         pricing={pricing}
-        showLimitReached={reachedMax || (limitLineId === line.lineId && !canIncrease)}
+        limitHint={limitHint}
         maxQuantity={lineMaxQuantity}
         onQuantityChange={(quantity) => {
           setLimitLineId(null);
@@ -289,19 +337,18 @@ export const NewReservationProductCard = ({
               <p className="text-muted-foreground min-w-0 text-body-s wrap-break-word">
                 {[
                   ...pricingNote,
-                  isOutOfStock ? null : (
-                    // Two left or fewer: the stock is said in the warning tone.
-                    <span
-                      key="stock"
-                      className={cn(
-                        remainingStock !== null && remainingStock <= 2 && "text-warning-ink",
-                      )}
-                    >
+                  showRemainingStock ? (
+                    <span key="stock" className={cn(isOverbooked && "text-warning-ink")}>
                       {remainingStock === null
                         ? t("available")
                         : `${remainingStock} ${t("available")}`}
                     </span>
-                  ),
+                  ) : null,
+                  productLimitHint ? (
+                    <span key="limit" role="status">
+                      {productLimitHint}
+                    </span>
+                  ) : null,
                   summaryPricing.hasTieredPricing && !summaryPricing.hasDiscount
                     ? t("tieredPricing")
                     : null,
