@@ -249,6 +249,9 @@ export function applySignal(from: ScreenKey, signal: ShellSignal): void {
       break;
     case "badge":
       shellStore.update((state) => badgeSignal(state, signal.params.pendingReservations));
+      break;
+    case "appBadge":
+      // Every store of the account, as a push counts it: not the store shown.
       setAppBadge(signal.params.pendingReservations);
       break;
   }
