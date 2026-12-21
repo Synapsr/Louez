@@ -50,7 +50,7 @@
     "@louez/utils": "workspace:*",
     "@louez/validations": "workspace:*",
     "@louez/voice": "workspace:*",
-    "@openreplay/tracker": "18.0.6",
+    "@openreplay/tracker": "19.0.7",
     "@orpc/client": "1.14.14",
     "@orpc/react-query": "1.14.14",
     "@orpc/server": "1.14.14",
