@@ -10,7 +10,8 @@ import { Checkbox, Label, Switch } from "@louez/ui";
 // One tap plays one haptic, and two quick taps on two controls play two.
 
 const haptic = mock.fn((_style: string) => {});
-mock.module("@/lib/native/capabilities", { namedExports: { haptic } });
+const cancelPendingHaptics = mock.fn(() => {});
+mock.module("@/lib/native/capabilities", { namedExports: { haptic, cancelPendingHaptics } });
 
 let useNativeHapticMoments: typeof import("./use-native-haptic-moments").useNativeHapticMoments;
 
@@ -27,6 +28,7 @@ let root: Root | null = null;
 
 beforeEach(() => {
   haptic.mock.resetCalls();
+  cancelPendingHaptics.mock.resetCalls();
   root = createRoot(document.createElement("div"));
   act(() => root?.render(<Probe />));
 });
@@ -143,4 +145,11 @@ test("the primary button's tick and the success toast it ends with both play", a
   await new Promise((resolve) => setTimeout(resolve, 0));
   // haptic() paces them apart, so the app plays both (lib/native/haptic-pace.ts).
   assert.deepEqual(styles(), ["light", "success"]);
+});
+
+test("the haptics still waiting their turn go with the bridge", () => {
+  assert.equal(cancelPendingHaptics.mock.callCount(), 0);
+  act(() => root?.unmount());
+  root = null;
+  assert.equal(cancelPendingHaptics.mock.callCount(), 1);
 });

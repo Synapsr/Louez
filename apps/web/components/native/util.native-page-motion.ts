@@ -23,6 +23,15 @@ export type PageMotionIntent =
 
 /** `<html data-native-page-motion="push|pop|return">` while the motion plays (app/styles/native-app.css). */
 export const PAGE_MOTION_ATTRIBUTE = "data-native-page-motion";
+/** On the part of the page that moves, while it does (pageMotionSurface). */
+export const PAGE_MOTION_SURFACE_ATTRIBUTE = "data-native-page-surface";
+/** On the still boxes around it, which cut off what passes their edge. */
+export const PAGE_MOTION_FRAME_ATTRIBUTE = "data-native-page-frame";
+/**
+ * On `<html>` where the WebView animates a registered custom property (CSS
+ * `@property`): the page's sticky bars then hold still while it moves.
+ */
+export const PAGE_MOTION_STEADY_ATTRIBUTE = "data-native-page-steady";
 
 /** How long a tapped link may take to commit its page (the page may fetch first). */
 export const TAP_INTENT_MS = 4000;
@@ -96,4 +105,51 @@ export function pageMotion({
   if (intent.quiet) return null;
   // A link up to a parent page goes back, any other one goes deeper.
   return under(from, to) ? "pop" : "push";
+}
+
+/**
+ * The part of the page that moves (`surfaces`), and the still boxes around
+ * it that cut off what passes their edge (`frames`), picked among what shows
+ * when the router commits. With Cache Components the pages left behind stay
+ * mounted, hidden (`display: none`) in React's Activity boundaries: the
+ * dashboard hidden behind a page without its header (/privacy) must not take
+ * that page's motion.
+ * - The dashboard's content under its header, its sheet around it (which
+ *   clips already).
+ * - Else the page's own blocks in the body: what floats over them (portals,
+ *   toasts, fixed or absolute layers) stays. The body clips them, and the
+ *   root too: without it, the body's clip would go to the viewport, which
+ *   still scrolls to a field focused past the edge.
+ *
+ * Reads nothing outside itself, so the browser test runs it as it is.
+ */
+export function pageMotionSurface(doc: Document): { frames: Element[]; surfaces: Element[] } {
+  const view = doc.defaultView;
+  const display = (element: Element) => view?.getComputedStyle(element).display;
+  const shown = (element: Element) => {
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      if (display(node) === "none") return false;
+    }
+    return true;
+  };
+  const content = Array.from(doc.querySelectorAll("[data-dashboard-content]")).find(shown);
+  if (content?.parentElement) return { frames: [content.parentElement], surfaces: [content] };
+
+  const notPage = new Set([
+    "script",
+    "style",
+    "link",
+    "template",
+    "noscript",
+    "next-route-announcer",
+  ]);
+  const surfaces = Array.from(doc.body.children).filter((child) => {
+    if (notPage.has(child.localName) || child.hasAttribute("data-base-ui-portal")) return false;
+    if (child.hasAttribute("hidden")) return false;
+    const style = view?.getComputedStyle(child);
+    if (!style || style.display === "none" || style.display === "contents") return false;
+    // What floats over the page stays; a sticky block would lose its stickiness.
+    return !["fixed", "absolute", "sticky"].includes(style.position);
+  });
+  return { frames: [doc.documentElement, doc.body], surfaces };
 }

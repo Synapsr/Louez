@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { haptic } from "@/lib/native/capabilities";
+import { cancelPendingHaptics, haptic } from "@/lib/native/capabilities";
 
 import {
   type PlayedTap,
@@ -56,6 +56,8 @@ export function useNativeHapticMoments() {
     return () => {
       document.removeEventListener("click", onClick, true);
       toastObserver.disconnect();
+      // What still waited its turn belongs to the page that went.
+      cancelPendingHaptics();
     };
   }, []);
 }

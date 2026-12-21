@@ -11,10 +11,14 @@ import {
   HISTORY_INTENT_MS,
   PAGE_MOTION_ATTRIBUTE,
   PAGE_MOTION_CLEAR_MS,
+  PAGE_MOTION_FRAME_ATTRIBUTE,
+  PAGE_MOTION_STEADY_ATTRIBUTE,
+  PAGE_MOTION_SURFACE_ATTRIBUTE,
   type PageMotion,
   type PageMotionIntent,
   TAP_INTENT_MS,
   pageMotion,
+  pageMotionSurface,
   tapIntent,
 } from "./util.native-page-motion";
 
@@ -67,16 +71,19 @@ export function notePageMotionTap(link: Element): void {
 }
 
 /**
- * Whether a step of `delta` in the history may land on a page of this
- * document, so a `popstate` will follow. Unknown without the Navigation API:
- * then only a step back from the first entry is known to go nowhere.
+ * Whether a step of `delta` in the history surely lands on a page of this
+ * document, so a `popstate` will follow. Without the Navigation API, a step
+ * forward is never counted: the newest entry cannot be told from the others
+ * (a `forward()` there goes nowhere, and a swipe soon after would play twice),
+ * and the dashboard has no forward button. A step back goes somewhere unless
+ * the history has a single entry.
  */
 function canTraverse(delta: number): boolean {
   // The Navigation API, where the WebView has it (Android's, recent iOS).
   const navigation: Navigation | undefined = window.navigation;
   const index = navigation?.currentEntry?.index;
   if (!navigation || index === undefined || index < 0) {
-    return delta > 0 || window.history.length > 1;
+    return delta < 0 && window.history.length > 1;
   }
   const target = index + delta;
   return target >= 0 && target < navigation.entries().length;
@@ -120,8 +127,28 @@ function watchExplicitHistory(): () => void {
   };
 }
 
-/** The page under the dashboard's header, or the whole page without one. */
-const MOTION_SURFACE = "[data-dashboard-content]";
+/** Whether this WebView animates a registered custom property (CSS `@property`). */
+const animatesRegisteredProperties = () =>
+  typeof CSS !== "undefined" && typeof CSS.registerProperty === "function";
+
+/**
+ * Marks what shows of the page the router just committed (pageMotionSurface)
+ * for the motion's style. Returns what takes the marks away again.
+ */
+function markMotionSurface(): () => void {
+  const { frames, surfaces } = pageMotionSurface(document);
+  const marked: Array<[Element, string]> = [
+    ...frames.map((frame): [Element, string] => [frame, PAGE_MOTION_FRAME_ATTRIBUTE]),
+    ...surfaces.map((surface): [Element, string] => [surface, PAGE_MOTION_SURFACE_ATTRIBUTE]),
+  ];
+  if (animatesRegisteredProperties()) {
+    marked.push([document.documentElement, PAGE_MOTION_STEADY_ATTRIBUTE]);
+  }
+  for (const [element, attribute] of marked) element.setAttribute(attribute, "");
+  return () => {
+    for (const [element, attribute] of marked) element.removeAttribute(attribute);
+  };
+}
 
 /**
  * The motion of the page the router commits now (util.native-page-motion.ts),
@@ -183,18 +210,22 @@ export function useNativePageMotion(platform: NativePlatform): PageMotion | null
     const root = document.documentElement;
     // The cleanup of the motion before just took the attribute away: the
     // style is read once without it, so the animation starts over.
-    if (performance.now() < tracker.playingUntil) {
-      void (document.querySelector(MOTION_SURFACE) ?? document.body).getBoundingClientRect();
-    }
+    if (performance.now() < tracker.playingUntil) void document.body.getBoundingClientRect();
+    // Picked now, once the router committed: what shows is the page it leads to.
+    const unmark = markMotionSurface();
     tracker.playingUntil = performance.now() + PAGE_MOTION_CLEAR_MS;
     root.setAttribute(PAGE_MOTION_ATTRIBUTE, motion);
+    const clear = () => {
+      root.removeAttribute(PAGE_MOTION_ATTRIBUTE);
+      unmark();
+    };
     const timer = setTimeout(() => {
       tracker.playingUntil = Number.NEGATIVE_INFINITY;
-      root.removeAttribute(PAGE_MOTION_ATTRIBUTE);
+      clear();
     }, PAGE_MOTION_CLEAR_MS);
     return () => {
       clearTimeout(timer);
-      root.removeAttribute(PAGE_MOTION_ATTRIBUTE);
+      clear();
     };
   }, [pathname, motion]);
 

@@ -213,6 +213,18 @@ test("a step forward at the end of the history is no step: a later edge swipe pl
   assert.equal(lastState(), null, "played once, by the WebView");
 });
 
+test("without the Navigation API, a step forward is never the page's: a swipe back after it plays nothing", () => {
+  mount("/dashboard/reservations/r1", "ios");
+  // A WebView with no Navigation API (iOS before 26) cannot tell the newest
+  // entry from the others: forward() may go nowhere.
+  window.history.pushState(null, "", "/dashboard/reservations/r1");
+  assert.ok(window.history.length > 1);
+  window.history.forward();
+  popTo("/dashboard/reservations");
+  commit("/dashboard/reservations");
+  assert.equal(lastState(), null, "played once, by the WebView");
+});
+
 test("a step back the page asked for is forgotten once the app's pages unmount", () => {
   mount("/dashboard/reservations/r1", "ios");
   withHistoryEntries(1, 2);
@@ -249,6 +261,47 @@ test("a tap on an in-app link slides its page in, live: a tap during the motion 
   } finally {
     Reflect.deleteProperty(document, "startViewTransition");
   }
+});
+
+test("the page that shows moves, not the dashboard the router keeps hidden behind it", () => {
+  mount("/dashboard/settings", "ios");
+  // As Cache Components keep it: the dashboard mounted, in a hidden Activity boundary.
+  const dashboard = document.createElement("div");
+  dashboard.innerHTML = `<main><header data-dashboard-header></header>
+    <div id="content" data-dashboard-content><a id="privacy-link" href="/privacy">Privacy</a></div></main>`;
+  document.body.prepend(dashboard);
+  tapOn(byId("privacy-link"));
+  dashboard.setAttribute("style", "display: none !important");
+  const privacy = document.createElement("div");
+  privacy.id = "privacy";
+  document.body.append(privacy);
+  commit("/privacy");
+  assert.equal(motionAttribute(), "push");
+  const surface = "data-native-page-surface";
+  assert.equal(byId("privacy").hasAttribute(surface), true, "the page that shows moves");
+  assert.equal(byId("content").hasAttribute(surface), false);
+  assert.equal(dashboard.hasAttribute(surface), false);
+  // Its frame, the body, clips it, and the root, so the viewport takes no clip of its own.
+  assert.equal(document.body.hasAttribute("data-native-page-frame"), true);
+  assert.equal(document.documentElement.hasAttribute("data-native-page-frame"), true);
+  mock.timers.tick(700);
+  assert.equal(motionAttribute(), null);
+  assert.equal(byId("privacy").hasAttribute(surface), false, "the marks go with the motion");
+  assert.equal(document.body.hasAttribute("data-native-page-frame"), false);
+});
+
+test("on the dashboard, its content moves in its sheet", () => {
+  mount("/dashboard/products", "android");
+  const frame = document.createElement("div");
+  frame.id = "sheet";
+  frame.innerHTML = `<header data-dashboard-header></header>
+    <div id="content" data-dashboard-content><a id="row" href="/dashboard/products/p1">Bike</a></div>`;
+  document.body.append(frame);
+  tapOn(byId("row"));
+  commit("/dashboard/products/p1");
+  assert.equal(byId("content").hasAttribute("data-native-page-surface"), true);
+  assert.equal(byId("sheet").hasAttribute("data-native-page-frame"), true);
+  assert.equal(document.body.hasAttribute("data-native-page-frame"), false);
 });
 
 test("a link whose tap the leave guard holds slides nothing in when the form saves later", () => {

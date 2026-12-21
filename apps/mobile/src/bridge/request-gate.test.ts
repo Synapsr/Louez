@@ -6,6 +6,7 @@ import {
   FILE_FLOW_WINDOW_MS,
   HAPTICS_BURST,
   HAPTICS_INTERVAL_MS,
+  HAPTICS_TOTAL_BURST,
   RequestLimits,
   TOUCH_WINDOW_MS,
   TouchClock,
@@ -177,11 +178,59 @@ describe("RequestLimits", () => {
   it("plays the outcome of a tap right after its tick", () => {
     const time = clock();
     const limits = new RequestLimits(time.now);
+    assert.equal(limits.haptic("light"), true);
+    assert.equal(limits.haptic("success"), true);
+  });
+
+  it("plays the outcome after two quick ticks, and no more at once", () => {
+    const time = clock();
+    const limits = new RequestLimits(time.now);
     // A page used up its taps' pace…
     while (limits.haptic("light"));
-    // …the success its mutation ends with still plays, at once.
+    // …the success its mutation ends with still plays, at once…
     assert.equal(limits.haptic("success"), true);
-    assert.equal(limits.haptic("error"), true);
-    assert.equal(limits.haptic("warning"), false);
+    // …and nothing more, of any kind, until the pace allows it.
+    assert.equal(limits.haptic("error"), false);
+    assert.equal(limits.haptic("selection"), false);
+  });
+
+  /** How many of `count` haptics, ticks and outcomes in turn every `every` ms, play. */
+  const mixed = (count: number, every: number) => {
+    const time = clock();
+    const limits = new RequestLimits(time.now);
+    let played = 0;
+    let atOnce = 0;
+    for (let index = 0; index < count; index++) {
+      if (limits.haptic(index % 2 ? "success" : "selection")) played++;
+      if (index === 0 || every === 0) atOnce = played;
+      time.advance(every);
+    }
+    return { played, atOnce };
+  };
+
+  it("never lets ticks and outcomes in turn past the pace of all haptics", () => {
+    // At once: two ticks and an outcome at most, never two of each.
+    assert.equal(mixed(20, 0).played, HAPTICS_TOTAL_BURST);
+    // Every 10 ms for a second, then for ten: one every 80 ms over all, as
+    // earlier builds played (13 and 126), with the little room at once.
+    const second = mixed(100, 10).played;
+    const tenSeconds = mixed(1000, 10).played;
+    assert.ok(second <= HAPTICS_TOTAL_BURST + 1000 / HAPTICS_INTERVAL_MS, `${second} in 1 s`);
+    assert.ok(
+      tenSeconds <= HAPTICS_TOTAL_BURST + 10_000 / HAPTICS_INTERVAL_MS,
+      `${tenSeconds} in 10 s`,
+    );
+    assert.ok(tenSeconds < 130, `${tenSeconds} in 10 s`);
+  });
+
+  it("refuses a haptic without using the room of the other kind", () => {
+    const time = clock();
+    const limits = new RequestLimits(time.now);
+    assert.equal(limits.haptic("selection"), true);
+    assert.equal(limits.haptic("selection"), true);
+    // Refused by the taps' pace: the pace of all keeps its room for the outcome.
+    assert.equal(limits.haptic("selection"), false);
+    assert.equal(limits.haptic("selection"), false);
+    assert.equal(limits.haptic("success"), true);
   });
 });
