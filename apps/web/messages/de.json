@@ -9320,6 +9320,10 @@
         "title": "An KI gesendete Daten",
         "provider": "Gesendet an {provider}"
       }
+    },
+    "legalLinks": {
+      "privacy": "Datenschutzerklärung",
+      "terms": "Nutzungsbedingungen"
     }
   },
   "storefront": {

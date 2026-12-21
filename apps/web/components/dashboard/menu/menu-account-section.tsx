@@ -12,6 +12,7 @@ import {
   GlobeIcon,
   HelpLineIcon,
   MonitorIcon,
+  OpenInNewIcon,
   WhatsNewLineIcon,
 } from "@louez/ui/icons";
 
@@ -24,6 +25,7 @@ import { ThemeToggle } from "@/components/dashboard/theme-toggle";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { useDashboardSidebarData } from "@/contexts/dashboard-sidebar-data-context";
+import { useLegalLinks } from "@/hooks/use-legal-links";
 import { useWhatsNew } from "@/hooks/use-whats-new";
 import { WHATS_NEW_PAGE_PATH } from "@/lib/whats-new.constants";
 
@@ -32,7 +34,8 @@ import { MenuPromptRow } from "./menu-prompt-row";
 /**
  * What the sidebar's account menu and its foot hold: the account, theme and
  * language, the nudges to turn push on and install the app, what's new, help,
- * and the admin area for Louez staff.
+ * the privacy policy and terms (in the in-app browser, in the app), and the
+ * admin area for Louez staff.
  */
 export const MenuAccountSection = () => {
   const t = useTranslations("dashboard.settings.accountSettings");
@@ -40,12 +43,14 @@ export const MenuAccountSection = () => {
   const tLanguage = useTranslations("common.language");
   const tSidebar = useTranslations("dashboard.sidebar");
   const tWhatsNew = useTranslations("dashboard.whatsNew");
+  const tLegal = useTranslations("dashboard.legalLinks");
   const { userId, userEmail, userImage, isPlatformAdmin } = useDashboardSidebarData();
   // The platform admin area is billing only (app/admin): absent when billing is off.
   const { billingEnabled } = useInstanceConfig();
   const { unseenCount } = useWhatsNew();
   const install = useInstallPromptEntry();
   const push = usePushPrimerEntry();
+  const legal = useLegalLinks();
 
   return (
     <>
@@ -98,6 +103,25 @@ export const MenuAccountSection = () => {
         >
           {tSidebar("help")}
         </GroupedListRow>
+        {legal.links.map((link) => (
+          <GroupedListRow
+            key={link.id}
+            render={
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={legal.onOpen}
+              />
+            }
+            icon={link.icon}
+            trailing={
+              <OpenInNewIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
+            }
+          >
+            {tLegal(link.id)}
+          </GroupedListRow>
+        ))}
         {isPlatformAdmin && billingEnabled && (
           <GroupedListRow render={<Link href="/admin" />} icon={AdminShieldIcon} chevron>
             {t("administration")}

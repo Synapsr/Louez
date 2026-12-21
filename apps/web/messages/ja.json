@@ -9320,6 +9320,10 @@
         "title": "AIに送信されるデータ",
         "provider": "{provider} に送信"
       }
+    },
+    "legalLinks": {
+      "privacy": "プライバシーポリシー",
+      "terms": "利用規約"
     }
   },
   "storefront": {

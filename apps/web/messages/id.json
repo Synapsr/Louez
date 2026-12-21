@@ -9320,6 +9320,10 @@
         "title": "Data yang dikirim ke AI",
         "provider": "Dikirim ke {provider}"
       }
+    },
+    "legalLinks": {
+      "privacy": "Kebijakan privasi",
+      "terms": "Ketentuan layanan"
     }
   },
   "storefront": {

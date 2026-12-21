@@ -9320,6 +9320,10 @@
         "title": "Data sent to AI",
         "provider": "Sent to {provider}"
       }
+    },
+    "legalLinks": {
+      "privacy": "Privacy policy",
+      "terms": "Terms of service"
     }
   },
   "storefront": {

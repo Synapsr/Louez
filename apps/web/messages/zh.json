@@ -9320,6 +9320,10 @@
         "title": "发送给 AI 的数据",
         "provider": "发送给 {provider}"
       }
+    },
+    "legalLinks": {
+      "privacy": "隐私政策",
+      "terms": "服务条款"
     }
   },
   "storefront": {
