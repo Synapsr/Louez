@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { sendShellSignal } from "@/lib/native/bridge";
-import { nativeQueries } from "@/lib/queries/native.queries";
+import { accountQueries } from "@/lib/queries/account.queries";
 
 interface UseNativeAppBadgeOptions {
   /** The user belongs to more than one store. */
@@ -39,7 +39,7 @@ export const useNativeAppBadge = ({
       return;
     }
     let current = true;
-    queryClient.fetchQuery(nativeQueries.appBadge()).then(
+    queryClient.fetchQuery(accountQueries.appBadge()).then(
       ({ pendingReservations }) => {
         if (current) send(pendingReservations);
       },

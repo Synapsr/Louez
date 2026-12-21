@@ -1,14 +1,12 @@
-import "server-only";
-
 import { and, count, eq, inArray } from "drizzle-orm";
 
 import { db, reservations, storeMembers } from "@louez/db";
 
 /**
  * Each user's pending reservation requests, over every store they belong to:
- * the app icon badge, counted as the dashboard counts the requests of a store
- * (`pollReservations`, packages/api). One query for any number of users (a
- * push to a store's members, lib/push/expo.ts).
+ * the Louez app's icon badge, counted as the dashboard counts the requests of
+ * a store (`pollReservations`). One query for any number of users: a push to
+ * a store's members (apps/web/lib/push/expo.ts) badges each of their phones.
  */
 export async function pendingRequestCounts(userIds: string[]): Promise<Map<string, number>> {
   if (userIds.length === 0) return new Map();
@@ -24,7 +22,7 @@ export async function pendingRequestCounts(userIds: string[]): Promise<Map<strin
   return new Map(rows.map((row) => [row.userId, row.pending]));
 }
 
-/** One user's pending requests over all their stores (the app's `appBadge` signal). */
+/** One user's pending requests over all their stores (`account.getAppBadge`). */
 export async function pendingRequestCount(userId: string): Promise<number> {
   return (await pendingRequestCounts([userId])).get(userId) ?? 0;
 }

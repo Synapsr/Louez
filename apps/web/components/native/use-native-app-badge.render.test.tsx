@@ -12,10 +12,27 @@ import { createRoot, type Root } from "react-dom/client";
 const sendShellSignal = mock.fn((_type: string, _params: unknown) => {});
 mock.module("@/lib/native/bridge", { namedExports: { sendShellSignal } });
 
-let accountCount = 9;
-const fetchMock = mock.fn(
-  async (_url: string) => new Response(JSON.stringify({ pendingReservations: accountCount })),
-);
+let accountCount: number | null = 9;
+const getAppBadge = mock.fn(async () => {
+  if (accountCount === null) throw new Error("unavailable");
+  return { pendingReservations: accountCount };
+});
+mock.module("@/lib/orpc/react", {
+  namedExports: {
+    orpc: {
+      dashboard: {
+        account: {
+          getAppBadge: {
+            queryOptions: () => ({
+              queryKey: ["dashboard", "account", "getAppBadge"],
+              queryFn: getAppBadge,
+            }),
+          },
+        },
+      },
+    },
+  },
+});
 
 let useNativeAppBadge: typeof import("./use-native-app-badge").useNativeAppBadge;
 
@@ -59,42 +76,39 @@ const sent = () =>
 beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } });
   sendShellSignal.mock.resetCalls();
-  fetchMock.mock.resetCalls();
+  getAppBadge.mock.resetCalls();
   accountCount = 9;
-  mock.method(globalThis, "fetch", fetchMock);
 });
 
 afterEach(() => {
   act(() => root?.unmount());
   root = null;
-  mock.restoreAll();
 });
 
 test("nothing is sent before the dashboard's first count", async () => {
   await render({ multiStore: true, pendingCount: 2, lastUpdated: null });
   assert.deepEqual(sent(), []);
-  assert.equal(fetchMock.mock.callCount(), 0);
+  assert.equal(getAppBadge.mock.callCount(), 0);
 });
 
 test("one store: the icon is the store's count, with no request", async () => {
   await render({ multiStore: false, pendingCount: 2, lastUpdated: new Date(1) });
   assert.deepEqual(sent(), [{ type: "appBadge", params: { pendingReservations: 2 } }]);
-  assert.equal(fetchMock.mock.callCount(), 0);
+  assert.equal(getAppBadge.mock.callCount(), 0);
 });
 
 test("several stores: the icon is the account's count, read again at each poll", async () => {
   await render({ multiStore: true, pendingCount: 0, lastUpdated: new Date(1) });
   assert.deepEqual(sent(), [{ type: "appBadge", params: { pendingReservations: 9 } }]);
-  assert.equal(fetchMock.mock.calls[0]?.arguments[0], "/api/native/app-badge");
 
   accountCount = 4;
   await render({ multiStore: true, pendingCount: 0, lastUpdated: new Date(2) });
   assert.deepEqual(sent().at(-1), { type: "appBadge", params: { pendingReservations: 4 } });
-  assert.equal(fetchMock.mock.callCount(), 2);
+  assert.equal(getAppBadge.mock.callCount(), 2);
 });
 
 test("several stores: an unreadable count leaves the icon as it is", async () => {
-  fetchMock.mock.mockImplementation(async () => new Response("{}", { status: 500 }));
+  accountCount = null;
   await render({ multiStore: true, pendingCount: 3, lastUpdated: new Date(1) });
   assert.deepEqual(sent(), []);
 });

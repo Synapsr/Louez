@@ -1,9 +1,11 @@
 import { getProfileInput, getProfileOutput } from "../../contracts/account";
 import { setAiDataConsentInput, setAiDataConsentOutput } from "../../contracts/ai-data-consent";
+import { getAppBadgeInput, getAppBadgeOutput } from "../../contracts/app-badge";
 import { dismissNoticeInput, dismissNoticeOutput } from "../../contracts/dismissed-notices";
 import { accountProcedure } from "../../platform/procedures";
 import { getAccountProfile } from "../../services/account-profile";
 import { setAiDataConsent as recordAiDataConsent } from "../../services/ai-data-consent";
+import { pendingRequestCount } from "../../services/app-badge";
 import { dismissNotice as closeNotice } from "../../services/dismissed-notices";
 
 /**
@@ -68,8 +70,27 @@ const setAiDataConsent = preferences
     consents: await recordAiDataConsent({ userId: context.actor.credential.userId, ...input }),
   }));
 
+/**
+ * The Louez app's icon badge: the signed-in user's pending requests over every
+ * store they belong to, as a push counts them. Read by the app's dashboard
+ * session after each poll of the store shown, when the user has several stores.
+ */
+const getAppBadge = accountProcedure
+  .meta({
+    capability: "ui.getAppBadge",
+    account: true,
+    actors: ["session"],
+    mcp: { exclude: "the Louez app's icon badge, read by its own dashboard session" },
+  })
+  .input(getAppBadgeInput)
+  .output(getAppBadgeOutput)
+  .handler(async ({ context }) => ({
+    pendingReservations: await pendingRequestCount(context.actor.credential.userId),
+  }));
+
 export const dashboardAccountRouter = {
   getProfile,
   dismissNotice,
   setAiDataConsent,
+  getAppBadge,
 };

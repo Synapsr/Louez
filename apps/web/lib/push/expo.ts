@@ -12,10 +12,11 @@ import {
   storeMembers,
 } from "@louez/db";
 
+import { pendingRequestCounts } from "@louez/api/services/app-badge";
+
 import { env } from "@/env";
 import { providerSignal, throwIfEffectAborted } from "@/lib/api/effect-signal";
 import { log } from "@/lib/evlog";
-import { pendingRequestCounts } from "@/lib/native/app-badge.server";
 import type { NativePushData } from "@/lib/native/protocol";
 
 const BATCH_SIZE = 100;
