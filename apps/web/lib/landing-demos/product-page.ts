@@ -62,8 +62,11 @@ export const getDemoProductPage = (
       : source.categoryIds.includes("accessories")
         ? null
         : `<p>${text.description}</p>`,
+    // The city bike's page shows its gallery: a second view of the same bike.
     images:
-      !catalog && source.id === "demo-city-bike" ? [IMG.city, IMG.cityAlt] : (source.images ?? []),
+      source.id === "demo-city-bike"
+        ? [...(source.images ?? []), "/demo/velo/city-front.webp"]
+        : (source.images ?? []),
     videoUrl: null,
     price: source.price,
     deposit: source.deposit ?? "0",
