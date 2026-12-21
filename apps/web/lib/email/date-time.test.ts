@@ -28,5 +28,5 @@ test("writes the rental days as one range in the store timezone", () => {
 
   assert.equal(formatEmailDateRange(start, end, "fr", "Europe/Paris"), "6–9 août 2026");
   // Intl sets thin spaces around the dash.
-  assert.match(formatEmailDateRange(start, end, "en", "Europe/Paris"), /^6\s–\s9 August 2026$/);
+  assert.match(formatEmailDateRange(start, end, "en", "Europe/Paris"), /^August 6\s–\s9, 2026$/);
 });
