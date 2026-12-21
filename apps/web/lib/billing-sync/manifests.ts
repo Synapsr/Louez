@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, gte, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gte, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -7,6 +7,7 @@ import {
   billingSyncManifests,
   billingSyncQueue,
   db,
+  excludeDemoStores,
   excludeTestReservations,
   notDemoStoreId,
   markBillingDirty,
@@ -141,7 +142,7 @@ export function isManifestWindow(now: Date): boolean {
 
 /**
  * On the 1st and the 2nd, requests once a day a manifest of the month that just
- * ended for every store created before its end.
+ * ended for every non-demo store created before its end.
  */
 export async function scheduleMonthlyManifests(now: Date): Promise<number> {
   if (!isManifestWindow(now)) return 0;
@@ -153,7 +154,8 @@ export async function scheduleMonthlyManifests(now: Date): Promise<number> {
   const at = utcSqlTime(now);
   const [header] = await db.execute(
     sql`INSERT INTO billing_sync_manifests (store_id, period, requested_at, status)
-        SELECT id, ${period}, ${at}, 'pending' FROM stores WHERE created_at < ${utcSqlTime(end)}
+        SELECT id, ${period}, ${at}, 'pending' FROM stores
+        WHERE created_at < ${utcSqlTime(end)} AND ${excludeDemoStores()}
         ON DUPLICATE KEY UPDATE
           status = IF(requested_at < ${today}, 'pending', status),
           last_error = IF(requested_at < ${today}, NULL, last_error),
@@ -168,11 +170,27 @@ export async function requestManifests(
   now: Date = new Date(),
 ): Promise<void> {
   if (pairs.length === 0) return;
+  // Keep missing stores on the usual rejection path. Only known demos are out of scope.
+  const demos = await db
+    .select({ id: stores.id })
+    .from(stores)
+    .where(
+      and(
+        inArray(
+          stores.id,
+          pairs.map((pair) => pair.storeId),
+        ),
+        isNotNull(stores.demoVertical),
+      ),
+    );
+  const excluded = new Set(demos.map((store) => store.id));
+  const requested = pairs.filter((pair) => !excluded.has(pair.storeId));
+  if (requested.length === 0) return;
   const at = utcSqlTime(now);
   await db.execute(
     sql`INSERT INTO billing_sync_manifests (store_id, period, requested_at, status)
         VALUES ${sql.join(
-          pairs.map((pair) => sql`(${pair.storeId}, ${pair.period}, ${at}, 'pending')`),
+          requested.map((pair) => sql`(${pair.storeId}, ${pair.period}, ${at}, 'pending')`),
           sql`, `,
         )}
         ON DUPLICATE KEY UPDATE status = 'pending', last_error = NULL, requested_at = ${at}`,
@@ -197,6 +215,7 @@ export type Manifest = {
 
 type BuiltManifest =
   | { readonly kind: "manifest"; readonly manifest: Manifest }
+  | { readonly kind: "demo" }
   | { readonly kind: "refused"; readonly error: string };
 
 /** Reservations of the store with a date or a money event in the period. */
@@ -260,12 +279,13 @@ export async function buildManifest(
   newStoresFrom: Date,
 ): Promise<BuiltManifest> {
   const [store] = await db
-    .select({ createdAt: stores.createdAt })
+    .select({ createdAt: stores.createdAt, billableStore: excludeDemoStores().mapWith(Boolean) })
     .from(stores)
     .where(eq(stores.id, storeId))
     .limit(1);
   if (!store)
     return { kind: "refused", error: "store_missing: the store no longer exists in Louez" };
+  if (!store.billableStore) return { kind: "demo" };
 
   const { start, end } = periodBounds(period);
   const generatedAt = await databaseNow();
@@ -340,7 +360,7 @@ export type ManifestOptions = {
 async function closeManifest(
   storeId: string,
   period: string,
-  status: "matched" | "mismatched" | "rejected" | "pending",
+  status: "matched" | "mismatched" | "rejected" | "pending" | "skipped",
   error: string | null,
 ): Promise<void> {
   await db
@@ -395,6 +415,10 @@ export async function sendPendingManifests(
   const manifests: Manifest[] = [];
   for (const { storeId, period } of pending) {
     const built = await buildManifest(storeId, period, newStoresFrom);
+    if (built.kind === "demo") {
+      await closeManifest(storeId, period, "skipped", null);
+      continue;
+    }
     if (built.kind === "manifest") {
       manifests.push(built.manifest);
       continue;
