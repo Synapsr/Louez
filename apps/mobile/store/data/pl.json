@@ -1,0 +1,92 @@
+{
+  "locale": "pl",
+  "date": "2027-06-19",
+  "timezone": "Europe/Warsaw",
+  "country": "PL",
+  "currency": "PLN",
+  "prices": "PLN",
+  "phone": null,
+  "store": {
+    "name": "Dom Rowerowy",
+    "slug": "dom-rowerowy-sopot",
+    "email": "czesc@example.com",
+    "address": "ul. Grunwaldzka 18",
+    "postalCode": "81-759",
+    "city": "Sopot",
+    "latitude": 54.4446,
+    "longitude": 18.5677,
+    "color": "#3b5ba5"
+  },
+  "owner": "Marta Kaczmarek",
+  "customers": [
+    "Anna Kowalska",
+    "Piotr Nowak",
+    "Katarzyna Wiśniewska",
+    "Tomasz Wójcik",
+    "Magdalena Kamińska",
+    "Michał Lewandowski",
+    "Agnieszka Zielińska",
+    "Paweł Szymański",
+    "Joanna Woźniak",
+    "Krzysztof Dąbrowski",
+    "Natalia Kozłowska",
+    "Jakub Mazur"
+  ],
+  "givenNames": [
+    ["Zuzanna", "Zuzanna", "f"],
+    ["Julia", "Julia", "f"],
+    ["Maja", "Maja", "f"],
+    ["Aleksandra", "Aleksandra", "f"],
+    ["Karolina", "Karolina", "f"],
+    ["Ewa", "Ewa", "f"],
+    ["Monika", "Monika", "f"],
+    ["Weronika", "Weronika", "f"],
+    ["Antoni", "Antoni", "m"],
+    ["Jan", "Jan", "m"],
+    ["Szymon", "Szymon", "m"],
+    ["Filip", "Filip", "m"],
+    ["Mateusz", "Mateusz", "m"],
+    ["Bartosz", "Bartosz", "m"],
+    ["Łukasz", "Łukasz", "m"],
+    ["Marcin", "Marcin", "m"]
+  ],
+  "familyNames": [
+    ["Kowalczyk", "Kowalczyk"],
+    ["Jankowski", "Jankowska"],
+    ["Wojciechowski", "Wojciechowska"],
+    ["Krawczyk", "Krawczyk"],
+    ["Kaczmarek", "Kaczmarek"],
+    ["Piotrowski", "Piotrowska"],
+    ["Grabowski", "Grabowska"],
+    ["Zając", "Zając"],
+    ["Pawłowski", "Pawłowska"],
+    ["Michalski", "Michalska"],
+    ["Król", "Król"],
+    ["Wieczorek", "Wieczorek"],
+    ["Jabłoński", "Jabłońska"],
+    ["Nowakowski", "Nowakowska"]
+  ],
+  "towns": [
+    ["Sopot", "81-701"],
+    ["Sopot", "81-806"],
+    ["Gdańsk", "80-831"],
+    ["Gdynia", "81-366"],
+    ["Warszawa", "00-001"],
+    ["Kraków", "31-001"],
+    ["Poznań", "61-001"],
+    ["Wrocław", "50-001"],
+    ["Łódź", "90-001"],
+    ["Bydgoszcz", "85-001"]
+  ],
+  "streets": [
+    "ul. Kościuszki {n}",
+    "ul. Chopina {n}",
+    "ul. Haffnera {n}",
+    "al. Niepodległości {n}",
+    "ul. 3 Maja {n}",
+    "ul. Mickiewicza {n}"
+  ],
+  "notes": {
+    "c1": "Przyjeżdża z rodziną. Woli rowery z koszykiem."
+  }
+}

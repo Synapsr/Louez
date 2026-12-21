@@ -140,6 +140,15 @@ const ALLOWLIST = [
   },
   {
     rule: "R3",
+    file: "apps/mobile/store/seed.mjs",
+    expression: "table",
+    count: 1,
+    reason:
+      "insertAll of the store screenshot seed, which only reaches its own local " +
+      "container database (store/config.mjs); bookings are settled demo history",
+  },
+  {
+    rule: "R3",
     file: "packages/db/src/scripts/slugs-backfill.ts",
     expression: "table",
     count: 1,
