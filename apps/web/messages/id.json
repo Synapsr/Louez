@@ -2788,7 +2788,7 @@
           "handOver": "Serahkan",
           "handOverOpen": "Serahkan · {count} terbuka",
           "handOverNow": "Serahkan sekarang",
-          "confirmReturn": "Konfirmasi pengembalian",
+          "confirmReturn": "Terima kembali",
           "returnWithDamage": "Kembali dengan kerusakan",
           "giveBackDeposit": "Kembalikan uang jaminan {amount}",
           "releaseHold": "Lepaskan otorisasi",
@@ -4198,7 +4198,7 @@
       "sourcePhoneTooltip": "Diterima melalui telepon oleh tim Anda",
       "emailNotProvided": "Email tidak diberikan",
       "partialReturn": {
-        "action": "Pengembalian sebagian",
+        "action": "Kembali sebagian",
         "title": "Pengembalian sebagian",
         "description": "Pilih apa yang kembali sekarang. Sisanya tetap keluar sampai {date}.",
         "stillOut": "{outstanding} dari {quantity} masih keluar",

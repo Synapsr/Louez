@@ -57,7 +57,15 @@ export const TabBarButton = ({
           </View>
         )}
       </View>
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.label, { color }]}>
+      {/* A long name ("Reservierungen", "Strona główna") shrinks a little to fit its slot,
+          as the system's own tab bars do, before it is cut. */}
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        maxFontSizeMultiplier={1.2}
+        style={[styles.label, { color }]}
+      >
         {label}
       </Text>
     </Pressable>
