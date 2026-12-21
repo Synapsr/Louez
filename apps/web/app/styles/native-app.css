@@ -118,13 +118,58 @@
   user-select: text;
 }
 
-/* A subtle pressed state, as a native list or button gives. */
+/* Images and links are no files to save or drag out: no long-press sheet. */
+[data-native-app] :is(img, svg, a[href]) {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+
+/* A scroll inside a sheet, a dialog, a menu or a list box stays there: it
+   never runs on into the page behind (nor into the app's pull-to-refresh). */
+[data-native-app]
+  :is(
+    [data-slot="scroll-area-viewport"],
+    [data-slot="dialog-popup"],
+    [data-slot="sheet-popup"],
+    [data-slot="drawer-popup"],
+    [data-slot="select-list"],
+    [data-slot="menu-popup"],
+    [data-slot="command-dialog-popup"]
+  ) {
+  overscroll-behavior: contain;
+}
+
+/* A subtle pressed state, as a native list or button gives. A row and a
+   card have their own (below). */
 @media (hover: none) {
   [data-native-app]
     :is(a[href], button, [role="button"], [role="tab"], [role="menuitem"]):active:not(
       :disabled,
-      [aria-disabled="true"]
+      [aria-disabled="true"],
+      [data-slot="list-item"],
+      [data-slot="card"]
     ) {
+    opacity: 0.82;
+  }
+
+  /* A row that opens something lights up under the finger as a table
+     view's cell does, and fades back on release (its colour transition). */
+  [data-native-app] [data-slot="list-item"][data-interactive]:active {
+    background-color: var(--color-muted);
+  }
+
+  /* A card that opens something sinks a little, and springs back. */
+  [data-native-app] :is(a[href], button)[data-slot="card"] {
+    transition: scale 220ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  [data-native-app] :is(a[href], button)[data-slot="card"]:active {
+    scale: 0.98;
+    transition-duration: 80ms;
+  }
+}
+@media (hover: none) and (prefers-reduced-motion: reduce) {
+  [data-native-app] :is(a[href], button)[data-slot="card"]:active {
+    scale: none;
     opacity: 0.82;
   }
 }
