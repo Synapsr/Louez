@@ -159,8 +159,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/voice
       '@openreplay/tracker':
-        specifier: 18.0.6
-        version: 18.0.6
+        specifier: 19.0.7
+        version: 19.0.7
       '@orpc/client':
         specifier: 1.14.14
         version: 1.14.14(@opentelemetry/api@1.9.0)
@@ -2265,11 +2265,11 @@ packages:
   '@nodable/entities@2.2.0':
     resolution: {integrity: sha512-9uGyhaQavEUMC8AIddIjau4NsnsXhou+j5sBAGojCM1oxmQpVKTWR/9JxABD6UAv12vpIms55fPZKFQEhG6uBg==}
 
-  '@openreplay/network-proxy@1.2.4':
-    resolution: {integrity: sha512-egSeDXscqPXllrBKf7QIDRbEDWLyKsCmtnNgtL0ORG/99rVAJpYny6KnZLggfbBbwQedIGeliQzZDhmIZOkkxQ==}
+  '@openreplay/network-proxy@1.3.4':
+    resolution: {integrity: sha512-oFk8Q4I2OIW3rt5IVd5xxQdOMs/Q/vO8R1wfGxoxl/E4/prPKyzWEmZGvgjrwlJeslAgkLAAd+GjKbI4Edkvww==}
 
-  '@openreplay/tracker@18.0.6':
-    resolution: {integrity: sha512-UlwpZQrPNys5qARbwZbEcuCLiNi1tHe/L+6UL1t7TWc+lOTqno8Bmo3WVnSDwCOQMTVqypC6jufeEBIH99Q6Tg==}
+  '@openreplay/tracker@19.0.7':
+    resolution: {integrity: sha512-6RGM5lJsYDcXU/WlduWnJCd8LXffTv959/g//NWCYmTVWFmL5YZ/L4Q+TKflxBsPBdrDd6tHmxXTRXsaIJIGRw==}
     engines: {node: '>=14.0'}
 
   '@opentelemetry/api-logs@0.208.0':
@@ -5451,11 +5451,8 @@ packages:
     resolution: {integrity: sha512-dtJUTepzMW3Lm/NPxRf3wP4642UWhjL2sQxc+ym2YMj1m/H2zDNQOlezafzkHwn6sMstjHTwG6iQQsctDW/b1A==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
-  error-stack-parser-es@0.1.5:
-    resolution: {integrity: sha512-xHku1X40RO+fO8yJ8Wh2f2rZWVjqyhb1zgq1yZ8aZRQkv6OOKhKWRUaht3eSCUbAOBaKIgM+ykwFLE+QUxgGeg==}
-
-  error-stack-parser@2.1.4:
-    resolution: {integrity: sha512-Sk5V6wVazPhq5MhpO+AUxJn5x7XSXGl1R93Vn7i+zS15KDVxQijejNCrz8340/2bgLBjR9GtEG8ZVKONDjcqGQ==}
+  error-stack-parser-es@2.0.1:
+    resolution: {integrity: sha512-J36ntO+rMQVRuR/umlmxmfLi4TpWwtmTnHoJoXTiC2xDNazs0VDPKcX6pbhZMDd2HFtH9isMBJXMdbki+A++Pg==}
 
   es-define-property@1.0.1:
     resolution: {integrity: sha512-e3nRfgfUZ4rNGL232gUgX06QNyyez04KdjFrF+LTRoOXmrOgFKDg4BCdsjW8EnT69eqdYGmRpJwiPVYNrCaW3g==}
@@ -7085,9 +7082,6 @@ packages:
     resolution: {integrity: sha512-4p522TVYaJXTbMlYgAwacjyg3EJyYe9KYWYlYJVwZG1YjtzxU5m5iSzsZoGI69Po7j3i/2tKlpZQi7uvhTL+WA==}
     engines: {bun: '>=1.0.0', deno: '>=2.0.0', node: '>=12.0.0'}
 
-  stackframe@1.3.4:
-    resolution: {integrity: sha512-oeVtt7eWQS+Na6F//S4kJ2K2VbRlS9D43mAlMyVpVWovy9o+jfgH8O9agzANzaiLjclA0oYzUXEM4PurhSUChw==}
-
   statuses@2.0.2:
     resolution: {integrity: sha512-DvEy55V3DB7uknRo+4iOGT5fP1slR8wQohVdknigZPMpMstaKJQWhwiYBACJE3Ul2pTnATihhBYnRhZQHGBiRw==}
     engines: {node: '>= 0.8'}
@@ -7263,6 +7257,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-fest@5.8.0:
     resolution: {integrity: sha512-YGYEVz3Fm5iy/AybuA0oyNFq7H4CgQNfRp/qfe8nurE1kuCeNm3/vfm9X4Mtl+qLyaKJUh5xrFZwogr41SMjYA==}
@@ -7380,8 +7375,8 @@ packages:
   web-vitals@4.2.4:
     resolution: {integrity: sha512-r4DIlprAGwJ7YM11VZp4R884m0Vmgr6EAKe3P+kO0PPj3Unqyvv59rczf6UiGcb9Z8QxZVcqKNwv/g0WNdWwsw==}
 
-  web-vitals@5.2.0:
-    resolution: {integrity: sha512-i2z98bEmaCqSDiHEDu+gHl/dmR4Q+TxFmG3/13KkMO+o8UxQzCqWaDRCiLgEa41nlO4VpXSI0ASa1xWmO9sBlA==}
+  web-vitals@5.3.0:
+    resolution: {integrity: sha512-q6LWsLatGYZp5VGBIOvbTj6JBV2nOmC8KvWztXBmwJcfFAzhwKwbOxhUH306XY3CcaZDUlSmSuNPBsCn0bFu+g==}
 
   whatwg-mimetype@3.0.0:
     resolution: {integrity: sha512-nt+N2dzIutVRxARx1nghPKGv1xHikU7HKdfafKkLNLindmPU/ch3U31NOCGGA/dmPcmb1VlofO0vnKAcsm0o/Q==}
@@ -9038,14 +9033,13 @@ snapshots:
 
   '@nodable/entities@2.2.0': {}
 
-  '@openreplay/network-proxy@1.2.4': {}
+  '@openreplay/network-proxy@1.3.4': {}
 
-  '@openreplay/tracker@18.0.6':
+  '@openreplay/tracker@19.0.7':
     dependencies:
-      '@openreplay/network-proxy': 1.2.4
-      error-stack-parser: 2.1.4
-      error-stack-parser-es: 0.1.5
-      web-vitals: 5.2.0
+      '@openreplay/network-proxy': 1.3.4
+      error-stack-parser-es: 2.0.1
+      web-vitals: 5.3.0
 
   '@opentelemetry/api-logs@0.208.0':
     dependencies:
@@ -12105,11 +12099,7 @@ snapshots:
 
   env-paths@3.0.0: {}
 
-  error-stack-parser-es@0.1.5: {}
-
-  error-stack-parser@2.1.4:
-    dependencies:
-      stackframe: 1.3.4
+  error-stack-parser-es@2.0.1: {}
 
   es-define-property@1.0.1: {}
 
@@ -13955,8 +13945,6 @@ snapshots:
 
   sql-escaper@1.9.1: {}
 
-  stackframe@1.3.4: {}
-
   statuses@2.0.2:
     optional: true
 
@@ -14253,7 +14241,7 @@ snapshots:
 
   web-vitals@4.2.4: {}
 
-  web-vitals@5.2.0: {}
+  web-vitals@5.3.0: {}
 
   whatwg-mimetype@3.0.0: {}
 
