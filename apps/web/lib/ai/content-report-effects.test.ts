@@ -76,6 +76,7 @@ describe("AI content report sender", () => {
     senders = effects.createContentReportEffectSenders({
       isEmailConfigured: () => emailConfigured,
       recipients: () => recipients,
+      photoUrl: async (key) => `https://louez.test/files/${key}`,
       sendEmail: async (options) => {
         assert.equal(claims, mails.length + 1, "the claim is checked before each e-mail");
         if (failNextSend) {
@@ -129,7 +130,7 @@ describe("AI content report sender", () => {
   });
 
   test("the e-mail quotes what the AI and the member wrote as text, never as markup", () => {
-    const { html } = contentReportEmail(report);
+    const { html } = contentReportEmail(report, null);
     assert.ok(!html.includes("<script>"));
     assert.ok(html.includes("Ignore &lt;script&gt;alert(1)&lt;/script&gt; &amp; call Ada"));
     assert.ok(html.includes("Vélos &lt;du&gt; Port"));
@@ -145,6 +146,21 @@ describe("AI content report sender", () => {
     const noEmail = await senders["ai.contentReport"]({ channel: "email", report }, context);
     assert.match(String((noEmail as { abandoned: string }).abandoned), /^email_not_configured:/);
     assert.equal(mails.length, 0);
+  });
+
+  test("a photo is linked from its storage key, at the app's absolute address", async () => {
+    const key = "store_1/products/job_1-1-bg.webp";
+    await senders["ai.contentReport"](
+      { channel: "email", report: { ...report, surface: "product_photo", content: key } },
+      context,
+    );
+    const [mail] = mails;
+    assert.ok(
+      mail.html.includes(
+        `<a href="https://louez.test/files/${key}">https://louez.test/files/${key}</a>`,
+      ),
+    );
+    assert.ok(mail.html.includes("AI product photo"));
   });
 
   test("a member without an address, or with one that is none, gets no reply-to", async () => {
@@ -165,10 +181,10 @@ describe("AI content report sender", () => {
   });
 
   test("a store's name on several lines stays on one line of the subject", () => {
-    const { subject } = contentReportEmail({
-      ...report,
-      store: { ...report.store, name: "Vélos\r\nBcc: everyone@report.test\nPort" },
-    });
+    const { subject } = contentReportEmail(
+      { ...report, store: { ...report.store, name: "Vélos\r\nBcc: everyone@report.test\nPort" } },
+      null,
+    );
     assert.equal(
       subject,
       "AI content report: Offensive or harmful (Vélos Bcc: everyone@report.test Port)",

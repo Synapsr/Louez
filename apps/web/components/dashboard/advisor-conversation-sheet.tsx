@@ -164,10 +164,15 @@ export const AdvisorConversationSheet = ({
                   durationSeconds={transcript.recordingDurationSeconds}
                 />
               )}
-              <AdvisorCollectedData collectedData={transcript.collectedData} separateCallback />
+              <AdvisorCollectedData
+                collectedData={transcript.collectedData}
+                separateCallback
+                reportConversationId={transcript.id}
+              />
               <AdvisorTranscriptMessages
                 messages={transcript.messages}
                 channel={transcript.channel}
+                reportConversationId={transcript.id}
               />
             </>
           ) : (

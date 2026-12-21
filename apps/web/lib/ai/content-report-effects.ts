@@ -6,12 +6,14 @@ import type {
   EffectSendContext,
 } from "@louez/api/platform/effects";
 import { isEmailConfigured } from "@louez/email";
+import { toAbsoluteUrl } from "@louez/utils";
 import { z } from "zod";
 
 import { NO_EMAIL } from "@/lib/api/effect-outcomes";
 import { withEffectSignal } from "@/lib/api/effect-signal";
 import { sendAiContentReported } from "@/lib/discord/platform-notifications";
 import { sendEmail } from "@/lib/email/client";
+import { env } from "@/env";
 import { log } from "@/lib/evlog";
 import { isSelfHosted } from "@/lib/hosting";
 import { LOUEZ_SUPPORT_EMAIL } from "@/lib/support-email";
@@ -58,10 +60,22 @@ const emailAddress = z.email();
 const replyToOf = (reporterEmail: string | null): string | undefined =>
   reporterEmail && emailAddress.safeParse(reporterEmail).success ? reporterEmail : undefined;
 
+/**
+ * A reported photo's address, from its storage key (packages/api checked it
+ * is an AI photo of the store): absolute, as a mail client opens no
+ * site-relative `/files/…` path.
+ */
+export async function contentReportPhotoUrl(key: string): Promise<string> {
+  // Loaded for a photo's report only: no other report needs the bucket's client.
+  const { getImageFiles } = await import("@/lib/storage/files");
+  return toAbsoluteUrl(await getImageFiles().url(key), env.NEXT_PUBLIC_APP_URL);
+}
+
 const SURFACE_LABELS: Record<AiContentReportFacts["surface"], string> = {
   assistant_chat: "Dashboard assistant",
   product_photo: "AI product photo",
   advisor_test: "Storefront advisor (dashboard test)",
+  advisor_conversation: "Storefront advisor or phone agent (a customer's conversation)",
 };
 
 const REASON_LABELS: Record<AiContentReportFacts["reason"], string> = {
@@ -70,8 +84,14 @@ const REASON_LABELS: Record<AiContentReportFacts["reason"], string> = {
   other: "Other",
 };
 
-/** The report's e-mail: every fact, the reported content quoted as text. */
-export function contentReportEmail(report: AiContentReportFacts): {
+/**
+ * The report's e-mail: every fact, the reported content quoted as text, a
+ * photo linked (`photoUrl`, from its storage key).
+ */
+export function contentReportEmail(
+  report: AiContentReportFacts,
+  photoUrl: string | null,
+): {
   subject: string;
   html: string;
 } {
@@ -95,6 +115,7 @@ export function contentReportEmail(report: AiContentReportFacts): {
     row("Message", report.messageId),
     "</table>",
     "<p><strong>Reported content</strong></p>",
+    photoUrl ? `<p><a href="${escapeHtml(photoUrl)}">${escapeHtml(photoUrl)}</a></p>` : "",
     block(report.content),
     report.comment ? `<p><strong>Member's comment</strong></p>${block(report.comment)}` : "",
   ].join("");
@@ -108,6 +129,7 @@ export function contentReportEmail(report: AiContentReportFacts): {
 export interface ContentReportEffectDeps {
   isEmailConfigured: typeof isEmailConfigured;
   recipients: typeof contentReportRecipients;
+  photoUrl: typeof contentReportPhotoUrl;
   sendEmail: typeof sendEmail;
   sendAiContentReported: typeof sendAiContentReported;
 }
@@ -115,6 +137,7 @@ export interface ContentReportEffectDeps {
 const defaultDeps: ContentReportEffectDeps = {
   isEmailConfigured,
   recipients: contentReportRecipients,
+  photoUrl: contentReportPhotoUrl,
   sendEmail,
   sendAiContentReported,
 };
@@ -152,7 +175,11 @@ export function createContentReportEffectSenders(
           return outcome;
         }
 
-        const { subject, html } = contentReportEmail(payload.report);
+        const photoUrl =
+          payload.report.surface === "product_photo"
+            ? await deps.photoUrl(payload.report.content)
+            : null;
+        const { subject, html } = contentReportEmail(payload.report, photoUrl);
         // One e-mail per address: the e-mail service checks a single recipient
         // (a reserved domain, the dev allowlist), never a list.
         for (const recipient of to) {

@@ -21,7 +21,7 @@ import { useStore } from "@/contexts/store-context";
 import { approvalCardOf, isChatFollowUp, type ApprovalCard } from "@/lib/ai/approval-card";
 
 import { AiReportButton } from "@/components/dashboard/ai-report/ai-report-button";
-import { reportableTextOf } from "@/components/dashboard/ai-report/util.ai-report";
+import { reportableAnswerOf } from "@/components/dashboard/ai-report/util.ai-report";
 
 import { ChatApprovalCard } from "./chat-approval-card";
 import { ChatOrb } from "./chat-orb";
@@ -100,8 +100,9 @@ export const ChatMessages = ({
           const isUser = message.role === "user";
           const carriesMascot = !isUser && isLast && !hideMascot;
           const hasText = message.parts.some((part) => part.type === "text" && part.text.trim());
-          // An answer can be reported once it is written: never while it streams.
-          const reportable = !isUser && hasText && !(isLast && isLoading);
+          const reportContent = isUser
+            ? null
+            : reportableAnswerOf(message.parts, { streaming: isLast && isLoading });
           const mascotState: AiMascotState = isLoading
             ? hasText
               ? "speak"
@@ -146,12 +147,12 @@ export const ChatMessages = ({
                   )}
                   {carriesMascot && isLoading && !hasText && <AnsweringLine />}
                   {!isUser && <ToolTraceLines parts={message.parts} />}
-                  {reportable && (
+                  {reportContent && (
                     <AiReportButton
                       className="mt-s"
                       target={{
                         surface: "assistant_chat",
-                        content: reportableTextOf(message.parts),
+                        content: reportContent,
                         conversationId,
                         messageId: message.id,
                       }}

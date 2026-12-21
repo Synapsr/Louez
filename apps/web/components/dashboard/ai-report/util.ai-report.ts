@@ -23,6 +23,16 @@ export const reportableTextOf = (parts: UIMessage["parts"]): string =>
     .join("\n")
     .trim();
 
+/**
+ * What a report of an AI answer quotes, once the answer is written: null
+ * while it streams (it is not what the person will read yet), and for an
+ * answer with no text (a tool's work alone).
+ */
+export const reportableAnswerOf = (
+  parts: UIMessage["parts"],
+  { streaming }: { streaming: boolean },
+): string | null => (streaming ? null : reportableTextOf(parts) || null);
+
 /** The snapshot sent: the content's start, when an answer is longer than the report keeps. */
 export const reportSnapshotOf = (content: string): string => {
   const text = content.trim();

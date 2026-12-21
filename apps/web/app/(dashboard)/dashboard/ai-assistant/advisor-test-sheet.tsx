@@ -12,7 +12,7 @@ import { cn } from "@louez/utils";
 
 import { AiDataConsentCard } from "@/components/dashboard/ai-consent/ai-data-consent-card";
 import { AiReportButton } from "@/components/dashboard/ai-report/ai-report-button";
-import { reportableTextOf } from "@/components/dashboard/ai-report/util.ai-report";
+import { reportableAnswerOf } from "@/components/dashboard/ai-report/util.ai-report";
 import { useAiDataConsent } from "@/components/dashboard/ai-consent/ai-data-consent-provider";
 import { AdvisorComposer } from "@/components/storefront/advisor/advisor-composer";
 import { AdvisorMessages } from "@/components/storefront/advisor/advisor-messages";
@@ -145,14 +145,14 @@ export const AdvisorTestSheet = ({
                   isLoading={isLoading}
                   welcomeText={settings.welcomeMessage?.trim() || t("welcome")}
                   answerFooter={(message) => {
-                    // An answer can be reported once it is written: never while it streams.
-                    const content = reportableTextOf(message.parts);
-                    const streaming = isLoading && message.id === messages.at(-1)?.id;
-                    if (!content || streaming) return null;
+                    const content = reportableAnswerOf(message.parts, {
+                      streaming: isLoading && message.id === messages.at(-1)?.id,
+                    });
+                    if (!content) return null;
                     return (
                       <AiReportButton
                         className="mt-s"
-                        target={{ surface: "advisor_test", content, messageId: message.id }}
+                        target={{ surface: "advisor_test", content }}
                       />
                     );
                   }}

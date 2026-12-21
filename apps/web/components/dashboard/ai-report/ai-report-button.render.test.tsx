@@ -2,7 +2,7 @@ import "@/lib/testing/install-dom";
 
 import assert from "node:assert/strict";
 import { afterEach, before, beforeEach, mock, test } from "node:test";
-import { act } from "react";
+import { act, useState, type ReactNode } from "react";
 import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
@@ -10,7 +10,7 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReportAiContentInput } from "@louez/api/contracts/ai-content-reports";
 import { toastManager } from "@louez/ui";
 
-import { enableMockTimers, mount, tick, typeInto } from "@/lib/testing/dom";
+import { enableMockTimers, mount, pressKey, tick, typeInto } from "@/lib/testing/dom";
 import messages from "@/messages/en.json";
 
 import type { AiReportTarget } from "./util.ai-report";
@@ -52,9 +52,12 @@ beforeEach(() => {
   sent = [];
   refuseNext = null;
 });
-afterEach(() => {
+afterEach(async () => {
   unmount?.();
   unmount = null;
+  // What the unmounted dialogs left scheduled runs out before the timers are
+  // reset: a frame dropped half-way stalls the next test's closing dialog.
+  await tick(1000);
   document.body.innerHTML = "";
   mock.restoreAll();
   mock.timers.reset();
@@ -62,18 +65,20 @@ afterEach(() => {
 
 const ANSWER = "Your best customer this month is Ada Lovelace.";
 
-const render = (target: AiReportTarget) => {
+const renderTree = (node: ReactNode) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   const view = mount(
     <QueryClientProvider client={queryClient}>
       <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
-        <AiReportButton target={target} />
+        {node}
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
   unmount = view.unmount;
   return view;
 };
+
+const render = (target: AiReportTarget) => renderTree(<AiReportButton target={target} />);
 
 const trigger = () => {
   const found = document.querySelector<HTMLButtonElement>(`button[aria-label]`);
@@ -184,4 +189,79 @@ test("a refused report says why and keeps the dialog open to try again", async (
   assert.deepEqual(toasts, [{ title: messages.errors.tooManyRequests, type: "error" }]);
   assert.ok(!dialogText().includes(words.sentTitle));
   assert.equal(trigger().textContent?.trim(), words.action);
+});
+
+const commentField = () => {
+  const found = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea');
+  assert.ok(found, "the comment field");
+  return found as unknown as HTMLInputElement;
+};
+const isChecked = (label: string) => reasonRadio(label).getAttribute("aria-checked") === "true";
+
+test("cancelling drops the draft: the next opening starts a new report", async () => {
+  render({ surface: "assistant_chat", content: ANSWER });
+  await openDialog();
+  act(() => reasonRadio(words.reasons.offensive).click());
+  typeInto(commentField(), "Half a thought");
+  act(() => dialogButton(words.cancel).click());
+  await tick(500);
+  assert.equal(document.querySelector('[role="dialog"]'), null, "the dialog closed");
+
+  await openDialog();
+  assert.equal(isChecked(words.reasons.offensive), false);
+  assert.equal(commentField().value, "");
+  assert.deepEqual(sent, []);
+});
+
+test("a comment over 1,000 characters never leaves", async () => {
+  render({ surface: "assistant_chat", content: ANSWER });
+  await openDialog();
+  // The field holds 1,000 characters at most; the form's schema checks it too.
+  assert.equal(commentField().maxLength, 1000);
+  act(() => reasonRadio(words.reasons.other).click());
+  typeInto(commentField(), "a".repeat(1001));
+  act(() => dialogButton(words.send).click());
+  await tick(500);
+  assert.deepEqual(sent, []);
+  assert.ok(!dialogText().includes(words.sentTitle));
+});
+
+test("a comment of blanks is no comment", async () => {
+  render({ surface: "advisor_conversation", content: ANSWER, conversationId: "conv_1" });
+  await openDialog();
+  act(() => reasonRadio(words.reasons.inaccurate).click());
+  typeInto(commentField(), "   \n  ");
+  act(() => dialogButton(words.send).click());
+  await tick(500);
+  assert.deepEqual(sent, [
+    {
+      surface: "advisor_conversation",
+      reason: "inaccurate",
+      content: ANSWER,
+      conversationId: "conv_1",
+    },
+  ]);
+});
+
+test("each photo of the viewer is its own report: the next one starts unreported", async () => {
+  const photos = ["/files/s/products/a-ai.webp", "/files/s/products/b-bg.webp"];
+  let show: (index: number) => void = () => {};
+  const Viewer = () => {
+    const [index, setIndex] = useState(0);
+    show = setIndex;
+    const photo = photos[index] ?? "";
+    // As the photos' toolbar does (product-media-fields.tsx).
+    return <AiReportButton key={photo} target={{ surface: "product_photo", content: photo }} />;
+  };
+  renderTree(<Viewer />);
+  await openDialog();
+  act(() => reasonRadio(words.reasons.offensive).click());
+  act(() => dialogButton(words.send).click());
+  await tick(500);
+  assert.equal(trigger().textContent?.trim(), words.reported);
+
+  act(() => show(1));
+  await tick(500);
+  assert.equal(trigger().textContent?.trim(), words.action);
+  assert.equal(trigger().disabled, false);
 });

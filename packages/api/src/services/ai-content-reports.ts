@@ -1,10 +1,15 @@
-import { db } from "@louez/db";
+import { aiAdvisorConversations, aiAdvisorMessages, aiChatMessages, aiChats, db } from "@louez/db";
+import { getStorageRelativePath } from "@louez/validations";
+import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import {
   AI_CONTENT_REPORT_RATE_LIMIT,
   aiContentReportErrors,
+  aiPhotoOperationOf,
+  type AiContentOrigin,
   type AiContentReportNotice,
+  type AiContentSurface,
   type ReportAiContentInput,
 } from "../contracts/ai-content-reports";
 import { enqueueEffects } from "../platform/effects";
@@ -31,6 +36,11 @@ export const aiContentReportRateLimitKey = (storeId: string, userId: string) =>
  * e-mail fails, and the write's operation row (`api_operations`) keeps who
  * reported, where and when, with the report's id as its target.
  *
+ * What the page says is checked against the store, never trusted: a photo
+ * must be an AI photo of its products (the e-mail links it from its storage
+ * key), and a conversation or answer is named only when it is the store's
+ * (the assistant's: the reporter's own).
+ *
  * No table of its own: the team reads reports in its support mailbox, where
  * it already answers members; the app's sender logs each one (Evlog), by its
  * facts only.
@@ -40,11 +50,18 @@ export async function reportAiContent(
   input: ReportAiContentInput,
   ports: Pick<ApiPorts, "dispatchEffects" | "aiModel">,
 ): Promise<{ reportId: string }> {
+  const photo =
+    input.surface === "product_photo" ? aiPhotoOf(reporter.store.id, input.content) : null;
+  if (input.surface === "product_photo" && !photo) throw aiContentReportErrors.notAnAiPhoto();
+
   const limit = await consumeRateLimit(
     aiContentReportRateLimitKey(reporter.store.id, reporter.userId),
     AI_CONTENT_REPORT_RATE_LIMIT,
   );
   if (!limit.allowed) throw aiContentReportErrors.tooMany(limit.retryAfterSeconds);
+
+  const references = await storedReferences(reporter, input);
+  const origin = originOf(input.surface, photo, references.channel);
 
   const notice: AiContentReportNotice = {
     reportId: nanoid(),
@@ -64,11 +81,11 @@ export async function reportAiContent(
             ...notice,
             userId: reporter.userId,
             reporterEmail: reporter.email,
-            content: input.content,
+            content: photo ? photo.key : input.content,
             comment: input.comment || null,
-            conversationId: input.conversationId ?? null,
-            messageId: input.messageId ?? null,
-            model: ports.aiModel?.(input.surface) ?? null,
+            conversationId: references.conversationId,
+            messageId: references.messageId,
+            model: (origin && ports.aiModel?.(origin)) ?? null,
           },
         },
       },
@@ -77,4 +94,126 @@ export async function reportAiContent(
   });
   ports.dispatchEffects(effectIds);
   return { reportId: notice.reportId };
+}
+
+interface AiPhoto {
+  key: string;
+  operation: "enhance" | "remove-background";
+}
+
+/** What made the content, for its model; null for a photo that is not an AI one. */
+function originOf(
+  surface: AiContentSurface,
+  photo: AiPhoto | null,
+  channel: StoredReferences["channel"],
+): AiContentOrigin | null {
+  switch (surface) {
+    case "assistant_chat":
+    case "advisor_test":
+      return { surface };
+    case "product_photo":
+      return photo && { surface, operation: photo.operation };
+    case "advisor_conversation":
+      return { surface, channel };
+  }
+}
+
+/**
+ * The storage key of a reported photo, when it is an AI photo of the store's
+ * products: its address is the key itself, or a URL of the bucket (or of the
+ * app's `/files`) that leads to it. Null otherwise.
+ */
+function aiPhotoOf(storeId: string, address: string): AiPhoto | null {
+  const key =
+    address.includes("://") || address.startsWith("/") ? getStorageRelativePath(address) : address;
+  if (!key) return null;
+  const operation = aiPhotoOperationOf(storeId, key);
+  return operation ? { key, operation } : null;
+}
+
+interface StoredReferences {
+  conversationId: string | null;
+  messageId: string | null;
+  /** The advisor conversation's channel; null for any other. */
+  channel: "web" | "phone" | null;
+}
+
+const NO_REFERENCES: StoredReferences = { conversationId: null, messageId: null, channel: null };
+
+/**
+ * The conversation and answer the page names, as they are stored for the
+ * store: the assistant's chat must be the reporter's own, an answer must be
+ * the AI's in that conversation. What is not there is dropped. The advisor's
+ * test is stored nowhere: it names nothing.
+ */
+async function storedReferences(
+  reporter: AiContentReporter,
+  input: ReportAiContentInput,
+): Promise<StoredReferences> {
+  const { conversationId, messageId } = input;
+  if (!conversationId) return NO_REFERENCES;
+
+  if (input.surface === "assistant_chat") {
+    const [chat] = await db
+      .select({ id: aiChats.id })
+      .from(aiChats)
+      .where(
+        and(
+          eq(aiChats.id, conversationId),
+          eq(aiChats.storeId, reporter.store.id),
+          eq(aiChats.userId, reporter.userId),
+        ),
+      )
+      .limit(1);
+    if (!chat) return NO_REFERENCES;
+    const [message] = messageId
+      ? await db
+          .select({ id: aiChatMessages.id })
+          .from(aiChatMessages)
+          .where(
+            and(
+              eq(aiChatMessages.id, messageId),
+              eq(aiChatMessages.chatId, chat.id),
+              eq(aiChatMessages.role, "assistant"),
+            ),
+          )
+          .limit(1)
+      : [];
+    return { conversationId: chat.id, messageId: message?.id ?? null, channel: null };
+  }
+
+  if (input.surface === "advisor_conversation") {
+    const [conversation] = await db
+      .select({ id: aiAdvisorConversations.id, channel: aiAdvisorConversations.channel })
+      .from(aiAdvisorConversations)
+      .where(
+        and(
+          eq(aiAdvisorConversations.id, conversationId),
+          eq(aiAdvisorConversations.storeId, reporter.store.id),
+        ),
+      )
+      .limit(1);
+    if (!conversation) return NO_REFERENCES;
+    const [message] = messageId
+      ? await db
+          .select({ id: aiAdvisorMessages.id })
+          .from(aiAdvisorMessages)
+          .where(
+            and(
+              eq(aiAdvisorMessages.id, messageId),
+              eq(aiAdvisorMessages.conversationId, conversation.id),
+              eq(aiAdvisorMessages.storeId, reporter.store.id),
+              eq(aiAdvisorMessages.role, "assistant"),
+            ),
+          )
+          .limit(1)
+      : [];
+    return {
+      conversationId: conversation.id,
+      messageId: message?.id ?? null,
+      channel: conversation.channel,
+    };
+  }
+
+  return NO_REFERENCES;
 }

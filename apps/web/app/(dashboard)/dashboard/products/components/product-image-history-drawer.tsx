@@ -26,6 +26,8 @@ import {
 } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { AiReportButton } from "@/components/dashboard/ai-report/ai-report-button";
+
 interface ProductImageHistoryDrawerProps {
   open: boolean;
   currentUrl: string;
@@ -33,6 +35,8 @@ interface ProductImageHistoryDrawerProps {
   onOpenChange: (open: boolean) => void;
   onSelect: (url: string) => void;
   onDelete: (versionId: string) => void;
+  /** A report of an AI version opens or closes. */
+  onReportOpenChange?: (open: boolean) => void;
 }
 
 export const ProductImageHistoryDrawer = ({
@@ -42,6 +46,7 @@ export const ProductImageHistoryDrawer = ({
   onOpenChange,
   onSelect,
   onDelete,
+  onReportOpenChange,
 }: ProductImageHistoryDrawerProps) => {
   const t = useTranslations("dashboard.products.form");
   const format = useFormatter();
@@ -139,6 +144,14 @@ export const ProductImageHistoryDrawer = ({
                       ) : null}
                     </span>
                   </button>
+                  {version.kind === "ai-enhanced" || version.kind === "background-removed" ? (
+                    <AiReportButton
+                      iconOnly
+                      target={{ surface: "product_photo", content: version.url }}
+                      onDialogOpenChange={onReportOpenChange}
+                      className="hover:bg-muted my-auto size-9 shrink-0 corner-full"
+                    />
+                  ) : null}
                   {versions.length > 1 ? (
                     <Button
                       type="button"

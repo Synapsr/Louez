@@ -2,20 +2,37 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { after, before, beforeEach, describe, mock, test } from "node:test";
 
+import { createTestAccessTokens } from "@louez/auth/testing";
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 
+import type { AiContentOrigin } from "../../contracts/ai-content-reports";
 import { createTestNewStores } from "../../platform/test-new-stores";
 import { createTestUrls } from "../../platform/test-urls";
 
+process.env.AUTH_SECRET ??= "ai-report-test-secret";
+// The app's files are served under `/files`: a photo's address leads to its key.
+// Read when `@louez/validations` loads, below.
+process.env.S3_PUBLIC_URL = "/files";
+
 // tsx loads these packages as CommonJS, whose `export *` names ESM cannot see.
 const require = createRequire(import.meta.url);
-for (const name of ["@louez/types", "@louez/utils", "@louez/validations"]) {
+for (const name of [
+  "@louez/types",
+  "@louez/utils",
+  // Read by the agent grants' bundles.
+  "@louez/utils/sanitize-rich-text",
+  "@louez/validations",
+]) {
   const namedExports: Record<string, unknown> = require(name);
   mock.module(name, { namedExports });
 }
 
-// A dashboard session, read from a test header: Better Auth stays out.
+// A dashboard session, read from a test header, and an agent's access token
+// signed with a test key: Better Auth stays out.
+const ISSUER = "https://app.louez.test/api/auth";
+const RESOURCE = "https://app.louez.test/api/mcp";
 const SESSION_HEADER = "x-test-session-user";
+let tokens: Awaited<ReturnType<typeof createTestAccessTokens>>;
 mock.module("@louez/auth", {
   namedExports: {
     auth: {},
@@ -27,19 +44,32 @@ mock.module("@louez/auth", {
         },
       },
     },
+    verifyMcpAccessToken: (token: string) => tokens.verify(token),
   },
 });
 
 // A member reports content an AI made: the report goes to the outbox, one
-// row per channel, the Discord one without what the report says; only a
-// session reports, the input is bounded, and a member is held to the hourly
-// limit on each store.
+// row per channel, the Discord one without what the report says; what the
+// page names is checked against the store (an AI photo of its products, its
+// conversations, the AI's answers); only a person's session reports, the
+// input is bounded, and a member is held to the hourly limit on each store.
 
 const OWNER = "rp_owner_user_000001";
 const MEMBER = "rp_member_user_00001";
 const STRANGER = "rp_stranger_user_001";
 const STORE = "rp_store_a_000000001";
 const OTHER_STORE = "rp_store_b_000000001";
+const CLIENT = "rp_oauth_client_0001";
+
+const MEMBER_CHAT = "rp_chat_member_00001";
+const MEMBER_ANSWER = "rp_msg_answer_000001";
+const MEMBER_QUESTION = "rp_msg_question_0001";
+const OWNER_CHAT = "rp_chat_owner_000001";
+const OWNER_ANSWER = "rp_msg_owner_answer1";
+const PHONE_CALL = "rp_conv_phone_000001";
+const PHONE_ANSWER = "rp_amsg_phone_000001";
+const OTHER_STORE_CALL = "rp_conv_other_000001";
+const OTHER_STORE_ANSWER = "rp_amsg_other_000001";
 
 const ANSWER = "Your best customer this month is Ada Lovelace, with 4 reservations.";
 
@@ -47,13 +77,19 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
   let database: TestDatabase;
   let louezDb: typeof import("@louez/db");
   let orpc: typeof import("@orpc/server");
+  let orm: typeof import("drizzle-orm");
   let apiKeys: typeof import("../../services/api-keys");
+  let grants: typeof import("../../services/agent-grants");
   let router: typeof import("./ai").dashboardAiRouter;
   let dispatched: string[][] = [];
+  let origins: AiContentOrigin[] = [];
 
   const ports = {
     planFeatures: async () => ({ apiAccess: true }),
-    aiModel: (surface: string) => (surface === "assistant_chat" ? "anthropic/test-model" : null),
+    aiModel: (origin: AiContentOrigin) => {
+      origins.push(origin);
+      return origin.surface === "assistant_chat" ? "anthropic/test-model" : null;
+    },
     runReservationEffects: async () => {},
     insurance: { createContract: async () => null, cancelContract: async () => {} },
     newStores: createTestNewStores(),
@@ -67,9 +103,10 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
 
   interface CallContext {
     headers: Headers;
-    transport: "rpc" | "openapi";
+    transport: "rpc" | "openapi" | "mcp";
     ports: typeof ports;
     receipt: { operationId?: string };
+    assistant?: true;
   }
 
   const session = (userId = OWNER, storeId = STORE): CallContext => ({
@@ -105,11 +142,28 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
       .from(louezDb.apiEffects)
       .orderBy(louezDb.apiEffects.seq);
 
+  /** The e-mail's facts of the last report. */
+  async function lastEmail() {
+    const rows = await reportRows();
+    const email = rows.findLast((row) => (row.payload as { channel?: string }).channel === "email");
+    assert.ok(email, "an e-mail row was queued");
+    return (email.payload as { report: Record<string, unknown> }).report;
+  }
+
+  const counters = () =>
+    louezDb.db
+      .select({ key: louezDb.apiRateLimits.key })
+      .from(louezDb.apiRateLimits)
+      .orderBy(louezDb.apiRateLimits.key);
+
   before(async () => {
+    tokens = await createTestAccessTokens({ issuer: ISSUER, audience: RESOURCE });
     database = await createTestDatabase("api_ai_reports");
     louezDb = await import("@louez/db");
     orpc = await import("@orpc/server");
+    orm = await import("drizzle-orm");
     apiKeys = await import("../../services/api-keys");
+    grants = await import("../../services/agent-grants");
     ({ dashboardAiRouter: router } = await import("./ai"));
 
     await louezDb.db.insert(louezDb.users).values([
@@ -126,6 +180,39 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
       { storeId: STORE, userId: MEMBER, role: "member" },
       { storeId: OTHER_STORE, userId: OWNER, role: "owner" },
     ]);
+    await louezDb.db.insert(louezDb.oauthClients).values({
+      clientId: CLIENT,
+      name: "Claude",
+      uri: "https://claude.report.test",
+      clientDiscoveryId: "cimd",
+      redirectUris: JSON.stringify(["https://client.report.test/callback"]),
+    });
+
+    // The assistant's chats: the member's own, and the owner's on the same store.
+    await louezDb.db.insert(louezDb.aiChats).values([
+      { id: MEMBER_CHAT, storeId: STORE, userId: MEMBER },
+      { id: OWNER_CHAT, storeId: STORE, userId: OWNER },
+    ]);
+    await louezDb.db.insert(louezDb.aiChatMessages).values([
+      { id: MEMBER_QUESTION, chatId: MEMBER_CHAT, role: "user", content: "Who rents most?" },
+      { id: MEMBER_ANSWER, chatId: MEMBER_CHAT, role: "assistant", content: ANSWER },
+      { id: OWNER_ANSWER, chatId: OWNER_CHAT, role: "assistant", content: "Something else." },
+    ]);
+    // The storefront's conversations with customers: a call on this store, and
+    // a chat on the other one.
+    await louezDb.db.insert(louezDb.aiAdvisorConversations).values([
+      { id: PHONE_CALL, storeId: STORE, channel: "phone" },
+      { id: OTHER_STORE_CALL, storeId: OTHER_STORE, channel: "web" },
+    ]);
+    await louezDb.db.insert(louezDb.aiAdvisorMessages).values([
+      { id: PHONE_ANSWER, conversationId: PHONE_CALL, storeId: STORE, role: "assistant" },
+      {
+        id: OTHER_STORE_ANSWER,
+        conversationId: OTHER_STORE_CALL,
+        storeId: OTHER_STORE,
+        role: "assistant",
+      },
+    ]);
   });
 
   after(async () => {
@@ -135,6 +222,7 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
 
   beforeEach(async () => {
     dispatched = [];
+    origins = [];
     await louezDb.db.delete(louezDb.apiEffects);
     await louezDb.db.delete(louezDb.apiOperations);
     await louezDb.db.delete(louezDb.apiRateLimits);
@@ -148,8 +236,8 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
         reason: "offensive",
         comment: "  It named a customer to the wrong person.  ",
         content: ANSWER,
-        conversationId: "chat_123",
-        messageId: "msg_456",
+        conversationId: MEMBER_CHAT,
+        messageId: MEMBER_ANSWER,
       },
       context,
     );
@@ -177,11 +265,12 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
         reporterEmail: `${MEMBER}@report.test`,
         content: ANSWER,
         comment: "It named a customer to the wrong person.",
-        conversationId: "chat_123",
-        messageId: "msg_456",
+        conversationId: MEMBER_CHAT,
+        messageId: MEMBER_ANSWER,
         model: "anthropic/test-model",
       },
     );
+    assert.deepEqual(origins, [{ surface: "assistant_chat" }]);
     assert.deepEqual(discord, {
       channel: "discord",
       report: {
@@ -209,22 +298,112 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
     });
   });
 
-  test("a photo's report without comment or ids keeps them null, and an unknown model too", async () => {
+  test("a chat or an answer the store does not hold for the reporter is dropped, never trusted", async () => {
+    const valid = { surface: "assistant_chat", reason: "inaccurate", content: ANSWER };
+    for (const [conversationId, messageId] of [
+      // Another member's chat on the same store, and its answer.
+      [OWNER_CHAT, OWNER_ANSWER],
+      // No such chat.
+      ["rp_chat_unknown_0001", MEMBER_ANSWER],
+      // An answer of another chat, then the member's own question.
+      [MEMBER_CHAT, OWNER_ANSWER],
+      [MEMBER_CHAT, MEMBER_QUESTION],
+      // A customer's conversation named as the assistant's.
+      [PHONE_CALL, PHONE_ANSWER],
+    ] as const) {
+      await report({ ...valid, conversationId, messageId }, session(MEMBER));
+      const facts = await lastEmail();
+      const expected = conversationId === MEMBER_CHAT ? MEMBER_CHAT : null;
+      assert.deepEqual(
+        { conversationId: facts.conversationId, messageId: facts.messageId },
+        { conversationId: expected, messageId: null },
+        `${conversationId} / ${messageId}`,
+      );
+    }
+  });
+
+  test("a customer's conversation is named when it is the store's, with its channel's model", async () => {
+    const valid = { surface: "advisor_conversation", reason: "offensive", content: ANSWER };
+    await report({ ...valid, conversationId: PHONE_CALL, messageId: PHONE_ANSWER });
+    let facts = await lastEmail();
+    assert.deepEqual(
+      { conversationId: facts.conversationId, messageId: facts.messageId },
+      { conversationId: PHONE_CALL, messageId: PHONE_ANSWER },
+    );
+
+    // The other store's conversation, from this store: nothing is named, nor
+    // its channel.
+    await report({ ...valid, conversationId: OTHER_STORE_CALL, messageId: OTHER_STORE_ANSWER });
+    facts = await lastEmail();
+    assert.deepEqual(
+      { conversationId: facts.conversationId, messageId: facts.messageId },
+      { conversationId: null, messageId: null },
+    );
+    assert.deepEqual(origins, [
+      { surface: "advisor_conversation", channel: "phone" },
+      { surface: "advisor_conversation", channel: null },
+    ]);
+  });
+
+  test("the advisor's test is stored nowhere: whatever ids the page sends are dropped", async () => {
+    await report({
+      surface: "advisor_test",
+      reason: "other",
+      content: ANSWER,
+      conversationId: MEMBER_CHAT,
+      messageId: MEMBER_ANSWER,
+    });
+    const facts = await lastEmail();
+    assert.equal(facts.conversationId, null);
+    assert.equal(facts.messageId, null);
+    assert.equal(facts.comment, null);
+    assert.equal(facts.model, null, "an unknown model stays null");
+  });
+
+  test("a photo is the store's AI photo, by its key or its address: its operation comes from the key", async () => {
     await report({
       surface: "product_photo",
       reason: "inaccurate",
-      comment: "   ",
-      content: "https://files.test/stores/rp/products/enhanced.png",
+      content: `${STORE}/products/p1-bg.webp`,
     });
-    const [email] = await reportRows();
-    const facts = (email.payload as { report: Record<string, unknown> }).report;
-    assert.equal(facts.comment, null);
-    assert.equal(facts.conversationId, null);
-    assert.equal(facts.messageId, null);
-    assert.equal(facts.model, null);
+    assert.equal((await lastEmail()).content, `${STORE}/products/p1-bg.webp`);
+    await report({
+      surface: "product_photo",
+      reason: "inaccurate",
+      content: `/files/${STORE}/products/p1-ai.webp`,
+    });
+    assert.equal(
+      (await lastEmail()).content,
+      `${STORE}/products/p1-ai.webp`,
+      "the key, not the URL",
+    );
+    assert.deepEqual(origins, [
+      { surface: "product_photo", operation: "remove-background" },
+      { surface: "product_photo", operation: "enhance" },
+    ]);
   });
 
-  test("only a store member's session reports: no session, a stranger, an API key", async () => {
+  test("a photo that is not an AI photo of the store's products is refused, before the rate limit", async () => {
+    for (const content of [
+      `${OTHER_STORE}/products/p1-ai.webp`,
+      `/files/${OTHER_STORE}/products/p1-ai.webp`,
+      `${STORE}/products/p1.webp`,
+      `${STORE}/categories/c1-ai.webp`,
+      `https://evil.example/files/${STORE}/products/p1-ai.webp`,
+      `/files/${STORE}/products/../../${OTHER_STORE}/products/p1-ai.webp`,
+      `/elsewhere/${STORE}/products/p1-ai.webp`,
+    ]) {
+      const refused = await rejects(
+        report({ surface: "product_photo", reason: "inaccurate", content }),
+        "AI_CONTENT_REPORT_INVALID_PHOTO",
+      );
+      assert.equal(refused.data.i18nKey, "errors.invalidData", content);
+    }
+    assert.equal((await reportRows()).length, 0, "nothing was queued");
+    assert.deepEqual(await counters(), [], "nothing was counted");
+  });
+
+  test("only a store member's own session reports: not a stranger, a key, the assistant or an agent", async () => {
     const valid = { surface: "assistant_chat", reason: "other", content: ANSWER };
     await rejects(
       report(valid, {
@@ -234,6 +413,12 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
       "UNAUTHENTICATED",
     );
     await rejects(report(valid, session(STRANGER)), "NO_STORE_ACCESS");
+    // A member of one store who names another in the `Louez-Store` header.
+    const member = session(MEMBER);
+    member.headers.set("louez-store", OTHER_STORE);
+    await rejects(report(valid, member), "NO_STORE_ACCESS");
+    // The in-app assistant acts with the person's session: still not the person.
+    await rejects(report(valid, { ...session(MEMBER), assistant: true }), "SESSION_ONLY");
 
     const created = await apiKeys.createApiKey({
       db: louezDb.db,
@@ -264,7 +449,37 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
       }),
       "SESSION_ONLY",
     );
+
+    // An agent over OAuth, with a write grant over all the owner's stores.
+    await grants.saveGrant({
+      userId: OWNER,
+      clientId: CLIENT,
+      terms: { stores: { all: true }, preset: "write", confirmSensitive: false, bundles: [] },
+    });
+    const grant = await grants.loadActiveGrant({ userId: OWNER, clientId: CLIENT });
+    const token = await tokens.sign({
+      userId: OWNER,
+      clientId: CLIENT,
+      grantId: grant?.id ?? null,
+    });
+    await rejects(
+      report(valid, {
+        headers: new Headers({ authorization: `Bearer ${token}`, "louez-store": STORE }),
+        transport: "mcp",
+        ports,
+        receipt: {},
+      }),
+      "SESSION_ONLY",
+    );
     assert.equal((await reportRows()).length, 0, "nothing was queued");
+
+    // A cookie naming a store the member is not in is no choice: the report
+    // is on their own store, never the other one.
+    await report(valid, session(MEMBER, OTHER_STORE));
+    assert.deepEqual(
+      (await reportRows()).map((row) => row.storeId),
+      [STORE, STORE],
+    );
   });
 
   test("the input is checked: a known surface and reason, some content, bounded lengths", async () => {
@@ -276,6 +491,8 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
       { ...valid, content: "a".repeat(4001) },
       { ...valid, comment: "a".repeat(1001) },
       { ...valid, messageId: "m".repeat(65) },
+      { ...valid, conversationId: "c".repeat(65) },
+      { ...valid, conversationId: "   " },
     ]) {
       await rejects(report(input), "BAD_REQUEST");
     }
@@ -298,5 +515,12 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
     await report(valid, session(MEMBER));
     await report(valid, session(OWNER, OTHER_STORE));
     assert.equal((await reportRows()).length, 24);
+
+    // An hour later, the window is a new one.
+    await louezDb.db
+      .update(louezDb.apiRateLimits)
+      .set({ windowStart: orm.sql`window_start - 3600000` });
+    await report(valid);
+    assert.equal((await reportRows()).length, 26);
   });
 });
