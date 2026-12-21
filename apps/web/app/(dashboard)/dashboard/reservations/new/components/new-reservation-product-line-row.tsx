@@ -127,7 +127,8 @@ interface NewReservationProductLineRowProps {
   axes: BookingAttributeAxis[];
   axisOptions: Record<string, AxisValueOption[]>;
   pricing: ProductPricingDetails;
-  showLimitReached: boolean;
+  /** Why + no longer adds a unit, said under the line; null while it still does. */
+  limitHint: string | null;
   /** The most units the line can hold; null when nothing caps it. */
   maxQuantity: number | null;
   /** A quantity typed or stepped with − and +, already within 1…maxQuantity. */
@@ -158,7 +159,7 @@ export const NewReservationProductLineRow = ({
   axes,
   axisOptions,
   pricing,
-  showLimitReached,
+  limitHint,
   maxQuantity,
   onQuantityChange,
   onQuantityOverMax,
@@ -302,9 +303,15 @@ export const NewReservationProductLineRow = ({
           </Button>
         </div>
       </div>
-      {showLimitReached && (
-        <p role="status" className="mt-m text-body-s text-warning-ink">
-          {t("lineMaxReached")}
+      {/* Under the price and actions, at the row's end, in the card's muted
+          ink: a fact about the stock, not a warning. Zero width of its own,
+          so a long hint wraps inside the row instead of widening it. */}
+      {limitHint && (
+        <p
+          role="status"
+          className="text-muted-foreground mt-m w-0 min-w-full text-right text-body-s text-pretty"
+        >
+          {limitHint}
         </p>
       )}
     </li>
