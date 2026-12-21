@@ -1,7 +1,7 @@
 {
   "documentType": {
-    "departure": "检查报告-出发",
-    "return": "检验报告-退货"
+    "departure": "检查报告-交付",
+    "return": "检验报告-归还"
   },
   "documentNumber": "编号{number}",
   "reservationNumber": "预订#{number}",

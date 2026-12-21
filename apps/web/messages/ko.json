@@ -735,12 +735,12 @@
     "sidebar": {
       "catalog": "카탈로그",
       "analytics": "분석",
-      "manage": "관리하다",
+      "manage": "관리",
       "dashboard": "대시보드",
       "viewStore": "매장 보기",
-      "viewOnReeent": "내 최근 페이지 보기",
+      "viewOnReeent": "내 reeent 페이지 보기",
       "openStorefront": "내 사이트",
-      "openReeentListing": "내 최근 페이지",
+      "openReeentListing": "내 reeent 페이지",
       "newReservation": "신규 예약",
       "reservationLimitReached": "한도 도달",
       "help": "도움말",
@@ -961,7 +961,7 @@
         "instantAccess": "즉각적인 액세스",
         "reservationConfirmation": "확인",
         "reminderPickup": "픽업 알림",
-        "reminderReturn": "반품 알림",
+        "reminderReturn": "반납 알림",
         "requestReceived": "요청 접수됨",
         "requestAccepted": "요청이 수락됨",
         "custom": "맞춤",
@@ -1314,7 +1314,7 @@
         "products": "대여 품목",
         "customers": "고객",
         "drafts": "{count,plural,one{# 초안} other{# 초안}}",
-        "todaysDepartures": "오늘의 출발",
+        "todaysDepartures": "오늘의 출고",
         "todaysReturns": "오늘의 수익",
         "pendingRequests": "대기 중인 요청",
         "monthlyRevenue": "월별 영수증",
@@ -1326,12 +1326,12 @@
         "completed": "{count,plural,one{# 완료} other{# 완료}}"
       },
       "activity": {
-        "departures": "오늘의 출발",
+        "departures": "오늘의 출고",
         "departuresDescription": "오늘 넘겨야 할 예약",
         "returns": "오늘의 수익",
         "returnsDescription": "오늘 수집할 예약",
         "noDepartures": "오늘은 인계 예정이 없습니다.",
-        "noReturns": "오늘은 반품 예정이 없습니다",
+        "noReturns": "오늘은 반납 예정이 없습니다",
         "noActivityTitle": "조용한 날",
         "noActivityDescription": "오늘 예정된 작업이 없습니다.",
         "overdue": "연체",
@@ -2808,7 +2808,7 @@
         "point": {
           "quoted": "“{text}”",
           "stockUnchecked": "재고 확인 안 됨",
-          "stockUncheckedDetail": "플래닝에서 확인하세요",
+          "stockUncheckedDetail": "일정에서 확인하세요",
           "stockShort": "{count, plural, other {이 날짜에 #개 항목 재고 부족}}",
           "stockBuffer": "{minutes}분 버퍼 없이만 가능",
           "stockLine": "{line} · 요청 {requested}, 가능 {available}",
@@ -2866,7 +2866,7 @@
           "release": "해제",
           "requestDeposit": "보증금 요청",
           "review": "검토",
-          "seePlanning": "플래닝 보기",
+          "seePlanning": "일정 보기",
           "start": "시작",
           "view": "보기",
           "resume": "이어서 하기"
@@ -3074,7 +3074,7 @@
       "history": "역사",
       "reservationCreated": "예약이 생성되었습니다",
       "itemsPickedUp": "픽업된 품목",
-      "itemsReturned": "반품된 상품",
+      "itemsReturned": "반납된 품목",
       "payments": "결제",
       "noPayments": "결제 기록이 없습니다.",
       "paymentType": "유형",
@@ -3147,7 +3147,7 @@
         "edit": "편집"
       },
       "deliveryAddressLabel": "배송 주소",
-      "returnAddressLabel": "반품 주소",
+      "returnAddressLabel": "반납 주소",
       "deliveryFeeLabel": "배송비",
       "promoDiscount": "프로모션 할인",
       "pickupAtStore": "매장픽업",
@@ -3164,7 +3164,7 @@
       "cancelConfirmDescription": "예약이 취소됩니다. 고객에게 이메일로 알림이 전송됩니다.",
       "activityByCustomer": "고객별",
       "status": {
-        "pending": "보류 중",
+        "pending": "대기 중",
         "confirmed": "확인됨",
         "ongoing": "진행중",
         "completed": "완료됨",
@@ -3430,7 +3430,7 @@
           "confirmDescription": "검토 및 생성"
         },
         "deliveryTitle": "배송",
-        "deliveryStepDescription": "장비 배송 및 반품 방법을 선택하세요.",
+        "deliveryStepDescription": "장비 배송 및 반납 방법을 선택하세요.",
         "outboundLeg": "장비 수령",
         "returnLeg": "장비 반납",
         "outboundDeliveryDescription": "고객에게 전달",
@@ -3448,21 +3448,21 @@
         "deliveryFee": "배송비",
         "deliveryOptionLabel": "배송",
         "deliveryTooFar": "주소가 최대 배송 거리({maxKm}km)를 벗어났습니다.",
-        "returnTooFar": "반품 주소가 최대 배송 거리({maxKm}km)를 초과했습니다.",
-        "differentReturnAddress": "다른 반품 주소",
+        "returnTooFar": "반납 주소가 최대 배송 거리({maxKm}km)를 초과했습니다.",
+        "differentReturnAddress": "다른 반납 주소",
         "differentReturnAddressDescription": "장비는 다른 주소로 반환됩니다.",
-        "returnAddress": "반품 주소",
-        "returnAddressPlaceholder": "반품 주소를 입력하세요...",
+        "returnAddress": "반납 주소",
+        "returnAddressPlaceholder": "반납 주소를 입력하세요...",
         "returnDistance": "복귀 거리",
         "roundTripNote": "왕복: {distance}km × 2 = {total}km",
-        "roundTripNoteDifferentReturn": "배송: {deliveryKm} km + 반품: {returnKm} km = {total} km",
+        "roundTripNoteDifferentReturn": "배송: {deliveryKm} km + 반납: {returnKm} km = {total} km",
         "freeDeliveryApplied": "무료배송 적용됨",
         "freeDeliveryAbove": "{amount} 이상 주문 시 무료 배송",
         "free": "무료",
         "included": "포함됨",
         "deliveryAddressRequired": "유효한 배송 주소를 입력하세요.",
         "deliveryHasError": "배송지 오류 수정해주세요",
-        "returnAddressRequired": "올바른 반품 주소를 입력하세요.",
+        "returnAddressRequired": "올바른 반납 주소를 입력하세요.",
         "deliveryIncludedBanner": "배송비는 가격에 포함되어 있습니다",
         "pickupRequiredBanner": "픽업 전용: {products}. 이 예약은 지정된 장소에서 받고 반납합니다.",
         "deliveryRequiredBanner": "배달이 필요합니다",
@@ -3621,7 +3621,7 @@
         "rejected": "예약이 거부됨",
         "cancelled": "예약이 취소되었습니다",
         "picked_up": "픽업된 품목",
-        "returned": "반품된 상품",
+        "returned": "반납된 품목",
         "note_updated": "메모가 업데이트되었습니다.",
         "payment_added": "결제가 추가됨",
         "payment_updated": "결제가 업데이트되었습니다.",
@@ -3791,7 +3791,7 @@
         "warningContractRequiredDescription": "이 매장은 수령 전에 계약서 서명을 요구합니다. 계속하려면 매장에서 고객의 서명을 받으세요.",
         "confirmPickup": "수령 확인",
         "returnConfirmTitle": "반납 확인",
-        "returnConfirmDescription": "반품을 확정하기 전에 장비 상태와 재무 요약을 확인하세요.",
+        "returnConfirmDescription": "반납을 확정하기 전에 장비 상태와 재무 요약을 확인하세요.",
         "fullyPaid": "전액 결제 완료",
         "partiallyPaid": "{total}의 {paid}가 지급되었습니다.",
         "collected": "수집된",
@@ -3841,7 +3841,7 @@
         "method": "결제수단",
         "notes": "메모",
         "notesPlaceholder": "번호 확인, 참조 이체...",
-        "returnNotesPlaceholder": "반품 사유(일부 또는 전체)...",
+        "returnNotesPlaceholder": "반환 사유(일부 또는 전체)...",
         "damageAmount": "피해량",
         "damageDescription": "피해 설명",
         "damageNotesPlaceholder": "관찰된 피해에 대해 설명하세요.",
@@ -3851,10 +3851,10 @@
         "rentalRemaining": "남은 것: {formattedAmount}",
         "depositRemaining": "남은 수집 수량: {formattedAmount}",
         "depositCollected": "보증금 수령 완료",
-        "alreadyReturned": "이미 반품됨",
+        "alreadyReturned": "이미 반환됨",
         "damagesDeducted": "손해배상 공제",
-        "suggestedReturn": "제안된 반품",
-        "maxReturnable": "최대 반품 가능",
+        "suggestedReturn": "권장 반환 금액",
+        "maxReturnable": "최대 반환 가능 금액",
         "history": "결제 내역",
         "recorded": "결제 기록됨",
         "refundBadge": "환불",
@@ -4132,7 +4132,7 @@
             "description": "고객에게 장비를 가져오라고 상기시키세요."
           },
           "reminder_return": {
-            "name": "반품 알림",
+            "name": "반납 알림",
             "description": "고객에게 장비를 반납하도록 상기시키세요."
           },
           "custom": {
@@ -4168,7 +4168,7 @@
         "label": "보기 모드",
         "list": "목록",
         "calendar": "달력",
-        "planning": "기획"
+        "planning": "일정"
       },
       "displayCards": "카드 보기",
       "displayTable": "테이블 보기",
@@ -4478,7 +4478,7 @@
         "sun": "태양"
       },
       "status": {
-        "pending": "보류 중",
+        "pending": "대기 중",
         "confirmed": "확인됨",
         "ongoing": "진행중",
         "completed": "완료됨",
@@ -4488,10 +4488,10 @@
         "declined": "견적이 거부되었습니다."
       },
       "logistics": {
-        "legend": "배송/고객반품",
+        "legend": "배송/고객반납",
         "delivery": "배송",
-        "return": "고객 반품",
-        "deliveryAndReturn": "배송 + 고객 반품",
+        "return": "고객 반납",
+        "deliveryAndReturn": "배송 + 고객 반납",
         "deliveryLocation": "배송 위치",
         "returnLocation": "수집 장소"
       },
@@ -4525,7 +4525,7 @@
         "rangeLabel": "표시 기간",
         "operationFilter": "오늘의 작업으로 필터링",
         "allOperations": "모든 작업",
-        "todaysDepartures": "오늘의 출발",
+        "todaysDepartures": "오늘의 출고",
         "todaysReturns": "오늘의 수익",
         "showAll": "모두 표시",
         "retry": "재시도",
@@ -4574,7 +4574,7 @@
           "recommended": "추천",
           "connected": "연결됨",
           "connect": "연결하다",
-          "manage": "관리하다",
+          "manage": "관리",
           "help": "자동 동기화: 색상, 비공개 가시성, 가용성 및 자동 재시도. 가장 안정적인 옵션입니다."
         },
         "subscribe": {
@@ -5670,15 +5670,15 @@
         "modeRequestDescription": "요청을 수동으로 검증합니다.",
         "modePayment": "즉시지불",
         "modePaymentDescription": "고객은 즉시 지불",
-        "pendingBlocksAvailability": "요청 보류 중 가용성 차단",
-        "pendingBlocksAvailabilityDescription": "활성화되면 보류 중인 예약 요청으로 인해 제품 가용성이 즉시 차단됩니다. 동일한 날짜에 대해 여러 요청을 허용하려면 비활성화하세요.",
+        "pendingBlocksAvailability": "요청 대기 중 재고 차단",
+        "pendingBlocksAvailabilityDescription": "활성화하면 대기 중인 예약 요청이 즉시 제품 재고를 차단합니다. 같은 날짜에 여러 요청을 받으려면 비활성화하세요.",
         "stockRules": {
           "title": "재고가 확보되는 시점",
           "quote": "견적",
           "quoteDescription": "견적이 수락될 때까지 장비는 계속 예약할 수 있습니다. 수락 시점에 가용성을 다시 확인합니다.",
-          "pending": "보류 중인 요청",
-          "pendingBlocks": "요청이 보류 중인 동안 재고가 차단됩니다.",
-          "pendingAvailable": "요청이 보류 중인 동안에도 재고는 계속 예약할 수 있습니다. 확정할 때 가용성을 확인합니다.",
+          "pending": "대기 중인 요청",
+          "pendingBlocks": "요청이 대기 중인 동안 재고가 차단됩니다.",
+          "pendingAvailable": "요청이 대기 중인 동안에도 재고는 계속 예약할 수 있습니다. 확정할 때 가용성을 확인합니다.",
           "confirmed": "확정된 예약",
           "confirmedDescription": "장비는 예약 기간 동안 확보됩니다. 확정 시 현재 가용성을 확인합니다."
         },
@@ -5697,7 +5697,7 @@
         "leadTime": "최소 통지",
         "leadTimeHelp": "첫 번째 이용 가능 날짜 이전 시간",
         "turnoverBuffer": "예약 사이의 버퍼",
-        "turnoverBufferDescription": "각 반품 후 재고가 다시 확보되기까지 시간이 추가됩니다.",
+        "turnoverBufferDescription": "각 반납 후 재고가 다시 확보되기까지 시간이 추가됩니다.",
         "turnoverBufferHelp": "이 버퍼는 가용성만 차단합니다. 임대 기간이나 청구 가격은 변경되지 않습니다.",
         "durationUnit": {
           "day": "며칠 안에",
@@ -5737,7 +5737,7 @@
         "confirmationEnabledHint": "예약 확인 후 이메일 발송",
         "reminderPickupEnabled": "픽업 알림",
         "reminderPickupEnabledHint": "대여 시작 전날 알림 보내기",
-        "reminderReturnEnabled": "반품 알림",
+        "reminderReturnEnabled": "반납 알림",
         "reminderReturnEnabledHint": "대여 종료 전날 알림 보내기",
         "customization": "이메일 맞춤설정",
         "customizationDescription": "각 이메일 유형 콘텐츠를 맞춤설정하세요. 기본값을 사용하려면 비워 두세요.",
@@ -5759,7 +5759,7 @@
           "rejectionContentDescription": "예약 요청이 거부되면 고객에게 이메일이 전송됩니다. 가능한 이유를 설명할 수 있습니다.",
           "pickupReminderContent": "픽업 알림",
           "pickupReminderContentDescription": "대여 시작 하루 전에 알림 이메일이 발송되었습니다.",
-          "returnReminderContent": "반품 알림",
+          "returnReminderContent": "반납 알림",
           "returnReminderContentDescription": "렌탈 종료 하루 전에 알림 이메일이 발송되었습니다."
         },
         "subject": "이메일 제목",
@@ -5950,7 +5950,7 @@
               "description": "고객이 렌트품을 수령하기 전"
             },
             "reservation_reminder_return": {
-              "label": "반품 알림",
+              "label": "반납 알림",
               "description": "렌트 비용이 반납되기 전에"
             }
           }
@@ -5961,7 +5961,7 @@
           "lowCredits": "이번 달에는 {limit} SMS 중 {current}가 남아 있습니다.",
           "buyMore": "추가 SMS 구매",
           "quotaLabel": "SMS 크레딧",
-          "manage": "관리하다",
+          "manage": "관리",
           "noCreditsLeft": "남은 SMS 크레딧이 없습니다.",
           "noCreditsDescription": "고객에게 SMS를 보내려면 크레딧을 구매하세요.",
           "buyCredits": "크레딧 구매",
@@ -6001,7 +6001,7 @@
             "description": "픽업 날짜 이전에 전송됨"
           },
           "customer_reminder_return": {
-            "label": "반품 알림",
+            "label": "반납 알림",
             "description": "귀국일 이전에 발송됨"
           },
           "reminderDescription": "고객이 알림을 받는 시기와 방법을 구성하세요.",
@@ -6013,14 +6013,14 @@
         },
         "reminderTiming": {
           "pickupLabel": "픽업 알림 지연",
-          "returnLabel": "반품 알림 지연",
+          "returnLabel": "반납 알림 지연",
           "pickupDescription": "대여 시작까지의 시간",
           "returnDescription": "대여 종료까지 남은 시간",
           "hours": "{count,plural,other{# 시간} =1{1시간}}"
         },
         "adminReminderTiming": {
           "pickupLabel": "픽업 알림 지연",
-          "returnLabel": "반품 알림 지연",
+          "returnLabel": "반납 알림 지연",
           "pickupDescription": "픽업 전 알림 시간",
           "returnDescription": "귀국 전 알림 시간"
         },
@@ -6029,7 +6029,7 @@
           "per_reservation": "예약당 알림 1개",
           "daily_digest": "일일 요약",
           "per_reservationDescription": "각 픽업 및 반납 전에 별도의 알림을 받으세요.",
-          "daily_digestDescription": "그날의 모든 픽업 및 반품 목록을 매일 요약하여 받아보세요.",
+          "daily_digestDescription": "그날의 모든 픽업 및 반납 목록을 매일 요약하여 받아보세요.",
           "digestTimeLabel": "일일 요약 보내기",
           "digestTimeDescription": "다이제스트를 보낼 시간(스토어의 시간대)입니다."
         },
@@ -6738,8 +6738,8 @@
         "freeDeliveryThresholdDescription": "배송과 회수가 무료가 되는 주문 금액",
         "minimumOrderAmountForDelivery": "배송 가능 장소:",
         "minimumOrderAmountForDeliveryDescription": "대여 금액이 이보다 적으면 고객은 배송을 선택할 수 없습니다. 직접 만든 예약에는 적용되지 않습니다.",
-        "allowDifferentReturnAddress": "다른 반품 주소 허용",
-        "allowDifferentReturnAddressDescription": "고객이 장비 반품을 위해 다른 주소를 지정할 수 있도록 합니다.",
+        "allowDifferentReturnAddress": "다른 반납 주소 허용",
+        "allowDifferentReturnAddressDescription": "고객이 장비 반납을 위해 다른 주소를 지정할 수 있도록 합니다.",
         "multiLocationEnabled": "픽업 및 반납 위치 활성화",
         "multiLocationEnabledDescription": "고객이 장비 픽업 및 반납을 위해 구성된 위치를 선택할 수 있습니다. 재고는 매장 전체에서 공유됩니다.",
         "perProductDeliveryModeEnabled": "상품별 설정",
@@ -6803,7 +6803,7 @@
         "maxPhotosPerItemDescription": "검사하는 장비당 최대 사진 수(1~50장).",
         "saved": "검사 설정이 저장되었습니다.",
         "types": {
-          "departure": "출발",
+          "departure": "출고",
           "return": "반납"
         },
         "status": {
@@ -6823,7 +6823,7 @@
           "damaged": "손상됨"
         },
         "card": {
-          "departure": "출발",
+          "departure": "출고",
           "return": "반납",
           "notDone": "완료되지 않음",
           "photos": "{count,plural,one{# 사진} other{# 사진}}",
@@ -6833,8 +6833,8 @@
         },
         "wizard": {
           "title": "검사 - {type}",
-          "titleDeparture": "검사 - 출발",
-          "titleReturn": "검사 - 반품",
+          "titleDeparture": "검사 - 출고",
+          "titleReturn": "검사 - 반납",
           "step": "{total}의 {current} 단계",
           "step_overview": "개요",
           "step_items": "품목",
@@ -6844,8 +6844,8 @@
           "items": "품목",
           "summary": "요약",
           "signature": "서명",
-          "departureInspection": "출국심사",
-          "returnInspection": "반품 검사",
+          "departureInspection": "출고 점검",
+          "returnInspection": "반납 점검",
           "reservation": "예약",
           "defaultOkHint": "모든 품목은 기본적으로 OK입니다. 마모나 손상만 표시하고, 필요하면 사진과 메모를 추가하세요.",
           "allOk": "모두 괜찮아",
@@ -6882,10 +6882,10 @@
           "deletePhoto": "사진 삭제",
           "repairDowntime": {
             "title": "가동 중지 시간 수리",
-            "description": "반품 검사 결과 추적된 장치가 손상된 것으로 표시되었습니다. 무제한 수리 가동 중지 시간에 배치할 장치를 선택합니다.",
+            "description": "반납 점검 결과 추적 중인 장비가 손상된 것으로 표시되었습니다. 기한 없이 수리 중으로 둘 장비를 선택하세요.",
             "singleQuestion": "{identifier}에 대한 수리 중단 시간을 만드시겠습니까?",
             "multipleQuestion": "다음에 대한 수리 가동 중지 시간 생성 {count,plural,one{# 손상된 장치} other{# 손상된 유닛}}?",
-            "note": "반품 검사 - 예약 #{reservationNumber}",
+            "note": "반납 점검 - 예약 #{reservationNumber}",
             "noneSelected": "단위를 하나 이상 선택하세요.",
             "createdToast": "{count,plural,one{수리 가동 중지 시간 발생} other{수리 가동 중지 시간 발생}}",
             "conflictsToast": "충돌이 감지되었습니다. 제품 페이지에서 충돌을 관리하세요.",
@@ -6955,10 +6955,10 @@
           "startDeparture": "출고 점검 하기",
           "startReturn": "반납 점검 하기",
           "title": "비교",
-          "departure": "출발",
+          "departure": "출고",
           "return": "반납",
-          "noDepartureInspection": "출국 심사 없음",
-          "noReturnInspection": "반품검사 없음",
+          "noDepartureInspection": "출고 점검 없음",
+          "noReturnInspection": "반납 점검 없음",
           "noPhotos": "사진 없음",
           "changes": "변경 사항이 감지되었습니다."
         },
@@ -6987,8 +6987,8 @@
           "generic": "일반"
         },
         "smartActions": {
-          "departureInspectionTitle": "출국심사",
-          "returnInspectionTitle": "반품 검사",
+          "departureInspectionTitle": "출고 점검",
+          "returnInspectionTitle": "반납 점검",
           "inspectionRequiredDescription": "진행 전 점검이 필요합니다.",
           "inspectionRecommendedDescription": "검사를 수행하는 것이 좋습니다.",
           "departureInspectionBenefit": "고객에게 장비를 전달하기 전에 장비 상태를 문서화하십시오.",
@@ -7785,7 +7785,7 @@
       },
       "reservationPreparation": {
         "title": "예약 준비",
-        "description": "팀이 수령 전에 확정된 예약을 준비 완료로 표시하고, 오늘의 출발에서 어떤 예약이 준비되었는지 확인할 수 있습니다.",
+        "description": "팀이 수령 전에 확정된 예약을 준비 완료로 표시하고, 오늘의 출고에서 어떤 예약이 준비되었는지 확인할 수 있습니다.",
         "enabled": "준비 상태 추적",
         "enabledDescription": "확정된 예약에 \"준비 완료\" 표시를 추가합니다. 품목, 장치, 날짜 또는 필수 정보를 변경하면 표시가 해제됩니다. 끄면 표시가 숨겨지고 기록된 내용은 유지됩니다."
       },
@@ -8344,11 +8344,11 @@
         "upgrade": "업그레이드"
       },
       "suggestions": {
-        "reservations": "오늘 픽업이나 반품이 예정되어 있나요?",
+        "reservations": "오늘 픽업이나 반납이 예정되어 있나요?",
         "stats": "이번달 매출과 인기상품을 보여주세요",
         "products": "가장 많이 렌탈되는 제품은 무엇인가요?",
         "customers": "이번 달 신규 고객은 몇 명인가요?",
-        "overdue": "반품 기한이 지난 것이 있나요?",
+        "overdue": "반납 기한이 지난 것이 있나요?",
         "pending": "확인 대기 중인 예약 표시"
       },
       "approval": {
@@ -8559,7 +8559,7 @@
         },
         "reservations-unified-views": {
           "title": "이제 달력에 예약이 표시됩니다",
-          "description": "이제 달력에서 예약 페이지가 열립니다. 페이지 변경 없이 한 주에서 다음 주까지 계속 스크롤되며, 마우스를 올리면 전체 예약 정보가 표시됩니다. 목록과 제품별 계획은 한 번의 클릭으로 확인할 수 있습니다."
+          "description": "이제 달력에서 예약 페이지가 열립니다. 페이지 변경 없이 한 주에서 다음 주까지 계속 스크롤되며, 마우스를 올리면 전체 예약 정보가 표시됩니다. 목록과 제품별 일정은 한 번의 클릭으로 확인할 수 있습니다."
         },
         "product-creation-flow-redesign": {
           "title": "한 페이지로 제품이 활성화됩니다.",
@@ -9903,16 +9903,16 @@
       "deliveryAddress": "배송 주소",
       "deliveryAddressPlaceholder": "배송주소를 입력하세요...",
       "outboundAddressPlaceholder": "배송주소를 입력하세요...",
-      "returnAddressPlaceholder": "반품 주소를 입력하세요...",
+      "returnAddressPlaceholder": "반납 주소를 입력하세요...",
       "deliveryDistance": "거리",
       "deliveryFee": "배송비",
       "legFee": "수수료",
       "totalDeliveryFee": "총 배송비",
       "free": "무료",
       "deliveryTooFar": "죄송합니다. {maxKm}km 이상은 배송되지 않습니다.",
-      "differentReturnAddress": "다른 반품 주소",
+      "differentReturnAddress": "다른 반납 주소",
       "differentReturnAddressDescription": "장비는 다른 주소에서 픽업됩니다.",
-      "returnAddress": "반품 주소",
+      "returnAddress": "반납 주소",
       "returnDistance": "복귀 거리",
       "returnTooFar": "죄송합니다. 반송 주소가 {maxKm}km를 벗어났습니다.",
       "contactDescription": "귀하에게 연락하려면 이 정보가 필요합니다.",
@@ -10179,7 +10179,7 @@
       "pickupAndReturnLabel": "매장 픽업 및 반납",
       "deliveryFeeLabel": "배송비",
       "free": "무료",
-      "returnAddressLabel": "반품 주소",
+      "returnAddressLabel": "반납 주소",
       "discountLabel": "프로모션 할인",
       "stepRequest3Delivery": "승인되면 예정된 날짜에 장비가 배송됩니다",
       "stepPayment2Delivery": "장비는 시작일에 배송됩니다"
@@ -10484,7 +10484,7 @@
         "extension_confirmed": "임대 연장",
         "return_date_requested": "귀국 날짜 변경 요청",
         "inspection_departure_completed": "픽업상태 보고 완료",
-        "inspection_return_completed": "반품조건 신고 완료",
+        "inspection_return_completed": "반납 상태 보고서 완료",
         "inspection_damage_detected": "상태 보고서에 명시된 손상",
         "inspection_signed": "상태 보고서 서명됨",
         "stripe_refund_count": "이 결제에 대해 Stripe가 집계한 환불: {amount}"
@@ -10492,7 +10492,7 @@
       "inspections": {
         "title": "상태 보고서",
         "departure": "픽업상태 보고",
-        "return": "반품 상태 보고서",
+        "return": "반납 상태 보고서",
         "completed": "{date}에서 완료됨",
         "signed": "{date}에 서명됨",
         "photoCount": "{count,plural,one{# 사진} other{# 사진}}",
@@ -10608,10 +10608,10 @@
         "title": "귀국일 변경",
         "description": "시간이 더 필요하거나 일찍 돌아가고 싶으신가요? 새로운 날짜를 요청하세요. 렌트 업체가 이를 승인해야 하며 가격을 조정할 수 있습니다.",
         "open": "변경 요청",
-        "newEnd": "반품요청",
+        "newEnd": "희망 반납일",
         "timezone": "매장 시간대: {timezone}",
         "reason": "이유(선택사항)",
-        "error": "요청을 저장할 수 없습니다. 픽업 후 미래 날짜를 선택하고 현재 반품 날짜와 다른 날짜를 선택한 후 다시 시도하세요.",
+        "error": "요청을 저장할 수 없습니다. 픽업 후 미래 날짜를 선택하고 현재 반납 날짜와 다른 날짜를 선택한 후 다시 시도하세요.",
         "sending": "보내는 중…",
         "submit": "요청 보내기",
         "close": "닫기",
@@ -11571,7 +11571,7 @@
     "createReservationError": "예약 생성 오류",
     "businessHoursViolation": "선택한 시간은 매장 영업시간 외입니다.",
     "returnAddressInvalid": "반송 주소 좌표가 잘못되었습니다.",
-    "returnAddressRequired": "올바른 반품 주소를 입력하세요.",
+    "returnAddressRequired": "올바른 반납 주소를 입력하세요.",
     "returnAddressTooFar": "반송 주소가 너무 멀습니다(최대 {maxKm}km).",
     "advanceNoticeViolation": "최소 {duration} 사전 예약 필수",
     "noReservationsWithEmail": "이 이메일에는 예약이 없습니다.",

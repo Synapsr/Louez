@@ -735,12 +735,12 @@
     "sidebar": {
       "catalog": "カタログ",
       "analytics": "分析",
-      "manage": "管理する",
+      "manage": "管理",
       "dashboard": "ダッシュボード",
       "viewStore": "ストアを見る",
       "viewOnReeent": "私のReeentページを見る",
       "openStorefront": "私のサイト",
-      "openReeentListing": "私のページを再生",
+      "openReeentListing": "私のreeentページ",
       "newReservation": "新規予約",
       "reservationLimitReached": "限界に達しました",
       "help": "ヘルプ",
@@ -1104,7 +1104,7 @@
           "title": "ページセクション",
           "description": "ホームページのカタログの後のオプションのブロック。",
           "reassurance": "安心ライン",
-          "reassuranceDescription": "確認、安全な支払い、集荷または配達、検索中。",
+          "reassuranceDescription": "確認、安全な支払い、受け取りまたは配達、検索中。",
           "reviews": "Googleのレビュー",
           "reviewsDescription": "レビュー ブースターが設定されると、ヘッダーとレビュー セクションの評価が表示されます。",
           "map": "住所と地図",
@@ -1314,8 +1314,8 @@
         "products": "商品",
         "customers": "お客様",
         "drafts": "{count,plural,one{# ドラフト} other{# 下書き}}",
-        "todaysDepartures": "本日の出発",
-        "todaysReturns": "今日の返品",
+        "todaysDepartures": "本日の貸出",
+        "todaysReturns": "本日の返却",
         "pendingRequests": "保留中のリクエスト",
         "monthlyRevenue": "毎月の領収書",
         "totalReservations": "予約",
@@ -1326,12 +1326,12 @@
         "completed": "{count,plural,one{# 完了しました} other{# 完了しました}}"
       },
       "activity": {
-        "departures": "本日の出発",
+        "departures": "本日の貸出",
         "departuresDescription": "本日お渡しのご予約",
-        "returns": "今日の返品",
+        "returns": "本日の返却",
         "returnsDescription": "本日予約受付中",
         "noDepartures": "本日は引き継ぎの予定はありません",
-        "noReturns": "今日は返品の予定はありません",
+        "noReturns": "本日の返却予定はありません",
         "noActivityTitle": "静かな日",
         "noActivityDescription": "本日は運行予定はありません",
         "overdue": "期限を過ぎました",
@@ -2808,7 +2808,7 @@
         "point": {
           "quoted": "「{text}」",
           "stockUnchecked": "在庫未確認",
-          "stockUncheckedDetail": "プランニングで確認してください",
+          "stockUncheckedDetail": "スケジュールで確認してください",
           "stockShort": "{count, plural, other {この期間に#行が在庫不足}}",
           "stockBuffer": "{minutes}分のバッファなしでのみ収まります",
           "stockLine": "{line} · 依頼{requested}、空き{available}",
@@ -2866,7 +2866,7 @@
           "release": "解除",
           "requestDeposit": "保証金を依頼",
           "review": "確認",
-          "seePlanning": "プランニングを見る",
+          "seePlanning": "スケジュールを見る",
           "start": "開始",
           "view": "表示",
           "resume": "再開"
@@ -3074,7 +3074,7 @@
       "history": "歴史",
       "reservationCreated": "予約が作成されました",
       "itemsPickedUp": "拾ったアイテム",
-      "itemsReturned": "返品された商品",
+      "itemsReturned": "返却済みの商品",
       "payments": "支払い",
       "noPayments": "支払いは記録されていません",
       "paymentType": "種類",
@@ -3170,7 +3170,7 @@
         "completed": "完了",
         "cancelled": "キャンセルされました",
         "rejected": "拒否されました",
-        "quote": "引用",
+        "quote": "見積もり",
         "declined": "見積は却下されました"
       },
       "filters": {
@@ -3621,7 +3621,7 @@
         "rejected": "予約が拒否されました",
         "cancelled": "予約がキャンセルされました",
         "picked_up": "拾ったアイテム",
-        "returned": "返品された商品",
+        "returned": "返却済みの商品",
         "note_updated": "ノートが更新されました",
         "payment_added": "支払いが追加されました",
         "payment_updated": "支払いが更新されました",
@@ -3823,7 +3823,7 @@
         "unpaid": "未払い",
         "partial": "部分的",
         "collected": "集めた",
-        "returned": "返されました",
+        "returned": "返還済み",
         "toReturn": "戻る",
         "record": "記録",
         "return": "返却",
@@ -3841,7 +3841,7 @@
         "method": "お支払い方法",
         "notes": "注意事項",
         "notesPlaceholder": "小切手番号、転送リファレンス...",
-        "returnNotesPlaceholder": "返品理由（一部または全額）...",
+        "returnNotesPlaceholder": "返還理由（一部または全額）...",
         "damageAmount": "ダメージ量",
         "damageDescription": "ダメージの説明",
         "damageNotesPlaceholder": "観察されたダメージを説明してください...",
@@ -3853,7 +3853,7 @@
         "depositCollected": "保証金受領済み",
         "alreadyReturned": "すでに返却済み",
         "damagesDeducted": "控除される損害賠償額",
-        "suggestedReturn": "返品の提案",
+        "suggestedReturn": "返還額の目安",
         "maxReturnable": "返却可能な最大値",
         "history": "支払い履歴",
         "recorded": "支払いが記録されました",
@@ -4168,7 +4168,7 @@
         "label": "ビューモード",
         "list": "リスト",
         "calendar": "カレンダー",
-        "planning": "企画"
+        "planning": "スケジュール"
       },
       "displayCards": "カードビュー",
       "displayTable": "テーブルビュー",
@@ -4484,14 +4484,14 @@
         "completed": "完了",
         "cancelled": "キャンセルされました",
         "rejected": "拒否されました",
-        "quote": "引用",
+        "quote": "見積もり",
         "declined": "見積は却下されました"
       },
       "logistics": {
-        "legend": "配送・お客様への返品",
+        "legend": "配送・お客様の返却",
         "delivery": "配送",
-        "return": "顧客の返品",
-        "deliveryAndReturn": "配送+顧客返品",
+        "return": "お客様の返却",
+        "deliveryAndReturn": "配送+お客様の返却",
         "deliveryLocation": "配達場所",
         "returnLocation": "収集場所"
       },
@@ -4525,8 +4525,8 @@
         "rangeLabel": "表示期間",
         "operationFilter": "本日の運用で絞り込む",
         "allOperations": "すべての操作",
-        "todaysDepartures": "本日の出発",
-        "todaysReturns": "今日の返品",
+        "todaysDepartures": "本日の貸出",
+        "todaysReturns": "本日の返却",
         "showAll": "すべて表示",
         "retry": "再試行",
         "loadingReservations": "予約を読み込んでいます…",
@@ -4574,7 +4574,7 @@
           "recommended": "おすすめ",
           "connected": "接続済み",
           "connect": "接続する",
-          "manage": "管理する",
+          "manage": "管理",
           "help": "自動同期: 色、プライベート可視性、可用性、自動再試行。最も信頼できるオプションです。"
         },
         "subscribe": {
@@ -5697,7 +5697,7 @@
         "leadTime": "最低限の通知",
         "leadTimeHelp": "最初に利用可能な日付までの時間",
         "turnoverBuffer": "予約間のバッファ",
-        "turnoverBufferDescription": "返品のたびに在庫が再び利用可能になるまでの時間が追加されます。",
+        "turnoverBufferDescription": "返却のたびに、在庫が再び利用可能になるまでに追加される時間です。",
         "turnoverBufferHelp": "このバッファは可用性をブロックするだけです。レンタル期間や料金は変わりません。",
         "durationUnit": {
           "day": "数日で",
@@ -5944,7 +5944,7 @@
           },
           "reminder": {
             "title": "自動リマインダー",
-            "description": "集荷と返却の前に通知を受け取る",
+            "description": "受け取りと返却の前に通知を受け取る",
             "reservation_reminder_pickup": {
               "label": "ピックアップリマインダー",
               "description": "顧客がレンタル品を受け取る前に"
@@ -5961,7 +5961,7 @@
           "lowCredits": "今月は {limit} SMS のうち {current} が残っています。",
           "buyMore": "SMS をさらに購入する",
           "quotaLabel": "SMS クレジット",
-          "manage": "管理する",
+          "manage": "管理",
           "noCreditsLeft": "SMS クレジットが残っていない",
           "noCreditsDescription": "クレジットを購入して顧客に SMS を送信する",
           "buyCredits": "クレジットを購入する",
@@ -5998,7 +5998,7 @@
           },
           "customer_reminder_pickup": {
             "label": "ピックアップリマインダー",
-            "description": "集荷日より前に送信"
+            "description": "受け取り日より前に送信"
           },
           "customer_reminder_return": {
             "label": "返却リマインダー",
@@ -6013,14 +6013,14 @@
         },
         "reminderTiming": {
           "pickupLabel": "ピックアップリマインダーの遅延",
-          "returnLabel": "返品リマインダーの遅延",
+          "returnLabel": "返却リマインダーの遅延",
           "pickupDescription": "レンタル開始までの時間",
           "returnDescription": "レンタル終了までの時間",
           "hours": "{count,plural,other{# 時間} =1{1時間}}"
         },
         "adminReminderTiming": {
           "pickupLabel": "ピックアップリマインダーの遅延",
-          "returnLabel": "返品リマインダーの遅延",
+          "returnLabel": "返却リマインダーの遅延",
           "pickupDescription": "お迎えまでの時間にアラートを送信する",
           "returnDescription": "警告が返されるまでの時間"
         },
@@ -6029,7 +6029,7 @@
           "per_reservation": "予約ごとに 1 つのリマインダー",
           "daily_digest": "毎日のまとめ",
           "per_reservationDescription": "受け取りと返却の前に個別のリマインダーを受け取ります。",
-          "daily_digestDescription": "その日のすべての集荷と返品をリストした概要を毎日 1 つ取得します。",
+          "daily_digestDescription": "その日のすべての受け取りと返却をまとめた概要を毎日1通受け取ります。",
           "digestTimeLabel": "毎日の概要を次のアドレスに送信します",
           "digestTimeDescription": "ダイジェストを送信する時刻 (ストアのタイムゾーン)。"
         },
@@ -6803,7 +6803,7 @@
         "maxPhotosPerItemDescription": "検査する機器1台あたりの写真の上限（1〜50枚）。",
         "saved": "検査設定が保存されました",
         "types": {
-          "departure": "出発",
+          "departure": "貸出",
           "return": "返却"
         },
         "status": {
@@ -6823,7 +6823,7 @@
           "damaged": "破損した"
         },
         "card": {
-          "departure": "出発",
+          "departure": "貸出",
           "return": "返却",
           "notDone": "未完了",
           "photos": "{count,plural,one{# 写真} other{# 写真}}",
@@ -6833,7 +6833,7 @@
         },
         "wizard": {
           "title": "検査 - {type}",
-          "titleDeparture": "検査～出発",
+          "titleDeparture": "検査 - 貸出",
           "titleReturn": "検査 - 返却",
           "step": "{current}/{total}のステップ",
           "step_overview": "概要",
@@ -6844,8 +6844,8 @@
           "items": "アイテム",
           "summary": "概要",
           "signature": "署名",
-          "departureInspection": "出国検査",
-          "returnInspection": "返品検査",
+          "departureInspection": "貸出時の点検",
+          "returnInspection": "返却時の点検",
           "reservation": "予約",
           "defaultOkHint": "すべての品目は初期状態で OK です。摩耗や損傷がある場合のみ、必要に応じて写真とメモを添えて記録してください。",
           "allOk": "すべてOK",
@@ -6882,7 +6882,7 @@
           "deletePhoto": "写真を削除",
           "repairDowntime": {
             "title": "修理のダウンタイム",
-            "description": "返品検査では追跡ユニットに損傷があるとマークされました。無制限の修復ダウンタイムに置くユニットを選択します。",
+            "description": "返却時の点検で、追跡ユニットに損傷があると記録されました。期限なしの修理停止にするユニットを選択してください。",
             "singleQuestion": "{identifier} の修復ダウンタイムを作成しますか?",
             "multipleQuestion": "修復ダウンタイムを作成する {count,plural,one{# 破損したユニット} other{# 損傷したユニット}}?",
             "note": "返却検査 - 予約 #{reservationNumber}",
@@ -6952,13 +6952,13 @@
         "comparison": {
           "items": "アイテム",
           "sideBySide": "並べて表示",
-          "startDeparture": "出発時の点検を行う",
+          "startDeparture": "貸出時の点検を行う",
           "startReturn": "返却時の点検を行う",
           "title": "比較",
-          "departure": "出発",
+          "departure": "貸出",
           "return": "返却",
-          "noDepartureInspection": "出国検査なし",
-          "noReturnInspection": "返品検査なし",
+          "noDepartureInspection": "貸出時の点検なし",
+          "noReturnInspection": "返却時の点検なし",
           "noPhotos": "写真はありません",
           "changes": "検出された変更"
         },
@@ -6987,8 +6987,8 @@
           "generic": "ジェネリック"
         },
         "smartActions": {
-          "departureInspectionTitle": "出国検査",
-          "returnInspectionTitle": "返品検査",
+          "departureInspectionTitle": "貸出時の点検",
+          "returnInspectionTitle": "返却時の点検",
           "inspectionRequiredDescription": "続行する前に検査が必要です。",
           "inspectionRecommendedDescription": "検査の実施をお勧めします。",
           "departureInspectionBenefit": "顧客に引き渡す前に機器の状態を文書化する",
@@ -7785,7 +7785,7 @@
       },
       "reservationPreparation": {
         "title": "予約の準備",
-        "description": "チームは受け取り前に確定済みの予約を準備済みにでき、本日の出発でどれが準備できているかを確認できます。",
+        "description": "チームは受け取り前に確定済みの予約を準備済みにでき、本日の貸出でどれが準備できているかを確認できます。",
         "enabled": "準備状況を管理する",
         "enabledDescription": "確定済みの予約に「準備済み」の印を付けられます。アイテム、ユニット、日付、必須情報を変更すると印は外れます。無効にすると印は非表示になり、記録された内容は保持されます。"
       },
@@ -8344,7 +8344,7 @@
         "upgrade": "アップグレード"
       },
       "suggestions": {
-        "reservations": "今日、集荷または返却の予定はありますか?",
+        "reservations": "今日、受け取りまたは返却の予定はありますか?",
         "stats": "今月の収益と人気の製品を表示します",
         "products": "最も多くレンタルされている製品は何ですか?",
         "customers": "今月の新規顧客は何人ですか?",
@@ -8559,7 +8559,7 @@
         },
         "reservations-unified-views": {
           "title": "カレンダーでご予約が開始されました",
-          "description": "カレンダー上に予約ページが開きます。ページを変更することなく、ある週から次の週まで継続的にスクロールし、ホバーすると予約全体が表示されます。リストと製品ごとの計画は、ワンクリックで実行できます。"
+          "description": "予約ページはカレンダー表示で開くようになりました。ページを切り替えずに週から週へ続けてスクロールでき、カーソルを合わせると予約の内容がすべて表示されます。リストと商品ごとのスケジュールにもワンクリックで移動できます。"
         },
         "product-creation-flow-redesign": {
           "title": "たった 1 ページで製品が公開されます",
@@ -10258,7 +10258,7 @@
     "account": {
       "communications": {
         "title": "コミュニケーション",
-        "description": "レンタル会社が提供する場合、集荷と返却のリマインダーを受け取る方法を選択します。",
+        "description": "レンタル会社が提供する場合、受け取りと返却のリマインダーを受け取る方法を選択します。",
         "email": "電子メールでリマインダーを受け取る",
         "sms": "SMSでリマインダーを受け取る",
         "essential": "これらの設定はリマインダーにのみ適用されます。サインインと予約の更新 (確認、拒否、支払い、または重要な変更) は引き続き送信されます。"
@@ -10352,7 +10352,7 @@
         "cancelledDescription": "この予約はキャンセルされました",
         "rejected": "拒否されました",
         "rejectedDescription": "このリクエストは拒否されました",
-        "quote": "引用",
+        "quote": "見積もり",
         "quoteDescription": "見積書が送られてきました。受け入れるか拒否するか。",
         "declined": "拒否されました",
         "declinedDescription": "この見積もりを拒否しました",
@@ -10443,12 +10443,12 @@
             "description": "ストアは、{date} で {amount} のデポジット ({method}) を受け取りました。機器返却時に返却いたします。"
           },
           "returned": {
-            "badge": "返されました",
+            "badge": "返還済み",
             "title": "保証金返金済み",
             "description": "{amount} のデポジットは、{date} に返金されました。"
           },
           "partially_returned": {
-            "badge": "一部返品",
+            "badge": "一部返還",
             "title": "デポジット一部返還",
             "description": "{amount} のデポジットのうち {returned} は、{date} に返金されました。"
           }
@@ -10483,8 +10483,8 @@
         "modified": "店舗側による予約変更",
         "extension_confirmed": "レンタル延長",
         "return_date_requested": "返却日変更リクエスト",
-        "inspection_departure_completed": "集荷状況レポート完了",
-        "inspection_return_completed": "返品条件レポート完了",
+        "inspection_departure_completed": "受け取り状況レポート完了",
+        "inspection_return_completed": "返却時の状態報告が完了しました",
         "inspection_damage_detected": "コンディションレポートに記載されたダメージ",
         "inspection_signed": "状態報告書に署名",
         "stripe_refund_count": "この支払いについてStripeが計上した返金：{amount}"
@@ -10492,7 +10492,7 @@
       "inspections": {
         "title": "状態レポート",
         "departure": "ピックアップ状況レポート",
-        "return": "返品条件レポート",
+        "return": "返却時の状態報告",
         "completed": "{date} で完了",
         "signed": "{date} で署名されました",
         "photoCount": "{count,plural,one{# 写真} other{# 写真}}",
@@ -10608,10 +10608,10 @@
         "title": "返却日の変更",
         "description": "もっと時間が必要ですか、それとも早く帰りたいですか?新しい日付をリクエストしてください。レンタルプロバイダーはそれを承認する必要があり、価格を調整する場合があります。",
         "open": "変更をリクエストする",
-        "newEnd": "返品要求",
+        "newEnd": "希望返却日",
         "timezone": "ストアのタイムゾーン: {timezone}",
         "reason": "理由（任意）",
-        "error": "リクエストを保存できませんでした。集荷後、現在の返却日とは異なる将来の日付を選択して、もう一度お試しください。",
+        "error": "リクエストを保存できませんでした。受け取り後、現在の返却日とは異なる将来の日付を選択して、もう一度お試しください。",
         "sending": "送信中…",
         "submit": "リクエストの送信",
         "close": "閉じる",

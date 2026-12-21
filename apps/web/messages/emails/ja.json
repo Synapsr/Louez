@@ -98,7 +98,7 @@
     "contactForAlternative": "詳細について、またはお客様に合った代替品をお探しの場合は、お問い合わせください。"
   },
   "quoteSent": {
-    "subject": "引用 #{number}",
+    "subject": "見積もり #{number}",
     "title": "見積書を受け取りました",
     "body": "{store} から予約 #{number} の見積もりが送信されました。",
     "viewQuote": "見積書を見る",
@@ -108,7 +108,7 @@
     "subject": "リマインダー: レンタルは明日から始まります。",
     "title": "明日からレンタル開始です！",
     "body": "これはご予約 #{number} のリマインダーです。",
-    "scheduledPickup": "予定された集荷",
+    "scheduledPickup": "受け取り予定",
     "dontForget": "忘れないでください:",
     "bringId": "有効なID",
     "bringConfirmation": "ご予約確認書",
@@ -128,7 +128,7 @@
     "subject": "今後の受け取り: 予約 #{number}",
     "title": "今後の装備ピックアップ",
     "body": "予約 #{number} のピックアップが近づいています。ここで詳細を説明しますので、装備を準備してください。",
-    "scheduledPickup": "予定された集荷",
+    "scheduledPickup": "受け取り予定",
     "customer": "顧客:",
     "email": "電子メール:",
     "phone": "電話番号:",
@@ -137,9 +137,9 @@
     "connectToManage": "この予約を管理するには、ダッシュボードにログインしてください。"
   },
   "reminderReturnAdmin": {
-    "subject": "今後の返品: 予約 #{number}",
+    "subject": "返却予定: 予約 #{number}",
     "title": "今後の装備返却予定",
-    "body": "予約 #{number} の返品が近づいています。機器を受け取る準備ができるよう、詳細を以下に示します。",
+    "body": "予約 #{number} の返却が近づいています。機材の受け入れ準備ができるよう、詳細をお知らせします。",
     "scheduledReturn": "予定された帰国",
     "customer": "顧客:",
     "email": "電子メール:",
@@ -153,7 +153,7 @@
     "title": "今日のスケジュール",
     "body": "今日{storeName}で何が起こっているかをご紹介します。",
     "pickupsTitle": "ピックアップ ({count})",
-    "returnsTitle": "返品 ({count})",
+    "returnsTitle": "返却 ({count})",
     "viewCalendar": "カレンダーを見る",
     "connectToManage": "ダッシュボードにログインして 1 日を管理します。"
   },

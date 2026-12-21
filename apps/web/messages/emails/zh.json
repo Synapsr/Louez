@@ -34,8 +34,8 @@
     "timezone": "时区：{timezone}",
     "address": "地址",
     "pickupAddress": "取货地址",
-    "returnAddress": "退货地址",
-    "pickupAndReturnAddress": "取货和退货地址",
+    "returnAddress": "归还地址",
+    "pickupAndReturnAddress": "取货和归还地址",
     "deliveryAddress": "配送地址",
     "collectionAddress": "上门取回地址",
     "deliveryAndCollectionAddress": "配送及取回地址",
@@ -74,17 +74,17 @@
     "signContract": "签订合同"
   },
   "requestReceived": {
-    "subject": "收到预订请求#{number}",
-    "title": "收到请求",
-    "body": "我们已收到您的预订请求。",
-    "review": "我们的团队正在审核您的请求，并将很快回复您。",
+    "subject": "已收到预订申请 #{number}",
+    "title": "已收到申请",
+    "body": "我们已收到您的预订申请。",
+    "review": "我们的团队正在审核您的申请，并将尽快回复您。",
     "confirmation": "一旦您的预订得到验证，您将收到一封确认电子邮件。",
     "seeYouSoon": "很快再见，"
   },
   "requestAccepted": {
-    "subject": "您的请求#{number} 已被接受！",
-    "title": "请求已接受！",
-    "body": "好消息！您的预订请求#{number} 已被接受。",
+    "subject": "您的预订申请 #{number} 已通过！",
+    "title": "申请已通过！",
+    "body": "好消息！您的预订申请 #{number} 已通过。",
     "proceedPayment": "继续付款",
     "legalAcceptance": "您的预订验证即表示您接受租赁合同以及条款和条件。",
     "contractAvailable": "查看与您的预订相关的租赁合同。",
@@ -92,9 +92,9 @@
     "viewTerms": "查看条款和条件"
   },
   "requestRejected": {
-    "subject": "预订请求#{number}",
-    "title": "请求未被接受",
-    "body": "很抱歉，您的预订请求#{number} 无法被接受。",
+    "subject": "预订申请 #{number}",
+    "title": "申请未通过",
+    "body": "很抱歉，您的预订申请 #{number} 未能通过。",
     "contactForAlternative": "请联系我们了解更多信息或寻找可能适合您的替代方案。"
   },
   "quoteSent": {
@@ -108,19 +108,19 @@
     "subject": "提醒：您的租赁明天开始！",
     "title": "您的租赁明天开始！",
     "body": "这是您的预订提醒#{number}。",
-    "scheduledPickup": "预约取件",
+    "scheduledPickup": "预约取货",
     "dontForget": "不要忘记：",
     "bringId": "有效身份证件",
     "bringConfirmation": "您的预订确认",
     "seeTomorrow": "明天见！",
-    "contractSignature": "您的租赁合同尚未签署。请在取件前在线签署。",
+    "contractSignature": "您的租赁合同尚未签署。请在取货前在线签署。",
     "signContract": "签署合同"
   },
   "reminderReturn": {
     "subject": "提醒：{date} 上的设备归还",
     "title": "记得归还你的装备",
-    "body": "这是您的预订提醒#{number}。设备返还计划为{date}。",
-    "scheduledReturn": "预定返回",
+    "body": "这是您预订 #{number} 的提醒。设备计划于 {date} 归还。",
+    "scheduledReturn": "预定归还",
     "returnInfo": "请完好无损地退回设备。押金经核实后将退还。",
     "thanks": "感谢您的信任！"
   },
@@ -128,7 +128,7 @@
     "subject": "即将取货：预订#{number}",
     "title": "即将进行的设备拾取",
     "body": "即将有接送服务供预订#{number}。以下是详细信息，以便您准备好设备。",
-    "scheduledPickup": "预约取件",
+    "scheduledPickup": "预约取货",
     "customer": "客户：",
     "email": "电子邮件：",
     "phone": "电话：",
@@ -137,10 +137,10 @@
     "connectToManage": "登录您的仪表板来管理此预订。"
   },
   "reminderReturnAdmin": {
-    "subject": "即将返回：预订#{number}",
-    "title": "即将返还的设备",
-    "body": "预订#{number} 即将退货。以下是详细信息，以便您准备接收设备。",
-    "scheduledReturn": "预定返回",
+    "subject": "即将归还：预订 #{number}",
+    "title": "即将归还的设备",
+    "body": "预订#{number} 即将归还。以下是详细信息，以便您准备接收设备。",
+    "scheduledReturn": "预定归还",
     "customer": "客户：",
     "email": "电子邮件：",
     "phone": "电话：",
@@ -153,7 +153,7 @@
     "title": "今天的日程",
     "body": "这是今天 {storeName} 发生的事情。",
     "pickupsTitle": "拾音器 ({count})",
-    "returnsTitle": "返回 ({count})",
+    "returnsTitle": "归还 ({count})",
     "viewCalendar": "查看日历",
     "connectToManage": "登录您的仪表板来管理您的一天。"
   },
@@ -167,16 +167,16 @@
     "smsReview": "您的评论很重要："
   },
   "newRequestLandlord": {
-    "subject": "新的预订请求#{number}",
-    "title": "新的预订请求",
-    "body": "您收到了关于 {storeName} 的新请求。",
+    "subject": "新的预订申请 #{number}",
+    "title": "新的预订申请",
+    "body": "您在 {storeName} 收到了一条新的预订申请。",
     "customer": "客户：",
     "email": "电子邮件：",
     "period": "期间：",
     "amount": "金额：",
     "notes": "客户留言",
-    "viewRequest": "查看请求",
-    "connectToManage": "登录到您的仪表板以接受或拒绝此请求。"
+    "viewRequest": "查看申请",
+    "connectToManage": "登录您的后台以接受或拒绝此申请。"
   },
   "paymentAdmin": {
     "customer": "客户",
@@ -217,7 +217,7 @@
       "body": "客户已确认 {storeName} 上的预订 #{number}。"
     },
     "cancelled": {
-      "subject": "请求 #{number} 已被客户取消",
+      "subject": "申请 #{number} 已被客户取消",
       "title": "客户已取消",
       "body": "客户已取消 {storeName} 上的预订 #{number}。"
     },
@@ -388,15 +388,15 @@
     "payPromptly": "请在您方便的时候尽早进行付款。"
   },
   "depositAuthorizationRequest": {
-    "subject": "预订存款授权#{number}",
-    "title": "需要存款授权",
-    "body": "{storeName} 正在请求为您的预订 #{number} 提供 {amount} 存款授权。",
+    "subject": "预订 #{number} 的押金预授权",
+    "title": "需要押金预授权",
+    "body": "{storeName} 请求为您的预订 #{number} 进行 {amount} 的押金预授权。",
     "howItWorks": "它是如何运作的",
-    "step1": "您授权您卡上的存款金额",
+    "step1": "您在银行卡上授权押金金额",
     "step2": "金额暂时保留（不收取费用）",
     "step3": "租赁结束，授权自动解除",
     "step4": "如有损坏，可能会收取部分或全部费用",
-    "authorizeNow": "授权存款",
+    "authorizeNow": "授权押金",
     "linkFallback": "或者将此链接复制到您的浏览器中：",
     "securePayment": "此授权由 Stripe 保护。该金额不会立即收取。"
   },
@@ -415,7 +415,7 @@
     "title": "您的租赁合同",
     "body": "这是您预订的租赁合同#{number}。",
     "downloadContract": "下载合同",
-    "signBody": "这是您预订 #{number} 的租赁合同。请在取件前在线阅读并签署。",
+    "signBody": "这是您预订 #{number} 的租赁合同。请在取货前在线阅读并签署。",
     "signContract": "签署合同"
   },
   "customMessage": {

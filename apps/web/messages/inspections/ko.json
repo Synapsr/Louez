@@ -1,7 +1,7 @@
 {
   "documentType": {
-    "departure": "검사 보고서 - 출발",
-    "return": "검사 보고서 - 반품"
+    "departure": "검사 보고서 - 출고",
+    "return": "검사 보고서 - 반납"
   },
   "documentNumber": "번호 {number}",
   "reservationNumber": "예약 #{number}",

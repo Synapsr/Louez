@@ -34,7 +34,7 @@
     "timezone": "시간대: {timezone}",
     "address": "주소",
     "pickupAddress": "픽업 주소",
-    "returnAddress": "반품 주소",
+    "returnAddress": "반납 주소",
     "pickupAndReturnAddress": "픽업 및 반납 주소",
     "deliveryAddress": "배송 주소",
     "collectionAddress": "회수 주소",
@@ -137,9 +137,9 @@
     "connectToManage": "이 예약을 관리하려면 대시보드에 로그인하세요."
   },
   "reminderReturnAdmin": {
-    "subject": "반품 예정: 예약 #{number}",
+    "subject": "반납 예정: 예약 #{number}",
     "title": "장비 반납 예정",
-    "body": "예약 #{number}에 대한 반품이 예정되어 있습니다. 장비 수령을 준비할 수 있도록 자세한 내용은 다음과 같습니다.",
+    "body": "예약 #{number}에 대한 반납이 예정되어 있습니다. 장비 수령을 준비할 수 있도록 자세한 내용은 다음과 같습니다.",
     "scheduledReturn": "귀국 예정",
     "customer": "고객:",
     "email": "이메일:",
@@ -153,7 +153,7 @@
     "title": "오늘의 일정",
     "body": "오늘 {storeName}에서 무슨 일이 일어나고 있는지 살펴보겠습니다.",
     "pickupsTitle": "픽업({count})",
-    "returnsTitle": "반품 ({count})",
+    "returnsTitle": "반납 ({count})",
     "viewCalendar": "달력 보기",
     "connectToManage": "하루를 관리하려면 대시보드에 로그인하세요."
   },
