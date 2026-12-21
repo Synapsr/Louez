@@ -1,6 +1,8 @@
 // One class merger for the app and @louez/ui, aware of Graphical's classes.
 export { cn } from "@louez/utils";
 
+import { clockTimeOptions } from "@/lib/i18n/clock-time";
+
 const DEFAULT_FORMAT_LOCALE = "fr-FR";
 
 // Currency formatting
@@ -85,18 +87,17 @@ export function formatDateTime(date: Date | string, locale?: string): string {
     day: "numeric",
     month: "long",
     year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+    ...clockTimeOptions(locale ?? DEFAULT_FORMAT_LOCALE),
   }).format(d);
 }
 
 // Time only formatting
 export function formatTime(date: Date | string, locale?: string): string {
   const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat(locale ?? DEFAULT_FORMAT_LOCALE, {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(d);
+  return new Intl.DateTimeFormat(
+    locale ?? DEFAULT_FORMAT_LOCALE,
+    clockTimeOptions(locale ?? DEFAULT_FORMAT_LOCALE),
+  ).format(d);
 }
 
 // Date range formatting (e.g., "15 - 18 janvier 2025")

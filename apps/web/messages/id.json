@@ -2788,7 +2788,7 @@
           "handOver": "Serahkan",
           "handOverOpen": "Serahkan · {count} terbuka",
           "handOverNow": "Serahkan sekarang",
-          "confirmReturn": "Konfirmasi pengembalian",
+          "confirmReturn": "Terima kembali",
           "returnWithDamage": "Kembali dengan kerusakan",
           "giveBackDeposit": "Kembalikan uang jaminan {amount}",
           "releaseHold": "Lepaskan otorisasi",
@@ -4198,7 +4198,7 @@
       "sourcePhoneTooltip": "Diterima melalui telepon oleh tim Anda",
       "emailNotProvided": "Email tidak diberikan",
       "partialReturn": {
-        "action": "Pengembalian sebagian",
+        "action": "Kembali sebagian",
         "title": "Pengembalian sebagian",
         "description": "Pilih apa yang kembali sekarang. Sisanya tetap keluar sampai {date}.",
         "stillOut": "{outstanding} dari {quantity} masih keluar",
@@ -4267,7 +4267,8 @@
       "averageOrder": "Pesanan rata-rata",
       "completionRate": "Tingkat penyelesaian",
       "lastReservation": "Reservasi terakhir",
-      "customerSince": "Pelanggan sejak itu",
+      "customerSince": "Pelanggan sejak",
+      "customerSinceDate": "Pelanggan sejak {date}",
       "notes": {
         "title": "Catatan",
         "placeholder": "Tambahkan catatan internal tentang pelanggan ini...",
@@ -6938,13 +6939,13 @@
         },
         "signature": {
           "title": "Tanda Tangan Pelanggan",
-          "instruction": "Masuk ke kotak di bawah ini",
-          "clear": "Jelas",
+          "instruction": "Tanda tangani di kotak di bawah ini",
+          "clear": "Hapus",
           "confirm": "Saya mengonfirmasi bahwa saya telah memverifikasi kondisi peralatan",
           "name": "Nama penandatangan",
           "skip": "Lewati",
           "skipDescription": "Inspeksi akan disimpan tanpa tanda tangan",
-          "signedAt": "Masuk"
+          "signedAt": "Ditandatangani {date}"
         },
         "summary": {
           "totalItems": "Peralatan",
@@ -7192,7 +7193,7 @@
         "name": "Nama",
         "email": "Surel",
         "emailVerified": "Terverifikasi",
-        "memberSince": "Anggota sejak itu",
+        "memberSince": "Anggota sejak",
         "user": "Pengguna",
         "security": "Keamanan",
         "securityDescription": "Kelola keamanan akun Anda",

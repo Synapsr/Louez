@@ -74,7 +74,7 @@ describe("the deposit return card", () => {
     const shown = text(container);
     assert.match(shown, /Deposit return/);
     assert.match(shown, /3 days late/);
-    assert.match(shown, /To give back by 24 Nov 2026, 14 days after the return on 10 Nov 2026\./);
+    assert.match(shown, /To give back by Nov 24, 2026, 14 days after the return on Nov 10, 2026\./);
     assert.deepEqual(rows(container), [
       "Collected: €500.00",
       "Kept for damages: -€120.00",

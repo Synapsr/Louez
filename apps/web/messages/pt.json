@@ -4222,6 +4222,7 @@
       "completionRate": "Taxa de conclusão",
       "lastReservation": "Última reserva",
       "customerSince": "Cliente desde",
+      "customerSinceDate": "Cliente desde {date}",
       "notes": {
         "title": "Notas",
         "placeholder": "Adicione notas internas sobre este cliente...",
@@ -6806,7 +6807,7 @@
           "name": "Nome do signatário",
           "skip": "Pular",
           "skipDescription": "A vistoria será salva sem assinatura",
-          "signedAt": "Assinado em"
+          "signedAt": "Assinado em {date}"
         },
         "summary": {
           "totalItems": "Equipamento",

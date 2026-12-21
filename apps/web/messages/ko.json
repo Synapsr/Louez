@@ -4267,7 +4267,8 @@
       "averageOrder": "평균 주문",
       "completionRate": "진척률",
       "lastReservation": "마지막 예약",
-      "customerSince": "이후 고객",
+      "customerSince": "고객 등록일",
+      "customerSinceDate": "{date}부터 고객",
       "notes": {
         "title": "메모",
         "placeholder": "이 고객에 대한 내부 메모를 추가하세요...",
@@ -6938,13 +6939,13 @@
         },
         "signature": {
           "title": "고객 서명",
-          "instruction": "아래 상자에 로그인하세요.",
+          "instruction": "아래 칸에 서명하세요.",
           "clear": "지우기",
           "confirm": "장비상태를 확인하였음을 확인합니다.",
           "name": "서명자 이름",
           "skip": "건너뛰기",
           "skipDescription": "점검은 서명 없이 저장됩니다.",
-          "signedAt": "서명됨"
+          "signedAt": "서명 일시: {date}"
         },
         "summary": {
           "totalItems": "장비",
@@ -7192,7 +7193,7 @@
         "name": "이름",
         "email": "이메일",
         "emailVerified": "확인됨",
-        "memberSince": "이후 회원",
+        "memberSince": "가입일",
         "user": "사용자",
         "security": "보안",
         "securityDescription": "계정 보안을 관리하세요",

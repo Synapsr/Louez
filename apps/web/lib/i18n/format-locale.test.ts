@@ -45,10 +45,10 @@ test("uses the configured region for every supported request locale", () => {
     }),
     [
       ["fr", "fr-FR", "fr"],
-      ["en", "en-GB", "en-GB"],
+      ["en", "en-US", "en-US"],
       ["it", "it-IT", "it"],
       ["nl", "nl-NL", "nl"],
-      ["pt", "pt-PT", "pt"],
+      ["pt", "pt-BR", "pt-BR"],
       ["de", "de-DE", "de"],
       ["es", "es-ES", "es"],
       ["pl", "pl-PL", "pl"],

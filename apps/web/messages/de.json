@@ -4268,6 +4268,7 @@
       "completionRate": "Abschlussrate",
       "lastReservation": "Letzte Reservierung",
       "customerSince": "Kunde seit",
+      "customerSinceDate": "Kunde seit dem {date}",
       "notes": {
         "title": "Notizen",
         "placeholder": "Interne Notizen zu diesem Kunden hinzufügen...",
@@ -6806,7 +6807,7 @@
           "name": "Name des Unterzeichners",
           "skip": "Überspringen",
           "skipDescription": "Das Protokoll wird ohne Unterschrift gespeichert",
-          "signedAt": "Unterschrieben am"
+          "signedAt": "Unterschrieben am {date}"
         },
         "summary": {
           "totalItems": "Ausrüstung",

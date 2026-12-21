@@ -4268,6 +4268,7 @@
       "completionRate": "Taux de complétion",
       "lastReservation": "Dernière réservation",
       "customerSince": "Client depuis",
+      "customerSinceDate": "Client depuis le {date}",
       "notes": {
         "title": "Notes",
         "placeholder": "Ajoutez des notes internes sur ce client...",
@@ -6945,7 +6946,7 @@
           "name": "Nom du signataire",
           "skip": "Passer",
           "skipDescription": "L'état des lieux sera enregistré sans signature",
-          "signedAt": "Signé le"
+          "signedAt": "Signé le {date}"
         },
         "summary": {
           "totalItems": "Équipements",

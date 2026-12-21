@@ -4268,6 +4268,7 @@
       "completionRate": "Completion rate",
       "lastReservation": "Last reservation",
       "customerSince": "Customer since",
+      "customerSinceDate": "Customer since {date}",
       "notes": {
         "title": "Notes",
         "placeholder": "Add internal notes about this customer...",
@@ -6945,7 +6946,7 @@
           "name": "Signatory name",
           "skip": "Skip",
           "skipDescription": "The inspection will be saved without signature",
-          "signedAt": "Signed on"
+          "signedAt": "Signed on {date}"
         },
         "summary": {
           "totalItems": "Equipment",

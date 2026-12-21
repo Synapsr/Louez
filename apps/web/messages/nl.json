@@ -4222,6 +4222,7 @@
       "completionRate": "Voltooiingspercentage",
       "lastReservation": "Laatste reservering",
       "customerSince": "Klant sinds",
+      "customerSinceDate": "Klant sinds {date}",
       "notes": {
         "title": "Notities",
         "placeholder": "Voeg interne notities toe over deze klant...",
@@ -6806,7 +6807,7 @@
           "name": "Naam van ondertekenaar",
           "skip": "Overslaan",
           "skipDescription": "Het verslag wordt opgeslagen zonder handtekening",
-          "signedAt": "Ondertekend op"
+          "signedAt": "Ondertekend op {date}"
         },
         "summary": {
           "totalItems": "Apparatuur",

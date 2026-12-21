@@ -4267,7 +4267,8 @@
       "averageOrder": "平均订单数",
       "completionRate": "完成率",
       "lastReservation": "最后预订",
-      "customerSince": "客户自",
+      "customerSince": "成为客户日期",
+      "customerSinceDate": "{date}成为客户",
       "notes": {
         "title": "注释",
         "placeholder": "添加有关该客户的内部注释...",
@@ -6938,13 +6939,13 @@
         },
         "signature": {
           "title": "客户签名",
-          "instruction": "在下面的框中登录",
+          "instruction": "请在下方框内签名",
           "clear": "清除",
           "confirm": "我确认我已验证设备状况",
           "name": "签字人姓名",
           "skip": "跳过",
           "skipDescription": "检查结果将被保存，无需签名",
-          "signedAt": "已登录"
+          "signedAt": "签署时间：{date}"
         },
         "summary": {
           "totalItems": "设备",
@@ -7192,7 +7193,7 @@
         "name": "名称",
         "email": "电子邮件",
         "emailVerified": "已验证",
-        "memberSince": "会员自",
+        "memberSince": "注册时间",
         "user": "用户",
         "security": "安全性",
         "securityDescription": "管理您的帐户安全",

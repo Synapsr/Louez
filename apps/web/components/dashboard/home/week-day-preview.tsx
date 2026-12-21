@@ -1,11 +1,12 @@
 "use client";
 
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@louez/utils";
 
 import type { DayAgenda } from "@/lib/dashboard/util.day-agenda";
+import { clockTimeOptions } from "@/lib/i18n/clock-time";
 
 import type { HomeCalendarDay, HomeReservation } from "./home-types";
 
@@ -26,6 +27,7 @@ interface WeekDayPreviewProps {
 export const WeekDayPreview = ({ day, agenda, timeZone }: WeekDayPreviewProps) => {
   const t = useTranslations("dashboard.home.today");
   const format = useFormatter();
+  const locale = useLocale();
   const total = day.departures + day.returns;
   const shown = agenda?.entries.slice(0, PREVIEW_ROWS) ?? [];
 
@@ -50,7 +52,7 @@ export const WeekDayPreview = ({ day, agenda, timeZone }: WeekDayPreviewProps) =
               return (
                 <li key={`${kind}-${reservation.id}`} className="flex min-w-0 items-center gap-s">
                   <span className="text-muted-foreground font-data tabular-nums">
-                    {format.dateTime(at, { hour: "2-digit", minute: "2-digit", timeZone })}
+                    {format.dateTime(at, { ...clockTimeOptions(locale), timeZone })}
                   </span>
                   <Icon
                     aria-label={t(kind === "departure" ? "agenda.departure" : "agenda.return")}
