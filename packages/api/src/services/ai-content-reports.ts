@@ -1,6 +1,15 @@
-import { aiAdvisorConversations, aiAdvisorMessages, aiChatMessages, aiChats, db } from "@louez/db";
+import {
+  aiAdvisorConversations,
+  aiAdvisorMessages,
+  aiChatMessages,
+  aiChats,
+  apiEffects,
+  apiRateLimits,
+  db,
+  type Transaction,
+} from "@louez/db";
 import { getStorageRelativePath } from "@louez/validations";
-import { and, eq } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import {
@@ -29,12 +38,35 @@ export const aiContentReportRateLimitKey = (storeId: string, userId: string) =>
   `ai-content-report:${storeId}:${userId}`;
 
 /**
+ * Forgets a member's reports when their account is deleted, whichever store
+ * they reported on: the e-mail rows not sent yet, which still quote what they
+ * saw and wrote and give their address (a sent one keeps none), and their
+ * rate-limit counters. The Discord rows name no one and stay.
+ */
+export async function forgetAiContentReporter(tx: Transaction, userId: string): Promise<void> {
+  await tx
+    .delete(apiEffects)
+    .where(
+      and(
+        eq(apiEffects.type, "ai.contentReport"),
+        sql`JSON_UNQUOTE(JSON_EXTRACT(${apiEffects.payload}, '$.report.userId')) = ${userId}`,
+      ),
+    );
+  // `_` and `%` match any character in LIKE: the id's own are escaped.
+  const escaped = userId.replace(/[\\%_]/g, "\\$&");
+  await tx
+    .delete(apiRateLimits)
+    .where(like(apiRateLimits.key, `${aiContentReportRateLimitKey("%", "")}${escaped}`));
+}
+
+/**
  * Records a member's report of AI-generated content and sends it to the team
  * that runs the instance, through the outbox (`ai.contentReport`): the
  * report's e-mail, and a line in the team's channel that only says one came
  * in. The rows hold the report until it is delivered, are retried while the
  * e-mail fails, and the write's operation row (`api_operations`) keeps who
- * reported, where and when, with the report's id as its target.
+ * reported, where and when, with the report's id as its target. Once the
+ * e-mail went out, its row keeps no word of the report (`effects.ts`).
  *
  * What the page says is checked against the store, never trusted: a photo
  * must be an AI photo of its products (the e-mail links it from its storage

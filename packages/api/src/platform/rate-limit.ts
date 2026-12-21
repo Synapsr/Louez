@@ -1,7 +1,13 @@
 import { apiRateLimits, db } from "@louez/db";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, lt, sql } from "drizzle-orm";
 
 import type { Credential } from "./actor";
+
+/**
+ * How long a counter is kept after its window started. No limit counts over
+ * more than a day (the advisor's test runs): an older counter counts nothing.
+ */
+export const RATE_LIMIT_RETENTION_MS = 2 * 86_400_000;
 
 /** Calls a connection may make per window, whatever the transport. */
 export const API_RATE_LIMIT = { windowMs: 60_000, max: 120 } as const;
@@ -68,4 +74,16 @@ export async function rateLimitReached(
   if (!row || row.count < limit.max) return null;
   const end = row.windowStart + limit.windowMs;
   return { retryAfterSeconds: Math.max(1, Math.ceil((end - now) / 1000)) };
+}
+
+/**
+ * Deletes the counters whose window is long over (the outbox's cron): a key
+ * can name a member (`ai-content-report:<store>:<user>`), and nothing reads
+ * an old one.
+ */
+export async function pruneRateLimits(now = Date.now()): Promise<number> {
+  const [result] = await db
+    .delete(apiRateLimits)
+    .where(lt(apiRateLimits.windowStart, now - RATE_LIMIT_RETENTION_MS));
+  return result.affectedRows;
 }

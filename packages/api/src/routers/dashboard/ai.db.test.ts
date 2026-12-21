@@ -6,6 +6,7 @@ import { createTestAccessTokens } from "@louez/auth/testing";
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 
 import type { AiContentOrigin } from "../../contracts/ai-content-reports";
+import type { ApiEffectSenders } from "../../platform/effects";
 import { createTestNewStores } from "../../platform/test-new-stores";
 import { createTestUrls } from "../../platform/test-urls";
 
@@ -53,6 +54,8 @@ mock.module("@louez/auth", {
 // page names is checked against the store (an AI photo of its products, its
 // conversations, the AI's answers); only a person's session reports, the
 // input is bounded, and a member is held to the hourly limit on each store.
+// Once sent, a report's rows keep none of it, and deleting the account
+// forgets the rest.
 
 const OWNER = "rp_owner_user_000001";
 const MEMBER = "rp_member_user_00001";
@@ -80,6 +83,9 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
   let orm: typeof import("drizzle-orm");
   let apiKeys: typeof import("../../services/api-keys");
   let grants: typeof import("../../services/agent-grants");
+  let effects: typeof import("../../platform/effects");
+  let rateLimits: typeof import("../../platform/rate-limit");
+  let reports: typeof import("../../services/ai-content-reports");
   let router: typeof import("./ai").dashboardAiRouter;
   let dispatched: string[][] = [];
   let origins: AiContentOrigin[] = [];
@@ -137,6 +143,7 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
       .select({
         id: louezDb.apiEffects.id,
         storeId: louezDb.apiEffects.storeId,
+        status: louezDb.apiEffects.status,
         payload: louezDb.apiEffects.payload,
       })
       .from(louezDb.apiEffects)
@@ -164,6 +171,9 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
     orm = await import("drizzle-orm");
     apiKeys = await import("../../services/api-keys");
     grants = await import("../../services/agent-grants");
+    effects = await import("../../platform/effects");
+    rateLimits = await import("../../platform/rate-limit");
+    reports = await import("../../services/ai-content-reports");
     ({ dashboardAiRouter: router } = await import("./ai"));
 
     await louezDb.db.insert(louezDb.users).values([
@@ -522,5 +532,80 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
       .set({ windowStart: orm.sql`window_start - 3600000` });
     await report(valid);
     assert.equal((await reportRows()).length, 26);
+  });
+
+  test("once its e-mail went out, a report's row keeps no word of it; a failed one keeps it to retry", async () => {
+    await report(
+      { surface: "assistant_chat", reason: "offensive", content: ANSWER },
+      session(MEMBER),
+    );
+    const [email, discord] = await reportRows();
+    let fail = true;
+    const senders = {
+      "ai.contentReport": async (payload: { channel: string }) => {
+        if (payload.channel === "email" && fail) throw new Error("SMTP down");
+      },
+    } as unknown as ApiEffectSenders;
+
+    await effects.dispatchEffects([email.id, discord.id], senders);
+    let rows = await reportRows();
+    assert.deepEqual(
+      rows.map((row) => row.status),
+      ["failed", "sent"],
+    );
+    assert.equal((rows[0].payload as { report: { content: string } }).report.content, ANSWER);
+    assert.deepEqual(rows[1].payload, {}, "the sent row keeps nothing");
+
+    fail = false;
+    await louezDb.db
+      .update(louezDb.apiEffects)
+      .set({ nextAttemptAt: orm.sql`NOW(3)` })
+      .where(orm.eq(louezDb.apiEffects.id, email.id));
+    await effects.dispatchEffects([email.id], senders);
+    rows = await reportRows();
+    assert.equal(rows[0].status, "sent");
+    assert.deepEqual(rows[0].payload, {});
+  });
+
+  test("deleting an account forgets its reports not sent yet and its counters, nobody else's", async () => {
+    const valid = { surface: "advisor_test", reason: "other", content: ANSWER };
+    await report(valid, session(MEMBER));
+    await report(valid, session(OWNER));
+    // A counter whose key `_` in a LIKE would match, were it not escaped.
+    const lookalike = reports.aiContentReportRateLimitKey(STORE, MEMBER.replaceAll("_", "x"));
+    await louezDb.db
+      .insert(louezDb.apiRateLimits)
+      .values({ key: lookalike, windowStart: Date.now(), count: 1 });
+
+    await louezDb.db.transaction((tx) => reports.forgetAiContentReporter(tx, MEMBER));
+
+    const rows = await reportRows();
+    const left = rows.map((row) => {
+      const { channel, report: facts } = row.payload as {
+        channel: string;
+        report: { userId?: string };
+      };
+      return `${channel}:${facts.userId ?? "-"}`;
+    });
+    // The member's Discord line names no one: it stays, as the owner's report.
+    assert.deepEqual(left, ["discord:-", `email:${OWNER}`, "discord:-"]);
+    assert.deepEqual(
+      (await counters()).map((row) => row.key),
+      [lookalike, reports.aiContentReportRateLimitKey(STORE, OWNER)].sort(),
+    );
+  });
+
+  test("the cron deletes the counters whose window is long over, and keeps the others", async () => {
+    const now = Date.now();
+    await louezDb.db.insert(louezDb.apiRateLimits).values([
+      { key: "rp-old", windowStart: now - rateLimits.RATE_LIMIT_RETENTION_MS - 1, count: 3 },
+      { key: "rp-day", windowStart: now - 86_400_000, count: 3 },
+      { key: "rp-now", windowStart: now, count: 1 },
+    ]);
+    assert.equal(await rateLimits.pruneRateLimits(now), 1);
+    assert.deepEqual(
+      (await counters()).map((row) => row.key),
+      ["rp-day", "rp-now"],
+    );
   });
 });

@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHmac } from "node:crypto";
 
+import { forgetAiContentReporter } from "@louez/api/services/ai-content-reports";
 import { db, isBillingSyncEnabled, lockStoreProductRows, markBillingDirty } from "@louez/db";
 import * as schema from "@louez/db";
 import type { BillingMark, Transaction } from "@louez/db";
@@ -1187,6 +1188,7 @@ const purgeOwnedData = async (
       .delete(schema.storeMembers)
       .where(eq(schema.storeMembers.userId, context.user.id));
     await transaction.delete(schema.aiChats).where(eq(schema.aiChats.userId, context.user.id));
+    await forgetAiContentReporter(transaction, context.user.id);
     await transaction.delete(schema.accounts).where(eq(schema.accounts.userId, context.user.id));
     await transaction.delete(schema.sessions).where(eq(schema.sessions.userId, context.user.id));
     await transaction

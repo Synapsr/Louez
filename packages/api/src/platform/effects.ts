@@ -879,7 +879,15 @@ async function holdsClaim(id: string, token: string) {
 const fenced = (id: string, token: string) =>
   and(eq(apiEffects.id, id), eq(apiEffects.status, "running"), eq(apiEffects.claimToken, token));
 
-async function recordSent(id: string, token: string) {
+/**
+ * Types whose row keeps no payload once sent: what it carried was for its
+ * recipient alone. A member's report of AI content quotes the AI's answer,
+ * which can name the store's customers, and the member's own words and
+ * address; the team has it in its mailbox. The row keeps its facts 30 days.
+ */
+const PAYLOAD_DROPPED_ONCE_SENT: ReadonlySet<string> = new Set<ApiEffectType>(["ai.contentReport"]);
+
+async function recordSent(id: string, token: string, type: string) {
   await db
     .update(apiEffects)
     .set({
@@ -888,6 +896,7 @@ async function recordSent(id: string, token: string) {
       lockedUntil: null,
       claimToken: null,
       lastError: null,
+      ...(PAYLOAD_DROPPED_ONCE_SENT.has(type) ? { payload: {} } : {}),
     })
     .where(fenced(id, token));
 }
@@ -1061,7 +1070,7 @@ export async function dispatchEffects(
         await recordAbandoned(id, token, result.abandoned);
         outcome.failed += 1;
       } else {
-        await recordSent(id, token);
+        await recordSent(id, token, type);
         outcome.sent += 1;
       }
     } catch (error) {
