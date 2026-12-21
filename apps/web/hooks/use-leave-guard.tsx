@@ -16,6 +16,7 @@ import {
   Button,
 } from "@louez/ui";
 
+import { notePageMotionTap } from "@/components/native/use-native-page-motion";
 import { isEditorInteraction } from "@/graphical/interaction-boundary";
 
 /**
@@ -63,7 +64,8 @@ export function useLeaveGuard(
     };
 
     // Capture phase, on the document: runs before Next's <Link> handler (on
-    // the React root), so stopping here keeps the navigation from starting.
+    // the React root), so stopping here keeps the navigation from starting,
+    // and the app's page motion (on <html>) from noting the tap.
     const handleClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0) return;
       if (isEditorInteraction(event)) return;
@@ -82,7 +84,11 @@ export function useLeaveGuard(
       event.preventDefault();
       event.stopPropagation();
       const href = `${url.pathname}${url.search}${url.hash}`;
-      setPending(() => () => router.push(href));
+      setPending(() => () => {
+        // In the app, the page slides in as the link's tap would have made it.
+        notePageMotionTap(anchor);
+        router.push(href);
+      });
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);

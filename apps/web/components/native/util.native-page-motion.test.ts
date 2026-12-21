@@ -121,3 +121,20 @@ test("only a plain click on an in-app link is a tap that navigates", () => {
   }
   assert.equal(tapIntent(null, plain), null);
 });
+
+test("a relative link goes where the browser takes it, from the page's own URL", () => {
+  window.history.replaceState(null, "", "/dashboard/products/p1/edit");
+  try {
+    document.body.innerHTML = `
+      <a id="sibling" href="pricing">Pricing</a>
+      <a id="parent" href="../">Bike</a>
+      <a id="query" href="?tab=stock">Stock</a>`;
+    const to = (id: string) =>
+      tapIntent(document.getElementById(id), { origin: ORIGIN, modified: false })?.to;
+    assert.equal(to("sibling"), "/dashboard/products/p1/pricing");
+    assert.equal(to("parent"), "/dashboard/products");
+    assert.equal(to("query"), "/dashboard/products/p1/edit");
+  } finally {
+    window.history.replaceState(null, "", "/");
+  }
+});

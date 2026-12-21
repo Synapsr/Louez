@@ -26,8 +26,8 @@ interface NativePageBridgeProps {
  * The page's side of the Louez app (lib/native/protocol.ts), on the app's own
  * pages only (NativeShellBridge): it reports the page, its chrome, its
  * overlays and its scroll to the app, answers the app's events, and routes
- * files and outside links to the phone. It renders only the sentinel that
- * slides pages in and out (NativePageMotion).
+ * files and outside links to the phone, and slides pages in and out
+ * (NativePageMotion). Renders nothing.
  */
 export const NativePageBridge = ({ session, labels }: NativePageBridgeProps) => {
   const onDownloadFailed = useCallback(

@@ -2,14 +2,15 @@ import type { NativePlatform } from "@/lib/native/protocol";
 
 /**
  * How a page of the app comes on screen after a client-side navigation.
- * Pure, so it is tested without a page.
+ * Pure, so it is tested without a page. Each is a CSS animation of the page
+ * itself once the router committed it, live: a tap during the motion lands
+ * on what it shows.
  *
- * - `push` / `pop`: a tapped link, run as a view transition of the
- *   document's root snapshot, pushed in from the trailing edge (deeper) or
- *   popped back from the leading edge (up to a parent).
+ * - `push` / `pop`: a tapped link, the page entering from the trailing edge
+ *   (deeper) or from the leading edge (up to a parent).
  * - `return`: a step back or forward in the history. The router commits it
  *   at once, in the `popstate` event, which is never held: once the page is
- *   there, it enters from the leading edge with a fade (a CSS animation).
+ *   there, it enters from the leading edge with a fade.
  */
 export type PageMotion = "push" | "pop" | "return";
 
@@ -27,8 +28,12 @@ export const PAGE_MOTION_ATTRIBUTE = "data-native-page-motion";
 export const TAP_INTENT_MS = 4000;
 /** How long a history step may take to commit. */
 export const HISTORY_INTENT_MS = 1000;
-/** A history step this soon after the page called `history.back()` (or `go`, `forward`) is the page's own. */
-export const EXPLICIT_HISTORY_MS = 1000;
+/**
+ * A history step this soon after the page called `history.back()` (or `go`,
+ * `forward`) is the page's own: its `popstate` follows within a few frames,
+ * and an iOS edge swipe takes longer than this to end.
+ */
+export const EXPLICIT_HISTORY_MS = 400;
 /** Longer than the longest motion: the attribute then goes. */
 export const PAGE_MOTION_CLEAR_MS = 700;
 
@@ -55,12 +60,15 @@ export function tapIntent(
   if (opens && opens !== "_self") return null;
   let url: URL;
   try {
-    url = new URL(link.getAttribute("href") ?? "", `${origin}/`);
+    // A relative link goes where the browser takes it: from the page's own URL.
+    url = new URL(link.getAttribute("href") ?? "", link.baseURI);
   } catch {
     return null;
   }
   if (url.origin !== origin) return null;
-  return { kind: "tap", to: url.pathname, quiet: link.closest(QUIET_SURFACES) != null };
+  // The router's path has no trailing slash (`usePathname()`).
+  const to = url.pathname.replace(/(.)\/+$/, "$1");
+  return { kind: "tap", to, quiet: link.closest(QUIET_SURFACES) != null };
 }
 
 /**

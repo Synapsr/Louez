@@ -174,143 +174,92 @@
   }
 }
 
-/* Page motion (components/native/native-page-motion.tsx): a page the user
-   opens by a link slides in as an app's do, and back out when a link leads
-   up to its parent; the document's root snapshot moves, the native tab bar
-   stays. iOS pushes over the page it leaves, which shifts by a third and
-   dims; Android shifts and fades through, as Material's shared axis. A step
-   back in the history ("return", below) is no view transition. Without the
-   attribute (a refresh, a redirect) nothing here applies. */
-[data-native-app]::view-transition {
-  /* Taps reach the new page while it settles. */
-  pointer-events: none;
-}
-[data-native-app]::view-transition-old(*.native-page-motion),
-[data-native-app]::view-transition-new(*.native-page-motion) {
-  animation: none;
-  opacity: 0;
-}
-[data-native-app][data-native-page-motion]::view-transition-old(root),
-[data-native-app][data-native-page-motion]::view-transition-new(root) {
-  /* Two opaque screens over each other: no additive blend where they overlap. */
-  mix-blend-mode: normal;
-}
-[data-native-app="ios"][data-native-page-motion="push"]::view-transition-old(root) {
-  animation: 420ms cubic-bezier(0.32, 0.72, 0, 1) both native-page-recede;
-}
-[data-native-app="ios"][data-native-page-motion="push"]::view-transition-new(root) {
-  animation: 420ms cubic-bezier(0.32, 0.72, 0, 1) both native-page-enter-from-end;
-  box-shadow: 0 0 24px rgb(0 0 0 / 0.14);
-}
-[data-native-app="ios"][data-native-page-motion="pop"]::view-transition-old(root) {
-  z-index: 1;
-  animation: 420ms cubic-bezier(0.32, 0.72, 0, 1) both native-page-leave-to-end;
-  box-shadow: 0 0 24px rgb(0 0 0 / 0.14);
-}
-[data-native-app="ios"][data-native-page-motion="pop"]::view-transition-new(root) {
-  animation: 420ms cubic-bezier(0.32, 0.72, 0, 1) both native-page-return;
-}
-[data-native-app="android"][data-native-page-motion="push"]::view-transition-old(root) {
-  animation:
-    300ms cubic-bezier(0.2, 0, 0, 1) both native-page-shift-to-start,
-    90ms linear both native-page-fade-out;
-}
-[data-native-app="android"][data-native-page-motion="push"]::view-transition-new(root) {
-  animation:
-    300ms cubic-bezier(0.2, 0, 0, 1) both native-page-shift-from-end,
-    210ms linear 90ms both native-page-fade-in;
-}
-[data-native-app="android"][data-native-page-motion="pop"]::view-transition-old(root) {
-  animation:
-    300ms cubic-bezier(0.2, 0, 0, 1) both native-page-shift-to-end,
-    90ms linear both native-page-fade-out;
-}
-[data-native-app="android"][data-native-page-motion="pop"]::view-transition-new(root) {
-  animation:
-    300ms cubic-bezier(0.2, 0, 0, 1) both native-page-shift-from-start,
-    210ms linear 90ms both native-page-fade-in;
-}
-/* Reduce motion: the page fades, it never travels. */
-@media (prefers-reduced-motion: reduce) {
-  [data-native-app][data-native-page-motion]::view-transition-old(root) {
-    z-index: auto;
-    box-shadow: none;
-    animation: 150ms linear both native-page-fade-out;
-  }
-  [data-native-app][data-native-page-motion]::view-transition-new(root) {
-    box-shadow: none;
-    animation: 150ms linear both native-page-fade-in;
-  }
-}
-/* A step back in the history (Android's Back, an in-page back button; never
-   an iOS edge swipe, which the WebView slides itself): the router has
-   already put the page there, at its scroll position, and it enters from
-   the leading edge with a fade. It moves by its offset, never by a
-   transform: a fixed bar inside it stays on the screen, and nothing
-   scrolls. The dashboard's header stays; a page without one moves whole. */
-[data-native-app][data-native-page-motion="return"] [data-dashboard-content],
-[data-native-app][data-native-page-motion="return"] body:not(:has([data-dashboard-content])) {
+/* Page motion (components/native/native-page-motion.tsx): the page the
+   router just committed comes on screen as an app's does, while
+   `<html data-native-page-motion>` says how (without it, after a refresh or
+   a redirect, nothing here applies).
+   - push: a link deeper, the page enters from the trailing edge;
+   - pop: a link up to a parent, it enters from the leading edge;
+   - return: a step back in the history (Android's Back, an in-page back
+     button; never an iOS edge swipe, which the WebView slides itself).
+   iOS travels by a third, on UIKit's curve; Android by 30px, as Material's
+   shared axis. It is the page itself that moves, live, never a snapshot: a
+   tap during the motion lands on what it shows, the scroll position stays.
+   It moves by its offset, never by a transform: a fixed bar inside it stays
+   on the screen, a sticky one sticks, nothing scrolls. The dashboard's
+   header stays, and the native tab bar; a page without the header moves
+   whole. */
+[data-native-app][data-native-page-motion] [data-dashboard-content],
+[data-native-app][data-native-page-motion] body:not(:has([data-dashboard-content])) {
   position: relative;
   /* What the offset animates to: from "auto" it would jump, not move. */
   inset-inline-start: 0;
+}
+/* What a page without the header shows past the edge while it enters is
+   cut off: no sideways scroll (the dashboard's sheet clips its own). */
+[data-native-app][data-native-page-motion]:not(:has([data-dashboard-content])) {
+  overflow-x: clip;
+}
+[data-native-app="ios"][data-native-page-motion="push"] [data-dashboard-content],
+[data-native-app="ios"][data-native-page-motion="push"] body:not(:has([data-dashboard-content])) {
+  animation:
+    400ms cubic-bezier(0.32, 0.72, 0, 1) both native-page-from-end,
+    200ms linear both native-page-fade-in;
+}
+[data-native-app="ios"][data-native-page-motion="pop"] [data-dashboard-content],
+[data-native-app="ios"][data-native-page-motion="pop"] body:not(:has([data-dashboard-content])) {
+  animation:
+    400ms cubic-bezier(0.32, 0.72, 0, 1) both native-page-from-start,
+    200ms linear both native-page-fade-in;
+}
+[data-native-app="android"][data-native-page-motion="push"] [data-dashboard-content],
+[data-native-app="android"][data-native-page-motion="push"]
+  body:not(:has([data-dashboard-content])) {
+  animation:
+    300ms cubic-bezier(0.2, 0, 0, 1) both native-page-from-end-near,
+    210ms linear both native-page-fade-in;
+}
+[data-native-app="android"][data-native-page-motion="pop"] [data-dashboard-content],
+[data-native-app="android"][data-native-page-motion="pop"]
+  body:not(:has([data-dashboard-content])) {
+  animation:
+    300ms cubic-bezier(0.2, 0, 0, 1) both native-page-from-start-near,
+    210ms linear both native-page-fade-in;
+}
+[data-native-app][data-native-page-motion="return"] [data-dashboard-content],
+[data-native-app][data-native-page-motion="return"] body:not(:has([data-dashboard-content])) {
   animation: 260ms cubic-bezier(0.2, 0, 0, 1) both native-page-return-from-start;
 }
+/* Reduce motion: the page fades, it never travels. */
 @media (prefers-reduced-motion: reduce) {
-  [data-native-app][data-native-page-motion="return"] [data-dashboard-content],
-  [data-native-app][data-native-page-motion="return"] body:not(:has([data-dashboard-content])) {
+  [data-native-app][data-native-page-motion] [data-dashboard-content],
+  [data-native-app][data-native-page-motion] body:not(:has([data-dashboard-content])) {
     animation: 150ms linear both native-page-fade-in;
+  }
+}
+@keyframes native-page-from-end {
+  from {
+    inset-inline-start: 30%;
+  }
+}
+@keyframes native-page-from-start {
+  from {
+    inset-inline-start: -30%;
+  }
+}
+@keyframes native-page-from-end-near {
+  from {
+    inset-inline-start: 30px;
+  }
+}
+@keyframes native-page-from-start-near {
+  from {
+    inset-inline-start: -30px;
   }
 }
 @keyframes native-page-return-from-start {
   from {
     inset-inline-start: -24px;
-    opacity: 0;
-  }
-}
-@keyframes native-page-enter-from-end {
-  from {
-    transform: translateX(100%);
-  }
-}
-@keyframes native-page-leave-to-end {
-  to {
-    transform: translateX(100%);
-  }
-}
-@keyframes native-page-recede {
-  to {
-    transform: translateX(-30%);
-    filter: brightness(0.9);
-  }
-}
-@keyframes native-page-return {
-  from {
-    transform: translateX(-30%);
-    filter: brightness(0.9);
-  }
-}
-@keyframes native-page-shift-to-start {
-  to {
-    transform: translateX(-8%);
-  }
-}
-@keyframes native-page-shift-from-end {
-  from {
-    transform: translateX(8%);
-  }
-}
-@keyframes native-page-shift-to-end {
-  to {
-    transform: translateX(8%);
-  }
-}
-@keyframes native-page-shift-from-start {
-  from {
-    transform: translateX(-8%);
-  }
-}
-@keyframes native-page-fade-out {
-  to {
     opacity: 0;
   }
 }
