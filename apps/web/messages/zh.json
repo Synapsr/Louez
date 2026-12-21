@@ -8411,6 +8411,28 @@
       },
       "disclaimer": "人工智能助手可能会犯错误。检查重要信息。"
     },
+    "aiReport": {
+      "action": "举报",
+      "actionLabel": "举报此 AI 内容",
+      "reported": "已举报",
+      "title": "举报 AI 内容",
+      "description": "告诉我们 AI 生成的内容有什么问题。Louez 运营团队会审核每一条举报。",
+      "reason": "原因",
+      "reasonRequired": "请选择原因。",
+      "reasons": {
+        "offensive": "冒犯或有害",
+        "inaccurate": "不准确或有误导性",
+        "other": "其他"
+      },
+      "comment": "备注（可选）",
+      "commentPlaceholder": "有什么问题？",
+      "commentTooLong": "备注请控制在 1000 个字符以内。",
+      "send": "提交举报",
+      "cancel": "取消",
+      "sentTitle": "感谢您的举报",
+      "sentDescription": "举报已发送给 Louez 运营团队，他们会进行审核。",
+      "close": "关闭"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "供应商发票",
       "aiAssistant": "人工智能助手",

@@ -17,6 +17,7 @@
  * All functions are fire-and-forget: they never throw and never block the caller.
  */
 
+import type { AiContentReportNotice } from "@louez/api/contracts/ai-content-reports";
 import { db, isDemoStore } from "@louez/db";
 import { isDemoOwnerEmail } from "@/lib/demo/constants";
 import { storeMembers, stores } from "@louez/db";
@@ -795,6 +796,25 @@ export async function notifyAiRateLimitHit(
   } catch (error) {
     console.error("[Discord] AI rate limit notification failed:", error);
   }
+}
+
+/**
+ * A member reported AI-generated content (lib/ai/content-report-effects.ts):
+ * that a report came in, where and why, and its id, which the report's e-mail
+ * quotes. Never what the AI said nor what the member wrote. Throws when
+ * Discord did not take it, for the outbox to retry.
+ */
+export async function sendAiContentReported(
+  notice: AiContentReportNotice,
+  beforeSend: () => Promise<void>,
+): Promise<{ skipped: string } | undefined> {
+  if (!isEnabled()) return { skipped: "the platform webhook is not set up" };
+  const prefix = await storePrefix(notice.store);
+  await beforeSend();
+  await sendOrThrow(
+    `🚩 ${prefix} AI content reported: ${notice.surface}, ${notice.reason} (report ${notice.reportId})`,
+  );
+  return undefined;
 }
 
 // ---------------------------------------------------------------------------

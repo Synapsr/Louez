@@ -8411,6 +8411,28 @@
       },
       "disclaimer": "Asisten AI bisa membuat kesalahan. Periksa informasi penting."
     },
+    "aiReport": {
+      "action": "Laporkan",
+      "actionLabel": "Laporkan konten AI ini",
+      "reported": "Dilaporkan",
+      "title": "Laporkan konten AI ini",
+      "description": "Beri tahu kami apa yang salah dari hasil AI. Tim yang mengelola Louez meninjau setiap laporan.",
+      "reason": "Alasan",
+      "reasonRequired": "Pilih alasan.",
+      "reasons": {
+        "offensive": "Menyinggung atau berbahaya",
+        "inaccurate": "Tidak akurat atau menyesatkan",
+        "other": "Lainnya"
+      },
+      "comment": "Komentar (opsional)",
+      "commentPlaceholder": "Apa yang salah?",
+      "commentTooLong": "Komentar maksimal 1.000 karakter.",
+      "send": "Kirim laporan",
+      "cancel": "Batal",
+      "sentTitle": "Terima kasih atas laporan Anda",
+      "sentDescription": "Laporan telah dikirim ke tim yang mengelola Louez untuk ditinjau.",
+      "close": "Tutup"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "Faktur pemasok",
       "aiAssistant": "Asisten AI",

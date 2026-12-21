@@ -8411,6 +8411,28 @@
       },
       "disclaimer": "The AI assistant can make mistakes. Check important information."
     },
+    "aiReport": {
+      "action": "Report",
+      "actionLabel": "Report this AI content",
+      "reported": "Reported",
+      "title": "Report this AI content",
+      "description": "Tell us what is wrong with what the AI produced. The team that runs Louez reviews every report.",
+      "reason": "Reason",
+      "reasonRequired": "Choose a reason.",
+      "reasons": {
+        "offensive": "Offensive or harmful",
+        "inaccurate": "Inaccurate or misleading",
+        "other": "Other"
+      },
+      "comment": "Comment (optional)",
+      "commentPlaceholder": "What is wrong with it?",
+      "commentTooLong": "Keep the comment under 1,000 characters.",
+      "send": "Send report",
+      "cancel": "Cancel",
+      "sentTitle": "Thanks for your report",
+      "sentDescription": "It was sent to the team that runs Louez, who will review it.",
+      "close": "Close"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "Supplier invoices",
       "aiAssistant": "AI Assistant",

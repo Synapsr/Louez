@@ -18,6 +18,7 @@ import { getHostedBy } from "@/lib/hosting";
 import { tulipInsurancePort } from "@/lib/integrations/tulip/insurance-port";
 import { getStorePlan } from "@/lib/plan-limits";
 import { canUseAiVisibility } from "@/lib/ai-visibility/entitlement";
+import { aiModelOf } from "@/lib/ai/content-report-model";
 import { apiStorage } from "@/lib/storage/api-storage";
 import { isSmsConfigured } from "@/lib/sms/client";
 import { getStripe, isConnectConfigured } from "@/lib/stripe/client";
@@ -33,6 +34,7 @@ export const apiPorts: ApiPorts = {
     return { apiAccess: plan.features.apiAccess };
   },
   aiVisibility: (storeId) => canUseAiVisibility({ id: storeId }),
+  aiModel: aiModelOf,
   storage: apiStorage,
   afterCommit: runAfterCommit,
   urls: apiUrls,

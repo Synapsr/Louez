@@ -7,6 +7,7 @@ import {
   type ApiEffectSenders,
 } from "@louez/api/platform/effects";
 
+import { createContentReportEffectSenders } from "@/lib/ai/content-report-effects";
 import { createPlanOfferEffectSenders } from "@/lib/billing/plan-offer-effects";
 import { reportServerError } from "@/lib/error-tracking";
 import { log } from "@/lib/evlog";
@@ -36,6 +37,7 @@ import { withTestReservationMessagePolicy } from "@/lib/test-reservations/messag
  */
 export const apiEffectSenders: ApiEffectSenders = withDemoStorePolicy(
   withTestReservationMessagePolicy({
+    ...createContentReportEffectSenders(),
     ...createPlanOfferEffectSenders(),
     ...createDepositHoldEffectSenders(),
     ...createRefundCreditNoteEffectSenders(),

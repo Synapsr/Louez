@@ -10,6 +10,7 @@
 export const LOUEZ_ERROR_CODES: ReadonlySet<string> = new Set([
   "AGENT_CONNECTION_NOT_FOUND",
   "AGENT_CONNECTION_STORE_INVALID",
+  "AI_CONTENT_REPORT_LIMIT",
   "AI_CREDITS_EXHAUSTED",
   "AI_IMAGE_UNAVAILABLE",
   "AI_VISIBILITY_NOT_INCLUDED",
@@ -296,6 +297,7 @@ export const LOUEZ_ERROR_I18N_KEYS: ReadonlySet<string> = new Set([
   "errors.stripe.authorizationInProgress",
   "errors.stripeNotConfigured",
   "errors.stripeRequiredForPaymentMode",
+  "errors.tooManyRequests",
   "errors.turnoverBufferShortfall",
   "errors.unauthenticated",
   "errors.unauthorized",

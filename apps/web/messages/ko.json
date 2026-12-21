@@ -8411,6 +8411,28 @@
       },
       "disclaimer": "AI 비서는 실수를 할 수 있다. 중요한 정보를 확인하세요."
     },
+    "aiReport": {
+      "action": "신고",
+      "actionLabel": "이 AI 콘텐츠 신고",
+      "reported": "신고됨",
+      "title": "AI 콘텐츠 신고",
+      "description": "AI가 만든 내용에 어떤 문제가 있는지 알려주세요. Louez 운영팀이 모든 신고를 검토합니다.",
+      "reason": "사유",
+      "reasonRequired": "사유를 선택하세요.",
+      "reasons": {
+        "offensive": "불쾌하거나 유해함",
+        "inaccurate": "부정확하거나 오해의 소지가 있음",
+        "other": "기타"
+      },
+      "comment": "의견 (선택 사항)",
+      "commentPlaceholder": "무엇이 문제인가요?",
+      "commentTooLong": "의견은 1,000자 이내로 작성하세요.",
+      "send": "신고 보내기",
+      "cancel": "취소",
+      "sentTitle": "신고해 주셔서 감사합니다",
+      "sentDescription": "Louez 운영팀에 전달되었으며 검토할 예정입니다.",
+      "close": "닫기"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "공급업체 송장",
       "aiAssistant": "AI 어시스턴트",

@@ -13,6 +13,7 @@ import {
 import { and, asc, eq, inArray, like, lt, lte, or, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
+import type { AiContentReportFacts, AiContentReportNotice } from "../contracts/ai-content-reports";
 import type { PlanOfferView } from "../contracts/billing";
 import type { ReportServerError } from "./error-reporting";
 import type { AgentClient, SetupActor, SetupFacts, StoreSetupSummary } from "./setup-analytics";
@@ -549,6 +550,15 @@ export interface ApiEffectPayloads {
   "partner.payoutEmail": { partnerId: string; payoutId: string };
   /** The partner's statement of a month that ended, once, at the start of the next. */
   "partner.statementEmail": { partnerId: string; month: string };
+  /**
+   * A member's report of AI-generated content (services/ai-content-reports.ts),
+   * for the team that runs the instance, one row per channel: the e-mail
+   * carries the report, the Discord line only that one came in (that channel
+   * never holds what a user wrote nor what the AI said of the store's records).
+   */
+  "ai.contentReport":
+    | { channel: "email"; report: AiContentReportFacts }
+    | { channel: "discord"; report: AiContentReportNotice };
 }
 
 export type ApiEffectType = keyof ApiEffectPayloads;

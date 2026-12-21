@@ -8411,6 +8411,28 @@
       },
       "disclaimer": "Der KI-Assistent kann Fehler machen. Überprüfen Sie wichtige Informationen."
     },
+    "aiReport": {
+      "action": "Melden",
+      "actionLabel": "Diesen KI-Inhalt melden",
+      "reported": "Gemeldet",
+      "title": "KI-Inhalt melden",
+      "description": "Sagen Sie uns, was an dem Ergebnis der KI nicht stimmt. Das Team hinter Louez prüft jede Meldung.",
+      "reason": "Grund",
+      "reasonRequired": "Wählen Sie einen Grund.",
+      "reasons": {
+        "offensive": "Anstößig oder schädlich",
+        "inaccurate": "Falsch oder irreführend",
+        "other": "Sonstiges"
+      },
+      "comment": "Kommentar (optional)",
+      "commentPlaceholder": "Was stimmt nicht?",
+      "commentTooLong": "Der Kommentar darf höchstens 1.000 Zeichen lang sein.",
+      "send": "Meldung senden",
+      "cancel": "Abbrechen",
+      "sentTitle": "Danke für Ihre Meldung",
+      "sentDescription": "Sie wurde an das Team hinter Louez gesendet, das sie prüfen wird.",
+      "close": "Schließen"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "Lieferantenrechnungen",
       "aiAssistant": "KI-Assistent",

@@ -20,6 +20,9 @@ import { usePublicEnv } from "@/components/shared/public-env-provider";
 import { useStore } from "@/contexts/store-context";
 import { approvalCardOf, isChatFollowUp, type ApprovalCard } from "@/lib/ai/approval-card";
 
+import { AiReportButton } from "@/components/dashboard/ai-report/ai-report-button";
+import { reportableTextOf } from "@/components/dashboard/ai-report/util.ai-report";
+
 import { ChatApprovalCard } from "./chat-approval-card";
 import { ChatOrb } from "./chat-orb";
 import { resolveChatLink } from "./util.chat-link";
@@ -48,6 +51,8 @@ interface ChatMessagesProps {
   onRetry?: () => void;
   /** Another face speaks for the chat (the error strip's): no mascot here. */
   hideMascot?: boolean;
+  /** The stored conversation, once the API gave it an id: a report names it. */
+  conversationId?: string | null;
 }
 
 /**
@@ -66,6 +71,7 @@ export const ChatMessages = ({
   failed = false,
   onRetry,
   hideMascot = false,
+  conversationId = null,
 }: ChatMessagesProps) => {
   const t = useTranslations("dashboard.aiChat");
   const last = messages[messages.length - 1];
@@ -94,6 +100,8 @@ export const ChatMessages = ({
           const isUser = message.role === "user";
           const carriesMascot = !isUser && isLast && !hideMascot;
           const hasText = message.parts.some((part) => part.type === "text" && part.text.trim());
+          // An answer can be reported once it is written: never while it streams.
+          const reportable = !isUser && hasText && !(isLast && isLoading);
           const mascotState: AiMascotState = isLoading
             ? hasText
               ? "speak"
@@ -138,6 +146,17 @@ export const ChatMessages = ({
                   )}
                   {carriesMascot && isLoading && !hasText && <AnsweringLine />}
                   {!isUser && <ToolTraceLines parts={message.parts} />}
+                  {reportable && (
+                    <AiReportButton
+                      className="mt-s"
+                      target={{
+                        surface: "assistant_chat",
+                        content: reportableTextOf(message.parts),
+                        conversationId,
+                        messageId: message.id,
+                      }}
+                    />
+                  )}
                 </div>
               </div>
               {isUser && isLast && failed && <NotSentMark onRetry={onRetry} />}

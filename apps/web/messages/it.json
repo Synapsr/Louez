@@ -8411,6 +8411,28 @@
       },
       "disclaimer": "L'assistente IA può commettere errori. Verifica le informazioni importanti."
     },
+    "aiReport": {
+      "action": "Segnala",
+      "actionLabel": "Segnala questo contenuto IA",
+      "reported": "Segnalato",
+      "title": "Segnala questo contenuto IA",
+      "description": "Dicci cosa non va in ciò che ha prodotto l'IA. Il team che gestisce Louez esamina ogni segnalazione.",
+      "reason": "Motivo",
+      "reasonRequired": "Scegli un motivo.",
+      "reasons": {
+        "offensive": "Offensivo o dannoso",
+        "inaccurate": "Inesatto o fuorviante",
+        "other": "Altro"
+      },
+      "comment": "Commento (facoltativo)",
+      "commentPlaceholder": "Cosa non va?",
+      "commentTooLong": "Il commento deve restare sotto i 1.000 caratteri.",
+      "send": "Invia segnalazione",
+      "cancel": "Annulla",
+      "sentTitle": "Grazie per la segnalazione",
+      "sentDescription": "È stata inviata al team che gestisce Louez, che la esaminerà.",
+      "close": "Chiudi"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "Fatture fornitori",
       "aiAssistant": "Assistente IA",
