@@ -12416,8 +12416,7 @@
       "simulated": "Reserva como cliente. El pago es simulado.",
       "openStorefront": "Tienda",
       "openDashboard": "Panel",
-      "signup": "Crear mi tienda gratis",
-      "signupShort": "Crear mi tienda",
+      "signup": "Abrir mi tienda",
       "exit": "Salir de la demo"
     },
     "guide": {
