@@ -175,11 +175,12 @@
 }
 
 /* Page motion (components/native/native-page-motion.tsx): a page the user
-   opens slides in as an app's do, and back out when they return; the
-   document's root snapshot moves, the native tab bar stays. iOS pushes over
-   the page it leaves, which shifts by a third and dims; Android shifts and
-   fades through, as Material's shared axis. Without the attribute (a refresh,
-   a redirect) nothing here applies. */
+   opens by a link slides in as an app's do, and back out when a link leads
+   up to its parent; the document's root snapshot moves, the native tab bar
+   stays. iOS pushes over the page it leaves, which shifts by a third and
+   dims; Android shifts and fades through, as Material's shared axis. A step
+   back in the history ("return", below) is no view transition. Without the
+   attribute (a refresh, a redirect) nothing here applies. */
 [data-native-app]::view-transition {
   /* Taps reach the new page while it settles. */
   pointer-events: none;
@@ -239,6 +240,31 @@
   [data-native-app][data-native-page-motion]::view-transition-new(root) {
     box-shadow: none;
     animation: 150ms linear both native-page-fade-in;
+  }
+}
+/* A step back in the history (Android's Back, an in-page back button; never
+   an iOS edge swipe, which the WebView slides itself): the router has
+   already put the page there, at its scroll position, and it enters from
+   the leading edge with a fade. It moves by its offset, never by a
+   transform: a fixed bar inside it stays on the screen, and nothing
+   scrolls. The dashboard's header stays; a page without one moves whole. */
+[data-native-app][data-native-page-motion="return"] [data-dashboard-content],
+[data-native-app][data-native-page-motion="return"] body:not(:has([data-dashboard-content])) {
+  position: relative;
+  /* What the offset animates to: from "auto" it would jump, not move. */
+  inset-inline-start: 0;
+  animation: 260ms cubic-bezier(0.2, 0, 0, 1) both native-page-return-from-start;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-native-app][data-native-page-motion="return"] [data-dashboard-content],
+  [data-native-app][data-native-page-motion="return"] body:not(:has([data-dashboard-content])) {
+    animation: 150ms linear both native-page-fade-in;
+  }
+}
+@keyframes native-page-return-from-start {
+  from {
+    inset-inline-start: -24px;
+    opacity: 0;
   }
 }
 @keyframes native-page-enter-from-end {

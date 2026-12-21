@@ -11,13 +11,14 @@ const MOTION_CLASS = "native-page-motion";
 
 /**
  * Pages slide in and out as an app's do, in the app only. The router commits
- * a tapped navigation in a transition; this one-pixel sentinel enters with
- * the new page (a new key, only when the page should move: any mount of a
+ * a tapped link in a transition; this one-pixel sentinel enters with the new
+ * page (a new key, only when the page should move: any mount of a
  * `<ViewTransition>` starts one), which makes React run the commit as a view
  * transition, and the page itself moves as the document's root snapshot (a
- * screen-sized image, the scroll position kept). A history step is held and
- * slid by the hook itself. No page is wrapped or remounted for it. Where the
- * WebView has no view transitions, pages change as before.
+ * screen-sized image, the scroll position kept). Where the WebView has no
+ * view transitions, a tapped page changes as before. A history step is never
+ * a view transition: its page enters by a CSS animation once committed
+ * (use-native-page-motion.ts). No page is wrapped or remounted for it.
  */
 export const NativePageMotion = () => {
   const { platform } = useContext(NativeAppContextValue);
@@ -29,7 +30,7 @@ export const NativePageMotion = () => {
   return (
     <ViewTransition
       key={transitionKey}
-      enter={motion ? MOTION_CLASS : "none"}
+      enter={motion === "push" || motion === "pop" ? MOTION_CLASS : "none"}
       exit="none"
       update="none"
       share="none"
