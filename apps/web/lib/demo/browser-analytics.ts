@@ -35,7 +35,7 @@ export type DemoAction =
       step: Step;
       view?: string;
       quantity?: number;
-      prompt?: "create" | "contract";
+      prompt?: "create" | "contract" | "page";
       from?: string;
     }
   | {

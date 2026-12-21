@@ -3,7 +3,6 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -20,6 +19,10 @@ import {
 import { cn } from "@louez/utils";
 
 import { aiCreditsAlert } from "@/components/dashboard/ai-credits/util.ai-credits";
+import {
+  useDashboardPathname,
+  useDashboardRouter,
+} from "@/components/dashboard/dashboard-local-navigation";
 import { RESERVATIONS_NAV_HREF } from "@/components/dashboard/util.navigation-active";
 import { UpgradeModal } from "@/components/dashboard/upgrade-modal";
 import { useReservationPolling } from "@/contexts/reservation-polling-context";
@@ -89,8 +92,8 @@ const SLOT_INDEX = { home: 0, reservations: 1, customers: 3, menu: 4 } as const;
 
 export const MobileTabBar = ({ reservationLimits }: { reservationLimits: LimitStatus }) => {
   const t = useTranslations("dashboard");
-  const pathname = usePathname();
-  const router = useRouter();
+  const pathname = useDashboardPathname();
+  const router = useDashboardRouter();
   const { openMobile, setOpenMobile } = useSidebar();
   const { pendingCount } = useReservationPolling();
   const share = useStoreShare();

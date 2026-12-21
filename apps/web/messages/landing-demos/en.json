@@ -29,6 +29,5 @@
   "owner": "Owner",
   "play": "Play the demo",
   "pause": "Pause",
-  "restart": "Start over",
-  "toggleMenu": "Show or hide the menu"
+  "restart": "Start over"
 }

@@ -12502,8 +12502,7 @@
       "simulated": "お客様として予約できます。決済はシミュレーションです。",
       "openStorefront": "ショップ",
       "openDashboard": "管理画面",
-      "signup": "無料でショップを開設",
-      "signupShort": "ショップ開設",
+      "signup": "ショップを開設する",
       "exit": "デモを終了"
     },
     "guide": {

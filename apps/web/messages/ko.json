@@ -12502,8 +12502,7 @@
       "simulated": "고객으로 예약해 보세요. 결제는 모의 결제입니다.",
       "openStorefront": "매장",
       "openDashboard": "관리 화면",
-      "signup": "무료로 내 매장 만들기",
-      "signupShort": "매장 만들기",
+      "signup": "내 스토어 열기",
       "exit": "데모 종료"
     },
     "guide": {

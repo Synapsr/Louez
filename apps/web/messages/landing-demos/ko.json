@@ -29,6 +29,5 @@
   "owner": "소유자",
   "play": "데모 플레이",
   "pause": "일시중지",
-  "restart": "다시 시작하세요",
-  "toggleMenu": "메뉴 표시 또는 숨기기"
+  "restart": "다시 시작하세요"
 }

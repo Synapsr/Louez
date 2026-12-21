@@ -12502,8 +12502,7 @@
       "simulated": "Book as a customer. Payment is simulated.",
       "openStorefront": "View store",
       "openDashboard": "Dashboard",
-      "signup": "Create my store for free",
-      "signupShort": "Create my store",
+      "signup": "Open my store",
       "exit": "Exit demo"
     },
     "guide": {

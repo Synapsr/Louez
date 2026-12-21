@@ -5,7 +5,7 @@ import { DEMO_COOKIE, parseDemoSessionCookie } from "@/lib/demo/demo-session-coo
 import { leaveDemo } from "@/lib/demo/leave-demo";
 
 /**
- * « Créer ma boutique gratuitement » from a demo store: counts the click
+ * « Ouvrir ma boutique » from a demo store: counts the click
  * (`demo_signup_clicked`), signs the visitor out of the demo account and
  * sends them to the sign-up, where their own account starts empty. The demo
  * store stays until it expires.

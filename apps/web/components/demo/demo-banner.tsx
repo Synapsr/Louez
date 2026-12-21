@@ -105,8 +105,7 @@ export const DemoBanner = ({ signupUrl, ...side }: DemoBannerProps) => {
           />
         }
       >
-        <span className="truncate sm:hidden">{t("signupShort")}</span>
-        <span className="hidden sm:inline">{t("signup")}</span>
+        <span className="truncate">{t("signup")}</span>
       </Button>
       {browser ? (
         <a href={side.loginUrl} {...exitProps} onClick={side.onExit}>

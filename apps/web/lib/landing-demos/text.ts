@@ -28,7 +28,6 @@ export interface DemoText {
   play: string;
   pause: string;
   restart: string;
-  toggleMenu: string;
 }
 
 const messages = { fr, en, it, nl, pt, de, es, pl, zh, ja, ru, id, ko };

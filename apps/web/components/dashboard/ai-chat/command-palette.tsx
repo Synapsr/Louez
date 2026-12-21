@@ -6,7 +6,6 @@ import type { ComponentType } from "react";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, CornerDownLeft, Search } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useFormatter, useMessages, useTranslations } from "next-intl";
 
 import {
@@ -49,6 +48,7 @@ import {
 
 import { cn, formatCurrency } from "@louez/utils";
 
+import { useDashboardRouter } from "@/components/dashboard/dashboard-local-navigation";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { useStore } from "@/contexts/store-context";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -131,7 +131,7 @@ export const DashboardCommandPalette = ({
 }: DashboardCommandPaletteProps) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const router = useRouter();
+  const router = useDashboardRouter();
   const t = useTranslations("dashboard");
   const tSettingsNavigation = useTranslations("dashboard.settings.settingsNavigation");
   const messages = useMessages();

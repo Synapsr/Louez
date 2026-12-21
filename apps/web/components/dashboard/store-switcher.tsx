@@ -4,7 +4,6 @@ import { useMemo, useState, useTransition } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import { RotateCcw, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -38,6 +37,7 @@ import {
 import { cn } from "@louez/utils";
 
 import { switchStore } from "@/app/(dashboard)/dashboard/actions";
+import { useDashboardPathname } from "@/components/dashboard/dashboard-local-navigation";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { useStoreShare } from "@/contexts/store-share-context";
 import { canOptimizeImage } from "@/lib/storage/image-optimizer";
@@ -215,7 +215,7 @@ export function StoreSwitcher({
   const { copy: copyStoreLink, copied: linkCopied } = useCopyToClipboard({
     timeout: STORE_LINK_COPIED_MS,
   });
-  const pathname = usePathname();
+  const pathname = useDashboardPathname();
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isPending, startTransition] = useTransition();

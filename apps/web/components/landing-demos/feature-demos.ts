@@ -82,9 +82,13 @@ export const FEATURE_DEMOS: Record<FeatureDemoScene, FeatureDemoConfig> = {
     actor: "owner",
     duration: 4200,
     cues: [
-      { at: 900, selector: '[data-demo-scene="planning"] tbody tr:first-child' },
-      { at: 2600, selector: '[data-demo-scene="planning"] tbody tr:first-child a' },
-      { at: 3400, selector: '[data-demo-scene="planning"] tbody tr:first-child a', click: true },
+      { at: 900, selector: '[data-demo-page="list"] a[href^="/dashboard/reservations/"]' },
+      { at: 2600, selector: '[data-demo-page="list"] a[href^="/dashboard/reservations/"]' },
+      {
+        at: 3400,
+        selector: '[data-demo-page="list"] a[href^="/dashboard/reservations/"]',
+        click: true,
+      },
     ],
   },
   "reservation-deposit": {

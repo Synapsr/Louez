@@ -44,8 +44,9 @@ export const DEMO_CUES = {
     { at: 3000, selector: '[data-slot="cart-totals"]' },
   ],
   planning: [
-    { at: 1900, selector: '[data-demo-target="departures"] button' },
-    { at: 2800, selector: '[data-demo-target="departures"] button', click: true },
+    // The home's « Today » card: its pickups chip opens them in the list.
+    { at: 1900, selector: "[data-home-today-link]" },
+    { at: 2800, selector: "[data-home-today-link]", click: true },
     { at: 4900, selector: '[data-reservations-view="calendar"]' },
     { at: 5800, selector: '[data-reservations-view="calendar"]', click: true },
     { at: 6900, selector: "[data-reservations-calendar-scroll]" },

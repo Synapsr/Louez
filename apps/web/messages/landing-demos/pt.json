@@ -29,6 +29,5 @@
   "owner": "Locador",
   "play": "Iniciar a demonstração",
   "pause": "Pausa",
-  "restart": "Recomeçar",
-  "toggleMenu": "Mostrar ou ocultar o menu"
+  "restart": "Recomeçar"
 }

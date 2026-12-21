@@ -60,7 +60,8 @@ export const PendingListItem = ({ reservation, timeZone, now }: PendingListItemP
       }
       subtitle={
         <span className="flex min-w-0 flex-1 items-center gap-s max-sm:flex-wrap max-sm:gap-y-xxs">
-          <span className="shrink-0">
+          {/* A range across two years is long: on a phone it wraps instead of running under the amount. */}
+          <span className="shrink-0 max-sm:min-w-0 max-sm:shrink">
             {format.dateTimeRange(reservation.startDate, reservation.endDate, {
               day: "numeric",
               month: "short",
