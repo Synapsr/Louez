@@ -1,37 +1,35 @@
 "use client";
 import type { BrowserCatalog } from "@/lib/demo/browser-catalog";
 import { useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Calendar, Clock, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { Button } from "@louez/ui";
-import { ActivityCardView } from "@/components/dashboard/home/activity-card-view";
-import { AdaptiveHeader } from "@/components/dashboard/home/adaptive-header";
-import { DashboardStatCard } from "@/components/dashboard/shared/dashboard-stat-card";
-import { ReservationsTableView } from "@/app/(dashboard)/dashboard/reservations/reservations-table-view";
+import { HomeView } from "@/components/dashboard/home/home-view";
+import { useStore } from "@/contexts/store-context";
+import { ReservationsCardView } from "@/app/(dashboard)/dashboard/reservations/reservations-card-view";
 import { ReservationsViewSwitcher } from "@/app/(dashboard)/dashboard/reservations/reservations-view-switcher";
 import { ReservationsPageHeading } from "@/app/(dashboard)/dashboard/reservations/reservations-page-heading";
 import { ReservationsCalendarView } from "@/app/(dashboard)/dashboard/reservations/calendar/calendar-view";
 import { PlanningTimeline } from "@/app/(dashboard)/dashboard/reservations/calendar/planning-timeline";
-import type {
-  SortField,
-  SortDirection,
-  ReservationStatus,
-} from "@/app/(dashboard)/dashboard/reservations/reservations-types";
+import type { ReservationStatus } from "@/app/(dashboard)/dashboard/reservations/reservations-types";
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
 import type { DemoBooking } from "@/lib/landing-demos/fixtures";
+import { createDemoHome } from "@/lib/landing-demos/home";
 import {
   createDemoPlanningEntries,
   createDemoReservationPages,
   getDemoToday,
 } from "@/lib/landing-demos/reservations";
-import { DashboardSceneFrame } from "./dashboard-scene-frame";
+import { DashboardSceneFrame, type DashboardSceneExit } from "./dashboard-scene-frame";
+import { useDemoCalendarCache } from "./use-demo-calendar-cache";
+import {
+  getReservationsSceneTarget,
+  type ReservationsSceneView,
+} from "./util.dashboard-scene-pages";
 import { useDemoLocale } from "./use-demo-locale";
 
-export type DemoView = "dashboard" | "list" | "calendar" | "planning";
+export type DemoView = "dashboard" | ReservationsSceneView;
 export const PlanningScene = ({
   catalog,
   firstStatus,
-  onCreate,
+  onLeave,
   onViewChange,
   period,
   onOpenReservation,
@@ -41,7 +39,8 @@ export const PlanningScene = ({
 }: {
   catalog?: BrowserCatalog;
   firstStatus?: ReservationStatus;
-  onCreate?: () => void;
+  /** A destination of the dashboard the scene does not have (dashboard-scene-frame). */
+  onLeave?: (exit: DashboardSceneExit) => void;
   onViewChange?: (view: DemoView) => void;
   period: RentalPeriodValue;
   booking: DemoBooking;
@@ -55,35 +54,22 @@ export const PlanningScene = ({
     status: ReservationStatus,
   ) => void;
 }) => {
-  const t = useTranslations("dashboard.home");
-  const tReservations = useTranslations("dashboard.reservations");
+  const { storeSlug } = useStore();
   const [view, setCurrentView] = useState<DemoView>(initialView);
   const setView = (next: DemoView) => {
     if (view === next) return;
     onViewChange?.(next);
     setCurrentView(next);
   };
-  const [sort, setSort] = useState<SortField>("number");
-  const [direction, setDirection] = useState<SortDirection>("asc");
   const locale = useDemoLocale();
   const data = useMemo(
     () => createDemoReservationPages(period, booking, locale, busy, catalog?.products, firstStatus),
     [period, booking, locale, busy, catalog, firstStatus],
   );
-  const anchor = busy ? getDemoToday(period) : period.start;
+  const anchor = useMemo(() => (busy ? getDemoToday(period) : period.start), [busy, period]);
+  useDemoCalendarCache(data.calendar, anchor);
   const planning = useMemo(() => createDemoPlanningEntries(data.calendar), [data.calendar]);
   const rows = data.rows;
-  const sorted = [...rows].sort((a, b) => {
-    const comparison =
-      sort === "startDate"
-        ? a.startDate.getTime() - b.startDate.getTime()
-        : sort === "amount"
-          ? Number(a.subtotalAmount) - Number(b.subtotalAmount)
-          : sort === "number"
-            ? Number(a.number) - Number(b.number)
-            : (a.status ?? "").localeCompare(b.status ?? "");
-    return comparison * (direction === "asc" ? 1 : -1);
-  });
   const select = (id: string) => {
     const index = rows.findIndex((row) => row.id === id);
     if (index < 0) return;
@@ -95,153 +81,60 @@ export const PlanningScene = ({
       row.status ?? "confirmed",
     );
   };
-  const activities = rows.slice(0, 3).map((row) => ({
-    ...row,
-    items: row.items.flatMap((item) =>
-      Array.from({ length: item.quantity }, (_, index) => ({
-        id: `${item.id}-${index}`,
-        product: item.product,
-      })),
-    ),
-  }));
   const pendingCount = rows.filter((row) => row.status === "pending").length;
+  const home = useMemo(
+    () => createDemoHome({ rows, anchor, productCount: data.products.length, storeSlug }),
+    [rows, anchor, data.products.length, storeSlug],
+  );
+  // The dashboard's own links: a reservation's file, or the list in one of its views.
+  const openReservations = (href: string) => {
+    const target = getReservationsSceneTarget(href);
+    if ("reservationId" in target) select(target.reservationId);
+    else setView(target.view);
+  };
   return (
     <DashboardSceneFrame
       page={view === "dashboard" ? "dashboard" : "reservations"}
       pages={["dashboard", "reservations"]}
-      onNavigate={(page) => setView(page === "dashboard" ? "dashboard" : "list")}
+      pendingCount={pendingCount}
+      onNavigate={(page, href) =>
+        page === "dashboard" ? setView("dashboard") : openReservations(href)
+      }
+      onLeave={onLeave}
     >
       <div
         data-demo-scene="planning"
         data-demo-page={view}
         className={
           view === "calendar" || view === "planning"
-            ? "flex h-[calc(100svh-7.5rem)] min-h-96 flex-col gap-4"
+            ? // The reservations page's own height, less the demo banner above the shell.
+              "flex h-[calc(100svh-3.5rem-var(--dashboard-gutter)-var(--dashboard-tabbar-h,0px)-0.5rem-var(--demo-banner-h,0px))] min-h-96 flex-col gap-4 md:h-[calc(100svh-7.5rem-var(--demo-banner-h,0px))]"
             : "space-y-6"
         }
       >
         {view === "dashboard" ? (
-          <>
-            <AdaptiveHeader
-              firstName="Alex"
-              timeOfDay="morning"
-              storeState="active"
-              actionHref="/demos/landing/planning"
-              onNavigate={() => setView("list")}
-              metrics={{
-                productCount: data.products.length,
-                activeProductCount: data.products.length,
-                draftProductCount: 0,
-                customerCount: 24,
-                newCustomersThisMonth: 6,
-                totalReservations: 24,
-                reservationsThisMonth: 9,
-                completedReservations: 0,
-                pendingReservations: pendingCount,
-                confirmedReservations: 16,
-                ongoingReservations: 4,
-                todaysDepartures: 3,
-                todaysReturns: 2,
-                overdueDepartures: 0,
-                overdueReturns: 0,
-                monthlyRevenue: 1280,
-                previousPeriodRevenue: 1080,
-                // The header reads no series; one day keeps the shape whole.
-                monthSeries: { revenue: [1280], reservations: [9], customers: [6] },
-              }}
-            />
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              <DashboardStatCard
-                title={t("stats.todaysDepartures")}
-                value="3"
-                icon={ArrowUpRight}
-                accent="success"
-                subtitle={t("stats.toDeliver")}
-              />
-              <DashboardStatCard
-                title={t("stats.todaysReturns")}
-                value="2"
-                icon={ArrowDownRight}
-                accent="progress"
-                subtitle={t("stats.toRecover")}
-              />
-              <DashboardStatCard
-                title={t("stats.pendingRequests")}
-                value={pendingCount}
-                icon={Clock}
-                accent="pending"
-              />
-              <DashboardStatCard
-                title={t("stats.totalReservations")}
-                value={rows.length}
-                icon={Calendar}
-                accent="neutral"
-              />
-            </div>
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div data-demo-target="departures">
-                <ActivityCardView
-                  title={t("activity.departures")}
-                  description={t("activity.departuresDescription")}
-                  icon={ArrowUpRight}
-                  accent="success"
-                  reservations={activities}
-                  emptyMessage={t("activity.noDepartures")}
-                  viewAllHref="/demos/landing/planning"
-                  reservationSource="home_departure"
-                  onSelectReservation={(reservation) => select(reservation.id)}
-                  onViewAll={() => setView("list")}
-                />
-              </div>
-              <ActivityCardView
-                title={t("activity.returns")}
-                description={t("activity.returnsDescription")}
-                icon={ArrowDownRight}
-                accent="progress"
-                reservations={activities.slice(1)}
-                emptyMessage={t("activity.noReturns")}
-                viewAllHref="/demos/landing/planning"
-                reservationSource="home_return"
-                onSelectReservation={(reservation) => select(reservation.id)}
-                onViewAll={() => setView("calendar")}
-              />
-            </div>
-          </>
+          <HomeView {...home} />
         ) : (
           <>
             <ReservationsPageHeading
-              actions={
-                <>
-                  <ReservationsViewSwitcher view={view} onViewChange={setView} />
-                  <Button
-                    disabled={!onCreate}
-                    onClick={onCreate}
-                    aria-label={tReservations("createReservation")}
-                    className="max-xl:size-9 max-xl:px-0"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span className="max-xl:hidden">{tReservations("createReservation")}</span>
-                  </Button>
-                </>
-              }
+              actions={<ReservationsViewSwitcher view={view} onViewChange={setView} />}
             />
             {view === "list" ? (
-              <ReservationsTableView
-                reservations={sorted}
+              // The list as V3 shows it by default, and always on a phone: one card per
+              // reservation. Its actions open the reservation, where the demo hands over.
+              <ReservationsCardView
+                reservations={rows}
                 currency="EUR"
                 timezone="Europe/Paris"
-                currentSort={sort}
-                currentSortDirection={direction}
-                onSortChange={(next) => {
-                  setDirection(next === sort && direction === "asc" ? "desc" : "asc");
-                  setSort(next);
-                }}
                 loadingAction={null}
-                readOnly
-                handleStatusChange={async () => undefined}
-                openRejectDialog={() => undefined}
-                onOpenReservation={(reservation) => select(reservation.id)}
-                getReservationHref={() => "/demos/landing/reservation"}
+                handleStatusChange={async (event, reservation) => {
+                  event.preventDefault();
+                  select(reservation.id);
+                }}
+                openRejectDialog={(event, reservation) => {
+                  event.preventDefault();
+                  select(reservation.id);
+                }}
               />
             ) : view === "planning" ? (
               <PlanningTimeline
@@ -252,8 +145,6 @@ export const PlanningScene = ({
                 storeId="demo-store"
                 readOnly
                 persistFilters={false}
-                onOpenReservation={select}
-                getReservationHref={() => "/demos/landing/reservation"}
               />
             ) : (
               <ReservationsCalendarView
@@ -265,8 +156,6 @@ export const PlanningScene = ({
                 storeHasReservations
                 readOnly
                 persistFilters={false}
-                onOpenReservation={select}
-                getReservationHref={() => "/demos/landing/reservation"}
               />
             )}
           </>

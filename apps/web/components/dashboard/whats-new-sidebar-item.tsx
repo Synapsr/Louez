@@ -1,13 +1,12 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-
 import { useTranslations } from "next-intl";
 
 import { SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from "@louez/ui";
 import { WhatsNewLineIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
+import { useDashboardPathname } from "@/components/dashboard/dashboard-local-navigation";
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
 import { usePeriodicFlip } from "@/components/dashboard/use-periodic-flip";
 import { useWhatsNew } from "@/hooks/use-whats-new";
@@ -21,7 +20,7 @@ import { WHATS_NEW_PAGE_PATH } from "@/lib/whats-new.constants";
  */
 export const WhatsNewSidebarItem = () => {
   const t = useTranslations("dashboard.whatsNew");
-  const pathname = usePathname();
+  const pathname = useDashboardPathname();
   const { unseenCount } = useWhatsNew();
 
   const active = pathname === WHATS_NEW_PAGE_PATH || pathname.startsWith(`${WHATS_NEW_PAGE_PATH}/`);

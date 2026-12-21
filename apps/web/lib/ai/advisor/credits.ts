@@ -6,6 +6,7 @@ import {
   aiCreditTransactions,
   aiCredits,
   db,
+  markCreditChange,
 } from '@louez/db'
 
 import { env } from '@/env'
@@ -248,17 +249,13 @@ export async function recordAdvisorRunDebit(
         updatedAt: new Date(),
       })
       .where(eq(aiCredits.storeId, storeId))
+    await markCreditChange(tx, storeId)
   }
 
   return debitMicro
 }
 
-/**
- * Idempotently add prepaid credits to a store (welcome grant or purchase),
- * creating the balance row on demand. Returns false when the dedup key was
- * already applied (safe under duplicate webhook deliveries).
- */
-export async function creditAiCredits(params: {
+type AiCreditAddition = {
   storeId: string
   credits: number
   type: 'grant' | 'topup' | 'auto_topup' | 'adjustment'
@@ -268,60 +265,75 @@ export async function creditAiCredits(params: {
   stripeSessionId?: string
   stripePaymentIntentId?: string
   stripeInvoiceId?: string
-}): Promise<boolean> {
+}
+
+/** An acquisition can share a transaction with an outside receipt and other credits. */
+export async function addAiCreditsIn(tx: Tx, params: AiCreditAddition): Promise<boolean> {
   const creditsMicro = creditsToMicro(params.credits)
   if (creditsMicro <= 0) return false
+  if (params.dedupKey) {
+    const existing = await tx.query.aiCreditTransactions.findFirst({
+      columns: { id: true },
+      where: and(
+        eq(aiCreditTransactions.storeId, params.storeId),
+        eq(aiCreditTransactions.dedupKey, params.dedupKey),
+      ),
+    })
+    if (existing) return false // already credited
+  }
+
+  // Ensure the balance row exists (no-op update on conflict), then increment.
+  await tx
+    .insert(aiCredits)
+    .values({ storeId: params.storeId })
+    .onDuplicateKeyUpdate({ set: { storeId: params.storeId } })
+
+  const isPurchase = params.type === 'topup' || params.type === 'auto_topup'
+  await tx
+    .update(aiCredits)
+    .set({
+      balanceMicro: sql`${aiCredits.balanceMicro} + ${creditsMicro}`,
+      totalGrantedMicro:
+        params.type === 'grant'
+          ? sql`${aiCredits.totalGrantedMicro} + ${creditsMicro}`
+          : sql`${aiCredits.totalGrantedMicro}`,
+      totalPurchasedMicro: isPurchase
+        ? sql`${aiCredits.totalPurchasedMicro} + ${creditsMicro}`
+        : sql`${aiCredits.totalPurchasedMicro}`,
+      updatedAt: new Date(),
+    })
+    .where(eq(aiCredits.storeId, params.storeId))
+
+  await tx.insert(aiCreditTransactions).values({
+    storeId: params.storeId,
+    type: params.type,
+    creditsMicro,
+    amountCents: params.amountCents ?? 0,
+    currency: params.currency ?? 'eur',
+    dedupKey: params.dedupKey,
+    stripeSessionId: params.stripeSessionId,
+    stripePaymentIntentId: params.stripePaymentIntentId,
+    stripeInvoiceId: params.stripeInvoiceId,
+    status: 'completed',
+    completedAt: new Date(),
+  })
+  return true
+}
+
+/**
+ * Idempotently add prepaid credits to a store (welcome grant or purchase),
+ * creating the balance row on demand. Returns false when the dedup key was
+ * already applied (safe under duplicate webhook deliveries).
+ */
+export async function creditAiCredits(params: AiCreditAddition): Promise<boolean> {
   try {
     return await db.transaction(async (tx) => {
-      if (params.dedupKey) {
-        const existing = await tx.query.aiCreditTransactions.findFirst({
-          where: eq(aiCreditTransactions.dedupKey, params.dedupKey),
-        })
-        if (existing) return false // already credited
-      }
-
-      // Ensure the balance row exists (no-op update on conflict), then increment.
-      await tx
-        .insert(aiCredits)
-        .values({ storeId: params.storeId })
-        .onDuplicateKeyUpdate({ set: { storeId: params.storeId } })
-
-      const isPurchase = params.type === 'topup' || params.type === 'auto_topup'
-      await tx
-        .update(aiCredits)
-        .set({
-          balanceMicro: sql`${aiCredits.balanceMicro} + ${creditsMicro}`,
-          totalGrantedMicro:
-            params.type === 'grant'
-              ? sql`${aiCredits.totalGrantedMicro} + ${creditsMicro}`
-              : sql`${aiCredits.totalGrantedMicro}`,
-          totalPurchasedMicro: isPurchase
-            ? sql`${aiCredits.totalPurchasedMicro} + ${creditsMicro}`
-            : sql`${aiCredits.totalPurchasedMicro}`,
-          updatedAt: new Date(),
-        })
-        .where(eq(aiCredits.storeId, params.storeId))
-
-      await tx.insert(aiCreditTransactions).values({
-        storeId: params.storeId,
-        type: params.type,
-        creditsMicro,
-        amountCents: params.amountCents ?? 0,
-        currency: params.currency ?? 'eur',
-        dedupKey: params.dedupKey,
-        stripeSessionId: params.stripeSessionId,
-        stripePaymentIntentId: params.stripePaymentIntentId,
-        stripeInvoiceId: params.stripeInvoiceId,
-        status: 'completed',
-        completedAt: new Date(),
-      })
-      return true
+      const added = await addAiCreditsIn(tx, params)
+      if (added) await markCreditChange(tx, params.storeId)
+      return added
     })
-  } catch (error) {
-    log.error(
-      'advisor',
-      `creditAiCredits failed: ${error instanceof Error ? error.message : String(error)}`,
-    )
+  } catch {
+    log.error('advisor', 'Could not add prepaid AI credits')
     return false
   }
 }

@@ -4,6 +4,15 @@
     "description": "Plateforme de location de matériel simple et moderne"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Une nouvelle version de Louez est disponible",
+      "storefrontAvailableTitle": "Une nouvelle version du site est disponible",
+      "availableDescription": "Rechargez la page quand vous aurez terminé.",
+      "staleTitle": "Louez vient d'être mis à jour",
+      "storefrontStaleTitle": "Le site vient d'être mis à jour",
+      "staleDescription": "Votre dernière action n'a pas été enregistrée. Rechargez la page, puis recommencez.",
+      "reload": "Recharger"
+    },
     "colorFormat": "Format de couleur",
     "dateRangePicker": {
       "placeholder": "Choisir une période",
@@ -3385,7 +3394,9 @@
         "depositEdit": "Modifier la caution",
         "lineLabel": "Ligne {index}",
         "availableForSelection": "Disponible pour cette option : {count}",
-        "lineMaxReached": "Limite atteinte pour cette option. Ajoutez une autre ligne d'option.",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {Seule unité, déjà ajoutée} other {Les # unités sont ajoutées}}",
+        "lineMaxReachedVariant": "{selection} : plus d'unité libre sur ces dates",
+        "lineMaxReachedPeriod": "Plus d'unité libre sur ces dates",
         "quantityPerCombinationHint": "La quantité s'applique uniquement à l'option sélectionnée. Ajoutez une autre option comme ligne séparée.",
         "quantityCanSplitHint": "Sans sélection complète des options, la quantité peut être répartie sur les options correspondantes.",
         "internalNotes": "Notes internes",
@@ -5164,6 +5175,10 @@
           "cancelled": "Annulé"
         },
         "discount": {
+          "proposal": "Offre pour votre boutique",
+          "changed": "Cette offre a changé. Actualisez la page pour vérifier le tarif.",
+          "returnToUsage": "Retour à la formule Usage le {date}.",
+          "regularPrice": "Retour au tarif normal le {date}.",
           "title": "Offre spéciale active",
           "permanent": "Vous bénéficiez d'une remise permanente de {percent}% sur votre abonnement.",
           "limited": "Vous bénéficiez d'une remise de {percent}% sur votre abonnement pendant {months} mois."
@@ -12502,8 +12517,7 @@
       "simulated": "Réservez comme un client. Le paiement est simulé.",
       "openStorefront": "Boutique",
       "openDashboard": "Côté loueur",
-      "signup": "Créer ma boutique gratuitement",
-      "signupShort": "Créer ma boutique",
+      "signup": "Ouvrir ma boutique",
       "exit": "Quitter la démo"
     },
     "guide": {

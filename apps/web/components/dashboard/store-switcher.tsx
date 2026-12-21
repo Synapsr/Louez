@@ -4,7 +4,6 @@ import { useMemo, useState, useTransition } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import { RotateCcw, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -38,8 +37,10 @@ import {
 import { cn } from "@louez/utils";
 
 import { switchStore } from "@/app/(dashboard)/dashboard/actions";
+import { useDashboardPathname } from "@/components/dashboard/dashboard-local-navigation";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { useStoreShare } from "@/contexts/store-share-context";
+import { reportIfStaleBuild } from "@/lib/app-version/stale-build";
 import { canOptimizeImage } from "@/lib/storage/image-optimizer";
 
 function StoreLogo({
@@ -215,7 +216,7 @@ export function StoreSwitcher({
   const { copy: copyStoreLink, copied: linkCopied } = useCopyToClipboard({
     timeout: STORE_LINK_COPIED_MS,
   });
-  const pathname = usePathname();
+  const pathname = useDashboardPathname();
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -247,9 +248,14 @@ export function StoreSwitcher({
     startTransition(async () => {
       // A refused or failed switch must say so: the menu otherwise just stops
       // spinning and stays on the current store, as if nothing was asked.
-      const result = await switchStore(storeId).catch(() => null);
+      // One of an older build than the server's: the new-version notice says so.
+      let stale = false;
+      const result = await switchStore(storeId).catch((error: unknown) => {
+        stale = reportIfStaleBuild(error);
+        return null;
+      });
       if (!result?.success) {
-        toastManager.add({ title: tErrors("generic"), type: "error" });
+        if (!stale) toastManager.add({ title: tErrors("generic"), type: "error" });
         return;
       }
       const nextPath = getStoreSwitchDestination(pathname, selectedStore.onboardingCompleted);

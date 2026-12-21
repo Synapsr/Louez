@@ -4,6 +4,15 @@
     "description": "심플하고 현대적인 장비 대여 플랫폼"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Louez 새 버전을 사용할 수 있습니다",
+      "storefrontAvailableTitle": "이 사이트의 새 버전을 사용할 수 있습니다",
+      "availableDescription": "작업을 마친 뒤 페이지를 새로고침하세요.",
+      "staleTitle": "Louez가 방금 업데이트되었습니다",
+      "storefrontStaleTitle": "이 사이트가 방금 업데이트되었습니다",
+      "staleDescription": "마지막 작업이 저장되지 않았습니다. 페이지를 새로고침한 뒤 다시 시도하세요.",
+      "reload": "새로고침"
+    },
     "colorFormat": "색상 형식",
     "dateRangePicker": {
       "placeholder": "기간 선택",
@@ -3365,7 +3374,9 @@
         "addOptionLine": "옵션라인 추가",
         "lineLabel": "라인 {index}",
         "availableForSelection": "이 옵션에 사용 가능: {count}",
-        "lineMaxReached": "이 옵션의 최대값에 도달했습니다. 다른 옵션 라인을 추가하십시오.",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {유일한 단위 추가됨} other {단위 #개 모두 추가됨}}",
+        "lineMaxReachedVariant": "{selection}: 이 날짜에 남은 단위가 없습니다",
+        "lineMaxReachedPeriod": "이 날짜에 남은 단위가 없습니다",
         "quantityPerCombinationHint": "수량은 선택한 옵션에만 적용됩니다. 다른 옵션을 별도의 줄로 추가하세요.",
         "quantityCanSplitHint": "풀옵션 선택 없이 매칭옵션 전체에 수량을 할당할 수 있습니다.",
         "internalNotes": "내부 메모",
@@ -5163,6 +5174,10 @@
           "cancelled": "취소됨"
         },
         "discount": {
+          "proposal": "매장 전용 제안",
+          "changed": "제안이 변경되었습니다. 페이지를 새로고침해 요금을 확인하세요.",
+          "returnToUsage": "{date}부터 다시 사용량에 따라 결제됩니다.",
+          "regularPrice": "{date}부터 정상 요금이 적용됩니다.",
           "title": "특별 제안 활성화",
           "permanent": "구독 시 영구적으로 {percent}% 할인을 받으실 수 있습니다.",
           "limited": "{months}개월 구독 시 {percent}% 할인 혜택을 받으실 수 있습니다."
@@ -12502,8 +12517,7 @@
       "simulated": "고객으로 예약해 보세요. 결제는 모의 결제입니다.",
       "openStorefront": "매장",
       "openDashboard": "관리 화면",
-      "signup": "무료로 내 매장 만들기",
-      "signupShort": "매장 만들기",
+      "signup": "내 스토어 열기",
       "exit": "데모 종료"
     },
     "guide": {

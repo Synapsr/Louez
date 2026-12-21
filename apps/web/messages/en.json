@@ -4,6 +4,15 @@
     "description": "Simple and modern equipment rental platform"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "A new version of Louez is available",
+      "storefrontAvailableTitle": "A new version of this site is available",
+      "availableDescription": "Reload the page when you're done.",
+      "staleTitle": "Louez was just updated",
+      "storefrontStaleTitle": "This site was just updated",
+      "staleDescription": "Your last action wasn't saved. Reload the page, then try again.",
+      "reload": "Reload"
+    },
     "colorFormat": "Color format",
     "dateRangePicker": {
       "placeholder": "Pick a period",
@@ -3374,7 +3383,9 @@
         "depositEdit": "Edit deposit",
         "lineLabel": "Line {index}",
         "availableForSelection": "Available for this option: {count}",
-        "lineMaxReached": "Max reached for this option. Add another option line.",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {Only unit, already added} other {All # units added}}",
+        "lineMaxReachedVariant": "{selection}: no unit left on these dates",
+        "lineMaxReachedPeriod": "No unit left on these dates",
         "quantityPerCombinationHint": "Quantity applies to the selected option only. Add another option as a separate line.",
         "quantityCanSplitHint": "Without full option selection, quantity can be allocated across matching options.",
         "internalNotes": "Internal notes",
@@ -5164,6 +5175,10 @@
           "cancelled": "Cancelled"
         },
         "discount": {
+          "proposal": "Offer for your store",
+          "changed": "This offer has changed. Refresh the page to check the price.",
+          "returnToUsage": "Back to pay as you go on {date}.",
+          "regularPrice": "Regular pricing resumes on {date}.",
           "title": "Special offer active",
           "permanent": "You have a permanent {percent}% discount on your subscription.",
           "limited": "You have a {percent}% discount on your subscription for {months} months."
@@ -12502,8 +12517,7 @@
       "simulated": "Book as a customer. Payment is simulated.",
       "openStorefront": "View store",
       "openDashboard": "Dashboard",
-      "signup": "Create my store for free",
-      "signupShort": "Create my store",
+      "signup": "Open my store",
       "exit": "Exit demo"
     },
     "guide": {

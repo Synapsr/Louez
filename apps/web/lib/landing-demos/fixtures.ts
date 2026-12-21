@@ -1,4 +1,3 @@
-import { IMG } from "@/scripts/seed/demo/catalog";
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
 import type { ComponentProps } from "react";
 import type { UIMessage } from "@ai-sdk/react";
@@ -10,14 +9,14 @@ import type { RentalPeriodRules } from "@/lib/utils/util.rental-period";
 import type { Locale } from "@/i18n/config";
 import { getDemoText } from "./text";
 
-// Photos already used by the application's demonstration catalogue.
+// Studio photos of unbranded bikes (public/demo/velo), in the style of the other demo shops.
 export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] })[] = [
   {
     id: "demo-city-bike",
     name: "Vélo de ville",
     price: "20",
     deposit: "150",
-    images: [IMG.city],
+    images: ["/demo/velo/city.webp"],
     quantity: 8,
     categoryIds: ["bikes"],
   },
@@ -26,7 +25,7 @@ export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] 
     name: "Vélo électrique",
     price: "35",
     deposit: "300",
-    images: [IMG.vaeCity],
+    images: ["/demo/velo/electric.webp"],
     quantity: 5,
     categoryIds: ["electric"],
   },
@@ -35,7 +34,7 @@ export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] 
     name: "Vélo enfant",
     price: "12",
     deposit: "75",
-    images: [IMG.kid20],
+    images: ["/demo/velo/kid.webp"],
     quantity: 4,
     categoryIds: ["family"],
   },
@@ -44,7 +43,7 @@ export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] 
     name: "Gravel",
     price: "28",
     deposit: "200",
-    images: [IMG.gravel],
+    images: ["/demo/velo/gravel.webp"],
     quantity: 6,
     categoryIds: ["bikes"],
   },
@@ -53,7 +52,7 @@ export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] 
     name: "VTT électrique",
     price: "45",
     deposit: "300",
-    images: [IMG.vttae],
+    images: ["/demo/velo/emtb.webp"],
     quantity: 5,
     categoryIds: ["electric"],
   },
@@ -62,7 +61,7 @@ export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] 
     name: "Vélo cargo",
     price: "48",
     deposit: "400",
-    images: [IMG.cargoE],
+    images: ["/demo/velo/cargo.webp"],
     quantity: 3,
     categoryIds: ["family"],
   },
@@ -71,7 +70,7 @@ export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] 
     name: "Vélo longtail",
     price: "42",
     deposit: "350",
-    images: [IMG.longtail],
+    images: ["/demo/velo/longtail.webp"],
     quantity: 4,
     categoryIds: ["family"],
   },
@@ -80,7 +79,7 @@ export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] 
     name: "Vélo de route",
     price: "30",
     deposit: "250",
-    images: [IMG.route],
+    images: ["/demo/velo/road.webp"],
     quantity: 6,
     categoryIds: ["bikes"],
   },
@@ -89,7 +88,7 @@ export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] 
     name: "Remorque enfant",
     price: "15",
     deposit: "100",
-    images: [IMG.trailerKid],
+    images: ["/demo/velo/trailer.webp"],
     quantity: 5,
     categoryIds: ["family"],
   },
@@ -98,7 +97,7 @@ export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] 
     name: "Sacoches de randonnée",
     price: "7",
     deposit: "50",
-    images: [IMG.panniers],
+    images: ["/demo/velo/panniers.webp"],
     quantity: 10,
     categoryIds: ["accessories"],
   },
@@ -107,7 +106,7 @@ export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] 
     name: "Siège enfant",
     price: "6",
     deposit: "50",
-    images: [IMG.childSeat],
+    images: ["/demo/velo/child-seat.webp"],
     quantity: 8,
     categoryIds: ["accessories"],
   },
@@ -116,7 +115,7 @@ export const DEMO_PRODUCTS: (StorefrontCatalogProduct & { categoryIds: string[] 
     name: "Vélo de randonnée",
     price: "25",
     deposit: "200",
-    images: [IMG.rando],
+    images: ["/demo/velo/touring.webp"],
     quantity: 6,
     categoryIds: ["bikes"],
   },

@@ -65,26 +65,32 @@ async function readCatalog(plans: readonly Plan[]): Promise<PlanCatalog> {
   return catalog;
 }
 
-/**
- * The currencies the plans sell in, with their amounts and prices. When Stripe cannot be
- * read, EUR at the code's amounts (fallbackPlanCatalog), not kept, so the next page tries
- * again.
- */
-export async function getPlanCatalog(plans: readonly Plan[] = getPlans()): Promise<PlanCatalog> {
+/** Only publish actual Stripe prices. A fallback is useful for display only. */
+export async function publishedPlanCatalog(plans: readonly Plan[] = getPlans()): Promise<PlanCatalog> {
   const key = planPriceIds(plans).join(",");
   const cached = cache.get(key);
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.catalog;
 
   const catalog = readCatalog(plans).catch((error: unknown) => {
     cache.delete(key);
-    log.error(
-      "billing",
-      `could not read the plans' Stripe prices: ${error instanceof Error ? error.message : String(error)}`,
-    );
-    return fallbackPlanCatalog(plans);
+    throw error;
   });
   cache.set(key, { at: Date.now(), catalog });
   return catalog;
+}
+
+/**
+ * The currencies the plans sell in, with their amounts and prices. When Stripe cannot be
+ * read, EUR at the code's amounts (fallbackPlanCatalog), not kept, so the next page tries
+ * again.
+ */
+export async function getPlanCatalog(plans: readonly Plan[] = getPlans()): Promise<PlanCatalog> {
+  try {
+    return await publishedPlanCatalog(plans);
+  } catch {
+    log.error("billing", "could not read the plans' Stripe prices");
+    return fallbackPlanCatalog(plans);
+  }
 }
 
 /** The plans' amounts in `currency`, or null when they do not sell in it. */

@@ -29,6 +29,5 @@
   "owner": "Propietario",
   "play": "Iniciar la demo",
   "pause": "Pausa",
-  "restart": "Volver a empezar",
-  "toggleMenu": "Mostrar u ocultar el menú"
+  "restart": "Volver a empezar"
 }

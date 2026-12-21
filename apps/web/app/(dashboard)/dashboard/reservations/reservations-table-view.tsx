@@ -69,9 +69,6 @@ import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
 
 interface ReservationsTableViewProps {
   reservations: Reservation[];
-  readOnly?: boolean;
-  onOpenReservation?: (reservation: Reservation) => void;
-  getReservationHref?: (reservation: Reservation) => string;
   currency?: string;
   timezone?: string;
   /** Dashboard path the reservation detail page should send the user back to. */
@@ -120,7 +117,6 @@ function SortableHead({
 
 export function ReservationsTableView({
   reservations,
-  readOnly = false,
   currency = "EUR",
   timezone,
   returnTo,
@@ -131,8 +127,6 @@ export function ReservationsTableView({
   loadingAction,
   handleStatusChange,
   openRejectDialog,
-  onOpenReservation,
-  getReservationHref,
 }: ReservationsTableViewProps) {
   const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.reservations");
@@ -220,18 +214,16 @@ export function ReservationsTableView({
                 const todayOperation = showTodayOperation
                   ? getTodayOperation(reservation, now, storeTimezone)
                   : null;
-                const reservationHref =
-                  getReservationHref?.(reservation) ??
-                  getReservationDetailHref(reservation.id, reservationSource, returnTo);
+                const reservationHref = getReservationDetailHref(
+                  reservation.id,
+                  reservationSource,
+                  returnTo,
+                );
                 return (
                   <TableRow
                     key={reservation.id}
                     className="cursor-pointer"
-                    onClick={() =>
-                      onOpenReservation
-                        ? onOpenReservation(reservation)
-                        : router.push(reservationHref)
-                    }
+                    onClick={() => router.push(reservationHref)}
                   >
                     {/* Number */}
                     <TableCell className="font-data text-body-m font-medium">
@@ -239,14 +231,7 @@ export function ReservationsTableView({
                         <Link
                           href={reservationHref}
                           className="hover:underline"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (onOpenReservation) {
-                              e.preventDefault();
-                              onOpenReservation(reservation);
-                            }
-                          }}
-                          prefetch={onOpenReservation ? false : undefined}
+                          onClick={(e) => e.stopPropagation()}
                         >
                           #{reservation.number}
                         </Link>
@@ -378,7 +363,7 @@ export function ReservationsTableView({
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8"
-                              disabled={readOnly || !!isLoading}
+                              disabled={!!isLoading}
                               isPending={!!isLoading}
                               aria-label={tCommon("actions")}
                             />
@@ -388,20 +373,7 @@ export function ReservationsTableView({
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           {/* View details — always available */}
-                          <DropdownMenuItem
-                            render={
-                              <Link
-                                href={reservationHref}
-                                prefetch={onOpenReservation ? false : undefined}
-                                onClick={(e) => {
-                                  if (onOpenReservation) {
-                                    e.preventDefault();
-                                    onOpenReservation(reservation);
-                                  }
-                                }}
-                              />
-                            }
-                          >
+                          <DropdownMenuItem render={<Link href={reservationHref} />}>
                             {t("viewDetails")}
                           </DropdownMenuItem>
 

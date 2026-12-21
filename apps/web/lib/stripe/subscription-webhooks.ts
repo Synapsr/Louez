@@ -67,7 +67,9 @@ async function planOfPrice(): Promise<PlanOfPrice> {
       plan: slug,
       interval: billed.interval,
       amountMinor:
-        amount === undefined ? null : Math.round(amount * 10 ** (currencyMinorDigits(currency) ?? 2)),
+        amount === undefined
+          ? null
+          : Math.round(amount * 10 ** (currencyMinorDigits(currency) ?? 2)),
     };
   };
 }
@@ -188,6 +190,10 @@ export async function handleSubscriptionCheckoutCompleted(
 
   const planOf = await planOfPrice();
   await activatePlanSubscription({
+    offerVersion: session.metadata?.planTermsVersion,
+    startedAt: Number.isFinite(stripeSubscription.start_date)
+      ? new Date(stripeSubscription.start_date * 1000)
+      : undefined,
     storeId,
     planSlug,
     stripeSubscriptionId: stripeSubscription.id,
@@ -286,6 +292,7 @@ export async function handleSubscriptionUpdated(
             occurredAt: new Date(update.created * 1000),
           }
         : null,
+    billed?.interval,
   );
 
   log.info(

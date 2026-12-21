@@ -27,14 +27,38 @@ export const pickMessagePaths = (messages: MessageTree, paths: readonly string[]
   return picked;
 };
 
-// What the dashboard frame itself reads: sidebar, breadcrumbs, and the settings menu with the
-// label of each of its entries.
+// What the dashboard frame itself reads: the real sidebar (store card, account menu, what's new),
+// the header (breadcrumbs, search, bell, the "New reservation" menu) and the phone's tab bar.
 const FRAME_PATHS = [
   "common",
   "errors",
+  "auth.logout",
+  "upgradeModal",
   "dashboard.navigation",
   "dashboard.sidebar",
   "dashboard.breadcrumbs",
+  "dashboard.storeSwitcher",
+  // The store's share sheet, opened from its card, the home and the "New reservation" menu.
+  "dashboard.visibility.share",
+  "dashboard.home.share",
+  "dashboard.emailContact",
+  "dashboard.whatsNew",
+  "dashboard.theme",
+  "dashboard.installPrompt",
+  "dashboard.settings.accountSettings.title",
+  "dashboard.settings.accountSettings.administration",
+  "dashboard.settings.notifications.push",
+  "dashboard.settings.subscription.plans",
+  "dashboard.settings.settingsNavigation",
+  "dashboard.shortcuts",
+  "dashboard.headerMenu",
+  "dashboard.commandPalette",
+  "dashboard.notifications",
+  "dashboard.notificationsCenter",
+  "dashboard.needsALook",
+  "dashboard.calendar.new",
+  "dashboard.customers.addCustomer",
+  "dashboard.products.addProduct",
 ];
 const SETTINGS_PATHS = [
   ...FRAME_PATHS,
@@ -83,6 +107,10 @@ const RESERVATION_FILE_PATHS = [
   "dashboard.phoneContact",
   "dashboard.settings.inspection",
   "dashboard.settings.aiAdvisor.conversations",
+  // The list's cards: the customer card a name opens.
+  "dashboard.customers.totalReservations",
+  "dashboard.customers.totalSpent",
+  "dashboard.customers.customerSince",
 ];
 
 // The whole dashboard slice of the landing scenes, for a feature scene that adds to it.
@@ -177,31 +205,16 @@ const FEATURE_PATHS: Partial<Record<FeatureDemoScene, string[]>> = {
 export const getDemoMessages = (scene: DemoScene, messages: DemoMessages) => {
   const paths = isFeatureDemoScene(scene) ? FEATURE_PATHS[scene] : undefined;
   if (paths) return pickMessagePaths(messages, paths);
-  const dashboard = {
-    home: messages.dashboard.home,
-    navigation: messages.dashboard.navigation,
-    sidebar: messages.dashboard.sidebar,
-    calendar: messages.dashboard.calendar,
-    products: { form: messages.dashboard.products.form },
-    reservations: messages.dashboard.reservations,
-    reservationGate: messages.dashboard.reservationGate,
-    addressContact: messages.dashboard.addressContact,
-    testReservation: messages.dashboard.testReservation,
-    emailContact: messages.dashboard.emailContact,
-    phoneContact: messages.dashboard.phoneContact,
-    settings: {
-      inspection: messages.dashboard.settings.inspection,
-      aiAdvisor: { conversations: messages.dashboard.settings.aiAdvisor.conversations },
-    },
-  };
   if (scene === "advisor") {
     return {
       storefront: { advisor: messages.storefront.advisor, product: messages.storefront.product },
     };
   }
-  const shared = { common: messages.common, errors: messages.errors };
-  if (scene === "storefront") return { ...shared, storefront: messages.storefront };
-  if (scene === "rental") return { ...shared, storefront: messages.storefront, dashboard };
+  if (scene === "storefront") {
+    return { common: messages.common, errors: messages.errors, storefront: messages.storefront };
+  }
   // Dashboard scenes, feature pages included: a reservation can be opened from any of them.
-  return { ...shared, dashboard };
+  const dashboard = pickMessagePaths(messages, DASHBOARD_PATHS);
+  if (scene === "rental") return { ...dashboard, storefront: messages.storefront };
+  return dashboard;
 };

@@ -4,6 +4,15 @@
     "description": "シンプルかつモダンな機器レンタルプラットフォーム"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Louez の新しいバージョンがあります",
+      "storefrontAvailableTitle": "このサイトの新しいバージョンがあります",
+      "availableDescription": "作業が終わったらページを再読み込みしてください。",
+      "staleTitle": "Louez が更新されました",
+      "storefrontStaleTitle": "このサイトが更新されました",
+      "staleDescription": "直前の操作は保存されていません。ページを再読み込みしてから、もう一度お試しください。",
+      "reload": "再読み込み"
+    },
     "colorFormat": "カラー形式",
     "dateRangePicker": {
       "placeholder": "期間を選択",
@@ -3365,7 +3374,9 @@
         "addOptionLine": "オプション行を追加",
         "lineLabel": "ライン {index}",
         "availableForSelection": "このオプションで利用可能: {count}",
-        "lineMaxReached": "このオプションの最大値に達しました。別のオプション行を追加します。",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {唯一のユニットを追加済み} other {# ユニットすべて追加済み}}",
+        "lineMaxReachedVariant": "{selection}：この期間に空きユニットはありません",
+        "lineMaxReachedPeriod": "この期間に空きユニットはありません",
         "quantityPerCombinationHint": "数量は選択したオプションにのみ適用されます。別のオプションを別の行として追加します。",
         "quantityCanSplitHint": "オプションを完全に選択しない場合、一致するオプション全体に数量を割り当てることができます。",
         "internalNotes": "内部メモ",
@@ -5163,6 +5174,10 @@
           "cancelled": "キャンセルされました"
         },
         "discount": {
+          "proposal": "店舗向けのご提案",
+          "changed": "このオファーは変更されました。ページを更新して料金をご確認ください。",
+          "returnToUsage": "{date}に従量課金に戻ります。",
+          "regularPrice": "{date}から通常料金に戻ります。",
           "title": "特別オファーが有効です",
           "permanent": "サブスクリプションには永久 {percent}% 割引が適用されます。",
           "limited": "{months} か月間、サブスクリプションに {percent}% の割引が適用されます。"
@@ -12502,8 +12517,7 @@
       "simulated": "お客様として予約できます。決済はシミュレーションです。",
       "openStorefront": "ショップ",
       "openDashboard": "管理画面",
-      "signup": "無料でショップを開設",
-      "signupShort": "ショップ開設",
+      "signup": "ショップを開設する",
       "exit": "デモを終了"
     },
     "guide": {

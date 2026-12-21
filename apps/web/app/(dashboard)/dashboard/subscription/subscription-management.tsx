@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import type { VisiblePlanTerms } from "@/lib/billing/plan-terms";
+import { cardPrice, offerPrice, proposalFor } from "./util.offer-price";
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -103,6 +105,7 @@ interface UsageStats {
 }
 
 export interface SubscriptionManagementProps {
+  offer?: VisiblePlanTerms | null;
   subscription: Subscription | null;
   plans: Plan[];
   /**
@@ -161,6 +164,7 @@ function applyDiscount(price: number, discountPercent: number): number {
 }
 
 export function SubscriptionManagement({
+  offer = null,
   subscription,
   plans,
   pricing,
@@ -182,7 +186,19 @@ export function SubscriptionManagement({
   const locale = useLocale();
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isYearly, setIsYearly] = useState(false);
+  const proposed =
+    !hasLiveSubscription && (offer?.state === "available" || offer?.state === "checkout")
+      ? offer
+      : null;
+  const direct =
+    !hasLiveSubscription && offer?.state === "active" && offer.slug === subscription?.planSlug
+      ? offer
+      : null;
+  const accepted =
+    hasLiveSubscription && offer?.state === "accepted" && offer.slug === subscription?.planSlug
+      ? offer
+      : null;
+  const [isYearly, setIsYearly] = useState(proposed?.interval === "yearly");
   // The server chose it (pricing): Stripe cannot change a live subscription's currency.
   const { currency } = pricing;
   const formatPrice = (amount: number, priceCurrency: Currency) =>
@@ -214,10 +230,11 @@ export function SubscriptionManagement({
   const tBilling = useTranslations("dashboard.settings.billing");
   const tErrors = useTranslations("errors");
 
-  const hasDiscount = discountPercent > 0;
+  const hasDiscount = discountPercent > 0 && !proposed && !direct && !accepted;
 
   /** An action's `errors.*` key in the owner's language, the generic error otherwise. */
   const errorText = (key: string) => {
+    if (key === "offer_changed") return t("discount.changed");
     const name = key.replace(/^errors\./, "");
     return tErrors.has(name) ? tErrors(name) : tErrors("generic");
   };
@@ -252,6 +269,7 @@ export function SubscriptionManagement({
       const result = await createCheckoutSession({
         planSlug,
         interval: isYearly ? "yearly" : "monthly",
+        offerVersion: proposalFor(proposed, planSlug, isYearly)?.version,
         affiliateReferral: readAffiliateReferral(),
       });
 
@@ -410,7 +428,10 @@ export function SubscriptionManagement({
     params.delete(PLAN_UPGRADE_PARAM);
     router.replace(params.size ? `${pathname}?${params}` : pathname, { scroll: false });
     if (!plan) return;
-    const yearly = subscription?.billingInterval === "yearly";
+    const yearly =
+      proposed?.slug === plan.slug
+        ? proposed.interval === "yearly"
+        : subscription?.billingInterval === "yearly";
     setIsYearly(yearly);
     setPlansOpen(true);
     const price = getPrice(plan, yearly);
@@ -445,6 +466,12 @@ export function SubscriptionManagement({
     plans.find((p) => p.slug === currentPlanSlug) ||
     (currentPlanSlug === "pay_as_you_go" ? PAY_AS_YOU_GO_PLAN : plans[0]);
   const showsOfferLabel = offerLabel !== undefined && currentPlan?.price === 0;
+  const billedOffer =
+    accepted &&
+    accepted.interval === subscription?.billingInterval &&
+    accepted.quote?.currency === currency.toUpperCase()
+      ? accepted
+      : null;
   const hasPaidSubscription = subscription?.stripeSubscriptionId && currentPlan?.price !== 0;
   // Why the plans are not sold in the store's currency: its live subscription's, or the
   // fallback while the store's currency has no plan prices.
@@ -481,7 +508,10 @@ export function SubscriptionManagement({
     { label: t("usage.sms"), used: usage.sms, limit: usage.smsLimit },
   ];
   const canSwitchToPayAsYouGo =
-    !showBackToPayAsYouGo && currentPlan?.price !== 0 && pendingBillingMode !== "pay_as_you_go";
+    !direct &&
+    !showBackToPayAsYouGo &&
+    currentPlan?.price !== 0 &&
+    pendingBillingMode !== "pay_as_you_go";
 
   const plansSection = (
     <section className="border-border space-y-xl border-t pt-xl sm:pt-xxl">
@@ -528,13 +558,18 @@ export function SubscriptionManagement({
       <div className="grid gap-l md:grid-cols-2">
         {plans.map((plan) => {
           // Null: no amount in this currency, and the plan is not available.
-          const planPrice = getPrice(plan);
-          const originalPrice = planPrice ?? 0;
-          const discountedPrice = hasDiscount
-            ? applyDiscount(originalPrice, discountPercent)
-            : originalPrice;
+          const originalPrice = getPrice(plan);
+          const card = cardPrice(
+            proposed,
+            plan.slug,
+            isYearly,
+            currency,
+            originalPrice,
+            hasDiscount || proposed ? discountPercent : 0,
+          );
+          const specific = card.proposal;
           const isFree = plan.price === 0;
-          const isAvailable = canChangePlan(plan);
+          const isAvailable = canChangePlan(plan) && !card.disabled;
           const isCurrent = isCurrentPlan(plan);
 
           // Check if user is on this exact plan + billing interval
@@ -601,20 +636,36 @@ export function SubscriptionManagement({
               </div>
 
               <div className="space-y-xxs">
-                {planPrice === null ? (
+                {card.stale ? (
+                  <p className="text-body-s text-muted-foreground">{t("discount.changed")}</p>
+                ) : (
+                  specific && (
+                    <>
+                      <Badge variant="success">{t("discount.proposal")}</Badge>
+                      {specific.percentOff > 0 && (
+                        <p className="text-body-s">
+                          {specific.months === null
+                            ? t("discount.permanent", { percent: specific.percentOff })
+                            : t("discount.limited", {
+                                percent: specific.percentOff,
+                                months: specific.months,
+                              })}
+                        </p>
+                      )}
+                    </>
+                  )
+                )}
+                {card.price === null || originalPrice === null ? (
                   <span className="text-muted-foreground text-display-xxs font-heavy">—</span>
                 ) : (
                   <div className="flex flex-wrap items-baseline gap-x-m">
-                    {hasDiscount && !isFree && (
+                    {card.percent > 0 && !isFree && (
                       <span className="text-muted-foreground text-body-m line-through">
                         {formatPrice(originalPrice, currency)}
                       </span>
                     )}
                     <span className="text-display-xxs font-heavy">
-                      {formatPrice(
-                        hasDiscount && !isFree ? discountedPrice : originalPrice,
-                        currency,
-                      )}
+                      {formatPrice(card.price, currency)}
                     </span>
                     {!isFree && (
                       <span className="text-muted-foreground text-body-s">
@@ -648,7 +699,7 @@ export function SubscriptionManagement({
                       plan,
                       interval: selectedInterval,
                       currency,
-                      price: discountedPrice,
+                      price: card.price ?? 0,
                     });
                   } else {
                     void handleSubscribe(plan.slug);
@@ -808,10 +859,17 @@ export function SubscriptionManagement({
                 {/* What the plan costs: the price in the billing currency and interval, the
                     billing service's offer for a store it bills, nothing more to say for an
                     old pay-as-you-go store (its name says it). */}
-                {currentPlan?.price !== 0 ? (
+                {direct ? (
+                  <Badge variant="success">{t("extraFeatures.title")}</Badge>
+                ) : currentPlan?.price !== 0 ? (
                   <span className="text-muted-foreground text-body-l">
                     <span>
-                      {currentPlanPrice === null ? "—" : formatPrice(currentPlanPrice, currency)}
+                      {currentPlanPrice === null
+                        ? "—"
+                        : formatPrice(
+                            billedOffer ? offerPrice(billedOffer) : currentPlanPrice,
+                            currency,
+                          )}
                     </span>{" "}
                     / {subscription?.billingInterval === "yearly" ? t("year") : t("month")}
                   </span>
@@ -827,6 +885,16 @@ export function SubscriptionManagement({
                   subscription.status !== "active" &&
                   getStatusBadge(subscription.status)}
               </div>
+              {direct?.endsAt && (
+                <p className="text-muted-foreground text-body-s">
+                  {t("discount.returnToUsage", { date: longDate(new Date(direct.endsAt)) })}
+                </p>
+              )}
+              {billedOffer?.endsAt && (
+                <p className="text-muted-foreground text-body-s">
+                  {t("discount.regularPrice", { date: longDate(new Date(billedOffer.endsAt)) })}
+                </p>
+              )}
               {hasPaidSubscription && subscription?.currentPeriodEnd && (
                 <p className="text-muted-foreground text-body-s">
                   {t("currentPlan.nextBilling", {
@@ -967,7 +1035,7 @@ export function SubscriptionManagement({
 
       {/* The plans: on the page for a store with no paid plan; for one on a plan, they
           unfold under « Change plan » (kept in the page, folded). */}
-      {hasPaidSubscription ? (
+      {direct ? null : hasPaidSubscription ? (
         <Collapsible open={plansOpen} onOpenChange={setPlansOpen}>
           {/* The panel hides what overflows while it unfolds: a margin of room, given back
               by padding, keeps the cards' edges and shadows inside it. */}

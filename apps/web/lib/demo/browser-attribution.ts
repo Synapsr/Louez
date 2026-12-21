@@ -9,7 +9,7 @@ export const demoRunId = z.uuid();
 const signup = z.object({
   demo_run_id: demoRunId,
   demo_vertical: z.enum(DEMO_VERTICAL_KEYS),
-  demo_signup_placement: z.enum(["banner", "completed", "create", "contract"]),
+  demo_signup_placement: z.enum(["banner", "completed", "create", "contract", "page"]),
   clicked_at: z.number().int().positive(),
 });
 

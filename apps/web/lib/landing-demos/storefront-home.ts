@@ -5,7 +5,6 @@ import { getDemoProducts } from "@/lib/landing-demos/fixtures";
 import { getStorefrontHomeDemoText } from "@/lib/landing-demos/text.storefront-home";
 import type { StoreThemeInput } from "@/lib/theme/util.store-theme";
 import type { StoreReassuranceKey } from "@/lib/utils/util.store-reassurance";
-import { IMG } from "@/scripts/seed/demo/catalog";
 
 const openDay = { isOpen: true, ranges: [{ openTime: "09:00", closeTime: "18:00" }] };
 
@@ -40,7 +39,7 @@ export const getStorefrontHomeDemo = (locale: Locale) => {
     announcement: { text: text.announcement, href: null, external: false },
     // Keep the real StoreLogo text fallback instead of borrowing another shop's identity.
     logoUrl: null,
-    heroImages: [IMG.city, IMG.cargoE],
+    heroImages: ["/demo/velo/city.webp", "/demo/velo/cargo.webp"],
     rating: 4.9,
     reviewCount: 128,
     reassurance: [

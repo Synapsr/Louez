@@ -6,11 +6,13 @@ import {
   subscriptions,
   storeMembers,
   storeExtraFeatures,
+  storePlanTerms,
   stores,
   smsLogs,
   smsCredits,
 } from "@louez/db";
 import { eq, count, and, gte, sql } from "drizzle-orm";
+import { accessExpired } from "@/lib/billing-sync/plan-terms";
 import { isBillingEnabled } from "@/lib/billing/mode";
 import {
   getPlan,
@@ -157,15 +159,22 @@ export async function getStorePlan(
         planSlug: subscriptions.planSlug,
         status: subscriptions.status,
         billingMode: subscriptions.billingMode,
+        stripeSubscriptionId: subscriptions.stripeSubscriptionId,
       },
+      term: { state: storePlanTerms.state, endsAt: storePlanTerms.endsAt },
       extraFeature: storeExtraFeatures.feature,
     })
     .from(stores)
     .leftJoin(subscriptions, eq(subscriptions.storeId, stores.id))
+    .leftJoin(storePlanTerms, eq(storePlanTerms.storeId, stores.id))
     .leftJoin(storeExtraFeatures, eq(storeExtraFeatures.storeId, stores.id))
     .where(eq(stores.id, storeId));
   return withExtraFeatures(
-    storePlanOfRow(rows[0]?.subscription),
+    storePlanOfRow(
+      !rows[0]?.subscription?.stripeSubscriptionId && accessExpired(rows[0]?.term, new Date())
+        ? null
+        : rows[0]?.subscription,
+    ),
     rows.flatMap((row) => row.extraFeature ?? []),
   );
 }

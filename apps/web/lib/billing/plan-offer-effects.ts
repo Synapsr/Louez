@@ -1,3 +1,4 @@
+import { visiblePlanTerms } from "./plan-terms";
 import { eq } from "drizzle-orm";
 
 import { dashboardPath } from "@louez/api/platform/links";
@@ -57,7 +58,10 @@ async function readRecipient(storeId: string) {
     country: store.settings?.country ?? null,
     // A plan in force, or subscription billing the platform set by hand.
     onPlan: planInForce(row) || (row !== undefined && row.billingMode !== "pay_as_you_go"),
-    hasAdminDiscount: Boolean(store.stripeCouponId) || store.discountPercent > 0,
+    hasAdminDiscount:
+      Boolean(store.stripeCouponId) ||
+      store.discountPercent > 0 ||
+      Boolean(await visiblePlanTerms(storeId)),
   };
 }
 

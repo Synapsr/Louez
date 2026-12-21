@@ -3,17 +3,17 @@
 import { Fragment } from "react";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useDashboardBreadcrumbs } from "./dashboard-breadcrumbs-context";
+import { useDashboardPathname } from "./dashboard-local-navigation";
 import { getDashboardBreadcrumbItems } from "./util.dashboard-breadcrumbs";
 
 /** `inert` shows the trail without its links, where there is nowhere to go: a demo scene. */
 export const DashboardBreadcrumbs = ({ inert = false }: { inert?: boolean }) => {
-  const currentPathname = usePathname();
+  const currentPathname = useDashboardPathname();
   const t = useTranslations("dashboard.breadcrumbs");
   const { labels, pathname: providedPathname } = useDashboardBreadcrumbs();
   const pathname = providedPathname ?? currentPathname;

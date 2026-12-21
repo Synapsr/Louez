@@ -4,6 +4,15 @@
     "description": "Plataforma de alquiler de equipos simple y moderna"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Hay una nueva versión de Louez disponible",
+      "storefrontAvailableTitle": "Hay una nueva versión de este sitio disponible",
+      "availableDescription": "Recarga la página cuando hayas terminado.",
+      "staleTitle": "Louez se acaba de actualizar",
+      "storefrontStaleTitle": "Este sitio se acaba de actualizar",
+      "staleDescription": "Tu última acción no se ha guardado. Recarga la página y vuelve a intentarlo.",
+      "reload": "Recargar"
+    },
     "colorFormat": "Formato de color",
     "dateRangePicker": {
       "placeholder": "Elegir un periodo",
@@ -3365,7 +3374,9 @@
         "addOptionLine": "Agregar línea de opción",
         "lineLabel": "Línea {index}",
         "availableForSelection": "Disponible para esta opción: {count}",
-        "lineMaxReached": "Máximo alcanzado para esta opción. Agregue otra línea de opción.",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {Única unidad, ya añadida} other {Las # unidades añadidas}}",
+        "lineMaxReachedVariant": "{selection}: no quedan unidades libres en estas fechas",
+        "lineMaxReachedPeriod": "No quedan unidades libres en estas fechas",
         "quantityPerCombinationHint": "La cantidad se aplica solo a la opción seleccionada. Agregue otra opción como línea separada.",
         "quantityCanSplitHint": "Sin selección completa de opciones, la cantidad puede distribuirse entre las opciones correspondientes.",
         "internalNotes": "Notas internas",
@@ -4808,6 +4819,10 @@
           "cancelled": "Cancelado"
         },
         "discount": {
+          "proposal": "Oferta para tu tienda",
+          "changed": "Esta oferta ha cambiado. Actualiza la página para consultar el precio.",
+          "returnToUsage": "Vuelves al pago por uso el {date}.",
+          "regularPrice": "El precio normal se aplica a partir del {date}.",
           "title": "Oferta especial activa",
           "permanent": "Tienes un descuento permanente del {percent}% en tu suscripción.",
           "limited": "Tienes un descuento del {percent}% en tu suscripción durante {months} meses."
@@ -12502,8 +12517,7 @@
       "simulated": "Reserva como cliente. El pago es simulado.",
       "openStorefront": "Tienda",
       "openDashboard": "Panel",
-      "signup": "Crear mi tienda gratis",
-      "signupShort": "Crear mi tienda",
+      "signup": "Abrir mi tienda",
       "exit": "Salir de la demo"
     },
     "guide": {

@@ -12,6 +12,8 @@ import { OutcomeHeader } from "@/components/storefront/ui/outcome-header";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import { StorefrontSection } from "@/components/storefront/ui/storefront-section";
 
+import { isStaleBuildError, reportIfStaleBuild } from "@/lib/app-version/stale-build";
+
 interface StorefrontErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
@@ -27,7 +29,12 @@ const StorefrontError = ({ error, reset }: StorefrontErrorProps) => {
       message: error.message,
       digest: error.digest,
     });
+    reportIfStaleBuild(error);
   }, [error]);
+
+  // An action of an older build than the server's (lib/app-version) fails the
+  // same way until the page loads the new one: retry reloads it.
+  const retry = isStaleBuildError(error) ? () => window.location.reload() : reset;
 
   return (
     <StorefrontSection width="narrow">
@@ -37,7 +44,7 @@ const StorefrontError = ({ error, reset }: StorefrontErrorProps) => {
         title={t("title")}
         description={t("description")}
       >
-        <Button size="xl" className="h-12 w-full lg:h-10 lg:w-auto" onClick={reset}>
+        <Button size="xl" className="h-12 w-full lg:h-10 lg:w-auto" onClick={retry}>
           <RefreshCwIcon />
           {t("retry")}
         </Button>

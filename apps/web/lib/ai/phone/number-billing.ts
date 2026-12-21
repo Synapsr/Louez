@@ -1,6 +1,6 @@
 import { and, eq, gte, sql } from 'drizzle-orm'
 
-import { aiCreditDebits, aiCredits, db, storePhoneNumbers } from '@louez/db'
+import { aiCreditDebits, aiCredits, db, storePhoneNumbers, markCreditChange } from '@louez/db'
 
 import {
   CREDIT_MICRO,
@@ -177,6 +177,7 @@ export async function applyNumberRentalDebit(
         updatedAt: new Date(),
       })
       .where(eq(aiCredits.storeId, params.storeId))
+    await markCreditChange(tx, params.storeId)
   }
 
   return 'debited'

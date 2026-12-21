@@ -17,6 +17,7 @@ import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { BILLING_SETTINGS_PATH } from "@/lib/billing/billing-routes";
 import { getBillingAccess } from "@/lib/billing/billing-access";
 import { getPlanPagePricing } from "@/lib/billing/plan-pricing";
+import { visiblePlanTerms } from "@/lib/billing/plan-terms";
 import {
   getEffectivePolicy,
   getUncreatedStorePolicy,
@@ -89,7 +90,11 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
       </SettingsPageShell>
     );
   }
-  const [params, { extraFeatures }] = await Promise.all([searchParams, getStorePlan(store.id)]);
+  const [params, { extraFeatures }, terms] = await Promise.all([
+    searchParams,
+    getStorePlan(store.id),
+    visiblePlanTerms(store.id),
+  ]);
   const now = new Date();
 
   let grid: Pick<
@@ -121,6 +126,7 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
         <SettingsPageShell title={t("label")} description={t("description")}>
           <ExtraFeaturesSection features={extraFeatures} />
           <PayAsYouGoSummary
+            offer={terms}
             billingMonth={usage.billingMonth}
             locationCount={usage.locationCount}
             collectedAtSourceCents={usage.collectedAtSourceCents}
@@ -216,6 +222,7 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
     <SettingsPageShell title={t("label")} description={t("description")}>
       <ExtraFeaturesSection features={extraFeatures} />
       <SubscriptionManagement
+        offer={terms}
         {...grid}
         plans={plans}
         aiCreditsEnabled={areAiCreditsEnabled()}

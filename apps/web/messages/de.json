@@ -4,6 +4,15 @@
     "description": "Einfache und moderne Plattform für Gerätevermietung"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Eine neue Version von Louez ist verfügbar",
+      "storefrontAvailableTitle": "Eine neue Version dieser Website ist verfügbar",
+      "availableDescription": "Laden Sie die Seite neu, wenn Sie fertig sind.",
+      "staleTitle": "Louez wurde gerade aktualisiert",
+      "storefrontStaleTitle": "Diese Website wurde gerade aktualisiert",
+      "staleDescription": "Ihre letzte Aktion wurde nicht gespeichert. Laden Sie die Seite neu und versuchen Sie es erneut.",
+      "reload": "Neu laden"
+    },
     "colorFormat": "Farbformat",
     "dateRangePicker": {
       "placeholder": "Zeitraum wählen",
@@ -3365,7 +3374,9 @@
         "addOptionLine": "Optionszeile hinzufügen",
         "lineLabel": "Zeile {index}",
         "availableForSelection": "Verfügbar für diese Option: {count}",
-        "lineMaxReached": "Maximum für diese Option erreicht. Fügen Sie eine weitere Optionszeile hinzu.",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {Einzige Einheit, bereits hinzugefügt} other {Alle # Einheiten hinzugefügt}}",
+        "lineMaxReachedVariant": "{selection}: an diesen Daten keine Einheit mehr frei",
+        "lineMaxReachedPeriod": "An diesen Daten keine Einheit mehr frei",
         "quantityPerCombinationHint": "Die Menge gilt nur für die ausgewählte Option. Fügen Sie eine weitere Option als separate Zeile hinzu.",
         "quantityCanSplitHint": "Ohne vollständige Optionsauswahl kann die Menge auf passende Optionen verteilt werden.",
         "internalNotes": "Interne Notizen",
@@ -4808,6 +4819,10 @@
           "cancelled": "Gekündigt"
         },
         "discount": {
+          "proposal": "Angebot für deinen Shop",
+          "changed": "Dieses Angebot hat sich geändert. Aktualisiere die Seite, um den Preis zu prüfen.",
+          "returnToUsage": "Ab {date} gilt wieder die nutzungsbasierte Abrechnung.",
+          "regularPrice": "Ab {date} gilt wieder der reguläre Preis.",
           "title": "Sonderangebot aktiv",
           "permanent": "Sie haben einen dauerhaften Rabatt von {percent}% auf Ihr Abonnement.",
           "limited": "Sie haben einen Rabatt von {percent}% auf Ihr Abonnement für {months} Monate."
@@ -12502,8 +12517,7 @@
       "simulated": "Buchen Sie als Kunde. Die Zahlung wird simuliert.",
       "openStorefront": "Zum Shop",
       "openDashboard": "Verwaltung",
-      "signup": "Kostenlos Shop erstellen",
-      "signupShort": "Shop erstellen",
+      "signup": "Meinen Shop eröffnen",
       "exit": "Demo beenden"
     },
     "guide": {

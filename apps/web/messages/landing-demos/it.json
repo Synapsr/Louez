@@ -29,6 +29,5 @@
   "owner": "Noleggiatore",
   "play": "Avvia la demo",
   "pause": "Pausa",
-  "restart": "Ricomincia",
-  "toggleMenu": "Mostra o nascondi il menu"
+  "restart": "Ricomincia"
 }

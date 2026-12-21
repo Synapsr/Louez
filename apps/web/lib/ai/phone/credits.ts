@@ -1,6 +1,6 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 
-import { aiAdvisorConversations, aiCreditDebits, aiCredits, db } from "@louez/db";
+import { aiAdvisorConversations, aiCreditDebits, aiCredits, db, markCreditChange } from "@louez/db";
 
 import { env } from "@/env";
 import {
@@ -216,6 +216,7 @@ async function applyCallDebit(
         updatedAt: new Date(),
       })
       .where(eq(aiCredits.storeId, storeId));
+    await markCreditChange(tx, storeId);
   }
 
   return debitMicro;

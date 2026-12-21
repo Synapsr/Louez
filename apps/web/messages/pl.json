@@ -4,6 +4,15 @@
     "description": "Prosta i nowoczesna platforma wynajmu sprzętu"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Dostępna jest nowa wersja Louez",
+      "storefrontAvailableTitle": "Dostępna jest nowa wersja tej strony",
+      "availableDescription": "Odśwież stronę, gdy skończysz.",
+      "staleTitle": "Louez został właśnie zaktualizowany",
+      "storefrontStaleTitle": "Ta strona została właśnie zaktualizowana",
+      "staleDescription": "Twoja ostatnia czynność nie została zapisana. Odśwież stronę i spróbuj ponownie.",
+      "reload": "Odśwież"
+    },
     "colorFormat": "Format koloru",
     "dateRangePicker": {
       "placeholder": "Wybierz okres",
@@ -3319,7 +3328,9 @@
         "addOptionLine": "Dodaj linię opcji",
         "lineLabel": "Linia {index}",
         "availableForSelection": "Dostępne dla tej opcji: {count}",
-        "lineMaxReached": "Osiągnięto maksimum dla tej opcji. Dodaj kolejną linię opcji.",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {Jedyny egzemplarz, już dodany} few {Wszystkie # egzemplarze dodane} many {Wszystkie # egzemplarzy dodanych} other {Wszystkie # egzemplarza dodane}}",
+        "lineMaxReachedVariant": "{selection}: brak wolnych egzemplarzy w tych dniach",
+        "lineMaxReachedPeriod": "Brak wolnych egzemplarzy w tych dniach",
         "quantityPerCombinationHint": "Ilość dotyczy tylko wybranej opcji. Dodaj kolejną opcję jako osobną linię.",
         "quantityCanSplitHint": "Bez pełnego wyboru opcji ilość może zostać rozdzielona pomiędzy pasujące opcje.",
         "internalNotes": "Notatki wewnętrzne",
@@ -4808,6 +4819,10 @@
           "cancelled": "Anulowana"
         },
         "discount": {
+          "proposal": "Oferta dla Twojego sklepu",
+          "changed": "Oferta uległa zmianie. Odśwież stronę, aby sprawdzić cenę.",
+          "returnToUsage": "Od {date} ponownie płacisz za użycie.",
+          "regularPrice": "Od {date} obowiązuje standardowa cena.",
           "title": "Oferta specjalna aktywna",
           "permanent": "Masz stałą zniżkę {percent}% na subskrypcję.",
           "limited": "Masz zniżkę {percent}% na subskrypcję przez {months} miesięcy."
@@ -12502,8 +12517,7 @@
       "simulated": "Zarezerwuj jako klient. Płatność jest symulowana.",
       "openStorefront": "Sklep",
       "openDashboard": "Panel",
-      "signup": "Załóż wypożyczalnię za darmo",
-      "signupShort": "Załóż sklep",
+      "signup": "Otwórz mój sklep",
       "exit": "Opuść demo"
     },
     "guide": {

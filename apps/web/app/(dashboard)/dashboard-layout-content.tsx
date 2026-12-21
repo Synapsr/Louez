@@ -9,6 +9,7 @@ import { UiLabelsProvider } from "@louez/ui";
 import { BillingReturnToastSlot } from "@/components/dashboard/billing-return-toast-slot";
 import { SwRegister } from "@/components/dashboard/sw-register";
 import { DialogCielProvider } from "@/components/shared/dialog-ciel-provider";
+import { NewVersionNotice } from "@/components/shared/new-version-notice";
 import { FromHelloProvider } from "@/components/fromhello-provider";
 import { GleapProvider } from "@/components/dashboard/gleap-provider";
 import { LagonThemeRoot } from "@/components/dashboard/lagon-theme-root";
@@ -61,6 +62,7 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
               <div className="theme-lagon min-h-screen bg-background text-foreground print:min-h-0">
                 {children}
               </div>
+              <NewVersionNotice audience="dashboard" />
             </ThemeProvider>
           </DialogCielProvider>
         </UiLabelsProvider>
@@ -101,6 +103,7 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
       <KlibonTag />
       {/* The return from Stripe Checkout lands in the billing settings. */}
       <BillingReturnToastSlot />
+      <NewVersionNotice audience="dashboard" />
     </GleapProvider>
   );
 

@@ -4,6 +4,15 @@
     "description": "简洁现代的设备租赁平台"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Louez 有新版本可用",
+      "storefrontAvailableTitle": "本网站有新版本可用",
+      "availableDescription": "完成后请刷新页面。",
+      "staleTitle": "Louez 刚刚更新",
+      "storefrontStaleTitle": "本网站刚刚更新",
+      "staleDescription": "您的上一步操作未保存。请刷新页面后重试。",
+      "reload": "刷新"
+    },
     "colorFormat": "颜色格式",
     "dateRangePicker": {
       "placeholder": "选择时间段",
@@ -3365,7 +3374,9 @@
         "addOptionLine": "添加选项行",
         "lineLabel": "{index}线",
         "availableForSelection": "适用于此选项：{count}",
-        "lineMaxReached": "最大达到了这个选项。添加另一个选项行。",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {唯一的单位已添加} other {全部 # 个单位已添加}}",
+        "lineMaxReachedVariant": "{selection}：这些日期已无空闲单位",
+        "lineMaxReachedPeriod": "这些日期已无空闲单位",
         "quantityPerCombinationHint": "数量仅适用于所选选项。添加另一个选项作为单独的行。",
         "quantityCanSplitHint": "如果没有完整的选项选择，则可以在匹配的选项之间分配数量。",
         "internalNotes": "内部注释",
@@ -5163,6 +5174,10 @@
           "cancelled": "取消"
         },
         "discount": {
+          "proposal": "为您的店铺提供的方案",
+          "changed": "此方案已更改。请刷新页面以确认价格。",
+          "returnToUsage": "将于 {date} 恢复按量付费。",
+          "regularPrice": "将于 {date} 恢复原价。",
           "title": "特价活动中",
           "permanent": "您的订阅可享受永久 {percent}% 折扣。",
           "limited": "您在 {months} 个月的订阅中可享受 {percent}% 的折扣。"
@@ -12502,8 +12517,7 @@
       "simulated": "以顾客身份预订，支付为模拟操作。",
       "openStorefront": "查看店铺",
       "openDashboard": "商家后台",
-      "signup": "免费创建我的店铺",
-      "signupShort": "创建店铺",
+      "signup": "开设我的店铺",
       "exit": "退出演示"
     },
     "guide": {
