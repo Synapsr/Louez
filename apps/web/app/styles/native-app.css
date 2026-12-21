@@ -30,24 +30,36 @@
 
 /* Pages without the dashboard's header (sign-in, onboarding, invitations,
    /privacy) start below the status bar, and what sticks to their top stops
-   there. A body without the header is one; so is a body whose only header
-   is hidden, in a page the router keeps behind the one that shows (React's
-   Activity: /privacy reached from the dashboard), which
-   `<html data-native-header-hidden>` says once the router committed
-   (use-native-page-header.ts). From the server's first paint on, before
-   any script, the first test alone holds: no Activity is hidden yet. */
-[data-native-app] body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *) {
+   there; the header makes that room itself, so never both. A body without
+   the header is one: a header still waiting, unseen, in a streamed boundary
+   (React's `<div hidden>`, until it moves in) is not there yet, which holds
+   from the server's first paint on, before any script. So is a body whose
+   only header is hidden in a page the router keeps behind the one that
+   shows (React's Activity: /privacy reached from the dashboard), which
+   `<html data-native-header-hidden>` says, following the header as it
+   shows or hides (use-native-page-header.ts). */
+[data-native-app]
+  body:is(
+    :not(:has([data-dashboard-header]:not([hidden], [hidden] *))),
+    [data-native-header-hidden] > *
+  ) {
   padding-top: var(--louez-native-top-inset, 0px);
 }
 [data-native-app]
-  body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *)
+  body:is(
+    :not(:has([data-dashboard-header]:not([hidden], [hidden] *))),
+    [data-native-header-hidden] > *
+  )
   .sticky.top-0 {
   top: var(--louez-native-top-inset, 0px);
 }
 /* Their screen-high blocks leave that room to the body: the page fits the
    screen and never scrolls its top under the status bar. */
 [data-native-app]
-  body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *)
+  body:is(
+    :not(:has([data-dashboard-header]:not([hidden], [hidden] *))),
+    [data-native-header-hidden] > *
+  )
   :is(.min-h-screen, .min-h-svh) {
   min-height: calc(100vh - var(--louez-native-top-inset, 0px));
 }
@@ -309,13 +321,17 @@
    block's background running beneath it. */
 @media screen {
   [data-native-app]
-    body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *):has(
-      [data-page-ground]
-    ) {
+    body:is(
+      :not(:has([data-dashboard-header]:not([hidden], [hidden] *))),
+      [data-native-header-hidden] > *
+    ):has([data-page-ground]) {
     padding-top: 0;
   }
   [data-native-app]
-    body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *)
+    body:is(
+      :not(:has([data-dashboard-header]:not([hidden], [hidden] *))),
+      [data-native-header-hidden] > *
+    )
     [data-page-ground] {
     border-top: var(--louez-native-top-inset, 0px) solid transparent;
     min-height: 100vh;
@@ -354,11 +370,18 @@
 /* On paper there is no status bar nor screen to fill: a printed page starts
    at its top and ends with its content (no blank trailing page). */
 @media print {
-  [data-native-app] body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *) {
+  [data-native-app]
+    body:is(
+      :not(:has([data-dashboard-header]:not([hidden], [hidden] *))),
+      [data-native-header-hidden] > *
+    ) {
     padding-top: 0;
   }
   [data-native-app]
-    body:is(:not(:has([data-dashboard-header])), [data-native-header-hidden] > *)
+    body:is(
+      :not(:has([data-dashboard-header]:not([hidden], [hidden] *))),
+      [data-native-header-hidden] > *
+    )
     :is(.min-h-screen, .min-h-svh) {
     min-height: 0;
   }

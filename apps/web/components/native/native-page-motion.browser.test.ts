@@ -5,10 +5,12 @@ import { after, before, describe, test } from "node:test";
 import { type Browser, type Page, chromium } from "playwright-core";
 
 import {
+  DASHBOARD_HEADER,
   PAGE_HEADER_HIDDEN_ATTRIBUTE,
   PAGE_MOTION_FRAME_ATTRIBUTE,
   PAGE_MOTION_STEADY_ATTRIBUTE,
   PAGE_MOTION_SURFACE_ATTRIBUTE,
+  followDashboardHeader,
   hidesDashboardHeader,
   pageMotionSurface,
 } from "./util.native-page-motion";
@@ -368,16 +370,27 @@ describe("the page motion in Chrome", { skip: chrome ? false : "no Chrome instal
     assert.equal(probe.toast, 0, "the toast stays");
   });
 
+  /**
+   * The bridge, hydrated: marks the page and follows its header as
+   * useNativePageHeader does, with the hook's own functions.
+   */
+  const HYDRATE = `(() => {
+    const DASHBOARD_HEADER = ${JSON.stringify(DASHBOARD_HEADER)};
+    const hidesDashboardHeader = ${hidesDashboardHeader.toString()};
+    const followDashboardHeader = ${followDashboardHeader.toString()};
+    const mark = () => document.documentElement.toggleAttribute(
+      "${PAGE_HEADER_HIDDEN_ATTRIBUTE}",
+      hidesDashboardHeader(document),
+    );
+    mark();
+    followDashboardHeader(document, mark);
+  })()`;
+
   /** The body's top padding, once the bridge marked the page as useNativePageHeader does (or before it, on the server's first paint). */
   const bodyPadding = async (html: string, { hydrated }: { hydrated: boolean }) => {
     await page.setContent(html);
     await page.evaluate("globalThis.__name = (fn) => fn");
-    if (hydrated) {
-      await page.evaluate(`(() => {
-        const hides = ${hidesDashboardHeader.toString()};
-        document.documentElement.toggleAttribute("${PAGE_HEADER_HIDDEN_ATTRIBUTE}", hides(document));
-      })()`);
-    }
+    if (hydrated) await page.evaluate(HYDRATE);
     return page.evaluate(() => getComputedStyle(document.body).paddingTop);
   };
   const withTopInset = (html: string) =>
@@ -410,6 +423,66 @@ describe("the page motion in Chrome", { skip: chrome ? false : "no Chrome instal
       return box ? getComputedStyle(box).paddingTop : null;
     });
     assert.equal(header, "54px");
+  });
+
+  /**
+   * Right after sign-in (a cold load of /dashboard): the server streams the
+   * dashboard in a boundary React keeps in a `<div hidden>`, and reveals it
+   * after the bridge hydrated, with nothing the router commits.
+   */
+  const STREAMED = `<!doctype html><html data-native-app="ios" style="--louez-native-top-inset: 62px"><head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>*, ::before, ::after { box-sizing: border-box; } body, h1 { margin: 0; }</style>
+    <style>${CSS}</style></head><body>
+      <template id="B:0"></template>
+      <div hidden id="S:0">
+        <main><header data-dashboard-header>Accueil</header>
+          <div data-dashboard-content><h1 id="title">Bonne soirée</h1></div></main>
+      </div>
+    </body></html>`;
+
+  test("right after sign-in, a header streamed in after hydration takes the status bar alone", async () => {
+    await page.setContent(STREAMED);
+    await page.evaluate("globalThis.__name = (fn) => fn");
+    const room = () =>
+      page.evaluate(() => {
+        const header = document.querySelector("header");
+        return {
+          body: getComputedStyle(document.body).paddingTop,
+          headerTop: header?.getClientRects().length ? header.getBoundingClientRect().top : null,
+        };
+      });
+    // The server's first paint: the header has not come yet, the page waits below the status bar.
+    assert.deepEqual(await room(), { body: "62px", headerTop: null });
+    // The bridge hydrates before React reveals the boundary.
+    await page.evaluate(HYDRATE);
+    assert.deepEqual(await room(), { body: "62px", headerTop: null });
+    // React reveals it ($RC): what the first frame after shows, before it paints.
+    const revealed = await page.evaluate(async () => {
+      const streamed = document.getElementById("S:0");
+      const slot = document.getElementById("B:0");
+      if (!streamed || !slot) throw new Error("the streamed boundary");
+      while (streamed.firstChild) slot.before(streamed.firstChild);
+      streamed.remove();
+      slot.remove();
+      await new Promise(requestAnimationFrame);
+      const header = document.querySelector("header");
+      const title = document.getElementById("title");
+      if (!header || !title) throw new Error("the dashboard");
+      return {
+        body: getComputedStyle(document.body).paddingTop,
+        headerTop: header.getBoundingClientRect().top,
+        headerPadding: getComputedStyle(header).paddingTop,
+        titleTop: title.getBoundingClientRect().top,
+      };
+    });
+    assert.deepEqual(revealed, {
+      body: "0px",
+      headerTop: 0,
+      headerPadding: "62px",
+      // Under the header, grown by the status bar: 3.5rem + 62px.
+      titleTop: 118,
+    });
   });
 
   test("no motion outside the app", async () => {

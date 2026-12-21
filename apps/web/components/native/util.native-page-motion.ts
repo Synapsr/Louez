@@ -163,20 +163,62 @@ export function pageMotionSurface(doc: Document): { frames: Element[]; surfaces:
  */
 export const PAGE_HEADER_HIDDEN_ATTRIBUTE = "data-native-header-hidden";
 
+/** The dashboard's header (dashboard-content-frame.tsx). */
+export const DASHBOARD_HEADER = "[data-dashboard-header]";
+
 /**
  * Whether the document holds the dashboard's header, but only where nothing
- * shows (`display: none` on it or around it): the page that shows has none.
+ * shows (`display: none` or `hidden` on it or around it, as in a boundary
+ * React streamed but has not revealed yet): the page that shows has none.
  *
- * Reads nothing outside itself, so the browser test runs it as it is.
+ * Reads nothing outside itself and the header's selector, so the browser
+ * test runs it as it is.
  */
 export function hidesDashboardHeader(doc: Document): boolean {
   const view = doc.defaultView;
   const shown = (element: Element) => {
     for (let node: Element | null = element; node; node = node.parentElement) {
+      if (node.hasAttribute("hidden")) return false;
       if (view?.getComputedStyle(node).display === "none") return false;
     }
     return true;
   };
-  const headers = Array.from(doc.querySelectorAll("[data-dashboard-header]"));
+  const headers = Array.from(doc.querySelectorAll(DASHBOARD_HEADER));
   return headers.length > 0 && !headers.some(shown);
+}
+
+/**
+ * Calls `changed` whenever the dashboard's header may have come into view
+ * or left it: the header added or removed, or a box around it (or itself)
+ * shown or hidden by its `style`, `hidden` or `class` (React's Activity
+ * hides a page with `display: none`; a streamed boundary waits in a
+ * `<div hidden>` until React moves it in). Not once only, when the router
+ * commits: right after sign-in, the header streams in after the bridge
+ * read the page. Any other change is let by. Returns the stop.
+ *
+ * Reads nothing outside itself and the header's selector, so the browser
+ * test runs it as it is.
+ */
+export function followDashboardHeader(doc: Document, changed: () => void): () => void {
+  const view = doc.defaultView;
+  if (!view) return () => {};
+  const holdsHeader = (node: Node) =>
+    node instanceof view.Element &&
+    (node.matches(DASHBOARD_HEADER) || node.querySelector(DASHBOARD_HEADER) !== null);
+  const observer = new view.MutationObserver((records) => {
+    const headers = Array.from(doc.querySelectorAll(DASHBOARD_HEADER));
+    const touched = records.some(
+      (record) =>
+        headers.some((header) => record.target.contains(header)) ||
+        Array.from(record.removedNodes).some(holdsHeader),
+    );
+    if (touched) changed();
+  });
+  observer.observe(doc.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["style", "hidden", "class"],
+  });
+  return () => observer.disconnect();
 }
