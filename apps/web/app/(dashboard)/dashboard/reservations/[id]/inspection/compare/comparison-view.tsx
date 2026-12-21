@@ -20,6 +20,7 @@ import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/seg
 import type { ConditionRating } from "@louez/types";
 import { cn } from "@louez/utils";
 
+import { nativeBackLinkProps } from "@/components/native/util.native-back";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { formatStoreDate } from "@/lib/utils/store-date";
@@ -319,7 +320,7 @@ export function ComparisonView({
         <PageHeaderBack
           data-attr="inspection-compare.back"
           className="-mb-l"
-          render={<Link href={reservationHref} />}
+          render={<Link href={reservationHref} {...nativeBackLinkProps} />}
         >
           <ArrowLeft aria-hidden className="size-4" />
           {t("wizard.reservation")} #{reservationNumber}

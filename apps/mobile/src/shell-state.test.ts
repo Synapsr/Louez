@@ -428,6 +428,14 @@ describe("destination of a notification or a link", () => {
     assert.equal(state.destination, null);
   });
 
+  it("opens in its owner tab, whichever tab is on screen", () => {
+    const onCustomers = selectTab(initialShellState(), "customers");
+    const state = openDestination(onCustomers, "reservations", RESERVATION);
+    assert.equal(state.activeTab, "reservations");
+    assert.equal(state.requests.reservations?.path, RESERVATION);
+    assert.equal(state.requests.customers, undefined);
+  });
+
   it("survives the sign-in page at a cold start and opens once signed in", () => {
     let state = openDestination(initialShellState(), "reservations", RESERVATION);
     // Home redirected to the sign-in page before the reservation loaded.

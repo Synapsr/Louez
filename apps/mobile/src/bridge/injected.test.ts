@@ -13,6 +13,7 @@ import {
 } from "./injected";
 import {
   LOUEZ_NATIVE_MAX_PRINT_HTML_LENGTH,
+  NATIVE_BACK_LINK_ATTRIBUTE,
   NATIVE_TAB_ORDER,
   type NativeTabId,
   ownerTabForPath,
@@ -143,7 +144,7 @@ function page(
 }
 
 /** A click on `<a href>` as the browser dispatches it. */
-function click(href: string, link: { target?: string; download?: boolean } = {}) {
+function click(href: string, link: { target?: string; download?: boolean; back?: boolean } = {}) {
   const event = {
     isTrusted: true,
     button: 0,
@@ -152,7 +153,9 @@ function click(href: string, link: { target?: string; download?: boolean } = {})
       closest: () => ({
         getAttribute: (name: string) =>
           name === "href" ? href : name === "target" ? (link.target ?? null) : null,
-        hasAttribute: (name: string) => name === "download" && link.download === true,
+        hasAttribute: (name: string) =>
+          (name === "download" && link.download === true) ||
+          (name === NATIVE_BACK_LINK_ATTRIBUTE && link.back === true),
       }),
     },
     preventDefault() {
@@ -417,12 +420,48 @@ describe("small scripts", () => {
   });
 
   describe("links the app handles", () => {
-    it("sends a link to another tab through a full navigation", () => {
-      const p = page({ tab: "home" });
-      const event = click("/dashboard/reservations/r1?x=1");
+    it("sends a link to another tab's root through a full navigation", () => {
+      const p = page({ tab: "customers" });
+      for (const href of [
+        "/dashboard/reservations?view=calendar",
+        "/dashboard/",
+        "/dashboard/menu",
+      ]) {
+        const event = click(href);
+        p.fire("click", event);
+        assert.equal(event.defaultPrevented, true, href);
+      }
+      assert.deepEqual(p.assigned, [
+        "https://app.louez.io/dashboard/reservations?view=calendar",
+        "https://app.louez.io/dashboard/",
+        "https://app.louez.io/dashboard/menu",
+      ]);
+    });
+
+    it("leaves a page's back link to the page, even to another tab's root", () => {
+      // A customer opened from a reservation, in the Reservations tab: its
+      // arrow steps back to the reservation.
+      const p = page({ tab: "reservations" });
+      const event = click("/dashboard/customers", { back: true });
       p.fire("click", event);
-      assert.equal(event.defaultPrevented, true);
-      assert.deepEqual(p.assigned, ["https://app.louez.io/dashboard/reservations/r1?x=1"]);
+      assert.equal(event.defaultPrevented, false);
+      // A back link still hands over what never shows in a tab.
+      p.fire("click", click("/online-store/editor", { back: true }));
+      assert.deepEqual(p.assigned, ["https://app.louez.io/online-store/editor"]);
+    });
+
+    it("leaves a deeper page of another tab to the router: it is pushed on this tab", () => {
+      const p = page({ tab: "customers" });
+      for (const href of [
+        "/dashboard/reservations/r1?x=1",
+        "/dashboard/reservations/r1/edit",
+        "/dashboard/reservations/new?customerId=c1",
+      ]) {
+        const event = click(href);
+        p.fire("click", event);
+        assert.equal(event.defaultPrevented, false, href);
+      }
+      assert.deepEqual(p.assigned, []);
     });
 
     it("leaves links within the tab, other sites and new windows to the page", () => {

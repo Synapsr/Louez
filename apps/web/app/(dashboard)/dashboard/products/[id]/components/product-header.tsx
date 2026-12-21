@@ -23,6 +23,7 @@ import {
   DetailHeaderTitle,
 } from "@louez/ui/components/page-header";
 
+import { nativeBackLinkProps } from "@/components/native/util.native-back";
 import { ProductImage } from "@/components/product/product-image";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { formatDate } from "@/lib/utils";
@@ -170,7 +171,11 @@ export const ProductHeader = ({
             <Button
               disabled={readOnly && !onBack}
               onClick={onBack}
-              render={readOnly || onBack ? undefined : <Link href="/dashboard/products" />}
+              render={
+                readOnly || onBack ? undefined : (
+                  <Link href="/dashboard/products" {...nativeBackLinkProps} />
+                )
+              }
               variant="ghost"
               size="icon"
               className="-ml-m"
@@ -198,7 +203,11 @@ export const ProductHeader = ({
           <Button
             disabled={readOnly && !onBack}
             onClick={onBack}
-            render={readOnly || onBack ? undefined : <Link href="/dashboard/products" />}
+            render={
+              readOnly || onBack ? undefined : (
+                <Link href="/dashboard/products" {...nativeBackLinkProps} />
+              )
+            }
             variant="ghost"
             size="icon"
             className="shrink-0 -ml-m mt-xxs sm:mt-zero"
