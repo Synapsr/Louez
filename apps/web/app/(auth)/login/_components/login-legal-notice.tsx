@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { useInstanceConfig } from "@/components/instance-provider";
+import { privacyPolicyHref } from "@/lib/legal/privacy-policy";
 
 const VARIANT_CLASS_NAMES = {
   default: {
@@ -23,14 +24,21 @@ const VARIANT_CLASS_NAMES = {
 /**
  * The sign-in page's legal footer. `/terms` is Louez Cloud's terms of service, which bind
  * only its customers, so an instance that does not bill its stores links the privacy
- * policy alone (louez-billing docs/plans/design.md §7.2).
+ * policy alone (louez-billing docs/plans/design.md §7.2). Louez Cloud's policy is louez.io's,
+ * linked in the page's language; a standalone instance links its own page.
  */
 export function LoginLegalNotice({ variant = "default" }: { variant?: "default" | "reeent" }) {
   const t = useTranslations("auth");
-  const { billingEnabled } = useInstanceConfig();
+  const locale = useLocale();
+  const { billingEnabled, standalone } = useInstanceConfig();
   const classNames = VARIANT_CLASS_NAMES[variant];
   const privacyLink = (
-    <Link href="/privacy" target="_blank" rel="noopener noreferrer" className={classNames.link}>
+    <Link
+      href={privacyPolicyHref({ standalone, locale })}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={classNames.link}
+    >
       {t("privacyPolicy")}
     </Link>
   );

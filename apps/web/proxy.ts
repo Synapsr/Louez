@@ -1,4 +1,9 @@
-import { AUTH_LOCALE_HEADER, isLocale, defaultLocale } from "@/i18n/config";
+import {
+  AUTH_LOCALE_HEADER,
+  isLocale,
+  defaultLocale,
+  preferredLocaleFromAcceptLanguage,
+} from "@/i18n/config";
 import { HANDOFF_ROUTE_HEADER, isHandoffPath } from "@/lib/handoffs/handoff-privacy";
 import { DEMO_LOCALE_HEADER, DEMO_ROUTE_HEADER, isDemoPath } from "@/lib/landing-demos/policy";
 import { NextResponse } from "next/server";
@@ -8,6 +13,7 @@ import { LOUEZ_TERMS_PATH, isBillingOnlyPath } from "@/lib/billing/billing-route
 import { isBillingEnabled } from "@/lib/billing/mode";
 import { DEMO_VERTICAL_KEYS } from "@/lib/demo/verticals/types";
 import { isStandaloneMode } from "@/lib/deployment";
+import { isDashboardPrivacyPath, louezPrivacyPolicyUrl } from "@/lib/legal/privacy-policy";
 import { NO_INDEX_DIRECTIVE, isSearchIndexingEnabled } from "@/lib/search-indexing";
 import { EMBED_MODE_HEADER } from "@/lib/embed/util.embed-request";
 import { activeStoreSwitchPath } from "@/lib/util.active-store-link";
@@ -522,6 +528,30 @@ function isAbsentLouezTerms(pathname: string): boolean {
 }
 
 /**
+ * Louez Cloud's privacy policy is louez.io's, in the visitor's language: the dashboard's
+ * language cookie, then the browser's, then the site's English. Asked only on a platform,
+ * where `/privacy` reaches the dashboard's page, never on a storefront; a standalone
+ * instance keeps its own page. Temporary (307): the target depends on the visitor, and
+ * no browser keeps it, so the page can come back or the site's paths change. Nothing
+ * stores it either: a CDN would hand one visitor's language to the next.
+ */
+function louezPrivacyRedirect(
+  request: NextRequest,
+  pathname: string,
+  publicEnv: PublicEnv,
+): NextResponse | null {
+  if (!isDashboardPrivacyPath(pathname)) return null;
+  const cookieLocale = request.cookies.get("NEXT_LOCALE")?.value;
+  const locale = isLocale(cookieLocale)
+    ? cookieLocale
+    : preferredLocaleFromAcceptLanguage(request.headers.get("accept-language"));
+  const response = NextResponse.redirect(louezPrivacyPolicyUrl(locale), 307);
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Vary", "Accept-Language");
+  return withRuntimeSecurityHeaders(response, pathname, publicEnv);
+}
+
+/**
  * A page the Louez app may show (the dashboard host's, the handoffs): its WebView is
  * remembered in a cookie (lib/native/marker-cookie.ts), which keeps off APIs, files,
  * storefronts and publicly cached answers.
@@ -682,6 +712,8 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   //   - localhost (when PREVIEW_STORE_SLUG is not set)
   if (subdomain === dashboardSubdomain || (isLocalhost && !subdomain)) {
     if (isAbsentLouezTerms(pathname)) return notFoundResponse(pathname, publicEnv);
+    const privacyRedirect = louezPrivacyRedirect(request, pathname, publicEnv);
+    if (privacyRedirect) return privacyRedirect;
     const storeSwitch = createActiveStoreSwitch(request);
     if (storeSwitch) {
       return withNativeAppMarker(
@@ -717,6 +749,8 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   // 6. DEFAULT: Pass through (landing page, www, etc.)
   // -----------------------------------------------------------------------------
   if (isAbsentLouezTerms(pathname)) return notFoundResponse(pathname, publicEnv);
+  const privacyRedirect = louezPrivacyRedirect(request, pathname, publicEnv);
+  if (privacyRedirect) return privacyRedirect;
   return withRuntimeSecurityHeaders(
     captureAcquisition(
       request,

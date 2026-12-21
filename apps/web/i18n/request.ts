@@ -4,28 +4,13 @@ import { cookies, headers } from "next/headers";
 import { DEMO_LOCALE_HEADER } from "@/lib/landing-demos/policy";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 
-import { AUTH_LOCALE_HEADER, type Locale, defaultLocale, isLocale } from "./config";
-
-/** The first supported language the browser asks for, or null when it names none. */
-function getPreferredLocaleFromHeader(acceptLanguage: string | null): Locale | null {
-  if (!acceptLanguage) return null;
-
-  const languages = acceptLanguage
-    .split(",")
-    .map((lang) => {
-      const [code, quality = "q=1"] = lang.trim().split(";");
-      const q = Number(quality.trim().replace(/^q=/i, ""));
-      return { code: code.trim().toLowerCase().split("-")[0], q };
-    })
-    .filter(({ q }) => q > 0 && q <= 1)
-    .sort((a, b) => b.q - a.q);
-
-  for (const { code } of languages) {
-    if (isLocale(code)) return code;
-  }
-
-  return null;
-}
+import {
+  AUTH_LOCALE_HEADER,
+  type Locale,
+  defaultLocale,
+  isLocale,
+  preferredLocaleFromAcceptLanguage,
+} from "./config";
 
 /**
  * The fallback language the store owner chose for the storefront, when the
@@ -56,7 +41,7 @@ export default getRequestConfig(async () => {
 
   const locale = isLocale(preference)
     ? preference
-    : (getPreferredLocaleFromHeader(headerStore.get("Accept-Language")) ??
+    : (preferredLocaleFromAcceptLanguage(headerStore.get("Accept-Language")) ??
       (await getStoreDefaultLocale(headerStore)) ??
       defaultLocale);
 
