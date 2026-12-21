@@ -124,6 +124,12 @@ the first sign-in), never rotated, and the sign-in asks for no e-mail code.
 
 ## Privacy (App Store labels, Google Play Data safety)
 
+**Privacy policy URL** (App Store Connect → App Privacy, Play Console → Store settings):
+`https://louez.io/en/legal/privacy-policy`, louez.io's policy, the only one of Louez Cloud. Its
+section on the app is what the labels below must match. `https://app.louez.io/privacy` and the
+links of the sign-in page and the AI consent lead there too, in the user's language
+(`apps/web/lib/legal/privacy-policy.ts`); the app opens it in its in-app browser.
+
 What the app sends, as the code stands. "Linked" means tied to the user's Louez account. Nothing
 is used for tracking (no data combined with other companies' data for ads, none sold, no data
 broker), so no App Tracking Transparency prompt. Every recipient below acts for Louez (a service
