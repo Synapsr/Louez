@@ -2,8 +2,9 @@ import type { PaymentKind } from "@/lib/billing-sync/fee-metadata";
 
 // The `data` of each snapshot event, field for field as the contract defines it
 // (louez-billing docs/api, openapi.yaml: StoreSnapshotV1, ReservationSnapshotV1,
-// LegacyStoreSnapshotV1, LegacyMonthSnapshotV1). Every field is always present:
-// unknown is null, never a missing key. The enums are the contract's own lists, so
+// LegacyStoreSnapshotV1, LegacyMonthSnapshotV1). Required fields use null for
+// unknown values. Omit optional groups when their reader is disabled.
+// The enums are the contract's own lists, so
 // a value Louez adds to a database enum fails to compile here instead of reaching
 // the service (README §13).
 
@@ -17,6 +18,12 @@ export type StorePlanSnapshot = {
 };
 
 export type StoreSnapshotData = {
+  readonly credits?: {
+    readonly smsBalance: number;
+    readonly smsCommitted: number;
+    readonly aiMicro: number;
+    readonly lastGrant: { readonly id: string; readonly version: number } | null;
+  };
   readonly featurePlan?: "pay_as_you_go" | "pro" | "ultra";
   readonly planOffer?: import("../plan-terms").PlanReceipt | null;
   readonly deleted: boolean;

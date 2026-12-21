@@ -67,6 +67,8 @@ const RELEASE = [
   "0128_documents_reservation_idx",
   "0129_reservation_item_tulip_insured",
   "0130_store_extra_features",
+  "0131_store_plan_terms",
+  "0132_store_credit_grants",
 ];
 
 interface Journal {
@@ -172,6 +174,8 @@ describe(
         ["reservation_item_returns", "action_key"],
         ["reservation_item_return_units", "downtime_id"],
         ["store_extra_features", "feature"],
+        ["store_plan_terms", "checkout_until"],
+        ["store_credit_grants", "version"],
       ] as const) {
         assert.ok(await columnExists(table, column), `${table}.${column} exists`);
       }

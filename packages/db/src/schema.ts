@@ -1089,6 +1089,26 @@ export const storeExtraFeatures = mysqlTable(
   (table) => [primaryKey({ columns: [table.storeId, table.feature] })],
 );
 
+/** A receipt commits with both prepaid movements. Keep it after consumption so
+ * a repeated or out-of-order instruction can never add credit again. */
+export const storeCreditGrants = mysqlTable(
+  "store_credit_grants",
+  {
+    storeId: varchar("store_id", { length: 21 })
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    version: int("version", { unsigned: true }).notNull(),
+    id: char("id", { length: 36 }).notNull(),
+    sms: int("sms", { unsigned: true }).notNull(),
+    ai: int("ai", { unsigned: true }).notNull(),
+    createdAt: datetime("created_at", { mode: "date", fsp: 3 }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.storeId, t.version] }),
+    unique("store_credit_grants_id").on(t.id),
+  ],
+);
+
 /** Last signed plan instruction and its application in this store. Keep the
  * version after withdrawal or expiry so a repeated message cannot reopen it. */
 export const storePlanTerms = mysqlTable(

@@ -9,6 +9,7 @@ import {
   countBillableReservationsWithoutBillableAt,
   db,
   excludeTestReservations,
+  isCreditSyncEnabled,
   notDemoStoreId,
   isPaymentReceiptSql,
   markBillingDirty,
@@ -22,6 +23,7 @@ import { env } from "@/env";
 import { log } from "@/lib/evlog";
 import { applyPlanReport, expirePlanTerms, planReport, type PlanReport } from "./store-plans";
 import { featureUpdates, planOfferUpdates } from "./plan-terms";
+import { applyCreditGrants, creditGrants } from "./credit-grants";
 
 import { type BillingAlerts, createBillingAlerts } from "@/lib/billing-sync/alerts";
 import {
@@ -58,7 +60,8 @@ import {
 
 // The heartbeat (louez-billing docs/api, README §7.1 and §7.2): every minute after
 // the relay, Louez reports its queue and invariants, then does what the answer asks,
-// in order: pull policies, resync aggregates, resync stores, send manifests.
+// in order: pull policies, resync aggregates, resync stores, send manifests,
+// apply opted-in access updates and then one-time credit instructions.
 
 const LIST_LIMIT = 1000;
 const STALE_PENDING_MINUTES = 10;
@@ -69,6 +72,7 @@ const HANDLED_KEEP_DAYS = 7;
 const MARK_CHUNK = 1000;
 
 export type HeartbeatRequest = PlanReport & {
+  readonly acceptsCreditGrants?: true;
   readonly at: string;
   readonly louezVersion: string;
   readonly queue: {
@@ -234,6 +238,7 @@ export async function buildHeartbeatRequest(state: SyncState): Promise<Heartbeat
   const { queue, truncated: queueTruncated } = await queueReport();
   const { invariants, truncated: invariantsTruncated } = await invariantsReport(state);
   const base = {
+    ...(isCreditSyncEnabled() ? { acceptsCreditGrants: true as const } : {}),
     at: (await databaseNow()).toISOString(),
     louezVersion: (env.NEXT_PUBLIC_APP_VERSION ?? "unknown").slice(0, 64),
     queue: { ...queue, truncated: queueTruncated || invariantsTruncated },
@@ -250,6 +255,7 @@ export async function buildHeartbeatRequest(state: SyncState): Promise<Heartbeat
 }
 
 const heartbeatResponseSchema = z.object({
+  creditGrants: creditGrants.optional(),
   featureUpdates: featureUpdates.optional(),
   planOfferUpdates: planOfferUpdates.optional(),
   serverTime: contractTimestamp,
@@ -441,6 +447,8 @@ async function handleHeartbeatResponse(
   }
 
   await applyPlanReport(request, response);
+  if (request.acceptsCreditGrants && response.creditGrants?.length)
+    await applyCreditGrants(response.creditGrants, alerts.log);
   return { outcome: "ok", policies, resync, resyncStores, manifests };
 }
 

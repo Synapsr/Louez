@@ -416,6 +416,7 @@ export const env = createEnv({
     BILLING_SERVICE_URL: z.string().optional(),
     BILLING_PLAN_OFFERS: z.enum(["true", "false", ""]).optional(),
     BILLING_EXTRA_FEATURES: z.enum(["true", "false", ""]).optional(),
+    BILLING_CREDIT_GRANTS: z.enum(["true", "false", ""]).optional(),
     // JSON {"<kid>": "<secret>"}: request secrets (kids start with louez-req-).
     BILLING_OUTBOUND_KEYS: z.string().optional(),
     BILLING_OUTBOUND_ACTIVE_KID: z.string().optional(),
@@ -555,6 +556,7 @@ export const env = createEnv({
     BILLING_SERVICE_URL: process.env.BILLING_SERVICE_URL,
     BILLING_PLAN_OFFERS: process.env.BILLING_PLAN_OFFERS,
     BILLING_EXTRA_FEATURES: process.env.BILLING_EXTRA_FEATURES,
+    BILLING_CREDIT_GRANTS: process.env.BILLING_CREDIT_GRANTS,
     BILLING_OUTBOUND_KEYS: process.env.BILLING_OUTBOUND_KEYS,
     BILLING_OUTBOUND_ACTIVE_KID: process.env.BILLING_OUTBOUND_ACTIVE_KID,
     BILLING_RESPONSE_KEYS: process.env.BILLING_RESPONSE_KEYS,
