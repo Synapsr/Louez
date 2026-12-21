@@ -1,4 +1,10 @@
-import { db, smsCredits, smsTopupTransactions } from "@louez/db";
+import {
+  db,
+  markCreditChange,
+  smsCredits,
+  smsTopupTransactions,
+  type Transaction,
+} from "@louez/db";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
@@ -67,31 +73,8 @@ export async function creditSmsTopup(paid: {
 
     // What the top-up row says was bought, never what the event's metadata says.
     const quantity = topup.quantity;
-    const [existing] = await tx
-      .select({ id: smsCredits.id })
-      .from(smsCredits)
-      .where(eq(smsCredits.storeId, topup.storeId))
-      .for("update");
-    if (existing) {
-      await tx
-        .update(smsCredits)
-        .set({
-          balance: sql`${smsCredits.balance} + ${quantity}`,
-          totalPurchased: sql`${smsCredits.totalPurchased} + ${quantity}`,
-          updatedAt: new Date(),
-        })
-        .where(eq(smsCredits.storeId, topup.storeId));
-    } else {
-      await tx.insert(smsCredits).values({
-        id: nanoid(),
-        storeId: topup.storeId,
-        balance: quantity,
-        totalPurchased: quantity,
-        totalUsed: 0,
-      });
-    }
-    // SMS sent while the balance was empty take their credits first.
-    await collectUnpaidSmsCredits(tx, topup.storeId);
+    await addSmsCreditsIn(tx, topup.storeId, quantity, "purchase");
+    await markCreditChange(tx, topup.storeId);
 
     await tx
       .update(smsTopupTransactions)
@@ -104,4 +87,39 @@ export async function creditSmsTopup(paid: {
       .where(eq(smsTopupTransactions.id, paid.transactionId));
     return { credited: quantity };
   });
+}
+
+/** The receipt or purchase row is locked by the caller. A free addition must
+ * settle any sent messages but never increase the amount bought. */
+export async function addSmsCreditsIn(
+  tx: Transaction,
+  storeId: string,
+  quantity: number,
+  source: "purchase" | "grant",
+) {
+  const [existing] = await tx
+    .select({ balance: smsCredits.balance })
+    .from(smsCredits)
+    .where(eq(smsCredits.storeId, storeId))
+    .for("update");
+  if ((existing?.balance ?? 0) + quantity > 2_147_483_647) throw new Error("SMS balance overflow");
+  if (existing) {
+    await tx
+      .update(smsCredits)
+      .set({
+        balance: sql`${smsCredits.balance} + ${quantity}`,
+        totalPurchased:
+          source === "purchase" ? sql`${smsCredits.totalPurchased} + ${quantity}` : undefined,
+        updatedAt: new Date(),
+      })
+      .where(eq(smsCredits.storeId, storeId));
+  } else {
+    await tx.insert(smsCredits).values({
+      id: nanoid(),
+      storeId,
+      balance: quantity,
+      totalPurchased: source === "purchase" ? quantity : 0,
+    });
+  }
+  await collectUnpaidSmsCredits(tx, storeId);
 }

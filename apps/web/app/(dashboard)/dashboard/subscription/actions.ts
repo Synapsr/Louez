@@ -36,7 +36,10 @@ const planChangeSchema = z.object({
   currency: z.string().regex(/^[a-z]{3}$/),
 })
 
-type PlanChoice = Pick<z.infer<typeof planChangeSchema>, 'planSlug' | 'interval'>
+const planChoiceSchema = planChangeSchema.pick({ planSlug: true, interval: true }).extend({
+  offerVersion: z.int().min(1).max(4_294_967_295).optional(),
+})
+type PlanChoice = z.infer<typeof planChoiceSchema>
 
 type CurrentStore = NonNullable<Awaited<ReturnType<typeof getCurrentStore>>>
 
@@ -59,13 +62,14 @@ const PLAN_PAYMENT_ERRORS: Partial<Record<SubscriptionPlanRefusal, string>> = {
  */
 async function openPlanCheckout(
   store: CurrentStore,
-  { planSlug, interval }: PlanChoice,
+  { planSlug, interval, offerVersion }: PlanChoice,
   affiliateReferral: string | null,
 ) {
   return createSubscriptionCheckoutSession({
     storeId: store.id,
     planSlug,
     interval,
+    offerVersion,
     currency: await getStorePlanCurrency(store.settings?.currency),
     trialDays: store.trialDays ?? 0,
     stripeCouponId: store.stripeCouponId ?? undefined,
@@ -77,6 +81,7 @@ async function openPlanCheckout(
 export async function createCheckoutSession({
   planSlug,
   interval,
+  offerVersion,
   affiliateReferral = null,
 }: PlanChoice & { affiliateReferral?: string | null }) {
   // A demo store (lib/demo) never reaches a provider from here.
@@ -94,11 +99,20 @@ export async function createCheckoutSession({
     return { error: 'errors.permissionDenied', url: null }
   }
 
+  const choice = planChoiceSchema.safeParse({ planSlug, interval, offerVersion })
+  if (!choice.success) return { error: 'errors.invalidData', url: null }
   try {
-    return await openPlanCheckout(store, { planSlug, interval }, affiliateReferral)
+    return await openPlanCheckout(store, choice.data, affiliateReferral)
   } catch (error) {
     // A live subscription changes plan in place (changeSubscriptionPlan).
     if (error instanceof SubscriptionPlanError) {
+      return {
+        error: error.reason === 'offer_changed' ? 'offer_changed' : 'errors.unsupportedOperation',
+        url: null,
+      }
+    }
+    if (offerVersion !== undefined) {
+      log.error('billing', 'Could not open Checkout for the current plan offer')
       return { error: 'errors.unsupportedOperation', url: null }
     }
     console.error('Error creating checkout session:', error)

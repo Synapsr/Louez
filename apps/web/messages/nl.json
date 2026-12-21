@@ -4819,6 +4819,10 @@
           "cancelled": "Opgezegd"
         },
         "discount": {
+          "proposal": "Aanbieding voor je winkel",
+          "changed": "Deze aanbieding is gewijzigd. Vernieuw de pagina om de prijs te controleren.",
+          "returnToUsage": "Vanaf {date} betaal je weer per gebruik.",
+          "regularPrice": "Vanaf {date} betaal je weer het normale tarief.",
           "title": "Speciale aanbieding actief",
           "permanent": "U heeft een permanente korting van {percent}% op uw abonnement.",
           "limited": "U heeft een korting van {percent}% op uw abonnement voor {months} maanden."

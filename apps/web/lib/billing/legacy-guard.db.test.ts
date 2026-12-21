@@ -63,7 +63,7 @@ type FakeSubscription = {
   status: string;
   cancel_at_period_end: boolean;
   metadata: Record<string, string>;
-  discounts: string[];
+  discounts: Array<string | { id: string; source: { coupon: string } }>;
   /** The schedule attached to it, until released. */
   schedule: string | null;
   items: {
@@ -102,17 +102,21 @@ function createFakeStripe() {
   const invoices = new Map<string, FakeInvoice>();
   const subscriptions = new Map<string, FakeSubscription>();
   const checkoutSessions = new Map<string, FakeCheckoutSession>();
+  const checkouts: Stripe.Checkout.SessionCreateParams[] = [];
+  const coupons: { params: Stripe.CouponCreateParams; key: string }[] = [];
   /** Calls that fail, as `calls` writes them. */
   const failing = new Set<string>();
   /** The params of each subscription update, in order. */
-  const subscriptionUpdates: Array<{ id: string; params: unknown }> = [];
+  const subscriptionUpdates: Array<{ id: string; params: Stripe.SubscriptionUpdateParams }> = [];
   /** The subscriptions whose update Stripe refuses, with the error it answers. */
   const refusals = new Map<string, Stripe.errors.StripeError>();
   const schedules = new Map<string, FakeSchedule>();
   /** The params of each schedule update, in order. */
-  const scheduleUpdates: Array<{ id: string; params: unknown }> = [];
+  const scheduleUpdates: Array<{ id: string; params: Stripe.SubscriptionScheduleUpdateParams }> =
+    [];
   /** Stripe's preview of a change, by `<subscription> <price>`; an upgrade's by default. */
   const previews = new Map<string, FakePreview>();
+  const previewDiscounts: unknown[] = [];
   const invoice = (id: string) => {
     const found = invoices.get(id);
     if (!found) throw new Error(`No such invoice: ${id}`);
@@ -139,11 +143,14 @@ function createFakeStripe() {
     /** The invoices created, by id. */
     issued: invoices,
     checkoutSessions,
+    checkouts,
+    createdCoupons: coupons,
     subscriptionUpdates,
     refusals,
     schedules,
     scheduleUpdates,
     previews,
+    previewDiscounts,
     /** Leaves a Checkout Session open on the platform account. */
     addCheckoutSession(session: Omit<FakeCheckoutSession, "status">) {
       checkoutSessions.set(session.id, { ...session, status: "open" });
@@ -183,12 +190,15 @@ function createFakeStripe() {
       invoices.clear();
       subscriptions.clear();
       checkoutSessions.clear();
+      checkouts.length = 0;
+      coupons.length = 0;
       failing.clear();
       subscriptionUpdates.length = 0;
       refusals.clear();
       schedules.clear();
       scheduleUpdates.length = 0;
       previews.clear();
+      previewDiscounts.length = 0;
     },
     /**
      * Attaches a schedule whose next phase bills `nextPrice` from `nextStart`, the period's
@@ -230,9 +240,10 @@ function createFakeStripe() {
           id,
           active: true,
           currency,
-          unit_amount: 1000,
-          recurring: { interval: id.includes("_year") ? "year" : "month" },
-          currency_options: { [currency]: { unit_amount: 1000 } },
+          unit_amount: 300,
+          product: id.includes("_pro_") ? "prod_pro" : "prod_ultra",
+          recurring: { interval: id.includes("_year") ? "year" : "month", interval_count: 1 },
+          currency_options: { [currency]: { unit_amount: 300 } },
         };
       },
     },
@@ -250,7 +261,7 @@ function createFakeStripe() {
         }
         return structuredClone(found);
       },
-      async update(id: string, params: unknown) {
+      async update(id: string, params: Stripe.SubscriptionUpdateParams) {
         calls.push(`subscriptions.update ${id}`);
         subscriptionUpdates.push({ id, params });
         // Stripe's answer when it cannot charge a plan change's difference at once: the
@@ -296,7 +307,7 @@ function createFakeStripe() {
         schedules.set(id, created);
         return structuredClone(created);
       },
-      async update(id: string, params: unknown) {
+      async update(id: string, params: Stripe.SubscriptionScheduleUpdateParams) {
         callOn("subscriptionSchedules.update", id);
         scheduleUpdates.push({ id, params });
         const found = schedules.get(id);
@@ -318,9 +329,21 @@ function createFakeStripe() {
         return structuredClone(found);
       },
     },
+    coupons: {
+      async create(params: Stripe.CouponCreateParams, options: { idempotencyKey: string }) {
+        coupons.push({ params, key: options.idempotencyKey });
+        return { id: "coupon_test" };
+      },
+    },
     checkout: {
       sessions: {
-        async create(params: unknown) {
+        async retrieve(id: string) {
+          const session = checkoutSessions.get(id);
+          if (!session) throw new Error("Missing session");
+          return { ...session, url: `https://checkout.stripe.test/${id}` };
+        },
+        async create(params: Stripe.Checkout.SessionCreateParams) {
+          checkouts.push(params);
           const items: unknown = Reflect.get(Object(params), "line_items");
           const price = Array.isArray(items) ? field(items[0], "price") : "none";
           const customer = field(params, "customer");
@@ -333,7 +356,9 @@ function createFakeStripe() {
             customer,
             mode: field(params, "mode"),
             status: "open",
-            metadata: { storeId: field(Reflect.get(Object(params), "metadata"), "storeId") },
+            metadata: Object.fromEntries(
+              Object.entries(params.metadata ?? {}).map(([key, value]) => [key, String(value)]),
+            ),
             ...(typeof expiresAt === "number" ? { expires_at: expiresAt } : {}),
           });
           return { id, url: `https://checkout.stripe.test/${id}` };
@@ -367,9 +392,11 @@ function createFakeStripe() {
     },
     invoices: {
       async createPreview(params: {
+        discounts?: unknown;
         subscription: string;
         subscription_details: { items: Array<{ price: string }> };
       }) {
+        previewDiscounts.push(params.discounts);
         const price = params.subscription_details.items[0].price;
         callOn("invoices.createPreview", `${params.subscription} ${price}`);
         return (
@@ -644,6 +671,10 @@ const STORES: ReadonlyArray<readonly [string, string]> = [
   ["lg_plan_old", OLD],
   ["lg_plan_new", NEW],
   ["lg_plan_buy", NEW],
+  ["lg_plan_terms", NEW],
+  ["lg_full", NEW],
+  ["lg_annual", NEW],
+  ["lg_permanent", NEW],
   ["lg_plan_redo", NEW],
   ["lg_plan_open", NEW],
   ["lg_twice_old", OLD],
@@ -1474,6 +1505,192 @@ describe(
         }),
         { error: "Plan not found", url: null },
       );
+    });
+
+    test("a reviewed quote is checked against the live price, paid once and ended with the subscription", async () => {
+      const storeId = "lg_plan_terms";
+      currentStore.id = storeId;
+      const { db, storePlanTerms } = louezDb;
+      const read = () =>
+        db.query.storePlanTerms.findFirst({ where: eq(storePlanTerms.storeId, storeId) });
+      const terms = {
+        slug: "pro",
+        interval: "monthly",
+        months: 3,
+        percentOff: 50,
+        quote: { currency: "EUR", amountMinor: 250 },
+      } as const;
+      await db.insert(storePlanTerms).values({ storeId, version: 1, terms, state: "available" });
+      const checkout = (offerVersion?: number) =>
+        subscriptionActions.createCheckoutSession({
+          planSlug: "pro",
+          interval: "monthly",
+          offerVersion,
+        });
+      // A stale page may neither apply an old deal nor silently charge the list price.
+      for (const version of [undefined, 2, 1]) {
+        assert.equal((await checkout(version)).url, null);
+        assert.equal((await read())?.state, "available");
+      }
+      assert.equal(fakeStripe.createdCoupons.length, 0);
+      assert.equal(fakeStripe.checkouts.length, 0);
+      await db
+        .update(storePlanTerms)
+        .set({
+          terms: { ...terms, quote: { currency: "EUR", amountMinor: 300 } },
+          version: 2,
+        })
+        .where(eq(storePlanTerms.storeId, storeId));
+      const first = await checkout(2);
+      assert.ok(first.url);
+      assert.deepEqual(await checkout(2), first);
+      assert.equal(fakeStripe.checkouts.length, 1);
+      assert.equal(fakeStripe.createdCoupons.length, 1);
+      assert.deepEqual(fakeStripe.createdCoupons[0], {
+        params: {
+          percent_off: 50,
+          duration: "repeating",
+          duration_in_months: 3,
+          applies_to: { products: ["prod_pro"] },
+          max_redemptions: 1,
+        },
+        key: `plan-terms-${storeId}-2-${PRICE.proMonthly}`,
+      });
+      const params = fakeStripe.checkouts[0];
+      assert.deepEqual(params.discounts, [{ coupon: "coupon_test" }]);
+      assert.equal(params.allow_promotion_codes, undefined);
+      assert.equal(params.subscription_data?.trial_period_days, undefined);
+      assert.equal(params.subscription_data?.metadata?.planTermsCoupon, "coupon_test");
+      assert.equal(params.subscription_data?.metadata?.planTermsPrice, PRICE.proMonthly);
+      assert.equal(params.metadata?.planTermsVersion, "2");
+      assert.equal(params.currency, "eur");
+      assert.equal((await read())?.state, "checkout");
+      assert.equal((await planColumns(storeId))?.billingMode, "pay_as_you_go");
+      // A late webhook, a provider timeout or an open payment cannot release a reservation.
+      const { expirePlanTerms } = await import("../billing-sync/store-plans");
+      const held = await read();
+      assert.ok(held?.checkoutUntil && held.checkoutId);
+      const live = fakeStripe.checkoutSessions.get(held.checkoutId);
+      assert.ok(live);
+      fakeStripe.checkoutSessions.delete(held.checkoutId);
+      await expirePlanTerms(held.checkoutUntil);
+      assert.equal((await read())?.state, "checkout");
+      fakeStripe.checkoutSessions.set(held.checkoutId, live);
+      await expirePlanTerms(new Date(held.checkoutUntil.getTime() + 60_000));
+      assert.equal((await read())?.state, "checkout");
+      await fakeStripe.checkout.sessions.expire(held.checkoutId);
+      await expirePlanTerms(new Date(held.checkoutUntil.getTime() + 120_000));
+      assert.equal((await read())?.state, "available");
+      assert.ok((await checkout(2)).url);
+      assert.equal(fakeStripe.createdCoupons[1]?.key, fakeStripe.createdCoupons[0]?.key);
+      const subscription = "sub_lg_plan_terms";
+      fakeStripe.addSubscription(subscription, PRICE.proMonthly);
+      const event = {
+        metadata: { storeId, planSlug: "pro", planTermsVersion: "2" },
+        subscription,
+        customer: "cus_lg_plan_terms",
+      };
+      await webhooks.handleSubscriptionCheckoutCompleted(event);
+      const saved = await read();
+      assert.equal(saved?.state, "accepted");
+      assert.ok(saved.startedAt && saved.endsAt && saved.endsAt > saved.startedAt);
+      assert.equal((await planColumns(storeId))?.planSlug, "pro");
+      await webhooks.handleSubscriptionCheckoutCompleted(event);
+      assert.deepEqual(await read(), saved);
+      await webhooks.handleSubscriptionDeleted({ id: subscription, metadata: {} });
+      assert.equal((await read())?.state, "ended");
+      assert.equal((await planColumns(storeId))?.billingMode, "pay_as_you_go");
+      assert.equal((await checkout(2)).url, null);
+    });
+
+    test("annual, regular and permanent subscription proposals all require Checkout and replace previous promotions", async () => {
+      for (const [storeId, interval, months, percentOff] of [
+        ["lg_full", "monthly", null, 0],
+        ["lg_annual", "yearly", 24, 50],
+        ["lg_permanent", "monthly", null, 90],
+      ] as const) {
+        fakeStripe.reset();
+        const { db, storePlanTerms } = louezDb;
+        const terms = {
+          slug: "ultra",
+          interval,
+          months,
+          percentOff,
+          quote: { currency: "EUR", amountMinor: 300 },
+        };
+        await db.insert(storePlanTerms).values({ storeId, version: 1, terms, state: "available" });
+        await customers.createSubscriptionCheckoutSession({
+          storeId,
+          planSlug: "ultra",
+          interval,
+          currency: "eur",
+          offerVersion: 1,
+          trialDays: 14,
+          stripeCouponId: "coupon_previous",
+          successUrl: "https://example.test/ok",
+          cancelUrl: "https://example.test/cancel",
+        });
+        const params = fakeStripe.checkouts[0];
+        assert.equal(params.metadata?.planTermsVersion, "1");
+        assert.equal(params.subscription_data?.trial_period_days, undefined);
+        assert.equal(params.allow_promotion_codes, undefined);
+        assert.equal(params.payment_method_collection, "always");
+        assert.equal(
+          params.line_items?.[0]?.price,
+          interval === "monthly" ? PRICE.ultraMonthly : PRICE.ultraYearly,
+        );
+        assert.equal((await planColumns(storeId))?.billingMode, "pay_as_you_go");
+        if (!percentOff) {
+          assert.equal(params.discounts, undefined);
+          assert.equal(fakeStripe.createdCoupons.length, 0);
+          continue;
+        }
+        const { params: coupon } = fakeStripe.createdCoupons[0];
+        assert.equal(coupon.duration, months === null ? "forever" : "repeating");
+        assert.equal(coupon.duration_in_months, months ?? undefined);
+        assert.equal(coupon.percent_off, percentOff);
+        assert.deepEqual(coupon.applies_to, { products: ["prod_ultra"] });
+        assert.deepEqual(params.discounts, [{ coupon: "coupon_test" }]);
+      }
+    });
+
+    test("a monthly offer stays on the paid period only, including a scheduled plan change", async () => {
+      const storeId = "lg_plan_new";
+      const subscription = `sub_${storeId}`;
+      const offer = { id: "di_offer", source: { coupon: "coupon_test" } };
+      const other = { id: "di_other", source: { coupon: "another" } };
+      const metadata = { planTermsPrice: PRICE.proMonthly, planTermsCoupon: "coupon_test" };
+      for (const scheduled of [false, true]) {
+        fakeStripe.reset();
+        await setPlanRow(storeId, { status: "active", planSlug: "pro", cancelAtPeriodEnd: false });
+        fakeStripe.addSubscription(subscription, PRICE.proMonthly, {
+          metadata,
+          discounts: scheduled ? [other, offer] : [offer],
+        });
+        if (scheduled)
+          fakeStripe.previews.set(`${subscription} ${PRICE.proYearly}`, {
+            total: -100,
+            amount_due: 0,
+            currency: "eur",
+          });
+        const result = await customers.changeSubscriptionPlan(storeId, "pro", "yearly", "eur");
+        assert.equal(result.kind, scheduled ? "scheduled" : "in_place");
+        const expected = scheduled ? [{ discount: "di_other" }] : "";
+        assert.deepEqual(fakeStripe.previewDiscounts, [expected]);
+        if (scheduled) {
+          const phases = fakeStripe.scheduleUpdates[0].params.phases;
+          assert.deepEqual(phases?.[0]?.discounts, [
+            { discount: "di_other" },
+            { discount: "di_offer" },
+          ]);
+          assert.deepEqual(phases?.[1]?.discounts, expected);
+        } else {
+          const update = fakeStripe.subscriptionUpdates[0].params;
+          assert.equal(update.discounts, "");
+          assert.ok(update.metadata);
+          assert.equal(update.metadata.planTermsCoupon, "");
+        }
+      }
     });
 
     test("a new store's paid checkout puts its plan on its row, and the plan's end takes it off", async () => {

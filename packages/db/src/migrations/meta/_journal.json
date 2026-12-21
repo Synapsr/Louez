@@ -988,6 +988,20 @@
       "when": 1797760600123,
       "tag": "0135_ai_data_consents",
       "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "5",
+      "when": 1797852360121,
+      "tag": "0136_store_plan_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "5",
+      "when": 1797852360818,
+      "tag": "0137_store_credit_grants",
+      "breakpoints": true
     }
   ]
 }

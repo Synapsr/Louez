@@ -239,6 +239,73 @@ describe("plan page views", () => {
     assert.equal(html.split(labels.unlimitedProductsAndCustomers).length - 1, 2);
   });
 
+  test("a proposal changes only the quoted card; a stale quote cannot be bought", () => {
+    const offer = {
+      slug: "pro",
+      interval: "monthly",
+      percentOff: 25,
+      months: 3,
+      quote: { currency: "EUR", amountMinor: 1000 },
+      version: 1,
+      state: "available",
+      endsAt: null,
+    } as const;
+    const html = grid({ offer });
+    assert.ok(html.includes("Offre pour votre boutique"));
+    assert.ok(html.includes("25% sur votre abonnement pendant 3 mois"));
+    assert.equal(html.split("7.5€").length - 1, 1);
+    assert.deepEqual(planButtons(html), ["Choisir ce plan:enabled", "Choisir ce plan:enabled"]);
+    for (const quote of [
+      { currency: "USD", amountMinor: 1000 },
+      { currency: "EUR", amountMinor: 950 },
+    ]) {
+      const changed = grid({ offer: { ...offer, quote } });
+      assert.ok(changed.includes("Cette offre a changé"));
+      assert.deepEqual(planButtons(changed), ["Choisir ce plan:enabled"]);
+    }
+    const checkout = grid({ offer: { ...offer, state: "checkout" } });
+    assert.deepEqual(planButtons(checkout), ["Choisir ce plan:enabled"]);
+  });
+
+  test("direct access shows the end and no purchase buttons, accepted terms resume regular pricing", () => {
+    const offer = {
+      slug: "pro",
+      interval: "monthly",
+      percentOff: 100,
+      months: 3,
+      quote: null,
+      version: 1,
+      state: "active",
+      endsAt: "2028-04-04T10:00:00Z",
+    } as const;
+    const html = grid({
+      offer,
+      subscription: {
+        ...PRO_SUBSCRIPTION,
+        stripeSubscriptionId: null,
+        stripeCustomerId: null,
+        billingInterval: null,
+        currentPeriodEnd: null,
+      },
+    });
+    assert.ok(html.includes("Offert par Louez"));
+    assert.ok(html.includes("Retour à la formule Usage le"));
+    assert.deepEqual(planButtons(html), []);
+    const paid = grid({
+      hasLiveSubscription: true,
+      subscription: PRO_SUBSCRIPTION,
+      offer: {
+        ...offer,
+        state: "accepted",
+        percentOff: 25,
+        quote: { currency: "EUR", amountMinor: 1000 },
+      },
+    });
+    assert.ok(paid.includes("7.5€"));
+    assert.ok(paid.includes("Retour au tarif normal le"));
+    assert.ok(!paid.includes("Retour à la formule Usage le"));
+  });
+
   test("a new store on pay-as-you-go sees the service's offer, not Louez's pricing", () => {
     const html = grid({
       offerLabel: OFFER_LABEL,

@@ -150,7 +150,7 @@ function planRows(
   }>,
 ) {
   const where = async () => rows;
-  const leftJoin = () => ({ leftJoin: () => ({ where }) });
+  const leftJoin = () => ({ leftJoin, where });
   return { select: () => ({ from: () => ({ leftJoin }) }) } as unknown as Parameters<
     typeof getStorePlan
   >[1];

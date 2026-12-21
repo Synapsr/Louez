@@ -218,6 +218,15 @@ export function markStore(
   return markBillingDirty(executor, [{ type: "store", aggregateId: storeId, storeId }], options);
 }
 
+/** Reuse the store relay for changes to prepaid balances. Monthly usage is private. */
+export function isCreditSyncEnabled(): boolean {
+  return isBillingSyncEnabled() && process.env.BILLING_CREDIT_GRANTS === "true";
+}
+
+export async function markCreditChange(executor: MarkExecutor, storeId: string): Promise<void> {
+  if (isCreditSyncEnabled()) await markStore(executor, storeId);
+}
+
 export function markLegacyStore(
   executor: MarkExecutor,
   storeId: string,

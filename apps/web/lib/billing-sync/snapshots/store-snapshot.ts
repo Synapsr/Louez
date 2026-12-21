@@ -1,15 +1,24 @@
-import { and, eq } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 
 import {
+  aiCredits,
+  isCreditSyncEnabled,
+  smsCredits,
+  smsLogs,
+  storeCreditGrants,
   storeLegalProfiles,
   storeMarketplaceChannels,
   storeMembers,
+  storePlanTerms,
   stores,
   subscriptions,
 } from "@louez/db";
 
 import { normalizeCurrency } from "@louez/utils";
-import { type PlanRow, planInForce } from "@/lib/plan-limits";
+import { env } from "@/env";
+import { owesPrepaidCredit } from "@/lib/sms/credit-source";
+import { receipt, accessExpired } from "../plan-terms";
+import { type PlanRow, planInForce, storePlanOfRow } from "@/lib/plan-limits";
 
 import type { BuiltSnapshot, SnapshotKey, SnapshotReader } from "./build-snapshot";
 import {
@@ -24,6 +33,37 @@ import type { StorePlanSnapshot, StoreSnapshotData } from "./snapshot-data";
 // Q2): the slug, ids, settings codes, Connect and marketplace facts, and the Louez plan.
 
 const MAX_OWNERS = 50;
+
+/** Read the receipt and both prepaid pockets together. Sent SMS still waiting
+ * for their debit count against the store's available balance. */
+async function creditBalances(db: SnapshotReader, storeId: string) {
+  const committed = db
+    .select({ count: count() })
+    .from(smsLogs)
+    .where(and(eq(smsLogs.storeId, storeId), owesPrepaidCredit()));
+  const [row] = await db
+    .select({
+      smsBalance: smsCredits.balance,
+      smsCommitted: sql<number>`(${committed})`.mapWith(Number),
+      aiMicro: aiCredits.balanceMicro,
+      grantId: storeCreditGrants.id,
+      version: storeCreditGrants.version,
+    })
+    .from(stores)
+    .leftJoin(smsCredits, eq(smsCredits.storeId, stores.id))
+    .leftJoin(aiCredits, eq(aiCredits.storeId, stores.id))
+    .leftJoin(storeCreditGrants, eq(storeCreditGrants.storeId, stores.id))
+    .where(eq(stores.id, storeId))
+    .orderBy(desc(storeCreditGrants.version))
+    .limit(1);
+  if (!row) return undefined;
+  return {
+    smsBalance: row.smsBalance ?? 0,
+    smsCommitted: row.smsCommitted,
+    aiMicro: row.aiMicro ?? 0,
+    lastGrant: row.grantId && row.version ? { id: row.grantId, version: row.version } : null,
+  };
+}
 
 /** The plan in force on the store's row (planInForce, README §8.7), or null. */
 function planSnapshot(
@@ -104,6 +144,14 @@ export async function buildStoreSnapshot(
     .where(eq(subscriptions.storeId, key.storeId))
     .limit(1);
 
+  const [terms] =
+    env.BILLING_PLAN_OFFERS === "true"
+      ? await db.select().from(storePlanTerms).where(eq(storePlanTerms.storeId, key.storeId))
+      : [];
+  const base = storePlanOfRow(
+    !subscription?.stripeSubscriptionId && accessExpired(terms, new Date()) ? null : subscription,
+  );
+  const featurePlan = base.slug === "pro" || base.slug === "ultra" ? base.slug : "pay_as_you_go";
   const settings = store.settings;
   const timezone = typeof settings?.timezone === "string" ? settings.timezone : null;
   const data: StoreSnapshotData = {
@@ -141,6 +189,11 @@ export async function buildStoreSnapshot(
     },
     finalReservations: null,
     plan: planSnapshot(checks, subscription ?? null),
+    ...(isCreditSyncEnabled() ? { credits: await creditBalances(db, key.storeId) } : {}),
+    ...(env.BILLING_PLAN_OFFERS === "true" || env.BILLING_EXTRA_FEATURES === "true"
+      ? { featurePlan }
+      : {}),
+    ...(env.BILLING_PLAN_OFFERS === "true" ? { planOffer: receipt(terms) } : {}),
   };
   return { kind: "snapshot", data };
 }

@@ -4819,6 +4819,10 @@
           "cancelled": "Cancelado"
         },
         "discount": {
+          "proposal": "Oferta para tu tienda",
+          "changed": "Esta oferta ha cambiado. Actualiza la página para consultar el precio.",
+          "returnToUsage": "Vuelves al pago por uso el {date}.",
+          "regularPrice": "El precio normal se aplica a partir del {date}.",
           "title": "Oferta especial activa",
           "permanent": "Tienes un descuento permanente del {percent}% en tu suscripción.",
           "limited": "Tienes un descuento del {percent}% en tu suscripción durante {months} meses."

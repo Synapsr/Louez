@@ -4819,6 +4819,10 @@
           "cancelled": "Gekündigt"
         },
         "discount": {
+          "proposal": "Angebot für deinen Shop",
+          "changed": "Dieses Angebot hat sich geändert. Aktualisiere die Seite, um den Preis zu prüfen.",
+          "returnToUsage": "Ab {date} gilt wieder die nutzungsbasierte Abrechnung.",
+          "regularPrice": "Ab {date} gilt wieder der reguläre Preis.",
           "title": "Sonderangebot aktiv",
           "permanent": "Sie haben einen dauerhaften Rabatt von {percent}% auf Ihr Abonnement.",
           "limited": "Sie haben einen Rabatt von {percent}% auf Ihr Abonnement für {months} Monate."
