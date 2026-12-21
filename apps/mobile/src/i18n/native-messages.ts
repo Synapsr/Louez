@@ -81,11 +81,11 @@ export const NATIVE_MESSAGES: Record<Locale, NativeMessages> = {
   },
   pt: {
     errorTitle: "Não foi possível carregar a página",
-    offlineTitle: "Está offline",
-    offlineBody: "Verifique a sua ligação e tente novamente.",
+    offlineTitle: "Você está offline",
+    offlineBody: "Verifique sua conexão e tente novamente.",
     retry: "Tentar novamente",
-    purchaseTitle: "Indisponível na aplicação",
-    purchaseBody: "Esta ação não está disponível na aplicação.",
+    purchaseTitle: "Indisponível no aplicativo",
+    purchaseBody: "Esta ação não está disponível no aplicativo.",
     ok: "OK",
   },
   zh: {
