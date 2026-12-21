@@ -29,9 +29,14 @@
 
 <div align="center">
 
-<img src=".github/assets/demo.gif" alt="A customer books on the storefront, the owner accepts in the dashboard" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" type="image/avif" srcset=".github/assets/motion/readme-hero-en-dark.avif">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/motion/readme-hero-en-dark.webp">
+  <source type="image/avif" srcset=".github/assets/motion/readme-hero-en-light.avif">
+  <img src=".github/assets/motion/readme-hero-en-light.webp" alt="A booking request in the Louez dashboard goes from Request to answer to Returned: Accept, Hand over, Confirm return." width="100%">
+</picture>
 
-_A customer picks their dates on your storefront — the request lands in your dashboard_
+_One booking, from the request to the return: accept, hand over, confirm the return_
 
 |                                         Storefront catalog                                          |                                                     Reservation calendar                                                      |                                                      Inventory                                                      |
 | :-------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------: |
@@ -99,6 +104,11 @@ git clone https://github.com/Synapsr/Louez.git
 cd Louez
 docker compose up -d
 ```
+
+<picture>
+  <source type="image/avif" srcset=".github/assets/motion/readme-selfhost-en.avif">
+  <img src=".github/assets/motion/readme-selfhost-en.webp" alt="git clone, cd Louez and docker compose up -d start Louez with its database, image storage and background-removal worker" width="100%">
+</picture>
 
 **That's it.** Open [http://localhost:3000](http://localhost:3000), create your account, and set up your store. Your storefront goes live at the root of the site; your dashboard lives at `/dashboard`.
 
@@ -180,6 +190,21 @@ Louez ships a full AI layer that works for your store around the clock.
 - 🎛️ **One control panel** — configure both assistants, replay conversations and calls, and see which chats turned into reservations.
 
 The AI assistant is available out of the box on **[Louez Cloud](https://louez.io)**. Self-hosters can connect their own AI and telephony providers — the configuration lives in [.env.example](.env.example).
+
+### 🔌 API, MCP & agents
+
+Every action in the dashboard is one procedure, served three ways: the dashboard, a public REST API (beta) and an MCP server. Payments, overbookings and team removals asked by an agent wait for your approval in Louez.
+
+<picture>
+  <source type="image/avif" srcset=".github/assets/motion/readme-agents-en.avif">
+  <img src=".github/assets/motion/readme-agents-en.webp" alt="The dashboard's Accept, a REST call and an MCP tool reach the same procedure; an agent's overbooking waits for the owner's approval in Louez." width="100%">
+</picture>
+
+```bash
+claude mcp add --transport http louez https://app.louez.io/api/mcp
+```
+
+[API reference (beta)](https://app.louez.io/api/v1/docs) • [Plugins for Claude Code, Cursor and more](https://github.com/Synapsr/louez-assistant-plugins)
 
 ---
 
