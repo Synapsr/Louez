@@ -96,8 +96,9 @@ export const CustomerDetailHeader = ({
         </div>
         {/* Phone: under the name. From `sm` up, the contact line comes first. */}
         <p className="text-muted-foreground text-body-m sm:hidden">
-          {t("customerSince")}{" "}
-          {formatStoreDate(customer.createdAt, timezone, "MEDIUM_DATE", formatLocale)}
+          {t("customerSinceDate", {
+            date: formatStoreDate(customer.createdAt, timezone, "MEDIUM_DATE", formatLocale),
+          })}
         </p>
       </DetailHeaderContent>
 
@@ -130,8 +131,9 @@ export const CustomerDetailHeader = ({
       >
         {contactName && `${t("contact")} : ${contactName} · `}
         <span className="max-sm:hidden">
-          {t("customerSince")}{" "}
-          {formatStoreDate(customer.createdAt, timezone, "MEDIUM_DATE", formatLocale)}
+          {t("customerSinceDate", {
+            date: formatStoreDate(customer.createdAt, timezone, "MEDIUM_DATE", formatLocale),
+          })}
           {customer.createdVia && " · "}
         </span>
         {customer.createdVia &&

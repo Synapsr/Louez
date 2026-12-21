@@ -4267,7 +4267,8 @@
       "averageOrder": "平均订单数",
       "completionRate": "完成率",
       "lastReservation": "最后预订",
-      "customerSince": "客户自",
+      "customerSince": "成为客户日期",
+      "customerSinceDate": "{date}成为客户",
       "notes": {
         "title": "注释",
         "placeholder": "添加有关该客户的内部注释...",
@@ -7192,7 +7193,7 @@
         "name": "名称",
         "email": "电子邮件",
         "emailVerified": "已验证",
-        "memberSince": "会员自",
+        "memberSince": "注册时间",
         "user": "用户",
         "security": "安全性",
         "securityDescription": "管理您的帐户安全",

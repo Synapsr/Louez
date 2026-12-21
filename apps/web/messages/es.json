@@ -4268,6 +4268,7 @@
       "completionRate": "Tasa de finalización",
       "lastReservation": "Última reserva",
       "customerSince": "Cliente desde",
+      "customerSinceDate": "Cliente desde el {date}",
       "notes": {
         "title": "Notas",
         "placeholder": "Agregue notas internas sobre este cliente...",

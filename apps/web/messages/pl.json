@@ -4222,6 +4222,7 @@
       "completionRate": "Wskaźnik ukończenia",
       "lastReservation": "Ostatnia rezerwacja",
       "customerSince": "Klient od",
+      "customerSinceDate": "Klient od {date}",
       "notes": {
         "title": "Notatki",
         "placeholder": "Dodaj wewnętrzne notatki o tym kliencie...",

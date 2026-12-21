@@ -4222,6 +4222,7 @@
       "completionRate": "Voltooiingspercentage",
       "lastReservation": "Laatste reservering",
       "customerSince": "Klant sinds",
+      "customerSinceDate": "Klant sinds {date}",
       "notes": {
         "title": "Notities",
         "placeholder": "Voeg interne notities toe over deze klant...",

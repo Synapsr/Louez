@@ -4268,6 +4268,7 @@
       "completionRate": "Abschlussrate",
       "lastReservation": "Letzte Reservierung",
       "customerSince": "Kunde seit",
+      "customerSinceDate": "Kunde seit dem {date}",
       "notes": {
         "title": "Notizen",
         "placeholder": "Interne Notizen zu diesem Kunden hinzufügen...",

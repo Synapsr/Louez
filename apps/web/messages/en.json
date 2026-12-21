@@ -4268,6 +4268,7 @@
       "completionRate": "Completion rate",
       "lastReservation": "Last reservation",
       "customerSince": "Customer since",
+      "customerSinceDate": "Customer since {date}",
       "notes": {
         "title": "Notes",
         "placeholder": "Add internal notes about this customer...",

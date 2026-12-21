@@ -4267,7 +4267,8 @@
       "averageOrder": "平均注文",
       "completionRate": "完了率",
       "lastReservation": "最終予約",
-      "customerSince": "以来の顧客",
+      "customerSince": "顧客登録日",
+      "customerSinceDate": "{date}からのお客様",
       "notes": {
         "title": "注意事項",
         "placeholder": "この顧客に関する内部メモを追加...",
@@ -7192,7 +7193,7 @@
         "name": "名前",
         "email": "電子メール",
         "emailVerified": "確認済み",
-        "memberSince": "以来のメンバー",
+        "memberSince": "登録日",
         "user": "ユーザー",
         "security": "セキュリティ",
         "securityDescription": "アカウントのセキュリティを管理する",

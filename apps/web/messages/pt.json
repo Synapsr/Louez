@@ -4222,6 +4222,7 @@
       "completionRate": "Taxa de conclusão",
       "lastReservation": "Última reserva",
       "customerSince": "Cliente desde",
+      "customerSinceDate": "Cliente desde {date}",
       "notes": {
         "title": "Notas",
         "placeholder": "Adicione notas internas sobre este cliente...",

@@ -4267,7 +4267,8 @@
       "averageOrder": "Pesanan rata-rata",
       "completionRate": "Tingkat penyelesaian",
       "lastReservation": "Reservasi terakhir",
-      "customerSince": "Pelanggan sejak itu",
+      "customerSince": "Pelanggan sejak",
+      "customerSinceDate": "Pelanggan sejak {date}",
       "notes": {
         "title": "Catatan",
         "placeholder": "Tambahkan catatan internal tentang pelanggan ini...",
@@ -7192,7 +7193,7 @@
         "name": "Nama",
         "email": "Surel",
         "emailVerified": "Terverifikasi",
-        "memberSince": "Anggota sejak itu",
+        "memberSince": "Anggota sejak",
         "user": "Pengguna",
         "security": "Keamanan",
         "securityDescription": "Kelola keamanan akun Anda",

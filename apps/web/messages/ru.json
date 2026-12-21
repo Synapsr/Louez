@@ -4268,6 +4268,7 @@
       "completionRate": "Скорость завершения",
       "lastReservation": "Последнее бронирование",
       "customerSince": "Клиент с",
+      "customerSinceDate": "Клиент с {date}",
       "notes": {
         "title": "Примечания",
         "placeholder": "Добавить внутренние примечания об этом клиенте...",
