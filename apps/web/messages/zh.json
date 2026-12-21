@@ -4,6 +4,15 @@
     "description": "简洁现代的设备租赁平台"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Louez 有新版本可用",
+      "storefrontAvailableTitle": "本网站有新版本可用",
+      "availableDescription": "完成后请刷新页面。",
+      "staleTitle": "Louez 刚刚更新",
+      "storefrontStaleTitle": "本网站刚刚更新",
+      "staleDescription": "您的上一步操作未保存。请刷新页面后重试。",
+      "reload": "刷新"
+    },
     "colorFormat": "颜色格式",
     "dateRangePicker": {
       "placeholder": "选择时间段",

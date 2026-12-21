@@ -4,6 +4,15 @@
     "description": "シンプルかつモダンな機器レンタルプラットフォーム"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Louez の新しいバージョンがあります",
+      "storefrontAvailableTitle": "このサイトの新しいバージョンがあります",
+      "availableDescription": "作業が終わったらページを再読み込みしてください。",
+      "staleTitle": "Louez が更新されました",
+      "storefrontStaleTitle": "このサイトが更新されました",
+      "staleDescription": "直前の操作は保存されていません。ページを再読み込みしてから、もう一度お試しください。",
+      "reload": "再読み込み"
+    },
     "colorFormat": "カラー形式",
     "dateRangePicker": {
       "placeholder": "期間を選択",

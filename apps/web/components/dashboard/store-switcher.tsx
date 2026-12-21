@@ -40,6 +40,7 @@ import { switchStore } from "@/app/(dashboard)/dashboard/actions";
 import { useDashboardPathname } from "@/components/dashboard/dashboard-local-navigation";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { useStoreShare } from "@/contexts/store-share-context";
+import { reportIfStaleBuild } from "@/lib/app-version/stale-build";
 import { canOptimizeImage } from "@/lib/storage/image-optimizer";
 
 function StoreLogo({
@@ -247,9 +248,14 @@ export function StoreSwitcher({
     startTransition(async () => {
       // A refused or failed switch must say so: the menu otherwise just stops
       // spinning and stays on the current store, as if nothing was asked.
-      const result = await switchStore(storeId).catch(() => null);
+      // One of an older build than the server's: the new-version notice says so.
+      let stale = false;
+      const result = await switchStore(storeId).catch((error: unknown) => {
+        stale = reportIfStaleBuild(error);
+        return null;
+      });
       if (!result?.success) {
-        toastManager.add({ title: tErrors("generic"), type: "error" });
+        if (!stale) toastManager.add({ title: tErrors("generic"), type: "error" });
         return;
       }
       const nextPath = getStoreSwitchDestination(pathname, selectedStore.onboardingCompleted);

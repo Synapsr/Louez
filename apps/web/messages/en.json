@@ -4,6 +4,15 @@
     "description": "Simple and modern equipment rental platform"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "A new version of Louez is available",
+      "storefrontAvailableTitle": "A new version of this site is available",
+      "availableDescription": "Reload the page when you're done.",
+      "staleTitle": "Louez was just updated",
+      "storefrontStaleTitle": "This site was just updated",
+      "staleDescription": "Your last action wasn't saved. Reload the page, then try again.",
+      "reload": "Reload"
+    },
     "colorFormat": "Color format",
     "dateRangePicker": {
       "placeholder": "Pick a period",

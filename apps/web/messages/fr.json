@@ -4,6 +4,15 @@
     "description": "Plateforme de location de matériel simple et moderne"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Une nouvelle version de Louez est disponible",
+      "storefrontAvailableTitle": "Une nouvelle version du site est disponible",
+      "availableDescription": "Rechargez la page quand vous aurez terminé.",
+      "staleTitle": "Louez vient d'être mis à jour",
+      "storefrontStaleTitle": "Le site vient d'être mis à jour",
+      "staleDescription": "Votre dernière action n'a pas été enregistrée. Rechargez la page, puis recommencez.",
+      "reload": "Recharger"
+    },
     "colorFormat": "Format de couleur",
     "dateRangePicker": {
       "placeholder": "Choisir une période",

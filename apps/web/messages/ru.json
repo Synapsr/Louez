@@ -4,6 +4,15 @@
     "description": "Простая и современная платформа аренды оборудования"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Доступна новая версия Louez",
+      "storefrontAvailableTitle": "Доступна новая версия сайта",
+      "availableDescription": "Перезагрузите страницу, когда закончите.",
+      "staleTitle": "Louez только что обновился",
+      "storefrontStaleTitle": "Сайт только что обновился",
+      "staleDescription": "Ваше последнее действие не сохранилось. Перезагрузите страницу и повторите попытку.",
+      "reload": "Перезагрузить"
+    },
     "colorFormat": "Формат цвета",
     "dateRangePicker": {
       "placeholder": "Выбрать период",

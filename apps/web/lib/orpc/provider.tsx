@@ -1,7 +1,14 @@
 'use client'
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query'
 import { useState } from 'react'
+
+import { reportIfStaleBuild } from '@/lib/app-version/stale-build'
 
 interface ORPCProviderProps {
   children: React.ReactNode
@@ -20,6 +27,10 @@ export function ORPCProvider({ children }: ORPCProviderProps) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        // A server action of an older build than the server's is refused: the
+        // new-version notice says so (components/shared/new-version-notice.tsx).
+        queryCache: new QueryCache({ onError: reportIfStaleBuild }),
+        mutationCache: new MutationCache({ onError: reportIfStaleBuild }),
         defaultOptions: {
           queries: {
             // Don't refetch on window focus by default (can be overridden per-query)
