@@ -2,13 +2,16 @@ import "server-only";
 
 import { FilesError } from "files-sdk";
 import { createFilesRouter, type FilesApi } from "files-sdk/api";
+import { z } from "zod";
 
 import { env as authEnv } from "@louez/auth/env";
 
 import { env } from "@/env";
 import { auth } from "@/lib/auth";
-import { getImageFilesWith } from "@/lib/storage/files";
+import { getImageFiles, getImageFilesWith } from "@/lib/storage/files";
 import { keepReferencedImages } from "@/lib/storage/keep-referenced-images-plugin";
+import { UnreadableImageError } from "@/lib/storage/strip-image-metadata";
+import { stripStoredImageMetadata } from "@/lib/storage/strip-image-metadata-plugin";
 import { getCurrentStore } from "@/lib/store-context";
 import { deleteImageUnlessReferenced, type ImageFolder } from "@/lib/uploads/image-references";
 
@@ -101,9 +104,68 @@ const createImageFilesRouter = (kind: ImageUploadKind) => {
   });
 
   return {
-    handle: (request: Request) =>
-      router.handle(createPublicFilesRequest(request, allowedOrigins, appOrigin)),
+    handle: async (request: Request) => {
+      const publicRequest = createPublicFilesRequest(request, allowedOrigins, appOrigin);
+      const completing = await isUploadCompletion(publicRequest);
+      const response = await router.handle(publicRequest);
+      if (!completing || response.status !== 200) return response;
+      return stripCompletedUploads(response, keyPrefixOf(await folderOf(publicRequest)));
+    },
   };
+};
+
+/** Whether the request completes uploads (`op: "complete"`), read from a copy of it. */
+const isUploadCompletion = async (request: Request) => {
+  if (request.method !== "POST") return false;
+  try {
+    const body: unknown = await request.clone().json();
+    return typeof body === "object" && body !== null && Reflect.get(body, "op") === "complete";
+  } catch {
+    return false;
+  }
+};
+
+/** The router's answer to a completion: the files it completed, the ones it could not. */
+const completionAnswer = z.object({
+  files: z.array(z.looseObject({ key: z.string(), size: z.number() })).default([]),
+  errors: z.array(z.unknown()).default([]),
+});
+
+/**
+ * The completion's answer, once the images it completed are stored without
+ * their metadata. A presigned upload sends the bytes straight to the bucket,
+ * past the instance's plugins: they are cleaned here, before the dashboard
+ * gets their key. One that cannot be read as an image is deleted and answers
+ * as a failed upload.
+ */
+const stripCompletedUploads = async (response: Response, keyPrefix: string) => {
+  const body = completionAnswer.parse(await response.json());
+  const files: typeof body.files = [];
+  const errors = [...body.errors];
+  for (const file of body.files) {
+    const key = `${keyPrefix}${file.key}`;
+    try {
+      const stored = await stripStoredImageMetadata(getImageFiles(), key);
+      files.push(
+        stored
+          ? { ...file, size: stored.size, etag: stored.etag, lastModified: stored.lastModified }
+          : file,
+      );
+    } catch (error) {
+      if (!(error instanceof UnreadableImageError)) throw error;
+      await getImageFiles().delete(key);
+      errors.push({
+        key: file.key,
+        error: { code: "Validation", message: error.message, aborted: false, timedOut: false },
+      });
+    }
+  }
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  return new Response(JSON.stringify({ files, ...(errors.length > 0 && { errors }) }), {
+    status: response.status,
+    headers,
+  });
 };
 
 export const getImageFilesRouter = (kind: ImageUploadKind) => {
