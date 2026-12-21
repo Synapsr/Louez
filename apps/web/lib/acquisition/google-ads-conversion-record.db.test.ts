@@ -84,7 +84,11 @@ describe("Google Ads conversions (database)", { skip: skipWithoutTestDatabase() 
 
   test("an account from an ad click gets a pending conversion, consent denied", async () => {
     await createUser("ads_user");
-    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, { config: ON, now: SIGN_UP });
+    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, {
+      config: ON,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
 
     const row = await rowOf("ads_user");
     assert.ok(row);
@@ -105,21 +109,43 @@ describe("Google Ads conversions (database)", { skip: skipWithoutTestDatabase() 
     await record.queueGoogleAdsConversion(
       "organic_user",
       { utm_source: "newsletter", ts: CLICK.toISOString() },
-      { config: ON, now: SIGN_UP },
+      { config: ON, fromNativeApp: false, now: SIGN_UP },
     );
-    await record.queueGoogleAdsConversion("organic_user", null, { config: ON, now: SIGN_UP });
+    await record.queueGoogleAdsConversion("organic_user", null, {
+      config: ON,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
     await createUser("off_user");
-    await record.queueGoogleAdsConversion("off_user", AD_TOUCH, { config: OFF, now: SIGN_UP });
+    await record.queueGoogleAdsConversion("off_user", AD_TOUCH, {
+      config: OFF,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
+    assert.deepEqual(await allRows(), []);
+  });
+
+  test("an account created inside the Louez app is never queued, even with a click id", async () => {
+    await createUser("app_user");
+    await record.queueGoogleAdsConversion("app_user", AD_TOUCH, {
+      config: ON,
+      fromNativeApp: true,
+      now: SIGN_UP,
+    });
     assert.deepEqual(await allRows(), []);
   });
 
   test("a second sign-up hook for the account keeps the first conversion", async () => {
     await createUser("twice_user");
-    await record.queueGoogleAdsConversion("twice_user", AD_TOUCH, { config: ON, now: SIGN_UP });
+    await record.queueGoogleAdsConversion("twice_user", AD_TOUCH, {
+      config: ON,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
     await record.queueGoogleAdsConversion(
       "twice_user",
       { gclid: "another-click", ts: SIGN_UP.toISOString() },
-      { config: ON, now: new Date(SIGN_UP.getTime() + HOUR) },
+      { config: ON, fromNativeApp: false, now: new Date(SIGN_UP.getTime() + HOUR) },
     );
     const rows = await allRows();
     assert.equal(rows.length, 1);
@@ -128,13 +154,21 @@ describe("Google Ads conversions (database)", { skip: skipWithoutTestDatabase() 
 
   test("a failing database never fails the sign-up", async () => {
     // No user row: the foreign key refuses the insert, and the call still resolves.
-    await record.queueGoogleAdsConversion("missing_user", AD_TOUCH, { config: ON, now: SIGN_UP });
+    await record.queueGoogleAdsConversion("missing_user", AD_TOUCH, {
+      config: ON,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
     assert.deepEqual(await allRows(), []);
   });
 
   test("off, the upload calls nobody", async () => {
     await createUser("ads_user");
-    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, { config: ON, now: SIGN_UP });
+    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, {
+      config: ON,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
     const google = fakeClient();
     const result = await record.uploadDueGoogleAdsConversions({
       config: { enabled: false, reason: "GOOGLE_ADS_CUSTOMER_ID is missing or not 10 digits" },
@@ -148,7 +182,11 @@ describe("Google Ads conversions (database)", { skip: skipWithoutTestDatabase() 
 
   test("uploaded once the click is 6 hours old, and once only", async () => {
     await createUser("ads_user");
-    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, { config: ON, now: SIGN_UP });
+    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, {
+      config: ON,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
     const google = fakeClient();
 
     const early = await record.uploadDueGoogleAdsConversions({
@@ -187,7 +225,11 @@ describe("Google Ads conversions (database)", { skip: skipWithoutTestDatabase() 
 
   test("a failed upload is kept with its error and retried later, then abandoned", async () => {
     await createUser("ads_user");
-    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, { config: ON, now: SIGN_UP });
+    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, {
+      config: ON,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
     const google = fakeClient();
     google.fail(new Error("Upload refused: HTTP 403 PERMISSION_DENIED"));
 
@@ -232,7 +274,11 @@ describe("Google Ads conversions (database)", { skip: skipWithoutTestDatabase() 
 
   test("a failure that recovers is sent at the next due run", async () => {
     await createUser("ads_user");
-    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, { config: ON, now: SIGN_UP });
+    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, {
+      config: ON,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
     const google = fakeClient();
     google.fail(new Error("No answer from datamanager.googleapis.com (TimeoutError)"));
     const now = new Date(CLICK.getTime() + 7 * HOUR);
@@ -252,7 +298,11 @@ describe("Google Ads conversions (database)", { skip: skipWithoutTestDatabase() 
 
   test("a row another run holds is left to it, and taken over once its lease ends", async () => {
     await createUser("ads_user");
-    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, { config: ON, now: SIGN_UP });
+    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, {
+      config: ON,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
     const now = new Date(CLICK.getTime() + 7 * HOUR);
     await louezDb.db
       .update(louezDb.googleAdsConversions)
@@ -278,7 +328,7 @@ describe("Google Ads conversions (database)", { skip: skipWithoutTestDatabase() 
     await record.queueGoogleAdsConversion(
       "late_user",
       { gclid: "old-click", ts: oldClick.toISOString() },
-      { config: ON, now: SIGN_UP },
+      { config: ON, fromNativeApp: false, now: SIGN_UP },
     );
     const google = fakeClient();
     const result = await record.uploadDueGoogleAdsConversions({
@@ -294,8 +344,16 @@ describe("Google Ads conversions (database)", { skip: skipWithoutTestDatabase() 
   test("finished rows are deleted after 30 days, and with their account", async () => {
     await createUser("ads_user");
     await createUser("other_user");
-    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, { config: ON, now: SIGN_UP });
-    await record.queueGoogleAdsConversion("other_user", AD_TOUCH, { config: ON, now: SIGN_UP });
+    await record.queueGoogleAdsConversion("ads_user", AD_TOUCH, {
+      config: ON,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
+    await record.queueGoogleAdsConversion("other_user", AD_TOUCH, {
+      config: ON,
+      fromNativeApp: false,
+      now: SIGN_UP,
+    });
     const google = fakeClient();
     const sentAt = new Date(CLICK.getTime() + 7 * HOUR);
     await record.uploadDueGoogleAdsConversions({ config: ON, client: google.client, now: sentAt });

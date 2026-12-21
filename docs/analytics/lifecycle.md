@@ -162,7 +162,10 @@ ajoutée : le compte (`user_id`, clé primaire), l'identifiant de clic et son ty
 (`clicked_at`, le `ts` du cookie), celle du compte (`converted_at`) et le consentement. Google
 n'est jamais appelé pendant l'inscription, et une erreur n'y change rien. Sans identifiant de
 clic, sans `ts`, ou un clic de plus de 90 jours : pas de ligne. `gad_source` seul ne suffit pas,
-Google ne rattache rien à lui.
+Google ne rattache rien à lui. Jamais de ligne pour un compte créé dans l'app Louez (User-Agent
+`LouezApp` ou cookie `louez_native_app`, `apps/web/lib/native/app-context.ts`), quel que soit le
+cookie de sa WebView : ses déclarations à l'App Store et à Google Play disent qu'elle ne suit
+personne.
 
 **L'envoi** (`apps/web/lib/acquisition/google-ads-conversion-record.ts`) part du cron, chaque
 heure à :20. Une ligne part au plus tôt 6 h (et 15 min) après le clic : Google refuse un clic plus

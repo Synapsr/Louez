@@ -37,6 +37,7 @@ describe("pendingGoogleAdsConversion", () => {
       userId: "user_1",
       touch: { gclid: "EAIaIQobChMI", utm_source: "google", ts: clickedAt.toISOString() },
       convertedAt: CREATED,
+      fromNativeApp: false,
     });
     assert.deepEqual(pending, {
       userId: "user_1",
@@ -55,6 +56,7 @@ describe("pendingGoogleAdsConversion", () => {
       userId: "user_1",
       touch: { wbraid: "W", ts: new Date(CREATED.getTime() - 3 * 24 * HOUR).toISOString() },
       convertedAt: CREATED,
+      fromNativeApp: false,
     });
     assert.equal(pending?.clickIdType, "wbraid");
     assert.deepEqual(pending?.nextAttemptAt, new Date(CREATED.getTime() + UPLOAD_MARGIN_MS));
@@ -62,11 +64,24 @@ describe("pendingGoogleAdsConversion", () => {
 
   test("no click id, no touch, or no click time: nothing is owed", () => {
     for (const touch of [null, {}, { utm_source: "google", ts: CREATED.toISOString() }]) {
-      assert.equal(pendingGoogleAdsConversion({ userId: "u", touch, convertedAt: CREATED }), null);
+      assert.equal(
+        pendingGoogleAdsConversion({
+          userId: "u",
+          touch,
+          convertedAt: CREATED,
+          fromNativeApp: false,
+        }),
+        null,
+      );
     }
     // Without its time, the click's age, and so its 90 days, cannot be told.
     assert.equal(
-      pendingGoogleAdsConversion({ userId: "u", touch: { gclid: "G" }, convertedAt: CREATED }),
+      pendingGoogleAdsConversion({
+        userId: "u",
+        touch: { gclid: "G" },
+        convertedAt: CREATED,
+        fromNativeApp: false,
+      }),
       null,
     );
   });
@@ -74,7 +89,12 @@ describe("pendingGoogleAdsConversion", () => {
   test("a click already past its 90 days owes nothing", () => {
     const ts = new Date(CREATED.getTime() - MAX_CLICK_AGE_MS).toISOString();
     assert.equal(
-      pendingGoogleAdsConversion({ userId: "u", touch: { gclid: "G", ts }, convertedAt: CREATED }),
+      pendingGoogleAdsConversion({
+        userId: "u",
+        touch: { gclid: "G", ts },
+        convertedAt: CREATED,
+        fromNativeApp: false,
+      }),
       null,
     );
   });
@@ -84,6 +104,7 @@ describe("pendingGoogleAdsConversion", () => {
       userId: "u",
       touch: { gclid: "G", ts: new Date(CREATED.getTime() + 5 * 60_000).toISOString() },
       convertedAt: CREATED,
+      fromNativeApp: false,
     });
     assert.deepEqual(pending?.clickedAt, CREATED);
   });
@@ -94,10 +115,29 @@ describe("pendingGoogleAdsConversion", () => {
       userId: "u",
       touch,
       convertedAt: CREATED,
+      fromNativeApp: false,
       consent: { adUserData: "granted", adPersonalization: "denied" },
     });
     assert.equal(captured?.adUserDataConsent, "granted");
     assert.equal(captured?.adPersonalizationConsent, "denied");
+  });
+
+  test("an account created inside the Louez app owes nothing, whatever its cookie holds", () => {
+    // The app's store declarations answer "no tracking": its sign-ups never reach Google Ads.
+    const touch = { gclid: "G", gbraid: "B", wbraid: "W", ts: CREATED.toISOString() };
+    assert.equal(
+      pendingGoogleAdsConversion({ userId: "u", touch, convertedAt: CREATED, fromNativeApp: true }),
+      null,
+    );
+    assert.notEqual(
+      pendingGoogleAdsConversion({
+        userId: "u",
+        touch,
+        convertedAt: CREATED,
+        fromNativeApp: false,
+      }),
+      null,
+    );
   });
 });
 

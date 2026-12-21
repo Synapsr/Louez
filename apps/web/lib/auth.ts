@@ -25,6 +25,7 @@ import {
 import { env } from "@/env";
 import { notifyUserSignedIn } from "@/lib/discord/platform-notifications";
 import { log } from "@/lib/evlog";
+import { nativeAppContextFromHeaders } from "@/lib/native/app-context";
 import { captureProductServerEvent } from "@/lib/product-analytics/analytics";
 import {
   authenticationAnalyticsBaseProperties,
@@ -45,8 +46,11 @@ setUserCreatedHook(async ({ userId, headers, path }) => {
   if (headers) {
     await persistFirstTouch(userId, touch, siteRef);
     // From an ad click: the "account created" conversion Google Ads is owed, sent later
-    // by the cron (lib/acquisition/google-ads-conversion-record.ts).
-    await queueGoogleAdsConversion(userId, touch);
+    // by the cron (lib/acquisition/google-ads-conversion-record.ts). Never for an account
+    // created inside the Louez app, whose store declarations say it tracks nobody.
+    await queueGoogleAdsConversion(userId, touch, {
+      fromNativeApp: nativeAppContextFromHeaders(headers).isNativeApp,
+    });
   }
   const { $set_once: touchOnce, ...touchProperties } = headers
     ? firstTouchEventProperties(touch)

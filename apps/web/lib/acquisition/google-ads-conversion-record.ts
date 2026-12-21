@@ -53,13 +53,14 @@ export function googleAdsConversionsConfig(): GoogleAdsConversionsConfigResult {
 
 /**
  * Queues the conversion a new account owes Google Ads, when its first touch has an ad
- * click id and the upload is on; once per account. Never throws and never calls Google:
- * a sign-up does not wait for, nor fail on, its conversion.
+ * click id, the upload is on and the account was not created inside the Louez app;
+ * once per account. Never throws and never calls Google: a sign-up does not wait for,
+ * nor fail on, its conversion.
  */
 export async function queueGoogleAdsConversion(
   userId: string,
   touch: FirstTouch | null,
-  options: { config?: GoogleAdsConversionsConfigResult; now?: Date } = {},
+  options: { fromNativeApp: boolean; config?: GoogleAdsConversionsConfigResult; now?: Date },
 ): Promise<void> {
   try {
     const config = options.config ?? googleAdsConversionsConfig();
@@ -68,6 +69,7 @@ export async function queueGoogleAdsConversion(
       userId,
       touch,
       convertedAt: options.now ?? new Date(),
+      fromNativeApp: options.fromNativeApp,
     });
     if (!pending) return;
     await db

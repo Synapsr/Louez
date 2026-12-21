@@ -64,17 +64,23 @@ export const conversionExpiresAt = (clickedAt: Date) =>
   new Date(clickedAt.getTime() + MAX_CLICK_AGE_MS);
 
 /**
- * The conversion a new account owes Google Ads, or null: no ad click id in the touch,
- * no click time (its age cannot be told), or a click already past the 90 days. A click
- * dated after the account (a clock ahead on the site) counts as made with it: Google
- * wants the conversion after its click.
+ * The conversion a new account owes Google Ads, or null: an account created inside the
+ * Louez app, no ad click id in the touch, no click time (its age cannot be told), or a
+ * click already past the 90 days. A click dated after the account (a clock ahead on the
+ * site) counts as made with it: Google wants the conversion after its click.
+ *
+ * The app never reports to Google Ads, whatever cookie its WebView holds: its store
+ * privacy declarations answer "no tracking" (docs/analytics/lifecycle.md).
  */
 export function pendingGoogleAdsConversion(input: {
   userId: string;
   touch: FirstTouch | null;
   convertedAt: Date;
+  /** The sign-up's request came from the Louez app (lib/native/app-context.ts). */
+  fromNativeApp: boolean;
   consent?: { adUserData: AdConsent; adPersonalization: AdConsent };
 }): PendingGoogleAdsConversion | null {
+  if (input.fromNativeApp) return null;
   const click = adClickOf(input.touch);
   if (!click || !input.touch?.ts) return null;
   const touchedAt = Date.parse(input.touch.ts);
