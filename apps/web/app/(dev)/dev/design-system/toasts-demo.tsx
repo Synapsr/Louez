@@ -2,7 +2,11 @@
 
 import { useRef } from "react";
 
+import { useTranslations } from "next-intl";
+
 import { Button, anchoredToastManager, toastManager } from "@louez/ui";
+
+import { showNewVersionToast } from "@/components/shared/new-version-notice";
 
 import { DesignSystemGroup } from "./design-system-group";
 import { DesignSystemSpecimen } from "./design-system-specimen";
@@ -36,8 +40,16 @@ const TOASTS = [
   { type: "loading", label: "Chargement", title: "Génération du contrat…" },
 ] as const;
 
+const NEW_VERSION_NOTICES = [
+  { state: "available", audience: "dashboard", label: "Nouvelle version" },
+  { state: "stale", audience: "dashboard", label: "Action refusée" },
+  { state: "available", audience: "storefront", label: "Boutique · nouvelle version" },
+  { state: "stale", audience: "storefront", label: "Boutique · action refusée" },
+] as const;
+
 export const ToastsDemo = () => {
   const anchorRef = useRef<HTMLButtonElement>(null);
+  const tNewVersion = useTranslations("common.newVersion");
 
   return (
     <DesignSystemGroup
@@ -88,6 +100,17 @@ export const ToastsDemo = () => {
         >
           Ancré
         </Button>
+      </DesignSystemSpecimen>
+      <DesignSystemSpecimen label="NewVersionNotice : Louez redéployé, onglet ouvert avant">
+        {NEW_VERSION_NOTICES.map((notice) => (
+          <Button
+            key={notice.label}
+            variant="outline"
+            onClick={() => showNewVersionToast(notice.state, notice.audience, tNewVersion)}
+          >
+            {notice.label}
+          </Button>
+        ))}
       </DesignSystemSpecimen>
     </DesignSystemGroup>
   );

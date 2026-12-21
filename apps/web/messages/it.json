@@ -4,6 +4,15 @@
     "description": "Piattaforma di noleggio attrezzature semplice e moderna"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "È disponibile una nuova versione di Louez",
+      "storefrontAvailableTitle": "È disponibile una nuova versione di questo sito",
+      "availableDescription": "Ricarica la pagina quando hai finito.",
+      "staleTitle": "Louez è appena stato aggiornato",
+      "storefrontStaleTitle": "Questo sito è appena stato aggiornato",
+      "staleDescription": "La tua ultima azione non è stata salvata. Ricarica la pagina e riprova.",
+      "reload": "Ricarica"
+    },
     "colorFormat": "Formato colore",
     "dateRangePicker": {
       "placeholder": "Scegli un periodo",

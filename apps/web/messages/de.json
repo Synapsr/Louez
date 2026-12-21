@@ -4,6 +4,15 @@
     "description": "Einfache und moderne Plattform für Gerätevermietung"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Eine neue Version von Louez ist verfügbar",
+      "storefrontAvailableTitle": "Eine neue Version dieser Website ist verfügbar",
+      "availableDescription": "Laden Sie die Seite neu, wenn Sie fertig sind.",
+      "staleTitle": "Louez wurde gerade aktualisiert",
+      "storefrontStaleTitle": "Diese Website wurde gerade aktualisiert",
+      "staleDescription": "Ihre letzte Aktion wurde nicht gespeichert. Laden Sie die Seite neu und versuchen Sie es erneut.",
+      "reload": "Neu laden"
+    },
     "colorFormat": "Farbformat",
     "dateRangePicker": {
       "placeholder": "Zeitraum wählen",

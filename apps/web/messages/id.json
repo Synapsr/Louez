@@ -4,6 +4,15 @@
     "description": "Platform persewaan peralatan sederhana dan modern"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Versi baru Louez tersedia",
+      "storefrontAvailableTitle": "Versi baru situs ini tersedia",
+      "availableDescription": "Muat ulang halaman setelah Anda selesai.",
+      "staleTitle": "Louez baru saja diperbarui",
+      "storefrontStaleTitle": "Situs ini baru saja diperbarui",
+      "staleDescription": "Tindakan terakhir Anda tidak tersimpan. Muat ulang halaman, lalu coba lagi.",
+      "reload": "Muat ulang"
+    },
     "colorFormat": "Format warna",
     "dateRangePicker": {
       "placeholder": "Pilih periode",

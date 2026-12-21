@@ -86,6 +86,12 @@ ARG NEXT_PUBLIC_APP_VERSION
 # from the bucket instead.
 ARG S3_PUBLIC_URL
 
+# Optional, and secret: a fixed key (32 random bytes, base64) keeps the server
+# actions' ids from one build to the next, so a tab opened before a redeploy
+# still saves. Set it on the deployment, the same value at build and at runtime.
+# Without it (the published image), every build draws its own key.
+ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
+
 # Copy dependencies
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/packages/api/node_modules ./packages/api/node_modules

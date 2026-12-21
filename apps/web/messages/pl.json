@@ -4,6 +4,15 @@
     "description": "Prosta i nowoczesna platforma wynajmu sprzętu"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Dostępna jest nowa wersja Louez",
+      "storefrontAvailableTitle": "Dostępna jest nowa wersja tej strony",
+      "availableDescription": "Odśwież stronę, gdy skończysz.",
+      "staleTitle": "Louez został właśnie zaktualizowany",
+      "storefrontStaleTitle": "Ta strona została właśnie zaktualizowana",
+      "staleDescription": "Twoja ostatnia czynność nie została zapisana. Odśwież stronę i spróbuj ponownie.",
+      "reload": "Odśwież"
+    },
     "colorFormat": "Format koloru",
     "dateRangePicker": {
       "placeholder": "Wybierz okres",

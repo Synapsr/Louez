@@ -4,6 +4,15 @@
     "description": "심플하고 현대적인 장비 대여 플랫폼"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Louez 새 버전을 사용할 수 있습니다",
+      "storefrontAvailableTitle": "이 사이트의 새 버전을 사용할 수 있습니다",
+      "availableDescription": "작업을 마친 뒤 페이지를 새로고침하세요.",
+      "staleTitle": "Louez가 방금 업데이트되었습니다",
+      "storefrontStaleTitle": "이 사이트가 방금 업데이트되었습니다",
+      "staleDescription": "마지막 작업이 저장되지 않았습니다. 페이지를 새로고침한 뒤 다시 시도하세요.",
+      "reload": "새로고침"
+    },
     "colorFormat": "색상 형식",
     "dateRangePicker": {
       "placeholder": "기간 선택",

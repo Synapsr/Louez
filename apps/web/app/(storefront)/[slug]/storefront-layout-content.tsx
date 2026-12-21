@@ -15,6 +15,7 @@ import { StorefrontShell } from "@/components/storefront/shell/storefront-shell"
 import { DemoStoreBanner } from "@/components/storefront/shell/demo-store-banner";
 import { DemoStorefrontGuide } from "@/components/storefront/shell/demo-storefront-guide";
 import { TestModeBanner } from "@/components/storefront/shell/test-mode-banner";
+import { NewVersionNotice } from "@/components/shared/new-version-notice";
 import { env } from "@/env";
 import { isAdvisorActiveForStore } from "@/lib/ai/advisor/eligibility";
 import { isBillingEnabled } from "@/lib/billing/mode";
@@ -130,6 +131,8 @@ export const StorefrontLayoutContent = async ({ children, params }: StorefrontLa
         >
           {children}
         </StorefrontShell>
+        {/* Not in the widget on the renter's own site: its page is theirs. */}
+        {variant === "bare" ? null : <NewVersionNotice audience="storefront" />}
         {demoGuide ? <DemoStorefrontGuide storeId={store.id} guide={demoGuide} /> : null}
       </UiLabelsProvider>
     </StorefrontProviders>

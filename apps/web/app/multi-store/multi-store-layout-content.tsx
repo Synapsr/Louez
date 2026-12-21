@@ -6,6 +6,7 @@ import { getMessages } from "next-intl/server";
 
 import { LagonThemeRoot } from "@/components/dashboard/lagon-theme-root";
 import { PostHogProvider } from "@/components/posthog-provider";
+import { NewVersionNotice } from "@/components/shared/new-version-notice";
 import { ThemeProvider } from "@/components/theme-provider";
 
 import { auth } from "@/lib/auth";
@@ -72,6 +73,7 @@ export const MultiStoreLayoutContent = async ({ children }: { children: React.Re
               {children}
             </MultiStoreLayoutView>
           </div>
+          <NewVersionNotice audience="dashboard" />
         </ThemeProvider>
       </PostHogProvider>
     </NextIntlClientProvider>

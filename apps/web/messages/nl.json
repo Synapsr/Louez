@@ -4,6 +4,15 @@
     "description": "Eenvoudig en modern materiaalverhuurplatform"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Er is een nieuwe versie van Louez beschikbaar",
+      "storefrontAvailableTitle": "Er is een nieuwe versie van deze site beschikbaar",
+      "availableDescription": "Herlaad de pagina als je klaar bent.",
+      "staleTitle": "Louez is net bijgewerkt",
+      "storefrontStaleTitle": "Deze site is net bijgewerkt",
+      "staleDescription": "Je laatste actie is niet opgeslagen. Herlaad de pagina en probeer het opnieuw.",
+      "reload": "Herladen"
+    },
     "colorFormat": "Kleurformaat",
     "dateRangePicker": {
       "placeholder": "Kies een periode",

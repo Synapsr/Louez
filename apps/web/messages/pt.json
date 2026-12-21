@@ -4,6 +4,15 @@
     "description": "Plataforma de aluguel de equipamentos simples e moderna"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Está disponível uma nova versão do Louez",
+      "storefrontAvailableTitle": "Está disponível uma nova versão deste site",
+      "availableDescription": "Recarregue a página quando terminar.",
+      "staleTitle": "O Louez acabou de ser atualizado",
+      "storefrontStaleTitle": "Este site acabou de ser atualizado",
+      "staleDescription": "A sua última ação não foi guardada. Recarregue a página e tente novamente.",
+      "reload": "Recarregar"
+    },
     "colorFormat": "Formato de cor",
     "dateRangePicker": {
       "placeholder": "Escolher um período",
