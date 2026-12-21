@@ -8426,6 +8426,28 @@
       },
       "disclaimer": "Asystent AI może popełniać błędy. Sprawdzaj ważne informacje."
     },
+    "aiReport": {
+      "action": "Zgłoś",
+      "actionLabel": "Zgłoś tę treść AI",
+      "reported": "Zgłoszono",
+      "title": "Zgłoś tę treść AI",
+      "description": "Powiedz nam, co jest nie tak z tym, co wygenerowała AI. Zespół prowadzący Louez sprawdza każde zgłoszenie.",
+      "reason": "Powód",
+      "reasonRequired": "Wybierz powód.",
+      "reasons": {
+        "offensive": "Obraźliwe lub szkodliwe",
+        "inaccurate": "Nieprawdziwe lub wprowadzające w błąd",
+        "other": "Inne"
+      },
+      "comment": "Komentarz (opcjonalnie)",
+      "commentPlaceholder": "Co jest nie tak?",
+      "commentTooLong": "Komentarz może mieć najwyżej 1000 znaków.",
+      "send": "Wyślij zgłoszenie",
+      "cancel": "Anuluj",
+      "sentTitle": "Dziękujemy za zgłoszenie",
+      "sentDescription": "Zostało wysłane do zespołu prowadzącego Louez, który je sprawdzi.",
+      "close": "Zamknij"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "Faktury od dostawców",
       "aiAssistant": "Asystent AI",

@@ -17,6 +17,7 @@
  * All functions are fire-and-forget: they never throw and never block the caller.
  */
 
+import type { AiContentReportNotice } from "@louez/api/contracts/ai-content-reports";
 import { db, isDemoStore } from "@louez/db";
 import { isDemoOwnerEmail } from "@/lib/demo/constants";
 import { storeMembers, stores } from "@louez/db";
@@ -73,7 +74,13 @@ async function sendOrThrow(message: string): Promise<void> {
     // An outbox sender's abort and timeout (lib/api/effect-signal.ts).
     signal: providerSignal(),
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content: message, username: "Louez", flags: 4 }),
+    // No line pings anyone: a store or product name such as "@everyone" stays text.
+    body: JSON.stringify({
+      content: message,
+      username: "Louez",
+      flags: 4,
+      allowed_mentions: { parse: [] },
+    }),
   });
   if (!res.ok) {
     throw new Error(
@@ -181,9 +188,19 @@ async function setFromHelloProfile(
   }
 }
 
+/**
+ * A name a user chose (a store's, a product's) as Discord shows it: on one
+ * line, its markdown escaped, so "](https://…)" can neither end the store's
+ * link nor start another, and "<@…>" is no mention. Pings are off for every
+ * line besides (`allowed_mentions`).
+ */
+function discordText(text: string): string {
+  return text.replace(/[\r\n]+/g, " ").replace(/[\\`*_~|>#[\]()<]/g, "\\$&");
+}
+
 /** Build a Discord markdown link to a store's storefront. */
 function storeLink(name: string, slug: string): string {
-  return `[${name}](${getStorefrontUrl(slug)})`;
+  return `[${discordText(name)}](${getStorefrontUrl(slug)})`;
 }
 
 /** The store's plan or tariff (lib/billing/louez-take.ts); null when it cannot be read. */
@@ -652,7 +669,7 @@ export async function notifyProductCreated(store: StoreInfo, productName: string
   ).catch(() => {});
   if (!isEnabled()) return;
   const prefix = await storePrefix(store);
-  await send(`🏷️ ${prefix} new product: ${productName}`);
+  await send(`🏷️ ${prefix} new product: ${discordText(productName)}`);
 }
 
 export async function notifyProductUpdated(store: StoreInfo, productName: string): Promise<void> {
@@ -665,7 +682,7 @@ export async function notifyProductUpdated(store: StoreInfo, productName: string
   ).catch(() => {});
   if (!isEnabled()) return;
   const prefix = await storePrefix(store);
-  await send(`📝 ${prefix} updated product: ${productName}`);
+  await send(`📝 ${prefix} updated product: ${discordText(productName)}`);
 }
 
 /** A store's new customer: the fact only, never who the renter is. */
@@ -795,6 +812,25 @@ export async function notifyAiRateLimitHit(
   } catch (error) {
     console.error("[Discord] AI rate limit notification failed:", error);
   }
+}
+
+/**
+ * A member reported AI-generated content (lib/ai/content-report-effects.ts):
+ * that a report came in, where and why, and its id, which the report's e-mail
+ * quotes. Never what the AI said nor what the member wrote. Throws when
+ * Discord did not take it, for the outbox to retry.
+ */
+export async function sendAiContentReported(
+  notice: AiContentReportNotice,
+  beforeSend: () => Promise<void>,
+): Promise<{ skipped: string } | undefined> {
+  if (!isEnabled()) return { skipped: "the platform webhook is not set up" };
+  const prefix = await storePrefix(notice.store);
+  await beforeSend();
+  await sendOrThrow(
+    `🚩 ${prefix} AI content reported: ${notice.surface}, ${notice.reason} (report ${notice.reportId})`,
+  );
+  return undefined;
 }
 
 // ---------------------------------------------------------------------------

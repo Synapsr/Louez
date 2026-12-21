@@ -130,6 +130,14 @@ export function resolveImageApiKey(): string | null {
   return null;
 }
 
+/**
+ * The photo enhancement's model as `openai/model`, or null when the instance
+ * cannot enhance: what a report of an AI photo names.
+ */
+export function describeImageModel(): string | null {
+  return resolveImageApiKey() ? `openai/${resolveImageModel()}` : null;
+}
+
 const FILE_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",

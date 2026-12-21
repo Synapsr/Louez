@@ -10,6 +10,7 @@ import {
 } from "@louez/ui/components/description-list";
 import { cn } from "@louez/utils";
 
+import { AiReportButton } from "@/components/dashboard/ai-report/ai-report-button";
 import {
   getCollectedDataView,
   groupTranscript,
@@ -24,6 +25,8 @@ type AdvisorCollectedDataProps = {
   collectedData: Record<string, string> | null;
   /** The sheet shows the callback request in its own block, above. */
   separateCallback?: boolean;
+  /** The stored conversation: its summary, written by the AI, can be reported. */
+  reportConversationId?: string;
   className?: string;
 };
 
@@ -31,6 +34,7 @@ type AdvisorCollectedDataProps = {
 export const AdvisorCollectedData = ({
   collectedData,
   separateCallback = false,
+  reportConversationId,
   className,
 }: AdvisorCollectedDataProps) => {
   const format = useFormatter();
@@ -74,7 +78,20 @@ export const AdvisorCollectedData = ({
 
   return (
     <div className={cn("bg-muted space-y-m corner-l p-l", className)}>
-      {summary && <p className="text-foreground/80 text-body-m italic">{summary}</p>}
+      {summary && (
+        <div className="space-y-xs">
+          <p className="text-foreground/80 text-body-m italic">{summary}</p>
+          {reportConversationId && (
+            <AiReportButton
+              target={{
+                surface: "advisor_conversation",
+                content: summary,
+                conversationId: reportConversationId,
+              }}
+            />
+          )}
+        </div>
+      )}
       {facts.length > 0 && (
         <DescriptionList className="gap-xs">
           {facts.map((fact) => {
@@ -113,6 +130,8 @@ type AdvisorTranscriptMessagesProps = {
   messages: AdvisorTranscriptMessage[];
   /** Names the agent: the web advisor or the voice agent. */
   channel: "web" | "phone";
+  /** The stored conversation: each of the agent's answers can be reported. */
+  reportConversationId?: string;
 };
 
 /**
@@ -123,6 +142,7 @@ type AdvisorTranscriptMessagesProps = {
 export const AdvisorTranscriptMessages = ({
   messages,
   channel,
+  reportConversationId,
 }: AdvisorTranscriptMessagesProps) => {
   const format = useFormatter();
   const tReservations = useTranslations("dashboard.reservations");
@@ -172,6 +192,16 @@ export const AdvisorTranscriptMessages = ({
             >
               {message.content}
             </div>
+            {!isCustomer && reportConversationId && message.content.trim() && (
+              <AiReportButton
+                target={{
+                  surface: "advisor_conversation",
+                  content: message.content,
+                  conversationId: reportConversationId,
+                  messageId: message.id,
+                }}
+              />
+            )}
           </li>
         );
       })}

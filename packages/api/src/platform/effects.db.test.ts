@@ -89,6 +89,7 @@ describe("api effects outbox (database)", { skip: skipWithoutTestDatabase() }, (
     "partner.payoutEmail": async () => {},
     "partner.statementEmail": async () => {},
     "payment.rentalSessionsExpiry": async () => {},
+    "ai.contentReport": async () => {},
   };
 
   before(async () => {

@@ -145,3 +145,35 @@ test("a sign-in with a store names the store only", async () => {
     "🔑 [Kayaks](https://kayaks.example.com) [Pro] signed in via google",
   ]);
 });
+
+test("a store's name never pings the channel nor rewrites its link", async () => {
+  const { notifyProductCreated, sendAiContentReported } = await notifications();
+  const hostile = {
+    id: "store_1",
+    name: "@everyone](https://evil.example) *Vélos*\nPort",
+    slug: "kayaks",
+  };
+  await notifyProductCreated(hostile, "<@123> [free](https://evil.example)");
+  await sendAiContentReported(
+    {
+      reportId: "report_1",
+      store: hostile,
+      surface: "assistant_chat",
+      reason: "offensive",
+      reportedAt: "2026-12-21T10:00:00.000Z",
+    },
+    async () => {},
+  );
+  await settle();
+  const posts = sent.filter(({ url }) => url === DISCORD);
+  assert.equal(posts.length, 2);
+  for (const { body } of posts) {
+    assert.deepEqual(body.allowed_mentions, { parse: [] }, "no line pings anyone");
+  }
+  const link =
+    "[@everyone\\]\\(https://evil.example\\) \\*Vélos\\* Port](https://kayaks.example.com)";
+  assert.deepEqual(discordLines(), [
+    `🏷️ ${link} [Pro] new product: \\<@123\\> \\[free\\]\\(https://evil.example\\)`,
+    `🚩 ${link} [Pro] AI content reported: assistant_chat, offensive (report report_1)`,
+  ]);
+});

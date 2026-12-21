@@ -13,6 +13,7 @@ import {
 import { and, asc, eq, inArray, like, lt, lte, or, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
+import type { AiContentReportFacts, AiContentReportNotice } from "../contracts/ai-content-reports";
 import type { PlanOfferView } from "../contracts/billing";
 import type { ReportServerError } from "./error-reporting";
 import type { AgentClient, SetupActor, SetupFacts, StoreSetupSummary } from "./setup-analytics";
@@ -549,6 +550,15 @@ export interface ApiEffectPayloads {
   "partner.payoutEmail": { partnerId: string; payoutId: string };
   /** The partner's statement of a month that ended, once, at the start of the next. */
   "partner.statementEmail": { partnerId: string; month: string };
+  /**
+   * A member's report of AI-generated content (services/ai-content-reports.ts),
+   * for the team that runs the instance, one row per channel: the e-mail
+   * carries the report, the Discord line only that one came in (that channel
+   * never holds what a user wrote nor what the AI said of the store's records).
+   */
+  "ai.contentReport":
+    | { channel: "email"; report: AiContentReportFacts }
+    | { channel: "discord"; report: AiContentReportNotice };
 }
 
 export type ApiEffectType = keyof ApiEffectPayloads;
@@ -869,7 +879,15 @@ async function holdsClaim(id: string, token: string) {
 const fenced = (id: string, token: string) =>
   and(eq(apiEffects.id, id), eq(apiEffects.status, "running"), eq(apiEffects.claimToken, token));
 
-async function recordSent(id: string, token: string) {
+/**
+ * Types whose row keeps no payload once sent: what it carried was for its
+ * recipient alone. A member's report of AI content quotes the AI's answer,
+ * which can name the store's customers, and the member's own words and
+ * address; the team has it in its mailbox. The row keeps its facts 30 days.
+ */
+const PAYLOAD_DROPPED_ONCE_SENT: ReadonlySet<string> = new Set<ApiEffectType>(["ai.contentReport"]);
+
+async function recordSent(id: string, token: string, type: string) {
   await db
     .update(apiEffects)
     .set({
@@ -878,6 +896,7 @@ async function recordSent(id: string, token: string) {
       lockedUntil: null,
       claimToken: null,
       lastError: null,
+      ...(PAYLOAD_DROPPED_ONCE_SENT.has(type) ? { payload: {} } : {}),
     })
     .where(fenced(id, token));
 }
@@ -1051,7 +1070,7 @@ export async function dispatchEffects(
         await recordAbandoned(id, token, result.abandoned);
         outcome.failed += 1;
       } else {
-        await recordSent(id, token);
+        await recordSent(id, token, type);
         outcome.sent += 1;
       }
     } catch (error) {

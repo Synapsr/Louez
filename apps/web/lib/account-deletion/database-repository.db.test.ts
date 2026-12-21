@@ -194,6 +194,27 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
         type: "reservation.statusAnalytics",
         payload: {},
       },
+      // Reports of AI content on a store that stays, not sent yet: the user's
+      // quotes what they saw and gives their address; another member's stays.
+      {
+        id: "fx_purge_report_user1",
+        storeId: CO_OWNED,
+        type: "ai.contentReport",
+        payload: {
+          channel: "email",
+          report: { userId: USER, reporterEmail: "purge@example.test" },
+        },
+      },
+      {
+        id: "fx_purge_report_other",
+        storeId: CO_OWNED,
+        type: "ai.contentReport",
+        payload: { channel: "email", report: { userId: OTHER_USER } },
+      },
+    ]);
+    await louezDb.db.insert(louezDb.apiRateLimits).values([
+      { key: `ai-content-report:${CO_OWNED}:${USER}`, windowStart: Date.now(), count: 1 },
+      { key: `ai-content-report:${CO_OWNED}:${OTHER_USER}`, windowStart: Date.now(), count: 1 },
     ]);
   });
 
@@ -244,9 +265,17 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
     assert.deepEqual(stores, [], "the store itself is gone");
     const effects = await louezDb.db.select({ id: louezDb.apiEffects.id }).from(louezDb.apiEffects);
     assert.deepEqual(
-      effects.map((row) => row.id),
-      ["fx_purge_kept_0000001"],
-      "the deleted store's outbox rows went with it, another store's stayed",
+      effects.map((row) => row.id).sort(),
+      ["fx_purge_kept_0000001", "fx_purge_report_other"],
+      "the deleted store's outbox rows went with it, and the user's reports; another store's stayed",
+    );
+    const counters = await louezDb.db
+      .select({ key: louezDb.apiRateLimits.key })
+      .from(louezDb.apiRateLimits);
+    assert.deepEqual(
+      counters.map((row) => row.key),
+      [`ai-content-report:${CO_OWNED}:${OTHER_USER}`],
+      "the user's report counters went too",
     );
 
     // The reservation went without a final snapshot: the committed purge alerted.

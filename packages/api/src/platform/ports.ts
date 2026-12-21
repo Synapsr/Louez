@@ -8,6 +8,7 @@ import type {
 import type { StoreSettings } from "@louez/types";
 
 import type { StripeConnectClient } from "../adapters/stripe-connect";
+import type { AiContentOrigin } from "../contracts/ai-content-reports";
 import type { BillingStatus, PlanOfferView } from "../contracts/billing";
 import type { Transport } from "./actor";
 import type { ReportServerError } from "./error-reporting";
@@ -32,6 +33,11 @@ export interface ApiPorts {
    * `canUseAiVisibility`, where it is decided). Absent: it does not.
    */
   aiVisibility?: (storeId: string) => Promise<boolean>;
+  /**
+   * The model behind reported AI content, as `provider/model` (the app's AI
+   * configuration), or null when it has none. Absent: unknown.
+   */
+  aiModel?: (origin: AiContentOrigin) => string | null;
   storage: StoragePort;
   /**
    * The effects of a committed write that the app still owns: page

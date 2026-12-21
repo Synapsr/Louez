@@ -50,6 +50,7 @@ import {
   getProductImageProcessingKind,
 } from "@louez/utils";
 
+import { AiReportButton } from "@/components/dashboard/ai-report/ai-report-button";
 import { NewFeatureBadge } from "@/components/dashboard/new-feature-badge";
 import { getFieldError } from "@/hooks/form/form-context";
 import { IMAGE_UPLOAD_MIME_TYPES } from "@/lib/uploads/image-upload";
@@ -127,6 +128,8 @@ export function ProductMediaFields({
   const [lightboxActiveIndex, setLightboxActiveIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
+  // A report of an AI photo, opened from the viewer's toolbar or the photo's versions.
+  const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
   const [aspectRatios, setAspectRatios] = useState<Record<string, number>>({});
   const [isLearnMoreOpen, setIsLearnMoreOpen] = useState(false);
   const [isSortingImages, setIsSortingImages] = useState(false);
@@ -546,7 +549,7 @@ export function ProductMediaFields({
             items={imagesPreviews}
             initialIndex={lightboxIndex}
             open={isLightboxOpen}
-            suspendInteractions={isHistoryDrawerOpen}
+            suspendInteractions={isHistoryDrawerOpen || isReportDialogOpen}
             getItemKey={(preview) => preview}
             getAspectRatio={getLightboxAspectRatio}
             resolveSource={resolveLightboxSource}
@@ -587,6 +590,7 @@ export function ProductMediaFields({
                   removeImage(index);
                 }}
                 onShowHistory={() => setIsHistoryDrawerOpen(true)}
+                onReportOpenChange={setIsReportDialogOpen}
               />
             )}
             renderItem={({ item, index }) => (
@@ -610,6 +614,7 @@ export function ProductMediaFields({
             onOpenChange={setIsHistoryDrawerOpen}
             onSelect={(versionUrl) => selectImageVersion(lightboxActiveIndex, versionUrl)}
             onDelete={(versionId) => deleteImageVersion(lightboxActiveIndex, versionId)}
+            onReportOpenChange={setIsReportDialogOpen}
           />
         ) : null}
       </div>
@@ -716,6 +721,8 @@ interface ProductImageLightboxToolbarProps {
   onRecrop: () => void;
   onRemove: () => void;
   onShowHistory: () => void;
+  /** A report of this AI photo opens or closes: the viewer yields the keyboard meanwhile. */
+  onReportOpenChange: (open: boolean) => void;
 }
 
 /**
@@ -735,6 +742,7 @@ function ProductImageLightboxToolbar({
   onRecrop,
   onRemove,
   onShowHistory,
+  onReportOpenChange,
 }: ProductImageLightboxToolbarProps) {
   const t = useTranslations("dashboard.products.form");
   const status = imageEnhance.statusByImage[preview] ?? "idle";
@@ -819,6 +827,17 @@ function ProductImageLightboxToolbar({
       >
         <History className="size-4" />
       </TileActionButton>
+
+      {getProductImageProcessingKind(preview) && (
+        // Each photo is its own report: the next one starts unreported.
+        <AiReportButton
+          key={preview}
+          iconOnly
+          target={{ surface: "product_photo", content: preview }}
+          onDialogOpenChange={onReportOpenChange}
+          className="hover:bg-muted size-9 corner-full"
+        />
+      )}
 
       <TileActionButton
         surface="toolbar"

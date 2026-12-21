@@ -8426,6 +8426,28 @@
       },
       "disclaimer": "AI アシスタントは間違いを犯す可能性があります。重要な情報を確認してください。"
     },
+    "aiReport": {
+      "action": "報告",
+      "actionLabel": "このAIコンテンツを報告",
+      "reported": "報告済み",
+      "title": "AIコンテンツを報告",
+      "description": "AIが生成した内容の問題点をお知らせください。Louezの運営チームがすべての報告を確認します。",
+      "reason": "理由",
+      "reasonRequired": "理由を選択してください。",
+      "reasons": {
+        "offensive": "不快または有害",
+        "inaccurate": "不正確または誤解を招く",
+        "other": "その他"
+      },
+      "comment": "コメント（任意）",
+      "commentPlaceholder": "何が問題ですか？",
+      "commentTooLong": "コメントは1,000文字以内にしてください。",
+      "send": "報告を送信",
+      "cancel": "キャンセル",
+      "sentTitle": "ご報告ありがとうございます",
+      "sentDescription": "Louezの運営チームに送信されました。内容を確認します。",
+      "close": "閉じる"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "サプライヤーの請求書",
       "aiAssistant": "AIアシスタント",
