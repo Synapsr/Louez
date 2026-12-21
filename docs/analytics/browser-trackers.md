@@ -35,8 +35,8 @@ leurs règles propres. Voir [Démo par métier](../demo-par-metier.md).
 ## L'application Louez ne charge aucun traceur tiers
 
 Dans les WebViews de l'application (`apps/web/lib/native`), `clientTrackingFor` ne charge
-aucun traceur marketing, et le tableau de bord ne monte ni OpenReplay ni l'identification
-fromHello (`dashboard-layout-content.tsx`) ; Klibon s'en exclut lui-même. Les stores demandent
+aucun traceur marketing, la connexion ne monte pas OpenReplay (`auth-layout-content.tsx`), et
+le tableau de bord ni OpenReplay ni l'identification fromHello (`dashboard-layout-content.tsx`) ; Klibon s'en exclut lui-même. Les stores demandent
 de déclarer chaque traceur tiers, et les scripts de la page partagent le contexte du pont
 natif. Restent PostHog (analytics produit) et Gleap (support), déclarés dans les fiches des
 stores. La CSP, elle, reste celle du navigateur.
