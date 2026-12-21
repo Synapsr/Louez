@@ -194,7 +194,7 @@ function backgroundEffect(event: ApiEvent): (() => Promise<void>) | null {
     case "product.updated":
       return () => notifyProductUpdated(storeInfo, event.productName);
     case "team.memberInvited":
-      return () => notifyTeamMemberInvited(storeInfo, event.email);
+      return () => notifyTeamMemberInvited(storeInfo);
     case "store.legalProfileUpdated":
       // The PDP's e-reporting calendar follows the VAT regime (best effort).
       return () => syncSuperPdpVatRegime(store.id);

@@ -1,6 +1,7 @@
 'use server'
 
 import { refuseOnDemoStore } from "@/lib/demo/refuse-on-demo-store";
+import { refuseInNativeApp } from "@/lib/native/purchase-guard.server";
 
 import { z } from 'zod'
 
@@ -86,6 +87,9 @@ export async function createCheckoutSession({
   // A demo store (lib/demo) never reaches a provider from here.
   const demoRefusal = await refuseOnDemoStore();
   if (demoRefusal) return { ...demoRefusal, url: null };
+  // Never inside the Louez app (lib/native/purchases.ts).
+  const nativeRefusal = await refuseInNativeApp();
+  if (nativeRefusal) return { ...nativeRefusal, url: null };
   const store = await getCurrentStore()
   if (!store) {
     return { error: 'not_authenticated', url: null }
@@ -178,6 +182,9 @@ export async function changeSubscriptionPlan(
   // A demo store (lib/demo) never reaches a provider from here.
   const demoRefusal = await refuseOnDemoStore();
   if (demoRefusal) return demoRefusal;
+  // Never inside the Louez app (lib/native/purchases.ts).
+  const nativeRefusal = await refuseInNativeApp();
+  if (nativeRefusal) return nativeRefusal;
   const store = await getCurrentStore()
   if (!store) {
     return { error: 'not_authenticated' }
@@ -250,6 +257,9 @@ export async function openCustomerPortal() {
   // A demo store (lib/demo) never reaches a provider from here.
   const demoRefusal = await refuseOnDemoStore();
   if (demoRefusal) return { ...demoRefusal, url: null };
+  // Never inside the Louez app (lib/native/purchases.ts).
+  const nativeRefusal = await refuseInNativeApp();
+  if (nativeRefusal) return { ...nativeRefusal, url: null };
   const store = await getCurrentStore()
   if (!store) throw new Error('Unauthorized')
 
@@ -271,6 +281,9 @@ export async function openBillingPortal() {
   // A demo store (lib/demo) never reaches a provider from here.
   const demoRefusal = await refuseOnDemoStore();
   if (demoRefusal) return { ...demoRefusal, url: null };
+  // Never inside the Louez app (lib/native/purchases.ts).
+  const nativeRefusal = await refuseInNativeApp();
+  if (nativeRefusal) return { ...nativeRefusal, url: null };
   const store = await getCurrentStore()
   if (!store) throw new Error('Unauthorized')
 
@@ -312,6 +325,9 @@ export async function switchToPayAsYouGo() {
   // A demo store (lib/demo) never reaches a provider from here.
   const demoRefusal = await refuseOnDemoStore();
   if (demoRefusal) return { ...demoRefusal, url: null };
+  // Never inside the Louez app (lib/native/purchases.ts).
+  const nativeRefusal = await refuseInNativeApp();
+  if (nativeRefusal) return { ...nativeRefusal, url: null };
   const store = await getCurrentStore()
   if (!store) return { error: 'errors.unauthorized' as const }
 
@@ -333,6 +349,9 @@ export async function reactivateSubscription() {
   // A demo store (lib/demo) never reaches a provider from here.
   const demoRefusal = await refuseOnDemoStore();
   if (demoRefusal) return { ...demoRefusal, url: null };
+  // Never inside the Louez app (lib/native/purchases.ts).
+  const nativeRefusal = await refuseInNativeApp();
+  if (nativeRefusal) return { ...nativeRefusal, url: null };
   const store = await getCurrentStore()
   if (!store) throw new Error('Unauthorized')
 

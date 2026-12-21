@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Louez",
+    "NSCameraUsageDescription": "Louez uses the camera to take photos of your equipment during check-in and return inspections.",
+    "NSPhotoLibraryUsageDescription": "Louez uses your photo library to add photos to your products and inspections.",
+    "NSPhotoLibraryAddUsageDescription": "Louez saves the files you choose (contracts, invoices, photos) to your photo library."
+  }
+}

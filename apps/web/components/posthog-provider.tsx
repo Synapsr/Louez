@@ -7,6 +7,7 @@ import { useEffect, Suspense } from "react";
 import { DEMO_SIGNUP_COOKIE, demoSignupProperties } from "@/lib/demo/browser-attribution";
 import { readCookie } from "@/lib/acquisition/attribution-values";
 import { usePublicEnv } from "@/components/shared/public-env-provider";
+import { notifyPostHogIdentityChange } from "@/lib/posthog-client";
 
 type SalesChannel = "marketplace";
 
@@ -65,6 +66,7 @@ function PostHogIdentify({ user }: { user: PostHogProviderProps["user"] }) {
         email: user.email,
         name: user.name || undefined,
       });
+      notifyPostHogIdentityChange();
     }
   }, [posthogClient, user]);
 

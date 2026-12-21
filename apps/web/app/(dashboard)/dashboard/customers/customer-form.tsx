@@ -9,10 +9,12 @@ import { useTranslations } from "next-intl";
 
 import { Button, toastManager } from "@louez/ui";
 import { ActionBar, ActionBarActions } from "@louez/ui/components/action-bar";
+import { cn } from "@louez/utils";
 import type { CustomerFormLayoutItem } from "@louez/validations";
 
 import { RootError } from "@/components/form/root-error";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
+import { useTextEntryFocus } from "@/hooks/use-text-entry-focus";
 import { trackOpenReplayEvent } from "@/lib/openreplay/client";
 import { openReplayEvents } from "@/lib/openreplay/events";
 
@@ -65,6 +67,8 @@ export const CustomerForm = ({
   // Saved, the typed values are on their way to the record: nothing to ask.
   const isDirty = useStore(form.store, (state) => !state.isDefaultValue);
   const { guard, dialog: leaveDialog } = useLeaveGuard(isDirty && !isRedirecting);
+  // A phone's keyboard is up: the bar would float over the page above it.
+  const { typing, focusHandlers } = useTextEntryFocus();
 
   useEffect(() => {
     trackOpenReplayEvent(openReplayEvents.dashboardCustomerCreationStarted, {
@@ -76,7 +80,7 @@ export const CustomerForm = ({
 
   return (
     <form.AppForm>
-      <form.Form className="flex flex-col gap-xxl" formName="customer-create">
+      <form.Form className="flex flex-col gap-xxl" formName="customer-create" {...focusHandlers}>
         {/* A taken e-mail is told under its field. */}
         <RootError error={emailOwner ? null : rootError} />
         {leaveDialog}
@@ -107,10 +111,16 @@ export const CustomerForm = ({
 
         {/* Phones keep the actions in reach: the bar runs down under the floating tab
             bar, its buttons just above it, and takes the page's bottom padding over.
-            From `md` up it drops back into the flow as the form's last row. */}
+            From `md` up it drops back into the flow as the form's last row, as it
+            does on a touch screen while a field is typed in (its keyboard up). In
+            the app (styles/native-app.css) it is not lifted above the tab bar again. */}
         <ActionBar
           placement="sticky"
-          className="z-10 -mx-(--dashboard-gutter) mb-[calc(-1*(var(--dashboard-tabbar-h,0px)+--spacing(2)))] bg-background/95 pb-[calc(var(--dashboard-tabbar-h,0px)+--spacing(3))] backdrop-blur md:static md:mx-zero md:mb-zero md:edge-none md:bg-transparent md:p-zero md:backdrop-blur-none"
+          data-under-tab-bar
+          className={cn(
+            "z-10 -mx-(--dashboard-gutter) mb-[calc(-1*(var(--dashboard-tabbar-h,0px)+--spacing(2)))] bg-background/95 pb-[calc(var(--dashboard-tabbar-h,0px)+--spacing(3))] backdrop-blur md:static md:mx-zero md:mb-zero md:edge-none md:bg-transparent md:p-zero md:backdrop-blur-none",
+            typing && "pointer-coarse:static",
+          )}
         >
           <ActionBarActions className="gap-l">
             <Button

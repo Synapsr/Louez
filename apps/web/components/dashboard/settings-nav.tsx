@@ -5,7 +5,6 @@ import { type ComponentType, Fragment, type MouseEvent, useMemo, useState } from
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMessages, useTranslations } from "next-intl";
-import { ChevronRight } from "lucide-react";
 
 import {
   Command,
@@ -28,6 +27,8 @@ import {
 } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
+import { GroupedListRow } from "@/components/dashboard/shared/grouped-list-row";
+import { GroupedListSection } from "@/components/dashboard/shared/grouped-list-section";
 import { useInstanceConfig } from "@/components/instance-provider";
 
 import {
@@ -315,57 +316,27 @@ export const SettingsNav = ({
               <nav className="mt-xxl space-y-xxl lg:hidden" aria-label={t("label")}>
                 {navigationGroups
                   .filter(({ items }) => items.length > 0)
-                  .map(({ group, items }) => {
-                    const GroupIcon = GROUP_ICONS[group];
-
-                    return (
-                      <section key={group} aria-labelledby={`settings-mobile-group-${group}`}>
-                        <h2
-                          id={`settings-mobile-group-${group}`}
-                          className={cn(
-                            "flex items-center gap-m",
-                            "mb-m px-xs",
-                            "text-body-m font-medium",
-                            "text-foreground",
-                          )}
+                  .map(({ group, items }) => (
+                    <GroupedListSection
+                      key={group}
+                      title={t(`groups.${group}`)}
+                      icon={GROUP_ICONS[group]}
+                    >
+                      {items.map((item) => (
+                        <GroupedListRow
+                          key={item.id}
+                          render={<Link {...linkProps(item.href)} />}
+                          trailing={isUnfinished(item.id) && <SettingsNavUnfinishedMarker />}
+                          chevron
                         >
-                          <GroupIcon
-                            aria-hidden
-                            className="text-muted-foreground size-4.5 shrink-0"
-                          />
-                          {t(`groups.${group}`)}
-                        </h2>
-                        <ul className="bg-card divide-border/70 overflow-hidden corner-xl edge-s divide-y">
-                          {items.map((item) => (
-                            <li key={item.id}>
-                              <Link
-                                {...linkProps(item.href)}
-                                className={cn(
-                                  "flex min-h-12 items-center gap-l",
-                                  "px-xl py-l",
-                                  "text-body-m font-medium",
-                                  "ease-lagon transition-colors duration-150",
-                                  "hover:bg-muted active:bg-well-hover",
-                                )}
-                              >
-                                <span className="flex min-w-0 flex-1 items-center gap-s">
-                                  <span className="truncate">
-                                    {getMessageText(messages, item.labelPath)}
-                                  </span>
-                                  <OtherSpaceIcon href={item.href} />
-                                </span>
-                                {isUnfinished(item.id) && <SettingsNavUnfinishedMarker />}
-                                <ChevronRight
-                                  className="text-muted-foreground/70 size-4 shrink-0"
-                                  aria-hidden
-                                />
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </section>
-                    );
-                  })}
+                          <span className="truncate">
+                            {getMessageText(messages, item.labelPath)}
+                          </span>
+                          <OtherSpaceIcon href={item.href} />
+                        </GroupedListRow>
+                      ))}
+                    </GroupedListSection>
+                  ))}
               </nav>
             )}
 

@@ -1,4 +1,3 @@
-import { visiblePlanTerms } from "@/lib/billing/plan-terms";
 import { redirect } from "next/navigation";
 import { after, connection } from "next/server";
 
@@ -13,9 +12,12 @@ import {
   type SubscriptionManagementProps,
 } from "@/app/(dashboard)/dashboard/subscription/subscription-management";
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
+import { NativePlanSummary } from "@/components/native/native-plan-summary";
+import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { BILLING_SETTINGS_PATH } from "@/lib/billing/billing-routes";
 import { getBillingAccess } from "@/lib/billing/billing-access";
 import { getPlanPagePricing } from "@/lib/billing/plan-pricing";
+import { visiblePlanTerms } from "@/lib/billing/plan-terms";
 import {
   getEffectivePolicy,
   getUncreatedStorePolicy,
@@ -77,8 +79,18 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
     redirect("/onboarding");
   }
 
-  const [t, params, { extraFeatures }, terms] = await Promise.all([
-    getTranslations("dashboard.settings.subscription"),
+  const t = await getTranslations("dashboard.settings.subscription");
+  // Inside the Louez app: the plan, and nothing to buy (lib/native/purchases.ts).
+  if ((await getNativeAppContext()).isNativeApp) {
+    const { extraFeatures } = await getStorePlan(store.id);
+    return (
+      <SettingsPageShell title={t("label")}>
+        <ExtraFeaturesSection features={extraFeatures} />
+        <NativePlanSummary storeId={store.id} />
+      </SettingsPageShell>
+    );
+  }
+  const [params, { extraFeatures }, terms] = await Promise.all([
     searchParams,
     getStorePlan(store.id),
     visiblePlanTerms(store.id),

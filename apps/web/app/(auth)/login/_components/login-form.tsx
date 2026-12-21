@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { SignupOrigin } from "@/lib/utils/signup-origin";
 
@@ -12,6 +12,12 @@ import { LoginResetRequestStep } from "./login-reset-request-step";
 import type { SignInMethods } from "./sign-in-methods";
 import type { AuthMode } from "./util.auth-door";
 import { type LastSignInMethod, resolveInitialLoginStep } from "./util.last-sign-in-method";
+import {
+  forgetPendingSignInCode,
+  pendingSignInCodeStorage,
+  readPendingSignInCode,
+  rememberPendingSignInCode,
+} from "./util.pending-sign-in-code";
 
 type LoginStep =
   | { name: "password" | "email" }
@@ -43,11 +49,21 @@ export const LoginForm = ({
   const step = selectedStep ?? { name: resolveInitialLoginStep(mode, methods, lastMethod) };
   const entry = { mode, methods, lastMethod, passkeyOrigin, signupOrigin };
 
+  // A code already sent outlives a reload, or the phone closing the app while the person
+  // reads their e-mail: the form opens on it again instead of asking for a new one.
+  useEffect(() => {
+    const email = readPendingSignInCode(pendingSignInCodeStorage());
+    if (email) setSelectedStep((current) => current ?? { name: "otp", email });
+  }, []);
+
   if (step.name === "otp") {
     return (
       <LoginOtpStep
         email={step.email}
-        onUseDifferentEmail={() => setSelectedStep({ name: "email" })}
+        onUseDifferentEmail={() => {
+          forgetPendingSignInCode(pendingSignInCodeStorage());
+          setSelectedStep({ name: "email" });
+        }}
       />
     );
   }
@@ -102,7 +118,10 @@ export const LoginForm = ({
     <LoginEmailStep
       {...entry}
       onUsePassword={methods.password ? () => setSelectedStep({ name: "password" }) : undefined}
-      onOtpSent={(email) => setSelectedStep({ name: "otp", email })}
+      onOtpSent={(email) => {
+        rememberPendingSignInCode(pendingSignInCodeStorage(), email);
+        setSelectedStep({ name: "otp", email });
+      }}
     />
   );
 };

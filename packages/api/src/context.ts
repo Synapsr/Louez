@@ -31,6 +31,8 @@ export interface Session {
     image?: string | null;
   };
   expires: string;
+  /** The session row's id, when the caller is a signed-in session (`@louez/auth` `auth()`). */
+  sessionId?: string;
 }
 
 /**

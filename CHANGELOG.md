@@ -8,12 +8,149 @@ All notable changes to Louez are documented here.
 
 ## [Unreleased]
 
+---
+
+## [3.0.0] - December 20, 2026
+
+### 🎨 Louez V3: a new look
+
+Louez 3.0 redraws the whole product: the dashboard, the online store and the emails, on a computer and on a phone, in light and dark mode. Your reservations, products, customers and settings stay as they are: only the way they are shown changes, and a few things have moved.
+
+- **A calmer dashboard** — Main buttons are black, the menu sits on light grey and pages on white, and colour is kept for what needs your attention. Statuses read as a grey pill with a coloured dot. Lists and tables all work the same way, empty pages show what will fill them, a page that cannot load says so and offers to try again, and Louez warns you before you leave unsaved changes.
+- **A home that reads your day** — A week calendar opens on today's agenda in time order. Pickups and returns from earlier days that were never recorded are gathered in one strip, and pending requests are sorted by urgency. To create something, use **New reservation** at the top of the screen: its menu also offers a new product, a new customer and **Share my store**.
+- **Products and reservations, rethought** — A product is created on one page, from a template if you like, and edited in place in its tabs. A new reservation reads When, What, For whom, with quick durations. Tulip insurance can cover only some items of a reservation.
+- **On your phone** — A bar at the bottom of the screen holds Home, Reservations, Customers and Menu, with a "+" button to create.
+- **Your online store and your emails** — The store keeps your colours, with readable buttons and a search that works on small screens. The emails your customers receive look like your store, name where each pickup and return happens, and come with a plain-text version.
+- **Easier to read for everyone** — Higher-contrast text, easier-to-see checkboxes and switches, better keyboard navigation and screen reader labels, following the web accessibility guidelines (WCAG).
+- **A tour of what changed** — On their first visit after the update, existing accounts see a three-step illustrated presentation of the new Louez and where to find help. The What's new page explains what moved, page by page.
+
+### 🐳 Self-Hosting
+
+- **3 database migrations applied automatically at startup** — From `0128_documents_reservation_idx` through `0130_store_extra_features`: `0128` adds an index on `documents.reservation_id`, `0129` adds a nullable `reservation_items.tulip_insured` column (empty on existing lines, which keep following the reservation's insurance choice), and `0130` creates an empty `store_extra_features` table used by Louez Cloud. The Docker image applies them when it starts; `docker compose pull && docker compose up -d` upgrades the bundled stack. Nothing to run by hand.
+
+- **A new major image tag** — The images are published as `3.0.0`, `3.0`, `3` and `latest`. If you pin `LOUEZ_IMAGE_TAG` to `2` or `2.4`, set it to `3` (or remove it to follow `latest`) to get this release.
+
+- **No environment variable to add, rename or remove** — `.env.example`, `docker-compose.yml` and the environment schemas are unchanged. The emails Louez sends to store owners now show the Louez icon, served from `NEXT_PUBLIC_APP_URL` (already set by the bundled Compose file); without it, their header shows the name alone.
+
+- **Every feature stays unlocked** — Without `LOUEZ_BILLING=cloud`, every store runs on the self-hosted plan: every feature, no product, customer, reservation, team, SMS or AI credit limit set by Louez, no upgrade prompt, and the billing pages stay unavailable. The Louez Cloud plan changes below do not apply to your instance.
+
+- **Same base images, same Node version** — Base images and the Node version are unchanged. The theme of the new look ships prebuilt in the image (`apps/web/graphical/generated/`); its editor only loads under `next dev`, never in a production build. Building from source, the Dockerfiles now also copy the editor's package kept in the repository (`apps/web/graphical/packages/editor-1.0.4.tgz`) and its patch (`patches/`), which pnpm needs for the frozen install.
+
+- **The demo runs in the browser** — `/demo` and `/demo/<trade>` now simulate a rental in the visitor's browser without creating a store, and the `/api/demo/start`, `/api/demo/warm` and `/api/demo/event` routes are removed. Demo accounts left by an earlier version are still cleaned up when they expire.
+
+- **The V3 presentation needs no setting** — Accounts created before December 20, 2026, 17:00 (Paris time) see it once on their first visit to the dashboard; accounts created after go straight to the dashboard.
+
 ### 🤖 API & Agents
 
 - **`reservations_list` with `period=today` returns the whole day** — Without `operation`, it now lists what starts or ends today, plus what was picked up or returned today, on the store's clock (it used to return today's departures only, on the server's clock). Send `operation=departure` to keep the departures alone.
 - **`period=overdue` on `reservations_list`** — Lists what previous days left over: a hand-over never recorded (confirmed, its start before today) or a return never recorded (ongoing, its end before today). `operation` keeps one of the two.
 - **`get_dashboard_stats` gives the home's figures** — The dashboard home and the tool now read the same counters. `reservations.pending` counts every pending reservation, as the home and the `?status=pending` list do. New fields: `reservations.thisMonth`, `reservations.overdue` (`departures`, `returns`, the same as `period=overdue`) and `revenue.lastMonthToDate`, the same stretch of the previous month that `monthToDate` compares with. The `daily-briefing` prompt and the `louez://dashboard/summary` and `louez://dashboard/reservations/pending` resources give the same figures.
 - **Closures can be continuous** — `settings_update_business_hours` takes `timeMode` on a closure with hours: `continuous` closes from `startDate` `startTime` until `endDate` `endTime`, `daily` (the default, and how closures saved before read) closes each day from `startTime` to `endTime`. The settings read returns the mode.
+- **New fields in API and MCP answers** — Each line of a reservation carries `tulipInsured`: `true` or `false` when the line was chosen on its own, `null` when it follows the reservation; `insuredProductIds` now leaves out a product none of whose lines is insured. The reservations list returns `depositStatus`, `depositAuthorizationExpiresAt` and each line's product `images`, and the calendar returns `pickupLocationSnapshot` and `returnLocationSnapshot`. The products list returns `unitsInService` and `otherCategories`, and `products_duplicate` (`POST /products/{id}/duplicate`) takes an optional `name` for the copy.
+
+### ✨ New
+
+- **Ask for an integration Louez does not have yet**
+
+  At the end of the integrations list, or when your search finds nothing, tell us which tool you use and how: the request reaches the Louez team, and the reply comes back to your email. Where electronic invoicing is not open to your store yet, one click asks for it.
+
+  Self-hosting: the request tile is hidden on instances Louez does not host, since it writes to the Louez team.
+
+- **Insure only some items of a reservation with Tulip**
+
+  If you offer Tulip insurance as an option, choose it line by line when you create or edit a reservation: insure everything, or only some items. The reservation page, the contract and your customer's account show which items are covered. Reservations made before keep reading as they were.
+
+- **See the email your customer will get before you send it**
+
+  When you decline a request, ask for a payment, record a partial return or change a reservation, "View email" shows the email your customer will receive, before you send it.
+
+- **Try your online advisor before your customers do**
+
+  In the online advisor's settings, "Try the advisor" opens the advisor as your customers see it, in your store's colours, and answers with the settings you are editing, even before you save them. Nothing is kept: closing it or starting over leaves no conversation in your customers' list. Each store can try it up to 50 times a day.
+
+### 🚀 Improved
+
+- **A calmer dashboard, from the home page to the settings**
+
+  The dashboard has a new look: lighter pages, one way of showing lists, tables and empty states, and the same figures everywhere. Reservations, customers, products, analytics, the assistant, your team and every setting were redrawn. The preparation sheet now prints as a checklist, with a box for each unit and lines to sign when it is prepared and when it comes back. Comparing a departure and a return inspection shows what changed side by side, and billing statements open in a drawer from your billing settings.
+
+- **A guided start for a new store**
+
+  Sign-in and store creation were redrawn: a live preview of your store as you choose its name, logo and colour, one clear choice for payments, and a moment that opens your store once it is ready. A new store then finds its first steps in the side menu until it is set up, and the home page suggests one thing at a time. Optional features (the review booster, electronic invoicing, the online advisor and the phone agent) open on a page that explains what they do before you switch them on.
+
+- **A new reservation reads When, What, For whom**
+
+  The New reservation page starts with the dates, then the products, then the customer. Quick durations set half a day, one day, two days or a week in one click. When an address is beyond your delivery area, "Deliver anyway" lets you accept it with the fee you set, and under a disabled button the page says what is still missing.
+
+- **Close your store continuously or a few hours each day**
+
+  A closure with hours over several days is now either continuous, from the first day's time to the last day's, or the same hours each day of the period. Your online store, the marketplace calendar, the hours shown to customers and the phone assistant all follow the mode you chose. Closures saved before keep closing the same hours each day.
+
+- **Create a product on one page, and edit it in place**
+
+  A new product is created on one page, with photos, name, categories, price, deposit and stock in view, and help beside each section. The Templates button fills in the price and stock for five common cases: bikes, numbered units, a flat-rate package, a service and a consumable. An existing product is edited directly in its Product, Pricing, Stock and Accessories tabs, with its figures in the header and its history in its own tab. Drag the rows of the product list to reorder your products.
+
+- **Reminders say where each pickup and return happens**
+
+  Pickup and return reminders, yours and your customers', and your daily schedule now name the place: the customer's address for a delivery or a collection, or which of your locations they come to.
+
+- **See at a glance which notification channels reach you**
+
+  The notification settings open on your four channels, email, SMS, Discord and push, each saying whether it reaches you and what is left to do. Push is switched on for this device right from its card, which offers to install the app first where your phone needs it.
+
+- **Share your store from one window**
+
+  "Share my store" opens the same window from the header, the store switcher and the home page, with the channels to share on, a message you can edit and a QR code in your store's colours, always in view.
+
+- **Sign in with your passkey right from the email field**
+
+  On the sign-in page, click the email field and your browser offers your Louez passkeys in its suggestions: pick one and you are in, without typing anything. "Use a passkey" still opens your browser's passkey window, and the sign-in page now marks the method you used last on this browser with a "Last used" badge. Creating a store has its own page, reached from "Create my store", and if Google refuses a sign-in, the reason now shows on the page you came from. The dashboard no longer invites you to create a passkey: add one from My account, under Sign-in and security.
+
+- **The dashboard fits your phone**
+
+  On a phone, a bar at the bottom of the screen holds Home, Reservations, with its pending requests, Customers and Menu. Its "+" button creates a reservation, a product or a customer, and notifications open from the bottom of the screen. Lists turn into cards, and the settings open on the list of their pages.
+
+- **Your emails have a new look**
+
+  The emails your customers receive now look like your online store: their status at the top, the dates side by side, a photo of each item, and your address and contact details at the bottom. The emails Louez sends you carry the Louez logo, and every email comes with a plain-text version.
+
+- **Your online store, refined**
+
+  A store that never chose a header layout now shows its photo beside the text. The text on your buttons is picked to stay readable on your colour, in the store, the emails and the PDFs. The confirmation page speaks of delivery only when there is one, and of an email only when your store sends it. On a small screen, the search with dates stays usable and the calendar keeps its seven days, in the visitor's language. In the store editor, "Back" returns to the dashboard page you opened it from.
+
+### 🔁 Changed
+
+- **Louez Cloud plans are redrawn**
+
+  On Louez Cloud, the Subscription page shows what each plan includes. Every plan has unlimited products and customers, online payments, the online advisor, your Google reviews on your store and the API. Pro adds a custom domain and review requests sent automatically after each return. Ultra adds the AI phone agent, white label and the multi-store overview. SMS top-ups cost €0.12 per SMS on pay as you go and Pro, and €0.07 on Ultra. When you reach a limit, the button takes you to the plan that lifts it. On a plan without the AI phone agent, the agent stops answering calls, and your number stays reserved without being charged.
+
+  Self-hosting: none of this applies. Without Louez billing, every store keeps every feature, with no limit and no upgrade prompt.
+
+- **The AI assistant opens beside the page, with ⌘J**
+
+  The dashboard's AI assistant now opens in a panel beside the page you are on, with ⌘J on a Mac or Ctrl+J on a PC, instead of ⌘⇧K. When a plan limit stops it, its button leads to the plan that lifts it, and a question asked again is no longer saved twice.
+
+- **reeent has its new look in Louez**
+
+  The reeent card in Settings → Sales channels and the Get known page show reeent's new logo. Coming from reeent (`/login?from=reeent`), the sign-in page reads "Welcome to reeent × Louez" with both logos and the three steps to get listed on reeent: create your Louez account, complete the checklist, go live on reeent. With platform billing on, it also shows the reeent launch offer and how many spots are left; without it, the offer is left out.
+
+### 🩹 Fixed
+
+- **A customer's notes save on their own**
+
+  Notes on a customer are saved even when the rest of their record is incomplete, and leaving a note or a form with unsaved changes now asks first.
+
+- **Sales analytics show the exact period**
+
+  Under the sales chart, the period starts and ends at the exact dates in your store's time zone, and large numbers read with a regular thousands separator.
+
+- **Sign-in and sign-up follow your language**
+
+  The sign-in and sign-up pages now open in the language of the link you followed, then in your browser's, then in French. An old cookie no longer overrides that choice, and following a link never changes your dashboard language. Leaving the demo keeps its language too.
+
+- **Your custom message reaches every customer email**
+
+  The subject and message you write in a notification template now also go out with quotes, accepted quotes, payment requests, deposit requests and review requests. A custom reminder subject shows the reservation number instead of `{number}`.
 
 ---
 
@@ -1127,12 +1264,149 @@ Toutes les évolutions notables de Louez sont documentées ici.
 
 ## [À venir]
 
+---
+
+## [3.0.0] - 20 décembre 2026
+
+### 🎨 Louez V3 : une nouvelle apparence
+
+Louez 3.0 redessine tout le produit : le tableau de bord, la boutique en ligne et les emails, sur ordinateur comme sur téléphone, en mode clair comme en mode sombre. Vos réservations, vos produits, vos clients et vos réglages ne bougent pas : seule leur présentation évolue, et quelques éléments ont changé de place.
+
+- **Un tableau de bord plus calme** — Les boutons principaux sont noirs, le menu repose sur un fond gris clair et les pages sur un fond blanc, et la couleur est réservée à ce qui demande votre attention. Les statuts se lisent à une pastille grise et un point de couleur. Les listes et les tableaux fonctionnent tous de la même façon, les pages vides montrent ce qui viendra les remplir, une page qui n'arrive pas à charger le dit et propose de réessayer, et Louez vous prévient avant de quitter des modifications non enregistrées.
+- **Un accueil qui lit votre journée** — Un calendrier de la semaine s'ouvre sur l'agenda du jour, dans l'ordre des heures. Les départs et les retours des jours précédents jamais enregistrés sont réunis dans un bandeau, et les demandes en attente sont triées par urgence. Pour créer, utilisez **Nouvelle réservation** en haut de l'écran : son menu propose aussi un nouveau produit, un nouveau client et **Partager ma boutique**.
+- **Produits et réservations repensés** — Un produit se crée sur une seule page, à partir d'un modèle si vous le souhaitez, et se modifie directement dans ses onglets. Une nouvelle réservation suit l'ordre Quand, Quoi, Pour qui, avec des durées rapides. L'assurance Tulip peut ne couvrir que certains articles d'une réservation.
+- **Sur téléphone** — Une barre en bas de l'écran donne l'Accueil, les Réservations, les Clients et le Menu, avec un bouton « + » pour créer.
+- **Votre boutique en ligne et vos emails** — La boutique garde vos couleurs, avec des boutons lisibles et une recherche qui fonctionne sur petit écran. Les emails que reçoivent vos clients ressemblent à votre boutique, indiquent où se passent chaque retrait et chaque retour, et sont accompagnés d'une version texte.
+- **Plus lisible pour tout le monde** — Des textes plus contrastés, des cases et des interrupteurs mieux visibles, une meilleure navigation au clavier et des libellés pour les lecteurs d'écran, en suivant les règles d'accessibilité du web (WCAG).
+- **Une visite de ce qui change** — À leur première visite après la mise à jour, les comptes existants découvrent une présentation illustrée en trois étapes du nouveau Louez et de l'endroit où trouver de l'aide. La page Nouveautés détaille ce qui a changé de place, page par page.
+
+### 🐳 Auto-hébergement
+
+- **3 migrations appliquées automatiquement au démarrage** — De `0128_documents_reservation_idx` à `0130_store_extra_features` : `0128` ajoute un index sur `documents.reservation_id`, `0129` ajoute une colonne `reservation_items.tulip_insured` qui peut être vide (elle l'est sur les lignes existantes, qui suivent toujours le choix d'assurance de la réservation), et `0130` crée une table `store_extra_features` vide, utilisée par Louez Cloud. L'image Docker les applique quand elle démarre ; `docker compose pull && docker compose up -d` met à niveau la stack fournie. Rien à lancer à la main.
+
+- **Une nouvelle version majeure de l'image** — Les images sont publiées sous `3.0.0`, `3.0`, `3` et `latest`. Si vous fixez `LOUEZ_IMAGE_TAG` à `2` ou `2.4`, passez-la à `3` (ou retirez-la pour suivre `latest`) pour recevoir cette version.
+
+- **Aucune variable d'environnement à ajouter, renommer ou supprimer** — `.env.example`, `docker-compose.yml` et les schémas d'environnement sont inchangés. Les emails que Louez envoie aux loueurs affichent désormais l'icône de Louez, servie depuis `NEXT_PUBLIC_APP_URL` (déjà définie par le fichier Compose fourni) ; sans elle, leur en-tête affiche le nom seul.
+
+- **Toutes les fonctionnalités restent débloquées** — Sans `LOUEZ_BILLING=cloud`, chaque boutique utilise la formule auto-hébergée : toutes les fonctionnalités, aucune limite fixée par Louez sur les produits, les clients, les réservations, l'équipe, les SMS ou les crédits IA, aucune incitation à changer de formule, et les pages de facturation restent indisponibles. Les changements de formules de Louez Cloud décrits plus bas ne concernent pas votre instance.
+
+- **Mêmes images de base, même version de Node** — Les images de base et la version de Node sont inchangées. Le thème de la nouvelle apparence est livré déjà généré dans l'image (`apps/web/graphical/generated/`) ; son éditeur ne se charge qu'avec `next dev`, jamais dans un build de production. Pour construire depuis les sources, les Dockerfiles copient aussi le paquet de l'éditeur conservé dans le dépôt (`apps/web/graphical/packages/editor-1.0.4.tgz`) et son correctif (`patches/`), dont pnpm a besoin pour l'installation figée.
+
+- **La démo tourne dans le navigateur** — `/demo` et `/demo/<métier>` simulent désormais une location dans le navigateur du visiteur, sans créer de boutique, et les routes `/api/demo/start`, `/api/demo/warm` et `/api/demo/event` sont supprimées. Les comptes de démo laissés par une version précédente sont toujours supprimés à leur expiration.
+
+- **La présentation de la V3 ne demande aucun réglage** — Les comptes créés avant le 20 décembre 2026 à 17 h (heure de Paris) la voient une fois, à leur première visite du tableau de bord ; les comptes créés ensuite arrivent directement sur le tableau de bord.
+
 ### 🤖 API et agents
 
 - **`reservations_list` avec `period=today` renvoie toute la journée** — Sans `operation`, la liste donne ce qui part ou revient aujourd'hui, et ce qui a été remis ou rendu aujourd'hui, à l'heure de la boutique (elle ne donnait que les départs du jour, à l'heure du serveur). `operation=departure` garde les départs seuls.
 - **`period=overdue` sur `reservations_list`** — Liste ce que les jours précédents ont laissé en plan : une remise jamais enregistrée (confirmée, début avant aujourd'hui) ou un retour jamais enregistré (en cours, fin avant aujourd'hui). `operation` garde l'un des deux.
 - **`get_dashboard_stats` donne les chiffres de l'accueil** — L'accueil du tableau de bord et l'outil lisent désormais les mêmes compteurs. `reservations.pending` compte toutes les réservations en attente, comme l'accueil et la liste `?status=pending`. Nouveaux champs : `reservations.thisMonth`, `reservations.overdue` (`departures`, `returns`, les mêmes que `period=overdue`) et `revenue.lastMonthToDate`, la même période du mois précédent, à laquelle `monthToDate` se compare. Le prompt `daily-briefing` et les ressources `louez://dashboard/summary` et `louez://dashboard/reservations/pending` donnent les mêmes chiffres.
 - **Une fermeture peut être continue** — `settings_update_business_hours` accepte `timeMode` sur une fermeture avec horaires : `continuous` ferme du `startDate` à `startTime` jusqu'au `endDate` à `endTime`, `daily` (par défaut, et la lecture des fermetures enregistrées avant) ferme chaque jour de `startTime` à `endTime`. La lecture des réglages renvoie le mode.
+- **De nouveaux champs dans les réponses de l'API et du MCP** — Chaque ligne d'une réservation porte `tulipInsured` : `true` ou `false` quand la ligne a été choisie à part, `null` quand elle suit la réservation ; `insuredProductIds` laisse désormais de côté un produit dont aucune ligne n'est assurée. La liste des réservations renvoie `depositStatus`, `depositAuthorizationExpiresAt` et les `images` du produit de chaque ligne, et le calendrier renvoie `pickupLocationSnapshot` et `returnLocationSnapshot`. La liste des produits renvoie `unitsInService` et `otherCategories`, et `products_duplicate` (`POST /products/{id}/duplicate`) accepte un `name` facultatif pour la copie.
+
+### ✨ Nouveautés
+
+- **Demander une intégration que Louez n'a pas encore**
+
+  En bas de la liste des intégrations, ou quand votre recherche ne trouve rien, dites-nous quel outil vous utilisez et comment : la demande arrive à l'équipe Louez, et la réponse revient sur votre email. Là où la facturation électronique n'est pas encore ouverte à votre boutique, un clic suffit pour la demander.
+
+  Auto-hébergement : la tuile de demande est masquée sur les instances que Louez n'héberge pas, puisqu'elle écrit à l'équipe Louez.
+
+- **N'assurer que certains articles d'une réservation avec Tulip**
+
+  Si vous proposez l'assurance Tulip en option, choisissez-la ligne par ligne quand vous créez ou modifiez une réservation : assurez tout, ou seulement certains articles. La fiche de réservation, le contrat et l'espace de votre client indiquent les articles couverts. Les réservations faites avant se lisent comme avant.
+
+- **Voir l'email que recevra votre client avant de l'envoyer**
+
+  Quand vous refusez une demande, demandez un paiement, enregistrez un retour partiel ou modifiez une réservation, « Voir l'email » montre l'email que recevra votre client, avant de l'envoyer.
+
+- **Tester votre conseiller en ligne avant vos clients**
+
+  Dans les réglages du conseiller en ligne, « Tester le conseiller » l'ouvre tel que vos clients le voient, aux couleurs de votre boutique, et il répond avec les réglages que vous êtes en train de modifier, même avant de les enregistrer. Rien n'est conservé : le fermer ou recommencer ne laisse aucune conversation dans la liste de vos clients. Chaque boutique peut l'essayer jusqu'à 50 fois par jour.
+
+### 🚀 Améliorations
+
+- **Un tableau de bord plus calme, de l'accueil aux réglages**
+
+  Le tableau de bord change d'apparence : des pages plus légères, une seule façon d'afficher les listes, les tableaux et les pages vides, et les mêmes chiffres partout. Les réservations, les clients, les produits, les analyses, l'assistant, votre équipe et tous les réglages ont été redessinés. La fiche de préparation s'imprime désormais comme une liste à cocher, avec une case par exemplaire et des lignes à signer à la préparation et au retour. La comparaison d'un état des lieux de départ et de retour montre ce qui a changé côte à côte, et les relevés de facturation s'ouvrent dans un panneau depuis vos réglages de facturation.
+
+- **Un démarrage guidé pour une nouvelle boutique**
+
+  La connexion et la création de boutique ont été redessinées : un aperçu en direct de votre boutique pendant que vous choisissez son nom, son logo et sa couleur, un seul choix clair pour les paiements, et un moment qui ouvre votre boutique une fois prête. Une nouvelle boutique retrouve ensuite ses premières étapes dans le menu latéral tant qu'elle n'est pas configurée, et l'accueil propose une chose à la fois. Les fonctionnalités optionnelles (le booster d'avis, la facturation électronique, le conseiller en ligne et l'agent vocal) s'ouvrent sur une page qui explique ce qu'elles font avant que vous les activiez.
+
+- **Une nouvelle réservation suit l'ordre Quand, Quoi, Pour qui**
+
+  La page Nouvelle réservation commence par les dates, puis les produits, puis le client. Des durées rapides fixent une demi-journée, un jour, deux jours ou une semaine en un clic. Quand une adresse est au-delà de votre zone de livraison, « Livrer quand même » vous laisse l'accepter avec les frais que vous fixez, et sous un bouton désactivé la page indique ce qui manque encore.
+
+- **Fermer votre boutique d'un seul tenant ou quelques heures chaque jour**
+
+  Une fermeture avec horaires sur plusieurs jours est désormais soit continue, de l'heure du premier jour à celle du dernier, soit sur les mêmes heures chaque jour de la période. Votre boutique en ligne, le calendrier de la marketplace, les horaires affichés aux clients et l'assistant téléphonique suivent tous le mode choisi. Les fermetures enregistrées avant continuent de fermer les mêmes heures chaque jour.
+
+- **Créer un produit sur une seule page, et le modifier sur place**
+
+  Un nouveau produit se crée sur une seule page, avec les photos, le nom, les catégories, le prix, la caution et le stock sous les yeux, et une aide à côté de chaque section. Le bouton Modèles règle le prix et le stock pour cinq cas courants : des vélos, des exemplaires numérotés, un forfait, une prestation et un consommable. Un produit existant se modifie directement dans ses onglets Produit, Tarification, Stock et Accessoires, avec ses chiffres dans l'en-tête et son historique dans son propre onglet. Faites glisser les lignes de la liste des produits pour changer leur ordre.
+
+- **Les rappels indiquent où se passent chaque retrait et chaque retour**
+
+  Les rappels de retrait et de retour, les vôtres comme ceux de vos clients, et votre programme du jour indiquent désormais le lieu : l'adresse du client pour une livraison ou une récupération, ou celui de vos lieux où il se rend.
+
+- **Voir d'un coup d'œil quels canaux de notification vous joignent**
+
+  Les réglages des notifications s'ouvrent sur vos quatre canaux, email, SMS, Discord et push, chacun indiquant s'il vous joint et ce qu'il reste à faire. Le push s'active pour cet appareil directement depuis sa carte, qui propose d'abord d'installer l'application quand votre téléphone en a besoin.
+
+- **Partager votre boutique depuis une seule fenêtre**
+
+  « Partager ma boutique » ouvre la même fenêtre depuis l'en-tête, le sélecteur de boutique et l'accueil, avec les canaux de partage, un message modifiable et un QR code aux couleurs de votre boutique, toujours visible.
+
+- **Se connecter avec sa clé d'accès directement depuis le champ email**
+
+  Sur la page de connexion, cliquez dans le champ email et votre navigateur propose vos clés d'accès Louez dans ses suggestions : choisissez-en une et vous êtes connecté, sans rien saisir. « Utiliser une clé d'accès » ouvre toujours la fenêtre des clés d'accès du navigateur, et la page de connexion signale désormais la méthode utilisée en dernier sur ce navigateur avec un badge « Dernière utilisée ». La création d'une boutique a sa propre page, depuis « Créer ma boutique », et si Google refuse une connexion, la raison s'affiche sur la page d'où vous veniez. Le tableau de bord ne vous invite plus à créer une clé d'accès : ajoutez-en une depuis Mon compte, dans Connexion et sécurité.
+
+- **Le tableau de bord s'adapte à votre téléphone**
+
+  Sur téléphone, une barre en bas de l'écran donne l'Accueil, les Réservations avec leurs demandes en attente, les Clients et le Menu. Son bouton « + » crée une réservation, un produit ou un client, et les notifications s'ouvrent depuis le bas de l'écran. Les listes deviennent des cartes, et les réglages s'ouvrent sur la liste de leurs pages.
+
+- **Vos emails changent d'apparence**
+
+  Les emails que reçoivent vos clients ressemblent désormais à votre boutique en ligne : leur statut en haut, les dates côte à côte, une photo de chaque article, et votre adresse et vos coordonnées en bas. Les emails que Louez vous envoie portent le logo de Louez, et chaque email est accompagné d'une version texte.
+
+- **Votre boutique en ligne, peaufinée**
+
+  Une boutique qui n'a jamais choisi de mise en page d'en-tête affiche désormais sa photo à côté du texte. Le texte de vos boutons est choisi pour rester lisible sur votre couleur, dans la boutique, les emails et les PDF. La page de confirmation ne parle de livraison que s'il y en a une, et d'email que si votre boutique l'envoie. Sur petit écran, la recherche avec dates reste utilisable et le calendrier garde ses sept jours, dans la langue du visiteur. Dans l'éditeur de la boutique, « Retour » ramène à la page du tableau de bord d'où vous l'avez ouvert.
+
+### 🔁 Changements
+
+- **Les formules de Louez Cloud sont redessinées**
+
+  Sur Louez Cloud, la page Abonnement montre ce que comprend chaque formule. Toutes ont les produits et les clients illimités, les paiements en ligne, le conseiller en ligne, vos avis Google sur votre boutique et l'API. Pro ajoute le domaine personnalisé et les demandes d'avis envoyées automatiquement après chaque retour. Ultra ajoute l'agent vocal IA, la marque blanche et la vue multi-boutiques. Les recharges SMS coûtent 0,12 € par SMS à l'usage et en Pro, et 0,07 € en Ultra. Quand vous atteignez une limite, le bouton vous mène au forfait qui la lève. Sur une formule sans agent vocal IA, l'agent ne répond plus aux appels, et votre numéro reste réservé sans être facturé.
+
+  Auto-hébergement : rien de tout cela ne s'applique. Sans facturation Louez, chaque boutique garde toutes les fonctionnalités, sans limite ni incitation à changer de formule.
+
+- **L'assistant IA s'ouvre à côté de la page, avec ⌘J**
+
+  L'assistant IA du tableau de bord s'ouvre désormais dans un panneau à côté de la page où vous êtes, avec ⌘J sur Mac ou Ctrl+J sur PC, au lieu de ⌘⇧K. Quand une limite de formule l'arrête, son bouton mène au forfait qui la lève, et une question posée à nouveau n'est plus enregistrée deux fois.
+
+- **reeent a sa nouvelle apparence dans Louez**
+
+  La carte reeent dans Réglages → Canaux de vente et la page Se faire connaître affichent le nouveau logo de reeent. En venant de reeent (`/login?from=reeent`), la page de connexion affiche « Bienvenue sur reeent × Louez » avec les deux logos et les trois étapes pour être référencé sur reeent : créer votre compte Louez, terminer la checklist, passer en ligne sur reeent. Avec la facturation de la plateforme activée, elle affiche aussi l'offre de lancement reeent et le nombre de places restantes ; sans elle, l'offre n'apparaît pas.
+
+### 🩹 Corrections
+
+- **Les notes d'un client s'enregistrent seules**
+
+  Les notes d'un client s'enregistrent même quand le reste de sa fiche est incomplet, et quitter une note ou un formulaire avec des modifications non enregistrées demande désormais confirmation.
+
+- **L'analyse des ventes montre la période exacte**
+
+  Sous la courbe des ventes, la période commence et finit aux dates exactes dans le fuseau horaire de votre boutique, et les grands nombres se lisent avec un séparateur de milliers normal.
+
+- **La connexion et l'inscription suivent votre langue**
+
+  Les pages de connexion et d'inscription s'ouvrent désormais dans la langue du lien suivi, puis dans celle de votre navigateur, puis en français. Un ancien cookie ne prend plus le dessus sur ce choix, et suivre un lien ne change jamais la langue de votre tableau de bord. Quitter la démo garde aussi sa langue.
+
+- **Votre message personnalisé accompagne chaque email client**
+
+  L'objet et le message que vous écrivez dans un modèle de notification partent désormais aussi avec les devis, les devis acceptés, les demandes de paiement, les demandes de caution et les demandes d'avis. Un objet de rappel personnalisé affiche le numéro de la réservation au lieu de `{number}`.
 
 ---
 

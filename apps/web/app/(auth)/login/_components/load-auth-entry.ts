@@ -7,6 +7,7 @@ import { env } from "@/env";
 import { resolveSignupOrigin } from "@/lib/acquisition/signup-origin";
 import { isBillingEnabled } from "@/lib/billing/mode";
 import { getInstanceConfig } from "@/lib/deployment";
+import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { getReferralInviteContext } from "@/lib/referral/invite";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
 
@@ -38,7 +39,12 @@ export async function loadAuthEntry(searchParams: Promise<{ from?: string | stri
     searchParams.then(({ from }) => resolveSignupOrigin(from)),
     cookies(),
   ]);
-  const signInMethods = resolveSignInMethods(getInstanceConfig());
+  const instanceMethods = resolveSignInMethods(getInstanceConfig());
+  // Google refuses to sign in inside an app's web view: the Louez app offers
+  // the e-mail code and the password (passkeys are off there, see
+  // usePasskeyCapabilities).
+  const { isNativeApp } = await getNativeAppContext();
+  const signInMethods = isNativeApp ? { ...instanceMethods, google: false } : instanceMethods;
   const lastMethod = lastMethodOffered(
     signInMethods,
     parseLastLoginMethod(cookieStore.get(LAST_LOGIN_METHOD_COOKIE)?.value),

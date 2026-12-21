@@ -3,10 +3,15 @@ import { NextResponse } from "next/server";
 import { getLocale } from "next-intl/server";
 
 import {
+  isHandoffRefusedInNativeApp,
+  isNativeAppRequest,
+} from "@louez/api/platform/native-app-policy";
+import {
   continueHandoff,
   handoffDonePath,
   handoffPath,
   launchHandoff,
+  readHandoffLink,
 } from "@louez/api/services/handoffs";
 
 import { auth } from "@/lib/auth";
@@ -22,7 +27,8 @@ import { env } from "@/env";
  * only loads the page starts nothing. The step's user, still allowed in the
  * store, goes to the provider; anyone else back to the page, which says why.
  * A step asked for again since the page showed it goes back to the page,
- * which shows it again.
+ * which shows it again. Inside the Louez app, a step that is a purchase (the
+ * card Louez bills) goes back to its page unchanged, which says it is not here.
  */
 export async function POST(
   request: NextRequest,
@@ -38,6 +44,13 @@ export async function POST(
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return toLogin(page, 303);
+
+  if (isNativeAppRequest(request.headers)) {
+    const checked = await readHandoffLink(token, userId);
+    if (checked.row && isHandoffRefusedInNativeApp(checked.row.kind)) {
+      return redirectTo(page, 303);
+    }
+  }
 
   const revision = postedRevision(await request.formData());
   if (revision === null) return redirectTo(`${page}?changed=1`, 303);

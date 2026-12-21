@@ -50,6 +50,8 @@ import { getCountryName } from "@louez/utils/countries";
 import { formatPhoneForDisplay } from "@/lib/sms/phone";
 import { supportsAreaCodeFilter } from "@/lib/voice/number-filter";
 import type { AvailableNumber } from "@/lib/voice/types";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 // Countries the operator's telephony account most commonly serves. Extend as
 // needed — the server accepts any ISO-3166 alpha-2 code.
@@ -66,6 +68,10 @@ type NumberPath = "rent" | "link";
  * its tariff. Under the chosen card, its form: the available numbers to pick
  * from (one action takes the selected one), or the webhook and the number to
  * link. Once a number is bound, the setup's step 2 shows it instead.
+ *
+ * Inside the Louez app a number is never rented (it is paid in credits every
+ * month, lib/native/purchases.ts): only the form to link one the store already
+ * owns, and the server refuses a rental from the app anyway.
  */
 interface VoiceNumberProvisioningProps {
   webhookUrl: string;
@@ -98,6 +104,7 @@ export const VoiceNumberProvisioning = ({
   const tPaymentModal = useTranslations("dashboard.reservations.requestPaymentModal");
   const locale = useLocale();
   const router = useRouter();
+  const purchasesAllowed = usePurchasesAllowed();
 
   // Countries sorted by localized name, so the list reads naturally in every
   // language instead of following the ISO-code order of COUNTRIES.
@@ -118,7 +125,8 @@ export const VoiceNumberProvisioning = ({
   const [filterInput, setFilterInput] = useState("");
   const [appliedFilter, setAppliedFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [path, setPath] = useState<NumberPath>("rent");
+  const [chosenPath, setPath] = useState<NumberPath>("rent");
+  const path: NumberPath = purchasesAllowed ? chosenPath : "link";
   const [selectedNumber, setSelectedNumber] = useState<string | null>(null);
   const [manualNumber, setManualNumber] = useState("");
 
@@ -148,7 +156,8 @@ export const VoiceNumberProvisioning = ({
         country,
         numberFilter: appliedFilter || undefined,
       }),
-    enabled: !disabled,
+    // Numbers to rent are not searched where none can be rented.
+    enabled: !disabled && purchasesAllowed,
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
@@ -241,33 +250,38 @@ export const VoiceNumberProvisioning = ({
 
   return (
     <div className="space-y-xl">
-      <p className="text-muted-foreground text-body-m">{tSetup("why")}</p>
-
-      <RadioCardGroup
-        aria-label={tSetup("step1")}
-        value={path}
-        onValueChange={(value) => {
-          setError(null);
-          setPath(value as NumberPath);
-        }}
-        columns={2}
-        className="gap-m"
-      >
-        {choiceCard(
-          "rent",
-          t("title"),
-          t("costNote"),
-          <>
-            {numberRentalCredits !== null && (
-              <VoiceTariffChip>
-                {tSetup("rentalChip", { credits: numberRentalCredits })}
-              </VoiceTariffChip>
+      {/* The choice between a rented number and one the store owns; inside
+          the app, only the latter's form. */}
+      {purchasesAllowed && (
+        <>
+          <p className="text-muted-foreground text-body-m">{tSetup("why")}</p>
+          <RadioCardGroup
+            aria-label={tSetup("step1")}
+            value={path}
+            onValueChange={(value) => {
+              setError(null);
+              setPath(value as NumberPath);
+            }}
+            columns={2}
+            className="gap-m"
+          >
+            {choiceCard(
+              "rent",
+              t("title"),
+              t("costNote"),
+              <>
+                {numberRentalCredits !== null && (
+                  <VoiceTariffChip>
+                    {tSetup("rentalChip", { credits: numberRentalCredits })}
+                  </VoiceTariffChip>
+                )}
+                {perMinuteChip}
+              </>,
             )}
-            {perMinuteChip}
-          </>,
-        )}
-        {choiceCard("link", t("advanced"), t("manualSetup"), perMinuteChip)}
-      </RadioCardGroup>
+            {choiceCard("link", t("advanced"), t("manualSetup"), perMinuteChip)}
+          </RadioCardGroup>
+        </>
+      )}
 
       {error && (
         <Alert variant="error">
@@ -284,16 +298,18 @@ export const VoiceNumberProvisioning = ({
               <AlertTitle>{tSetup("insufficientTitle")}</AlertTitle>
               <AlertDescription className="space-y-m">
                 <p>{tSetup("insufficientBody", { credits: numberRentalCredits })}</p>
-                <Button
-                  type="button"
-                  size="sm"
-                  touch
-                  className="gap-s self-start transition-transform duration-150 ease-out active:scale-[0.96]"
-                  onClick={openAiCreditsTopup}
-                >
-                  <CreditCardIcon className="h-3.5 w-3.5" />
-                  {tSetup("insufficientCta")}
-                </Button>
+                <PurchaseEntry>
+                  <Button
+                    type="button"
+                    size="sm"
+                    touch
+                    className="gap-s self-start transition-transform duration-150 ease-out active:scale-[0.96]"
+                    onClick={openAiCreditsTopup}
+                  >
+                    <CreditCardIcon className="h-3.5 w-3.5" />
+                    {tSetup("insufficientCta")}
+                  </Button>
+                </PurchaseEntry>
               </AlertDescription>
             </Alert>
           )}

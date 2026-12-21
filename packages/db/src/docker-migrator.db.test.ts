@@ -67,8 +67,13 @@ const RELEASE = [
   "0128_documents_reservation_idx",
   "0129_reservation_item_tulip_insured",
   "0130_store_extra_features",
-  "0131_store_plan_terms",
-  "0132_store_credit_grants",
+  "0131_native_push_tokens",
+  "0132_native_push_tickets",
+  "0133_push_deliveries",
+  "0134_native_push_deliveries",
+  "0135_ai_data_consents",
+  "0136_store_plan_terms",
+  "0137_store_credit_grants",
 ];
 
 interface Journal {
@@ -174,6 +179,10 @@ describe(
         ["reservation_item_returns", "action_key"],
         ["reservation_item_return_units", "downtime_id"],
         ["store_extra_features", "feature"],
+        ["native_push_tokens", "session_id"],
+        ["native_push_tickets", "device_id"],
+        ["push_deliveries", "provider"],
+        ["native_push_deliveries", "device_id"],
         ["store_plan_terms", "checkout_until"],
         ["store_credit_grants", "version"],
       ] as const) {

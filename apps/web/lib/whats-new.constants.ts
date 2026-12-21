@@ -1,5 +1,6 @@
 import type { ComponentProps, ComponentType } from "react";
 
+import type { DismissibleNoticeId } from "@louez/api/contracts/dismissed-notices";
 import type { Badge } from "@louez/ui";
 import {
   AccentSparklesIcon,
@@ -100,8 +101,12 @@ export const parseWhatsNewDate = (date: string) => {
   return new Date(year, month - 1, day);
 };
 
-/** Keep the returning-user cutoff and the announcement in sync with the Paris rollout. */
-export const V3_RELEASE = { id: "a-calmer-dashboard", at: "2026-12-20T09:30:00+01:00" } as const;
+/** The Paris rollout determines both the welcome cutoff and the announcement date. */
+export const V3_RELEASE = {
+  id: "a-calmer-dashboard",
+  noticeId: "v3-welcome" satisfies DismissibleNoticeId,
+  at: "2026-12-20T17:00:00+01:00",
+} as const;
 
 /** Newest first. Declaration order is the changelog order. */
 export const WHATS_NEW_ANNOUNCEMENTS: WhatsNewAnnouncement[] = [

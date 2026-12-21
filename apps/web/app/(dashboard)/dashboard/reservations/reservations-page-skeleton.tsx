@@ -144,7 +144,7 @@ export const ReservationsPageSkeleton = () => {
         isList
           ? "space-y-xxl"
           : // The calendar and the planning fill the content box (reservations-page-content.tsx).
-            "flex h-[calc(100svh-3.5rem-var(--dashboard-gutter)-var(--dashboard-tabbar-h,0px)-0.5rem)] flex-col gap-l overflow-hidden md:h-[calc(100svh-7.5rem)] md:gap-xxl",
+            "flex h-[calc(100svh-var(--dashboard-header-h,3.5rem)-var(--dashboard-gutter)-var(--dashboard-tabbar-h,0px)-0.5rem)] flex-col gap-l overflow-hidden md:h-[calc(100svh-7.5rem)] md:gap-xxl",
       )}
     >
       <PageHeader className="flex-col flex-nowrap items-stretch gap-xl lg:flex-row lg:items-center">

@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { AiCreditsTopupModal } from "@/components/dashboard/ai-credits-topup-modal";
 import type { AiCreditsOffer } from "@/components/dashboard/ai-credits/util.ai-credits-offer";
 import type { AiCreditPackage } from "@/lib/plans";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 /**
  * The single name every recharge call to action uses. Anywhere on an AI page
@@ -70,8 +71,10 @@ export const AiCreditsTopupHost = ({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
+  // No top-up inside the Louez app (lib/native/purchases.ts): no modal to open.
+  const purchasesAllowed = usePurchasesAllowed();
 
-  const canTopup = packages.length > 0;
+  const canTopup = packages.length > 0 && purchasesAllowed;
 
   useEffect(() => {
     if (!canTopup) return;

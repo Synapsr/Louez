@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isLiveVoice } from "@louez/voice/catalog";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
@@ -41,6 +40,7 @@ import {
 } from "@louez/validations";
 import type { AiPhoneSettings } from "@louez/types";
 
+import { AiCostNote } from "./ai-cost-note";
 import { updateAiPhoneSettings } from "./phone-actions";
 import { FeatureLockedCard } from "./feature-locked-card";
 import { VoiceNumberProvisioning } from "./voice-number-provisioning";
@@ -61,6 +61,7 @@ import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 import { localeFlags, localeNames } from "@/i18n/config";
 import { phoneStrings } from "@/lib/ai/phone/messages";
 
@@ -109,6 +110,8 @@ interface VoiceAgentFormProps {
   voiceCreditsPerMinute: number | null;
   /** Whether the balance covers one rental cycle (drives the recharge nudge). */
   hasRentalFunds: boolean;
+  /** Whether /dashboard/ai-credits exists (AI credits on), for the balance link. */
+  creditsPageAvailable: boolean;
   defaultVoice?: string;
 }
 
@@ -126,6 +129,7 @@ export const VoiceAgentForm = ({
   numberRentalCredits,
   voiceCreditsPerMinute,
   hasRentalFunds,
+  creditsPageAvailable,
   defaultVoice,
 }: VoiceAgentFormProps) => {
   const router = useRouter();
@@ -134,9 +138,10 @@ export const VoiceAgentForm = ({
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const tIntro = useTranslations("dashboard.aiAssistant.intro.voice");
-  // The advisor's « Désactivable à tout moment · voir mon solde » line, shared.
-  const tAdvisorIntro = useTranslations("dashboard.aiAssistant.intro.advisor");
   const tPages = useTranslations("dashboard.aiAssistant.pages");
+  // No number is rented inside the Louez app (lib/native/purchases.ts): its
+  // monthly price is not shown there either.
+  const purchasesAllowed = usePurchasesAllowed();
 
   const schema = createAiPhoneSettingsSchema(t, tValidation);
   const current = store.aiPhoneSettings || defaultAiPhoneSettings;
@@ -568,11 +573,15 @@ export const VoiceAgentForm = ({
                 title={tIntro("title")}
                 description={tIntro("description")}
                 // As the advisor's: how it works, numbered, as the copy's one list.
+                // In the app, no number is rented: only forwarding is offered.
                 inlineSteps={(["number", "brief", "follow"] as const).map((key) => ({
                   title: tIntro(`steps.${key}.title`),
-                  description: tIntro(`steps.${key}.description`, {
-                    page: tPages("conversations.title"),
-                  }),
+                  description:
+                    key === "number" && !purchasesAllowed
+                      ? tIntro("steps.number.descriptionInApp")
+                      : tIntro(`steps.${key}.description`, {
+                          page: tPages("conversations.title"),
+                        }),
                 }))}
                 cta={
                   <Button type="button" onClick={goToSetup}>
@@ -584,7 +593,7 @@ export const VoiceAgentForm = ({
                 note={
                   <>
                     {[
-                      numberRentalCredits !== null
+                      numberRentalCredits !== null && purchasesAllowed
                         ? t("setup.rentalChip", { credits: numberRentalCredits })
                         : null,
                       voiceCreditsPerMinute !== null
@@ -593,16 +602,7 @@ export const VoiceAgentForm = ({
                     ]
                       .filter(Boolean)
                       .map((part) => `${part} · `)}
-                    {tAdvisorIntro.rich("trust.cost", {
-                      link: (chunks) => (
-                        <Link
-                          href="/dashboard/ai-credits"
-                          className="text-foreground font-medium underline-offset-2 hover:underline"
-                        >
-                          {chunks}
-                        </Link>
-                      ),
-                    })}
+                    <AiCostNote creditsPageAvailable={creditsPageAvailable} />
                   </>
                 }
                 visual={<VoiceVisual />}

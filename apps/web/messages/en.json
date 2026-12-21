@@ -201,6 +201,8 @@
     "verifying": "Verifying...",
     "or": "or",
     "loginTitle": "Welcome back",
+    "welcomeTitle": "Welcome to Louez",
+    "welcomeDescription": "Sign in, or create your rental store in a few minutes.",
     "loginDescription": "Sign in to get back to your bookings and your store.",
     "reeentLoginTitle": "Welcome to <logos></logos>",
     "reeentLoginDescription": "reeent is the storefront, Louez is your tool: bookings, payments and calendar are handled here. If you don't have an account, one will be created for you.",
@@ -600,7 +602,8 @@
             }
           },
           "trust": {
-            "cost": "Can be turned off at any time · <link>see my credit balance</link>"
+            "cost": "Can be turned off at any time · <link>see my credit balance</link>",
+            "reversible": "Can be turned off at any time"
           }
         },
         "voice": {
@@ -609,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Pick its number",
-              "description": "A new number, or forwarding from your current line."
+              "description": "A new number, or forwarding from your current line.",
+              "descriptionInApp": "Forwarding from your current line."
             },
             "brief": {
               "title": "Brief it like a new employee",
@@ -813,9 +817,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Team members unavailable",
       "featureNotAvailableDescription": "Team members are not included in your current plan. Upgrade to Pro to invite members to join your team.",
+      "featureNotAvailableDescriptionInApp": "Team members are not included in your current plan.",
       "upgradeToPro": "Upgrade to Pro",
       "limitReachedTitle": "Limit reached",
       "limitReachedDescription": "You are using {current} out of {limit} team members. Upgrade to add more.",
+      "limitReachedDescriptionInApp": "You are using {current} out of {limit} team members on your current plan.",
       "upgradeForMore": "Add more",
       "invitationLinkCopied": "Invitation link copied — email is not configured, share it directly",
       "listLabel": "Team members",
@@ -908,11 +914,14 @@
         "sent": "{count, plural, =0 {Nothing sent this month} one {# sent this month} other {# sent this month}}",
         "sentIn": "SMS sent in {month}",
         "gaugeLabel": "Plan: {left} of {limit} SMS. Bought credits: {credits} SMS.",
+        "gaugeLabelInApp": "Plan: {left} of {limit} SMS. Credits received: {credits} SMS.",
         "plan": "This month's plan",
         "planDetail": "{left} of {limit}, renews on {date}",
         "prepaid": "Bought credits",
+        "prepaidInApp": "Credits received",
         "prepaidDetail": "{count}, never expire",
-        "topups": "{count, plural, one {# top-up} other {# top-ups}}"
+        "topups": "{count, plural, one {# top-up} other {# top-ups}}",
+        "topupsInApp": "History"
       },
       "log": {
         "title": "Sent messages",
@@ -997,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "Top-up history",
+        "titleInApp": "Credit history",
         "description": "Your SMS credit purchases",
+        "descriptionInApp": "SMS credits added to your store",
         "date": "Date",
         "quantity": "Quantity",
         "total": "Total",
@@ -1007,6 +1018,7 @@
           "refunded": "Refunded"
         },
         "totalPurchased": "Total purchased",
+        "totalReceivedInApp": "Total received",
         "totalSpent": "Total spent"
       }
     },
@@ -1185,6 +1197,16 @@
       "visibilityPartners": "Partners",
       "menu": "Menu"
     },
+    "menu": {
+      "groups": {
+        "activity": "Activity",
+        "store": "Store and catalog"
+      },
+      "signOut": {
+        "title": "Log out?",
+        "description": "You will need to log in again to get back to your stores on this device."
+      }
+    },
     "multiStore": {
       "title": "Multi-store",
       "description": "Overview of your {count, plural, one {# store} other {# stores}}",
@@ -1226,6 +1248,7 @@
       "locked": {
         "title": "Consolidated multi-store overview",
         "description": "Track your aggregated revenue and compare your stores at a glance. Requires at least one store on the Ultra plan.",
+        "descriptionInApp": "Track your aggregated revenue and compare your stores at a glance. Not included in your stores' plans.",
         "upgrade": "Upgrade to Ultra",
         "backToStore": "Back to store"
       }
@@ -1702,6 +1725,7 @@
         "aiCreditsLearnMoreLink": "View my AI credits",
         "aiCreditsExhaustedTitle": "Not enough AI credits",
         "aiCreditsExhaustedDescription": "Photo enhancement is paused: your balance no longer covers a single photo. Top up your credits to resume.",
+        "aiCreditsExhaustedDescriptionInApp": "Photo enhancement is paused: your balance no longer covers a single photo.",
         "aiCreditsRecharge": "Top up",
         "aiChoiceTitle": "What should we do with this photo?",
         "aiChoiceDescription": "Pick a look — you can always change it afterwards.",
@@ -5780,6 +5804,7 @@
         "error": "Error saving settings",
         "locked": {
           "title": "Unlock Review Booster",
+          "titleInApp": "Review Booster isn't included in your current plan",
           "description": "Collect more reviews and display them on your storefront",
           "upgrade": "Upgrade to Pro"
         },
@@ -5806,7 +5831,9 @@
         "searchFailed": "The search didn't go through. Try again in a moment.",
         "lockedAutomation": {
           "title": "Unlock automated review requests",
+          "titleInApp": "Automated review requests aren't included in your current plan",
           "description": "Automatically send an email or SMS after each rental return with the Pro or Ultra plan.",
+          "descriptionInApp": "Automatically send an email or SMS after each rental return.",
           "upgrade": "Upgrade to Pro"
         }
       },
@@ -5821,6 +5848,7 @@
           "emailStatus": "Always on",
           "emailDetail": "To your account address",
           "smsCredits": "{remaining} / {total} credits",
+          "smsUnlimited": "Unlimited SMS",
           "edit": "Edit",
           "add": "Add a number",
           "notConnected": "Not connected",
@@ -7043,7 +7071,9 @@
         "refresh": {
           "title": "Link Expired",
           "description": "The setup link has expired. Please try again from settings.",
-          "backToSettings": "Back to Settings"
+          "backToSettings": "Back to Settings",
+          "resumeDescription": "A new link is ready: pick up your Stripe account setup where you left off.",
+          "resume": "Resume Stripe Setup"
         },
         "flowExplanation": {
           "title": "Reservation flow",
@@ -7201,6 +7231,9 @@
           "blockedTitle": "Account cannot be deleted yet",
           "blockedDescription": "A store you own still has other members. Remove them from the Team page, or contact support to transfer ownership.",
           "blockedStore": "{name} — {count, plural, one {# other member} other {# other members}}",
+          "blockedOpenTeam": "Open its team",
+          "blockedTransfer": "To hand a store over to one of its members instead, write to <link>{email}</link> from your account's address to have its ownership transferred.",
+          "blockedThen": "Once no store you own has other members, come back here to delete your account.",
           "genericError": "Deletion could not be started. Try again.",
           "invalidLink": "This link is invalid, expired or has already been used. Start a new request from account settings.",
           "confirmPageTitle": "Final confirmation",
@@ -8343,8 +8376,11 @@
       "limits": {
         "rate_limit_minute": "You're sending messages too fast. Try again in a minute.",
         "rate_limit_hour": "You've reached your hourly message limit. Upgrade for more conversations.",
+        "rate_limit_hourInApp": "You've reached your hourly message limit. Try again later.",
         "rate_limit_day": "You've used all your messages for today. Upgrade to keep the conversation going.",
+        "rate_limit_dayInApp": "You've used all your messages for today. Try again tomorrow.",
         "upgradeRequired": "AI Assistant is available on Pro and Ultra plans. Unlock it to boost your productivity.",
+        "upgradeRequiredInApp": "The AI Assistant is not included in your current plan.",
         "upgrade": "Upgrade"
       },
       "suggestions": {
@@ -8431,7 +8467,8 @@
       "visibility": "Get known",
       "visibilityAi": "Be found by AI",
       "analyticsAi": "AI visits",
-      "visibilityPartners": "Partners"
+      "visibilityPartners": "Partners",
+      "menu": "Menu"
     },
     "notificationsCenter": {
       "title": "Notifications",
@@ -8559,6 +8596,8 @@
       "description": "Credits power your storefront AI advisor.",
       "lowBalance": "Low",
       "lowBalanceHint": "You're running low on AI credits. Recharge to keep the advisor available to your customers.",
+      "lowBalanceHintInApp": "You're running low on AI credits.",
+      "emptyBalanceHintInApp": "Your AI credits are used up: the advisor and the voice agent no longer answer your customers.",
       "topupSuccess": "Payment successful — your credits have been added.",
       "topupCancelled": "Payment cancelled.",
       "unlimited": "Unlimited",
@@ -9226,6 +9265,27 @@
         "description": "Payments received on this account stay there: their refunds come out of its balance. Your new payments go to your own Stripe account.",
         "open": "Open my former Stripe space",
         "badge": "Former Stripe account"
+      }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "AI assistant",
+        "title": "Before you use the assistant",
+        "description": "To answer you, Louez sends {provider} what you write and the store data the assistant reads for it: products, reservations, figures, and a customer's details when you ask about them. {provider} uses them to write the answer."
+      },
+      "productImages": {
+        "label": "Photo enhancement",
+        "title": "Before you enhance a photo",
+        "description": "To enhance a photo, Louez sends it to {provider}, which sends the edited image back. Avoid photos that show people."
+      },
+      "notice": "Nothing is sent until you agree. You can change your choice at any time in the Menu.",
+      "privacy": "Privacy policy",
+      "agree": "Agree and continue",
+      "notNow": "Not now",
+      "error": "Your choice could not be saved. Try again.",
+      "menu": {
+        "title": "Data sent to AI",
+        "provider": "Sent to {provider}"
       }
     }
   },
@@ -11041,6 +11101,7 @@
       "themeLight": "Light",
       "themeDark": "Dark",
       "logoDropTitle": "Drop your logo here, or <browse>browse</browse>",
+      "logoPickTitle": "Choose your logo",
       "customColor": "Custom",
       "hexLabel": "Hex code"
     },
@@ -11710,7 +11771,8 @@
       "lineHasReturns": "A line with recorded returns cannot be removed. Cancel its returns first.",
       "unitReturned": "This unit has already been returned and cannot be removed or replaced. Cancel its return first.",
       "tooManyUnits": "More units are assigned than the quantity still out on this line."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "This action isn't available in the app."
   },
   "welcome": {
     "hello": "Welcome to Louez, {name}",
@@ -11800,6 +11862,30 @@
         "title": "Data security",
         "body": "We implement appropriate technical and organisational measures to protect your data against loss, unauthorised access, alteration or disclosure: encryption of communications, access controls, regular backups and secure hosting within the European Union."
       }
+    },
+    "accountDeletion": {
+      "title": "Delete your Louez account",
+      "intro": "You can delete your Louez account at any time. Here is how, and what happens to your data.",
+      "signedInAs": "Signed in as {email}.",
+      "signInPrompt": "Sign in to the account you want to delete to start.",
+      "signIn": "Sign in to continue",
+      "howTitle": "How to delete your account",
+      "howSignIn": "Sign in, then choose Delete account: on this page, in the dashboard under My account, or in the Louez app under Menu → My account.",
+      "howConfirm": "Tell us why if you wish, then type your account's e-mail address to confirm.",
+      "howEmail": "Open the link we e-mail you, while signed in, and confirm one last time. Nothing is deleted before that.",
+      "howPassword": "Enter your current password: the account is deleted right away.",
+      "howSharedStore": "A store you own that still has other members must be handed over or emptied first: remove its members from the store's Team page, or write to <link>{email}</link> to have its ownership transferred to one of them.",
+      "howNoAccess": "You can also exercise your right to erasure by writing to <link>{email}</link>.",
+      "deletedTitle": "What is deleted",
+      "deletedAccount": "Your account: your profile, your sign-in methods and your sessions.",
+      "deletedStores": "Every store you own, with its active data: products, bookings, customers, inspections, files and statistics, including the invoices it issued or received. Export them first if you need to keep them.",
+      "deletedServices": "The connections Louez made for those stores with other services, such as online payments, a calendar or a phone number, are closed or revoked.",
+      "deletedAnalytics": "Your usage analytics and support profiles are erased.",
+      "deletedMemberships": "You leave the stores you are only a member of: their data stays with them.",
+      "keptTitle": "What is kept, and for how long",
+      "keptBilling": "Louez billing records that the law requires us to keep are moved to a separate archive with restricted access, kept for ten years after the end of the financial year, then deleted.",
+      "keptBackups": "Backup copies are never restored to active systems: they are erased as their own expiry cycle runs.",
+      "keptReason": "If you tell us why you are leaving, your answer is saved without your identity."
     }
   },
   "platformAdmin": {
@@ -12489,6 +12575,15 @@
       "title": "Your booking is in the dashboard",
       "description": "See customer details, equipment to prepare, payment and security deposit.",
       "cta": "View in dashboard"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "This file couldn't be opened in the app. Please try again.",
+    "planManagedOutside": "Your plan isn't managed from the app.",
+    "push": {
+      "blocked": "Blocked on this phone",
+      "deniedDetail": "Notifications are turned off. Allow them in your phone's settings to receive them.",
+      "openSettings": "Open settings"
     }
   }
 }

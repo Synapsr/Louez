@@ -1,6 +1,7 @@
 import { dashboardPath } from "@louez/api/platform/links";
 
 import { env } from "@/env";
+import { nativeReturnUrl } from "@/lib/native/native-return";
 
 /**
  * Paths the Stripe Connect flow may bounce back to after the hosted KYC,
@@ -14,14 +15,25 @@ export function sanitizeStripeNextPath(value: unknown): string | null {
   return typeof value === "string" && ALLOWED_NEXT_PATHS.includes(value) ? value : null;
 }
 
-export function stripeReturnUrls(next: string | null): {
+/**
+ * Inside the Louez app (`nativeApp`), Stripe runs in a system browser session:
+ * it comes back through the app's return route (lib/native/native-return.ts),
+ * which hands the same page to the app.
+ */
+const stripeUrl = (path: string, nativeApp: boolean) =>
+  nativeApp ? nativeReturnUrl(env.NEXT_PUBLIC_APP_URL, path) : `${env.NEXT_PUBLIC_APP_URL}${path}`;
+
+export function stripeReturnUrls(
+  next: string | null,
+  { nativeApp = false }: { nativeApp?: boolean } = {},
+): {
   returnUrl: string;
   refreshUrl: string;
 } {
   const suffix = next ? `?next=${encodeURIComponent(next)}` : "";
   return {
-    returnUrl: `${env.NEXT_PUBLIC_APP_URL}/dashboard/settings/payments/callback${suffix}`,
-    refreshUrl: `${env.NEXT_PUBLIC_APP_URL}/dashboard/settings/payments/refresh${suffix}`,
+    returnUrl: stripeUrl(`/dashboard/settings/payments/callback${suffix}`, nativeApp),
+    refreshUrl: stripeUrl(`/dashboard/settings/payments/refresh${suffix}`, nativeApp),
   };
 }
 
@@ -63,14 +75,17 @@ export function stripeMigrationPaths(attempt: StripeMigrationAttemptRef): {
 }
 
 /** `stripeMigrationPaths`, as the URLs Stripe is given. */
-export function stripeMigrationReturnUrls(attempt: StripeMigrationAttemptRef): {
+export function stripeMigrationReturnUrls(
+  attempt: StripeMigrationAttemptRef,
+  { nativeApp = false }: { nativeApp?: boolean } = {},
+): {
   returnUrl: string;
   refreshUrl: string;
 } {
   const { returnPath, refreshPath } = stripeMigrationPaths(attempt);
   return {
-    returnUrl: `${env.NEXT_PUBLIC_APP_URL}${returnPath}`,
-    refreshUrl: `${env.NEXT_PUBLIC_APP_URL}${refreshPath}`,
+    returnUrl: stripeUrl(returnPath, nativeApp),
+    refreshUrl: stripeUrl(refreshPath, nativeApp),
   };
 }
 

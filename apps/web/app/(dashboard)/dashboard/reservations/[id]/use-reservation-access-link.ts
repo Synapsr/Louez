@@ -13,6 +13,8 @@ import {
   captureReservationActionStarted,
   captureReservationActionSucceeded,
 } from "@/lib/product-analytics/reservation-analytics-client";
+import { hasNativeBridge } from "@/lib/native/bridge";
+import { openExternal } from "@/lib/native/capabilities";
 
 /**
  * The customer's own page of the reservation, from the dashboard: opened as
@@ -75,10 +77,23 @@ export const useReservationAccessLink = (reservationId: string, status: string) 
     // The tab opens during the click: one opened once the link arrives, after an
     // await, is blocked as a popup (iOS Safari, some Chrome settings). Not with
     // `noopener`, which would leave no handle to send it to the link.
-    const openedWindow = window.open("about:blank", "_blank");
+    // Inside the Louez app no blank tab: the page opens in its browser once known.
+    const inApp = hasNativeBridge();
+    const openedWindow = inApp ? null : window.open("about:blank", "_blank");
     const url = await generate(action, startedAt);
     if (!url) {
       openedWindow?.close();
+      return;
+    }
+
+    if (inApp) {
+      void openExternal(url);
+      captureReservationActionSucceeded({
+        reservationId,
+        reservationStatus: status,
+        action,
+        startedAt,
+      });
       return;
     }
 

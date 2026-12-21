@@ -21,6 +21,7 @@ import {
   timestamp,
   tinyint,
   unique,
+  varbinary,
   varchar,
 } from "drizzle-orm/mysql-core";
 import { nanoid } from "nanoid";
@@ -138,6 +139,11 @@ export const users = mysqlTable("users", {
   // Informational dashboard notices the user closed for good (ids from
   // packages/api/src/contracts/dismissed-notices.ts). `null` until the first one.
   dismissedNotices: json("dismissed_notices").$type<string[]>(),
+  // The user's consent to send data to an AI provider, per feature, each
+  // naming the provider it was given for (packages/api/src/contracts/
+  // ai-data-consent.ts). `null` until the first one.
+  aiDataConsents:
+    json("ai_data_consents").$type<Record<string, { provider: string; grantedAt: string }>>(),
   reeentIntroAcknowledgedAt: timestamp("reeent_intro_acknowledged_at", {
     mode: "date",
   }),
@@ -5563,6 +5569,109 @@ export const pushSubscriptionsRelations = relations(pushSubscriptions, ({ one })
     references: [stores.id],
   }),
 }));
+
+/**
+ * The Louez app's phones, like web push: one row per user and phone, and a
+ * phone gets the events of every store its user belongs to when they go out
+ * (the store is never stored here). A token belongs to one row: it moves to
+ * another account only on the same installation, for a sign-in at least as
+ * recent (packages/api services/native-push-notifications.ts). The row lives
+ * as long as the session that registered it: a sign-out or a revoked session
+ * deletes it, and the sender skips a session that expired.
+ */
+export const nativePushTokens = mysqlTable(
+  "native_push_tokens",
+  {
+    id: id(),
+    userId: varchar("user_id", { length: 21 })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sessionId: varchar("session_id", { length: 21 })
+      .notNull()
+      .references(() => sessions.id, { onDelete: "cascade" }),
+    // Both identifiers are ASCII and case-sensitive, regardless of the database collation.
+    token: varbinary("token", { length: 255 }).notNull(),
+    installationId: varbinary("installation_id", { length: 64 }).notNull(),
+    platform: mysqlEnum("platform", ["ios", "android"]).notNull(),
+    deviceName: varchar("device_name", { length: 120 }),
+    appVersion: varchar("app_version", { length: 32 }).notNull(),
+    locale: varchar("locale", { length: 16 }),
+    /** Pushes refused for another reason than an unregistered phone, since the last success. */
+    failureCount: int("failure_count").notNull().default(0),
+    lastSuccessAt: timestamp("last_success_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+    /** The last registration: a receipt older than it no longer speaks for the phone. */
+    registeredAt: timestamp("registered_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    tokenUnique: unique("native_push_tokens_token_unique").on(table.token),
+    installationUnique: unique("native_push_tokens_user_installation_unique").on(
+      table.userId,
+      table.installationId,
+    ),
+    sessionIdx: index("native_push_tokens_session_idx").on(table.sessionId),
+  }),
+);
+
+/**
+ * Expo's tickets of accepted pushes, kept until their receipt is read (a few
+ * minutes to a day): a receipt that says the phone is gone removes it
+ * (apps/web lib/push/expo.ts).
+ */
+export const nativePushTickets = mysqlTable(
+  "native_push_tickets",
+  {
+    /** Expo's ticket id. */
+    id: varchar("id", { length: 64 }).primaryKey(),
+    deviceId: varchar("device_id", { length: 21 })
+      .notNull()
+      .references(() => nativePushTokens.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    deviceIdx: index("native_push_tickets_device_idx").on(table.deviceId),
+    ageIdx: index("native_push_tickets_age_idx").on(table.createdAt),
+  }),
+);
+
+/**
+ * The push providers an outbox row already reached: its retry sends only to
+ * the others. Deleted with the row.
+ */
+export const pushDeliveries = mysqlTable(
+  "push_deliveries",
+  {
+    effectId: varchar("effect_id", { length: 21 })
+      .notNull()
+      .references(() => apiEffects.id, { onDelete: "cascade" }),
+    provider: mysqlEnum("provider", ["browser", "native"]).notNull(),
+    createdAt: timestamp("created_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.effectId, table.provider] }),
+  }),
+);
+
+/**
+ * The phones an outbox row's native push reached while another phone still
+ * waits for it: the row's retry sends only to the phones not listed here.
+ * Deleted with the row.
+ */
+export const nativePushDeliveries = mysqlTable(
+  "native_push_deliveries",
+  {
+    effectId: varchar("effect_id", { length: 21 })
+      .notNull()
+      .references(() => apiEffects.id, { onDelete: "cascade" }),
+    /** A `native_push_tokens` id; the phone may be gone since. */
+    deviceId: varchar("device_id", { length: 21 }).notNull(),
+    createdAt: timestamp("created_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.effectId, table.deviceId] }),
+  }),
+);
 
 // ============================================================================
 // AI Chat

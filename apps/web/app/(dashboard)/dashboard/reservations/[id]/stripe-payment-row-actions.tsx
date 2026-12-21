@@ -25,6 +25,7 @@ import {
   type StripeRefundBlock,
   stripeRefundRefusalOf,
 } from "./util.stripe-refund";
+import { hasNativeBridge } from "@/lib/native/bridge";
 
 interface StripePaymentRowActionsProps {
   paymentId: string;
@@ -95,7 +96,8 @@ export const StripePaymentRowActions = ({
 
   const openInStripe = async () => {
     // Opened at once, from the click: a tab opened once the answer is back is blocked.
-    const tab = window.open("about:blank", "_blank");
+    // Inside the Louez app no blank tab: the link opens in its browser once known.
+    const tab = hasNativeBridge() ? null : window.open("about:blank", "_blank");
     if (tab) tab.opener = null;
     try {
       const { url } = await openMutation.mutateAsync({ paymentId });

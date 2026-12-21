@@ -7,7 +7,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { format } from "date-fns";
 
-import { Alert, AlertDescription, Badge, Button } from "@louez/ui";
+import { Alert, AlertDescription, Badge } from "@louez/ui";
 import {
   PageHeader,
   PageHeaderContent,
@@ -20,14 +20,17 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 import { getAccountDeletionPreview } from "@/lib/account-deletion/account-deletion";
 import { accountDeletionRepository } from "@/lib/account-deletion/database-repository";
 import { getInstanceConfig, isStandaloneMode } from "@/lib/deployment";
+import { isSelfHosted } from "@/lib/hosting";
 import { parseKeyboardShortcutOverrides } from "@/lib/keyboard-shortcuts";
 
-import { AccountDeletionDialog } from "./account-deletion-dialog";
+import { AccountDeletionDialog } from "@/components/account/account-deletion-dialog";
 import { AccountInfoForm } from "./account-info-form";
 import { KeyboardShortcutsSettings } from "./keyboard-shortcuts-settings";
 import { getSignInOverview } from "./queries";
 import { SignInMethodsCard } from "./sign-in-methods-card";
+import { SignOutButton } from "./sign-out-button";
 import { PasskeySettings } from "@/components/auth/passkey-settings";
+import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -65,6 +68,7 @@ export default async function AccountSettingsPage({
     searchParams,
   ]);
   const instance = getInstanceConfig();
+  const { isNativeApp } = await getNativeAppContext();
 
   return (
     // One readable column, laid out as the settings (`#settings-content`): flat
@@ -119,18 +123,27 @@ export default async function AccountSettingsPage({
       <SignInMethodsCard
         email={user.email}
         emailCodeAvailable={instance.emailConfigured}
-        google={instance.googleAuthConfigured ? { linked: signInOverview.googleLinked } : null}
+        // Google refuses to sign in inside an app's web view.
+        google={
+          instance.googleAuthConfigured && !isNativeApp
+            ? { linked: signInOverview.googleLinked }
+            : null
+        }
         passwordSetAt={signInOverview.passwordSetAt}
         canRemovePassword={canRemovePassword()}
         activeSessionCount={signInOverview.activeSessionCount}
-        passkeys={<PasskeySettings userId={user.id} email={user.email} />}
+        // Nor does the app's web view run the passkey ceremony.
+        passkeys={isNativeApp ? null : <PasskeySettings userId={user.id} email={user.email} />}
       />
 
-      <SettingsSection title={t("accountSettings.sections.preferences")}>
-        <KeyboardShortcutsSettings
-          initialShortcuts={parseKeyboardShortcutOverrides(user.keyboardShortcuts)}
-        />
-      </SettingsSection>
+      {/* Keyboard shortcuts mean nothing on a phone, in the app. */}
+      {!isNativeApp && (
+        <SettingsSection title={t("accountSettings.sections.preferences")}>
+          <KeyboardShortcutsSettings
+            initialShortcuts={parseKeyboardShortcutOverrides(user.keyboardShortcuts)}
+          />
+        </SettingsSection>
+      )}
 
       {/* Leaving: signing out of this device, or deleting the account, each a real row. */}
       <SettingsSection title={t("accountSettings.sections.account")}>
@@ -138,13 +151,7 @@ export default async function AccountSettingsPage({
           layout="inline"
           label={t("accountSettings.signOut")}
           description={t("accountSettings.signOutDescription")}
-          control={
-            <form action="/api/auth/signout" method="POST">
-              <Button variant="outline" type="submit">
-                {t("accountSettings.signOut")}
-              </Button>
-            </form>
-          }
+          control={<SignOutButton label={t("accountSettings.signOut")} />}
         />
         <SettingsRow
           layout="inline"
@@ -154,6 +161,7 @@ export default async function AccountSettingsPage({
             <AccountDeletionDialog
               preview={accountDeletionPreview}
               verification={isStandaloneMode() ? "password" : "email"}
+              transferOwnership={!isSelfHosted()}
             />
           }
         />

@@ -45,6 +45,13 @@ export const publicEnvSchema = z.object({
   NEXT_PUBLIC_OPENREPLAY_INGEST_POINT: z
     .url("NEXT_PUBLIC_OPENREPLAY_INGEST_POINT must be a valid URL")
     .optional(),
+  // Where sessions are replayed, when the ingest point does not tell (lib/openreplay/posthog-link.ts).
+  NEXT_PUBLIC_OPENREPLAY_UI_URL: z
+    .url({
+      protocol: /^https?$/,
+      error: "NEXT_PUBLIC_OPENREPLAY_UI_URL must be an http(s) URL",
+    })
+    .optional(),
   NEXT_PUBLIC_FROMHELLO_API_URL: z.url().optional(),
   NEXT_PUBLIC_FROMHELLO_KEY: z.string().optional(),
   NEXT_PUBLIC_FROMHELLO_COOKIE_DOMAIN: z.string().optional(),
@@ -107,6 +114,7 @@ export const getPublicEnvRuntimeValues = (
     NEXT_PUBLIC_OPENREPLAY_STOREFRONT_PROJECT_KEY:
       source.NEXT_PUBLIC_OPENREPLAY_STOREFRONT_PROJECT_KEY,
     NEXT_PUBLIC_OPENREPLAY_INGEST_POINT: source.NEXT_PUBLIC_OPENREPLAY_INGEST_POINT,
+    NEXT_PUBLIC_OPENREPLAY_UI_URL: source.NEXT_PUBLIC_OPENREPLAY_UI_URL,
     NEXT_PUBLIC_FROMHELLO_API_URL: source.NEXT_PUBLIC_FROMHELLO_API_URL,
     NEXT_PUBLIC_FROMHELLO_KEY: source.NEXT_PUBLIC_FROMHELLO_KEY,
     NEXT_PUBLIC_FROMHELLO_COOKIE_DOMAIN: source.NEXT_PUBLIC_FROMHELLO_COOKIE_DOMAIN,

@@ -191,3 +191,26 @@ export const unsubscribePushSchema = z.object({
 });
 
 export type UnsubscribePushInput = z.infer<typeof unsubscribePushSchema>;
+
+/** Expo push token sent by the Louez native app (`ExponentPushToken[…]`). */
+const EXPO_PUSH_TOKEN_PATTERN = /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{8,200}\]$/;
+const NATIVE_INSTALLATION_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
+
+/** Registers the native app's push token of this phone for the current store. */
+export const registerNativePushSchema = z.object({
+  token: z.string().max(255).regex(EXPO_PUSH_TOKEN_PATTERN, "Unsupported push token"),
+  installationId: z.string().regex(NATIVE_INSTALLATION_ID_PATTERN),
+  platform: z.enum(["ios", "android"]),
+  deviceName: z.string().trim().max(120).nullish(),
+  appVersion: z.string().trim().max(32),
+  locale: z.string().trim().max(16).nullish(),
+});
+
+export type RegisterNativePushInput = z.infer<typeof registerNativePushSchema>;
+
+/** Forgets every token of this phone for the current user (sign-out, notifications turned off). */
+export const unregisterNativePushSchema = z.object({
+  installationId: z.string().regex(NATIVE_INSTALLATION_ID_PATTERN),
+});
+
+export type UnregisterNativePushInput = z.infer<typeof unregisterNativePushSchema>;

@@ -10,6 +10,7 @@ import {
   getProductImageProcessingKind,
 } from "@louez/utils";
 
+import { useAiDataConsent } from "@/components/dashboard/ai-consent/ai-data-consent-provider";
 import { useImageUpload } from "@/hooks/use-image-upload";
 import type { ProductImageFramingMode } from "@/lib/ai/image/framing";
 import { aiCreditsQueries } from "@/lib/queries/ai-credits.queries";
@@ -208,6 +209,8 @@ export function useProductImageEnhance({
   const t = useTranslations("dashboard.products.form");
   const { deleteImage } = useImageUpload("product");
   const queryClient = useQueryClient();
+  // In the app, a photo goes to the image provider only once the user agreed.
+  const { request: requestAiDataConsent } = useAiDataConsent();
 
   const [statusByImage, setStatusByImage] = useState<Record<string, ProductImageEnhanceStatus>>({});
   const [operationByImage, setOperationByImage] = useState<Record<string, ProductImageOperation>>(
@@ -370,6 +373,13 @@ export function useProductImageEnhance({
 
       const targets = queueTargets.filter((target) => Boolean(target.imageUrl));
       if (targets.length === 0) return { produced: 0, cancelled: false };
+      // « Not now » stops here, as the merchant's own cancel would.
+      if (
+        targets.some((target) => target.operation === "enhance") &&
+        !(await requestAiDataConsent("product-images"))
+      ) {
+        return { produced: 0, cancelled: true };
+      }
 
       isRunningRef.current = true;
       isCancelledRef.current = false;
@@ -529,6 +539,7 @@ export function useProductImageEnhance({
       productName,
       raiseCreditsAlert,
       refreshBalance,
+      requestAiDataConsent,
       setImageStatus,
       showCreditsDialog,
       t,

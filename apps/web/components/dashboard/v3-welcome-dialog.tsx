@@ -29,7 +29,6 @@ import { cn } from "@louez/utils";
 import { accountMutations } from "@/lib/queries/account.queries";
 import { getWhatsNewDetailHref, V3_RELEASE } from "@/lib/whats-new.constants";
 
-import { V3_WELCOME_NOTICE_ID } from "./util.v3-welcome";
 import { V3WelcomeAgenda } from "./v3-welcome-agenda";
 import { V3WelcomeBooking } from "./v3-welcome-booking";
 import { V3WelcomeHelp } from "./v3-welcome-help";
@@ -82,7 +81,7 @@ export const V3WelcomeDialog = ({
 
   const dismiss = () => {
     setOpen(false);
-    if (!replay) dismissal.mutate({ noticeId: V3_WELCOME_NOTICE_ID });
+    if (!replay) dismissal.mutate({ noticeId: V3_RELEASE.noticeId });
   };
 
   const goTo = (next: number) => {

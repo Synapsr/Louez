@@ -1,0 +1,185 @@
+/*
+ * Inside the Louez app (lib/native/protocol.ts): `<html data-native-app="ios|android">`,
+ * set by the server. The app draws the status bar and a floating tab bar over
+ * the WebView and tells their sizes in `--louez-native-top-inset` and
+ * `--louez-native-bottom-inset` (Android's WebView reports no safe area).
+ * Nothing here applies in a browser.
+ */
+
+[data-native-app] {
+  /* The native tab bar takes the web one's place: what sat above the web
+     island (save bar, quick actions, toasts, the page's last line) sits above
+     the native one, or above the home indicator when it steps aside. */
+  --dashboard-tabbar-h: var(--louez-native-bottom-inset, 0px);
+  /* The dashboard's header grows by the status bar (full-height tools use it). */
+  --dashboard-header-h: calc(3.5rem + var(--louez-native-top-inset, 0px));
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* iOS: the page may bounce at its top, where the app's pull-to-refresh lives. */
+[data-native-app="ios"] {
+  overscroll-behavior-y: auto;
+}
+
+/* The header runs under the status bar, its own ground filling it. */
+[data-native-app] [data-dashboard-header] {
+  height: var(--dashboard-header-h);
+  padding-top: var(--louez-native-top-inset, 0px);
+}
+
+/* Pages without the dashboard's header (sign-in, onboarding, invitations)
+   start below the status bar, and what sticks to their top stops there. */
+[data-native-app] body:not(:has([data-dashboard-header])) {
+  padding-top: var(--louez-native-top-inset, 0px);
+}
+[data-native-app] body:not(:has([data-dashboard-header])) .sticky.top-0 {
+  top: var(--louez-native-top-inset, 0px);
+}
+/* Their screen-high blocks leave that room to the body: the page fits the
+   screen and never scrolls its top under the status bar. */
+[data-native-app] body:not(:has([data-dashboard-header])) :is(.min-h-screen, .min-h-svh) {
+  min-height: calc(100vh - var(--louez-native-top-inset, 0px));
+}
+
+/* Bars that stick to the scroll area's bottom stop above the native tab bar.
+   While the page puts it aside, the bottom inset is the home indicator alone:
+   they run to the screen's edge and clear it themselves, as the fixed ones do
+   (Android's WebView reports no safe area for their own padding). A bar that
+   runs under the tab bar by its own padding (`data-under-tab-bar`) keeps it. */
+[data-native-app]:not([data-native-tab-bar-hidden])
+  [data-dashboard-content]
+  .sticky.bottom-0:not([data-under-tab-bar]) {
+  bottom: var(--dashboard-tabbar-h);
+}
+[data-native-app][data-native-tab-bar-hidden]
+  [data-dashboard-content]
+  .sticky.bottom-0:not([data-under-tab-bar]) {
+  padding-bottom: calc(var(--louez-native-bottom-inset, 0px) + 1rem);
+}
+
+/* Gleap's launcher floats bottom-right: above the native tab bar. */
+[data-native-app] .bb-feedback-button,
+[data-native-app] .gleap-notification-container {
+  bottom: calc(var(--dashboard-tabbar-h) + 12px) !important;
+}
+
+/* Toasts come in below the status bar. */
+[data-native-app] [data-slot="toast-viewport"][data-position^="top"] {
+  top: calc(var(--louez-native-top-inset, 0px) + 1rem);
+}
+
+/* Dialogs, sheets and drawers keep clear of the status bar and of what the
+   app floats at the bottom; the part iOS already reports as its safe area
+   is not counted twice. */
+[data-native-app]
+  :is(
+    [data-slot="dialog-viewport"],
+    [data-slot="drawer-viewport"],
+    [data-slot="sheet-viewport"],
+    [data-slot="command-dialog-viewport"]
+  ) {
+  padding-top: max(var(--louez-native-top-inset, 0px), env(safe-area-inset-top, 0px));
+  padding-bottom: max(
+    0px,
+    calc(var(--louez-native-bottom-inset, 0px) - env(safe-area-inset-bottom, 0px))
+  );
+}
+
+/* Chrome reads as an app's, not a page's: no grey tap flash, no double-tap
+   zoom delay, no long-press callout or text selection on controls. */
+[data-native-app]
+  :is(
+    a,
+    button,
+    nav,
+    header,
+    label,
+    summary,
+    [role="button"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [data-slot="button"],
+    [data-slot="toggle"]
+  ) {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* What one types or reads keeps its selection. */
+[data-native-app] :is(input, textarea, select, [contenteditable="true"], [data-selectable]) {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* A subtle pressed state, as a native list or button gives. */
+@media (hover: none) {
+  [data-native-app]
+    :is(a[href], button, [role="button"], [role="tab"], [role="menuitem"]):active:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
+    opacity: 0.82;
+  }
+}
+
+/* A page without the dashboard's header that paints its own ground
+   (`data-page-ground` on its screen-high block: the preparation sheet's
+   stone) runs it under the status bar, so the band there takes the page's
+   colour, not the body's: a transparent top border makes the room, the
+   block's background running beneath it. */
+@media screen {
+  [data-native-app] body:not(:has([data-dashboard-header])):has([data-page-ground]) {
+    padding-top: 0;
+  }
+  [data-native-app] body:not(:has([data-dashboard-header])) [data-page-ground] {
+    border-top: var(--louez-native-top-inset, 0px) solid transparent;
+    min-height: 100vh;
+  }
+}
+
+/* The app has its own navigation (the tab bar, the Menu tab): at any width
+   (an Android tablet) the dashboard keeps its phone frame. No desktop
+   sidebar or its toggle, the monogram leads the header, and the document
+   scrolls under the sticky header, its end clear of the tab bar. */
+@media (min-width: 768px) {
+  [data-native-app] :is([data-slot="sidebar"]:not([data-mobile]), [data-desktop-nav]) {
+    display: none;
+  }
+  [data-native-app] [data-phone-nav] {
+    display: block;
+  }
+  [data-native-app]
+    :is(.dashboard:has(> [data-slot="sidebar-wrapper"]), [data-slot="sidebar-wrapper"]) {
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+  }
+  [data-native-app] [data-dashboard-header] {
+    position: sticky;
+    top: 0;
+  }
+  [data-native-app] [data-dashboard-content] {
+    overflow-y: visible;
+  }
+  [data-native-app] [data-dashboard-content] > div {
+    padding-bottom: calc(var(--dashboard-tabbar-h, 0px) + 0.5rem);
+  }
+}
+
+/* On paper there is no status bar nor screen to fill: a printed page starts
+   at its top and ends with its content (no blank trailing page). */
+@media print {
+  [data-native-app] body:not(:has([data-dashboard-header])) {
+    padding-top: 0;
+  }
+  [data-native-app] body:not(:has([data-dashboard-header])) :is(.min-h-screen, .min-h-svh) {
+    min-height: 0;
+  }
+}

@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "274b50a5-dba3-48e1-8bc5-5c80ee885118",
-  "prevId": "b065fb8d-9039-42e7-aaad-aee96b8f95f2",
+  "id": "75e79417-e85b-4bc4-800f-5a4652c19bf2",
+  "prevId": "3d29303c-a09c-444c-af3c-f7294c0ff27c",
   "tables": {
     "account_departure_reason_counters": {
       "name": "account_departure_reason_counters",
@@ -6206,6 +6206,243 @@
         }
       },
       "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "native_push_tickets": {
+      "name": "native_push_tickets",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "device_id": {
+          "name": "device_id",
+          "type": "varchar(21)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        }
+      },
+      "indexes": {
+        "native_push_tickets_device_idx": {
+          "name": "native_push_tickets_device_idx",
+          "columns": [
+            "device_id"
+          ],
+          "isUnique": false
+        },
+        "native_push_tickets_age_idx": {
+          "name": "native_push_tickets_age_idx",
+          "columns": [
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "native_push_tickets_device_id_native_push_tokens_id_fk": {
+          "name": "native_push_tickets_device_id_native_push_tokens_id_fk",
+          "tableFrom": "native_push_tickets",
+          "tableTo": "native_push_tokens",
+          "columnsFrom": [
+            "device_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "native_push_tickets_id": {
+          "name": "native_push_tickets_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "native_push_tokens": {
+      "name": "native_push_tokens",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(21)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "varchar(21)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "varchar(21)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token": {
+          "name": "token",
+          "type": "varbinary(255)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "installation_id": {
+          "name": "installation_id",
+          "type": "varbinary(64)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "platform": {
+          "name": "platform",
+          "type": "enum('ios','android')",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "device_name": {
+          "name": "device_name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "app_version": {
+          "name": "app_version",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "locale": {
+          "name": "locale",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "failure_count": {
+          "name": "failure_count",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "last_success_at": {
+          "name": "last_success_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        },
+        "registered_at": {
+          "name": "registered_at",
+          "type": "timestamp(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "onUpdate": true,
+          "default": "(now())"
+        }
+      },
+      "indexes": {
+        "native_push_tokens_session_idx": {
+          "name": "native_push_tokens_session_idx",
+          "columns": [
+            "session_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "native_push_tokens_user_id_users_id_fk": {
+          "name": "native_push_tokens_user_id_users_id_fk",
+          "tableFrom": "native_push_tokens",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "native_push_tokens_session_id_sessions_id_fk": {
+          "name": "native_push_tokens_session_id_sessions_id_fk",
+          "tableFrom": "native_push_tokens",
+          "tableTo": "sessions",
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "native_push_tokens_id": {
+          "name": "native_push_tokens_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "native_push_tokens_token_unique": {
+          "name": "native_push_tokens_token_unique",
+          "columns": [
+            "token"
+          ]
+        },
+        "native_push_tokens_user_installation_unique": {
+          "name": "native_push_tokens_user_installation_unique",
+          "columns": [
+            "user_id",
+            "installation_id"
+          ]
+        }
+      },
       "checkConstraint": {}
     },
     "oauth_access_tokens": {
@@ -13187,87 +13424,6 @@
       },
       "checkConstraint": {}
     },
-    "store_credit_grants": {
-      "name": "store_credit_grants",
-      "columns": {
-        "store_id": {
-          "name": "store_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "version": {
-          "name": "version",
-          "type": "int unsigned",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "id": {
-          "name": "id",
-          "type": "char(36)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "sms": {
-          "name": "sms",
-          "type": "int unsigned",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "ai": {
-          "name": "ai",
-          "type": "int unsigned",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "store_credit_grants_store_id_stores_id_fk": {
-          "name": "store_credit_grants_store_id_stores_id_fk",
-          "tableFrom": "store_credit_grants",
-          "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "store_credit_grants_store_id_version_pk": {
-          "name": "store_credit_grants_store_id_version_pk",
-          "columns": [
-            "store_id",
-            "version"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "store_credit_grants_id": {
-          "name": "store_credit_grants_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "checkConstraint": {}
-    },
     "store_extra_features": {
       "name": "store_extra_features",
       "columns": {
@@ -14561,110 +14717,6 @@
           ]
         }
       },
-      "checkConstraint": {}
-    },
-    "store_plan_terms": {
-      "name": "store_plan_terms",
-      "columns": {
-        "store_id": {
-          "name": "store_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "version": {
-          "name": "version",
-          "type": "int unsigned",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "terms": {
-          "name": "terms",
-          "type": "json",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "state": {
-          "name": "state",
-          "type": "enum('available','checkout','active','accepted','ended','blocked')",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "ends_at": {
-          "name": "ends_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "checkout_until": {
-          "name": "checkout_until",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "checkout_id": {
-          "name": "checkout_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "store_plan_terms_expiry": {
-          "name": "store_plan_terms_expiry",
-          "columns": [
-            "state",
-            "ends_at"
-          ],
-          "isUnique": false
-        },
-        "store_plan_terms_checkout": {
-          "name": "store_plan_terms_checkout",
-          "columns": [
-            "state",
-            "checkout_until"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "store_plan_terms_store_id_stores_id_fk": {
-          "name": "store_plan_terms_store_id_stores_id_fk",
-          "tableFrom": "store_plan_terms",
-          "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "store_plan_terms_store_id": {
-          "name": "store_plan_terms_store_id",
-          "columns": [
-            "store_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
       "checkConstraint": {}
     },
     "store_stripe_accounts": {

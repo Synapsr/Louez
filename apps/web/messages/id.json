@@ -201,6 +201,8 @@
     "verifying": "Memverifikasi...",
     "or": "atau",
     "loginTitle": "Selamat datang kembali",
+    "welcomeTitle": "Selamat datang di Louez",
+    "welcomeDescription": "Masuk, atau buat toko rental Anda dalam beberapa menit.",
     "loginDescription": "Masuk untuk kembali ke reservasi dan toko Anda.",
     "reeentLoginTitle": "Selamat datang di <logos></logos>",
     "reeentLoginDescription": "reeent adalah etalase, Louez adalah alat Anda: pemesanan, pembayaran, dan kalender ditangani di sini. Jika Anda tidak memiliki akun, akun akan dibuatkan untuk Anda.",
@@ -600,7 +602,8 @@
             }
           },
           "trust": {
-            "cost": "Dapat dinonaktifkan kapan saja · <link>lihat saldo kredit saya</link>"
+            "cost": "Dapat dinonaktifkan kapan saja · <link>lihat saldo kredit saya</link>",
+            "reversible": "Dapat dinonaktifkan kapan saja"
           }
         },
         "voice": {
@@ -609,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Pilih nomornya",
-              "description": "Nomor baru, atau pengalihan dari saluran Anda saat ini."
+              "description": "Nomor baru, atau pengalihan dari saluran Anda saat ini.",
+              "descriptionInApp": "Pengalihan dari saluran Anda saat ini."
             },
             "brief": {
               "title": "Arahkan seperti karyawan baru",
@@ -811,9 +815,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Anggota tim tidak tersedia",
       "featureNotAvailableDescription": "Anggota tim tidak disertakan dalam rencana Anda saat ini. Tingkatkan ke Pro untuk mengundang anggota bergabung dengan tim Anda.",
+      "featureNotAvailableDescriptionInApp": "Anggota tim tidak termasuk dalam paket Anda saat ini.",
       "upgradeToPro": "Tingkatkan ke Pro",
       "limitReachedTitle": "Batas tercapai",
       "limitReachedDescription": "Anda menggunakan {current} dari anggota tim {limit}. Tingkatkan untuk menambahkan lebih banyak.",
+      "limitReachedDescriptionInApp": "Anda menggunakan {current} dari {limit} anggota tim dalam paket Anda saat ini.",
       "upgradeForMore": "Tambahkan lebih banyak",
       "invitationLinkCopied": "Tautan undangan disalin — email tidak dikonfigurasi, bagikan secara langsung",
       "googleAccessReminder": "Saat anggota keluar, tinjau juga akses Google Search Console mereka. Menghapusnya dari Louez tidak mencabut akses Google-nya.",
@@ -908,11 +914,14 @@
         "sent": "{count, plural, =0 {Belum ada yang terkirim bulan ini} other {# terkirim bulan ini}}",
         "sentIn": "SMS terkirim pada {month}",
         "gaugeLabel": "Paket: {left} dari {limit} SMS. Kredit dibeli: {credits} SMS.",
+        "gaugeLabelInApp": "Paket: {left} dari {limit} SMS. Kredit diterima: {credits} SMS.",
         "plan": "Paket bulan ini",
         "planDetail": "{left} dari {limit}, diperbarui pada {date}",
         "prepaid": "Kredit yang dibeli",
+        "prepaidInApp": "Kredit yang diterima",
         "prepaidDetail": "{count}, tanpa kedaluwarsa",
-        "topups": "{count, plural, other {# isi ulang}}"
+        "topups": "{count, plural, other {# isi ulang}}",
+        "topupsInApp": "Riwayat"
       },
       "log": {
         "title": "Pengiriman",
@@ -997,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "Riwayat isi ulang",
+        "titleInApp": "Riwayat kredit",
         "description": "Pembelian pulsa SMS Anda",
+        "descriptionInApp": "Kredit SMS yang ditambahkan ke toko Anda",
         "date": "Tanggal",
         "quantity": "Kuantitas",
         "total": "Jumlah",
@@ -1007,6 +1018,7 @@
           "refunded": "Dikembalikan"
         },
         "totalPurchased": "Jumlah yang dibeli",
+        "totalReceivedInApp": "Jumlah diterima",
         "totalSpent": "Jumlah yang dibelanjakan"
       }
     },
@@ -1185,6 +1197,16 @@
       "visibilityPartners": "Mitra",
       "menu": "Menu"
     },
+    "menu": {
+      "groups": {
+        "activity": "Aktivitas",
+        "store": "Toko dan katalog"
+      },
+      "signOut": {
+        "title": "Keluar?",
+        "description": "Anda perlu masuk lagi untuk kembali ke toko Anda di perangkat ini."
+      }
+    },
     "multiStore": {
       "title": "Multi-toko",
       "description": "Ikhtisar Anda {count,plural,one{# toko} other{# toko}}",
@@ -1226,6 +1248,7 @@
       "locked": {
         "title": "Ringkasan multi-toko terkonsolidasi",
         "description": "Pantau total pendapatan dan bandingkan toko Anda secara sekilas. Memerlukan setidaknya satu toko pada paket Ultra.",
+        "descriptionInApp": "Pantau total pendapatan dan bandingkan toko Anda secara sekilas. Tidak termasuk dalam paket toko Anda.",
         "upgrade": "Upgrade ke Ultra",
         "backToStore": "Kembali ke toko"
       }
@@ -1702,6 +1725,7 @@
         "aiCreditsLearnMoreLink": "Lihat kredit AI saya",
         "aiCreditsExhaustedTitle": "Kredit AI tidak cukup",
         "aiCreditsExhaustedDescription": "Penyempurnaan foto dijeda: saldo Anda tidak lagi mencakup satu foto pun. Isi ulang kredit Anda untuk melanjutkan.",
+        "aiCreditsExhaustedDescriptionInApp": "Penyempurnaan foto dijeda: saldo Anda tidak lagi mencakup satu foto pun.",
         "aiCreditsRecharge": "Isi ulang",
         "aiChoiceTitle": "Apa yang harus kita lakukan dengan foto ini?",
         "aiChoiceDescription": "Coba lihat — Anda selalu dapat mengubahnya setelahnya.",
@@ -5779,6 +5803,7 @@
         "error": "Terjadi kesalahan saat menyimpan setelan",
         "locked": {
           "title": "Buka Kunci Penguat Tinjauan",
+          "titleInApp": "Penguat Tinjauan tidak termasuk dalam paket Anda saat ini",
           "description": "Kumpulkan lebih banyak ulasan dan tampilkan di etalase Anda",
           "upgrade": "Tingkatkan ke Pro"
         },
@@ -5805,7 +5830,9 @@
         "searchFailed": "Pencarian gagal. Coba lagi sebentar lagi.",
         "lockedAutomation": {
           "title": "Buka permintaan ulasan otomatis",
+          "titleInApp": "Permintaan ulasan otomatis tidak termasuk dalam paket Anda saat ini",
           "description": "Kirim email atau SMS secara otomatis setelah setiap pengembalian sewa dengan paket Pro atau Ultra.",
+          "descriptionInApp": "Kirim email atau SMS secara otomatis setelah setiap pengembalian sewa.",
           "upgrade": "Upgrade ke Pro"
         }
       },
@@ -5820,6 +5847,7 @@
           "emailStatus": "Selalu aktif",
           "emailDetail": "Ke alamat akun Anda",
           "smsCredits": "{remaining} / {total} kredit",
+          "smsUnlimited": "SMS tanpa batas",
           "edit": "Ubah",
           "add": "Tambah nomor",
           "notConnected": "Belum terhubung",
@@ -7042,7 +7070,9 @@
         "refresh": {
           "title": "Tautan Kedaluwarsa",
           "description": "Tautan pengaturan telah kedaluwarsa. Silakan coba lagi dari pengaturan.",
-          "backToSettings": "Kembali ke Pengaturan"
+          "backToSettings": "Kembali ke Pengaturan",
+          "resumeDescription": "Tautan baru sudah siap: lanjutkan pengaturan akun Stripe Anda dari bagian terakhir.",
+          "resume": "Lanjutkan pengaturan Stripe"
         },
         "flowExplanation": {
           "title": "Alur reservasi",
@@ -7200,6 +7230,9 @@
           "blockedTitle": "Akun belum dapat dihapus",
           "blockedDescription": "Toko yang Anda miliki masih memiliki anggota lain. Hapus mereka dari halaman Tim, atau hubungi dukungan untuk mentransfer kepemilikan.",
           "blockedStore": "{name} — {count,plural,one{# anggota lainnya} other{# anggota lainnya}}",
+          "blockedOpenTeam": "Buka timnya",
+          "blockedTransfer": "Untuk menyerahkan toko kepada salah satu anggotanya, kirim email ke <link>{email}</link> dari alamat akun Anda agar kepemilikannya dialihkan.",
+          "blockedThen": "Setelah tidak ada toko milik Anda yang memiliki anggota lain, kembali ke sini untuk menghapus akun Anda.",
           "genericError": "Penghapusan tidak dapat dimulai. Coba lagi.",
           "invalidLink": "Tautan ini tidak valid, kedaluwarsa, atau sudah digunakan. Mulai permintaan baru dari pengaturan akun.",
           "confirmPageTitle": "Konfirmasi akhir",
@@ -8307,8 +8340,11 @@
       "limits": {
         "rate_limit_minute": "Anda mengirim pesan terlalu cepat. Coba lagi dalam satu menit.",
         "rate_limit_hour": "Anda telah mencapai batas pesan per jam. Tingkatkan versi untuk lebih banyak percakapan.",
+        "rate_limit_hourInApp": "Anda telah mencapai batas pesan per jam. Coba lagi nanti.",
         "rate_limit_day": "Anda telah menggunakan semua pesan Anda untuk hari ini. Tingkatkan versi agar percakapan tetap berjalan.",
+        "rate_limit_dayInApp": "Anda telah menggunakan semua pesan Anda untuk hari ini. Coba lagi besok.",
         "upgradeRequired": "Asisten AI tersedia pada paket Pro dan Ultra. Buka kuncinya untuk meningkatkan produktivitas Anda.",
+        "upgradeRequiredInApp": "Asisten AI tidak termasuk dalam paket Anda saat ini.",
         "upgrade": "Tingkatkan"
       },
       "suggestions": {
@@ -8431,7 +8467,8 @@
       "visibility": "Perkenalkan toko Anda",
       "visibilityAi": "Ditemukan oleh AI",
       "analyticsAi": "Kunjungan dari AI",
-      "visibilityPartners": "Mitra"
+      "visibilityPartners": "Mitra",
+      "menu": "Menu"
     },
     "notificationsCenter": {
       "title": "Pemberitahuan",
@@ -8559,6 +8596,8 @@
       "description": "Kredit memperkuat penasihat AI etalase Anda.",
       "lowBalance": "Rendah",
       "lowBalanceHint": "Kredit AI Anda hampir habis. Isi ulang agar penasihat tetap tersedia bagi pelanggan Anda.",
+      "lowBalanceHintInApp": "Kredit AI Anda hampir habis.",
+      "emptyBalanceHintInApp": "Kredit AI Anda habis: penasihat dan agen suara tidak lagi menjawab pelanggan Anda.",
       "topupSuccess": "Pembayaran berhasil — kredit Anda telah ditambahkan.",
       "topupCancelled": "Pembayaran dibatalkan.",
       "unlimited": "Tidak terbatas",
@@ -9226,6 +9265,27 @@
         "description": "Pembayaran yang diterima di akun ini tetap di sana: pengembalian dananya diambil dari saldo akun tersebut. Pembayaran baru Anda masuk ke akun Stripe Anda sendiri.",
         "open": "Buka ruang Stripe lama saya",
         "badge": "Akun Stripe lama"
+      }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "Asisten AI",
+        "title": "Sebelum menggunakan asisten",
+        "description": "Untuk menjawab Anda, Louez mengirimkan ke {provider} apa yang Anda tulis dan data toko yang dibaca asisten untuk itu: produk, reservasi, angka, serta data pelanggan saat Anda menanyakannya. {provider} menggunakannya untuk menyusun jawaban."
+      },
+      "productImages": {
+        "label": "Peningkatan foto",
+        "title": "Sebelum meningkatkan foto",
+        "description": "Untuk meningkatkan foto, Louez mengirimkannya ke {provider}, yang mengirimkan kembali gambar yang telah diedit. Hindari foto yang menampilkan orang."
+      },
+      "notice": "Tidak ada yang dikirim sampai Anda setuju. Anda dapat mengubah pilihan kapan saja di Menu.",
+      "privacy": "Kebijakan privasi",
+      "agree": "Setuju dan lanjutkan",
+      "notNow": "Nanti saja",
+      "error": "Pilihan Anda tidak dapat disimpan. Coba lagi.",
+      "menu": {
+        "title": "Data yang dikirim ke AI",
+        "provider": "Dikirim ke {provider}"
       }
     }
   },
@@ -11041,6 +11101,7 @@
       "themeLight": "Ringan",
       "themeDark": "Gelap",
       "logoDropTitle": "Seret logo Anda ke sini, atau <browse>telusuri</browse>",
+      "logoPickTitle": "Pilih logo Anda",
       "customColor": "Kustom",
       "hexLabel": "Kode heksadesimal"
     },
@@ -11710,7 +11771,8 @@
       "lineHasReturns": "Baris dengan pengembalian yang tercatat tidak bisa dihapus. Batalkan pengembaliannya dulu.",
       "unitReturned": "Unit ini sudah dikembalikan dan tidak bisa dilepas atau diganti. Batalkan pengembaliannya dulu.",
       "tooManyUnits": "Unit yang ditetapkan lebih banyak daripada jumlah yang masih keluar pada baris ini."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Tindakan ini tidak tersedia di aplikasi."
   },
   "welcome": {
     "hello": "Selamat datang di Louez, {name}",
@@ -11800,6 +11862,30 @@
         "title": "Keamanan data",
         "body": "Kami menerapkan langkah-langkah teknis dan organisasi yang sesuai untuk melindungi data Anda dari kehilangan, akses tidak sah, perubahan atau pengungkapan: enkripsi komunikasi, kontrol akses, pencadangan rutin, dan hosting aman di Uni Eropa."
       }
+    },
+    "accountDeletion": {
+      "title": "Hapus akun Louez Anda",
+      "intro": "Anda dapat menghapus akun Louez kapan saja. Berikut caranya, dan apa yang terjadi pada data Anda.",
+      "signedInAs": "Masuk sebagai {email}.",
+      "signInPrompt": "Masuk ke akun yang ingin Anda hapus untuk memulai.",
+      "signIn": "Masuk untuk melanjutkan",
+      "howTitle": "Cara menghapus akun Anda",
+      "howSignIn": "Masuk, lalu pilih Hapus akun: di halaman ini, di dasbor pada akun saya, atau di aplikasi Louez pada Menu → akun saya.",
+      "howConfirm": "Jika mau, beri tahu kami alasannya, lalu ketik alamat email akun Anda untuk mengonfirmasi.",
+      "howEmail": "Buka tautan yang kami kirim lewat email saat Anda masuk, lalu konfirmasi sekali lagi. Tidak ada yang dihapus sebelum itu.",
+      "howPassword": "Masukkan kata sandi Anda saat ini: akun langsung dihapus.",
+      "howSharedStore": "Toko milik Anda yang masih memiliki anggota lain harus diserahkan atau dikosongkan terlebih dahulu: hapus anggotanya dari halaman Tim toko, atau kirim email ke <link>{email}</link> agar kepemilikannya dialihkan ke salah satu dari mereka.",
+      "howNoAccess": "Anda juga dapat menggunakan hak penghapusan dengan menulis ke <link>{email}</link>.",
+      "deletedTitle": "Apa yang dihapus",
+      "deletedAccount": "Akun Anda: profil, metode masuk, dan sesi Anda.",
+      "deletedStores": "Setiap toko milik Anda beserta data aktifnya: produk, pemesanan, pelanggan, inspeksi, file, dan statistik, termasuk faktur yang diterbitkan atau diterima. Ekspor terlebih dahulu jika Anda perlu menyimpannya.",
+      "deletedServices": "Koneksi yang dibuat Louez untuk toko-toko tersebut dengan layanan lain, seperti pembayaran online, kalender, atau nomor telepon, ditutup atau dicabut.",
+      "deletedAnalytics": "Profil analitik penggunaan dan dukungan Anda dihapus.",
+      "deletedMemberships": "Anda keluar dari toko yang hanya Anda ikuti sebagai anggota: datanya tetap milik mereka.",
+      "keptTitle": "Apa yang disimpan, dan berapa lama",
+      "keptBilling": "Catatan penagihan Louez yang wajib disimpan menurut hukum dipindahkan ke arsip terpisah dengan akses terbatas, disimpan selama sepuluh tahun setelah tahun buku ditutup, lalu dihapus.",
+      "keptBackups": "Salinan cadangan tidak pernah dikembalikan ke sistem aktif: salinan tersebut dihapus sesuai siklus kedaluwarsanya sendiri.",
+      "keptReason": "Jika Anda memberi tahu alasan Anda pergi, jawaban Anda disimpan tanpa identitas Anda."
     }
   },
   "platformAdmin": {
@@ -12489,6 +12575,15 @@
       "title": "Pesanan Anda ada di dasbor",
       "description": "Lihat data pelanggan, perlengkapan yang perlu disiapkan, pembayaran, dan uang jaminan.",
       "cta": "Lihat di dasbor"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "File ini tidak dapat dibuka di aplikasi. Silakan coba lagi.",
+    "planManagedOutside": "Paket Anda tidak dikelola dari aplikasi.",
+    "push": {
+      "blocked": "Diblokir di ponsel ini",
+      "deniedDetail": "Notifikasi dinonaktifkan. Izinkan di pengaturan ponsel Anda untuk menerimanya.",
+      "openSettings": "Buka pengaturan"
     }
   }
 }

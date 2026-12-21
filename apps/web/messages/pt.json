@@ -201,6 +201,8 @@
     "verifying": "Verificando...",
     "or": "ou",
     "loginTitle": "Bem-vindo de volta",
+    "welcomeTitle": "Bem-vindo à Louez",
+    "welcomeDescription": "Inicie sessão ou crie a sua loja de aluguer em poucos minutos.",
     "loginDescription": "Inicie sessão para voltar às suas reservas e à sua loja.",
     "reeentLoginTitle": "Bem-vindo ao <logos></logos>",
     "reeentLoginDescription": "reeent é a vitrine, Louez é a sua ferramenta: reservas, pagamentos e calendário são gerenciados aqui. Se você não tem uma conta, ela será criada automaticamente.",
@@ -600,7 +602,8 @@
             }
           },
           "trust": {
-            "cost": "Pode ser desativado a qualquer momento · <link>ver meu saldo de créditos</link>"
+            "cost": "Pode ser desativado a qualquer momento · <link>ver meu saldo de créditos</link>",
+            "reversible": "Pode ser desativado a qualquer momento"
           }
         },
         "voice": {
@@ -609,7 +612,8 @@
           "steps": {
             "number": {
               "title": "Escolha o número",
-              "description": "Um número novo, ou o reencaminhamento da sua linha atual."
+              "description": "Um número novo, ou o reencaminhamento da sua linha atual.",
+              "descriptionInApp": "O reencaminhamento da sua linha atual."
             },
             "brief": {
               "title": "Instrua-o como um novo funcionário",
@@ -813,9 +817,11 @@
       "limitBadge": "{current} / {limit}",
       "featureNotAvailable": "Membros não disponíveis",
       "featureNotAvailableDescription": "Os membros da equipe não estão incluídos no seu plano atual. Faça upgrade para Pro para convidar membros.",
+      "featureNotAvailableDescriptionInApp": "Os membros da equipe não estão incluídos no seu plano atual.",
       "upgradeToPro": "Upgrade para Pro",
       "limitReachedTitle": "Limite atingido",
       "limitReachedDescription": "Você está usando {current} de {limit} membros. Faça upgrade para adicionar mais.",
+      "limitReachedDescriptionInApp": "Você está usando {current} de {limit} membros do seu plano atual.",
       "upgradeForMore": "Adicionar mais",
       "invitationLinkCopied": "Link de convite copiado — o e-mail não está configurado, partilhe-o diretamente",
       "listLabel": "Membros da equipa",
@@ -908,11 +914,14 @@
         "sent": "{count, plural, =0 {Nenhum envio este mês} one {# enviado este mês} other {# enviados este mês}}",
         "sentIn": "SMS enviados em {month}",
         "gaugeLabel": "Plano: {left} de {limit} SMS. Créditos comprados: {credits} SMS.",
+        "gaugeLabelInApp": "Plano: {left} de {limit} SMS. Créditos recebidos: {credits} SMS.",
         "plan": "Plano do mês",
         "planDetail": "{left} de {limit}, renova a {date}",
         "prepaid": "Créditos comprados",
+        "prepaidInApp": "Créditos recebidos",
         "prepaidDetail": "{count}, sem validade",
-        "topups": "{count, plural, one {# recarga} other {# recargas}}"
+        "topups": "{count, plural, one {# recarga} other {# recargas}}",
+        "topupsInApp": "Histórico"
       },
       "log": {
         "title": "Envios",
@@ -997,7 +1006,9 @@
       },
       "topupHistory": {
         "title": "Histórico de recargas",
+        "titleInApp": "Histórico de créditos",
         "description": "Suas compras de créditos SMS",
+        "descriptionInApp": "Os créditos SMS adicionados à sua loja",
         "date": "Data",
         "quantity": "Quantidade",
         "total": "Total",
@@ -1007,6 +1018,7 @@
           "refunded": "Reembolsado"
         },
         "totalPurchased": "Total comprado",
+        "totalReceivedInApp": "Total recebido",
         "totalSpent": "Total gasto"
       }
     },
@@ -1184,6 +1196,16 @@
       "analyticsAi": "Visitas de IA",
       "visibilityPartners": "Parceiros",
       "menu": "Menu"
+    },
+    "menu": {
+      "groups": {
+        "activity": "Atividade",
+        "store": "Loja e catálogo"
+      },
+      "signOut": {
+        "title": "Sair?",
+        "description": "Você precisará entrar novamente para voltar às suas lojas neste dispositivo."
+      }
     },
     "home": {
       "viewAll": "Ver tudo",
@@ -1657,6 +1679,7 @@
         "aiCreditsLearnMoreLink": "Ver os meus créditos de IA",
         "aiCreditsExhaustedTitle": "Créditos de IA insuficientes",
         "aiCreditsExhaustedDescription": "A melhoria de fotos está em pausa: o seu saldo já não cobre uma foto. Recarregue os créditos para continuar.",
+        "aiCreditsExhaustedDescriptionInApp": "A melhoria de fotos está em pausa: o seu saldo já não cobre uma foto.",
         "aiCreditsRecharge": "Recarregar",
         "aiChoiceTitle": "O que fazer com esta foto?",
         "aiChoiceDescription": "Escolha o resultado — pode sempre alterá-lo depois.",
@@ -4723,6 +4746,7 @@
       "locked": {
         "title": "Vista multiloja consolidada",
         "description": "Acompanhe a receita agregada e compare as suas lojas num relance. Requer pelo menos uma loja no plano Ultra.",
+        "descriptionInApp": "Acompanhe a receita agregada e compare as suas lojas num relance. Não incluído nos planos das suas lojas.",
         "upgrade": "Passar para o plano Ultra",
         "backToStore": "Voltar à loja"
       }
@@ -5424,6 +5448,7 @@
         "error": "Erro ao salvar",
         "locked": {
           "title": "Desbloquear impulsionador de avaliações",
+          "titleInApp": "O impulsionador de avaliações não está incluído no seu plano atual",
           "description": "Colete mais avaliações e exiba-as na sua loja",
           "upgrade": "Atualizar para Pro"
         },
@@ -5450,7 +5475,9 @@
         "searchFailed": "A pesquisa não foi concluída. Tente novamente daqui a pouco.",
         "lockedAutomation": {
           "title": "Desbloqueie os pedidos automáticos de avaliação",
+          "titleInApp": "Os pedidos automáticos de avaliação não estão incluídos no seu plano atual",
           "description": "Envie automaticamente um e-mail ou SMS após cada devolução com o plano Pro ou Ultra.",
+          "descriptionInApp": "Envie automaticamente um e-mail ou SMS após cada devolução.",
           "upgrade": "Passar para o plano Pro"
         }
       },
@@ -5465,6 +5492,7 @@
           "emailStatus": "Sempre ativo",
           "emailDetail": "Para o endereço da sua conta",
           "smsCredits": "{remaining} / {total} créditos",
+          "smsUnlimited": "SMS ilimitados",
           "edit": "Editar",
           "add": "Adicionar número",
           "notConnected": "Não conectado",
@@ -6904,7 +6932,9 @@
         "refresh": {
           "title": "Link expirado",
           "description": "O link de configuração expirou. Por favor, tente novamente pelas definições.",
-          "backToSettings": "Voltar às definições"
+          "backToSettings": "Voltar às definições",
+          "resumeDescription": "Um novo link está pronto: retome a configuração da sua conta Stripe onde a deixou.",
+          "resume": "Retomar a configuração do Stripe"
         },
         "flowExplanation": {
           "title": "Fluxo de reserva",
@@ -7062,6 +7092,9 @@
           "blockedTitle": "A conta ainda não pode ser eliminada",
           "blockedDescription": "Uma loja que possui ainda tem outros membros. Remova-os na página Equipa ou contacte o suporte para transferir a propriedade.",
           "blockedStore": "{name} — {count, plural, one {# outro membro} other {# outros membros}}",
+          "blockedOpenTeam": "Abrir a equipe",
+          "blockedTransfer": "Para entregar uma loja a um dos seus membros, escreva para <link>{email}</link> a partir do endereço da sua conta para transferir a propriedade.",
+          "blockedThen": "Quando nenhuma das suas lojas tiver outros membros, volte aqui para excluir sua conta.",
           "genericError": "Não foi possível iniciar a eliminação. Tente novamente.",
           "invalidLink": "Este link é inválido, expirou ou já foi utilizado. Inicie um novo pedido nas definições da conta.",
           "confirmPageTitle": "Confirmação final",
@@ -8307,8 +8340,11 @@
       "limits": {
         "rate_limit_minute": "Está a enviar mensagens demasiado depressa. Tente novamente dentro de um minuto.",
         "rate_limit_hour": "Atingiu o seu limite horário de mensagens. Atualize para mais conversas.",
+        "rate_limit_hourInApp": "Atingiu o seu limite horário de mensagens. Tente novamente mais tarde.",
         "rate_limit_day": "Utilizou todas as suas mensagens de hoje. Atualize para continuar a conversar.",
+        "rate_limit_dayInApp": "Utilizou todas as suas mensagens de hoje. Tente novamente amanhã.",
         "upgradeRequired": "O Assistente IA está disponível nos planos Pro e Ultra. Desbloqueie-o para aumentar a sua produtividade.",
+        "upgradeRequiredInApp": "O Assistente IA não está incluído no seu plano atual.",
         "upgrade": "Atualizar plano"
       },
       "suggestions": {
@@ -8431,7 +8467,8 @@
       "visibility": "Dê-se a conhecer",
       "visibilityAi": "Ser encontrado pelas IA",
       "analyticsAi": "Visitas de IA",
-      "visibilityPartners": "Parceiros"
+      "visibilityPartners": "Parceiros",
+      "menu": "Menu"
     },
     "notificationsCenter": {
       "title": "Notificações",
@@ -8559,6 +8596,8 @@
       "description": "Os créditos alimentam o consultor de IA da sua loja.",
       "lowBalance": "Baixo",
       "lowBalanceHint": "Está a ficar sem créditos IA. Recarregue para manter o consultor disponível para os seus clientes.",
+      "lowBalanceHintInApp": "Está a ficar sem créditos IA.",
+      "emptyBalanceHintInApp": "Os seus créditos IA estão esgotados: o consultor e o agente de voz deixaram de responder aos seus clientes.",
       "topupSuccess": "Pagamento efetuado — os seus créditos foram adicionados.",
       "topupCancelled": "Pagamento cancelado.",
       "unlimited": "Ilimitado",
@@ -9226,6 +9265,27 @@
         "description": "Os pagamentos recebidos nesta conta ficam nela: os respetivos reembolsos saem do saldo desta conta. Os seus novos pagamentos chegam à sua própria conta Stripe.",
         "open": "Abrir o meu antigo espaço Stripe",
         "badge": "Conta Stripe antiga"
+      }
+    },
+    "aiDataConsent": {
+      "assistant": {
+        "label": "Assistente de IA",
+        "title": "Antes de usar o assistente",
+        "description": "Para lhe responder, a Louez envia à {provider} o que escreve e os dados da loja que o assistente lê para isso: produtos, reservas, números e os dados de um cliente quando pergunta sobre ele. A {provider} usa-os para redigir a resposta."
+      },
+      "productImages": {
+        "label": "Melhoria de fotos",
+        "title": "Antes de melhorar uma foto",
+        "description": "Para melhorar uma foto, a Louez envia-a à {provider}, que devolve a imagem retocada. Evite fotos em que apareçam pessoas."
+      },
+      "notice": "Nada é enviado até aceitar. Pode alterar a sua escolha a qualquer momento no Menu.",
+      "privacy": "Política de privacidade",
+      "agree": "Aceitar e continuar",
+      "notNow": "Agora não",
+      "error": "Não foi possível guardar a sua escolha. Tente novamente.",
+      "menu": {
+        "title": "Dados enviados à IA",
+        "provider": "Enviados à {provider}"
       }
     }
   },
@@ -11041,6 +11101,7 @@
       "themeLight": "Claro",
       "themeDark": "Escuro",
       "logoDropTitle": "Arraste o seu logótipo aqui ou <browse>procure</browse>",
+      "logoPickTitle": "Escolha o seu logótipo",
       "customColor": "Personalizada",
       "hexLabel": "Código hexadecimal"
     },
@@ -11710,7 +11771,8 @@
       "lineHasReturns": "Uma linha com devoluções registadas não pode ser removida. Anule primeiro as suas devoluções.",
       "unitReturned": "Esta unidade já foi devolvida e não pode ser removida nem substituída. Anule primeiro a sua devolução.",
       "tooManyUnits": "Há mais unidades atribuídas do que a quantidade ainda fora nesta linha."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Esta ação não está disponível na aplicação."
   },
   "welcome": {
     "hello": "Bem-vindo à Louez, {name}",
@@ -11800,6 +11862,30 @@
         "title": "Segurança dos dados",
         "body": "Implementamos medidas técnicas e organizacionais adequadas para proteger os seus dados contra perda, acesso não autorizado, alteração ou divulgação: cifragem das comunicações, controlo de acesso, cópias de segurança regulares e alojamento seguro no território da União Europeia."
       }
+    },
+    "accountDeletion": {
+      "title": "Excluir sua conta Louez",
+      "intro": "Você pode excluir sua conta Louez a qualquer momento. Veja como fazer e o que acontece com seus dados.",
+      "signedInAs": "Conectado como {email}.",
+      "signInPrompt": "Entre na conta que deseja excluir para começar.",
+      "signIn": "Entrar para continuar",
+      "howTitle": "Como excluir sua conta",
+      "howSignIn": "Entre e escolha Excluir conta: nesta página, no painel em Minha conta, ou no app Louez em Menu → Minha conta.",
+      "howConfirm": "Se quiser, diga-nos o motivo e digite o endereço de e-mail da sua conta para confirmar.",
+      "howEmail": "Abra o link que enviamos por e-mail, com a sessão iniciada, e confirme uma última vez. Nada é excluído antes disso.",
+      "howPassword": "Digite sua senha atual: a conta é excluída imediatamente.",
+      "howSharedStore": "Uma loja sua que ainda tem outros membros precisa antes ser entregue ou esvaziada: remova os membros na página Equipe da loja, ou escreva para <link>{email}</link> para transferir a propriedade a um deles.",
+      "howNoAccess": "Você também pode exercer seu direito de exclusão escrevendo para <link>{email}</link>.",
+      "deletedTitle": "O que é excluído",
+      "deletedAccount": "Sua conta: seu perfil, seus métodos de login e suas sessões.",
+      "deletedStores": "Cada loja sua, com seus dados ativos: produtos, reservas, clientes, vistorias, arquivos e estatísticas, incluindo as faturas emitidas ou recebidas. Exporte-as antes se precisar guardá-las.",
+      "deletedServices": "As conexões que a Louez criou para essas lojas com outros serviços, como pagamentos online, uma agenda ou um número de telefone, são encerradas ou revogadas.",
+      "deletedAnalytics": "Seus perfis de análise de uso e de suporte são apagados.",
+      "deletedMemberships": "Você sai das lojas das quais é apenas membro: os dados delas continuam com elas.",
+      "keptTitle": "O que é mantido, e por quanto tempo",
+      "keptBilling": "Os registros de faturamento da Louez que a lei exige manter são movidos para um arquivo separado com acesso restrito, mantidos por dez anos após o encerramento do exercício e depois excluídos.",
+      "keptBackups": "As cópias de segurança nunca são restauradas nos sistemas ativos: são apagadas conforme seu próprio ciclo de expiração.",
+      "keptReason": "Se você nos disser por que está saindo, sua resposta é salva sem sua identidade."
     }
   },
   "platformAdmin": {
@@ -12489,6 +12575,15 @@
       "title": "A sua reserva está no painel",
       "description": "Consulte os dados do cliente, o material a preparar, o pagamento e a caução.",
       "cta": "Ver no painel"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "Não foi possível abrir este ficheiro na aplicação. Tente novamente.",
+    "planManagedOutside": "O seu plano não é gerido a partir da aplicação.",
+    "push": {
+      "blocked": "Bloqueadas neste telemóvel",
+      "deniedDetail": "As notificações estão desativadas. Autorize-as nas definições do telemóvel para as receber.",
+      "openSettings": "Abrir definições"
     }
   }
 }

@@ -21,6 +21,8 @@ import { ULTRA_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/uti
 import { UltraFadeCard } from "@/components/dashboard/ultra/ultra-fade-card";
 import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
 import ultraStyles from "@/components/dashboard/ultra/ultra-look.module.css";
+import { PlanManagedOutsideNotice } from "@/components/native/plan-managed-outside-notice";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 export type LimitType = "products" | "reservations" | "customers" | "sms";
 
@@ -58,7 +60,10 @@ export function UpgradeModal({
   const router = useRouter();
   const t = useTranslations("upgradeModal");
   const tPlan = useTranslations("dashboard.settings.subscription.plans");
+  const tCommon = useTranslations("common");
   const [isNavigating, setIsNavigating] = useState(false);
+  // Inside the Louez app the limit is said, and nothing is sold (lib/native/purchases.ts).
+  const purchasesAllowed = usePurchasesAllowed();
 
   const isOverLimit = currentCount > limit;
   const percentUsed = limit > 0 ? Math.min(100, Math.round((currentCount / limit) * 100)) : 100;
@@ -81,10 +86,12 @@ export function UpgradeModal({
             ultraStyles.grain,
           )}
         >
-          <div className="flex items-center gap-m">
-            <UltraMark />
-            <span className="text-body-s text-white/65">{tPlan("ultraTagline")}</span>
-          </div>
+          {purchasesAllowed ? (
+            <div className="flex items-center gap-m">
+              <UltraMark />
+              <span className="text-body-s text-white/65">{tPlan("ultraTagline")}</span>
+            </div>
+          ) : null}
           <div className="space-y-s">
             <p className="text-display-xxs font-heavy tabular-nums">
               {currentCount}
@@ -108,29 +115,42 @@ export function UpgradeModal({
         </DialogHeader>
 
         <DialogPanel>
-          <ul className="space-y-s text-body-m">
-            {[...ULTRA_UNLIMITED[limitType], ...ULTRA_EXTRAS].map((feature) => (
-              <li key={feature} className="flex items-start gap-m">
-                <Check aria-hidden className="mt-xxs size-4 shrink-0" />
-                {tPlan(`features.${feature}`)}
-              </li>
-            ))}
-          </ul>
+          {purchasesAllowed ? (
+            <ul className="space-y-s text-body-m">
+              {[...ULTRA_UNLIMITED[limitType], ...ULTRA_EXTRAS].map((feature) => (
+                <li key={feature} className="flex items-start gap-m">
+                  <Check aria-hidden className="mt-xxs size-4 shrink-0" />
+                  {tPlan(`features.${feature}`)}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <PlanManagedOutsideNotice />
+          )}
         </DialogPanel>
 
         <DialogFooter>
-          <Button data-dismiss variant="ghost" onClick={() => onOpenChange(false)}>
-            {t("maybeLater")}
-          </Button>
-          <Button onClick={handleUpgrade} isPending={isNavigating} className="gap-m !pe-[4px]">
-            {t.rich("unlockUnlimited", {
-              plan: (chunks) => (
-                <UltraMark className="h-7 px-m text-body-s ring-1 ring-white/25">
-                  {chunks}
-                </UltraMark>
-              ),
-            })}
-          </Button>
+          {purchasesAllowed ? null : (
+            <Button data-dismiss variant="outline" onClick={() => onOpenChange(false)}>
+              {tCommon("close")}
+            </Button>
+          )}
+          {purchasesAllowed ? (
+            <>
+              <Button data-dismiss variant="ghost" onClick={() => onOpenChange(false)}>
+                {t("maybeLater")}
+              </Button>
+              <Button onClick={handleUpgrade} isPending={isNavigating} className="gap-m !pe-[4px]">
+                {t.rich("unlockUnlimited", {
+                  plan: (chunks) => (
+                    <UltraMark className="h-7 px-m text-body-s ring-1 ring-white/25">
+                      {chunks}
+                    </UltraMark>
+                  ),
+                })}
+              </Button>
+            </>
+          ) : null}
         </DialogFooter>
       </DialogPopup>
     </Dialog>
@@ -153,6 +173,7 @@ interface BlurOverlayProps {
  */
 export function BlurOverlay({ limitType, className }: BlurOverlayProps) {
   const t = useTranslations("upgradeModal");
+  const purchasesAllowed = usePurchasesAllowed();
 
   return (
     <div
@@ -169,22 +190,28 @@ export function BlurOverlay({ limitType, className }: BlurOverlayProps) {
           ultraStyles.grain,
         )}
       >
-        <UltraMark />
+        {purchasesAllowed ? <UltraMark /> : null}
         <div className="space-y-xs">
           <h3 className="text-body-l font-heavy">{t(`${limitType}.blurTitle`)}</h3>
-          <p className="text-body-m text-white/65">
-            {t(`${limitType}.blurDescription`, { plan: "Ultra" })}
-          </p>
+          {purchasesAllowed ? (
+            <p className="text-body-m text-white/65">
+              {t(`${limitType}.blurDescription`, { plan: "Ultra" })}
+            </p>
+          ) : (
+            <PlanManagedOutsideNotice className="text-white/65" />
+          )}
         </div>
-        <Button
-          render={<Link href={ULTRA_UPGRADE_HREF} />}
-          variant="outline"
-          className="gap-s border-transparent bg-white !pe-[4px] text-neutral-950 hover:bg-white/90"
-        >
-          {t.rich("unlockUnlimited", {
-            plan: (chunks) => <UltraMark className="h-7 px-m text-body-s">{chunks}</UltraMark>,
-          })}
-        </Button>
+        {purchasesAllowed ? (
+          <Button
+            render={<Link href={ULTRA_UPGRADE_HREF} />}
+            variant="outline"
+            className="gap-s border-transparent bg-white !pe-[4px] text-neutral-950 hover:bg-white/90"
+          >
+            {t.rich("unlockUnlimited", {
+              plan: (chunks) => <UltraMark className="h-7 px-m text-body-s">{chunks}</UltraMark>,
+            })}
+          </Button>
+        ) : null}
       </div>
     </div>
   );
@@ -203,6 +230,7 @@ interface LimitBannerProps {
 
 export function LimitBanner({ limitType, current, limit, className }: LimitBannerProps) {
   const t = useTranslations("upgradeModal");
+  const purchasesAllowed = usePurchasesAllowed();
   const percentUsed = Math.min(100, Math.round((current / limit) * 100));
   const isAtLimit = current >= limit;
 
@@ -214,19 +242,22 @@ export function LimitBanner({ limitType, current, limit, className }: LimitBanne
     <UltraFadeCard
       className={className}
       action={
-        // Straight to Ultra's confirmation on the plan page (price, proration,
-        // « Confirmer »): the banner already says why. The same button as the
-        // limit dialog's and the hidden rows': the plan's mark with 4px above,
-        // below and after it (`!` because Lagon's padding outranks a plain one).
-        <Button
-          render={<Link href={ULTRA_UPGRADE_HREF} />}
-          variant="outline"
-          className="shrink-0 gap-s border-transparent bg-white !pe-[4px] text-neutral-950 hover:bg-white/90"
-        >
-          {t.rich("unlockUnlimited", {
-            plan: (chunks) => <UltraMark className="h-7 px-m text-body-s">{chunks}</UltraMark>,
-          })}
-        </Button>
+        // Inside the Louez app the banner only says the usage (lib/native/purchases.ts).
+        !purchasesAllowed ? null : (
+          // Straight to Ultra's confirmation on the plan page (price, proration,
+          // « Confirmer »): the banner already says why. The same button as the
+          // limit dialog's and the hidden rows': the plan's mark with 4px above,
+          // below and after it (`!` because Lagon's padding outranks a plain one).
+          <Button
+            render={<Link href={ULTRA_UPGRADE_HREF} />}
+            variant="outline"
+            className="shrink-0 gap-s border-transparent bg-white !pe-[4px] text-neutral-950 hover:bg-white/90"
+          >
+            {t.rich("unlockUnlimited", {
+              plan: (chunks) => <UltraMark className="h-7 px-m text-body-s">{chunks}</UltraMark>,
+            })}
+          </Button>
+        )
       }
     >
       <div className="space-y-s">

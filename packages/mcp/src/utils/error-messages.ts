@@ -11,6 +11,10 @@ export const TRANSLATION_KEY_MESSAGES: Readonly<
     message:
       "This store is a demo store: it never reaches outside its sandbox (team, Stripe, billing, integrations, paid AI). Do not retry.",
   },
+  "errors.nativeAppPurchaseUnavailable": {
+    message:
+      "Purchases are not offered inside the Louez phone app: the person can make this one from the Louez website. Do not retry.",
+  },
   "errors.invalidData": {
     message: "Some arguments are not valid: check them against the tool's input schema.",
   },

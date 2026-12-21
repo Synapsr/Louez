@@ -133,10 +133,18 @@ export function OnboardingShell({
               </div>
             </main>
 
-            <footer className="px-xxl pb-[calc(var(--space-xxl)*4/3)] lg:px-[calc(var(--space-xxl)*2)]">
+            {/* Account deletion stays reachable before any store exists: the
+                dashboard's account page needs one, this page does not. */}
+            <footer className="flex flex-wrap items-center justify-between gap-m px-xxl pb-[calc(var(--space-xxl)*4/3)] lg:px-[calc(var(--space-xxl)*2)]">
               <p className="text-muted-foreground text-body-s">
                 © Louez {new Date().getFullYear()}
               </p>
+              <Link
+                href="/account/delete"
+                className="text-muted-foreground text-body-s underline underline-offset-4"
+              >
+                {tAccount("deleteAccount")}
+              </Link>
             </footer>
           </div>
 

@@ -37,6 +37,8 @@ import { AiCreditsPlanCard } from "./ai-credits-plan-card";
 import { AiCreditsPrepaidCard } from "./ai-credits-prepaid-card";
 import { AiCreditsRecap } from "./ai-credits-recap";
 import { getMonthSpendByUse } from "./month-spend-by-use";
+import { PlanManagedOutsideNotice } from "@/components/native/plan-managed-outside-notice";
+import { getNativeAppContext } from "@/lib/native/app-context.server";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -137,6 +139,9 @@ export default async function AiCreditsPage({
   // as the advisor's settings preview picks them.
   const theme: StoreThemeInput = store.theme ?? DEFAULT_STORE_THEME;
   const logoUrl = theme.mode === "dark" && store.darkLogoUrl ? store.darkLogoUrl : store.logoUrl;
+  // Inside the Louez app the balance and the ledgers stay; recharges, automatic
+  // recharge and plan offers go (lib/native/purchases.ts).
+  const purchasesAllowed = !(await getNativeAppContext()).isNativeApp;
 
   return (
     <SettingsPageShell
@@ -175,14 +180,14 @@ export default async function AiCreditsPage({
                   hasPurchased={hasPurchased}
                   isNewcomer={isNewcomer}
                   justRecharged={topup === "success"}
-                  canTopup={canTopup}
+                  canTopup={canTopup && purchasesAllowed}
                   spentThisMonth={spentThisMonth}
                 />
               </div>
               {/* Whatever the plan: the recharge charges the card off-session as soon
                   as prepaid credits drop under the threshold, so it must always be
                   seen and switchable here, the only screen that controls it. */}
-              {canTopup ? (
+              {canTopup && purchasesAllowed ? (
                 <AiCreditsAutoTopup
                   enabled={info.autoTopupEnabled}
                   thresholdCredits={
@@ -210,7 +215,11 @@ export default async function AiCreditsPage({
               ) : null}
             </div>
             {/* A plan with more monthly credits, under the balance it would grow. */}
-            {upgrade && monthlyIncludedCredits !== null && <AiCreditsOfferBanner offer={upgrade} />}
+            {purchasesAllowed ? (
+              upgrade && monthlyIncludedCredits !== null && <AiCreditsOfferBanner offer={upgrade} />
+            ) : (
+              <PlanManagedOutsideNotice />
+            )}
           </div>
 
           <AiCreditsPerks

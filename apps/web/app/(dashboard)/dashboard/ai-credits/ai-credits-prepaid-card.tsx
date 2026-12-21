@@ -17,6 +17,7 @@ import {
   aiCreditsRunway,
   splitAroundFirst,
 } from "@/components/dashboard/ai-credits/util.ai-credits-recap";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 import { AiCreditsInfoButton } from "./ai-credits-info-button";
 import { RechargeButton } from "./recharge-button";
@@ -62,6 +63,9 @@ export const AiCreditsPrepaidCard = ({
 }: AiCreditsPrepaidCardProps) => {
   const t = useTranslations("dashboard.aiCredits");
   const format = useFormatter();
+  // Inside the Louez app, the warning says what happens, never to recharge
+  // (lib/native/purchases.ts).
+  const purchasesAllowed = usePurchasesAllowed();
   const { balance: shown, hasUsedCredits } = useLiveAiCreditsBalance(balance);
   const { totalCredits, prepaidCredits } = shown;
 
@@ -116,9 +120,9 @@ export const AiCreditsPrepaidCard = ({
 
   const alert =
     shownLevel === "empty"
-      ? t("emptyBalanceHint")
+      ? t(purchasesAllowed ? "emptyBalanceHint" : "emptyBalanceHintInApp")
       : shownLevel === "low"
-        ? t("lowBalanceHint")
+        ? t(purchasesAllowed ? "lowBalanceHint" : "lowBalanceHintInApp")
         : null;
 
   return (

@@ -21,6 +21,7 @@ import {
 import { PromptBenefits } from "@/components/dashboard/prompt-benefits";
 import { PushNotificationPreview } from "@/components/dashboard/push-notification-preview";
 
+import { useNativeApp } from "@/hooks/use-native-app";
 import { usePushSubscription } from "@/hooks/use-push-subscription";
 
 const DISMISS_KEY = "louez:push-primer-dismissed-at";
@@ -38,6 +39,7 @@ export const usePushPrimerEntry = () => {
   const tInstall = useTranslations("dashboard.installPrompt");
   const tErrors = useTranslations("errors");
   const { state, busy, enable } = usePushSubscription();
+  const { isNativeApp } = useNativeApp();
   const [dismissed, setDismissed] = React.useState<boolean | null>(null);
   const [open, setOpen] = React.useState(false);
 
@@ -63,6 +65,8 @@ export const usePushPrimerEntry = () => {
     }
     setOpen(false);
     toastManager.add({ title: t("confirmTitle"), type: "success" });
+    // The app has no service worker: its notifications come from the phone.
+    if (isNativeApp) return;
     try {
       const reg = await navigator.serviceWorker.ready;
       await reg.showNotification(t("confirmTitle"), {

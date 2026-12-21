@@ -155,6 +155,7 @@ export default async function MultiStorePage({ searchParams }: MultiStorePagePro
         <MultiStoreLocked
           title={t("locked.title")}
           description={t("locked.description")}
+          inAppDescription={t("locked.descriptionInApp")}
           upgradeLabel={t("locked.upgrade")}
           backLabel={t("locked.backToStore")}
         />

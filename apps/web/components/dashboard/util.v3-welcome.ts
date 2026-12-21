@@ -1,13 +1,8 @@
 import { z } from "zod";
 
-import {
-  type DismissibleNoticeId,
-  parseDismissedNotices,
-} from "@louez/api/contracts/dismissed-notices";
+import { parseDismissedNotices } from "@louez/api/contracts/dismissed-notices";
 
 import { V3_RELEASE } from "@/lib/whats-new.constants";
-
-export const V3_WELCOME_NOTICE_ID = "v3-welcome" satisfies DismissibleNoticeId;
 
 const replayPath = z.literal("/dashboard?welcome=v3");
 
@@ -25,4 +20,4 @@ export const shouldShowV3Welcome = (
   !isDemo &&
   !!user &&
   user.createdAt.getTime() < Date.parse(V3_RELEASE.at) &&
-  !parseDismissedNotices(user.dismissedNotices).includes(V3_WELCOME_NOTICE_ID);
+  !parseDismissedNotices(user.dismissedNotices).includes(V3_RELEASE.noticeId);

@@ -17,6 +17,9 @@ import {
 } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { AiDataConsentCard } from "@/components/dashboard/ai-consent/ai-data-consent-card";
+import { useAiDataConsent } from "@/components/dashboard/ai-consent/ai-data-consent-provider";
+
 import { ChatEmptyState } from "./chat-empty-state";
 import { ChatErrorBanner } from "./chat-error-banner";
 import { ChatHistory } from "./chat-history";
@@ -50,6 +53,8 @@ interface ChatSurfaceProps {
 export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatSurfaceProps) => {
   const t = useTranslations("dashboard.aiChat");
   const router = useRouter();
+  // In the app, nothing is written to the assistant before the user agreed.
+  const consentNeeded = useAiDataConsent().needs("assistant");
   // It covers the conversation, so it never opens by itself.
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -252,7 +257,9 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
           >
             <ChatOrbGroup id={`ai-chat-${container}`}>
               <div className="relative flex min-h-full flex-col px-xl py-xl sm:px-xxl">
-                {messages.length > 0 ? (
+                {consentNeeded ? (
+                  <AiDataConsentCard feature="assistant" onDecline={onClose} />
+                ) : messages.length > 0 ? (
                   <ChatMessages
                     messages={messages}
                     isLoading={isLoading}
@@ -288,7 +295,7 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
           )}
 
           {/* Input: none on a plan without the assistant, it would only be refused. */}
-          {access.available && <ChatInput onSend={send} isLoading={isLoading} />}
+          {access.available && !consentNeeded && <ChatInput onSend={send} isLoading={isLoading} />}
         </div>
       </div>
     </>

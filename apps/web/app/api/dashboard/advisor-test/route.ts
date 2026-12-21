@@ -12,6 +12,7 @@ import { buildAdvisorSystemPrompt } from "@/lib/ai/advisor/system-prompt";
 import { createAdvisorTools } from "@/lib/ai/advisor/tools";
 import { buildProductGuidance } from "@/lib/ai/product-guidance";
 import { getAdvisorAIModel, isAIChatConfigured } from "@/lib/ai/provider";
+import { AI_CONSENT_REQUIRED, aiDataConsentMissing } from "@/lib/ai/data-consent";
 import { auth } from "@/lib/auth";
 import { log } from "@/lib/evlog";
 import { getStorePlan } from "@/lib/plan-limits";
@@ -84,6 +85,11 @@ export async function POST(req: Request) {
   }
   if (!isAIChatConfigured()) {
     return new Response("AI advisor is not configured", { status: 503 });
+  }
+  // In the Louez app, the test sends what the owner writes to the assistant's
+  // provider: not before they agreed.
+  if (await aiDataConsentMissing(req, session.user.id, "assistant")) {
+    return new Response(AI_CONSENT_REQUIRED, { status: 403 });
   }
 
   const body = advisorTestRequestSchema.safeParse(await req.json().catch(() => null));

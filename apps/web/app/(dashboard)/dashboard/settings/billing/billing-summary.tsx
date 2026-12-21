@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 
 import Link from "next/link";
+
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 import { getTranslations } from "next-intl/server";
 
 import { cn } from "@louez/utils";
@@ -64,13 +66,15 @@ export const BillingSummary = async ({
         muted={!policy.offer}
       >
         {!policy.offer && <Hint>{t("summary.offerPendingHint")}</Hint>}
-        {/* The offer is the plan's: changed on the subscription page. */}
-        <Link
-          href="/dashboard/settings/subscription"
-          className="decoration-border hover:decoration-foreground inline-block text-body-s underline underline-offset-4"
-        >
-          {t("summary.changeOffer")}
-        </Link>
+        {/* The offer is the plan's: changed on the subscription page (never inside the Louez app). */}
+        <PurchaseEntry>
+          <Link
+            href="/dashboard/settings/subscription"
+            className="decoration-border hover:decoration-foreground inline-block text-body-s underline underline-offset-4"
+          >
+            {t("summary.changeOffer")}
+          </Link>
+        </PurchaseEntry>
       </Figure>
 
       <Figure

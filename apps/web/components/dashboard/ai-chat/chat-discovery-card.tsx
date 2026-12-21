@@ -10,6 +10,7 @@ import {
 } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 interface ChatDiscoveryCardProps {
   variant: "advisor" | "voice";
@@ -27,6 +28,8 @@ interface ChatDiscoveryCardProps {
  */
 export const ChatDiscoveryCard = ({ variant, hasAccess }: ChatDiscoveryCardProps) => {
   const t = useTranslations("dashboard.aiAssistant.hero");
+  // Without access the card sells a plan: never inside the Louez app.
+  const purchasesAllowed = usePurchasesAllowed();
   const icon = variant === "voice" ? VoiceAgentLineIcon : AdvisorLineIcon;
   const href = hasAccess
     ? variant === "voice"
@@ -35,6 +38,8 @@ export const ChatDiscoveryCard = ({ variant, hasAccess }: ChatDiscoveryCardProps
     : variant === "voice"
       ? ULTRA_UPGRADE_HREF
       : PRO_UPGRADE_HREF;
+
+  if (!hasAccess && !purchasesAllowed) return null;
 
   return (
     <DashboardListRow

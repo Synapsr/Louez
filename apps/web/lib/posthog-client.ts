@@ -1,5 +1,7 @@
-import posthog from "posthog-js";
+import posthog, { type PostHogConfig } from "posthog-js";
 
+import { readNativeAnalyticsProperties } from "@/lib/native/analytics";
+import { analyticsUrlPrivacy } from "@/lib/posthog-privacy";
 import type { PublicEnv } from "@/lib/validators/validator.public-env";
 
 const POSTHOG_DISTINCT_ID_FRAGMENT = "ph_distinct_id";
@@ -15,6 +17,25 @@ type AcquisitionBootstrap = {
 export const isPostHogDevelopment = () => process.env.NODE_ENV === "development";
 
 let initializedProjectKey: string | undefined;
+
+const identityListeners = new Set<() => void>();
+
+/**
+ * Calls `listener` whenever PostHog's distinct id becomes usable or may have
+ * changed: once the SDK has loaded, and after each identification of the
+ * signed-in user. Returns the function that stops it.
+ */
+export const onPostHogIdentityChange = (listener: () => void): (() => void) => {
+  identityListeners.add(listener);
+  return () => {
+    identityListeners.delete(listener);
+  };
+};
+
+/** Tells the listeners of `onPostHogIdentityChange` that the distinct id may have changed. */
+export const notifyPostHogIdentityChange = (): void => {
+  identityListeners.forEach((listener) => listener());
+};
 
 const isValidPostHogId = (value: string | null): value is string =>
   Boolean(
@@ -112,6 +133,54 @@ const resolveSurface = (appDomain: string): { isDashboard: boolean; storeSlug: s
   return { isDashboard: false, storeSlug: null };
 };
 
+/**
+ * What PostHog records on its own inside the Louez app: nothing but the
+ * events the code sends. No session replay, autocapture, rage or dead
+ * clicks, heatmaps, surveys, tours, conversations, experiments or network
+ * timings, whatever the project's remote settings say, and addresses without
+ * their query string or fragment. The app's store privacy labels rely on it.
+ */
+export const NATIVE_APP_POSTHOG_CONFIG = {
+  autocapture: false,
+  rageclick: false,
+  disable_session_recording: true,
+  capture_heatmaps: false,
+  capture_dead_clicks: false,
+  capture_performance: false,
+  disable_surveys: true,
+  disable_product_tours: true,
+  disable_conversations: true,
+  disable_web_experiments: true,
+  before_send: analyticsUrlPrivacy("strip"),
+} satisfies Partial<PostHogConfig>;
+
+/** The surface-specific part of PostHog's configuration. */
+export const surfacePostHogConfig = ({
+  isDashboard,
+  isNativeApp,
+}: {
+  isDashboard: boolean;
+  isNativeApp: boolean;
+}): Partial<PostHogConfig> => {
+  const surface: Partial<PostHogConfig> = isDashboard
+    ? {
+        cross_subdomain_cookie: false,
+      }
+    : {
+        persistence: "memory",
+        person_profiles: "identified_only",
+        autocapture: false,
+        disable_session_recording: true,
+        capture_heatmaps: false,
+        capture_dead_clicks: false,
+        disable_surveys: true,
+      };
+  return isNativeApp
+    ? { ...surface, ...NATIVE_APP_POSTHOG_CONFIG }
+    : // A search for a renter puts their name or e-mail in the dashboard's address.
+      { ...surface, before_send: analyticsUrlPrivacy("mask-dashboard-search") };
+};
+
 export const initializePostHog = (config: PublicEnv): void => {
   const projectKey = config.NEXT_PUBLIC_POSTHOG_KEY;
 
@@ -124,6 +193,8 @@ export const initializePostHog = (config: PublicEnv): void => {
     isDashboard,
     projectKey,
   });
+  // `web`, or `ios`/`android` with `native_app_version` inside the Louez app.
+  const nativeProperties = readNativeAnalyticsProperties();
 
   posthog.init(projectKey, {
     api_host: "/ingest",
@@ -133,30 +204,20 @@ export const initializePostHog = (config: PublicEnv): void => {
       if (isPostHogDevelopment()) {
         posthogClient.opt_out_capturing();
       }
+      notifyPostHogIdentityChange();
     },
     respect_dnt: true,
     capture_pageview: false,
     capture_pageleave: true,
     ...(acquisitionBootstrap ? { bootstrap: acquisitionBootstrap } : {}),
-    ...(isDashboard
-      ? {
-          cross_subdomain_cookie: false,
-        }
-      : {
-          persistence: "memory",
-          person_profiles: "identified_only",
-          autocapture: false,
-          disable_session_recording: true,
-          capture_heatmaps: false,
-          capture_dead_clicks: false,
-          disable_surveys: true,
-        }),
+    ...surfacePostHogConfig({ isDashboard, isNativeApp: nativeProperties.platform !== "web" }),
   });
 
   posthog.register({
     surface: isDashboard ? "dashboard" : storeSlug ? "storefront" : "marketing",
     ...(storeSlug ? { store_slug: storeSlug } : {}),
     ...(config.NEXT_PUBLIC_APP_VERSION ? { $app_version: config.NEXT_PUBLIC_APP_VERSION } : {}),
+    ...nativeProperties,
   });
 
   initializedProjectKey = projectKey;

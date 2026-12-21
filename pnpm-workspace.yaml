@@ -1,6 +1,9 @@
 packages:
   - apps/*
   - packages/*
+  # The native app (Expo) has its own install and lockfile: the web's
+  # install, turbo and Docker build never see React Native.
+  - "!apps/mobile"
 
 catalog:
   oxfmt: ^0.58.0

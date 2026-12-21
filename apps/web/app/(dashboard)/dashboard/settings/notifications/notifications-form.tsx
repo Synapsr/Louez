@@ -14,8 +14,10 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@louez/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
 import { NotificationTemplateSheet } from "@/components/dashboard/notification-template-sheet";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { useStoreCountry } from "@/contexts/store-context";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 import { orpc } from "@/lib/orpc/react";
 import { updateDiscordWebhook, updateOwnerPhone, testDiscordWebhook } from "./actions";
 import { NotificationChannels } from "./notification-channels";
@@ -118,6 +120,8 @@ export const NotificationsForm = ({
   renderSmsPreview,
 }: NotificationsFormProps) => {
   const t = useTranslations("dashboard.settings.notifications");
+  // Inside the Louez app, no SMS top-up and no word of one (lib/native/purchases.ts).
+  const purchasesAllowed = usePurchasesAllowed();
   const fieldId = useId();
   const storeCountry = useStoreCountry();
   const queryClient = useQueryClient();
@@ -510,10 +514,18 @@ export const NotificationsForm = ({
             <WarningIcon className="h-4 w-4" />
             <AlertTitle>{t("sms.noCreditsLeft")}</AlertTitle>
             <AlertDescription className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between">
-              <span className="min-w-0">{t("sms.noCreditsDescription")}</span>
-              <Button variant="destructive" className="w-full shrink-0 sm:w-auto" render={smsLink}>
-                {t("sms.buyCredits")}
-              </Button>
+              <span className="min-w-0">
+                {purchasesAllowed ? t("sms.noCreditsDescription") : t("sms.limitReachedMessage")}
+              </span>
+              <PurchaseEntry>
+                <Button
+                  variant="destructive"
+                  className="w-full shrink-0 sm:w-auto"
+                  render={smsLink}
+                >
+                  {t("sms.buyCredits")}
+                </Button>
+              </PurchaseEntry>
             </AlertDescription>
           </Alert>
         ) : smsLow ? (
@@ -523,9 +535,11 @@ export const NotificationsForm = ({
               <span className="min-w-0">
                 {t("sms.lowCredits", { current: smsQuota.remaining, limit: smsQuota.limit ?? 0 })}
               </span>
-              <Button variant="outline" className="w-full shrink-0 sm:w-auto" render={smsLink}>
-                {t("sms.buyMore")}
-              </Button>
+              <PurchaseEntry>
+                <Button variant="outline" className="w-full shrink-0 sm:w-auto" render={smsLink}>
+                  {t("sms.buyMore")}
+                </Button>
+              </PurchaseEntry>
             </AlertDescription>
           </Alert>
         ) : null}
