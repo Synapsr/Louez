@@ -216,18 +216,16 @@ export const NewReservationProductCard = ({
       pricingNote.join(" · "),
     );
 
-  // Every unit in the reservation is a fact about the product: said once,
-  // on its last capped line, not repeated under each size.
+  // Every unit in the reservation is a fact about the product: said once, in
+  // its note under the name, where the count of units left would stand.
   const allUnitsAdded = !canAddLine && selectableQuantity !== null;
+  const productLimitHint = allUnitsAdded
+    ? t("lineMaxReachedAllUnits", { count: selectableQuantity ?? 0 })
+    : null;
 
-  // Why + stops on a line, in the renter's words. Every unit the store owns
-  // already in the reservation comes first: a product without variants caps
-  // there, whatever the dates. Otherwise the line's variant ran out on these
-  // dates: another variant is offered only while some unit is still free.
+  // Why + stops on a line, in the renter's words, when it is the line's own
+  // limit: its variant, or every unit free on these dates, ran out.
   const getLimitHint = (line: SelectedProduct) => {
-    if (allUnitsAdded) {
-      return t("lineMaxReachedAllUnits", { count: selectableQuantity ?? 0 });
-    }
     const selection = hasBookingAttributes
       ? axes
           .filter((axis) => line.selectedAttributes?.[axis.key])
@@ -251,18 +249,19 @@ export const NewReservationProductCard = ({
     .map(({ line }) => line.lineId);
   const lineRowStates = lineStates.map((lineState) => {
     const { lineId } = lineState.line;
-    const showLimit = allUnitsAdded
-      ? lineId === cappedLineIds.at(-1)
-      : cappedLineIds.includes(lineId);
+    // Every unit added is said once, in the product's note, not under a line.
+    const showLimit = !allUnitsAdded && cappedLineIds.includes(lineId);
 
     return { ...lineState, limitHint: showLimit ? getLimitHint(lineState.line) : null };
   });
   // More asked than is free on these dates: the one conflict the stock says
   // in the warning tone, as the confirmation's availability warning does.
   const isOverbooked = productCapacity !== null && selectedQuantity > productCapacity;
-  // Nothing left, and a line already says why: the count would say it twice.
+  // Nothing left, and the note or a line already says why: the count would
+  // say it twice.
   const showRemainingStock =
     !isOutOfStock &&
+    !productLimitHint &&
     !(
       remainingStock === 0 &&
       !isOverbooked &&
@@ -343,6 +342,11 @@ export const NewReservationProductCard = ({
                       {remainingStock === null
                         ? t("available")
                         : `${remainingStock} ${t("available")}`}
+                    </span>
+                  ) : null,
+                  productLimitHint ? (
+                    <span key="limit" role="status">
+                      {productLimitHint}
                     </span>
                   ) : null,
                   summaryPricing.hasTieredPricing && !summaryPricing.hasDiscount

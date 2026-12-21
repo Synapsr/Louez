@@ -14,9 +14,10 @@ import type { Product, ProductPricingDetails, SelectedProduct } from "../types";
 import { getProductCombinationAvailabilityKey } from "../utils/variant-lines";
 import { NewReservationProductCard } from "./new-reservation-product-card";
 
-// A product of a new reservation whose + no longer adds a unit: the line says
-// why at its end, in the card's muted ink, and the header's count does not
-// say it a second time.
+// A product of a new reservation whose + no longer adds a unit says why, in
+// the card's muted ink: every unit added in the note under its name, a
+// variant or the dates run out at the line's end. The count of units left
+// does not say it a second time.
 
 const words = messages.dashboard.reservations.manualForm;
 
@@ -115,33 +116,32 @@ const hints = (container: HTMLElement) => [
   ...container.querySelectorAll<HTMLElement>('[role="status"]'),
 ];
 
-test("a product without variants, its one unit added: the line says so at its end, muted, and the count goes", () => {
+test("a product without variants, its one unit added: the note under its name says so, and the count goes", () => {
   const container = render(lens, [{ lineId: "l1", productId: lens.id, quantity: 1 }]);
 
   const [hint] = hints(container);
-  assert.equal(hint?.textContent, "This product's only unit is already in the reservation.");
-  assert.ok(hint.classList.contains("text-right"));
-  assert.ok(hint.classList.contains("text-muted-foreground"));
+  assert.equal(hint?.textContent, "Only unit, already added");
+  // In the note under the name, not in a line row.
+  assert.ok(!hint.closest("ul"));
+  assert.ok(Boolean(hint.closest(".text-muted-foreground")));
   assert.equal(container.querySelector(".text-warning-ink"), null);
   assert.ok(!container.textContent?.includes(`0 ${words.available}`));
 });
 
-test("a size used up while another is free: the line offers another variant, the count stays", () => {
+test("a size used up while another is free: the line names the size, the count stays", () => {
   const container = render(boots, [
     { lineId: "l1", productId: boots.id, quantity: 2, selectedAttributes: { size: "38" } },
   ]);
 
   assert.deepEqual(
     hints(container).map((hint) => hint.textContent),
-    [
-      "Size 38: every unit free on these dates is already added. Add another variant on a new line.",
-    ],
+    ["Size 38: no unit left on these dates"],
   );
   assert.ok(container.textContent?.includes(`1 ${words.available}`));
   assert.equal(container.querySelector(".text-warning-ink"), null);
 });
 
-test("a size used up and nothing else free on the dates: no other variant is offered", () => {
+test("a size used up and nothing else free on the dates: the line says the dates ran out", () => {
   const reserved = new Map([
     [
       getProductCombinationAvailabilityKey(
@@ -159,12 +159,12 @@ test("a size used up and nothing else free on the dates: no other variant is off
 
   assert.deepEqual(
     hints(container).map((hint) => hint.textContent),
-    ["Every unit free on these dates is already added."],
+    ["No unit left on these dates"],
   );
   assert.ok(!container.textContent?.includes(`0 ${words.available}`));
 });
 
-test("every unit of a product with variants in the reservation: said once, on the last line", () => {
+test("every unit of a product with variants in the reservation: said once, in the note", () => {
   const container = render(boots, [
     { lineId: "l1", productId: boots.id, quantity: 2, selectedAttributes: { size: "38" } },
     { lineId: "l2", productId: boots.id, quantity: 1, selectedAttributes: { size: "40" } },
@@ -172,7 +172,7 @@ test("every unit of a product with variants in the reservation: said once, on th
 
   assert.deepEqual(
     hints(container).map((hint) => hint.textContent),
-    ["All 3 units of this product are already in the reservation."],
+    ["All 3 units added"],
   );
-  assert.equal(hints(container)[0]?.closest("li")?.nextElementSibling, null);
+  assert.ok(!hints(container)[0]?.closest("ul"));
 });
