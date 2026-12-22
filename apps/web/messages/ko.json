@@ -3669,6 +3669,7 @@
         "inspection_damage_detected": "점검 중 손상 발견",
         "inspection_signed": "고객이 점검 보고서에 서명함",
         "contractUnsigned": "계약 미서명",
+        "inspectionSkipped": "점검 없음",
         "signedBy": "서명자: {name}",
         "showAll": "모두 표시 ({count} 이벤트)",
         "showLess": "간략히 보기",
@@ -3811,8 +3812,7 @@
         "toReturnToCustomer": "고객에게 반환하려면",
         "returnQuestion": "장비가 양호한 상태로 반납되었는지 확인하시겠습니까?",
         "confirmReturn": "반납 확인",
-        "skipInspectionPickup": "점검을 건너뛰고 수령 확인",
-        "skipInspectionReturn": "점검을 건너뛰고 반납 확인",
+        "skipInspection": "점검 없이 계속",
         "alreadyCollected": "이미 수납됨"
       },
       "preparation": {
@@ -7010,6 +7010,7 @@
           "departureInspectionTitle": "출고 점검",
           "returnInspectionTitle": "반납 점검",
           "inspectionRequiredDescription": "진행 전 점검이 필요합니다.",
+          "inspectionCatchUpDescription": "이 대여는 종료된 지 {days}일이 넘었습니다. 점검 없이 계속할 수 있으며, 기록에 남습니다.",
           "inspectionRecommendedDescription": "점검을 진행하는 것이 좋습니다.",
           "departureInspectionBenefit": "고객에게 장비를 전달하기 전에 장비 상태를 문서화하십시오.",
           "returnInspectionBenefit": "장비 상태를 확인하고 손상 여부를 확인하세요.",

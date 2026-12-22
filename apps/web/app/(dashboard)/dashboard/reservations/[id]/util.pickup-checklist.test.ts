@@ -52,6 +52,15 @@ test("counts a live card hold as the deposit", () => {
   assert.equal(deposit.authorized, true);
 });
 
+test("a signature the store requires blocks the pickup, and only warns long after the end", () => {
+  const required = { ...base, contractSignatureMode: "required" as const };
+  assert.equal(getPickupChecklist(required).contract.blocking, true);
+  const { contract, needsAcknowledgement } = getPickupChecklist({ ...required, catchUp: true });
+  assert.equal(contract.blocking, false);
+  assert.equal(contract.warned, true);
+  assert.equal(needsAcknowledgement, true);
+});
+
 test("leaves out a deposit of zero and a contract the store does not ask for", () => {
   const checklist = getPickupChecklist({
     ...base,

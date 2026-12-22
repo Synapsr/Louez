@@ -3669,6 +3669,7 @@
         "inspection_damage_detected": "Daños constatados en el acta",
         "inspection_signed": "Acta firmada por el cliente",
         "contractUnsigned": "Sin contrato firmado",
+        "inspectionSkipped": "Sin acta",
         "signedBy": "Firmado por {name}",
         "showAll": "Ver todo ({count} eventos)",
         "showLess": "Ver menos",
@@ -3811,8 +3812,7 @@
         "toReturnToCustomer": "A devolver al cliente",
         "returnQuestion": "¿Confirma que el equipo fue devuelto en buen estado?",
         "confirmReturn": "Confirmar devolución",
-        "skipInspectionPickup": "Omitir y confirmar recogida",
-        "skipInspectionReturn": "Omitir y confirmar devolución",
+        "skipInspection": "Continuar sin acta",
         "alreadyCollected": "Ya cobrado"
       },
       "preparation": {
@@ -6872,6 +6872,7 @@
           "departureInspectionTitle": "Acta de salida",
           "returnInspectionTitle": "Acta de devolución",
           "inspectionRequiredDescription": "Se requiere un acta antes de continuar.",
+          "inspectionCatchUpDescription": "Este alquiler terminó hace más de {days} días: puede continuar sin acta. Quedará anotado en el historial.",
           "inspectionRecommendedDescription": "Recomendamos realizar un acta de entrega.",
           "departureInspectionBenefit": "Documente el estado del equipo antes de entregarlo al cliente",
           "returnInspectionBenefit": "Verifique el estado del equipo y detecte posibles daños",

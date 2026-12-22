@@ -432,7 +432,8 @@ export function createAITools(ctx: AIChatContext) {
       // the emails and the notifications. Never `allowOverbooking` nor
       // `overrideTurnoverBuffer`: the chat calls with the user's session,
       // which no confirmation stops, so booking over the stock or past the
-      // buffer stays a click in the dashboard's dialog.
+      // buffer stays a click in the dashboard's dialog. Nor `catchUp`:
+      // skipping an inspection the store requires is a person's choice.
       execute: async ({ reservationId, status }) => {
         const change = await assistantApi(ctx).reservations.updateStatus({
           id: reservationId,

@@ -3669,6 +3669,7 @@
         "inspection_damage_detected": "检查中发现损坏",
         "inspection_signed": "客户已签署检查报告",
         "contractUnsigned": "合同未签署",
+        "inspectionSkipped": "未检查",
         "signedBy": "签署人：{name}",
         "showAll": "显示全部（{count} 事件）",
         "showLess": "显示较少",
@@ -3811,8 +3812,7 @@
         "toReturnToCustomer": "待退还给客户",
         "returnQuestion": "确认设备已完好归还？",
         "confirmReturn": "确认归还",
-        "skipInspectionPickup": "跳过检查并确认取货",
-        "skipInspectionReturn": "跳过检查并确认归还",
+        "skipInspection": "不检查并继续",
         "alreadyCollected": "已收款"
       },
       "preparation": {
@@ -7010,6 +7010,7 @@
           "departureInspectionTitle": "交付检查",
           "returnInspectionTitle": "归还检查",
           "inspectionRequiredDescription": "在继续之前需要进行检查。",
+          "inspectionCatchUpDescription": "此租赁已结束超过 {days} 天：您可以不经检查继续。这将记录在历史中。",
           "inspectionRecommendedDescription": "我们建议进行检查。",
           "departureInspectionBenefit": "在将设备交给客户之前记录设备状况",
           "returnInspectionBenefit": "检查设备状况并发现任何损坏",

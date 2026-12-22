@@ -2689,6 +2689,12 @@ export const manifest: Manifest = {
             "flag": "override-turnover-buffer",
             "kind": "boolean",
             "description": "For a confirmation refused with RESERVATION_TURNOVER_BUFFER_CONFLICT (lines that fit the stock, but not the turnover buffer the store keeps between rentals): true confirms those lines all the same, with less time between two rentals than the store set, and the reservation's history records them with the buffer. Send it only when the user chose to. It covers this confirmation only: nothing carries it to a later change. It never passes a line the stock itself cannot cover (RESERVATION_INSUFFICIENT_CAPACITY: that is allowOverbooking), a unit another booking holds or needs (RESERVATION_UNITS_UNAVAILABLE), or a consumable out of stock. A reservation short both ways needs both flags. Ignored for any other change."
+          },
+          {
+            "name": "catchUp",
+            "flag": "catch-up",
+            "kind": "boolean",
+            "description": "For a pickup or a return of a reservation left open long after its end, in a store that requires an inspection or a signed contract: true goes past what is missing, and the reservation's history records it. Only a person signed in to the dashboard may: an API key or an agent that sends it is refused as without it."
           }
         ]
       },

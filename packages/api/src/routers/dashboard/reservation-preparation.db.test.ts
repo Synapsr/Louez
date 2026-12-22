@@ -1188,6 +1188,58 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
     }
   });
 
+  test("long after its end, a person in the dashboard closes a reservation without what the store requires, and it is recorded", async () => {
+    await setSettings({
+      ...settings,
+      contractSignatureMode: "required",
+      inspection: {
+        enabled: true,
+        mode: "required",
+        requireCustomerSignature: false,
+        autoGeneratePdf: false,
+        maxPhotosPerItem: 5,
+      },
+    });
+    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    const client = reservationsClient(session());
+
+    // Late by a few days: the store's rules hold, whatever the flag.
+    const late = await reservation("ongoing", { start: daysAgo(8), end: daysAgo(6) });
+    assert.equal((await client.get({ id: late.id })).missingInspection, "return");
+    await rejects(
+      client.updateStatus({ id: late.id, status: "completed", catchUp: true }),
+      "INSPECTION_REQUIRED",
+    );
+
+    const old = await reservation("confirmed", { start: daysAgo(150), end: daysAgo(148) });
+    assert.equal((await client.get({ id: old.id })).missingInspection, "departure");
+    // Never without asking for it, and never for a key.
+    await rejects(client.updateStatus({ id: old.id, status: "ongoing" }), "CONTRACT_UNSIGNED");
+    await rejects(
+      reservationsClient(await apiKey()).updateStatus({
+        id: old.id,
+        status: "ongoing",
+        catchUp: true,
+      }),
+      "CONTRACT_UNSIGNED",
+    );
+    assert.equal((await rowOf(old.id)).status, "confirmed");
+
+    await client.updateStatus({ id: old.id, status: "ongoing", catchUp: true });
+    assert.equal((await client.get({ id: old.id })).missingInspection, "return");
+    await rejects(client.updateStatus({ id: old.id, status: "completed" }), "INSPECTION_REQUIRED");
+    await client.updateStatus({ id: old.id, status: "completed", catchUp: true });
+
+    const { status, missingInspection, activity } = await client.get({ id: old.id });
+    assert.equal(status, "completed");
+    assert.equal(missingInspection, null);
+    const metadataOf = (type: string) =>
+      activity.find((entry) => entry.activityType === type)?.metadata;
+    assert.equal(metadataOf("picked_up")?.contractUnsigned, true);
+    assert.equal(metadataOf("picked_up")?.inspectionSkipped, "departure");
+    assert.equal(metadataOf("returned")?.inspectionSkipped, "return");
+  });
+
   test("a reservation of typed-in lines only has nothing to inspect: a required inspection does not hold it", async () => {
     await setSettings({
       ...settings,

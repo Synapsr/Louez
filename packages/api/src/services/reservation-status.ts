@@ -7,12 +7,10 @@ import {
   readReservationStockDemand,
   reservationStatusStockAction,
   getAllowedReservationStatusTransitions,
-  inspections,
   isFeeVoidingReservationStatus,
   isReservationChangeBusyError,
   isStoreNotAcceptingReservationsError,
   payments,
-  products,
   requiresReservationGate,
   reservationItems,
   reservations,
@@ -25,19 +23,18 @@ import {
   type Transaction,
 } from "@louez/db";
 import {
-  RECORDED_INSPECTION_STATUSES,
   STORE_NOT_ACCEPTING_RESERVATIONS_ERROR,
   withCustomerNotificationDefaults,
   type CustomerNotificationSettings,
-  type StoreSettings,
 } from "@louez/types";
 import {
   evaluateReservationRules,
   getRentalPaid,
   getSettledPaymentAmount,
+  isReservationCatchUp,
   normalizeCurrency,
 } from "@louez/utils";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
 import {
   describeShortfallLine,
@@ -62,6 +59,7 @@ import {
   type CustomerStatusMessage,
   type StatusChangeSnapshot,
 } from "./reservation-effects";
+import { readMissingInspection } from "./reservation-inspection";
 import { validateReservationContract } from "./reservation-contract-validation";
 import { recordTestReservationEvent, testReservationAnalytics } from "./test-reservations";
 import {
@@ -219,7 +217,24 @@ export interface StatusChangeRequest {
    * change.
    */
   overrideTurnoverBuffer?: boolean;
+  /**
+   * For a pickup or a return of a reservation that ended long ago
+   * (`isReservationCatchUp`): goes past the inspection and the signature the
+   * store requires, on purpose (T8). Only a person in the dashboard; ignored
+   * for any other caller, change or date.
+   */
+  catchUp?: boolean;
 }
+
+/** Whether this request closes an old reservation past what the store requires. */
+const isCatchUpRequest = (
+  caller: StatusChangeCaller,
+  request: StatusChangeRequest,
+  endDate: Date,
+): boolean =>
+  request.catchUp === true &&
+  caller.credential.kind === "session" &&
+  isReservationCatchUp(endDate, new Date());
 
 /** Whether a change needs the caller's confirmation: a message to the customer, less stock, or a cancellation. */
 export function statusChangeIsSensitive(from: ReservationStatus, to: ReservationStatus) {
@@ -585,59 +600,6 @@ async function buildPreview(
   };
 }
 
-/**
- * The inspection the store requires before a change (Settings > Inventory
- * inspection, mode `required`): a departure one before pickup, a return one
- * before the return. `optional` and `recommended` require none.
- */
-function requiredInspectionOf(
-  settings: StoreSettings | null,
-  to: ReservationStatus,
-): "departure" | "return" | null {
-  const inspection = settings?.inspection;
-  if (!inspection?.enabled || inspection.mode !== "required") return null;
-  if (to === "ongoing") return "departure";
-  if (to === "completed") return "return";
-  return null;
-}
-
-/**
- * Whether the reservation has a line an inspection covers: one of a product
- * of the catalog, as the inspection's page lists them. A reservation of
- * typed-in lines only has nothing to inspect, and requires no inspection.
- */
-async function hasInspectableLines(tx: Transaction, reservationId: string): Promise<boolean> {
-  const [line] = await tx
-    .select({ id: reservationItems.id })
-    .from(reservationItems)
-    .innerJoin(products, eq(products.id, reservationItems.productId))
-    .where(eq(reservationItems.reservationId, reservationId))
-    .limit(1);
-  return line !== undefined;
-}
-
-/** Whether the reservation has an inspection of this type finished: a draft does not count. */
-async function hasInspection(
-  tx: Transaction,
-  reservationId: string,
-  storeId: string,
-  type: "departure" | "return",
-): Promise<boolean> {
-  const [row] = await tx
-    .select({ id: inspections.id })
-    .from(inspections)
-    .where(
-      and(
-        eq(inspections.reservationId, reservationId),
-        eq(inspections.storeId, storeId),
-        eq(inspections.type, type),
-        inArray(inspections.status, [...RECORDED_INSPECTION_STATUSES]),
-      ),
-    )
-    .limit(1);
-  return row !== undefined;
-}
-
 /** Why a change was refused, as the contract's error. */
 function refusalError(locked: LockedReservation, to: ReservationStatus) {
   if (to === "cancelled") return reservationErrors.notCancellable(locked.status);
@@ -702,21 +664,27 @@ export async function changeStoreReservationStatus(
         if (from === to || !canTransitionReservationStatus(from, to)) {
           return { kind: "refused", error: refusalError(locked, to) };
         }
+        const catchUp = isCatchUpRequest(caller, request, locked.endDate);
         const pickedUpUnsigned = to === "ongoing" && !locked.signedAt;
         if (
           pickedUpUnsigned &&
+          !catchUp &&
           locked.snapshot.store.settings?.contractSignatureMode === "required"
         ) {
           return { kind: "refused", error: reservationErrors.contractUnsigned(id) };
         }
-        // An inspection the store requires is recorded first: no override.
-        const inspection = requiredInspectionOf(locked.snapshot.store.settings, to);
-        if (
-          inspection &&
-          (await hasInspectableLines(tx, id)) &&
-          !(await hasInspection(tx, id, storeId, inspection))
-        ) {
-          return { kind: "refused", error: reservationErrors.inspectionRequired(id, inspection) };
+        // An inspection the store requires is recorded first, unless the
+        // store catches up on a reservation that ended long ago.
+        const missingInspection = await readMissingInspection(
+          tx,
+          { id, storeId, settings: locked.snapshot.store.settings },
+          to,
+        );
+        if (missingInspection && !catchUp) {
+          return {
+            kind: "refused",
+            error: reservationErrors.inspectionRequired(id, missingInspection),
+          };
         }
 
         // Checks before the confirmation, so a caller is never asked to
@@ -800,6 +768,8 @@ export async function changeStoreReservationStatus(
                 : {}),
               // Handed over before the customer accepted the contract: kept in the history.
               ...(pickedUpUnsigned ? { contractUnsigned: true } : {}),
+              // Closed long after its end without the inspection the store requires.
+              ...(missingInspection ? { inspectionSkipped: missingInspection } : {}),
               ...(warnings.length > 0
                 ? { validationWarnings: warnings, validationWarningsCount: warnings.length }
                 : {}),

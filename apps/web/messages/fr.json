@@ -3687,6 +3687,7 @@
         "inspection_damage_detected": "Dommages constatés à l'état des lieux",
         "inspection_signed": "État des lieux signé par le client",
         "contractUnsigned": "Sans contrat signé",
+        "inspectionSkipped": "Sans état des lieux",
         "signedBy": "Signé par {name}",
         "showAll": "Voir tout ({count} événements)",
         "showLess": "Voir moins",
@@ -3829,8 +3830,7 @@
         "toReturnToCustomer": "À restituer au client",
         "returnQuestion": "Confirmez-vous que le matériel a été rendu en bon état ?",
         "confirmReturn": "Confirmer le retour",
-        "skipInspectionPickup": "Passer et confirmer le retrait",
-        "skipInspectionReturn": "Passer et confirmer le retour",
+        "skipInspection": "Continuer sans",
         "alreadyCollected": "Déjà encaissé"
       },
       "preparation": {
@@ -7011,6 +7011,7 @@
           "departureInspectionTitle": "État des lieux de départ",
           "returnInspectionTitle": "État des lieux de retour",
           "inspectionRequiredDescription": "Un état des lieux est requis avant de continuer.",
+          "inspectionCatchUpDescription": "Cette location est terminée depuis plus de {days} jours : vous pouvez continuer sans état des lieux. Ce sera noté dans l'historique.",
           "inspectionRecommendedDescription": "Nous vous recommandons d'effectuer un état des lieux.",
           "departureInspectionBenefit": "Documentez l'état du matériel avant de le remettre au client",
           "returnInspectionBenefit": "Vérifiez l'état du matériel et détectez les éventuels dommages",

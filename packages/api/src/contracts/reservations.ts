@@ -452,6 +452,12 @@ export const reservationSchema = z.object({
     .describe(
       "What a preparation covers as it stands (the dates, each line and its assigned units, the required details of the customer and of the rented units). Send it back when marking the reservation prepared: a change made since is refused instead of being marked prepared unseen.",
     ),
+  missingInspection: z
+    .enum(["departure", "return"])
+    .nullable()
+    .describe(
+      "The inspection the store requires before the next step (departure before the pickup of a confirmed reservation, return before the return of an ongoing one) and that was not finished yet: that step is refused with INSPECTION_REQUIRED until it is. Null when nothing is missing.",
+    ),
   subtotalAmount: moneySchema,
   depositAmount: moneySchema,
   totalAmount: moneySchema,
@@ -967,6 +973,12 @@ export const updateReservationStatusInput = z.object({
     .optional()
     .describe(
       "For a confirmation refused with RESERVATION_TURNOVER_BUFFER_CONFLICT (lines that fit the stock, but not the turnover buffer the store keeps between rentals): true confirms those lines all the same, with less time between two rentals than the store set, and the reservation's history records them with the buffer. Send it only when the user chose to. It covers this confirmation only: nothing carries it to a later change. It never passes a line the stock itself cannot cover (RESERVATION_INSUFFICIENT_CAPACITY: that is allowOverbooking), a unit another booking holds or needs (RESERVATION_UNITS_UNAVAILABLE), or a consumable out of stock. A reservation short both ways needs both flags. Ignored for any other change.",
+    ),
+  catchUp: z
+    .boolean()
+    .optional()
+    .describe(
+      "For a pickup or a return of a reservation left open long after its end, in a store that requires an inspection or a signed contract: true goes past what is missing, and the reservation's history records it. Only a person signed in to the dashboard may: an API key or an agent that sends it is refused as without it.",
     ),
 });
 

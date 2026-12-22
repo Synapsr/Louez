@@ -3623,6 +3623,7 @@
         "inspection_damage_detected": "Schade vastgesteld in het verslag",
         "inspection_signed": "Verslag ondertekend door de klant",
         "contractUnsigned": "Zonder ondertekend contract",
+        "inspectionSkipped": "Zonder verslag",
         "signedBy": "Ondertekend door {name}",
         "showAll": "Alles tonen ({count} gebeurtenissen)",
         "showLess": "Minder tonen",
@@ -3765,8 +3766,7 @@
         "toReturnToCustomer": "Terug te geven aan klant",
         "returnQuestion": "Bevestigen dat het materiaal in goede staat is teruggebracht?",
         "confirmReturn": "Retour bevestigen",
-        "skipInspectionPickup": "Overslaan en ophaling bevestigen",
-        "skipInspectionReturn": "Overslaan en retour bevestigen",
+        "skipInspection": "Doorgaan zonder",
         "alreadyCollected": "Al geïnd"
       },
       "preparation": {
@@ -6872,6 +6872,7 @@
           "departureInspectionTitle": "Ophaverslag",
           "returnInspectionTitle": "Terugbrengverslag",
           "inspectionRequiredDescription": "Een verslag is vereist voordat u doorgaat.",
+          "inspectionCatchUpDescription": "Deze verhuur is meer dan {days} dagen geleden afgelopen: u kunt doorgaan zonder verslag. Dit wordt in de geschiedenis vermeld.",
           "inspectionRecommendedDescription": "Wij raden aan om een opnameverslag uit te voeren.",
           "departureInspectionBenefit": "Documenteer de staat van de apparatuur voordat u het aan de klant overhandigt",
           "returnInspectionBenefit": "Controleer de staat van de apparatuur en detecteer eventuele schade",

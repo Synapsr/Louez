@@ -3669,6 +3669,7 @@
         "inspection_damage_detected": "При осмотре обнаружены повреждения",
         "inspection_signed": "Акт осмотра подписан клиентом",
         "contractUnsigned": "Без подписанного договора",
+        "inspectionSkipped": "Без осмотра",
         "signedBy": "Подписал(а): {name}",
         "showAll": "Показать все (события {count})",
         "showLess": "Показать меньше",
@@ -3811,8 +3812,7 @@
         "toReturnToCustomer": "Чтобы вернуться к клиенту",
         "returnQuestion": "Подтвердите, что оборудование было возвращено в исправном состоянии?",
         "confirmReturn": "Подтвердить возврат",
-        "skipInspectionPickup": "Пропустить осмотр и подтвердить выдачу",
-        "skipInspectionReturn": "Пропустить осмотр и подтвердить возврат",
+        "skipInspection": "Без осмотра",
         "alreadyCollected": "Уже получено"
       },
       "preparation": {
@@ -7010,6 +7010,7 @@
           "departureInspectionTitle": "Выездная инспекция",
           "returnInspectionTitle": "Возвратная инспекция",
           "inspectionRequiredDescription": "Прежде чем продолжить, необходим осмотр.",
+          "inspectionCatchUpDescription": "Эта аренда закончилась более {days} дней назад: вы можете продолжить без осмотра. Это будет отмечено в истории.",
           "inspectionRecommendedDescription": "Рекомендуем провести проверку.",
           "departureInspectionBenefit": "Документируйте состояние оборудования перед передачей его клиенту.",
           "returnInspectionBenefit": "Проверьте состояние оборудования и выявите любые повреждения",

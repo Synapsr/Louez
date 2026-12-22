@@ -3669,6 +3669,7 @@
         "inspection_damage_detected": "点検で損傷を確認",
         "inspection_signed": "お客様が点検報告書に署名",
         "contractUnsigned": "契約未署名",
+        "inspectionSkipped": "点検なし",
         "signedBy": "署名者：{name}",
         "showAll": "すべて表示 ({count} イベント)",
         "showLess": "表示を少なくする",
@@ -3811,8 +3812,7 @@
         "toReturnToCustomer": "お客様に返すには",
         "returnQuestion": "機器が良好な状態で返却されたことを確認しますか?",
         "confirmReturn": "返却を確認",
-        "skipInspectionPickup": "検品をスキップして受け取りを確認",
-        "skipInspectionReturn": "検品をスキップして返却を確認",
+        "skipInspection": "点検せずに続行",
         "alreadyCollected": "受領済み"
       },
       "preparation": {
@@ -7010,6 +7010,7 @@
           "departureInspectionTitle": "貸出時の点検",
           "returnInspectionTitle": "返却時の点検",
           "inspectionRequiredDescription": "続行する前に点検が必要です。",
+          "inspectionCatchUpDescription": "このレンタルは終了から{days}日以上経過しています。点検なしで続行できます。履歴に記録されます。",
           "inspectionRecommendedDescription": "点検の実施をお勧めします。",
           "departureInspectionBenefit": "顧客に引き渡す前に機器の状態を文書化する",
           "returnInspectionBenefit": "機器の状態を確認し、損傷があるかどうかを確認します",

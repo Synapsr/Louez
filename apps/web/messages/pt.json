@@ -3623,6 +3623,7 @@
         "inspection_damage_detected": "Danos constatados na vistoria",
         "inspection_signed": "Vistoria assinada pelo cliente",
         "contractUnsigned": "Sem contrato assinado",
+        "inspectionSkipped": "Sem vistoria",
         "signedBy": "Assinado por {name}",
         "showAll": "Mostrar tudo ({count} eventos)",
         "showLess": "Mostrar menos",
@@ -3765,8 +3766,7 @@
         "toReturnToCustomer": "A devolver ao cliente",
         "returnQuestion": "Confirma que o equipamento foi devolvido em bom estado?",
         "confirmReturn": "Confirmar devolução",
-        "skipInspectionPickup": "Pular e confirmar retirada",
-        "skipInspectionReturn": "Pular e confirmar devolução",
+        "skipInspection": "Continuar sem",
         "alreadyCollected": "Já recebido"
       },
       "preparation": {
@@ -6872,6 +6872,7 @@
           "departureInspectionTitle": "Vistoria de retirada",
           "returnInspectionTitle": "Vistoria de devolução",
           "inspectionRequiredDescription": "Uma vistoria é necessária antes de continuar.",
+          "inspectionCatchUpDescription": "Este aluguel terminou há mais de {days} dias: você pode continuar sem vistoria. Isso ficará registrado no histórico.",
           "inspectionRecommendedDescription": "Recomendamos realizar uma vistoria.",
           "departureInspectionBenefit": "Documente o estado do equipamento antes de entregá-lo ao cliente",
           "returnInspectionBenefit": "Verifique o estado do equipamento e detecte possíveis danos",
