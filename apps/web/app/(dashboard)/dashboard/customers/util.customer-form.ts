@@ -1,11 +1,17 @@
-import type { CustomerFieldValues, CustomerFormBuiltInKey } from "@louez/types";
+import type { AddressDetails, CustomerFieldValues, CustomerFormBuiltInKey } from "@louez/types";
 import { resolveCustomerSocialLinks } from "@louez/utils";
+import { getCountryByCode } from "@louez/utils/countries";
 import {
   type CustomerFormLayoutItem,
   type CustomerInput,
   type CustomerType,
   selectCustomerFormItems,
 } from "@louez/validations";
+
+import {
+  type CustomerAddressFields,
+  getCustomerAddressFields,
+} from "@/app/(storefront)/[slug]/checkout/util.customer-address";
 
 import type {
   CustomerFormCustomer,
@@ -164,4 +170,20 @@ export const formatCompanyNumber = (country: string | null | undefined, value: s
     return digits.replace(/(\d{4})(\d{3})(\d{3})/, "$1.$2.$3");
   }
   return value;
+};
+
+/**
+ * What a picked suggestion fills in the customer's address: the street, the
+ * postal code, the city, and the country as the country select lists it. A
+ * country the select does not offer (an overseas territory such as « RE »)
+ * comes back null: the country chosen before is kept.
+ */
+export const getCustomerFormAddressFromDetails = (
+  details: AddressDetails,
+): CustomerAddressFields & { country: string | null } => {
+  const countryCode = details.countryCode?.trim().toUpperCase() ?? "";
+  return {
+    ...getCustomerAddressFields(details),
+    country: getCountryByCode(countryCode) ? countryCode : null,
+  };
 };
