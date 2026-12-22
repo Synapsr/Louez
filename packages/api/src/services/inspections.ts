@@ -35,7 +35,7 @@ import { recordTestReservationEvent, testReservationAnalytics } from "./test-res
 
 /** Who inspects, and what the app lends. */
 export interface InspectionCaller {
-  /** The signed-in person: a test reservation's event is counted on them. */
+  /** The signed-in person, recorded as who did it. */
   userId: string;
   store: ApiEventStore;
   ports: Pick<ApiPorts, "afterCommit" | "dispatchEffects"> & {
@@ -195,7 +195,7 @@ export async function createInspection(
       status: "draft",
       templateId: templateId || null,
       notes: notes || null,
-      performedById: store.ownerUserId,
+      performedById: caller.userId,
       performedAt: now,
       hasDamage: false,
     });
@@ -210,7 +210,7 @@ export async function createInspection(
       reservationId,
       activityType:
         type === "departure" ? "inspection_departure_started" : "inspection_return_started",
-      userId: store.ownerUserId,
+      userId: caller.userId,
     });
     return true;
   });
@@ -298,14 +298,14 @@ export async function completeInspection(
         inspection.type === "departure"
           ? "inspection_departure_completed"
           : "inspection_return_completed",
-      userId: store.ownerUserId,
+      userId: caller.userId,
     });
 
     if (hasDamage) {
       await tx.insert(reservationActivity).values({
         reservationId: inspection.reservationId,
         activityType: "inspection_damage_detected",
-        userId: store.ownerUserId,
+        userId: caller.userId,
         metadata: {
           inspectionId,
           description: damageDescription,
@@ -358,7 +358,7 @@ export async function signInspection(
     await tx.insert(reservationActivity).values({
       reservationId: inspection.reservationId,
       activityType: "inspection_signed",
-      userId: store.ownerUserId,
+      userId: caller.userId,
     });
     return true;
   });

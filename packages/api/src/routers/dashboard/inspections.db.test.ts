@@ -199,7 +199,9 @@ describe("inspection procedures (database)", { skip: skipWithoutTestDatabase() }
   test("a member drafts, completes and signs a return, and is told of the damaged unit", async () => {
     const ids = await reservation();
     const { inspectionId } = await client(MEMBER).create(draft(ids));
-    assert.equal((await inspectionOf(inspectionId))?.status, "draft");
+    const drafted = await inspectionOf(inspectionId);
+    assert.equal(drafted?.status, "draft");
+    assert.equal(drafted.performedById, MEMBER, "the member who did it, not the owner");
     assert.deepEqual(events, [
       {
         type: "inspection.changed",
@@ -241,9 +243,13 @@ describe("inspection procedures (database)", { skip: skipWithoutTestDatabase() }
     );
 
     const activity = await louezDb.db
-      .select({ type: louezDb.reservationActivity.activityType })
+      .select({
+        type: louezDb.reservationActivity.activityType,
+        userId: louezDb.reservationActivity.userId,
+      })
       .from(louezDb.reservationActivity)
       .where(eq(louezDb.reservationActivity.reservationId, ids.reservationId));
+    assert.deepEqual(new Set(activity.map((row) => row.userId)), new Set([MEMBER]));
     assert.deepEqual(activity.map((row) => row.type).sort(), [
       "inspection_damage_detected",
       "inspection_return_completed",
