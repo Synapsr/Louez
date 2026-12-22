@@ -276,8 +276,7 @@ describe(
     test("a store rents one number: two rentals at once buy a single one", async () => {
       const results = await Promise.allSettled([
         as().ai.provisionVoiceNumber({ phoneNumber: FRENCH }),
-        // Any member manages the number, as the page lets them.
-        as(MEMBER).ai.provisionVoiceNumber({ phoneNumber: OTHER_FRENCH }),
+        as().ai.provisionVoiceNumber({ phoneNumber: OTHER_FRENCH }),
       ]);
       assert.deepEqual(results.map((result) => result.status).sort(), ["fulfilled", "rejected"]);
       assert.equal(provider.sold.length, 1);
@@ -388,8 +387,25 @@ describe(
       assert.deepEqual(revalidated, ["/dashboard/ai-assistant/advisor", "/aip-velos"]);
     });
 
+    test("only a member who manages settings buys credits and manages the number", async () => {
+      const { ai } = as(MEMBER);
+      for (const call of [
+        () => ai.createCreditTopupCheckout({ packIndex: 0, locale: "fr" }),
+        () => ai.updateCreditsAutoTopup({ enabled: false, thresholdCredits: 0, packIndex: 0 }),
+        () => ai.searchVoiceNumbers({ country: "FR" }),
+        () => ai.provisionVoiceNumber({ phoneNumber: FRENCH }),
+        () => ai.linkVoiceNumber({ phoneNumber: FRENCH }),
+        () => ai.releaseVoiceNumber({}),
+      ]) {
+        await refused(call(), "PERMISSION_DENIED", "errors.permissionDenied");
+      }
+      assert.deepEqual(checkouts, []);
+      assert.deepEqual(provider.searched, []);
+      assert.deepEqual(await numbers(), []);
+    });
+
     test("a pack is bought through Stripe, back to a dashboard page only", async () => {
-      const bought = await as(MEMBER).ai.createCreditTopupCheckout({
+      const bought = await as().ai.createCreditTopupCheckout({
         packIndex: 1,
         locale: "fr",
         returnPath: "https://evil.example/dashboard/",

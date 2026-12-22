@@ -362,8 +362,7 @@ const updateNotes = sessionStoreProcedure("customers.updateNotes", WRITE)
     return { ok: true as const };
   });
 
-/** Any member may delete a customer without reservations: `write`, not the `delete` permission. */
-const remove = sessionStoreProcedure("customers.delete", WRITE)
+const remove = sessionStoreProcedure("customers.delete", { ...WRITE, role: "delete" })
   .meta({ sensitive: "destructive" })
   .input(deleteCustomerInput)
   .output(customerWriteOutput)

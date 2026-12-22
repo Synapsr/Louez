@@ -10,6 +10,7 @@ import { isVoiceAgentConfigured } from "@/lib/ai/phone/eligibility";
 import { isLiveConfigured } from "@/lib/voice/config";
 import { hasNumberRentalFunds } from "@/lib/ai/phone/number-billing";
 import { getNumberRentalCredits, getPhoneCreditsPerMinute } from "@/lib/ai/pricing";
+import { StoreSettingsAccess } from "@/components/dashboard/store-settings-access";
 import { ExtraFeatureBadge } from "@/components/dashboard/extra-feature-badge";
 import { getStorePlan } from "@/lib/plan-limits";
 import { areAiCreditsEnabled } from "@/lib/plans";
@@ -76,23 +77,25 @@ export default async function AiVoiceAgentPage({
       description={t("voice.description")}
       actions={plan.extraFeatures.includes("aiPhone") ? <ExtraFeatureBadge /> : undefined}
     >
-      <VoiceAgentForm
-        store={{ id: store.id, aiPhoneSettings: store.aiPhoneSettings }}
-        hasFeatureAccess={plan.features.aiPhone}
-        phoneConfigured={isVoiceAgentConfigured()}
-        voicePreviewConfigured={isLiveConfigured()}
-        boundNumber={phoneBinding?.e164 ?? null}
-        boundNumberDisplay={phoneBinding ? formatPhoneForDisplay(phoneBinding.e164) : null}
-        openingHours={openingHours}
-        isProvisioned={Boolean(phoneBinding?.providerNumberId)}
-        webhookUrl={`${env.NEXT_PUBLIC_APP_URL}/api/voice/incoming`}
-        defaultCountry={store.settings?.country ?? "FR"}
-        defaultVoice={env.AI_PHONE_DEFAULT_VOICE}
-        numberRentalCredits={numberRentalCredits > 0 ? numberRentalCredits : null}
-        voiceCreditsPerMinute={voiceCreditsPerMinute > 0 ? voiceCreditsPerMinute : null}
-        hasRentalFunds={rentalFundsOk}
-        creditsPageAvailable={areAiCreditsEnabled()}
-      />
+      <StoreSettingsAccess>
+        <VoiceAgentForm
+          store={{ id: store.id, aiPhoneSettings: store.aiPhoneSettings }}
+          hasFeatureAccess={plan.features.aiPhone}
+          phoneConfigured={isVoiceAgentConfigured()}
+          voicePreviewConfigured={isLiveConfigured()}
+          boundNumber={phoneBinding?.e164 ?? null}
+          boundNumberDisplay={phoneBinding ? formatPhoneForDisplay(phoneBinding.e164) : null}
+          openingHours={openingHours}
+          isProvisioned={Boolean(phoneBinding?.providerNumberId)}
+          webhookUrl={`${env.NEXT_PUBLIC_APP_URL}/api/voice/incoming`}
+          defaultCountry={store.settings?.country ?? "FR"}
+          defaultVoice={env.AI_PHONE_DEFAULT_VOICE}
+          numberRentalCredits={numberRentalCredits > 0 ? numberRentalCredits : null}
+          voiceCreditsPerMinute={voiceCreditsPerMinute > 0 ? voiceCreditsPerMinute : null}
+          hasRentalFunds={rentalFundsOk}
+          creditsPageAvailable={areAiCreditsEnabled()}
+        />
+      </StoreSettingsAccess>
     </AiAssistantSettingsChrome>
   );
 }

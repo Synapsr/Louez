@@ -54,6 +54,7 @@ const START = new Date("2030-06-01T09:00:00.000Z");
 const END = new Date("2030-06-03T09:00:00.000Z");
 
 const loadRouters = async () => ({
+  customers: (await import("./customers")).dashboardCustomersRouter,
   reservations: await import("./reservation-actions"),
   integrations: {
     ...(await import("./calendar-feed")),
@@ -465,9 +466,11 @@ describe(
       ]);
     });
 
-    test("SMS credits open Stripe's page, but not inside the Louez app nor on a demo store", async () => {
+    test("SMS credits open Stripe's page for who manages settings, but not inside the Louez app nor on a demo store", async () => {
       const input = { quantity: 100, locale: "fr" };
-      assert.deepEqual(await client(MEMBER).sms.createTopupCheckout(input), {
+      const member = await refusal(client(MEMBER).sms.createTopupCheckout(input));
+      assert.equal(member.code, "PERMISSION_DENIED");
+      assert.deepEqual(await client(OWNER).sms.createTopupCheckout(input), {
         url: "https://pay.test/1",
       });
       assert.deepEqual(asked, [
@@ -491,6 +494,14 @@ describe(
         await demo(null);
       }
       assert.deepEqual(asked, []);
+    });
+
+    test("a customer is deleted by who may delete, not by any member", async () => {
+      const added = { customerType: "individual", firstName: "Ada", lastName: "Test" } as const;
+      const { customers } = client(MEMBER);
+      const { customerId } = await customers.create({ ...added, email: "delete@ra.test" });
+      assert.equal((await refusal(customers.delete({ customerId }))).code, "PERMISSION_DENIED");
+      assert.deepEqual(await client(OWNER).customers.delete({ customerId }), { ok: true });
     });
   },
 );

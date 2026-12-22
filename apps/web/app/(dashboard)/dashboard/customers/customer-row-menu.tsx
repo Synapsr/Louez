@@ -16,6 +16,8 @@ import {
   DropdownMenuTrigger,
 } from "@louez/ui";
 
+import { useStoreHasPermission } from "@/contexts/store-context";
+
 export type CustomerLinkProps = Pick<ComponentProps<typeof Link>, "href" | "prefetch" | "onClick">;
 
 interface CustomerRowMenuProps {
@@ -30,7 +32,7 @@ interface CustomerRowMenuProps {
 /**
  * "…" of a customer in the list, on the desktop row and the phone card alike.
  * A customer with reservations cannot be deleted: the item stays, greyed, with
- * the reason right under it.
+ * the reason right under it. A member who may not delete is not offered it.
  */
 export const CustomerRowMenu = ({
   customerId,
@@ -45,6 +47,7 @@ export const CustomerRowMenu = ({
   const tErrors = useTranslations("errors");
   const reasonId = useId();
   const hasReservations = reservationCount > 0;
+  const canDelete = useStoreHasPermission("delete");
 
   return (
     <DropdownMenu modal={!readOnly}>
@@ -67,23 +70,27 @@ export const CustomerRowMenu = ({
           <Pencil className="mr-m h-4 w-4" />
           {tCommon("edit")}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          onClick={onDelete}
-          disabled={readOnly || hasReservations}
-          aria-describedby={hasReservations ? reasonId : undefined}
-        >
-          <Trash2 className="mr-m h-4 w-4" />
-          {tCommon("delete")}
-        </DropdownMenuItem>
-        {hasReservations && (
-          <p
-            id={reasonId}
-            className="text-muted-foreground max-w-60 px-m pb-s text-body-s text-pretty"
-          >
-            {tErrors("customerHasReservations")}
-          </p>
+        {canDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={onDelete}
+              disabled={readOnly || hasReservations}
+              aria-describedby={hasReservations ? reasonId : undefined}
+            >
+              <Trash2 className="mr-m h-4 w-4" />
+              {tCommon("delete")}
+            </DropdownMenuItem>
+            {hasReservations && (
+              <p
+                id={reasonId}
+                className="text-muted-foreground max-w-60 px-m pb-s text-body-s text-pretty"
+              >
+                {tErrors("customerHasReservations")}
+              </p>
+            )}
+          </>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

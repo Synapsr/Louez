@@ -47,6 +47,7 @@ import { formatStoreDate } from "@/lib/utils/store-date";
 import type { SmsLog, SmsMonthStats, TopupTransaction } from "./queries";
 import { TopupHistorySheet } from "./topup-history";
 import { TopupModal } from "./topup-modal";
+import { useCreditPurchasesAllowed } from "@/hooks/use-credit-purchases-allowed";
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 import { PlanManagedOutsideNotice } from "@/components/native/plan-managed-outside-notice";
 
@@ -109,6 +110,9 @@ export function SmsContent({
   const [showTopupModal, setShowTopupModal] = useState(false);
   // No SMS pack nor plan to buy inside the Louez app (lib/native/purchases.ts).
   const purchasesAllowed = usePurchasesAllowed();
+  // Nor for a member who does not manage the settings.
+  const canBuy = useCreditPurchasesAllowed();
+  const canTopup = canBuy && quotaStatus.canTopup;
   const tLimits = useTranslations("upgradeModal");
   const [showSuccessAlert, setShowSuccessAlert] = useState(topupSuccess);
   const [showCancelledAlert, setShowCancelledAlert] = useState(topupCancelled);
@@ -266,7 +270,7 @@ export function SmsContent({
               })}
             </DropdownMenuContent>
           </DropdownMenu>
-          {isCurrentMonth && quotaStatus.canTopup && purchasesAllowed && (
+          {isCurrentMonth && canTopup && (
             <Button onClick={() => setShowTopupModal(true)}>
               <Plus aria-hidden className="size-4" />
               {t("quota.topup")}
@@ -362,7 +366,7 @@ export function SmsContent({
           {isAtLimit && (
             <Alert variant="warning">
               <AlertTitle>
-                {!purchasesAllowed
+                {!canBuy
                   ? tLimits("sms.bannerAtLimit")
                   : quotaStatus.canTopup
                     ? t("quota.topupMessage")
@@ -373,7 +377,7 @@ export function SmsContent({
                   <PlanManagedOutsideNotice />
                 </AlertDescription>
               )}
-              {purchasesAllowed && (
+              {canBuy && (
                 <AlertAction>
                   <Button
                     size="sm"
@@ -389,7 +393,7 @@ export function SmsContent({
           {isNearLimit && (
             <Alert variant="warning">
               <AlertTitle>{t("quota.nearLimit", { count: quotaStatus.remaining })}</AlertTitle>
-              {quotaStatus.canTopup && purchasesAllowed && (
+              {canTopup && (
                 <AlertAction>
                   <Button
                     size="sm"

@@ -46,7 +46,7 @@ import { apiErrorText } from "@/lib/orpc/errors";
 import { aiMutations, aiQueries } from "@/lib/queries/ai.queries";
 import { formatPhoneForDisplay } from "@/lib/sms/phone";
 import { supportsAreaCodeFilter } from "@/lib/voice/number-filter";
-import { PurchaseEntry } from "@/components/native/purchase-entry";
+import { CreditPurchaseEntry } from "@/components/dashboard/credit-purchase-entry";
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 // Countries the operator's telephony account most commonly serves. Extend as
@@ -265,7 +265,7 @@ export const VoiceNumberProvisioning = ({
               <AlertTitle>{tSetup("insufficientTitle")}</AlertTitle>
               <AlertDescription className="space-y-m">
                 <p>{tSetup("insufficientBody", { credits: numberRentalCredits })}</p>
-                <PurchaseEntry>
+                <CreditPurchaseEntry>
                   <Button
                     type="button"
                     size="sm"
@@ -276,7 +276,7 @@ export const VoiceNumberProvisioning = ({
                     <CreditCardIcon className="h-3.5 w-3.5" />
                     {tSetup("insufficientCta")}
                   </Button>
-                </PurchaseEntry>
+                </CreditPurchaseEntry>
               </AlertDescription>
             </Alert>
           )}

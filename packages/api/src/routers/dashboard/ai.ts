@@ -70,10 +70,11 @@ const updatePhoneSettings = sessionStoreProcedure("ai.updatePhoneSettings", {
     aiPort(context.ports).updatePhoneSettings({ storeId: context.actor.storeId, settings: input }),
   );
 
-// Every member buys credits and sets their recharge, and manages the agent's
-// number: `write`, not `manage_settings`.
-const CREDITS_WRITE = { domain: "billing", level: "write" } as const;
-const NUMBER_WRITE = { domain: "settings", level: "write" } as const;
+// Credits are bought on the store's account and a rented number is paid every
+// month: for who manages the store's settings, as its plan and its card are.
+const CREDITS_WRITE = { domain: "billing", level: "write", role: "manage_settings" } as const;
+const NUMBER_READ = { domain: "settings", level: "read", role: "manage_settings" } as const;
+const NUMBER_WRITE = { domain: "settings", level: "write", role: "manage_settings" } as const;
 
 const createCreditTopupCheckout = sessionStoreProcedure(
   "ai.createCreditTopupCheckout",
@@ -98,10 +99,7 @@ const updateCreditsAutoTopup = sessionStoreProcedure("ai.updateCreditsAutoTopup"
     return { ok: true as const };
   });
 
-const searchVoiceNumbers = sessionStoreProcedure("ai.searchVoiceNumbers", {
-  domain: "settings",
-  level: "read",
-})
+const searchVoiceNumbers = sessionStoreProcedure("ai.searchVoiceNumbers", NUMBER_READ)
   .input(searchVoiceNumbersInput)
   .output(searchVoiceNumbersOutput)
   .handler(({ context, input }) =>

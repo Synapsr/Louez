@@ -13,6 +13,7 @@ import { FieldError } from "@louez/ui/components/field";
 
 import { LOW_BALANCE_CREDITS } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { popularPackIndex } from "@/components/dashboard/ai-credits/util.ai-credits-packs";
+import { useStoreHasPermission } from "@/contexts/store-context";
 import type { AiCreditPackage } from "@/lib/plans";
 import { aiMutations } from "@/lib/queries/ai.queries";
 
@@ -52,7 +53,8 @@ type AutoTopupSettings = { enabled: boolean; threshold: number; pack: number };
  * its switch, and once on, what it does (the saved sentence) with "Edit".
  * Turning it on or editing it opens the dialog that sets it up step by step;
  * nothing is saved until the dialog saves, and leaving it turns the switch
- * back off. Turning it off saves at once. Both end on "Saved".
+ * back off. Turning it off saves at once. Both end on "Saved". A member who
+ * does not manage the settings reads it only.
  */
 export const AiCreditsAutoTopup = ({
   enabled,
@@ -64,6 +66,8 @@ export const AiCreditsAutoTopup = ({
 }: AiCreditsAutoTopupProps) => {
   const t = useTranslations("dashboard.aiCredits");
   const tCommon = useTranslations("common");
+  const tSettings = useTranslations("dashboard.settings");
+  const canManage = useStoreHasPermission("manage_settings");
   const router = useRouter();
   const { mutateAsync: updateAutoTopup } = useMutation(aiMutations.updateCreditsAutoTopup());
 
@@ -152,6 +156,9 @@ export const AiCreditsAutoTopup = ({
             {t("autoTopup.title")}
           </p>
           <p className="text-muted-foreground text-body-m">{t("autoTopup.description")}</p>
+          {!canManage && (
+            <p className="text-muted-foreground text-body-s">{tSettings("readOnlyNotice")}</p>
+          )}
         </div>
         <div className="mt-xxs flex shrink-0 items-center gap-l">
           {/* Always in the page, so "Saved" is announced when it appears. */}
@@ -170,7 +177,7 @@ export const AiCreditsAutoTopup = ({
           <Switch
             aria-labelledby={LABEL_ID}
             checked={saved.enabled || dialogOpen}
-            disabled={switching}
+            disabled={switching || !canManage}
             onCheckedChange={handleSwitch}
             className="data-unchecked:bg-muted-foreground/75 relative after:absolute after:-inset-x-1.5 after:-inset-y-3 sm:after:hidden"
           />
@@ -182,16 +189,18 @@ export const AiCreditsAutoTopup = ({
           <p className="text-muted-foreground max-w-prose text-body-m text-pretty">
             <AutoTopupSummary threshold={saved.threshold} pack={pack} />
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            touch
-            className="shrink-0 self-start sm:self-auto"
-            onClick={openDialog}
-          >
-            {tCommon("edit")}
-          </Button>
+          {canManage && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              touch
+              className="shrink-0 self-start sm:self-auto"
+              onClick={openDialog}
+            >
+              {tCommon("edit")}
+            </Button>
+          )}
         </div>
       )}
 

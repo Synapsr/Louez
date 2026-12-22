@@ -8,7 +8,7 @@ import { Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { openAiCreditsTopup } from "@/components/dashboard/ai-credits-topup-host";
-import { PurchaseEntry } from "@/components/native/purchase-entry";
+import { CreditPurchaseEntry } from "@/components/dashboard/credit-purchase-entry";
 
 type RechargeButtonProps = Omit<ComponentProps<typeof Button>, "onClick"> & {
   label: string;
@@ -20,7 +20,7 @@ type RechargeButtonProps = Omit<ComponentProps<typeof Button>, "onClick"> & {
  * it through the shared window event instead of mounting its own copy.
  */
 export const RechargeButton = ({ label, className, ...props }: RechargeButtonProps) => (
-  <PurchaseEntry>
+  <CreditPurchaseEntry>
     <Button
       type="button"
       {...props}
@@ -30,5 +30,5 @@ export const RechargeButton = ({ label, className, ...props }: RechargeButtonPro
       <CreditCard className="mr-m h-4 w-4" />
       {label}
     </Button>
-  </PurchaseEntry>
+  </CreditPurchaseEntry>
 );
