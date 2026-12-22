@@ -3623,6 +3623,7 @@
         "inspection_damage_detected": "Danni rilevati nel verbale",
         "inspection_signed": "Verbale firmato dal cliente",
         "contractUnsigned": "Senza contratto firmato",
+        "inspectionSkipped": "Senza verbale",
         "signedBy": "Firmato da {name}",
         "showAll": "Mostra tutto ({count} eventi)",
         "showLess": "Mostra meno",
@@ -3765,8 +3766,7 @@
         "toReturnToCustomer": "Da restituire al cliente",
         "returnQuestion": "Confermi che l'attrezzatura è stata restituita in buono stato?",
         "confirmReturn": "Conferma restituzione",
-        "skipInspectionPickup": "Salta e conferma ritiro",
-        "skipInspectionReturn": "Salta e conferma restituzione",
+        "skipInspection": "Continua senza",
         "alreadyCollected": "Già incassato"
       },
       "preparation": {
@@ -6872,6 +6872,7 @@
           "departureInspectionTitle": "Verbale di ritiro",
           "returnInspectionTitle": "Verbale di riconsegna",
           "inspectionRequiredDescription": "È richiesto un verbale prima di procedere.",
+          "inspectionCatchUpDescription": "Questo noleggio è terminato da più di {days} giorni: puoi continuare senza verbale. Sarà annotato nella cronologia.",
           "inspectionRecommendedDescription": "Ti consigliamo di effettuare un verbale di consegna.",
           "departureInspectionBenefit": "Documenta lo stato dell'attrezzatura prima di consegnarla al cliente",
           "returnInspectionBenefit": "Verifica lo stato dell'attrezzatura e rileva eventuali danni",

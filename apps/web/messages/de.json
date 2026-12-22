@@ -3669,6 +3669,7 @@
         "inspection_damage_detected": "Schaden im Protokoll festgestellt",
         "inspection_signed": "Protokoll vom Kunden unterschrieben",
         "contractUnsigned": "Ohne unterschriebenen Vertrag",
+        "inspectionSkipped": "Ohne Protokoll",
         "signedBy": "Unterschrieben von {name}",
         "showAll": "Alle anzeigen ({count} Ereignisse)",
         "showLess": "Weniger anzeigen",
@@ -3811,8 +3812,7 @@
         "toReturnToCustomer": "An Kunden zurückzugeben",
         "returnQuestion": "Bestätigen, dass das Equipment in gutem Zustand zurückgegeben wurde?",
         "confirmReturn": "Rückgabe bestätigen",
-        "skipInspectionPickup": "Überspringen und Abholung bestätigen",
-        "skipInspectionReturn": "Überspringen und Rückgabe bestätigen",
+        "skipInspection": "Ohne fortfahren",
         "alreadyCollected": "Bereits kassiert"
       },
       "preparation": {
@@ -6872,6 +6872,7 @@
           "departureInspectionTitle": "Abholprotokoll",
           "returnInspectionTitle": "Rückgabeprotokoll",
           "inspectionRequiredDescription": "Ein Protokoll ist erforderlich, bevor Sie fortfahren können.",
+          "inspectionCatchUpDescription": "Diese Vermietung endete vor mehr als {days} Tagen: Sie können ohne Protokoll fortfahren. Dies wird im Verlauf vermerkt.",
           "inspectionRecommendedDescription": "Wir empfehlen, ein Protokoll durchzuführen.",
           "departureInspectionBenefit": "Dokumentieren Sie den Zustand der Ausrüstung, bevor Sie sie dem Kunden übergeben",
           "returnInspectionBenefit": "Überprüfen Sie den Zustand der Ausrüstung und erkennen Sie mögliche Schäden",

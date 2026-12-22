@@ -100,3 +100,6 @@ export { formatLocationAddress } from "./format-location-address";
 
 // Where each leg of a reservation happens: the store, one of its locations, or an address
 export * from "./reservation-legs";
+
+// When a reservation left open is closed as a catch-up, past what the store requires
+export * from "./util.reservation-catch-up";

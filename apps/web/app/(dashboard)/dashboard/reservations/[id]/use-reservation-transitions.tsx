@@ -1,9 +1,8 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ClipboardCheck, XCircle } from "lucide-react";
+import { XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePostHog } from "posthog-js/react";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
@@ -21,13 +20,6 @@ import {
   AlertDialogPanel,
   AlertDialogTitle,
   Button,
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogPanel,
-  DialogPopup,
-  DialogTitle,
   toastManager,
 } from "@louez/ui";
 
@@ -53,12 +45,14 @@ import {
   CONFIRMED_ANYWAY_EVENT,
   overridesAfter,
   readStatusStockRefusal,
+  type StatusOverrides,
   type StatusStockOverrides,
   type StatusStockRefusal,
 } from "@/lib/reservations/status-stock-refusal";
 import { readUnitConflictRefusal } from "@/lib/reservations/unit-conflict-refusal";
 
 import { ContractInStoreSignDialog } from "./contract-in-store-sign-dialog";
+import { InspectionPromptDialog } from "./inspection-prompt-dialog";
 import { PickupConfirmDialog } from "./pickup-confirm-dialog";
 import { RejectRequestDialog } from "./reject-request-dialog";
 import { ReturnConfirmDialog } from "./return-confirm-dialog";
@@ -108,6 +102,8 @@ export interface ReservationTransitionsInput {
   hasReturnInspection: boolean;
   contractSigned: boolean;
   contractSignatureMode: ContractSignatureMode;
+  /** Ended long ago (`isReservationCatchUp`): what the store requires no longer blocks. */
+  catchUp: boolean;
   /** Null while the store does not mark reservations prepared. */
   preparation: ReservationPreparation | null;
   /** Opens one of the payments card's own dialogs, and calls back with how it closed. */
@@ -148,11 +144,11 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
     hasReturnInspection,
     contractSigned,
     contractSignatureMode,
+    catchUp,
     preparation,
     onPaymentAction,
   } = input;
   const t = useTranslations("dashboard.reservations");
-  const tInspection = useTranslations("dashboard.settings.inspection");
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const money = useReservationMoney(currency);
@@ -177,6 +173,8 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
   const [inspectionPromptOpen, setInspectionPromptOpen] = useState<"departure" | "return" | null>(
     null,
   );
+  // The required inspection was skipped in its prompt: the change says so.
+  const [inspectionSkipped, setInspectionSkipped] = useState(false);
   const [acknowledgeWarnings, setAcknowledgeWarnings] = useState(false);
   const [isGeneratingInvoice, startInvoiceGeneration] = useTransition();
   // Signing from the pickup warning goes back to the pickup confirmation when done.
@@ -230,6 +228,7 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
     contractSigned,
     contractSignatureMode,
     notPrepared: preparation !== null && preparation.preparedAt === null,
+    catchUp,
   });
   const hasWarnings = status === "confirmed" && pickup.hasWarnings;
 
@@ -270,7 +269,7 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
   const changeStatus = async (
     newStatus: StoreTargetStatus,
     reason?: string,
-    overrides: StatusStockOverrides = {},
+    overrides: StatusOverrides = {},
   ) => {
     if (changing.current) return false;
     changing.current = true;
@@ -397,20 +396,26 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
     }
   };
 
-  const handlePickup = async () => {
-    await changeStatus("ongoing");
+  // What the store went past in the dialogs, on a reservation that ended long
+  // ago: the inspection skipped, or the unsigned contract acknowledged.
+  const handlePickup = async (skipped = inspectionSkipped) => {
+    const unsigned = contractSignatureMode === "required" && !contractSigned;
+    await changeStatus("ongoing", undefined, { catchUp: catchUp && (skipped || unsigned) });
     setPickupConfirmOpen(false);
   };
 
   // Back in good condition: the deposit held goes back next, as after damages.
   const handleReturn = async () => {
-    const returned = await changeStatus("completed");
+    const returned = await changeStatus("completed", undefined, {
+      catchUp: catchUp && inspectionSkipped,
+    });
     setReturnConfirmOpen(false);
     if (returned && depositHeld > 0) onPaymentAction("depositReturn");
   };
 
   /** "Mark picked up": the inspection first when the store asks for it, then the warnings. */
   const pickupIntent = () => {
+    setInspectionSkipped(false);
     if (shouldPromptDepartureInspection) setInspectionPromptOpen("departure");
     else if (hasWarnings) setPickupConfirmOpen(true);
     else void handlePickup();
@@ -432,7 +437,9 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
         setReturnConfirmOpen(true);
         return;
       }
-      void changeStatus("completed").then((returned) => {
+      void changeStatus("completed", undefined, {
+        catchUp: catchUp && inspectionSkipped,
+      }).then((returned) => {
         if (returned && depositHeld > 0) onPaymentAction("depositReturn");
       });
     });
@@ -440,8 +447,18 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
 
   /** "Confirm return": the inspection first when the store asks for it. */
   const returnIntent = () => {
+    setInspectionSkipped(false);
     if (shouldPromptReturnInspection) setInspectionPromptOpen("return");
     else setReturnConfirmOpen(true);
+  };
+
+  /** On from the prompt without the inspection: the same steps, minus that one. */
+  const skipInspection = () => {
+    setInspectionSkipped(true);
+    setInspectionPromptOpen(null);
+    if (inspectionPromptOpen === "return") setReturnConfirmOpen(true);
+    else if (hasWarnings) setPickupConfirmOpen(true);
+    else void handlePickup(true);
   };
 
   const openSignInStore = (fromPickup = false) => {
@@ -606,7 +623,7 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
         onAcknowledgedChange={setAcknowledgeWarnings}
         onSignInStore={() => openSignInStore(true)}
         onRecord={recordFromPickup}
-        onConfirm={handlePickup}
+        onConfirm={() => void handlePickup()}
         isPending={isLoading}
         readOnly={readOnly}
       />
@@ -627,78 +644,16 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
         readOnly={readOnly}
       />
 
-      <Dialog open={!!inspectionPromptOpen} onOpenChange={() => setInspectionPromptOpen(null)}>
-        {/* Wide enough for its three buttons on one row: dismiss, skip, start. */}
-        <DialogPopup className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              {inspectionPromptOpen === "departure"
-                ? tInspection("smartActions.departureInspectionTitle")
-                : tInspection("smartActions.returnInspectionTitle")}
-            </DialogTitle>
-            <DialogDescription>
-              {inspectionRequired
-                ? tInspection("smartActions.inspectionRequiredDescription")
-                : tInspection("smartActions.inspectionRecommendedDescription")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogPanel>
-            <div className="space-y-l corner-l bg-muted p-xl">
-              <div className="flex items-start gap-l">
-                <div className="shrink-0 corner-full bg-background p-s">
-                  <ClipboardCheck className="size-4 text-foreground" />
-                </div>
-                <div>
-                  <p className="text-body-m font-medium">
-                    {inspectionPromptOpen === "departure"
-                      ? tInspection("smartActions.departureInspectionBenefit")
-                      : tInspection("smartActions.returnInspectionBenefit")}
-                  </p>
-                  <p className="mt-xxs text-body-s text-muted-foreground">
-                    {tInspection("smartActions.inspectionDuration")}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </DialogPanel>
-          {/* Dismiss at the start; skipping and starting, the two ways on, at the end. */}
-          <DialogFooter>
-            <Button data-dismiss variant="ghost" onClick={() => setInspectionPromptOpen(null)}>
-              {tCommon("cancel")}
-            </Button>
-            {!inspectionRequired && (
-              <Button
-                disabled={readOnly}
-                variant="outline"
-                onClick={() => {
-                  setInspectionPromptOpen(null);
-                  if (inspectionPromptOpen === "departure") {
-                    if (hasWarnings) setPickupConfirmOpen(true);
-                    else void handlePickup();
-                  } else {
-                    setReturnConfirmOpen(true);
-                  }
-                }}
-              >
-                {inspectionPromptOpen === "departure"
-                  ? t("smartActions.skipInspectionPickup")
-                  : t("smartActions.skipInspectionReturn")}
-              </Button>
-            )}
-            <Button
-              disabled={readOnly}
-              render={
-                <Link
-                  href={`/dashboard/reservations/${reservationId}/inspection/${inspectionPromptOpen}`}
-                />
-              }
-            >
-              <ClipboardCheck data-slot="icon" />
-              {tInspection("smartActions.startInspection")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
+      <InspectionPromptDialog
+        open={inspectionPromptOpen !== null}
+        onClose={() => setInspectionPromptOpen(null)}
+        reservationId={reservationId}
+        type={inspectionPromptOpen ?? (status === "ongoing" ? "return" : "departure")}
+        required={inspectionRequired}
+        catchUp={catchUp}
+        onSkip={skipInspection}
+        readOnly={readOnly}
+      />
 
       <ContractInStoreSignDialog
         open={signDialog.open}

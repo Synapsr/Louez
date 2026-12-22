@@ -12,6 +12,8 @@ import {
   reservationItems,
   reservations,
   storeIntegrations,
+  stores,
+  type ReservationStatus,
 } from "@louez/db";
 import {
   getRentalPaid,
@@ -72,6 +74,7 @@ import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import { customerNameSearchCondition, customerSearchCondition } from "./customer-search";
 import { depositReturnFollowUp, type DepositReturnDeadline } from "./deposit-returns";
 import { readArchiveBlockers } from "./reservation-archive";
+import { readMissingInspection } from "./reservation-inspection";
 import { preparationToken } from "./reservation-preparation";
 import { RETURNS_READ, toReservationReturn } from "./returned-stock";
 import {
@@ -618,6 +621,32 @@ export async function listArchivedReservationYears(
 
 // --- Detail ------------------------------------------------------------------
 
+/** The step an inspection may hold, by status: the pickup, then the return. */
+const NEXT_STEP: Partial<Record<ReservationStatus, ReservationStatus>> = {
+  confirmed: "ongoing",
+  ongoing: "completed",
+};
+
+/** The inspection the reservation's next step is refused without, if any. */
+async function readNextMissingInspection(
+  executor: Pick<typeof db, "select">,
+  storeId: string,
+  reservation: { id: string; status: ReservationStatus },
+) {
+  const next = NEXT_STEP[reservation.status];
+  if (!next) return null;
+  const [store] = await executor
+    .select({ settings: stores.settings })
+    .from(stores)
+    .where(eq(stores.id, storeId))
+    .limit(1);
+  return readMissingInspection(
+    executor,
+    { id: reservation.id, storeId, settings: store?.settings ?? null },
+    next,
+  );
+}
+
 /** One reservation with everything its dashboard page shows. */
 /**
  * `executor`: the transaction a write reads its own answer in, after its
@@ -734,7 +763,7 @@ export async function getReservation(
 
   const productIds = row.items.filter(isTulipInsuranceCandidateItem).map((item) => item.productId);
   const currency = row.currency ?? reader.currency;
-  const [insured, refunds, disputes, archiveBlockers] = await Promise.all([
+  const [insured, refunds, disputes, archiveBlockers, missingInspection] = await Promise.all([
     hasReservationInsuranceCoverage(row) && productIds.length > 0
       ? executor
           .selectDistinct({ productId: productsTulip.productId })
@@ -768,6 +797,7 @@ export async function getReservation(
       },
       { payments: row.payments, activity: row.activity },
     ),
+    readNextMissingInspection(executor, reader.storeId, row),
   ]);
 
   const { preparedByUser, detailsRevision: _detailsRevision, ...stored } = row;
@@ -789,6 +819,7 @@ export async function getReservation(
     archiveBlockers,
     preparedBy: row.preparedBy ? { id: row.preparedBy, name: preparedByUser?.name ?? null } : null,
     preparationToken: preparationToken(row),
+    missingInspection,
     refunds,
     disputes,
     depositReturn,

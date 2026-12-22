@@ -493,6 +493,10 @@ export function ActivityTimelineV2({
         : null;
     const isPickupWithoutSignature =
       activity.activityType === "picked_up" && activity.metadata?.contractUnsigned === true;
+    // Closed long after its end without the inspection the store requires.
+    const isInspectionSkipped =
+      (activity.activityType === "picked_up" || activity.activityType === "returned") &&
+      Boolean(activity.metadata?.inspectionSkipped);
     // What came back, or the return undone, as the partial return's writer recorded it.
     const partialReturn = partialReturnActivityView(activity.activityType, activity.metadata);
     // Why it is no longer prepared: unmarked by the team, or a change that cleared it.
@@ -589,6 +593,8 @@ export function ActivityTimelineV2({
       extras.push({ text: t(`contract.methods.${contractSignatureMethod}`) });
     if (isPickupWithoutSignature)
       extras.push({ text: t("activity.contractUnsigned"), tone: "text-warning" });
+    if (isInspectionSkipped)
+      extras.push({ text: t("activity.inspectionSkipped"), tone: "text-warning" });
     if (preparationClearedReason)
       extras.push({ text: t(`activity.preparationClearedReasons.${preparationClearedReason}`) });
     if (

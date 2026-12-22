@@ -566,6 +566,7 @@ const updateStatus = storeProcedure
           rejectionReason: input.rejectionReason,
           allowOverbooking: input.allowOverbooking,
           overrideTurnoverBuffer: input.overrideTurnoverBuffer,
+          catchUp: input.catchUp,
         },
         { confirm: statusConfirmation(context, path, input) },
       ),

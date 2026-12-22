@@ -3676,6 +3676,7 @@
         "inspection_damage_detected": "Damage detected during inspection",
         "inspection_signed": "Inspection signed by the customer",
         "contractUnsigned": "Without signed contract",
+        "inspectionSkipped": "Without inspection",
         "signedBy": "Signed by {name}",
         "showAll": "Show all ({count} events)",
         "showLess": "Show less",
@@ -3818,8 +3819,7 @@
         "toReturnToCustomer": "To return to customer",
         "returnQuestion": "Confirm that the equipment was returned in good condition?",
         "confirmReturn": "Confirm return",
-        "skipInspectionPickup": "Skip and confirm pickup",
-        "skipInspectionReturn": "Skip and confirm return",
+        "skipInspection": "Continue without",
         "alreadyCollected": "Already collected"
       },
       "preparation": {
@@ -7011,6 +7011,7 @@
           "departureInspectionTitle": "Departure inspection",
           "returnInspectionTitle": "Return inspection",
           "inspectionRequiredDescription": "An inspection is required before proceeding.",
+          "inspectionCatchUpDescription": "This rental ended more than {days} days ago: you can go on without an inspection. It will be noted in the history.",
           "inspectionRecommendedDescription": "We recommend performing an inspection.",
           "departureInspectionBenefit": "Document the equipment condition before handing it to the customer",
           "returnInspectionBenefit": "Check the equipment condition and detect any damages",

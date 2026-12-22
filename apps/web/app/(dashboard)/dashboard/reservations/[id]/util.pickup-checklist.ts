@@ -14,6 +14,8 @@ export interface PickupChecklistInput {
    * warning only, as it is often prepared at the counter.
    */
   notPrepared?: boolean;
+  /** Ended long ago (`isReservationCatchUp`): a signature the store requires warns, and no longer blocks. */
+  catchUp?: boolean;
 }
 
 export interface PickupChecklist {
@@ -48,6 +50,7 @@ export const getPickupChecklist = ({
   contractSigned,
   contractSignatureMode,
   notPrepared = false,
+  catchUp = false,
 }: PickupChecklistInput): PickupChecklist => {
   const rentalRemaining = Math.max(0, toHundredths(rentalAmount) - toHundredths(rentalPaid)) / 100;
   const depositRemaining =
@@ -56,7 +59,7 @@ export const getPickupChecklist = ({
   const depositDone = depositAmount <= 0 || depositCollectedInFull || hasActiveAuthorization;
 
   const contractWarned = !contractSigned && contractSignatureMode !== "optional";
-  const contractBlocking = contractWarned && contractSignatureMode === "required";
+  const contractBlocking = contractWarned && contractSignatureMode === "required" && !catchUp;
   const rentalWarned = rentalRemaining > 0;
   const depositWarned = !depositDone;
 

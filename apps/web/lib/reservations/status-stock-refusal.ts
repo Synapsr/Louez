@@ -57,6 +57,11 @@ export interface StatusStockOverrides {
   overrideTurnoverBuffer?: boolean;
 }
 
+/** Everything a status change may go past, with `catchUp` for a reservation that ended long ago. */
+export interface StatusOverrides extends StatusStockOverrides {
+  catchUp?: boolean;
+}
+
 const FLAG_OF = {
   capacity: "allowOverbooking",
   buffer: "overrideTurnoverBuffer",

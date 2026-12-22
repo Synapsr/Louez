@@ -50,6 +50,7 @@ import {
   getRentalRemaining,
   getReservationRentalAmount,
   isPaymentReceipt,
+  isReservationCatchUp,
   resolveReservationBilling,
 } from "@louez/utils";
 
@@ -585,6 +586,7 @@ function ReservationDetailView({
     hasReturnInspection: hasReturn,
     contractSigned: Boolean(reservation.signedAt),
     contractSignatureMode,
+    catchUp: isReservationCatchUp(endDate, now),
     preparation,
     onPaymentAction: requestPaymentAction,
   });

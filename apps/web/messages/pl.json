@@ -3623,6 +3623,7 @@
         "inspection_damage_detected": "W protokole stwierdzono szkody",
         "inspection_signed": "Protokół podpisany przez klienta",
         "contractUnsigned": "Bez podpisanej umowy",
+        "inspectionSkipped": "Bez protokołu",
         "signedBy": "Podpisane przez: {name}",
         "showAll": "Pokaż wszystko ({count} wydarzeń)",
         "showLess": "Pokaż mniej",
@@ -3765,8 +3766,7 @@
         "toReturnToCustomer": "Do zwrotu klientowi",
         "returnQuestion": "Potwierdzasz, że sprzęt został zwrócony w dobrym stanie?",
         "confirmReturn": "Potwierdź zwrot",
-        "skipInspectionPickup": "Pomiń i potwierdź odbiór",
-        "skipInspectionReturn": "Pomiń i potwierdź zwrot",
+        "skipInspection": "Kontynuuj bez",
         "alreadyCollected": "Już pobrano"
       },
       "preparation": {
@@ -6872,6 +6872,7 @@
           "departureInspectionTitle": "Protokół wydania",
           "returnInspectionTitle": "Protokół zwrotu",
           "inspectionRequiredDescription": "Protokół jest wymagany przed kontynuowaniem.",
+          "inspectionCatchUpDescription": "To wypożyczenie zakończyło się ponad {days} dni temu: możesz kontynuować bez protokołu. Zostanie to odnotowane w historii.",
           "inspectionRecommendedDescription": "Zalecamy wykonanie protokołu zdawczo-odbiorczego.",
           "departureInspectionBenefit": "Udokumentuj stan sprzętu przed przekazaniem klientowi",
           "returnInspectionBenefit": "Sprawdź stan sprzętu i wykryj ewentualne uszkodzenia",

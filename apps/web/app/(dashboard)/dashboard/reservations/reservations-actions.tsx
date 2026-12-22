@@ -20,21 +20,23 @@ import {
   toastManager,
 } from "@louez/ui";
 
-import { DEFAULT_CONTRACT_SIGNATURE_MODE } from "@louez/types";
+import { DEFAULT_CONTRACT_SIGNATURE_MODE, type InspectionType } from "@louez/types";
 
 import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-dialog";
 import { isPlaceholderCustomerEmail } from "@/components/dashboard/util.advisor-conversation";
 import { useStore } from "@/contexts/store-context";
 import { reservationsQueries } from "@/lib/queries/reservations.queries";
 import { getDepositTotals, getRentalPaid } from "@/lib/reservations/util.payment-status";
-import { getReservationRentalAmount } from "@louez/utils";
+import { getReservationRentalAmount, isReservationCatchUp } from "@louez/utils";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
 import { isContractSignatureRequiredRefusal } from "@/lib/reservations/contract-signature-refusal";
+import { readInspectionRequiredRefusal } from "@/lib/reservations/inspection-required-refusal";
 import {
   CONFIRMED_ANYWAY_EVENT,
   overridesAfter,
   readStatusStockRefusal,
+  type StatusOverrides,
   type StatusStockOverrides,
   type StatusStockRefusal,
 } from "@/lib/reservations/status-stock-refusal";
@@ -53,6 +55,7 @@ import { getReservationStatusAnalyticsAction } from "@/lib/product-analytics/res
 import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 
 import { ContractInStoreSignDialog } from "./[id]/contract-in-store-sign-dialog";
+import { InspectionPromptDialog } from "./[id]/inspection-prompt-dialog";
 import { PickupConfirmDialog } from "./[id]/pickup-confirm-dialog";
 import { RejectRequestDialog } from "./[id]/reject-request-dialog";
 import { ReturnConfirmDialog } from "./[id]/return-confirm-dialog";
@@ -75,6 +78,20 @@ interface ReservationMoneyState {
   depositHeld: number;
   hasActiveAuthorization: boolean;
   checklist: PickupChecklist;
+  /** The inspection the store requires before this step, not finished yet. */
+  missingInspection: InspectionType | null;
+  /** Ended long ago: what the store requires no longer blocks. */
+  catchUp: boolean;
+}
+
+/** The required inspection's prompt, and how to go on when it is skipped. */
+interface InspectionPrompt {
+  /** Closed, it keeps what it showed while it fades out. */
+  open: boolean;
+  reservationId: string;
+  type: InspectionType;
+  catchUp: boolean;
+  onSkip: () => void;
 }
 
 /** What the closed pickup dialog renders while it fades out. */
@@ -116,8 +133,12 @@ const readReservationMoneyState = async (
     detail.depositStatus === "authorized" &&
     (!authorizationExpiresAt || authorizationExpiresAt > new Date());
 
+  const catchUp = isReservationCatchUp(new Date(detail.endDate), new Date());
+
   return {
     reservation,
+    missingInspection: detail.missingInspection,
+    catchUp,
     customerName: `${detail.customer?.firstName ?? ""} ${detail.customer?.lastName ?? ""}`.trim(),
     rentalAmount,
     rentalPaid,
@@ -134,6 +155,7 @@ const readReservationMoneyState = async (
       hasActiveAuthorization,
       contractSigned: Boolean(detail.signedAt),
       contractSignatureMode,
+      catchUp,
     }),
   };
 };
@@ -182,6 +204,8 @@ interface ConfirmDialogsProps {
   setAcknowledged: (acknowledged: boolean) => void;
   confirmPickup: () => Promise<void>;
   confirmReturn: () => Promise<void>;
+  inspectionPrompt: InspectionPrompt | null;
+  closeInspectionPrompt: () => void;
   signDialogOpen: boolean;
   openSignInStore: () => void;
   handleSignDialogChange: (open: boolean) => void;
@@ -209,6 +233,7 @@ export function useReservationActions(): UseReservationActionsReturn {
   const [pickup, setPickup] = useState<ReservationMoneyState | null>(null);
   const [returning, setReturning] = useState<ReservationMoneyState | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [inspectionPrompt, setInspectionPrompt] = useState<InspectionPrompt | null>(null);
   const [signDialogOpen, setSignDialogOpen] = useState(false);
 
   const formatWarning = (warning: ActionWarning) => {
@@ -340,7 +365,7 @@ export function useReservationActions(): UseReservationActionsReturn {
   const changeStatus = async (
     reservation: Reservation,
     newStatus: StoreTargetStatus,
-    overrides: StatusStockOverrides = {},
+    overrides: StatusOverrides = {},
   ) => {
     const analyticsAction = getReservationStatusAnalyticsAction(newStatus);
     if (analyticsAction) {
@@ -380,9 +405,19 @@ export function useReservationActions(): UseReservationActionsReturn {
         });
       }
       const refusal = readStatusStockRefusal(error);
+      const missingInspection = readInspectionRequiredRefusal(error);
       if (isReservationGateRefusal(error)) setGateDialogOpen(true);
       else if (isContractSignatureRequiredRefusal(error))
         toastManager.add({ title: tErrors("contractSignatureRequired"), type: "error" });
+      // Unknown when the button was pressed: asked now.
+      else if (missingInspection)
+        setInspectionPrompt({
+          open: true,
+          reservationId: reservation.id,
+          type: missingInspection,
+          catchUp: isReservationCatchUp(new Date(reservation.endDate), new Date()),
+          onSkip: () => void changeStatus(reservation, newStatus, { catchUp: true }),
+        });
       // The stock, or the turnover buffer, is short: the store may confirm
       // anyway, from the dialog.
       else if (refusal) setStockRefusal({ reservation, refusal, sent: overrides });
@@ -426,29 +461,52 @@ export function useReservationActions(): UseReservationActionsReturn {
       setLoadingAction(null);
     }
 
-    if (newStatus === "ongoing" && state?.checklist.hasWarnings) {
+    if (!state) {
+      await changeStatus(reservation, newStatus);
+    } else if (state.missingInspection) {
+      const read = state;
+      setInspectionPrompt({
+        open: true,
+        reservationId: reservation.id,
+        type: state.missingInspection,
+        catchUp: state.catchUp,
+        onSkip: () => void settleThenChange(read, newStatus),
+      });
+    } else {
+      await settleThenChange(state, newStatus);
+    }
+  };
+
+  /**
+   * What is left to settle first, then the change. Past the inspection's
+   * prompt, so a reservation that ended long ago goes past what it lacks.
+   */
+  const settleThenChange = async (
+    state: ReservationMoneyState,
+    newStatus: "ongoing" | "completed",
+  ) => {
+    if (newStatus === "ongoing" && state.checklist.hasWarnings) {
       setAcknowledged(false);
       setPickup(state);
     } else if (
       newStatus === "completed" &&
-      state &&
       (state.rentalPaid < state.rentalAmount || state.depositHeld > 0)
     ) {
       setReturning(state);
     } else {
-      await changeStatus(reservation, newStatus);
+      await changeStatus(state.reservation, newStatus, { catchUp: state.catchUp });
     }
   };
 
   const confirmPickup = async () => {
     if (!pickup) return;
-    await changeStatus(pickup.reservation, "ongoing");
+    await changeStatus(pickup.reservation, "ongoing", { catchUp: pickup.catchUp });
     setPickup(null);
   };
 
   const confirmReturn = async () => {
     if (!returning) return;
-    await changeStatus(returning.reservation, "completed");
+    await changeStatus(returning.reservation, "completed", { catchUp: returning.catchUp });
     setReturning(null);
   };
 
@@ -599,6 +657,9 @@ export function useReservationActions(): UseReservationActionsReturn {
       setAcknowledged,
       confirmPickup,
       confirmReturn,
+      inspectionPrompt,
+      closeInspectionPrompt: () =>
+        setInspectionPrompt((prompt) => prompt && { ...prompt, open: false }),
       signDialogOpen,
       openSignInStore,
       handleSignDialogChange,
@@ -629,6 +690,8 @@ export function ReservationConfirmDialogs({
   setAcknowledged,
   confirmPickup,
   confirmReturn,
+  inspectionPrompt,
+  closeInspectionPrompt,
   signDialogOpen,
   openSignInStore,
   handleSignDialogChange,
@@ -647,6 +710,21 @@ export function ReservationConfirmDialogs({
         isPending={loadingAction?.includes("reject") ?? false}
         emailPreview={rejectEmailPreview}
       />
+
+      {inspectionPrompt && (
+        <InspectionPromptDialog
+          open={inspectionPrompt.open}
+          onClose={closeInspectionPrompt}
+          reservationId={inspectionPrompt.reservationId}
+          type={inspectionPrompt.type}
+          required
+          catchUp={inspectionPrompt.catchUp}
+          onSkip={() => {
+            closeInspectionPrompt();
+            inspectionPrompt.onSkip();
+          }}
+        />
+      )}
 
       {/* The payment dialogs live on the reservation's page: "Enregistrer" leads
           there and opens them, amount prefilled. */}
