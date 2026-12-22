@@ -5797,6 +5797,11 @@
           "linkedTitle": "Your Google listing is linked",
           "linkedDescription": "Last step: turn on email or SMS below to start receiving reviews."
         },
+        "listingGone": {
+          "title": "Google can no longer find your listing",
+          "description": "It may have been removed, merged or created again. Your rating and reviews no longer update, and the link to leave a review may not work.",
+          "action": "Link my listing again"
+        },
         "title": "Review Booster",
         "description": "Collect more Google reviews and display them on your storefront",
         "searchPlace": "Your business on Google",

@@ -5441,6 +5441,11 @@
           "linkedTitle": "Ihr Google-Eintrag ist verknüpft",
           "linkedDescription": "Letzter Schritt: Aktivieren Sie unten E-Mail oder SMS, um Bewertungen zu erhalten."
         },
+        "listingGone": {
+          "title": "Google findet Ihren Eintrag nicht mehr",
+          "description": "Er wurde möglicherweise gelöscht, zusammengeführt oder neu angelegt. Ihre Bewertung und Ihre Rezensionen werden nicht mehr aktualisiert, und der Link zum Bewerten funktioniert möglicherweise nicht mehr.",
+          "action": "Eintrag neu verknüpfen"
+        },
         "title": "Bewertungs-Booster",
         "description": "Sammeln Sie mehr Google-Bewertungen und zeigen Sie sie in Ihrem Shop an",
         "searchPlace": "Ihr Unternehmen bei Google",

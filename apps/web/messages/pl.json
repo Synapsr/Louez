@@ -5441,6 +5441,11 @@
           "linkedTitle": "Twoja wizytówka Google jest połączona",
           "linkedDescription": "Ostatni krok: włącz poniżej e-mail lub SMS, aby zacząć otrzymywać opinie."
         },
+        "listingGone": {
+          "title": "Google nie znajduje już Twojej wizytówki",
+          "description": "Mogła zostać usunięta, połączona z inną lub utworzona ponownie. Ocena i opinie nie są już aktualizowane, a link do wystawienia opinii może nie działać.",
+          "action": "Połącz wizytówkę ponownie"
+        },
         "title": "Wzmacniacz opinii",
         "description": "Zbieraj więcej opinii Google i wyświetlaj je w swoim sklepie",
         "searchPlace": "Twoja firma w Google",

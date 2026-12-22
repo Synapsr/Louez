@@ -67,6 +67,8 @@ interface Store {
 
 interface ReviewBoosterFormProps {
   store: Store;
+  /** The linked listing, when Google no longer knows it. */
+  gonePlaceId?: string | null;
   hasFeatureAccess: boolean;
   hasAutomationAccess: boolean;
   /** The store has the automation in addition to its plan. */
@@ -88,6 +90,7 @@ const placeFields = (place: GooglePlace | null) => ({
 
 export function ReviewBoosterForm({
   store,
+  gonePlaceId = null,
   hasFeatureAccess,
   hasAutomationAccess,
   automationIsExtra,
@@ -238,6 +241,8 @@ export function ReviewBoosterForm({
     );
   }
 
+  // Another listing linked since the page was read is not the one that is gone.
+  const isListingGone = gonePlaceId === settings.googlePlaceId;
   const anyMessageOn = settings.autoSendThankYouEmail || settings.autoSendThankYouSms;
   // The message as the customer reads it, on one line: the store's name in,
   // the link left out.
@@ -286,8 +291,23 @@ export function ReviewBoosterForm({
 
   return (
     <div className="min-w-0 space-y-xl sm:space-y-xxl">
+      {isListingGone && (
+        <div className="@container/feature min-w-0">
+          <FeatureBanner
+            tone="alert"
+            title={t("listingGone.title")}
+            description={t("listingGone.description")}
+            actions={
+              <Button onClick={() => setChangeOpen(true)} disabled={isPending}>
+                {t("listingGone.action")}
+              </Button>
+            }
+          />
+        </div>
+      )}
+
       {/* Linked, no thank-you on yet: one step left (when automated follow-ups are included). */}
-      {hasAutomationAccess && !anyMessageOn && (
+      {hasAutomationAccess && !anyMessageOn && !isListingGone && (
         <div className="@container/feature min-w-0">
           <FeatureBanner
             tone="ok"

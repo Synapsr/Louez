@@ -3,7 +3,8 @@ import { cache } from "react";
 import { db } from "@louez/db";
 import { googlePlacesCache } from "@louez/db";
 import { eq, lt, sql } from "drizzle-orm";
-import { getPlaceDetails, type PlaceDetails } from "./index";
+import { lookupPlaceDetails, type PlaceDetails } from "./index";
+import { forgetPlaceFailure, getPlaceFailure, rememberPlaceFailure } from "./util.place-failures";
 import type { GoogleReview, ReviewBoosterSettings } from "@louez/types";
 import { env } from "@/env";
 import { log } from "@/lib/evlog";
@@ -85,12 +86,25 @@ async function writeCache(
 }
 
 /**
+ * Asks Google for a place and remembers a failure, so the visits that follow
+ * leave Google alone until it is worth asking again.
+ */
+async function fetchPlaceDetails(placeId: string): Promise<PlaceDetails | null> {
+  const lookup = await lookupPlaceDetails(placeId);
+  if (lookup.details) forgetPlaceFailure(placeId);
+  else rememberPlaceFailure(placeId, lookup.failure);
+  return lookup.details;
+}
+
+/**
  * Refresh cache in background (fire and forget)
  * This function does not block - it updates the cache asynchronously
  */
 async function refreshCacheInBackground(placeId: string): Promise<void> {
+  if (getPlaceFailure(placeId)) return;
+
   try {
-    const fresh = await getPlaceDetails(placeId);
+    const fresh = await fetchPlaceDetails(placeId);
     if (!fresh) return;
 
     await writeCache(placeId, fresh, await processReviewsWithPhotos(fresh.reviews));
@@ -131,8 +145,11 @@ export const getCachedPlaceDetails = cache(
         return transformCacheToDetails(cached);
       }
 
+      // Google already answered it has nothing for this place
+      if (getPlaceFailure(placeId)) return null;
+
       // No cache exists - must fetch synchronously for first request
-      const fresh = await getPlaceDetails(placeId);
+      const fresh = await fetchPlaceDetails(placeId);
       if (!fresh) {
         return null;
       }
@@ -223,7 +240,7 @@ export async function refreshAllStoresCache(): Promise<{
 
       try {
         // Force refresh by fetching fresh data
-        const fresh = await getPlaceDetails(settings.googlePlaceId);
+        const fresh = await fetchPlaceDetails(settings.googlePlaceId);
         if (!fresh) {
           result.errors.push(`Store ${store.id}: Failed to fetch place details`);
           continue;

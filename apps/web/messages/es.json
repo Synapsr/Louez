@@ -5441,6 +5441,11 @@
           "linkedTitle": "Su ficha de Google está vinculada",
           "linkedDescription": "Último paso: active el email o el SMS a continuación para empezar a recibir reseñas."
         },
+        "listingGone": {
+          "title": "Google ya no encuentra su ficha",
+          "description": "Puede que se haya eliminado, fusionado o creado de nuevo. Su calificación y sus reseñas ya no se actualizan, y es posible que el enlace para dejar una reseña no funcione.",
+          "action": "Vincular de nuevo mi ficha"
+        },
         "title": "Impulsor de reseñas",
         "description": "Recopile más reseñas de Google y muéstrelas en su tienda",
         "searchPlace": "Su negocio en Google",

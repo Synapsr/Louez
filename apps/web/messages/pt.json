@@ -5441,6 +5441,11 @@
           "linkedTitle": "Sua ficha do Google está vinculada",
           "linkedDescription": "Última etapa: ative o email ou o SMS abaixo para começar a receber avaliações."
         },
+        "listingGone": {
+          "title": "O Google não encontra mais sua ficha",
+          "description": "Ela pode ter sido excluída, mesclada ou criada novamente. Sua classificação e suas avaliações não são mais atualizadas, e o link para deixar uma avaliação pode não funcionar.",
+          "action": "Vincular novamente"
+        },
         "title": "Impulsionador de avaliações",
         "description": "Colete mais avaliações do Google e exiba-as na sua loja",
         "searchPlace": "Seu negócio no Google",

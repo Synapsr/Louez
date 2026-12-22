@@ -4,6 +4,7 @@ import { db, storeLegalProfiles } from "@louez/db";
 import type { ReviewBoosterSettings } from "@louez/types";
 
 import type { SettingsNavigationUnfinishedId } from "@/components/dashboard/settings-navigation.constants";
+import { isPlaceGone } from "@/lib/google-places/util.place-failures";
 
 import { getSuperPdpEnrollment } from "./invoicing/queries";
 import {
@@ -60,8 +61,9 @@ const isInvoicingUnfinished = async (storeId: string): Promise<boolean> => {
 /**
  * The settings pages whose feature the merchant started and left unfinished,
  * for the "À terminer" marker of the settings menu. A feature never started
- * gets nothing. Two indexed lookups at most; the review booster reads the
- * store already loaded.
+ * gets nothing. A Google listing Google no longer knows counts as unfinished:
+ * it must be linked again. Two indexed lookups at most; the review booster
+ * reads the store already loaded.
  */
 export const getUnfinishedSettingsSetups = async ({
   storeId,
@@ -80,7 +82,12 @@ export const getUnfinishedSettingsSetups = async ({
     : false;
 
   if (invoicing) unfinished.push("invoicing");
-  if (isReviewBoosterUnfinished(reviewBoosterSettings)) unfinished.push("review-booster");
+  if (
+    isReviewBoosterUnfinished(reviewBoosterSettings) ||
+    isPlaceGone(reviewBoosterSettings?.googlePlaceId)
+  ) {
+    unfinished.push("review-booster");
+  }
 
   return unfinished;
 };

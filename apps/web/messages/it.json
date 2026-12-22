@@ -5441,6 +5441,11 @@
           "linkedTitle": "La tua scheda Google è collegata",
           "linkedDescription": "Ultimo passaggio: attiva l'email o l'SMS qui sotto per iniziare a ricevere recensioni."
         },
+        "listingGone": {
+          "title": "Google non trova più la tua scheda",
+          "description": "Potrebbe essere stata eliminata, unita a un'altra o ricreata. La tua valutazione e le recensioni non si aggiornano più e il link per lasciare una recensione potrebbe non funzionare.",
+          "action": "Ricollega la scheda"
+        },
         "title": "Booster recensioni",
         "description": "Raccogli più recensioni Google e mostrali nel tuo negozio",
         "searchPlace": "La tua attività su Google",

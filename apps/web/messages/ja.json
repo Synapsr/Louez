@@ -5796,6 +5796,11 @@
           "linkedTitle": "Google ビジネス情報が連携されました",
           "linkedDescription": "最後のステップ：下でメールまたは SMS を有効にすると、レビューが届き始めます。"
         },
+        "listingGone": {
+          "title": "Google でビジネス情報が見つからなくなりました",
+          "description": "削除、統合、または再作成された可能性があります。評価とレビューは更新されなくなり、レビュー投稿用のリンクも機能しない場合があります。",
+          "action": "もう一度連携する"
+        },
         "title": "レビューブースター",
         "description": "より多くの Google レビューを収集し、ストアフロントに表示します",
         "searchPlace": "Google 上のビジネス",
