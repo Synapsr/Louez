@@ -5795,6 +5795,11 @@
           "linkedTitle": "您的 Google 商家资料已关联",
           "linkedDescription": "最后一步：在下方开启电子邮件或短信，开始收到评价。"
         },
+        "listingGone": {
+          "title": "Google 已找不到您的商家资料",
+          "description": "它可能已被删除、合并或重新创建。您的评分和评论不再更新，留下评论的链接也可能无法使用。",
+          "action": "重新关联商家资料"
+        },
         "title": "评论助推器",
         "description": "收集更多 Google 评论并将其显示在您的店面上",
         "searchPlace": "您在 Google 上的商家",

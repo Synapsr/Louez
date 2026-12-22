@@ -5795,6 +5795,11 @@
           "linkedTitle": "Profil Google Anda sudah tertaut",
           "linkedDescription": "Langkah terakhir: aktifkan email atau SMS di bawah untuk mulai menerima ulasan."
         },
+        "listingGone": {
+          "title": "Google tidak lagi menemukan profil Anda",
+          "description": "Profil mungkin telah dihapus, digabungkan, atau dibuat ulang. Rating dan ulasan Anda tidak lagi diperbarui, dan tautan untuk memberi ulasan mungkin tidak berfungsi.",
+          "action": "Tautkan ulang profil"
+        },
         "title": "Tinjau Penguat",
         "description": "Kumpulkan lebih banyak ulasan Google dan tampilkan di etalase Anda",
         "searchPlace": "Bisnis Anda di Google",

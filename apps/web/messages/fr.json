@@ -5796,6 +5796,11 @@
           "linkedTitle": "Votre fiche Google est reliée",
           "linkedDescription": "Dernière étape : activez l'e-mail ou le SMS ci-dessous pour commencer à recevoir des avis."
         },
+        "listingGone": {
+          "title": "Google ne trouve plus votre fiche",
+          "description": "Elle a peut-être été supprimée, fusionnée ou recréée. Votre note et vos avis ne se mettent plus à jour, et le lien pour laisser un avis peut ne plus fonctionner.",
+          "action": "Relier ma fiche"
+        },
         "title": "Booster d'avis",
         "description": "Collectez plus d'avis Google et affichez-les sur votre boutique",
         "searchPlace": "Votre établissement sur Google",

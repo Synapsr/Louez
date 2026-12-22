@@ -7,6 +7,7 @@ import { getStorePlan } from "@/lib/plan-limits";
 import { ReviewBoosterForm } from "./review-booster-form";
 import { getLocaleFromCountry } from "@/lib/email/i18n";
 import { getCachedPlaceDetails } from "@/lib/google-places/cache";
+import { isPlaceGone } from "@/lib/google-places/util.place-failures";
 import { mergeCurrentPlaceDetails } from "@/lib/google-places/util.place-summary";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -23,9 +24,8 @@ export default async function ReviewBoosterPage() {
   const plan = await getStorePlan(store.id);
   const t = await getTranslations("dashboard.settings");
   const storeLocale = getLocaleFromCountry(store.settings?.country);
-  const placeDetails = store.reviewBoosterSettings?.googlePlaceId
-    ? await getCachedPlaceDetails(store.reviewBoosterSettings.googlePlaceId)
-    : null;
+  const placeId = store.reviewBoosterSettings?.googlePlaceId ?? null;
+  const placeDetails = placeId ? await getCachedPlaceDetails(placeId) : null;
   const storeWithCurrentPlaceDetails = {
     ...store,
     reviewBoosterSettings: mergeCurrentPlaceDetails(store.reviewBoosterSettings, placeDetails),
@@ -38,6 +38,7 @@ export default async function ReviewBoosterPage() {
     >
       <ReviewBoosterForm
         store={storeWithCurrentPlaceDetails}
+        gonePlaceId={isPlaceGone(placeId) ? placeId : null}
         hasFeatureAccess={plan.features.reviewBooster}
         hasAutomationAccess={plan.features.reviewBoosterAutomation}
         automationIsExtra={plan.extraFeatures.includes("reviewBoosterAutomation")}

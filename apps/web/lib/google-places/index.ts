@@ -1,5 +1,6 @@
 import type { GoogleReview } from '@louez/types'
 import { env } from '@/env'
+import { type PlaceFailure, toPlaceFailure } from './util.place-failures'
 
 const GOOGLE_PLACES_API_KEY = env.GOOGLE_PLACES_API_KEY
 const QUOTA_OR_BILLING_STATUSES = new Set(['OVER_QUERY_LIMIT', 'OVER_DAILY_LIMIT', 'REQUEST_DENIED'])
@@ -30,7 +31,14 @@ export interface PlaceDetails {
   mapsUrl: string
 }
 
-function logPlacesApiError(context: 'search' | 'details', status?: string, message?: string): void {
+export type PlaceLookup = { details: PlaceDetails } | { details: null; failure: PlaceFailure }
+
+function logPlacesApiError(
+  context: 'search' | 'details',
+  status?: string,
+  message?: string,
+  placeId?: string,
+): void {
   if (status && QUOTA_OR_BILLING_STATUSES.has(status)) {
     console.warn(
       `Google Places ${context} unavailable due to quota/billing limits (${status}). Returning fallback data.`
@@ -38,7 +46,7 @@ function logPlacesApiError(context: 'search' | 'details', status?: string, messa
     return
   }
 
-  console.error('Google Places API error:', status, message)
+  console.error('Google Places API error:', status, message, ...(placeId ? [placeId] : []))
 }
 
 /**
@@ -95,9 +103,16 @@ export async function searchPlaces(query: string): Promise<PlaceSearchResult[]> 
  * Get place details including reviews
  */
 export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | null> {
+  return (await lookupPlaceDetails(placeId)).details
+}
+
+/**
+ * Get place details including reviews, or why Google gave none
+ */
+export async function lookupPlaceDetails(placeId: string): Promise<PlaceLookup> {
   if (!GOOGLE_PLACES_API_KEY) {
     console.error('GOOGLE_PLACES_API_KEY is not configured')
-    return null
+    return { details: null, failure: 'temporary' }
   }
 
   try {
@@ -112,8 +127,8 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
     const data = await response.json()
 
     if (data.status !== 'OK') {
-      logPlacesApiError('details', data.status, data.error_message)
-      return null
+      logPlacesApiError('details', data.status, data.error_message, placeId)
+      return { details: null, failure: toPlaceFailure(data.status) }
     }
 
     const result = data.result
@@ -135,17 +150,19 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
     }))
 
     return {
-      placeId: result.place_id,
-      name: result.name,
-      address: result.formatted_address,
-      rating: result.rating || null,
-      reviewCount: result.user_ratings_total || null,
-      reviews,
-      mapsUrl: result.url || buildMapsUrl(placeId),
+      details: {
+        placeId: result.place_id,
+        name: result.name,
+        address: result.formatted_address,
+        rating: result.rating || null,
+        reviewCount: result.user_ratings_total || null,
+        reviews,
+        mapsUrl: result.url || buildMapsUrl(placeId),
+      },
     }
   } catch (error) {
     console.error('Error fetching Google Place details:', error)
-    return null
+    return { details: null, failure: 'temporary' }
   }
 }
 

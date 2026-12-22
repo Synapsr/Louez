@@ -5440,6 +5440,11 @@
           "linkedTitle": "Uw Google-vermelding is gekoppeld",
           "linkedDescription": "Laatste stap: schakel hieronder e-mail of sms in om reviews te ontvangen."
         },
+        "listingGone": {
+          "title": "Google vindt uw vermelding niet meer",
+          "description": "Ze is mogelijk verwijderd, samengevoegd of opnieuw aangemaakt. Uw beoordeling en reviews worden niet meer bijgewerkt en de link om een review achter te laten werkt mogelijk niet meer.",
+          "action": "Vermelding opnieuw koppelen"
+        },
         "title": "Review Booster",
         "description": "Verzamel meer Google reviews en toon ze in uw winkel",
         "searchPlace": "Uw bedrijf op Google",
