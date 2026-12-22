@@ -88,16 +88,16 @@
     "@louez/types": "workspace:*",
     "@louez/utils": "workspace:*",
     "@louez/validations": "workspace:*",
-    "@orpc/contract": "1.14.14",
-    "@orpc/openapi": "1.14.14",
-    "@orpc/openapi-client": "1.14.14",
-    "@orpc/server": "1.14.14",
-    "@orpc/zod": "1.14.14",
+    "@orpc/contract": "1.17.4",
+    "@orpc/openapi": "1.17.4",
+    "@orpc/openapi-client": "1.17.4",
+    "@orpc/server": "1.17.4",
+    "@orpc/zod": "1.17.4",
     "date-fns": "^4.1.0",
     "date-fns-tz": "^3.2.0",
     "drizzle-orm": "^0.45.2",
     "nanoid": "^5.1.16",
-    "zod": "^4.3.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@louez/config": "workspace:*",

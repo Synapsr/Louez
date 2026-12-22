@@ -24,7 +24,7 @@
     "@t3-oss/env-core": "^0.13.10",
     "nodemailer": "^10.6.1",
     "react-email": "^5.1.1",
-    "zod": "^4.3.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@louez/config": "workspace:*",

@@ -25,14 +25,14 @@
     "@louez/utils": "workspace:*",
     "@modelcontextprotocol/client": "2.4.0",
     "@modelcontextprotocol/server": "2.4.0",
-    "@orpc/server": "1.14.14",
+    "@orpc/server": "1.17.4",
     "drizzle-orm": "^0.45.2",
-    "zod": "^4.3.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@louez/auth": "workspace:*",
     "@louez/config": "workspace:*",
-    "@orpc/client": "1.14.14",
+    "@orpc/client": "1.17.4",
     "@types/node": "^25.3.5",
     "tsx": "^4.21.0",
     "typescript": "catalog:"
