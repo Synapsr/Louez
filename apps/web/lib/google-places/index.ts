@@ -14,11 +14,33 @@ export interface PlaceSearchResult {
   photoUrl?: string
 }
 
+const PHOTO_MAX_WIDTH = 100
+const PHOTO_TIMEOUT_MS = 3000
+/** Where Google serves the photos: the only host the page may show one from (img-src). */
+const PHOTO_HOST = 'lh3.googleusercontent.com'
+
 /**
- * Build a photo URL from a Google Places photo reference
+ * The address of a place's photo that a browser may load. Google's photo
+ * endpoint takes our API key and answers a redirect to the image: the server
+ * follows it, so the key never leaves here. Without one, the page shows its icon.
  */
-function buildPhotoUrl(photoReference: string, maxWidth = 100): string {
-  return `https://maps.googleapis.com/maps/api/place/photo?maxwidth=${maxWidth}&photo_reference=${photoReference}&key=${GOOGLE_PLACES_API_KEY}`
+async function resolvePhotoUrl(photoReference: string, apiKey: string): Promise<string | undefined> {
+  const url = new URL('https://maps.googleapis.com/maps/api/place/photo')
+  url.searchParams.set('maxwidth', String(PHOTO_MAX_WIDTH))
+  url.searchParams.set('photo_reference', photoReference)
+  url.searchParams.set('key', apiKey)
+  try {
+    const response = await fetch(url, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(PHOTO_TIMEOUT_MS),
+    })
+    const location = response.headers.get('location')
+    if (!location || !URL.canParse(location)) return undefined
+    const photo = new URL(location)
+    return photo.protocol === 'https:' && photo.host === PHOTO_HOST ? photo.href : undefined
+  } catch {
+    return undefined
+  }
 }
 
 export interface PlaceDetails {
@@ -76,7 +98,7 @@ export async function searchPlaces(query: string): Promise<PlaceSearchResult[]> 
       return []
     }
 
-    return (data.results || []).slice(0, 5).map((result: {
+    return await Promise.all((data.results || []).slice(0, 5).map(async (result: {
       place_id: string
       name: string
       formatted_address: string
@@ -90,9 +112,9 @@ export async function searchPlaces(query: string): Promise<PlaceSearchResult[]> 
       rating: result.rating,
       reviewCount: result.user_ratings_total,
       photoUrl: result.photos?.[0]?.photo_reference
-        ? buildPhotoUrl(result.photos[0].photo_reference)
+        ? await resolvePhotoUrl(result.photos[0].photo_reference, GOOGLE_PLACES_API_KEY)
         : undefined,
-    }))
+    })))
   } catch (error) {
     console.error('Error searching Google Places:', error)
     return []
