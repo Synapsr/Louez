@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   assertCopiedRows,
   copySignInIdentity,
+  omitGeneratedColumns,
   parseArgs,
   registerIdMap,
   transformDataset,
@@ -260,5 +261,52 @@ test('regenerating IDs remaps new location, promo, variant and downtime referenc
   assert.equal(
     result.rows.reservations?.[0]?.promo_code_id,
     result.rows.promo_codes?.[0]?.id,
+  )
+})
+
+test('copies the features a store has on top of its plan, though their rows have no id', () => {
+  const dataset = {
+    stores: [{ id: 'store' }],
+    store_extra_features: [
+      { store_id: 'store', feature: 'featureA' },
+      { store_id: 'store', feature: 'featureB' },
+    ],
+  }
+  const result = transformDataset(dataset, {
+    scope: 'catalog',
+    sourceStoreId: 'store',
+    targetStoreId: 'copy',
+    targetStoreSlug: 'copy',
+    targetStoreName: 'Copy',
+    ownerUserId: 'owner',
+    idMaps: registerIdMap(dataset, 'store', 'copy'),
+  })
+  const copied = [
+    { store_id: 'copy', feature: 'featureA' },
+    { store_id: 'copy', feature: 'featureB' },
+  ]
+  assert.deepEqual(result.skippedByTable, {})
+  assert.deepEqual(result.rows.store_extra_features, copied)
+
+  assertCopiedRows('store_extra_features', copied, copied.toReversed())
+  assert.throws(() =>
+    assertCopiedRows('store_extra_features', copied, [
+      { store_id: 'copy', feature: 'featureA' },
+      { store_id: 'copy', feature: 'featureC' },
+    ]),
+  )
+})
+
+test('leaves generated columns to the target database, and keeps generated defaults', () => {
+  assert.deepEqual(
+    omitGeneratedColumns(
+      [{ id: 'one', test_store_id: 'store', created_at: 'now' }],
+      [
+        { name: 'id', extra: '' },
+        { name: 'test_store_id', extra: 'VIRTUAL GENERATED' },
+        { name: 'created_at', extra: 'DEFAULT_GENERATED' },
+      ],
+    ),
+    [{ id: 'one', created_at: 'now' }],
   )
 })
