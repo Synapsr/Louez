@@ -21,17 +21,6 @@ export const formatUnitAttributes = (attributes: UnitAttributes | null) => {
   return entries.map(([key, value]) => `${key}: ${value}`).join(' · ');
 };
 
-export const getTranslatedActionError = (
-  error: string,
-  translateError: (key: string) => string,
-) => {
-  if (!error.startsWith('errors.')) {
-    return error;
-  }
-
-  return translateError(error.slice('errors.'.length));
-};
-
 type TranslateError = ((key: string) => string) & {
   has: (key: string) => boolean;
 };

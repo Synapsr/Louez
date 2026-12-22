@@ -55,7 +55,7 @@ mock.module("@louez/auth", {
 // conversations, the AI's answers); only a person's session reports, the
 // input is bounded, and a member is held to the hourly limit on each store.
 // Once sent, a report's rows keep none of it, and deleting the account
-// forgets the rest.
+// forgets the rest. The assistant's conversations are read by their member only.
 
 const OWNER = "rp_owner_user_000001";
 const MEMBER = "rp_member_user_00001";
@@ -236,6 +236,27 @@ describe("AI content reports (database)", { skip: skipWithoutTestDatabase() }, (
     await louezDb.db.delete(louezDb.apiEffects);
     await louezDb.db.delete(louezDb.apiOperations);
     await louezDb.db.delete(louezDb.apiRateLimits);
+  });
+
+  test("a member reads their own conversations with the assistant, in this store only", async () => {
+    const chats = async (context: CallContext) =>
+      (await orpc.call(router.listChats, {}, { context })).chats.map((chat) => chat.id);
+    const messages = (chatId: string, context: CallContext) =>
+      orpc.call(router.getChatMessages, { chatId }, { context });
+
+    assert.deepEqual(await chats(session(MEMBER)), [MEMBER_CHAT]);
+    assert.deepEqual(await chats(session(OWNER)), [OWNER_CHAT]);
+    assert.deepEqual(await chats(session(OWNER, OTHER_STORE)), []);
+
+    const read = await messages(MEMBER_CHAT, session(MEMBER));
+    assert.deepEqual(read.messages.map((message) => message.content).sort(), [
+      "Who rents most?",
+      ANSWER,
+    ]);
+    // A colleague's conversation, and one's own seen from another store.
+    await rejects(messages(OWNER_CHAT, session(MEMBER)), "AI_CHAT_NOT_FOUND");
+    await rejects(messages(OWNER_CHAT, session(OWNER, OTHER_STORE)), "AI_CHAT_NOT_FOUND");
+    await rejects(chats(session(STRANGER)), "NO_STORE_ACCESS");
   });
 
   test("a member's report goes to the outbox: the e-mail carries it, Discord only that it came in", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { Button, toastManager } from "@louez/ui";
@@ -9,9 +9,10 @@ import { ExternalLinkIcon, InfoCircleIcon, WarningIcon } from "@louez/ui/icons";
 import { SettingsSection } from "@/components/dashboard/settings-section";
 
 import type { LegacyStripeAccountView } from "@/lib/stripe/account-migration-core";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { stripeAccountMutations } from "@/lib/queries/stripe-account.queries";
 import { openPendingTab } from "@/lib/utils/util.pending-tab";
 
-import { getLegacyStripeDashboardUrl } from "./actions";
 import { StripeBalanceCard } from "./stripe-balance-card";
 
 interface StripeLegacyAccountCardProps {
@@ -34,7 +35,7 @@ export const StripeLegacyAccountCard = ({
   const t = useTranslations("dashboard.stripeAccountMigration.legacy");
   const tPayments = useTranslations("dashboard.settings.payments");
   const tErrors = useTranslations("errors");
-  const [isOpening, setIsOpening] = useState(false);
+  const dashboard = useMutation(stripeAccountMutations.openLegacyDashboard());
 
   const balances = account.balances?.length
     ? account.balances
@@ -42,22 +43,12 @@ export const StripeLegacyAccountCard = ({
 
   const open = async () => {
     const tab = openPendingTab();
-    setIsOpening(true);
     try {
-      const result = await getLegacyStripeDashboardUrl(account.accountId);
-      if (result.url) tab.go(result.url);
-      else {
-        tab.close();
-        toastManager.add({
-          title: tErrors((result.error ?? "errors.generic").replace("errors.", "")),
-          type: "error",
-        });
-      }
-    } catch {
+      const { url } = await dashboard.mutateAsync({ accountId: account.accountId });
+      tab.go(url);
+    } catch (error) {
       tab.close();
-      toastManager.add({ title: tErrors("generic"), type: "error" });
-    } finally {
-      setIsOpening(false);
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
     }
   };
 
@@ -86,7 +77,7 @@ export const StripeLegacyAccountCard = ({
             </p>
           )}
           {!account.shared && account.dashboardKind !== "none" && (
-            <Button variant="outline" onClick={open} isPending={isOpening}>
+            <Button variant="outline" onClick={open} isPending={dashboard.isPending}>
               <ExternalLinkIcon data-slot="icon" />
               {account.dashboardKind === "express" ? t("open") : tPayments("openDashboard")}
             </Button>

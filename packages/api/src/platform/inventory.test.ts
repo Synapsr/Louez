@@ -37,78 +37,37 @@ const stripLeadingTrivia = (source: string): string => {
 const isServerModule = (source: string): boolean =>
   /^(['"])use server\1/.test(stripLeadingTrivia(source));
 
-/** Every runtime export: in a `"use server"` module, each one is a callable action. */
-const exportedNames = (source: string): string[] => {
-  const names = new Set<string>();
-  for (const match of source.matchAll(/^export\s+(?:async\s+)?function\s*\*?\s*(\w+)/gm)) {
-    names.add(match[1] ?? "");
-  }
-  for (const match of source.matchAll(/^export\s+(?:const|let|var)\s+(\w+)/gm)) {
-    names.add(match[1] ?? "");
-  }
-  for (const match of source.matchAll(/^export\s+(?!type\b)\{([^}]*)\}/gm)) {
-    for (const part of (match[1] ?? "").split(",")) {
-      const spec = part.trim();
-      if (!spec || spec.startsWith("type ")) continue;
-      names.add(
-        spec
-          .split(/\s+as\s+/)
-          .pop()
-          ?.trim() ?? "",
-      );
-    }
-  }
-  if (/^export\s+default\b/m.test(source)) names.add("default");
-  names.delete("");
-  return [...names];
-};
-
 const serverModules = listSourceFiles(webRoot)
   .map((file) => ({ file, source: readFileSync(file, "utf8") }))
   .filter(({ source }) => isServerModule(source))
-  .map(({ file, source }) => ({
-    path: relative(repoRoot, file).split("\\").join("/"),
-    exports: exportedNames(source),
-  }));
+  .map(({ file }) => relative(repoRoot, file).split("\\").join("/"));
 
 const allSources = capabilities.flatMap((capability) =>
   capability.sources.map((source) => ({ id: capability.id, ...source })),
 );
 
-test("finds the dashboard's server modules", () => {
+const STOREFRONT_ROOT = "apps/web/app/(storefront)/";
+
+test("finds the storefront's server modules", () => {
   // Guards the scanner itself: a broken directive check would pass everything.
-  assert.ok(serverModules.length >= 40, `only ${serverModules.length} "use server" modules found`);
+  assert.ok(serverModules.length >= 10, `only ${serverModules.length} "use server" modules found`);
 });
 
-test('every "use server" export is in the inventory', () => {
-  const outOfScope = new Set<string>(outOfScopeServerModules.map((module) => module.path));
-  const inventoried = new Set(
-    allSources
-      .filter((source) => source.kind === "server-action")
-      .map((source) => `${source.path}#${source.name}`),
+test("only the storefront has server actions: a dashboard action is a procedure", () => {
+  // A server action's id changes when its file moves or its arguments change,
+  // and a tab opened before the deploy then loses what the user typed.
+  assert.deepEqual(
+    serverModules.filter((path) => !path.startsWith(STOREFRONT_ROOT)),
+    [],
+    "Write a procedure instead (docs/architecture/api-and-agents.md)",
   );
-
-  const missing = serverModules
-    .filter((module) => !outOfScope.has(module.path))
-    .flatMap((module) => module.exports.map((name) => `${module.path}#${name}`))
-    .filter((key) => !inventoried.has(key));
-
-  assert.deepEqual(missing, [], `Add these exports to packages/api/src/platform/inventory.ts`);
 });
 
-test("server-action sources and out-of-scope modules point at real exports", () => {
-  const modules = new Map(serverModules.map((module) => [module.path, new Set(module.exports)]));
-
-  const stale = allSources
-    .filter((source) => source.kind === "server-action")
-    .filter((source) => !modules.get(source.path)?.has(source.name))
-    .map((source) => `${source.id}: ${source.path}#${source.name}`);
-  assert.deepEqual(stale, [], 'Server-action sources that are not a "use server" export');
-
-  const notServer = outOfScopeServerModules
-    .filter((module) => !modules.has(module.path))
-    .map((module) => module.path);
-  assert.deepEqual(notServer, [], 'Out-of-scope modules that are not "use server" modules');
+test("the storefront's server modules are the ones listed", () => {
+  assert.deepEqual(
+    [...serverModules].sort(),
+    outOfScopeServerModules.map((module) => module.path).sort(),
+  );
 });
 
 test("capability ids are unique", () => {
@@ -146,12 +105,12 @@ test("every source file exists and names something in it", () => {
   assert.deepEqual(missingNames, [], "Sources whose name is not in the file");
 });
 
-test("a migrated capability has no server action or hand-written MCP tool left", () => {
+test("a migrated capability has no hand-written MCP tool left", () => {
   const legacy = capabilities
     .filter((capability) => "migrated" in capability && capability.migrated)
     .flatMap((capability) =>
       capability.sources
-        .filter((source) => source.kind === "server-action" || source.kind === "mcp-tool")
+        .filter((source) => source.kind === "mcp-tool")
         .map((source) => `${capability.id}: ${source.kind} ${source.name}`),
     );
   assert.deepEqual(legacy, []);

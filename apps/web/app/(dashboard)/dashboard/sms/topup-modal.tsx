@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 import { CreditCard, Sparkles, X, ArrowRight } from "lucide-react";
@@ -30,6 +31,8 @@ import { cn } from "@louez/utils";
 
 import { InfoCallout } from "@/components/dashboard/info-callout";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { apiErrorCode, apiErrorKey } from "@/lib/orpc/errors";
+import { smsMutations } from "@/lib/queries/sms.queries";
 import { ULTRA_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
 import {
   SMS_TOPUP_PACKAGES,
@@ -37,7 +40,6 @@ import {
   ULTRA_INCLUDED_SMS,
 } from "@/lib/sms/sms-topup.constants";
 
-import { createTopupCheckout } from "./actions";
 import { BillingFillIcon } from "@louez/ui/icons/fill";
 
 interface TopupModalProps {
@@ -50,10 +52,11 @@ interface TopupModalProps {
 export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupModalProps) {
   const t = useTranslations("dashboard.sms.topup");
   const tCommon = useTranslations("common");
+  const tErrors = useTranslations("errors");
   const locale = useLocale();
   const [selectedPackage, setSelectedPackage] = useState<number>(100);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const checkout = useMutation(smsMutations.createTopupCheckout());
+  const loading = checkout.isPending;
   const [showUpsell, setShowUpsell] = useState(true);
 
   const priceEuros = priceCents / 100;
@@ -63,24 +66,22 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
       ? "Pay as you go"
       : planSlug.charAt(0).toUpperCase() + planSlug.slice(1);
 
-  const handlePurchase = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const result = await createTopupCheckout(selectedPackage, locale);
-
-      if (result.success && result.url) {
-        window.location.href = result.url;
-      } else {
-        setError(result.error || t("errors.generic"));
-      }
-    } catch {
-      setError(t("errors.generic"));
-    } finally {
-      setLoading(false);
-    }
+  const errorText = (failure: Error) => {
+    if (apiErrorCode(failure) === "SMS_TOPUP_NOT_AVAILABLE") return t("errors.notEligible");
+    const key = apiErrorKey(failure);
+    return key && tErrors.has(key) ? tErrors(key) : t("errors.generic");
   };
+  const error = checkout.error ? errorText(checkout.error) : null;
+
+  const handlePurchase = () =>
+    checkout.mutate(
+      { quantity: selectedPackage, locale },
+      {
+        onSuccess: ({ url }) => {
+          window.location.href = url;
+        },
+      },
+    );
 
   const formatPrice = (cents: number) => {
     return (cents / 100).toFixed(2).replace(".", ",") + "€";

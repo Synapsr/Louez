@@ -1,16 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useImperativeHandle, useState, useTransition } from "react";
+import { useImperativeHandle } from "react";
 import type { Ref } from "react";
 
+import { useQuery } from "@tanstack/react-query";
 import { MessageSquare, PenSquare, Plus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
+import type { ChatSummary } from "@louez/api/contracts/ai";
 import { Button, Skeleton } from "@louez/ui";
 import { cn } from "@louez/utils";
 
-import { listChats, type ChatSummary } from "@/app/(dashboard)/dashboard/ai-chat-actions";
 import { clockTimeOptions } from "@/lib/i18n/clock-time";
+import { aiQueries } from "@/lib/queries/ai.queries";
 
 import { activityDay, isDefaultChatTitle } from "./util.chat-activity";
 
@@ -80,25 +82,12 @@ export const ChatHistory = ({
   const t = useTranslations("dashboard.aiChat");
   const format = useFormatter();
   const locale = useLocale();
-  const [chats, setChats] = useState<ChatSummary[]>([]);
-  const [isPending, startTransition] = useTransition();
-
-  const fetchChats = useCallback(() => {
-    startTransition(async () => {
-      const result = await listChats();
-      if (result.chats) {
-        setChats(result.chats);
-      }
-    });
-  }, []);
+  // Read each time the panel opens.
+  const { data, isFetching, refetch } = useQuery({ ...aiQueries.chats(), enabled: open });
+  const chats = data?.chats ?? [];
 
   // Expose refresh to parent
-  useImperativeHandle(ref, () => ({ refresh: fetchChats }), [fetchChats]);
-
-  // Read each time the panel opens.
-  useEffect(() => {
-    if (open) fetchChats();
-  }, [open, fetchChats]);
+  useImperativeHandle(ref, () => ({ refresh: () => void refetch() }), [refetch]);
 
   const now = new Date();
   // The last activity: the time on recent days, the date further back.
@@ -155,7 +144,7 @@ export const ChatHistory = ({
 
       {/* List */}
       <div className="flex-1 overflow-y-auto px-m pb-l">
-        {isPending && chats.length === 0 ? (
+        {isFetching && chats.length === 0 ? (
           <div className="space-y-xs px-xs pt-xs">
             {Array.from({ length: 4 }, (_, index) => (
               <Skeleton key={index} className="h-9 corner-l" />

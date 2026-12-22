@@ -9,15 +9,10 @@ import { z } from "zod";
 
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@louez/auth/password-policy";
 
-import {
-  createAuthMutationError,
-  getMutationAuthCode,
-  resolveAuthErrorMessage,
-} from "@/lib/utils/util.auth-error";
+import { accountMutations } from "@/lib/queries/account.queries";
+import { getPasswordErrorCode, resolveAuthErrorMessage } from "@/lib/utils/util.auth-error";
 
 import { useAppForm } from "@/hooks/form/form";
-
-import { setPassword } from "./password-actions";
 
 interface UseSetPasswordFormParams {
   onSuccess: () => void;
@@ -27,14 +22,7 @@ export const useSetPasswordForm = ({ onSuccess }: UseSetPasswordFormParams) => {
   const t = useTranslations("auth");
   const [rootError, setRootError] = useState<string | null>(null);
 
-  const mutation = useMutation({
-    mutationFn: async (newPassword: string) => {
-      const result = await setPassword({ newPassword });
-      if (!result.success) {
-        throw createAuthMutationError(result.code);
-      }
-    },
-  });
+  const mutation = useMutation(accountMutations.setPassword());
 
   const schema = useMemo(
     () =>
@@ -57,10 +45,10 @@ export const useSetPasswordForm = ({ onSuccess }: UseSetPasswordFormParams) => {
     onSubmit: async ({ value }) => {
       setRootError(null);
       try {
-        await mutation.mutateAsync(value.newPassword);
+        await mutation.mutateAsync(value);
         onSuccess();
       } catch (error) {
-        setRootError(resolveAuthErrorMessage(t, getMutationAuthCode(error)));
+        setRootError(resolveAuthErrorMessage(t, getPasswordErrorCode(error)));
       }
     },
   });

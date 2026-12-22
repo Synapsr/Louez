@@ -6,13 +6,13 @@ import { useRouter } from "next/navigation";
 
 import { Button, Card, CardContent, toastManager } from "@louez/ui";
 import { IconTile } from "@louez/ui/components/icon-tile";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { invalidateReservationDetail } from "@/lib/orpc/invalidation";
+import { inspectionsMutations } from "@/lib/queries/inspections.queries";
 
-import { completeInspection, signInspection } from "../../actions";
 import { SignaturePad } from "./signature-pad";
 
 interface InspectionDraftFinishProps {
@@ -44,6 +44,8 @@ export const InspectionDraftFinish = ({
   const t = useTranslations("dashboard.settings.inspection");
   const router = useRouter();
   const queryClient = useQueryClient();
+  const complete = useMutation(inspectionsMutations.complete());
+  const sign = useMutation(inspectionsMutations.sign());
   const [signature, setSignature] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
@@ -51,16 +53,15 @@ export const InspectionDraftFinish = ({
     if (requireSignature && !signature) return;
     setIsPending(true);
     try {
-      const completed = await completeInspection(inspectionId, {
+      await complete.mutateAsync({
+        inspectionId,
         notes,
         hasDamage,
         damageDescription,
         estimatedDamageCost: null,
       });
-      if (completed.error) throw new Error(completed.error);
       if (requireSignature && signature) {
-        const signed = await signInspection(inspectionId, { customerSignature: signature });
-        if (signed.error) throw new Error(signed.error);
+        await sign.mutateAsync({ inspectionId, customerSignature: signature });
       }
       toastManager.add({ title: t("wizard.inspectionComplete"), type: "success" });
       await invalidateReservationDetail(queryClient, reservationId);

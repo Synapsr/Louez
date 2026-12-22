@@ -14,12 +14,37 @@ test("the billing card and the plan offer are refused, by path and by capability
   assert.equal(isRefusedInNativeApp(["dashboard", "billing", "startCardSetup"]), true);
   assert.equal(isRefusedInNativeApp(["dashboard", "billing", "startPlanOffer"]), true);
   assert.equal(isRefusedInNativeApp(["v1", "anything"], "billing.startPlanOffer"), true);
+  assert.equal(isRefusedInNativeApp(["dashboard", "billing", "openCardSetup"]), true);
+  for (const name of [
+    "createCheckout",
+    "changePlan",
+    "openCustomerPortal",
+    "openBillingPortal",
+    "switchToPayAsYouGo",
+    "reactivate",
+  ]) {
+    assert.equal(isRefusedInNativeApp(["dashboard", "subscriptions", name]), true, name);
+  }
+});
+
+test("AI credits and a rented number are refused, a number the store owns is linked", () => {
+  for (const name of [
+    "createCreditTopupCheckout",
+    "updateCreditsAutoTopup",
+    "provisionVoiceNumber",
+  ]) {
+    assert.equal(isRefusedInNativeApp(["dashboard", "ai", name]), true, name);
+    assert.equal(isRefusedInNativeApp(["v1", "anything"], `ai.${name}`), true, name);
+  }
+  assert.equal(isRefusedInNativeApp(["dashboard", "ai", "linkVoiceNumber"]), false);
 });
 
 test("reading the billing and the store's daily work stay allowed", () => {
   assert.equal(isRefusedInNativeApp(["dashboard", "billing", "getStatus"]), false);
   assert.equal(isRefusedInNativeApp(["dashboard", "reservations", "updateStatus"]), false);
   assert.equal(isRefusedInNativeApp(["dashboard", "payments", "startStripeOnboarding"]), false);
+  assert.equal(isRefusedInNativeApp(["dashboard", "stripeAccount", "openOnboarding"]), false);
+  assert.equal(isRefusedInNativeApp(["dashboard", "subscriptions", "cancel"]), false);
 });
 
 test("of the handoffs, only the billing card is refused", () => {

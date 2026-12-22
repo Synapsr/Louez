@@ -17,13 +17,35 @@ import type { HandoffKind } from "../contracts/handoffs";
 /** Procedures by router path, matched on the end of the full path (as demo-store-policy.ts). */
 export const NATIVE_APP_REFUSED_PROCEDURES: readonly string[] = [
   "billing.startCardSetup",
+  "billing.openCardSetup",
   "billing.startPlanOffer",
+  "subscriptions.createCheckout",
+  "subscriptions.changePlan",
+  "subscriptions.openCustomerPortal",
+  "subscriptions.openBillingPortal",
+  "subscriptions.switchToPayAsYouGo",
+  "subscriptions.reactivate",
+  "sms.createTopupCheckout",
+  "ai.createCreditTopupCheckout",
+  "ai.updateCreditsAutoTopup",
+  // A rented number is paid in credits every month. Linking one the store owns stays open.
+  "ai.provisionVoiceNumber",
 ];
 
 /** The same refusals by capability (`meta.capability` of a store procedure). */
 export const NATIVE_APP_REFUSED_CAPABILITIES: readonly string[] = [
   "billing.startCardSetup",
   "billing.startPlanOffer",
+  "billing.createCheckout",
+  "billing.changePlan",
+  "billing.openCustomerPortal",
+  "billing.openBillingPortal",
+  "billing.switchToPayAsYouGo",
+  "billing.reactivateSubscription",
+  "sms.createTopupCheckout",
+  "ai.createCreditTopupCheckout",
+  "ai.updateCreditsAutoTopup",
+  "ai.provisionVoiceNumber",
 ];
 
 /** Mirrors `parseLouezAppUserAgent` (apps/web lib/native/protocol.ts). */

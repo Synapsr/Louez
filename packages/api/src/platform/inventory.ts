@@ -1,12 +1,12 @@
 /**
  * Every capability a signed-in store user has in the dashboard and the
- * onboarding, and where it lives today: `"use server"` exports, route
- * handlers, oRPC procedures, hand-written MCP tools. Each one is mapped to the
+ * onboarding, and where it lives today: oRPC procedures, route handlers,
+ * hand-written MCP tools. Each one is mapped to the
  * lot that turns it into a procedure, to a handoff (a flow the agent can only
  * start with a link), or to a justified exclusion.
  *
  * This list, not file names, says when "everything" is migrated. The test next
- * to it fails when a `"use server"` export is missing here. Data only: nothing
+ * to it refuses a server action outside the storefront. Data only: nothing
  * here may import from the app.
  */
 
@@ -57,7 +57,7 @@ export type CapabilityHandoff =
   | "customer-link"
   | "browser-auth";
 
-export type CapabilitySourceKind = "server-action" | "route" | "orpc" | "mcp-tool";
+export type CapabilitySourceKind = "route" | "orpc" | "mcp-tool";
 
 export interface CapabilitySource {
   kind: CapabilitySourceKind;
@@ -85,8 +85,8 @@ export interface Capability {
   /** `["session"]`: never callable by an agent (no privilege escalation, plan section 2). */
   actors?: readonly ["session"];
   /**
-   * Served by exposed procedures on every transport: no server action or
-   * hand-written MCP tool is left (a route may remain for the browser, such
+   * Served by exposed procedures on every transport: no hand-written
+   * MCP tool is left (a route may remain for the browser, such
    * as the file upload route). The tests hold it to that.
    */
   migrated?: true;
@@ -102,52 +102,9 @@ export interface OutOfScopeServerModule {
 // Source paths
 // ---------------------------------------------------------------------------
 
-const DASH = "apps/web/app/(dashboard)/dashboard";
-const ONBOARDING = "apps/web/app/(dashboard)/onboarding";
 const ROUTERS = "packages/api/src/routers/dashboard";
 const TOOLS = "packages/mcp/src/tools";
 const API = "apps/web/app/api";
-
-const SA = {
-  passwordAlert:
-    "apps/web/app/(dashboard)/(account-security)/dashboard/account/password-alert/actions.ts",
-  account: `${DASH}/account/actions.ts`,
-  password: `${DASH}/account/password-actions.ts`,
-  dashboard: `${DASH}/actions.ts`,
-  aiAdvisor: `${DASH}/ai-assistant/actions.ts`,
-  aiCredits: `${DASH}/ai-assistant/credit-actions.ts`,
-  aiPhone: `${DASH}/ai-assistant/phone-actions.ts`,
-  voice: `${DASH}/ai-assistant/voice-provisioning-actions.ts`,
-  aiChat: `${DASH}/ai-chat-actions.ts`,
-  customers: `${DASH}/customers/actions.ts`,
-  product: `${DASH}/products/[id]/actions.ts`,
-  purchaseInvoices: `${DASH}/purchase-invoices/actions.ts`,
-  referrals: `${DASH}/referrals/actions.ts`,
-  inspection: `${DASH}/reservations/[id]/inspection/actions.ts`,
-  reservations: `${DASH}/reservations/actions.ts`,
-  calendar: `${DASH}/reservations/calendar/actions.ts`,
-  dateChange: `${DASH}/reservations/date-change-actions.ts`,
-  admin: `${DASH}/settings/admin/actions.ts`,
-  billing: `${DASH}/settings/billing/actions.ts`,
-  delivery: `${DASH}/settings/delivery/actions.ts`,
-  hours: `${DASH}/settings/hours/actions.ts`,
-  inspectionSettings: `${DASH}/settings/inspections/actions.ts`,
-  integrations: `${DASH}/settings/integrations/actions.ts`,
-  requestIntegration: `${DASH}/settings/integrations/request-integration-action.ts`,
-  invoicing: `${DASH}/settings/invoicing/actions.ts`,
-  marketplace: `${DASH}/settings/marketplace/actions.ts`,
-  notifications: `${DASH}/settings/notifications/actions.ts`,
-  payments: `${DASH}/settings/payments/actions.ts`,
-  promoCodes: `${DASH}/settings/promo-codes/actions.ts`,
-  reviewBooster: `${DASH}/settings/review-booster/actions.ts`,
-  taxes: `${DASH}/settings/taxes/actions.ts`,
-  sms: `${DASH}/sms/actions.ts`,
-  subscription: `${DASH}/subscription/actions.ts`,
-  whatsNew: `${DASH}/whats-new/actions.ts`,
-  onboardingProfile: `${ONBOARDING}/profile-actions.ts`,
-  reeent: `${ONBOARDING}/reeent/actions.ts`,
-  invoices: "apps/web/lib/invoicing/actions.ts",
-} as const;
 
 const ROUTE = {
   handoffReturn: "apps/web/app/handoffs/return/[id]/[state]/route.ts",
@@ -195,9 +152,18 @@ const ORPC = {
   search: `${ROUTERS}/search.ts`,
   settings: `${ROUTERS}/settings.ts`,
   stores: `${ROUTERS}/stores.ts`,
+  stripeAccount: `${ROUTERS}/stripe-account.ts`,
+  subscriptions: `${ROUTERS}/subscriptions.ts`,
   team: `${ROUTERS}/team.ts`,
   testReservations: `${ROUTERS}/test-reservations.ts`,
   visibility: `${ROUTERS}/visibility.ts`,
+  inspections: `${ROUTERS}/inspections.ts`,
+  marketplace: `${ROUTERS}/marketplace.ts`,
+  platformAdmin: `${ROUTERS}/platform-admin.ts`,
+  promoCodes: `${ROUTERS}/promo-codes.ts`,
+  purchaseInvoices: `${ROUTERS}/purchase-invoices.ts`,
+  reviewBooster: `${ROUTERS}/review-booster.ts`,
+  sms: `${ROUTERS}/sms.ts`,
 } as const;
 
 const MCP = {
@@ -206,11 +172,6 @@ const MCP = {
   payments: `${TOOLS}/payments.ts`,
 } as const;
 
-const action = (path: string, name: string): CapabilitySource => ({
-  kind: "server-action",
-  path,
-  name,
-});
 const route = (path: string, name: string): CapabilitySource => ({ kind: "route", path, name });
 const procedure = (router: keyof typeof ORPC, name: string): CapabilitySource => ({
   kind: "orpc",
@@ -449,39 +410,21 @@ export const capabilities = [
   {
     id: "reservations.checkAvailability",
     sources: [
-      action(SA.reservations, "getManualReservationAvailability"),
+      procedure("reservations", "checkAvailability"),
       tool(MCP.calendar, "check_availability"),
     ],
     kind: "read",
     plan: { lot: "2b" },
   },
   {
-    id: "reservations.listCustomerOptions",
-    sources: [action(SA.reservations, "getStoreCustomers")],
-    kind: "read",
-    plan: { lot: "2b" },
-  },
-  {
-    id: "reservations.listProductOptions",
-    sources: [action(SA.reservations, "getStoreProducts")],
-    kind: "read",
-    plan: { lot: "2b" },
-  },
-  {
     id: "reservations.previewManualInsuranceQuote",
-    sources: [
-      action(SA.reservations, "previewManualReservationTulipQuote"),
-      procedure("reservations", "previewManualTulipQuote"),
-    ],
+    sources: [procedure("reservations", "previewManualTulipQuote")],
     kind: "read",
     plan: { lot: "2b" },
   },
   {
     id: "reservations.createManual",
-    sources: [
-      action(SA.reservations, "createManualReservation"),
-      procedure("reservations", "createManualReservation"),
-    ],
+    sources: [procedure("reservations", "createManualReservation")],
     kind: "write",
     plan: { lot: "2b" },
   },
@@ -493,17 +436,13 @@ export const capabilities = [
   },
   {
     id: "reservations.previewInsuranceQuote",
-    sources: [
-      action(SA.reservations, "previewReservationTulipQuote"),
-      procedure("reservations", "previewTulipQuote"),
-    ],
+    sources: [procedure("reservations", "previewTulipQuote")],
     kind: "read",
     plan: { lot: "2b" },
   },
   {
     id: "reservations.update",
     sources: [
-      action(SA.reservations, "updateReservation"),
       procedure("reservations", "updateReservation"),
       // The dates alone, for every transport (docs/domain/reservation-changes.md, slice 12a).
       procedure("reservations", "update"),
@@ -532,16 +471,13 @@ export const capabilities = [
   },
   {
     id: "reservations.rejectReturnDateChange",
-    sources: [action(SA.dateChange, "rejectReturnDateChange")],
+    sources: [procedure("reservations", "rejectReturnDateChange")],
     kind: "write",
     plan: { lot: "2b" },
   },
   {
     id: "reservations.sendModificationEmail",
-    sources: [
-      action(SA.reservations, "sendReservationModificationEmail"),
-      procedure("reservations", "sendModificationEmail"),
-    ],
+    sources: [procedure("reservations", "sendModificationEmail")],
     kind: "write",
     sensitive: "send",
     plan: { lot: "2b" },
@@ -562,20 +498,13 @@ export const capabilities = [
   },
   {
     id: "reservations.getPaymentMethod",
-    sources: [
-      action(SA.reservations, "getReservationPaymentMethod"),
-      procedure("reservations", "getPaymentMethod"),
-    ],
+    sources: [procedure("reservations", "getPaymentMethod")],
     kind: "read",
     plan: { lot: "2c" },
   },
   {
     id: "reservations.recordPayment",
-    sources: [
-      action(SA.reservations, "recordPayment"),
-      procedure("reservations", "recordPayment"),
-      procedure("payments", "record"),
-    ],
+    sources: [procedure("reservations", "recordPayment"), procedure("payments", "record")],
     kind: "write",
     sensitive: "money",
     plan: { lot: "2c" },
@@ -583,7 +512,6 @@ export const capabilities = [
   {
     id: "reservations.refundManualPayment",
     sources: [
-      action(SA.reservations, "refundManualPayment"),
       procedure("reservations", "refundManualPayment"),
       procedure("payments", "recordRefund"),
     ],
@@ -605,11 +533,7 @@ export const capabilities = [
   },
   {
     id: "reservations.deletePayment",
-    sources: [
-      action(SA.reservations, "deletePayment"),
-      procedure("reservations", "deletePayment"),
-      procedure("payments", "delete"),
-    ],
+    sources: [procedure("reservations", "deletePayment"), procedure("payments", "delete")],
     kind: "write",
     sensitive: "destructive",
     plan: { lot: "2c" },
@@ -625,7 +549,6 @@ export const capabilities = [
   {
     id: "reservations.returnDeposit",
     sources: [
-      action(SA.reservations, "returnDeposit"),
       procedure("reservations", "returnDeposit"),
       procedure("payments", "recordDepositReturn"),
     ],
@@ -635,37 +558,28 @@ export const capabilities = [
   },
   {
     id: "reservations.recordDamage",
-    sources: [action(SA.reservations, "recordDamage"), procedure("reservations", "recordDamage")],
+    sources: [procedure("reservations", "recordDamage")],
     kind: "write",
     sensitive: "money",
     plan: { lot: "2c" },
   },
   {
     id: "reservations.createDepositHold",
-    sources: [
-      action(SA.reservations, "createDepositHold"),
-      procedure("reservations", "createDepositHold"),
-    ],
+    sources: [procedure("reservations", "createDepositHold")],
     kind: "write",
     sensitive: "money",
     plan: { lot: "2c" },
   },
   {
     id: "reservations.captureDepositHold",
-    sources: [
-      action(SA.reservations, "captureDepositHold"),
-      procedure("reservations", "captureDepositHold"),
-    ],
+    sources: [procedure("reservations", "captureDepositHold")],
     kind: "write",
     sensitive: "money",
     plan: { lot: "2c" },
   },
   {
     id: "reservations.releaseDepositHold",
-    sources: [
-      action(SA.reservations, "releaseDepositHold"),
-      procedure("reservations", "releaseDepositHold"),
-    ],
+    sources: [procedure("reservations", "releaseDepositHold")],
     kind: "write",
     sensitive: "money",
     plan: { lot: "2c" },
@@ -682,10 +596,7 @@ export const capabilities = [
   },
   {
     id: "reservations.requestPayment",
-    sources: [
-      action(SA.reservations, "requestPayment"),
-      procedure("reservations", "requestPayment"),
-    ],
+    sources: [procedure("reservations", "requestPayment")],
     kind: "write",
     sensitive: "send",
     plan: { lot: "2c" },
@@ -694,51 +605,33 @@ export const capabilities = [
   // --- Customer communication (2d) ---------------------------------------
   {
     id: "reservations.getEmailRenderContext",
-    sources: [
-      action(SA.reservations, "getManualEmailRenderContext"),
-      procedure("reservations", "getEmailRenderContext"),
-    ],
+    sources: [procedure("reservations", "getEmailRenderContext")],
     kind: "read",
     plan: { lot: "2d" },
   },
   {
     id: "reservations.sendEmail",
-    sources: [
-      action(SA.reservations, "sendReservationEmail"),
-      procedure("reservations", "sendReservationEmail"),
-    ],
+    sources: [procedure("reservations", "sendReservationEmail")],
     kind: "write",
     sensitive: "send",
     plan: { lot: "2d" },
   },
   {
     id: "reservations.generateAccessUrl",
-    sources: [action(SA.reservations, "generateAccessUrl")],
+    sources: [procedure("reservations", "generateAccessUrl")],
     kind: "write",
     plan: { lot: "2d" },
   },
   {
     id: "reservations.sendAccessLink",
-    sources: [
-      action(SA.reservations, "sendAccessLink"),
-      procedure("reservations", "sendAccessLink"),
-    ],
+    sources: [procedure("reservations", "sendAccessLink")],
     kind: "write",
     sensitive: "send",
     plan: { lot: "2d" },
   },
   {
-    id: "reservations.checkSmsConfigured",
-    sources: [action(SA.reservations, "checkSmsConfigured")],
-    kind: "read",
-    plan: { lot: "2d" },
-  },
-  {
     id: "reservations.sendAccessLinkBySms",
-    sources: [
-      action(SA.reservations, "sendAccessLinkBySms"),
-      procedure("reservations", "sendAccessLinkBySms"),
-    ],
+    sources: [procedure("reservations", "sendAccessLinkBySms")],
     kind: "write",
     sensitive: "send",
     plan: { lot: "2d" },
@@ -759,25 +652,19 @@ export const capabilities = [
   // --- Units, inspections, documents (2e) --------------------------------
   {
     id: "reservations.listAvailableUnits",
-    sources: [
-      action(SA.reservations, "getAvailableUnitsForReservationItem"),
-      procedure("reservations", "getAvailableUnitsForItem"),
-    ],
+    sources: [procedure("reservations", "getAvailableUnitsForItem")],
     kind: "read",
     plan: { lot: "2e" },
   },
   {
     id: "reservations.assignUnits",
-    sources: [
-      action(SA.reservations, "assignUnitsToReservationItem"),
-      procedure("reservations", "assignUnitsToItem"),
-    ],
+    sources: [procedure("reservations", "assignUnitsToItem")],
     kind: "write",
     plan: { lot: "2e" },
   },
   {
     id: "reservations.reassignItemUnit",
-    sources: [action(SA.product, "reassignReservationItemUnit")],
+    sources: [procedure("reservations", "reassignItemUnit")],
     kind: "write",
     plan: { lot: "2e" },
   },
@@ -795,13 +682,13 @@ export const capabilities = [
   },
   {
     id: "reservations.generateInvoice",
-    sources: [action(SA.invoices, "generateInvoiceForReservation")],
+    sources: [procedure("reservations", "generateInvoice")],
     kind: "write",
     plan: { lot: "2e" },
   },
   {
     id: "reservations.recheckInvoiceTransmission",
-    sources: [action(SA.invoices, "recheckInvoiceTransmission")],
+    sources: [procedure("reservations", "recheckInvoiceTransmission")],
     kind: "write",
     plan: { lot: "2e" },
   },
@@ -812,20 +699,8 @@ export const capabilities = [
     plan: { lot: "2e" },
   },
   {
-    id: "inspections.listForReservation",
-    sources: [action(SA.inspection, "getReservationInspections")],
-    kind: "read",
-    plan: { lot: "2e" },
-  },
-  {
-    id: "inspections.get",
-    sources: [action(SA.inspection, "getInspection")],
-    kind: "read",
-    plan: { lot: "2e" },
-  },
-  {
     id: "inspections.create",
-    sources: [action(SA.inspection, "createInspection")],
+    sources: [procedure("inspections", "create")],
     kind: "write",
     plan: { lot: "2e" },
   },
@@ -836,22 +711,15 @@ export const capabilities = [
     plan: { lot: "2e" },
   },
   {
-    id: "inspections.deletePhoto",
-    sources: [action(SA.inspection, "deleteInspectionPhoto")],
-    kind: "write",
-    sensitive: "destructive",
-    plan: { lot: "2e" },
-  },
-  {
     id: "inspections.complete",
-    sources: [action(SA.inspection, "completeInspection")],
+    sources: [procedure("inspections", "complete")],
     kind: "write",
     plan: { lot: "2e" },
   },
   {
     // The customer's signature: only the customer gives it, through a link.
     id: "inspections.sign",
-    sources: [action(SA.inspection, "signInspection")],
+    sources: [procedure("inspections", "sign")],
     kind: "write",
     plan: { handoff: "customer-link", lot: "2e" },
   },
@@ -1254,25 +1122,25 @@ export const capabilities = [
   },
   {
     id: "customers.create",
-    sources: [action(SA.customers, "createCustomer"), tool(MCP.customers, "create_customer")],
+    sources: [procedure("customers", "create"), tool(MCP.customers, "create_customer")],
     kind: "write",
     plan: { lot: "4" },
   },
   {
     id: "customers.update",
-    sources: [action(SA.customers, "updateCustomer"), tool(MCP.customers, "update_customer")],
+    sources: [procedure("customers", "update"), tool(MCP.customers, "update_customer")],
     kind: "write",
     plan: { lot: "4" },
   },
   {
     id: "customers.updateNotes",
-    sources: [action(SA.customers, "updateCustomerNotes")],
+    sources: [procedure("customers", "updateNotes")],
     kind: "write",
     plan: { lot: "4" },
   },
   {
     id: "customers.delete",
-    sources: [action(SA.customers, "deleteCustomer")],
+    sources: [procedure("customers", "delete")],
     kind: "write",
     sensitive: "destructive",
     plan: { lot: "4" },
@@ -1472,7 +1340,7 @@ export const capabilities = [
   },
   {
     id: "settings.updateInspections",
-    sources: [action(SA.inspectionSettings, "updateInspectionSettings")],
+    sources: [procedure("inspections", "updateSettings")],
     kind: "write",
     plan: { lot: "6" },
   },
@@ -1502,16 +1370,10 @@ export const capabilities = [
   },
   {
     id: "settings.resetInvoicingSetup",
-    sources: [action(SA.invoicing, "resetInvoicingSetupForDev")],
+    sources: [procedure("settings", "resetInvoicingSetup")],
     kind: "write",
     sensitive: "destructive",
     plan: { exclude: "Development-only reset of the invoicing setup, refused in production" },
-  },
-  {
-    id: "settings.getNotifications",
-    sources: [action(SA.notifications, "getNotificationSettings")],
-    kind: "read",
-    plan: { lot: "6" },
   },
   {
     id: "settings.updateNotificationPreference",
@@ -1547,19 +1409,19 @@ export const capabilities = [
   },
   {
     id: "settings.updateDiscordWebhook",
-    sources: [action(SA.notifications, "updateDiscordWebhook")],
+    sources: [procedure("notifications", "updateDiscordWebhook")],
     kind: "write",
     plan: { lot: "6" },
   },
   {
     id: "settings.testDiscordWebhook",
-    sources: [action(SA.notifications, "testDiscordWebhook")],
+    sources: [procedure("notifications", "testDiscordWebhook")],
     kind: "write",
     plan: { lot: "6" },
   },
   {
     id: "settings.updateOwnerPhone",
-    sources: [action(SA.notifications, "updateOwnerPhone")],
+    sources: [procedure("notifications", "updateOwnerPhone")],
     kind: "write",
     plan: { lot: "6" },
   },
@@ -1583,56 +1445,56 @@ export const capabilities = [
   },
   {
     id: "settings.createPromoCode",
-    sources: [action(SA.promoCodes, "createPromoCode")],
+    sources: [procedure("promoCodes", "create")],
     kind: "write",
     plan: { lot: "6" },
   },
   {
     id: "settings.updatePromoCode",
-    sources: [action(SA.promoCodes, "updatePromoCode")],
+    sources: [procedure("promoCodes", "update")],
     kind: "write",
     plan: { lot: "6" },
   },
   {
     id: "settings.togglePromoCode",
-    sources: [action(SA.promoCodes, "togglePromoCode")],
+    sources: [procedure("promoCodes", "toggle")],
     kind: "write",
     plan: { lot: "6" },
   },
   {
     id: "settings.deletePromoCode",
-    sources: [action(SA.promoCodes, "deletePromoCode")],
+    sources: [procedure("promoCodes", "delete")],
     kind: "write",
     sensitive: "destructive",
     plan: { lot: "6" },
   },
   {
     id: "settings.updateReviewBooster",
-    sources: [action(SA.reviewBooster, "updateReviewBoosterSettings")],
+    sources: [procedure("reviewBooster", "updateSettings")],
     kind: "write",
     plan: { lot: "6" },
   },
   {
     id: "settings.searchGooglePlaces",
-    sources: [action(SA.reviewBooster, "searchGooglePlaces")],
+    sources: [procedure("reviewBooster", "searchPlaces")],
     kind: "read",
     plan: { lot: "6" },
   },
   {
     id: "settings.getGooglePlaceDetails",
-    sources: [action(SA.reviewBooster, "fetchGooglePlaceDetails")],
+    sources: [procedure("reviewBooster", "getPlaceDetails")],
     kind: "read",
     plan: { lot: "6" },
   },
   {
     id: "settings.updateReviewBoosterTemplate",
-    sources: [action(SA.reviewBooster, "updateReviewBoosterTemplate")],
+    sources: [procedure("reviewBooster", "updateTemplate")],
     kind: "write",
     plan: { lot: "6" },
   },
   {
     id: "settings.updatePlatformAdmin",
-    sources: [action(SA.admin, "updateAdminSettings")],
+    sources: [procedure("platformAdmin", "updateStoreSettings")],
     kind: "write",
     plan: { lot: "6" },
     actors: ["session"],
@@ -1684,32 +1546,26 @@ export const capabilities = [
     migrated: true,
   },
   {
-    id: "online_store.getMarketplaceChannel",
-    sources: [action(SA.marketplace, "getMarketplaceChannelState")],
-    kind: "read",
-    plan: { lot: "6" },
-  },
-  {
     id: "online_store.enableMarketplaceChannel",
-    sources: [action(SA.marketplace, "enableMarketplaceChannel")],
+    sources: [procedure("marketplace", "enable")],
     kind: "write",
     plan: { lot: "6" },
   },
   {
     id: "online_store.disableMarketplaceChannel",
-    sources: [action(SA.marketplace, "disableMarketplaceChannel")],
+    sources: [procedure("marketplace", "disable")],
     kind: "write",
     plan: { lot: "6" },
   },
   {
     id: "online_store.confirmDirectoryClaim",
-    sources: [action(SA.marketplace, "confirmDirectoryClaim")],
+    sources: [procedure("marketplace", "confirmClaim")],
     kind: "write",
     plan: { lot: "6" },
   },
   {
     id: "online_store.dismissDirectoryClaim",
-    sources: [action(SA.marketplace, "dismissDirectoryClaim")],
+    sources: [procedure("marketplace", "dismissClaim")],
     kind: "write",
     plan: { lot: "6" },
   },
@@ -1837,11 +1693,11 @@ export const capabilities = [
     actors: ["session"],
   },
   {
-    // The dashboard keeps its direct flow (the action redirects to Stripe);
+    // The dashboard keeps its direct flow (the browser goes to Stripe);
     // an agent gets a handoff link to the same service.
     id: "payments.startStripeOnboarding",
     sources: [
-      action(SA.payments, "startStripeOnboarding"),
+      procedure("stripeAccount", "openOnboarding"),
       procedure("payments", "startStripeOnboarding"),
     ],
     kind: "write",
@@ -1865,7 +1721,7 @@ export const capabilities = [
     // The dashboard opens Stripe in a new tab; an agent gets a handoff link.
     id: "payments.getStripeDashboardUrl",
     sources: [
-      action(SA.payments, "getStripeDashboardUrl"),
+      procedure("stripeAccount", "openDashboard"),
       procedure("payments", "openStripeDashboard"),
     ],
     kind: "write",
@@ -1873,7 +1729,7 @@ export const capabilities = [
   },
   {
     id: "payments.disconnectStripe",
-    sources: [action(SA.payments, "disconnectStripe")],
+    sources: [procedure("stripeAccount", "disconnect")],
     kind: "write",
     sensitive: "destructive",
     plan: { lot: "6" },
@@ -1882,27 +1738,27 @@ export const capabilities = [
   // own: the dashboard sends the browser to Stripe's onboarding, as for the first one.
   {
     id: "payments.startStripeAccountMigration",
-    sources: [action(SA.payments, "startStripeAccountMigration")],
+    sources: [procedure("stripeAccount", "openMigration")],
     kind: "write",
     plan: { handoff: "stripe", lot: "6" },
   },
   {
     id: "payments.cancelStripeAccountMigration",
-    sources: [action(SA.payments, "cancelStripeAccountMigration")],
+    sources: [procedure("stripeAccount", "cancelMigration")],
     kind: "write",
     plan: { lot: "6" },
   },
   {
     // The Stripe dashboard of an account the store left, opened in a new tab.
     id: "payments.getLegacyStripeDashboardUrl",
-    sources: [action(SA.payments, "getLegacyStripeDashboardUrl")],
+    sources: [procedure("stripeAccount", "openLegacyDashboard")],
     kind: "write",
     plan: { handoff: "stripe", lot: "6" },
   },
   {
     // The home's banner that offers the move; the payment settings keep offering it.
     id: "payments.dismissStripeMigrationBanner",
-    sources: [action(SA.payments, "dismissStripeMigrationBanner")],
+    sources: [procedure("stripeAccount", "dismissMigrationBanner")],
     kind: "write",
     plan: { exclude: UI_ONLY },
     actors: ["session"],
@@ -1911,7 +1767,7 @@ export const capabilities = [
   // --- Integrations, purchase invoices, SMS, AI (7) -----------------------
   {
     id: "integrations.request",
-    sources: [action(SA.requestIntegration, "requestIntegration")],
+    sources: [procedure("integrations", "request")],
     kind: "write",
     plan: {
       exclude:
@@ -1920,46 +1776,31 @@ export const capabilities = [
   },
   {
     id: "integrations.listCatalog",
-    sources: [
-      action(SA.integrations, "listIntegrationsCatalogAction"),
-      procedure("integrations", "listCatalog"),
-    ],
+    sources: [procedure("integrations", "listCatalog")],
     kind: "read",
     plan: { lot: "7" },
   },
   {
     id: "integrations.listCategory",
-    sources: [
-      action(SA.integrations, "listIntegrationsCategoryAction"),
-      procedure("integrations", "listCategory"),
-    ],
+    sources: [procedure("integrations", "listCategory")],
     kind: "read",
     plan: { lot: "7" },
   },
   {
     id: "integrations.getDetail",
-    sources: [
-      action(SA.integrations, "getIntegrationDetailAction"),
-      procedure("integrations", "getDetail"),
-    ],
+    sources: [procedure("integrations", "getDetail")],
     kind: "read",
     plan: { lot: "7" },
   },
   {
     id: "integrations.setEnabled",
-    sources: [
-      action(SA.integrations, "setIntegrationEnabledAction"),
-      procedure("integrations", "setEnabled"),
-    ],
+    sources: [procedure("integrations", "setEnabled")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "integrations.getCalendarState",
-    sources: [
-      action(SA.integrations, "getCalendarIntegrationStateAction"),
-      procedure("integrations", "getCalendarState"),
-    ],
+    sources: [procedure("integrations", "getCalendarState")],
     kind: "read",
     plan: { lot: "7" },
   },
@@ -1971,126 +1812,87 @@ export const capabilities = [
   },
   {
     id: "integrations.updateGoogleCalendarSettings",
-    sources: [
-      action(SA.integrations, "updateGoogleCalendarSettingsAction"),
-      procedure("integrations", "updateGoogleCalendarSettings"),
-    ],
+    sources: [procedure("integrations", "updateGoogleCalendarSettings")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "integrations.resyncGoogleCalendar",
-    sources: [
-      action(SA.integrations, "resyncGoogleCalendarAction"),
-      procedure("integrations", "resyncGoogleCalendar"),
-    ],
+    sources: [procedure("integrations", "resyncGoogleCalendar")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "integrations.disconnectGoogleCalendar",
-    sources: [
-      action(SA.integrations, "disconnectGoogleCalendarAction"),
-      procedure("integrations", "disconnectGoogleCalendar"),
-    ],
+    sources: [procedure("integrations", "disconnectGoogleCalendar")],
     kind: "write",
     sensitive: "destructive",
     plan: { lot: "7" },
   },
   {
     id: "integrations.getTulipState",
-    sources: [
-      action(SA.integrations, "getTulipIntegrationStateAction"),
-      procedure("integrations", "getTulipState"),
-    ],
+    sources: [procedure("integrations", "getTulipState")],
     kind: "read",
     plan: { lot: "7" },
   },
   {
     id: "integrations.getTulipProductState",
-    sources: [
-      action(SA.integrations, "getTulipProductStateAction"),
-      procedure("integrations", "getTulipProductState"),
-    ],
+    sources: [procedure("integrations", "getTulipProductState")],
     kind: "read",
     plan: { lot: "7" },
   },
   {
     id: "integrations.connectTulip",
-    sources: [
-      action(SA.integrations, "connectTulipApiKeyAction"),
-      procedure("integrations", "connectTulip"),
-    ],
+    sources: [procedure("integrations", "connectTulip")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "integrations.updateTulipConfiguration",
-    sources: [
-      action(SA.integrations, "updateTulipConfigurationAction"),
-      procedure("integrations", "updateTulipConfiguration"),
-    ],
+    sources: [procedure("integrations", "updateTulipConfiguration")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "integrations.upsertTulipProductMapping",
-    sources: [
-      action(SA.integrations, "upsertTulipProductMappingAction"),
-      procedure("integrations", "upsertTulipProductMapping"),
-    ],
+    sources: [procedure("integrations", "upsertTulipProductMapping")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "integrations.pushTulipProductUpdate",
-    sources: [
-      action(SA.integrations, "pushTulipProductUpdateAction"),
-      procedure("integrations", "pushTulipProductUpdate"),
-    ],
+    sources: [procedure("integrations", "pushTulipProductUpdate")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "integrations.createTulipProduct",
-    sources: [
-      action(SA.integrations, "createTulipProductAction"),
-      procedure("integrations", "createTulipProduct"),
-    ],
+    sources: [procedure("integrations", "createTulipProduct")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "integrations.disconnectTulip",
-    sources: [
-      action(SA.integrations, "disconnectTulipAction"),
-      procedure("integrations", "disconnectTulip"),
-    ],
+    sources: [procedure("integrations", "disconnectTulip")],
     kind: "write",
     sensitive: "destructive",
     plan: { lot: "7" },
   },
   {
     id: "integrations.getCalendarSyncState",
-    sources: [action(SA.calendar, "getCalendarSyncState")],
+    sources: [procedure("integrations", "getCalendarSyncState")],
     kind: "read",
     plan: { lot: "7" },
   },
   {
     id: "integrations.getIcsToken",
-    sources: [action(SA.calendar, "getIcsToken")],
+    sources: [procedure("integrations", "getIcsToken")],
     kind: "read",
     plan: { lot: "7" },
   },
   {
-    id: "integrations.generateIcsToken",
-    sources: [action(SA.calendar, "generateIcsToken")],
-    kind: "write",
-    plan: { lot: "7" },
-  },
-  {
     id: "integrations.regenerateIcsToken",
-    sources: [action(SA.calendar, "regenerateIcsToken")],
+    sources: [procedure("integrations", "regenerateIcsToken")],
     kind: "write",
     plan: { lot: "7" },
   },
@@ -2108,68 +1910,38 @@ export const capabilities = [
   },
   {
     id: "purchase_invoices.sync",
-    sources: [action(SA.purchaseInvoices, "syncPurchaseInvoices")],
+    sources: [procedure("purchaseInvoices", "sync")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "purchase_invoices.acknowledge",
-    sources: [action(SA.purchaseInvoices, "acknowledgePurchaseInvoice")],
+    sources: [procedure("purchaseInvoices", "acknowledge")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "purchase_invoices.accept",
-    sources: [action(SA.purchaseInvoices, "acceptPurchaseInvoice")],
+    sources: [procedure("purchaseInvoices", "accept")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "purchase_invoices.refuse",
-    sources: [action(SA.purchaseInvoices, "refusePurchaseInvoice")],
+    sources: [procedure("purchaseInvoices", "refuse")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
-    id: "sms.listLogs",
-    sources: [action(SA.sms, "getSmsLogs")],
-    kind: "read",
-    plan: { lot: "7" },
-  },
-  {
-    id: "sms.getMonthStats",
-    sources: [action(SA.sms, "getSmsMonthStats")],
-    kind: "read",
-    plan: { lot: "7" },
-  },
-  {
-    id: "sms.listAvailableMonths",
-    sources: [action(SA.sms, "getAvailableMonths")],
-    kind: "read",
-    plan: { lot: "7" },
-  },
-  {
-    id: "sms.getTopupPrice",
-    sources: [action(SA.sms, "getTopupPriceInfo")],
-    kind: "read",
-    plan: { lot: "7" },
-  },
-  {
-    id: "sms.listTopups",
-    sources: [action(SA.sms, "getTopupHistory")],
-    kind: "read",
-    plan: { lot: "7" },
-  },
-  {
     id: "sms.createTopupCheckout",
-    sources: [action(SA.sms, "createTopupCheckout")],
+    sources: [procedure("sms", "createTopupCheckout")],
     kind: "write",
     sensitive: "money",
     plan: { handoff: "stripe", lot: "7" },
   },
   {
     id: "ai.updateAdvisorSettings",
-    sources: [action(SA.aiAdvisor, "updateAiAdvisorSettings")],
+    sources: [procedure("aiAdvisor", "updateSettings")],
     kind: "write",
     plan: { lot: "7" },
   },
@@ -2199,27 +1971,27 @@ export const capabilities = [
   },
   {
     id: "ai.createCreditTopupCheckout",
-    sources: [action(SA.aiCredits, "createAiCreditTopupCheckout")],
+    sources: [procedure("ai", "createCreditTopupCheckout")],
     kind: "write",
     sensitive: "money",
     plan: { handoff: "stripe", lot: "7" },
   },
   {
     id: "ai.updateCreditsAutoTopup",
-    sources: [action(SA.aiCredits, "updateAiCreditsAutoTopup")],
+    sources: [procedure("ai", "updateCreditsAutoTopup")],
     kind: "write",
     sensitive: "money",
     plan: { lot: "7" },
   },
   {
     id: "ai.listChats",
-    sources: [action(SA.aiChat, "listChats")],
+    sources: [procedure("ai", "listChats")],
     kind: "read",
     plan: { lot: "7" },
   },
   {
     id: "ai.getChatMessages",
-    sources: [action(SA.aiChat, "loadChatMessages")],
+    sources: [procedure("ai", "getChatMessages")],
     kind: "read",
     plan: { lot: "7" },
   },
@@ -2241,7 +2013,7 @@ export const capabilities = [
   },
   {
     id: "ai.updatePhoneSettings",
-    sources: [action(SA.aiPhone, "updateAiPhoneSettings")],
+    sources: [procedure("ai", "updatePhoneSettings")],
     kind: "write",
     plan: { lot: "7" },
   },
@@ -2259,26 +2031,26 @@ export const capabilities = [
   },
   {
     id: "ai.searchVoiceNumbers",
-    sources: [action(SA.voice, "searchVoiceNumbers")],
+    sources: [procedure("ai", "searchVoiceNumbers")],
     kind: "read",
     plan: { lot: "7" },
   },
   {
     id: "ai.provisionVoiceNumber",
-    sources: [action(SA.voice, "provisionVoiceNumber")],
+    sources: [procedure("ai", "provisionVoiceNumber")],
     kind: "write",
     sensitive: "spend",
     plan: { lot: "7" },
   },
   {
     id: "ai.linkVoiceNumber",
-    sources: [action(SA.voice, "linkVoiceNumber")],
+    sources: [procedure("ai", "linkVoiceNumber")],
     kind: "write",
     plan: { lot: "7" },
   },
   {
     id: "ai.releaseVoiceNumber",
-    sources: [action(SA.voice, "releaseVoiceNumber")],
+    sources: [procedure("ai", "releaseVoiceNumber")],
     kind: "write",
     sensitive: "destructive",
     plan: { lot: "7" },
@@ -2354,7 +2126,7 @@ export const capabilities = [
   },
   {
     id: "billing.saveDetails",
-    sources: [action(SA.billing, "saveBillingDetailsAction")],
+    sources: [procedure("billing", "saveDetails")],
     kind: "write",
     plan: { lot: "8" },
   },
@@ -2367,10 +2139,10 @@ export const capabilities = [
     migrated: true,
   },
   {
-    // The dashboard keeps its direct flow (the action redirects to Checkout);
+    // The dashboard keeps its direct flow (the browser goes to Checkout);
     // an agent gets a handoff link to the same billing service call.
     id: "billing.startCardSetup",
-    sources: [action(SA.billing, "startBillingCardSetup"), procedure("billing", "startCardSetup")],
+    sources: [procedure("billing", "openCardSetup"), procedure("billing", "startCardSetup")],
     kind: "write",
     plan: { handoff: "stripe", lot: "6" },
   },
@@ -2410,75 +2182,66 @@ export const capabilities = [
   },
   {
     id: "billing.createCheckout",
-    sources: [action(SA.subscription, "createCheckoutSession")],
+    sources: [procedure("subscriptions", "createCheckout")],
     kind: "write",
     sensitive: "money",
     plan: { handoff: "stripe", lot: "8" },
   },
   {
     id: "billing.previewPlanChange",
-    sources: [action(SA.subscription, "previewPlanChange")],
+    sources: [procedure("subscriptions", "previewPlanChange")],
     kind: "read",
     plan: { lot: "8" },
   },
   {
     id: "billing.changePlan",
-    sources: [action(SA.subscription, "changeSubscriptionPlan")],
+    sources: [procedure("subscriptions", "changePlan")],
     kind: "write",
     sensitive: "money",
     plan: { lot: "8" },
   },
   {
     id: "billing.keepCurrentPlan",
-    sources: [action(SA.subscription, "keepCurrentPlan")],
+    sources: [procedure("subscriptions", "keepCurrentPlan")],
     kind: "write",
     plan: { lot: "8" },
   },
   {
     id: "billing.switchToPayAsYouGo",
-    sources: [action(SA.subscription, "switchToPayAsYouGo")],
+    sources: [procedure("subscriptions", "switchToPayAsYouGo")],
     kind: "write",
     sensitive: "money",
     plan: { lot: "8" },
   },
   {
     id: "billing.reactivateSubscription",
-    sources: [action(SA.subscription, "reactivateSubscription")],
+    sources: [procedure("subscriptions", "reactivate")],
     kind: "write",
     sensitive: "money",
     plan: { lot: "8" },
   },
   {
     id: "billing.cancelSubscription",
-    sources: [action(SA.subscription, "cancelSubscription")],
+    sources: [procedure("subscriptions", "cancel")],
     kind: "write",
     sensitive: "destructive",
     plan: { handoff: "stripe", lot: "8" },
   },
   {
     id: "billing.openCustomerPortal",
-    sources: [action(SA.subscription, "openCustomerPortal")],
-    kind: "read",
+    sources: [procedure("subscriptions", "openCustomerPortal")],
+    kind: "write",
     plan: { handoff: "stripe", lot: "8" },
   },
   {
     id: "billing.openBillingPortal",
-    sources: [action(SA.subscription, "openBillingPortal")],
-    kind: "read",
+    sources: [procedure("subscriptions", "openBillingPortal")],
+    kind: "write",
     plan: { handoff: "stripe", lot: "8" },
   },
   {
-    id: "billing.getReferralData",
-    sources: [action(SA.referrals, "getReferralData")],
-    kind: "read",
-    plan: { lot: "8" },
-  },
-  {
     id: "billing.getReferralRewardSummary",
-    sources: [
-      action(SA.referrals, "getReferralRewardSummary"),
-      procedure("referral", "getRewardSummary"),
-    ],
+    sources: [procedure("referral", "getRewardSummary")],
     kind: "read",
     plan: { lot: "8" },
   },
@@ -2551,19 +2314,19 @@ export const capabilities = [
   },
   {
     id: "account.updateInfo",
-    sources: [action(SA.account, "updateAccountInfo")],
+    sources: [procedure("account", "updateInfo")],
     kind: "write",
     plan: { lot: "8" },
   },
   {
     id: "account.updateProfile",
-    sources: [action(SA.onboardingProfile, "updateUserProfile")],
+    sources: [procedure("account", "updateProfile")],
     kind: "write",
     plan: { lot: "8" },
   },
   {
     id: "account.saveAcquisitionChannel",
-    sources: [action(SA.onboardingProfile, "saveAcquisitionChannel")],
+    sources: [procedure("account", "saveAcquisitionChannel")],
     kind: "write",
     plan: { lot: "8" },
   },
@@ -2666,7 +2429,7 @@ export const capabilities = [
   // --- Excluded: interface preferences, password and passkeys -------------
   {
     id: "ui.updateKeyboardShortcuts",
-    sources: [action(SA.account, "updateKeyboardShortcuts")],
+    sources: [procedure("account", "updateKeyboardShortcuts")],
     kind: "write",
     plan: { exclude: UI_ONLY },
   },
@@ -2694,43 +2457,43 @@ export const capabilities = [
   },
   {
     id: "ui.acknowledgeReeentIntro",
-    sources: [action(SA.reeent, "acknowledgeReeentIntro")],
+    sources: [procedure("account", "acknowledgeReeentIntro")],
     kind: "write",
     plan: { exclude: UI_ONLY },
   },
   {
     id: "ui.markWhatsNewSeen",
-    sources: [action(SA.whatsNew, "markWhatsNewAnnouncementsSeen")],
+    sources: [procedure("account", "markWhatsNewSeen")],
     kind: "write",
     plan: { exclude: UI_ONLY },
   },
   {
     id: "ui.dismissWhatsNewFeature",
-    sources: [action(SA.whatsNew, "dismissWhatsNewFeature")],
+    sources: [procedure("account", "dismissWhatsNewFeature")],
     kind: "write",
     plan: { exclude: UI_ONLY },
   },
   {
     id: "ui.switchStore",
-    sources: [action(SA.dashboard, "switchStore")],
+    sources: [procedure("account", "switchStore")],
     kind: "write",
     plan: { exclude: "Current-store cookie; API callers name the store on each call" },
   },
   {
     id: "account.setPassword",
-    sources: [action(SA.password, "setPassword")],
+    sources: [procedure("account", "setPassword")],
     kind: "write",
     plan: { exclude: PASSWORD },
   },
   {
     id: "account.removePassword",
-    sources: [action(SA.password, "removePassword")],
+    sources: [procedure("account", "removePassword")],
     kind: "write",
     plan: { exclude: PASSWORD },
   },
   {
     id: "account.revokePasswordAccess",
-    sources: [action(SA.passwordAlert, "revokePasswordAccessAction")],
+    sources: [procedure("account", "revokePasswordAccess")],
     kind: "write",
     plan: { exclude: PASSWORD },
   },

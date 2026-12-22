@@ -17,9 +17,17 @@ import { z } from "zod";
 import { CUSTOMER_NOTIFICATION_EVENT_TYPES } from "@louez/types";
 
 import { resourceLinksSchema } from "../../contracts/links";
+import {
+  ownerNotificationsWriteOutput,
+  updateDiscordWebhookInput,
+  updateOwnerPhoneInput,
+  updateOwnerPhoneOutput,
+} from "../../contracts/owner-notifications";
 import { settingsLinks } from "../../platform/links";
 import type { ProcedureScope } from "../../platform/permissions";
-import { storeProcedure } from "../../platform/procedures";
+import type { ApiPorts } from "../../platform/ports";
+import type { OwnerNotificationsPort } from "../../platform/ports/owner-notifications";
+import { missingTransport, storeProcedure } from "../../platform/procedures";
 import { dashboardProcedure, requirePermission } from "../../procedures";
 import {
   ApiServiceError,
@@ -40,7 +48,14 @@ import {
   registerNativePushToken,
   unregisterNativePushToken,
 } from "../../services/native-push-notifications";
+import {
+  testDiscordWebhook,
+  updateDiscordWebhook,
+  updateOwnerPhone,
+} from "../../services/owner-notifications";
 import { toORPCError } from "../../utils/orpc-error";
+import { sessionStoreProcedure } from "./session-procedures";
+import { settingsUpdated } from "./settings-context";
 
 const successOutputSchema = z.object({ success: z.literal(true) });
 
@@ -293,6 +308,47 @@ const updateAdminReminderSettings = requirePermission("manage_settings")
     }
   });
 
+// --- The store's own Discord channel and phone ---------------------------------
+
+function ownerNotificationsPort(ports: ApiPorts): OwnerNotificationsPort {
+  if (!ports.ownerNotifications) throw missingTransport();
+  return ports.ownerNotifications;
+}
+
+const updateDiscordWebhookProcedure = sessionStoreProcedure("settings.updateDiscordWebhook", WRITE)
+  .input(updateDiscordWebhookInput)
+  .output(ownerNotificationsWriteOutput)
+  .handler(async ({ context, input }) => {
+    await updateDiscordWebhook(
+      context.actor.storeId,
+      input.webhookUrl,
+      ownerNotificationsPort(context.ports),
+    );
+    settingsUpdated(context, "notifications");
+    return { ok: true as const };
+  });
+
+const testDiscordWebhookProcedure = sessionStoreProcedure("settings.testDiscordWebhook", WRITE)
+  .input(z.object({}))
+  .output(ownerNotificationsWriteOutput)
+  .handler(async ({ context }) => {
+    await testDiscordWebhook(context.store, ownerNotificationsPort(context.ports));
+    return { ok: true as const };
+  });
+
+const updateOwnerPhoneProcedure = sessionStoreProcedure("settings.updateOwnerPhone", WRITE)
+  .input(updateOwnerPhoneInput)
+  .output(updateOwnerPhoneOutput)
+  .handler(async ({ context, input }) => {
+    const phone = await updateOwnerPhone(
+      context.actor.storeId,
+      input.phone,
+      ownerNotificationsPort(context.ports),
+    );
+    settingsUpdated(context, "notifications");
+    return { phone };
+  });
+
 export const dashboardNotificationsRouter = {
   subscribe,
   unsubscribe,
@@ -306,4 +362,7 @@ export const dashboardNotificationsRouter = {
   updateCustomerTemplate,
   updateReminderSettings,
   updateAdminReminderSettings,
+  updateDiscordWebhook: updateDiscordWebhookProcedure,
+  testDiscordWebhook: testDiscordWebhookProcedure,
+  updateOwnerPhone: updateOwnerPhoneProcedure,
 };

@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { InputQuantity, toastManager } from "@louez/ui";
@@ -11,12 +12,13 @@ import { useStore } from "@tanstack/react-form";
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
-import { updateInspectionSettings } from "./actions";
 import type { StoreSettings, InspectionSettings } from "@louez/types";
 import { useAppForm } from "@/hooks/form/form";
 import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import { RootError } from "@/components/form/root-error";
 import { getFieldError } from "@/hooks/form/form-context";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { inspectionsMutations } from "@/lib/queries/inspections.queries";
 
 const INSPECTION_MODES = ["optional", "recommended", "required"] as const;
 
@@ -49,6 +51,8 @@ export function InspectionSettingsForm({ store, readOnly = false }: InspectionSe
   const [isPending, startTransition] = useTransition();
   const t = useTranslations("dashboard.settings.inspection");
   const tValidation = useTranslations("validation");
+  const tErrors = useTranslations("errors");
+  const updateSettings = useMutation(inspectionsMutations.updateSettings());
 
   const inspectionSettingsSchema = createInspectionSettingsSchema(tValidation);
 
@@ -74,15 +78,16 @@ export function InspectionSettingsForm({ store, readOnly = false }: InspectionSe
       if (readOnly) return;
       setRootError(null);
       startTransition(async () => {
-        const result = await updateInspectionSettings(value);
-        if (result.error) {
-          setRootError(result.error);
+        try {
+          await updateSettings.mutateAsync(value);
+        } catch (error) {
+          setRootError(apiErrorText(error, tErrors));
           return;
         }
         toastManager.add({ title: t("saved"), type: "success" });
         form.options.defaultValues = value;
         form.reset();
-        router.refresh();
+        startTransition(() => router.refresh());
       });
     },
   });

@@ -2,19 +2,22 @@
 
 import { useState } from "react";
 
+import { useRouter } from "next/navigation";
+
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
 import { toastManager } from "@louez/ui";
 
+import { apiErrorText } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import {
   onboardingAnalyticsBaseProperties,
   productAnalyticsEvents,
 } from "@/lib/product-analytics/analytics-events";
+import { stripeAccountMutations } from "@/lib/queries/stripe-account.queries";
 
-import { startStripeOnboarding } from "../../dashboard/settings/payments/actions";
 import { useOnboardingErrorToast } from "./onboarding-error-toast";
 import { getStripeKycReturnPath } from "./steps";
 import { useOnboardingSteps } from "./steps-context";
@@ -34,6 +37,7 @@ export const useStripeConnectStart = ({ fromReeent }: { fromReeent: boolean }) =
   const posthog = usePostHog();
   const steps = useOnboardingSteps();
   const startAuthSession = useAuthSession();
+  const router = useRouter();
   const [isConnecting, setIsConnecting] = useState(false);
 
   // A KYC left midway keeps its Connect account: the CTA reads "resume" then.
@@ -43,6 +47,8 @@ export const useStripeConnectStart = ({ fromReeent }: { fromReeent: boolean }) =
   const completeOnboardingMutation = useMutation(
     orpc.dashboard.stores.completeOnboarding.mutationOptions(),
   );
+
+  const openOnboardingMutation = useMutation(stripeAccountMutations.openOnboarding());
 
   // When the source step is still due, the Stripe KYC detour
   // must come back to it instead of the settings callback screen.
@@ -66,24 +72,23 @@ export const useStripeConnectStart = ({ fromReeent }: { fromReeent: boolean }) =
       return;
     }
     try {
-      const result = await startStripeOnboarding(
-        stripeReturnPath ? { next: stripeReturnPath } : undefined,
-      );
-      if (result.url) {
-        // The Louez app runs Stripe in a browser session and opens the return
-        // page itself; a browser simply goes there.
-        const outcome = await startAuthSession(result.url);
-        if (outcome === "cancelled" || outcome === "failed") setIsConnecting(false);
-        return;
+      const { url } = await openOnboardingMutation.mutateAsync({
+        next: stripeReturnPath ?? undefined,
+      });
+      // The Louez app runs Stripe in a browser session and opens the return
+      // page itself; a browser simply goes there.
+      const outcome = await startAuthSession(url);
+      if (outcome === "cancelled" || outcome === "failed") {
+        router.refresh();
+        setIsConnecting(false);
       }
+    } catch (error) {
       toastManager.add({
-        title: tErrors(result.error ? result.error.replace("errors.", "") : "generic"),
+        title: apiErrorText(error, tErrors, "stripe.onboardingFailed"),
         type: "error",
       });
-    } catch {
-      toastManager.add({ title: tErrors("generic"), type: "error" });
+      setIsConnecting(false);
     }
-    setIsConnecting(false);
   };
 
   return { startStripeConnect, isConnecting, hasPendingAccount };

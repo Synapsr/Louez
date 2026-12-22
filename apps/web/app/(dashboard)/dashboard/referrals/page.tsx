@@ -13,7 +13,7 @@ import {
 import { requireLegacyBilling, requirePlatformBilling } from "@/lib/billing/require-billing";
 import { getCurrentStore } from "@/lib/store-context";
 
-import { getReferralData } from "./actions";
+import { getReferralData } from "./queries";
 import { ReferralHowItWorks } from "./referral-how-it-works";
 import { ReferralHubViewedTracker } from "./referral-hub-viewed-tracker";
 import { ReferralLink } from "./referral-link";

@@ -218,21 +218,13 @@ export const homeNextStepAnalyticsBaseProperties = {
 /**
  * Shared by the events of a store's move to its own Stripe account
  * (docs/analytics/stripe-account-migration.md). Each carries its own `surface`: where the
- * offer was (`STRIPE_ACCOUNT_MIGRATION_SURFACES`), or `server`.
+ * offer was (`STRIPE_ACCOUNT_MIGRATION_SURFACES`, packages/api contracts/stripe-account.ts),
+ * or `server`.
  */
 export const stripeAccountMigrationAnalyticsBaseProperties = {
   ...productAnalyticsBaseProperties,
   feature: "stripe_account_migration",
 } as const;
-
-/** Where the dashboard offers a store its own Stripe account. */
-export const STRIPE_ACCOUNT_MIGRATION_SURFACES = [
-  "dashboard_banner",
-  "settings",
-  "refund_block",
-] as const;
-
-export type StripeAccountMigrationSurface = (typeof STRIPE_ACCOUNT_MIGRATION_SURFACES)[number];
 
 export const whatsNewAnalyticsBaseProperties = {
   ...productAnalyticsBaseProperties,

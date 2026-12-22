@@ -1,4 +1,8 @@
-"use server";
+/**
+ * The dashboard's writes and reads of a reservation. They run behind the
+ * procedures of the `reservations` router, which `/api/rpc` hands them to
+ * (`dashboardReservationActions`): nothing else in the browser reaches them.
+ */
 
 import {
   capacityVerdictMetadata,
@@ -62,12 +66,11 @@ import { revalidatePath } from "next/cache";
 import { and, eq, gte, inArray, not, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
-import { getRouteDistance, getStorefrontAvailability } from "@louez/api/services";
+import { getRouteDistance } from "@louez/api/services";
 import {
   ConsumableStockError,
   consumeReservationStock,
   db,
-  getEffectiveProductQuantities,
   insertReservation,
   isStoreNotAcceptingReservationsError,
   lockCustomerRow,
@@ -135,11 +138,7 @@ import {
   calculateFixedPrice,
   calculateSeasonalAwarePrice,
 } from "@louez/utils";
-import {
-  type StorefrontAvailabilityInput,
-  dashboardReservationAssignUnitsInputSchema,
-  storefrontAvailabilityInputSchema,
-} from "@louez/validations";
+import { dashboardReservationAssignUnitsInputSchema } from "@louez/validations";
 
 import { auth } from "@/lib/auth";
 import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
@@ -274,32 +273,6 @@ function getActionErrorKey(error: unknown, fallback: string): string {
 
 async function getStoreForUser() {
   return getCurrentStore();
-}
-
-export async function getManualReservationAvailability(input: StorefrontAvailabilityInput) {
-  const store = await getCurrentStore();
-  if (!store) {
-    return { error: "errors.unauthorized" };
-  }
-
-  const validated = storefrontAvailabilityInputSchema.safeParse(input);
-  if (!validated.success) {
-    return { error: "errors.invalidData" };
-  }
-
-  try {
-    const availability = await getStorefrontAvailability({
-      storeSlug: store.slug,
-      startDate: validated.data.startDate,
-      endDate: validated.data.endDate,
-      productIds: validated.data.productIds,
-    });
-
-    return { success: true, availability };
-  } catch (error) {
-    console.error("Error fetching manual reservation availability:", error);
-    return { error: "errors.invalidData" };
-  }
 }
 
 function toPricingMode(value: unknown): PricingMode {
@@ -1701,39 +1674,6 @@ export async function createManualReservation(data: CreateReservationData) {
   revalidatePath("/dashboard/reservations");
   revalidatePath("/dashboard");
   return { success: true, reservationId };
-}
-
-export async function getStoreCustomers() {
-  const store = await getStoreForUser();
-  if (!store) {
-    return [];
-  }
-
-  return db.query.customers.findMany({
-    where: eq(customers.storeId, store.id),
-    orderBy: (customers, { desc }) => [desc(customers.createdAt)],
-  });
-}
-
-export async function getStoreProducts() {
-  const store = await getStoreForUser();
-  if (!store) {
-    return [];
-  }
-
-  const storeProducts = await db.query.products.findMany({
-    where: and(eq(products.storeId, store.id), eq(products.status, "active")),
-    orderBy: (products, { asc }) => [asc(products.name)],
-  });
-  const effectiveQuantities = await getEffectiveProductQuantities(
-    db,
-    storeProducts.map((product) => product.id),
-  );
-
-  return storeProducts.map((product) => ({
-    ...product,
-    quantity: product.trackUnits ? (effectiveQuantities.get(product.id) ?? 0) : product.quantity,
-  }));
 }
 
 // ============================================================================
@@ -5206,42 +5146,6 @@ export async function getManualEmailRenderContext(
 // Access Link Actions
 // ============================================================================
 
-export async function generateAccessUrl(reservationId: string) {
-  const store = await getStoreForUser();
-  if (!store) {
-    return { error: "errors.unauthorized" as const };
-  }
-
-  const reservation = await db.query.reservations.findFirst({
-    where: and(eq(reservations.id, reservationId), eq(reservations.storeId, store.id)),
-    columns: { id: true },
-    with: { customer: { columns: { email: true } } },
-  });
-
-  if (!reservation) {
-    return { error: "errors.reservationNotFound" as const };
-  }
-
-  const token = nanoid(64);
-  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-
-  await db.insert(verificationCodes).values({
-    id: nanoid(),
-    email: reservation.customer.email,
-    storeId: store.id,
-    code: "",
-    type: "instant_access",
-    token,
-    reservationId,
-    expiresAt,
-    createdAt: new Date(),
-  });
-
-  const url = getStorefrontUrl(store.slug, `/r/${reservationId}?token=${token}`);
-
-  return { url };
-}
-
 export async function sendAccessLink(reservationId: string, data?: { customMessage?: string }) {
   if (!isEmailConfigured()) {
     return { error: "errors.accessLinkSendFailed" };
@@ -5359,13 +5263,6 @@ export async function sendAccessLink(reservationId: string, data?: { customMessa
 // ============================================================================
 // SMS Actions
 // ============================================================================
-
-/**
- * Check if SMS is configured for the system
- */
-export async function checkSmsConfigured(): Promise<boolean> {
-  return isSmsConfigured();
-}
 
 /**
  * Send access link via SMS to customer

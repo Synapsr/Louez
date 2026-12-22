@@ -50,7 +50,7 @@ export function showNewVersionToast(
  * Tells an open tab that Louez was redeployed, with a reload. Before it fails:
  * the server's version, checked when the tab comes back and every few minutes,
  * differs from the one it loaded; the user reloads when done. Once it failed:
- * the server refused a server action of the old build, or a chunk did not load
+ * the server refused a call of the old build, or a chunk did not load
  * and the versions differ (lib/app-version), so the last action was not saved
  * and the notice says so.
  */

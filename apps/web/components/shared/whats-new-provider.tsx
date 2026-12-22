@@ -2,16 +2,13 @@
 
 import { createContext, useCallback, useMemo, useRef, useState } from "react";
 
+import { useMutation } from "@tanstack/react-query";
 import { log } from "evlog/next/client";
 import { useTranslations } from "next-intl";
 
 import { toastManager } from "@louez/ui";
 
-import {
-  dismissWhatsNewFeature,
-  markWhatsNewAnnouncementsSeen,
-} from "@/app/(dashboard)/dashboard/whats-new/actions";
-
+import { accountMutations } from "@/lib/queries/account.queries";
 import { getUnseenAnnouncementIds, type WhatsNewProgress } from "@/lib/whats-new.progress";
 
 export type WhatsNewContextValue = {
@@ -46,6 +43,9 @@ export const WhatsNewProvider = ({
   // second write when React re-runs it.
   const progressRef = useRef(initialProgress);
   const tErrors = useTranslations("errors");
+  // `mutateAsync` keeps its identity, and each write tells its own caller how it ended.
+  const { mutateAsync: persistSeen } = useMutation(accountMutations.markWhatsNewSeen());
+  const { mutateAsync: persistDismissed } = useMutation(accountMutations.dismissWhatsNewFeature());
 
   const commit = useCallback((next: WhatsNewProgress) => {
     progressRef.current = next;
@@ -63,7 +63,7 @@ export const WhatsNewProvider = ({
         seenIds: [...progressRef.current.seenIds, ...missing],
       });
 
-      const rollBack = (error: unknown) => {
+      persistSeen({ announcementIds: missing }).catch((error: unknown) => {
         log.warn({ action: "whats_new_mark_seen_failed", error: String(error) });
         // Only the entries this write marked go back to unread: another write
         // may have landed meanwhile.
@@ -73,15 +73,9 @@ export const WhatsNewProvider = ({
           seenIds: progressRef.current.seenIds.filter((id) => !failed.has(id)),
         });
         toastManager.add({ title: tErrors("generic"), type: "error" });
-      };
-
-      void markWhatsNewAnnouncementsSeen(missing)
-        .then((result) => {
-          if (!result.success) rollBack(result.error);
-        })
-        .catch(rollBack);
+      });
     },
-    [commit, tErrors],
+    [commit, persistSeen, tErrors],
   );
 
   const dismissFeature = useCallback(
@@ -93,11 +87,11 @@ export const WhatsNewProvider = ({
         dismissedFeatureIds: [...progressRef.current.dismissedFeatureIds, featureId],
       });
 
-      void dismissWhatsNewFeature(featureId).catch((error: unknown) => {
+      persistDismissed({ featureId }).catch((error: unknown) => {
         log.warn({ action: "whats_new_dismiss_feature_failed", error: String(error) });
       });
     },
-    [commit],
+    [commit, persistDismissed],
   );
 
   const value = useMemo<WhatsNewContextValue>(

@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 
-import { startBillingCardSetup } from "./actions";
+import { useMutation } from "@tanstack/react-query";
+
+import { billingSettingsMutations } from "@/lib/queries/billing.queries";
 
 /**
  * "Add a card": opens Stripe Checkout in setup mode, which comes back to the billing
  * settings. `opening` stays on until the browser leaves for Stripe.
  */
 export function useCardSetup() {
-  const [pending, startTransition] = useTransition();
+  const { mutateAsync, isPending } = useMutation(billingSettingsMutations.openCardSetup());
   const [leaving, setLeaving] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -23,18 +25,16 @@ export function useCardSetup() {
     return () => window.removeEventListener("pageshow", restored);
   }, []);
 
-  const start = () => {
+  const start = async () => {
     setFailed(false);
-    startTransition(async () => {
-      const result = await startBillingCardSetup();
-      if ("url" in result) {
-        setLeaving(true);
-        window.location.assign(result.url);
-      } else {
-        setFailed(true);
-      }
-    });
+    try {
+      const { url } = await mutateAsync({});
+      setLeaving(true);
+      window.location.assign(url);
+    } catch {
+      setFailed(true);
+    }
   };
 
-  return { start, opening: pending || leaving, failed };
+  return { start, opening: isPending || leaving, failed };
 }

@@ -120,18 +120,20 @@ Runtime status should come from integration records or workflow services. Do not
 
 ## Optional Backend Wiring (oRPC)
 
-If your provider needs backend actions (connect/sync/etc), update:
+If your provider needs backend actions (connect/sync/etc), each one is a procedure, never a server action. The shape is in [API and agents](../architecture/api-and-agents.md#writing-a-procedure); for a provider:
 
-1. `packages/validations/src/api.ts`
-   - Add Zod schemas and inferred types
-2. `packages/api/src/context.ts`
-   - Extend `dashboardIntegrationActions` contract
-3. `packages/api/src/routers/dashboard/integrations.ts`
-   - Add procedures (`dashboardProcedure`/`requirePermission('write')`)
-4. `apps/web/app/api/rpc/[...path]/route.ts`
-   - Inject concrete server action functions
-5. `apps/web/app/(dashboard)/dashboard/settings/integrations/actions.ts`
-   - Implement server actions (auth, validation, store-scoped DB filtering)
+1. `packages/api/src/contracts/<provider>.ts`
+   - Input and output Zod schemas, and the refusals built with `apiError`
+2. `packages/api/src/platform/ports/<provider>.ts`, and one optional line in `ApiPorts` (`platform/ports.ts`)
+   - The interface of what runs in the app: the provider's client, its credentials
+3. `apps/web/lib/api/<provider>-port.ts`, and one line in `apps/web/lib/api/ports.ts`
+   - The implementation: it calls the provider and throws the contract's errors. A write that needs only the database goes to `packages/api/src/services/<provider>.ts` instead, without a port
+4. `packages/api/src/routers/dashboard/integrations.ts`
+   - The procedures, on `sessionStoreProcedure` (`session-procedures.ts`), with `role: "manage_settings"` for a connection or its configuration. One that reaches the provider is also refused on a demo store: list it in `platform/demo-store-policy.ts`
+5. `apps/web/lib/queries/integrations.queries.ts`
+   - The query and mutation options the configuration panel uses; its errors go through `apiErrorText`
+
+The catalog, Google Calendar and Tulip procedures predate this shape: they call the functions of `settings/integrations/actions.ts` that `/api/rpc` injects (`dashboardIntegrationActions`). Do not add to them.
 
 ## UI Behavior Requirements
 
@@ -146,13 +148,13 @@ If your provider needs backend actions (connect/sync/etc), update:
 
 For any backend/provider action:
 
-- Authenticate using store context (`getCurrentStore()`)
+- Take the store from the procedure's context (`context.actor.storeId`), never from the input
 - Require store owner access for connect, disconnect, enable, disable, resync, and configuration changes
 - Validate input with Zod
 - Scope queries by `storeId`
 - Keep provider credentials server-only and encrypted at rest with the integration encryption helper
 - Keep provider OAuth flows separate from Louez sign-in unless the provider is explicitly an identity provider
-- Return typed error keys (for i18n)
+- Throw the contract's errors, each with its `i18nKey`
 
 ## Contributor Template
 

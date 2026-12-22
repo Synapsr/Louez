@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { useRouter } from "next/navigation";
+
+import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, CreditCard, Sparkles, Wallet } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
@@ -15,8 +18,7 @@ import {
 } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import type { AiCreditPackage } from "@/lib/plans";
-
-import { updateAiCreditsAutoTopup } from "./credit-actions";
+import { aiMutations } from "@/lib/queries/ai.queries";
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 export type AiCreditsHistoryRow = {
@@ -61,6 +63,7 @@ export function AiCreditsSection({
   numberRentalCredits = null,
 }: AiCreditsSectionProps) {
   const t = useTranslations("dashboard.aiCredits");
+  const router = useRouter();
   const format = useFormatter();
   const locale = useLocale();
   const fmtCredits = (credits: number) => formatCredits(credits, locale);
@@ -74,7 +77,7 @@ export function AiCreditsSection({
   const [autoPackIndex, setAutoPackIndex] = useState(
     autoTopup.packIndex >= 0 ? autoTopup.packIndex : packages.length ? 0 : -1,
   );
-  const [saving, setSaving] = useState(false);
+  const autoTopupMutation = useMutation(aiMutations.updateCreditsAutoTopup());
   const [saved, setSaved] = useState(false);
 
   const isUnlimited = monthlyIncludedCredits === null;
@@ -84,22 +87,22 @@ export function AiCreditsSection({
   // No recharge inside the Louez app (lib/native/purchases.ts): the balance stays.
   const canTopup = packages.length > 0 && purchasesAllowed;
 
-  const handleSaveAutoTopup = async () => {
-    setSaving(true);
+  const handleSaveAutoTopup = () => {
     setSaved(false);
-    try {
-      const res = await updateAiCreditsAutoTopup({
+    autoTopupMutation.mutate(
+      {
         enabled: autoEnabled,
         thresholdCredits: Number(autoThreshold) || 0,
         packIndex: autoPackIndex,
-      });
-      if (res.success) {
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2500);
-      }
-    } finally {
-      setSaving(false);
-    }
+      },
+      {
+        onSuccess: () => {
+          setSaved(true);
+          setTimeout(() => setSaved(false), 2500);
+          router.refresh();
+        },
+      },
+    );
   };
 
   return (
@@ -254,7 +257,7 @@ export function AiCreditsSection({
                 variant="outline"
                 size="sm"
                 onClick={handleSaveAutoTopup}
-                isPending={saving}
+                isPending={autoTopupMutation.isPending}
               >
                 {t("autoTopup.save")}
               </Button>

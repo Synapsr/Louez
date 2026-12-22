@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 
@@ -14,19 +15,10 @@ import {
   useControlsDisabled,
 } from "@louez/ui";
 import { SearchIcon, StarIcon, StoreIcon } from "@louez/ui/icons";
+import type { GooglePlace, GooglePlaceSearchResult } from "@louez/api/contracts/review-booster";
 import { cn } from "@louez/utils";
 
-import type { PlaceSearchResult } from "@/lib/google-places";
-
-import { fetchGooglePlaceDetails, searchGooglePlaces } from "./actions";
-
-export type GooglePlace = {
-  placeId: string;
-  name: string;
-  address: string;
-  rating: number | null;
-  reviewCount: number | null;
-};
+import { reviewBoosterQueries } from "@/lib/queries/review-booster.queries";
 
 interface GooglePlaceSearchProps {
   onPlaceSelect: (place: GooglePlace) => void;
@@ -51,7 +43,8 @@ export function GooglePlaceSearch({
   const t = useTranslations("dashboard.settings.reviewBooster");
   const tc = useTranslations("common");
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PlaceSearchResult[]>([]);
+  const queryClient = useQueryClient();
+  const [results, setResults] = useState<GooglePlaceSearchResult[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   // The search itself failed (refused or unreachable): said as an error, not "no results".
   const [searchFailed, setSearchFailed] = useState(false);
@@ -74,9 +67,9 @@ export function GooglePlaceSearch({
     }
     setIsSearching(true);
     try {
-      const response = await searchGooglePlaces(searchQuery);
-      setResults(response.results ?? []);
-      setSearchFailed("error" in response && Boolean(response.error));
+      const response = await queryClient.fetchQuery(reviewBoosterQueries.searchPlaces(searchQuery));
+      setResults(response.results);
+      setSearchFailed(false);
       setHasSearched(true);
     } catch (error) {
       console.error("Error searching places:", error);
@@ -102,7 +95,7 @@ export function GooglePlaceSearch({
     setSearchFailed(false);
   };
 
-  const handleSelect = async (place: PlaceSearchResult) => {
+  const handleSelect = async (place: GooglePlaceSearchResult) => {
     const fromResult: GooglePlace = {
       placeId: place.placeId,
       name: place.name,
@@ -113,19 +106,10 @@ export function GooglePlaceSearch({
     setIsLoadingDetails(true);
     try {
       // The full details carry the current rating and review count.
-      const response = await fetchGooglePlaceDetails(place.placeId);
-      const details = response.details;
-      onPlaceSelect(
-        details
-          ? {
-              placeId: details.placeId,
-              name: details.name,
-              address: details.address,
-              rating: details.rating,
-              reviewCount: details.reviewCount,
-            }
-          : fromResult,
+      const details = await queryClient.fetchQuery(
+        reviewBoosterQueries.placeDetails(place.placeId),
       );
+      onPlaceSelect(details.place ?? fromResult);
     } catch (error) {
       console.error("Error fetching place details:", error);
       onPlaceSelect(fromResult);

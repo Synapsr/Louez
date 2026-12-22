@@ -15,6 +15,8 @@ test("team invitations, Stripe, billing, slugs and paid image models are refused
     ["dashboard", "team", "invite"],
     ["dashboard", "payments", "startStripeOnboarding"],
     ["dashboard", "billing", "startCardSetup"],
+    ["dashboard", "subscriptions", "createCheckout"],
+    ["dashboard", "stripeAccount", "disconnect"],
     ["dashboard", "onlineStore", "updateSlug"],
     ["dashboard", "products", "removeImageBackground"],
     ["dashboard", "stores", "create"],

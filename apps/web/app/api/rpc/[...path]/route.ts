@@ -8,6 +8,7 @@ import { appRouter } from "@louez/api/router";
 
 import { apiPorts } from "@/lib/api/ports";
 import { requestLog } from "@/lib/api/request-log";
+import { unknownProcedureResponse } from "@/lib/app-version/unknown-procedure";
 import { rpcCsrfHandlerPlugin } from "@/lib/orpc/csrf";
 import { useLogger, withEvlog } from "@/lib/evlog";
 import { generateContract } from "@/lib/pdf/generate";
@@ -37,7 +38,7 @@ import {
   sendReservationModificationEmail,
   updateReservation,
 } from "@/app/(dashboard)/dashboard/reservations/actions";
-import { getReferralRewardSummary } from "@/app/(dashboard)/dashboard/referrals/actions";
+import { getReferralRewardSummary } from "@/app/(dashboard)/dashboard/referrals/queries";
 import {
   connectTulipApiKeyAction,
   createTulipProductAction,
@@ -145,7 +146,7 @@ async function handleRequest(request: Request) {
     },
   });
 
-  return response ?? new Response("Not found", { status: 404 });
+  return response ?? unknownProcedureResponse();
 }
 
 export const GET = withEvlog(handleRequest);

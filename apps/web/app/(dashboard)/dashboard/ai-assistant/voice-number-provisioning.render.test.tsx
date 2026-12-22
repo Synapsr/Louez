@@ -13,6 +13,7 @@ import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcut
 import { BROWSER_CONTEXT, type NativeAppContext } from "@/lib/native/app-context";
 import { mount } from "@/lib/testing/dom";
 import messages from "@/messages/en.json";
+import { StoreProvider } from "@/contexts/store-context";
 
 // The store's country starts the number it links by hand, even when the
 // number search does not cover that country and starts on another one.
@@ -30,15 +31,18 @@ mock.module(pathToFileURL(createRequire(import.meta.url).resolve("posthog-js/rea
 mock.module("@/components/dashboard/ai-credits-topup-host", {
   namedExports: { openAiCreditsTopup: () => {} },
 });
-mock.module("./voice-provisioning-actions", {
+mock.module("@/lib/queries/ai.queries", {
   namedExports: {
-    linkVoiceNumber: async () => ({}),
-    provisionVoiceNumber: async () => ({}),
-    releaseVoiceNumber: async () => ({}),
-    searchVoiceNumbers: async () => {
-      searches += 1;
-      return { numbers: [] };
+    aiQueries: {
+      voiceNumbers: (input: object) => ({
+        queryKey: ["voice-numbers", input],
+        queryFn: async () => {
+          searches += 1;
+          return { numbers: [] };
+        },
+      }),
     },
+    aiMutations: { linkVoiceNumber: () => ({}), provisionVoiceNumber: () => ({}) },
   },
 });
 
@@ -68,11 +72,13 @@ const renderProvisioning = ({
   defaultCountry = "FR",
   disabled = false,
   hasRentalFunds = true,
+  role = "owner",
 }: {
   context?: NativeAppContext;
   defaultCountry?: string;
   disabled?: boolean;
   hasRentalFunds?: boolean;
+  role?: "owner" | "member";
 }) => {
   // No garbage collection timer: it would keep the test process alive.
   const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
@@ -81,14 +87,22 @@ const renderProvisioning = ({
       <QueryClientProvider client={queryClient}>
         <NextIntlClientProvider locale="en" messages={messages}>
           <KeyboardShortcutsProvider initialShortcuts={{}}>
-            <VoiceNumberProvisioning
-              webhookUrl="https://app.louez.test/api/voice/incoming"
-              defaultCountry={defaultCountry}
-              disabled={disabled}
-              numberRentalCredits={hasRentalFunds ? null : 300}
-              voiceCreditsPerMinute={null}
-              hasRentalFunds={hasRentalFunds}
-            />
+            <StoreProvider
+              role={role}
+              storeId="store"
+              storeSlug="store"
+              storeName="Store"
+              currency="EUR"
+            >
+              <VoiceNumberProvisioning
+                webhookUrl="https://app.louez.test/api/voice/incoming"
+                defaultCountry={defaultCountry}
+                disabled={disabled}
+                numberRentalCredits={hasRentalFunds ? null : 300}
+                voiceCreditsPerMinute={null}
+                hasRentalFunds={hasRentalFunds}
+              />
+            </StoreProvider>
           </KeyboardShortcutsProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
@@ -124,6 +138,13 @@ test("a browser offers to rent a number, and says when the balance is short", ()
   assert.ok(text.includes(voiceTexts.number.costNote), "the rental is offered");
   assert.ok(text.includes(voiceTexts.setup.insufficientCta), "the recharge is offered");
   assert.equal(searches, 1, "the numbers to rent are searched");
+});
+
+test("a member who does not manage the settings is not offered a recharge", () => {
+  const view = renderProvisioning({ hasRentalFunds: false, role: "member" });
+  const text = view.container.textContent ?? "";
+  assert.ok(text.includes(voiceTexts.setup.insufficientTitle), "the short balance is said");
+  assert.ok(!text.includes(voiceTexts.setup.insufficientCta), "without a way to recharge");
 });
 
 test("the app only links a number the store owns: no rental, no recharge", () => {

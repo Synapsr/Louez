@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
 import { useRouter } from "next/navigation";
 
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { Button, Textarea, toastManager } from "@louez/ui";
 
-import { getErrorMessageKey } from "@/lib/utils/util.error-message";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { customersMutations } from "@/lib/queries/customers.queries";
 
 import { ReadingSection } from "../../reservations/[id]/reservation-reading-sections";
-import { updateCustomerNotes } from "../actions";
 
 interface CustomerNotesProps {
   notes: string;
@@ -31,7 +32,7 @@ export const CustomerNotes = ({ notes, customerId }: CustomerNotesProps) => {
   const router = useRouter();
   const [saved, setSaved] = useState(notes);
   const [draft, setDraft] = useState(notes);
-  const [isPending, startTransition] = useTransition();
+  const { mutate, isPending } = useMutation(customersMutations.updateNotes());
   const isDirty = draft !== saved;
 
   if (!customerId) {
@@ -47,20 +48,21 @@ export const CustomerNotes = ({ notes, customerId }: CustomerNotesProps) => {
   }
 
   const handleSave = () => {
-    startTransition(async () => {
-      const result = await updateCustomerNotes(customerId, draft);
-      if ("error" in result && result.error) {
-        const key = getErrorMessageKey(result.error);
-        toastManager.add({
-          title: tErrors.has(key) ? tErrors(key) : tErrors("generic"),
-          type: "error",
-        });
-        return;
-      }
-      setSaved(draft);
-      toastManager.add({ title: t("detail.sectionSaved"), type: "success" });
-      router.refresh();
-    });
+    mutate(
+      { customerId, notes: draft },
+      {
+        onSuccess: () => {
+          setSaved(draft);
+          toastManager.add({ title: t("detail.sectionSaved"), type: "success" });
+          router.refresh();
+        },
+        onError: (error) =>
+          toastManager.add({
+            title: apiErrorText(error, tErrors, "updateNotesError"),
+            type: "error",
+          }),
+      },
+    );
   };
 
   return (

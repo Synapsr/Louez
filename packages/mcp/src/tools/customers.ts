@@ -6,7 +6,6 @@ import {
   customerFieldSearchCondition,
   getCustomerFieldValues,
   listCustomerFieldDefinitions,
-  saveCustomerFieldValues,
 } from '@louez/api/services/customer-fields';
 import {
   agentCustomerFields,
@@ -15,6 +14,7 @@ import {
   resolveCustomerCompanyFields,
   toReadableCustomerFields,
 } from '@louez/api/services/customer-tools';
+import { insertCustomer, writeCustomer } from '@louez/api/services/customers';
 import { customerLinks, reservationLinks } from '@louez/api/platform/links';
 import {
   customers,
@@ -309,38 +309,29 @@ export function registerCustomerTools(
       const customerCountry =
         country?.toUpperCase() ?? store?.settings?.country ?? 'FR';
 
-      const createdId = await db.transaction(async (tx) => {
-        const [created] = await tx
-          .insert(customers)
-          .values({
-            storeId: ctx.storeId,
-            email,
-            firstName,
-            lastName,
-            phone: phone ?? null,
+      const createdId = await insertCustomer({
+        storeId: ctx.storeId,
+        columns: {
+          email,
+          firstName,
+          lastName,
+          phone: phone ?? null,
+          customerType: type,
+          companyName: companyName ?? null,
+          ...resolveCustomerCompanyFields({
             customerType: type,
-            companyName: companyName ?? null,
-            ...resolveCustomerCompanyFields({
-              customerType: type,
-              country: customerCountry,
-              companyNumber,
-              vatNumber,
-            }),
-            address: address ?? null,
-            city: city ?? null,
-            postalCode: postalCode ?? null,
             country: customerCountry,
-            createdVia: 'api',
-          })
-          .$returningId();
-
-        await saveCustomerFieldValues(tx, {
-          storeId: ctx.storeId,
-          customerId: created.id,
-          values: checked.values,
-          definitions: fieldsForAgent,
-        });
-        return created.id;
+            companyNumber,
+            vatNumber,
+          }),
+          address: address ?? null,
+          city: city ?? null,
+          postalCode: postalCode ?? null,
+          country: customerCountry,
+        },
+        createdVia: 'api',
+        values: checked.values,
+        definitions: fieldsForAgent,
       });
 
       const completeInLouez = requiresSensitiveFields(definitions, type)
@@ -484,24 +475,12 @@ export function registerCustomerTools(
       });
       if (!checked.ok) return toolError(checked.error);
 
-      await db.transaction(async (tx) => {
-        if (Object.keys(updateData).length > 0) {
-          await tx
-            .update(customers)
-            .set(updateData)
-            .where(
-              and(
-                eq(customers.id, customerId),
-                eq(customers.storeId, ctx.storeId),
-              ),
-            );
-        }
-        await saveCustomerFieldValues(tx, {
-          storeId: ctx.storeId,
-          customerId,
-          values: checked.values,
-          definitions,
-        });
+      await writeCustomer({
+        storeId: ctx.storeId,
+        customerId,
+        columns: updateData,
+        values: checked.values,
+        definitions,
       });
 
       return toolResult(

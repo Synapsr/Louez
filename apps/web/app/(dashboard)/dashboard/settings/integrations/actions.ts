@@ -1,4 +1,8 @@
-"use server";
+/**
+ * The integrations hub's reads and writes. They run behind the procedures of
+ * the `integrations` router, which `/api/rpc` hands them to
+ * (`dashboardIntegrationActions`): nothing else in the browser reaches them.
+ */
 
 import { revalidatePath } from "next/cache";
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import Link from "next/link";
 
+import { useMutation } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -43,9 +44,10 @@ import {
 import { TriangleAlertIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
-import { createAiCreditTopupCheckout } from "@/app/(dashboard)/dashboard/ai-assistant/credit-actions";
 import type { AiCreditsOffer } from "@/components/dashboard/ai-credits/util.ai-credits-offer";
+import { apiErrorKey, apiErrorText } from "@/lib/orpc/errors";
 import type { AiCreditPackage } from "@/lib/plans";
+import { aiMutations } from "@/lib/queries/ai.queries";
 import { BillingFillIcon } from "@louez/ui/icons/fill";
 
 type AiCreditsTopupModalProps = {
@@ -79,11 +81,12 @@ export function AiCreditsTopupModal({
 }: AiCreditsTopupModalProps) {
   const t = useTranslations("dashboard.aiCredits.topup");
   const tUpsell = useTranslations("dashboard.aiCredits.upsell");
+  const tErrors = useTranslations("errors");
   const locale = useLocale();
   // Default to the middle pack (a mild "recommended" nudge).
   const popularIndex = packages.length > 0 ? Math.floor((packages.length - 1) / 2) : 0;
   const [selectedIndex, setSelectedIndex] = useState(popularIndex);
-  const [loading, setLoading] = useState(false);
+  const checkout = useMutation(aiMutations.createCreditTopupCheckout());
   const [error, setError] = useState<string | null>(null);
 
   const selected = packages[selectedIndex];
@@ -112,21 +115,20 @@ export function AiCreditsTopupModal({
     return percent >= 1 ? percent : null;
   };
 
-  const handlePurchase = async () => {
-    setLoading(true);
+  const handlePurchase = () => {
     setError(null);
-    try {
-      const result = await createAiCreditTopupCheckout(selectedIndex, locale, returnPath);
-      if (result.success && result.url) {
-        window.location.href = result.url;
-      } else {
-        setError(result.error || t("errors.generic"));
-      }
-    } catch {
-      setError(t("errors.generic"));
-    } finally {
-      setLoading(false);
-    }
+    checkout.mutate(
+      { packIndex: selectedIndex, locale, returnPath },
+      {
+        onSuccess: ({ url }) => {
+          if (url) window.location.href = url;
+          else setError(t("errors.generic"));
+        },
+        // Without a message of its own, what failed is the recharge.
+        onError: (cause) =>
+          setError(apiErrorKey(cause) ? apiErrorText(cause, tErrors) : t("errors.generic")),
+      },
+    );
   };
 
   // Alternatives, not a bundle: each tile shows how far the pack goes if spent
@@ -316,14 +318,14 @@ export function AiCreditsTopupModal({
               variant="outline"
               onClick={() => onOpenChange(false)}
               className="flex-1"
-              disabled={loading}
+              disabled={checkout.isPending}
             >
               {t("cancel")}
             </Button>
             <Button
               type="button"
               onClick={handlePurchase}
-              isPending={loading}
+              isPending={checkout.isPending}
               pendingContent={t("processing")}
               disabled={!selected}
               className="flex-1 transition-transform duration-150 ease-out active:scale-[0.96]"

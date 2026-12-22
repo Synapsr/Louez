@@ -17,7 +17,8 @@ import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 import { useAppForm } from "@/hooks/form/form";
 import { useImageUpload } from "@/hooks/use-image-upload";
 
-import { updateAccountInfo } from "./actions";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { accountMutations } from "@/lib/queries/account.queries";
 
 interface AccountInfoFormValues {
   name: string;
@@ -71,6 +72,7 @@ export const AccountInfoForm = ({
     image: z.string().nullable(),
   });
 
+  const { mutateAsync: updateInfo } = useMutation(accountMutations.updateInfo());
   const mutation = useMutation({
     mutationFn: async (value: AccountInfoFormValues) => {
       let uploadedKey: string | null = null;
@@ -85,10 +87,7 @@ export const AccountInfoForm = ({
           imageKey = uploaded.key;
         }
 
-        const result = await updateAccountInfo({ name: value.name, imageKey });
-        if (result.error) {
-          throw new Error(result.error);
-        }
+        await updateInfo({ name: value.name, imageKey });
 
         if (initialImage && imageKey !== undefined) {
           void deleteImage(initialImage).catch(() => undefined);
@@ -96,7 +95,6 @@ export const AccountInfoForm = ({
 
         selectedImageFile.current = null;
         releaseLocalPreview();
-        return result;
       } catch (error) {
         if (uploadedKey) {
           void deleteImage(uploadedKey).catch(() => undefined);
@@ -123,11 +121,7 @@ export const AccountInfoForm = ({
         toastManager.add({ title: tSettings("settingsSaved"), type: "success" });
         router.refresh();
       } catch (error) {
-        const message =
-          error instanceof Error && error.message.startsWith("errors.")
-            ? tErrors(error.message.replace("errors.", ""))
-            : tErrors("generic");
-        toastManager.add({ title: message, type: "error" });
+        toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
       }
     },
   });

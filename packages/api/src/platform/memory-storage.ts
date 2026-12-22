@@ -53,6 +53,7 @@ export function createMemoryStorage(
       return object ? { size: object.bytes.byteLength, contentType: object.contentType } : null;
     },
     read: async (key, maxBytes) => objects.get(key)?.bytes.slice(0, maxBytes) ?? null,
+    url: async (key) => `${publicBaseUrl}/${key}`,
     publish: async (key) => {
       const object = objects.get(key);
       if (object) object.public = true;

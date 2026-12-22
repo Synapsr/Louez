@@ -15,8 +15,7 @@ import messages from "@/messages/en.json";
 // The payment settings of a store whose Stripe account takes payments: its balance
 // (on the card), payouts and dashboard for a member who may see the account whole; for an account
 // other stores the member does not manage share, a note instead, and no dashboard
-// button; none either for an account Stripe gives no dashboard. The server actions are
-// replaced, and nothing is fetched.
+// button; none either for an account Stripe gives no dashboard. Nothing is fetched.
 
 mock.module("next/navigation", { namedExports: { useRouter: () => ({ refresh: () => {} }) } });
 // The booking mode's "Edit" link: a plain anchor, without Next's prefetching.
@@ -27,22 +26,12 @@ mock.module("next/link", {
     </a>
   ),
 });
-mock.module("./actions", {
-  namedExports: {
-    startStripeOnboarding: async () => ({}),
-    getStripeDashboardUrl: async () => ({}),
-    disconnectStripe: async () => ({}),
-    cancelStripeAccountMigration: async () => ({}),
-    getLegacyStripeDashboardUrl: async () => ({}),
-    startStripeAccountMigration: async () => ({}),
-  },
-});
 mock.module("@/lib/product-analytics/stripe-account-migration-client", {
   namedExports: { captureStripeAccountMigrationPromptViewed: () => {} },
 });
 setFetchHandler(() => Promise.reject(new Error("no call expected")));
 
-// Loaded once its actions are replaced.
+// Loaded once its modules are replaced.
 const loadContent = () => import("./payments-content");
 
 const words = messages.dashboard.settings.payments;

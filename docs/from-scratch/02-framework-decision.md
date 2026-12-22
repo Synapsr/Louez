@@ -23,13 +23,13 @@ Is the project primarily...
 
 ## Next.js — When and how
 
-**Use when:** SSR/SSG matters, SEO is important, content-heavy, forms with server actions.
+**Use when:** SSR/SSG matters, SEO is important, content-heavy.
 
 Key conventions:
 
 - App Router (not Pages Router)
 - Server Components by default, `"use client"` only when needed
-- Server Actions for mutations
+- oRPC procedures for mutations, never Server Actions: their ids change when a file moves or an argument is added, and a tab opened before the deploy loses what it sends ([API and agents](../architecture/api-and-agents.md)). The storefront's existing ones stay until they are migrated.
 - Route handlers (`route.ts`) for API endpoints
 - Middleware for auth checks and redirects
 

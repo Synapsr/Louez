@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 
 import Link from "next/link";
 
+import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Alert, AlertDescription, Badge, Button } from "@louez/ui";
@@ -18,14 +19,14 @@ import ultraStyles from "@/components/dashboard/ultra/ultra-look.module.css";
 import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
 import { readAffiliateReferral } from "@/lib/acquisition/klibon-browser";
 import type { VisiblePlanTerms } from "@/lib/billing/plan-terms";
+import { subscriptionMutations } from "@/lib/queries/subscription.queries";
 import { cardPrice, proposalFor } from "./util.offer-price";
 import { formatPlanPrice, type Currency } from "@/lib/plans.shared";
 
 import type { PayAsYouGoPlanOffer } from "./pay-as-you-go-plans";
 import { PlanCardFeatures } from "./plan-card-features";
 import { PLAN_UPGRADE_PARAM } from "./util.plan-button";
-
-import { createCheckoutSession, openBillingPortal } from "./actions";
+import { planErrorText } from "./util.plan-error";
 
 interface BandSummary {
   from: number;
@@ -125,6 +126,8 @@ export function PayAsYouGoSummary({
   const locale = useLocale();
   const [isPending, startTransition] = useTransition();
   const [portalError, setPortalError] = useState(false);
+  const createCheckout = useMutation(subscriptionMutations.createCheckout());
+  const openBillingPortal = useMutation(subscriptionMutations.openBillingPortal());
   const tErrors = useTranslations("errors");
   const proposed =
     !hasLiveSubscription && (offer?.state === "available" || offer?.state === "checkout")
@@ -140,27 +143,19 @@ export function PayAsYouGoSummary({
     setCheckoutPlan(planSlug);
     setCheckoutError(null);
     try {
-      const result = await createCheckoutSession({
+      const { url } = await createCheckout.mutateAsync({
         planSlug,
         interval: isYearly ? "yearly" : "monthly",
         offerVersion: proposalFor(proposed, planSlug, isYearly)?.version,
         affiliateReferral: readAffiliateReferral(),
       });
-      if (result.url) {
-        window.location.href = result.url;
+      if (url) {
+        window.location.href = url;
         return;
       }
-      const key = ("error" in result && result.error) || "errors.generic";
-      const name = key.replace(/^errors\./, "");
-      setCheckoutError(
-        key === "offer_changed"
-          ? tPlan("discount.changed")
-          : tErrors.has(name)
-            ? tErrors(name)
-            : tErrors("generic"),
-      );
-    } catch {
       setCheckoutError(tErrors("generic"));
+    } catch (error) {
+      setCheckoutError(planErrorText(error, tPlan, tErrors));
     }
     setCheckoutPlan(null);
   };
@@ -196,9 +191,9 @@ export function PayAsYouGoSummary({
     setPortalError(false);
     startTransition(async () => {
       try {
-        const result = await openBillingPortal();
-        if (result.url) {
-          window.location.href = result.url;
+        const { url } = await openBillingPortal.mutateAsync({});
+        if (url) {
+          window.location.href = url;
         } else {
           setPortalError(true);
         }

@@ -28,7 +28,7 @@ ci-dessous la comptent, pour que les funnels réels ne mélangent pas les essais
   le nouveau statut (`packages/api/src/services/reservation-status.ts`, après le commit) ;
 - `inspection_departure_created`, `inspection_departure_completed`,
   `inspection_return_created`, `inspection_return_completed` : un état des lieux
-  (`apps/web/app/(dashboard)/dashboard/reservations/[id]/inspection/actions.ts`).
+  (`packages/api/src/services/inspections.ts`).
 
 `trigger` de `test_reservation_deleted` :
 

@@ -1,3 +1,4 @@
+import type { SettingsSection } from "../../platform/ports";
 import type { SettingsActor } from "../../services/settings";
 import type { ProductContext } from "./product-context";
 
@@ -12,3 +13,11 @@ export const settingsActor = (context: ProductContext): SettingsActor => ({
   },
   afterCommit: context.ports.afterCommit,
 });
+
+/** The effects of a settings section saved: its pages, and the platform's notice when it has one. */
+export const settingsUpdated = (context: ProductContext, section: SettingsSection) =>
+  context.ports.afterCommit({
+    type: "store.settingsUpdated",
+    store: settingsActor(context).store,
+    section,
+  });

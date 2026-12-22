@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import type { StripeAccountMigrationSurface } from "@louez/api/contracts/stripe-account";
 import { toastManager } from "@louez/ui";
 
-import { startStripeAccountMigration } from "@/app/(dashboard)/dashboard/settings/payments/actions";
 import { useStore } from "@/contexts/store-context";
-import type { StripeAccountMigrationSurface } from "@/lib/product-analytics/analytics-events";
 import { useAuthSession } from "@/hooks/use-auth-session";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { stripeAccountMutations } from "@/lib/queries/stripe-account.queries";
 
 /**
  * Starts, or resumes, the move to its own Stripe account of the store the page shows,
@@ -19,27 +22,29 @@ export const useStartStripeAccountMigration = (surface: StripeAccountMigrationSu
   const tErrors = useTranslations("errors");
   const { storeId } = useStore();
   const startAuthSession = useAuthSession();
+  const router = useRouter();
+  const { mutateAsync } = useMutation(stripeAccountMutations.openMigration());
   const [isPending, setIsPending] = useState(false);
 
   const start = async () => {
     setIsPending(true);
     try {
-      const result = await startStripeAccountMigration({ storeId, surface });
-      if (result.url) {
-        // Pending until the browser has left for Stripe; the Louez app runs it
-        // in a browser session and opens the return page itself.
-        const outcome = await startAuthSession(result.url);
-        if (outcome === "cancelled" || outcome === "failed") setIsPending(false);
-        return;
+      const { url } = await mutateAsync({ storeId, surface });
+      // Pending until the browser has left for Stripe; the Louez app runs it
+      // in a browser session and opens the return page itself.
+      const outcome = await startAuthSession(url);
+      if (outcome === "cancelled" || outcome === "failed") {
+        // Still here, with an onboarding under way to resume.
+        router.refresh();
+        setIsPending(false);
       }
+    } catch (error) {
       toastManager.add({
-        title: tErrors((result.error ?? "errors.generic").replace("errors.", "")),
+        title: apiErrorText(error, tErrors, "stripe.onboardingFailed"),
         type: "error",
       });
-    } catch {
-      toastManager.add({ title: tErrors("generic"), type: "error" });
+      setIsPending(false);
     }
-    setIsPending(false);
   };
 
   return { start, isPending };

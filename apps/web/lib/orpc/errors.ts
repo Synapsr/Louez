@@ -23,3 +23,32 @@ export function apiErrorMessageKey(error: unknown, has: (key: string) => boolean
   const key = apiErrorKey(error);
   return key && has(`errors.${key}`) ? `errors.${key}` : "errors.generic";
 }
+
+/** A translator of the `errors` namespace, `useTranslations("errors")`. */
+interface ErrorsTranslator {
+  (key: string): string;
+  has: (key: string) => boolean;
+}
+
+/**
+ * The text to show for an API error, from the `errors` namespace: the error's
+ * own message, else `fallback`'s (what the screen was doing), else the generic one.
+ */
+export function apiErrorText(error: unknown, t: ErrorsTranslator, fallback = "generic"): string {
+  const key = apiErrorKey(error);
+  if (key && t.has(key)) return t(key);
+  return t(t.has(fallback) ? fallback : "generic");
+}
+
+/** The stable code of an API error (`CUSTOMER_EMAIL_TAKEN`), or null. */
+export function apiErrorCode(error: unknown): string | null {
+  if (!(error instanceof ORPCError)) return null;
+  const data = error.data as { code?: unknown } | undefined;
+  return typeof data?.code === "string" ? data.code : null;
+}
+
+/** The facts an API error carries (`data.details`), to parse with the contract's schema. */
+export function apiErrorDetails(error: unknown): unknown {
+  if (!(error instanceof ORPCError)) return undefined;
+  return (error.data as { details?: unknown } | undefined)?.details;
+}

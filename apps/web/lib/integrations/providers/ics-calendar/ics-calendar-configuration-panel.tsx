@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -11,39 +9,19 @@ import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { orpc } from "@/lib/orpc/react";
-
-import {
-  getIcsToken,
-  regenerateIcsToken,
-} from "@/app/(dashboard)/dashboard/reservations/calendar/actions";
+import { calendarFeedQueries, integrationsMutations } from "@/lib/queries/integrations.queries";
 
 export const IcsCalendarConfigurationPanel = () => {
   const t = useTranslations("dashboard.settings.integrationsHub.providers.icsCalendar");
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const tokenQuery = useQuery(calendarFeedQueries.icsToken());
+  const token = tokenQuery.data?.token ?? null;
   const { copy, copied } = useCopyToClipboard();
-  const [regenerating, setRegenerating] = useState(false);
+  const regenerateToken = useMutation(integrationsMutations.regenerateIcsToken());
   const stateQuery = useQuery(
     orpc.dashboard.integrations.getCalendarState.queryOptions({ input: {} }),
   );
   const storeId = stateQuery.data && !("error" in stateQuery.data) ? stateQuery.data.storeId : null;
-
-  useEffect(() => {
-    let mounted = true;
-
-    const loadToken = async () => {
-      const result = await getIcsToken();
-      if (mounted && result.success && result.token) {
-        setToken(result.token);
-      }
-      if (mounted) setLoading(false);
-    };
-
-    void loadToken();
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const url =
     typeof window !== "undefined" && token && storeId
@@ -55,18 +33,18 @@ export const IcsCalendarConfigurationPanel = () => {
     await copy(url);
   };
 
-  const regenerate = async () => {
-    setRegenerating(true);
-    const result = await regenerateIcsToken();
-    if (result.success && result.token) {
-      setToken(result.token);
-      toastManager.add({
-        type: "success",
-        title: t("panel.toasts.regenerated"),
-      });
-    }
-    setRegenerating(false);
-  };
+  const regenerate = () =>
+    regenerateToken.mutate(undefined, {
+      onSuccess: async (renewed) => {
+        queryClient.setQueryData(calendarFeedQueries.icsToken().queryKey, renewed);
+        toastManager.add({
+          type: "success",
+          title: t("panel.toasts.regenerated"),
+        });
+        // The calendar's dialog holds the old one.
+        await queryClient.invalidateQueries({ queryKey: calendarFeedQueries.syncState().queryKey });
+      },
+    });
 
   return (
     <SettingsSection>
@@ -81,7 +59,7 @@ export const IcsCalendarConfigurationPanel = () => {
             <Input
               id="ics-url"
               readOnly
-              value={loading ? t("panel.loading") : url}
+              value={tokenQuery.isPending ? t("panel.loading") : url}
               className="min-w-0 font-data text-body-s"
             />
             <Button
@@ -112,7 +90,7 @@ export const IcsCalendarConfigurationPanel = () => {
             type="button"
             variant="outline"
             className="w-full sm:w-auto"
-            disabled={regenerating}
+            disabled={regenerateToken.isPending}
             onClick={regenerate}
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />

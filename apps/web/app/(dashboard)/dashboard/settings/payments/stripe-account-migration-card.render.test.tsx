@@ -3,8 +3,11 @@ import "@/lib/testing/install-dom";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { act } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 
+import { stripeAccountErrors } from "@louez/api/contracts/stripe-account";
+import { platformErrors } from "@louez/api/platform/errors";
 import { toastManager } from "@louez/ui";
 
 import { StoreProvider } from "@/contexts/store-context";
@@ -15,7 +18,7 @@ import frMessages from "@/messages/fr.json";
 // The payment settings' offer of the store's own Stripe account: its words, the button
 // that sends the member to Stripe's onboarding (counted from `settings`), and, once the
 // onboarding is under way, its state, its resumption and the way to give it up. The
-// server actions and analytics are replaced.
+// server's answers and analytics are replaced.
 
 let refreshes = 0;
 mock.module("next/navigation", {
@@ -29,17 +32,24 @@ mock.module("next/navigation", {
 });
 
 const actions: Array<[string, ...unknown[]]> = [];
-let startAnswer: { url?: string; error?: string } = {};
-let cancelAnswer: { outcome?: "canceled" | "switched" | "gone"; error?: string } = {};
-mock.module("./actions", {
+let startRefusal: Error | null = null;
+let outcome: "canceled" | "switched" | "gone" = "canceled";
+mock.module("@/lib/queries/stripe-account.queries", {
   namedExports: {
-    startStripeAccountMigration: async (input: unknown) => {
-      actions.push(["start", input]);
-      return startAnswer;
-    },
-    cancelStripeAccountMigration: async (accountId: unknown) => {
-      actions.push(["cancel", accountId]);
-      return cancelAnswer;
+    stripeAccountMutations: {
+      openMigration: () => ({
+        mutationFn: async (input: unknown) => {
+          actions.push(["start", input]);
+          if (startRefusal) throw startRefusal;
+          return { url: "https://connect.stripe.test/onboarding/acct_new" };
+        },
+      }),
+      cancelMigration: () => ({
+        mutationFn: async (input: unknown) => {
+          actions.push(["cancel", input]);
+          return { outcome };
+        },
+      }),
     },
   },
 });
@@ -53,10 +63,13 @@ mock.module("@/lib/product-analytics/stripe-account-migration-client", {
   },
 });
 
-// Loaded once its actions are replaced.
+// Loaded once its modules are replaced.
 const loadCard = () => import("./stripe-account-migration-card");
 
 const words = messages.dashboard.stripeAccountMigration;
+
+/** Its mutations are never collected: a pending timer would keep the test running. */
+const queryClient = new QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } });
 
 let unmount: (() => void) | null = null;
 let assigned: string[] = [];
@@ -64,8 +77,8 @@ beforeEach(() => {
   actions.length = 0;
   views.length = 0;
   refreshes = 0;
-  startAnswer = { url: "https://connect.stripe.test/onboarding/acct_new" };
-  cancelAnswer = { outcome: "canceled" };
+  startRefusal = null;
+  outcome = "canceled";
   assigned = [];
   // Leaving for Stripe is recorded, never followed.
   Object.defineProperty(window, "location", {
@@ -89,7 +102,9 @@ const render = async (onboarding: boolean) => {
   const mounted = mount(
     <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
       <StoreProvider storeId="store_card" currency="EUR" storeSlug="card" storeName="Card">
-        <StripeAccountMigrationCard onboardingAccountId={onboardingAccountId} />
+        <QueryClientProvider client={queryClient}>
+          <StripeAccountMigrationCard onboardingAccountId={onboardingAccountId} />
+        </QueryClientProvider>
       </StoreProvider>
     </NextIntlClientProvider>,
   );
@@ -132,7 +147,7 @@ test("a refused start says why and stays", async () => {
     toasts.push(toast);
     return "toast";
   });
-  startAnswer = { error: "errors.permissionDenied" };
+  startRefusal = platformErrors.permissionDenied("manage_settings");
   await render(false);
   const start = buttonNamed(words.start);
   assert.ok(start);
@@ -148,7 +163,7 @@ test("another store opened in another tab since: the start is refused, and said,
     toasts.push(toast);
     return "toast";
   });
-  startAnswer = { error: "errors.activeStoreChanged" };
+  startRefusal = stripeAccountErrors.activeStoreChanged();
   await render(false);
   const start = buttonNamed(words.start);
   assert.ok(start);
@@ -182,7 +197,7 @@ test("giving up names the onboarding shown, confirms it, and reads the page agai
   assert.ok(cancel);
   act(() => cancel.click());
   await settle();
-  assert.deepEqual(actions, [["cancel", "acct_onboarding"]]);
+  assert.deepEqual(actions, [["cancel", { accountId: "acct_onboarding" }]]);
   assert.deepEqual(toasts, [{ title: words.canceled, type: "success" }]);
   assert.equal(refreshes, 1);
 });
@@ -193,7 +208,7 @@ test("the webhook switched just before the click: the switch is said, never a ca
     toasts.push(toast);
     return "toast";
   });
-  cancelAnswer = { outcome: "switched" };
+  outcome = "switched";
   await render(true);
   const cancel = buttonNamed(words.cancel);
   assert.ok(cancel);
@@ -209,7 +224,7 @@ test("an onboarding no longer under way: nothing is said to be canceled", async 
     toasts.push(toast);
     return "toast";
   });
-  cancelAnswer = { outcome: "gone" };
+  outcome = "gone";
   await render(true);
   const cancel = buttonNamed(words.cancel);
   assert.ok(cancel);

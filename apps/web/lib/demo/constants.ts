@@ -15,6 +15,3 @@ export const isDemoOwnerEmail = (email: string | null | undefined): boolean =>
     email.startsWith(DEMO_OWNER_EMAIL_PREFIX) &&
     email.endsWith(`@${DEMO_OWNER_EMAIL_DOMAIN}`),
   );
-
-/** The message key of a refusal on a demo store (an invitation, a payout, a top-up…). */
-export const DEMO_ACTION_DISABLED_ERROR = "errors.demoStoreActionDisabled";

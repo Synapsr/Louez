@@ -5,14 +5,15 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { useMutation } from "@tanstack/react-query";
 import { CalendarDays, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription, Button } from "@louez/ui";
 
 import { SettingsSection } from "@/components/dashboard/settings-section";
+import { subscriptionMutations } from "@/lib/queries/subscription.queries";
 
-import { switchToPayAsYouGo } from "./actions";
 import { PayAsYouGoPricing, type PricingBand } from "./pay-as-you-go-pricing";
 
 type PayAsYouGoPreviewProps = {
@@ -45,12 +46,14 @@ export function PayAsYouGoPreview(props: PayAsYouGoPreviewProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState(false);
+  const switchToPayAsYouGo = useMutation(subscriptionMutations.switchToPayAsYouGo());
 
   const handleActivate = () => {
     setError(false);
     startTransition(async () => {
-      const result = await switchToPayAsYouGo();
-      if (result?.error) {
+      try {
+        await switchToPayAsYouGo.mutateAsync({});
+      } catch {
         setError(true);
         return;
       }

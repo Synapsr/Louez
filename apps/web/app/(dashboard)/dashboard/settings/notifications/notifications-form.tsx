@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useId, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -19,7 +20,7 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 import { useStoreCountry } from "@/contexts/store-context";
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 import { orpc } from "@/lib/orpc/react";
-import { updateDiscordWebhook, updateOwnerPhone, testDiscordWebhook } from "./actions";
+import { ownerNotificationsMutations } from "@/lib/queries/notifications.queries";
 import { NotificationChannels } from "./notification-channels";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -125,6 +126,7 @@ export const NotificationsForm = ({
   const fieldId = useId();
   const storeCountry = useStoreCountry();
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   const updateSinglePreferenceMutation = useMutation(
     orpc.dashboard.notifications.updateSinglePreference.mutationOptions(),
@@ -141,15 +143,11 @@ export const NotificationsForm = ({
   const updateAdminReminderSettingsMutation = useMutation(
     orpc.dashboard.notifications.updateAdminReminderSettings.mutationOptions(),
   );
-  const updateDiscordWebhookMutation = useMutation({
-    mutationFn: updateDiscordWebhook,
-  });
-  const testDiscordWebhookMutation = useMutation({
-    mutationFn: async () => testDiscordWebhook(),
-  });
-  const updateOwnerPhoneMutation = useMutation({
-    mutationFn: updateOwnerPhone,
-  });
+  const updateDiscordWebhookMutation = useMutation(
+    ownerNotificationsMutations.updateDiscordWebhook(),
+  );
+  const testDiscordWebhookMutation = useMutation(ownerNotificationsMutations.testDiscordWebhook());
+  const updateOwnerPhoneMutation = useMutation(ownerNotificationsMutations.updateOwnerPhone());
 
   // Admin notification state. The phone and the Discord webhook are edited
   // in their channel's drawer, which saves them on its own.
@@ -273,13 +271,10 @@ export const NotificationsForm = ({
       return true;
     }
     try {
-      const result = await updateDiscordWebhookMutation.mutateAsync(url || null);
-      if (result.error) {
-        toastManager.add({ title: t("discord.invalidUrl"), type: "error" });
-        return false;
-      }
+      await updateDiscordWebhookMutation.mutateAsync({ webhookUrl: url || null });
       setDiscordWebhookUrl(url);
       toastManager.add({ title: t("discord.saved"), type: "success" });
+      router.refresh();
       return true;
     } catch {
       toastManager.add({ title: t("discord.invalidUrl"), type: "error" });
@@ -290,11 +285,7 @@ export const NotificationsForm = ({
   const handleTestDiscord = async () => {
     if (readOnly) return;
     try {
-      const result = await testDiscordWebhookMutation.mutateAsync();
-      if (result.error) {
-        toastManager.add({ title: t("discord.testError"), type: "error" });
-        return;
-      }
+      await testDiscordWebhookMutation.mutateAsync({});
       toastManager.add({ title: t("discord.testSuccess"), type: "success" });
     } catch {
       toastManager.add({ title: t("discord.testError"), type: "error" });
@@ -307,13 +298,10 @@ export const NotificationsForm = ({
       return true;
     }
     try {
-      const result = await updateOwnerPhoneMutation.mutateAsync(phone || null);
-      if (result.error) {
-        toastManager.add({ title: t("phone.invalidNumber"), type: "error" });
-        return false;
-      }
-      setOwnerPhone(result.phone ?? "");
+      const saved = await updateOwnerPhoneMutation.mutateAsync({ phone: phone || null });
+      setOwnerPhone(saved.phone ?? "");
       toastManager.add({ title: t("phone.saved"), type: "success" });
+      router.refresh();
       return true;
     } catch {
       toastManager.add({ title: t("phone.invalidNumber"), type: "error" });

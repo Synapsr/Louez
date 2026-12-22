@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { Badge, Button, toastManager } from "@louez/ui";
 
-import { dismissStripeMigrationBanner } from "@/app/(dashboard)/dashboard/settings/payments/actions";
 import { useStartStripeAccountMigration } from "@/components/dashboard/stripe-account-migration/use-start-stripe-account-migration";
 import { useStore } from "@/contexts/store-context";
 import { useStripeAccountMigrationPromptViewed } from "@/components/dashboard/stripe-account-migration/use-stripe-account-migration-prompt-viewed";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { stripeAccountMutations } from "@/lib/queries/stripe-account.queries";
 
 import { HomeOfferDismiss } from "./home-offer-dismiss";
 import { HomeOfferTile } from "./home-offer-tile";
@@ -29,23 +32,18 @@ export const StripeMigrationBanner = ({ onboarding }: StripeMigrationBannerProps
   const tErrors = useTranslations("errors");
   const { storeId } = useStore();
   const migration = useStartStripeAccountMigration("dashboard_banner");
-  const [isDismissing, setIsDismissing] = useState(false);
+  const router = useRouter();
+  const banner = useMutation(stripeAccountMutations.dismissMigrationBanner());
   const [dismissed, setDismissed] = useState(false);
   useStripeAccountMigrationPromptViewed("dashboard_banner");
 
   const dismiss = async () => {
-    setIsDismissing(true);
     try {
-      const result = await dismissStripeMigrationBanner(storeId);
-      if (result.error) {
-        toastManager.add({ title: tErrors(result.error.replace("errors.", "")), type: "error" });
-        return;
-      }
+      await banner.mutateAsync({ storeId });
       setDismissed(true);
-    } catch {
-      toastManager.add({ title: tErrors("generic"), type: "error" });
-    } finally {
-      setIsDismissing(false);
+      router.refresh();
+    } catch (error) {
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
     }
   };
 
@@ -66,7 +64,7 @@ export const StripeMigrationBanner = ({ onboarding }: StripeMigrationBannerProps
       dismiss={
         <HomeOfferDismiss
           label={t("dismiss")}
-          disabled={isDismissing}
+          disabled={banner.isPending}
           onDismiss={() => void dismiss()}
         />
       }

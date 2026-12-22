@@ -9,7 +9,7 @@ import { BROWSER_CONTEXT, type NativeAppContext } from "@/lib/native/app-context
 import { mount } from "@/lib/testing/dom";
 import messages from "@/messages/en.json";
 
-import type { TopupTransaction } from "./actions";
+import type { TopupTransaction } from "./queries";
 
 const IN_APP: NativeAppContext = {
   isNativeApp: true,

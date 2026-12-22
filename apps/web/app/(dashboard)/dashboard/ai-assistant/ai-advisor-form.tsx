@@ -20,7 +20,6 @@ import {
 import type { AiAdvisorSettings } from "@louez/types";
 import { cn } from "@louez/utils";
 
-import { updateAiAdvisorSettings } from "./actions";
 import { AdvisorCharCount } from "./advisor-char-count";
 import { resolveAdvisorStatus, toAdvisorFormValues } from "./advisor-form-state";
 import { AdvisorModePicker } from "./advisor-mode-picker";
@@ -35,6 +34,8 @@ import { AdvisorVisual } from "@/components/dashboard/shared/feature-intro/advis
 import { FeatureIntro } from "@/components/dashboard/shared/feature-intro/feature-intro";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
+import { apiErrorKey, apiErrorText } from "@/lib/orpc/errors";
+import { aiMutations } from "@/lib/queries/ai.queries";
 import type { StoreThemeInput } from "@/lib/theme/util.store-theme";
 import { useAppForm } from "@/hooks/form/form";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
@@ -116,9 +117,7 @@ export const AiAdvisorForm = ({
   const [hasSavedOnce, setHasSavedOnce] = useState(store.aiAdvisorSettings !== null);
 
   const [rootError, setRootError] = useState<string | null>(null);
-  const updateSettingsMutation = useMutation({
-    mutationFn: updateAiAdvisorSettings,
-  });
+  const updateSettingsMutation = useMutation(aiMutations.updateAdvisorSettings());
 
   const form = useAppForm({
     defaultValues: savedValues,
@@ -129,20 +128,13 @@ export const AiAdvisorForm = ({
     }),
     onSubmit: async ({ value }) => {
       setRootError(null);
-      let result: Awaited<ReturnType<typeof updateAiAdvisorSettings>>;
       try {
-        result = await updateSettingsMutation.mutateAsync(value);
-      } catch {
-        // A thrown action (network, server crash) is not a returned error:
-        // without this the save bar just stops spinning and nothing is said.
-        toastManager.add({ title: tErrors("generic"), type: "error" });
-        return;
-      }
-      if (result.error) {
-        // The action returns an 'errors.*' key: show it in words (it used to
-        // print the raw key), as the voice agent does.
-        const short = result.error.replace(/^errors\./, "");
-        setRootError(tErrors.has(short) ? tErrors(short) : tErrors("generic"));
+        await updateSettingsMutation.mutateAsync(value);
+      } catch (error) {
+        // A refusal stays on the form; a failure (network, server crash) is
+        // said too, or the save bar would just stop spinning.
+        if (apiErrorKey(error)) setRootError(apiErrorText(error, tErrors));
+        else toastManager.add({ title: tErrors("generic"), type: "error" });
         return;
       }
       toastManager.add({ title: t("saved"), type: "success" });

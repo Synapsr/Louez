@@ -4,10 +4,11 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Camera, FileCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import type { RepairDowntimeSuggestion } from "@louez/api/contracts/inspections";
 import type { ConditionRating, InspectionType } from "@louez/types";
 import { Badge, Button, Textarea, toastManager } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
@@ -16,6 +17,7 @@ import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn } from "@louez/utils";
 
 import { invalidateReservationDetail } from "@/lib/orpc/invalidation";
+import { inspectionsMutations } from "@/lib/queries/inspections.queries";
 import { ProductImage } from "@/components/product/product-image";
 import { useBackTo } from "@/hooks/use-back-to";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
@@ -63,15 +65,6 @@ interface ItemInspection {
   condition: QuickCondition;
   notes: string;
   photos: CapturedPhoto[];
-}
-
-interface RepairDowntimeSuggestionState {
-  units: Array<{
-    id: string;
-    identifier: string;
-    productName: string;
-    productId: string;
-  }>;
 }
 
 // ============================================================================
@@ -212,6 +205,9 @@ export function InspectionWizard({
 }: InspectionWizardProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { mutateAsync: createInspection } = useMutation(inspectionsMutations.create());
+  const { mutateAsync: completeInspection } = useMutation(inspectionsMutations.complete());
+  const { mutateAsync: signInspection } = useMutation(inspectionsMutations.sign());
   const t = useTranslations("dashboard.settings.inspection");
   const tReservations = useTranslations("dashboard.reservations");
 
@@ -236,7 +232,7 @@ export function InspectionWizard({
   const [saved, setSaved] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [repairDowntimeSuggestion, setRepairDowntimeSuggestion] =
-    useState<RepairDowntimeSuggestionState | null>(null);
+    useState<RepairDowntimeSuggestion | null>(null);
 
   const { copy: copyNumber } = useCopyToClipboard({
     onCopy: () => toastManager.add({ title: tReservations("numberCopied"), type: "success" }),
@@ -322,6 +318,7 @@ export function InspectionWizard({
       return;
     }
     setIsSubmitting(true);
+    let drafted = false;
 
     try {
       const itemsData = Array.from(inspections.values()).map((inspection) => ({
@@ -338,21 +335,16 @@ export function InspectionWizard({
 
       const hasDamage = Array.from(inspections.values()).some((i) => i.condition === "damage");
 
-      const { createInspection, completeInspection, signInspection } =
-        await import("../../actions");
-
-      const createResult = await createInspection({
+      const { inspectionId } = await createInspection({
         reservationId,
         type,
         notes: globalNotes || null,
         items: itemsData,
       });
+      drafted = true;
 
-      if (createResult.error || !createResult.inspectionId) {
-        throw new Error(createResult.error || "Failed to create inspection");
-      }
-
-      const completeResult = await completeInspection(createResult.inspectionId, {
+      const { repairDowntimeSuggestion: suggestion } = await completeInspection({
+        inspectionId,
         notes: globalNotes || null,
         hasDamage,
         damageDescription: hasDamage
@@ -365,18 +357,8 @@ export function InspectionWizard({
         estimatedDamageCost: null,
       });
 
-      if (completeResult.error) {
-        throw new Error(completeResult.error);
-      }
-
       if (requireSignature && signature) {
-        const signResult = await signInspection(createResult.inspectionId, {
-          customerSignature: signature,
-        });
-
-        if (signResult.error) {
-          throw new Error(signResult.error);
-        }
+        await signInspection({ inspectionId, customerSignature: signature });
       }
 
       setSaved(true);
@@ -386,8 +368,8 @@ export function InspectionWizard({
       });
       await invalidateReservationDetail(queryClient, reservationId);
 
-      if (type === "return" && completeResult.repairDowntimeSuggestion?.units.length) {
-        setRepairDowntimeSuggestion(completeResult.repairDowntimeSuggestion);
+      if (suggestion) {
+        setRepairDowntimeSuggestion(suggestion);
         return;
       }
 
@@ -395,6 +377,8 @@ export function InspectionWizard({
     } catch (error) {
       console.error("Inspection error:", error);
       toastManager.add({ title: t("wizard.inspectionError"), type: "error" });
+      // The draft exists: the page then offers to finish it, as a second try would be refused.
+      if (drafted) router.refresh();
     } finally {
       setIsSubmitting(false);
     }
@@ -410,6 +394,10 @@ export function InspectionWizard({
     finishInspectionFlow,
     readOnly,
     onComplete,
+    router,
+    createInspection,
+    completeInspection,
+    signInspection,
   ]);
 
   const reservationLinesOfUnit = useMemo(() => reservationLinesByUnit(items), [items]);

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from "react";
 
+import type { StripeAccountMigrationSurface } from "@louez/api/contracts/stripe-account";
+
 import { useStore } from "@/contexts/store-context";
-import type { StripeAccountMigrationSurface } from "@/lib/product-analytics/analytics-events";
 import { captureStripeAccountMigrationPromptViewed } from "@/lib/product-analytics/stripe-account-migration-client";
 
 /** Counts the offer of the store's own Stripe account as shown, once per mount. */

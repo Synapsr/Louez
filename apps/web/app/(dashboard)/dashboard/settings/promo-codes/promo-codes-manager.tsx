@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { Plus, MoreHorizontal, Pencil, Trash2, Power, PowerOff } from "lucide-react";
 import { formatCurrency } from "@louez/utils";
@@ -37,8 +38,9 @@ import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { SettingsSection } from "@/components/dashboard/settings-section";
 import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { promoCodesMutations } from "@/lib/queries/promo-codes.queries";
 
-import { togglePromoCode, deletePromoCode } from "./actions";
 import { PromoCodeFormDialog } from "./promo-code-form";
 
 interface PromoCode {
@@ -143,7 +145,10 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const format = useFormatter();
-  const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, startRefresh] = useTransition();
+  const toggleCode = useMutation(promoCodesMutations.toggle());
+  const deleteCode = useMutation(promoCodesMutations.delete());
+  const isLoading = toggleCode.isPending || deleteCode.isPending || isRefreshing;
 
   // Form dialog
   const [formDialogOpen, setFormDialogOpen] = useState(false);
@@ -153,46 +158,40 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [codeToDelete, setCodeToDelete] = useState<PromoCode | null>(null);
 
-  const handleToggle = async (code: PromoCode) => {
+  const showError = (error: unknown) =>
+    toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
+
+  const handleToggle = (code: PromoCode) => {
     if (readOnly) return;
-    setIsLoading(true);
-    try {
-      const result = await togglePromoCode(code.id);
-      if (result.error) {
-        toastManager.add({ title: tErrors(result.error.replace("errors.", "")), type: "error" });
-      } else {
-        toastManager.add({
-          title: code.isActive ? t("deactivated") : t("activated"),
-          type: "success",
-        });
-        router.refresh();
-      }
-    } catch {
-      toastManager.add({ title: tErrors("generic"), type: "error" });
-    } finally {
-      setIsLoading(false);
-    }
+    toggleCode.mutate(
+      { promoCodeId: code.id },
+      {
+        onSuccess: () => {
+          toastManager.add({
+            title: code.isActive ? t("deactivated") : t("activated"),
+            type: "success",
+          });
+          startRefresh(() => router.refresh());
+        },
+        onError: showError,
+      },
+    );
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (readOnly || !codeToDelete) return;
-
-    setIsLoading(true);
-    try {
-      const result = await deletePromoCode(codeToDelete.id);
-      if (result.error) {
-        toastManager.add({ title: tErrors(result.error.replace("errors.", "")), type: "error" });
-      } else {
-        toastManager.add({ title: t("deleted"), type: "success" });
-        setDeleteDialogOpen(false);
-        setCodeToDelete(null);
-        router.refresh();
-      }
-    } catch {
-      toastManager.add({ title: tErrors("generic"), type: "error" });
-    } finally {
-      setIsLoading(false);
-    }
+    deleteCode.mutate(
+      { promoCodeId: codeToDelete.id },
+      {
+        onSuccess: () => {
+          toastManager.add({ title: t("deleted"), type: "success" });
+          setDeleteDialogOpen(false);
+          setCodeToDelete(null);
+          startRefresh(() => router.refresh());
+        },
+        onError: showError,
+      },
+    );
   };
 
   const openEditDialog = (code: PromoCode) => {

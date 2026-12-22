@@ -1,13 +1,26 @@
 import type { ApiPorts } from "@louez/api";
 import { isEmailConfigured } from "@louez/email";
 
+import { accountPort } from "@/lib/api/account-port";
 import { runAfterCommit } from "@/lib/api/after-commit";
+import { aiPort } from "@/lib/api/ai-port";
+import { billingSettingsPort } from "@/lib/api/billing-settings-port";
 import { depositHoldsPort } from "@/lib/api/deposit-holds-port";
 import { dispatchApiEffects } from "@/lib/api/effects";
+import { integrationRequestsPort } from "@/lib/api/integration-requests-port";
+import { invoicesPort } from "@/lib/api/invoices-port";
 import { dispatchApiJobs } from "@/lib/api/jobs";
+import { marketplacePort } from "@/lib/api/marketplace-port";
+import { ownerNotificationsPort } from "@/lib/api/owner-notifications-port";
 import { paymentRecordsPort } from "@/lib/api/payment-records-port";
 import { paymentRefundsPort } from "@/lib/api/payment-refunds-port";
+import { platformAdminSettingsPort } from "@/lib/api/platform-admin-settings-port";
+import { purchaseInvoicesPort } from "@/lib/api/purchase-invoices-port";
+import { reviewBoosterPort } from "@/lib/api/review-booster-port";
+import { smsTopupPort } from "@/lib/api/sms-topup-port";
+import { stripeAccountPort } from "@/lib/api/stripe-account-port";
 import { stripeRefundsPort } from "@/lib/api/stripe-refunds-port";
+import { subscriptionsPort } from "@/lib/api/subscriptions-port";
 import { log } from "@/lib/evlog";
 import { productImagesPort } from "@/lib/api/product-images";
 import { apiUrls } from "@/lib/api/urls";
@@ -37,6 +50,8 @@ export const apiPorts: ApiPorts = {
   aiModel: aiModelOf,
   storage: apiStorage,
   afterCommit: runAfterCommit,
+  account: accountPort,
+  ai: aiPort,
   urls: apiUrls,
   runReservationEffects,
   insurance: tulipInsurancePort,
@@ -46,11 +61,22 @@ export const apiPorts: ApiPorts = {
   newStores: newStorePort,
   hostedBy: getHostedBy,
   stripeConnect: () => (isConnectConfigured() ? getStripe() : null),
+  stripeAccount: stripeAccountPort,
   billing: billingPort,
+  billingSettings: billingSettingsPort,
+  subscriptions: subscriptionsPort,
   depositHolds: depositHoldsPort,
   paymentRecords: paymentRecordsPort,
   paymentRefunds: paymentRefundsPort,
   stripeRefunds: stripeRefundsPort,
+  ownerNotifications: ownerNotificationsPort,
+  reviewBooster: reviewBoosterPort,
+  marketplace: marketplacePort,
+  platformAdminSettings: platformAdminSettingsPort,
+  invoices: invoicesPort,
+  purchaseInvoices: purchaseInvoicesPort,
+  integrationRequests: integrationRequestsPort,
+  smsTopup: smsTopupPort,
   team: {
     collaboratorLimit: async (storeId) => (await getStorePlan(storeId)).features.maxCollaborators,
     emailConfigured: isEmailConfigured,

@@ -25,8 +25,7 @@ import messages from "@/messages/fr.json";
 // says what Stripe's preview answers, the amount charged now or the day the new plan
 // starts, while it loads and when it fails, and why the last confirmation failed. A plan
 // change waiting for the end of the paid period shows on the page, with the button to
-// keep the current plan. The server actions and the router are stubs; the label is a
-// fake one.
+// keep the current plan. The router is a stub; the label is a fake one.
 
 // tsx loads the shared UI package through CommonJS with the classic JSX runtime.
 Object.assign(globalThis, { React });
@@ -38,21 +37,6 @@ const stub = (name: string, source: string) => {
   writeFileSync(path, source);
   return pathToFileURL(path).href;
 };
-const actionsUrl = stub(
-  "actions",
-  [
-    "createCheckoutSession",
-    "changeSubscriptionPlan",
-    "previewPlanChange",
-    "keepCurrentPlan",
-    "cancelSubscription",
-    "openCustomerPortal",
-    "reactivateSubscription",
-    "switchToPayAsYouGo",
-  ]
-    .map((name) => `exports.${name} = async () => ({});`)
-    .join("\n"),
-);
 const navigationUrl = stub(
   "navigation",
   [
@@ -61,7 +45,7 @@ const navigationUrl = stub(
     "exports.useSearchParams = () => new URLSearchParams();",
   ].join("\n"),
 );
-// The SMS top-up dialog buys through its own server actions: it opens on a click only.
+// The SMS top-up dialog buys through its own procedure: it opens on a click only.
 const topupModalUrl = stub("topup-modal", "exports.TopupModal = () => null;");
 // Node reads no CSS: Ultra's looks (a CSS module) come back as empty class names.
 const cssModuleUrl = stub("ultra-look-css", "module.exports = new Proxy({}, { get: () => '' });");
@@ -75,10 +59,6 @@ Reflect.get(
     next: (specifier: string, context: unknown) => unknown,
   ) {
     const fromThisFolder = String(context.parentURL).includes("/dashboard/subscription/");
-    if (fromThisFolder && specifier === "./actions") return { url: actionsUrl, shortCircuit: true };
-    // The plan change preview's query factory imports the actions by their path.
-    if (specifier === "@/app/(dashboard)/dashboard/subscription/actions")
-      return { url: actionsUrl, shortCircuit: true };
     if (specifier === "@/app/(dashboard)/dashboard/sms/topup-modal")
       return { url: topupModalUrl, shortCircuit: true };
     if (specifier.endsWith(".module.css")) return { url: cssModuleUrl, shortCircuit: true };
@@ -497,7 +477,7 @@ describe("plan page views", () => {
     assert.match(dialog, /<PlanChangeSummary\b[\s\S]*?\bpreview=\{changePreview\}[\s\S]*?\/>/);
     assert.match(
       dialog,
-      /error=\{\s*changePreview\.status === ['"]error['"]\s*\? errorText\(changePreview\.error\)\s*: changeError && errorText\(changeError\)\s*\}/,
+      /error=\{\s*changePreview\.status === ['"]error['"]\s*\? errorText\(changePreview\.error\)\s*: changeError\s*\}/,
     );
     assert.match(
       dialog,

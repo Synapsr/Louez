@@ -123,7 +123,7 @@ export async function updateSubscriptionRow(
 /**
  * Why a plan checkout or a plan change cannot go on. The actions answer
  * `errors.unsupportedOperation`, except for the three payment refusals, which have their
- * own message (PLAN_PAYMENT_ERRORS in the plan page's actions).
+ * own message (PLAN_PAYMENT_ERRORS in lib/api/subscriptions-port.ts).
  */
 export type SubscriptionPlanRefusal =
   /** A checkout while the row holds a live subscription: change its plan instead. */

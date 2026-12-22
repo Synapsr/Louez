@@ -19,7 +19,8 @@ import {
 
 import { useAppForm } from "@/hooks/form/form";
 
-import { requestIntegration } from "../request-integration-action";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { integrationsMutations } from "@/lib/queries/integrations.queries";
 
 type RequestIntegrationDialogProps = {
   open: boolean;
@@ -66,24 +67,12 @@ function RequestIntegrationForm({
   });
 
   const send = useMutation({
-    mutationFn: async (value: z.infer<typeof schema>) => {
-      const result = await requestIntegration({
-        tool: value.tool,
-        usage: value.usage.trim() || undefined,
-      });
-      if ("error" in result && result.error) throw new Error(result.error);
-    },
+    ...integrationsMutations.request(),
     onSuccess: () => {
       toastManager.add({ title: t("sent"), type: "success" });
       onDone();
     },
-    onError: (error) => {
-      const key = error.message.replace(/^errors\./, "");
-      toastManager.add({
-        title: tErrors.has(key) ? tErrors(key) : tErrors("generic"),
-        type: "error",
-      });
-    },
+    onError: (error) => toastManager.add({ title: apiErrorText(error, tErrors), type: "error" }),
   });
 
   const form = useAppForm({
@@ -91,7 +80,8 @@ function RequestIntegrationForm({
     validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
     validators: { onSubmit: schema },
     onSubmit: async ({ value }) => {
-      await send.mutateAsync(value).catch(() => undefined);
+      const usage = value.usage.trim() || undefined;
+      await send.mutateAsync({ tool: value.tool, usage }).catch(() => undefined);
     },
   });
 

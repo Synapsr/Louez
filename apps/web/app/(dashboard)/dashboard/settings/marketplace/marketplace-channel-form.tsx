@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { useMutation } from "@tanstack/react-query";
 import { PowerOffIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
@@ -44,11 +45,11 @@ import { SettingsSection } from "@/components/dashboard/settings-section";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { ReeentLogo } from "@/components/shared/reeent-logo";
 import { ReeentSymbol } from "@/components/shared/reeent-symbol";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { marketplaceMutations } from "@/lib/queries/marketplace.queries";
 
-import { disableMarketplaceChannel, enableMarketplaceChannel } from "./actions";
 import { PublicationChecklistDialog } from "./publication-checklist-dialog";
 import { SalesChannelRow } from "./sales-channel-row";
-import { useServiceErrorToast } from "./use-service-error-toast";
 
 type ChannelStatus = NonNullable<MarketplaceChannelState["channel"]>["status"];
 
@@ -89,7 +90,9 @@ export const MarketplaceChannelForm = ({
   const t = useTranslations("dashboard.settings.salesChannels");
   const format = useFormatter();
   const router = useRouter();
-  const notifyError = useServiceErrorToast();
+  const tErrors = useTranslations("errors");
+  const enableChannel = useMutation(marketplaceMutations.enable());
+  const disableChannel = useMutation(marketplaceMutations.disable());
   const [isPending, startTransition] = useTransition();
   const [disableDialogOpen, setDisableDialogOpen] = useState(false);
   // A favicon that fails to load falls back to the generic store icon.
@@ -116,11 +119,15 @@ export const MarketplaceChannelForm = ({
     return reason;
   }, [channel?.statusReason, t]);
 
+  const notifyError = (error: unknown) =>
+    toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
+
   const handleEnable = (acceptTerms: boolean) => {
     startTransition(async () => {
-      const result = await enableMarketplaceChannel({ acceptTerms });
-      if ("error" in result) {
-        notifyError(result.error);
+      try {
+        await enableChannel.mutateAsync({ acceptTerms });
+      } catch (error) {
+        notifyError(error);
         return;
       }
 
@@ -128,20 +135,21 @@ export const MarketplaceChannelForm = ({
         title: acceptTerms ? t("toasts.termsAccepted") : t("toasts.enabled"),
         type: "success",
       });
-      router.refresh();
+      startTransition(() => router.refresh());
     });
   };
 
   const handleDisable = () => {
     startTransition(async () => {
-      const result = await disableMarketplaceChannel();
-      if ("error" in result) {
-        notifyError(result.error);
+      try {
+        await disableChannel.mutateAsync({});
+      } catch (error) {
+        notifyError(error);
         return;
       }
 
       toastManager.add({ title: t("toasts.disabled"), type: "success" });
-      router.refresh();
+      startTransition(() => router.refresh());
     });
   };
 

@@ -6,3 +6,9 @@ export const billingMutations = {
   dismissPlanOffer: () => orpc.dashboard.billing.dismissPlanOffer.mutationOptions(),
   startPlanOffer: () => orpc.dashboard.billing.startPlanOffer.mutationOptions(),
 };
+
+/** The billing settings' two changes: the billing details, and Stripe's page for the card. */
+export const billingSettingsMutations = {
+  saveDetails: () => orpc.dashboard.billing.saveDetails.mutationOptions(),
+  openCardSetup: () => orpc.dashboard.billing.openCardSetup.mutationOptions(),
+};

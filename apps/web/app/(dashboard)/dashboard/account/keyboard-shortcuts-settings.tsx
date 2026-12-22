@@ -42,12 +42,12 @@ import {
   type KeyboardShortcutOverrides,
   type ResolvedKeyboardShortcuts,
 } from "@/lib/keyboard-shortcuts";
+import { apiErrorText } from "@/lib/orpc/errors";
 import {
   keyboardShortcutAnalyticsBaseProperties,
   productAnalyticsEvents,
 } from "@/lib/product-analytics/analytics-events";
-
-import { updateKeyboardShortcuts } from "./actions";
+import { accountMutations } from "@/lib/queries/account.queries";
 
 const subscribeToPlatform = () => () => undefined;
 const getServerPlatform = () => "linux" as const;
@@ -90,16 +90,11 @@ export const KeyboardShortcutsSettings = ({
   const tErrors = useTranslations("errors");
   const platform = useSyncExternalStore(subscribeToPlatform, detectPlatform, getServerPlatform);
 
+  const { mutateAsync: updateShortcuts } = useMutation(accountMutations.updateKeyboardShortcuts());
   const mutation = useMutation({
-    mutationFn: async (nextShortcuts: KeyboardShortcutOverrides) => {
-      const result = await updateKeyboardShortcuts(nextShortcuts);
-      if (!result.success) {
-        throw new Error(result.error);
-      }
-      return result.shortcuts;
-    },
-    onSuccess: (savedShortcuts, savedOverrides) => {
-      setShortcuts(savedShortcuts);
+    mutationFn: (overrides: KeyboardShortcutOverrides) => updateShortcuts({ overrides }),
+    onSuccess: (_saved, savedOverrides) => {
+      setShortcuts(resolveKeyboardShortcuts(savedOverrides));
       toastManager.add({ title: t("saved"), type: "success" });
       const customShortcutCount = keyboardShortcutIds.filter((shortcutId) => {
         const binding = savedOverrides[shortcutId];
@@ -117,13 +112,7 @@ export const KeyboardShortcutsSettings = ({
       });
       router.refresh();
     },
-    onError: (error) => {
-      const message =
-        error instanceof Error && error.message.startsWith("errors.")
-          ? tErrors(error.message.replace("errors.", ""))
-          : tErrors("generic");
-      toastManager.add({ title: message, type: "error" });
-    },
+    onError: (error) => toastManager.add({ title: apiErrorText(error, tErrors), type: "error" }),
   });
 
   const saveShortcut = (shortcutId: KeyboardShortcutId, binding: KeyboardShortcutBinding) => {

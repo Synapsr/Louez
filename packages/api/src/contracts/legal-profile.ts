@@ -148,4 +148,9 @@ export const legalProfileErrors = {
       i18nKey: "errors.invalidData",
       details: { problems },
     }),
+  resetInDevelopmentOnly: () =>
+    apiError("FORBIDDEN", "INVOICING_RESET_REFUSED", {
+      message: "The invoicing setup is reset in development only.",
+      i18nKey: "errors.unauthorized",
+    }),
 } as const;

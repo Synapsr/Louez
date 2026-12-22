@@ -14,7 +14,7 @@ import messages from "@/messages/en.json";
 // A draft inspection, started and never finished, counts for nothing where the
 // store requires inspections: its page finishes it as it stands, so the
 // pickup or the return can go on, with the customer's signature when the
-// store requires one, as the wizard asks it. The server actions are replaced,
+// store requires one, as the wizard asks it. The mutations are replaced,
 // and the signature pad by a button that signs.
 
 let refreshes = 0;
@@ -28,18 +28,25 @@ mock.module("next/navigation", {
   },
 });
 
-const completions: Array<[string, unknown]> = [];
-const signatures: Array<[string, unknown]> = [];
-let completionAnswer: { success?: boolean; error?: string } = { success: true };
-mock.module(new URL("../../actions.ts", import.meta.url).href, {
+const completions: unknown[] = [];
+const signatures: unknown[] = [];
+let completionRefusal: Error | null = null;
+mock.module("@/lib/queries/inspections.queries", {
   namedExports: {
-    completeInspection: async (inspectionId: string, data: unknown) => {
-      completions.push([inspectionId, data]);
-      return completionAnswer;
-    },
-    signInspection: async (inspectionId: string, data: unknown) => {
-      signatures.push([inspectionId, data]);
-      return { success: true };
+    inspectionsMutations: {
+      complete: () => ({
+        mutationFn: async (input: unknown) => {
+          completions.push(input);
+          if (completionRefusal) throw completionRefusal;
+          return { repairDowntimeSuggestion: null };
+        },
+      }),
+      sign: () => ({
+        mutationFn: async (input: unknown) => {
+          signatures.push(input);
+          return { ok: true };
+        },
+      }),
     },
   },
 });
@@ -53,7 +60,7 @@ mock.module(new URL("./signature-pad.tsx", import.meta.url).href, {
   },
 });
 
-// Loaded once the action is replaced.
+// Loaded once the mutations are replaced.
 const loadFinish = () => import("./inspection-draft-finish");
 
 const words = messages.dashboard.settings.inspection;
@@ -62,7 +69,7 @@ let toasts: Array<{ title?: unknown; type?: unknown }>;
 beforeEach(() => {
   completions.length = 0;
   signatures.length = 0;
-  completionAnswer = { success: true };
+  completionRefusal = null;
   refreshes = 0;
   toasts = [];
   mock.method(toastManager, "add", (toast: { title?: unknown; type?: unknown }) => {
@@ -120,22 +127,20 @@ test("a draft says it does not count yet, and finishing it completes it as it st
   assert.ok(document.body.textContent?.includes(words.draft.title));
   await finish();
   assert.deepEqual(completions, [
-    [
-      "ins_draft",
-      {
-        notes: "Scratch on the hull",
-        hasDamage: true,
-        damageDescription: "Scratch on the hull",
-        estimatedDamageCost: null,
-      },
-    ],
+    {
+      inspectionId: "ins_draft",
+      notes: "Scratch on the hull",
+      hasDamage: true,
+      damageDescription: "Scratch on the hull",
+      estimatedDamageCost: null,
+    },
   ]);
   assert.ok(toasts.some((toast) => toast.title === words.wizard.inspectionComplete));
   assert.equal(refreshes, 1, "the page reads the finished inspection");
 });
 
 test("a refused completion says so and leaves the page as it was", async () => {
-  completionAnswer = { error: "errors.inspectionAlreadyCompleted" };
+  completionRefusal = new Error("errors.inspectionAlreadyCompleted");
   await render();
   await finish();
   assert.ok(toasts.some((toast) => toast.title === words.wizard.inspectionError));
@@ -159,7 +164,7 @@ test("a store that requires the customer's signature gets it before the draft is
   await finish();
   assert.equal(completions.length, 1);
   assert.deepEqual(signatures, [
-    ["ins_draft", { customerSignature: "data:image/png;base64,signed" }],
+    { inspectionId: "ins_draft", customerSignature: "data:image/png;base64,signed" },
   ]);
   assert.ok(toasts.some((toast) => toast.title === words.wizard.inspectionComplete));
 });

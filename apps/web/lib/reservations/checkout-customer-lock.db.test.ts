@@ -18,14 +18,6 @@ import {
 // that they hold no reservation. Whichever locks first runs; the other waits,
 // then answers from what the first committed.
 
-const STORE_KEY = "__louezCheckoutCustomerLockStore";
-const STUB = "louez-checkout-customer-lock:";
-// The dashboard action's request context, which a test has no Next.js runtime for.
-const STUBS: Record<string, string> = {
-  "next/cache": "export function revalidatePath() {}\n",
-  "@/lib/store-context": `export async function getCurrentStore() { return globalThis[${JSON.stringify(STORE_KEY)}] ?? null; }\n`,
-  "@/lib/discord/platform-notifications": "export async function notifyCustomerCreated() {}\n",
-};
 Reflect.get(
   nodeModule,
   "registerHooks",
@@ -39,17 +31,7 @@ Reflect.get(
     if (specifier === "server-only" || specifier === "@/lib/storage/files") {
       return { url: "node:module", shortCircuit: true };
     }
-    const parent = decodeURIComponent(context.parentURL ?? "");
-    if (parent.endsWith("/dashboard/customers/actions.ts") && specifier in STUBS) {
-      return { url: `${STUB}${specifier}`, shortCircuit: true };
-    }
     return next(specifier, context);
-  },
-  load(url: string, context: unknown, next: (url: string, context: unknown) => unknown) {
-    if (url.startsWith(STUB)) {
-      return { shortCircuit: true, format: "module", source: STUBS[url.slice(STUB.length)] };
-    }
-    return next(url, context);
   },
 });
 
@@ -64,18 +46,28 @@ describe(
     let database: TestDatabase;
     let louezDb: typeof import("@louez/db");
     let checkout: typeof import("./create-reservation");
-    let actions: typeof import("../../app/(dashboard)/dashboard/customers/actions");
+    let customersService: typeof import("@louez/api/services/customers");
     let counter = 0;
     const nextId = (prefix: string) => `${prefix}_${String(++counter).padStart(6, "0")}`;
     let product = "";
     let customer = "";
     let email = "";
 
+    /** Deletes the customer: "deleted", or the refusal's code. */
+    const remove = (id: string) =>
+      customersService.deleteCustomer(STORE, id).then(
+        () => "deleted",
+        (error: { data?: { code?: string } }) => error.data?.code ?? String(error),
+      );
+
     before(async () => {
       database = await createTestDatabase("checkout_customer_lock");
       louezDb = await import("@louez/db");
       checkout = await import("./create-reservation");
-      actions = await import("../../app/(dashboard)/dashboard/customers/actions");
+      // packages/api is ES modules: it needs the CommonJS packages' names by
+      // hand. Loaded after the checkout, as the mocks change how later modules load.
+      await import("@louez/mcp/testing/cjs-named-exports");
+      customersService = await import("@louez/api/services/customers");
       await louezDb.db.insert(louezDb.stores).values({
         id: STORE,
         userId: "owner",
@@ -88,7 +80,6 @@ describe(
           pendingBlocksAvailability: true,
         },
       });
-      Reflect.set(globalThis, STORE_KEY, { id: STORE });
       product = nextId("prd");
       await louezDb.db.insert(louezDb.products).values({
         id: product,
@@ -169,12 +160,12 @@ describe(
       try {
         await holder.beginTransaction();
         await holder.query("SELECT id FROM customer_sessions WHERE id = ? FOR UPDATE", [session]);
-        const deletion = actions.deleteCustomer(customer);
+        const deletion = remove(customer);
         await waitForLockWaits(holder, database.name, 1);
         const booking = book();
         await waitForLockWaits(holder, database.name, 2);
         await holder.commit();
-        assert.deepEqual(await deletion, { success: true });
+        assert.equal(await deletion, "deleted");
         const result = await booking;
         assert.ok(result.ok, JSON.stringify(result));
         assert.notEqual(result.customerId, customer, "not the customer who was deleted");
@@ -211,13 +202,13 @@ describe(
         await holder.query("SELECT id FROM promo_codes WHERE id = ? FOR UPDATE", [promo]);
         const booking = book(code);
         await waitForLockWaits(holder, database.name, 1);
-        const deletion = actions.deleteCustomer(customer);
+        const deletion = remove(customer);
         await waitForLockWaits(holder, database.name, 2);
         await holder.commit();
         const result = await booking;
         assert.ok(result.ok, JSON.stringify(result));
         assert.equal(result.customerId, customer);
-        assert.deepEqual(await deletion, { error: "errors.customerHasReservations" });
+        assert.equal(await deletion, "CUSTOMER_HAS_RESERVATIONS");
         assert.equal(
           reservationChangeTestHooks().restarts,
           0,

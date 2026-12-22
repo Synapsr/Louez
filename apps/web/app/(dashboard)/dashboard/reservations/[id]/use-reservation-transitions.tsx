@@ -26,10 +26,10 @@ import {
 import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-dialog";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
-import { generateInvoiceForReservation } from "@/lib/invoicing/actions";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { orpc } from "@/lib/orpc/react";
+import { reservationsMutations } from "@/lib/queries/reservations.queries";
 import {
   reservationAnalyticsActions,
   reservationManagementAnalyticsBaseProperties,
@@ -176,7 +176,9 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
   // The required inspection was skipped in its prompt: the change says so.
   const [inspectionSkipped, setInspectionSkipped] = useState(false);
   const [acknowledgeWarnings, setAcknowledgeWarnings] = useState(false);
-  const [isGeneratingInvoice, startInvoiceGeneration] = useTransition();
+  const generateInvoiceMutation = useMutation(reservationsMutations.generateInvoice());
+  const [isInvoiceRefreshing, startInvoiceRefresh] = useTransition();
+  const isGeneratingInvoice = generateInvoiceMutation.isPending || isInvoiceRefreshing;
   // Signing from the pickup warning goes back to the pickup confirmation when done.
   const [signDialog, setSignDialog] = useState<{ open: boolean; fromPickup: boolean }>({
     open: false,
@@ -514,15 +516,17 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
   };
 
   const generateInvoice = () =>
-    startInvoiceGeneration(async () => {
-      const result = await generateInvoiceForReservation(reservationId);
-      if (result.status === "error") {
-        toastManager.add({ title: t("invoiceDocuments.generationError"), type: "error" });
-        return;
-      }
-      toastManager.add({ title: t("invoiceDocuments.generationSuccess"), type: "success" });
-      router.refresh();
-    });
+    generateInvoiceMutation.mutate(
+      { reservationId },
+      {
+        onSuccess: () => {
+          toastManager.add({ title: t("invoiceDocuments.generationSuccess"), type: "success" });
+          startInvoiceRefresh(() => router.refresh());
+        },
+        onError: () =>
+          toastManager.add({ title: t("invoiceDocuments.generationError"), type: "error" }),
+      },
+    );
 
   // A link from the list ("Record €142.05", "Declare damage") lands here with
   // what to open; once run, it leaves the address.

@@ -1,32 +1,37 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 
-// Picking a store on /multi-store goes through the dashboard's own store
-// switch (lib/store-context.ts `switchActiveStore`: the access check, then
-// the active store cookie), and only then opens the dashboard.
+import { platformErrors } from "@louez/api/platform/errors";
 
-let switchResult: { success: true } | { success: false; error: string } = { success: true };
-let switchFails = false;
+// Picking a store on /multi-store goes through the dashboard's own store
+// switch (`account.switchStore`: the access check, then the active store
+// cookie), and only then opens the dashboard.
+
+let failure: Error | null = null;
 const switched: string[] = [];
 
-mock.module("@/lib/store-context", {
+mock.module("@/lib/orpc/client", {
   namedExports: {
-    switchActiveStore: async (storeId: string) => {
-      if (switchFails) throw new Error("network");
-      switched.push(storeId);
-      return switchResult;
+    orpcClient: {
+      dashboard: {
+        account: {
+          switchStore: async ({ storeId }: { storeId: string }) => {
+            if (failure) throw failure;
+            switched.push(storeId);
+            return { ok: true };
+          },
+        },
+      },
     },
   },
 });
-mock.module("next/cache", { namedExports: { revalidatePath: () => {} } });
 
 // Loaded after the mocks above.
 const openStore = async (storeId: string, navigate: (path: string) => void) =>
   (await import("./util.open-store")).openStore(storeId, navigate);
 
 beforeEach(() => {
-  switchResult = { success: true };
-  switchFails = false;
+  failure = null;
   switched.length = 0;
 });
 
@@ -38,14 +43,14 @@ test("the store picked becomes the active one, then the dashboard opens", async 
 });
 
 test("a refused switch leaves the page where it is", async () => {
-  switchResult = { success: false, error: "errors.unauthorized" };
+  failure = platformErrors.noStore();
   const visited: string[] = [];
   assert.equal(await openStore("store_9", (path) => visited.push(path)), false);
   assert.deepEqual(visited, []);
 });
 
 test("a failed switch leaves the page where it is", async () => {
-  switchFails = true;
+  failure = new Error("network");
   const visited: string[] = [];
   assert.equal(await openStore("store_2", (path) => visited.push(path)), false);
   assert.deepEqual(visited, []);

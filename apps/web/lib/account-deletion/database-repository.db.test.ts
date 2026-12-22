@@ -19,6 +19,8 @@ import {
   type TestDatabase,
 } from "@louez/db/testing";
 
+import { apiErrorCode } from "@/lib/orpc/errors";
+
 // The purge changes other stores' billing snapshots, and marks them in its
 // transaction (louez-billing docs/api, README §5.2). It also writes the deleted
 // store's final snapshot (§5.5, final-snapshots.db.test.ts covers its reservations),
@@ -29,10 +31,9 @@ import {
 // the purge of its store in both orders, its row locks read while it waits.
 
 // The repository imports "server-only", which throws outside Next. What the
-// product page's actions and the extension call besides the database (the
-// session, the page cache, the contract, the invoice, the calendar, the e-mails)
-// has no runtime in a test; the reservation actions get theirs from
-// actions-test-stubs.
+// extension calls besides the database (the page cache, the contract, the
+// invoice, the calendar, the e-mails) has no runtime in a test; the reservation
+// actions get theirs from actions-test-stubs.
 const STUBS: Record<string, string> = {
   "next/cache": "export function revalidatePath() {}\n",
   "@/lib/auth": "export async function auth() { return null; }\n",
@@ -43,10 +44,7 @@ const STUBS: Record<string, string> = {
   "@/lib/integrations/calendar/sync": "export async function markReservationForCalendarSync() {}\n",
   "@/lib/email/send": "export async function sendReservationModifiedEmail() {}\n",
 };
-const STUBBED_PARENTS = [
-  "/dashboard/products/[id]/actions.ts",
-  "/lib/reservations/extension-service.ts",
-];
+const STUBBED_PARENTS = ["/lib/reservations/extension-service.ts"];
 const STUB_SCHEME = "louez-purge-writers-test:";
 Reflect.get(
   nodeModule,
@@ -103,7 +101,7 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
   let louezDb: typeof import("@louez/db");
   let repository: typeof import("./database-repository");
   let assignment: typeof import("@/app/(dashboard)/dashboard/reservations/actions");
-  let move: typeof import("@/app/(dashboard)/dashboard/products/[id]/actions");
+  let move: typeof import("@louez/api/services/reservation-unit-move");
   let extension: typeof import("@/lib/reservations/extension-service");
 
   before(async () => {
@@ -112,8 +110,11 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
     louezDb = await import("@louez/db");
     repository = await import("./database-repository");
     assignment = await import("@/app/(dashboard)/dashboard/reservations/actions");
-    move = await import("@/app/(dashboard)/dashboard/products/[id]/actions");
     extension = await import("@/lib/reservations/extension-service");
+    // packages/api is ES modules: its services need the CommonJS packages'
+    // names by hand. Loaded last, as the mocks change how later modules load.
+    await import("@louez/mcp/testing/cjs-named-exports");
+    move = await import("@louez/api/services/reservation-unit-move");
 
     await louezDb.db.insert(louezDb.users).values([
       { id: USER, email: "leaving@example.test" },
@@ -921,6 +922,8 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
     typeof answer === "object" &&
     answer !== null &&
     (("success" in answer && answer.success === true) ||
+      // The move answers the product it touched.
+      "productId" in answer ||
       ("status" in answer && answer.status === "confirmed"));
 
   const notFound = (answer: unknown) =>
@@ -962,13 +965,17 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
     },
     {
       writer: "the move to another unit",
-      run: ({ itemId, units }) =>
-        move.reassignReservationItemUnit({
-          reservationItemId: itemId,
-          fromUnitId: units[0] ?? "",
-          toUnitId: units[2] ?? "",
-        }),
-      gone: (answer) => notFound(answer.value),
+      run: ({ storeId, itemId, units }) =>
+        move.reassignReservationItemUnit(
+          { store: { id: storeId, settings: WRITER_SETTINGS }, actorUserId: USER },
+          {
+            reservationItemId: itemId,
+            fromUnitId: units[0] ?? "",
+            toUnitId: units[2] ?? "",
+          },
+        ),
+      // It throws its refusals, as the extension does.
+      gone: (answer) => apiErrorCode(answer.error) === "RESERVATION_ITEM_UNIT_NOT_FOUND",
     },
     {
       writer: "the automatic extension",
@@ -980,7 +987,6 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
           endDate: EXTENDED_END,
           expectedSupplement: 0,
         }),
-      // The extension throws its refusals.
       gone: (answer) => answer.error instanceof Error && answer.error.message === "notFound",
     },
   ];

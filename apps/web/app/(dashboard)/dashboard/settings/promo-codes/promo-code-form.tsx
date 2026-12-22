@@ -8,6 +8,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { Plus, Shuffle, X } from "lucide-react";
 import { nanoid } from "nanoid";
 import { z } from "zod";
+
+import type { PromoCodeInput } from "@louez/api/contracts/promo-codes";
 import {
   Button,
   Dialog,
@@ -32,8 +34,8 @@ import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/seg
 
 import { useAppForm } from "@/hooks/form/form";
 import { getFieldError } from "@/hooks/form/form-context";
-
-import { createPromoCode, updatePromoCode } from "./actions";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { promoCodesMutations } from "@/lib/queries/promo-codes.queries";
 
 interface PromoCode {
   id: string;
@@ -225,23 +227,20 @@ const PromoCodeFormBody = ({ editingCode, currency, readOnly, onDone }: PromoCod
   // The condition just added takes the focus; the ones already there do not.
   const [justAdded, setJustAdded] = useState<Condition | null>(null);
 
-  const save = useMutation({
-    mutationFn: async (data: Parameters<typeof createPromoCode>[0]) => {
-      const result = editingCode
-        ? await updatePromoCode(editingCode.id, data)
-        : await createPromoCode(data);
-      if (result.error) throw new Error(result.error.replace("errors.", ""));
-    },
-    onSuccess: () => {
-      toastManager.add({ title: t("saved"), type: "success" });
-      onDone();
-      router.refresh();
-    },
-    onError: (error) => {
-      const key = error instanceof Error && tErrors.has(error.message) ? error.message : "generic";
-      toastManager.add({ title: tErrors(key), type: "error" });
-    },
-  });
+  const create = useMutation(promoCodesMutations.create());
+  const update = useMutation(promoCodesMutations.update());
+  const save = async (promoCode: PromoCodeInput) => {
+    try {
+      if (editingCode) await update.mutateAsync({ promoCodeId: editingCode.id, promoCode });
+      else await create.mutateAsync(promoCode);
+    } catch (error) {
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
+      return;
+    }
+    toastManager.add({ title: t("saved"), type: "success" });
+    onDone();
+    router.refresh();
+  };
 
   const schema = z
     .object({
@@ -290,20 +289,18 @@ const PromoCodeFormBody = ({ editingCode, currency, readOnly, onDone }: PromoCod
       // Only the conditions on screen count: one taken away is not saved.
       const has = (condition: Condition) => value.conditions.includes(condition);
       const minimum = has("minimum") ? parseFigure(value.minimumAmount) : NaN;
-      await save
-        .mutateAsync({
-          code: value.code.trim().toUpperCase(),
-          description: (has("note") && value.description.trim()) || undefined,
-          type: value.type,
-          value: parseFigure(value.value),
-          minimumAmount: Number.isNaN(minimum) || minimum <= 0 ? null : minimum,
-          maxUsageCount: has("limit") ? value.maxUsageCount : null,
-          startsAt: (has("dates") && value.startsAt) || null,
-          expiresAt: (has("dates") && value.expiresAt) || null,
-          // On by default; the owner may create a code switched off (prod).
-          isActive: value.isActive,
-        })
-        .catch(() => undefined);
+      await save({
+        code: value.code.trim().toUpperCase(),
+        description: (has("note") && value.description.trim()) || undefined,
+        type: value.type,
+        value: parseFigure(value.value),
+        minimumAmount: Number.isNaN(minimum) || minimum <= 0 ? null : minimum,
+        maxUsageCount: has("limit") ? value.maxUsageCount : null,
+        startsAt: (has("dates") && value.startsAt) || null,
+        expiresAt: (has("dates") && value.expiresAt) || null,
+        // On by default; the owner may create a code switched off (prod).
+        isActive: value.isActive,
+      });
     },
   });
 

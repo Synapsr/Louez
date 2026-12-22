@@ -159,7 +159,7 @@ export function SeasonalPeriodFormDialog({
       setError(null);
 
       if (isEditing && editingData) {
-        // For editing metadata, we call onUpdated which will handle the server action
+        // For editing metadata, we call onUpdated which saves it
         // with the current pricing data included
         onUpdated(editingData.id, name.trim(), startStr, endStr);
         onOpenChange(false);

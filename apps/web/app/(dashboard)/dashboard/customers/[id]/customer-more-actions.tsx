@@ -17,6 +17,8 @@ import {
   DropdownMenuTrigger,
 } from "@louez/ui";
 
+import { useStoreHasPermission } from "@/contexts/store-context";
+
 import { DeleteCustomerDialog } from "../delete-customer-dialog";
 
 interface CustomerMoreActionsProps {
@@ -37,6 +39,10 @@ export const CustomerMoreActions = ({
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const hasReservations = customer.reservationCount > 0;
+  // The menu holds the deletion only.
+  const canDelete = useStoreHasPermission("delete");
+
+  if (!canDelete) return null;
 
   return (
     <>

@@ -15,13 +15,30 @@ import type { SQL, SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 import { z } from "zod";
 
-import { apiError } from "../../platform/errors";
+import {
+  createCustomerInput,
+  createCustomerOutput,
+  customerErrors,
+  customerWriteOutput,
+  deleteCustomerInput,
+  updateCustomerInput,
+  updateCustomerNotesInput,
+} from "../../contracts/customers";
 import { dashboardProcedure } from "../../procedures";
 import {
   getCustomerFieldValuesByCustomer,
   listCustomerFieldDefinitions,
 } from "../../services/customer-fields";
 import { customerSearchCondition } from "../../services/customer-search";
+import {
+  createCustomer,
+  deleteCustomer,
+  updateCustomer,
+  updateCustomerNotes,
+} from "../../services/customers";
+import type { ProductContext } from "./product-context";
+import { sessionStoreProcedure } from "./session-procedures";
+import { settingsActor } from "./settings-context";
 
 const DEFAULT_PAGE_SIZE = 25;
 
@@ -292,11 +309,7 @@ const get = dashboardProcedure
     );
     const [row] = await query.limit(1);
     if (!row) {
-      throw apiError("NOT_FOUND", "CUSTOMER_NOT_FOUND", {
-        message: `This store has no customer ${input.id}.`,
-        i18nKey: "errors.customerNotFound",
-        details: { id: input.id },
-      });
+      throw customerErrors.notFound(input.id);
     }
 
     return {
@@ -313,7 +326,57 @@ const get = dashboardProcedure
     };
   });
 
+const WRITE = { domain: "customers", level: "write" } as const;
+
+const customerChanged = (context: ProductContext, customerId: string) =>
+  context.ports.afterCommit({
+    type: "customer.changed",
+    store: settingsActor(context).store,
+    customerId,
+  });
+
+const create = sessionStoreProcedure("customers.create", WRITE)
+  .input(createCustomerInput)
+  .output(createCustomerOutput)
+  .handler(async ({ context, input }) => {
+    const created = await createCustomer(context.store, input);
+    context.ports.afterCommit({ type: "customer.created", store: settingsActor(context).store });
+    return created;
+  });
+
+const update = sessionStoreProcedure("customers.update", WRITE)
+  .input(updateCustomerInput)
+  .output(customerWriteOutput)
+  .handler(async ({ context, input }) => {
+    await updateCustomer(context.store, input.customerId, input.record);
+    customerChanged(context, input.customerId);
+    return { ok: true as const };
+  });
+
+const updateNotes = sessionStoreProcedure("customers.updateNotes", WRITE)
+  .input(updateCustomerNotesInput)
+  .output(customerWriteOutput)
+  .handler(async ({ context, input }) => {
+    await updateCustomerNotes(context.actor.storeId, input.customerId, input.notes);
+    customerChanged(context, input.customerId);
+    return { ok: true as const };
+  });
+
+const remove = sessionStoreProcedure("customers.delete", { ...WRITE, role: "delete" })
+  .meta({ sensitive: "destructive" })
+  .input(deleteCustomerInput)
+  .output(customerWriteOutput)
+  .handler(async ({ context, input }) => {
+    await deleteCustomer(context.actor.storeId, input.customerId);
+    customerChanged(context, input.customerId);
+    return { ok: true as const };
+  });
+
 export const dashboardCustomersRouter = {
   list,
   get,
+  create,
+  update,
+  updateNotes,
+  delete: remove,
 };

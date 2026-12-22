@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Alert, AlertAction, AlertDescription, AlertTitle, Button } from "@louez/ui";
 import { InfoCircleIcon, TriangleAlertIcon } from "@louez/ui/icons";
-import { rejectReturnDateChange } from "@/app/(dashboard)/dashboard/reservations/date-change-actions";
+import { reservationsMutations } from "@/lib/queries/reservations.queries";
 import type { DateChangeRequest } from "@louez/validations";
 
 interface DateChangeReviewProps {
@@ -27,11 +27,9 @@ export const DateChangeReview = ({
   const t = useTranslations("storefront.account.dateChange");
   const router = useRouter();
   const reject = useMutation({
-    mutationFn: async () => {
-      const result = await rejectReturnDateChange(reservationId, request.id);
-      if ("error" in result) throw new Error("rejected");
-    },
-    onSuccess: () => router.refresh(),
+    ...reservationsMutations.rejectReturnDateChange(),
+    // Refused too: a request answered meanwhile leaves the page.
+    onSettled: () => router.refresh(),
   });
   return (
     <div className="mb-xxl flex flex-col gap-l">
@@ -62,7 +60,7 @@ export const DateChangeReview = ({
               type="button"
               variant="outline"
               disabled={reject.isPending}
-              onClick={() => reject.mutate()}
+              onClick={() => reject.mutate({ reservationId, requestId: request.id })}
             >
               {t("reject")}
             </Button>

@@ -2,16 +2,20 @@
 
 import { useEffect, useState } from "react";
 
+import { useRouter } from "next/navigation";
+
+import { useMutation } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Switch } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 
-import { updateAiCreditsAutoTopup } from "@/app/(dashboard)/dashboard/ai-assistant/credit-actions";
 import { LOW_BALANCE_CREDITS } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { popularPackIndex } from "@/components/dashboard/ai-credits/util.ai-credits-packs";
+import { useStoreHasPermission } from "@/contexts/store-context";
 import type { AiCreditPackage } from "@/lib/plans";
+import { aiMutations } from "@/lib/queries/ai.queries";
 
 import { AiCreditsAutoTopupDialog, type AutoTopupChoice } from "./ai-credits-auto-topup-dialog";
 import { AutoTopupSummary } from "./ai-credits-auto-topup-summary";
@@ -49,7 +53,8 @@ type AutoTopupSettings = { enabled: boolean; threshold: number; pack: number };
  * its switch, and once on, what it does (the saved sentence) with "Edit".
  * Turning it on or editing it opens the dialog that sets it up step by step;
  * nothing is saved until the dialog saves, and leaving it turns the switch
- * back off. Turning it off saves at once. Both end on "Saved".
+ * back off. Turning it off saves at once. Both end on "Saved". A member who
+ * does not manage the settings reads it only.
  */
 export const AiCreditsAutoTopup = ({
   enabled,
@@ -61,6 +66,10 @@ export const AiCreditsAutoTopup = ({
 }: AiCreditsAutoTopupProps) => {
   const t = useTranslations("dashboard.aiCredits");
   const tCommon = useTranslations("common");
+  const tSettings = useTranslations("dashboard.settings");
+  const canManage = useStoreHasPermission("manage_settings");
+  const router = useRouter();
+  const { mutateAsync: updateAutoTopup } = useMutation(aiMutations.updateCreditsAutoTopup());
 
   // The saved settings, as saved (a threshold of 0 stays 0); an unset
   // threshold starts at the "Low" one, a configuration never saved on the
@@ -90,16 +99,21 @@ export const AiCreditsAutoTopup = ({
     return () => window.clearTimeout(timer);
   }, [justSaved]);
 
+  /** Whether it was saved: the screen says why it was not in its own words. */
   const save = async (next: AutoTopupSettings): Promise<boolean> => {
-    const result = await updateAiCreditsAutoTopup({
-      enabled: next.enabled,
-      thresholdCredits: next.threshold,
-      packIndex: next.pack,
-    });
-    if (!result.success) return false;
+    try {
+      await updateAutoTopup({
+        enabled: next.enabled,
+        thresholdCredits: next.threshold,
+        packIndex: next.pack,
+      });
+    } catch {
+      return false;
+    }
     setSaved(next);
     setStalePack(null);
     setJustSaved(true);
+    router.refresh();
     return true;
   };
 
@@ -114,13 +128,13 @@ export const AiCreditsAutoTopup = ({
     setSwitching(true);
     setError(false);
     setJustSaved(false);
-    const ok = await save({ ...saved, enabled: false }).catch(() => false);
+    const ok = await save({ ...saved, enabled: false });
     setSwitching(false);
     if (!ok) setError(true);
   };
 
   const handleDialogSave = async ({ threshold, pack }: AutoTopupChoice) => {
-    const ok = await save({ enabled: true, threshold, pack }).catch(() => false);
+    const ok = await save({ enabled: true, threshold, pack });
     if (ok) setDialogOpen(false);
     return ok;
   };
@@ -142,6 +156,9 @@ export const AiCreditsAutoTopup = ({
             {t("autoTopup.title")}
           </p>
           <p className="text-muted-foreground text-body-m">{t("autoTopup.description")}</p>
+          {!canManage && (
+            <p className="text-muted-foreground text-body-s">{tSettings("readOnlyNotice")}</p>
+          )}
         </div>
         <div className="mt-xxs flex shrink-0 items-center gap-l">
           {/* Always in the page, so "Saved" is announced when it appears. */}
@@ -160,7 +177,7 @@ export const AiCreditsAutoTopup = ({
           <Switch
             aria-labelledby={LABEL_ID}
             checked={saved.enabled || dialogOpen}
-            disabled={switching}
+            disabled={switching || !canManage}
             onCheckedChange={handleSwitch}
             className="data-unchecked:bg-muted-foreground/75 relative after:absolute after:-inset-x-1.5 after:-inset-y-3 sm:after:hidden"
           />
@@ -172,16 +189,18 @@ export const AiCreditsAutoTopup = ({
           <p className="text-muted-foreground max-w-prose text-body-m text-pretty">
             <AutoTopupSummary threshold={saved.threshold} pack={pack} />
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            touch
-            className="shrink-0 self-start sm:self-auto"
-            onClick={openDialog}
-          >
-            {tCommon("edit")}
-          </Button>
+          {canManage && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              touch
+              className="shrink-0 self-start sm:self-auto"
+              onClick={openDialog}
+            >
+              {tCommon("edit")}
+            </Button>
+          )}
         </div>
       )}
 

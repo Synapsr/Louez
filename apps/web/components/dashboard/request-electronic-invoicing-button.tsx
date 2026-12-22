@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { Button, toastManager } from "@louez/ui";
 import { CheckIcon } from "@louez/ui/icons";
 
-import { requestIntegration } from "@/app/(dashboard)/dashboard/settings/integrations/request-integration-action";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { integrationsMutations } from "@/lib/queries/integrations.queries";
 
 /**
  * Asks the Louez team to open electronic invoicing for the store, the way an
@@ -18,22 +20,20 @@ export const RequestElectronicInvoicingButton = () => {
   const t = useTranslations("dashboard.electronicInvoicingUnavailable");
   const tErrors = useTranslations("errors");
   const [sent, setSent] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const { mutate, isPending } = useMutation(integrationsMutations.request());
 
   const request = () =>
-    startTransition(async () => {
-      const result = await requestIntegration({ tool: "Facturation électronique" });
-      if ("error" in result && result.error) {
-        const key = result.error.replace("errors.", "");
-        toastManager.add({
-          title: tErrors.has(key) ? tErrors(key) : tErrors("generic"),
-          type: "error",
-        });
-        return;
-      }
-      setSent(true);
-      toastManager.add({ title: t("requested"), type: "success" });
-    });
+    mutate(
+      { tool: "Facturation électronique" },
+      {
+        onSuccess: () => {
+          setSent(true);
+          toastManager.add({ title: t("requested"), type: "success" });
+        },
+        onError: (error) =>
+          toastManager.add({ title: apiErrorText(error, tErrors), type: "error" }),
+      },
+    );
 
   return (
     <Button disabled={sent} isPending={isPending} onClick={request} touch>

@@ -41,7 +41,6 @@ import {
 import type { AiPhoneSettings } from "@louez/types";
 
 import { AiCostNote } from "./ai-cost-note";
-import { updateAiPhoneSettings } from "./phone-actions";
 import { FeatureLockedCard } from "./feature-locked-card";
 import { VoiceNumberProvisioning } from "./voice-number-provisioning";
 import { VoicePicker } from "./voice-picker";
@@ -64,6 +63,8 @@ import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 import { localeFlags, localeNames } from "@/i18n/config";
 import { phoneStrings } from "@/lib/ai/phone/messages";
+import { apiErrorKey, apiErrorText } from "@/lib/orpc/errors";
+import { aiMutations } from "@/lib/queries/ai.queries";
 
 // Light client-side format check; the server does the authoritative E.164
 // validation (libphonenumber) so we don't ship that metadata to the browser.
@@ -152,13 +153,13 @@ export const VoiceAgentForm = ({
   // A failed disable is said inside the dialog, next to the click, not at the
   // top of the page behind it.
   const [disableError, setDisableError] = useState<string | null>(null);
-  const updateMutation = useMutation({ mutationFn: updateAiPhoneSettings });
+  const updateMutation = useMutation(aiMutations.updatePhoneSettings());
 
   const form = useAppForm({
     defaultValues: {
       enabled: current.enabled,
       // Persisted locale string coerced to the known set; the Zod schema below
-      // and the server action re-validate it, so an unknown value can't slip in.
+      // and the API re-validate it, so an unknown value can't slip in.
       language: current.language as (typeof AI_PHONE_LANGUAGES)[number],
       voice: isLiveVoice(current.voice) ? current.voice : "",
       canTakeReservations: current.canTakeReservations,
@@ -177,24 +178,23 @@ export const VoiceAgentForm = ({
 
   type VoiceAgentValues = typeof form.state.values;
 
-  /** An 'errors.*' key from the action, in words. */
-  const errorMessage = (key: string): string => {
-    const short = key.replace(/^errors\./, "");
-    return tErrors.has(short) ? tErrors(short) : tErrors("generic");
-  };
-
   /**
    * The one save path: the save bar, and the disable dialog's confirm.
-   * Returns the error to show (null once saved); each caller shows it where
-   * the owner clicked.
+   * Returns the refusal to show (null once saved); each caller shows it where
+   * the owner clicked. A failure (network, server crash) is thrown.
    */
   const save = async (value: VoiceAgentValues): Promise<string | null> => {
-    const result = await updateMutation.mutateAsync({
-      ...value,
-      transferNumber: compactPhoneNumber(value.transferNumber),
-    });
-    if (result.error) return errorMessage(result.error);
-    if (result.warning === "numberReleaseFailed") {
+    let warning: "numberReleaseFailed" | null;
+    try {
+      ({ warning } = await updateMutation.mutateAsync({
+        ...value,
+        transferNumber: compactPhoneNumber(value.transferNumber),
+      }));
+    } catch (error) {
+      if (!apiErrorKey(error)) throw error;
+      return apiErrorText(error, tErrors);
+    }
+    if (warning === "numberReleaseFailed") {
       // Saved, but the number could not be handed back: tell the owner it is
       // still attached (the daily job retries the cleanup).
       toastManager.add({ title: t("numberReleaseFailed"), type: "warning" });
@@ -206,7 +206,7 @@ export const VoiceAgentForm = ({
     return null;
   };
 
-  // Saving with the agent off detaches a bound number (updateAiPhoneSettings).
+  // Saving with the agent off detaches a bound number (ai.updatePhoneSettings).
   // The page only ever does that through the disable dialog, which says so:
   // the save bar leads there too rather than releasing the number silently.
   const submit = async (value: VoiceAgentValues) => {

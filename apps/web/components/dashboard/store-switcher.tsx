@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
 
+import { useMutation } from "@tanstack/react-query";
 import { RotateCcw, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -36,11 +37,11 @@ import {
 } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
-import { switchStore } from "@/app/(dashboard)/dashboard/actions";
 import { useDashboardPathname } from "@/components/dashboard/dashboard-local-navigation";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { useStoreShare } from "@/contexts/store-share-context";
-import { reportIfStaleBuild } from "@/lib/app-version/stale-build";
+import { isStaleBuildError } from "@/lib/app-version/stale-build";
+import { accountMutations } from "@/lib/queries/account.queries";
 import { canOptimizeImage } from "@/lib/storage/image-optimizer";
 
 function StoreLogo({
@@ -219,7 +220,7 @@ export function StoreSwitcher({
   const pathname = useDashboardPathname();
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const { mutate: switchStore, isPending } = useMutation(accountMutations.switchStore());
 
   const currentStore = stores.find((s) => s.id === currentStoreId);
 
@@ -245,26 +246,26 @@ export function StoreSwitcher({
     const selectedStore = stores.find((store) => store.id === storeId);
     if (!selectedStore) return;
 
-    startTransition(async () => {
-      // A refused or failed switch must say so: the menu otherwise just stops
-      // spinning and stays on the current store, as if nothing was asked.
-      // One of an older build than the server's: the new-version notice says so.
-      let stale = false;
-      const result = await switchStore(storeId).catch((error: unknown) => {
-        stale = reportIfStaleBuild(error);
-        return null;
-      });
-      if (!result?.success) {
-        if (!stale) toastManager.add({ title: tErrors("generic"), type: "error" });
-        return;
-      }
-      const nextPath = getStoreSwitchDestination(pathname, selectedStore.onboardingCompleted);
-      setOpen(false);
+    switchStore(
+      { storeId },
+      {
+        onSuccess: () => {
+          const nextPath = getStoreSwitchDestination(pathname, selectedStore.onboardingCompleted);
+          setOpen(false);
 
-      // Force a full navigation so TanStack Query cache from previous store
-      // does not leak into the next store context on same-route switches.
-      window.location.assign(nextPath);
-    });
+          // Force a full navigation so TanStack Query cache from previous store
+          // does not leak into the next store context on same-route switches.
+          window.location.assign(nextPath);
+        },
+        // A refused or failed switch must say so: the menu otherwise just stops
+        // spinning and stays on the current store, as if nothing was asked.
+        // One of an older build than the server's: the new-version notice says so.
+        onError: (error) => {
+          if (isStaleBuildError(error)) return;
+          toastManager.add({ title: tErrors("generic"), type: "error" });
+        },
+      },
+    );
   };
 
   // Standalone instances host a single store: creating another one and the

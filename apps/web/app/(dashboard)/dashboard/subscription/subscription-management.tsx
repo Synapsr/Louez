@@ -7,7 +7,7 @@ import { cardPrice, offerPrice, proposalFor } from "./util.offer-price";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
   AlertTriangle,
@@ -56,21 +56,14 @@ import {
   type PlanPricing,
 } from "@/lib/plans.shared";
 
-import {
-  cancelSubscription,
-  changeSubscriptionPlan,
-  createCheckoutSession,
-  keepCurrentPlan,
-  openCustomerPortal,
-  reactivateSubscription,
-} from "./actions";
 import { PlanCardFeatures } from "./plan-card-features";
 import { PlanChangeSummary } from "./plan-change-summary";
 import { PLAN_UPGRADE_PARAM, planButtonAction } from "./util.plan-button";
+import { planErrorText } from "./util.plan-error";
 
 import { canConfirmPlanChange, planChangePreviewView } from "./util.plan-change-preview";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { subscriptionQueries } from "@/lib/queries/subscription.queries";
+import { subscriptionMutations, subscriptionQueries } from "@/lib/queries/subscription.queries";
 
 interface Subscription {
   id: string;
@@ -224,6 +217,18 @@ export function SubscriptionManagement({
     ),
   );
   const changePreview = planChangePreviewView(previewQuery);
+  // Stripe had ended the subscription: the preview put the store back on pay-as-you-go,
+  // which the page shows.
+  const previewEndedPlan = changePreview.status === "checkout";
+  useEffect(() => {
+    if (previewEndedPlan) router.refresh();
+  }, [previewEndedPlan, router]);
+  const createCheckout = useMutation(subscriptionMutations.createCheckout());
+  const changePlan = useMutation(subscriptionMutations.changePlan());
+  const keepCurrentPlan = useMutation(subscriptionMutations.keepCurrentPlan());
+  const openCustomerPortal = useMutation(subscriptionMutations.openCustomerPortal());
+  const cancelSubscription = useMutation(subscriptionMutations.cancel());
+  const reactivateSubscription = useMutation(subscriptionMutations.reactivate());
   const t = useTranslations("dashboard.settings.subscription");
   const { dateFns: dateLocale } = useFormatLocale();
   const tCommon = useTranslations("common");
@@ -232,12 +237,8 @@ export function SubscriptionManagement({
 
   const hasDiscount = discountPercent > 0 && !proposed && !direct && !accepted;
 
-  /** An action's `errors.*` key in the owner's language, the generic error otherwise. */
-  const errorText = (key: string) => {
-    if (key === "offer_changed") return t("discount.changed");
-    const name = key.replace(/^errors\./, "");
-    return tErrors.has(name) ? tErrors(name) : tErrors("generic");
-  };
+  /** Why an action was refused, in the owner's language. */
+  const errorText = (refusal: unknown) => planErrorText(refusal, t, tErrors);
 
   // The return from Checkout, until the owner closes it or the page drops its query.
   const [returnDismissed, setReturnDismissed] = useState(false);
@@ -266,20 +267,16 @@ export function SubscriptionManagement({
     setLoading(planSlug);
     setError(null);
     try {
-      const result = await createCheckoutSession({
+      const { url } = await createCheckout.mutateAsync({
         planSlug,
         interval: isYearly ? "yearly" : "monthly",
         offerVersion: proposalFor(proposed, planSlug, isYearly)?.version,
         affiliateReferral: readAffiliateReferral(),
       });
 
-      if (result.url) {
-        window.location.href = result.url;
-      } else if ("error" in result) {
-        setError(result.error);
-      }
+      if (url) window.location.href = url;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "errors.generic");
+      setError(errorText(err));
     } finally {
       setLoading(null);
     }
@@ -299,18 +296,13 @@ export function SubscriptionManagement({
     setChangeError(null);
     try {
       // On pay-as-you-go again, the change opens the plan's Checkout: it carries the code.
-      const result = await changeSubscriptionPlan(
-        {
-          planSlug: pendingChange.plan.slug,
-          interval: pendingChange.interval,
-          currency: pendingChange.currency,
-        },
-        readAffiliateReferral(),
-      );
-      if ("error" in result) {
-        setChangeError(result.error);
-        router.refresh();
-      } else if ("url" in result && result.url) {
+      const result = await changePlan.mutateAsync({
+        planSlug: pendingChange.plan.slug,
+        interval: pendingChange.interval,
+        currency: pendingChange.currency,
+        affiliateReferral: readAffiliateReferral(),
+      });
+      if ("url" in result && result.url) {
         // Stripe had ended the subscription: the plan is bought through Checkout.
         closeChangeDialog();
         window.location.href = result.url;
@@ -318,8 +310,9 @@ export function SubscriptionManagement({
         closeChangeDialog();
         router.refresh();
       }
-    } catch {
-      setChangeError("errors.generic");
+    } catch (err) {
+      setChangeError(errorText(err));
+      router.refresh();
     } finally {
       setLoading(null);
     }
@@ -329,12 +322,10 @@ export function SubscriptionManagement({
     setLoading("portal");
     setError(null);
     try {
-      const result = await openCustomerPortal();
-      if (result.url) {
-        window.location.href = result.url;
-      }
+      const { url } = await openCustomerPortal.mutateAsync({});
+      if (url) window.location.href = url;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "errors.generic");
+      setError(errorText(err));
     } finally {
       setLoading(null);
     }
@@ -344,12 +335,12 @@ export function SubscriptionManagement({
     setLoading("cancel");
     setError(null);
     try {
-      await cancelSubscription();
+      await cancelSubscription.mutateAsync({});
       setShowCancelModal(false);
       router.refresh();
     } catch (err) {
       setShowCancelModal(false);
-      setError(err instanceof Error ? err.message : "errors.generic");
+      setError(errorText(err));
     } finally {
       setLoading(null);
     }
@@ -359,13 +350,12 @@ export function SubscriptionManagement({
     setLoading("keep");
     setError(null);
     try {
-      const result = await keepCurrentPlan();
-      if ("error" in result) setError(result.error);
+      await keepCurrentPlan.mutateAsync({});
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
       // On an error too: the page shows the plan as it is, such as one that has started.
       router.refresh();
-    } catch {
-      setError("errors.generic");
-    } finally {
       setLoading(null);
     }
   };
@@ -374,10 +364,10 @@ export function SubscriptionManagement({
     setLoading("reactivate");
     setError(null);
     try {
-      await reactivateSubscription();
+      await reactivateSubscription.mutateAsync({});
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "errors.generic");
+      setError(errorText(err));
     } finally {
       setLoading(null);
     }
@@ -741,7 +731,7 @@ export function SubscriptionManagement({
       {error && (
         <Alert variant="error">
           <AlertTitle>{tCommon("error")}</AlertTitle>
-          <AlertDescription>{errorText(error)}</AlertDescription>
+          <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
@@ -1091,9 +1081,7 @@ export function SubscriptionManagement({
                 interval={pendingChange.interval}
                 preview={changePreview}
                 error={
-                  changePreview.status === "error"
-                    ? errorText(changePreview.error)
-                    : changeError && errorText(changeError)
+                  changePreview.status === "error" ? errorText(changePreview.error) : changeError
                 }
               />
             )}

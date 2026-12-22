@@ -41,6 +41,14 @@ import {
 import { locationSnapshotSchema } from "../../contracts/reservations";
 import { dashboardProcedure, requirePermission } from "../../procedures";
 import { resolveDepositAttempt } from "./deposit-attempts";
+import {
+  checkAvailability,
+  generateAccessUrl,
+  generateInvoice,
+  reassignItemUnit,
+  recheckInvoiceTransmission,
+  rejectReturnDateChange,
+} from "./reservation-actions";
 import { getDashboardReservationEditContext, signReservationInStore } from "../../services";
 import { previewConfirmationStock as readConfirmationStockPreview } from "../../services/reservation-inventory";
 import { toORPCError } from "../../utils/orpc-error";
@@ -833,6 +841,13 @@ export const dashboardReservationsRouter = {
   releaseDepositHold,
   // A deposit hold Stripe has not confirmed (deposit-attempts.ts): the dashboard only.
   resolveDepositAttempt,
+  // The dashboard's own actions (reservation-actions.ts): the dashboard only.
+  checkAvailability,
+  rejectReturnDateChange,
+  reassignItemUnit,
+  generateAccessUrl,
+  generateInvoice,
+  recheckInvoiceTransmission,
   assignUnitsToItem,
   sendReservationEmail,
   getEmailRenderContext,

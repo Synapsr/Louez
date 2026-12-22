@@ -6,17 +6,13 @@ import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
-import {
-  ACQUISITION_CHANNELS,
-  type AcquisitionChannel,
-  type AcquisitionInput,
-} from "@louez/validations";
+import { ACQUISITION_CHANNELS, type AcquisitionChannel } from "@louez/validations";
 
 import { useAppForm } from "@/hooks/form/form";
+import { accountMutations } from "@/lib/queries/account.queries";
 
 import { useOnboardingErrorToast } from "../_lib/onboarding-error-toast";
 import { useStepNavigation } from "../_lib/use-step-navigation";
-import { saveAcquisitionChannel } from "../profile-actions";
 
 // Form-shaped schema: the channel starts empty until the user picks one
 const sourceFormSchema = z.object({
@@ -30,15 +26,7 @@ export const useSourceStep = () => {
   // Both actions lead to the dashboard: this tells which button shows the wait.
   const [lastAction, setLastAction] = useState<"finish" | "skip">("finish");
 
-  const mutation = useMutation({
-    mutationFn: async (value: AcquisitionInput) => {
-      const result = await saveAcquisitionChannel(value);
-      if (result.error) {
-        throw new Error(result.error);
-      }
-      return result;
-    },
-  });
+  const mutation = useMutation(accountMutations.saveAcquisitionChannel());
 
   const form = useAppForm({
     defaultValues: {

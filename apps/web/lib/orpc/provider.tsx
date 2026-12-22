@@ -27,7 +27,7 @@ export function ORPCProvider({ children }: ORPCProviderProps) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
-        // A server action of an older build than the server's is refused: the
+        // A call of an older build than the server's is refused: the
         // new-version notice says so (components/shared/new-version-notice.tsx).
         queryCache: new QueryCache({ onError: reportIfStaleBuild }),
         mutationCache: new MutationCache({ onError: reportIfStaleBuild }),

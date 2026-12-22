@@ -48,11 +48,11 @@ import {
 } from "@louez/ui/components/empty-state";
 
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
-import { apiErrorKey } from "@/lib/orpc/errors";
+import { apiErrorKey, apiErrorText } from "@/lib/orpc/errors";
+import { stripeAccountMutations } from "@/lib/queries/stripe-account.queries";
 import { stripeFinancesQueries } from "@/lib/queries/stripe-finances.queries";
 import type { ConnectedAccountFinances } from "@/lib/stripe/connected-account-finances";
 
-import { startStripeOnboarding, getStripeDashboardUrl, disconnectStripe } from "./actions";
 import { StripeBalanceCard } from "./stripe-balance-card";
 import { StripePayoutList } from "./stripe-payout-list";
 import { StripePayoutsDrawer } from "./stripe-payouts-drawer";
@@ -112,6 +112,7 @@ export function StripeConnectCard({
 
   const [isConnecting, setIsConnecting] = useState(false);
   const startAuthSession = useAuthSession();
+  const onboarding = useMutation(stripeAccountMutations.openOnboarding());
   const syncMutation = useMutation({
     ...stripeFinancesQueries.syncStatus(),
     onSuccess: () => {
@@ -122,7 +123,8 @@ export function StripeConnectCard({
       toastManager.add({ title: tErrors(apiErrorKey(error) ?? "generic"), type: "error" });
     },
   });
-  const [isOpeningDashboard, setIsOpeningDashboard] = useState(false);
+  const dashboard = useMutation(stripeAccountMutations.openDashboard());
+  const disconnection = useMutation(stripeAccountMutations.disconnect());
 
   const isConnected = !!stripeAccountId;
   const isActive = stripeChargesEnabled && stripeOnboardingComplete;
@@ -130,15 +132,16 @@ export function StripeConnectCard({
   const handleConnect = async () => {
     setIsConnecting(true);
     try {
-      const result = await startStripeOnboarding();
-      if (result.error) {
-        toastManager.add({ title: tErrors(result.error.replace("errors.", "")), type: "error" });
-      } else if (result.url) {
-        // The Louez app runs Stripe in a browser session; a browser simply goes there.
-        await startAuthSession(result.url);
-      }
-    } catch {
-      toastManager.add({ title: tErrors("generic"), type: "error" });
+      const { url } = await onboarding.mutateAsync({});
+      // The Louez app runs Stripe in a browser session; a browser simply goes there.
+      const outcome = await startAuthSession(url);
+      // Still here: the page shows the setup left midway.
+      if (outcome === "cancelled" || outcome === "failed") router.refresh();
+    } catch (error) {
+      toastManager.add({
+        title: apiErrorText(error, tErrors, "stripe.onboardingFailed"),
+        type: "error",
+      });
     } finally {
       setIsConnecting(false);
     }
@@ -147,28 +150,21 @@ export function StripeConnectCard({
   const handleSync = () => syncMutation.mutate({});
 
   const handleOpenDashboard = async () => {
-    setIsOpeningDashboard(true);
     try {
-      const result = await getStripeDashboardUrl();
-      if (result.error) {
-        toastManager.add({ title: tErrors(result.error.replace("errors.", "")), type: "error" });
-      } else if (result.url) {
-        window.open(result.url, "_blank");
-      }
-    } catch {
-      toastManager.add({ title: tErrors("generic"), type: "error" });
-    } finally {
-      setIsOpeningDashboard(false);
+      const { url } = await dashboard.mutateAsync({});
+      window.open(url, "_blank");
+    } catch (error) {
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
     }
   };
 
   const handleDisconnect = async () => {
-    const result = await disconnectStripe();
-    if (result.error) {
-      toastManager.add({ title: tErrors(result.error.replace("errors.", "")), type: "error" });
-    } else {
+    try {
+      await disconnection.mutateAsync({});
       toastManager.add({ title: t("disconnected"), type: "success" });
       router.refresh();
+    } catch (error) {
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
     }
   };
 
@@ -334,7 +330,7 @@ export function StripeConnectCard({
                   <Button
                     variant="outline"
                     onClick={handleOpenDashboard}
-                    isPending={isOpeningDashboard}
+                    isPending={dashboard.isPending}
                   >
                     <ExternalLinkIcon className="mr-m h-4 w-4" />
                     {t("openDashboard")}

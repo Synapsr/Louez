@@ -54,7 +54,6 @@ import {
   resolveReservationBilling,
 } from "@louez/utils";
 
-import { rejectReturnDateChange } from "@/app/(dashboard)/dashboard/reservations/date-change-actions";
 import { isPlaceholderCustomerEmail } from "@/components/dashboard/util.advisor-conversation";
 import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
 import { UnitAssignmentSelector } from "@/components/dashboard/unit-assignment-selector";
@@ -75,7 +74,7 @@ import {
   captureReservationQuickActionsViewed,
   captureReservationViewed,
 } from "@/lib/product-analytics/reservation-analytics-client";
-import { reservationsQueries } from "@/lib/queries/reservations.queries";
+import { reservationsMutations, reservationsQueries } from "@/lib/queries/reservations.queries";
 import {
   getDamageFees,
   getDepositStillToReturn,
@@ -592,16 +591,17 @@ function ReservationDetailView({
   });
   const accessLink = useReservationAccessLink(reservationId, status);
   const declineDateChange = useMutation({
-    mutationFn: async (requestId: string) => {
-      const result = await rejectReturnDateChange(reservationId, requestId);
-      if ("error" in result) throw new Error("rejected");
-    },
+    ...reservationsMutations.rejectReturnDateChange(),
     // The request leaves the page (server props), the decline enters the history (the query).
     onSuccess: async () => {
       router.refresh();
       await invalidateReservationAll(queryClient, reservationId);
     },
-    onError: () => toastManager.add({ title: tErrors("generic"), type: "error" }),
+    onError: () => {
+      toastManager.add({ title: tErrors("generic"), type: "error" });
+      // Answered meanwhile, the request leaves the page too.
+      router.refresh();
+    },
   });
 
   const format = useCounterFormat({ now, timezone: storeTimezone, currency });
@@ -821,7 +821,8 @@ function ReservationDetailView({
         router.push(`/dashboard/reservations/${reservationId}/edit`);
         return;
       case "decline-date-change":
-        if (dateRequest && !declineDateChange.isPending) declineDateChange.mutate(dateRequest.id);
+        if (dateRequest && !declineDateChange.isPending)
+          declineDateChange.mutate({ reservationId, requestId: dateRequest.id });
         return;
       case "send-signature":
         void transitions.sendSignatureLink();
