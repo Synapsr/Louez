@@ -431,7 +431,8 @@ const runCheckoutPaymentCompletion = async ({
     source,
   );
 
-  if (paymentClaim.claimed) {
+  // A test reservation (lib/test-reservations) has its own events, never the funnel's.
+  if (paymentClaim.claimed && !reservation.isTest) {
     // Each path keeps the meaning its funnel event always had: the webhook
     // reports "was pending before this event", the customer's return reports
     // the actual confirmation outcome (false when a consumable ran out).
@@ -486,10 +487,13 @@ const runCheckoutPaymentCompletion = async ({
       isTest: reservation.isTest,
     }).catch(() => {});
 
-    try {
-      await markReservationForCalendarSync(store.id, reservationId);
-    } catch (error) {
-      log.error("checkout", `calendar sync enqueue failed: ${describeError(error)}`);
+    // A test reservation stays out of every calendar (lib/test-reservations).
+    if (!reservation.isTest) {
+      try {
+        await markReservationForCalendarSync(store.id, reservationId);
+      } catch (error) {
+        log.error("checkout", `calendar sync enqueue failed: ${describeError(error)}`);
+      }
     }
   }
 

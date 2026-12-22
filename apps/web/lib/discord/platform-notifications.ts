@@ -594,54 +594,6 @@ export async function notifyReservationConfirmed(
   await notifyReservationStatus("confirmed", { store, number: reservationNumber, isTest });
 }
 
-export async function notifyReservationRejected(
-  store: StoreInfo,
-  reservationNumber: string,
-  { isTest }: TestReservationFlag = {},
-): Promise<void> {
-  // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return;
-  await notifyReservationStatus("rejected", { store, number: reservationNumber, isTest });
-}
-
-export async function notifyReservationCancelled(
-  store: StoreInfo,
-  reservationNumber: string,
-  { isTest }: TestReservationFlag = {},
-): Promise<void> {
-  // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return;
-  await notifyReservationStatus("cancelled", { store, number: reservationNumber, isTest });
-}
-
-export async function notifyEquipmentPickedUp(
-  store: StoreInfo,
-  reservationNumber: string,
-  { isTest }: TestReservationFlag = {},
-): Promise<void> {
-  // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return;
-  await notifyReservationStatus("picked_up", { store, number: reservationNumber, isTest });
-}
-
-export async function notifyReservationCompleted(
-  store: StoreInfo,
-  reservationNumber: string,
-  totalAmount: number,
-  currency?: string,
-  { isTest }: TestReservationFlag = {},
-): Promise<void> {
-  // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return;
-  await notifyReservationStatus("completed", {
-    store,
-    number: reservationNumber,
-    totalAmount,
-    currency,
-    isTest,
-  });
-}
-
 // ---------------------------------------------------------------------------
 // Tier 4 — Payments
 // ---------------------------------------------------------------------------

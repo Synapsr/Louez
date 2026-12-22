@@ -4414,17 +4414,20 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
 
   revalidatePath("/dashboard/reservations");
   revalidatePath(`/dashboard/reservations/${reservationId}`);
-  await captureReservationActionSucceeded({
-    distinctId: store.userId,
-    storeId: store.id,
-    reservationId,
-    action: reservationAnalyticsActions.recordPayment,
-    properties: {
-      payment_type: data.type,
-      payment_method: data.method,
-      amount_cents: toAnalyticsAmountCents(amount),
-    },
-  });
+  // No analytics event for a test reservation (lib/test-reservations).
+  if (!reservation.isTest) {
+    await captureReservationActionSucceeded({
+      distinctId: store.userId,
+      storeId: store.id,
+      reservationId,
+      action: reservationAnalyticsActions.recordPayment,
+      properties: {
+        payment_type: data.type,
+        payment_method: data.method,
+        amount_cents: toAnalyticsAmountCents(amount),
+      },
+    });
+  }
   return { success: true, paymentId, invoiceNumber };
 }
 
