@@ -53,6 +53,7 @@ type CloneTable =
   | 'invoice_payments'
   | 'stores'
   | 'subscriptions'
+  | 'store_extra_features'
   | 'store_members'
   | 'categories'
   | 'products'
@@ -113,6 +114,7 @@ const MAX_SKIP_DETAILS = 30
 const CATALOG_TABLE_ORDER: CloneTable[] = [
   'stores',
   'subscriptions',
+  'store_extra_features',
   'store_members',
   'store_legal_profiles',
   'store_locations',
@@ -132,6 +134,11 @@ const CATALOG_TABLE_ORDER: CloneTable[] = [
   'inspection_templates',
   'inspection_template_fields',
 ]
+
+/** Tables without an `id`, with the columns that tell their rows apart. Read by `store_id`. */
+const KEY_COLUMNS: Partial<Record<string, string[]>> = {
+  store_extra_features: ['store_id', 'feature'],
+}
 
 const FULL_TABLE_ORDER: CloneTable[] = [
   ...CATALOG_TABLE_ORDER,
@@ -433,6 +440,7 @@ async function collectDataset(
   )
 
   for (const table of [
+    'store_extra_features',
     'store_legal_profiles',
     'store_locations',
     'variant_definitions',
@@ -852,7 +860,7 @@ export function transformDataset(
           row[key] = null
       }
 
-      if (table !== 'store_members') {
+      if (table !== 'store_members' && !KEY_COLUMNS[table]) {
         const mappedId = mapId(table, sourceRow.id)
         if (!mappedId) {
           addSkip(table, sourceRowId, 'missing mapped id', skippedByTable, skippedDetails)
@@ -1461,6 +1469,9 @@ export function transformDataset(
       continue
     }
     if (table === 'store_members') {
+      // TIMESTAMP keeps whole seconds: with milliseconds, the copy would not match.
+      const now = new Date()
+      now.setMilliseconds(0)
       output.store_members = [
         {
           id: nanoid(),
@@ -1468,8 +1479,8 @@ export function transformDataset(
           user_id: context.ownerUserId,
           member_role: 'owner',
           added_by: context.ownerUserId,
-          created_at: new Date(),
-          updated_at: new Date(),
+          created_at: now,
+          updated_at: now,
         },
       ]
       continue
@@ -1635,9 +1646,11 @@ export function assertCopiedRows(
 ): void {
   if (actual.length !== expected.length)
     throw new Error(`Row count mismatch for ${table}`)
-  const byId = new Map(actual.map((row) => [row.id, row]))
+  const keyColumns = KEY_COLUMNS[table] ?? ['id']
+  const keyOf = (row: SourceRow) => JSON.stringify(keyColumns.map((column) => row[column]))
+  const byKey = new Map(actual.map((row) => [keyOf(row), row]))
   for (const row of expected) {
-    const copied = byId.get(row.id)
+    const copied = byKey.get(keyOf(row))
     if (!copied) throw new Error(`Missing copied row in ${table}`)
     for (const [column, value] of Object.entries(row)) {
       if (!isDeepStrictEqual(comparableValue(value), comparableValue(copied[column]))) {
@@ -1645,6 +1658,19 @@ export function assertCopiedRows(
       }
     }
   }
+}
+
+/** MySQL computes a generated column and refuses a value for it: the copy leaves it out. */
+export function omitGeneratedColumns(rows: SourceRow[], columns: SourceRow[]): SourceRow[] {
+  const generated = new Set(
+    columns
+      .filter((column) => /\b(VIRTUAL|STORED) GENERATED\b/i.test(String(column.extra)))
+      .map((column) => String(column.name)),
+  )
+  if (generated.size === 0) return rows
+  return rows.map((row) =>
+    Object.fromEntries(Object.entries(row).filter(([column]) => !generated.has(column))),
+  )
 }
 
 export function copySignInIdentity(row: SourceRow): SourceRow {
@@ -1886,13 +1912,14 @@ async function main(): Promise<void> {
       throw new Error('Clone would skip rows; repair references before applying')
     const tableColumnsCache = new Map<CloneTable, Set<string>>()
     for (const table of tables) {
-      const rows = transformed.rows[table] ?? []
-      if (!rows.length) continue
+      if (!transformed.rows[table]?.length) continue
       const columns = await fetchRows(
         targetConnection,
         'SELECT COLUMN_NAME AS name, IS_NULLABLE AS nullable, COLUMN_DEFAULT AS defaultValue, EXTRA AS extra FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ?',
         [table],
       )
+      const rows = omitGeneratedColumns(transformed.rows[table], columns)
+      transformed.rows[table] = rows
       const columnNames = new Set(columns.map((row) => String(row.name)))
       tableColumnsCache.set(table, columnNames)
       for (const row of rows) {
@@ -1942,11 +1969,12 @@ async function main(): Promise<void> {
       let verifiedRows = 0
       for (const table of tables) {
         const rows = transformed.rows[table] ?? []
+        const readColumn = KEY_COLUMNS[table] ? 'store_id' : 'id'
         const copied = await fetchByIds(
           targetConnection,
           table,
-          'id',
-          uniqueIds(rows.map((row) => asId(row.id))),
+          readColumn,
+          uniqueIds(rows.map((row) => asId(row[readColumn]))),
         )
         assertCopiedRows(table, rows, copied)
         verifiedRows += rows.length
