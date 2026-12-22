@@ -124,6 +124,12 @@ the first sign-in), never rotated, and the sign-in asks for no e-mail code.
 
 ## Privacy (App Store labels, Google Play Data safety)
 
+**Privacy policy URL** (App Store Connect → App Privacy, Play Console → Store settings):
+`https://louez.io/en/legal/privacy-policy`, louez.io's policy, the only one of Louez Cloud. Its
+section on the app is what the labels below must match. `https://app.louez.io/privacy` and the
+links of the sign-in page and the AI consent lead there too, in the user's language
+(`apps/web/lib/legal/privacy-policy.ts`); the app opens it in its in-app browser.
+
 What the app sends, as the code stands. "Linked" means tied to the user's Louez account. Nothing
 is used for tracking (no data combined with other companies' data for ads, none sold, no data
 broker), so no App Tracking Transparency prompt. Every recipient below acts for Louez (a service
@@ -140,6 +146,7 @@ Supprimer mon compte).
 | Photos (User content / Photos)                                                           | Product and inspection photos, signatures                                                  | App functionality                                             | Yes    | No       | Louez servers (object storage); OpenAI, only for a photo the user asks to enhance, after consent                                                                                                          |
 | Other user content (User content / Messages: other in-app messages)                      | What the user writes to the AI assistant                                                   | App functionality                                             | Yes    | No       | Louez servers (conversation history); the configured AI provider, after consent                                                                                                                           |
 | Customer support (User content / Messages)                                               | Messages and screenshots the user sends to support                                         | App functionality (support)                                   | Yes    | No       | Gleap                                                                                                                                                                                                     |
+| AI content reports (User content / Messages: other in-app messages)                      | A report of an AI answer or photo: the answer, reason, comment, e-mail                     | App functionality (safety of AI content)                      | Yes    | No       | Louez servers until the e-mail is sent; the e-mail provider (SMTP); Louez's support mailbox, or the instance's admins when self-hosted; Discord (only the store's name and the reason)                    |
 | Product interaction (Usage data / App activity: app interactions)                        | Page views and named product events (ids, amounts, statuses; no renter data, no free text) | Analytics                                                     | Yes    | No       | PostHog (EU, through Louez's `/ingest` proxy)                                                                                                                                                             |
 | Other diagnostic data (Diagnostics / App info and performance)                           | Device, OS and browser details sent with analytics events and support reports              | Analytics, App functionality                                  | Yes    | No       | PostHog; Gleap                                                                                                                                                                                            |
 | Coarse location (Location / Approximate location)                                        | Derived from the IP address, only if the PostHog project keeps IP-based geolocation        | Analytics                                                     | Yes    | No       | PostHog                                                                                                                                                                                                   |
@@ -165,6 +172,13 @@ withdrawn later in Menu → "Données envoyées à l'IA".
   reservation; contact details only when the user asks about that one customer), sent to the
   provider set by `AI_PROVIDER` (Anthropic, OpenAI or Google).
 - Photo enhancement: the photo, sent to OpenAI. Background removal runs on Louez's own server.
+- Reporting AI content (the flag under an answer or an AI photo): no AI provider is involved.
+  The report goes to the team by e-mail, with the user's address as reply-to: the reported
+  answer as the user saw it (up to 4,000 characters, which can name the store's customers) or a
+  link to the photo, the reason, the user's comment (up to 1,000), the store, and the model that
+  made it. The server keeps it only until the e-mail is sent (the outbox row then keeps no
+  content, and is deleted after 30 days), and deleting the account deletes a report not sent
+  yet. Discord gets a line with the store's name and the reason, nothing else.
 
 **Not collected by the app**: purchases (no in-app purchase; subscriptions are not sold in the
 app), financial info (Stripe hosts the payout onboarding), precise location, contacts, health,

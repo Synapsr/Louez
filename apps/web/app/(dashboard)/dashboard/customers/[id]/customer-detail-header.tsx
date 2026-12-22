@@ -19,6 +19,7 @@ import { cn } from "@louez/utils";
 import { EmailContactPopover } from "@/components/dashboard/email-contact-popover";
 import { PhoneContactPopover } from "@/components/dashboard/phone-contact-popover";
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
+import { nativeBackLinkProps } from "@/components/native/util.native-back";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
 import type { CustomerDetail } from "./customer-detail.types";
@@ -72,7 +73,9 @@ export const CustomerDetailHeader = ({
           touch
           aria-label={tCommon("back")}
           disabled={readOnly && !onBack}
-          render={readOnly ? undefined : <Link href="/dashboard/customers" />}
+          render={
+            readOnly ? undefined : <Link href="/dashboard/customers" {...nativeBackLinkProps} />
+          }
           onClick={onBack}
         >
           <ArrowLeft className="size-4" />
@@ -96,8 +99,9 @@ export const CustomerDetailHeader = ({
         </div>
         {/* Phone: under the name. From `sm` up, the contact line comes first. */}
         <p className="text-muted-foreground text-body-m sm:hidden">
-          {t("customerSince")}{" "}
-          {formatStoreDate(customer.createdAt, timezone, "MEDIUM_DATE", formatLocale)}
+          {t("customerSinceDate", {
+            date: formatStoreDate(customer.createdAt, timezone, "MEDIUM_DATE", formatLocale),
+          })}
         </p>
       </DetailHeaderContent>
 
@@ -130,8 +134,9 @@ export const CustomerDetailHeader = ({
       >
         {contactName && `${t("contact")} : ${contactName} · `}
         <span className="max-sm:hidden">
-          {t("customerSince")}{" "}
-          {formatStoreDate(customer.createdAt, timezone, "MEDIUM_DATE", formatLocale)}
+          {t("customerSinceDate", {
+            date: formatStoreDate(customer.createdAt, timezone, "MEDIUM_DATE", formatLocale),
+          })}
           {customer.createdVia && " · "}
         </span>
         {customer.createdVia &&

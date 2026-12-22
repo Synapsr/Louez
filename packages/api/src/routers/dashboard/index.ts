@@ -3,6 +3,7 @@ import { z } from "zod";
 import { dashboardProcedure } from "../../procedures";
 import { dashboardAccountRouter } from "./account";
 import { dashboardAgentConnectionsRouter } from "./agent-connections";
+import { dashboardAiRouter } from "./ai";
 import { dashboardAiAdvisorRouter } from "./ai-advisor";
 import { dashboardAnalyticsRouter } from "./analytics";
 import { dashboardApiKeysRouter } from "./api-keys";
@@ -54,6 +55,7 @@ export const dashboardRouter = {
   ping,
   account: dashboardAccountRouter,
   agentConnections: dashboardAgentConnectionsRouter,
+  ai: dashboardAiRouter,
   aiAdvisor: dashboardAiAdvisorRouter,
   analytics: dashboardAnalyticsRouter,
   apiKeys: dashboardApiKeysRouter,

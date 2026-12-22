@@ -102,7 +102,7 @@ export const DASHBOARD_MESSAGES = {
     "newReservation": "Nova reserva",
     "newProduct": "Novo produto",
     "newCustomer": "Novo cliente",
-    "shareStore": "Partilhar a minha loja",
+    "shareStore": "Compartilhar minha loja",
     "close": "Fechar",
     "pageLoadError": "Não foi possível carregar esta página. Por favor, tente novamente."
   },

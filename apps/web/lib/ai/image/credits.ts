@@ -1,6 +1,6 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 
-import { aiCreditDebits, aiCredits, db, isDuplicateKeyError } from "@louez/db";
+import { aiCreditDebits, aiCredits, db, isDuplicateKeyError, markCreditChange } from "@louez/db";
 
 import {
   CREDIT_DEBIT_TRANSACTION,
@@ -185,6 +185,7 @@ export async function recordImageEnhanceDebit(
             updatedAt: new Date(),
           })
           .where(eq(aiCredits.storeId, storeId));
+        await markCreditChange(tx, storeId);
       }
 
       return billMicro;

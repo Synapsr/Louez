@@ -141,7 +141,10 @@ function isUnder(pathname: string, root: string): boolean {
 /**
  * The tab a dashboard page belongs to, or null when it can open in whichever
  * tab is showing (products, settings, analytics… pushed on the current tab).
- * A notification or a link from another tab opens its page in this tab.
+ * A notification or a link that opens the app shows its page in this tab. A
+ * link tapped in another tab shows this tab only for its root page (the
+ * list); a deeper page (a customer's reservation) is pushed on the tab it was
+ * tapped in (older app builds switched tabs for it too).
  */
 export function ownerTabForPath(pathname: string): NativeTabId | null {
   if (pathname === NATIVE_TAB_ROOTS.home) return "home";
@@ -150,6 +153,15 @@ export function ownerTabForPath(pathname: string): NativeTabId | null {
   if (isUnder(pathname, NATIVE_TAB_ROOTS.menu)) return "menu";
   return null;
 }
+
+/**
+ * On a page's link back to the page above it (an arrow in its header). In
+ * the app, the page steps back in the tab's history instead when there is a
+ * page before, as a native back button does: the link's target is only where
+ * a page opened on its own goes back to. The app's own link handling leaves
+ * such a link to the page, even to another tab's root.
+ */
+export const NATIVE_BACK_LINK_ATTRIBUTE = "data-native-back";
 
 /** True for a tab's own root page (where the tab bar's re-tap scrolls to top). */
 export function isNativeTabRoot(pathname: string): boolean {
@@ -452,8 +464,14 @@ export interface NativeShellSignalMap {
   overlay: { open: boolean };
   /** Whether the page is scrolled to its top (Android pull-to-refresh only works there). */
   scroll: { atTop: boolean };
-  /** Reservation requests waiting for an answer: the Reservations tab badge and the app icon badge. */
+  /** Reservation requests waiting for an answer in the store shown: the Reservations tab badge. */
   badge: { pendingReservations: number };
+  /**
+   * Reservation requests waiting over every store of the account: the app icon
+   * badge, as a push sets it. An app that does not know this signal badges its
+   * icon with `badge`.
+   */
+  appBadge: { pendingReservations: number };
 }
 
 export type NativeShellSignalType = keyof NativeShellSignalMap;

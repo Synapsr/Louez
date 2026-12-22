@@ -4,6 +4,8 @@ import { useEffect } from "react";
 
 import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
 
+import { isStaleBuildError, reportIfStaleBuild } from "@/lib/app-version/stale-build";
+
 export default function DashboardError({
   error,
   reset,
@@ -16,10 +18,13 @@ export default function DashboardError({
   // `reset` only re-renders the segment with the same server payload, so a
   // failed server fetch fails again. `retry` (Next 16.3+) refreshes the route
   // first, which actually re-fetches the data.
-  const handleRetry = retry ?? reset;
+  // An action of an older build than the server's (lib/app-version) fails the
+  // same way until the page loads the new one: the notice says so, retry reloads.
+  const handleRetry = isStaleBuildError(error) ? () => window.location.reload() : (retry ?? reset);
 
   useEffect(() => {
     console.error("Dashboard error:", error);
+    reportIfStaleBuild(error);
   }, [error]);
 
   return (

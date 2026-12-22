@@ -34,7 +34,7 @@
     "timezone": "시간대: {timezone}",
     "address": "주소",
     "pickupAddress": "픽업 주소",
-    "returnAddress": "반품 주소",
+    "returnAddress": "반납 주소",
     "pickupAndReturnAddress": "픽업 및 반납 주소",
     "deliveryAddress": "배송 주소",
     "collectionAddress": "회수 주소",
@@ -58,7 +58,7 @@
   },
   "payAsYouGoInvoice": {
     "usageLine": "렌탈 {billingMonth} — {count,plural,one{# 임대} other{# 임대}}",
-    "marketplaceLine": "재예약 {billingMonth} — {count,plural,one{# 예약} other{# 예약}}"
+    "marketplaceLine": "reeent 예약 {billingMonth} — {count,plural,one{#건의 예약} other{#건의 예약}}"
   },
   "verificationCode": {
     "subject": "로그인 코드: {code}",
@@ -120,7 +120,7 @@
     "subject": "알림: {date}에서 장비 반납",
     "title": "장비를 반납하는 것을 잊지 마세요",
     "body": "귀하의 예약 #{number}에 대한 알림입니다. 장비 반납은 {date}로 예정되어 있습니다.",
-    "scheduledReturn": "귀국 예정",
+    "scheduledReturn": "반납 예정",
     "returnInfo": "장비를 좋은 상태로 반납해주세요. 보증금은 확인 후 돌려드립니다.",
     "thanks": "당신의 신뢰에 감사드립니다!"
   },
@@ -137,10 +137,10 @@
     "connectToManage": "이 예약을 관리하려면 대시보드에 로그인하세요."
   },
   "reminderReturnAdmin": {
-    "subject": "반품 예정: 예약 #{number}",
+    "subject": "반납 예정: 예약 #{number}",
     "title": "장비 반납 예정",
-    "body": "예약 #{number}에 대한 반품이 예정되어 있습니다. 장비 수령을 준비할 수 있도록 자세한 내용은 다음과 같습니다.",
-    "scheduledReturn": "귀국 예정",
+    "body": "예약 #{number}에 대한 반납이 예정되어 있습니다. 장비 수령을 준비할 수 있도록 자세한 내용은 다음과 같습니다.",
+    "scheduledReturn": "반납 예정",
     "customer": "고객:",
     "email": "이메일:",
     "phone": "전화:",
@@ -153,7 +153,7 @@
     "title": "오늘의 일정",
     "body": "오늘 {storeName}에서 무슨 일이 일어나고 있는지 살펴보겠습니다.",
     "pickupsTitle": "픽업({count})",
-    "returnsTitle": "반품 ({count})",
+    "returnsTitle": "반납 ({count})",
     "viewCalendar": "달력 보기",
     "connectToManage": "하루를 관리하려면 대시보드에 로그인하세요."
   },
@@ -388,15 +388,15 @@
     "payPromptly": "빠른 시일 내에 결제를 진행하시기 바랍니다."
   },
   "depositAuthorizationRequest": {
-    "subject": "예약번호 {number} 입금 승인",
-    "title": "입금 승인이 필요합니다",
+    "subject": "예약 #{number} 보증금 승인",
+    "title": "보증금 승인이 필요합니다",
     "body": "{storeName}가 귀하의 예약 #{number}에 대해 {amount}의 보증금 승인을 요청하고 있습니다.",
     "howItWorks": "작동 원리",
-    "step1": "카드 입금액을 승인합니다.",
+    "step1": "카드로 보증금 금액을 승인합니다",
     "step2": "금액이 일시적으로 보류됩니다(청구되지 않음).",
     "step3": "렌탈이 끝나면 승인이 자동으로 해제됩니다.",
     "step4": "파손시 일부 또는 전부가 청구될 수 있습니다.",
-    "authorizeNow": "입금 승인",
+    "authorizeNow": "보증금 승인",
     "linkFallback": "또는 다음 링크를 브라우저에 복사하세요.",
     "securePayment": "이 승인은 Stripe에 의해 보호됩니다. 해당 금액은 즉시 청구되지 않습니다."
   },

@@ -269,6 +269,7 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
                     failed={failed}
                     onRetry={limitKind === "upgrade" ? undefined : retry}
                     hideMascot={errorMessage !== null}
+                    conversationId={chatId}
                   />
                 ) : (
                   <ChatEmptyState

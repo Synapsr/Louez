@@ -4,6 +4,15 @@
     "description": "Platform persewaan peralatan sederhana dan modern"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Versi baru Louez tersedia",
+      "storefrontAvailableTitle": "Versi baru situs ini tersedia",
+      "availableDescription": "Muat ulang halaman setelah Anda selesai.",
+      "staleTitle": "Louez baru saja diperbarui",
+      "storefrontStaleTitle": "Situs ini baru saja diperbarui",
+      "staleDescription": "Tindakan terakhir Anda tidak tersimpan. Muat ulang halaman, lalu coba lagi.",
+      "reload": "Muat ulang"
+    },
     "colorFormat": "Format warna",
     "dateRangePicker": {
       "placeholder": "Pilih periode",
@@ -2779,7 +2788,7 @@
           "handOver": "Serahkan",
           "handOverOpen": "Serahkan · {count} terbuka",
           "handOverNow": "Serahkan sekarang",
-          "confirmReturn": "Konfirmasi pengembalian",
+          "confirmReturn": "Terima kembali",
           "returnWithDamage": "Kembali dengan kerusakan",
           "giveBackDeposit": "Kembalikan uang jaminan {amount}",
           "releaseHold": "Lepaskan otorisasi",
@@ -3365,7 +3374,9 @@
         "addOptionLine": "Tambahkan baris opsi",
         "lineLabel": "Jalur {index}",
         "availableForSelection": "Tersedia untuk opsi ini: {count}",
-        "lineMaxReached": "Max meraih opsi ini. Tambahkan baris opsi lain.",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {Satu-satunya unit, sudah ditambahkan} other {Semua # unit sudah ditambahkan}}",
+        "lineMaxReachedVariant": "{selection}: tidak ada unit tersisa pada tanggal ini",
+        "lineMaxReachedPeriod": "Tidak ada unit tersisa pada tanggal ini",
         "quantityPerCombinationHint": "Kuantitas hanya berlaku untuk opsi yang dipilih. Tambahkan opsi lain sebagai baris terpisah.",
         "quantityCanSplitHint": "Tanpa pemilihan opsi penuh, kuantitas dapat dialokasikan ke seluruh opsi yang cocok.",
         "internalNotes": "Catatan dalaman",
@@ -4187,7 +4198,7 @@
       "sourcePhoneTooltip": "Diterima melalui telepon oleh tim Anda",
       "emailNotProvided": "Email tidak diberikan",
       "partialReturn": {
-        "action": "Pengembalian sebagian",
+        "action": "Kembali sebagian",
         "title": "Pengembalian sebagian",
         "description": "Pilih apa yang kembali sekarang. Sisanya tetap keluar sampai {date}.",
         "stillOut": "{outstanding} dari {quantity} masih keluar",
@@ -4256,7 +4267,8 @@
       "averageOrder": "Pesanan rata-rata",
       "completionRate": "Tingkat penyelesaian",
       "lastReservation": "Reservasi terakhir",
-      "customerSince": "Pelanggan sejak itu",
+      "customerSince": "Pelanggan sejak",
+      "customerSinceDate": "Pelanggan sejak {date}",
       "notes": {
         "title": "Catatan",
         "placeholder": "Tambahkan catatan internal tentang pelanggan ini...",
@@ -5162,6 +5174,10 @@
           "cancelled": "Dibatalkan"
         },
         "discount": {
+          "proposal": "Penawaran untuk toko Anda",
+          "changed": "Penawaran ini telah berubah. Muat ulang halaman untuk memeriksa harga.",
+          "returnToUsage": "Kembali ke pembayaran sesuai pemakaian pada {date}.",
+          "regularPrice": "Harga normal berlaku kembali pada {date}.",
           "title": "Penawaran khusus aktif",
           "permanent": "Anda mendapat diskon permanen {percent}% untuk langganan Anda.",
           "limited": "Anda mendapat diskon {percent}% pada langganan Anda selama {months} bulan."
@@ -6922,13 +6938,13 @@
         },
         "signature": {
           "title": "Tanda Tangan Pelanggan",
-          "instruction": "Masuk ke kotak di bawah ini",
-          "clear": "Jelas",
+          "instruction": "Tanda tangani di kotak di bawah ini",
+          "clear": "Hapus",
           "confirm": "Saya mengonfirmasi bahwa saya telah memverifikasi kondisi peralatan",
           "name": "Nama penandatangan",
           "skip": "Lewati",
           "skipDescription": "Inspeksi akan disimpan tanpa tanda tangan",
-          "signedAt": "Masuk"
+          "signedAt": "Ditandatangani {date}"
         },
         "summary": {
           "totalItems": "Peralatan",
@@ -7176,7 +7192,7 @@
         "name": "Nama",
         "email": "Surel",
         "emailVerified": "Terverifikasi",
-        "memberSince": "Anggota sejak itu",
+        "memberSince": "Anggota sejak",
         "user": "Pengguna",
         "security": "Keamanan",
         "securityDescription": "Kelola keamanan akun Anda",
@@ -8410,6 +8426,28 @@
       },
       "disclaimer": "Asisten AI bisa membuat kesalahan. Periksa informasi penting."
     },
+    "aiReport": {
+      "action": "Laporkan",
+      "actionLabel": "Laporkan konten AI ini",
+      "reported": "Dilaporkan",
+      "title": "Laporkan konten AI ini",
+      "description": "Beri tahu kami apa yang salah dari hasil AI. Tim yang mengelola Louez meninjau setiap laporan.",
+      "reason": "Alasan",
+      "reasonRequired": "Pilih alasan.",
+      "reasons": {
+        "offensive": "Menyinggung atau berbahaya",
+        "inaccurate": "Tidak akurat atau menyesatkan",
+        "other": "Lainnya"
+      },
+      "comment": "Komentar (opsional)",
+      "commentPlaceholder": "Apa yang salah?",
+      "commentTooLong": "Komentar maksimal 1.000 karakter.",
+      "send": "Kirim laporan",
+      "cancel": "Batal",
+      "sentTitle": "Terima kasih atas laporan Anda",
+      "sentDescription": "Laporan telah dikirim ke tim yang mengelola Louez untuk ditinjau.",
+      "close": "Tutup"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "Faktur pemasok",
       "aiAssistant": "Asisten AI",
@@ -9282,6 +9320,10 @@
         "title": "Data yang dikirim ke AI",
         "provider": "Dikirim ke {provider}"
       }
+    },
+    "legalLinks": {
+      "privacy": "Kebijakan privasi",
+      "terms": "Ketentuan layanan"
     }
   },
   "storefront": {

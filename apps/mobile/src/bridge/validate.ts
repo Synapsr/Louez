@@ -262,6 +262,7 @@ function readSignal(type: string, p: Params, options: ValidateOptions): ShellSig
     case "scroll":
       return typeof p.atTop === "boolean" ? { type, params: { atTop: p.atTop } } : null;
     case "badge":
+    case "appBadge":
       return isIntegerIn(p.pendingReservations, 0, 99_999)
         ? { type, params: { pendingReservations: p.pendingReservations } }
         : null;

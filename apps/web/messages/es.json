@@ -4,6 +4,15 @@
     "description": "Plataforma de alquiler de equipos simple y moderna"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Hay una nueva versión de Louez disponible",
+      "storefrontAvailableTitle": "Hay una nueva versión de este sitio disponible",
+      "availableDescription": "Recarga la página cuando hayas terminado.",
+      "staleTitle": "Louez se acaba de actualizar",
+      "storefrontStaleTitle": "Este sitio se acaba de actualizar",
+      "staleDescription": "Tu última acción no se ha guardado. Recarga la página y vuelve a intentarlo.",
+      "reload": "Recargar"
+    },
     "colorFormat": "Formato de color",
     "dateRangePicker": {
       "placeholder": "Elegir un periodo",
@@ -3365,7 +3374,9 @@
         "addOptionLine": "Agregar línea de opción",
         "lineLabel": "Línea {index}",
         "availableForSelection": "Disponible para esta opción: {count}",
-        "lineMaxReached": "Máximo alcanzado para esta opción. Agregue otra línea de opción.",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {Única unidad, ya añadida} other {Las # unidades añadidas}}",
+        "lineMaxReachedVariant": "{selection}: no quedan unidades libres en estas fechas",
+        "lineMaxReachedPeriod": "No quedan unidades libres en estas fechas",
         "quantityPerCombinationHint": "La cantidad se aplica solo a la opción seleccionada. Agregue otra opción como línea separada.",
         "quantityCanSplitHint": "Sin selección completa de opciones, la cantidad puede distribuirse entre las opciones correspondientes.",
         "internalNotes": "Notas internas",
@@ -4257,6 +4268,7 @@
       "completionRate": "Tasa de finalización",
       "lastReservation": "Última reserva",
       "customerSince": "Cliente desde",
+      "customerSinceDate": "Cliente desde el {date}",
       "notes": {
         "title": "Notas",
         "placeholder": "Agregue notas internas sobre este cliente...",
@@ -4807,6 +4819,10 @@
           "cancelled": "Cancelado"
         },
         "discount": {
+          "proposal": "Oferta para tu tienda",
+          "changed": "Esta oferta ha cambiado. Actualiza la página para consultar el precio.",
+          "returnToUsage": "Vuelves al pago por uso el {date}.",
+          "regularPrice": "El precio normal se aplica a partir del {date}.",
           "title": "Oferta especial activa",
           "permanent": "Tienes un descuento permanente del {percent}% en tu suscripción.",
           "limited": "Tienes un descuento del {percent}% en tu suscripción durante {months} meses."
@@ -6790,7 +6806,7 @@
           "name": "Nombre del firmante",
           "skip": "Omitir",
           "skipDescription": "El acta se guardará sin firma",
-          "signedAt": "Firmado el"
+          "signedAt": "Firmado el {date}"
         },
         "summary": {
           "totalItems": "Equipo",
@@ -8410,6 +8426,28 @@
       },
       "disclaimer": "El asistente de IA puede cometer errores. Comprueba la información importante."
     },
+    "aiReport": {
+      "action": "Denunciar",
+      "actionLabel": "Denunciar este contenido de IA",
+      "reported": "Denunciado",
+      "title": "Denunciar este contenido de IA",
+      "description": "Cuéntanos qué falla en lo que ha generado la IA. El equipo que gestiona Louez revisa cada denuncia.",
+      "reason": "Motivo",
+      "reasonRequired": "Elige un motivo.",
+      "reasons": {
+        "offensive": "Ofensivo o dañino",
+        "inaccurate": "Inexacto o engañoso",
+        "other": "Otro"
+      },
+      "comment": "Comentario (opcional)",
+      "commentPlaceholder": "¿Qué falla?",
+      "commentTooLong": "El comentario debe tener menos de 1000 caracteres.",
+      "send": "Enviar denuncia",
+      "cancel": "Cancelar",
+      "sentTitle": "Gracias por tu denuncia",
+      "sentDescription": "Se ha enviado al equipo que gestiona Louez, que la revisará.",
+      "close": "Cerrar"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "Facturas de proveedores",
       "aiAssistant": "Asistente IA",
@@ -9282,6 +9320,10 @@
         "title": "Datos enviados a la IA",
         "provider": "Enviados a {provider}"
       }
+    },
+    "legalLinks": {
+      "privacy": "Política de privacidad",
+      "terms": "Términos del servicio"
     }
   },
   "storefront": {

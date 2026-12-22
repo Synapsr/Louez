@@ -10,9 +10,8 @@ import { notifyIntegrationRequested } from "@/lib/discord/platform-notifications
 import { sendEmail } from "@/lib/email/client";
 import { isSelfHosted } from "@/lib/hosting";
 import { getCurrentStore, hasPermission } from "@/lib/store-context";
+import { LOUEZ_SUPPORT_EMAIL } from "@/lib/support-email";
 
-/** Where integration requests land, besides the team's Discord channel. */
-const SUPPORT_EMAIL = "contact@louez.io";
 /** Requests a store may send per hour: enough for a real list, not a flood of support emails. */
 const INTEGRATION_REQUESTS_PER_HOUR = 5;
 const HOUR_MS = 60 * 60 * 1000;
@@ -69,7 +68,7 @@ export async function requestIntegration(input: z.input<typeof requestSchema>) {
 
   const [email, discord] = await Promise.allSettled([
     sendEmail({
-      to: SUPPORT_EMAIL,
+      to: LOUEZ_SUPPORT_EMAIL,
       subject: `Demande d'intégration : ${tool} (${store.name})`,
       html,
       replyTo: requester ?? undefined,

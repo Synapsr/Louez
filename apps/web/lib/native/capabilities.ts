@@ -5,6 +5,7 @@ import {
   nativeRequest,
   supportsNativeRequest,
 } from "@/lib/native/bridge";
+import { HapticQueue } from "@/lib/native/haptic-pace";
 import { normalizeMimeType, openFileInApp, transferFileToApp } from "@/lib/native/file-transfer";
 import { buildPrintableHtml, fitsNativePrint } from "@/lib/native/print-html";
 import {
@@ -23,10 +24,30 @@ import {
 
 // ─── Haptics ────────────────────────────────────────────────────────────────
 
-/** A tap of the phone's haptic engine. Nothing in a browser. Never waits. */
+const hapticQueue = new HapticQueue({
+  now: () => performance.now(),
+  setTimer: (run, ms) => setTimeout(run, ms),
+  clearTimer: (timer) => clearTimeout(timer),
+  send: (style) => {
+    nativeRequest("haptics", { style }).catch(() => null);
+  },
+});
+
+/**
+ * A tap of the phone's haptic engine. Nothing in a browser. Never waits: a
+ * haptic right after another is sent a little later, in its turn, instead of
+ * being dropped by the app (lib/native/haptic-pace.ts), so a switch tapped
+ * just after another, or the success toast right after the primary button's
+ * tick, still plays.
+ */
 export function haptic(style: HapticStyle): void {
   if (!supportsNativeRequest("haptics")) return;
-  nativeRequest("haptics", { style }).catch(() => null);
+  hapticQueue.push(style);
+}
+
+/** Drops the haptics still waiting their turn: the page's bridge unmounts. */
+export function cancelPendingHaptics(): void {
+  hapticQueue.clear();
 }
 
 // ─── Share ──────────────────────────────────────────────────────────────────

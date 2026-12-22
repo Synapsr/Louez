@@ -6,7 +6,9 @@ import {
   retryDueEffects,
   type ApiEffectSenders,
 } from "@louez/api/platform/effects";
+import { pruneRateLimits } from "@louez/api/platform/rate-limit";
 
+import { createContentReportEffectSenders } from "@/lib/ai/content-report-effects";
 import { createPlanOfferEffectSenders } from "@/lib/billing/plan-offer-effects";
 import { reportServerError } from "@/lib/error-tracking";
 import { log } from "@/lib/evlog";
@@ -36,6 +38,7 @@ import { withTestReservationMessagePolicy } from "@/lib/test-reservations/messag
  */
 export const apiEffectSenders: ApiEffectSenders = withDemoStorePolicy(
   withTestReservationMessagePolicy({
+    ...createContentReportEffectSenders(),
     ...createPlanOfferEffectSenders(),
     ...createDepositHoldEffectSenders(),
     ...createRefundCreditNoteEffectSenders(),
@@ -80,10 +83,13 @@ export function dispatchApiEffects(ids: readonly string[]): void {
 /**
  * The cron's pass over the outbox: due retries, rows never taken, expired
  * claims, each claimed at the time it is taken; then the done rows past
- * their 30 days, which hold personal data.
+ * their 30 days, which hold personal data, and the rate limits' counters
+ * whose window is long over.
  */
 export async function runApiEffectsCron() {
   const retried = await retryDueEffects(apiEffectSenders, { report: reportServerError });
   const pruned = await pruneEffects();
-  return { ...retried, pruned };
+  // The rate limits' old counters too: a key can name a member.
+  const prunedRateLimits = await pruneRateLimits();
+  return { ...retried, pruned, prunedRateLimits };
 }

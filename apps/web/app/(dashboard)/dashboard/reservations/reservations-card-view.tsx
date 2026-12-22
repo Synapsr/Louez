@@ -326,7 +326,11 @@ export function ReservationsCardView({
                     {/* The amount */}
                     <div className="flex items-center gap-l self-start justify-self-end @3xl/list:min-w-52 @3xl/list:justify-end">
                       <span className="font-heavy text-body-l">
-                        {formatCurrency(parseFloat(reservation.totalAmount), currency)}
+                        {formatCurrency(
+                          parseFloat(reservation.totalAmount),
+                          currency,
+                          formatLocale,
+                        )}
                       </span>
                       <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
                     </div>

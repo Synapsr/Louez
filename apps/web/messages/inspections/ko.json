@@ -1,13 +1,13 @@
 {
   "documentType": {
-    "departure": "검사 보고서 - 출발",
-    "return": "검사 보고서 - 반품"
+    "departure": "점검 보고서 - 출고",
+    "return": "점검 보고서 - 반납"
   },
   "documentNumber": "번호 {number}",
   "reservationNumber": "예약 #{number}",
   "sections": {
-    "inspectionDetails": "검사 내용",
-    "equipment": "검사 장비",
+    "inspectionDetails": "점검 내용",
+    "equipment": "점검한 장비",
     "signature": "서명",
     "notes": "일반 사항"
   },

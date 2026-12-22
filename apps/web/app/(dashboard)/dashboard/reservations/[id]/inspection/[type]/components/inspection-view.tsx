@@ -367,13 +367,14 @@ export function InspectionView({
               </div>
               {inspection.signedAt && (
                 <p className="text-body-s text-muted-foreground text-center">
-                  {t("signature.signedAt")}:{" "}
-                  {formatStoreDate(
-                    new Date(inspection.signedAt),
-                    timezone,
-                    "PRECISE_DATETIME",
-                    formatLocale,
-                  )}
+                  {t("signature.signedAt", {
+                    date: formatStoreDate(
+                      new Date(inspection.signedAt),
+                      timezone,
+                      "DATE_AT_TIME",
+                      formatLocale,
+                    ),
+                  })}
                 </p>
               )}
             </CardContent>

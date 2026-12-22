@@ -44,7 +44,10 @@ export type NavigationDecision =
   | { action: "load" }
   /** Never loaded, nothing else happens. */
   | { action: "block" }
-  /** A dashboard page owned by another tab: show that tab and open it there. */
+  /**
+   * Another tab's own root page (its list, the Home page): show that tab and
+   * open it there. Any deeper page stays on the tab it was reached from.
+   */
   | { action: "switch-tab"; tab: NativeTabId; path: string }
   /** A signed-in dashboard page reached from a full-screen page: close it and open the page in a tab. */
   | { action: "open-in-tab"; tab: NativeTabId | null; path: string }
@@ -136,7 +139,13 @@ function decideSameOrigin(
     // Signed out, the page is loaded where it is: the shell opens the tabs
     // once the dashboard actually shows (a refused session lands on /login).
     if (context.screen === "signed-out") return { action: "load" };
-    if (owner && owner !== context.tab) return { action: "switch-tab", tab: owner, path: page };
+    // Another tab's root (a link to the reservations list or the calendar,
+    // Home from the header) shows that tab, as its button would. A deeper
+    // page of another tab (a customer's reservation) is pushed on this tab,
+    // as a native app does: Back then returns to where it was opened from.
+    if (owner && owner !== context.tab && isTabRootPath(path, owner)) {
+      return { action: "switch-tab", tab: owner, path: page };
+    }
   }
 
   // A storefront, the partner space, the admin…: no part of the app, and
@@ -261,7 +270,12 @@ export function readLinkTarget(raw: unknown, origin: string): string | null {
   return readAppTarget(raw, origin, isNativeLinkPath);
 }
 
-/** Where a notification tap opens: its page, in its owner tab (null: the current tab). */
+/**
+ * Where a notification tap opens: its page, in its owner tab (null: the
+ * current tab). Unlike a link tapped in a page, a notification (or a link
+ * that opened the app) is not reached from the page on screen: its owner tab
+ * is where it belongs, any page of it.
+ */
 export function resolvePushTarget(
   data: unknown,
   origin: string,
@@ -285,6 +299,11 @@ export function readReturnPath(returnUrl: unknown, origin: string): string | nul
   if (rest && !rest.startsWith("?") && !rest.startsWith("#") && !rest.startsWith("/?")) return null;
   const query = rest.startsWith("/") ? rest.slice(1) : rest;
   return readAppTarget(queryParam(query, "to"), origin, isNativeReturnPath);
+}
+
+/** `/dashboard/reservations` for Reservations: a tab's own root, whatever its query. */
+export function isTabRootPath(path: string, tab: NativeTabId): boolean {
+  return normalizePath(path) === NATIVE_TAB_ROOTS[tab];
 }
 
 /** True when `page` is the tab's own root page (re-tap there sends `tab.reselected`). */

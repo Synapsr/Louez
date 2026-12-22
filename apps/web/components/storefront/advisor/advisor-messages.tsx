@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import type { UIMessage } from "@ai-sdk/react";
 
 import { cn } from "@louez/utils";
@@ -19,6 +21,8 @@ type AdvisorMessagesProps = {
   welcomeText: string;
   /** Suppress the welcome bubble (required-mode inline verification). */
   hideWelcome?: boolean;
+  /** Under each answer, what the page adds (the dashboard's test: its report action). */
+  answerFooter?: (message: UIMessage) => ReactNode;
 };
 
 export const AdvisorMessages = ({
@@ -26,6 +30,7 @@ export const AdvisorMessages = ({
   isLoading,
   welcomeText,
   hideWelcome = false,
+  answerFooter,
 }: AdvisorMessagesProps) => {
   // The hidden verification kickoff is a real user turn (persisted + sent to
   // the model) but must never render as a customer message on any surface.
@@ -72,6 +77,7 @@ export const AdvisorMessages = ({
               }
               return <AdvisorCartAddition key={view.key} addition={view.addition} />;
             })}
+            {message.role === "assistant" && answerFooter?.(message)}
           </div>
         </div>
       ))}

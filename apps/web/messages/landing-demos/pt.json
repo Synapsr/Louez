@@ -1,16 +1,16 @@
 {
   "products": {
-    "demo-city-bike": "Bicicleta de cidade",
+    "demo-city-bike": "Bicicleta urbana",
     "demo-electric-bike": "Bicicleta elétrica",
-    "demo-child-bike": "Bicicleta de criança",
+    "demo-child-bike": "Bicicleta infantil",
     "demo-gravel": "Gravel",
-    "demo-mountain": "BTT elétrica",
-    "demo-cargo": "Bicicleta de carga",
+    "demo-mountain": "Mountain bike elétrica",
+    "demo-cargo": "Bicicleta cargo",
     "demo-longtail": "Bicicleta longtail",
-    "demo-road": "Bicicleta de estrada",
-    "demo-trailer": "Atrelado para criança",
-    "demo-panniers": "Alforges de viagem",
-    "demo-child-seat": "Cadeira de criança",
+    "demo-road": "Bicicleta speed",
+    "demo-trailer": "Reboque infantil",
+    "demo-panniers": "Alforjes de viagem",
+    "demo-child-seat": "Cadeirinha infantil",
     "demo-touring": "Bicicleta de cicloturismo"
   },
   "categories": {
@@ -19,15 +19,15 @@
     "family": "Em família",
     "accessories": "Acessórios"
   },
-  "depositAuthorized": "Cativação no cartão registada",
+  "depositAuthorized": "Pré-autorização no cartão registrada",
   "paymentReceived": "Pagamento recebido online",
-  "advisorReply": "Para um passeio pela cidade, aconselho a bicicleta de cidade: confortável e fácil de conduzir. Para que data pretende alugá-la?",
-  "customerNotes": "Passamos à hora de abertura para aproveitar o dia.",
-  "internalNotes": "Preparar as bicicletas e verificar a pressão dos pneus antes do levantamento.",
-  "steps": ["O cliente reserva", "Você prepara", "Tudo fica registado"],
+  "advisorReply": "Para um passeio pela cidade, recomendo a bicicleta urbana: confortável e fácil de pedalar. Para qual data você quer alugá-la?",
+  "customerNotes": "Vamos passar na hora da abertura para aproveitar o dia.",
+  "internalNotes": "Preparar as bicicletas e verificar a pressão dos pneus antes da retirada.",
+  "steps": ["O cliente reserva", "Você prepara", "Tudo fica registrado"],
   "customer": "Cliente",
   "owner": "Locador",
   "play": "Iniciar a demonstração",
-  "pause": "Pausa",
+  "pause": "Pausar",
   "restart": "Recomeçar"
 }

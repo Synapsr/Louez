@@ -8,6 +8,7 @@ import type {
 import type { StoreSettings } from "@louez/types";
 
 import type { StripeConnectClient } from "../adapters/stripe-connect";
+import type { AiContentOrigin } from "../contracts/ai-content-reports";
 import type { BillingStatus, PlanOfferView } from "../contracts/billing";
 import type { Transport } from "./actor";
 import type { ReportServerError } from "./error-reporting";
@@ -32,6 +33,11 @@ export interface ApiPorts {
    * `canUseAiVisibility`, where it is decided). Absent: it does not.
    */
   aiVisibility?: (storeId: string) => Promise<boolean>;
+  /**
+   * The model behind reported AI content, as `provider/model` (the app's AI
+   * configuration), or null when it has none. Absent: unknown.
+   */
+  aiModel?: (origin: AiContentOrigin) => string | null;
   storage: StoragePort;
   /**
    * The effects of a committed write that the app still owns: page
@@ -892,7 +898,10 @@ export interface StoragePort {
   ) => Promise<UploadTarget | null>;
   /** Absolute URL of the app's upload endpoint for an upload token. */
   uploadUrl: (token: string) => string;
-  /** Stores bytes under a key, with their type. */
+  /**
+   * Stores bytes under a key, with their type. An image is stored without
+   * its metadata (EXIF, GPS position, XMP): fewer bytes than were given.
+   */
   put: (key: string, body: Uint8Array, contentType: string) => Promise<void>;
   /** Size and type of a stored object, or null when there is none. */
   head: (key: string) => Promise<{ size: number; contentType: string } | null>;

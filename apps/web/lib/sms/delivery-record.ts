@@ -1,5 +1,12 @@
 import { enqueueEffects } from "@louez/api/platform/effects";
-import { db, isDuplicateKeyError, smsCredits, smsLogs, type Transaction } from "@louez/db";
+import {
+  db,
+  isDuplicateKeyError,
+  markCreditChange,
+  smsCredits,
+  smsLogs,
+  type Transaction,
+} from "@louez/db";
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 
 import { SMS_CREDIT_SOURCE } from "./credit-source";
@@ -101,6 +108,7 @@ export async function recordSmsAcceptance(acceptance: SmsAcceptance): Promise<st
         creditSource: prepaid ? SMS_CREDIT_SOURCE.topupPending : SMS_CREDIT_SOURCE.plan,
       });
       if (!prepaid) return [];
+      await markCreditChange(tx, acceptance.storeId);
       return enqueueEffects(tx, acceptance.storeId, [
         {
           type: "sms.prepaidDebit",
@@ -154,6 +162,7 @@ export async function takePrepaidSmsCredit(recordId: string, storeId: string): P
         creditSource: affectedRows === 1 ? SMS_CREDIT_SOURCE.topup : SMS_CREDIT_SOURCE.topupUnpaid,
       })
       .where(eq(smsLogs.id, recordId));
+    if (affectedRows === 1) await markCreditChange(tx, storeId);
   });
 }
 

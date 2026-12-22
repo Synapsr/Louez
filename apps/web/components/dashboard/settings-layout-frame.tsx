@@ -9,6 +9,8 @@ import { PageHeaderTitle } from "@louez/ui/components/page-header";
 import { ChevronLeftIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
+import { nativeBackLinkProps } from "@/components/native/util.native-back";
+
 import { SETTINGS_ROOT_HREF } from "./settings-navigation.constants";
 
 type SettingsLayoutFrameProps = {
@@ -40,6 +42,7 @@ export const SettingsLayoutFrame = ({ children, nav, title }: SettingsLayoutFram
       {!isRoot && !isSubPage && (
         <Link
           href={SETTINGS_ROOT_HREF}
+          {...nativeBackLinkProps}
           className={cn(
             "inline-flex min-h-10 items-center gap-xxs",
             "-ml-s corner-m pr-m",

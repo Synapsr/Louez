@@ -21,9 +21,13 @@
  * - reloads a page restored from the back/forward cache (its bridge state
  *   and data would be stale);
  * - turns a click on a same-origin link that the app handles natively
- *   (another tab's page, a full-screen or signed-out page, a download) into
- *   a full navigation, so the app's navigation decision sees it: the
+ *   (another tab's root page, a full-screen or signed-out page, a download)
+ *   into a full navigation, so the app's navigation decision sees it: the
  *   dashboard's client-side router would otherwise keep it in this WebView.
+ *   A deeper page of another tab (a customer's reservation) stays with the
+ *   router: it is pushed on this tab, with the page's motion, and Back
+ *   returns to the page it came from. So does a page's back link
+ *   (`NATIVE_BACK_LINK_ATTRIBUTE`): the page steps back in the history.
  */
 import type { ScreenKind } from "../navigation";
 import { normalizePath, parseUrl } from "../url";
@@ -35,6 +39,7 @@ import {
   LOUEZ_NATIVE_PROTOCOL_VERSION,
   LOUEZ_NATIVE_TOP_INSET_VAR,
   NATIVE_APP_PAGE_ROOTS,
+  NATIVE_BACK_LINK_ATTRIBUTE,
   NATIVE_DOWNLOAD_PATH_PATTERNS,
   NATIVE_FULL_SCREEN_PATHS,
   NATIVE_RESOURCE_ROOTS,
@@ -269,6 +274,7 @@ export function buildInjectedScript(options: {
   var SCREEN = ${json(options.screen)};
   var TAB = ${json(options.tab)};
   var OWNERSHIP = ${json(tabOwnership())};
+  var TAB_ROOTS = ${json(NATIVE_TAB_ROOTS)};
   var SIGNED_OUT = ${json(NATIVE_SIGNED_OUT_PATHS)};
   var FULL_SCREEN = ${json(NATIVE_FULL_SCREEN_PATHS)};
   var DOWNLOADS = [${NATIVE_DOWNLOAD_PATH_PATTERNS.map((pattern) => pattern.toString()).join(", ")}];
@@ -279,14 +285,19 @@ export function buildInjectedScript(options: {
     }
     return null;
   };
-  var handledByApp = function (path) {
+  // A link back to the page above: the page steps back in the tab's history
+  // when it can (a reservation opened from a customer goes back to the
+  // customer), else the router follows it; another tab's root is then
+  // shown as the page reaches it.
+  var BACK_LINK = ${json(NATIVE_BACK_LINK_ATTRIBUTE)};
+  var handledByApp = function (path, backLink) {
     for (var i = 0; i < DOWNLOADS.length; i++) if (DOWNLOADS[i].test(path)) return true;
     // The in-app browser, never a client-side navigation of this WebView.
     if (!isAppPage(path) && !underAny(path, RESOURCES)) return true;
     if (SCREEN === 'tab') {
       if (underAny(path, SIGNED_OUT) || underAny(path, FULL_SCREEN)) return true;
       var owner = ownerTab(path);
-      return owner !== null && owner !== TAB;
+      return owner !== null && owner !== TAB && path === TAB_ROOTS[owner] && !backLink;
     }
     if (SCREEN === 'full-screen') return under(path, ${json(NATIVE_TAB_ROOTS.home)}) || underAny(path, SIGNED_OUT);
     return false;
@@ -305,7 +316,7 @@ export function buildInjectedScript(options: {
       return;
     }
     if (url.origin !== location.origin) return;
-    if (!handledByApp(pathOf(url.pathname))) return;
+    if (!handledByApp(pathOf(url.pathname), link.hasAttribute(BACK_LINK))) return;
     event.preventDefault();
     location.assign(url.href);
   }, true);

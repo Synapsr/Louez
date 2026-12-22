@@ -14,10 +14,10 @@
     "demo-touring": "ツーリングバイク"
   },
   "categories": {
-    "bikes": "バイク",
+    "bikes": "自転車",
     "electric": "電動自転車",
-    "family": "家族",
-    "accessories": "付属品"
+    "family": "ファミリー",
+    "accessories": "アクセサリー"
   },
   "depositAuthorized": "カードホールドが記録されました",
   "paymentReceived": "オンラインで支払いを受け取った",

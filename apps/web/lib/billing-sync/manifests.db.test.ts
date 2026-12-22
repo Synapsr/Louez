@@ -19,6 +19,7 @@ import {
 
 const LEGACY_STORE = "mf_store_legacy";
 const NEW_STORE = "mf_store_new";
+const DEMO_STORE = "mf_store_demo";
 
 const manifestsBody = z.object({
   manifests: z.array(
@@ -65,6 +66,14 @@ describe("billing manifests (database)", { skip: skipWithoutTestDatabase() }, ()
         name: "New",
         slug: "mf-new",
         createdAt: new Date("2027-02-01T00:00:00Z"),
+      },
+      {
+        id: DEMO_STORE,
+        userId: "user_demo",
+        name: "Demo",
+        slug: "mf-demo",
+        demoVertical: "velo",
+        createdAt: new Date("2025-01-01T00:00:00Z"),
       },
     ]);
     const reservation = (
@@ -224,6 +233,55 @@ describe("billing manifests (database)", { skip: skipWithoutTestDatabase() }, ()
     assert.equal(service.requests.length, calls);
   });
 
+  test("skips demos requested by heartbeat or already pending without sending or alerting", async () => {
+    const period = "2026-07";
+    await manifests.requestManifests([{ storeId: DEMO_STORE, period }]);
+    assert.equal(await manifestRow(DEMO_STORE, period), undefined);
+
+    await louezDb.db.insert(louezDb.billingSyncManifests).values({
+      storeId: DEMO_STORE,
+      period,
+      status: "pending",
+    });
+    const calls = service.requests.length;
+    const { captured, alerts } = capture();
+    const run = await manifests.sendPendingManifests({ alerts });
+    assert.equal(run.sent, 0);
+    assert.equal(run.rejected, 0);
+    assert.equal(service.requests.length, calls);
+    assert.deepEqual(captured.errors, []);
+    assert.deepEqual(await manifestRow(DEMO_STORE, period), { status: "skipped", lastError: null });
+  });
+
+  test("a mixed request keeps the real store and still alerts on a missing store", async () => {
+    const period = "2026-06";
+    const missing = "mf_store_missing";
+    await manifests.requestManifests(
+      [NEW_STORE, DEMO_STORE, missing].map((storeId) => ({ storeId, period })),
+    );
+    assert.equal(await manifestRow(DEMO_STORE, period), undefined);
+    reply = (request) => {
+      const { manifests: sent } = manifestsBody.parse(request.json());
+      assert.deepEqual(
+        sent.map((item) => item.storeId),
+        [NEW_STORE],
+      );
+      return {
+        status: 200,
+        body: {
+          results: [{ storeId: NEW_STORE, period, status: "matched", resync: [], error: null }],
+        },
+      };
+    };
+    const { captured, alerts } = capture();
+    const run = await manifests.sendPendingManifests({ alerts });
+    assert.equal(run.sent, 1);
+    assert.equal(run.matched, 1);
+    assert.equal(run.rejected, 1);
+    assert.equal((await manifestRow(missing, period))?.status, "rejected");
+    assert.ok(captured.errors.some((line) => line.includes("store_missing")));
+  });
+
   test("on the 1st after 06:00 UTC, one manifest a day per store of the month that ended", async () => {
     const answers: string[] = [];
     reply = (request) => {
@@ -260,9 +318,10 @@ describe("billing manifests (database)", { skip: skipWithoutTestDatabase() }, ()
       };
     };
 
-    // The new store was created after March ended, so it gets no manifest for March.
+    // Both real stores existed in March. The older demo never enters the queue.
     assert.equal(await manifests.scheduleMonthlyManifests(new Date("2027-04-01T05:59:00Z")), 0);
     await manifests.scheduleMonthlyManifests(new Date("2027-04-01T06:30:00Z"));
+    assert.equal(await manifestRow(DEMO_STORE, "2027-03"), undefined);
     const { alerts } = capture();
     await manifests.sendPendingManifests({ alerts });
     assert.deepEqual(answers.sort(), [`${LEGACY_STORE}:2027-03`, `${NEW_STORE}:2027-03`]);
@@ -285,6 +344,7 @@ describe("billing manifests (database)", { skip: skipWithoutTestDatabase() }, ()
     // On the 2nd it is posted once more.
     answers.length = 0;
     await manifests.scheduleMonthlyManifests(new Date("2027-04-02T06:01:00Z"));
+    assert.equal(await manifestRow(DEMO_STORE, "2027-03"), undefined);
     await manifests.sendPendingManifests({ alerts });
     assert.deepEqual(answers.sort(), [`${LEGACY_STORE}:2027-03`, `${NEW_STORE}:2027-03`]);
     assert.equal(await manifests.scheduleMonthlyManifests(new Date("2027-04-03T06:01:00Z")), 0);

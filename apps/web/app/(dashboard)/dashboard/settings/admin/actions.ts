@@ -10,6 +10,7 @@ import { getCurrentStore } from '@/lib/store-context'
 import { isCurrentUserPlatformAdmin } from '@/lib/platform-admin'
 import { createStoreCoupon } from '@/lib/stripe/coupons'
 import { isBillingEnabled } from '@/lib/billing/mode'
+import { endPlanTerms } from '@/lib/billing/plan-terms'
 import { syncPlanSoon } from '@/lib/billing-sync/plan-sync-soon'
 import { ensureSubscriptionRow } from '@/lib/pay-as-you-go/pricing-lock'
 import { buildAdminBillingPatch } from '@/lib/pay-as-you-go/pricing-lock-core'
@@ -160,6 +161,9 @@ export async function updateAdminSettings(data: AdminSettingsInput) {
         .update(subscriptions)
         .set({ ...patch, updatedAt: new Date() })
         .where(eq(subscriptions.storeId, store.id))
+    }
+    if (patch.billingMode === 'pay_as_you_go') {
+      await endPlanTerms(tx, store.id, 'pay_as_you_go')
     }
     // Trial, discount and the subscription row make the store's legacy_store snapshot;
     // the row's billing mode also makes its store snapshot's plan.

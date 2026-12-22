@@ -4,6 +4,15 @@
     "description": "Einfache und moderne Plattform für Gerätevermietung"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Eine neue Version von Louez ist verfügbar",
+      "storefrontAvailableTitle": "Eine neue Version dieser Website ist verfügbar",
+      "availableDescription": "Laden Sie die Seite neu, wenn Sie fertig sind.",
+      "staleTitle": "Louez wurde gerade aktualisiert",
+      "storefrontStaleTitle": "Diese Website wurde gerade aktualisiert",
+      "staleDescription": "Ihre letzte Aktion wurde nicht gespeichert. Laden Sie die Seite neu und versuchen Sie es erneut.",
+      "reload": "Neu laden"
+    },
     "colorFormat": "Farbformat",
     "dateRangePicker": {
       "placeholder": "Zeitraum wählen",
@@ -3365,7 +3374,9 @@
         "addOptionLine": "Optionszeile hinzufügen",
         "lineLabel": "Zeile {index}",
         "availableForSelection": "Verfügbar für diese Option: {count}",
-        "lineMaxReached": "Maximum für diese Option erreicht. Fügen Sie eine weitere Optionszeile hinzu.",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {Einzige Einheit, bereits hinzugefügt} other {Alle # Einheiten hinzugefügt}}",
+        "lineMaxReachedVariant": "{selection}: an diesen Daten keine Einheit mehr frei",
+        "lineMaxReachedPeriod": "An diesen Daten keine Einheit mehr frei",
         "quantityPerCombinationHint": "Die Menge gilt nur für die ausgewählte Option. Fügen Sie eine weitere Option als separate Zeile hinzu.",
         "quantityCanSplitHint": "Ohne vollständige Optionsauswahl kann die Menge auf passende Optionen verteilt werden.",
         "internalNotes": "Interne Notizen",
@@ -4257,6 +4268,7 @@
       "completionRate": "Abschlussrate",
       "lastReservation": "Letzte Reservierung",
       "customerSince": "Kunde seit",
+      "customerSinceDate": "Kunde seit dem {date}",
       "notes": {
         "title": "Notizen",
         "placeholder": "Interne Notizen zu diesem Kunden hinzufügen...",
@@ -4807,6 +4819,10 @@
           "cancelled": "Gekündigt"
         },
         "discount": {
+          "proposal": "Angebot für deinen Shop",
+          "changed": "Dieses Angebot hat sich geändert. Aktualisiere die Seite, um den Preis zu prüfen.",
+          "returnToUsage": "Ab {date} gilt wieder die nutzungsbasierte Abrechnung.",
+          "regularPrice": "Ab {date} gilt wieder der reguläre Preis.",
           "title": "Sonderangebot aktiv",
           "permanent": "Sie haben einen dauerhaften Rabatt von {percent}% auf Ihr Abonnement.",
           "limited": "Sie haben einen Rabatt von {percent}% auf Ihr Abonnement für {months} Monate."
@@ -6790,7 +6806,7 @@
           "name": "Name des Unterzeichners",
           "skip": "Überspringen",
           "skipDescription": "Das Protokoll wird ohne Unterschrift gespeichert",
-          "signedAt": "Unterschrieben am"
+          "signedAt": "Unterschrieben am {date}"
         },
         "summary": {
           "totalItems": "Ausrüstung",
@@ -8410,6 +8426,28 @@
       },
       "disclaimer": "Der KI-Assistent kann Fehler machen. Überprüfen Sie wichtige Informationen."
     },
+    "aiReport": {
+      "action": "Melden",
+      "actionLabel": "Diesen KI-Inhalt melden",
+      "reported": "Gemeldet",
+      "title": "KI-Inhalt melden",
+      "description": "Sagen Sie uns, was an dem Ergebnis der KI nicht stimmt. Das Team hinter Louez prüft jede Meldung.",
+      "reason": "Grund",
+      "reasonRequired": "Wählen Sie einen Grund.",
+      "reasons": {
+        "offensive": "Anstößig oder schädlich",
+        "inaccurate": "Falsch oder irreführend",
+        "other": "Sonstiges"
+      },
+      "comment": "Kommentar (optional)",
+      "commentPlaceholder": "Was stimmt nicht?",
+      "commentTooLong": "Der Kommentar darf höchstens 1.000 Zeichen lang sein.",
+      "send": "Meldung senden",
+      "cancel": "Abbrechen",
+      "sentTitle": "Danke für Ihre Meldung",
+      "sentDescription": "Sie wurde an das Team hinter Louez gesendet, das sie prüfen wird.",
+      "close": "Schließen"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "Lieferantenrechnungen",
       "aiAssistant": "KI-Assistent",
@@ -9282,6 +9320,10 @@
         "title": "An KI gesendete Daten",
         "provider": "Gesendet an {provider}"
       }
+    },
+    "legalLinks": {
+      "privacy": "Datenschutzerklärung",
+      "terms": "Nutzungsbedingungen"
     }
   },
   "storefront": {

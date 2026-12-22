@@ -249,6 +249,7 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
                   failed={failed}
                   onRetry={limitKind === "upgrade" ? undefined : retry}
                   hideMascot={errorMessage !== null}
+                  conversationId={chatId}
                 />
               ) : (
                 <ChatEmptyState

@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Clock, FileText, TriangleAlert } from "lucide-react";
-import { useFormatter, useNow, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useNow, useTranslations } from "next-intl";
 
 import {
   Badge,
@@ -47,6 +47,7 @@ import { useReservationPolling } from "@/contexts/reservation-polling-context";
 import { useStore } from "@/contexts/store-context";
 import { useNeedsALookFormat } from "@/hooks/use-needs-a-look-format";
 import { aiCreditsQueries } from "@/lib/queries/ai-credits.queries";
+import { clockTimeOptions } from "@/lib/i18n/clock-time";
 import { needsALookQueries } from "@/lib/queries/needs-a-look.queries";
 
 import {
@@ -147,6 +148,7 @@ export const DashboardNotificationsButton = () => {
   const tNav = useTranslations("dashboard.navigation");
   const tProduct = useTranslations("dashboard.products.form");
   const format = useFormatter();
+  const locale = useLocale();
   // Re-renders every minute so "il y a 2 min" stays true while the menu is open.
   const now = useNow({ updateInterval: 60_000 });
   const illustrationId = useId();
@@ -452,8 +454,7 @@ export const DashboardNotificationsButton = () => {
                               {format.dateTime(new Date(reservation.startDate), {
                                 day: "numeric",
                                 month: "short",
-                                hour: "2-digit",
-                                minute: "2-digit",
+                                ...clockTimeOptions(locale),
                               })}
                             </span>
                           </span>

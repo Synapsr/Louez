@@ -16,6 +16,7 @@ import { ChatSurface } from "./chat-surface";
 import { useDashboardChat } from "./use-dashboard-chat";
 import { chatAccessOf } from "./util.chat-access";
 import type { ChatAccess } from "./util.chat-access";
+import { closesChatPanel } from "./util.chat-dock";
 
 /**
  * From `lg` the copilot sits beside the page. Narrower, the page would be
@@ -152,8 +153,9 @@ const ChatPanel = ({ chat, access, onClose }: ChatPanelProps) => {
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    // A menu or tooltip inside closes first and claims the key.
-    if (event.key !== "Escape" || event.defaultPrevented) return;
+    // A menu or tooltip inside closes first and claims the key; a key from
+    // something portaled (a report's dialog) is never the panel's.
+    if (!closesChatPanel(event)) return;
     event.preventDefault();
     close();
   };

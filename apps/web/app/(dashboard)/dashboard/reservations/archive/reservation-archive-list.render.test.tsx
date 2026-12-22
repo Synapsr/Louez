@@ -148,9 +148,9 @@ test("each archived reservation shows its status, customer, dates, amounts and a
     "#2030-0042",
     "Ada Lovelace",
     words.status.completed,
-    "1 Jun 09:00 → 3 Jun 18:00",
+    "Jun 1, 9:00 AM → Jun 3, 6:00 PM",
     "Paid €70.00",
-    "01 Jul 2030",
+    "Jul 1, 2030",
   ]) {
     assert.ok(firstRow.includes(expected), `${expected} in ${firstRow}`);
   }

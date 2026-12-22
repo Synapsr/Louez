@@ -58,7 +58,7 @@
   },
   "payAsYouGoInvoice": {
     "usageLine": "レンタル {billingMonth} — {count,plural,one{# レンタル} other{# レンタル}}",
-    "marketplaceLine": "予約を再実行します {billingMonth} — {count,plural,one{# 予約} other{# 予約}}"
+    "marketplaceLine": "reeent 予約 {billingMonth} — {count,plural,one{# 件の予約} other{# 件の予約}}"
   },
   "verificationCode": {
     "subject": "あなたのログインコード: {code}",
@@ -98,7 +98,7 @@
     "contactForAlternative": "詳細について、またはお客様に合った代替品をお探しの場合は、お問い合わせください。"
   },
   "quoteSent": {
-    "subject": "引用 #{number}",
+    "subject": "見積もり #{number}",
     "title": "見積書を受け取りました",
     "body": "{store} から予約 #{number} の見積もりが送信されました。",
     "viewQuote": "見積書を見る",
@@ -108,7 +108,7 @@
     "subject": "リマインダー: レンタルは明日から始まります。",
     "title": "明日からレンタル開始です！",
     "body": "これはご予約 #{number} のリマインダーです。",
-    "scheduledPickup": "予定された集荷",
+    "scheduledPickup": "受け取り予定",
     "dontForget": "忘れないでください:",
     "bringId": "有効なID",
     "bringConfirmation": "ご予約確認書",
@@ -120,7 +120,7 @@
     "subject": "リマインダー: {date} での機器の返却",
     "title": "機器を忘れずに返却してください",
     "body": "これはご予約 #{number} のリマインダーです。機器返却は{date}を予定しております。",
-    "scheduledReturn": "予定された帰国",
+    "scheduledReturn": "返却予定",
     "returnInfo": "機器は良好な状態でご返却ください。デポジットは確認後返金されます。",
     "thanks": "信頼していただきありがとうございます!"
   },
@@ -128,7 +128,7 @@
     "subject": "今後の受け取り: 予約 #{number}",
     "title": "今後の装備ピックアップ",
     "body": "予約 #{number} のピックアップが近づいています。ここで詳細を説明しますので、装備を準備してください。",
-    "scheduledPickup": "予定された集荷",
+    "scheduledPickup": "受け取り予定",
     "customer": "顧客:",
     "email": "電子メール:",
     "phone": "電話番号:",
@@ -137,10 +137,10 @@
     "connectToManage": "この予約を管理するには、ダッシュボードにログインしてください。"
   },
   "reminderReturnAdmin": {
-    "subject": "今後の返品: 予約 #{number}",
+    "subject": "返却予定: 予約 #{number}",
     "title": "今後の装備返却予定",
-    "body": "予約 #{number} の返品が近づいています。機器を受け取る準備ができるよう、詳細を以下に示します。",
-    "scheduledReturn": "予定された帰国",
+    "body": "予約 #{number} の返却が近づいています。機材の受け入れ準備ができるよう、詳細をお知らせします。",
+    "scheduledReturn": "返却予定",
     "customer": "顧客:",
     "email": "電子メール:",
     "phone": "電話番号:",
@@ -153,7 +153,7 @@
     "title": "今日のスケジュール",
     "body": "今日{storeName}で何が起こっているかをご紹介します。",
     "pickupsTitle": "ピックアップ ({count})",
-    "returnsTitle": "返品 ({count})",
+    "returnsTitle": "返却 ({count})",
     "viewCalendar": "カレンダーを見る",
     "connectToManage": "ダッシュボードにログインして 1 日を管理します。"
   },
@@ -388,13 +388,13 @@
     "payPromptly": "お早めにお支払い手続きをお願いいたします。"
   },
   "depositAuthorizationRequest": {
-    "subject": "予約 #{number} の入金承認",
-    "title": "入金承認が必要です",
+    "subject": "予約 #{number} のデポジットの承認",
+    "title": "デポジットの承認が必要です",
     "body": "{storeName} は、ご予約 #{number} に対して {amount} のデポジット承認をリクエストしています。",
     "howItWorks": "仕組み",
-    "step1": "カードへの入金金額を承認します",
-    "step2": "金額は一時的に保留されます（チャージされません）",
-    "step3": "レンタル終了時に認証は自動的に解除されます",
+    "step1": "カードでデポジット金額を承認します",
+    "step2": "金額は一時的に仮押さえされます（請求はされません）",
+    "step3": "レンタル終了時に、仮押さえは自動的に解除されます",
     "step4": "破損の場合は一部または全額をご請求させていただく場合がございます",
     "authorizeNow": "デポジットを承認する",
     "linkFallback": "または、このリンクをブラウザにコピーします。",

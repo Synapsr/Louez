@@ -11,6 +11,8 @@ import type { AiAdvisorSettingsInput } from "@louez/validations";
 import { cn } from "@louez/utils";
 
 import { AiDataConsentCard } from "@/components/dashboard/ai-consent/ai-data-consent-card";
+import { AiReportButton } from "@/components/dashboard/ai-report/ai-report-button";
+import { reportableAnswerOf } from "@/components/dashboard/ai-report/util.ai-report";
 import { useAiDataConsent } from "@/components/dashboard/ai-consent/ai-data-consent-provider";
 import { AdvisorComposer } from "@/components/storefront/advisor/advisor-composer";
 import { AdvisorMessages } from "@/components/storefront/advisor/advisor-messages";
@@ -142,6 +144,18 @@ export const AdvisorTestSheet = ({
                   messages={messages}
                   isLoading={isLoading}
                   welcomeText={settings.welcomeMessage?.trim() || t("welcome")}
+                  answerFooter={(message) => {
+                    const content = reportableAnswerOf(message.parts, {
+                      streaming: isLoading && message.id === messages.at(-1)?.id,
+                    });
+                    if (!content) return null;
+                    return (
+                      <AiReportButton
+                        className="mt-s"
+                        target={{ surface: "advisor_test", content }}
+                      />
+                    );
+                  }}
                 />
                 {messages.length === 0 ? <AdvisorSuggestions intent={null} onPick={send} /> : null}
               </>

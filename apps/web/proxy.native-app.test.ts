@@ -32,7 +32,13 @@ const markerAt = async (path: string, host = "app.example.com") => {
 };
 
 test("the app's pages of the dashboard host and the handoffs carry the marker", async () => {
-  for (const path of ["/dashboard", "/dashboard?store=s1", "/login", "/onboarding", "/privacy"]) {
+  for (const path of [
+    "/dashboard",
+    "/dashboard?store=s1",
+    "/login",
+    "/onboarding",
+    "/account/delete",
+  ]) {
     const cookie = await markerAt(path);
     assert.equal(cookie?.value, "ios", path);
     assert.equal(cookie?.secure, true, path);

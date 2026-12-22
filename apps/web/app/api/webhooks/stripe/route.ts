@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe/client'
 import { db } from '@louez/db'
-import { aiCredits, aiCreditTransactions, stores } from '@louez/db'
+import { aiCredits, aiCreditTransactions, stores, markCreditChange } from '@louez/db'
 import { and, eq, sql } from 'drizzle-orm'
 import { notifySmsCreditsTopup } from '@/lib/discord/platform-notifications'
 import { reconcilePayAsYouGoInvoice } from '@/lib/pay-as-you-go'
@@ -213,6 +213,7 @@ async function handleAiCreditTopupCompleted(session: Stripe.Checkout.Session) {
         updatedAt: new Date(),
       })
       .where(eq(aiCredits.storeId, storeId))
+    await markCreditChange(tx, storeId)
 
     await tx
       .update(aiCreditTransactions)
@@ -295,6 +296,7 @@ async function handleAiCreditInvoicePaid(invoice: Stripe.Invoice) {
         updatedAt: new Date(),
       })
       .where(eq(aiCredits.storeId, storeId))
+    await markCreditChange(tx, storeId)
 
     await tx
       .update(aiCreditTransactions)

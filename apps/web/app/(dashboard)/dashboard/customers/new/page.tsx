@@ -7,6 +7,7 @@ import { listCustomerFieldDefinitions } from "@louez/api/services/customer-field
 import { hasPermission } from "@louez/utils";
 import { resolveStoreCustomerFormLayout } from "@louez/validations";
 
+import { nativeBackLinkProps } from "@/components/native/util.native-back";
 import { getCurrentStore } from "@/lib/store-context";
 import { resolveDashboardCreationSource } from "@/lib/openreplay/events";
 import { Button } from "@louez/ui";
@@ -47,7 +48,7 @@ export default async function NewCustomerPage({ searchParams }: NewCustomerPageP
       {/* The back button stays beside the title, as before: no wrap, centred. */}
       <PageHeader className="flex-nowrap justify-start">
         <Button
-          render={<Link href="/dashboard/customers" />}
+          render={<Link href="/dashboard/customers" {...nativeBackLinkProps} />}
           variant="ghost"
           size="icon"
           touch

@@ -9,6 +9,7 @@ import { usePostHog } from "posthog-js/react";
 
 import { toastManager } from "@louez/ui";
 
+import { reportIfStaleBuild } from "@/lib/app-version/stale-build";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import {
   onboardingAnalyticsBaseProperties,
@@ -56,6 +57,9 @@ export function useOnboardingErrorToast() {
         step: getOnboardingStepKey(pathname),
         error_key: resolveErrorKey(error),
       });
+
+      // An action of an older build than the server's: the new-version notice says so.
+      if (reportIfStaleBuild(error)) return;
 
       toastManager.add({
         title: resolveErrorMessage(tErrors, error),

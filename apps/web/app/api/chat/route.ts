@@ -3,6 +3,7 @@ import { isTrustedAuthOrigin } from "@louez/auth";
 import { db, aiChats, aiChatMessages } from "@louez/db";
 import type { ApiKeyPermissions } from "@louez/db/schema";
 import { and, desc, eq } from "drizzle-orm";
+import { nanoid } from "nanoid";
 import { z } from "zod";
 
 import { auth } from "@/lib/auth";
@@ -216,6 +217,10 @@ export async function POST(req: Request) {
   const locale = "fr"; // TODO: derive from user preferences
   const systemPrompt = buildSystemPrompt(aiCtx, locale);
 
+  // The answer's id on the page is the one it is stored under: a report of
+  // it names a stored message, before the chat is ever reloaded.
+  const assistantMessageId = nanoid();
+
   // Stream the response
   const result = streamText({
     model: getAIModel(),
@@ -237,6 +242,7 @@ export async function POST(req: Request) {
 
         // Save the assistant message
         await db.insert(aiChatMessages).values({
+          id: assistantMessageId,
           chatId: activeChatId,
           role: "assistant",
           content: text,
@@ -252,6 +258,7 @@ export async function POST(req: Request) {
   });
 
   return result.toUIMessageStreamResponse({
+    generateMessageId: () => assistantMessageId,
     headers: {
       "X-Chat-Id": activeChatId,
     },

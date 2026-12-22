@@ -57,7 +57,9 @@ import { rejectReturnDateChange } from "@/app/(dashboard)/dashboard/reservations
 import { isPlaceholderCustomerEmail } from "@/components/dashboard/util.advisor-conversation";
 import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
 import { UnitAssignmentSelector } from "@/components/dashboard/unit-assignment-selector";
+import { canTraverseHistory } from "@/components/native/util.native-back";
 import { useHideMobileTabBar } from "@/hooks/use-mobile-tab-bar-hidden";
+import { useNativeApp } from "@/hooks/use-native-app";
 import { getDashboardReservationBackHref } from "@/lib/dashboard/util.reservation-navigation";
 import { ContractDownloadContext } from "@/lib/document-previews/contract-download-context";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
@@ -322,6 +324,7 @@ function ReservationDetailView({
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const router = useRouter();
+  const { isNativeApp } = useNativeApp();
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const isMobile = useIsMobile();
@@ -546,12 +549,17 @@ function ReservationDetailView({
   // Back goes where the owner came from (home, inbox, a customer, a product…), as
   // in prod; the list is only the fallback when the page opened on its own. J / K
   // replace the entry, so Back never walks through the reservations in between.
+  // In the app, the page before in the tab's history always wins: a
+  // reservation opened from a customer, in the Customers tab, goes back there.
   const goBack =
     onBack ??
     (readOnly
       ? undefined
       : () => {
-          if (!returnTo && window.history.length > 1) router.back();
+          const stepsBack = isNativeApp
+            ? canTraverseHistory(window, -1)
+            : !returnTo && window.history.length > 1;
+          if (stepsBack) router.back();
           else router.push(backHref);
         });
 

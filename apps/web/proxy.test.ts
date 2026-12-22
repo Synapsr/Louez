@@ -79,7 +79,7 @@ describe("proxy billing gate", () => {
     // The dashboard host and the root host serve app/(legal)/terms.
     assert.equal((await visit("/terms")).status, 404, "dashboard host");
     assert.equal((await visit("/terms", "www.localhost:3000")).status, 404, "root host");
-    assert.notEqual((await visit("/privacy")).status, 404, "the privacy policy stays");
+    assert.notEqual((await visit("/privacy")).status, 404, "the privacy policy stays reachable");
     // A storefront's /terms is the store's own terms and conditions.
     const storefront = await visit("/terms", "shop.localhost:3000");
     assert.notEqual(storefront.status, 404);

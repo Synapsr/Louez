@@ -72,6 +72,9 @@ function Toasts({ position = "bottom-right" }: { position: ToastPosition }) {
       >
         {toasts.map((toast) => {
           const Icon = toast.type ? TOAST_ICONS[toast.type as keyof typeof TOAST_ICONS] : null;
+          // `data: { actionBelow: true }`: one column, the action a full-width
+          // button under the text, for a notice whose action is the point.
+          const actionBelow = (toast.data as { actionBelow?: boolean } | undefined)?.actionBelow;
 
           return (
             <Toast.Root
@@ -136,8 +139,9 @@ function Toasts({ position = "bottom-right" }: { position: ToastPosition }) {
             >
               <Toast.Content
                 className={cn(
-                  "flex items-center justify-between gap-s overflow-hidden",
-                  "px-xl py-l",
+                  actionBelow
+                    ? "flex flex-col gap-l overflow-hidden p-l"
+                    : "flex items-center justify-between gap-s overflow-hidden px-xl py-l",
                   "text-body-m",
                   "pointer-events-auto transition-opacity duration-250",
                   "data-behind:not-data-expanded:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100",
@@ -162,7 +166,13 @@ function Toasts({ position = "bottom-right" }: { position: ToastPosition }) {
                   </div>
                 </div>
                 {toast.actionProps && (
-                  <Toast.Action className={buttonVariants({ size: "xs" })} data-slot="toast-action">
+                  <Toast.Action
+                    className={cn(
+                      buttonVariants({ size: actionBelow ? "lg" : "xs" }),
+                      actionBelow && "w-full",
+                    )}
+                    data-slot="toast-action"
+                  >
                     {toast.actionProps.children}
                   </Toast.Action>
                 )}

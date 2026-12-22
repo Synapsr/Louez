@@ -7,6 +7,27 @@ export type Locale = (typeof locales)[number];
 
 export const isLocale = isSupportedLocale;
 
+/** The first supported language the browser asks for, or null when it names none. */
+export function preferredLocaleFromAcceptLanguage(acceptLanguage: string | null): Locale | null {
+  if (!acceptLanguage) return null;
+
+  const languages = acceptLanguage
+    .split(",")
+    .map((lang) => {
+      const [code, quality = "q=1"] = lang.trim().split(";");
+      const q = Number(quality.trim().replace(/^q=/i, ""));
+      return { code: code.trim().toLowerCase().split("-")[0], q };
+    })
+    .filter(({ q }) => q > 0 && q <= 1)
+    .sort((a, b) => b.q - a.q);
+
+  for (const { code } of languages) {
+    if (isLocale(code)) return code;
+  }
+
+  return null;
+}
+
 /** Set by the proxy only on /login and /signup. "browser" bypasses an old language cookie. */
 export const AUTH_LOCALE_HEADER = "x-louez-auth-locale";
 

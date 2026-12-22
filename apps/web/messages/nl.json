@@ -4,6 +4,15 @@
     "description": "Eenvoudig en modern materiaalverhuurplatform"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "Er is een nieuwe versie van Louez beschikbaar",
+      "storefrontAvailableTitle": "Er is een nieuwe versie van deze site beschikbaar",
+      "availableDescription": "Herlaad de pagina als je klaar bent.",
+      "staleTitle": "Louez is net bijgewerkt",
+      "storefrontStaleTitle": "Deze site is net bijgewerkt",
+      "staleDescription": "Je laatste actie is niet opgeslagen. Herlaad de pagina en probeer het opnieuw.",
+      "reload": "Herladen"
+    },
     "colorFormat": "Kleurformaat",
     "dateRangePicker": {
       "placeholder": "Kies een periode",
@@ -3319,7 +3328,9 @@
         "addOptionLine": "Optieregel toevoegen",
         "lineLabel": "Regel {index}",
         "availableForSelection": "Beschikbaar voor deze optie: {count}",
-        "lineMaxReached": "Maximum bereikt voor deze optie. Voeg een andere optieregel toe.",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {Enige eenheid, al toegevoegd} other {Alle # eenheden toegevoegd}}",
+        "lineMaxReachedVariant": "{selection}: geen eenheid meer vrij op deze data",
+        "lineMaxReachedPeriod": "Geen eenheid meer vrij op deze data",
         "quantityPerCombinationHint": "Aantal geldt alleen voor de geselecteerde optie. Voeg een andere optie toe als afzonderlijke regel.",
         "quantityCanSplitHint": "Zonder volledige optieselectie kan het aantal worden verdeeld over overeenkomende opties.",
         "internalNotes": "Interne notities",
@@ -4211,6 +4222,7 @@
       "completionRate": "Voltooiingspercentage",
       "lastReservation": "Laatste reservering",
       "customerSince": "Klant sinds",
+      "customerSinceDate": "Klant sinds {date}",
       "notes": {
         "title": "Notities",
         "placeholder": "Voeg interne notities toe over deze klant...",
@@ -4807,6 +4819,10 @@
           "cancelled": "Opgezegd"
         },
         "discount": {
+          "proposal": "Aanbieding voor je winkel",
+          "changed": "Deze aanbieding is gewijzigd. Vernieuw de pagina om de prijs te controleren.",
+          "returnToUsage": "Vanaf {date} betaal je weer per gebruik.",
+          "regularPrice": "Vanaf {date} betaal je weer het normale tarief.",
           "title": "Speciale aanbieding actief",
           "permanent": "U heeft een permanente korting van {percent}% op uw abonnement.",
           "limited": "U heeft een korting van {percent}% op uw abonnement voor {months} maanden."
@@ -6790,7 +6806,7 @@
           "name": "Naam van ondertekenaar",
           "skip": "Overslaan",
           "skipDescription": "Het verslag wordt opgeslagen zonder handtekening",
-          "signedAt": "Ondertekend op"
+          "signedAt": "Ondertekend op {date}"
         },
         "summary": {
           "totalItems": "Apparatuur",
@@ -8410,6 +8426,28 @@
       },
       "disclaimer": "De AI-assistent kan fouten maken. Controleer belangrijke informatie."
     },
+    "aiReport": {
+      "action": "Melden",
+      "actionLabel": "Deze AI-inhoud melden",
+      "reported": "Gemeld",
+      "title": "Deze AI-inhoud melden",
+      "description": "Vertel ons wat er mis is met wat de AI heeft gemaakt. Het team achter Louez bekijkt elke melding.",
+      "reason": "Reden",
+      "reasonRequired": "Kies een reden.",
+      "reasons": {
+        "offensive": "Beledigend of schadelijk",
+        "inaccurate": "Onjuist of misleidend",
+        "other": "Anders"
+      },
+      "comment": "Opmerking (optioneel)",
+      "commentPlaceholder": "Wat is er mis?",
+      "commentTooLong": "Houd de opmerking onder de 1.000 tekens.",
+      "send": "Melding versturen",
+      "cancel": "Annuleren",
+      "sentTitle": "Bedankt voor je melding",
+      "sentDescription": "Ze is verstuurd naar het team achter Louez, dat ze gaat bekijken.",
+      "close": "Sluiten"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "Leveranciersfacturen",
       "aiAssistant": "AI-assistent",
@@ -9282,6 +9320,10 @@
         "title": "Gegevens naar AI verstuurd",
         "provider": "Verstuurd naar {provider}"
       }
+    },
+    "legalLinks": {
+      "privacy": "Privacybeleid",
+      "terms": "Gebruiksvoorwaarden"
     }
   },
   "storefront": {

@@ -103,6 +103,15 @@ test("the chat's card names the provider, and agreeing records it on the account
   assert.equal(current?.needs("assistant"), false);
 });
 
+test("the card links louez.io's privacy policy, which opens beside the consent", async () => {
+  await render(true, { assistant: { provider: "google", granted: false } });
+  const link = Array.from(card().querySelectorAll("a")).find(
+    (element) => element.textContent === words.privacy,
+  );
+  assert.equal(link?.getAttribute("href"), "https://louez.io/en/legal/privacy-policy");
+  assert.equal(link?.getAttribute("target"), "_blank");
+});
+
 test("« Not now » sends nothing and keeps the feature off", async () => {
   let declined = 0;
   await render(true, { assistant: { provider: "google", granted: false } }, () => declined++);

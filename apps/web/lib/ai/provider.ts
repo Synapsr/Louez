@@ -69,6 +69,23 @@ export function getAdvisorAIModel(): LanguageModel {
 }
 
 /**
+ * The dashboard assistant's model as `provider/model`, or null when the
+ * instance has no AI provider: what a report of its content names.
+ */
+export function describeChatModel(): string | null {
+  const provider = env.AI_PROVIDER;
+  if (!provider || !env.AI_API_KEY) return null;
+  return `${provider}/${env.AI_MODEL || DEFAULT_MODELS[provider]}`;
+}
+
+/** The storefront advisor's model, as `describeChatModel` says the assistant's. */
+export function describeAdvisorModel(): string | null {
+  const provider = env.AI_PROVIDER;
+  if (!provider || !env.AI_API_KEY) return null;
+  return `${provider}/${env.AI_ADVISOR_MODEL || env.AI_MODEL || DEFAULT_MODELS[provider]}`;
+}
+
+/**
  * Check if AI chat is configured (all required env vars are set).
  */
 export function isAIChatConfigured(): boolean {

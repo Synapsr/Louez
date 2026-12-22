@@ -19,6 +19,8 @@ import {
 import { AiFillIcon, BackgroundRemovalFillIcon } from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
 
+import { AiReportButton } from "@/components/dashboard/ai-report/ai-report-button";
+
 import type { ProductImageEnhanceReviewItem } from "../hooks/use-product-image-enhance";
 
 type EnhancePreviewBackground = "checkerboard" | "white";
@@ -149,6 +151,12 @@ export function ProductImageEnhanceComparison({
           </Button>
         </div>
       </div>
+
+      {/* Each result is its own report: the next one starts unreported. */}
+      <AiReportButton
+        key={item.id}
+        target={{ surface: "product_photo", content: item.enhancedUrl }}
+      />
     </div>
   );
 }

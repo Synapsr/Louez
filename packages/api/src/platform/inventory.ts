@@ -171,6 +171,7 @@ const ROUTE = {
 const ORPC = {
   account: `${ROUTERS}/account.ts`,
   agentConnections: `${ROUTERS}/agent-connections.ts`,
+  ai: `${ROUTERS}/ai.ts`,
   aiAdvisor: `${ROUTERS}/ai-advisor.ts`,
   analytics: `${ROUTERS}/analytics.ts`,
   apiKeys: `${ROUTERS}/api-keys.ts`,
@@ -219,6 +220,7 @@ const procedure = (router: keyof typeof ORPC, name: string): CapabilitySource =>
 const tool = (path: string, name: string): CapabilitySource => ({ kind: "mcp-tool", path, name });
 
 const UI_ONLY = "Interface preference, no business effect";
+const AI_CONTENT_REPORT = "A person reports what an AI showed them in the dashboard";
 const PASSWORD = "Password and passkeys stay with Better Auth, in the browser";
 const TEST_RESERVATION = "Dashboard onboarding, human session only";
 const VISIBILITY_GUIDE = "Dashboard guide, human session only";
@@ -2229,6 +2231,15 @@ export const capabilities = [
     plan: { lot: "7" },
   },
   {
+    // Google Play's AI-Generated Content policy, Apple's guideline 1.2: a person
+    // flags what an AI showed them, where they saw it.
+    id: "ai.reportContent",
+    sources: [procedure("ai", "reportContent")],
+    kind: "write",
+    plan: { exclude: AI_CONTENT_REPORT },
+    actors: ["session"],
+  },
+  {
     id: "ai.updatePhoneSettings",
     sources: [action(SA.aiPhone, "updateAiPhoneSettings")],
     kind: "write",
@@ -2670,6 +2681,14 @@ export const capabilities = [
     id: "ui.setAiDataConsent",
     sources: [procedure("account", "setAiDataConsent")],
     kind: "write",
+    plan: { exclude: UI_ONLY },
+    actors: ["session"],
+  },
+  {
+    // The Louez app's icon badge (account-wide pending requests).
+    id: "ui.getAppBadge",
+    sources: [procedure("account", "getAppBadge")],
+    kind: "read",
     plan: { exclude: UI_ONLY },
     actors: ["session"],
   },

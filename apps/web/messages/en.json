@@ -4,6 +4,15 @@
     "description": "Simple and modern equipment rental platform"
   },
   "common": {
+    "newVersion": {
+      "availableTitle": "A new version of Louez is available",
+      "storefrontAvailableTitle": "A new version of this site is available",
+      "availableDescription": "Reload the page when you're done.",
+      "staleTitle": "Louez was just updated",
+      "storefrontStaleTitle": "This site was just updated",
+      "staleDescription": "Your last action wasn't saved. Reload the page, then try again.",
+      "reload": "Reload"
+    },
     "colorFormat": "Color format",
     "dateRangePicker": {
       "placeholder": "Pick a period",
@@ -3374,7 +3383,9 @@
         "depositEdit": "Edit deposit",
         "lineLabel": "Line {index}",
         "availableForSelection": "Available for this option: {count}",
-        "lineMaxReached": "Max reached for this option. Add another option line.",
+        "lineMaxReachedAllUnits": "{count, plural, =1 {Only unit, already added} other {All # units added}}",
+        "lineMaxReachedVariant": "{selection}: no unit left on these dates",
+        "lineMaxReachedPeriod": "No unit left on these dates",
         "quantityPerCombinationHint": "Quantity applies to the selected option only. Add another option as a separate line.",
         "quantityCanSplitHint": "Without full option selection, quantity can be allocated across matching options.",
         "internalNotes": "Internal notes",
@@ -4257,6 +4268,7 @@
       "completionRate": "Completion rate",
       "lastReservation": "Last reservation",
       "customerSince": "Customer since",
+      "customerSinceDate": "Customer since {date}",
       "notes": {
         "title": "Notes",
         "placeholder": "Add internal notes about this customer...",
@@ -5163,6 +5175,10 @@
           "cancelled": "Cancelled"
         },
         "discount": {
+          "proposal": "Offer for your store",
+          "changed": "This offer has changed. Refresh the page to check the price.",
+          "returnToUsage": "Back to pay as you go on {date}.",
+          "regularPrice": "Regular pricing resumes on {date}.",
           "title": "Special offer active",
           "permanent": "You have a permanent {percent}% discount on your subscription.",
           "limited": "You have a {percent}% discount on your subscription for {months} months."
@@ -6929,7 +6945,7 @@
           "name": "Signatory name",
           "skip": "Skip",
           "skipDescription": "The inspection will be saved without signature",
-          "signedAt": "Signed on"
+          "signedAt": "Signed on {date}"
         },
         "summary": {
           "totalItems": "Equipment",
@@ -8410,6 +8426,28 @@
       },
       "disclaimer": "The AI assistant can make mistakes. Check important information."
     },
+    "aiReport": {
+      "action": "Report",
+      "actionLabel": "Report this AI content",
+      "reported": "Reported",
+      "title": "Report this AI content",
+      "description": "Tell us what is wrong with what the AI produced. The team that runs Louez reviews every report.",
+      "reason": "Reason",
+      "reasonRequired": "Choose a reason.",
+      "reasons": {
+        "offensive": "Offensive or harmful",
+        "inaccurate": "Inaccurate or misleading",
+        "other": "Other"
+      },
+      "comment": "Comment (optional)",
+      "commentPlaceholder": "What is wrong with it?",
+      "commentTooLong": "Keep the comment under 1,000 characters.",
+      "send": "Send report",
+      "cancel": "Cancel",
+      "sentTitle": "Thanks for your report",
+      "sentDescription": "It was sent to the team that runs Louez, who will review it.",
+      "close": "Close"
+    },
     "breadcrumbs": {
       "purchaseInvoices": "Supplier invoices",
       "aiAssistant": "AI Assistant",
@@ -9282,6 +9320,10 @@
         "title": "Data sent to AI",
         "provider": "Sent to {provider}"
       }
+    },
+    "legalLinks": {
+      "privacy": "Privacy policy",
+      "terms": "Terms of service"
     }
   },
   "storefront": {

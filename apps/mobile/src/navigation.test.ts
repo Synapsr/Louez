@@ -21,6 +21,7 @@ import {
 const origin = "https://app.louez.io";
 const home: NavigationContext = { origin, screen: "tab", tab: "home", isTopFrame: true };
 const reservations: NavigationContext = { ...home, tab: "reservations" };
+const customers: NavigationContext = { ...home, tab: "customers" };
 const menu: NavigationContext = { ...home, tab: "menu" };
 const signedOut: NavigationContext = { origin, screen: "signed-out", tab: null, isTopFrame: true };
 const fullScreen: NavigationContext = {
@@ -44,21 +45,50 @@ describe("decideNavigation: dashboard pages in the tabs", () => {
     );
   });
 
-  it("opens a page owned by another tab in that tab", () => {
-    assert.deepEqual(decideNavigation(`${origin}/dashboard/reservations/r1?store=s1`, home), {
-      action: "switch-tab",
-      tab: "reservations",
-      path: "/dashboard/reservations/r1?store=s1",
-    });
+  it("opens another tab's root page in that tab", () => {
+    assert.deepEqual(
+      decideNavigation(`${origin}/dashboard/reservations?view=calendar`, customers),
+      {
+        action: "switch-tab",
+        tab: "reservations",
+        path: "/dashboard/reservations?view=calendar",
+      },
+    );
     assert.deepEqual(decideNavigation(`${origin}/dashboard/`, reservations), {
       action: "switch-tab",
       tab: "home",
       path: "/dashboard",
     });
-    assert.deepEqual(decideNavigation(`${origin}/dashboard/customers/c1`, menu), {
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/customers/`, menu), {
       action: "switch-tab",
       tab: "customers",
-      path: "/dashboard/customers/c1",
+      path: "/dashboard/customers",
+    });
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/menu`, home), {
+      action: "switch-tab",
+      tab: "menu",
+      path: "/dashboard/menu",
+    });
+  });
+
+  it("pushes a deeper page of another tab on the current tab, as a native app does", () => {
+    // A customer's reservation, opened from the customer: Back returns to the customer.
+    for (const path of [
+      "/dashboard/reservations/r1",
+      "/dashboard/reservations/r1?store=s1",
+      "/dashboard/reservations/r1/edit",
+      "/dashboard/reservations/new?customerId=c1",
+    ]) {
+      assert.deepEqual(decideNavigation(`${origin}${path}`, customers), { action: "load" }, path);
+    }
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/customers/c1`, reservations), {
+      action: "load",
+    });
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/customers/c1`, menu), {
+      action: "load",
+    });
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/reservations/r1`, home), {
+      action: "load",
     });
   });
 
@@ -232,10 +262,10 @@ describe("decideNavigation: files, purchases and other sites", () => {
   it("never treats a lookalike of the dashboard as the dashboard", () => {
     const dotted = `https://app.louez.io./dashboard/reservations`;
     assert.deepEqual(decideNavigation(dotted, home), { action: "in-app-browser", url: dotted });
-    assert.deepEqual(decideNavigation(`${origin}:443/dashboard/reservations/r1`, home), {
+    assert.deepEqual(decideNavigation(`${origin}:443/dashboard/reservations`, home), {
       action: "switch-tab",
       tab: "reservations",
-      path: "/dashboard/reservations/r1",
+      path: "/dashboard/reservations",
     });
   });
 
@@ -330,6 +360,9 @@ describe("decideNewWindow", () => {
 
   it("opens a page of the app this WebView shows in place", () => {
     assert.deepEqual(decideNewWindow(`${origin}/dashboard/products/p1`, home), { action: "load" });
+    assert.deepEqual(decideNewWindow(`${origin}/dashboard/reservations/r1`, home), {
+      action: "load",
+    });
     assert.deepEqual(decideNewWindow(`${origin}/terms`, signedOut), { action: "load" });
   });
 
@@ -339,7 +372,7 @@ describe("decideNewWindow", () => {
       [`${origin}/change-password`, fullScreen],
       [`${origin}/api/reservations/r1/contract`, home],
       [`${origin}/api/export/customers`, signedOut],
-      [`${origin}/dashboard/reservations/r1`, home],
+      [`${origin}/dashboard/reservations`, home],
       [`${origin}/dashboard/settings`, fullScreen],
       [`${origin}/online-store/editor`, home],
       [`${origin}/api/native/return?to=/dashboard`, home],
@@ -565,6 +598,8 @@ describe("decideReachedPage", () => {
   it("leaves a page where it belongs alone", () => {
     assert.equal(decideReachedPage(`${origin}/dashboard/reservations/r1`, tab), null);
     assert.equal(decideReachedPage(`${origin}/dashboard/products`, tab), null);
+    // A deeper page of another tab the router pushed: it stays on this tab.
+    assert.equal(decideReachedPage(`${origin}/dashboard/customers/c1`, tab), null);
     assert.equal(decideReachedPage(`${origin}/onboarding/store`, shown), null);
     assert.equal(decideReachedPage(`${origin}/signup`, out), null);
     assert.equal(decideReachedPage(`${origin}/onboarding`, out), null);
@@ -652,6 +687,13 @@ describe("tabAfterFullScreen", () => {
     assert.equal(
       tabAfterFullScreen("menu", { loaded: true, page: "/dashboard/customers" }, origin),
       "root",
+    );
+  });
+
+  it("reloads a tab on a deeper page of another tab, pushed there", () => {
+    assert.equal(
+      tabAfterFullScreen("customers", { loaded: true, page: "/dashboard/reservations/r1" }, origin),
+      "reload",
     );
   });
 });

@@ -18,10 +18,10 @@
   "common": {
     "quantity": "Quantidade: {quantity}",
     "legs": {
-      "pickup": "Levantamento",
+      "pickup": "Retirada",
       "delivery": "Entrega",
       "return": "Devolução",
-      "collection": "Recolha",
+      "collection": "Coleta",
       "start": "Início",
       "end": "Fim"
     },
@@ -34,10 +34,10 @@
     "address": "Endereço",
     "pickupAddress": "Endereço de retirada",
     "returnAddress": "Endereço de devolução",
-    "pickupAndReturnAddress": "Morada de levantamento e devolução",
+    "pickupAndReturnAddress": "Endereço de retirada e devolução",
     "deliveryAddress": "Endereço de entrega",
-    "collectionAddress": "Endereço de recolha",
-    "deliveryAndCollectionAddress": "Endereço de entrega e recolha",
+    "collectionAddress": "Endereço de coleta",
+    "deliveryAndCollectionAddress": "Endereço de entrega e coleta",
     "subtotal": "Subtotal",
     "subtotalExclTax": "Subtotal sem IVA",
     "taxAmount": "IVA ({rate}%)",
@@ -70,7 +70,7 @@
     "subject": "Sua reserva #{number} está confirmada",
     "title": "Reserva confirmada!",
     "body": "Sua reserva #{number} está confirmada. Aqui está o resumo:",
-    "contractSignature": "O seu contrato de aluguer está pronto. Assine-o online antes de levantar o material.",
+    "contractSignature": "Seu contrato de aluguel está pronto. Assine-o online antes de retirar o material.",
     "signContract": "Assinar o contrato"
   },
   "requestReceived": {
@@ -86,8 +86,8 @@
     "title": "Solicitação aceita!",
     "body": "Boas notícias! Sua solicitação de reserva #{number} foi aceita.",
     "proceedPayment": "Prosseguir para pagamento",
-    "legalAcceptance": "A validação da sua reserva implica a aceitação do contrato de aluguer e dos termos e condições.",
-    "contractAvailable": "Consulte o contrato de aluguer associado à sua reserva.",
+    "legalAcceptance": "A validação da sua reserva implica a aceitação do contrato de aluguel e dos termos e condições.",
+    "contractAvailable": "Consulte o contrato de aluguel associado à sua reserva.",
     "viewContract": "Consultar o contrato",
     "viewTerms": "Consultar os termos e condições"
   },
@@ -148,7 +148,7 @@
     "pickupsTitle": "Retiradas ({count})",
     "returnsTitle": "Devoluções ({count})",
     "viewCalendar": "Ver calendário",
-    "connectToManage": "Entre no seu painel para gerenciar o seu dia."
+    "connectToManage": "Entre no seu painel para gerenciar seu dia."
   },
   "thankYouReview": {
     "subject": "Obrigado pelo seu aluguel!",
@@ -193,7 +193,7 @@
     "disputed": {
       "subject": "Pagamento contestado da reserva #{number}",
       "title": "Pagamento contestado",
-      "body": "O cliente contestou junto do banco um pagamento da reserva #{number} em {storeName}. Responda à contestação no seu painel Stripe antes do prazo indicado.",
+      "body": "O cliente contestou junto ao banco um pagamento da reserva #{number} em {storeName}. Responda à contestação no seu painel Stripe antes do prazo indicado.",
       "amount": "Valor contestado"
     }
   },
@@ -228,66 +228,66 @@
     "number": "Número:",
     "total": "Total com IVA:",
     "cta": "Ver as faturas de fornecedores",
-    "footer": "Pode consultar e tratar esta fatura a partir do seu painel."
+    "footer": "Você pode consultar e processar esta fatura no seu painel."
   },
   "contactMessage": {
     "subject": "Nova mensagem de {name} — {store}",
     "title": "Nova mensagem da sua loja",
-    "body": "Um visitante escreveu-lhe a partir da página de contacto de {storeName}.",
+    "body": "Um visitante escreveu para você pela página de contato de {storeName}.",
     "name": "Nome:",
     "email": "Email:",
     "phone": "Telefone:",
     "message": "Mensagem:",
     "reply": "Responder",
-    "footer": "Responda diretamente a este email: a sua resposta irá para o endereço do visitante."
+    "footer": "Responda diretamente a este email: sua resposta irá para o endereço do visitante."
   },
   "phoneCallbackLandlord": {
-    "subject": "Um cliente para ligar de volta — {store}",
-    "title": "Um cliente para ligar de volta",
-    "body": "O seu assistente de voz não conseguiu concluir um pedido na {storeName} e transmite-lhe esta mensagem.",
-    "phone": "Número para ligar de volta:",
+    "subject": "Um cliente para retornar a ligação — {store}",
+    "title": "Um cliente para retornar a ligação",
+    "body": "Seu assistente de voz não conseguiu concluir um pedido na {storeName} e repassa esta mensagem para você.",
+    "phone": "Número para retornar a ligação:",
     "message": "Mensagem:",
     "listen": "Abrir a chamada",
     "footer": "Abra a conversa para ler a troca e voltar a ouvir a gravação da chamada."
   },
   "voiceNumberBilling": {
     "numberLabel": "Número:",
-    "rentalLabel": "Aluguer mensal:",
+    "rentalLabel": "Aluguel mensal:",
     "rentalValue": "{credits} créditos de IA / mês",
     "deadlineLabel": "Prazo:",
-    "ctaRecharge": "Recarregar os meus créditos",
-    "ctaOpen": "Abrir o meu Assistente IA",
-    "footer": "O aluguer do número é pago automaticamente em créditos de IA todos os meses.",
+    "ctaRecharge": "Recarregar meus créditos",
+    "ctaOpen": "Abrir meu Assistente IA",
+    "footer": "O aluguel do número é pago automaticamente em créditos de IA todos os meses.",
     "warning": {
       "subject": "Recarregue — renovação do número {number}",
-      "title": "O seu saldo não cobre a próxima renovação",
-      "body": "O número {number} de {storeName} será renovado a {date} por {credits} créditos de IA, mas o seu saldo atual não é suficiente. Recarregue antes dessa data para manter o seu número."
+      "title": "Seu saldo não cobre a próxima renovação",
+      "body": "O número {number} de {storeName} será renovado em {date} por {credits} créditos de IA, mas seu saldo atual não é suficiente. Recarregue antes dessa data para manter seu número."
     },
     "failed": {
       "subject": "Ação necessária — o número {number} corre o risco de ser desvinculado",
       "title": "Renovação falhou",
-      "body": "A renovação do número {number} ({credits} créditos de IA) não pôde ser concluída: saldo insuficiente. Recarregue antes de {date}, caso contrário o número será desvinculado automaticamente. Voltamos a tentar a cobrança todos os dias assim que recarregar."
+      "body": "A renovação do número {number} ({credits} créditos de IA) não pôde ser concluída: saldo insuficiente. Recarregue antes de {date}, caso contrário o número será desvinculado automaticamente. Voltamos a tentar a cobrança todos os dias assim que você recarregar."
     },
     "released": {
       "subject": "O número {number} foi desvinculado",
       "title": "Número desvinculado",
-      "body": "O número {number} de {storeName} foi desvinculado e já não está ativo. Pode escolher um novo número em qualquer altura no seu Assistente IA."
+      "body": "O número {number} de {storeName} foi desvinculado e não está mais ativo. Você pode escolher um novo número a qualquer momento no seu Assistente IA."
     }
   },
   "balanceLimit": {
     "balanceLabel": "Saldo em aberto:",
     "limitLabel": "Limite:",
     "cta": "Adicionar um cartão",
-    "footer": "Quando houver um cartão registrado, a Louez cobrará nele os seus extratos, sem nenhuma ação sua.",
+    "footer": "Quando houver um cartão registrado, a Louez cobrará nele seus extratos, sem nenhuma ação sua.",
     "near": {
-      "subject": "{storeName}: o seu saldo em aberto está perto do limite",
-      "title": "O seu saldo em aberto está perto do limite",
-      "body": "O que {storeName} deve à Louez e ainda não pagou está perto do limite. Quando o atingir, a sua loja deixará de aceitar novas reservas. Adicione um cartão de faturamento para que os seus extratos sejam pagos automaticamente."
+      "subject": "{storeName}: seu saldo em aberto está perto do limite",
+      "title": "Seu saldo em aberto está perto do limite",
+      "body": "O que {storeName} deve à Louez e ainda não pagou está perto do limite. Quando o atingir, sua loja deixará de aceitar novas reservas. Adicione um cartão de faturamento para que seus extratos sejam pagos automaticamente."
     },
     "reached": {
       "subject": "{storeName}: as novas reservas estão pausadas",
-      "title": "O seu saldo em aberto atingiu o limite",
-      "body": "O que {storeName} deve à Louez e ainda não pagou atingiu o limite, por isso a sua loja não aceita novas reservas por enquanto. Adicione um cartão de faturamento para voltar a aceitar reservas."
+      "title": "Seu saldo em aberto atingiu o limite",
+      "body": "O que {storeName} deve à Louez e ainda não pagou atingiu o limite, por isso sua loja não aceita novas reservas por enquanto. Adicione um cartão de faturamento para voltar a aceitar reservas."
     }
   },
   "teamInvitation": {
@@ -317,7 +317,7 @@
     "title": "Reserva cancelada",
     "body": "Sua reserva #{number} foi cancelada.",
     "itemsLabel": "Itens",
-    "contactForQuestions": "Se tiver dúvidas, não hesite em nos contactar.",
+    "contactForQuestions": "Se tiver dúvidas, não hesite em nos contatar.",
     "browseEquipment": "Ver nosso catálogo",
     "thankYou": "Obrigado pela compreensão."
   },
@@ -353,19 +353,19 @@
     "method": "Método",
     "confirmation": "Seu pagamento foi processado com sucesso.",
     "keepEmail": "Guarde este e-mail como comprovante de pagamento.",
-    "contractSignature": "O seu contrato segue em anexo e está pronto para ser assinado online.",
+    "contractSignature": "Seu contrato segue em anexo e está pronto para ser assinado online.",
     "signContract": "Assinar o contrato"
   },
   "paymentFailed": {
-    "subject": "Pagamento falhado - Reserva #{number}",
-    "title": "Pagamento falhado",
+    "subject": "Falha no pagamento - Reserva #{number}",
+    "title": "Falha no pagamento",
     "body": "O pagamento de {amount} para sua reserva #{number} não pôde ser processado.",
     "whatToDo": "O que fazer?",
     "tip1": "Verifique se seu cartão é válido e tem saldo suficiente",
     "tip2": "Tente com outro cartão",
-    "tip3": "Contacte seu banco se o problema persistir",
+    "tip3": "Contate seu banco se o problema persistir",
     "retryPayment": "Tentar novamente",
-    "contactSupport": "Precisa de ajuda? Contacte-nos."
+    "contactSupport": "Precisa de ajuda? Contate-nos."
   },
   "paymentRequest": {
     "subject": "Pedido de pagamento para reserva #{number}",
@@ -401,14 +401,14 @@
     "expiry": "Você pode aceitar ou recusar este orçamento na sua conta."
   },
   "rewardUnlocked": {
-    "subject": "Ganhou reservas gratuitas 🎉",
-    "title": "A sua indicação valeu a pena!",
+    "subject": "Você ganhou reservas gratuitas 🎉",
+    "title": "Sua indicação valeu a pena!",
     "greeting": "Olá,",
-    "body": "{referredStoreName} acabou de fazer a primeira venda online. Ganha {freeReservations} reservas gratuitas, no valor de ≈ {rewardValue}.",
-    "cta": "Ver as minhas recompensas",
-    "footer": "Obrigado por fazer crescer a comunidade Louez.",
-    "subjectCredit": "Ganhou um crédito Louez 🎉",
-    "bodyCredit": "{referredStoreName} acabou de fazer a primeira venda online. Ganha um crédito de {rewardValue} na sua próxima fatura Louez."
+    "body": "{referredStoreName} acabou de fazer a primeira venda online. Você ganha {freeReservations} reservas gratuitas, no valor de ≈ {rewardValue}.",
+    "cta": "Ver minhas recompensas",
+    "footer": "Obrigado por ajudar a comunidade Louez a crescer.",
+    "subjectCredit": "Você ganhou um crédito Louez 🎉",
+    "bodyCredit": "{referredStoreName} acabou de fazer a primeira venda online. Você ganha um crédito de {rewardValue} na sua próxima fatura Louez."
   },
   "contract": {
     "subject": "Seu contrato de locação #{number}",
@@ -419,50 +419,50 @@
     "signContract": "Assinar o contrato"
   },
   "customMessage": {
-    "subject": "Sobre a sua reserva #{number}"
+    "subject": "Sobre sua reserva #{number}"
   },
   "planOffer": {
-    "subjectCurrent": "{storeName}: a assinatura {plan} sair-lhe-ia mais barata este mês",
-    "subjectPrevious": "{storeName}: a assinatura {plan} ter-lhe-ia saído mais barata no mês passado",
-    "title": "Com o {plan} teria poupado {savings}",
-    "bodyCurrentCommission": "Este mês, {storeName} já pagou {paid} de comissão à Louez. Com a assinatura {plan}, não paga comissão sobre os seus alugueres.",
-    "bodyPreviousCommission": "No mês passado, {storeName} pagou {paid} de comissão à Louez. Com a assinatura {plan}, não paga comissão sobre os seus alugueres.",
-    "bodyCurrentFees": "Este mês, {storeName} já pagou {paid} em taxas por reserva à Louez. Com a assinatura {plan}, não paga taxa por reserva.",
-    "bodyPreviousFees": "No mês passado, {storeName} pagou {paid} em taxas por reserva à Louez. Com a assinatura {plan}, não paga taxa por reserva.",
+    "subjectCurrent": "{storeName}: a assinatura {plan} sairia mais barata para você este mês",
+    "subjectPrevious": "{storeName}: a assinatura {plan} teria saído mais barata para você no mês passado",
+    "title": "Com o {plan}, você teria economizado {savings}",
+    "bodyCurrentCommission": "Este mês, {storeName} já pagou {paid} de comissão à Louez. Com a assinatura {plan}, você não paga comissão sobre seus aluguéis.",
+    "bodyPreviousCommission": "No mês passado, {storeName} pagou {paid} de comissão à Louez. Com a assinatura {plan}, você não paga comissão sobre seus aluguéis.",
+    "bodyCurrentFees": "Este mês, {storeName} já pagou {paid} em taxas por reserva à Louez. Com a assinatura {plan}, você não paga taxa por reserva.",
+    "bodyPreviousFees": "No mês passado, {storeName} pagou {paid} em taxas por reserva à Louez. Com a assinatura {plan}, você não paga taxa por reserva.",
     "monthLabel": "Mês:",
     "paidLabel": "Pago à Louez:",
     "planLabel": "Assinatura {plan}:",
     "planPrice": "{price} s/ IVA por mês",
     "planPriceWithVat": "{price} s/ IVA por mês ({priceWithVat} c/ IVA)",
-    "savingsLabel": "Poupança:",
+    "savingsLabel": "Economia:",
     "cta": "Ver a oferta",
-    "footer": "Assinatura mensal, sem fidelização, cancele quando quiser. As taxas da Stripe e do marketplace reeent continuam devidas."
+    "footer": "Assinatura mensal, sem fidelidade, cancele quando quiser. As taxas da Stripe e do marketplace reeent continuam devidas."
   },
   "partnerNotification": {
     "greeting": "Olá {partner},",
-    "cta": "Ver a minha área de parceiro",
-    "footer": "Recebe este e-mail porque {store} o adicionou como parceiro. Escolha os e-mails que recebe na sua área de parceiro.",
+    "cta": "Ver minha área de parceiro",
+    "footer": "Você recebe este e-mail porque {store} adicionou você como parceiro. Escolha os e-mails que recebe na sua área de parceiro.",
     "booking": {
-      "subject": "Uma nova reserva graças a si em {store}",
-      "title": "Uma nova reserva graças a si",
-      "body": "Um cliente reservou em {store} graças a si. A sua comissão prevista: {amount}, devida quando o aluguer terminar, a {endDate}."
+      "subject": "Uma nova reserva graças a você em {store}",
+      "title": "Uma nova reserva graças a você",
+      "body": "Um cliente reservou em {store} graças a você. Sua comissão prevista: {amount}, devida quando o aluguel terminar, em {endDate}."
     },
     "payout": {
-      "subject": "{store} pagou-lhe {amount}",
+      "subject": "{store} pagou {amount} a você",
       "title": "Pagamento recebido",
-      "body": "{store} registou que lhe pagou {amount} pelos alugueres terminados em {month}. Obrigado pelas suas recomendações!"
+      "body": "{store} registrou que pagou {amount} a você pelos aluguéis terminados em {month}. Obrigado pelas suas recomendações!"
     },
     "statement": {
-      "subject": "O seu extrato de {month} em {store}",
-      "title": "O seu extrato de {month}",
-      "body": "{bookings, plural, one {# reserva} other {# reservas}} graças a si. Devido: {due}. Já pago: {paid}. Por pagar: {remaining}."
+      "subject": "Seu extrato de {month} em {store}",
+      "title": "Seu extrato de {month}",
+      "body": "{bookings, plural, one {# reserva} other {# reservas}} graças a você. Devido: {due}. Já pago: {paid}. A pagar: {remaining}."
     }
   },
   "stripeAccountMigrated": {
-    "subject": "{storeName}: os seus pagamentos chegam agora à sua própria conta Stripe",
-    "title": "Os seus novos pagamentos chegam agora à sua própria conta Stripe.",
-    "firstPayout": "A Stripe aplica um prazo ao primeiro pagamento de uma conta nova, muitas vezes de 7 a 14 dias consoante o seu país e a sua atividade; a data consta do seu painel Stripe.",
-    "payoutsPending": "A Stripe ainda tem de validar a sua conta bancária para as suas transferências.",
-    "cta": "Ver as minhas definições de pagamento"
+    "subject": "{storeName}: seus pagamentos chegam agora à sua própria conta Stripe",
+    "title": "Seus novos pagamentos chegam agora à sua própria conta Stripe.",
+    "firstPayout": "A Stripe aplica um prazo ao primeiro pagamento de uma conta nova, muitas vezes de 7 a 14 dias conforme seu país e sua atividade; a data aparece no seu painel Stripe.",
+    "payoutsPending": "A Stripe ainda precisa validar sua conta bancária para suas transferências.",
+    "cta": "Ver minhas configurações de pagamento"
   }
 }
