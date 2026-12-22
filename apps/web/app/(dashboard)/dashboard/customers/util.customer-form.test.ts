@@ -8,6 +8,7 @@ import type { CustomerFormCustomer } from "./customer-form.types";
 import {
   formatCompanyNumber,
   getCompanyNumberLabelKey,
+  getCustomerFormAddressFromDetails,
   getCustomerFormDefaults,
   isCustomerRecordItemFilled,
   layoutCustomerFormItems,
@@ -207,4 +208,52 @@ test("the company number is named after the customer's country", () => {
   assert.equal(getCompanyNumberLabelKey("FR"), "companyNumberSiren");
   assert.equal(getCompanyNumberLabelKey("BE"), "companyNumberBce");
   assert.equal(getCompanyNumberLabelKey(null), "companyNumber");
+});
+
+describe("a picked address suggestion", () => {
+  const picked = {
+    placeId: "place",
+    formattedAddress: "12 Rue de Siam, 29200 Brest, France",
+    latitude: 48.39,
+    longitude: -4.49,
+    streetNumber: "12",
+    street: "Rue de Siam",
+    postalCode: "29200",
+    city: "Brest",
+    country: "France",
+    countryCode: "FR",
+  };
+
+  test("fills the street, the postal code, the city and the country code", () => {
+    assert.deepEqual(getCustomerFormAddressFromDetails(picked), {
+      address: "12 Rue de Siam",
+      postalCode: "29200",
+      city: "Brest",
+      country: "FR",
+    });
+  });
+
+  test("gives the country as the select lists it, whatever its case", () => {
+    assert.equal(getCustomerFormAddressFromDetails({ ...picked, countryCode: "be" }).country, "BE");
+  });
+
+  test("leaves the country alone when the select does not offer it, or none came", () => {
+    assert.equal(getCustomerFormAddressFromDetails({ ...picked, countryCode: "RE" }).country, null);
+    assert.equal(
+      getCustomerFormAddressFromDetails({ ...picked, countryCode: undefined }).country,
+      null,
+    );
+  });
+
+  test("keeps the whole address as the street when the suggestion has no street", () => {
+    const fields = getCustomerFormAddressFromDetails({
+      placeId: "place",
+      formattedAddress: "Île de Batz, France",
+      latitude: 48.74,
+      longitude: -4.01,
+    });
+    assert.equal(fields.address, "Île de Batz, France");
+    assert.equal(fields.postalCode, "");
+    assert.equal(fields.city, "");
+  });
 });

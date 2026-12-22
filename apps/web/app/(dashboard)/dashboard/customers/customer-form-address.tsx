@@ -9,12 +9,12 @@ import { Label } from "@louez/ui";
 
 import {
   type CustomerAddressPick,
-  getCustomerAddressFields,
   getLocalityAfterStreetEdit,
 } from "@/app/(storefront)/[slug]/checkout/util.customer-address";
 import { AddressInput } from "@/components/ui/address-input";
 
 import type { CustomerFormApi } from "./use-customer-form";
+import { getCustomerFormAddressFromDetails } from "./util.customer-form";
 
 interface CustomerFormAddressProps {
   form: CustomerFormApi;
@@ -59,12 +59,11 @@ export const CustomerFormAddress = ({ form }: CustomerFormAddressProps) => {
                 if (pick) setPick(null);
               }}
               onAddressResolved={(details) => {
-                const fields = getCustomerAddressFields(details);
+                const { country, ...fields } = getCustomerFormAddressFromDetails(details);
                 field.handleChange(fields.address);
                 form.setFieldValue("postalCode", fields.postalCode);
                 form.setFieldValue("city", fields.city);
-                const country = details.countryCode?.toUpperCase();
-                if (country?.length === 2) form.setFieldValue("country", country);
+                if (country) form.setFieldValue("country", country);
                 setPick({ fields, latitude: details.latitude, longitude: details.longitude });
               }}
               // The customer's address is kept as typed: no coordinates needed.
@@ -72,7 +71,8 @@ export const CustomerFormAddress = ({ form }: CustomerFormAddressProps) => {
               showMapPicker={false}
               relatedValues={[postalCode, city]}
               onBlur={field.handleBlur}
-              placeholder={t("addressPlaceholder")}
+              // Looks like a search, and says so: picking fills the rest.
+              showSearchIcon
             />
           </div>
         )}
