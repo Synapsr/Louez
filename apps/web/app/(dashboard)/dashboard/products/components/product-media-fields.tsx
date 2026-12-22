@@ -11,10 +11,12 @@ import {
   Crop,
   Eraser,
   History,
+  ImageOff,
   ImageUp,
   Pencil,
   Play,
   Sparkles,
+  TriangleAlert,
   Video,
   WandSparkles,
   X,
@@ -23,6 +25,9 @@ import { useTranslations } from "next-intl";
 
 import type { ProductImageHistory } from "@louez/types";
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Badge,
   Button,
   Dialog,
@@ -53,6 +58,7 @@ import {
 import { AiReportButton } from "@/components/dashboard/ai-report/ai-report-button";
 import { NewFeatureBadge } from "@/components/dashboard/new-feature-badge";
 import { getFieldError } from "@/hooks/form/form-context";
+import { useMissingImages } from "@/hooks/use-missing-images";
 import { IMAGE_UPLOAD_MIME_TYPES } from "@/lib/uploads/image-upload";
 import { extractYouTubeVideoId, getYouTubeThumbnailUrl } from "@/lib/youtube";
 
@@ -134,6 +140,8 @@ export function ProductMediaFields({
   const [isLearnMoreOpen, setIsLearnMoreOpen] = useState(false);
   const [isSortingImages, setIsSortingImages] = useState(false);
   const thumbnailsRef = useRef(new Map<string, HTMLImageElement>());
+  const { missingImages, markMissing } = useMissingImages();
+  const missingCount = imagesPreviews.filter((preview) => missingImages.has(preview)).length;
 
   const openLightbox = (index: number) => {
     setLightboxIndex(index);
@@ -271,7 +279,7 @@ export function ProductMediaFields({
                   <div className="flex items-center gap-m">
                     <Label>{t("photos")}</Label>
                     <span className="text-muted-foreground text-body-s tabular-nums">
-                      {imagesPreviews.length}/5
+                      {imagesPreviews.length - missingCount}/5
                     </span>
                     <NewFeatureBadge featureId="product-image-ai" />
                   </div>
@@ -296,6 +304,28 @@ export function ProductMediaFields({
                       "remove-background",
                     );
 
+                    // Nothing to view, crop or enhance: removing it is the way out,
+                    // so the button does not wait for a hover.
+                    if (missingImages.has(preview)) {
+                      return (
+                        <ProductImageSortableItem key={preview} preview={preview} index={index}>
+                          <div className="flex size-full flex-col items-center justify-center gap-s p-s text-center text-muted-foreground">
+                            <ImageOff className="size-4" />
+                            <span className="text-body-s font-medium">{t("imageMissing")}</span>
+                          </div>
+                          <div data-no-image-drag className="absolute top-1.5 right-1.5 z-10">
+                            <TileActionButton
+                              label={t("removeImage")}
+                              onClick={() => removeImage(index)}
+                              className="hover:text-destructive"
+                            >
+                              <X className="size-3" />
+                            </TileActionButton>
+                          </div>
+                        </ProductImageSortableItem>
+                      );
+                    }
+
                     return (
                       <ProductImageSortableItem key={preview} preview={preview} index={index}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -303,11 +333,14 @@ export function ProductMediaFields({
                           ref={(node) => {
                             if (node) thumbnailsRef.current.set(preview, node);
                             else thumbnailsRef.current.delete(preview);
+                            // It can fail before React attaches `onError`.
+                            if (node?.complete && node.naturalWidth === 0) markMissing(preview);
                           }}
                           src={preview}
                           alt={`Product image ${index + 1}`}
                           className="h-full w-full object-cover"
                           onLoad={(event) => rememberAspectRatio(preview, event.currentTarget)}
+                          onError={() => markMissing(preview)}
                         />
                         <button
                           type="button"
@@ -514,6 +547,14 @@ export function ProductMediaFields({
 
               {!showPhotosLabel && batchImageActions}
 
+              {missingCount > 0 && (
+                <Alert variant="warning">
+                  <TriangleAlert />
+                  <AlertTitle>{t("imageMissingTitle", { count: missingCount })}</AlertTitle>
+                  <AlertDescription>{t("imageMissingDescription")}</AlertDescription>
+                </Alert>
+              )}
+
               <ProductImageCreditsAlert credits={imageEnhance.credits} />
 
               {!showPhotosLabel && (
@@ -593,16 +634,22 @@ export function ProductMediaFields({
                 onReportOpenChange={setIsReportDialogOpen}
               />
             )}
-            renderItem={({ item, index }) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={item}
-                alt={`Product image ${index + 1}`}
-                draggable={false}
-                onLoad={(event) => rememberAspectRatio(item, event.currentTarget)}
-                className="h-full w-full object-contain"
-              />
-            )}
+            renderItem={({ item, index }) =>
+              missingImages.has(item) ? (
+                <div className="flex size-full items-center justify-center bg-muted text-muted-foreground">
+                  <ImageOff className="size-8" />
+                </div>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={item}
+                  alt={`Product image ${index + 1}`}
+                  draggable={false}
+                  onLoad={(event) => rememberAspectRatio(item, event.currentTarget)}
+                  className="h-full w-full object-contain"
+                />
+              )
+            }
           />
         )}
 

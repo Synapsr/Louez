@@ -11,6 +11,7 @@ import { MediaLightbox } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
+import { useMissingImages } from "@/hooks/use-missing-images";
 import { canOptimizeImage } from "@/lib/storage/image-optimizer";
 
 const IMAGE_ASPECT_RATIO = 4 / 3;
@@ -45,12 +46,15 @@ export const ProductGallery = ({
   const t = useTranslations("storefront.product");
   const tCommon = useTranslations("common");
 
+  const { missingImages, markMissing } = useMissingImages();
   const items = useMemo<GalleryItem[]>(
     () => [
-      ...images.map((src): GalleryItem => ({ kind: "image", src })),
+      ...images
+        .filter((src) => !missingImages.has(src))
+        .map((src): GalleryItem => ({ kind: "image", src })),
       ...(videoUrl ? [{ kind: "video", src: videoUrl } as const] : []),
     ],
-    [images, videoUrl],
+    [images, missingImages, videoUrl],
   );
 
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -152,6 +156,7 @@ export const ProductGallery = ({
                   inset={false}
                   className="object-cover"
                   containerClassName="w-full rounded-none"
+                  onError={() => markMissing(item.src)}
                 />
               ) : (
                 <span className="relative block aspect-4/3 w-full bg-muted">

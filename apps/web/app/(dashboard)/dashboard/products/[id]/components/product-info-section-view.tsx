@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { useTranslations } from "next-intl";
-import { FileText, Package } from "lucide-react";
+import { FileText } from "lucide-react";
 
 import { Badge, Card, CardContent, CardHeader, CardTitle, Separator } from "@louez/ui";
 import {
@@ -15,7 +15,6 @@ import {
 import type { PricingKind, ProductPromotion } from "@louez/types";
 
 import { ProductImage } from "@/components/product/product-image";
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { formatDate } from "@/lib/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { usePeriodLabel } from "@/hooks/use-period-label";
@@ -246,15 +245,11 @@ export const ProductInfoSectionView = ({
         </div>
 
         {/* Image gallery */}
-        {product.images && product.images.length > 0 && (
+        {product.images && (
           <>
-            <Separator />
+            {product.images.length > 0 && <Separator />}
             <ProductImageGallery images={product.images} readOnly={readOnly} />
           </>
-        )}
-
-        {product.images?.length === 0 && (
-          <DashboardEmptyState icon={Package} description={t("noImages")} className="py-xxl" />
         )}
       </CardContent>
     </Card>
