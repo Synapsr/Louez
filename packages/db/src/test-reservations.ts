@@ -12,7 +12,8 @@ import { customers, reservations } from "./schema";
  *   back no consumable (`mutateReservationStock`);
  * - is never billed: no `billableAt`, no fee effect, no billing mark, no snapshot;
  * - stays out of every count, export, calendar, reminder, public API and MCP read;
- * - sends nothing to anyone but the owner who made it, and no SMS.
+ * - sends nothing to anyone but the owner who made it, and no SMS; the platform's
+ *   Discord webhook alone hears of it, its lines tagged `[TEST]`.
  *
  * Every place that leaves test reservations out uses one of the helpers below,
  * so the whole feature is found, and removed, by searching for `TestReservation`

@@ -9,7 +9,8 @@ import type { TestEmailMark } from "./email-mark";
  * - `real`: no reservation, or an ordinary one; sent as it is;
  * - `missing`: the reservation is gone (only a test reservation is ever deleted,
  *   by its purge); nothing is sent;
- * - `test`: e-mails only, marked, to the member who started the test.
+ * - `test`: e-mails, marked, to the member who started the test, and the
+ *   platform's Discord notice (lib/discord/platform-notifications.ts tags it).
  */
 export type ReservationMessagePolicy =
   | { kind: "real" }
@@ -20,7 +21,7 @@ export type ReservationMessagePolicy =
 export interface DispatchPlan {
   /** Whether anything goes out at all. */
   send: boolean;
-  /** Only the e-mail: no SMS, push, Discord or platform notice. */
+  /** Only the e-mail: no SMS, push or store Discord message. */
   emailOnly: boolean;
   /** The test mark and recipient of its e-mails, or null to send them as they are. */
   mark: TestEmailMark | null;
@@ -92,28 +93,37 @@ export function planOutboxRow(
       return { send: false, reason: "the reservation is gone" };
     case "test":
       return isWithheldForTestReservation(type, payload)
-        ? { send: false, reason: "a test reservation sends e-mails only" }
+        ? {
+            send: false,
+            reason: "a test reservation sends e-mails and the platform's Discord notice only",
+          }
         : { send: true, mark: policy.mark };
   }
 }
 
-/** Outbox rows a test reservation never sends: platform notices and analytics. */
+/** Outbox rows a test reservation never sends: analytics events. */
 const NEVER_SENT_FOR_TEST: ReadonlySet<string> = new Set([
-  "reservation.platformNotification",
-  "reservation.createdPlatformNotification",
   "reservation.statusAnalytics",
   "reservation.notesAnalytics",
 ]);
 
+/** The platform's notices of a reservation: their Discord line alone goes out for a test one. */
+const PLATFORM_NOTICES: ReadonlySet<string> = new Set([
+  "reservation.platformNotification",
+  "reservation.createdPlatformNotification",
+]);
+
 /**
- * Whether a test reservation's outbox row stays unsent: a platform notice, an
- * analytics event, an SMS (its credit included), or any channel but e-mail (the
- * customer's SMS, the store's SMS, push and Discord).
+ * Whether a test reservation's outbox row stays unsent: an analytics event, an SMS
+ * (its credit included), a platform notice on any channel but the platform's
+ * Discord (fromHello), or any other row on any channel but e-mail (the customer's
+ * SMS, the store's SMS, push and Discord).
  */
 export function isWithheldForTestReservation(type: string, payload: unknown): boolean {
   if (NEVER_SENT_FOR_TEST.has(type) || type.startsWith("sms.")) return true;
   const channel =
     typeof payload === "object" && payload !== null ? Reflect.get(payload, "channel") : undefined;
+  if (PLATFORM_NOTICES.has(type)) return channel !== "discord";
   return typeof channel === "string" && channel !== "email";
 }
 

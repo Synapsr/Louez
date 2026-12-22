@@ -20,6 +20,10 @@ import { normalizeCurrency } from "@louez/utils";
 
 import { runReservationEffects } from "@/lib/billing/reservation-effects";
 import { withNamedLock } from "@/lib/billing-sync/locks";
+import {
+  notifyPaymentReceived,
+  notifyReservationConfirmed,
+} from "@/lib/discord/platform-notifications";
 import { log } from "@/lib/evlog";
 import { tryGenerateInvoiceForPayment } from "@/lib/invoicing/service";
 import { getCheckoutChargeAmount } from "@/lib/reservations/build-stripe-line-items";
@@ -89,6 +93,11 @@ export const simulatedPaymentLockName = (reservationId: string): string =>
  * 4. the confirmation as paid, of a pending reservation only (no deposit is taken);
  * 5. its messages, sent by the call that confirmed it alone.
  *
+ * The platform's Discord hears of a test reservation's payment once, from the call
+ * that wrote it, and of its confirmation from the call that confirmed it, both
+ * tagged `[TEST]` (lib/discord/platform-notifications.ts). A demo store's booking
+ * stays silent.
+ *
  * Never a Stripe call, a fee, a referral or marketplace effect, or an invoice (the
  * invoicing service refuses a test reservation, and attaches its watermarked
  * contract where the store would attach documents).
@@ -117,11 +126,23 @@ async function simulateUnderLock(
 ): Promise<SimulatedPaymentResult> {
   const paidAt = toWholeSeconds(new Date());
 
-  type Claim = { paymentId: string } | { error: "not_found" | "not_pending" };
+  /** The payment row; `written` when this call wrote it, with what the platform is told. */
+  type Claim =
+    | {
+        paymentId: string;
+        written: {
+          store: { id: string; name: string; slug: string };
+          number: string;
+          amount: number;
+          currency: string;
+        } | null;
+      }
+    | { error: "not_found" | "not_pending" };
   const claim = await lockedDb.transaction(async (tx): Promise<Claim> => {
     const [locked] = await tx
       .select({
         isTest: reservations.isTest,
+        number: reservations.number,
         status: reservations.status,
         totalAmount: reservations.totalAmount,
         currency: reservations.currency,
@@ -145,12 +166,12 @@ async function simulateUnderLock(
         ),
       )
       .limit(1);
-    if (existing) return { paymentId: existing.id };
+    if (existing) return { paymentId: existing.id, written: null };
     if (locked.status !== "pending") return { error: "not_pending" };
 
     const store = await tx.query.stores.findFirst({
       where: (stores, { eq: equals }) => equals(stores.id, input.storeId),
-      columns: { settings: true },
+      columns: { id: true, name: true, slug: true, settings: true },
     });
     const { amount, currency } = simulatedPaymentAmount({
       totalAmount: locked.totalAmount,
@@ -180,9 +201,28 @@ async function simulateUnderLock(
       metadata: { amount, currency, method: "other", type: "rental", simulated: true },
       createdAt: paidAt,
     });
-    return { paymentId };
+    return {
+      paymentId,
+      // A demo store's booking is no business to report (lib/demo).
+      written:
+        locked.isTest && store
+          ? {
+              store: { id: store.id, name: store.name, slug: store.slug },
+              number: locked.number,
+              amount,
+              currency,
+            }
+          : null,
+    };
   });
   if (!("paymentId" in claim)) return { ok: false, error: claim.error };
+
+  if (claim.written) {
+    const { store, number, amount, currency } = claim.written;
+    notifyPaymentReceived(store, number, amount, currency, claim.paymentId, {
+      isTest: true,
+    }).catch(() => {});
+  }
 
   await lockedDb.transaction((tx) =>
     validateReservationContract(tx, input.reservationId, input.storeId, "payment"),
@@ -223,7 +263,15 @@ async function simulateUnderLock(
 
   if (confirmed) {
     const reservation = await loadReservationForCompletion(input.reservationId);
-    if (reservation) await sendPaidConfirmationMessages(reservation);
+    if (reservation) {
+      await sendPaidConfirmationMessages(reservation);
+      const { store } = reservation;
+      notifyReservationConfirmed(
+        { id: store.id, name: store.name, slug: store.slug },
+        reservation.number,
+        { isTest: reservation.isTest },
+      ).catch(() => {});
+    }
   }
   return { ok: true, confirmed };
 }

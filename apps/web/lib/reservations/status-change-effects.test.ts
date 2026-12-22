@@ -80,6 +80,10 @@ describe("reservation effect senders", () => {
   let failWith: Error | null = null;
   let emailConfigured = true;
   let smsConfigured = true;
+  /** The reservations whose `is_test` reads true when a row goes out. */
+  let testReservations = new Set<string>();
+  /** The reservations whose row is gone (purged) when a row goes out. */
+  let goneReservations = new Set<string>();
 
   const context: EffectSendContext = {
     effectId: "effect_test",
@@ -129,6 +133,11 @@ describe("reservation effect senders", () => {
     captureReservationActionSucceededOrThrow: async (event) => {
       calls.push(["captureReservationActionSucceededOrThrow", [event]]);
     },
+    readReservationIsTest: async (reservationId) => {
+      calls.push(["readReservationIsTest", [reservationId]]);
+      if (goneReservations.has(reservationId)) return null;
+      return testReservations.has(reservationId);
+    },
   };
 
   let senders: ReturnType<typeof import("./status-change-effects").createReservationEffectSenders>;
@@ -144,6 +153,8 @@ describe("reservation effect senders", () => {
     failWith = null;
     emailConfigured = true;
     smsConfigured = true;
+    testReservations = new Set();
+    goneReservations = new Set();
   });
 
   const argsOf = (name: string) => calls.find(([called]) => called === name)?.[1] ?? [];
@@ -415,6 +426,54 @@ describe("reservation effect senders", () => {
     assert.deepEqual(outcome, { skipped: "the store turned it off" });
   });
 
+  test("the platform's notification reads whether its reservation is a test when it goes out", async () => {
+    const payload = {
+      channel: "discord" as const,
+      kind: "confirmed" as const,
+      store: { id: "store", name: "Kayaks", slug: "kayaks" },
+      number: "2030-0001",
+      totalAmount: "70.00",
+      currency: "EUR",
+    };
+    const rowOf = (reservationId: string): EffectSendContext => ({
+      ...context,
+      row: { storeId: "store", reservationId, customerId: null },
+    });
+    const sentFlags = () =>
+      calls
+        .filter(([name]) => name === "sendPlatformReservationStatus")
+        .map(([, args]) => (args[2] as { isTest?: boolean }).isTest);
+
+    // The payload carries no flag: the reservation's own, read now, counts.
+    testReservations = new Set(["res_test"]);
+    await senders["reservation.platformNotification"](payload, rowOf("res_test"));
+    await senders["reservation.platformNotification"](payload, rowOf("res_real"));
+    assert.deepEqual(sentFlags(), [true, false]);
+    assert.deepEqual(
+      calls.filter(([name]) => name === "readReservationIsTest").map(([, args]) => args[0]),
+      ["res_test", "res_real"],
+    );
+    assert.equal(claimChecks, 2);
+  });
+
+  test("the platform's notification of a reservation gone since is skipped, never sent untagged", async () => {
+    goneReservations = new Set(["res_purged"]);
+    const outcome = await senders["reservation.platformNotification"](
+      {
+        channel: "discord",
+        kind: "cancelled",
+        store: { id: "store", name: "Kayaks", slug: "kayaks" },
+        number: "2030-0001",
+        totalAmount: "70.00",
+        currency: "EUR",
+      },
+      { ...context, row: { storeId: "store", reservationId: "res_purged", customerId: null } },
+    );
+    assert.deepEqual(outcome, { skipped: "reservation_gone: the reservation is gone" });
+    assert.deepEqual(argsOf("sendPlatformReservationStatus"), []);
+    assert.equal(claimChecks, 0, "nothing claimed for a row that sends nothing");
+  });
+
   test("the platform's notification and the analytics event", async () => {
     await senders["reservation.platformNotification"](
       {
@@ -435,8 +494,11 @@ describe("reservation effect senders", () => {
         number: "2030-0001",
         totalAmount: 70,
         currency: "EUR",
+        isTest: false,
       },
     ]);
+    // A row of no reservation reads no flag.
+    assert.deepEqual(argsOf("readReservationIsTest"), []);
 
     await senders["reservation.statusAnalytics"](
       {

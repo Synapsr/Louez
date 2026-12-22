@@ -399,6 +399,7 @@ const runCheckoutPaymentCompletion = async ({
       totalAmount,
       currency,
       paymentClaim.paymentId,
+      { isTest: reservation.isTest },
     ).catch(() => {});
   }
 
@@ -481,7 +482,9 @@ const runCheckoutPaymentCompletion = async ({
 
     await sendPaidConfirmationMessages(reservation);
 
-    notifyReservationConfirmed(toStoreInfo(store), reservation.number).catch(() => {});
+    notifyReservationConfirmed(toStoreInfo(store), reservation.number, {
+      isTest: reservation.isTest,
+    }).catch(() => {});
 
     try {
       await markReservationForCalendarSync(store.id, reservationId);

@@ -772,9 +772,29 @@ describe(
               number: "2030-0002",
               totalAmount: 70,
               currency: "GBP",
+              isTest: false,
             },
           },
         ]);
+      });
+
+      test("of a test reservation says so, read from the reservation when it goes out", async () => {
+        await louezDb.db
+          .update(louezDb.reservations)
+          .set({ isTest: true })
+          .where(eq(louezDb.reservations.id, CONFIRMED));
+        try {
+          assert.equal((await dispatchOne(created())).status, "sent");
+        } finally {
+          await louezDb.db
+            .update(louezDb.reservations)
+            .set({ isTest: false })
+            .where(eq(louezDb.reservations.id, CONFIRMED));
+        }
+        assert.equal(platform.length, 1);
+        const [notice] = platform;
+        assert.ok(notice);
+        assert.equal((notice.reservation as { isTest?: boolean }).isTest, true);
       });
 
       test("a failed post is retried, then delivered once", async () => {

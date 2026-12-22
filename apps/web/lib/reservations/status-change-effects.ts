@@ -6,7 +6,7 @@ import type {
   EffectSendContext,
   EffectSendOutcome,
 } from "@louez/api/platform/effects";
-import { db, stores } from "@louez/db";
+import { db, reservations, stores } from "@louez/db";
 import { isEmailConfigured } from "@louez/email";
 
 import { sendPlatformReservationStatus } from "@/lib/discord/platform-notifications";
@@ -52,6 +52,7 @@ export interface ReservationEffectDeps {
   sendStoreNotificationChannel: typeof sendStoreNotificationChannel;
   sendPlatformReservationStatus: typeof sendPlatformReservationStatus;
   captureReservationActionSucceededOrThrow: typeof captureReservationActionSucceededOrThrow;
+  readReservationIsTest: typeof readReservationIsTest;
 }
 
 /**
@@ -74,6 +75,19 @@ async function loadStoreRouting(storeId: string) {
   });
 }
 
+/**
+ * Whether the reservation is a test one (packages/db test-reservations.ts), read
+ * when its row goes out; null when it is gone (a test reservation's purge).
+ */
+async function readReservationIsTest(reservationId: string): Promise<boolean | null> {
+  const [row] = await db
+    .select({ isTest: reservations.isTest })
+    .from(reservations)
+    .where(eq(reservations.id, reservationId))
+    .limit(1);
+  return row ? row.isTest : null;
+}
+
 const defaultDeps: ReservationEffectDeps = {
   isEmailConfigured,
   isSmsConfigured,
@@ -83,6 +97,7 @@ const defaultDeps: ReservationEffectDeps = {
   sendStoreNotificationChannel,
   sendPlatformReservationStatus,
   captureReservationActionSucceededOrThrow,
+  readReservationIsTest,
 };
 
 /**
@@ -224,8 +239,18 @@ export function createReservationEffectSenders(
       async (
         payload: Payload<"reservation.platformNotification">,
         context: EffectSendContext,
-      ): Outcome =>
-        deps.sendPlatformReservationStatus(
+      ): Outcome => {
+        // Read when the row goes out, never frozen in its payload: a row queued
+        // before the rule follows it too (lib/test-reservations/message-policy.ts).
+        // A reservation purged since is no longer known to be a test one: nothing
+        // goes out, so its line is never sent untagged.
+        let isTest = false;
+        if (context.row.reservationId) {
+          const read = await deps.readReservationIsTest(context.row.reservationId);
+          if (read === null) return { skipped: "reservation_gone: the reservation is gone" };
+          isTest = read;
+        }
+        return deps.sendPlatformReservationStatus(
           payload.channel,
           payload.kind,
           {
@@ -233,9 +258,11 @@ export function createReservationEffectSenders(
             number: payload.number,
             totalAmount: parseFloat(payload.totalAmount),
             currency: payload.currency ?? undefined,
+            isTest,
           },
           () => context.assertClaim(),
-        ),
+        );
+      },
     ),
     "reservation.statusAnalytics": guarded(
       async (

@@ -4402,16 +4402,15 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
     method: data.method,
   });
 
-  // Platform admin notification; none for a test reservation (lib/test-reservations).
-  if (!reservation.isTest) {
-    notifyPaymentReceived(
-      { id: store.id, name: store.name, slug: store.slug },
-      reservation.number,
-      amount,
-      reservationCurrency(reservation.currency, store.settings),
-      paymentId,
-    ).catch(() => {});
-  }
+  // Platform admin notification, tagged for a test reservation (lib/test-reservations).
+  notifyPaymentReceived(
+    { id: store.id, name: store.name, slug: store.slug },
+    reservation.number,
+    amount,
+    reservationCurrency(reservation.currency, store.settings),
+    paymentId,
+    { isTest: reservation.isTest },
+  ).catch(() => {});
 
   revalidatePath("/dashboard/reservations");
   revalidatePath(`/dashboard/reservations/${reservationId}`);
