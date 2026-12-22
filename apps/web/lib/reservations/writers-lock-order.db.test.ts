@@ -50,9 +50,9 @@ const END = new Date("2030-06-03T09:00:00.000Z");
 /** The extension's new end, as the customer's form sends it, in the store's zone (UTC). */
 const EXTENDED_END = "2030-06-04T09:00";
 
-// What the product page's actions and the extension's effects call besides the
-// database: the session, the page cache, the contract, the invoice, the
-// calendar and the e-mails, which a test has no runtime for.
+// What the extension's effects call besides the database: the page cache, the
+// contract, the invoice, the calendar and the e-mails, which a test has no
+// runtime for.
 const STUBS: Record<string, string> = {
   "next/cache": "export function revalidatePath() {}\n",
   "@/lib/auth": "export async function auth() { return null; }\n",
@@ -63,10 +63,7 @@ const STUBS: Record<string, string> = {
   "@/lib/integrations/calendar/sync": "export async function markReservationForCalendarSync() {}\n",
   "@/lib/email/send": "export async function sendReservationModifiedEmail() {}\n",
 };
-const STUBBED_PARENTS = [
-  "/dashboard/products/[id]/actions.ts",
-  "/lib/reservations/extension-service.ts",
-];
+const STUBBED_PARENTS = ["/lib/reservations/extension-service.ts"];
 const STUB_SCHEME = "louez-writer-lock-order-test:";
 Reflect.get(
   nodeModule,
@@ -97,7 +94,7 @@ describe(
     let database: TestDatabase;
     let louezDb: typeof import("@louez/db");
     let assignment: typeof import("@/app/(dashboard)/dashboard/reservations/actions");
-    let move: typeof import("@/app/(dashboard)/dashboard/products/[id]/actions");
+    let move: typeof import("@louez/api/services/reservation-unit-move");
     let extension: typeof import("@/lib/reservations/extension-service");
     let statusChange: typeof import("@louez/api/services/reservation-status");
     let dateChange: typeof import("@louez/api/services/reservation-dates");
@@ -107,13 +104,13 @@ describe(
       database = await createTestDatabase("writer_lock_order");
       louezDb = await import("@louez/db");
       assignment = await import("@/app/(dashboard)/dashboard/reservations/actions");
-      move = await import("@/app/(dashboard)/dashboard/products/[id]/actions");
       extension = await import("@/lib/reservations/extension-service");
       // packages/api is ES modules: its services need the CommonJS packages'
       // names by hand. Loaded last, as the mocks change how later modules load.
       await import("@louez/mcp/testing/cjs-named-exports");
       statusChange = await import("@louez/api/services/reservation-status");
       dateChange = await import("@louez/api/services/reservation-dates");
+      move = await import("@louez/api/services/reservation-unit-move");
 
       await louezDb.db.insert(louezDb.stores).values({
         id: STORE,
@@ -374,11 +371,14 @@ describe(
       {
         writer: "the move to another unit",
         run: ({ itemId, product }) =>
-          move.reassignReservationItemUnit({
-            reservationItemId: itemId,
-            fromUnitId: product.units[0] ?? "",
-            toUnitId: product.units[2] ?? "",
-          }),
+          move.reassignReservationItemUnit(
+            { store: { id: STORE, settings: SETTINGS }, actorUserId: "user_writer_locks" },
+            {
+              reservationItemId: itemId,
+              fromUnitId: product.units[0] ?? "",
+              toUnitId: product.units[2] ?? "",
+            },
+          ),
         wrote: async ({ itemId, product }) =>
           JSON.stringify(await heldUnits(itemId)) === JSON.stringify([product.units[2]]),
         refusedAfterCancellation: null,
@@ -414,13 +414,15 @@ describe(
     ];
 
     /**
-     * The answer of a writer that went through: the actions answer success,
-     * the extension its status, the date change that it changed the dates.
+     * The answer of a writer that went through: the assignment answers success,
+     * the move the product it touched, the extension its status, the date change
+     * that it changed the dates.
      */
     const succeeded = (answer: unknown) =>
       typeof answer === "object" &&
       answer !== null &&
       (("success" in answer && answer.success === true) ||
+        "productId" in answer ||
         ("status" in answer && answer.status === "confirmed") ||
         ("changed" in answer && answer.changed === true));
 

@@ -12,7 +12,19 @@ import type { AiContentOrigin } from "../contracts/ai-content-reports";
 import type { BillingStatus, PlanOfferView } from "../contracts/billing";
 import type { Transport } from "./actor";
 import type { ReportServerError } from "./error-reporting";
+import type { IntegrationRequestsPort } from "./ports/integration-requests";
+import type { InvoicesPort, PurchaseInvoicesPort } from "./ports/invoices";
+import type { SmsTopupPort } from "./ports/sms-topup";
+import type { AccountPort } from "./ports/account";
+import type { AiPort } from "./ports/ai";
+import type { BillingSettingsPort } from "./ports/billing-settings";
 import type { RefusalLogEvent } from "./refusal-log";
+import type { MarketplacePort } from "./ports/marketplace";
+import type { OwnerNotificationsPort } from "./ports/owner-notifications";
+import type { PlatformAdminSettingsPort } from "./ports/platform-admin-settings";
+import type { ReviewBoosterPort } from "./ports/review-booster";
+import type { StripeAccountPort } from "./ports/stripe-account";
+import type { SubscriptionsPort } from "./ports/subscriptions";
 
 /**
  * What the agent-ready API takes from the app that serves it: only what is
@@ -85,8 +97,14 @@ export interface ApiPorts {
    * Absent where no procedure needs it.
    */
   stripeConnect?: () => StripeConnectClient | null;
+  /** The dashboard's way back from Stripe Connect. Absent where no procedure needs it. */
+  stripeAccount?: StripeAccountPort;
   /** Louez's billing of the store, owned by the app and the billing service. */
   billing?: BillingPort;
+  /** The changes the billing settings make. Absent where no procedure needs it. */
+  billingSettings?: BillingSettingsPort;
+  /** The store's Louez plan, bought and changed. Absent where no procedure needs it. */
+  subscriptions?: SubscriptionsPort;
   /**
    * The store's deposit holds (apps/web lib/reservations/deposit-hold.ts): its Stripe
    * calls and its one writer, until the deposit hold moves into the package. Absent
@@ -117,6 +135,25 @@ export interface ApiPorts {
    * where no procedure needs it: no seat limit, and e-mail counted as sent.
    */
   team?: TeamPort;
+  /** What the signed-in user changes on their account. Absent where no procedure needs it. */
+  account?: AccountPort;
+  /** The store's AI features: settings, credits, the voice agent's number. Absent as above. */
+  ai?: AiPort;
+  /** The store's own Discord channel and phone. Absent where no procedure needs it. */
+  ownerNotifications?: OwnerNotificationsPort;
+  /** The Review Booster's plan and Google Places. Absent where no procedure needs it. */
+  reviewBooster?: ReviewBoosterPort;
+  /** The marketplace's directory and launch offer. Absent where no procedure needs it. */
+  marketplace?: MarketplacePort;
+  /** What platform staff set on a store's billing. Absent where no procedure needs it. */
+  platformAdminSettings?: PlatformAdminSettingsPort;
+  /** The invoices the store issues, and the ones it receives. Absent where no procedure needs them. */
+  invoices?: InvoicesPort;
+  purchaseInvoices?: PurchaseInvoicesPort;
+  /** The message a store sends the Louez team for an integration it lacks. */
+  integrationRequests?: IntegrationRequestsPort;
+  /** Louez's sale of SMS credits, through Stripe. */
+  smsTopup?: SmsTopupPort;
   /**
    * Whether this instance can send e-mail (SMTP configured): a write that
    * promises the customer an e-mail refuses it without. Absent: it can.
@@ -804,7 +841,14 @@ export type SettingsSection =
   | "businessHours"
   | "delivery"
   | "locations"
-  | "taxes";
+  | "taxes"
+  | "inspections"
+  | "promoCodes"
+  | "notifications"
+  | "reviewBooster"
+  | "reviewBoosterTemplate"
+  | "marketplace"
+  | "invoicing";
 
 /** What a committed write did, for `afterCommit`. */
 export type ApiEvent =
@@ -851,12 +895,42 @@ export type ApiEvent =
       warningCount: number;
       notifyCustomer: boolean;
     }
+  /** The store turned down a customer's return-date request: its pages, and the customer's account. */
+  | { type: "reservation.dateChangeRejected"; store: ApiEventStore; reservationId: string }
+  /** A line moved to another unit: the product's pages, and the reservation's. */
+  | {
+      type: "reservation.unitReassigned";
+      store: ApiEventStore;
+      reservationId: string;
+      productId: string;
+    }
   /** A customer added from the dashboard: the customers list, and the platform's notice. */
   | { type: "customer.created"; store: ApiEventStore }
   /** A customer's record, notes or deletion: the list and their page. */
   | { type: "customer.changed"; store: ApiEventStore; customerId: string }
+  /** An inspection created, completed or signed: the reservation's page, and the analytics event. */
+  | {
+      type: "inspection.changed";
+      store: ApiEventStore;
+      reservationId: string;
+      inspectionType: "departure" | "return";
+      step: "created" | "completed" | "signed";
+      /** Facts about the inspection, for analytics. */
+      facts: Record<string, string | number | boolean | null>;
+    }
   /** A section of the store settings changed: its pages are revalidated. */
   | { type: "store.settingsUpdated"; store: ApiEventStore; section: SettingsSection }
+  /** The store's Stripe account, or its move to one of its own: the payment settings and the home. */
+  | { type: "store.stripeAccountChanged"; store: ApiEventStore }
+  /** A member's step of that move: the same pages, and the analytics event. */
+  | {
+      type: "store.stripeMigrationStep";
+      store: ApiEventStore;
+      userId: string;
+      step: "started" | "resumed" | "canceled" | "prompt_dismissed";
+      /** Where the move was offered. */
+      surface?: string;
+    }
   /** The online store's sections or look changed; `themeChanged`: its cached theme colour is stale. */
   | { type: "store.storefrontUpdated"; store: ApiEventStore; themeChanged: boolean }
   /** The store's legal profile was saved: its invoicing page, and the PDP's VAT regime. */
@@ -914,6 +988,8 @@ export interface StoragePort {
    * object gives its first `maxBytes`); null when there is none.
    */
   read: (key: string, maxBytes: number) => Promise<Uint8Array | null>;
+  /** The URL the app stores for an object, from its key alone. */
+  url: (key: string) => Promise<string>;
   /** Makes a stored object publicly readable; returns its public URL. */
   publish: (key: string) => Promise<string>;
   /** One page of the objects whose key starts with `prefix`, with when each was written. */

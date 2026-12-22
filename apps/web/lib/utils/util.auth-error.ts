@@ -1,3 +1,5 @@
+import { apiErrorCode, apiErrorDetails } from "@/lib/orpc/errors";
+
 export function mapAuthErrorCodeToMessageKey(code: string | null | undefined): string | null {
   if (!code) {
     return null;
@@ -121,4 +123,14 @@ export function createAuthMutationError(authCode: string | null): AuthMutationEr
 
 export function getMutationAuthCode(error: unknown): string | null {
   return getStringProperty(error, "authCode");
+}
+
+/**
+ * The Better Auth code of a refused password procedure (`accountErrors.passwordRefused`,
+ * packages/api contracts/account.ts), for `resolveAuthErrorMessage`. A session
+ * that ended since reads as Better Auth's own refusal of it.
+ */
+export function getPasswordErrorCode(error: unknown): string | null {
+  if (apiErrorCode(error) === "UNAUTHENTICATED") return "UNAUTHORIZED";
+  return getStringProperty(apiErrorDetails(error), "authCode");
 }

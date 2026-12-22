@@ -33,6 +33,7 @@ import {
   Switch,
   toastManager,
 } from "@louez/ui";
+import type { GooglePlace } from "@louez/api/contracts/review-booster";
 import { ExternalLinkIcon, StarIcon, StoreIcon } from "@louez/ui/icons";
 import type { CustomerNotificationTemplate, ReviewBoosterSettings, StoreTheme } from "@louez/types";
 import { defaultReviewBoosterSettings } from "@louez/validations";
@@ -47,8 +48,9 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 import { FeatureBanner } from "@/components/dashboard/shared/feature-intro/feature-banner";
 import type { EmailLocale } from "@/lib/email/i18n";
 
-import { updateReviewBoosterSettings, updateReviewBoosterTemplate } from "./actions";
-import { type GooglePlace, GooglePlaceSearch } from "./google-place-search";
+import { reviewBoosterMutations } from "@/lib/queries/review-booster.queries";
+
+import { GooglePlaceSearch } from "./google-place-search";
 import { PurchaseEntry } from "@/components/native/purchase-entry";
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
@@ -117,11 +119,9 @@ export function ReviewBoosterForm({
   const [unlinkConfirmOpen, setUnlinkConfirmOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
 
+  const saveTemplateMutation = useMutation(reviewBoosterMutations.updateTemplate());
   const saveMutation = useMutation({
-    mutationFn: async (next: ReviewBoosterSettings) => {
-      const result = await updateReviewBoosterSettings(next);
-      if (result.error) throw new Error(result.error);
-    },
+    ...reviewBoosterMutations.updateSettings(),
     onSuccess: () => {
       toastManager.add({ title: t("saved"), type: "success" });
       router.refresh();
@@ -163,12 +163,13 @@ export function ReviewBoosterForm({
   };
 
   const handleSaveTemplate = async (next: CustomerNotificationTemplate) => {
-    const result = await updateReviewBoosterTemplate(next);
-    if (result.error) {
-      toastManager.add({ title: t("error"), type: "error" });
-    } else {
+    try {
+      await saveTemplateMutation.mutateAsync(next);
       setTemplate(next);
       toastManager.add({ title: t("templateSaved"), type: "success" });
+      router.refresh();
+    } catch {
+      toastManager.add({ title: t("error"), type: "error" });
     }
     setTemplateOpen(false);
   };

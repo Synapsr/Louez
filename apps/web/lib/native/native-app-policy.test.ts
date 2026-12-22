@@ -30,6 +30,6 @@ test("the API knows the app by the same user agent and cookie as the contract", 
   }
 });
 
-test("the API's refusal and the server actions' say the same message", () => {
+test("the API's refusal carries the message the dashboard translates", () => {
   assert.equal(nativeAppPurchaseRefusal().message, NATIVE_PURCHASE_REFUSED_ERROR);
 });

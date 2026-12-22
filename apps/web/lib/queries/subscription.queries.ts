@@ -1,13 +1,8 @@
-import { queryOptions, skipToken } from "@tanstack/react-query";
+import { skipToken } from "@tanstack/react-query";
 
-import { previewPlanChange } from "@/app/(dashboard)/dashboard/subscription/actions";
-import type { Currency } from "@/lib/plans.shared";
+import type { PlanChange } from "@louez/api/contracts/subscriptions";
 
-type PlanChangeInput = {
-  planSlug: string;
-  interval: "monthly" | "yearly";
-  currency: Currency;
-};
+import { orpc } from "@/lib/orpc/react";
 
 export const subscriptionQueries = {
   /**
@@ -15,13 +10,24 @@ export const subscriptionQueries = {
    * closed): the prorated amount moves with the clock, and a failed preview is shown,
    * not retried.
    */
-  planChangePreview: (input: PlanChangeInput | null) =>
-    queryOptions({
-      queryKey: ["dashboard", "subscription", "plan-change-preview", input] as const,
-      queryFn: input ? () => previewPlanChange(input) : skipToken,
+  planChangePreview: (input: PlanChange | null) =>
+    orpc.dashboard.subscriptions.previewPlanChange.queryOptions({
+      input: input ?? skipToken,
       staleTime: 0,
       gcTime: 0,
       retry: false,
       refetchOnWindowFocus: false,
     }),
+};
+
+/** The store's Louez plan, bought, changed and ended from the plan pages. */
+export const subscriptionMutations = {
+  createCheckout: () => orpc.dashboard.subscriptions.createCheckout.mutationOptions(),
+  changePlan: () => orpc.dashboard.subscriptions.changePlan.mutationOptions(),
+  keepCurrentPlan: () => orpc.dashboard.subscriptions.keepCurrentPlan.mutationOptions(),
+  openCustomerPortal: () => orpc.dashboard.subscriptions.openCustomerPortal.mutationOptions(),
+  openBillingPortal: () => orpc.dashboard.subscriptions.openBillingPortal.mutationOptions(),
+  cancel: () => orpc.dashboard.subscriptions.cancel.mutationOptions(),
+  switchToPayAsYouGo: () => orpc.dashboard.subscriptions.switchToPayAsYouGo.mutationOptions(),
+  reactivate: () => orpc.dashboard.subscriptions.reactivate.mutationOptions(),
 };

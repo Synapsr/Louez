@@ -38,7 +38,7 @@ import {
   sendReservationModificationEmail,
   updateReservation,
 } from "@/app/(dashboard)/dashboard/reservations/actions";
-import { getReferralRewardSummary } from "@/app/(dashboard)/dashboard/referrals/actions";
+import { getReferralRewardSummary } from "@/app/(dashboard)/dashboard/referrals/queries";
 import {
   connectTulipApiKeyAction,
   createTulipProductAction,

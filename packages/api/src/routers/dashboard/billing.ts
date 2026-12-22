@@ -5,9 +5,13 @@ import {
   getBillingStatusInput,
   getPlanOfferInput,
   getPlanOfferOutput,
+  openCardSetupInput,
+  openCardSetupOutput,
   planOfferErrors,
   recordPlanOfferShownInput,
   recordPlanOfferShownOutput,
+  saveBillingDetailsInput,
+  saveBillingDetailsOutput,
   startCardSetupInput,
   startCardSetupOutput,
   startPlanOfferInput,
@@ -24,11 +28,13 @@ import {
   startPlanOffer,
 } from "../../services/plan-offer";
 import { HANDOFF_HELP, REST_HANDOFF_HELP, startHandoff } from "./handoffs";
+import type { ProductContext } from "./product-context";
+import { requirePort, sessionStoreProcedure } from "./session-procedures";
 
 /**
  * What Louez bills the store, on every transport: `billing_get_status` and
  * `billing_start_card_setup` on MCP (billing bundle), `/api/v1/billing` on
- * OpenAPI. Plan changes and cancellation stay in the dashboard.
+ * OpenAPI. Plan changes and cancellation stay in the dashboard (./subscriptions.ts).
  */
 
 /** The dashboard's plan and billing actions ask for `manage_settings`. */
@@ -96,6 +102,40 @@ const startCardSetup = storeProcedure
       ports: context.ports,
     });
     return startHandoff(context, "billing_card_setup");
+  });
+
+/**
+ * The billing settings' two changes, for the owner of a store the billing service bills:
+ * every member reaches them, and the port refuses anyone else, platform staff included
+ * (apps/web `getBillingAccess`).
+ */
+const BILLING_SETTINGS: ProcedureScope = { domain: "billing", level: "write" };
+
+const billingSettingsOf = (context: ProductContext) => {
+  const { storeId, role, isPlatformAdmin, credential } = context.actor;
+  return {
+    port: requirePort(context.ports.billingSettings),
+    viewer: { store: { id: storeId, role }, isPlatformAdmin, userId: credential.userId },
+  };
+};
+
+const saveDetails = sessionStoreProcedure("billing.saveDetails", BILLING_SETTINGS)
+  .input(saveBillingDetailsInput)
+  .output(saveBillingDetailsOutput)
+  .handler(async ({ context, input }) => {
+    const { port, viewer } = billingSettingsOf(context);
+    await port.saveDetails(viewer, input);
+    return { ok: true as const };
+  });
+
+/** Stripe's card page at once, back to the billing settings: `startCardSetup` hands an agent a link. */
+const openCardSetup = sessionStoreProcedure("billing.startCardSetup", BILLING_SETTINGS)
+  .meta({ secretOutput: true })
+  .input(openCardSetupInput)
+  .output(openCardSetupOutput)
+  .handler(({ context }) => {
+    const { port, viewer } = billingSettingsOf(context);
+    return port.openCardSetup(viewer);
   });
 
 /**
@@ -173,6 +213,8 @@ const startPlanOfferCard = planOfferCard
 export const dashboardBillingRouter = {
   getStatus,
   startCardSetup,
+  saveDetails,
+  openCardSetup,
   getPlanOffer: getPlanOfferCard,
   recordPlanOfferShown: recordPlanOfferShownCard,
   dismissPlanOffer: dismissPlanOfferCard,

@@ -60,7 +60,7 @@ export const RemovePasswordDialog = () => {
             variant="destructive"
             size="xl"
             isPending={removal.isPending}
-            onClick={() => removal.mutate()}
+            onClick={() => removal.mutate({})}
           >
             {t("removePasswordConfirm")}
           </Button>

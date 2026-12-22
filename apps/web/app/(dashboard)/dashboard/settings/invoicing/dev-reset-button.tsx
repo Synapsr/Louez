@@ -7,7 +7,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Button } from "@louez/ui";
 import { TrashSolidIcon } from "@louez/ui/icons";
 
-import { resetInvoicingSetupForDev } from "./actions";
+import { settingsMutations } from "@/lib/queries/settings.queries";
 
 /**
  * Development-only helper: wipes the legal profile and the Super PDP
@@ -18,7 +18,7 @@ export const DevResetButton = () => {
   const router = useRouter();
 
   const resetMutation = useMutation({
-    mutationFn: resetInvoicingSetupForDev,
+    ...settingsMutations.resetInvoicingSetup(),
     onSuccess: () => router.refresh(),
   });
 
@@ -28,7 +28,7 @@ export const DevResetButton = () => {
       size="sm"
       variant="destructive"
       isPending={resetMutation.isPending}
-      onClick={() => resetMutation.mutate()}
+      onClick={() => resetMutation.mutate({})}
     >
       <TrashSolidIcon />
       Reset (dev)

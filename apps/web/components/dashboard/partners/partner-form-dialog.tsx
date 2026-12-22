@@ -32,11 +32,11 @@ import {
 } from "@louez/ui";
 import { cn, getCurrencySymbol } from "@louez/utils";
 
-import { createPromoCode } from "@/app/(dashboard)/dashboard/settings/promo-codes/actions";
 import { useStoreHasPermission } from "@/contexts/store-context";
 import { useAppForm } from "@/hooks/form/form";
-import { apiErrorKey } from "@/lib/orpc/errors";
+import { apiErrorCode, apiErrorText } from "@/lib/orpc/errors";
 import { partnersMutations, partnersQueries } from "@/lib/queries/partners.queries";
+import { promoCodesMutations } from "@/lib/queries/promo-codes.queries";
 
 import { usePartnersAnalytics } from "./use-partners-analytics";
 
@@ -158,6 +158,7 @@ export const PartnerFormDialog = ({
       }
     });
 
+  const createCode = useMutation(promoCodesMutations.create());
   const create = useMutation(partnersMutations.create());
   const update = useMutation(partnersMutations.update());
 
@@ -169,36 +170,33 @@ export const PartnerFormDialog = ({
       // A code made for this partner first: the partner then points to it.
       let promoCodeId = value.promoCodeId === NO_PERK ? null : value.promoCodeId;
       if (value.promoCodeId === NEW_PERK) {
-        const result = await createPromoCode({
-          code: value.newCode.trim() || suggestCode(value.name),
-          description: t("newCode.description", { name: value.name.trim() }),
-          type: value.newCodeType,
-          value: Number(value.newCodeValue.replace(",", ".")),
-          minimumAmount: null,
-          maxUsageCount: null,
-          startsAt: null,
-          expiresAt: null,
-          isActive: true,
-        });
-        if ("error" in result || !result.id) {
-          const code = "error" in result ? result.error : undefined;
-          const key = code?.replace(/^errors\./, "");
+        const code = value.newCode.trim() || suggestCode(value.name);
+        try {
+          ({ id: promoCodeId } = await createCode.mutateAsync({
+            code,
+            description: t("newCode.description", { name: value.name.trim() }),
+            type: value.newCodeType,
+            value: Number(value.newCodeValue.replace(",", ".")),
+            minimumAmount: null,
+            maxUsageCount: null,
+            startsAt: null,
+            expiresAt: null,
+            isActive: true,
+          }));
+        } catch (error) {
           toastManager.add({
             title:
-              code === "errors.promoCodeDuplicate"
+              apiErrorCode(error) === "PROMO_CODE_DUPLICATE"
                 ? t("newCode.duplicate")
-                : key && tErrors.has(key)
-                  ? tErrors(key)
-                  : tErrors("generic"),
+                : apiErrorText(error, tErrors),
             type: "error",
           });
           return;
         }
-        promoCodeId = result.id;
-        setCreatedCode({ id: result.id, code: value.newCode.trim() || suggestCode(value.name) });
+        setCreatedCode({ id: promoCodeId, code });
         // The code now exists: if saving the partner fails below, a retry reuses it
         // instead of creating it again (which would fail as a duplicate).
-        form.setFieldValue("promoCodeId", result.id);
+        form.setFieldValue("promoCodeId", promoCodeId);
         router.refresh();
       }
       const fields = {
@@ -225,11 +223,7 @@ export const PartnerFormDialog = ({
         onOpenChange(false);
         router.push(`/dashboard/visibility/partners/${created.id}`);
       } catch (error) {
-        const key = apiErrorKey(error);
-        toastManager.add({
-          title: key && tErrors.has(key) ? tErrors(key) : tErrors("generic"),
-          type: "error",
-        });
+        toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
       }
     },
   });

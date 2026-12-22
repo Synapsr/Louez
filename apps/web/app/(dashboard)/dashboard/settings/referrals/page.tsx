@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
 
-import { getReferralData } from "@/app/(dashboard)/dashboard/referrals/actions";
+import { getReferralData } from "@/app/(dashboard)/dashboard/referrals/queries";
 import { ReferralHowItWorks } from "@/app/(dashboard)/dashboard/referrals/referral-how-it-works";
 import { ReferralHubViewedTracker } from "@/app/(dashboard)/dashboard/referrals/referral-hub-viewed-tracker";
 import { ReferralLink } from "@/app/(dashboard)/dashboard/referrals/referral-link";

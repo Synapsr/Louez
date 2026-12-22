@@ -11,7 +11,8 @@ import Stripe from "stripe";
 
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 
-import type { AdminSettingsInput } from "@/app/(dashboard)/dashboard/settings/admin/actions";
+import { isApiError } from "@louez/api/platform/errors";
+import type { UpdatePlatformAdminSettingsInput } from "@louez/api/contracts/platform-admin-settings";
 import { DEFAULT_REFERRAL_PROGRAM_CONFIG } from "@/lib/referral/config";
 
 // The legacy guard and the platform customer (louez-billing docs/api, README §8.3 and
@@ -702,7 +703,7 @@ describe(
     let rewards: typeof import("@/lib/referral/rewards");
     let legacyRun: typeof import("@/lib/pay-as-you-go/legacy-run");
     let autoTopup: typeof import("@/lib/ai/advisor/auto-topup");
-    let subscriptionActions: typeof import("@/app/(dashboard)/dashboard/subscription/actions");
+    let plans: typeof import("@/lib/api/subscriptions-port").subscriptionsPort;
     let newStorePort: typeof import("@/lib/stores/new-store-port");
     let webhooks: typeof import("@/lib/stripe/subscription-webhooks");
     const names = [
@@ -710,10 +711,31 @@ describe(
       "BILLING_SERVICE_URL",
       "BILLING_NEW_STORES_FROM",
       "LOUEZ_MODE",
-      "PLATFORM_ADMIN_EMAILS",
     ] as const;
     const saved = new Map(names.map((name) => [name, process.env[name]]));
     let feeCounter = 0;
+
+    /** The current store, as a plan's Checkout reads it: no trial, no coupon. */
+    const subscriber = () => ({
+      id: currentStore.id,
+      settings: null,
+      trialDays: 0,
+      stripeCouponId: null,
+    });
+    /** The plan page's purchases on the current store, as its procedures run them. */
+    const openCheckout = (choice: Parameters<typeof plans.openPlanCheckout>[1]) =>
+      plans.openPlanCheckout(subscriber(), choice, null);
+    const changePlan = (change: Parameters<typeof plans.changePlan>[1]) =>
+      plans.changePlan(subscriber(), change, null);
+    /** Why the API refused an action: its `errors.*` key, else its code; null for an unexpected failure. */
+    const refusalOf = async (action: Promise<unknown>): Promise<string | null> => {
+      try {
+        await action;
+      } catch (error) {
+        return isApiError(error) ? (error.data.i18nKey ?? error.data.code) : null;
+      }
+      return assert.fail("the action went through");
+    };
 
     before(async () => {
       database = await createTestDatabase("legacy_guard");
@@ -730,7 +752,7 @@ describe(
       rewards = await import("@/lib/referral/rewards");
       legacyRun = await import("@/lib/pay-as-you-go/legacy-run");
       autoTopup = await import("@/lib/ai/advisor/auto-topup");
-      subscriptionActions = await import("@/app/(dashboard)/dashboard/subscription/actions");
+      plans = (await import("@/lib/api/subscriptions-port")).subscriptionsPort;
       newStorePort = await import("@/lib/stores/new-store-port");
       webhooks = await import("@/lib/stripe/subscription-webhooks");
       planReader.read = async (storeId) => {
@@ -1448,14 +1470,14 @@ describe(
       // The pay-as-you-go card portal: the card page, and no Stripe call.
       for (const storeId of ["lg_new", "lg_new_card"]) {
         currentStore.id = storeId;
-        assert.deepEqual(await subscriptionActions.openBillingPortal(), {
+        assert.deepEqual(await plans.openBillingPortal(currentStore.id), {
           url: PAYMENT_METHOD_LINK,
         });
       }
       assert.deepEqual(fakeStripe.calls, []);
 
       const checkout = () =>
-        subscriptionActions.createCheckoutSession({
+        openCheckout({
           planSlug: "pro",
           interval: "monthly",
         });
@@ -1495,16 +1517,12 @@ describe(
 
       // A legacy store keeps Louez's portal and plans.
       currentStore.id = "lg_old_row";
-      assert.deepEqual(await subscriptionActions.openBillingPortal(), {
+      assert.deepEqual(await plans.openBillingPortal(currentStore.id), {
         url: "https://billing.stripe.test/cus_LegacyRow",
       });
-      assert.deepEqual(
-        await subscriptionActions.createCheckoutSession({
-          planSlug: "no-such-plan",
-          interval: "monthly",
-        }),
-        { error: "Plan not found", url: null },
-      );
+      await assert.rejects(openCheckout({ planSlug: "no-such-plan", interval: "monthly" }), {
+        message: "Plan not found",
+      });
     });
 
     test("a reviewed quote is checked against the live price, paid once and ended with the subscription", async () => {
@@ -1522,14 +1540,14 @@ describe(
       } as const;
       await db.insert(storePlanTerms).values({ storeId, version: 1, terms, state: "available" });
       const checkout = (offerVersion?: number) =>
-        subscriptionActions.createCheckoutSession({
+        openCheckout({
           planSlug: "pro",
           interval: "monthly",
           offerVersion,
         });
       // A stale page may neither apply an old deal nor silently charge the list price.
       for (const version of [undefined, 2, 1]) {
-        assert.equal((await checkout(version)).url, null);
+        assert.equal(await refusalOf(checkout(version)), "SUBSCRIPTION_OFFER_CHANGED");
         assert.equal((await read())?.state, "available");
       }
       assert.equal(fakeStripe.createdCoupons.length, 0);
@@ -1600,7 +1618,7 @@ describe(
       await webhooks.handleSubscriptionDeleted({ id: subscription, metadata: {} });
       assert.equal((await read())?.state, "ended");
       assert.equal((await planColumns(storeId))?.billingMode, "pay_as_you_go");
-      assert.equal((await checkout(2)).url, null);
+      assert.equal(await refusalOf(checkout(2)), "SUBSCRIPTION_OFFER_CHANGED");
     });
 
     test("annual, regular and permanent subscription proposals all require Checkout and replace previous promotions", async () => {
@@ -1916,7 +1934,7 @@ describe(
         fakeStripe.reset();
         currentStore.id = storeId;
         const checkout = () =>
-          subscriptionActions.createCheckoutSession({
+          openCheckout({
             planSlug: "ultra",
             interval: "monthly",
           });
@@ -1928,9 +1946,9 @@ describe(
         ] as const) {
           fakeStripe.addSubscription(`sub_${storeId}`, PRICE.proMonthly, { status: stripeStatus });
           await setPlanRow(storeId, { status });
-          assert.deepEqual(
-            await checkout(),
-            { error: "errors.unsupportedOperation", url: null },
+          assert.equal(
+            await refusalOf(checkout()),
+            "errors.unsupportedOperation",
             `${storeId} ${status}`,
           );
         }
@@ -1965,7 +1983,7 @@ describe(
         });
 
         assert.deepEqual(
-          await subscriptionActions.changeSubscriptionPlan({
+          await changePlan({
             planSlug: "ultra",
             interval: "monthly",
             currency: "eur",
@@ -2013,7 +2031,7 @@ describe(
           cancel_at_period_end: cancelAtPeriodEnd,
         });
         assert.deepEqual(
-          await subscriptionActions.changeSubscriptionPlan({
+          await changePlan({
             planSlug: "ultra",
             interval,
             currency: "eur",
@@ -2033,12 +2051,12 @@ describe(
       planSyncs.length = 0;
       fakeStripe.addSubscription("sub_lg_plan_new", PRICE.ultraMonthly);
       const change = (currency: "eur" | "usd") =>
-        subscriptionActions.changeSubscriptionPlan({
+        changePlan({
           planSlug: "pro",
           interval: "monthly",
           currency,
         });
-      assert.deepEqual(await change("usd"), { error: "errors.unsupportedOperation" });
+      assert.equal(await refusalOf(change("usd")), "errors.unsupportedOperation");
       await setPlanRow("lg_plan_new", { status: "cancelled" });
       assert.deepEqual(await change("eur"), {
         url: "https://checkout.stripe.test/cs_cus_lg_plan_new",
@@ -2108,13 +2126,15 @@ describe(
               error instanceof customers.SubscriptionPlanError && error.reason === refusal.reason,
             label,
           );
-          assert.deepEqual(
-            await subscriptionActions.changeSubscriptionPlan({
-              planSlug: "ultra",
-              interval: "monthly",
-              currency: "eur",
-            }),
-            { error: actionErrors[refusal.reason] },
+          assert.equal(
+            await refusalOf(
+              changePlan({
+                planSlug: "ultra",
+                interval: "monthly",
+                currency: "eur",
+              }),
+            ),
+            actionErrors[refusal.reason],
             label,
           );
           assert.deepEqual(
@@ -2155,13 +2175,15 @@ describe(
         customers.changeSubscriptionPlan(storeId, "ultra", "monthly", "eur"),
         (error) => error === missingPrice,
       );
-      assert.deepEqual(
-        await subscriptionActions.changeSubscriptionPlan({
-          planSlug: "ultra",
-          interval: "monthly",
-          currency: "eur",
-        }),
-        { error: "errors.generic" },
+      assert.equal(
+        await refusalOf(
+          changePlan({
+            planSlug: "ultra",
+            interval: "monthly",
+            currency: "eur",
+          }),
+        ),
+        null,
       );
       const row = await louezDb.db.query.subscriptions.findFirst({
         where: eq(louezDb.subscriptions.storeId, storeId),
@@ -2306,7 +2328,7 @@ describe(
         currency: "eur",
       });
       assert.deepEqual(
-        await subscriptionActions.changeSubscriptionPlan({
+        await changePlan({
           planSlug: "pro",
           interval: "yearly",
           currency: "eur",
@@ -2345,7 +2367,7 @@ describe(
 
       // A cancellation, which Stripe refuses while the schedule is attached.
       await pending();
-      assert.deepEqual(await subscriptionActions.cancelSubscription(), { success: true });
+      await plans.cancel(storeId);
       assert.deepEqual(fakeStripe.calls, released(`subscriptions.update ${subscription}`));
       assert.deepEqual(fakeStripe.subscriptionUpdates, [
         { id: subscription, params: { cancel_at_period_end: true } },
@@ -2353,16 +2375,16 @@ describe(
 
       // The switch to pay-as-you-go at the period end.
       await pending();
-      const switched = await subscriptionActions.switchToPayAsYouGo();
-      assert.equal(Reflect.get(switched, "mode"), "deferred");
+      const switched = await plans.switchToPayAsYouGo(storeId);
+      assert.equal(switched.mode, "deferred");
       assert.deepEqual(fakeStripe.calls, released(`subscriptions.update ${subscription}`));
 
       // Lifting a cancellation also works with nothing attached.
       await pending();
-      assert.deepEqual(await subscriptionActions.reactivateSubscription(), { success: true });
+      await plans.reactivate(storeId);
       assert.deepEqual(fakeStripe.calls, released(`subscriptions.update ${subscription}`));
       fakeStripe.calls.length = 0;
-      assert.deepEqual(await subscriptionActions.reactivateSubscription(), { success: true });
+      await plans.reactivate(storeId);
       assert.deepEqual(fakeStripe.calls, [
         `subscriptions.retrieve ${subscription}`,
         `subscriptions.update ${subscription}`,
@@ -2407,13 +2429,15 @@ describe(
       for (const failing of ["invoices.createPreview", "subscriptionSchedules.retrieve"]) {
         await pending();
         fakeStripe.failing.add(failing);
-        assert.deepEqual(
-          await subscriptionActions.changeSubscriptionPlan({
-            planSlug: "ultra",
-            interval: "yearly",
-            currency: "eur",
-          }),
-          { error: "errors.generic" },
+        assert.equal(
+          await refusalOf(
+            changePlan({
+              planSlug: "ultra",
+              interval: "yearly",
+              currency: "eur",
+            }),
+          ),
+          null,
           failing,
         );
         assert.equal(fakeStripe.schedules.get(schedule)?.status, "active", failing);
@@ -2429,7 +2453,7 @@ describe(
 
       // The page's button to keep the plan.
       await pending();
-      assert.deepEqual(await subscriptionActions.keepCurrentPlan(), { success: true });
+      await plans.keepCurrentPlan(storeId);
       assert.deepEqual(fakeStripe.calls, [
         `subscriptions.retrieve ${subscription}`,
         `subscriptionSchedules.retrieve ${schedule}`,
@@ -2443,9 +2467,9 @@ describe(
         fakeStripe.reset();
         fakeStripe.addSubscription(subscription, PRICE.proMonthly);
         if (started) fakeStripe.attachSchedule(subscription, PRICE.proMonthly, PERIOD_START);
-        assert.deepEqual(
-          await subscriptionActions.keepCurrentPlan(),
-          { error: "errors.planChangeNoLongerPending" },
+        assert.equal(
+          await refusalOf(plans.keepCurrentPlan(storeId)),
+          "errors.planChangeNoLongerPending",
           `started ${started}`,
         );
         assert.ok(
@@ -2489,13 +2513,15 @@ describe(
       fakeStripe.addSubscription(subscription, PRICE.ultraMonthly);
       fakeStripe.attachSchedule(subscription, PRICE.proMonthly);
       fakeStripe.refusals.set(subscription, declined);
-      assert.deepEqual(
-        await subscriptionActions.changeSubscriptionPlan({
-          planSlug: "ultra",
-          interval: "yearly",
-          currency: "eur",
-        }),
-        { error: "errors.planPaymentFailed" },
+      assert.equal(
+        await refusalOf(
+          changePlan({
+            planSlug: "ultra",
+            interval: "yearly",
+            currency: "eur",
+          }),
+        ),
+        "errors.planPaymentFailed",
       );
       assert.deepEqual(fakeStripe.calls, [
         `subscriptions.retrieve ${subscription}`,
@@ -2566,13 +2592,15 @@ describe(
         currency: "eur",
       });
       fakeStripe.failing.add("subscriptionSchedules.update");
-      assert.deepEqual(
-        await subscriptionActions.changeSubscriptionPlan({
-          planSlug: "pro",
-          interval: "monthly",
-          currency: "eur",
-        }),
-        { error: "errors.generic" },
+      assert.equal(
+        await refusalOf(
+          changePlan({
+            planSlug: "pro",
+            interval: "monthly",
+            currency: "eur",
+          }),
+        ),
+        null,
       );
       assert.deepEqual(fakeStripe.subscriptionUpdates, [
         {
@@ -2604,7 +2632,7 @@ describe(
         cancelAtPeriodEnd: false,
       });
       const preview = () =>
-        subscriptionActions.previewPlanChange({
+        plans.previewPlanChange(currentStore.id, {
           planSlug: "ultra",
           interval: "monthly",
           currency: "eur",
@@ -2632,7 +2660,7 @@ describe(
       // With a change pending, the preview leaves its schedule alone.
       fakeStripe.attachSchedule(subscription, PRICE.proYearly);
       fakeStripe.failing.add("invoices.createPreview");
-      assert.deepEqual(await preview(), { error: "errors.generic" });
+      assert.equal(await refusalOf(preview()), null);
       assert.deepEqual(fakeStripe.subscriptionUpdates, []);
       assert.deepEqual(fakeStripe.scheduleUpdates, []);
       assert.ok(!fakeStripe.calls.some((name) => name.startsWith("subscriptionSchedules.")));
@@ -2777,7 +2805,7 @@ describe(
       currentStore.id = "lg_plan_open";
       const customer = "cus_Created_lg_plan_open";
       const checkout = async () => {
-        const opened = await subscriptionActions.createCheckoutSession({
+        const opened = await openCheckout({
           planSlug: "pro",
           interval: "monthly",
         });
@@ -2910,12 +2938,14 @@ describe(
     test("a row whose subscription Stripe has ended goes back to pay-as-you-go, and the plan is bought through Checkout, from both entry points, for an old and a new store", async () => {
       const plan = { planSlug: "ultra", interval: "monthly", currency: "eur" } as const;
       const entryPoints = {
-        checkout: () => subscriptionActions.createCheckoutSession(plan),
-        change: () => subscriptionActions.changeSubscriptionPlan(plan),
+        checkout: () => openCheckout(plan),
+        change: () => changePlan(plan),
         // The change dialog's preview ends the row first; its Confirm then opens Checkout.
         "preview, then change": async () => {
-          assert.deepEqual(await subscriptionActions.previewPlanChange(plan), { kind: "checkout" });
-          return subscriptionActions.changeSubscriptionPlan(plan);
+          assert.deepEqual(await plans.previewPlanChange(currentStore.id, plan), {
+            kind: "checkout",
+          });
+          return changePlan(plan);
         },
       };
       // The webhook missed `.deleted`: Stripe has ended the subscription, or no longer has it.
@@ -2990,38 +3020,38 @@ describe(
     });
 
     test("a platform admin's billing mode change that ends the plan asks for the early plan sync; other settings do not", async () => {
-      const admin = await import("@/app/(dashboard)/dashboard/settings/admin/actions");
-      session.userId = "lg_admin_user";
-      process.env.PLATFORM_ADMIN_EMAILS = "lg_admin_user@louez.test";
-      currentStore.id = "lg_admin";
-      const loaded: AdminSettingsInput["loaded"] = {
+      const { platformAdminSettingsPort } = await import("@/lib/api/platform-admin-settings-port");
+      const loaded: UpdatePlatformAdminSettingsInput["loaded"] = {
         billingMode: "subscription",
         payAsYouGoConfig: { flatRateCents: 123, tiers: [], currency: "eur" },
         freeReservationsGranted: 0,
       };
-      const save = (values: Partial<AdminSettingsInput["loaded"]>) =>
-        admin.updateAdminSettings({
-          trialDays: 0,
-          discountPercent: 0,
-          discountDurationMonths: 0,
-          ...loaded,
-          ...values,
-          loaded,
-        });
+      const save = (values: Partial<UpdatePlatformAdminSettingsInput["loaded"]>) =>
+        platformAdminSettingsPort.update(
+          { id: "lg_admin", stripeCouponId: null, discountPercent: 0, discountDurationMonths: 0 },
+          {
+            trialDays: 0,
+            discountPercent: 0,
+            discountDurationMonths: 0,
+            ...loaded,
+            ...values,
+            loaded,
+          },
+        );
 
-      assert.deepEqual(await save({ billingMode: "pay_as_you_go" }), { success: true });
+      await save({ billingMode: "pay_as_you_go" });
       assert.equal((await planColumns("lg_admin"))?.billingMode, "pay_as_you_go");
       assert.deepEqual(planSyncs, ["lg_admin"]);
 
       planSyncs.length = 0;
       await setPlanRow("lg_admin", { billingMode: "subscription" });
-      assert.deepEqual(await save({ freeReservationsGranted: 5 }), { success: true });
+      await save({ freeReservationsGranted: 5 });
       assert.equal((await planColumns("lg_admin"))?.freeReservationsGranted, 5);
       assert.deepEqual(planSyncs, []);
 
       // Without a Stripe subscription, no plan is in force in either billing mode.
       await setPlanRow("lg_admin", { stripeSubscriptionId: null });
-      assert.deepEqual(await save({ billingMode: "pay_as_you_go" }), { success: true });
+      await save({ billingMode: "pay_as_you_go" });
       assert.equal((await planColumns("lg_admin"))?.billingMode, "pay_as_you_go");
       assert.deepEqual(planSyncs, []);
     });

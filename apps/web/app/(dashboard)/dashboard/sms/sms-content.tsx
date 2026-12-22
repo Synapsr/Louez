@@ -44,7 +44,7 @@ import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 import type { SmsQuotaStatus } from "@/lib/plan-limits";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
-import type { SmsLog, SmsMonthStats, TopupTransaction } from "./actions";
+import type { SmsLog, SmsMonthStats, TopupTransaction } from "./queries";
 import { TopupHistorySheet } from "./topup-history";
 import { TopupModal } from "./topup-modal";
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";

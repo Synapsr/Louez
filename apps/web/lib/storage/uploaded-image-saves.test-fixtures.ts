@@ -42,8 +42,6 @@ export function describeUploadedImageSaves(publicUrl: string, urlOf: (key: strin
     "@/lib/store-context": { getCurrentStore: async () => ({ id: STORE, userId: USER }) },
     "@/lib/auth": { auth: async () => ({ user: { id: USER } }) },
     "next/cache": { revalidatePath: () => undefined },
-    "@/lib/product-analytics/analytics": { captureReservationActionSucceeded: async () => {} },
-    "@/lib/test-reservations/lifecycle": { captureTestInspection: async () => {} },
   };
   Reflect.set(globalThis, "__louezUploadedImageSaveStubs", stubs);
   const directory = mkdtempSync(join(tmpdir(), "louez-uploaded-image-saves-"));
@@ -86,16 +84,25 @@ export function describeUploadedImageSaves(publicUrl: string, urlOf: (key: strin
       let database: TestDatabase;
       let louezDb: typeof import("@louez/db");
       let isOwnedImageUrl: typeof import("@louez/validations").isOwnedImageUrl;
-      let inspections: typeof import("@/app/(dashboard)/dashboard/reservations/[id]/inspection/actions");
-      let account: typeof import("@/app/(dashboard)/dashboard/account/actions");
+      let storage: typeof import("./api-storage").apiStorage;
+      let contract: typeof import("@louez/api/contracts/inspections");
+      let inspections: typeof import("@louez/api/services/inspections");
+      let accountPort: typeof import("@/lib/api/account-port").accountPort;
+      let accountContract: typeof import("@louez/api/contracts/account");
 
       before(async () => {
         database = await createTestDatabase("uploaded_image_saves");
         louezDb = await import("@louez/db");
         ({ isOwnedImageUrl } = await import("@louez/validations"));
-        inspections =
-          await import("@/app/(dashboard)/dashboard/reservations/[id]/inspection/actions");
-        account = await import("@/app/(dashboard)/dashboard/account/actions");
+        ({ apiStorage: storage } = await import("./api-storage"));
+        ({ accountPort } = await import("@/lib/api/account-port"));
+
+        // packages/api is ES modules: it needs the CommonJS packages' names by
+        // hand. Loaded last, as the mocks change how later modules load.
+        await import("@louez/mcp/testing/cjs-named-exports");
+        contract = await import("@louez/api/contracts/inspections");
+        accountContract = await import("@louez/api/contracts/account");
+        inspections = await import("@louez/api/services/inspections");
 
         await louezDb.db
           .insert(louezDb.users)
@@ -157,12 +164,22 @@ export function describeUploadedImageSaves(publicUrl: string, urlOf: (key: strin
 
       async function saveInspection(photos: Array<{ key: string; caption?: string }>) {
         const { reservationId, reservationItemId } = await reservationLine();
-        const result = await inspections.createInspection({
+        // As the procedure does: its input's schema, then its service.
+        const input = contract.createInspectionInput.safeParse({
           reservationId,
           type: "departure",
           items: [{ reservationItemId, overallCondition: "good", fieldValues: [], photos }],
         });
-        return { reservationId, result };
+        if (!input.success) return { reservationId, inspectionId: null };
+        const { inspectionId } = await inspections.createInspection(
+          {
+            userId: USER,
+            store: { id: STORE, name: "Brest Surf", slug: "brest-surf-saves", ownerUserId: USER },
+            ports: { afterCommit: () => {}, dispatchEffects: () => {}, storage },
+          },
+          input.data,
+        );
+        return { reservationId, inspectionId };
       }
 
       async function savedPhotos(inspectionId: string) {
@@ -182,14 +199,13 @@ export function describeUploadedImageSaves(publicUrl: string, urlOf: (key: strin
       }
 
       test("an inspection saves each photo with the URL of its key", async () => {
-        const { result } = await saveInspection([
+        const { inspectionId } = await saveInspection([
           { key: "a1.webp" },
           { key: "b2.jpg", caption: "Nose" },
         ]);
-        assert.equal(result.error, undefined);
-        assert.ok(result.inspectionId);
+        assert.ok(inspectionId);
 
-        const photos = await savedPhotos(result.inspectionId);
+        const photos = await savedPhotos(inspectionId);
         assert.deepEqual(photos, [
           {
             photoKey: `${STORE}/inspections/a1.webp`,
@@ -214,10 +230,10 @@ export function describeUploadedImageSaves(publicUrl: string, urlOf: (key: strin
           key: "c3.webp",
           url: `https://evil.example/${OTHER_STORE}/inspections/x.webp`,
         };
-        const { result } = await saveInspection([photo]);
-        assert.ok(result.inspectionId);
+        const { inspectionId } = await saveInspection([photo]);
+        assert.ok(inspectionId);
 
-        const [saved] = await savedPhotos(result.inspectionId);
+        const [saved] = await savedPhotos(inspectionId);
         assert.equal(saved.photoUrl, urlOf(`${STORE}/inspections/c3.webp`));
       });
 
@@ -230,8 +246,8 @@ export function describeUploadedImageSaves(publicUrl: string, urlOf: (key: strin
           ".webp",
           "x.svg",
         ]) {
-          const { reservationId, result } = await saveInspection([{ key }]);
-          assert.equal(result.error, "errors.invalidData", key);
+          const { reservationId, inspectionId } = await saveInspection([{ key }]);
+          assert.equal(inspectionId, null, key);
           const written = await louezDb.db
             .select({ id: louezDb.inspections.id })
             .from(louezDb.inspections)
@@ -253,25 +269,28 @@ export function describeUploadedImageSaves(publicUrl: string, urlOf: (key: strin
         return user.image;
       };
 
+      /** As the procedure does: its input's schema, then the app's port. Whether it was saved. */
+      async function updateInfo(fields: { name: string; imageKey?: string | null }) {
+        const input = accountContract.updateAccountInfoInput.safeParse(fields);
+        if (input.success) await accountPort.updateInfo({ userId: USER, ...input.data });
+        return input.success;
+      }
+
       test("an avatar saves the URL of its key; none keeps it, null removes it", async () => {
-        assert.equal(
-          (await account.updateAccountInfo({ name: "Ada", imageKey: "me.webp" })).error,
-          undefined,
-        );
+        assert.equal(await updateInfo({ name: "Ada", imageKey: "me.webp" }), true);
         assert.equal(await avatar(), urlOf(`users/${USER}/me.webp`));
 
-        await account.updateAccountInfo({ name: "Ada" });
+        await updateInfo({ name: "Ada" });
         assert.equal(await avatar(), urlOf(`users/${USER}/me.webp`));
 
-        await account.updateAccountInfo({ name: "Ada", imageKey: null });
+        await updateInfo({ name: "Ada", imageKey: null });
         assert.equal(await avatar(), null);
       });
 
       test("an avatar key with a path is refused", async () => {
-        await account.updateAccountInfo({ name: "Ada", imageKey: "mine.png" });
+        await updateInfo({ name: "Ada", imageKey: "mine.png" });
         for (const imageKey of ["users/user_other/me.webp", "../user_other/me.webp"]) {
-          const result = await account.updateAccountInfo({ name: "Ada", imageKey });
-          assert.equal(result.error, "errors.invalidData", imageKey);
+          assert.equal(await updateInfo({ name: "Ada", imageKey }), false, imageKey);
         }
         assert.equal(await avatar(), urlOf(`users/${USER}/mine.png`));
       });

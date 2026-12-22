@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { Badge, Button, toastManager } from "@louez/ui";
@@ -11,8 +11,8 @@ import type { ConnectMigrationCancellation } from "@louez/api/services/stripe-co
 import { useStartStripeAccountMigration } from "@/components/dashboard/stripe-account-migration/use-start-stripe-account-migration";
 import { useStripeAccountMigrationPromptViewed } from "@/components/dashboard/stripe-account-migration/use-stripe-account-migration-prompt-viewed";
 import { SettingsSection } from "@/components/dashboard/settings-section";
-
-import { cancelStripeAccountMigration } from "./actions";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { stripeAccountMutations } from "@/lib/queries/stripe-account.queries";
 
 interface StripeAccountMigrationCardProps {
   /** The account the store is onboarding already, to resume or to give up; null before. */
@@ -41,30 +41,20 @@ export const StripeAccountMigrationCard = ({
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const migration = useStartStripeAccountMigration("settings");
-  const [isCanceling, setIsCanceling] = useState(false);
+  const cancellation = useMutation(stripeAccountMutations.cancelMigration());
   useStripeAccountMigrationPromptViewed("settings");
 
   const onboarding = onboardingAccountId !== null;
 
   const cancel = async () => {
     if (!onboardingAccountId) return;
-    setIsCanceling(true);
     try {
-      const result = await cancelStripeAccountMigration(onboardingAccountId);
-      if (!result.outcome) {
-        toastManager.add({
-          title: tErrors((result.error ?? "errors.generic").replace("errors.", "")),
-          type: "error",
-        });
-        return;
-      }
-      const toast = CANCEL_TOASTS[result.outcome];
+      const { outcome } = await cancellation.mutateAsync({ accountId: onboardingAccountId });
+      const toast = CANCEL_TOASTS[outcome];
       toastManager.add({ title: t(toast.key), type: toast.type });
       router.refresh();
-    } catch {
-      toastManager.add({ title: tErrors("generic"), type: "error" });
-    } finally {
-      setIsCanceling(false);
+    } catch (error) {
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
     }
   };
 
@@ -98,7 +88,7 @@ export const StripeAccountMigrationCard = ({
             <Button
               onClick={migration.start}
               isPending={migration.isPending}
-              disabled={isCanceling}
+              disabled={cancellation.isPending}
             >
               {onboarding ? t("resume") : t("start")}
             </Button>
@@ -106,7 +96,7 @@ export const StripeAccountMigrationCard = ({
               <Button
                 variant="outline"
                 onClick={cancel}
-                isPending={isCanceling}
+                isPending={cancellation.isPending}
                 disabled={migration.isPending}
               >
                 {t("cancel")}

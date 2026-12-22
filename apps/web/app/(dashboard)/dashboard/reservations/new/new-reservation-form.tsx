@@ -38,6 +38,7 @@ import { trackOpenReplayEvent } from "@/lib/openreplay/client";
 import { openReplayEvents } from "@/lib/openreplay/events";
 import { orpc } from "@/lib/orpc/react";
 import { partnersMutations } from "@/lib/queries/partners.queries";
+import { reservationsQueries } from "@/lib/queries/reservations.queries";
 import {
   dashboardReservationAnalyticsBaseProperties,
   productAnalyticsEvents,
@@ -50,7 +51,6 @@ import { useHideMobileTabBar } from "@/hooks/use-mobile-tab-bar-hidden";
 
 import { useStoreTimezone } from "@/contexts/store-context";
 
-import { getManualReservationAvailability } from "../actions";
 import { NewReservationConfirmDrawer } from "./components/new-reservation-confirm-drawer";
 import { NewReservationCustomItemDialog } from "./components/new-reservation-custom-item-dialog";
 import {
@@ -659,35 +659,17 @@ export function NewReservationForm({
   const hasSelectedPeriod = Boolean(watchStartDate && watchEndDate);
   const availabilityProductIds = useMemo(() => products.map((product) => product.id), [products]);
   const manualAvailabilityQuery = useQuery({
-    queryKey: [
-      "manual-reservation-availability",
-      watchStartDate?.toISOString() ?? null,
-      watchEndDate?.toISOString() ?? null,
-      availabilityProductIds,
-    ],
-    queryFn: async () => {
-      if (!watchStartDate || !watchEndDate) {
-        return null;
-      }
-
-      const result = await getManualReservationAvailability({
-        startDate: watchStartDate.toISOString(),
-        endDate: watchEndDate.toISOString(),
-        productIds: availabilityProductIds,
-      });
-
-      if (!result.success) {
-        throw new Error(result.error ?? "errors.invalidData");
-      }
-
-      return result.availability.products;
-    },
+    ...reservationsQueries.availability({
+      startDate: watchStartDate?.toISOString() ?? "",
+      endDate: watchEndDate?.toISOString() ?? "",
+      productIds: availabilityProductIds,
+    }),
     enabled: hasSelectedPeriod,
     staleTime: 30_000,
   });
   const serviceAvailability =
     manualAvailabilityQuery.data && !manualAvailabilityQuery.isError
-      ? manualAvailabilityQuery.data
+      ? manualAvailabilityQuery.data.products
       : undefined;
 
   const { periodWarnings, availabilityWarnings } = useNewReservationWarnings({

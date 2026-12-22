@@ -2,16 +2,19 @@
 
 import { useEffect, useState } from "react";
 
+import { useRouter } from "next/navigation";
+
+import { useMutation } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Switch } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 
-import { updateAiCreditsAutoTopup } from "@/app/(dashboard)/dashboard/ai-assistant/credit-actions";
 import { LOW_BALANCE_CREDITS } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { popularPackIndex } from "@/components/dashboard/ai-credits/util.ai-credits-packs";
 import type { AiCreditPackage } from "@/lib/plans";
+import { aiMutations } from "@/lib/queries/ai.queries";
 
 import { AiCreditsAutoTopupDialog, type AutoTopupChoice } from "./ai-credits-auto-topup-dialog";
 import { AutoTopupSummary } from "./ai-credits-auto-topup-summary";
@@ -61,6 +64,8 @@ export const AiCreditsAutoTopup = ({
 }: AiCreditsAutoTopupProps) => {
   const t = useTranslations("dashboard.aiCredits");
   const tCommon = useTranslations("common");
+  const router = useRouter();
+  const { mutateAsync: updateAutoTopup } = useMutation(aiMutations.updateCreditsAutoTopup());
 
   // The saved settings, as saved (a threshold of 0 stays 0); an unset
   // threshold starts at the "Low" one, a configuration never saved on the
@@ -90,16 +95,21 @@ export const AiCreditsAutoTopup = ({
     return () => window.clearTimeout(timer);
   }, [justSaved]);
 
+  /** Whether it was saved: the screen says why it was not in its own words. */
   const save = async (next: AutoTopupSettings): Promise<boolean> => {
-    const result = await updateAiCreditsAutoTopup({
-      enabled: next.enabled,
-      thresholdCredits: next.threshold,
-      packIndex: next.pack,
-    });
-    if (!result.success) return false;
+    try {
+      await updateAutoTopup({
+        enabled: next.enabled,
+        thresholdCredits: next.threshold,
+        packIndex: next.pack,
+      });
+    } catch {
+      return false;
+    }
     setSaved(next);
     setStalePack(null);
     setJustSaved(true);
+    router.refresh();
     return true;
   };
 
@@ -114,13 +124,13 @@ export const AiCreditsAutoTopup = ({
     setSwitching(true);
     setError(false);
     setJustSaved(false);
-    const ok = await save({ ...saved, enabled: false }).catch(() => false);
+    const ok = await save({ ...saved, enabled: false });
     setSwitching(false);
     if (!ok) setError(true);
   };
 
   const handleDialogSave = async ({ threshold, pack }: AutoTopupChoice) => {
-    const ok = await save({ enabled: true, threshold, pack }).catch(() => false);
+    const ok = await save({ enabled: true, threshold, pack });
     if (ok) setDialogOpen(false);
     return ok;
   };

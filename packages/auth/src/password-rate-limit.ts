@@ -8,7 +8,7 @@ import { authRateLimits, db } from "@louez/db";
 const PASSWORD_OPERATION_RULE = { window: 60, max: 3 };
 
 /**
- * Setting and removing a password run as server actions, outside the
+ * Setting and removing a password run as oRPC procedures, outside the
  * `/api/auth/*` router and therefore outside better-auth's rate limiter — yet
  * each one e-mails the account owner (SE-08). Counted per user, in the same
  * table and with the same semantics as the better-auth counters.

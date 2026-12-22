@@ -2,6 +2,9 @@
 
 import { useState, useTransition } from "react";
 
+import { useRouter } from "next/navigation";
+
+import { useMutation } from "@tanstack/react-query";
 import { Download, MoreHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -14,12 +17,9 @@ import {
   toastManager,
 } from "@louez/ui";
 
-import {
-  acceptPurchaseInvoice,
-  acknowledgePurchaseInvoice,
-  refusePurchaseInvoice,
-  type ReceivedInvoiceActionResult,
-} from "./actions";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { purchaseInvoicesMutations } from "@/lib/queries/purchase-invoices.queries";
+
 import { PurchaseInvoiceAcceptDialog } from "./purchase-invoice-accept-dialog";
 import { PurchaseInvoiceRefuseDialog } from "./purchase-invoice-refuse-dialog";
 import {
@@ -42,7 +42,12 @@ export const PurchaseInvoiceActions = ({
   const t = useTranslations("dashboard.purchaseInvoices.actions");
   const tErrors = useTranslations("errors");
   const tOurActions = useTranslations("dashboard.purchaseInvoices.ourActions");
-  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+  const acknowledge = useMutation(purchaseInvoicesMutations.acknowledge());
+  const accept = useMutation(purchaseInvoicesMutations.accept());
+  const refuse = useMutation(purchaseInvoicesMutations.refuse());
+  const [isRefreshing, startRefresh] = useTransition();
+  const isPending = acknowledge.isPending || accept.isPending || refuse.isPending || isRefreshing;
   const [openDialog, setOpenDialog] = useState<"accept" | "refuse" | null>(null);
 
   const availability = getReceivedInvoiceActionAvailability(ourAction);
@@ -55,26 +60,15 @@ export const PurchaseInvoiceActions = ({
       </span>
     );
 
-  const run = (
-    perform: () => Promise<ReceivedInvoiceActionResult>,
-    successKey: "acceptSuccess" | "acknowledgeSuccess" | "refuseSuccess",
-  ) => {
-    startTransition(async () => {
-      const result = await perform();
-
-      if (result.status === "error") {
-        const key = result.error.replace("errors.", "");
-        toastManager.add({
-          title: tErrors.has(key) ? tErrors(key) : tErrors("generic"),
-          type: "error",
-        });
-        return;
-      }
-
+  const answered = (successKey: "acceptSuccess" | "acknowledgeSuccess" | "refuseSuccess") => ({
+    onSuccess: () => {
       setOpenDialog(null);
       toastManager.add({ title: t(successKey), type: "success" });
-    });
-  };
+      startRefresh(() => router.refresh());
+    },
+    onError: (error: unknown) =>
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" }),
+  });
 
   return (
     <div className="flex items-center justify-end gap-xs">
@@ -111,7 +105,7 @@ export const PurchaseInvoiceActions = ({
           <DropdownMenuItem
             disabled={!availability.canAcknowledge || isPending}
             onClick={() =>
-              run(() => acknowledgePurchaseInvoice(receivedInvoiceId), "acknowledgeSuccess")
+              acknowledge.mutate({ receivedInvoiceId }, answered("acknowledgeSuccess"))
             }
           >
             {t("acknowledge")}
@@ -138,7 +132,7 @@ export const PurchaseInvoiceActions = ({
       <PurchaseInvoiceAcceptDialog
         invoiceNumber={invoiceNumber}
         isPending={isPending}
-        onConfirm={() => run(() => acceptPurchaseInvoice(receivedInvoiceId), "acceptSuccess")}
+        onConfirm={() => accept.mutate({ receivedInvoiceId }, answered("acceptSuccess"))}
         onOpenChange={(open) => setOpenDialog(open ? "accept" : null)}
         open={openDialog === "accept"}
       />
@@ -146,7 +140,10 @@ export const PurchaseInvoiceActions = ({
         invoiceNumber={invoiceNumber}
         isPending={isPending}
         onConfirm={(reason) =>
-          run(() => refusePurchaseInvoice(receivedInvoiceId, reason || undefined), "refuseSuccess")
+          refuse.mutate(
+            { receivedInvoiceId, reason: reason || undefined },
+            answered("refuseSuccess"),
+          )
         }
         onOpenChange={(open) => setOpenDialog(open ? "refuse" : null)}
         open={openDialog === "refuse"}

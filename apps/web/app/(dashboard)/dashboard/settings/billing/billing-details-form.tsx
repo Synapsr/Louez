@@ -11,17 +11,22 @@ import { z } from "zod";
 
 import { DisabledControlsProvider, toastManager } from "@louez/ui";
 
-import type {
-  BillingDetailsField,
-  BillingDetailsForm,
-  BillingDetailsView,
-} from "@/lib/billing-sync/pages";
+import {
+  type BillingDetails,
+  type BillingDetailsField,
+  billingDetailsFieldSchema,
+} from "@louez/api/contracts/billing";
+
+import type { BillingDetailsView } from "@/lib/billing-sync/pages";
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
 import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
+import { apiErrorCode, apiErrorDetails } from "@/lib/orpc/errors";
+import { billingSettingsMutations } from "@/lib/queries/billing.queries";
 
-import { saveBillingDetailsAction } from "./actions";
+/** The fields a refused save names (packages/api `billingSettingsErrors.detailsInvalid`). */
+const refusedFields = z.object({ fields: z.array(billingDetailsFieldSchema) });
 
 type ReadyDetails = Extract<BillingDetailsView, { kind: "ready" }>;
 
@@ -40,7 +45,7 @@ export const BillingDetailsFormView = ({
   const t = useTranslations("dashboard.settings.billing.details");
   const router = useRouter();
   const [rootError, setRootError] = useState<string | null>(null);
-  const save = useMutation({ mutationFn: saveBillingDetailsAction });
+  const save = useMutation(billingSettingsMutations.saveDetails());
 
   const schema = useMemo(() => {
     const required = z.string().trim().min(1, t("errors.required"));
@@ -68,24 +73,29 @@ export const BillingDetailsFormView = ({
       state: details.address.state,
       country: details.address.country || details.storeCountry || "",
       vatNumber: details.vat?.number ?? "",
-    } satisfies BillingDetailsForm,
+    } satisfies BillingDetails,
     validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
     validators: { onSubmit: schema },
     onSubmit: async ({ value }) => {
       setRootError(null);
-      const result = await save.mutateAsync(value).catch(() => ({ error: "failed" as const }));
-      if ("ok" in result) {
-        toastManager.add({ type: "success", title: t("saved") });
-        form.options.defaultValues = value;
-        form.reset();
-        router.refresh();
+      try {
+        await save.mutateAsync(value);
+      } catch (error) {
+        const code = apiErrorCode(error);
+        if (code === "BILLING_DETAILS_INVALID") {
+          const refused = refusedFields.safeParse(apiErrorDetails(error));
+          for (const field of refused.data?.fields ?? []) refuse(field);
+          return;
+        }
+        setRootError(
+          code === "BILLING_SERVICE_UNAVAILABLE" ? t("errors.unavailable") : t("errors.failed"),
+        );
         return;
       }
-      if (result.error === "invalid") {
-        for (const field of result.fields) refuse(field);
-        return;
-      }
-      setRootError(result.error === "unavailable" ? t("errors.unavailable") : t("errors.failed"));
+      toastManager.add({ type: "success", title: t("saved") });
+      form.options.defaultValues = value;
+      form.reset();
+      router.refresh();
     },
   });
 

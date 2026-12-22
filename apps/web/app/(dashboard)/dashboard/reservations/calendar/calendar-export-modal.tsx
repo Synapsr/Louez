@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import Link from "next/link";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import {
@@ -42,8 +41,8 @@ import {
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { CalendarSyncFillIcon } from "@louez/ui/icons/fill";
 
-import { getCalendarSyncState, regenerateIcsToken } from "./actions";
 import { useStoreHasPermission } from "@/contexts/store-context";
+import { calendarFeedQueries, integrationsMutations } from "@/lib/queries/integrations.queries";
 
 interface CalendarExportModalProps {
   open: boolean;
@@ -92,32 +91,15 @@ function SubscribeButton({ href, label }: { href: string | null; label: string }
 export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExportModalProps) {
   const canManage = useStoreHasPermission("manage_settings");
   const t = useTranslations("dashboard.calendar.export");
-  const [token, setToken] = useState<string | null>(null);
-  const [googleConnected, setGoogleConnected] = useState(false);
+  const queryClient = useQueryClient();
+  // The ICS token (made on the first opening) and the Google connection, so the primary
+  // action can read "connect" or "manage".
+  const { data: syncState } = useQuery({ ...calendarFeedQueries.syncState(), enabled: open });
+  const regenerate = useMutation(integrationsMutations.regenerateIcsToken());
+  const token = syncState?.token ?? null;
+  const googleConnected = syncState?.googleConnected ?? false;
   // The textarea fallback serves browsers without the async clipboard API.
   const { copy, copied } = useCopyToClipboard({ legacyFallback: true });
-  const [regenerating, setRegenerating] = useState(false);
-
-  // Load the ICS token (creating one on first open) plus the Google connection
-  // state, so the primary action can read "connect" or "manage".
-  useEffect(() => {
-    if (!open || token) return;
-
-    let mounted = true;
-
-    const loadState = async () => {
-      const result = await getCalendarSyncState();
-      if (!mounted || !("success" in result)) return;
-      setToken(result.token);
-      setGoogleConnected(result.googleConnected);
-    };
-
-    void loadState();
-
-    return () => {
-      mounted = false;
-    };
-  }, [open, token]);
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const icsUrl = token ? `${origin}/api/calendar/ics?store=${storeId}&token=${token}` : null;
@@ -134,14 +116,17 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
     await copy(icsUrl);
   };
 
-  const handleRegenerate = async () => {
+  const handleRegenerate = () => {
     if (!canManage) return;
-    setRegenerating(true);
-    const result = await regenerateIcsToken();
-    if (result.success && result.token) {
-      setToken(result.token);
-    }
-    setRegenerating(false);
+    regenerate.mutate(undefined, {
+      onSuccess: ({ token: renewed }) => {
+        queryClient.setQueryData(calendarFeedQueries.syncState().queryKey, {
+          token: renewed,
+          googleConnected,
+        });
+        queryClient.setQueryData(calendarFeedQueries.icsToken().queryKey, { token: renewed });
+      },
+    });
   };
 
   return (
@@ -210,7 +195,9 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
         <DialogFooter>
           {canManage && (
             <AlertDialog>
-              <AlertDialogTrigger render={<Button variant="ghost" isPending={regenerating} />}>
+              <AlertDialogTrigger
+                render={<Button variant="ghost" isPending={regenerate.isPending} />}
+              >
                 <RepeatSolidIcon data-slot="icon" />
                 {t("regenerate.action")}
               </AlertDialogTrigger>

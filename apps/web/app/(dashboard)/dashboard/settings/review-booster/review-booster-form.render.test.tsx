@@ -17,14 +17,6 @@ import messages from "@/messages/en.json";
 mock.module("next/navigation", {
   namedExports: { useRouter: () => ({ refresh: () => {}, push: () => {} }) },
 });
-mock.module("@/app/(dashboard)/dashboard/settings/review-booster/actions", {
-  namedExports: {
-    updateReviewBoosterSettings: async () => ({}),
-    updateReviewBoosterTemplate: async () => ({}),
-    searchGooglePlaces: async () => ({ results: [] }),
-    fetchGooglePlaceDetails: async () => ({ details: null }),
-  },
-});
 
 const texts = messages.dashboard.settings.reviewBooster;
 

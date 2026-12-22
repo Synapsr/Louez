@@ -9,7 +9,7 @@ import { formatDate } from "@louez/utils";
 import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { SettingsSection } from "@/components/dashboard/settings-section";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import type { ReferralData } from "./actions";
+import type { ReferralData } from "./queries";
 
 interface ReferralsListProps {
   referrals: ReferralData[];

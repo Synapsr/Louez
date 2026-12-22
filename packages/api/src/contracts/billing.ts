@@ -145,6 +145,59 @@ export const billingErrors = {
 };
 
 // ---------------------------------------------------------------------------
+// The dashboard's billing settings (apps/web lib/billing-sync/pages.ts)
+
+const billingText = z.string().max(1000);
+/** The billing details' form: every field a string, "" when left empty. */
+const billingDetailsSchema = z.strictObject({
+  legalName: billingText,
+  email: billingText,
+  line1: billingText,
+  line2: billingText,
+  postalCode: billingText,
+  city: billingText,
+  state: billingText,
+  country: billingText,
+  vatNumber: billingText,
+});
+export type BillingDetails = z.infer<typeof billingDetailsSchema>;
+/** A field of the billing details, as a refused save names it. */
+export const billingDetailsFieldSchema = billingDetailsSchema.keyof();
+export type BillingDetailsField = z.infer<typeof billingDetailsFieldSchema>;
+
+export const saveBillingDetailsInput = billingDetailsSchema;
+export const saveBillingDetailsOutput = z.object({ ok: z.literal(true) });
+
+export const openCardSetupInput = z.object({});
+export const openCardSetupOutput = z.object({ url: z.string() });
+
+/** The billing pages show their own words for each, by its code. */
+export const billingSettingsErrors = {
+  /** Only the owner of a store Louez's billing service bills changes them; platform staff only read. */
+  ownerOnly: () =>
+    apiError("FORBIDDEN", "PERMISSION_DENIED", {
+      message: "Only the owner of a store Louez's billing service bills changes its billing.",
+      i18nKey: "errors.permissionDenied",
+    }),
+  /** `details.fields`: the fields the billing service, or Stripe, refused. */
+  detailsInvalid: (fields: readonly BillingDetailsField[]) =>
+    apiError("BAD_REQUEST", "BILLING_DETAILS_INVALID", {
+      message: "The billing service refused some of the billing details.",
+      details: { fields },
+    }),
+  /** The service cannot do it for this store now, or Stripe is down. */
+  unavailable: () =>
+    apiError("CONFLICT", "BILLING_SERVICE_UNAVAILABLE", {
+      message: "Louez's billing service cannot do this now. Try again in a moment.",
+      retryable: true,
+    }),
+  failed: () =>
+    apiError("INTERNAL_SERVER_ERROR", "BILLING_SERVICE_FAILED", {
+      message: "Louez's billing service did not answer as expected.",
+    }),
+};
+
+// ---------------------------------------------------------------------------
 // The dashboard's offer of a Louez plan (apps/web lib/billing/plan-offer.ts)
 
 /**

@@ -21,6 +21,12 @@ import {
 
 import { dashboardProcedure, requirePermission } from '../../procedures';
 import { toORPCError } from '../../utils/orpc-error';
+import {
+  getCalendarSyncState,
+  getIcsToken,
+  regenerateIcsToken,
+} from './calendar-feed';
+import { requestIntegration } from './integration-requests';
 
 type ActionErrorResult = {
   error: string;
@@ -475,4 +481,10 @@ export const dashboardIntegrationsRouter = {
   upsertTulipProductMapping,
   pushTulipProductUpdate,
   createTulipProduct,
+  // The store's calendar feed (calendar-feed.ts): the dashboard only.
+  getCalendarSyncState,
+  getIcsToken,
+  regenerateIcsToken,
+  // A message to the Louez team (integration-requests.ts): the dashboard only.
+  request: requestIntegration,
 };

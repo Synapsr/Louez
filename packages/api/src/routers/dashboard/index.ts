@@ -13,19 +13,28 @@ import { dashboardCustomerFieldsRouter } from "./customer-fields";
 import { dashboardCustomersRouter } from "./customers";
 import { dashboardHandoffsRouter } from "./handoffs";
 import { dashboardInboxRouter } from "./inbox";
+import { dashboardInspectionsRouter } from "./inspections";
 import { dashboardIntegrationsRouter } from "./integrations";
 import { dashboardJobsRouter } from "./jobs";
+import { dashboardMarketplaceRouter } from "./marketplace";
 import { dashboardNotificationsRouter } from "./notifications";
 import { dashboardOnboardingRouter } from "./onboarding";
 import { dashboardOnlineStoreRouter } from "./online-store";
 import { dashboardPaymentsRouter } from "./payments";
+import { dashboardPlatformAdminRouter } from "./platform-admin";
 import { dashboardProductsRouter } from "./products";
+import { dashboardPurchaseInvoicesRouter } from "./purchase-invoices";
+import { dashboardPromoCodesRouter } from "./promo-codes";
 import { dashboardReferralRouter } from "./referral";
 import { dashboardReservationDetailsRouter } from "./reservation-details";
 import { dashboardReservationsRouter } from "./reservations";
+import { dashboardReviewBoosterRouter } from "./review-booster";
 import { dashboardSearchRouter } from "./search";
 import { dashboardSettingsRouter } from "./settings";
+import { dashboardSmsRouter } from "./sms";
 import { dashboardStoresRouter } from "./stores";
+import { dashboardStripeAccountRouter } from "./stripe-account";
+import { dashboardSubscriptionsRouter } from "./subscriptions";
 import { dashboardTeamRouter } from "./team";
 import { dashboardTestReservationsRouter } from "./test-reservations";
 import { dashboardPartnersRouter } from "./partners";
@@ -65,13 +74,21 @@ export const dashboardRouter = {
   customerFields: dashboardCustomerFieldsRouter,
   handoffs: dashboardHandoffsRouter,
   inbox: dashboardInboxRouter,
+  inspections: dashboardInspectionsRouter,
   integrations: dashboardIntegrationsRouter,
   jobs: dashboardJobsRouter,
+  marketplace: dashboardMarketplaceRouter,
+  platformAdmin: dashboardPlatformAdminRouter,
+  promoCodes: dashboardPromoCodesRouter,
   reservations: dashboardReservationsRouter,
   reservationDetails: dashboardReservationDetailsRouter,
+  reviewBooster: dashboardReviewBoosterRouter,
   search: dashboardSearchRouter,
   settings: dashboardSettingsRouter,
+  sms: dashboardSmsRouter,
   stores: dashboardStoresRouter,
+  stripeAccount: dashboardStripeAccountRouter,
+  subscriptions: dashboardSubscriptionsRouter,
   team: dashboardTeamRouter,
   testReservations: dashboardTestReservationsRouter,
   visibility: dashboardVisibilityRouter,
@@ -80,6 +97,7 @@ export const dashboardRouter = {
   onlineStore: dashboardOnlineStoreRouter,
   payments: dashboardPaymentsRouter,
   products: dashboardProductsRouter,
+  purchaseInvoices: dashboardPurchaseInvoicesRouter,
   notifications: dashboardNotificationsRouter,
   referral: dashboardReferralRouter,
 };

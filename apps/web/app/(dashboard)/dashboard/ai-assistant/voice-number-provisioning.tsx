@@ -37,19 +37,15 @@ import {
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn } from "@louez/utils";
 
-import {
-  linkVoiceNumber,
-  provisionVoiceNumber,
-  searchVoiceNumbers,
-} from "./voice-provisioning-actions";
 import { VoiceTariffChip } from "./voice/voice-tariff-chip";
 import { openAiCreditsTopup } from "@/components/dashboard/ai-credits-topup-host";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { SearchInput } from "@/components/ui/search-input";
 import { getCountryName } from "@louez/utils/countries";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { aiMutations, aiQueries } from "@/lib/queries/ai.queries";
 import { formatPhoneForDisplay } from "@/lib/sms/phone";
 import { supportsAreaCodeFilter } from "@/lib/voice/number-filter";
-import type { AvailableNumber } from "@/lib/voice/types";
 import { PurchaseEntry } from "@/components/native/purchase-entry";
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
@@ -130,15 +126,8 @@ export const VoiceNumberProvisioning = ({
   const [selectedNumber, setSelectedNumber] = useState<string | null>(null);
   const [manualNumber, setManualNumber] = useState("");
 
-  /** Translate an 'errors.*' key, falling back to the raw key. */
-  const showError = (key: string): string => {
-    const short = key.replace(/^errors\./, "");
-    return te.has(short) ? te(short) : key;
-  };
-
-  // A server action that THROWS (not returns {error}) reaches onError — surface it
-  // instead of failing silently.
-  const onError = () => setError(showError("errors.unexpected"));
+  const errorText = (cause: unknown) => apiErrorText(cause, te, "unexpected");
+  const onError = (cause: unknown) => setError(errorText(cause));
 
   // The label says « Copié » too, not only the icon; a refused clipboard
   // (permissions, insecure context) says so instead of doing nothing.
@@ -150,27 +139,13 @@ export const VoiceNumberProvisioning = ({
   // Selecting a country (and optionally an area code) loads the available
   // numbers directly — no separate "search" step. Results are cached per query.
   const numbersQuery = useQuery({
-    queryKey: ["voice-numbers", country, appliedFilter],
-    queryFn: () =>
-      searchVoiceNumbers({
-        country,
-        numberFilter: appliedFilter || undefined,
-      }),
+    ...aiQueries.voiceNumbers({ country, numberFilter: appliedFilter || undefined }),
     // Numbers to rent are not searched where none can be rented.
     enabled: !disabled && purchasesAllowed,
-    staleTime: 5 * 60 * 1000,
-    retry: false,
   });
 
-  const numbersResult = numbersQuery.data;
-  const listError =
-    numbersResult && "error" in numbersResult
-      ? showError(numbersResult.error)
-      : numbersQuery.isError
-        ? showError("errors.unexpected")
-        : null;
-  const numbers: AvailableNumber[] =
-    numbersResult && "numbers" in numbersResult ? numbersResult.numbers : [];
+  const listError = numbersQuery.isError ? errorText(numbersQuery.error) : null;
+  const numbers = numbersQuery.data?.numbers ?? [];
 
   // Six numbers to choose from at first (most pick the first one); the
   // rest on demand, folded again by a new country or search.
@@ -191,13 +166,9 @@ export const VoiceNumberProvisioning = ({
   };
 
   const provisionMutation = useMutation({
-    mutationFn: provisionVoiceNumber,
+    ...aiMutations.provisionVoiceNumber(),
     onError,
-    onSuccess: (result) => {
-      if ("error" in result) {
-        setError(showError(result.error));
-        return;
-      }
+    onSuccess: () => {
       toastManager.add({ title: t("provisioned"), type: "success" });
       onBound?.();
       router.refresh();
@@ -205,13 +176,9 @@ export const VoiceNumberProvisioning = ({
   });
 
   const linkMutation = useMutation({
-    mutationFn: linkVoiceNumber,
+    ...aiMutations.linkVoiceNumber(),
     onError,
-    onSuccess: (result) => {
-      if ("error" in result) {
-        setError(showError(result.error));
-        return;
-      }
+    onSuccess: () => {
       toastManager.add({ title: t("linked"), type: "success" });
       onBound?.();
       router.refresh();
@@ -444,7 +411,7 @@ export const VoiceNumberProvisioning = ({
               <Spinner aria-hidden className="size-4" />
               {t("searching")}
             </div>
-          ) : !numbersResult ? (
+          ) : !numbersQuery.data ? (
             <div
               className={cn(
                 "corner-m edge-s border-dashed px-xl py-[calc(var(--space-xxl)*4/3)]",

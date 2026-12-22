@@ -1,15 +1,16 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { useChat } from "@ai-sdk/react";
 import type { UIMessage } from "@ai-sdk/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { DefaultChatTransport } from "ai";
 import { useTranslations } from "next-intl";
 
-import { loadChatMessages } from "@/app/(dashboard)/dashboard/ai-chat-actions";
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 import { approvalFollowUp, type ApprovalCard } from "@/lib/ai/approval-card";
+import { aiQueries } from "@/lib/queries/ai.queries";
 
 import type { ChatHistoryHandle } from "./chat-history";
 import { conversationTitleOf } from "./util.chat-activity";
@@ -30,7 +31,7 @@ export const useDashboardChat = () => {
   const [chatId, setChatId] = useState<string | null>(null);
   const chatIdRef = useRef<string | null>(null);
   const historyRef = useRef<ChatHistoryHandle>(null);
-  const [, startTransition] = useTransition();
+  const queryClient = useQueryClient();
 
   // Custom fetch to intercept the X-Chat-Id header from the API response
   const customFetch = useCallback(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -75,31 +76,28 @@ export const useDashboardChat = () => {
   }, [setMessages, clearError]);
 
   const selectChat = useCallback(
-    (selectedChatId: string) => {
+    async (selectedChatId: string) => {
       if (selectedChatId === chatId) return;
 
-      startTransition(async () => {
-        const result = await loadChatMessages(selectedChatId);
-        if (result.error || !result.messages.length) return;
+      // One that cannot be read leaves the conversation shown where it is.
+      const stored = await queryClient
+        .fetchQuery(aiQueries.chatMessages(selectedChatId))
+        .catch(() => null);
+      if (!stored?.messages.length) return;
 
-        // Convert DB messages to UIMessage format
-        const uiMessages: UIMessage[] = result.messages
-          .filter((m) => m.role === "user" || m.role === "assistant")
-          .map((m) => ({
-            id: m.id,
-            role: m.role as "user" | "assistant",
-            content: m.content,
-            parts: [{ type: "text" as const, text: m.content }],
-            createdAt: m.createdAt,
-          }));
+      // Convert DB messages to UIMessage format
+      const uiMessages = stored.messages.flatMap((m): UIMessage[] =>
+        m.role === "user" || m.role === "assistant"
+          ? [{ id: m.id, role: m.role, parts: [{ type: "text", text: m.content }] }]
+          : [],
+      );
 
-        chatIdRef.current = selectedChatId;
-        setChatId(selectedChatId);
-        setMessages(uiMessages);
-        clearError();
-      });
+      chatIdRef.current = selectedChatId;
+      setChatId(selectedChatId);
+      setMessages(uiMessages);
+      clearError();
     },
-    [chatId, setMessages, clearError],
+    [chatId, queryClient, setMessages, clearError],
   );
 
   const send = useCallback(

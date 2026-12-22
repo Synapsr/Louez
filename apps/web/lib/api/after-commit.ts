@@ -8,6 +8,7 @@ import { logReservationGateRefusal } from "@/lib/billing/reservation-gate";
 import { syncSuperPdpVatRegime } from "@/lib/integrations/providers/superpdp/company";
 import {
   notifyCustomerCreated,
+  notifyNotificationSettingsUpdated,
   notifyProductCreated,
   notifyProductUpdated,
   notifyStoreSettingsUpdated,
@@ -17,11 +18,19 @@ import {
   captureProductServerEvent,
   captureReservationActionSucceeded,
 } from "@/lib/product-analytics/analytics";
+import { captureStripeAccountMigrationEvent } from "@/lib/product-analytics/stripe-account-migration";
 import { invalidateStoreViewport } from "@/lib/storefront/get-store-viewport";
 import {
   productAnalyticsEvents,
   reservationAnalyticsActions,
 } from "@/lib/product-analytics/analytics-events";
+
+const STRIPE_MIGRATION_STEP_EVENTS = {
+  started: productAnalyticsEvents.stripeAccountMigrationStarted,
+  resumed: productAnalyticsEvents.stripeAccountMigrationResumed,
+  canceled: productAnalyticsEvents.stripeAccountMigrationCanceled,
+  prompt_dismissed: productAnalyticsEvents.stripeAccountMigrationPromptDismissed,
+} as const;
 
 /**
  * The app's effects of a write the agent-ready API committed
@@ -50,6 +59,20 @@ export function runAfterCommit(event: ApiEvent): void {
     void run();
   }
 }
+
+/** What each step of an inspection is to analytics. */
+const INSPECTION_ACTIONS = {
+  departure: {
+    created: reservationAnalyticsActions.startDepartureInspection,
+    completed: reservationAnalyticsActions.completeDepartureInspection,
+    signed: reservationAnalyticsActions.signDepartureInspection,
+  },
+  return: {
+    created: reservationAnalyticsActions.startReturnInspection,
+    completed: reservationAnalyticsActions.completeReturnInspection,
+    signed: reservationAnalyticsActions.signReturnInspection,
+  },
+} as const;
 
 /** The stores whose cached storefront theme colour no longer holds. */
 function staleViewports(event: ApiEvent): string[] {
@@ -88,6 +111,21 @@ function settingsPaths(
       return ["/dashboard"];
     case "legal":
       return [];
+    case "inspections":
+      return ["/dashboard/settings/inspections"];
+    case "promoCodes":
+      return ["/dashboard/settings/promo-codes"];
+    case "notifications":
+      return ["/dashboard/settings/notifications"];
+    case "reviewBooster":
+      // The storefront shows the reviews.
+      return ["/dashboard/settings/review-booster", `/${storeSlug}`];
+    case "reviewBoosterTemplate":
+      return ["/dashboard/settings/review-booster"];
+    case "marketplace":
+      return ["/dashboard/settings/marketplace", "/dashboard/settings"];
+    case "invoicing":
+      return ["/dashboard/settings/invoicing"];
   }
 }
 
@@ -125,12 +163,29 @@ function pathsToRevalidate(event: ApiEvent): Array<string | { path: string; type
         "/dashboard/reservations",
         `/dashboard/reservations/${event.reservationId}`,
       ];
+    case "reservation.dateChangeRejected":
+      return [
+        "/dashboard/reservations",
+        `/dashboard/reservations/${event.reservationId}`,
+        `/${event.store.slug}/account`,
+      ];
+    case "reservation.unitReassigned":
+      return [
+        "/dashboard/products",
+        `/dashboard/products/${event.productId}`,
+        `/dashboard/reservations/${event.reservationId}`,
+      ];
     case "customer.created":
       return ["/dashboard/customers"];
     case "customer.changed":
       return ["/dashboard/customers", `/dashboard/customers/${event.customerId}`];
+    case "inspection.changed":
+      return [`/dashboard/reservations/${event.reservationId}`];
     case "store.settingsUpdated":
       return settingsPaths(event.section, event.store.slug);
+    case "store.stripeAccountChanged":
+    case "store.stripeMigrationStep":
+      return ["/dashboard/settings/payments", "/dashboard/settings", "/dashboard"];
     case "store.storefrontUpdated":
       return [];
     case "store.legalProfileUpdated":
@@ -202,14 +257,35 @@ function backgroundEffect(event: ApiEvent): (() => Promise<void>) | null {
       return () => notifyCustomerCreated(storeInfo);
     case "team.memberInvited":
       return () => notifyTeamMemberInvited(storeInfo);
+    case "store.stripeMigrationStep":
+      // Counted on the member who took the step.
+      return () =>
+        captureStripeAccountMigrationEvent({
+          distinctId: event.userId,
+          storeId: store.id,
+          event: STRIPE_MIGRATION_STEP_EVENTS[event.step],
+          properties: event.surface ? { surface: event.surface } : undefined,
+        });
     case "store.legalProfileUpdated":
       // The PDP's e-reporting calendar follows the VAT regime (best effort).
       return () => syncSuperPdpVatRegime(store.id);
     case "store.settingsUpdated":
-      // The company and reservation rules pages notified the platform; the others never did.
+      // The company, reservation rules and notifications pages notify the platform; the others never did.
+      if (event.section === "notifications") {
+        return () => notifyNotificationSettingsUpdated(storeInfo);
+      }
       return event.section === "company" || event.section === "reservationRules"
         ? () => notifyStoreSettingsUpdated(storeInfo)
         : null;
+    case "inspection.changed":
+      return () =>
+        captureReservationActionSucceeded({
+          distinctId: store.ownerUserId,
+          storeId: store.id,
+          reservationId: event.reservationId,
+          action: INSPECTION_ACTIONS[event.inspectionType][event.step],
+          properties: event.facts,
+        });
     case "reservation.datesChanged":
       // The dashboard's edit event, with who made it.
       return () =>

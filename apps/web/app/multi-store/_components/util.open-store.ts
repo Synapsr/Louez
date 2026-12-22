@@ -1,6 +1,5 @@
-import { switchStore } from "@/app/(dashboard)/dashboard/actions";
-
 import { reportIfStaleBuild } from "@/lib/app-version/stale-build";
+import { orpcClient } from "@/lib/orpc/client";
 
 /**
  * Opens one of the user's stores from the multi-store page with the
@@ -15,11 +14,12 @@ export async function openStore(
   storeId: string,
   navigate: (path: string) => void = (path) => window.location.assign(path),
 ): Promise<boolean> {
-  const result = await switchStore(storeId).catch((error: unknown) => {
+  try {
+    await orpcClient.dashboard.account.switchStore({ storeId });
+  } catch (error) {
     reportIfStaleBuild(error);
-    return null;
-  });
-  if (!result?.success) return false;
+    return false;
+  }
   navigate("/dashboard");
   return true;
 }

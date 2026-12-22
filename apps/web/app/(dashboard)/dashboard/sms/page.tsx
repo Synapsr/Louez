@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentStore } from "@/lib/store-context";
 import { getSmsQuotaStatus } from "@/lib/plan-limits";
 import { SmsContent } from "./sms-content";
-import { getSmsLogs, getSmsMonthStats, getAvailableMonths, getTopupHistory } from "./actions";
+import { getSmsLogs, getSmsMonthStats, getAvailableMonths, getTopupHistory } from "./queries";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components

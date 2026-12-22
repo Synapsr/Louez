@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { toastManager } from "@louez/ui";
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 
-import { generateAccessUrl } from "@/app/(dashboard)/dashboard/reservations/actions";
+import { apiErrorKey } from "@/lib/orpc/errors";
 import { reservationAnalyticsActions } from "@/lib/product-analytics/analytics-events";
 import {
   captureReservationActionFailed,
@@ -15,6 +16,7 @@ import {
 } from "@/lib/product-analytics/reservation-analytics-client";
 import { hasNativeBridge } from "@/lib/native/bridge";
 import { openExternal } from "@/lib/native/capabilities";
+import { reservationsMutations } from "@/lib/queries/reservations.queries";
 
 /**
  * The customer's own page of the reservation, from the dashboard: opened as
@@ -24,7 +26,9 @@ import { openExternal } from "@/lib/native/capabilities";
 export const useReservationAccessLink = (reservationId: string, status: string) => {
   const t = useTranslations("dashboard.reservations");
   const { copy, copied } = useCopyToClipboard();
-  const [isGeneratingLink, setIsGeneratingLink] = useState(false);
+  const { mutateAsync: generateAccessUrl, isPending: isGeneratingLink } = useMutation(
+    reservationsMutations.generateAccessUrl(),
+  );
   // One link at a time: a second click while one is made asks for nothing more.
   const inFlight = useRef(false);
 
@@ -35,34 +39,22 @@ export const useReservationAccessLink = (reservationId: string, status: string) 
     startedAt: number,
   ) => {
     inFlight.current = true;
-    setIsGeneratingLink(true);
     try {
-      const result = await generateAccessUrl(reservationId);
-      if ("error" in result) {
-        captureReservationActionFailed({
-          reservationId,
-          reservationStatus: status,
-          action,
-          startedAt,
-          errorCode: result.error,
-        });
-        toastManager.add({ title: t("accessLink.sendError"), type: "error" });
-        return null;
-      }
-      return result.url;
+      return (await generateAccessUrl({ reservationId })).url;
     } catch (error) {
+      const key = apiErrorKey(error);
       captureReservationActionFailed({
         reservationId,
         reservationStatus: status,
         action,
         startedAt,
         error,
+        errorCode: key ? `errors.${key}` : undefined,
       });
       toastManager.add({ title: t("accessLink.sendError"), type: "error" });
       return null;
     } finally {
       inFlight.current = false;
-      setIsGeneratingLink(false);
     }
   };
 

@@ -34,7 +34,7 @@ const messageStub = (channel: string, names: string[]) =>
     )
     .join("");
 const STUB_SCHEME = "louez-actions-test:";
-// The request context of a server action, which a test has no Next.js runtime for.
+// The request context these actions run in, which a test has no Next.js runtime for.
 const STUBS: Record<string, string> = {
   "next/cache": "export function revalidatePath() {}\n",
   // Whether this instance sends e-mail, as the suite set it.

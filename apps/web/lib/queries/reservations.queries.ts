@@ -1,4 +1,5 @@
 import type { ListReservationsInput } from "@louez/api/contracts/reservations";
+import type { StorefrontAvailabilityInput } from "@louez/validations";
 
 import { orpc } from "@/lib/orpc/react";
 
@@ -17,7 +18,21 @@ export const reservationsQueries = {
     }),
   confirmationStockKey: (reservationId: string) =>
     orpc.dashboard.reservations.previewConfirmationStock.key({ input: { reservationId } }),
+  /** The stock of a period, for a reservation typed by hand. */
+  availability: (input: StorefrontAvailabilityInput) =>
+    orpc.dashboard.reservations.checkAvailability.queryOptions({ input }),
   /** The counters the dashboard polls: pending requests, the newest one. */
   poll: () => orpc.dashboard.reservations.poll.queryOptions({ input: {} }),
   pollKey: () => orpc.dashboard.reservations.poll.key(),
+};
+
+/** What the dashboard does on a reservation beside its status, dates and payments. */
+export const reservationsMutations = {
+  rejectReturnDateChange: () =>
+    orpc.dashboard.reservations.rejectReturnDateChange.mutationOptions(),
+  reassignItemUnit: () => orpc.dashboard.reservations.reassignItemUnit.mutationOptions(),
+  generateAccessUrl: () => orpc.dashboard.reservations.generateAccessUrl.mutationOptions(),
+  generateInvoice: () => orpc.dashboard.reservations.generateInvoice.mutationOptions(),
+  recheckInvoiceTransmission: () =>
+    orpc.dashboard.reservations.recheckInvoiceTransmission.mutationOptions(),
 };

@@ -16,11 +16,11 @@ import {
 
 import { useAppForm } from "@/hooks/form/form";
 import { useImageUpload } from "@/hooks/use-image-upload";
+import { accountMutations } from "@/lib/queries/account.queries";
 
 import { useOnboardingErrorToast } from "../_lib/onboarding-error-toast";
 import { useOnboardingPreview } from "../_lib/preview-context";
 import { useStepNavigation } from "../_lib/use-step-navigation";
-import { updateUserProfile } from "../profile-actions";
 
 interface ProfileFormValues {
   name: string;
@@ -66,6 +66,7 @@ export const useProfileStep = ({
     image: z.string().nullable(),
   });
 
+  const { mutateAsync: updateProfile } = useMutation(accountMutations.updateProfile());
   const mutation = useMutation({
     mutationFn: async (value: ProfileFormValues) => {
       let uploadedKey: string | null = null;
@@ -81,21 +82,18 @@ export const useProfileStep = ({
         }
 
         // The onSubmit validator already rejects a missing status (ADR 010);
-        // this only narrows the nullable form value for the server action.
+        // this only narrows the nullable form value for the procedure.
         if (value.businessType === null) {
           throw new Error("errors.invalidData");
         }
 
-        const result = await updateUserProfile({
+        await updateProfile({
           name: value.name,
           businessType: value.businessType,
           productCategory: value.productCategory,
           fleetSize: value.fleetSize,
           imageKey,
         });
-        if (result.error) {
-          throw new Error(result.error);
-        }
 
         if (initialImage && imageKey !== undefined) {
           void deleteImage(initialImage).catch(() => undefined);
@@ -103,7 +101,6 @@ export const useProfileStep = ({
 
         selectedImageFile.current = null;
         releaseLocalPreview();
-        return result;
       } catch (error) {
         if (uploadedKey) {
           void deleteImage(uploadedKey).catch(() => undefined);

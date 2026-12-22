@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Download, RefreshCw } from "lucide-react";
 
 import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger, toastManager } from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
 
-import { recheckInvoiceTransmission } from "@/lib/invoicing/actions";
+import { reservationsMutations } from "@/lib/queries/reservations.queries";
 
 import { IN_CARD_BUTTON } from "./split-action";
 
@@ -60,15 +61,19 @@ export const InvoiceDocumentRow = ({
   const t = useTranslations("dashboard.reservations.invoiceDocuments");
   const locale = useLocale();
   const router = useRouter();
-  const [isRechecking, startRecheck] = useTransition();
+  // Turning until the page shows the new status.
+  const [isRefreshing, startRefresh] = useTransition();
+  const { mutate, isPending } = useMutation(reservationsMutations.recheckInvoiceTransmission());
+  const isRechecking = isPending || isRefreshing;
 
   const recheck = () =>
-    startRecheck(async () => {
-      const result = await recheckInvoiceTransmission(invoice.id);
-      if (result.status === "error")
-        toastManager.add({ title: t("generationError"), type: "error" });
-      else router.refresh();
-    });
+    mutate(
+      { invoiceId: invoice.id },
+      {
+        onSuccess: () => startRefresh(() => router.refresh()),
+        onError: () => toastManager.add({ title: t("generationError"), type: "error" }),
+      },
+    );
 
   return (
     <li className="flex flex-wrap items-center gap-x-m gap-y-xs edge-t-s border-border py-m first:edge-t-none first:pt-zero">

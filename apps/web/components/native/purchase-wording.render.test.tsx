@@ -27,12 +27,6 @@ for (const cssModule of [
 ]) {
   mock.module(cssModule, { defaultExport: {} });
 }
-mock.module("@/app/(dashboard)/dashboard/settings/review-booster/actions", {
-  namedExports: {
-    updateReviewBoosterSettings: async () => ({}),
-    updateReviewBoosterTemplate: async () => ({}),
-  },
-});
 
 const IN_APP: NativeAppContext = {
   isNativeApp: true,

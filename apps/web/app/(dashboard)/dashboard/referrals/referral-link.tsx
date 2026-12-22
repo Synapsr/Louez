@@ -25,7 +25,7 @@ import {
 } from "@/lib/referral/analytics-events";
 import { formatCurrency } from "@/lib/utils";
 
-import type { ReferralStats } from "./actions";
+import type { ReferralStats } from "./queries";
 
 interface ReferralLinkProps {
   storeId: string;

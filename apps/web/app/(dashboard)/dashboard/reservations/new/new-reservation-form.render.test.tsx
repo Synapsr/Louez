@@ -53,23 +53,6 @@ const posthog = {
 mock.module(pathToFileURL(createRequire(import.meta.url).resolve("posthog-js/react")).href, {
   namedExports: { usePostHog: () => posthog },
 });
-// Server actions, which a test does not reach: the stock of the period, and what the
-// customer picker's quick creation and the "new" badges would write.
-mock.module("../actions", {
-  namedExports: {
-    getManualReservationAvailability: async () => ({
-      success: true,
-      availability: { products: [] },
-    }),
-  },
-});
-mock.module("@/app/(dashboard)/dashboard/whats-new/actions", {
-  namedExports: {
-    dismissWhatsNewFeature: async () => {},
-    markWhatsNewAnnouncementsSeen: async () => {},
-  },
-});
-
 // Loaded once their server parts are mocked.
 const load = async () => ({
   ...(await import("./new-reservation-form")),
@@ -103,7 +86,10 @@ afterEach(() => {
 });
 
 const render = async () => {
-  const requests = controlledRpc({ createManualReservation: { reservationId: "res_form_1" } });
+  const requests = controlledRpc({
+    createManualReservation: { reservationId: "res_form_1" },
+    checkAvailability: { products: [] },
+  });
   const { NewReservationForm, WhatsNewProvider } = await load();
   // No garbage collection timer outlives the test.
   const queryClient = new QueryClient({

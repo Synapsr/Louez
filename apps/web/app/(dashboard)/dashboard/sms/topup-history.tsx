@@ -15,7 +15,7 @@ import { cn } from "@louez/utils";
 
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
-import type { TopupTransaction } from "./actions";
+import type { TopupTransaction } from "./queries";
 
 const STATUS_VARIANT: Record<
   Exclude<TopupTransaction["status"], "completed">,

@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import {
   PLAIN_TEXT_HELP,
   SETTINGS_LIMITS,
@@ -51,12 +53,14 @@ import {
 } from "../../services/settings";
 import {
   getLegalProfile,
+  resetInvoicingSetup,
   searchCompanyRegistry,
   upsertLegalProfile,
   type LegalProfilePreview,
 } from "../../services/legal-profile";
 import { confirmUnderLock, mayWrite, type ProductContext } from "./product-context";
-import { settingsActor } from "./settings-context";
+import { sessionStoreProcedure } from "./session-procedures";
+import { settingsActor, settingsUpdated } from "./settings-context";
 
 /**
  * The store settings, on every transport: the dashboard's settings pages
@@ -512,6 +516,17 @@ const upsertLegalProfileProcedure = storeProcedure
     return { profile, links: links(context, "invoicing") };
   });
 
+/** Replays the invoicing setup from its first step: development only. */
+const resetInvoicingSetupProcedure = sessionStoreProcedure("settings.resetInvoicingSetup", WRITE)
+  .meta({ sensitive: "destructive" })
+  .input(z.object({}))
+  .output(z.object({ ok: z.literal(true) }))
+  .handler(async ({ context }) => {
+    await resetInvoicingSetup(context.actor.storeId);
+    settingsUpdated(context, "invoicing");
+    return { ok: true as const };
+  });
+
 export const dashboardSettingsRouter = {
   get,
   updateStoreInfo: updateStoreInfoProcedure,
@@ -527,4 +542,5 @@ export const dashboardSettingsRouter = {
   getLegalProfile: getLegalProfileProcedure,
   searchCompanyRegistry: searchCompanyRegistryProcedure,
   upsertLegalProfile: upsertLegalProfileProcedure,
+  resetInvoicingSetup: resetInvoicingSetupProcedure,
 };

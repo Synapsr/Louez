@@ -1,11 +1,20 @@
-import { db, lockStoreRow, markStore, storeLegalProfiles, type Transaction } from "@louez/db";
+import {
+  db,
+  integrationCredentials,
+  lockStoreRow,
+  markStore,
+  storeIntegrations,
+  storeLegalProfiles,
+  storeSuperPdpIntegrations,
+  type Transaction,
+} from "@louez/db";
 import {
   normalizeShareCapital,
   resolveCompanyNumberScheme,
   storeLegalProfileSchema,
   type StoreLegalProfileInput,
 } from "@louez/validations";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { searchFrenchCompanies } from "../adapters/company-registry";
 import {
@@ -212,6 +221,38 @@ export async function upsertLegalProfile(
     console.error("A legal profile effect failed after its commit:", error);
   }
   return toLegalProfileView(saved);
+}
+
+/**
+ * Development-only escape hatch: wipes the legal profile and the Super PDP
+ * enrollment of the store so the setup wizard can be replayed. Refused in
+ * production.
+ */
+export async function resetInvoicingSetup(storeId: string) {
+  if (process.env.NODE_ENV === "production") throw legalProfileErrors.resetInDevelopmentOnly();
+
+  const integration = await db.query.storeIntegrations.findFirst({
+    where: and(
+      eq(storeIntegrations.storeId, storeId),
+      eq(storeIntegrations.providerKey, "superpdp"),
+    ),
+    columns: { id: true },
+  });
+
+  await db.transaction(async (tx) => {
+    if (integration) {
+      await tx
+        .delete(integrationCredentials)
+        .where(eq(integrationCredentials.integrationId, integration.id));
+      await tx
+        .delete(storeSuperPdpIntegrations)
+        .where(eq(storeSuperPdpIntegrations.integrationId, integration.id));
+      await tx.delete(storeIntegrations).where(eq(storeIntegrations.id, integration.id));
+    }
+
+    await tx.delete(storeLegalProfiles).where(eq(storeLegalProfiles.storeId, storeId));
+    await markStore(tx, storeId);
+  });
 }
 
 /** The French registry's companies matching a name, a SIREN or a SIRET. */

@@ -63,6 +63,7 @@ export const apiStorage: StoragePort = {
       throw error;
     }
   },
+  url: (key) => getImageFiles().url(key),
   publish: async (key) => {
     await setPublicReadAcl(key);
     return getImageFiles().url(key);

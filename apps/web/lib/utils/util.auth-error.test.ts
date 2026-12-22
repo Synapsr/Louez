@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { accountErrors } from "@louez/api/contracts/account";
+import { platformErrors } from "@louez/api/platform/errors";
+
 import {
   createAuthMutationError,
   getAuthErrorCode,
   getMutationAuthCode,
+  getPasswordErrorCode,
   mapAuthErrorCodeToMessageKey,
   resolveAuthErrorMessage,
 } from "./util.auth-error";
@@ -89,5 +93,19 @@ describe("getAuthErrorCode", () => {
       "INVALID_PASSWORD",
     );
     assert.equal(getMutationAuthCode(createAuthMutationError(null)), null);
+  });
+});
+
+describe("getPasswordErrorCode", () => {
+  test("reads Better Auth's code in a refused password procedure", () => {
+    const refusal = accountErrors.passwordRefused("PASSWORD_ALREADY_SET");
+    assert.equal(getPasswordErrorCode(refusal), "PASSWORD_ALREADY_SET");
+    assert.equal(getPasswordErrorCode(accountErrors.passwordRefused(null)), null);
+  });
+
+  test("a session that ended says so, anything else has no code", () => {
+    assert.equal(getPasswordErrorCode(platformErrors.unauthenticated()), "UNAUTHORIZED");
+    assert.equal(getPasswordErrorCode(platformErrors.passwordChangeRequired()), null);
+    assert.equal(getPasswordErrorCode(new Error("network")), null);
   });
 });

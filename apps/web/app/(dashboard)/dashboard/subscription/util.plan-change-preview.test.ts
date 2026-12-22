@@ -9,26 +9,23 @@ import { canConfirmPlanChange, planChangePreviewView } from "./util.plan-change-
 test("the dialog loads until the preview answers, and shows each answer", () => {
   const at = new Date("2026-11-28T10:00:00Z");
   const cases = [
-    [{ data: undefined, isError: false }, { status: "loading" }],
+    [{ data: undefined, error: null }, { status: "loading" }],
     [
-      { data: { kind: "now", amountDue: 4900, currency: "eur" }, isError: false },
+      { data: { kind: "now", amountDue: 4900, currency: "eur" }, error: null },
       { status: "now", amountDue: 4900, currency: "eur" },
     ],
-    [{ data: { kind: "at_period_end", at }, isError: false }, { status: "at_period_end", at }],
-    [{ data: { kind: "checkout" }, isError: false }, { status: "checkout" }],
+    [
+      { data: { kind: "at_period_end", at }, error: null },
+      { status: "at_period_end", at },
+    ],
+    [{ data: { kind: "checkout" }, error: null }, { status: "checkout" }],
   ] as const;
   for (const [query, view] of cases) assert.deepEqual(planChangePreviewView(query), view);
 });
 
-test("a refused preview shows its error; one that throws shows the generic error", () => {
-  assert.deepEqual(
-    planChangePreviewView({ data: { error: "errors.unsupportedOperation" }, isError: false }),
-    { status: "error", error: "errors.unsupportedOperation" },
-  );
-  assert.deepEqual(planChangePreviewView({ data: undefined, isError: true }), {
-    status: "error",
-    error: "errors.generic",
-  });
+test("a preview that failed shows its error", () => {
+  const error = new Error("refused");
+  assert.deepEqual(planChangePreviewView({ data: undefined, error }), { status: "error", error });
 });
 
 test("the change is confirmed only once the dialog says what it does", () => {

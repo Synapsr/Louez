@@ -6,9 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { itemUnitRefusalDetailsSchema } from "@louez/api/contracts/reservation-actions";
 import {
   Alert,
   AlertDescription,
@@ -31,13 +32,13 @@ import {
 } from "@louez/ui";
 import { TriangleAlertIcon } from "@louez/ui/icons";
 
+import { apiErrorCode, apiErrorDetails, apiErrorText } from "@/lib/orpc/errors";
 import { invalidateProductInventory } from "@/lib/orpc/invalidation";
+import { reservationsMutations } from "@/lib/queries/reservations.queries";
 import { formatDateRange } from "@/lib/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
-import { reassignReservationItemUnit } from "../../actions";
 import type { InventoryConflict } from "./unit-types";
-import { getTranslatedActionError } from "./util.inventory-format";
 
 interface ConflictsPanelProps {
   conflicts: InventoryConflict[];
@@ -58,6 +59,7 @@ export const ConflictsPanel = ({ conflicts, fromUnitId }: ConflictsPanelProps) =
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { mutateAsync: reassignItemUnit } = useMutation(reservationsMutations.reassignItemUnit());
   const [selectedCandidates, setSelectedCandidates] = useState<Record<string, string>>({});
   const [resolutionByItemId, setResolutionByItemId] = useState<Record<string, ResolutionState>>({});
   const [pendingItemId, setPendingItemId] = useState<string | null>(null);
@@ -95,34 +97,12 @@ export const ConflictsPanel = ({ conflicts, fromUnitId }: ConflictsPanelProps) =
 
     setPendingItemId(conflict.reservationItemId);
     try {
-      const result = await reassignReservationItemUnit({
+      await reassignItemUnit({
         reservationItemId: conflict.reservationItemId,
         fromUnitId,
         toUnitId,
         overrideTurnoverBuffer: options?.overrideTurnoverBuffer,
       });
-
-      if ("error" in result && result.error) {
-        if (result.bufferConflict && result.failedUnitIds) {
-          setBufferOverrideRequest({
-            conflict,
-            toUnitId,
-            failedUnitIds: result.failedUnitIds,
-          });
-          return;
-        }
-
-        toastManager.add({
-          title:
-            result.failedUnitIds && result.failedUnitIds.length > 0
-              ? t("invalidUnitsToast", {
-                  identifiers: getCandidateIdentifiers(conflict, result.failedUnitIds),
-                })
-              : getTranslatedActionError(result.error, tErrors),
-          type: "error",
-        });
-        return;
-      }
 
       setResolutionByItemId((current) => ({
         ...current,
@@ -131,8 +111,22 @@ export const ConflictsPanel = ({ conflicts, fromUnitId }: ConflictsPanelProps) =
       toastManager.add({ title: t("reassignedToast"), type: "success" });
       await invalidateProductInventory(queryClient);
       router.refresh();
-    } catch {
-      toastManager.add({ title: tErrors("generic"), type: "error" });
+    } catch (error) {
+      const failedUnitIds =
+        itemUnitRefusalDetailsSchema.safeParse(apiErrorDetails(error)).data?.failedUnitIds ?? [];
+      if (apiErrorCode(error) === "RESERVATION_ITEM_UNIT_BUFFER_CONFLICT") {
+        setBufferOverrideRequest({ conflict, toUnitId, failedUnitIds });
+        return;
+      }
+      toastManager.add({
+        title:
+          failedUnitIds.length > 0
+            ? t("invalidUnitsToast", {
+                identifiers: getCandidateIdentifiers(conflict, failedUnitIds),
+              })
+            : apiErrorText(error, tErrors, "invalidData"),
+        type: "error",
+      });
     } finally {
       setPendingItemId(null);
     }

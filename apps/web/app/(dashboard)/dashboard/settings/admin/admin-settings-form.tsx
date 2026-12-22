@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type ComponentProps, useId, useState, useTransition } from "react";
 
 import { useStore } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { z } from "zod";
@@ -26,14 +27,14 @@ import { RootError } from "@/components/form/root-error";
 import { getFieldError } from "@/hooks/form/form-context";
 import { useAppForm } from "@/hooks/form/form";
 import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
+import { apiErrorText } from "@/lib/orpc/errors";
 import {
   buildPayAsYouGoConfig,
   graduatedTotalCents,
   resolvePayAsYouGoConfig,
   summarizePayAsYouGoBands,
 } from "@/lib/pay-as-you-go/config";
-
-import { updateAdminSettings } from "./actions";
+import { settingsMutations } from "@/lib/queries/settings.queries";
 
 type BillingMode = "subscription" | "pay_as_you_go";
 
@@ -86,6 +87,8 @@ export function AdminSettingsForm({
 }: AdminSettingsFormProps) {
   const router = useRouter();
   const t = useTranslations("dashboard.settings.admin");
+  const tErrors = useTranslations("errors");
+  const updateSettings = useMutation(settingsMutations.updatePlatformAdmin());
   const [isPending, startTransition] = useTransition();
   const [rootError, setRootError] = useState<string | null>(null);
 
@@ -118,31 +121,32 @@ export function AdminSettingsForm({
     onSubmit: async ({ value }) => {
       setRootError(null);
       const payAsYouGoConfig = buildPayAsYouGoConfig(value, currency);
-      // The action only writes the billing fields that differ from the last saved values.
+      // The server only writes the billing fields that differ from the last saved values.
       const loaded = saved;
 
       startTransition(async () => {
-        const result = await updateAdminSettings({
-          trialDays: value.trialDays,
-          discountPercent: value.discountPercent,
-          discountDurationMonths: value.discountDurationMonths,
-          billingMode: value.billingMode,
-          payAsYouGoConfig,
-          freeReservationsGranted: value.freeReservationsGranted,
-          loaded: {
-            billingMode: loaded.billingMode,
-            payAsYouGoConfig: buildPayAsYouGoConfig(loaded, currency),
-            freeReservationsGranted: loaded.freeReservationsGranted,
-          },
-        });
-        if (result.error) {
-          setRootError(result.error);
+        try {
+          await updateSettings.mutateAsync({
+            trialDays: value.trialDays,
+            discountPercent: value.discountPercent,
+            discountDurationMonths: value.discountDurationMonths,
+            billingMode: value.billingMode,
+            payAsYouGoConfig,
+            freeReservationsGranted: value.freeReservationsGranted,
+            loaded: {
+              billingMode: loaded.billingMode,
+              payAsYouGoConfig: buildPayAsYouGoConfig(loaded, currency),
+              freeReservationsGranted: loaded.freeReservationsGranted,
+            },
+          });
+        } catch (error) {
+          setRootError(apiErrorText(error, tErrors));
           return;
         }
         toastManager.add({ title: t("saved"), type: "success" });
         setSaved(value);
         form.reset(value);
-        router.refresh();
+        startTransition(() => router.refresh());
       });
     },
   });

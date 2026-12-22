@@ -23,7 +23,9 @@ import {
 import { FieldError } from "@louez/ui/components/field";
 import { cn } from "@louez/utils";
 
-import { releaseVoiceNumber } from "../voice-provisioning-actions";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { aiMutations } from "@/lib/queries/ai.queries";
+
 import { VoiceStopDialogNotes } from "./voice-stop-dialog-notes";
 
 interface VoiceNumberReleaseProps {
@@ -54,20 +56,10 @@ export const VoiceNumberRelease = ({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
 
-  /** Translate an 'errors.*' key, falling back to the raw key. */
-  const showError = (key: string): string => {
-    const short = key.replace(/^errors\./, "");
-    return tErrors.has(short) ? tErrors(short) : key;
-  };
-
   const releaseMutation = useMutation({
-    mutationFn: releaseVoiceNumber,
-    onError: () => setError(showError("errors.unexpected")),
-    onSuccess: (result) => {
-      if ("error" in result) {
-        setError(showError(result.error));
-        return;
-      }
+    ...aiMutations.releaseVoiceNumber(),
+    onError: (cause) => setError(apiErrorText(cause, tErrors, "unexpected")),
+    onSuccess: () => {
       toastManager.add({ title: tNumber("released"), type: "success" });
       onReleased?.();
       router.refresh();
@@ -120,7 +112,7 @@ export const VoiceNumberRelease = ({
               render={<Button variant="destructive" size="xl" />}
               onClick={() => {
                 setError(null);
-                releaseMutation.mutate();
+                releaseMutation.mutate({});
               }}
             >
               {releaseLabel}

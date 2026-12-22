@@ -98,7 +98,7 @@ européennes, à vérifier dans le Dashboard). Un compte de règlement en GBP l'
   Ils vendent encore en USD tant que les prix multidevises n'ont pas d'option USD ; ensuite, ils
   ne servent plus qu'à reconnaître ces abonnements (`findPlanPrice`).
 - Une boutique achète dans sa devise si le catalogue la vend, en EUR sinon (`planCurrencyFor`).
-  Le sélecteur EUR / USD disparaît : le serveur choisit, et `createCheckoutSession` ignore toute
+  Le sélecteur EUR / USD disparaît : le serveur choisit, et `openPlanCheckout` ignore toute
   devise envoyée par le navigateur.
 - Un abonnement en cours garde sa devise (`subscription.currency`) ; un changement de plan reste
   dans cette devise, et il est refusé si les plans ne s'y vendent plus.

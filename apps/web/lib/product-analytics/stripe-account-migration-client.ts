@@ -2,8 +2,9 @@
 
 import posthog from "posthog-js";
 
+import type { StripeAccountMigrationSurface } from "@louez/api/contracts/stripe-account";
+
 import {
-  type StripeAccountMigrationSurface,
   productAnalyticsEvents,
   stripeAccountMigrationAnalyticsBaseProperties,
 } from "@/lib/product-analytics/analytics-events";

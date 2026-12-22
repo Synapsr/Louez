@@ -30,15 +30,18 @@ mock.module(pathToFileURL(createRequire(import.meta.url).resolve("posthog-js/rea
 mock.module("@/components/dashboard/ai-credits-topup-host", {
   namedExports: { openAiCreditsTopup: () => {} },
 });
-mock.module("./voice-provisioning-actions", {
+mock.module("@/lib/queries/ai.queries", {
   namedExports: {
-    linkVoiceNumber: async () => ({}),
-    provisionVoiceNumber: async () => ({}),
-    releaseVoiceNumber: async () => ({}),
-    searchVoiceNumbers: async () => {
-      searches += 1;
-      return { numbers: [] };
+    aiQueries: {
+      voiceNumbers: (input: object) => ({
+        queryKey: ["voice-numbers", input],
+        queryFn: async () => {
+          searches += 1;
+          return { numbers: [] };
+        },
+      }),
     },
+    aiMutations: { linkVoiceNumber: () => ({}), provisionVoiceNumber: () => ({}) },
   },
 });
 

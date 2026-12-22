@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 
 import { useRouter } from "next/navigation";
 
+import { useMutation } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 
 import {
@@ -21,9 +22,8 @@ import { LinkIcon, MapPinIcon } from "@louez/ui/icons";
 import { LinkFillIcon, LocationFillIcon } from "@louez/ui/icons/fill";
 
 import type { MarketplaceMatchCandidate } from "@/lib/marketplace-match";
-
-import { confirmDirectoryClaim, dismissDirectoryClaim } from "./actions";
-import { useServiceErrorToast } from "./use-service-error-toast";
+import { apiErrorText } from "@/lib/orpc/errors";
+import { marketplaceMutations } from "@/lib/queries/marketplace.queries";
 
 interface DirectoryClaimDialogProps {
   candidates: MarketplaceMatchCandidate[];
@@ -44,7 +44,9 @@ export const DirectoryClaimDialog = ({
   const t = useTranslations("dashboard.settings.salesChannels.claim");
   const format = useFormatter();
   const router = useRouter();
-  const notifyError = useServiceErrorToast();
+  const tErrors = useTranslations("errors");
+  const confirmClaim = useMutation(marketplaceMutations.confirmClaim());
+  const dismissClaim = useMutation(marketplaceMutations.dismissClaim());
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -57,35 +59,37 @@ export const DirectoryClaimDialog = ({
     return null;
   }
 
+  const notifyError = (error: unknown) =>
+    toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
+
   const handleConfirm = (candidate: MarketplaceMatchCandidate) => {
     startTransition(async () => {
-      const result = await confirmDirectoryClaim({ businessId: candidate.businessId });
-      if ("error" in result) {
-        notifyError(result.error);
+      try {
+        await confirmClaim.mutateAsync({ businessId: candidate.businessId });
+      } catch (error) {
+        notifyError(error);
         return;
       }
 
       toastManager.add({ title: t("confirmedToast"), type: "success" });
       setOpen(false);
-      router.refresh();
+      startTransition(() => router.refresh());
     });
   };
 
   const handleDismiss = (unlink: boolean) => {
     startTransition(async () => {
-      const result = await dismissDirectoryClaim({});
-      if ("error" in result) {
-        notifyError(result.error);
+      try {
+        await dismissClaim.mutateAsync({});
+      } catch (error) {
+        notifyError(error);
         return;
       }
 
       toastManager.add({ title: t(unlink ? "unlinkedToast" : "dismissedToast"), type: "success" });
       setOpen(false);
-      if (unlink) {
-        router.refresh();
-        return;
-      }
-      setDismissed(true);
+      if (!unlink) setDismissed(true);
+      startTransition(() => router.refresh());
     });
   };
 
