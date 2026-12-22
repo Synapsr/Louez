@@ -1,14 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
+import { Package } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { MediaLightbox } from "@louez/ui";
 
 import { PRODUCT_IMAGE_ASPECT_RATIO } from "@/app/(dashboard)/dashboard/products/utils/product-image-crop";
+import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { ProductImage } from "@/components/product/product-image";
+import { useMissingImages } from "@/hooks/use-missing-images";
 import { canOptimizeImage } from "@/lib/storage/image-optimizer";
 
 interface ProductImageGalleryProps {
@@ -16,10 +19,19 @@ interface ProductImageGalleryProps {
   readOnly?: boolean;
 }
 
-export const ProductImageGallery = ({ images, readOnly = false }: ProductImageGalleryProps) => {
+/** The photos customers see: the ones that no longer load are left out. */
+export const ProductImageGallery = ({
+  images: storedImages,
+  readOnly = false,
+}: ProductImageGalleryProps) => {
   const t = useTranslations("dashboard.products.detail.info");
   const tForm = useTranslations("dashboard.products.form");
   const tCommon = useTranslations("common");
+  const { missingImages, markMissing } = useMissingImages();
+  const images = useMemo(
+    () => storedImages.filter((image) => !missingImages.has(image)),
+    [storedImages, missingImages],
+  );
 
   // `lightboxIndex` outlives `isOpen`: the viewer needs its thumbnail to fly
   // back to while the closing animation runs.
@@ -48,6 +60,10 @@ export const ProductImageGallery = ({ images, readOnly = false }: ProductImageGa
     );
   };
 
+  if (images.length === 0) {
+    return <DashboardEmptyState icon={Package} description={t("noImages")} className="py-xxl" />;
+  }
+
   return (
     <div className="space-y-l">
       <p className="text-body-m font-medium">{t("gallery")}</p>
@@ -73,6 +89,7 @@ export const ProductImageGallery = ({ images, readOnly = false }: ProductImageGa
               alt={t("galleryImageAlt", { index: index + 1 })}
               sizes="112px"
               containerClassName="h-20 w-28 border"
+              onError={() => markMissing(image)}
             />
           </button>
         ))}
