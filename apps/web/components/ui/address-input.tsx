@@ -72,6 +72,11 @@ interface AddressInputProps {
    * change from anywhere voids the answers still pending, as an edit does.
    */
   relatedValues?: readonly string[];
+  /**
+   * A magnifier at the start of the field, as on the app's search fields:
+   * says the field searches addresses rather than taking free text.
+   */
+  showSearchIcon?: boolean;
 }
 
 export const AddressInput = ({
@@ -96,6 +101,7 @@ export const AddressInput = ({
   autoFocus = true,
   autoComplete,
   relatedValues,
+  showSearchIcon = false,
 }: AddressInputProps) => {
   const t = useTranslations("common.addressInput");
   const [inputValue, setInputValueState] = useState(value);
@@ -481,8 +487,14 @@ export const AddressInput = ({
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
+            className={cn(showSearchIcon && "pl-xs")}
             {...(autoComplete ? {} : { "data-form-type": "other", "data-lpignore": "true" })}
           />
+          {showSearchIcon && (
+            <InputGroupAddon align="inline-start">
+              <Search className="h-4 w-4" />
+            </InputGroupAddon>
+          )}
           <InputGroupAddon align="inline-end" className="gap-xxs py-xs">
             {isLoading && (
               <InputGroupButton type="button" size="icon-xs" title={t("editLocation")}>
