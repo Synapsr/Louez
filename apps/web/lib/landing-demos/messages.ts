@@ -44,6 +44,8 @@ const FRAME_PATHS = [
   "dashboard.emailContact",
   "dashboard.whatsNew",
   "dashboard.theme",
+  // The privacy policy and the terms, in the account menu.
+  "dashboard.legalLinks",
   "dashboard.installPrompt",
   "dashboard.settings.accountSettings.title",
   "dashboard.settings.accountSettings.administration",
@@ -116,6 +118,14 @@ const RESERVATION_FILE_PATHS = [
 // The whole dashboard slice of the landing scenes, for a feature scene that adds to it.
 const DASHBOARD_PATHS = [...FRAME_PATHS, ...RESERVATION_FILE_PATHS];
 
+// The inspection itself, and the reservation number its header copies.
+const INSPECTION_WIZARD_PATHS = [
+  "dashboard.settings.inspection",
+  "dashboard.reservations.copyNumber",
+  "dashboard.reservations.numberCopied",
+  "dashboard.reservations.numberCopyError",
+];
+
 // A feature scene that stays away from the reservations pages names the paths it reads, so its
 // payload stays small. The others take the whole dashboard slice below.
 const FEATURE_PATHS: Partial<Record<FeatureDemoScene, string[]>> = {
@@ -123,7 +133,7 @@ const FEATURE_PATHS: Partial<Record<FeatureDemoScene, string[]>> = {
   "checkout-payment": ["common", "errors", "storefront"],
   "portal-account": ["common", "errors", "storefront"],
   "portal-quote": ["common", "errors", "storefront"],
-  "portal-login": ["common", "errors", "storefront"],
+  "portal-login": ["common", "errors", "storefront", "validation"],
   "portal-access": ["common", "errors", "storefront"],
   "storefront-home": ["common", "errors", "storefront"],
   "storefront-extras": ["common", "errors", "storefront"],
@@ -143,6 +153,7 @@ const FEATURE_PATHS: Partial<Record<FeatureDemoScene, string[]>> = {
     "errors",
     "dashboard.multiStore",
     "dashboard.analytics",
+    "dashboard.statistics.period",
     "dashboard.theme",
     "dashboard.settings.accountSettings",
     "auth",
@@ -152,21 +163,29 @@ const FEATURE_PATHS: Partial<Record<FeatureDemoScene, string[]>> = {
     "errors",
     "dashboard.multiStore",
     "dashboard.analytics",
+    "dashboard.statistics.period",
     "dashboard.theme",
     "dashboard.settings.accountSettings",
     "auth",
   ],
   "inspection-settings": [...SETTINGS_PATHS, "dashboard.settings.inspection", "validation"],
   "inspection-compare": [...FRAME_PATHS, "dashboard.settings.inspection"],
-  "inspection-items": [...FRAME_PATHS, "dashboard.settings.inspection"],
-  "inspection-wizard": [...FRAME_PATHS, "dashboard.settings.inspection"],
+  "inspection-items": [...FRAME_PATHS, ...INSPECTION_WIZARD_PATHS],
+  "inspection-wizard": [...FRAME_PATHS, ...INSPECTION_WIZARD_PATHS],
   "pricing-seasons-promos": [
     ...SETTINGS_PATHS,
     "dashboard.products",
     "dashboard.settings.promoCodes",
+    "onboarding.profile.productCategories",
     "validation",
   ],
-  "pricing-ladder": [...FRAME_PATHS, "dashboard.products", "validation"],
+  "pricing-ladder": [
+    ...FRAME_PATHS,
+    "dashboard.products",
+    // The trades the product form names its examples by.
+    "onboarding.profile.productCategories",
+    "validation",
+  ],
   "product-availability": [
     ...FRAME_PATHS,
     ...RESERVATION_FILE_PATHS,
