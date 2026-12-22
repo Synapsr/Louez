@@ -12,7 +12,7 @@ import fr from "@/messages/fr.json";
 
 import { DEMO_RULES } from "./fixtures";
 import { getDemoMessages } from "./messages";
-import type { DemoScene } from "./policy";
+import { DEMO_SCENES, type DemoScene } from "./policy";
 
 // tsx loads the shared UI package through CommonJS with the classic JSX runtime.
 Object.assign(globalThis, { React });
@@ -70,4 +70,32 @@ test("the reservation file's gate dialog finds its text in every scene that show
       assert.deepEqual(errors, [], `${scene} (${locale})`);
     }
   }
+});
+
+/** What a scene carries at this dotted path. */
+const textAt = (scene: DemoScene, path: string) => {
+  let found: unknown = getDemoMessages(scene, fr);
+  for (const key of path.split(".")) found = (found as Record<string, unknown> | undefined)?.[key];
+  return found;
+};
+
+test("every scene with the dashboard's sidebar names the legal pages of its account menu", () => {
+  const scenes = DEMO_SCENES.filter((scene) => textAt(scene, "dashboard.sidebar"));
+  assert.ok(scenes.length > 0);
+  for (const scene of scenes) {
+    assert.deepEqual(textAt(scene, "dashboard.legalLinks"), fr.dashboard.legalLinks, scene);
+  }
+});
+
+test("a scene carries the few texts its components read outside their own page", () => {
+  const reads: [DemoScene, string][] = [
+    ["portal-login", "validation.email"],
+    ["multi-store", "dashboard.statistics.period"],
+    ["multi-store-chart", "dashboard.statistics.period"],
+    ["inspection-items", "dashboard.reservations.copyNumber"],
+    ["inspection-wizard", "dashboard.reservations.copyNumber"],
+    ["pricing-ladder", "onboarding.profile.productCategories"],
+    ["pricing-seasons-promos", "onboarding.profile.productCategories"],
+  ];
+  for (const [scene, path] of reads) assert.ok(textAt(scene, path), `${scene}: ${path}`);
 });
