@@ -602,10 +602,16 @@ export function NewReservationForm({
   // Customers created from the picker are live in DB but absent from the server-rendered list,
   // and so are the ones chosen by id that the page did not load (fetched below).
   const [fetchedCustomers, setFetchedCustomers] = useState<Customer[]>([]);
-  const allCustomers = useMemo(
-    () => [...createdCustomers, ...fetchedCustomers, ...customers],
-    [createdCustomers, fetchedCustomers, customers],
-  );
+  // Creating a customer refreshes the page, whose list then holds it too:
+  // each customer is listed once, as first found.
+  const allCustomers = useMemo(() => {
+    const seen = new Set<string>();
+    return [...createdCustomers, ...fetchedCustomers, ...customers].filter((customer) => {
+      if (seen.has(customer.id)) return false;
+      seen.add(customer.id);
+      return true;
+    });
+  }, [createdCustomers, fetchedCustomers, customers]);
   const selectedCustomer = allCustomers.find((c) => c.id === watchCustomerId);
   const isNewCustomer = createdCustomers.some((c) => c.id === watchCustomerId);
 
