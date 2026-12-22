@@ -58,7 +58,8 @@ export interface PostCreationEffectsInput {
   promoCodeUsed: boolean;
   /**
    * A test reservation (lib/test-reservations): its own analytics event, attributed
-   * to the owner who made it, and no funnel event, calendar sync or platform ping.
+   * to the owner who made it, the platform's Discord ping tagged `[TEST]`, and no
+   * funnel event or calendar sync.
    */
   test?: { ownerUserId: string; reservationMode: "payment" | "request" } | null;
 }
@@ -142,7 +143,8 @@ export const captureReservationCreated = ({
 /**
  * What happens once the reservation row exists, whatever the mode: the
  * funnel event (deferred past the response), the calendar sync and the
- * platform's internal Discord ping.
+ * platform's internal Discord ping. A test reservation gets its own event and
+ * the ping, tagged.
  */
 export const runPostCreationEffects = async ({
   customer,
@@ -150,6 +152,19 @@ export const runPostCreationEffects = async ({
   ...created
 }: PostCreationEffectsInput): Promise<void> => {
   const { store, reservation, totals } = created;
+  const currency = reservationCurrency(reservation.currency, store.settings);
+  const notifyPlatform = (isTest: boolean) =>
+    notifyNewReservation(
+      { id: store.id, name: store.name, slug: store.slug },
+      {
+        id: reservation.id,
+        number: reservation.number,
+        totalAmount: totals.total,
+        currency,
+        isTest,
+      },
+    ).catch(() => {});
+
   if (test) {
     runAfterResponse(() =>
       captureProductServerEvent({
@@ -163,10 +178,9 @@ export const runPostCreationEffects = async ({
         },
       }),
     );
+    notifyPlatform(true);
     return;
   }
-
-  const currency = reservationCurrency(reservation.currency, store.settings);
 
   captureReservationCreated({ ...created, customerId: customer.id });
 
@@ -183,15 +197,7 @@ export const runPostCreationEffects = async ({
     });
   }
 
-  notifyNewReservation(
-    { id: store.id, name: store.name, slug: store.slug },
-    {
-      id: reservation.id,
-      number: reservation.number,
-      totalAmount: totals.total,
-      currency,
-    },
-  ).catch(() => {});
+  notifyPlatform(false);
 };
 
 /**

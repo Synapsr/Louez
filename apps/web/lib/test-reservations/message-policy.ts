@@ -22,8 +22,10 @@ import {
  * - e-mails go out, the customer's and the store's, all of them to that member
  *   only, their subject prefixed with "[Test] " and a banner first in their body
  *   (email-mark.ts, applied by lib/email/client.ts);
- * - no SMS, no push, no store Discord, no platform notice (Discord, fromHello) and
- *   no analytics event, whoever sends them.
+ * - the platform's Discord notices go out, tagged `[TEST]` and with no take
+ *   (lib/discord/platform-notifications.ts);
+ * - no SMS, no push, no store Discord, no fromHello event and no analytics event,
+ *   whoever sends them.
  *
  * The rule is read from the reservation (`reservations.is_test`) when a message goes
  * out, never from a payload, so an outbox row queued earlier follows it too; a

@@ -693,7 +693,15 @@ describe("the paid checkout's completion (database)", { skip: skipWithoutTestDat
           payment: { amount: 100, currency: "EUR" },
         },
       ],
-      ["notifyPaymentReceived", storeInfo(store), reservation.number, 100, "EUR", payment.id],
+      [
+        "notifyPaymentReceived",
+        storeInfo(store),
+        reservation.number,
+        100,
+        "EUR",
+        payment.id,
+        { isTest: false },
+      ],
     ];
   }
 
@@ -816,7 +824,7 @@ describe("the paid checkout's completion (database)", { skip: skipWithoutTestDat
           contractSignatureUrl: SIGNATURE_URL,
         },
       ],
-      ["notifyReservationConfirmed", storeInfo(store), reservation.number],
+      ["notifyReservationConfirmed", storeInfo(store), reservation.number, { isTest: false }],
       ["markReservationForCalendarSync", booking.storeId, booking.id, { afterStages }],
     ];
   }

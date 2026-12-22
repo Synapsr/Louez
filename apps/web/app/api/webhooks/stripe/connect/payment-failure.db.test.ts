@@ -87,6 +87,7 @@ describe("payment_intent.payment_failed (database)", { skip: skipWithoutTestData
       endDate: new Date("2027-05-03T09:00:00Z"),
       totalAmount: "120.00",
       currency: "EUR",
+      isTest: false,
       store: {
         id: STORE,
         name: "Payment failures",

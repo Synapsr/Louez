@@ -27,9 +27,9 @@ writeFileSync(
     // No request scope in a test: the effect runs inline.
     "  after: () => { throw new Error('no request scope'); },",
     "  log: { error() {} },",
-    "  markReservationForCalendarSync: async () => {},",
+    `  ${noted("markReservationForCalendarSync")},`,
     "  toAnalyticsAmountCents: (amount) => Math.round(Number(amount) * 100),",
-    "  productAnalyticsEvents: { checkoutReservationCreated: 'created' },",
+    "  productAnalyticsEvents: { checkoutReservationCreated: 'created', testReservationCompleted: 'test_completed' },",
     `  ${noted("notifyNewReservation")},`,
     `  ${noted("dispatchCustomerNotification")},`,
     `  ${noted("dispatchNotification")},`,
@@ -162,6 +162,30 @@ test("the funnel event and the platform's ping state the reservation's currency"
 
   assert.deepEqual(await run("EUR"), ["EUR", "EUR"]);
   assert.deepEqual(await run(null), ["USD", "USD"]);
+});
+
+test("a test reservation sends its own event and the platform's tagged ping, no funnel event or calendar sync", async () => {
+  await effects.runPostCreationEffects({
+    ...createdInput("online", null),
+    customer,
+    test: { ownerUserId: "owner_test", reservationMode: "payment" },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(calls.map((call) => call.name).sort(), [
+    "captureProductServerEvent",
+    "notifyNewReservation",
+  ]);
+  const captured = calls.find((call) => call.name === "captureProductServerEvent");
+  const ping = calls.find((call) => call.name === "notifyNewReservation");
+  assert.ok(captured && ping);
+  const [event] = captured.args as [{ distinctId: string; event: string }];
+  assert.equal(event.event, "test_completed");
+  assert.equal(event.distinctId, "owner_test");
+  assert.deepEqual(ping.args, [
+    { id: store.id, name: store.name, slug: store.slug },
+    { id: "res_created", number: "R-1001", totalAmount: 120, currency: "EUR", isTest: true },
+  ]);
 });
 
 const createdInput = (source: "online" | "marketplace", salesChannel: "marketplace" | null) =>

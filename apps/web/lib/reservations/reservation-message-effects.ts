@@ -185,6 +185,7 @@ async function loadReservation(storeId: string, reservationId: string) {
       returnLocationSnapshot: true,
       locale: true,
       currency: true,
+      isTest: true,
     },
     with: {
       store: { columns: STORE_COLUMNS },
@@ -526,6 +527,7 @@ export function createReservationMessageEffectSenders(
             number: reservation.number,
             totalAmount: parseFloat(payload.totalAmount),
             currency: reservation.currency ?? store.settings?.currency,
+            isTest: reservation.isTest,
           },
           () => context.assertClaim(),
         );

@@ -14,6 +14,11 @@
  * what a user wrote (an AI prompt). The store owner's own e-mail goes to
  * fromHello only, keyed on their account.
  *
+ * A test reservation (packages/db test-reservations.ts) is no business either,
+ * but the team still sees it happen: its reservation and payment lines go to
+ * Discord tagged `[TEST]`, with no take (it earns Louez nothing), and nothing of
+ * it goes to fromHello.
+ *
  * All functions are fire-and-forget: they never throw and never block the caller.
  */
 
@@ -389,7 +394,17 @@ export async function syncStorePaymentMethodStatus(
 // Tier 3 — Reservations
 // ---------------------------------------------------------------------------
 
-interface NewReservation {
+/** Whether a reservation's line is about a test reservation (packages/db test-reservations.ts). */
+interface TestReservationFlag {
+  isTest?: boolean;
+}
+
+/** The tag that opens a test reservation's line, right after its emoji. */
+const TEST_TAG = "[TEST] ";
+
+const testTag = (isTest: boolean | undefined): string => (isTest ? TEST_TAG : "");
+
+interface NewReservation extends TestReservationFlag {
   /** The reservation's id, to read what Louez gets from it. */
   id: string;
   number: string;
@@ -406,12 +421,17 @@ const newReservationEvent = {
     currency: reservation.currency || "EUR",
   }),
   line: (prefix: string, reservation: NewReservation, take: string) =>
-    `📦 ${prefix} new reservation #${reservation.number} — ${reservation.totalAmount.toFixed(2)} ${(reservation.currency || "EUR").toUpperCase()}${take}`,
+    `📦 ${testTag(reservation.isTest)}${prefix} new reservation #${reservation.number} — ${reservation.totalAmount.toFixed(2)} ${(reservation.currency || "EUR").toUpperCase()}${take}`,
 };
 
-/** The Discord line of a new reservation, with what Louez will get from it. */
+/**
+ * The Discord line of a new reservation, with what Louez will get from it: nothing
+ * for a test one, whose take is not even read.
+ */
 async function newReservationLine(store: StoreInfo, reservation: NewReservation): Promise<string> {
   const pricing = await readPricing(store.id);
+  if (reservation.isTest)
+    return newReservationEvent.line(prefixOf(store, pricing), reservation, "");
   const take = await takeSuffix(store.id, reservation.currency || "EUR", async () =>
     pricing ? louezTakeOnReservation(store.id, reservation.id, pricing) : { state: "unknown" },
   );
@@ -424,9 +444,11 @@ export async function notifyNewReservation(
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
   if (await isDemoStore(db, store.id)) return;
-  trackFromHello("reservation_created", newReservationEvent.properties(store, reservation), {
-    storeId: store.id,
-  }).catch(() => {});
+  if (!reservation.isTest) {
+    trackFromHello("reservation_created", newReservationEvent.properties(store, reservation), {
+      storeId: store.id,
+    }).catch(() => {});
+  }
   if (!isEnabled()) return;
   await send(await newReservationLine(store, reservation));
 }
@@ -434,7 +456,8 @@ export async function notifyNewReservation(
 /**
  * One platform channel of a new reservation, for an outbox row (packages/api
  * platform/effects.ts): throws when it did not go out, and answers `skipped`
- * when the channel is not set up here. `beforeSend` runs right before the call.
+ * when the channel is not set up here, or is fromHello for a test reservation.
+ * `beforeSend` runs right before the call.
  */
 export async function sendPlatformReservationCreated(
   channel: "discord" | "fromhello",
@@ -445,6 +468,7 @@ export async function sendPlatformReservationCreated(
   // A demo store (lib/demo) is no business to report.
   if (await isDemoStore(db, store.id)) return { skipped: "demo store" };
   if (channel === "fromhello") {
+    if (reservation.isTest) return { skipped: "test reservation" };
     if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY)
       return { skipped: "fromHello is not set up" };
     await beforeSend();
@@ -478,22 +502,26 @@ const reservationStatusEvents: Record<
   confirmed: {
     event: "reservation_confirmed",
     properties: ({ store, number }) => ({ storeName: store.name, reservationNumber: number }),
-    line: (prefix, { number }) => `✅ ${prefix} reservation #${number} confirmed`,
+    line: (prefix, { number, isTest }) =>
+      `✅ ${testTag(isTest)}${prefix} reservation #${number} confirmed`,
   },
   rejected: {
     event: "reservation_rejected",
     properties: ({ store, number }) => ({ storeName: store.name, reservationNumber: number }),
-    line: (prefix, { number }) => `🚫 ${prefix} reservation #${number} rejected`,
+    line: (prefix, { number, isTest }) =>
+      `🚫 ${testTag(isTest)}${prefix} reservation #${number} rejected`,
   },
   cancelled: {
     event: "reservation_cancelled",
     properties: ({ store, number }) => ({ storeName: store.name, reservationNumber: number }),
-    line: (prefix, { number }) => `❌ ${prefix} reservation #${number} cancelled`,
+    line: (prefix, { number, isTest }) =>
+      `❌ ${testTag(isTest)}${prefix} reservation #${number} cancelled`,
   },
   picked_up: {
     event: "equipment_picked_up",
     properties: ({ store, number }) => ({ storeName: store.name, reservationNumber: number }),
-    line: (prefix, { number }) => `📤 ${prefix} equipment picked up for #${number}`,
+    line: (prefix, { number, isTest }) =>
+      `📤 ${testTag(isTest)}${prefix} equipment picked up for #${number}`,
   },
   completed: {
     event: "reservation_completed",
@@ -503,12 +531,12 @@ const reservationStatusEvents: Record<
       totalAmount,
       currency: (currency || "EUR").toUpperCase(),
     }),
-    line: (prefix, { number, totalAmount, currency }) =>
-      `🏁 ${prefix} reservation #${number} completed — ${(totalAmount ?? 0).toFixed(2)} ${(currency || "EUR").toUpperCase()}`,
+    line: (prefix, { number, totalAmount, currency, isTest }) =>
+      `🏁 ${testTag(isTest)}${prefix} reservation #${number} completed — ${(totalAmount ?? 0).toFixed(2)} ${(currency || "EUR").toUpperCase()}`,
   },
 };
 
-interface ReservationStatusEvent {
+interface ReservationStatusEvent extends TestReservationFlag {
   store: StoreInfo;
   number: string;
   totalAmount?: number;
@@ -517,7 +545,11 @@ interface ReservationStatusEvent {
 
 function notifyReservationStatus(kind: ReservationStatusKind, input: ReservationStatusEvent) {
   const event = reservationStatusEvents[kind];
-  trackFromHello(event.event, event.properties(input), { storeId: input.store.id }).catch(() => {});
+  if (!input.isTest) {
+    trackFromHello(event.event, event.properties(input), { storeId: input.store.id }).catch(
+      () => {},
+    );
+  }
   if (!isEnabled()) return Promise.resolve();
   return storePrefix(input.store).then((prefix) => send(event.line(prefix, input)));
 }
@@ -525,8 +557,8 @@ function notifyReservationStatus(kind: ReservationStatusKind, input: Reservation
 /**
  * One platform channel of a reservation's status change, for an outbox row
  * (packages/api platform/effects.ts): throws when it did not go out, and
- * answers `skipped` when the channel is not set up here. `beforeSend` runs
- * right before the call.
+ * answers `skipped` when the channel is not set up here, or is fromHello for a
+ * test reservation. `beforeSend` runs right before the call.
  */
 export async function sendPlatformReservationStatus(
   channel: "discord" | "fromhello",
@@ -538,6 +570,7 @@ export async function sendPlatformReservationStatus(
   if (await isDemoStore(db, input.store.id)) return { skipped: "demo store" };
   const event = reservationStatusEvents[kind];
   if (channel === "fromhello") {
+    if (input.isTest) return { skipped: "test reservation" };
     if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY)
       return { skipped: "fromHello is not set up" };
     await beforeSend();
@@ -554,53 +587,11 @@ export async function sendPlatformReservationStatus(
 export async function notifyReservationConfirmed(
   store: StoreInfo,
   reservationNumber: string,
+  { isTest }: TestReservationFlag = {},
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
   if (await isDemoStore(db, store.id)) return;
-  await notifyReservationStatus("confirmed", { store, number: reservationNumber });
-}
-
-export async function notifyReservationRejected(
-  store: StoreInfo,
-  reservationNumber: string,
-): Promise<void> {
-  // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return;
-  await notifyReservationStatus("rejected", { store, number: reservationNumber });
-}
-
-export async function notifyReservationCancelled(
-  store: StoreInfo,
-  reservationNumber: string,
-): Promise<void> {
-  // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return;
-  await notifyReservationStatus("cancelled", { store, number: reservationNumber });
-}
-
-export async function notifyEquipmentPickedUp(
-  store: StoreInfo,
-  reservationNumber: string,
-): Promise<void> {
-  // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return;
-  await notifyReservationStatus("picked_up", { store, number: reservationNumber });
-}
-
-export async function notifyReservationCompleted(
-  store: StoreInfo,
-  reservationNumber: string,
-  totalAmount: number,
-  currency?: string,
-): Promise<void> {
-  // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return;
-  await notifyReservationStatus("completed", {
-    store,
-    number: reservationNumber,
-    totalAmount,
-    currency,
-  });
+  await notifyReservationStatus("confirmed", { store, number: reservationNumber, isTest });
 }
 
 // ---------------------------------------------------------------------------
@@ -614,45 +605,49 @@ export async function notifyPaymentReceived(
   currency: string | undefined,
   /** The payment's row, to read what Louez got or will get from it. */
   paymentId: string,
+  { isTest }: TestReservationFlag = {},
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
   if (await isDemoStore(db, store.id)) return;
-  trackFromHello(
-    "payment_received",
-    {
-      storeName: store.name,
-      reservationNumber,
-      amount,
-      currency: (currency || "EUR").toUpperCase(),
-    },
-    { storeId: store.id },
-  ).catch(() => {});
+  const cur = (currency || "EUR").toUpperCase();
+  if (!isTest) {
+    trackFromHello(
+      "payment_received",
+      { storeName: store.name, reservationNumber, amount, currency: cur },
+      { storeId: store.id },
+    ).catch(() => {});
+  }
   if (!isEnabled()) return;
   const pricing = await readPricing(store.id);
   const formatted = amount.toFixed(2);
-  const cur = (currency || "EUR").toUpperCase();
-  const take = await takeSuffix(store.id, cur, async () =>
-    pricing ? louezTakeOnPayment(store.id, paymentId, cur, pricing) : { state: "unknown" },
-  );
+  // A test reservation's payment earns Louez nothing: its take is not even read.
+  const take = isTest
+    ? ""
+    : await takeSuffix(store.id, cur, async () =>
+        pricing ? louezTakeOnPayment(store.id, paymentId, cur, pricing) : { state: "unknown" },
+      );
   await send(
-    `💰 ${prefixOf(store, pricing)} payment received for #${reservationNumber} — ${formatted} ${cur}${take}`,
+    `💰 ${testTag(isTest)}${prefixOf(store, pricing)} payment received for #${reservationNumber} — ${formatted} ${cur}${take}`,
   );
 }
 
 export async function notifyPaymentFailed(
   store: StoreInfo,
   reservationNumber: string,
+  { isTest }: TestReservationFlag = {},
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
   if (await isDemoStore(db, store.id)) return;
-  trackFromHello(
-    "payment_failed",
-    { storeName: store.name, reservationNumber },
-    { storeId: store.id },
-  ).catch(() => {});
+  if (!isTest) {
+    trackFromHello(
+      "payment_failed",
+      { storeName: store.name, reservationNumber },
+      { storeId: store.id },
+    ).catch(() => {});
+  }
   if (!isEnabled()) return;
   const prefix = await storePrefix(store);
-  await send(`⚠️ ${prefix} payment failed for #${reservationNumber}`);
+  await send(`⚠️ ${testTag(isTest)}${prefix} payment failed for #${reservationNumber}`);
 }
 
 // ---------------------------------------------------------------------------

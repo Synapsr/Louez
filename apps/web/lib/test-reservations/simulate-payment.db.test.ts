@@ -13,8 +13,9 @@ import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "
 
 // A test reservation's simulated payment on a database (simulate-payment.ts):
 // two calls at once, a call that fails halfway then its retry, and a call that
-// finds another one running. The contract's document and the confirmation's
-// messages are stubbed and recorded; the rest is the real code.
+// finds another one running. The contract's document, the confirmation's
+// messages and the platform's notices are stubbed and recorded, so nothing leaves
+// the machine; the rest is the real code.
 
 const directory = mkdtempSync(join(tmpdir(), "louez-simulated-payment-"));
 const stubsPath = join(directory, "stubs.cjs");
@@ -23,6 +24,7 @@ after(() => rmSync(directory, { recursive: true }));
 
 const STUBBED = new Set([
   "@/lib/billing/reservation-effects",
+  "@/lib/discord/platform-notifications",
   "@/lib/evlog",
   "@/lib/invoicing/service",
   "@/lib/reservations/complete-checkout-payment",
@@ -47,9 +49,21 @@ Reflect.set(globalThis, "__louezSimulatedPaymentStubs", {
     await generateContract(paymentId);
     return { status: "skipped", reason: "test_reservation" };
   },
-  loadReservationForCompletion: async (reservationId: string) => ({ id: reservationId }),
+  loadReservationForCompletion: async (reservationId: string) => {
+    const louezDb = await import("@louez/db");
+    return louezDb.db.query.reservations.findFirst({
+      where: eq(louezDb.reservations.id, reservationId),
+      with: { store: true },
+    });
+  },
   sendPaidConfirmationMessages: async (reservation: { id: string }) => {
     calls.push(["sendPaidConfirmationMessages", reservation.id, await contractsAt(reservation.id)]);
+  },
+  notifyPaymentReceived: async (...args: unknown[]) => {
+    calls.push(["notifyPaymentReceived", ...args]);
+  },
+  notifyReservationConfirmed: async (...args: unknown[]) => {
+    calls.push(["notifyReservationConfirmed", ...args]);
   },
 });
 
@@ -181,11 +195,12 @@ describe(
         pricingMode: "day",
         quantity: 2,
       });
+      const number = `T-${counter}`;
       await louezDb.db.insert(louezDb.reservations).values({
         id: reservationId,
         storeId,
         customerId,
-        number: `T-${counter}`,
+        number,
         status: "pending",
         startDate: START,
         endDate: END,
@@ -206,8 +221,30 @@ describe(
         totalPrice: "80.00",
         productSnapshot: { name: "Kayak", description: null, images: [] },
       });
-      return { storeId, reservationId };
+      return { storeId, reservationId, number };
     }
+
+    /** The platform's notices of the reservation, as the store and the payment row give them. */
+    async function platformNotices(input: {
+      storeId: string;
+      reservationId: string;
+      number: string;
+    }): Promise<Call[]> {
+      const store = { id: input.storeId, name: "Test", slug: input.storeId.replaceAll("_", "-") };
+      const [payment] = await louezDb.db
+        .select({ id: louezDb.payments.id })
+        .from(louezDb.payments)
+        .where(eq(louezDb.payments.reservationId, input.reservationId));
+      return [
+        ["notifyPaymentReceived", store, input.number, 80, "EUR", payment?.id, { isTest: true }],
+        ["notifyReservationConfirmed", store, input.number, { isTest: true }],
+      ];
+    }
+
+    const notices = () =>
+      calls.filter(
+        ([name]) => name === "notifyPaymentReceived" || name === "notifyReservationConfirmed",
+      );
 
     async function state(reservationId: string) {
       const [reservation] = await louezDb.db
@@ -254,6 +291,9 @@ describe(
       assert.deepEqual(named("sendPaidConfirmationMessages"), [
         ["sendPaidConfirmationMessages", input.reservationId, 1],
       ]);
+      // The platform hears of the payment once, from the call that wrote it, and of
+      // the confirmation once, from the call that confirmed it, both tagged.
+      assert.deepEqual(notices(), await platformNotices(input));
     });
 
     test("a call that fails after the payment's commit is finished by the next one", async () => {
@@ -272,6 +312,9 @@ describe(
         contracts: 0,
       });
       assert.deepEqual(named("sendPaidConfirmationMessages"), []);
+      // The payment was written: the platform heard of it, once.
+      const [paid, confirmedNotice] = await platformNotices(input);
+      assert.deepEqual(notices(), [paid]);
 
       await raw.query("DROP TRIGGER test_fail_contract_validation");
       assert.deepEqual(await simulation.simulateTestReservationPayment(input), {
@@ -295,6 +338,8 @@ describe(
       });
       assert.equal(named("tryGenerateInvoiceForPayment").length, 1);
       assert.equal(named("sendPaidConfirmationMessages").length, 1);
+      // The retry reused the payment row: no second payment notice.
+      assert.deepEqual(notices(), [paid, confirmedNotice]);
     });
 
     test("a call that finds another one running answers busy and writes nothing", async () => {

@@ -34,13 +34,25 @@ describe("an outbox row, by its reservation", () => {
     }
   });
 
-  test("of a test reservation sends its e-mails marked, and nothing else", () => {
+  test("of a test reservation sends its e-mails marked and the platform's Discord notice, nothing else", () => {
     assert.deepEqual(
       planOutboxRow(testPolicy, "reservation.storeNotification", { channel: "email" }),
       { send: true, mark },
     );
     assert.equal(
       planOutboxRow(testPolicy, "reservation.storeNotification", { channel: "push" }).send,
+      false,
+    );
+    assert.equal(
+      planOutboxRow(testPolicy, "reservation.storeNotification", { channel: "discord" }).send,
+      false,
+    );
+    assert.equal(
+      planOutboxRow(testPolicy, "reservation.platformNotification", { channel: "discord" }).send,
+      true,
+    );
+    assert.equal(
+      planOutboxRow(testPolicy, "reservation.platformNotification", { channel: "fromhello" }).send,
       false,
     );
     assert.equal(planOutboxRow(testPolicy, "reservation.platformNotification", {}).send, false);
@@ -115,7 +127,7 @@ describe("a one-shot send whose policy read fails", () => {
 });
 
 describe("a test reservation's outbox rows", () => {
-  test("withholds platform notices, analytics, SMS and every channel but e-mail", () => {
+  test("withholds analytics, SMS, fromHello and every channel but e-mail", () => {
     for (const type of [
       "reservation.platformNotification",
       "reservation.createdPlatformNotification",
@@ -124,6 +136,21 @@ describe("a test reservation's outbox rows", () => {
       "sms.prepaidDebit",
     ]) {
       assert.equal(isWithheldForTestReservation(type, {}), true, type);
+    }
+    for (const type of ["reservation.statusAnalytics", "reservation.notesAnalytics"]) {
+      assert.equal(isWithheldForTestReservation(type, { channel: "discord" }), true, type);
+    }
+    for (const type of [
+      "reservation.platformNotification",
+      "reservation.createdPlatformNotification",
+    ]) {
+      for (const channel of ["fromhello", "email", "sms", 42, null]) {
+        assert.equal(
+          isWithheldForTestReservation(type, { channel }),
+          true,
+          `${type} ${String(channel)}`,
+        );
+      }
     }
     assert.equal(
       isWithheldForTestReservation("reservation.customerMessage", { channel: "sms" }),
@@ -135,6 +162,15 @@ describe("a test reservation's outbox rows", () => {
         true,
         channel,
       );
+    }
+  });
+
+  test("sends the platform's Discord notices", () => {
+    for (const type of [
+      "reservation.platformNotification",
+      "reservation.createdPlatformNotification",
+    ]) {
+      assert.equal(isWithheldForTestReservation(type, { channel: "discord" }), false, type);
     }
   });
 

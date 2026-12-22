@@ -4402,30 +4402,32 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
     method: data.method,
   });
 
-  // Platform admin notification; none for a test reservation (lib/test-reservations).
-  if (!reservation.isTest) {
-    notifyPaymentReceived(
-      { id: store.id, name: store.name, slug: store.slug },
-      reservation.number,
-      amount,
-      reservationCurrency(reservation.currency, store.settings),
-      paymentId,
-    ).catch(() => {});
-  }
+  // Platform admin notification, tagged for a test reservation (lib/test-reservations).
+  notifyPaymentReceived(
+    { id: store.id, name: store.name, slug: store.slug },
+    reservation.number,
+    amount,
+    reservationCurrency(reservation.currency, store.settings),
+    paymentId,
+    { isTest: reservation.isTest },
+  ).catch(() => {});
 
   revalidatePath("/dashboard/reservations");
   revalidatePath(`/dashboard/reservations/${reservationId}`);
-  await captureReservationActionSucceeded({
-    distinctId: store.userId,
-    storeId: store.id,
-    reservationId,
-    action: reservationAnalyticsActions.recordPayment,
-    properties: {
-      payment_type: data.type,
-      payment_method: data.method,
-      amount_cents: toAnalyticsAmountCents(amount),
-    },
-  });
+  // No analytics event for a test reservation (lib/test-reservations).
+  if (!reservation.isTest) {
+    await captureReservationActionSucceeded({
+      distinctId: store.userId,
+      storeId: store.id,
+      reservationId,
+      action: reservationAnalyticsActions.recordPayment,
+      properties: {
+        payment_type: data.type,
+        payment_method: data.method,
+        amount_cents: toAnalyticsAmountCents(amount),
+      },
+    });
+  }
   return { success: true, paymentId, invoiceNumber };
 }
 

@@ -171,6 +171,8 @@ export interface FailedPaymentReservation {
   readonly endDate: Date;
   readonly totalAmount: string;
   readonly currency: string | null;
+  /** A test reservation's notice is tagged (lib/discord/platform-notifications.ts). */
+  readonly isTest: boolean;
   readonly store: {
     readonly id: string;
     readonly name: string;
@@ -293,6 +295,7 @@ export async function handlePaymentFailure(
     .notifyPaymentFailed(
       { id: reservation.store.id, name: reservation.store.name, slug: reservation.store.slug },
       reservation.number,
+      { isTest: reservation.isTest },
     )
     .catch(() => {});
 }
