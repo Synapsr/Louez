@@ -33,12 +33,12 @@ import {
   customerFieldSearchCondition,
   getCustomerFieldValues,
   listCustomerFieldDefinitions,
-  saveCustomerFieldValues,
 } from "@louez/api/services/customer-fields";
 import {
   checkCustomerFieldEntries,
   toReadableCustomerFields,
 } from "@louez/api/services/customer-tools";
+import { insertCustomer, writeCustomer } from "@louez/api/services/customers";
 import {
   RECORDED_PAYMENT_METHODS,
   RECORDED_PAYMENT_TYPES,
@@ -681,28 +681,19 @@ export function createAITools(ctx: AIChatContext) {
         });
         if (!checked.ok) return { error: checked.error };
 
-        const createdId = await db.transaction(async (tx) => {
-          const [created] = await tx
-            .insert(customers)
-            .values({
-              storeId: ctx.storeId,
-              email,
-              firstName,
-              lastName,
-              phone: phone ?? null,
-              customerType: customerType ?? "individual",
-              companyName: companyName ?? null,
-              createdVia: "ai",
-            })
-            .$returningId();
-
-          await saveCustomerFieldValues(tx, {
-            storeId: ctx.storeId,
-            customerId: created.id,
-            values: checked.values,
-            definitions,
-          });
-          return created.id;
+        const createdId = await insertCustomer({
+          storeId: ctx.storeId,
+          columns: {
+            email,
+            firstName,
+            lastName,
+            phone: phone ?? null,
+            customerType: customerType ?? "individual",
+            companyName: companyName ?? null,
+          },
+          createdVia: "ai",
+          values: checked.values,
+          definitions,
         });
 
         return {
@@ -773,19 +764,12 @@ export function createAITools(ctx: AIChatContext) {
         });
         if (!checked.ok) return { error: checked.error };
 
-        await db.transaction(async (tx) => {
-          if (Object.keys(updateData).length > 0) {
-            await tx
-              .update(customers)
-              .set(updateData)
-              .where(and(eq(customers.id, customerId), eq(customers.storeId, ctx.storeId)));
-          }
-          await saveCustomerFieldValues(tx, {
-            storeId: ctx.storeId,
-            customerId,
-            values: checked.values,
-            definitions,
-          });
+        await writeCustomer({
+          storeId: ctx.storeId,
+          customerId,
+          columns: updateData,
+          values: checked.values,
+          definitions,
         });
         return {
           success: true,

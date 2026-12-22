@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import * as nodeModule from "node:module";
-import { after, before, beforeEach, describe, test } from "node:test";
+import { createRequire } from "node:module";
+import { after, before, beforeEach, describe, mock, test } from "node:test";
 
 import { eq } from "drizzle-orm";
 
@@ -12,6 +12,18 @@ import {
   type TestDatabase,
 } from "@louez/db/testing";
 
+// tsx loads these packages as CommonJS, whose `export *` names ESM cannot see.
+const require = createRequire(import.meta.url);
+for (const name of [
+  "@louez/types",
+  "@louez/utils",
+  "@louez/utils/sanitize-rich-text",
+  "@louez/validations",
+]) {
+  const namedExports: Record<string, unknown> = require(name);
+  mock.module(name, { namedExports });
+}
+
 // A customer's deletion and the store's creation of a reservation for that
 // customer (`reservations.create`) take their locks in one order: the store
 // row, then the customer, then what hangs on the customer (the outbox among
@@ -19,38 +31,6 @@ import {
 // reservation. Whichever locks first runs; the other waits, and then answers
 // from what the first committed: the deletion is refused, the customer now
 // having a reservation, or the creation finds no customer.
-
-const STORE_KEY = "__louezDeleteCustomerTestStore";
-const STUB = "louez-delete-customer-test:";
-// The request context of a server action, which a test has no Next.js runtime for.
-const STUBS: Record<string, string> = {
-  "next/cache": "export function revalidatePath() {}\n",
-  "@/lib/store-context": `export async function getCurrentStore() { return globalThis[${JSON.stringify(STORE_KEY)}] ?? null; }\n`,
-  "@/lib/discord/platform-notifications": "export async function notifyCustomerCreated() {}\n",
-};
-Reflect.get(
-  nodeModule,
-  "registerHooks",
-)({
-  resolve(
-    specifier: string,
-    context: { parentURL?: string },
-    next: (specifier: string, context: unknown) => unknown,
-  ) {
-    if (specifier === "server-only") return { url: "node:module", shortCircuit: true };
-    const parent = decodeURIComponent(context.parentURL ?? "");
-    if (parent.endsWith("/dashboard/customers/actions.ts") && specifier in STUBS) {
-      return { url: `${STUB}${specifier}`, shortCircuit: true };
-    }
-    return next(specifier, context);
-  },
-  load(url: string, context: unknown, next: (url: string, context: unknown) => unknown) {
-    if (url.startsWith(STUB)) {
-      return { shortCircuit: true, format: "module", source: STUBS[url.slice(STUB.length)] };
-    }
-    return next(url, context);
-  },
-});
 
 const STORE = "store_delete_customer";
 const START = "2030-06-01T09:00:00+00:00";
@@ -62,8 +42,8 @@ describe(
   () => {
     let database: TestDatabase;
     let louezDb: typeof import("@louez/db");
-    let actions: typeof import("./actions");
-    let creation: typeof import("@louez/api/services/reservation-create");
+    let customersService: typeof import("./customers");
+    let creation: typeof import("./reservation-create");
     let counter = 0;
     const nextId = (prefix: string) => `${prefix}_${String(++counter).padStart(6, "0")}`;
     let product = "";
@@ -71,11 +51,8 @@ describe(
     before(async () => {
       database = await createTestDatabase("delete_customer");
       louezDb = await import("@louez/db");
-      actions = await import("./actions");
-      // packages/api is ES modules: it needs the CommonJS packages' names by
-      // hand. Loaded after the action, as the mocks change how later modules load.
-      await import("@louez/mcp/testing/cjs-named-exports");
-      creation = await import("@louez/api/services/reservation-create");
+      customersService = await import("./customers");
+      creation = await import("./reservation-create");
       await louezDb.db.insert(louezDb.stores).values({
         id: STORE,
         userId: "owner",
@@ -88,7 +65,6 @@ describe(
           pendingBlocksAvailability: true,
         },
       });
-      Reflect.set(globalThis, STORE_KEY, { id: STORE });
       product = nextId("prd");
       await louezDb.db.insert(louezDb.products).values({
         id: product,
@@ -118,6 +94,13 @@ describe(
         lastName: "Lovelace",
       });
     });
+
+    /** Deletes the customer: "deleted", or the refusal's code. */
+    const remove = (id: string) =>
+      customersService.deleteCustomer(STORE, id).then(
+        () => "deleted",
+        (error: { data?: { code?: string } }) => error.data?.code ?? String(error),
+      );
 
     /** The store's creation for the customer, through the service; `confirm` runs under its locks. */
     type Form = "id" | "email";
@@ -181,13 +164,13 @@ describe(
           const created = await create(async () => {
             // Under the creation's locks: the customer is held through the primary key only.
             indexes = await customerLockIndexes(monitor);
-            deletion = actions.deleteCustomer(customer);
+            deletion = remove(customer);
             await waitForLockWaits(monitor, database.name, 1);
             return null;
           }, form);
           assert.deepEqual(indexes, ["PRIMARY"], "no lock on another index of customers");
           assert.ok(deletion, "the deletion ran");
-          assert.deepEqual(await deletion, { error: "errors.customerHasReservations" });
+          assert.equal(await deletion, "CUSTOMER_HAS_RESERVATIONS");
           assert.deepEqual(
             (await reservationsOf()).map((row) => row.id),
             [created.id],
@@ -219,7 +202,7 @@ describe(
         try {
           await holder.beginTransaction();
           await holder.query("SELECT id FROM customer_sessions WHERE id = ? FOR UPDATE", [session]);
-          const deletion = actions.deleteCustomer(customer);
+          const deletion = remove(customer);
           await waitForLockWaits(holder, database.name, 1);
           const creating = create(async () => {
             asked += 1;
@@ -231,7 +214,7 @@ describe(
           // The creation waits for the store row the deletion holds.
           await waitForLockWaits(holder, database.name, 2);
           await holder.commit();
-          assert.deepEqual(await deletion, { success: true });
+          assert.equal(await deletion, "deleted");
           outcome = await creating;
         } finally {
           await holder.end();
@@ -261,10 +244,9 @@ describe(
         // for both forms and the deletion takes before it reads the customer.
         const statement =
           "EXPLAIN SELECT id FROM customers FORCE INDEX (PRIMARY) WHERE id = ? FOR UPDATE";
-        const [plan] = await connection.query<import("mysql2/promise").RowDataPacket[]>(
-          statement,
-          [customer],
-        );
+        const [plan] = await connection.query<import("mysql2/promise").RowDataPacket[]>(statement, [
+          customer,
+        ]);
         assert.equal(plan[0]?.key, "PRIMARY", statement);
       } finally {
         await connection.end();
@@ -273,9 +255,7 @@ describe(
 
     test("a customer with a reservation is refused, one without is deleted, as before", async () => {
       await create(async () => null);
-      assert.deepEqual(await actions.deleteCustomer(customer), {
-        error: "errors.customerHasReservations",
-      });
+      assert.equal(await remove(customer), "CUSTOMER_HAS_RESERVATIONS");
       const other = nextId("cus");
       await louezDb.db.insert(louezDb.customers).values({
         id: other,
@@ -284,8 +264,8 @@ describe(
         firstName: "Grace",
         lastName: "Hopper",
       });
-      assert.deepEqual(await actions.deleteCustomer(other), { success: true });
-      assert.deepEqual(await actions.deleteCustomer(other), { error: "errors.customerNotFound" });
+      assert.equal(await remove(other), "deleted");
+      assert.equal(await remove(other), "CUSTOMER_NOT_FOUND");
     });
   },
 );

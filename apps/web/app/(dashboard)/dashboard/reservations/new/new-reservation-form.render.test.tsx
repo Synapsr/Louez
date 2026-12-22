@@ -63,13 +63,6 @@ mock.module("../actions", {
     }),
   },
 });
-mock.module("@/app/(dashboard)/dashboard/customers/actions", {
-  namedExports: {
-    createCustomer: async () => ({}),
-    updateCustomer: async () => ({}),
-    updateCustomerNotes: async () => ({}),
-  },
-});
 mock.module("@/app/(dashboard)/dashboard/whats-new/actions", {
   namedExports: {
     dismissWhatsNewFeature: async () => {},

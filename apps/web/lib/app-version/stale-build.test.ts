@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { createORPCClient } from "@orpc/client";
+import { RPCLink } from "@orpc/client/fetch";
+import { ORPCError, os } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
+import { z } from "zod";
+
 import {
   onStaleBuild,
   reportIfStaleBuild,
   reportStaleBuild,
   staleBuildSignal,
 } from "./stale-build";
+import { unknownProcedureResponse } from "./unknown-procedure";
 
 const named = (name: string, message = "") => Object.assign(new Error(message), { name });
 
@@ -31,6 +38,29 @@ describe("staleBuildSignal", () => {
       "unverified",
     );
     assert.equal(staleBuildSignal("Loading chunk app-layout failed"), "unverified");
+  });
+
+  test("a procedure the server no longer has, or whose input changed since", async () => {
+    const router = {
+      save: os.input(z.object({ name: z.string() })).handler(() => "saved"),
+      missing: os.handler(() => {
+        throw new ORPCError("NOT_FOUND", { message: "errors.customerNotFound" });
+      }),
+    };
+    const handler = new RPCHandler(router);
+    const client = createORPCClient<Record<string, (input?: unknown) => Promise<unknown>>>(
+      new RPCLink({
+        url: "http://louez.test/api/rpc",
+        fetch: async (request) =>
+          (await handler.handle(request, { prefix: "/api/rpc" })).response ??
+          unknownProcedureResponse(),
+      }),
+    );
+    const signalOf = (call: Promise<unknown>) => call.then(() => "ran", staleBuildSignal);
+    assert.equal(await signalOf(client.renamed({ name: "a" })), "refused");
+    assert.equal(await signalOf(client.save({ title: "a" })), "unverified");
+    assert.equal(await signalOf(client.save({ name: "a", more: 1 })), "ran");
+    assert.equal(await signalOf(client.missing()), null, "a record not found is the page's own");
   });
 
   test("any other failure is the page's own to show", () => {

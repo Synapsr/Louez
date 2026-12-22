@@ -7,6 +7,7 @@ import type { SettingsSection } from "@louez/api/platform/ports";
 import { logReservationGateRefusal } from "@/lib/billing/reservation-gate";
 import { syncSuperPdpVatRegime } from "@/lib/integrations/providers/superpdp/company";
 import {
+  notifyCustomerCreated,
   notifyProductCreated,
   notifyProductUpdated,
   notifyStoreSettingsUpdated,
@@ -124,6 +125,10 @@ function pathsToRevalidate(event: ApiEvent): Array<string | { path: string; type
         "/dashboard/reservations",
         `/dashboard/reservations/${event.reservationId}`,
       ];
+    case "customer.created":
+      return ["/dashboard/customers"];
+    case "customer.changed":
+      return ["/dashboard/customers", `/dashboard/customers/${event.customerId}`];
     case "store.settingsUpdated":
       return settingsPaths(event.section, event.store.slug);
     case "store.storefrontUpdated":
@@ -193,6 +198,8 @@ function backgroundEffect(event: ApiEvent): (() => Promise<void>) | null {
         });
     case "product.updated":
       return () => notifyProductUpdated(storeInfo, event.productName);
+    case "customer.created":
+      return () => notifyCustomerCreated(storeInfo);
     case "team.memberInvited":
       return () => notifyTeamMemberInvited(storeInfo);
     case "store.legalProfileUpdated":

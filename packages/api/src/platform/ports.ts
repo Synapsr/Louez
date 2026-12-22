@@ -851,6 +851,10 @@ export type ApiEvent =
       warningCount: number;
       notifyCustomer: boolean;
     }
+  /** A customer added from the dashboard: the customers list, and the platform's notice. */
+  | { type: "customer.created"; store: ApiEventStore }
+  /** A customer's record, notes or deletion: the list and their page. */
+  | { type: "customer.changed"; store: ApiEventStore; customerId: string }
   /** A section of the store settings changed: its pages are revalidated. */
   | { type: "store.settingsUpdated"; store: ApiEventStore; section: SettingsSection }
   /** The online store's sections or look changed; `themeChanged`: its cached theme colour is stale. */

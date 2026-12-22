@@ -1,47 +1,28 @@
 import assert from "node:assert/strict";
-import * as nodeModule from "node:module";
-import { after, before, beforeEach, describe, test } from "node:test";
+import { createRequire } from "node:module";
+import { after, before, beforeEach, describe, mock, test } from "node:test";
 
 import { eq } from "drizzle-orm";
 
+import type { StoreSettings } from "@louez/types";
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
+
+// tsx loads these packages as CommonJS, whose `export *` names ESM cannot see.
+const require = createRequire(import.meta.url);
+for (const name of [
+  "@louez/types",
+  "@louez/utils",
+  "@louez/utils/sanitize-rich-text",
+  "@louez/validations",
+]) {
+  const namedExports: Record<string, unknown> = require(name);
+  mock.module(name, { namedExports });
+}
 
 // The customer record edited from the dashboard: a native field the store
 // requires (the birth date) changed clears the "Prepared" mark of the
 // customer's reservations before pickup, in the edit's own transaction, and
 // the history says why; an optional one leaves it.
-
-const STORE_KEY = "__louezCustomerPreparationTestStore";
-const STUB = "louez-customer-preparation-test:";
-// The request context of a server action, which a test has no Next.js runtime for.
-const STUBS: Record<string, string> = {
-  "next/cache": "export function revalidatePath() {}\n",
-  "@/lib/store-context": `export async function getCurrentStore() { return globalThis[${JSON.stringify(STORE_KEY)}] ?? null; }\n`,
-  "@/lib/discord/platform-notifications": "export async function notifyCustomerCreated() {}\n",
-};
-Reflect.get(
-  nodeModule,
-  "registerHooks",
-)({
-  resolve(
-    specifier: string,
-    context: { parentURL?: string },
-    next: (specifier: string, context: unknown) => unknown,
-  ) {
-    if (specifier === "server-only") return { url: "node:module", shortCircuit: true };
-    const parent = decodeURIComponent(context.parentURL ?? "");
-    if (parent.endsWith("/dashboard/customers/actions.ts") && specifier in STUBS) {
-      return { url: `${STUB}${specifier}`, shortCircuit: true };
-    }
-    return next(specifier, context);
-  },
-  load(url: string, context: unknown, next: (url: string, context: unknown) => unknown) {
-    if (url.startsWith(STUB)) {
-      return { shortCircuit: true, format: "module", source: STUBS[url.slice(STUB.length)] };
-    }
-    return next(url, context);
-  },
-});
 
 const STORE = "store_customer_prep";
 const profileField = {
@@ -57,15 +38,16 @@ describe(
   () => {
     let database: TestDatabase;
     let louezDb: typeof import("@louez/db");
-    let actions: typeof import("./actions");
+    let customersService: typeof import("./customers");
+    let settings: StoreSettings;
     let counter = 0;
     const nextId = (prefix: string) => `${prefix}_${String(++counter).padStart(6, "0")}`;
 
     before(async () => {
       database = await createTestDatabase("customer_preparation");
       louezDb = await import("@louez/db");
-      actions = await import("./actions");
-      const settings = {
+      customersService = await import("./customers");
+      settings = {
         reservationMode: "request" as const,
         currency: "EUR",
         advanceNoticeMinutes: 0,
@@ -83,7 +65,6 @@ describe(
         slug: "customer-preparation",
         settings,
       });
-      Reflect.set(globalThis, STORE_KEY, { id: STORE, settings });
     });
 
     after(async () => {
@@ -145,11 +126,11 @@ describe(
       ...changes,
     });
 
+    const update = (record: ReturnType<typeof recordWith>) =>
+      customersService.updateCustomer({ id: STORE, settings }, customer, record);
+
     test("a new birth date clears the mark and counts the change", async () => {
-      assert.deepEqual(
-        await actions.updateCustomer(customer, recordWith({ birthDate: "1991-02-03" })),
-        { success: true },
-      );
+      await update(recordWith({ birthDate: "1991-02-03" }));
       const state = await stateOf();
       assert.equal(state.preparedAt, null);
       assert.equal(state.detailsRevision, 1);
@@ -157,10 +138,7 @@ describe(
     });
 
     test("the same birth date, or an optional field, keeps the mark", async () => {
-      await actions.updateCustomer(
-        customer,
-        recordWith({ birthDate: "1990-04-12", acquisitionSource: "word_of_mouth" }),
-      );
+      await update(recordWith({ birthDate: "1990-04-12", acquisitionSource: "word_of_mouth" }));
       const state = await stateOf();
       assert.notEqual(state.preparedAt, null);
       assert.equal(state.detailsRevision, 0);

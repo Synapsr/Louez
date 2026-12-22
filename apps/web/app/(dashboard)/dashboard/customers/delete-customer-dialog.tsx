@@ -1,8 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
+import { useRouter } from "next/navigation";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Trash2Icon } from "lucide-react";
 
@@ -19,15 +19,15 @@ import {
   toastManager,
 } from "@louez/ui";
 
+import { apiErrorText } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
-import { getErrorMessageKey } from "@/lib/utils/util.error-message";
-
-import { deleteCustomer } from "./actions";
+import { customersMutations } from "@/lib/queries/customers.queries";
 
 interface DeleteCustomerDialogProps {
   customer: { id: string; displayName: string; reservationCount: number };
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Where to go next; without it the page shown is read again. */
   onDeleted?: () => void;
 }
 
@@ -46,25 +46,28 @@ export const DeleteCustomerDialog = ({
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
-  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+  const { mutate, isPending } = useMutation(customersMutations.delete());
   const hasReservations = customer.reservationCount > 0;
 
   const handleDelete = () => {
-    startTransition(async () => {
-      const result = await deleteCustomer(customer.id);
-      if (result.error) {
-        const key = getErrorMessageKey(result.error);
-        toastManager.add({
-          title: tErrors.has(key) ? tErrors(key) : tErrors("deleteCustomerError"),
-          type: "error",
-        });
-        return;
-      }
-      await queryClient.invalidateQueries({ queryKey: orpc.dashboard.customers.list.key() });
-      toastManager.add({ title: t("customerDeleted"), type: "success" });
-      onOpenChange(false);
-      onDeleted?.();
-    });
+    mutate(
+      { customerId: customer.id },
+      {
+        onSuccess: async () => {
+          await queryClient.invalidateQueries({ queryKey: orpc.dashboard.customers.list.key() });
+          toastManager.add({ title: t("customerDeleted"), type: "success" });
+          onOpenChange(false);
+          if (onDeleted) onDeleted();
+          else router.refresh();
+        },
+        onError: (error) =>
+          toastManager.add({
+            title: apiErrorText(error, tErrors, "deleteCustomerError"),
+            type: "error",
+          }),
+      },
+    );
   };
 
   return (

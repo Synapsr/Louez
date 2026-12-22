@@ -12,6 +12,7 @@ import {
   type CustomerFieldValues,
 } from "@louez/types";
 import {
+  CUSTOMER_FIELD_ISSUE_CODES,
   type CustomerFieldIssueCode,
   type CustomerFormLayoutItem,
   isPlausibleBirthDate,
@@ -20,9 +21,9 @@ import {
 import { z } from "zod";
 
 import { useAppForm } from "@/hooks/form/form";
-import { getErrorMessageKey } from "@/lib/utils/util.error-message";
+import { apiErrorDetails, apiErrorText } from "@/lib/orpc/errors";
+import { customersMutations } from "@/lib/queries/customers.queries";
 
-import { createCustomer, updateCustomer } from "./actions";
 import type {
   CustomerEmailOwner,
   CustomerFormCustomer,
@@ -42,6 +43,14 @@ interface UseCustomerFormParams {
   /** Called once saved, with the customer's id (the new one for a creation). */
   onSaved: (customerId: string, values: CustomerFormValues) => void;
 }
+
+/** What a refused save says beside its message (packages/api `customerErrors`). */
+const refusalDetails = z.object({
+  emailOwner: z.object({ id: z.string(), name: z.string() }).optional(),
+  fieldIssues: z
+    .array(z.object({ definitionId: z.string(), code: z.enum(CUSTOMER_FIELD_ISSUE_CODES) }))
+    .optional(),
+});
 
 /**
  * One form for every place a customer is typed in: the new-customer page,
@@ -121,16 +130,20 @@ export const useCustomerForm = ({
       }
     });
 
-  const mutation = useMutation({
-    mutationFn: async (values: CustomerFormValues) => {
-      switch (save.kind) {
-        case "create":
-          return createCustomer(toCustomerInput(values));
-        case "update":
-          return updateCustomer(save.customerId, toCustomerInput(values));
-      }
-    },
-  });
+  const create = useMutation(customersMutations.create());
+  const update = useMutation(customersMutations.update());
+
+  /** Saves where the form says to, and answers the customer's id. */
+  const saveRecord = async (values: CustomerFormValues): Promise<string> => {
+    const record = toCustomerInput(values);
+    switch (save.kind) {
+      case "create":
+        return (await create.mutateAsync(record)).customerId;
+      case "update":
+        await update.mutateAsync({ customerId: save.customerId, record });
+        return save.customerId;
+    }
+  };
 
   const form = useAppForm({
     defaultValues: getCustomerFormDefaults(customer, initialCustomFields, prefill),
@@ -141,34 +154,36 @@ export const useCustomerForm = ({
       setFieldIssues({});
       setEmailOwner(null);
 
-      const result = await mutation.mutateAsync(value);
-
-      if ("error" in result && result.error) {
-        if ("fieldIssues" in result && result.fieldIssues) {
+      let customerId: string;
+      try {
+        customerId = await saveRecord(value);
+      } catch (error) {
+        const details = refusalDetails.safeParse(apiErrorDetails(error)).data;
+        if (details?.fieldIssues) {
           setFieldIssues(
-            Object.fromEntries(result.fieldIssues.map((issue) => [issue.definitionId, issue.code])),
+            Object.fromEntries(
+              details.fieldIssues.map((issue) => [issue.definitionId, issue.code]),
+            ),
           );
         }
-        if ("emailOwner" in result && result.emailOwner) {
-          setEmailOwner({ ...result.emailOwner, email: value.email });
-        }
-        const key = getErrorMessageKey(result.error);
-        setRootError(tErrors.has(key) ? tErrors(key) : tErrors("generic"));
+        if (details?.emailOwner) setEmailOwner({ ...details.emailOwner, email: value.email });
+        setRootError(
+          apiErrorText(
+            error,
+            tErrors,
+            save.kind === "create" ? "createCustomerError" : "updateCustomerError",
+          ),
+        );
         return;
       }
-
-      const createdId =
-        "customerId" in result && typeof result.customerId === "string"
-          ? result.customerId
-          : undefined;
-      const customerId = save.kind === "create" ? createdId : save.customerId;
-      if (customerId) onSaved(customerId, value);
+      onSaved(customerId, value);
     },
   });
 
   /** Starts over, e.g. when the dialog opens again with another search. */
   const reset = (nextPrefill?: CustomerFormPrefill) => {
-    mutation.reset();
+    create.reset();
+    update.reset();
     setRootError(null);
     setFieldIssues({});
     setEmailOwner(null);

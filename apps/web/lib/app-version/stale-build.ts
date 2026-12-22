@@ -1,4 +1,7 @@
+import { ORPCError } from "@orpc/client";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
+
+import { UNKNOWN_PROCEDURE_CODE } from "./unknown-procedure";
 
 /**
  * The version this tab loaded. Inlined at build (docker/Dockerfile.web always
@@ -13,15 +16,26 @@ const CHUNK_LOAD_FAILURE =
 
 /**
  * How sure a failure is to come from a tab older than the server:
- * - `refused`: the server no longer knows the server action (a redeploy gives
- *   each one a new id). Nothing ran, so a reload then a retry is safe.
+ * - `refused`: the server no longer knows the procedure or the server action
+ *   (renamed or removed since). Nothing ran, so a reload then a retry is safe.
  * - `unverified`: a chunk did not load, the old build's after a redeploy, or
- *   the network's. The notice compares the versions before saying anything.
+ *   the network's; or the server refused the shape of what the tab sent. The
+ *   notice compares the versions before saying anything.
  */
 export type StaleBuildSignal = "refused" | "unverified";
 
+/** oRPC's own refusal of an input its schema does not take: no `data.code`, unlike Louez's. */
+const INPUT_REFUSED = "Input validation failed";
+
+function staleProcedureSignal(error: ORPCError<string, unknown>): StaleBuildSignal | null {
+  const code = (error.data as { code?: unknown } | undefined)?.code;
+  if (code === UNKNOWN_PROCEDURE_CODE) return "refused";
+  return error.code === "BAD_REQUEST" && error.message === INPUT_REFUSED ? "unverified" : null;
+}
+
 export function staleBuildSignal(error: unknown): StaleBuildSignal | null {
   if (unstable_isUnrecognizedActionError(error)) return "refused";
+  if (error instanceof ORPCError) return staleProcedureSignal(error);
   if (error instanceof Error) {
     if (error.name === "UnrecognizedActionError") return "refused";
     if (error.name === "ChunkLoadError" || CHUNK_LOAD_FAILURE.test(error.message)) {

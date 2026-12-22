@@ -69,7 +69,7 @@ export const getCustomerFormDefaults = (
 
 const blankToUndefined = (value: string) => (value.trim() === "" ? undefined : value);
 
-/** What the create and update actions expect: blanks dropped rather than sent as empty strings. */
+/** What the create and update procedures expect: blanks dropped rather than sent as empty strings. */
 export const toCustomerInput = (values: CustomerFormValues): CustomerInput => ({
   ...values,
   // The stored type: only « Ajouter une entreprise » changes it, never a name on file.
