@@ -15,6 +15,7 @@ import {
   pickupCutoffTimeSchema,
   pickupDayUnbilledRuleSchema,
   reservationListColumnsSchema,
+  reservationListSettingsSchema,
 } from "@louez/validations";
 import {
   DISTANCE_TERMS_LIMITS,
@@ -522,13 +523,11 @@ export const updateReservationRulesOutput = z.object({
 /** What a store's reservations table shows by default, and in which order. */
 export const RESERVATION_LIST_HELP = `The data columns of the dashboard's reservations table are ${RESERVATION_LIST_COLUMNS.join(", ")}; the row's actions always stay at the right end.`;
 
-export const updateReservationListInput = z
-  .object({
-    columns: reservationListColumnsSchema.describe(
-      `The columns in the order shown, each with visible true or false: { "id": "amount", "visible": true }. Each column at most once, at least one shown. Columns left out come after the others, in Louez's order (${RESERVATION_LIST_COLUMNS.join(", ")}), shown except items.`,
-    ),
-  })
-  .strict();
+export const updateReservationListInput = reservationListSettingsSchema.extend({
+  columns: reservationListColumnsSchema.describe(
+    `The columns in the order shown, each with visible true or false: { "id": "amount", "visible": true }. Each column at most once, at least one shown. Columns left out come after the others, in Louez's order (${RESERVATION_LIST_COLUMNS.join(", ")}), shown except items.`,
+  ),
+});
 export type UpdateReservationListInput = z.infer<typeof updateReservationListInput>;
 
 export const updateReservationListOutput = z.object({

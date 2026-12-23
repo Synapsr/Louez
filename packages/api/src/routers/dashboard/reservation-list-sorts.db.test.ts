@@ -626,4 +626,97 @@ describe("reservation list sorts (database)", { skip: skipWithoutTestDatabase() 
     });
     assert.ok(after.items.every((item) => rankOf(item) <= PAYMENT_RANK.paid));
   });
+
+  test("the longest names a customer takes give cursors the next page reads, both ways", async () => {
+    const { RESERVATION_CURSOR_MAX } = await import("../../contracts/reservations");
+    const { is } = await import("drizzle-orm");
+    const { MySqlVarChar } = await import("drizzle-orm/mysql-core");
+    /** A text column's length in characters, as the schema declares it. */
+    const declaredLength = (column: unknown): number => {
+      assert.ok(is(column, MySqlVarChar) && column.length !== undefined, "a text column");
+      return column.length;
+    };
+    const firstLength = declaredLength(louezDb.customers.firstName);
+    const lastLength = declaredLength(louezDb.customers.lastName);
+    const idLength = declaredLength(louezDb.reservations.id);
+
+    // The longest cursor there can be: the longest sort, a name and an id as
+    // long as the schema takes them, in the character JSON writes longest.
+    const [longestSort] = [...SORTS].sort((a, b) => b.length - a.length);
+    const widest = "\u001f";
+    const worst = Buffer.from(
+      JSON.stringify({
+        sort: longestSort,
+        direction: "desc",
+        value: widest.repeat(firstLength + 1 + lastLength),
+        id: widest.repeat(idLength),
+      }),
+    ).toString("base64url");
+    assert.ok(
+      worst.length <= RESERVATION_CURSOR_MAX,
+      `${worst.length} > ${RESERVATION_CURSOR_MAX}`,
+    );
+
+    // Names as long as the schema takes them: in that character, or in
+    // quotes, backslashes and multibyte letters. Their first letter orders them.
+    const LONG = "LN-";
+    const fill = (lead: string, pattern: string, length: number) =>
+      (lead + pattern.repeat(length)).slice(0, length);
+    const reservationIds: string[] = [];
+    for (const [index, lead] of ["A", "B", "C", "D"].entries()) {
+      const pattern = index % 2 === 0 ? widest : '"\\日é\u0001';
+      const customerId = `ln_customer_${lead}`.padEnd(idLength, "0");
+      const reservationId = `ln_res_${lead}`.padEnd(idLength, "0");
+      reservationIds.push(reservationId);
+      await louezDb.db.insert(louezDb.customers).values({
+        id: customerId,
+        storeId: STORE,
+        email: `${lead.toLowerCase()}@ln.test`,
+        firstName: fill(lead, pattern, firstLength),
+        lastName: fill(lead, pattern, lastLength),
+      });
+      await louezDb.db.insert(louezDb.reservations).values({
+        id: reservationId,
+        storeId: STORE,
+        customerId,
+        number: `${LONG}${index}`,
+        status: "confirmed",
+        startDate: new Date(SAME_START),
+        endDate: new Date("2030-06-02T09:00:00Z"),
+        subtotalAmount: "10.00",
+        depositAmount: "0.00",
+        totalAmount: "10.00",
+        source: "online",
+      });
+    }
+
+    const walk = async (sortDirection: "asc" | "desc") => {
+      const ids: string[] = [];
+      const cursors: string[] = [];
+      let cursor: string | undefined;
+      for (let calls = 0; calls <= reservationIds.length; calls++) {
+        const page = await list({
+          search: LONG,
+          sort: "customer",
+          sortDirection,
+          limit: 1,
+          cursor,
+        });
+        ids.push(...page.items.map((item) => item.id));
+        cursor = page.nextCursor ?? undefined;
+        if (!cursor) break;
+        cursors.push(cursor);
+      }
+      return { ids, cursors };
+    };
+    const ascending = await walk("asc");
+    const descending = await walk("desc");
+    assert.deepEqual(ascending.ids, reservationIds);
+    assert.deepEqual(descending.ids, [...reservationIds].reverse());
+    const lengths = [...ascending.cursors, ...descending.cursors].map((cursor) => cursor.length);
+    assert.equal(lengths.length, 2 * (reservationIds.length - 1));
+    // Each holds a name of 511 characters, none fits in 512: the next page read them all.
+    assert.ok(Math.min(...lengths) > 512, `the shortest cursor is ${Math.min(...lengths)}`);
+    assert.ok(lengths.every((length) => length <= RESERVATION_CURSOR_MAX));
+  });
 });

@@ -166,6 +166,20 @@ export const RESERVATION_SORT_DIRECTIONS = ["asc", "desc"] as const;
 export const RESERVATION_LIST_PERIODS = ["today", "week", "month", "overdue"] as const;
 export const RESERVATION_LIST_OPERATIONS = ["departure", "return"] as const;
 
+/**
+ * The characters of the longest key a cursor of the list holds: a customer's
+ * name for the customer sort (first and last, 255 each in the schema, a space
+ * between) and the last row's id (21).
+ */
+const RESERVATION_CURSOR_KEY_MAX = 255 + 1 + 255 + 21;
+/**
+ * The longest `nextCursor` the list gives: JSON writes a character in 6 bytes
+ * at most (a control character, `\u001f`), the rest of the cursor (its field
+ * names, sort and direction) in under 64, and base64url writes 3 bytes in 4
+ * characters.
+ */
+export const RESERVATION_CURSOR_MAX = Math.ceil((6 * RESERVATION_CURSOR_KEY_MAX + 64) / 3) * 4;
+
 export const listReservationsInput = z.object({
   status: z
     .enum(RESERVATION_LIST_STATUSES)
@@ -222,7 +236,7 @@ export const listReservationsInput = z.object({
   sortDirection: z.enum(RESERVATION_SORT_DIRECTIONS).optional().describe("Default desc."),
   cursor: z
     .string()
-    .max(512)
+    .max(RESERVATION_CURSOR_MAX)
     .optional()
     .describe(
       "The nextCursor of the previous page, with the same filters and sort. Leave it out for the first page.",

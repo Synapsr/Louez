@@ -336,7 +336,7 @@ export function ReservationsPageContent({
     </div>
   );
 
-  // Mobile always gets cards; on desktop the toggle picks cards or table.
+  // Phones and tablets always get cards; on a computer the toggle picks cards or table.
   const renderReservations = (items: Reservation[]) => {
     const cards = (
       <ReservationsCardView
@@ -357,8 +357,8 @@ export function ReservationsPageContent({
 
     return (
       <>
-        <div className="sm:hidden">{cards}</div>
-        <div className="hidden sm:block">
+        <div className="lg:hidden">{cards}</div>
+        <div className="hidden lg:block">
           {/* Until the browser's layout is read, its outline: never another layout first. */}
           {tableLayout.layout ? (
             <ReservationsTableView
@@ -485,7 +485,7 @@ export function ReservationsPageContent({
           <ReservationsFilters
             counts={counts}
             endSlot={
-              <div className="hidden items-center gap-m sm:flex">
+              <div className="hidden items-center gap-m lg:flex">
                 {displayMode === "table" && tableLayout.layout && (
                   <ReservationTableViewMenu
                     layout={tableLayout.layout}

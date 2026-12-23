@@ -146,8 +146,8 @@ export const ReservationListSkeleton = ({
 
   return (
     <div aria-busy="true">
-      <div className="sm:hidden">{cards}</div>
-      <ReservationTableSkeleton className="hidden sm:block" layout={layout} rows={rows + 2} />
+      <div className="lg:hidden">{cards}</div>
+      <ReservationTableSkeleton className="hidden lg:block" layout={layout} rows={rows + 2} />
     </div>
   );
 };
@@ -205,8 +205,8 @@ export const ReservationsPageSkeleton = () => {
               // The table adds its « View » beside the cards or table switch.
               end={
                 display === "table"
-                  ? ["w-20 max-sm:hidden", "w-20 max-sm:hidden"]
-                  : ["w-20 max-sm:hidden"]
+                  ? ["w-20 max-lg:hidden", "w-20 max-lg:hidden"]
+                  : ["w-20 max-lg:hidden"]
               }
             />
           </div>

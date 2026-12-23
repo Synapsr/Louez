@@ -1,5 +1,8 @@
 import type { ReservationListColumn, ReservationListSettings } from "@louez/types";
-import { normalizeReservationListSettings } from "@louez/validations";
+import {
+  isSameReservationListSettings,
+  normalizeReservationListSettings,
+} from "@louez/validations";
 
 /** Where a member keeps their own layout of a store's reservation table, on this browser. */
 export const reservationTableLayoutKey = (userId: string, storeId: string): string =>
@@ -21,6 +24,36 @@ export function readReservationTableLayout(
     return storeDefault;
   }
 }
+
+/** A store's default saved from the page, before the server reads it. */
+export interface SavedStoreDefault {
+  storeId: string;
+  /** The server's default it replaced. */
+  replaced: ReservationListSettings;
+  settings: ReservationListSettings;
+}
+
+/**
+ * The store's default the table follows: one saved from the page while the
+ * server still reads the default it replaced, for that store only; else the
+ * server's.
+ */
+export const currentStoreDefault = (
+  storeId: string,
+  serverDefault: ReservationListSettings,
+  saved: SavedStoreDefault | null,
+): ReservationListSettings =>
+  saved?.storeId === storeId && isSameReservationListSettings(saved.replaced, serverDefault)
+    ? saved.settings
+    : serverDefault;
+
+/**
+ * Whether the member's kept layout (`raw`) follows the store's default just
+ * saved: nothing kept, or that very layout. One changed while it was saved
+ * stays theirs.
+ */
+export const followsSavedDefault = (raw: string | null, saved: ReservationListSettings): boolean =>
+  raw === null || isSameReservationListSettings(readReservationTableLayout(raw, saved), saved);
 
 /** Which columns the table shows (`columnVisibility`), by column id. */
 export const toColumnVisibility = (layout: ReservationListSettings): Record<string, boolean> =>

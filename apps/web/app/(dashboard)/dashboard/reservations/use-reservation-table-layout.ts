@@ -6,8 +6,11 @@ import type { ReservationListSettings } from "@louez/types";
 import { isSameReservationListSettings } from "@louez/validations";
 
 import {
+  currentStoreDefault,
+  followsSavedDefault,
   readReservationTableLayout,
   reservationTableLayoutKey,
+  type SavedStoreDefault,
 } from "./util.reservation-table-layout";
 
 const listeners = new Set<() => void>();
@@ -43,16 +46,17 @@ const notReadYet = () => undefined;
 export const useReservationTableLayout = ({
   userId,
   storeId,
-  storeDefault: initialStoreDefault,
+  storeDefault: serverDefault,
 }: {
   userId: string;
   storeId: string;
+  /** The store's default as the server last read it. */
   storeDefault: ReservationListSettings;
 }) => {
   const key = reservationTableLayoutKey(userId, storeId);
-  // The default saved from this page, until the server's next reading carries it.
-  const [savedDefault, setSavedDefault] = useState<ReservationListSettings | null>(null);
-  const storeDefault = savedDefault ?? initialStoreDefault;
+  // A default saved from this page, until the server reads another one.
+  const [saved, setSaved] = useState<SavedStoreDefault | null>(null);
+  const storeDefault = currentStoreDefault(storeId, serverDefault, saved);
   const raw = useSyncExternalStore(subscribe, () => readStorage(key), notReadYet);
   const layout = raw === undefined ? undefined : readReservationTableLayout(raw, storeDefault);
 
@@ -80,10 +84,13 @@ export const useReservationTableLayout = ({
     setLayout: (next: ReservationListSettings) => keep(next, storeDefault),
     /** Back to the store's default. */
     resetLayout: () => keep(null, storeDefault),
-    /** The store's new default, just saved: the member's layout becomes it. */
-    adoptStoreDefault: (next: ReservationListSettings) => {
-      setSavedDefault(next);
-      keep(null, next);
+    /**
+     * The store's new default, just saved: the layout saved follows it from
+     * now on. One the member changed while it was saved stays theirs.
+     */
+    adoptStoreDefault: (settings: ReservationListSettings) => {
+      setSaved({ storeId, replaced: serverDefault, settings });
+      if (followsSavedDefault(readStorage(key), settings)) keep(null, settings);
     },
   };
 };
