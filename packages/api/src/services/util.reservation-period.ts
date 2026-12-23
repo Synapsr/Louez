@@ -1,4 +1,4 @@
-import { addDays, startOfDay } from "date-fns";
+import { addDays, addMonths, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 
 import { resolveTimezone } from "./sales-window";
@@ -6,15 +6,29 @@ import { resolveTimezone } from "./sales-window";
 /**
  * The store's today, read on its own clock (UTC without a valid time zone, as
  * the dashboard home reads it): from its midnight, included, to the next one,
- * excluded.
+ * excluded. `days` takes the following days in.
  */
-export function storeTodayBounds(now: Date, timezone: string | null | undefined) {
+export function storeTodayBounds(now: Date, timezone: string | null | undefined, days = 1) {
   const zone = resolveTimezone(timezone);
   const localToday = startOfDay(toZonedTime(now, zone));
   return {
     start: fromZonedTime(localToday, zone),
-    end: fromZonedTime(addDays(localToday, 1), zone),
+    end: fromZonedTime(addDays(localToday, days), zone),
   };
+}
+
+/** This week, from Monday, or this month, on the store's clock: the start included, the end not. */
+export function storePeriodBounds(
+  period: "week" | "month",
+  now: Date,
+  timezone: string | null | undefined,
+) {
+  const zone = resolveTimezone(timezone);
+  const localNow = toZonedTime(now, zone);
+  const start =
+    period === "week" ? startOfWeek(localNow, { weekStartsOn: 1 }) : startOfMonth(localNow);
+  const end = period === "week" ? addDays(start, 7) : addMonths(start, 1);
+  return { start: fromZonedTime(start, zone), end: fromZonedTime(end, zone) };
 }
 
 /**

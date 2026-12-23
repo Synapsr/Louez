@@ -84,7 +84,11 @@ import {
 } from "./reservation-refunds";
 import { resolveTimezone } from "./sales-window";
 import { overdueDepartureSql, overdueReturnSql } from "./store-metrics";
-import { storeTodayBounds, TODAY_OPERATION_DATES } from "./util.reservation-period";
+import {
+  storePeriodBounds,
+  storeTodayBounds,
+  TODAY_OPERATION_DATES,
+} from "./util.reservation-period";
 
 /**
  * The reservations follow-up reads: the list, the detail, the counters, the
@@ -318,23 +322,6 @@ const reservationStatusIndex = (status: string) =>
     status as (typeof reservations.status.enumValues)[number],
   ) + 1;
 
-/** The bounds of this week (Monday to Sunday) or this month, in the server's time. */
-function periodBounds(period: "week" | "month", now = new Date()) {
-  if (period === "week") {
-    const start = new Date(now);
-    start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(start);
-    end.setDate(start.getDate() + 6);
-    end.setHours(23, 59, 59, 999);
-    return { start, end };
-  }
-  const start = new Date(now.getFullYear(), now.getMonth(), 1);
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  end.setHours(23, 59, 59, 999);
-  return { start, end };
-}
-
 /** Reservations per dashboard tab, in or out of the archive as the list reads, every filter left out. */
 export async function countReservationsByTab(
   reader: Pick<ReservationReader, "storeId" | "testReservations">,
@@ -430,9 +417,9 @@ export async function listReservations(reader: ReservationReader, input: ListRes
       : TODAY_OPERATION_DATES.map((key) => reservations[key]);
     conditions.push(or(...columns.map((column) => and(gte(column, start), lt(column, end))))!);
   } else if (input.period) {
-    const { start, end } = periodBounds(input.period);
+    const { start, end } = storePeriodBounds(input.period, new Date(), reader.timezone);
     const column = input.operation === "return" ? reservations.endDate : reservations.startDate;
-    conditions.push(gte(column, start), lte(column, end));
+    conditions.push(gte(column, start), lt(column, end));
   }
   if (search) {
     const term = `%${search}%`;
@@ -1332,12 +1319,9 @@ export async function listUpcoming(
   input: z.infer<typeof listUpcomingInput>,
 ) {
   const limit = input.limit ?? RESERVATION_AGENDA_DEFAULT;
-  // From the start of today, not now: a pickup at 9am is still today's
+  // From the store's midnight, not now: a pickup at 9am is still today's
   // business at 2pm, as the dashboard's "today" widgets count it.
-  const from = new Date();
-  from.setHours(0, 0, 0, 0);
-  const to = new Date(from);
-  to.setDate(to.getDate() + (input.days ?? 7));
+  const { start: from, end: to } = storeTodayBounds(new Date(), reader.timezone, input.days ?? 7);
 
   const agenda = (
     status: "confirmed" | "ongoing",

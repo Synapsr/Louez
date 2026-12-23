@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { isTodayOperation, storeTodayBounds } from "./util.reservation-period";
+import { isTodayOperation, storePeriodBounds, storeTodayBounds } from "./util.reservation-period";
 
 describe("storeTodayBounds", () => {
   test("reads today on the store's clock, not the server's", () => {
@@ -13,6 +13,13 @@ describe("storeTodayBounds", () => {
     });
   });
 
+  test("takes the following days in", () => {
+    assert.deepEqual(storeTodayBounds(new Date("2026-08-15T05:00:00Z"), "America/Los_Angeles", 3), {
+      start: new Date("2026-08-14T07:00:00Z"),
+      end: new Date("2026-08-17T07:00:00Z"),
+    });
+  });
+
   test("falls back to UTC without a valid time zone", () => {
     const now = new Date("2026-11-20T10:00:00Z");
     const expected = {
@@ -21,6 +28,30 @@ describe("storeTodayBounds", () => {
     };
     assert.deepEqual(storeTodayBounds(now, undefined), expected);
     assert.deepEqual(storeTodayBounds(now, "Not/AZone"), expected);
+  });
+});
+
+describe("storePeriodBounds", () => {
+  // Sunday 1 November at 20:00 in Los Angeles, already Monday in UTC.
+  const now = new Date("2026-11-02T04:00:00Z");
+
+  test("cuts the week on the store's Monday, across a clock change", () => {
+    // The clocks move back that Sunday: -07:00, then -08:00.
+    assert.deepEqual(storePeriodBounds("week", now, "America/Los_Angeles"), {
+      start: new Date("2026-10-26T07:00:00Z"),
+      end: new Date("2026-11-02T08:00:00Z"),
+    });
+    assert.deepEqual(storePeriodBounds("week", now, "Europe/Paris"), {
+      start: new Date("2026-11-01T23:00:00Z"),
+      end: new Date("2026-11-08T23:00:00Z"),
+    });
+  });
+
+  test("cuts the month at the store's midnights", () => {
+    assert.deepEqual(storePeriodBounds("month", now, "America/Los_Angeles"), {
+      start: new Date("2026-11-01T07:00:00Z"),
+      end: new Date("2026-12-01T08:00:00Z"),
+    });
   });
 });
 

@@ -1,4 +1,4 @@
-import { endOfDay, subDays } from "date-fns";
+import { subDays } from "date-fns";
 
 import { and, asc, countDistinct, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 
@@ -563,7 +563,7 @@ export async function getProductInventoryDetail(params: {
   const busyUnitIds = await findBusyUnitIds(db, {
     unitIds,
     start: now,
-    end: endOfDay(now),
+    end: getStoreDay(now, store?.settings?.timezone).tomorrowStart,
     blockingStatuses,
     turnoverBufferMinutes,
   });

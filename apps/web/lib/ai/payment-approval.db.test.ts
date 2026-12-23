@@ -208,6 +208,7 @@ describe(
         storeId: STORE,
         userId: user,
         storeName: "Assistant store",
+        timezone: "Europe/Paris",
         urls: createTestUrls(),
         api: assistantApi.createAssistantApi({
           headers: new Headers({ [SESSION_HEADER]: user, ...headers }),

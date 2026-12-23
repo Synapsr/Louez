@@ -4497,7 +4497,7 @@ export const dailyStats = mysqlTable(
   {
     id: id(),
     storeId: varchar("store_id", { length: 21 }).notNull(),
-    date: timestamp("date", { mode: "date" }).notNull(), // Day at 00:00:00
+    date: timestamp("date", { mode: "date" }).notNull(), // The store's calendar day, at 00:00 UTC
     pageViews: int("page_views").default(0).notNull(),
     uniqueVisitors: int("unique_visitors").default(0).notNull(),
     productViews: int("product_views").default(0).notNull(),

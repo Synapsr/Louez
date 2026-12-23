@@ -9,6 +9,7 @@ import {
   storeCalendarIntegrations,
   storeIntegrations,
 } from '@louez/db';
+import { storeTimezone } from '@louez/utils';
 
 import { auth } from '@/lib/auth';
 import { enqueueCalendarBackfill } from '@/lib/integrations/calendar/sync';
@@ -47,7 +48,7 @@ export async function GET(request: Request) {
 
   const store = await db.query.stores.findFirst({
     where: (stores, { eq }) => eq(stores.id, state.storeId),
-    columns: { id: true, name: true },
+    columns: { id: true, name: true, settings: true },
   });
   if (!store) {
     redirect(
@@ -61,6 +62,7 @@ export async function GET(request: Request) {
   const calendar = await createGoogleCalendar({
     accessToken: token.accessToken,
     summary: calendarName,
+    timezone: storeTimezone(store.settings?.timezone),
   });
   const encryptedAccessToken = encryptIntegrationSecret(token.accessToken);
   const encryptedRefreshToken = encryptIntegrationSecret(token.refreshToken);

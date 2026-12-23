@@ -130,6 +130,8 @@ import {
   hasCompleteAttributes,
   matchesSelectedAttributes,
   resolveReservationBilling,
+  toStoreDate,
+  toStoreInstant,
 } from "@louez/utils";
 import {
   type PricingTier,
@@ -506,14 +508,22 @@ async function logReservationActivity(
   });
 }
 
-async function generateReservationNumber(storeId: string): Promise<string> {
-  const year = new Date().getFullYear();
+async function generateReservationNumber(
+  storeId: string,
+  timezone: string | null | undefined,
+): Promise<string> {
+  const [year] = toStoreDate(new Date(), timezone).split("-");
 
   // Get count of reservations this year
   const result = await db
     .select({ count: sql<number>`count(*)` })
     .from(reservations)
-    .where(and(eq(reservations.storeId, storeId), sql`YEAR(${reservations.createdAt}) = ${year}`));
+    .where(
+      and(
+        eq(reservations.storeId, storeId),
+        gte(reservations.createdAt, toStoreInstant(`${year}-01-01`, timezone)),
+      ),
+    );
 
   const count = result[0]?.count || 0;
   const nextNumber = count + 1;
@@ -1080,7 +1090,7 @@ export async function createManualReservation(data: CreateReservationData) {
   }
 
   // Generate reservation number
-  const reservationNumber = await generateReservationNumber(store.id);
+  const reservationNumber = await generateReservationNumber(store.id, store.settings?.timezone);
 
   if (
     data.depositOverride != null &&

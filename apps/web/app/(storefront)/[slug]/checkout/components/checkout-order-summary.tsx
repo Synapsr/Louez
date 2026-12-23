@@ -18,7 +18,7 @@ import { getStorefrontBillingDetail } from "@/lib/utils/util.storefront-product-
 import { Price } from "@/components/storefront/ui/price";
 import { SectionHeader } from "@/components/storefront/ui/section-header";
 import type { CartItem } from "@/contexts/cart-context";
-import { useDiscountVisibility } from "@/contexts/store-context";
+import { useDiscountVisibility, useStoreTimezone } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { useFormatMoney } from "@/hooks/use-format-money";
 import { calculateCartItemPrice, cartBilledWindow } from "@/lib/utils/cart-pricing";
@@ -125,6 +125,7 @@ export const CheckoutOrderSummary = ({
   const tDates = useTranslations("storefront.dateSelection");
   const formatMoney = useFormatMoney();
   const { intl: formatLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
   const isDiscountVisible = useDiscountVisibility();
 
   const insuranceState = getCheckoutInsuranceState({
@@ -153,7 +154,11 @@ export const CheckoutOrderSummary = ({
   const billedWindow = cartBilledWindow(items, globalStartDate, globalEndDate);
   const periodLabel = (() => {
     if (!globalStartDate || !globalEndDate) return null;
-    const dateFormat = new Intl.DateTimeFormat(formatLocale, { day: "numeric", month: "short" });
+    const dateFormat = new Intl.DateTimeFormat(formatLocale, {
+      day: "numeric",
+      month: "short",
+      timeZone: timezone,
+    });
     const dates = `${dateFormat.format(new Date(globalStartDate))} → ${dateFormat.format(new Date(globalEndDate))}`;
     if (billedWindow) return dates;
     const { days, hours } = getDetailedDuration(globalStartDate, globalEndDate);

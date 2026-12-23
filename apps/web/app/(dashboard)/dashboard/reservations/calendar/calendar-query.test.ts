@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { calendarDateParser, toCalendarDateParam } from "./calendar-query";
+import {
+  createCalendarDateParser,
+  matchesTodayOperation,
+  toCalendarDateParam,
+} from "./calendar-query";
+
+const calendarDateParser = createCalendarDateParser(undefined);
 
 test("round-trips a calendar date through the URL param", () => {
   const date = new Date(2026, 6, 8);
@@ -25,6 +31,32 @@ test("resolves `today` to the start of the current day", () => {
   assert.equal(parsed.getMinutes(), 0);
   assert.equal(parsed.getSeconds(), 0);
   assert.equal(parsed.getMilliseconds(), 0);
+});
+
+test("resolves `today` to the store's day", () => {
+  // Two stores 25 hours apart never share a day.
+  const east = createCalendarDateParser("Pacific/Kiritimati").parse("today");
+  const west = createCalendarDateParser("Pacific/Pago_Pago").parse("today");
+
+  assert.ok(east && west);
+  assert.notEqual(toCalendarDateParam(east), toCalendarDateParam(west));
+});
+
+test("today's departures and returns are those of the store's day", () => {
+  // 21:00 on July 7 in Los Angeles, already July 8 in UTC and in Paris.
+  const now = new Date("2026-07-08T04:00:00Z");
+  const reservation = {
+    startDate: new Date("2026-07-07T16:00:00Z"),
+    endDate: new Date("2026-07-08T16:00:00Z"),
+  };
+  const matches = (operation: "departure" | "return", timezone: string) =>
+    matchesTodayOperation(reservation, operation, timezone, now);
+
+  assert.equal(matches("departure", "America/Los_Angeles"), true);
+  assert.equal(matches("return", "America/Los_Angeles"), false);
+  assert.equal(matches("departure", "Europe/Paris"), false);
+  assert.equal(matches("return", "Europe/Paris"), true);
+  assert.equal(matchesTodayOperation(reservation, null, "Europe/Paris", now), true);
 });
 
 test("rejects values that are not a plain calendar day", () => {

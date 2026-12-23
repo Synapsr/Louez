@@ -7,12 +7,7 @@ export {
   formatCurrencyForSms,
   formatNumber,
   formatPercent,
-  formatDate,
   toDatePickerValue,
-  formatDateShort,
-  formatDateTime,
-  formatTime,
-  formatDateRange,
   formatRelativeTime,
   calculateDurationDays,
   formatDurationHuman,
@@ -33,6 +28,7 @@ export { hasPermission, type Permission, type MemberRole } from "./permissions";
 
 // Business hours, rental windows and the reservation rules a booking is checked against
 export * from "./business-hours";
+export * from "./util.store-instant";
 export * from "./closure-periods";
 export * from "./rental-duration";
 export * from "./advance-notice";

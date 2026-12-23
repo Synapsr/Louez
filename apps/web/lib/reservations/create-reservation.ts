@@ -367,7 +367,7 @@ const prepareReservation = async (
     return failReservation("errors.invalidData");
   }
 
-  const window = getRentalWindow(input.items);
+  const window = getRentalWindow(input.items, settings?.timezone);
 
   const advisor = await resolveAdvisorConversation({
     store,
@@ -1235,7 +1235,10 @@ const writeReservation = async (
     }
 
     const reservationId = request.reservationId ?? nanoid();
-    const reservationNumber = await generateUniqueReservationNumber(store.id);
+    const reservationNumber = await generateUniqueReservationNumber({
+      storeId: store.id,
+      timezone: store.settings?.timezone,
+    });
 
     const inserted = await insertReservation(tx, {
       locale: request.locale ?? null,

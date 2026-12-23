@@ -129,6 +129,7 @@ describe("assistant tools (database)", { skip: skipWithoutTestDatabase() }, () =
         storeId: STORE,
         userId: USER,
         storeName: "AI tools",
+        timezone: "Europe/Paris",
         urls: createTestUrls(),
         permissions: {
           reservations: "read",
@@ -198,6 +199,7 @@ describe("assistant tools (database)", { skip: skipWithoutTestDatabase() }, () =
       storeId: STORE,
       userId: USER,
       storeName: "AI tools",
+      timezone: "Europe/Paris",
       urls: createTestUrls(),
       api: api as unknown as Parameters<typeof createAITools>[0]["api"],
       permissions: {

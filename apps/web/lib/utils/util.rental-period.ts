@@ -5,7 +5,7 @@ import type { BusinessHours, PricingMode } from "@louez/types";
 
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
 
-import { getNextAvailableDate } from "@louez/utils";
+import { getNextAvailableDate, toCalendarDay } from "@louez/utils";
 import { getMinStartDate } from "@/lib/utils/duration";
 import { getMinRentalMinutes } from "@louez/utils";
 import { evaluateReservationRules } from "@louez/utils";
@@ -133,8 +133,9 @@ export const buildRentalQuickPresets = (
   rules: RentalPeriodRules,
   now: Date = new Date(),
 ): RentalQuickPreset[] => {
-  const earliest = getMinStartDate(rules.advanceNoticeMinutes ?? 0);
-  const firstDay = earliest > startOfDay(now) ? earliest : addDays(startOfDay(now), 1);
+  const earliest = getMinStartDate(rules.advanceNoticeMinutes ?? 0, rules.timezone);
+  const today = toCalendarDay(now, rules.timezone);
+  const firstDay = earliest > today ? earliest : addDays(today, 1);
   const start = nextOpenDay(firstDay, rules);
   if (!start) return [];
 

@@ -14,6 +14,7 @@
 // eslint-disable-next-line no-restricted-imports
 import { format } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
+import { clockTimeOptions } from "@/lib/i18n/clock-time";
 import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 
 const DEFAULT_TIMEZONE = "UTC";
@@ -205,6 +206,30 @@ export function formatStoreDate(
 
   // No timezone provided — use local format (server or browser TZ)
   return format(d, pattern, { locale: dateFnsLocale });
+}
+
+/**
+ * Dates spelled the way each language does, which no pattern gives:
+ * "27. August 2026", "27 de agosto de 2026", "27 août 2026".
+ */
+const WRITTEN_DATE_STYLES = {
+  day: { day: "numeric", month: "long", year: "numeric" },
+  shortDay: { day: "numeric", month: "short" },
+  dateTime: { day: "numeric", month: "long", year: "numeric" },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+/** A date as its language writes it, on the store's clock. A date-only text is read in UTC. */
+export function formatWrittenDate(
+  date: Date | string,
+  timezone: string | undefined,
+  style: keyof typeof WRITTEN_DATE_STYLES,
+  locale: string,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    ...WRITTEN_DATE_STYLES[style],
+    ...(style === "dateTime" ? clockTimeOptions(locale) : {}),
+    timeZone: timezone,
+  }).format(new Date(date));
 }
 
 /**

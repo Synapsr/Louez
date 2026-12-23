@@ -4,7 +4,10 @@ import { useEffect } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 
+import { toCalendarDay } from "@louez/utils";
+
 import type { Reservation as CalendarReservation } from "@/app/(dashboard)/dashboard/reservations/calendar/types";
+import { useStoreTimezone } from "@/contexts/store-context";
 import { reservationCalendarQueries } from "@/lib/queries/reservation-calendar.queries";
 
 const DAY = 86_400_000;
@@ -20,13 +23,15 @@ const NEVER_STALE = 8.64e15;
  */
 export const useDemoCalendarCache = (calendar: CalendarReservation[], anchor: Date) => {
   const client = useQueryClient();
+  const timezone = useStoreTimezone();
   const anchorTime = anchor.getTime();
   useEffect(() => {
     for (const { queryKey } of reservationCalendarQueries.forWindow(
-      new Date(anchorTime - 63 * DAY),
+      toCalendarDay(new Date(anchorTime - 63 * DAY), timezone),
       63 + 366,
+      timezone,
     )) {
       client.setQueryData(queryKey, { items: calendar }, { updatedAt: NEVER_STALE });
     }
-  }, [client, calendar, anchorTime]);
+  }, [client, calendar, anchorTime, timezone]);
 };

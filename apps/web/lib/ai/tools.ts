@@ -28,7 +28,7 @@ import {
   computeReservedNetOfExcludedUnits,
   loadExcludedUnitInfo,
 } from "@louez/api/services";
-import { depositHoldRowKind, describeDepositHoldRow } from "@louez/utils";
+import { depositHoldRowKind, describeDepositHoldRow, toStoreInstant } from "@louez/utils";
 import {
   customerFieldSearchCondition,
   getCustomerFieldValues,
@@ -59,6 +59,8 @@ export type AIChatContext = {
   /** The signed-in dashboard user the assistant acts for. */
   userId: string;
   storeName: string;
+  /** The store's time zone: a date the model writes without an offset is on its clock. */
+  timezone: string;
   permissions: ApiKeyPermissions;
   /**
    * The deployment's addresses, the API's `ports.urls`: the links the tools
@@ -518,7 +520,7 @@ export function createAITools(ctx: AIChatContext) {
             conditions.push(type === "business" ? isBusiness : sql`NOT (${isBusiness})`);
           }
         }
-        if (since) conditions.push(gte(customers.createdAt, new Date(since)));
+        if (since) conditions.push(gte(customers.createdAt, toStoreInstant(since, ctx.timezone)));
         if (search) {
           const s = `%${search.toLowerCase()}%`;
           const nativeMatch = sql`(LOWER(${customers.firstName}) LIKE ${s} OR LOWER(${customers.lastName}) LIKE ${s} OR LOWER(${customers.email}) LIKE ${s})`;
@@ -997,8 +999,8 @@ export function createAITools(ctx: AIChatContext) {
       execute: async ({ productId, startDate, endDate }) => {
         requirePermission(ctx, "products", "read");
 
-        const start = new Date(startDate);
-        const end = new Date(endDate);
+        const start = toStoreInstant(startDate, ctx.timezone);
+        const end = toStoreInstant(endDate, ctx.timezone);
 
         const product = await db.query.products.findFirst({
           where: and(eq(products.storeId, ctx.storeId), eq(products.id, productId)),

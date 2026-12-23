@@ -36,6 +36,7 @@ describe("multi-store revenue chart (database)", { skip: skipWithoutTestDatabase
       depositAmount: "0.00",
       totalAmount: amount,
       currency: null,
+      createdAt: paidAt,
     });
     await louezDb.db.insert(louezDb.payments).values({
       reservationId,
@@ -80,6 +81,10 @@ describe("multi-store revenue chart (database)", { skip: skipWithoutTestDatabase
         email: `${storeId}@ms.test`,
         firstName: "Ada",
         lastName: "L",
+        // Paris: the day before its period starts. New York: the day it does.
+        createdAt: new Date(
+          storeId === PARIS ? "2026-11-03T22:30:00.000Z" : "2026-11-04T05:30:00.000Z",
+        ),
       });
     }
 
@@ -132,5 +137,30 @@ describe("multi-store revenue chart (database)", { skip: skipWithoutTestDatabase
     // November holds the 3 November receipts too.
     assert.equal(trend.data.at(-1)?.Paris, 11);
     assert.equal(trend.data.at(-1)?.["New York"], 22);
+  });
+
+  test("the totals and each store's figures start at its own midnight too", async () => {
+    // Seven days before 11 November: 4 November, at each store's midnight.
+    const now = new Date("2026-11-11T15:00:00.000Z");
+    const totals = await metrics.getMultiStoreMetrics([PARIS, NEW_YORK], "7d", now);
+    assert.equal(totals.totalRevenue, 30);
+    assert.equal(totals.previousPeriodRevenue, 3);
+    assert.equal(totals.totalReservations, 2);
+    assert.equal(totals.newCustomers, 1);
+
+    const performance = await metrics.getStorePerformance([PARIS, NEW_YORK], "7d", now);
+    assert.deepEqual(
+      performance.map((store) => [store.storeName, store.revenue, store.reservations]),
+      [
+        ["New York", 20, 1],
+        ["Paris", 10, 1],
+      ],
+    );
+  });
+
+  test("a store that no longer exists brings no figures from the others", async () => {
+    const totals = await metrics.getMultiStoreMetrics(["ms_store_gone_00001"], "7d", NOW);
+    assert.equal(totals.totalRevenue, 0);
+    assert.equal(totals.newCustomers, 0);
   });
 });

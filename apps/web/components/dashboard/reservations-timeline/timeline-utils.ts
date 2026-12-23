@@ -1,15 +1,16 @@
 /**
  * Pure helpers for reservation timelines (product page + planning view).
  *
- * All positioning is day-based: a date maps to an integer index relative to
- * the loaded window start, and bars span inclusive [startIndex, endIndex]
- * ranges. Keeping this math pure makes the scroll/window logic in the
- * component trivial to reason about (and testable).
+ * All positioning is day-based: the window's days are calendar days (the
+ * runtime's midnights), a reservation or a downtime falls on the day it has on
+ * the store's clock, and bars span inclusive [startIndex, endIndex] ranges.
+ * Keeping this math pure makes the scroll/window logic in the component trivial
+ * to reason about (and testable).
  */
 
-/** One product line of a reservation, as shown in the timeline tooltip */
-import { getReservationRentalAmount } from "@louez/utils";
+import { getReservationRentalAmount, toCalendarDay } from "@louez/utils";
 
+/** One product line of a reservation, as shown in the timeline tooltip */
 export interface TimelineReservationItem {
   name: string;
   quantity: number;
@@ -144,10 +145,15 @@ export interface TimelineDayRange {
 
 type DayInterval = TimelineDayRange;
 
-function toDayInterval(start: Date, end: Date, windowStart: Date): DayInterval {
+/** The days a rental covers, counted from the window's first on the store's clock. */
+function toDayInterval(
+  { startDate, endDate }: Pick<TimelineReservation, "startDate" | "endDate">,
+  windowStart: Date,
+  timezone: string | undefined,
+): DayInterval {
   return {
-    startIndex: diffInDays(windowStart, start),
-    endIndex: diffInDays(windowStart, end),
+    startIndex: diffInDays(windowStart, toCalendarDay(startDate, timezone)),
+    endIndex: diffInDays(windowStart, toCalendarDay(endDate, timezone)),
   };
 }
 
@@ -234,8 +240,9 @@ export function placeDowntimes(params: {
   lanes: TimelineLane[];
   windowStart: Date;
   daysCount: number;
+  timezone: string | undefined;
 }): PlacedDowntime[] {
-  const { downtimes, lanes, windowStart, daysCount } = params;
+  const { downtimes, lanes, windowStart, daysCount, timezone } = params;
 
   const laneIndexByUnitId = new Map<string, number>();
   lanes.forEach((lane, index) => {
@@ -247,8 +254,10 @@ export function placeDowntimes(params: {
     const laneIndex = laneIndexByUnitId.get(downtime.unitId);
     if (laneIndex === undefined) continue;
 
-    const startIndex = diffInDays(windowStart, downtime.startsAt);
-    const endIndex = downtime.endsAt ? diffInDays(windowStart, downtime.endsAt) : daysCount - 1;
+    const startIndex = diffInDays(windowStart, toCalendarDay(downtime.startsAt, timezone));
+    const endIndex = downtime.endsAt
+      ? diffInDays(windowStart, toCalendarDay(downtime.endsAt, timezone))
+      : daysCount - 1;
 
     placed.push({
       downtime,
@@ -277,8 +286,9 @@ export function placeReservations(params: {
   lanes: TimelineLane[];
   placedDowntimes: PlacedDowntime[];
   windowStart: Date;
+  timezone: string | undefined;
 }): PlacedReservation[] {
-  const { reservations, lanes, placedDowntimes, windowStart } = params;
+  const { reservations, lanes, placedDowntimes, windowStart, timezone } = params;
 
   if (lanes.length === 0) return [];
 
@@ -295,19 +305,13 @@ export function placeReservations(params: {
     if (lane.unitId) laneIndexByUnitId.set(lane.unitId, index);
   });
 
-  const sorted = [...reservations].sort(
-    (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
-  );
+  const sorted = [...reservations].sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
 
   const result: PlacedReservation[] = [];
   let forceCursor = 0;
 
   for (const reservation of sorted) {
-    const interval = toDayInterval(
-      new Date(reservation.startDate),
-      new Date(reservation.endDate),
-      windowStart,
-    );
+    const interval = toDayInterval(reservation, windowStart, timezone);
 
     const usedLanes = new Set<number>();
     let remaining = Math.max(1, reservation.quantity);
@@ -376,22 +380,17 @@ export function placeReservations(params: {
 export function stackReservations(params: {
   reservations: TimelineReservation[];
   windowStart: Date;
+  timezone: string | undefined;
 }): { placed: PlacedReservation[]; laneCount: number } {
-  const { reservations, windowStart } = params;
+  const { reservations, windowStart, timezone } = params;
 
-  const sorted = [...reservations].sort(
-    (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
-  );
+  const sorted = [...reservations].sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
 
   const laneEndIndices: number[] = [];
   const placed: PlacedReservation[] = [];
 
   for (const reservation of sorted) {
-    const interval = toDayInterval(
-      new Date(reservation.startDate),
-      new Date(reservation.endDate),
-      windowStart,
-    );
+    const interval = toDayInterval(reservation, windowStart, timezone);
 
     let laneIndex = 0;
     while (laneIndex < laneEndIndices.length && laneEndIndices[laneIndex] >= interval.startIndex) {
@@ -427,8 +426,9 @@ export function computeDailyAvailability(params: {
   totalUnits: number;
   windowStart: Date;
   daysCount: number;
+  timezone: string | undefined;
 }): number[] {
-  const { reservations, placedDowntimes, totalUnits, windowStart, daysCount } = params;
+  const { reservations, placedDowntimes, totalUnits, windowStart, daysCount, timezone } = params;
 
   const busy = Array.from({ length: daysCount }, () => 0);
 
@@ -443,7 +443,7 @@ export function computeDailyAvailability(params: {
   for (const reservation of reservations) {
     if (!BLOCKING_STATUSES.has(reservation.status ?? "")) continue;
     addInterval(
-      toDayInterval(new Date(reservation.startDate), new Date(reservation.endDate), windowStart),
+      toDayInterval(reservation, windowStart, timezone),
       Math.max(1, reservation.quantity),
     );
   }

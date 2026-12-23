@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
-import { startOfDay, subDays } from "date-fns";
 import { eq } from "drizzle-orm";
 
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
@@ -13,16 +12,19 @@ import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "
 
 const STORE = "store_traffic";
 const PRODUCT = "prod_traffic";
+const LOS_ANGELES = "store_traffic_la";
 
 describe("daily traffic aggregation (database)", { skip: skipWithoutTestDatabase() }, () => {
   let database: TestDatabase;
   let louezDb: typeof import("@louez/db");
   let aggregation: typeof import("./aggregation");
 
-  // A fixed clock: the run aggregates the day before NOW.
-  const NOW = new Date(2027, 2, 15, 10, 0, 0);
-  const yesterday = startOfDay(subDays(NOW, 1));
-  const yesterdayNoon = new Date(yesterday.getTime() + 12 * 60 * 60 * 1000);
+  // 15 March 2027, 03:00 in Paris (UTC+1): the run aggregates Paris's 14 March.
+  const NOW = new Date("2027-03-15T02:00:00Z");
+  const yesterday = new Date("2027-03-14T00:00:00Z");
+  const yesterdayNoon = new Date("2027-03-14T11:00:00Z");
+  // The same day, 03:00 in Los Angeles (UTC-7).
+  const LOS_ANGELES_NOW = new Date("2027-03-15T10:00:00Z");
 
   before(async () => {
     database = await createTestDatabase("daily_traffic");
@@ -37,8 +39,38 @@ describe("daily traffic aggregation (database)", { skip: skipWithoutTestDatabase
       name: "Traffic",
       slug: "traffic",
       onboardingCompleted: true,
-      settings: { reservationMode: "payment", advanceNoticeMinutes: 0, currency: "EUR" },
+      settings: {
+        reservationMode: "payment",
+        advanceNoticeMinutes: 0,
+        currency: "EUR",
+        timezone: "Europe/Paris",
+      },
     });
+    await db.insert(louezDb.stores).values({
+      id: LOS_ANGELES,
+      userId: "u_traffic",
+      name: "Traffic LA",
+      slug: "traffic-la",
+      onboardingCompleted: true,
+      settings: {
+        reservationMode: "payment",
+        advanceNoticeMinutes: 0,
+        currency: "USD",
+        timezone: "America/Los_Angeles",
+      },
+    });
+    // 13 March at 23:30 in Los Angeles, then 14 March at 00:30 and 23:30.
+    await db.insert(louezDb.pageViews).values(
+      ["2027-03-14T07:30:00Z", "2027-03-14T08:30:00Z", "2027-03-15T06:30:00Z"].map(
+        (createdAt, index) => ({
+          storeId: LOS_ANGELES,
+          sessionId: `session-la-${index}`,
+          page: "home" as const,
+          device: "desktop" as const,
+          createdAt: new Date(createdAt),
+        }),
+      ),
+    );
     await db.insert(louezDb.products).values({
       id: PRODUCT,
       storeId: STORE,
@@ -151,5 +183,22 @@ describe("daily traffic aggregation (database)", { skip: skipWithoutTestDatabase
       })),
       [{ productId: PRODUCT, views: 1, cartAdditions: 1, reservations: 0, revenue: "0.00" }],
     );
+  });
+
+  test("each store's day is its own, rolled up once its clock reads 3 AM", async () => {
+    const losAngelesDays = () =>
+      louezDb.db
+        .select({ date: louezDb.dailyStats.date, pageViews: louezDb.dailyStats.pageViews })
+        .from(louezDb.dailyStats)
+        .where(eq(louezDb.dailyStats.storeId, LOS_ANGELES));
+
+    // 3 AM in Paris is still the evening before in Los Angeles.
+    assert.equal((await aggregation.aggregateDailyAnalytics(NOW)).storesProcessed, 1);
+    assert.deepEqual(await losAngelesDays(), []);
+
+    assert.equal((await aggregation.aggregateDailyAnalytics(LOS_ANGELES_NOW)).storesProcessed, 1);
+    assert.deepEqual(await losAngelesDays(), [
+      { date: new Date("2027-03-14T00:00:00Z"), pageViews: 2 },
+    ]);
   });
 });

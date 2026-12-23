@@ -111,7 +111,7 @@ const STORE = {
   id: "store_sms",
   name: "Kayaks",
   email: "store@example.test",
-  settings: { country: "FR", currency: "EUR" },
+  settings: { country: "FR", currency: "EUR", timezone: "Europe/Paris" },
 };
 
 const context = (
@@ -198,6 +198,25 @@ describe("customer SMS", () => {
         assert.match(text, /\{amount\} \{paymentUrl\}/, `${event}: no amount nor link to fill`);
       }
     }
+  });
+
+  test("the days are those of the store's clock", async () => {
+    const event = "customer_reservation_confirmed";
+    const ctx = context(event, { smsMessage: "{startDate} {endDate}" });
+    // 1 June at 21:00 and 3 June at 9:00 in Los Angeles: the first is the 2nd in UTC.
+    const dates = {
+      startDate: new Date("2030-06-02T04:00:00Z"),
+      endDate: new Date("2030-06-03T16:00:00Z"),
+    };
+    await send(event, {
+      ...ctx,
+      store: {
+        ...ctx.store,
+        settings: { country: "US", currency: "USD", timezone: "America/Los_Angeles" },
+      },
+      reservation: { ...ctx.reservation, ...dates, locale: "fr" },
+    });
+    assert.equal(submissions[0]?.message, "01/06 03/06");
   });
 
   test("every event sends its default text when the saved one is empty", async () => {

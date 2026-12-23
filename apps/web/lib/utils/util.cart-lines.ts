@@ -1,3 +1,5 @@
+import { addDays } from "date-fns";
+
 import type { ProductPromotion } from "@louez/types";
 import type {
   PickupDayUnbilledRule,
@@ -6,7 +8,9 @@ import type {
   StockKind,
 } from "@louez/types";
 import {
+  buildStoreDate,
   shouldApplyPickupDayUnbilled,
+  toCalendarDay,
   type SeasonalPricingConfig,
   type StockQuantityLimit,
 } from "@louez/utils";
@@ -141,16 +145,16 @@ export const createCartLineId = (): string => {
   return `line_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 };
 
-/** Tomorrow to the day after, midnight local: the period of a dateless add. */
-export const getDefaultCartPeriod = (now = new Date()): CartPeriod => {
-  const start = new Date(now);
-  start.setDate(start.getDate() + 1);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(now);
-  end.setDate(end.getDate() + 2);
-  end.setHours(0, 0, 0, 0);
+/** Tomorrow to the day after, at the store's midnight: the period of a dateless add. */
+export const getDefaultCartPeriod = (
+  timezone: string | undefined,
+  now = new Date(),
+): CartPeriod => {
+  const today = toCalendarDay(now, timezone);
+  const midnight = (days: number) =>
+    buildStoreDate(addDays(today, days), "00:00", timezone).toISOString();
 
-  return { startDate: start.toISOString(), endDate: end.toISOString() };
+  return { startDate: midnight(1), endDate: midnight(2) };
 };
 
 /**
@@ -530,7 +534,7 @@ export const deriveCartItems = ({
   pickupDayUnbilledRule,
 }: DeriveCartItemsParams): CartItem[] => {
   const resolvedByLineId = new Map((resolution?.lines ?? []).map((line) => [line.lineId, line]));
-  const effectivePeriod = period ?? getDefaultCartPeriod();
+  const effectivePeriod = period ?? getDefaultCartPeriod(timezone);
   const pickupDayUnbilled = shouldApplyPickupDayUnbilled({
     start: effectivePeriod.startDate,
     end: effectivePeriod.endDate,

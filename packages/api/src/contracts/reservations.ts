@@ -13,6 +13,7 @@ import {
   RESERVATION_YEAR_MIN,
   type ReservationArchiveBlocker,
 } from "./reservation-archive";
+import { storeInstant, STORE_INSTANT_NOTE } from "./store-instant";
 import { STRIPE_REFUND_STATUSES } from "./stripe-refunds";
 
 /**
@@ -784,14 +785,12 @@ export const pollReservationsOutput = reservationPollSchema.extend({
 // --- Calendar and planning ---------------------------------------------------
 
 export const reservationWindowInput = z.object({
-  from: z.coerce
-    .date()
-    .describe("Start of the window, ISO 8601. Reservations that end on or after it."),
-  to: z.coerce
-    .date()
-    .describe(
-      `End of the window, ISO 8601, at most ${RESERVATION_WINDOW_MAX_DAYS} days after from. Reservations that start on or before it.`,
-    ),
+  from: storeInstant.describe(
+    `Start of the window: reservations that end on or after it. ${STORE_INSTANT_NOTE}`,
+  ),
+  to: storeInstant.describe(
+    `End of the window, at most ${RESERVATION_WINDOW_MAX_DAYS} days after from, written the same way: reservations that start on or before it.`,
+  ),
   ...answerPageInput,
 });
 

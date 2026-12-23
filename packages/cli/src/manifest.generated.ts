@@ -1305,14 +1305,14 @@ export const manifest: Manifest = {
           "flag": "from",
           "kind": "string",
           "required": true,
-          "description": "Start of the window, ISO 8601 with a time zone."
+          "description": "Start of the window. ISO 8601; without an offset, it is read in the store's time zone, a date alone from its midnight."
         },
         {
           "name": "to",
           "flag": "to",
           "kind": "string",
           "required": true,
-          "description": "End of the window, ISO 8601, at most 400 days after from."
+          "description": "End of the window, at most 400 days after from, written the same way."
         },
         {
           "name": "cursor",
@@ -1593,7 +1593,7 @@ export const manifest: Manifest = {
             "flag": "starts-at",
             "kind": "string",
             "required": true,
-            "description": "When the unit goes out, ISO 8601 with a time zone."
+            "description": "When the unit goes out. ISO 8601; without an offset, it is read in the store's time zone, a date alone from its midnight."
           },
           {
             "name": "endsAt",
@@ -2527,7 +2527,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations/calendar",
       "summary": "List Calendar Period",
-      "description": "Lists the reservations that overlap a window, by start date, as the dashboard's calendar shows them: status, dates, amounts, customer, lines and delivery legs. Archived reservations are left out (`GET /reservations?archived=only` lists them). `from` and `to` are ISO 8601 dates at most 400 days apart. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Lists the reservations that overlap a window, by start date, as the dashboard's calendar shows them: status, dates, amounts, customer, lines and delivery legs. Archived reservations are left out (`GET /reservations?archived=only` lists them). `from` and `to` are ISO 8601 dates at most 400 days apart, read in the store's time zone when they carry no offset. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [],
       "query": [
         {
@@ -2535,14 +2535,14 @@ export const manifest: Manifest = {
           "flag": "from",
           "kind": "string",
           "required": true,
-          "description": "Start of the window, ISO 8601. Reservations that end on or after it."
+          "description": "Start of the window: reservations that end on or after it. ISO 8601; without an offset, it is read in the store's time zone, a date alone from its midnight."
         },
         {
           "name": "to",
           "flag": "to",
           "kind": "string",
           "required": true,
-          "description": "End of the window, ISO 8601, at most 400 days after from. Reservations that start on or before it."
+          "description": "End of the window, at most 400 days after from, written the same way: reservations that start on or before it."
         },
         {
           "name": "cursor",
@@ -2568,7 +2568,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations/planning",
       "summary": "Get Planning Timeline",
-      "description": "Returns the planning of a window: one entry per reservation and product, with the quantity, the assigned units and the delivery legs. Archived reservations are left out. `from` and `to` are ISO 8601 dates at most 400 days apart. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each entry comes with `links.dashboard`, its reservation's page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Returns the planning of a window: one entry per reservation and product, with the quantity, the assigned units and the delivery legs. Archived reservations are left out. `from` and `to` are ISO 8601 dates at most 400 days apart, read in the store's time zone when they carry no offset. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each entry comes with `links.dashboard`, its reservation's page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [],
       "query": [
         {
@@ -2576,14 +2576,14 @@ export const manifest: Manifest = {
           "flag": "from",
           "kind": "string",
           "required": true,
-          "description": "Start of the window, ISO 8601. Reservations that end on or after it."
+          "description": "Start of the window: reservations that end on or after it. ISO 8601; without an offset, it is read in the store's time zone, a date alone from its midnight."
         },
         {
           "name": "to",
           "flag": "to",
           "kind": "string",
           "required": true,
-          "description": "End of the window, ISO 8601, at most 400 days after from. Reservations that start on or before it."
+          "description": "End of the window, at most 400 days after from, written the same way: reservations that start on or before it."
         },
         {
           "name": "cursor",

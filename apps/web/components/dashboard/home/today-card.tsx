@@ -13,7 +13,7 @@ import { ArrowDownRight, ArrowUpRight, CalendarDays, Undo2 } from "lucide-react"
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Badge, Button } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { cn, toCalendarDay } from "@louez/utils";
 
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import { useStore } from "@/contexts/store-context";
@@ -120,7 +120,11 @@ export const TodayCard = ({
   // 28-day chunks — sharing their cache — only once the owner reaches for them.
   const weekQueries = useQueries({
     queries: reservationCalendarQueries
-      .forWindow(weekStart, WEEK_DAYS + NEXT_ACTIVITY_HORIZON_DAYS)
+      .forWindow(
+        toCalendarDay(weekStart, timeZone),
+        WEEK_DAYS + NEXT_ACTIVITY_HORIZON_DAYS,
+        timeZone,
+      )
       .map((query) => ({ ...query, enabled: weekOffset !== 0 || isOtherDay || wantsPreview })),
   });
   const otherWeek = {

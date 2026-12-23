@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { isValid, parse } from "date-fns";
+import { format, isValid, parse } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import { CalendarIcon, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -55,7 +55,7 @@ import {
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { cn } from "@louez/utils";
 
-import { buildStoreDate } from "@louez/utils";
+import { buildStoreDate, toCalendarDay } from "@louez/utils";
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { getFieldError, useFieldContext } from "@/hooks/form/form-context";
 
@@ -173,8 +173,8 @@ function parseExplicitDate(value: string, referenceDate: Date) {
     "yyyy-MM-dd",
   ];
 
-  for (const format of formats) {
-    const parsed = parse(value, format, referenceDate);
+  for (const pattern of formats) {
+    const parsed = parse(value, pattern, referenceDate);
     if (isValid(parsed)) return parsed;
   }
 
@@ -202,8 +202,13 @@ function hasTimeIntent(value: string) {
   );
 }
 
+/** A date parsed from the text: what it reads is the store's clock, not the browser's. */
+function readOnStoreClock(date: Date, timezone?: string) {
+  return buildStoreDate(date, format(date, STORE_TIME_PATTERN), timezone);
+}
+
 function applyFallbackTime(date: Date, input: string, fallbackTime: string, timezone?: string) {
-  if (hasTimeIntent(input)) return date;
+  if (hasTimeIntent(input)) return readOnStoreClock(date, timezone);
 
   return buildStoreDate(date, fallbackTime, timezone);
 }
@@ -214,7 +219,7 @@ function applyParsedFallbackTime(
   fallbackTime: string,
   timezone?: string,
 ) {
-  if (result.start.isCertain("hour")) return result.date();
+  if (result.start.isCertain("hour")) return readOnStoreClock(result.date(), timezone);
 
   return applyFallbackTime(result.date(), input, fallbackTime, timezone);
 }
@@ -290,10 +295,16 @@ function parseReferenceDayDate(
   return buildStoreDate(dateInReferenceMonth, time, timezone);
 }
 
-function parseNaturalDates(value: string, locale: string, referenceDate?: Date) {
+function parseNaturalDates(
+  value: string,
+  locale: string,
+  referenceDate: Date = new Date(),
+  timezone?: string,
+) {
   return getChronoLocale(locale).parse(
     normalizeNaturalDateInput(value, locale),
-    referenceDate ?? new Date(),
+    // "Tomorrow" or "in two hours" count from what the store's clock reads.
+    timezone ? toZonedTime(referenceDate, timezone) : referenceDate,
     {
       forwardDate: true,
     },
@@ -312,12 +323,6 @@ function getCalendarNavigationBounds(selectedDate: Date | undefined) {
   };
 }
 
-function isBeforeToday(date: Date) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return date < today;
-}
-
 function parseManualDate(
   value: string,
   fallbackTime: string,
@@ -333,14 +338,9 @@ function parseManualDate(
   if (referenceDayDate) return referenceDayDate;
 
   const explicitDate = parseExplicitDate(normalized, referenceDate ?? new Date());
-  if (explicitDate) {
-    const time = hasTimeIntent(normalized)
-      ? formatStoreDate(explicitDate, timezone, STORE_TIME_PATTERN, locale)
-      : fallbackTime;
-    return buildStoreDate(explicitDate, time, timezone);
-  }
+  if (explicitDate) return applyFallbackTime(explicitDate, normalized, fallbackTime, timezone);
 
-  const suggestion = parseNaturalDates(normalized, locale, referenceDate)[0];
+  const suggestion = parseNaturalDates(normalized, locale, referenceDate, timezone)[0];
   if (!suggestion) return undefined;
 
   return applyParsedFallbackTime(suggestion, normalized, fallbackTime, timezone);
@@ -468,7 +468,7 @@ export function ReservationDatePickerControl({
       ];
     }
 
-    return parseNaturalDates(query, locale, referenceDate)
+    return parseNaturalDates(query, locale, referenceDate, resolvedTimezone)
       .map((result) => ({
         label: formatSuggestionLabel(result, locale),
         date: applyParsedFallbackTime(result, query, fallbackTime, resolvedTimezone),
@@ -491,6 +491,8 @@ export function ReservationDatePickerControl({
     () => calendarBounds ?? getCalendarNavigationBounds(pickerDate ?? pickerOtherDate),
     [calendarBounds, pickerDate, pickerOtherDate],
   );
+  // Dimmed: the days before the store's today.
+  const pastDays = { past: { before: toCalendarDay(new Date(), resolvedTimezone) } };
   const inputId = id ?? label;
   // The hint and the error get ids of their own: `inputId` may be the label,
   // spaces and all, which would split in `aria-describedby`.
@@ -603,9 +605,9 @@ export function ReservationDatePickerControl({
 
   const commitInput = () => {
     // Nothing typed, or the text given back as it was: nothing to parse. A
-    // round trip through the parser would drop the seconds and read the text
-    // in the browser's zone, not the store's, and the untouched field would
-    // count as an edit; a text left from before `value` changed would undo it.
+    // round trip through the parser would drop the seconds, and the untouched
+    // field would count as an edit; a text left from before `value` changed
+    // would undo it.
     setIsEditing(false);
     const untouched = value ? inputValue === formattedValue(value) : !inputValue.trim();
     if (!isEditing || untouched) return;
@@ -667,7 +669,7 @@ export function ReservationDatePickerControl({
         captionLayout="dropdown"
         startMonth={calendarNavigationBounds.startMonth}
         endMonth={calendarNavigationBounds.endMonth}
-        modifiers={{ past: isBeforeToday }}
+        modifiers={pastDays}
         modifiersClassNames={{ past: "opacity-50" }}
         onSelect={(selectedRange, selectedDay) => {
           if (pickerFixedStart) {
@@ -689,7 +691,7 @@ export function ReservationDatePickerControl({
         captionLayout="dropdown"
         startMonth={calendarNavigationBounds.startMonth}
         endMonth={calendarNavigationBounds.endMonth}
-        modifiers={{ past: isBeforeToday }}
+        modifiers={pastDays}
         modifiersClassNames={{ past: "opacity-50" }}
         onSelect={handleDateSelect}
         disabled={disabledDates}

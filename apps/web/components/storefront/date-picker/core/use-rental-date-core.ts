@@ -327,11 +327,11 @@ export const useRentalDateCore = (options: RentalDateCoreOptions): RentalDateCor
   );
 
   const minDate = useMemo(() => {
-    const noticeFloor = getMinStartDate(advanceNoticeMinutes);
+    const noticeFloor = getMinStartDate(advanceNoticeMinutes, timezone);
     if (!minDateFloor) return noticeFloor;
     const floor = startOfDay(minDateFloor);
     return floor > noticeFloor ? floor : noticeFloor;
-  }, [advanceNoticeMinutes, minDateFloor]);
+  }, [advanceNoticeMinutes, minDateFloor, timezone]);
 
   const { startDate, endDate, startTime, endTime } = draft;
 

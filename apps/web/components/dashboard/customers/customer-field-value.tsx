@@ -23,7 +23,12 @@ export const CustomerFieldValue = ({ definition, value }: CustomerFieldValueProp
   if (definition.type === "checkbox") return <span>{value === "true" ? t("yes") : t("no")}</span>;
 
   if (definition.type === "date") {
-    return <span>{format.dateTime(new Date(`${value}T00:00:00`), { dateStyle: "long" })}</span>;
+    // A calendar day, not an instant: read in UTC, it is the same day in every time zone.
+    return (
+      <span>
+        {format.dateTime(new Date(`${value}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" })}
+      </span>
+    );
   }
 
   if (definition.type === "phone") return <PhoneContactPopover phone={value} />;

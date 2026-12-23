@@ -15,7 +15,7 @@ import {
 import type { PricingKind, ProductPromotion } from "@louez/types";
 
 import { ProductImage } from "@/components/product/product-image";
-import { formatDate } from "@/lib/utils";
+import { formatWrittenDate } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { usePeriodLabel } from "@/hooks/use-period-label";
 
@@ -138,11 +138,11 @@ export const ProductInfoSectionView = ({
               {(product.promotion.startsOn || product.promotion.endsOn) && (
                 <span>
                   {product.promotion.startsOn
-                    ? formatDate(product.promotion.startsOn, undefined, formatLocale)
+                    ? formatWrittenDate(product.promotion.startsOn, "UTC", "day", formatLocale)
                     : tForm("promotion.immediately")}
                   {" – "}
                   {product.promotion.endsOn
-                    ? formatDate(product.promotion.endsOn, undefined, formatLocale)
+                    ? formatWrittenDate(product.promotion.endsOn, "UTC", "day", formatLocale)
                     : tForm("promotion.noEnd")}
                 </span>
               )}
@@ -175,8 +175,8 @@ export const ProductInfoSectionView = ({
                       className="flex flex-wrap items-baseline justify-between gap-x-m gap-y-xxs"
                     >
                       <span className="min-w-0">
-                        {season.name} · {formatDate(season.startDate, undefined, formatLocale)} –{" "}
-                        {formatDate(season.endDate, undefined, formatLocale)}
+                        {season.name} · {formatWrittenDate(season.startDate, "UTC", "day", formatLocale)} –{" "}
+                        {formatWrittenDate(season.endDate, "UTC", "day", formatLocale)}
                       </span>
                       <span className="flex items-baseline gap-m tabular-nums">
                         {seasonalPrice.promotion && (

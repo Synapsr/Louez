@@ -8,24 +8,22 @@ import {
   reservations,
 } from '@louez/db'
 import { eq, and, gte, lt, sql, count } from 'drizzle-orm'
-import { startOfDay, subDays, format } from 'date-fns'
+import { subDays, format } from 'date-fns'
+
+import { getStoreDay, getStoreDayStart } from '@/lib/dashboard/util.store-day'
+
+import { isTrafficRollupHour, toTrafficDay } from './util.traffic-day'
 
 /**
- * Aggregate yesterday's storefront traffic into dailyStats and productStats,
- * which the traffic page reads. Sales figures are not rolled up: the dashboard
- * and the statistics procedures compute them live from payments
- * (packages/api/src/services/sales-analytics.ts).
- * This should run once daily (e.g., at 2:00 AM).
+ * Aggregate the storefront traffic of the day before into dailyStats and
+ * productStats, which the traffic page reads. A day is the store's own, so this
+ * runs once an hour and takes the stores whose clock reads the rollup hour.
+ * Sales figures are not rolled up: the dashboard and the statistics procedures
+ * compute them live from payments (packages/api/src/services/sales-analytics.ts).
  */
 export async function aggregateDailyAnalytics(now = new Date()) {
-  const yesterday = startOfDay(subDays(now, 1))
-  const today = startOfDay(now)
-
-  console.log(`[Analytics] Aggregating data for ${format(yesterday, 'yyyy-MM-dd')}`)
-
-  // Get all stores
   const allStores = await db
-    .select({ id: stores.id })
+    .select({ id: stores.id, settings: stores.settings })
     .from(stores)
     .where(eq(stores.onboardingCompleted, true))
 
@@ -36,6 +34,12 @@ export async function aggregateDailyAnalytics(now = new Date()) {
   }
 
   for (const store of allStores) {
+    const day = getStoreDay(now, store.settings?.timezone)
+    if (!isTrafficRollupHour(now, day.timezone)) continue
+    const today = day.todayStart
+    const yesterday = getStoreDayStart(day, -1)
+    const date = toTrafficDay(yesterday, day.timezone)
+
     try {
       // Aggregate page views
       const pageViewStats = await db
@@ -100,7 +104,7 @@ export async function aggregateDailyAnalytics(now = new Date()) {
         .insert(dailyStats)
         .values({
           storeId: store.id,
-          date: yesterday,
+          date,
           pageViews: Number(pvStats?.totalViews) || 0,
           uniqueVisitors: Number(pvStats?.uniqueVisitors) || 0,
           productViews: Number(pvStats?.productViews) || 0,
@@ -176,7 +180,7 @@ export async function aggregateDailyAnalytics(now = new Date()) {
           .values({
             storeId: store.id,
             productId,
-            date: yesterday,
+            date,
             views,
             cartAdditions: productCartStats[0]?.cartAdditions || 0,
           })

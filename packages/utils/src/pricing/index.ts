@@ -57,6 +57,9 @@ export {
   formatTaxLabel,
 } from "./tax";
 
+// The time zone a store's days are read in
+export { storeTimezone } from "./store-days";
+
 // Unbilled evening pickup
 export {
   type BilledWindow,

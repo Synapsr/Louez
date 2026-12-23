@@ -9,7 +9,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { ContractDocument, SupportedLocale } from "./contract";
 import { db } from "@louez/db";
 import { documents, reservationContractSignatures, reservations, stores } from "@louez/db";
-import { eq, and, sql, desc } from "drizzle-orm";
+import { eq, and, gte, sql, desc } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { readStoreLogoForPdf } from "./image-utils";
 import { getContractCustomerFieldLines } from "./util.contract-customer-fields";
@@ -17,7 +17,12 @@ import { getContractItemDetailLines } from "./util.contract-item-details";
 import { getReservationInsuredProductIds } from "@/lib/reservations/get-insured-product-ids";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { getCustomerPaymentRows } from "@/lib/reservations/util.payment-status";
-import { isReservationItemInsured, resolveReservationBilling } from "@louez/utils";
+import {
+  isReservationItemInsured,
+  resolveReservationBilling,
+  toStoreDate,
+  toStoreInstant,
+} from "@louez/utils";
 
 import {
   formatContractPickupDayUnbilled,
@@ -148,7 +153,7 @@ export async function generateContract({
   }
 
   // Generate document number
-  const documentNumber = await generateDocumentNumber(store.id);
+  const documentNumber = await generateDocumentNumber(store.id, store.settings?.timezone);
 
   // Use reservation creation date as document date (for consistency across regenerations)
   const documentData = {
@@ -359,8 +364,11 @@ export async function generateContract({
   });
 }
 
-async function generateDocumentNumber(storeId: string): Promise<string> {
-  const year = new Date().getFullYear();
+async function generateDocumentNumber(
+  storeId: string,
+  timezone: string | undefined,
+): Promise<string> {
+  const [year] = toStoreDate(new Date(), timezone).split("-");
 
   // Get all documents for reservations belonging to this store
   const storeReservations = await db.query.reservations.findMany({
@@ -381,7 +389,7 @@ async function generateDocumentNumber(storeId: string): Promise<string> {
         reservationIds.map((id) => sql`${id}`),
         sql`, `,
       )})`,
-      sql`YEAR(${documents.createdAt}) = ${year}`,
+      gte(documents.createdAt, toStoreInstant(`${year}-01-01`, timezone)),
     ),
     orderBy: [desc(documents.createdAt)],
   });

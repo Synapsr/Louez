@@ -1,4 +1,4 @@
-import { format, parseISO, startOfDay, endOfDay, addDays, setHours, setMinutes } from "date-fns";
+import { format, startOfDay, addDays, setHours, setMinutes } from "date-fns";
 import { toZonedTime, fromZonedTime, formatInTimeZone } from "date-fns-tz";
 import type {
   BusinessHours,
@@ -329,17 +329,25 @@ export function formatDaySchedule(schedule: DaySchedule): string {
 }
 
 /**
- * Get upcoming closure periods (sorted by start date).
+ * The closure periods not over on `today`, the store's day (YYYY-MM-DD),
+ * sorted by start date.
  */
 export function getUpcomingClosures(
   closurePeriods: ClosurePeriod[],
-  fromDate: Date = new Date(),
+  today: string,
 ): ClosurePeriod[] {
-  const now = startOfDay(fromDate);
-
   return closurePeriods
-    .filter((period) => endOfDay(parseISO(period.endDate)) >= now)
-    .sort((a, b) => parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime());
+    .filter((period) => period.endDate.slice(0, 10) >= today)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+}
+
+/**
+ * The calendar day an instant falls on at the store, as the date pickers and
+ * the calendars hold a day: its own date, at the runtime's midnight. Without a
+ * time zone, the runtime's day. `buildStoreDate` goes the other way.
+ */
+export function toCalendarDay(instant: Date, timezone: string | undefined): Date {
+  return startOfDay(timezone ? toZonedTime(instant, timezone) : instant);
 }
 
 /**

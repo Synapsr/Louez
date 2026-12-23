@@ -1,4 +1,5 @@
 import type { AiAdvisorSettings } from '@louez/types'
+import { toStoreDate } from '@louez/utils'
 
 export type AdvisorPromptParams = {
   storeName: string
@@ -16,6 +17,7 @@ export type AdvisorPromptParams = {
   /** BCP 47-ish locale of the storefront session (e.g. 'fr', 'en'). */
   locale: string
   currency: string
+  timezone: string
 }
 
 /**
@@ -32,6 +34,7 @@ export function buildAdvisorSystemPrompt(params: AdvisorPromptParams): string {
     productGuidance,
     locale,
     currency,
+    timezone,
   } = params
 
   const sections = [
@@ -86,7 +89,9 @@ The verification opens automatically: one of the customer's turns may be the int
       : `## Customer cart\n\nThe cart is currently empty.`,
   )
 
-  sections.push(`Today's date is ${new Date().toISOString().split('T')[0]}.`)
+  sections.push(
+    `Today's date is ${toStoreDate(new Date(), timezone)}. The store's clock is ${timezone}: give every date and time on it, to the customer and to the tools.`,
+  )
 
   return sections.join('\n\n')
 }

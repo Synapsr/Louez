@@ -5,7 +5,6 @@ import type { CustomerFieldDefinition, CustomerFieldValues } from "@louez/types"
 import { CustomerFieldValue } from "@/components/dashboard/customers/customer-field-value";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { format } from "date-fns";
 
 import { useTranslations } from "next-intl";
 import { Mail, Phone, MapPin, Building2 } from "lucide-react";
@@ -17,8 +16,10 @@ import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
 import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { EmailContactPopover } from "@/components/dashboard/email-contact-popover";
 import { PhoneContactPopover } from "@/components/dashboard/phone-contact-popover";
+import { useStoreTimezone } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { useFormatMoney } from "@/hooks/use-format-money";
+import { formatStoreDate } from "@/lib/utils/store-date";
 import { cn } from "@louez/utils";
 import { CustomerListFieldsLine } from "./customer-list-fields-line";
 import { CustomerRowMenu, type CustomerLinkProps } from "./customer-row-menu";
@@ -71,7 +72,8 @@ export const CustomersTable = ({
 }: CustomersTableProps) => {
   const t = useTranslations("dashboard.customers");
   const tCommon = useTranslations("common");
-  const { dateFns: dateLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
+  const { intl: formatLocale } = useFormatLocale();
   const formatMoney = useFormatMoney();
   const router = useRouter();
   const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
@@ -257,9 +259,12 @@ export const CustomersTable = ({
                   <TableCell>
                     <span className="text-body-m text-muted-foreground">
                       {customer.lastReservation
-                        ? format(new Date(customer.lastReservation), "dd MMM yyyy", {
-                            locale: dateLocale,
-                          })
+                        ? formatStoreDate(
+                            customer.lastReservation,
+                            timezone,
+                            "SHORT_DATE",
+                            formatLocale,
+                          )
                         : "-"}
                     </span>
                   </TableCell>

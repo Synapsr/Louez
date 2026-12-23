@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 
 import { db, excludeTestReservations } from '@louez/db';
 import { reservations, stores } from '@louez/db';
+import { storeTimezone } from '@louez/utils';
 
 import { buildReservationCalendarDescription } from '@/lib/integrations/calendar/reservation-event-details';
 
@@ -228,7 +229,7 @@ export async function GET(request: Request) {
     `REFRESH-INTERVAL;VALUE=DURATION:${CALENDAR_REFRESH_INTERVAL}`,
     `X-PUBLISHED-TTL:${CALENDAR_REFRESH_INTERVAL}`,
     `X-WR-CALNAME:${escapeICSText(store.name)} - Reservations`,
-    `X-WR-TIMEZONE:Europe/Paris`,
+    `X-WR-TIMEZONE:${storeTimezone(store.settings?.timezone)}`,
   ];
 
   // Add events for each reservation

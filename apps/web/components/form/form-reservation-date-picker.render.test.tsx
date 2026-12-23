@@ -68,6 +68,7 @@ const renderPicker = ({
   showTime,
   initial = PICKUP,
   range = false,
+  timezone = "Europe/Paris",
 }: {
   showWeekday?: boolean;
   locale?: "en" | "fr";
@@ -76,6 +77,8 @@ const renderPicker = ({
   initial?: Date | null;
   /** The field as a period's start, its end beside it. */
   range?: boolean;
+  /** The store's. */
+  timezone?: string;
 }) => {
   const onChange = mock.fn<(date: Date | undefined) => void>();
   const onOtherChange = mock.fn<(date: Date | undefined) => void>();
@@ -94,7 +97,7 @@ const renderPicker = ({
           onChange(date);
           setValue(date);
         }}
-        timezone="Europe/Paris"
+        timezone={timezone}
         showWeekday={showWeekday}
         showTime={showTime}
         range={
@@ -121,7 +124,7 @@ const renderPicker = ({
     >
       <NextIntlClientProvider
         locale={locale}
-        timeZone="Europe/Paris"
+        timeZone={timezone}
         messages={messagesByLocale[locale]}
       >
         <Picker />
@@ -248,6 +251,26 @@ test("what is typed is still parsed, explicit or natural, in the store's zone", 
   blur(view.input);
   assert.equal(view.onChange.mock.callCount(), 2);
   assert.match(view.input.value, /^samedi 5 septembre 2026 à /);
+});
+
+test("what is typed is on the store's clock, whatever the browser's", () => {
+  // 14 August 2026 at 22:00 in Los Angeles: the 15th in UTC and in Paris.
+  mock.timers.enable({ apis: ["Date"], now: new Date("2026-08-15T05:00:00.000Z") });
+  try {
+    const view = renderPicker({ timezone: "America/Los_Angeles", initial: null });
+    unmount = view.unmount;
+    const typed = (text: string) => {
+      focus(view.input);
+      typeInto(view.input, text);
+      blur(view.input);
+      return view.onChange.mock.calls.at(-1)?.arguments[0]?.toISOString();
+    };
+    assert.equal(typed("tomorrow at 2pm"), "2026-08-15T21:00:00.000Z");
+    assert.equal(typed("today at 11pm"), "2026-08-15T06:00:00.000Z");
+    assert.equal(typed("August 20, 2026 at 9:00 AM"), "2026-08-20T16:00:00.000Z");
+  } finally {
+    mock.timers.reset();
+  }
 });
 
 test("a value set while the field is focused, nothing typed, survives the blur", () => {
