@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
-import { addDays, differenceInMinutes, subDays } from "date-fns";
-import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
+import { differenceInMinutes } from "date-fns";
+import { storeDayOf, storeInstantAt } from "@louez/utils";
 
 import type { Period } from "@/app/(dashboard)/dashboard/analytics/period";
 import type { RevenueChart } from "@/app/(dashboard)/dashboard/analytics/revenue-chart";
@@ -16,9 +16,9 @@ import {
 } from "@louez/api/services/sales-window";
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
 import type { Locale } from "@/i18n/config";
-import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 import { createDemoPeriod, getDemoProducts } from "@/lib/landing-demos/fixtures";
 import { getDemoCustomer, getDemoToday } from "@/lib/landing-demos/reservations";
+import { formatStoreDate } from "@/lib/utils/store-date";
 
 export interface DemoSalesAnalytics {
   /** The demo store's currency, as a store's settings give it. */
@@ -51,24 +51,21 @@ export const createDemoAnalytics = (
   const today = getDemoToday(rentalPeriod);
   const products = getDemoProducts(locale);
   const window = getSalesWindow(period, today, TIMEZONE);
-  const { dateFns } = resolveFormatLocale(locale);
-  const localToday = toZonedTime(today, TIMEZONE);
+  const todayAtShop = storeDayOf(today, TIMEZONE);
   const receipts = Array.from({ length: 761 }, (_, index) => {
     const daysAgo = 760 - index;
-    const day = subDays(localToday, daysAgo);
+    const day = todayAtShop - daysAgo;
     // Around ten rentals a day of one to three days: a shop whose fleet works, not an empty one.
     return Array.from({ length: 9 + (daysAgo % 5) }, (_, position) => {
       const product = products[(daysAgo + position * 3) % products.length];
       const quantity = position === 2 ? 2 : 1;
       const days = 1 + ((daysAgo + position) % 3);
-      const start = new Date(day);
-      start.setHours(8, position * 10, 0, 0);
-      const end = addDays(start, days);
+      const timeOfDay = (8 * 60 + position * 10) * 60_000;
       return {
         productId: product.id,
         customerIndex: (daysAgo + position) % 6,
-        start: fromZonedTime(start, TIMEZONE),
-        end: fromZonedTime(end, TIMEZONE),
+        start: storeInstantAt(day, timeOfDay, TIMEZONE),
+        end: storeInstantAt(day + days, timeOfDay, TIMEZONE),
         quantity,
         amount: Number(product.price) * quantity * days,
         method: PAYMENT_METHODS[(daysAgo + position) % PAYMENT_METHODS.length],
@@ -125,11 +122,11 @@ export const createDemoAnalytics = (
         (receipt) => receipt.start >= bucket.start && receipt.start < bucket.end,
       );
       return {
-        label: formatInTimeZone(
+        label: formatStoreDate(
           bucket.start,
           TIMEZONE,
           window.granularity === "month" ? "MMM yyyy" : "d MMM",
-          { locale: dateFns },
+          locale,
         ),
         revenue: revenueOf(entries),
         payments: entries.length,

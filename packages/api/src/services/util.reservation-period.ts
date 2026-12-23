@@ -1,5 +1,4 @@
-import { addDays, addMonths, startOfDay, startOfMonth, startOfWeek } from "date-fns";
-import { fromZonedTime, toZonedTime } from "date-fns-tz";
+import { storeDayOf, storeDayStart, storeMonthStart, storeWeekStart } from "@louez/utils";
 
 import { resolveTimezone } from "./sales-window";
 
@@ -10,11 +9,8 @@ import { resolveTimezone } from "./sales-window";
  */
 export function storeTodayBounds(now: Date, timezone: string | null | undefined, days = 1) {
   const zone = resolveTimezone(timezone);
-  const localToday = startOfDay(toZonedTime(now, zone));
-  return {
-    start: fromZonedTime(localToday, zone),
-    end: fromZonedTime(addDays(localToday, days), zone),
-  };
+  const today = storeDayOf(now, zone);
+  return { start: storeDayStart(today, zone), end: storeDayStart(today + days, zone) };
 }
 
 /** This week, from Monday, or this month, on the store's clock: the start included, the end not. */
@@ -24,11 +20,10 @@ export function storePeriodBounds(
   timezone: string | null | undefined,
 ) {
   const zone = resolveTimezone(timezone);
-  const localNow = toZonedTime(now, zone);
-  const start =
-    period === "week" ? startOfWeek(localNow, { weekStartsOn: 1 }) : startOfMonth(localNow);
-  const end = period === "week" ? addDays(start, 7) : addMonths(start, 1);
-  return { start: fromZonedTime(start, zone), end: fromZonedTime(end, zone) };
+  const today = storeDayOf(now, zone);
+  const start = period === "week" ? storeWeekStart(today) : storeMonthStart(today);
+  const end = period === "week" ? start + 7 : storeMonthStart(today, 1);
+  return { start: storeDayStart(start, zone), end: storeDayStart(end, zone) };
 }
 
 /**

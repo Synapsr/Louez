@@ -7,9 +7,9 @@ import {
 } from '@louez/db'
 import { eq, and, gte, lt, or, sql, count, inArray } from 'drizzle-orm'
 import { format } from 'date-fns'
-import { formatInTimeZone } from 'date-fns-tz'
 import { getRevenueTimeSeries, salesStore } from '@louez/api/services/sales-analytics'
 import { getSalesWindow } from '@louez/api/services/sales-window'
+import { toStoreDate } from '@louez/utils'
 import type { Locale as DateFnsLocale } from 'date-fns'
 
 import { isBillingEnabled } from '@/lib/billing/mode'
@@ -536,7 +536,8 @@ export async function getMultiStoreRevenueTrend(
         const sales = salesStore(store)
         const window = getSalesWindow(period, now, store.settings?.timezone || 'UTC')
         const buckets = await getRevenueTimeSeries(sales, window)
-        const keyFormat = window.granularity === 'month' ? 'yyyy-MM' : 'yyyy-MM-dd'
+        // 'yyyy-MM' or 'yyyy-MM-dd'
+        const keyLength = window.granularity === 'month' ? 7 : 10
         return {
           name: store.name,
           currency: sales.currency,
@@ -544,7 +545,7 @@ export async function getMultiStoreRevenueTrend(
           // The store's own calendar day or month each bucket covers.
           revenueByKey: new Map(
             buckets.map((bucket) => [
-              formatInTimeZone(bucket.start, window.timezone, keyFormat),
+              toStoreDate(bucket.start, window.timezone).slice(0, keyLength),
               bucket.revenue,
             ])
           ),

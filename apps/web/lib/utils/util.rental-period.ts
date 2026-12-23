@@ -1,11 +1,10 @@
 import { addDays, startOfDay } from "date-fns";
-import { formatInTimeZone } from "date-fns-tz";
 
 import type { BusinessHours, PricingMode } from "@louez/types";
 
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
 
-import { getNextAvailableDate, toCalendarDay } from "@louez/utils";
+import { getNextAvailableDate, toCalendarDay, toStoreDate } from "@louez/utils";
 import { getMinStartDate } from "@/lib/utils/duration";
 import { getMinRentalMinutes } from "@louez/utils";
 import { evaluateReservationRules } from "@louez/utils";
@@ -40,7 +39,7 @@ export const allowsSameDayRental = (pricingMode: PricingMode, minRentalMinutes: 
   pricingMode === "hour" || minRentalMinutes < DAY_MINUTES;
 
 const toStoreDayKey = (date: Date, timezone?: string): string =>
-  timezone ? formatInTimeZone(date, timezone, "yyyy-MM-dd") : startOfDay(date).toISOString();
+  timezone ? toStoreDate(date, timezone) : startOfDay(date).toISOString();
 
 /** Two instants fall on the same calendar day of the store. */
 export const isSameStoreDay = (start: Date, end: Date, timezone?: string): boolean =>

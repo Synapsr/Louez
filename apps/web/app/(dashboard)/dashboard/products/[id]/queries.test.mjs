@@ -10,6 +10,7 @@ import { stripTypeScriptTypes } from "node:module";
 import * as paymentReceipts from "@louez/db/payment-receipts";
 import * as testReservations from "@louez/db/test-reservations";
 import * as schema from "@louez/db/schema";
+import utils from "@louez/utils";
 // A TypeScript module loaded through tsx comes back as CommonJS.
 import storeDay from "../../../../../lib/dashboard/util.store-day.ts";
 // Execute the revenue queries against fixtures without server auth or a live DB.
@@ -58,6 +59,7 @@ test("product receipts use line totals, payment periods and store isolation", as
       ...paymentReceipts,
       ...testReservations,
       ...storeDay,
+      shiftStoreDays: utils.shiftStoreDays,
       db,
     });
     const stats = (productId) => getStats({ storeId: "store", productId });

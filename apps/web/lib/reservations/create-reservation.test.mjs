@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { createRequire, stripTypeScriptTypes } from "node:module";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-const { validateStripePaymentAmount } = createRequire(import.meta.url)("@louez/utils");
+const { storeTimezone, validateStripePaymentAmount } = createRequire(import.meta.url)(
+  "@louez/utils",
+);
 const { getCheckoutChargeAmount } = createRequire(import.meta.url)("./build-stripe-line-items.ts");
 const { STORE_NOT_ACCEPTING_RESERVATIONS_ERROR } = createRequire(import.meta.url)("@louez/types");
 const { renterGateRefusalParams } = createRequire(import.meta.url)(
@@ -332,6 +334,7 @@ const buildValuesSource = stripTypeScriptTypes(
 const buildReservationValues = runInNewContext(`${buildValuesSource}; buildReservationValues`, {
   normalizeCurrency: (currency) => currency ?? "EUR",
   buildReservationBillingSnapshot: () => null,
+  storeTimezone,
 });
 const preparedForValues = {
   store: { id: "store", settings: { currency: "EUR" } },

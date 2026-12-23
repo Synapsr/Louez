@@ -287,6 +287,7 @@ export function calculateEditableItemPrice(
   const result = calculateCartItemPrice(
     {
       timezone,
+      promotionTimezone: product.catalogue.promotionTimezone,
       // What the line shows of a promotion: only a line the edit adds takes today's.
       promotion: added ? product.catalogue.promotion : null,
       price: parseFloat(product.price),

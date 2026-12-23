@@ -22,6 +22,7 @@ import {
   getRentalPaid,
   isMarketplaceBooking,
   isPooledCombinationKey,
+  storePromotionTimezone,
   storeTimezone,
 } from "@louez/utils";
 import { and, eq, inArray } from "drizzle-orm";
@@ -619,6 +620,7 @@ export async function changeReservationDates(
           storeId,
           productIds: locked.items.flatMap((item) => (item.productId ? [item.productId] : [])),
           timezone,
+          promotionTimezone: storePromotionTimezone(settings?.timezone),
           durationRounding: settings?.durationRounding,
         });
       // The stored dates are priced in the zone they were, which the store may

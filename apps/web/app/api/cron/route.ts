@@ -72,8 +72,8 @@ import { runIsolatedTasks } from "./isolated-tasks";
  *   says it is no longer registered (lib/push/expo.ts)
  * - Invoice transmission: every minute (converts, validates, and sends due invoices)
  * - Super PDP lifecycle polling: every minute (outgoing statuses and received invoices)
- * - Analytics aggregation: hourly, for the stores whose clock reads 3:00 AM
- *   (aggregates the store's day before)
+ * - Analytics aggregation: hourly, at ten past (rolls up the days over at each store
+ *   that no run has yet, once their last visits are written)
  * - Google Places cache refresh: daily at 3:00 AM
  * - Analytics cleanup: daily at 3:30 AM UTC (removes raw data older than 90 days)
  * - Cache cleanup: daily at 4:00 AM UTC
@@ -284,8 +284,8 @@ async function handleCron(request: Request) {
     tasks.push("superpdp-invoice-events");
     results.superPdpInvoiceEvents = await pollSuperPdpInvoiceEvents();
 
-    // Analytics aggregation: hourly, for the stores whose clock reads 3:00 AM
-    if (minute === 0) {
+    // Analytics aggregation: hourly, for the days over at each store
+    if (minute === 10) {
       tasks.push("analytics-aggregation");
       results.analyticsAggregation = await aggregateDailyAnalytics(now);
     }

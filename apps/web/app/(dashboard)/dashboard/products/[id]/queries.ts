@@ -28,17 +28,11 @@ import {
   getUnitTimelineSchema,
 } from "@louez/validations";
 
-import { getRentalPaid } from "@louez/utils";
+import { addStoreDays, getRentalPaid, shiftStoreDays } from "@louez/utils";
 
 import type { Reservation } from "@/app/(dashboard)/dashboard/reservations/reservations-types";
 import { bucketIndexSql, runningTotal, sumPerBucket } from "@/lib/dashboard/util.bucket-sql";
-import {
-  addStoreDays,
-  getStoreDay,
-  getStoreDayStart,
-  getStoreWeekStart,
-  shiftStoreDays,
-} from "@/lib/dashboard/util.store-day";
+import { getStoreDay, getStoreDayStart, getStoreWeekStart } from "@/lib/dashboard/util.store-day";
 import { getCurrentStore } from "@/lib/store-context";
 import { getUnitConflictFlags, unitConflictWindows } from "@louez/api/services/unit-conflicts";
 

@@ -16,6 +16,7 @@ import {
   getRentalPaid,
   isMarketplaceBooking,
   normalizeCurrency,
+  storePromotionTimezone,
   storeTimezone,
   type SeasonalPricingConfig,
 } from "@louez/utils";
@@ -100,7 +101,7 @@ function mapSeasonalPricings(seasonalPricings: RawSeasonalPricing[]): SeasonalPr
   }));
 }
 
-function mapProduct(p: RawProduct) {
+function mapProduct(p: RawProduct, promotionTimezone: string) {
   return {
     id: p.id,
     name: p.name,
@@ -123,14 +124,17 @@ function mapProduct(p: RawProduct) {
     bookingAttributeAxes: p.bookingAttributeAxes ?? null,
     // The product as the server's catalogue holds it (`loadPricingCatalog`):
     // the form prices a line the edit adds with it, as the server does.
-    catalogue: toPricingCatalogProduct(
-      p,
-      p.pricingTiers,
-      buildSeasonalPricingConfigs(
-        p.seasonalPricings,
-        p.seasonalPricings.flatMap((season) => season.tiers),
-      ).get(p.id) ?? [],
-    ),
+    catalogue: {
+      ...toPricingCatalogProduct(
+        p,
+        p.pricingTiers,
+        buildSeasonalPricingConfigs(
+          p.seasonalPricings,
+          p.seasonalPricings.flatMap((season) => season.tiers),
+        ).get(p.id) ?? [],
+      ),
+      promotionTimezone,
+    },
   };
 }
 
@@ -286,6 +290,7 @@ export async function getDashboardReservationEditContext(params: {
   ]);
 
   const storeCurrency = normalizeCurrency(storeSettings?.currency);
+  const promotionTimezone = storePromotionTimezone(storeSettings?.timezone);
 
   const effectiveQuantities = await getEffectiveProductQuantities(
     db,
@@ -374,7 +379,9 @@ export async function getDashboardReservationEditContext(params: {
         // Covered by the Tulip contract; null for a line saved before the choice was recorded.
         tulipInsured: item.tulipInsured,
         productSnapshot: item.productSnapshot,
-        product: item.product ? mapProduct(withEffectiveQuantity(item.product)) : null,
+        product: item.product
+          ? mapProduct(withEffectiveQuantity(item.product), promotionTimezone)
+          : null,
       })),
       // Shown as the creation shows it (its initials, name and e-mail),
       // never changed by an edit.
@@ -389,7 +396,7 @@ export async function getDashboardReservationEditContext(params: {
       },
     },
     availableProducts: availableProducts.map((product) =>
-      mapProduct(withEffectiveQuantity(product)),
+      mapProduct(withEffectiveQuantity(product), promotionTimezone),
     ),
     existingReservations,
   };

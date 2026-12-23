@@ -4,9 +4,9 @@ import {
   getTimezoneForCountry,
   isSameTimezone,
   resolveCountryTimezone,
+  storeOffsetAt,
   storeTimezone,
 } from "@louez/utils";
-import { formatInTimeZone } from "date-fns-tz";
 import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { z } from "zod";
 
@@ -18,6 +18,14 @@ import { timezoneErrors, type listTimezonesOutput } from "../contracts/timezones
  * of a reservation never does (`reservations.pricing_timezone`).
  */
 
+/** The offset of `timezone` at `at`, `+02:00`, as ISO 8601 writes it. */
+const utcOffsetOf = (timezone: string, at: Date): string => {
+  const minutes = Math.round(storeOffsetAt(at, timezone) / 60_000);
+  const digits = (value: number) => String(value).padStart(2, "0");
+  const size = Math.abs(minutes);
+  return `${minutes < 0 ? "-" : "+"}${digits(Math.floor(size / 60))}:${digits(size % 60)}`;
+};
+
 /** The time zones to choose from in a country, with their offset at `now`. */
 export const listTimezones = (
   country: string,
@@ -28,7 +36,7 @@ export const listTimezones = (
   timezones: getCountryTimezones(country).map(({ timezone, territory }) => ({
     timezone,
     territory,
-    utcOffset: formatInTimeZone(now, timezone, "xxx"),
+    utcOffset: utcOffsetOf(timezone, now),
   })),
 });
 

@@ -2,8 +2,9 @@
  * Centralized timezone-aware date formatting for Louez.
  *
  * All date+time formatting across the app should go through this module.
- * It wraps date-fns-tz's formatInTimeZone to ensure dates are always
- * displayed in the store's timezone, not the server/browser timezone.
+ * It reads dates on the store's clock, never the server's or the browser's:
+ * a TZDate answers in its own zone, so a daylight saving change of the runtime
+ * cannot move the time shown.
  *
  * Usage:
  *   import { formatStoreDate, DATE_FORMATS } from '@/lib/utils/store-date'
@@ -13,7 +14,7 @@
 
 // eslint-disable-next-line no-restricted-imports
 import { format } from "date-fns";
-import { formatInTimeZone } from "date-fns-tz";
+import { TZDate } from "@date-fns/tz";
 import { clockTimeOptions } from "@/lib/i18n/clock-time";
 import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 
@@ -195,12 +196,10 @@ export function formatStoreDate(
 
   if (tz) {
     try {
-      return formatInTimeZone(d, tz, pattern, { locale: dateFnsLocale });
+      return format(new TZDate(d, tz), pattern, { locale: dateFnsLocale });
     } catch {
       // Invalid timezone string — fall back to UTC
-      return formatInTimeZone(d, DEFAULT_TIMEZONE, pattern, {
-        locale: dateFnsLocale,
-      });
+      return format(new TZDate(d, DEFAULT_TIMEZONE), pattern, { locale: dateFnsLocale });
     }
   }
 

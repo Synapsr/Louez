@@ -15,6 +15,7 @@ import type {
 import { toPricingCatalogProduct } from "@louez/api/services/catalogue-line-pricing";
 import { storedProductLineOf } from "@louez/api/services/edit-line-pricing";
 import { linePricingKind, pricingBasisOf } from "@louez/api/services/pricing-facts";
+import { storePromotionTimezone } from "@louez/utils";
 
 import type { EditableItem } from "./[id]/edit/types";
 import {
@@ -343,7 +344,10 @@ describe(
         taxSettings: product.taxSettings,
         pricingTiers: [],
         seasonalPricings: [],
-        catalogue: toPricingCatalogProduct(product, [], []),
+        catalogue: {
+          ...toPricingCatalogProduct(product, [], []),
+          promotionTimezone: storePromotionTimezone(store?.settings?.timezone),
+        },
       });
       const added: EditableItem[] = [];
       for (const line of edit.added ?? []) {
@@ -847,6 +851,47 @@ describe(
         assert.equal(addedLine.pricingBreakdown?.promotion, null);
         assert.equal(shown, "36.00");
         assert.equal((await reservationRow(id)).totalAmount, "36.00");
+      });
+
+      test("the store changed its time zone since the booking: the promotion follows the store's day, the days the booking's", async () => {
+        const NEW_YORK = "America/New_York";
+        const LOS_ANGELES = "America/Los_Angeles";
+        // 21 November at 00:30 in New York, still 20 November at 21:30 in Los Angeles.
+        const instant = new Date("2030-11-21T05:30:00.000Z");
+        // Friday 17:00 to Monday 01:00 in New York: three days billed without Friday.
+        // In Los Angeles it ends on Sunday at 22:00: two.
+        const FRIDAY = new Date("2031-06-13T21:00:00.000Z");
+        const MONDAY = new Date("2031-06-16T05:00:00.000Z");
+        const cases = [
+          { promotion: { startsOn: null, endsOn: "2030-11-20" }, total: "24.00", percentage: 20 },
+          { promotion: { startsOn: "2030-11-21", endsOn: null }, total: "30.00", percentage: null },
+        ];
+        for (const { promotion, total, percentage } of cases) {
+          await useStore({ timezone: LOS_ANGELES, country: "US" });
+          const [kept, kayak] = [await product(), await promoted(promotion)];
+          const { id } = await booking(
+            [{ productId: kept, quantity: 1, totalPrice: "30.00", breakdown: breakdownOf(3, 10) }],
+            { start: FRIDAY, end: MONDAY, pickupDayUnbilled: true, pricingTimezone: NEW_YORK },
+          );
+
+          const context = await editContext.getDashboardReservationEditContext({
+            reservationId: id,
+            storeId: STORE,
+          });
+          assert.ok(context.editable);
+          const offered = context.availableProducts.find((row) => row.id === kayak);
+          assert.equal(offered?.catalogue.promotionTimezone, LOS_ANGELES);
+
+          const { shown, result } = await addedAt(instant, id, kayak);
+
+          assert.equal(result.error, undefined, JSON.stringify(result));
+          const line = (await items(id)).find((item) => item.productId === kayak);
+          assert.equal(line?.totalPrice, total);
+          assert.equal(line?.pricingBreakdown?.promotion?.percentage ?? null, percentage);
+          const row = await reservationRow(id);
+          assert.equal(row.pricingTimezone, NEW_YORK);
+          assert.equal(shown, row.totalAmount, "the form showed what is written");
+        }
       });
 
       test("before tax, at a half cent: the form's total for the added line is the server's", async () => {

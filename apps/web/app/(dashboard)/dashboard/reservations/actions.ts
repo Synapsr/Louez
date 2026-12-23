@@ -130,8 +130,6 @@ import {
   hasCompleteAttributes,
   matchesSelectedAttributes,
   resolveReservationBilling,
-  toStoreDate,
-  toStoreInstant,
 } from "@louez/utils";
 import {
   type PricingTier,
@@ -145,6 +143,7 @@ import {
   isMarketplaceBooking,
   resolveBilledWindow,
   shouldApplyPickupDayUnbilled,
+  storePromotionTimezone,
   storeTimezone,
   type BilledWindowProduct,
 } from "@louez/utils";
@@ -272,6 +271,7 @@ import {
   resolveUnitAssignmentScope,
   unitMatchesAssignmentScope,
 } from "@louez/api/services/unit-availability";
+import { yearlyNumbers } from "@louez/api/services/yearly-number";
 
 function getActionErrorKey(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.startsWith("errors.")) {
@@ -513,23 +513,12 @@ async function generateReservationNumber(
   storeId: string,
   timezone: string | null | undefined,
 ): Promise<string> {
-  const [year] = toStoreDate(new Date(), timezone).split("-");
-
-  // Get count of reservations this year
-  const result = await db
-    .select({ count: sql<number>`count(*)` })
+  const numbers = yearlyNumbers(reservations.number, timezone);
+  const [last] = await db
+    .select({ sequence: numbers.highest })
     .from(reservations)
-    .where(
-      and(
-        eq(reservations.storeId, storeId),
-        gte(reservations.createdAt, toStoreInstant(`${year}-01-01`, timezone)),
-      ),
-    );
-
-  const count = result[0]?.count || 0;
-  const nextNumber = count + 1;
-
-  return `${year}-${String(nextNumber).padStart(4, "0")}`;
+    .where(and(eq(reservations.storeId, storeId), numbers.given));
+  return numbers.after(last?.sequence);
 }
 
 /**
@@ -2686,6 +2675,7 @@ export async function updateReservation(
               storeId: store.id,
               productIds: [product.id],
               timezone,
+              promotionTimezone: storePromotionTimezone(store.settings?.timezone),
               durationRounding: store.settings?.durationRounding,
               includeInactive: true,
             })

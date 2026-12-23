@@ -30,34 +30,29 @@ const store = (timezone: string, advanceNoticeMinutes = 0): StoreSettings => ({
   },
 });
 
-const items = [{ startDate: "2030-06-03T09:00:00", endDate: "2030-06-05T18:00:00" }];
+// 9:00 on 3 June to 18:00 on 5 June in Los Angeles.
+const window = getRentalWindow([
+  { startDate: "2030-06-03T16:00:00.000Z", endDate: "2030-06-06T01:00:00.000Z" },
+]);
 const now = new Date("2030-06-01T12:00:00Z");
 
-test("dates without an offset are the store's", () => {
-  assert.deepEqual(getRentalWindow(items, LOS_ANGELES), {
-    start: new Date("2030-06-03T16:00:00Z"),
-    end: new Date("2030-06-06T01:00:00Z"),
-  });
-  assert.deepEqual(getRentalWindow(items, "Europe/Paris"), {
-    start: new Date("2030-06-03T07:00:00Z"),
-    end: new Date("2030-06-05T16:00:00Z"),
-  });
-});
-
-test("dates with an offset keep their moment, whatever the store", () => {
-  const exact = [{ startDate: "2030-06-03T16:00:00.000Z", endDate: "2030-06-05T18:00:00-07:00" }];
-  assert.deepEqual(getRentalWindow(exact, "Europe/Paris"), getRentalWindow(items, LOS_ANGELES));
+test("the period spans the earliest start and the latest end of the lines", () => {
+  assert.deepEqual(
+    getRentalWindow([
+      { startDate: "2030-06-04T16:00:00.000Z", endDate: "2030-06-06T01:00:00.000Z" },
+      { startDate: "2030-06-03T16:00:00.000Z", endDate: "2030-06-05T01:00:00.000Z" },
+    ]),
+    window,
+  );
 });
 
 test("opening hours are read on the store's clock", () => {
-  const nineInLosAngeles = getRentalWindow(items, LOS_ANGELES);
-  assert.deepEqual(
-    validateRentalWindow({ window: nineInLosAngeles, settings: store(LOS_ANGELES), now }),
-    { ok: true },
-  );
+  assert.deepEqual(validateRentalWindow({ window, settings: store(LOS_ANGELES), now }), {
+    ok: true,
+  });
   // The same moments close a Paris store: 18:00 there, then 3:00 at night.
   const inParis = validateRentalWindow({
-    window: nineInLosAngeles,
+    window,
     settings: store("Europe/Paris"),
     now,
   });
@@ -66,7 +61,6 @@ test("opening hours are read on the store's clock", () => {
 });
 
 test("the advance notice counts from now to the store's opening", () => {
-  const window = getRentalWindow(items, LOS_ANGELES);
   const validate = (hoursBefore: number) =>
     validateRentalWindow({
       window,

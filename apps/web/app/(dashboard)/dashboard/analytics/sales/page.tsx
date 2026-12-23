@@ -6,6 +6,7 @@ import { SalesAnalyticsContent } from "@/app/(dashboard)/dashboard/analytics/sal
 
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { getCurrentStore } from "@/lib/store-context";
+import { formatStoreDate } from "@/lib/utils/store-date";
 
 import {
   getAverageRentalDuration,
@@ -21,7 +22,6 @@ import {
   type SalesStore,
 } from "@louez/api/services/sales-analytics";
 import { getSalesWindow, type SalesWindow } from "@louez/api/services/sales-window";
-import { formatInTimeZone } from "date-fns-tz";
 
 import { parsePeriod } from "../period";
 import { RevenueChart } from "../revenue-chart";
@@ -86,14 +86,14 @@ async function SalesSide({ store, window }: { store: SalesStore; window: SalesWi
 }
 
 async function RevenueChartSection({ store, window }: { store: SalesStore; window: SalesWindow }) {
-  const { dateFns } = await getRequestFormatLocale();
+  const { intl: formatLocale } = await getRequestFormatLocale();
   const buckets = await getRevenueTimeSeries(store, window);
   const data = buckets.map((bucket) => ({
-    label: formatInTimeZone(
+    label: formatStoreDate(
       bucket.start,
       window.timezone,
       window.granularity === "month" ? "MMM yyyy" : "d MMM",
-      { locale: dateFns },
+      formatLocale,
     ),
     revenue: bucket.revenue,
     payments: bucket.payments,

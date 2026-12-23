@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { format, isValid, parse } from "date-fns";
-import { toZonedTime } from "date-fns-tz";
+import { addMilliseconds, format, isValid, parse } from "date-fns";
 import { CalendarIcon, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useFittingVariant } from "@/hooks/use-fitting-variant";
@@ -53,9 +52,8 @@ import {
   FieldLabel,
 } from "@louez/ui/components/field";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
-import { cn } from "@louez/utils";
+import { buildStoreDate, cn, toCalendarDay, toStoreDate, toStoreTime } from "@louez/utils";
 
-import { buildStoreDate, toCalendarDay } from "@louez/utils";
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { getFieldError, useFieldContext } from "@/hooks/form/form-context";
 
@@ -255,6 +253,21 @@ function formatReferenceDaySuggestionLabel(value: string, locale: string) {
   return label;
 }
 
+/**
+ * A date rebuilt from its day and time, with its own seconds: the picker does
+ * not show them, and the endpoint of a range left as it was must not change.
+ */
+function rebuildDate(
+  day: Date,
+  time: string,
+  current: Date | undefined,
+  timezone: string | undefined,
+) {
+  const date = buildStoreDate(day, time, timezone);
+  if (!current) return date;
+  return addMilliseconds(date, current.getSeconds() * 1000 + current.getMilliseconds());
+}
+
 function parseReferenceDayDate(
   value: string,
   referenceDate: Date | undefined,
@@ -277,13 +290,9 @@ function parseReferenceDayDate(
   if (hour !== undefined && (hour < 0 || hour > 23)) return undefined;
   if (minute < 0 || minute > 59) return undefined;
 
-  const referenceInTimezone = timezone ? toZonedTime(referenceDate, timezone) : referenceDate;
-  const dateInReferenceMonth = new Date(
-    referenceInTimezone.getFullYear(),
-    referenceInTimezone.getMonth(),
-    day,
-  );
-  if (dateInReferenceMonth.getMonth() !== referenceInTimezone.getMonth()) {
+  const referenceDay = toCalendarDay(referenceDate, timezone);
+  const dateInReferenceMonth = new Date(referenceDay.getFullYear(), referenceDay.getMonth(), day);
+  if (dateInReferenceMonth.getMonth() !== referenceDay.getMonth()) {
     return undefined;
   }
 
@@ -304,7 +313,9 @@ function parseNaturalDates(
   return getChronoLocale(locale).parse(
     normalizeNaturalDateInput(value, locale),
     // "Tomorrow" or "in two hours" count from what the store's clock reads.
-    timezone ? toZonedTime(referenceDate, timezone) : referenceDate,
+    timezone
+      ? new Date(`${toStoreDate(referenceDate, timezone)}T${toStoreTime(referenceDate, timezone)}`)
+      : referenceDate,
     {
       forwardDate: true,
     },
@@ -404,18 +415,6 @@ export function ReservationDatePickerControl({
     [maxTime, minTime, timeStep],
   );
 
-  const getDateInPickerTimezone = React.useCallback(
-    (date: Date) => {
-      if (!resolvedTimezone) return date;
-      try {
-        return toZonedTime(date, resolvedTimezone);
-      } catch {
-        return date;
-      }
-    },
-    [resolvedTimezone],
-  );
-
   const currentTime = value
     ? formatStoreDate(value, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : timeOptions[0]?.value || "00:00";
@@ -477,9 +476,13 @@ export function ReservationDatePickerControl({
       .slice(0, 4);
   }, [fallbackTime, inputValue, locale, referenceDate, resolvedTimezone]);
 
-  const pickerDate = value ? getDateInPickerTimezone(value) : undefined;
-  const pickerOtherDate = range?.otherValue ? getDateInPickerTimezone(range.otherValue) : undefined;
-  const pickerFixedStart = fixedRangeStart ? getDateInPickerTimezone(fixedRangeStart) : undefined;
+  const pickerDate = value ? toCalendarDay(value, resolvedTimezone) : undefined;
+  const pickerOtherDate = range?.otherValue
+    ? toCalendarDay(range.otherValue, resolvedTimezone)
+    : undefined;
+  const pickerFixedStart = fixedRangeStart
+    ? toCalendarDay(fixedRangeStart, resolvedTimezone)
+    : undefined;
   const rangeSelected = range
     ? range.role === "start"
       ? { from: pickerDate, to: pickerOtherDate }
@@ -543,16 +546,19 @@ export function ReservationDatePickerControl({
     }
   };
 
+  const rangeStartDate = range ? (range.role === "start" ? value : range.otherValue) : undefined;
+  const rangeEndDate = range ? (range.role === "end" ? value : range.otherValue) : undefined;
+
   const handleRangeSelect = (selectedRange: { from?: Date; to?: Date } | undefined) => {
     if (!range) return;
 
     const startTime = range.role === "start" ? fallbackTime : otherFallbackTime;
     const endTime = range.role === "end" ? fallbackTime : otherFallbackTime;
     const nextStart = selectedRange?.from
-      ? buildStoreDate(selectedRange.from, startTime, resolvedTimezone)
+      ? rebuildDate(selectedRange.from, startTime, rangeStartDate, resolvedTimezone)
       : undefined;
     const nextEnd = selectedRange?.to
-      ? buildStoreDate(selectedRange.to, endTime, resolvedTimezone)
+      ? rebuildDate(selectedRange.to, endTime, rangeEndDate, resolvedTimezone)
       : undefined;
 
     if (range.role === "start") {
@@ -569,8 +575,6 @@ export function ReservationDatePickerControl({
     }
   };
 
-  const rangeStartDate = range ? (range.role === "start" ? value : range.otherValue) : undefined;
-  const rangeEndDate = range ? (range.role === "end" ? value : range.otherValue) : undefined;
   const rangeStartTime = rangeStartDate
     ? formatStoreDate(rangeStartDate, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : timeOptions[0]?.value || "00:00";
@@ -584,7 +588,8 @@ export function ReservationDatePickerControl({
     const target = endpoint === "start" ? rangeStartDate : rangeEndDate;
     if (!target) return;
 
-    const next = buildStoreDate(getDateInPickerTimezone(target), time, resolvedTimezone);
+    const day = toCalendarDay(target, resolvedTimezone);
+    const next = rebuildDate(day, time, target, resolvedTimezone);
     if (endpoint === range.role) {
       onChange(next);
     } else {
@@ -595,7 +600,8 @@ export function ReservationDatePickerControl({
   const handleTimeChange = (time: string | null) => {
     if (!value || time === null) return;
 
-    onChange(buildStoreDate(getDateInPickerTimezone(value), time, resolvedTimezone));
+    const day = toCalendarDay(value, resolvedTimezone);
+    onChange(rebuildDate(day, time, value, resolvedTimezone));
 
     if (autoCloseOnTimeSelect) {
       setIsOpen(false);

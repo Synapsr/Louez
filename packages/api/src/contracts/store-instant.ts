@@ -1,13 +1,14 @@
 import { z } from "zod";
 
 /**
- * An instant a caller sends, ISO 8601. One written without an offset stays
- * text: the handler reads it on the store's clock (`toStoreInstant`).
+ * An instant a caller sends: ISO 8601 text, or a date from the dashboard. A
+ * text stays one: the handler reads it (`toStoreInstant`), on the store's
+ * clock when it carries no offset, never on the server's.
  */
 export const storeInstant = z.union([
   z.iso.date(),
-  z.iso.datetime({ local: true }),
-  z.coerce.date(),
+  z.iso.datetime({ local: true, offset: true }),
+  z.date(),
 ]);
 
 /** What the fields say of it, to a caller. */

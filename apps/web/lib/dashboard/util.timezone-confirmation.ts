@@ -1,5 +1,4 @@
-import { getTimezoneOffset } from "date-fns-tz";
-
+import { storeOffsetAt } from "@louez/utils";
 import { getCountryTimezones, resolveCountryTimezone } from "@louez/utils/country-timezone";
 
 interface TimezoneToConfirm {
@@ -23,5 +22,5 @@ export const shouldConfirmTimezone = (
   const ownClocks = getCountryTimezones(country).filter(({ territory }) => territory === null);
   if (ownClocks.length > 1) return true;
   const overseas = resolveCountryTimezone(country, browserTimezone);
-  return overseas !== null && getTimezoneOffset(overseas, now) !== getTimezoneOffset(timezone, now);
+  return overseas !== null && storeOffsetAt(now, overseas) !== storeOffsetAt(now, timezone);
 };

@@ -1,30 +1,47 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 
-// The nightly job rolls up yesterday's storefront traffic for the traffic page.
-// Sales are not rolled up: the dashboard and the statistics procedures read
-// them live from payments, so a payment leaves the stats tables' revenue and
+// The hourly job rolls up the storefront traffic of each store's past days for the
+// traffic page. Sales are not rolled up: the dashboard and the statistics procedures
+// read them live from payments, so a payment leaves the stats tables' revenue and
 // reservations at their defaults.
 
 const STORE = "store_traffic";
 const PRODUCT = "prod_traffic";
 const LOS_ANGELES = "store_traffic_la";
+const SANTIAGO = "store_traffic_scl";
 
 describe("daily traffic aggregation (database)", { skip: skipWithoutTestDatabase() }, () => {
   let database: TestDatabase;
   let louezDb: typeof import("@louez/db");
   let aggregation: typeof import("./aggregation");
 
-  // 15 March 2027, 03:00 in Paris (UTC+1): the run aggregates Paris's 14 March.
-  const NOW = new Date("2027-03-15T02:00:00Z");
+  // 15 March 2027 at 00:10 in Paris (UTC+1): the 14th is over there, not in Los Angeles.
+  const NOW = new Date("2027-03-14T23:10:00Z");
   const yesterday = new Date("2027-03-14T00:00:00Z");
   const yesterdayNoon = new Date("2027-03-14T11:00:00Z");
-  // The same day, 03:00 in Los Angeles (UTC-7).
-  const LOS_ANGELES_NOW = new Date("2027-03-15T10:00:00Z");
+  // The same night, 00:10 in Los Angeles (UTC-7).
+  const LOS_ANGELES_NOW = new Date("2027-03-15T07:10:00Z");
+  const OPENED_AT = new Date("2027-03-14T09:00:00Z");
+
+  const visit = (storeId: string, createdAt: string, sessionId = `session-${createdAt}`) => ({
+    storeId,
+    sessionId,
+    page: "home" as const,
+    device: "desktop" as const,
+    createdAt: new Date(createdAt),
+  });
+
+  const daysOf = (storeId: string) =>
+    louezDb.db
+      .select({ date: louezDb.dailyStats.date, pageViews: louezDb.dailyStats.pageViews })
+      .from(louezDb.dailyStats)
+      .where(eq(louezDb.dailyStats.storeId, storeId))
+      .orderBy(asc(louezDb.dailyStats.date));
 
   before(async () => {
     database = await createTestDatabase("daily_traffic");
@@ -39,6 +56,7 @@ describe("daily traffic aggregation (database)", { skip: skipWithoutTestDatabase
       name: "Traffic",
       slug: "traffic",
       onboardingCompleted: true,
+      createdAt: OPENED_AT,
       settings: {
         reservationMode: "payment",
         advanceNoticeMinutes: 0,
@@ -52,6 +70,7 @@ describe("daily traffic aggregation (database)", { skip: skipWithoutTestDatabase
       name: "Traffic LA",
       slug: "traffic-la",
       onboardingCompleted: true,
+      createdAt: OPENED_AT,
       settings: {
         reservationMode: "payment",
         advanceNoticeMinutes: 0,
@@ -60,17 +79,13 @@ describe("daily traffic aggregation (database)", { skip: skipWithoutTestDatabase
       },
     });
     // 13 March at 23:30 in Los Angeles, then 14 March at 00:30 and 23:30.
-    await db.insert(louezDb.pageViews).values(
-      ["2027-03-14T07:30:00Z", "2027-03-14T08:30:00Z", "2027-03-15T06:30:00Z"].map(
-        (createdAt, index) => ({
-          storeId: LOS_ANGELES,
-          sessionId: `session-la-${index}`,
-          page: "home" as const,
-          device: "desktop" as const,
-          createdAt: new Date(createdAt),
-        }),
-      ),
-    );
+    await db
+      .insert(louezDb.pageViews)
+      .values(
+        ["2027-03-14T07:30:00Z", "2027-03-14T08:30:00Z", "2027-03-15T06:30:00Z"].map((at) =>
+          visit(LOS_ANGELES, at),
+        ),
+      );
     await db.insert(louezDb.products).values({
       id: PRODUCT,
       storeId: STORE,
@@ -185,20 +200,85 @@ describe("daily traffic aggregation (database)", { skip: skipWithoutTestDatabase
     );
   });
 
-  test("each store's day is its own, rolled up once its clock reads 3 AM", async () => {
-    const losAngelesDays = () =>
-      louezDb.db
-        .select({ date: louezDb.dailyStats.date, pageViews: louezDb.dailyStats.pageViews })
-        .from(louezDb.dailyStats)
-        .where(eq(louezDb.dailyStats.storeId, LOS_ANGELES));
+  test("each store's day is its own, rolled up by the first run after it ends", async () => {
+    // Midnight in Paris is still the afternoon of the 14th in Los Angeles.
+    await aggregation.aggregateDailyAnalytics(NOW);
+    assert.deepEqual(await daysOf(LOS_ANGELES), []);
 
-    // 3 AM in Paris is still the evening before in Los Angeles.
-    assert.equal((await aggregation.aggregateDailyAnalytics(NOW)).storesProcessed, 1);
-    assert.deepEqual(await losAngelesDays(), []);
+    const run = await aggregation.aggregateDailyAnalytics(LOS_ANGELES_NOW);
+    assert.equal(run.storesProcessed, 1);
+    assert.deepEqual(await daysOf(LOS_ANGELES), [{ date: yesterday, pageViews: 2 }]);
+    // A day already counted whole is left alone.
+    assert.equal((await aggregation.aggregateDailyAnalytics(LOS_ANGELES_NOW)).storesProcessed, 0);
+  });
 
-    assert.equal((await aggregation.aggregateDailyAnalytics(LOS_ANGELES_NOW)).storesProcessed, 1);
-    assert.deepEqual(await losAngelesDays(), [
-      { date: new Date("2027-03-14T00:00:00Z"), pageViews: 2 },
+  test("a run makes up the days no run counted, a skipped midnight among them", async () => {
+    const { db } = louezDb;
+    await db.insert(louezDb.stores).values({
+      id: SANTIAGO,
+      userId: "u_traffic",
+      name: "Traffic Santiago",
+      slug: "traffic-scl",
+      onboardingCompleted: true,
+      createdAt: new Date("2026-09-04T12:00:00Z"),
+      settings: {
+        reservationMode: "payment",
+        advanceNoticeMinutes: 0,
+        currency: "CLP",
+        timezone: "America/Santiago",
+      },
+    });
+    // Santiago goes from 00:00 to 01:00 on 6 September 2026, at 04:00 UTC.
+    await db
+      .insert(louezDb.pageViews)
+      .values([
+        visit(SANTIAGO, "2026-09-05T15:00:00Z", "a"),
+        visit(SANTIAGO, "2026-09-06T03:59:00Z", "b"),
+        visit(SANTIAGO, "2026-09-06T03:59:30Z", "c"),
+        visit(SANTIAGO, "2026-09-06T04:00:00Z", "d"),
+        visit(SANTIAGO, "2026-09-07T02:59:00Z", "d"),
+        visit(SANTIAGO, "2026-09-07T03:00:00Z", "e"),
+      ]);
+    const [friday, saturday, sunday, monday] = ["04", "05", "06", "07"].map(
+      (day) => new Date(`2026-09-${day}T00:00:00Z`),
+    );
+
+    await aggregation.aggregateDailyAnalytics(new Date("2026-09-06T04:10:00Z"));
+    assert.deepEqual(await daysOf(SANTIAGO), [
+      { date: friday, pageViews: 0 },
+      { date: saturday, pageViews: 3 },
     ]);
+
+    // Sunday has its own row: Saturday's figures stay.
+    await aggregation.aggregateDailyAnalytics(new Date("2026-09-08T12:10:00Z"));
+    assert.deepEqual(await daysOf(SANTIAGO), [
+      { date: friday, pageViews: 0 },
+      { date: saturday, pageViews: 3 },
+      { date: sunday, pageViews: 2 },
+      { date: monday, pageViews: 1 },
+    ]);
+  });
+
+  test("a day counted before it was over is counted again, its products included", async () => {
+    const { db, dailyStats, pageViews, productStats } = louezDb;
+    // What a day counted by another calendar leaves: other figures, a product not seen since.
+    await db
+      .update(dailyStats)
+      .set({ pageViews: 50, updatedAt: yesterday })
+      .where(eq(dailyStats.storeId, STORE));
+    await db
+      .insert(productStats)
+      .values({ storeId: STORE, productId: "prod_elsewhere", date: yesterday, views: 9 });
+    await db.insert(pageViews).values(visit(STORE, "2027-03-14T12:00:00Z", "session-b"));
+
+    await aggregation.aggregateDailyAnalytics(NOW);
+    assert.deepEqual(await daysOf(STORE), [{ date: yesterday, pageViews: 3 }]);
+    assert.deepEqual(
+      await db
+        .select({ productId: productStats.productId, views: productStats.views })
+        .from(productStats)
+        .where(eq(productStats.storeId, STORE)),
+      [{ productId: PRODUCT, views: 1 }],
+    );
   });
 });

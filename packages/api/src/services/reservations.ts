@@ -19,8 +19,9 @@ import {
   getRentalPaid,
   hasReservationInsuranceCoverage,
   isTulipInsuranceCandidateItem,
+  toStoreDate,
+  toStoreInstant,
 } from "@louez/utils";
-import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import {
   and,
   asc,
@@ -141,7 +142,11 @@ function archiveScope(filter: ReservationArchivedFilter): SQL | undefined {
 }
 
 /** The first instant of a calendar year in the store's time zone. */
-const yearStart = (year: number, timezone: string) => fromZonedTime(new Date(year, 0, 1), timezone);
+const yearStart = (year: number, timezone: string) => toStoreInstant(`${year}-01-01`, timezone);
+
+/** The calendar year of an instant in the store's time zone. */
+const yearOfInstant = (instant: Date, timezone: string) =>
+  Number(toStoreDate(instant, timezone).slice(0, 4));
 
 /** Reservations whose rental starts in `year`, in the store's time zone. */
 function rentalYear(year: number, timezone: string | null): SQL {
@@ -609,8 +614,8 @@ export async function listArchivedReservationYears(
     .where(archived);
   if (!bounds?.first || !bounds.last) return [];
 
-  const firstYear = toZonedTime(bounds.first, zone).getFullYear();
-  const lastYear = toZonedTime(bounds.last, zone).getFullYear();
+  const firstYear = yearOfInstant(bounds.first, zone);
+  const lastYear = yearOfInstant(bounds.last, zone);
   if (firstYear === lastYear) return [firstYear];
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => firstYear + index);
   const yearOf = sql<number>`CASE ${sql.join(

@@ -1,10 +1,14 @@
-import { formatInTimeZone } from "date-fns-tz";
-
 import type { AppliedProductPromotion, ProductPromotion } from "@louez/types";
+
+import { toStoreDate } from "../util.store-instant";
+
+/** The zone whose day opens and closes a promotion: the store's own, today. */
+export const storePromotionTimezone = (timezone: string | null | undefined): string =>
+  timezone || "Europe/Paris";
 
 export const getProductPromotionStatus = (
   promotion: ProductPromotion | null | undefined,
-  timezone = "Europe/Paris",
+  timezone?: string,
   now = new Date(),
 ): "none" | "scheduled" | "active" | "expired" => {
   if (
@@ -14,7 +18,7 @@ export const getProductPromotionStatus = (
     promotion.percentage > 99
   )
     return "none";
-  const today = formatInTimeZone(now, timezone, "yyyy-MM-dd");
+  const today = toStoreDate(now, storePromotionTimezone(timezone));
   if (promotion.startsOn && today < promotion.startsOn) return "scheduled";
   if (promotion.endsOn && today > promotion.endsOn) return "expired";
   return "active";

@@ -2,11 +2,11 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { fromZonedTime } from "date-fns-tz";
 
 import { orpc } from "@/lib/orpc/react";
 import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
 import { CUSTOMER_ACQUISITION_SOURCES, CUSTOMER_CREATED_VIA } from "@louez/types";
+import { storeDayFrom, storeDayStart } from "@louez/utils";
 
 import { CustomersFilters } from "./customers-filters";
 import { CustomersListSkeleton } from "./customers-list-skeleton";
@@ -24,14 +24,10 @@ interface CustomersPageContentProps {
   timezone: string;
 }
 
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-
 /** The instant a calendar day starts in the store's timezone, shifted by whole days. */
 const toStoreDayStart = (day: string | null, timezone: string, addDays = 0): Date | undefined => {
-  if (!day || !ISO_DAY.test(day)) return undefined;
-  const shifted = new Date(`${day}T00:00:00Z`);
-  shifted.setUTCDate(shifted.getUTCDate() + addDays);
-  return fromZonedTime(`${shifted.toISOString().slice(0, 10)}T00:00:00`, timezone);
+  const storeDay = storeDayFrom(day ?? "");
+  return Number.isNaN(storeDay) ? undefined : storeDayStart(storeDay + addDays, timezone);
 };
 
 export function CustomersPageContent({

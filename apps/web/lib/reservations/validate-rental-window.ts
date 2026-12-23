@@ -6,7 +6,6 @@ import {
   formatDurationFromMinutes,
   getMaxRentalMinutes,
   getMinRentalMinutes,
-  toStoreInstant,
   validateMaxRentalDurationMinutes,
   validateMinRentalDurationMinutes,
 } from "@louez/utils";
@@ -18,16 +17,12 @@ export interface RentalWindow {
   end: Date;
 }
 
-/**
- * The reservation period spans the earliest start and the latest end of the
- * lines. A date without an offset is on the store's clock.
- */
+/** The reservation period spans the earliest start and the latest end of the lines. */
 export const getRentalWindow = (
   items: ReadonlyArray<{ startDate: string; endDate: string }>,
-  timezone: string | null | undefined,
 ): RentalWindow => {
-  const startTimes = items.map((item) => toStoreInstant(item.startDate, timezone).getTime());
-  const endTimes = items.map((item) => toStoreInstant(item.endDate, timezone).getTime());
+  const startTimes = items.map((item) => Date.parse(item.startDate));
+  const endTimes = items.map((item) => Date.parse(item.endDate));
   return {
     start: new Date(Math.min(...startTimes)),
     end: new Date(Math.max(...endTimes)),

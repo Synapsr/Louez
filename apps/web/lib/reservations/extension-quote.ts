@@ -1,7 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
-import { fromZonedTime, formatInTimeZone } from "date-fns-tz";
 import {
   reservations,
   reservationItems,
@@ -27,6 +26,9 @@ import {
   isInLegacyClosureSpan,
   isLegacyTimedClosure,
   isWithinBusinessHours,
+  storePromotionTimezone,
+  toStoreDateTime,
+  toStoreInstant,
 } from "@louez/utils";
 import { validateRentalDuration } from "./validate-rental-window";
 import {
@@ -165,11 +167,11 @@ export const extensionFingerprint = (reservation: ExtensionReservation) =>
     .digest("hex");
 
 export const parseExtensionEnd = (value: string, timezone: string): Date => {
-  const end = fromZonedTime(value, timezone);
+  const end = toStoreInstant(value, timezone);
   if (
     !Number.isFinite(end.getTime()) ||
     end.getTime() > 2147483647000 ||
-    formatInTimeZone(end, timezone, "yyyy-MM-dd'T'HH:mm") !== value
+    toStoreDateTime(end, timezone) !== value.replace("T", " ")
   )
     throw new ExtensionError("invalidDate");
   return end;
@@ -365,6 +367,7 @@ export const quoteExtension = async (
     storeId: reservation.storeId,
     productIds,
     timezone: reservation.pricingTimezone ?? settings?.timezone,
+    promotionTimezone: storePromotionTimezone(settings?.timezone),
     durationRounding: settings?.durationRounding,
   });
   // Priced as booked, in the time zone it was, the pickup day billed or not as

@@ -10,9 +10,10 @@ import {
   reservations,
   storefrontEvents,
 } from "@louez/db";
+import { toStoreDate } from "@louez/utils";
 
-import { toTrafficDay } from "@/lib/analytics/util.traffic-day";
-import { getStoreDayStart, storeDayKey, type StoreDay } from "@/lib/dashboard/util.store-day";
+import { RAW_TRAFFIC_RETENTION_DAYS, toTrafficDay } from "@/lib/analytics/util.traffic-day";
+import { getStoreDayStart, type StoreDay } from "@/lib/dashboard/util.store-day";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
 import type { DeviceStats } from "../device-breakdown";
@@ -20,8 +21,6 @@ import type { FunnelStep } from "../funnel-chart";
 import { getPeriodConfig, type Period } from "../period";
 import type { TopProductData } from "../top-products-analytics";
 import type { TrendDataPoint } from "../trend-chart";
-
-const RAW_ANALYTICS_RETENTION_DAYS = 90;
 
 type NumericValue = number | string | null | undefined;
 
@@ -100,7 +99,7 @@ const getRawTrafficStats = async (storeId: string, startDate: Date, endDate: Dat
 /**
  * Recent product views are rebuilt from both raw sources so modal opens and
  * direct product pages are treated alike. Older periods use the daily rollup,
- * because raw analytics are intentionally retained for only 90 days.
+ * because raw analytics are intentionally kept for a limited time.
  */
 const getProductViewCount = async (
   storeId: string,
@@ -108,7 +107,7 @@ const getProductViewCount = async (
   endDate: Date,
   today: StoreDay,
 ) => {
-  const retentionStart = getStoreDayStart(today, 1 - RAW_ANALYTICS_RETENTION_DAYS);
+  const retentionStart = getStoreDayStart(today, 1 - RAW_TRAFFIC_RETENTION_DAYS);
   const rawStart = startDate > retentionStart ? startDate : retentionStart;
   const hasRawWindow = rawStart <= endDate;
   const historicalEnd = hasRawWindow ? justBefore(rawStart) : endDate;
@@ -289,7 +288,7 @@ export async function getTrendData(
   const toPoint = (offset: number, stat?: DayTraffic): TrendDataPoint => {
     const day = getStoreDayStart(today, offset);
     return {
-      date: storeDayKey(day, today.timezone),
+      date: toStoreDate(day, today.timezone),
       label: formatStoreDate(day, today.timezone, days > 30 ? "COMPACT_DATE" : "EEE dd", locale),
       visitors: toNumber(stat?.visitors),
       pageViews: toNumber(stat?.pageViews),
@@ -319,16 +318,16 @@ export async function getTrendData(
     ]);
 
     const statsByDay = new Map<string, DayTraffic>(
-      stats.map((stat) => [storeDayKey(stat.date, "UTC"), stat]),
+      stats.map((stat) => [toStoreDate(stat.date, "UTC"), stat]),
     );
-    statsByDay.set(storeDayKey(today.now, today.timezone), {
+    statsByDay.set(toStoreDate(today.now, today.timezone), {
       visitors: todayStats.uniqueVisitors,
       pageViews: todayStats.pageViews,
       conversions: todayStats.checkoutCompleted,
     });
 
     return offsets.map((offset) =>
-      toPoint(offset, statsByDay.get(storeDayKey(getStoreDayStart(today, offset), today.timezone))),
+      toPoint(offset, statsByDay.get(toStoreDate(getStoreDayStart(today, offset), today.timezone))),
     );
   } catch (error) {
     console.error("[Analytics] Error fetching trend data:", error);
@@ -342,7 +341,7 @@ export async function getTopProductsByViews(
   today: StoreDay,
 ): Promise<TopProductData[]> {
   const { startDate, endDate } = getPeriodBounds(period, today);
-  const retentionStart = getStoreDayStart(today, 1 - RAW_ANALYTICS_RETENTION_DAYS);
+  const retentionStart = getStoreDayStart(today, 1 - RAW_TRAFFIC_RETENTION_DAYS);
   const rawStart = startDate > retentionStart ? startDate : retentionStart;
   const eventProductId = sql<string>`JSON_UNQUOTE(JSON_EXTRACT(${storefrontEvents.metadata}, '$.productId'))`;
 

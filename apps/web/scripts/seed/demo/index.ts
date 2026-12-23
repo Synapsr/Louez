@@ -2667,7 +2667,7 @@ async function main(): Promise<void> {
         tabletVisitors: tablet,
         desktopVisitors: Math.max(0, uniqueVisitors - mobile - tablet),
         createdAt: startOfDay(cursor),
-        updatedAt: startOfDay(cursor),
+        updatedAt: now,
       });
 
       // Per-product traffic for the top of the catalog only — that is what the
@@ -2686,7 +2686,7 @@ async function main(): Promise<void> {
           views,
           cartAdditions: Math.round(views * 0.2),
           createdAt: startOfDay(cursor),
-          updatedAt: startOfDay(cursor),
+          updatedAt: now,
         });
       }
 

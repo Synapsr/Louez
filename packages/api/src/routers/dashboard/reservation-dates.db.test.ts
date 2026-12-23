@@ -1941,10 +1941,7 @@ describe(
 
         const row = await reservationRow(id);
         assert.deepEqual([row.totalAmount, row.pricingTimezone], ["60.00", PARIS]);
-        assert.deepEqual(
-          (await client(session()).get({ id })).billedPeriod,
-          BILLED_IN_PARIS,
-        );
+        assert.deepEqual((await client(session()).get({ id })).billedPeriod, BILLED_IN_PARIS);
       });
 
       test("keeps the price a season gave: the season starts at midnight where the store was", async () => {
@@ -1968,6 +1965,29 @@ describe(
         await update({ id, pickupDayUnbilled: false, notifyCustomer: false }, session());
         await update({ id, pickupDayUnbilled: true, notifyCustomer: false }, session());
         assert.equal((await reservationRow(id)).totalAmount, totalAmount);
+      });
+
+      test("a promotion follows the store's day, not the day where the booking was priced", async () => {
+        // Kiritimati is 25 hours ahead: its day is always over before the store's.
+        const NIUE = "Pacific/Niue";
+        const { toStoreDate } = await import("@louez/utils");
+        await setSettings({ timezone: NIUE });
+        const kayak = await product({
+          quantity: 5,
+          price: "20.00",
+          promotion: { percentage: 25, startsOn: null, endsOn: toStoreDate(new Date(), NIUE) },
+        });
+        const { id } = await book([{ productId: kayak, quantity: 1 }], {
+          start: FRIDAY,
+          end: day(FRIDAY, 2),
+          edit: { pricingTimezone: "Pacific/Kiritimati" },
+        });
+        assert.equal((await reservationRow(id)).totalAmount, "30.00");
+
+        const answer = await update(move(id, day(FRIDAY, 3)), session());
+
+        assert.equal(answer.changed, true);
+        assert.equal((await reservationRow(id)).totalAmount, "45.00");
       });
 
       test("moves back and forth without a price following it", async () => {

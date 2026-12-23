@@ -47,7 +47,7 @@ export const FormTimezoneSelect = ({ label, labelId, country }: FormTimezoneSele
             </SelectTrigger>
           }
         />
-        <SelectContent>
+        <SelectContent className="max-w-(--available-width)">
           {timezones.map((zone) => (
             <SelectItem key={zone.timezone} value={zone.timezone}>
               <TimezoneLabel {...zone} />

@@ -1,5 +1,3 @@
-import { formatInTimeZone } from "date-fns-tz";
-
 import type {
   BusinessHours,
   ClosurePeriod,
@@ -13,6 +11,7 @@ import {
   isLegacyTimedClosure,
   normalizeDaySchedule,
   resolveScheduleForDate,
+  toStoreDate,
 } from "@louez/utils";
 
 import { formatStoreDate } from "@/lib/utils/store-date";
@@ -220,7 +219,7 @@ export const getUpcomingClosures = (
   now: Date = new Date(),
   timezone?: string,
 ): UpcomingClosure[] => {
-  const today = formatInTimeZone(now, timezone ?? "UTC", "yyyy-MM-dd");
+  const today = toStoreDate(now, timezone);
   return (closurePeriods ?? [])
     .filter((period) => period.endDate.slice(0, 10) >= today)
     .sort((left, right) => left.startDate.localeCompare(right.startDate))

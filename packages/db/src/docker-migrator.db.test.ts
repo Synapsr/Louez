@@ -76,6 +76,7 @@ const RELEASE = [
   "0137_store_credit_grants",
   "0138_reservation_pickup_day_unbilled",
   "0139_reservation_pricing_timezone",
+  "0140_traffic_calendar_days",
 ];
 
 interface Journal {

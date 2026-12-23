@@ -4537,7 +4537,7 @@ export const productStats = mysqlTable(
     id: id(),
     storeId: varchar("store_id", { length: 21 }).notNull(),
     productId: varchar("product_id", { length: 21 }).notNull(),
-    date: timestamp("date", { mode: "date" }).notNull(),
+    date: timestamp("date", { mode: "date" }).notNull(), // As in dailyStats
     views: int("views").default(0).notNull(),
     cartAdditions: int("cart_additions").default(0).notNull(),
     reservations: int("reservations").default(0).notNull(),
