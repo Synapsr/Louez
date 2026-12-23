@@ -23,7 +23,6 @@
     "@react-email/render": "^2.0.1",
     "@t3-oss/env-core": "^0.13.10",
     "nodemailer": "^10.6.1",
-    "react-email": "^5.1.1",
     "zod": "^4.3.5"
   },
   "devDependencies": {
@@ -32,6 +31,7 @@
     "@types/react": "^19",
     "react": "19.2.6",
     "react-dom": "19.2.6",
+    "react-email": "^5.1.1",
     "tsx": "^4.21.0",
     "typescript": "catalog:"
   },

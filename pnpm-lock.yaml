@@ -323,9 +323,6 @@ importers:
       react-dom:
         specifier: 19.2.6
         version: 19.2.6(react@19.2.6)
-      react-email:
-        specifier: ^5.1.1
-        version: 5.1.1
       recharts:
         specifier: ^3.6.0
         version: 3.6.0(@types/react@19.2.7)(react-dom@19.2.6(react@19.2.6))(react-is@16.13.1)(react@19.2.6)(redux@5.0.1)
@@ -390,6 +387,9 @@ importers:
       playwright-core:
         specifier: 1.55.1
         version: 1.55.1
+      react-email:
+        specifier: ^5.1.1
+        version: 5.1.1
       tailwindcss:
         specifier: ^4
         version: 4.1.18
@@ -587,9 +587,6 @@ importers:
       nodemailer:
         specifier: ^10.6.1
         version: 10.6.1
-      react-email:
-        specifier: ^5.1.1
-        version: 5.1.1
       zod:
         specifier: ^4.3.5
         version: 4.3.5
@@ -609,6 +606,9 @@ importers:
       react-dom:
         specifier: 19.2.6
         version: 19.2.6(react@19.2.6)
+      react-email:
+        specifier: ^5.1.1
+        version: 5.1.1
       tsx:
         specifier: ^4.21.0
         version: 4.21.0
