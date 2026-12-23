@@ -9,7 +9,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
-import { z } from "zod";
 
 import type { CapacityShortfall } from "@louez/api/contracts/reservations";
 import type { PricingMode, UnitAttributes } from "@louez/types";
@@ -97,6 +96,7 @@ import type {
   SelectedProduct,
   StepFieldName,
 } from "./types";
+import { readErrorParams } from "../util.error-params";
 import { buildRecapDeliveryLeg, buildRecapItemLines } from "./utils/recap-lines";
 import { creationTotals } from "./utils/creation-totals";
 import type { CustomItemValues } from "./utils/custom-item-form";
@@ -118,9 +118,6 @@ function createLineId() {
 }
 
 type PriceOverrideMode = "unit" | "total" | "percent";
-
-/** The values a refused creation's message holds, such as the store's maximum distance. */
-const errorParamsSchema = z.record(z.string(), z.union([z.string(), z.number()]));
 
 export function NewReservationForm({
   onReservationCreated,
@@ -281,7 +278,7 @@ export function NewReservationForm({
       if (error.message.startsWith("errors.")) {
         return tErrors(
           error.message.replace("errors.", ""),
-          errorParamsSchema.safeParse(apiErrorDetails(error)).data,
+          readErrorParams(apiErrorDetails(error)),
         );
       }
       return error.message;

@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "11244eab-064f-44a0-a966-e3e90056eddf",
+  "id": "2211b71e-ebcf-49e1-ad37-db7cf39e3232",
   "prevId": "7e2fe2bd-e82f-4cb4-9259-ceb95252099e",
   "tables": {
     "account_departure_reason_counters": {
@@ -12602,7 +12602,7 @@
         },
         "delivery_distance_km": {
           "name": "delivery_distance_km",
-          "type": "decimal(8,2)",
+          "type": "decimal(9,3)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -12659,7 +12659,7 @@
         },
         "return_distance_km": {
           "name": "return_distance_km",
-          "type": "decimal(8,2)",
+          "type": "decimal(9,3)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

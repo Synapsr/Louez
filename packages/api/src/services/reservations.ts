@@ -676,8 +676,8 @@ function toDistanceView(
     distanceUnit: deliveryDistance === null && returnDistance === null ? null : unit,
     deliveryDistance,
     returnDistance,
-    deliveryDistanceKm: unit === "km" ? row.deliveryDistanceKm : null,
-    returnDistanceKm: unit === "km" ? row.returnDistanceKm : null,
+    deliveryDistanceKm: unit === "km" ? deliveryDistance : null,
+    returnDistanceKm: unit === "km" ? returnDistance : null,
   };
 }
 

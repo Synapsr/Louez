@@ -119,6 +119,16 @@ const render = async (delivery: DeliverySettings) => {
       blur(field("pricePerDistanceUnit"));
       await settle();
     },
+    /** Opens the simulator's panel, on a distance of 10 and an order of 100; resolves with its text. */
+    simulate: async () => {
+      const open = [...view.container.querySelectorAll("button")].find(
+        (button) => button.textContent === copy.simulator.open,
+      );
+      assert.ok(open, "the simulator is offered");
+      act(() => open.click());
+      await settle();
+      return document.body.textContent ?? "";
+    },
     price: () => field("pricePerDistanceUnit").value,
     maximumDistance: () => field("maximumDistance").value,
     unit: () =>
@@ -242,6 +252,23 @@ test("another unit converts the price and the maximum on screen, and saves what 
   assert.equal(sent.pricePerDistanceUnit, "2.5");
   assert.equal(sent.maximumDistance, 18.64);
   assert.ok(!("pricePerKm" in sent) && !("maximumDistanceKm" in sent), JSON.stringify(sent));
+});
+
+test("a radius of a kilometre is saved in miles as the shorter figure it is", async () => {
+  const form = await render({ ...DELIVERY, maximumDistance: 1 });
+  await form.chooseUnit("mi");
+  assert.equal(form.maximumDistance(), "0.62");
+  assert.equal((await form.save()).maximumDistance, 0.62);
+});
+
+test("the simulator refuses a distance past the maximum, though the order would be delivered for free", async () => {
+  const within = await render({ ...DELIVERY, maximumDistance: 10, freeDeliveryThreshold: 50 });
+  assert.ok((await within.simulate()).includes(copy.simulator.freeDeliveryApplied));
+  unmount();
+  const past = await render({ ...DELIVERY, maximumDistance: 5, freeDeliveryThreshold: 50 });
+  const text = await past.simulate();
+  assert.ok(text.includes(copy.simulator.notAvailable), text);
+  assert.ok(!text.includes(copy.simulator.freeDeliveryApplied), text);
 });
 
 test("back to the first unit without a change, the store finds what it had typed", async () => {

@@ -1062,6 +1062,27 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
       assert.deepEqual(await storedSettings(), before);
     });
 
+    test("a distance sent under a name the API does not have is refused, never left out in silence", async () => {
+      await run("updateDelivery", MILES, session());
+      const before = await storedSettings();
+      await rejects(
+        // @ts-expect-error -- no such field
+        run("updateDelivery", { pricePerDistanceUnit: "3", maxDeliveryDistance: 20 }, session()),
+        "BAD_REQUEST",
+      );
+      assert.deepEqual(await storedSettings(), before);
+    });
+
+    test("a radius shorter than a mile is kept", async () => {
+      const { delivery } = await run(
+        "updateDelivery",
+        { ...MILES, maximumDistance: 0.62 },
+        session(),
+      );
+      assert.equal(delivery.maximumDistance, 0.62);
+      await rejects(run("updateDelivery", { maximumDistance: 0 }, session()), "BAD_REQUEST");
+    });
+
     test("another unit comes with its price, and its maximum when the store has one", async () => {
       await rejects(
         run("updateDelivery", { distanceUnit: "mi" }, session()),

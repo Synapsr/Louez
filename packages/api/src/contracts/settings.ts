@@ -15,6 +15,7 @@ import {
   pickupDayUnbilledRuleSchema,
 } from "@louez/validations";
 import {
+  DISTANCE_TERMS_LIMITS,
   RICH_TEXT_MAX_DEPTH,
   SUPPORTED_COUNTRIES,
   SUPPORTED_CURRENCY_CODES,
@@ -598,9 +599,15 @@ export const updateBusinessHoursOutput = z.object({
   links: resourceLinksSchema,
 });
 
-const maximumDistanceField = z.number().min(1).max(500).nullable();
+const maximumDistanceField = z
+  .number()
+  .min(DISTANCE_TERMS_LIMITS.maximumDistance.min)
+  .max(DISTANCE_TERMS_LIMITS.maximumDistance.max)
+  .nullable();
+const distancePriceField = moneyField(DISTANCE_TERMS_LIMITS.pricePerDistanceUnit.max);
 
-export const updateDeliveryInput = z.object({
+/** Strict: a value sent under a name it does not have is refused, never left out in silence. */
+export const updateDeliveryInput = z.strictObject({
   enabled: z
     .boolean()
     .optional()
@@ -629,10 +636,10 @@ export const updateDeliveryInput = z.object({
     .describe(
       "Unit the store counts its delivery distances in: km or mi. Another unit needs pricePerDistanceUnit, and maximumDistance when the store has one: nothing is converted.",
     ),
-  pricePerDistanceUnit: moneyField(100)
+  pricePerDistanceUnit: distancePriceField
     .optional()
     .describe("Fee per kilometre or per mile (distanceUnit), in the store's currency."),
-  pricePerKm: moneyField(100)
+  pricePerKm: distancePriceField
     .optional()
     .describe("Same as pricePerDistanceUnit, for a store in km only."),
   minimumFee: moneyField(1000)

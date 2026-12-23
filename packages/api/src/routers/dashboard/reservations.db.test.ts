@@ -524,8 +524,8 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
       louezDb.db
         .update(louezDb.reservations)
         .set({
-          deliveryDistanceKm: "16.58",
-          returnDistanceKm: "16.09",
+          deliveryDistanceKm: "16.576",
+          returnDistanceKm: "16.104",
           deliveryDistanceUnit: unit,
         })
         .where(orm.eq(louezDb.reservations.id, id));
@@ -545,7 +545,7 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
     assert.deepEqual(await distances(inMiles), {
       distanceUnit: "mi",
       deliveryDistance: "10.30",
-      returnDistance: "10.00",
+      returnDistance: "10.01",
       deliveryDistanceKm: null,
       returnDistanceKm: null,
     });
@@ -555,9 +555,9 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
     assert.deepEqual(await distances(inKm), {
       distanceUnit: "km",
       deliveryDistance: "16.58",
-      returnDistance: "16.09",
+      returnDistance: "16.10",
       deliveryDistanceKm: "16.58",
-      returnDistanceKm: "16.09",
+      returnDistanceKm: "16.10",
     });
 
     assert.deepEqual(await distances(await reservation("confirmed")), {

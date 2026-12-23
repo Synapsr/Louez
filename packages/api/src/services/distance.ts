@@ -1,3 +1,5 @@
+import { toMeasuredKm } from '@louez/utils'
+
 import { ApiServiceError } from './errors'
 
 interface GetRouteDistanceParams {
@@ -50,10 +52,6 @@ function calculateHaversineDistance(
   return earthRadiusKm * c
 }
 
-function roundDistance(distanceKm: number): number {
-  return Math.round(distanceKm * 100) / 100
-}
-
 function roundCoordinate(value: number): number {
   return Math.round(value * 100000) / 100000
 }
@@ -94,7 +92,7 @@ export async function getRouteDistance(
     googlePlacesApiKey,
   } = params
 
-  const fallbackDistanceKm = roundDistance(
+  const fallbackDistanceKm = toMeasuredKm(
     calculateHaversineDistance(
       originLatitude,
       originLongitude,
@@ -157,7 +155,7 @@ export async function getRouteDistance(
     }
 
     return {
-      distanceKm: roundDistance(distanceMeters / 1000),
+      distanceKm: toMeasuredKm(distanceMeters / 1000),
       source: 'route',
     }
   } catch (error) {

@@ -1,4 +1,4 @@
-import type { DeliverySettings, DistanceUnit } from '@louez/types'
+import type { DeliverySettings, DistanceRate, DistanceUnit } from '@louez/types'
 import {
   distanceInUnit,
   getDistanceUnit,
@@ -49,6 +49,18 @@ export function calculateHaversineDistance(
 // ---------------------------------------------------------------------------
 
 /**
+ * The fee of a leg from its distance in the store's unit, as it is shown:
+ * the store's rate over it, the minimum fee at least, to the cent.
+ */
+export function calculateDistanceFee(
+  distance: number,
+  tariff: DistanceRate & Pick<DeliverySettings, 'minimumFee'>
+): number {
+  const fee = distance * getPricePerDistanceUnit(tariff)
+  return Math.round(Math.max(fee, tariff.minimumFee) * 100) / 100
+}
+
+/**
  * Calculate fee for a single delivery leg (outbound or return).
  * Minimum fee is applied per leg. The store's rate is read in its own unit,
  * over the distance shown in that unit.
@@ -61,9 +73,7 @@ export function calculateLegFee(
   distanceKm: number,
   settings: DeliverySettings
 ): number {
-  const distance = distanceInUnit(distanceKm, getDistanceUnit(settings))
-  const fee = distance * getPricePerDistanceUnit(settings)
-  return Math.round(Math.max(fee, settings.minimumFee) * 100) / 100
+  return calculateDistanceFee(distanceInUnit(distanceKm, getDistanceUnit(settings)), settings)
 }
 
 /**

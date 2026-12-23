@@ -53,6 +53,12 @@ const REZE: Place = {
   latitude: 47.1833,
   longitude: -1.55,
 };
+/** A hundred kilometres away: past a maximum of ten miles. */
+const RENNES: Place = {
+  address: "Place de la Mairie, 35000 Rennes",
+  latitude: 48.1173,
+  longitude: -1.6778,
+};
 
 /** A leg as a reservation stores it: at the store, or at an address with or without its place. */
 type StoredLeg =
@@ -352,10 +358,22 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
     const save = async (settings: { delivery: unknown }) => {
       const session = Reflect.get(globalThis, STORE_KEY) as { settings: { delivery: unknown } };
       session.settings = settings;
-      await louezDb.db
+      await saveRow(settings);
+    };
+    /** The row alone, as another member changes it while the action runs on what it read. */
+    const saveRow = (settings: { delivery: unknown }) =>
+      louezDb.db
         .update(louezDb.stores)
         .set({ settings: settings as never })
         .where(eq(louezDb.stores.id, STORE));
+    /** What the action does when the row holds `delivery` by the time it locks it. */
+    const whileRowHolds = async <T>(delivery: DeliverySettings, action: () => Promise<T>) => {
+      await saveRow({ ...saved, delivery });
+      try {
+        return await action();
+      } finally {
+        await saveRow({ ...saved, delivery: IN_MILES });
+      }
     };
     before(async () => {
       ({ settings: saved } = Reflect.get(globalThis, STORE_KEY) as { settings: typeof saved });
@@ -402,24 +420,104 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
       assert.equal(row?.deliveryFee, before.row?.deliveryFee);
     });
 
+    const create = (outbound: StoredLeg, back: StoredLeg = atStore, beyondRangeFee?: number) =>
+      actions.createManualReservation({
+        customerId: CUSTOMER,
+        startDate: START,
+        endDate: TWO_DAYS,
+        items: [{ productId, quantity: 1 }],
+        delivery: { outbound: sent(outbound), return: sent(back), beyondRangeFee },
+        sendConfirmationEmail: false,
+      });
+    const bookings = async () => {
+      const [row] = await louezDb.db.select({ total: count() }).from(louezDb.reservations);
+      return row?.total;
+    };
+    const TOO_FAR = { maxDistance: 10, unit: "mi" };
+
     test("a reservation created by hand is priced in miles, and refused past the maximum in miles", async () => {
-      const create = (place: Place) =>
-        actions.createManualReservation({
-          customerId: CUSTOMER,
-          startDate: START,
-          endDate: TWO_DAYS,
-          items: [{ productId, quantity: 1 }],
-          delivery: { outbound: sent(at(place)), return: sent(atStore) },
-          sendConfirmationEmail: false,
-        });
-      const created = await create(CARQUEFOU);
+      const created = await create(at(CARQUEFOU));
       assert.equal(created.error, undefined);
       assert.ok(created.reservationId);
       await assertPricedInMiles(created.reservationId);
 
-      const far = await create({ address: "Rennes", latitude: 48.1173, longitude: -1.6778 });
+      const before = await bookings();
+      const far = await create(at(RENNES));
       assert.equal(far.error, "errors.deliveryTooFar");
-      assert.deepEqual("errorParams" in far && far.errorParams, { maxDistance: 10, unit: "mi" });
+      assert.deepEqual("errorParams" in far && far.errorParams, TOO_FAR);
+      const farBack = await create(atStore, at(RENNES));
+      assert.equal(farBack.error, "errors.returnAddressTooFar");
+      assert.deepEqual("errorParams" in farBack && farBack.errorParams, TOO_FAR);
+      assert.equal(await bookings(), before, "nothing is written");
+    });
+
+    test("a creation is held to the maximum the store has once its row is locked", async () => {
+      const before = await bookings();
+      const shortened = { ...IN_MILES, maximumDistance: 1 };
+      const refused = await whileRowHolds(shortened, () => create(at(CARQUEFOU)));
+      assert.equal(refused.error, "errors.deliveryTooFar");
+      assert.deepEqual("errorParams" in refused && refused.errorParams, {
+        maxDistance: 1,
+        unit: "mi",
+      });
+      const turnedOff = { ...IN_MILES, enabled: false };
+      const stopped = await whileRowHolds(turnedOff, () => create(at(CARQUEFOU)));
+      assert.equal(stopped.error, "errors.deliveryNotEnabled", "never delivered for free");
+      assert.equal(await bookings(), before, "nothing is written");
+    });
+
+    test("a creation priced from where the store stood before it moved is refused", async () => {
+      const before = await bookings();
+      const move = (latitude: number) =>
+        louezDb.db
+          .update(louezDb.stores)
+          .set({ latitude: latitude.toFixed(7) })
+          .where(eq(louezDb.stores.id, STORE));
+      await move(48.1);
+      try {
+        assert.equal((await create(at(CARQUEFOU))).error, "errors.reservationChangedMeanwhile");
+      } finally {
+        await move(STORE_POSITION.latitude);
+      }
+      assert.equal(await bookings(), before, "nothing is written");
+    });
+
+    test("an edit that sends a leg past the maximum is refused, and nothing is written", async () => {
+      const booking = await reservation({ outbound: at(CARQUEFOU), deliveryFee: 16 });
+      const before = await rowOf(booking.id);
+      const edit = (outbound: StoredLeg, back: StoredLeg) =>
+        actions.updateReservation(booking.id, {
+          delivery: { outbound: sent(outbound), return: sent(back) },
+        });
+
+      const far = await edit(at(RENNES), atStore);
+      assert.equal(far.error, "errors.deliveryTooFar");
+      assert.deepEqual("errorParams" in far && far.errorParams, TOO_FAR);
+      const farBack = await edit(at(CARQUEFOU), at(RENNES));
+      assert.equal(farBack.error, "errors.returnAddressTooFar");
+      assert.deepEqual("errorParams" in farBack && farBack.errorParams, TOO_FAR);
+      // Within the maximum the action read, past the one the row holds since.
+      const shortened = { ...IN_MILES, maximumDistance: 1 };
+      const late = await whileRowHolds(shortened, () => edit(at(REZE), atStore));
+      assert.equal(late.error, "errors.deliveryTooFar");
+      assert.deepEqual(await rowOf(booking.id), before);
+    });
+
+    test("a delivery accepted past the maximum keeps its place through an edit of the dates", async () => {
+      const accepted = await create(at(RENNES), atStore, 45);
+      assert.equal(accepted.error, undefined);
+      assert.ok(accepted.reservationId);
+      assert.equal((await rowOf(accepted.reservationId)).row?.deliveryFee, "45.00");
+
+      const dates = await actions.updateReservation(accepted.reservationId, {
+        startDate: START,
+        endDate: THREE_DAYS,
+        delivery: { outbound: sent(at(RENNES)), return: sent(atStore) },
+      });
+      assert.equal(dates.error, undefined);
+      const { row } = await rowOf(accepted.reservationId);
+      assert.deepEqual(row?.endDate, THREE_DAYS);
+      assert.equal(row?.deliveryAddress, RENNES.address);
     });
   });
 

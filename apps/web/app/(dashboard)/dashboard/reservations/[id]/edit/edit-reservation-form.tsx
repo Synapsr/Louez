@@ -70,6 +70,7 @@ import type { PricingMode } from "@louez/types";
 import { CustomerEmailPreview } from "../customer-email-preview";
 import { CustomerRow, ReadingSection } from "../reservation-reading-sections";
 import { getLineOriginalTotal } from "../util.line-savings";
+import { readErrorParams } from "../../util.error-params";
 import { NewReservationCustomItemDialog } from "../../new/components/new-reservation-custom-item-dialog";
 import {
   firstBookableHalfHour,
@@ -910,7 +911,10 @@ export function EditReservationForm({
         }
 
         toastManager.add({
-          title: tErrors(getErrorTranslationKey(result.error)),
+          title: tErrors(
+            getErrorTranslationKey(result.error),
+            "errorParams" in result ? readErrorParams(result.errorParams) : undefined,
+          ),
           type: "error",
         });
       } else {

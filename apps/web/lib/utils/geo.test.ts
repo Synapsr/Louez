@@ -2,9 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { DeliverySettings } from "@louez/types";
-import { distanceInUnit, distanceToKm } from "@louez/utils";
+import { distanceInUnit, distanceToKm, getDistanceUnit, toMeasuredKm } from "@louez/utils";
 
-import { calculateLegFee, calculateTotalDeliveryFee, validateDelivery } from "./geo";
+import {
+  calculateDistanceFee,
+  calculateLegFee,
+  calculateTotalDeliveryFee,
+  validateDelivery,
+} from "./geo";
 
 // The distance the customer reads, times the price the store typed, is the
 // fee: nothing is rounded or converted in between.
@@ -23,8 +28,8 @@ const inMiles: DeliverySettings = {
 };
 const inKm: DeliverySettings = { ...FEES, pricePerKm: 1.5, maximumDistance: 30 };
 
-/** What the routing service answers for a trip of this many miles: kilometres, to the hundredth. */
-const routedMiles = (miles: number) => Number(distanceToKm(miles, "mi").toFixed(2));
+/** What the routing service answers for a trip of this many miles: kilometres, to the metre. */
+const routedMiles = (miles: number) => toMeasuredKm(distanceToKm(miles, "mi"));
 
 test("a price per mile times the miles shown is the exact fee", () => {
   for (const [miles, fee] of [
@@ -36,6 +41,34 @@ test("a price per mile times the miles shown is the exact fee", () => {
     const measuredKm = routedMiles(miles);
     assert.equal(distanceInUnit(measuredKm, "mi"), miles, "the distance shown");
     assert.equal(calculateLegFee(measuredKm, inMiles), fee, `${miles} mi`);
+  }
+});
+
+test("16,104 metres are past 10 miles, and priced as the 10.01 miles they are", () => {
+  const measuredKm = 16.104;
+  assert.deepEqual(validateDelivery(measuredKm, { ...inMiles, maximumDistance: 10 }), {
+    valid: false,
+    errorKey: "errors.deliveryTooFar",
+    errorParams: { maxDistance: 10, unit: "mi" },
+  });
+  assert.equal(calculateLegFee(measuredKm, inMiles), 20.02);
+});
+
+test("a distance in the store's unit costs what the leg measured at that distance costs", () => {
+  // Fees that fall on half a cent, where two roundings would part.
+  for (const settings of [
+    { ...inKm, pricePerKm: 1.5 },
+    { ...inKm, pricePerKm: 1.15, minimumFee: 3.35 },
+    { ...inMiles, pricePerMile: 1.35 },
+    { ...inMiles, pricePerMile: 2.41, minimumFee: 10 },
+  ] satisfies DeliverySettings[]) {
+    for (let hundredths = 5; hundredths <= 3000; hundredths += 5) {
+      const distance = hundredths / 100;
+      const unit = getDistanceUnit(settings);
+      const fee = calculateDistanceFee(distance, settings);
+      assert.equal(fee, calculateLegFee(distanceToKm(distance, unit), settings), `${distance}`);
+      assert.equal(fee, Number(fee.toFixed(2)), "to the cent");
+    }
   }
 });
 

@@ -35,13 +35,14 @@ import { FieldError } from "@louez/ui/components/field";
 import { AddressInput } from "@/components/ui/address-input";
 import { DeliveryTestMap } from "@/components/dashboard/delivery-test-map";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
-import { calculateHaversineDistance } from "@/lib/utils/geo";
+import { calculateDistanceFee, calculateHaversineDistance } from "@/lib/utils/geo";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import {
   convertDistanceTerms,
+  DISTANCE_TERMS_LIMITS,
   distanceInUnit,
   formatCurrency,
   formatDistanceUnit,
@@ -64,6 +65,8 @@ import { useFormatDistance } from "@/hooks/use-format-distance";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 const DELIVERY_MODES = ["optional", "required", "included"] as const;
+const { pricePerDistanceUnit: PRICE_LIMITS, maximumDistance: DISTANCE_LIMITS } =
+  DISTANCE_TERMS_LIMITS;
 
 const createDeliverySettingsSchema = (
   t: (key: string, params?: Record<string, string | number | Date>) => string,
@@ -77,15 +80,15 @@ const createDeliverySettingsSchema = (
     pricePerDistanceUnit: z
       .number()
       .min(0, t("minValue", { min: 0 }))
-      .max(100, t("maxValue", { max: 100 })),
+      .max(PRICE_LIMITS.max, t("maxValue", { max: PRICE_LIMITS.max })),
     minimumFee: z
       .number()
       .min(0, t("minValue", { min: 0 }))
       .max(1000, t("maxValue", { max: 1000 })),
     maximumDistance: z
       .number()
-      .min(1, t("minValue", { min: 1 }))
-      .max(500, t("maxValue", { max: 500 }))
+      .min(DISTANCE_LIMITS.min, t("minValue", { min: DISTANCE_LIMITS.min }))
+      .max(DISTANCE_LIMITS.max, t("maxValue", { max: DISTANCE_LIMITS.max }))
       .nullable(),
     freeDeliveryThreshold: z
       .number()
@@ -281,8 +284,13 @@ export const DeliverySettingsForm = ({
   const storeLatitude = store.latitude ? parseFloat(store.latitude) : null;
   const storeLongitude = store.longitude ? parseFloat(store.longitude) : null;
 
-  // Calculate simulated delivery fee (per leg)
+  // The fee of a leg, decided in the order the checkout decides it: the
+  // distance, the smallest order, free delivery, then the rate.
   const getSimulatedFee = () => {
+    if (maximumDistance !== null && simDistance > maximumDistance) {
+      return { fee: 0, isFree: false, reason: "tooFar" as const };
+    }
+
     if (
       mode === "optional" &&
       minimumOrderAmountForDelivery &&
@@ -296,14 +304,10 @@ export const DeliverySettingsForm = ({
       return { fee: 0, isFree: true, reason: "threshold" as const };
     }
 
-    // Check if distance exceeds maximum
-    if (maximumDistance && simDistance > maximumDistance) {
-      return { fee: 0, isFree: false, reason: "tooFar" as const };
-    }
-
-    // Calculate per-leg fee
-    const calculatedFee = simDistance * pricePerDistanceUnit;
-    const fee = Math.max(calculatedFee, minimumFee);
+    const fee = calculateDistanceFee(simDistance, {
+      ...toDistanceRate(distanceUnit, pricePerDistanceUnit),
+      minimumFee,
+    });
 
     return { fee, isFree: false, reason: "calculated" as const };
   };
@@ -468,7 +472,7 @@ export const DeliverySettingsForm = ({
           aria-labelledby={`${fieldId}-sim-distance`}
           value={[simDistance]}
           onValueChange={(value) => setSimDistance(Array.isArray(value) ? value[0] : value)}
-          min={1}
+          min={0}
           max={maximumDistance || 100}
           step={1}
           className="w-full"

@@ -216,6 +216,9 @@ const updateReservation = requirePermission("write")
           ...("bufferConflict" in result && result.bufferConflict
             ? { bufferConflict: result.bufferConflict }
             : {}),
+          ...("errorParams" in result && result.errorParams
+            ? { errorParams: result.errorParams }
+            : {}),
           ...("failedUnitIds" in result && result.failedUnitIds
             ? { failedUnitIds: result.failedUnitIds }
             : {}),
