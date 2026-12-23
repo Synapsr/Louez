@@ -6,10 +6,10 @@ import {
   ParticipantsSolidIcon,
   ReservationsSolidIcon,
 } from "@louez/ui/icons";
-import { formatCurrency } from "@louez/utils";
 import { DashboardStatCard } from "@/components/dashboard/shared/dashboard-stat-card";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 import type { MultiStoreMetrics } from "@/lib/dashboard/multi-store-metrics";
-import { formatCount } from "./format";
+import { formatCount, formatMultiStoreAmount } from "./format";
 
 interface AggregateStatsProps {
   metrics: MultiStoreMetrics;
@@ -25,12 +25,13 @@ interface AggregateStatsProps {
 
 export function AggregateStats({ metrics, translations, vsPreviousPeriod }: AggregateStatsProps) {
   const locale = useLocale();
+  const { intl: formatLocale } = useFormatLocale();
 
   return (
     <div className="grid gap-xl md:grid-cols-3">
       <DashboardStatCard
         title={translations.totalRevenue}
-        value={formatCurrency(metrics.totalRevenue)}
+        value={formatMultiStoreAmount(metrics.totalRevenue, metrics.currency, formatLocale)}
         trend={metrics.revenueGrowth}
         subtitle={vsPreviousPeriod}
         icon={ChartColumnSolidIcon}

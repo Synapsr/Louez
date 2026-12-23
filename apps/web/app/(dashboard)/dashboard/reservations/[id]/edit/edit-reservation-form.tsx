@@ -1086,7 +1086,7 @@ export function EditReservationForm({
     ) &&
     (delivery.outbound.method === "address" || delivery.inbound.method === "address")
       ? tForm("deliveryMinimumOverrideWarning", {
-          amount: formatCurrency(deliveryMinimumAmount, currency),
+          amount: formatCurrency(deliveryMinimumAmount, currency, formatLocale),
         })
       : null;
 
@@ -1184,10 +1184,10 @@ export function EditReservationForm({
         currency,
         pricedAt,
       );
-      map.set(product.id, formatCurrency(totalPrice, currency));
+      map.set(product.id, formatCurrency(totalPrice, currency, formatLocale));
     }
     return map;
-  }, [availableToAdd, currency, endDate, pricedAt, startDate, timezone]);
+  }, [availableToAdd, currency, endDate, formatLocale, pricedAt, startDate, timezone]);
 
   // What each line had before its savings, struck above its price as at
   // creation: the rate's saving the pricing gives, or, while the dates are

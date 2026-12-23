@@ -6,7 +6,9 @@ import { PenLine, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, InputPrice, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
-import { cn, formatCurrency } from "@louez/utils";
+import { cn } from "@louez/utils";
+
+import { useFormatMoney } from "@/hooks/use-format-money";
 
 import { AmountActionSlot } from "./new-reservation-summary-amount-row";
 import { NewReservationInlineEdit } from "./new-reservation-inline-edit";
@@ -32,6 +34,7 @@ export const NewReservationSummaryDepositRow = ({
   onDepositOverrideChange,
 }: NewReservationSummaryDepositRowProps) => {
   const t = useTranslations("dashboard.reservations.manualForm");
+  const formatMoney = useFormatMoney();
   const [isEditing, setIsEditing] = useState(false);
   // Escape unmounts the field: a blur fired on the way out must not apply the draft.
   const cancelledRef = useRef(false);
@@ -111,11 +114,11 @@ export const NewReservationSummaryDepositRow = ({
             />
           }
         >
-          {formatCurrency(effectiveDeposit)}
+          {formatMoney(effectiveDeposit)}
         </TooltipTrigger>
         <TooltipContent className="max-w-64">
           {depositOverride != null
-            ? t("priceOverride.depositModified", { amount: formatCurrency(deposit) })
+            ? t("priceOverride.depositModified", { amount: formatMoney(deposit) })
             : t("depositEdit")}
         </TooltipContent>
       </Tooltip>

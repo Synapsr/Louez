@@ -6,10 +6,12 @@ import { afterEach, test } from "node:test";
 import { NextIntlClientProvider } from "next-intl";
 
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
+import { StoreProvider } from "@/contexts/store-context";
 import { locales } from "@/i18n/config";
 import { mount, settle } from "@/lib/testing/dom";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
+import nlMessages from "@/messages/nl.json";
 
 import { NewReservationConfirmDrawer } from "./new-reservation-confirm-drawer";
 
@@ -91,4 +93,60 @@ test("every language has the quote's stock hint", () => {
     const hint = catalog.dashboard.reservations.manualForm.quoteStockHint;
     assert.ok(hint?.trim(), locale);
   }
+});
+
+test("the amounts read in the store's currency and the page's format locale", async () => {
+  const view = mount(
+    <PublicEnvProvider
+      config={publicEnvSchema.parse({
+        NEXT_PUBLIC_APP_URL: "https://app.example.com",
+        NEXT_PUBLIC_APP_DOMAIN: "example.com",
+      })}
+    >
+      <NextIntlClientProvider locale="nl" timeZone="America/New_York" messages={nlMessages}>
+        <StoreProvider
+          storeId="store_us"
+          currency="USD"
+          storeSlug="store-us"
+          storeName="Store US"
+          timezone="America/New_York"
+        >
+          <NewReservationConfirmDrawer
+            position="right"
+            open
+            onOpenChange={() => {}}
+            asQuote={false}
+            isSubmitting={false}
+            onConfirm={() => {}}
+            customer={undefined}
+            isNewCustomer={false}
+            startDate={undefined}
+            endDate={undefined}
+            durationLabel=""
+            timezone="America/New_York"
+            itemLines={[]}
+            outboundLeg={null}
+            returnLeg={null}
+            subtotal={1234.5}
+            tulipInsurance={{ state: "none" }}
+            deliveryFee={0}
+            discountAmount={0}
+            deposit={200}
+            total={1234.5}
+            taxDisplay={null}
+            willSendConfirmationEmail
+            periodWarnings={[]}
+            availabilityWarnings={[]}
+          />
+        </StoreProvider>
+      </NextIntlClientProvider>
+    </PublicEnvProvider>,
+  );
+  unmount = view.unmount;
+  await settle();
+  // Intl spaces made plain, to compare as read.
+  const text = (document.querySelector('[role="dialog"]')?.textContent ?? "").replace(/\s/g, " ");
+  assert.ok(text.includes("US$ 1.234,50"), text);
+  assert.ok(text.includes("US$ 200,00"), text);
+  assert.ok(!text.includes("€"), "no euro in a dollar store");
 });

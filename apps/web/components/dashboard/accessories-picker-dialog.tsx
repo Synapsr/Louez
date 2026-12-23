@@ -19,6 +19,7 @@ import { cn, formatCurrency } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
 import { SearchInput } from "@/components/ui/search-input";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 interface AccessoryOption {
   id: string;
@@ -56,6 +57,7 @@ export const AccessoriesPickerDialog = ({
   open,
   onOpenChange,
 }: AccessoriesPickerDialogProps) => {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.products.form");
   const tCommon = useTranslations("common");
   const [search, setSearch] = useState("");
@@ -143,7 +145,7 @@ export const AccessoriesPickerDialog = ({
                       </span>
 
                       <span className="text-muted-foreground shrink-0 text-end text-body-m tabular-nums">
-                        {formatCurrency(parseFloat(option.price), currency)}
+                        {formatCurrency(parseFloat(option.price), currency, formatLocale)}
                       </span>
 
                       <span

@@ -19,6 +19,7 @@ import { formatCurrency } from "@louez/utils";
 
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { useDurationFormat } from "./use-duration-format";
 import {
@@ -386,6 +387,7 @@ const InteractiveCurve = memo(function InteractiveCurve({
   disabled: boolean;
   height?: number;
 }) {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.products.form");
   const tChart = useTranslations("dashboard.products.form.pricingTiers.chart");
   const { short: shortWithWeeks } = useDurationFormat();
@@ -429,7 +431,7 @@ const InteractiveCurve = memo(function InteractiveCurve({
   const otherLabel = isProrated ? tChart("strictLine") : tChart("progressiveLine");
 
   const compactPrice = (value: number) =>
-    formatCurrency(value, currency).replace(/[.,]00(?!\d)/, "");
+    formatCurrency(value, currency, formatLocale).replace(/[.,]00(?!\d)/, "");
 
   // Round price steps reaching just past the highest price, so the top of the
   // chart is the curve, not an empty band (450 €, not 600 €, for 448 €).
@@ -596,10 +598,12 @@ const InteractiveCurve = memo(function InteractiveCurve({
             <span className="tabular-nums">
               <span className="font-medium">{short(pointed.durationMinutes)}</span>
               <span className="text-muted-foreground/85 mx-s">→</span>
-              <span className="font-heavy">{formatCurrency(pointed[activeKey], currency)}</span>
+              <span className="font-heavy">
+                {formatCurrency(pointed[activeKey], currency, formatLocale)}
+              </span>
             </span>
             <span className="text-muted-foreground tabular-nums">
-              · {otherLabel} {formatCurrency(pointed[shadowKey], currency)}
+              · {otherLabel} {formatCurrency(pointed[shadowKey], currency, formatLocale)}
             </span>
             {isMobile && tierAt(pointed) !== null && (
               <Button

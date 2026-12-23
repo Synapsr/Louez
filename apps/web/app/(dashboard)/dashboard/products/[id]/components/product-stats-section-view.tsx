@@ -16,6 +16,7 @@ import type { StockKind } from "@louez/types";
 import { DashboardStatCard } from "@/components/dashboard/shared/dashboard-stat-card";
 import { DashboardTrendBadge } from "@/components/dashboard/shared/dashboard-trend-badge";
 import { MonthSparkline } from "@/components/dashboard/home/month-sparkline";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import type {
   ProductFigureSeries,
@@ -54,6 +55,7 @@ export const ProductStatsSectionView = ({
   layout = "tiles",
   series,
 }: ProductStatsSectionProps) => {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.products.detail.stats");
 
   const upcomingCount =
@@ -95,7 +97,7 @@ export const ProductStatsSectionView = ({
       {
         key: "revenue",
         label: t("revenue"),
-        value: formatCurrency(revenueStats.allTimeRevenue, currency),
+        value: formatCurrency(revenueStats.allTimeRevenue, currency, formatLocale),
         detail: revenueTrend ? (
           <span className="inline-flex flex-wrap items-center gap-x-s gap-y-xs">
             <DashboardTrendBadge trend={revenueTrend.value} />
@@ -108,10 +110,10 @@ export const ProductStatsSectionView = ({
           <span
             role="img"
             aria-label={t("chartRevenue", {
-              amount: formatCurrency(revenueStats.last30DaysRevenue, currency),
+              amount: formatCurrency(revenueStats.last30DaysRevenue, currency, formatLocale),
             })}
             title={t("chartRevenue", {
-              amount: formatCurrency(revenueStats.last30DaysRevenue, currency),
+              amount: formatCurrency(revenueStats.last30DaysRevenue, currency, formatLocale),
             })}
             className="flex"
           >
@@ -211,7 +213,7 @@ export const ProductStatsSectionView = ({
     <div className="grid grid-cols-2 gap-l sm:gap-xl lg:grid-cols-4">
       <DashboardStatCard
         title={t("revenue")}
-        value={formatCurrency(revenueStats.allTimeRevenue, currency)}
+        value={formatCurrency(revenueStats.allTimeRevenue, currency, formatLocale)}
         icon={Euro}
         trend={revenueTrend?.value}
         subtitle={revenueTrend?.label}

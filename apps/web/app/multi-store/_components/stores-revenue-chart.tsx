@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { useLocale } from "next-intl";
 import { Tooltip } from "recharts";
 import type { TooltipContentProps } from "recharts";
 import type { NameType, ValueType, Payload } from "recharts/types/component/DefaultTooltipContent";
@@ -12,7 +11,9 @@ import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-se
 import { cn, formatCurrency } from "@louez/utils";
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 import type { StoreRevenueTrend } from "@/lib/dashboard/multi-store-metrics";
+import { sharedCurrencyOf } from "@/lib/dashboard/util.multi-store-currency";
 
 interface StoresRevenueChartProps {
   data: StoreRevenueTrend[];
@@ -68,6 +69,8 @@ function StoreLegendItem({
   currency,
   onToggle,
 }: StoreLegendItemProps) {
+  const { intl: formatLocale } = useFormatLocale();
+
   return (
     <button
       type="button"
@@ -94,7 +97,7 @@ function StoreLegendItem({
       <span className="flex min-w-0 flex-col items-start gap-xxs">
         <span className={cn("max-w-60 truncate", !isVisible && "line-through")}>{name}</span>
         <span className="text-muted-foreground text-body-s tabular-nums">
-          {formatCurrency(totalRevenue, currency)}
+          {formatCurrency(totalRevenue, currency, formatLocale)}
         </span>
       </span>
       {isVisible ? (
@@ -119,7 +122,7 @@ export function StoresRevenueChart({
   }, [storeNames, data]);
 
   const [visibleStores, setVisibleStores] = useState<Set<string>>(() => new Set(storesWithRevenue));
-  const locale = useLocale();
+  const { intl: formatLocale } = useFormatLocale();
 
   // Update visible stores when storesWithRevenue changes
   useEffect(() => {
@@ -129,19 +132,19 @@ export function StoresRevenueChart({
   const hasData = storesWithRevenue.length > 0;
   const currencyOf = (name: string) => storeCurrencies[name] ?? "EUR";
   // One axis unit and one total only when the stores shown share a currency.
-  const sharedCurrency = useMemo(() => {
-    const currencies = new Set(storesWithRevenue.map((name) => storeCurrencies[name] ?? "EUR"));
-    return currencies.size === 1 ? [...currencies][0] : null;
-  }, [storesWithRevenue, storeCurrencies]);
+  const sharedCurrency = useMemo(
+    () => sharedCurrencyOf(storesWithRevenue.map((name) => storeCurrencies[name] ?? "EUR")),
+    [storesWithRevenue, storeCurrencies],
+  );
   // Axis like Analyses: "14 k €" in French, compact, in the shared currency.
   const axisFormat = useMemo(
     () =>
-      new Intl.NumberFormat(locale, {
+      new Intl.NumberFormat(formatLocale, {
         ...(sharedCurrency ? { style: "currency" as const, currency: sharedCurrency } : {}),
         notation: "compact",
         maximumFractionDigits: 2,
       }),
-    [locale, sharedCurrency],
+    [formatLocale, sharedCurrency],
   );
 
   const visibleStoreNames = useMemo(
@@ -286,7 +289,7 @@ export function StoresRevenueChart({
                             <span className="text-muted-foreground">{name}</span>
                           </span>
                           <span className="font-medium tabular-nums">
-                            {formatCurrency(entry.value as number, currencyOf(name))}
+                            {formatCurrency(entry.value as number, currencyOf(name), formatLocale)}
                           </span>
                         </div>
                       );
@@ -297,7 +300,7 @@ export function StoresRevenueChart({
                         <div className="flex items-center justify-between gap-xl text-body-m font-medium">
                           <span>Total</span>
                           <span className="tabular-nums">
-                            {formatCurrency(total, sharedCurrency)}
+                            {formatCurrency(total, sharedCurrency, formatLocale)}
                           </span>
                         </div>
                       </>

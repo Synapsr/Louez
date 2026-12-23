@@ -27,10 +27,11 @@ import {
   RadioCardTitle,
 } from "@louez/ui/components/radio-card";
 import { TriangleAlertIcon } from "@louez/ui/icons";
-import { cn } from "@louez/utils";
+import { cn, formatCurrency } from "@louez/utils";
 
 import { InfoCallout } from "@/components/dashboard/info-callout";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 import { apiErrorCode, apiErrorKey } from "@/lib/orpc/errors";
 import { smsMutations } from "@/lib/queries/sms.queries";
 import { ULTRA_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
@@ -54,17 +55,13 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const locale = useLocale();
+  const { intl: formatLocale } = useFormatLocale();
   const [selectedPackage, setSelectedPackage] = useState<number>(100);
   const checkout = useMutation(smsMutations.createTopupCheckout());
   const loading = checkout.isPending;
   const [showUpsell, setShowUpsell] = useState(true);
 
-  const priceEuros = priceCents / 100;
   const showUltraSmsUpsell = planSlug === "pro" || planSlug === "pay_as_you_go";
-  const planLabel =
-    planSlug === "pay_as_you_go"
-      ? "Pay as you go"
-      : planSlug.charAt(0).toUpperCase() + planSlug.slice(1);
 
   const errorText = (failure: Error) => {
     if (apiErrorCode(failure) === "SMS_TOPUP_NOT_AVAILABLE") return t("errors.notEligible");
@@ -83,21 +80,16 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
       },
     );
 
-  const formatPrice = (cents: number) => {
-    return (cents / 100).toFixed(2).replace(".", ",") + "€";
-  };
+  // Top-ups are sold in euros (the Stripe checkout charges EUR), shown in
+  // the page's format locale: "0,07 €" in French, "€0.07" in English.
+  const formatPrice = (cents: number) => formatCurrency(cents / 100, "EUR", formatLocale);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
         <DialogHeader sky="ambre" layout="hero" heroKey={<BillingFillIcon />}>
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>
-            {t("description", {
-              price: priceEuros.toFixed(2).replace(".", ","),
-              plan: planLabel,
-            })}
-          </DialogDescription>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>

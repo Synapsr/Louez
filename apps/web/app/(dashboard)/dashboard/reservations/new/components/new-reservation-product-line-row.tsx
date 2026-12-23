@@ -18,7 +18,9 @@ import {
   TooltipTrigger,
 } from "@louez/ui";
 import { InputQuantity } from "@louez/ui/components/input-quantity";
-import { cn, formatCurrency } from "@louez/utils";
+import { cn } from "@louez/utils";
+
+import { useFormatMoney } from "@/hooks/use-format-money";
 
 import type { ProductPricingDetails, SelectedProduct } from "../types";
 import type { AxisValueOption } from "../utils/variant-lines";
@@ -173,6 +175,7 @@ export const NewReservationProductLineRow = ({
   const tCommon = useTranslations("common");
   const tCart = useTranslations("storefront.cart");
   const tEdit = useTranslations("dashboard.reservations.edit");
+  const formatMoney = useFormatMoney();
 
   const lineName = [productName, ...axes.map((axis) => line.selectedAttributes?.[axis.key])]
     .filter(Boolean)
@@ -265,19 +268,17 @@ export const NewReservationProductLineRow = ({
               it to the product's header. */}
           {showPrice && (
             <PriceStack
-              price={formatCurrency(pricing.lineSubtotal)}
+              price={formatMoney(pricing.lineSubtotal)}
               percent={
                 reference && reference.original > pricing.lineSubtotal ? reference.percent : null
               }
               original={
                 reference
                   ? reference.original > pricing.lineSubtotal
-                    ? formatCurrency(reference.original)
+                    ? formatMoney(reference.original)
                     : null
                   : pricing.hasPriceOverride
-                    ? formatCurrency(
-                        pricing.calculatedPrice * line.quantity * pricing.productDuration,
-                      )
+                    ? formatMoney(pricing.calculatedPrice * line.quantity * pricing.productDuration)
                     : null
               }
               raised={pricing.hasPriceOverride && pricing.effectivePrice > pricing.calculatedPrice}

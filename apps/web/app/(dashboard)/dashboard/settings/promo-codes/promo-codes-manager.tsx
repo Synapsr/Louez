@@ -40,6 +40,7 @@ import { SettingsSection } from "@/components/dashboard/settings-section";
 import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { apiErrorText } from "@/lib/orpc/errors";
 import { promoCodesMutations } from "@/lib/queries/promo-codes.queries";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { PromoCodeFormDialog } from "./promo-code-form";
 
@@ -140,6 +141,7 @@ function PromoCodeUsage({ used, max, label }: { used: number; max: number | null
 }
 
 export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCodesManagerProps) {
+  const { intl: formatLocale } = useFormatLocale();
   const router = useRouter();
   const t = useTranslations("dashboard.settings.promoCodes");
   const tCommon = useTranslations("common");
@@ -206,7 +208,7 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
 
   const formatValue = (code: PromoCode) => {
     if (code.type === "percentage") return `${parseFloat(code.value)}%`;
-    return formatCurrency(parseFloat(code.value), currency);
+    return formatCurrency(parseFloat(code.value), currency, formatLocale);
   };
 
   // Validity in words, in the viewer's date format; "Always" when open-ended.
@@ -295,7 +297,9 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
                       <span className="text-body-m font-heavy">-{formatValue(code)}</span>
                       {minimum > 0 && (
                         <p className="text-muted-foreground text-body-s">
-                          {t("fromAmount", { amount: formatCurrency(minimum, currency) })}
+                          {t("fromAmount", {
+                            amount: formatCurrency(minimum, currency, formatLocale),
+                          })}
                         </p>
                       )}
                     </TableCell>

@@ -6,9 +6,10 @@ import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, InputPrice, ToggleGroup, ToggleGroupItem } from "@louez/ui";
-import { formatCurrency, formatPercent } from "@louez/utils";
+import { formatPercent } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
+import { useFormatMoney } from "@/hooks/use-format-money";
 
 import { AmountActionSlot } from "./new-reservation-summary-amount-row";
 import { NewReservationInlineEdit } from "./new-reservation-inline-edit";
@@ -37,6 +38,7 @@ export const NewReservationSummaryDiscountRow = ({
 }: NewReservationSummaryDiscountRowProps) => {
   const t = useTranslations("dashboard.reservations.manualForm");
   const { intl: formatLocale } = useFormatLocale();
+  const formatMoney = useFormatMoney();
   const [isEditing, setIsEditing] = useState(false);
   // The unit chosen while editing; applied with the amount, dropped by Escape.
   const [draftMode, setDraftMode] = useState(discount.mode);
@@ -134,7 +136,7 @@ export const NewReservationSummaryDiscountRow = ({
           aria-label={t("globalDiscount.edit")}
           className="corner-s tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11"
         >
-          -{formatCurrency(discountAmount)}
+          -{formatMoney(discountAmount)}
         </button>
         <AmountActionSlot>
           <Button
@@ -153,8 +155,8 @@ export const NewReservationSummaryDiscountRow = ({
       {isCapped && (
         <p className="text-muted-foreground text-body-s">
           {t("globalDiscount.capped", {
-            amount: formatCurrency(discount.value),
-            base: formatCurrency(discountBase),
+            amount: formatMoney(discount.value),
+            base: formatMoney(discountBase),
           })}
         </p>
       )}

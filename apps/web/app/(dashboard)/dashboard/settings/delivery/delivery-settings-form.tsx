@@ -45,6 +45,7 @@ import { useAppForm } from "@/hooks/form/form";
 import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import { getFieldError } from "@/hooks/form/form-context";
 import { RootError } from "@/components/form/root-error";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 const DELIVERY_MODES = ["optional", "required", "included"] as const;
 
@@ -119,6 +120,7 @@ export const DeliverySettingsForm = ({
   readOnly = false,
   addressTestingEnabled = true,
 }: DeliverySettingsFormProps) => {
+  const { intl: formatLocale } = useFormatLocale();
   const router = useRouter();
   const updateDelivery = useMutation(orpc.dashboard.settings.updateDelivery.mutationOptions());
   const createLocation = useMutation(orpc.dashboard.settings.createLocation.mutationOptions());
@@ -388,7 +390,7 @@ export const DeliverySettingsForm = ({
           <p className="text-success text-body-xl font-heavy">{t("simulator.free")}</p>
         ) : (
           <p className="text-display-xxs font-heavy tabular-nums">
-            {formatCurrency(simResult.fee, currency)}
+            {formatCurrency(simResult.fee, currency, formatLocale)}
           </p>
         )}
         <p className="text-muted-foreground text-body-s tabular-nums">
@@ -396,13 +398,13 @@ export const DeliverySettingsForm = ({
             ? t("simulator.tooFar", { max: maximumDistance })
             : simResult.reason === "minimumOrder" && minimumOrderAmountForDelivery
               ? t("simulator.minimumOrderNotMet", {
-                  amount: formatCurrency(minimumOrderAmountForDelivery, currency),
+                  amount: formatCurrency(minimumOrderAmountForDelivery, currency, formatLocale),
                 })
               : simResult.reason === "threshold"
                 ? t("simulator.freeDeliveryApplied")
                 : simResult.fee === minimumFee
                   ? t("simulator.minimumApplied")
-                  : `${simDistance} km × ${formatCurrency(pricePerKm, currency)}/km`}
+                  : `${simDistance} km × ${formatCurrency(pricePerKm, currency, formatLocale)}/km`}
         </p>
       </div>
 
@@ -433,7 +435,7 @@ export const DeliverySettingsForm = ({
               {t("simulator.orderTotal")}
             </Label>
             <span className="text-body-s font-medium tabular-nums">
-              {formatCurrency(simOrderTotal, currency)}
+              {formatCurrency(simOrderTotal, currency, formatLocale)}
             </span>
           </div>
           <Slider
@@ -454,14 +456,14 @@ export const DeliverySettingsForm = ({
             {minimumOrderAmountForDelivery && mode === "optional" && (
               <Badge variant="secondary">
                 {t("simulator.availableAbove", {
-                  amount: formatCurrency(minimumOrderAmountForDelivery, currency),
+                  amount: formatCurrency(minimumOrderAmountForDelivery, currency, formatLocale),
                 })}
               </Badge>
             )}
             {freeDeliveryThreshold && (
               <Badge variant="secondary">
                 {t("simulator.freeAbove", {
-                  amount: formatCurrency(freeDeliveryThreshold, currency),
+                  amount: formatCurrency(freeDeliveryThreshold, currency, formatLocale),
                 })}
               </Badge>
             )}
