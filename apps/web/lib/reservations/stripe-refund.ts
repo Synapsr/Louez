@@ -9,6 +9,7 @@ import {
   effectRetryDelayMs,
   enqueueEffects,
 } from "@louez/api/platform/effects";
+import { readDepositBalance } from "@louez/api/services/deposit-returns";
 import {
   type Database,
   type DatabaseOnConnection,
@@ -526,6 +527,7 @@ export async function checkStripeRefund(
     chargeId: checked.chargeId,
     // Several rows of one charge: the charge's own capture is what was paid.
     grossMinor: chargePaymentIds.length > 1 ? null : payment.grossMinor,
+    refundType: refundTypeOf(payment.type),
     charge,
     openMinor: operations
       .filter((operation) => isOpenRefundStatus(operation.status))
@@ -706,6 +708,7 @@ export async function previewStripeRefund(
       reservationId: payment.reservationId,
       chargeId: checked.chargeId,
       grossMinor: chargePaymentIds.length > 1 ? null : payment.grossMinor,
+      refundType: refundTypeOf(payment.type),
       charge,
       openMinor: operations
         .filter((operation) => isOpenRefundStatus(operation.status))
@@ -719,6 +722,25 @@ export async function previewStripeRefund(
   };
 }
 
+/**
+ * What is left of the reservation's deposit to give back (`readDepositBalance`), in the
+ * charge's minor units. Null when the charge is in another currency than the
+ * reservation's: the deposit's balance does not count it.
+ */
+async function depositLeftMinor(
+  tx: Database | Transaction,
+  input: { readonly reservationId: string; readonly currency: string },
+): Promise<number | null> {
+  const currency = input.currency.toUpperCase();
+  const [reservation] = await tx
+    .select({ currency: reservations.currency })
+    .from(reservations)
+    .where(eq(reservations.id, input.reservationId));
+  if (reservation?.currency && reservation.currency.toUpperCase() !== currency) return null;
+  const { returnable } = await readDepositBalance(tx, { id: input.reservationId, currency });
+  return currencyMinorDigits(currency) === 0 ? Math.floor(returnable / 100) : returnable;
+}
+
 /** What a payment can still give back, and the figures it comes from (minor units). */
 async function refundCeiling(
   tx: Database | Transaction,
@@ -728,6 +750,7 @@ async function refundCeiling(
     readonly reservationId: string;
     readonly chargeId: string;
     readonly grossMinor: number | null;
+    readonly refundType: "rental" | "deposit_return";
     readonly charge: RefundCharge;
     readonly openMinor: number;
   },
@@ -787,13 +810,28 @@ async function refundCeiling(
   const paidMinor = input.grossMinor ?? charge.amountCapturedMinor;
   const stripeLeft = charge.amountCapturedMinor - charge.amountRefundedMinor;
   const louezLeft = paidMinor - recordedStripeMinor;
-  const refundableMinor = Math.max(
+  const ofChargeMinor = Math.max(
     0,
     Math.min(stripeLeft, louezLeft) - manualMinor - input.openMinor,
   );
+  // A deposit given back by hand names no payment: the charge's rows do not show it,
+  // the reservation's deposit does.
+  const depositLeft =
+    input.refundType === "deposit_return"
+      ? await depositLeftMinor(tx, {
+          reservationId: input.reservationId,
+          currency: charge.currency,
+        })
+      : null;
+  const refundableMinor =
+    depositLeft === null ? ofChargeMinor : Math.min(ofChargeMinor, depositLeft);
   return {
     paidMinor,
-    refundedMinor: Math.max(charge.amountRefundedMinor, recordedStripeMinor) + manualMinor,
+    // What the deposit gave back by hand, as far as it lowers this charge's ceiling.
+    refundedMinor:
+      Math.max(charge.amountRefundedMinor, recordedStripeMinor) +
+      manualMinor +
+      (ofChargeMinor - refundableMinor),
     inFlightMinor: input.openMinor,
     refundableMinor,
     rows: rows.map((row) => ({

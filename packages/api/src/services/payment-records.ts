@@ -34,6 +34,7 @@ import {
   type ConfirmationRefusal,
 } from "../platform/confirmation";
 import { enqueueEffects } from "../platform/effects";
+import { readDepositBalance } from "./deposit-returns";
 import { enqueueRentalSessionsExpiry } from "./rental-sessions";
 import type {
   PaymentRecordsPort,
@@ -49,7 +50,6 @@ import {
 } from "./approval-presentations";
 import {
   currencyMinorOf,
-  depositBalance,
   depositReturnAmount,
   fromHundredths,
   hundredthsOf,
@@ -350,10 +350,11 @@ function returnTextRefusal(input: RecordDepositReturnInput): Error | null {
 
 /**
  * Records a deposit the store already gave back. Refused above the deposit
- * still held (`depositBalance`: received by hand or captured from a card
- * hold, less what was given back), read under the lock: the balance the
- * preview binds is the one the refusal checks. Its amount has at most the
- * decimals of the reservation's currency, as a payment recorded.
+ * still held (`readDepositBalance`: received by hand or captured from a card
+ * hold, less what was given back or asked back through Stripe), read under
+ * the lock: the balance the preview binds is the one the refusal checks. Its
+ * amount has at most the decimals of the reservation's currency, as a
+ * payment recorded.
  */
 export async function recordDepositReturn(
   caller: PaymentRecordsCaller,
@@ -376,24 +377,9 @@ export async function recordDepositReturn(
       amount: input.amount,
     });
     const { currency } = facts;
-    const rows = await tx
-      .select({
-        id: payments.id,
-        type: payments.type,
-        status: payments.status,
-        amount: payments.amount,
-        method: payments.method,
-        currency: payments.currency,
-        refundOfPaymentId: payments.refundOfPaymentId,
-        stripeRefundId: payments.stripeRefundId,
-        stripePaymentIntentId: payments.stripePaymentIntentId,
-        stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
-      })
-      .from(payments)
-      .where(eq(payments.reservationId, reservation.id));
     // The deposit still held, in hundredths of the reservation's currency, exact: never a
     // float that leaves €0.20 above €0.30 less €0.10.
-    const balance = depositBalance(rows, currency);
+    const balance = await readDepositBalance(tx, { id: reservation.id, currency });
     const returnable = fromHundredths(balance.returnable);
     const verdict = depositReturnAmount(input.amount, currency, balance.returnable);
     if (!verdict.ok) {
