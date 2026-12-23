@@ -250,7 +250,7 @@ export interface RecordedPaymentDraft {
   storeId: string;
   /** The store's settings as the call read them: its currency and its tax settings. */
   storeSettings: Pick<StoreSettings, "currency" | "tax"> | null;
-  type: "rental" | "deposit" | "deposit_return" | "damage" | "adjustment";
+  type: "rental" | "deposit" | "deposit_return" | "damage" | "adjustment" | "late_fee";
   /** As stored, `decimal(10,2)`. */
   amount: string;
 }
@@ -278,6 +278,8 @@ export interface RecordedPayment {
   origin: "manual" | "deposit";
   paidAt: Date;
   notes: string | null;
+  /** A late fee kept from the deposit: the deposit payment it is kept from. */
+  retainedFromPaymentId?: string | null;
   /** The billing facts `facts` computed for it, under the same lock: the row takes them as they are. */
   facts: RecordedPaymentFacts;
 }
@@ -881,6 +883,7 @@ export type ApiEvent =
   | { type: "reservation.archiveChanged"; store: ApiEventStore; reservationId: string }
   /** Part of a reservation's items came back, or such a return was undone: its pages are revalidated. */
   | { type: "reservation.returnsChanged"; store: ApiEventStore; reservationId: string }
+  | { type: "reservation.lateFeeChanged"; store: ApiEventStore; reservationId: string }
   /** Marked prepared, or the mark cleared by the team: its page and the home's departures. */
   | { type: "reservation.preparationChanged"; store: ApiEventStore; reservationId: string }
   /** A reservation the store created (`reservations.create`): its pages, and the analytics event. */

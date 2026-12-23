@@ -5,12 +5,20 @@ import type { Transaction } from "./index";
 import { payments } from "./schema";
 
 /**
- * Whether Louez knows what became of a rental row's Checkout Session. A session is
+ * What a reservation's Checkout Session pays, the type its row is written with:
+ * the rental, or the late fees the store asked for by a link. Each is owed apart
+ * and has at most one open session.
+ */
+export const SESSION_PAYMENT_TYPES = ["rental", "late_fee"] as const;
+export type SessionPaymentType = (typeof SESSION_PAYMENT_TYPES)[number];
+
+/**
+ * Whether Louez knows what became of a row's Checkout Session. A session is
  * settled when its row was paid (`completed`, or `refunded` since) or when Louez
  * learnt from Stripe that it can no longer be paid (`payments.session_settled_at`).
- * An unsettled session is a rental row with a session id, `pending` or `cancelled`
- * (a resume cancels the rows it replaces before it expires their sessions), whose
- * mark is null: Stripe may still take its payment. Every reader of that question
+ * An unsettled session is a row of a type above with a session id, `pending` or
+ * `cancelled` (a resume cancels the rows it replaces before it expires their
+ * sessions), whose mark is null: Stripe may still take its payment. Every reader of that question
  * uses this definition: the resumed payment, the abandoned checkout's cancellation
  * and the pass over abandoned checkouts.
  */
@@ -56,7 +64,7 @@ export function isCheckoutSessionRow(row: {
 /** The unsettled sessions among the rows of `table` (`payments` or an alias of it). */
 export function unsettledCheckoutSessionIn(table: PaymentSessionColumns): SQL {
   return and(
-    eq(table.type, "rental"),
+    inArray(table.type, [...SESSION_PAYMENT_TYPES]),
     isNotNull(table.stripeCheckoutSessionId),
     inArray(table.status, [...UNSETTLED_SESSION_STATUSES]),
     isNull(table.sessionSettledAt),
@@ -74,7 +82,7 @@ export function isUnsettledCheckoutSession(row: {
   readonly sessionSettledAt: Date | null;
 }): boolean {
   return (
-    row.type === "rental" &&
+    (SESSION_PAYMENT_TYPES as readonly string[]).includes(row.type) &&
     row.stripeCheckoutSessionId !== null &&
     (UNSETTLED_SESSION_STATUSES as readonly string[]).includes(row.status) &&
     row.sessionSettledAt === null

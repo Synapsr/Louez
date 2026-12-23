@@ -293,6 +293,23 @@ export const capabilities = [
     plan: { lot: "2a" },
     migrated: true,
   },
+  // --- Reservations: late fees ---------------------------------------------
+  {
+    id: "reservations.updateLateFee",
+    sources: [procedure("reservations", "updateLateFee")],
+    kind: "write",
+    sensitive: "money",
+    plan: { lot: "2b" },
+    migrated: true,
+  },
+  {
+    // What a return being filled in would charge now: the return dialogs only.
+    id: "reservations.previewLateFee",
+    sources: [procedure("reservations", "previewLateFee")],
+    kind: "read",
+    plan: { lot: "2b" },
+    actors: ["session"],
+  },
   // --- Reservations: partial returns --------------------------------------
   {
     id: "reservations.recordReturn",

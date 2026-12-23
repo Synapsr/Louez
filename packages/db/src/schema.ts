@@ -39,6 +39,7 @@ import type {
   InvoiceLineSnapshot,
   InvoiceSellerSnapshot,
   InvoiceVatBreakdownSnapshot,
+  LateFeeRule,
   NotificationSettings,
   PricingBreakdown,
   ProductImageHistory,
@@ -2228,6 +2229,9 @@ export const reservations = mysqlTable(
     // stock keeps the dates above. Decided at creation, from the store's rule
     // or the merchant's choice; only the merchant's edit changes it.
     pickupDayUnbilled: boolean("pickup_day_unbilled").default(false).notNull(),
+    // The store's late fee rule when the reservation was created. Null: a late
+    // return costs nothing (every reservation older than the column).
+    lateFeeRule: json("late_fee_rule").$type<LateFeeRule>(),
 
     // Amounts
     subtotalAmount: decimal("subtotal_amount", {
@@ -2533,6 +2537,7 @@ export const paymentType = mysqlEnum("payment_type", [
   "deposit_return",
   "damage",
   "adjustment", // Price adjustment (positive or negative)
+  "late_fee", // Money received for a late return (reservation_late_fees holds what is owed)
 ]);
 
 export const paymentMethod = mysqlEnum("payment_method", [
@@ -2575,6 +2580,9 @@ export const payments = mysqlTable(
     }),
     stripeRefundId: varchar("stripe_refund_id", { length: 255 }),
     refundOfPaymentId: varchar("refund_of_payment_id", { length: 21 }),
+    // On a late_fee row paid out of the deposit: the deposit, or the capture of a
+    // card hold, it is kept from. No new money came in. Null on every other row.
+    retainedFromPaymentId: varchar("retained_from_payment_id", { length: 21 }),
     stripePaymentMethodId: varchar("stripe_payment_method_id", { length: 255 }),
 
     // Billing facts (billing contract Q3, Q5, Q7, Q36). Written when the payment is
@@ -2940,6 +2948,9 @@ export const activityType = mysqlEnum("activity_type", [
   "prepared", // Marked ready for pickup by the team
   "preparation_cleared", // No longer marked prepared: unmarked, or reset by a change (metadata.reason)
   "inspection_reopened", // A completed or signed inspection reopened to correct (metadata.unkeptVersion)
+  "late_fee_applied", // A late return charged its fees, as computed or as the store typed them
+  "late_fee_adjusted", // The store changed them after the return
+  "late_fee_waived", // The store cancelled them, at the return or after it (metadata.reason)
 ]);
 
 export const reservationActivity = mysqlTable(
@@ -3527,7 +3538,7 @@ export const paymentRequests = mysqlTable(
     amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
     currency: varchar("currency", { length: 3 }).notNull().default("EUR"),
     description: varchar("description", { length: 255 }).notNull(),
-    type: mysqlEnum("type", ["rental", "custom"]).notNull(),
+    type: mysqlEnum("type", ["rental", "custom", "late_fee"]).notNull(),
     status: mysqlEnum("status", ["pending", "completed", "cancelled"]).notNull().default("pending"),
     expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
     completedAt: timestamp("completed_at", { mode: "date" }),
@@ -4217,6 +4228,66 @@ export const reservationItemReturnUnitsRelations = relations(
 );
 
 // ============================================================================
+// Reservation Late Fees (what a late return costs)
+// ============================================================================
+
+/**
+ * What the late returns of a reservation cost its customer, apart from its
+ * total: a late fee is owed on its own and never changes `total_amount`. One
+ * row per late line of a return when the rental's own prices are charged, one
+ * row for the whole return when an amount per day is. Money received for them
+ * is a `payments` row of type `late_fee`.
+ *
+ * What is owed is the sum of `amount` over the rows without `cancelled_at`.
+ */
+export const reservationLateFees = mysqlTable(
+  "reservation_late_fees",
+  {
+    id: id(),
+    storeId: varchar("store_id", { length: 21 }).notNull(),
+    reservationId: varchar("reservation_id", { length: 21 }).notNull(),
+    // The partial return it comes from; null for the return of everything left.
+    returnId: varchar("return_id", { length: 21 }),
+    // The line back late, how many of it, and its tax rate. The line and the
+    // quantity are null with an amount per day; the rate is null outside tax.
+    reservationItemId: varchar("reservation_item_id", { length: 21 }),
+    quantity: int("quantity"),
+    taxRate: decimal("tax_rate", { precision: 5, scale: 2 }),
+    // When it was due and when it came back, as the fee was computed.
+    dueAt: timestamp("due_at", { mode: "date" }).notNull(),
+    returnedAt: timestamp("returned_at", { mode: "date" }).notNull(),
+    // What the reservation's rule gave, tax included. Never changed.
+    computedAmount: decimal("computed_amount", { precision: 10, scale: 2 }).notNull(),
+    // What is owed, tax included: as computed, as the store typed it, or 0 once waived.
+    amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+    // The store cancelled the fee, and why.
+    waivedAt: timestamp("waived_at", { mode: "date" }),
+    waiveReason: varchar("waive_reason", { length: 255 }),
+    // The return itself was undone: the row counts for nothing any more.
+    cancelledAt: timestamp("cancelled_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    storeIdx: index("reservation_late_fees_store_idx").on(table.storeId),
+    returnIdx: index("reservation_late_fees_return_idx").on(table.returnId),
+    // Its index serves the reads by reservation.
+    reservationFk: foreignKey({
+      name: "rlf_reservation_fk",
+      columns: [table.reservationId],
+      foreignColumns: [reservations.id],
+    }).onDelete("cascade"),
+  }),
+);
+
+export const reservationLateFeesRelations = relations(reservationLateFees, ({ one }) => ({
+  reservation: one(reservations, {
+    fields: [reservationLateFees.reservationId],
+    references: [reservations.id],
+  }),
+}));
+
+// ============================================================================
 // Reservation Item Details (item-scope custom field values, per rented unit)
 // ============================================================================
 
@@ -4384,6 +4455,7 @@ export const reservationsRelations = relations(reservations, ({ one, many }) => 
   calendarEvents: many(reservationCalendarEvents),
   invoices: many(invoices),
   itemDetails: many(reservationItemDetails),
+  lateFees: many(reservationLateFees),
 }));
 
 export const marketplaceBookingAttemptsRelations = relations(

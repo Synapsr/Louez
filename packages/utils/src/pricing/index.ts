@@ -59,6 +59,7 @@ export {
 
 // The store's calendar: the time zone its days are read in, and its days as counts
 export {
+  startedDaysBetween,
   storeDayFrom,
   storeDayKey,
   storeDayOf,

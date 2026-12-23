@@ -22,6 +22,7 @@ import {
   RENTAL_PAYMENT_STATUS_SHOWN_IN,
   ZERO_DECIMAL_CURRENCIES,
   distanceInUnit,
+  getLateFeeBalance,
   getRentalPaid,
   getRentalPaymentStatus,
   hasReservationInsuranceCoverage,
@@ -89,6 +90,7 @@ import { depositReturnFollowUp, type DepositReturnDeadline } from "./deposit-ret
 import { readArchiveBlockers } from "./reservation-archive";
 import { readMissingInspection } from "./reservation-inspection";
 import { preparationToken } from "./reservation-preparation";
+import { readLateFee } from "./late-fee-records";
 import { RETURNS_READ, toReservationReturn } from "./returned-stock";
 import {
   listReservationOnlineRefunds,
@@ -192,6 +194,18 @@ const STATUS_CHANGE_KEYS = [
   "validationWarningsCount",
 ] as const;
 
+const LATE_FEE_KEYS = [
+  "actor",
+  "amount",
+  "computed",
+  "previous",
+  "currency",
+  "dueAt",
+  "returnedAt",
+  "lateMinutes",
+  "reason",
+] as const;
+
 /**
  * The activity details a caller who may read reservations but not payments
  * sees, by activity type. Any other key may name a payment (a Stripe
@@ -229,6 +243,10 @@ const PAYMENT_FREE_ACTIVITY_KEYS: Readonly<Record<string, readonly string[]>> = 
   restored: ["actor", "status"],
   prepared: ["actor"],
   preparation_cleared: ["actor", "reason"],
+  // What is owed, as the totals: never what was paid.
+  late_fee_applied: LATE_FEE_KEYS,
+  late_fee_adjusted: LATE_FEE_KEYS,
+  late_fee_waived: LATE_FEE_KEYS,
 };
 
 /** An activity entry's details, cut down to the keys its type shows without payments read. */
@@ -623,6 +641,8 @@ export async function listReservations(reader: ReservationReader, input: ListRes
                 },
               },
             },
+            // Read for what is owed for them; not part of the list item.
+            lateFees: { columns: { amount: true, cancelledAt: true } },
             payments: {
               columns: {
                 id: true,
@@ -634,6 +654,7 @@ export async function listReservations(reader: ReservationReader, input: ListRes
                 status: true,
                 releaseOwedAt: true,
                 refundOfPaymentId: true,
+                retainedFromPaymentId: true,
                 stripeRefundId: true,
                 stripePaymentIntentId: true,
                 stripeCheckoutSessionId: true,
@@ -645,7 +666,12 @@ export async function listReservations(reader: ReservationReader, input: ListRes
   const items: ReservationListItem[] = page.flatMap(({ id }) => {
     const found = byId.get(id);
     if (!found) return [];
-    const { currency: frozenCurrency, pricingTimezone: _pricingTimezone, ...row } = found;
+    const {
+      currency: frozenCurrency,
+      pricingTimezone: _pricingTimezone,
+      lateFees,
+      ...row
+    } = found;
     const currency = frozenCurrency ?? reader.currency;
     const rentalPaid = rentalPaidOf(row.payments, currency);
     return [
@@ -655,6 +681,9 @@ export async function listReservations(reader: ReservationReader, input: ListRes
         billedPeriod: reservationBilledPeriod(found, reader.timezone),
         rentalPaid,
         paymentStatus: getRentalPaymentStatus(row, Number(rentalPaid), currency),
+        lateFeeDue: reader.payments
+          ? getLateFeeBalance({ ...row, lateFees }, currency).due.toFixed(2)
+          : null,
         currency,
         payments: reader.payments
           ? row.payments.map(({ currency: _currency, ...payment }) => payment)
@@ -859,6 +888,7 @@ export async function getReservation(
           paidAt: true,
           createdAt: true,
           refundOfPaymentId: true,
+          retainedFromPaymentId: true,
           capturedAmount: true,
           authorizationExpiresAt: true,
           releaseOwedAt: true,
@@ -869,6 +899,7 @@ export async function getReservation(
           sessionSettledAt: true,
         },
       },
+      lateFees: { columns: { amount: true, cancelledAt: true } },
       // The documents as generated: a signed version is in `signedDocuments`.
       documents: {
         columns: { id: true, type: true, number: true, fileName: true, generatedAt: true },
@@ -901,6 +932,7 @@ export async function getReservation(
     missingInspection,
     contractState,
     signedDocuments,
+    lateFee,
   ] = await Promise.all([
     hasReservationInsuranceCoverage(row) && productIds.length > 0
       ? executor
@@ -933,11 +965,12 @@ export async function getReservation(
         depositStatus: row.depositStatus,
         depositAuthorizationExpiresAt: row.depositAuthorizationExpiresAt,
       },
-      { payments: row.payments, activity: row.activity },
+      { payments: row.payments, lateFees: row.lateFees, activity: row.activity },
     ),
     readNextMissingInspection(executor, reader.storeId, row),
     readContractState(row.id, executor),
     listSignedDocuments(row.id, executor),
+    row.lateFeeRule ? readLateFee(executor, reader, row.id) : null,
   ]);
   if (!contractState) throw reservationErrors.notFound(id);
 
@@ -945,6 +978,8 @@ export async function getReservation(
     preparedByUser,
     detailsRevision: _detailsRevision,
     deliveryDistanceUnit: _deliveryDistanceUnit,
+    lateFeeRule: _lateFeeRule,
+    lateFees: _lateFees,
     ...stored
   } = row;
 
@@ -972,6 +1007,7 @@ export async function getReservation(
     refunds,
     disputes,
     depositReturn,
+    lateFee,
     billedPeriod: reservationBilledPeriod(row, reader.timezone),
     rentalPaid: rentalPaidOf(row.payments, currency),
     currency,

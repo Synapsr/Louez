@@ -324,6 +324,7 @@ describe("MCP directory conformance", () => {
       reservations_update_notes: "overwrite",
       reservations_record_return: "additive/customer",
       reservations_cancel_return: "overwrite",
+      reservations_update_late_fee: "overwrite",
       reservations_list_returns: "read",
       settings_get_customer_notifications: "read",
       settings_update_customer_notification: "overwrite",

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { PRODUCT_UNIT_DOWNTIME_REASONS } from "./product-units";
+import { lateFeeChargeSchema, lateFeeRequestInput } from "./late-fees";
 import { resourceLinksSchema } from "./links";
 import {
   capacityShortfallSchema,
@@ -77,6 +78,11 @@ export const recordReservationReturnInput = z.object({
     .optional()
     .describe(
       "Whether the customer gets the return receipt by e-mail. Default true: it goes when the store's “partial return” e-mail is on and the customer has an address; false sends nothing.",
+    ),
+  lateFee: lateFeeRequestInput
+    .optional()
+    .describe(
+      "The late fee of what comes back now, or its cancellation. Left out, the reservation's own rule computes it; a reservation due seven days ago or more is then charged nothing.",
     ),
   actionKey: z
     .string()
@@ -178,6 +184,12 @@ export const recordReservationReturnOutput = z.object({
     )
     .describe(
       "Other bookings that hold a unit put into maintenance here, from now on: they keep it until the store gives them another unit.",
+    ),
+  // Replayed operations recorded before late fees lack this field.
+  lateFee: lateFeeChargeSchema
+    .nullish()
+    .describe(
+      "What this return charged for being late; null for a reservation without a late fee rule.",
     ),
   customerEmail: z.object({
     status: z

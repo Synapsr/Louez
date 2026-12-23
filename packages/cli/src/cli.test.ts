@@ -1218,7 +1218,7 @@ describe("help", () => {
     );
     assert.match(
       action.out(),
-      /--type <value> +\(required; one of rental, deposit, deposit_return, damage,/,
+      /--type <value> +\(required; one of rental, deposit,\s+deposit_return, damage, adjustment,\s+late_fee\)/,
     );
     assert.match(action.out(), /Operation id \(MCP tool\): record_payment/);
 

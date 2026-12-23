@@ -12,6 +12,7 @@ import type { StoreSettings } from "@louez/types";
 import {
   currencyMinorDigits,
   depositHoldRowKind,
+  getLateFeesKeptFromDeposit,
   getSettledPaymentAmount,
   isPaymentInCurrency,
   isStripeRefundRow,
@@ -46,7 +47,7 @@ import {
  * Its money is the deposit's balance (`depositBalance`, the ceiling of a
  * deposit return): what was collected, by hand or by capturing a card hold,
  * what was given back, and what is still held. Of what is held, the store
- * keeps the damages recorded on the reservation; the rest is left to give
+ * keeps the damages recorded on the reservation and the late fees kept from it; the rest is left to give
  * back. A card hold still held is no money: it is released, never returned.
  */
 
@@ -63,6 +64,8 @@ export interface DepositLedgerRow {
   method: string;
   currency: string | null;
   refundOfPaymentId: string | null;
+  /** On a late fee kept from the deposit: what it is kept from. */
+  retainedFromPaymentId: string | null;
   stripeRefundId: string | null;
   stripePaymentIntentId: string | null;
   stripeCheckoutSessionId: string | null;
@@ -72,8 +75,9 @@ export interface DepositLedgerRow {
 
 /**
  * What a write may still give back of a reservation's deposit, read under the
- * reservation's lock: its `depositBalance`, with the online refunds of it already asked
- * and not recorded yet (`requested`, `unresolved`) counted as given back. The one
+ * reservation's lock: its `depositBalance`, less the late fees kept from it, with the
+ * online refunds of it already asked and not recorded yet (`requested`, `unresolved`)
+ * counted as given back. The one
  * ceiling of both ways a deposit goes back, by hand (`recordDepositReturn`) and through
  * Stripe (apps/web lib/reservations/stripe-refund.ts): a return recorded by hand names
  * no payment, so neither sees the other in its own rows.
@@ -92,13 +96,16 @@ export async function readDepositBalance(
       method: payments.method,
       currency: payments.currency,
       refundOfPaymentId: payments.refundOfPaymentId,
+      retainedFromPaymentId: payments.retainedFromPaymentId,
       stripeRefundId: payments.stripeRefundId,
       stripePaymentIntentId: payments.stripePaymentIntentId,
       stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
     })
     .from(payments)
     .where(eq(payments.reservationId, id));
-  const balance = depositBalance(rows, currency);
+  const held = depositBalance(rows, currency);
+  const kept = Math.round(getLateFeesKeptFromDeposit(rows, currency) * 100);
+  const balance = { ...held, returnable: Math.max(0, held.returnable - kept) };
 
   // Reached through the deposit's payments, by the table's index on the payment.
   const depositPaymentIds = rows.flatMap((row) =>
@@ -125,13 +132,45 @@ export async function readDepositBalance(
   };
 }
 
+/**
+ * What a late fee may still be kept from, read under the reservation's lock:
+ * the deposit held less what the store keeps of it already, in hundredths of
+ * its `currency`, and the payment that brought it (the largest deposit received or
+ * capture). Null when no deposit is held.
+ */
+export async function readDepositToKeepFrom(
+  executor: Pick<Database | Transaction, "select">,
+  reservation: { readonly id: string; readonly currency: string },
+): Promise<{ paymentId: string; available: number } | null> {
+  const { id, currency } = reservation;
+  const rows = await executor
+    .select(depositLedgerColumns)
+    .from(payments)
+    .where(eq(payments.reservationId, id));
+  const [source] = rows
+    .filter(
+      (row) =>
+        (row.type === "deposit" || row.type === "deposit_capture") &&
+        row.status === "completed" &&
+        !row.refundOfPaymentId &&
+        !isStripeRefundRow(row) &&
+        isPaymentInCurrency(row, currency),
+    )
+    .sort((a, b) => hundredthsOf(b.amount) - hundredthsOf(a.amount) || (a.id < b.id ? -1 : 1));
+  if (!source) return null;
+  // The damages recorded are kept already, and so is a refund on its way.
+  const { returnable } = await readDepositBalance(executor, reservation);
+  const available = Math.min(depositLedger(rows, currency).remaining, returnable);
+  return available > 0 ? { paymentId: source.id, available } : null;
+}
+
 /** A reservation's deposit, in hundredths of its currency. */
 export interface DepositLedger {
   /** Held on the customer's card and not captured: no money was taken. */
   heldOnCard: number;
   /** Taken for the deposit, by hand or captured from a card hold, before anything was given back. */
   collected: number;
-  /** Kept by the store for damages: the damages recorded, up to what is held. */
+  /** Kept by the store: the damages recorded and the late fees kept from the deposit, up to what is held. */
   retained: number;
   /** Given back to the customer. */
   returned: number;
@@ -145,15 +184,18 @@ export interface DepositLedger {
  * - `heldOnCard`: its card authorization still held (`depositHoldRowKind`
  *   `held`), which is no money;
  * - `collected`, `returned`: as `depositBalance` counts them;
- * - `retained`: the damages recorded (`getSettledPaymentAmount`), which the
- *   store takes from the deposit still held, up to it;
- * - `remaining`: the deposit still held, less those damages.
+ * - `retained`: the damages recorded (`getSettledPaymentAmount`) and the late
+ *   fees kept from it (`getLateFeesKeptFromDeposit`; one paid apart is not),
+ *   which the store takes from the deposit still held, up to it;
+ * - `remaining`: the deposit still held, less what it keeps.
  * What was collected is kept, given back or left to give back.
  */
 export function depositLedger(rows: readonly DepositLedgerRow[], currency: string): DepositLedger {
   const balance = depositBalance(rows, currency);
-  const damages = Math.min(
-    Math.max(0, Math.round(getSettledPaymentAmount(rows, "damage", currency) * 100)),
+  const damages = Math.max(0, getSettledPaymentAmount(rows, "damage", currency));
+  const lateFees = getLateFeesKeptFromDeposit(rows, currency);
+  const retained = Math.min(
+    Math.round(damages * 100) + Math.round(lateFees * 100),
     balance.returnable,
   );
   return {
@@ -161,15 +203,15 @@ export function depositLedger(rows: readonly DepositLedgerRow[], currency: strin
       .filter((row) => depositHoldRowKind(row) === "held" && isPaymentInCurrency(row, currency))
       .reduce((total, row) => total + hundredthsOf(row.amount), 0),
     collected: balance.collected,
-    retained: damages,
+    retained,
     returned: balance.returned,
-    remaining: balance.returnable - damages,
+    remaining: balance.returnable - retained,
   };
 }
 
 /**
  * When the rows last raised what is left to give back: the latest deposit
- * received or captured, or damage or return given back again. Null when
+ * received or captured, or damage, late fee kept or return given back again. Null when
  * none did. Only one added after the due date moves when the deposit is
  * overdue from.
  */
@@ -181,7 +223,9 @@ function owedRaisedAt(rows: readonly DepositLedgerRow[], currency: string): Date
     const original = row.refundOfPaymentId ? byId.get(row.refundOfPaymentId) : undefined;
     const raises = row.refundOfPaymentId
       ? original?.status === "completed" &&
-        (original.type === "damage" || original.type === "deposit_return") &&
+        (original.type === "damage" ||
+          original.type === "deposit_return" ||
+          (original.type === "late_fee" && original.retainedFromPaymentId !== null)) &&
         isPaymentInCurrency(original, currency)
       : (row.type === "deposit" || row.type === "deposit_capture") &&
         isPaymentInCurrency(row, currency);
@@ -284,6 +328,7 @@ export const depositLedgerColumns = {
   method: payments.method,
   currency: payments.currency,
   refundOfPaymentId: payments.refundOfPaymentId,
+  retainedFromPaymentId: payments.retainedFromPaymentId,
   stripeRefundId: payments.stripeRefundId,
   stripePaymentIntentId: payments.stripePaymentIntentId,
   stripeCheckoutSessionId: payments.stripeCheckoutSessionId,

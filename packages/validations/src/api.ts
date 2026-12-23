@@ -253,7 +253,7 @@ const typedAmountSchema = z.string().max(32);
 export const dashboardReservationRequestPaymentInputSchema = z.object({
   reservationId: z.string().length(21),
   payload: z.object({
-    type: z.enum(["rental", "deposit", "custom"]),
+    type: z.enum(["rental", "deposit", "custom", "late_fee"]),
     amount: typedAmountSchema.optional(),
     channels: z.object({
       email: z.boolean(),
@@ -274,9 +274,11 @@ export const dashboardReservationPreviewConfirmationStockInputSchema = z.object(
 export const dashboardReservationRecordPaymentInputSchema = z.object({
   reservationId: z.string().length(21),
   payload: z.object({
-    type: z.enum(["rental", "deposit", "deposit_return", "damage", "adjustment"]),
+    type: z.enum(["rental", "deposit", "deposit_return", "damage", "adjustment", "late_fee"]),
     amount: typedAmountSchema,
     method: z.enum(["cash", "card", "transfer", "check", "other"]),
+    // A late fee kept from the deposit held, rather than received.
+    fromDeposit: z.boolean().optional(),
     paidAt: z.union([dateTimeOrDateSchema, z.date()]).optional(),
     notes: z.string().max(10000).optional(),
   }),
@@ -322,7 +324,10 @@ export const dashboardReservationCaptureDepositHoldInputSchema = z.object({
   reservationId: z.string().length(21),
   payload: z.object({
     amount: typedAmountSchema,
-    reason: z.string().trim().min(1).max(10000),
+    // The part of it taken for the late fees still owed.
+    lateFeeAmount: typedAmountSchema.optional(),
+    // Required unless the capture is for late fees alone (the action checks it).
+    reason: z.string().trim().max(10000),
   }),
 });
 

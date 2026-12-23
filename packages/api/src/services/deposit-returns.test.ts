@@ -38,6 +38,7 @@ function row(type: string, amount: string, overrides: Partial<Row> = {}): Row {
     method: "cash",
     currency: "EUR",
     refundOfPaymentId: null,
+    retainedFromPaymentId: null,
     stripeRefundId: null,
     stripePaymentIntentId: null,
     stripeCheckoutSessionId: null,
@@ -157,7 +158,10 @@ describe("the deposit a reservation's payments hold", () => {
     });
     // A refund recorded by hand and still pending gives nothing back yet.
     const cash = row("deposit", "100.00");
-    const byHand = row("deposit_return", "40.00", { status: "pending", refundOfPaymentId: cash.id });
+    const byHand = row("deposit_return", "40.00", {
+      status: "pending",
+      refundOfPaymentId: cash.id,
+    });
     assert.deepEqual(depositBalance([cash, byHand], "EUR"), {
       collected: 10_000,
       returned: 0,
@@ -187,6 +191,26 @@ describe("the deposit a reservation's payments hold", () => {
     ]);
     assert.equal(ledger.retained, 0);
     assert.equal(ledger.remaining, 50_000);
+  });
+
+  test("a late fee kept from the deposit is kept, one paid apart is not", () => {
+    const deposit = row("deposit", "300.00");
+    const kept = ledgerOf([
+      deposit,
+      row("late_fee", "45.00", { method: "other", retainedFromPaymentId: deposit.id }),
+      row("late_fee", "20.00"),
+    ]);
+    assert.equal(kept.retained, 4_500);
+    assert.equal(kept.remaining, 25_500);
+    const capture = stripe("deposit_capture", "100.00");
+    const mixed = ledgerOf([
+      hold("300.00", "completed"),
+      capture,
+      row("damage", "55.00"),
+      row("late_fee", "45.00", { method: "other", retainedFromPaymentId: capture.id }),
+    ]);
+    assert.equal(mixed.retained, 10_000);
+    assert.equal(mixed.remaining, 0);
   });
 
   test("a partial return leaves the rest to give back", () => {

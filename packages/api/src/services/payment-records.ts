@@ -13,6 +13,7 @@ import type { StoreSettings } from "@louez/types";
 import {
   currencyMinorDigits,
   exactMoneyDecimals,
+  getLateFeeBalance,
   isStripeRefundRow,
   normalizeCurrency,
 } from "@louez/utils";
@@ -34,7 +35,8 @@ import {
   type ConfirmationRefusal,
 } from "../platform/confirmation";
 import { enqueueEffects } from "../platform/effects";
-import { readDepositBalance } from "./deposit-returns";
+import { readDepositBalance, readDepositToKeepFrom } from "./deposit-returns";
+import { closeLateFeeRequests, readLateFeeReservation } from "./late-fee-records";
 import { enqueueRentalSessionsExpiry } from "./rental-sessions";
 import type {
   PaymentRecordsPort,
@@ -257,12 +259,56 @@ function recordAmountRefusal(
 }
 
 /**
+ * What a late fee paid or kept from the deposit is judged by, under the
+ * reservation's lock: at most what is still owed for its late returns and,
+ * with `fromDeposit`, what is left of the deposit held. Gives the refusal, or
+ * the deposit payment it is kept from (null when it is paid apart). The
+ * dashboard's own payment action judges it here too.
+ */
+export async function judgeLateFeePayment(
+  tx: Transaction,
+  input: {
+    storeId: string;
+    reservationId: string;
+    /** As its row will hold it. */
+    amount: string;
+    currency: string;
+    fromDeposit: boolean;
+  },
+): Promise<{ ok: true; retainedFromPaymentId: string | null } | { ok: false; error: Error }> {
+  const { storeId, reservationId, amount, currency, fromDeposit } = input;
+  const inCurrency = (value: string) => moneyIn(value, currency);
+  const reservation = await readLateFeeReservation(tx, storeId, reservationId);
+  const due = reservation ? Math.round(getLateFeeBalance(reservation, currency).due * 100) : 0;
+  if (hundredthsOf(amount) > due) {
+    return {
+      ok: false,
+      error: paymentRecordErrors.exceedsLateFee(fromHundredths(due), currency, inCurrency),
+    };
+  }
+  if (!fromDeposit) return { ok: true, retainedFromPaymentId: null };
+  const deposit = await readDepositToKeepFrom(tx, { id: reservationId, currency });
+  if (!deposit || hundredthsOf(amount) > deposit.available) {
+    return {
+      ok: false,
+      error: paymentRecordErrors.exceedsDepositHeld(
+        fromHundredths(deposit?.available ?? 0),
+        currency,
+        inCurrency,
+      ),
+    };
+  }
+  return { ok: true, retainedFromPaymentId: deposit.paymentId };
+}
+
+/**
  * Records a payment received, or paid back as a negative adjustment. Its
  * amount has at most the decimals of the reservation's currency, which the
  * app's facts read under the lock (`currencyFit`): judged once that
  * currency is known, before anything is asked. A rental payment lowers what
  * the customer owes: the rental's open Checkout Sessions are expired
- * (`enqueueRentalSessionsExpiry`).
+ * (`enqueueRentalSessionsExpiry`). A late fee is at most what is still owed for
+ * them (`judgeLateFeePayment`), and closes their open payment link.
  */
 export async function recordPayment(caller: PaymentRecordCaller, input: RecordPaymentInput) {
   const { storeId } = caller;
@@ -290,6 +336,25 @@ export async function recordPayment(caller: PaymentRecordCaller, input: RecordPa
     const { currency } = facts;
     const verdict = recordedPaymentAmount(input.amount, input.type, currency);
     if (!verdict.ok) return refused(recordAmountRefusal(verdict.refusal, currency));
+    const fromDeposit = input.fromDeposit === true;
+    if (fromDeposit && input.type !== "late_fee") {
+      return refused(
+        paymentRecordErrors.exceedsDepositHeld("0.00", currency, (value) =>
+          moneyIn(value, currency),
+        ),
+      );
+    }
+    const lateFee =
+      input.type === "late_fee"
+        ? await judgeLateFeePayment(tx, {
+            storeId,
+            reservationId: reservation.id,
+            amount: verdict.amount,
+            currency,
+            fromDeposit,
+          })
+        : null;
+    if (lateFee && !lateFee.ok) return refused(lateFee.error);
     // The reservation as read: one record, whatever case its id was sent in.
     const details = {
       reservationId: reservation.id,
@@ -297,10 +362,13 @@ export async function recordPayment(caller: PaymentRecordCaller, input: RecordPa
       type: input.type,
       amount: input.amount,
       method: input.method,
+      ...(fromDeposit ? { fromDeposit } : {}),
     };
     const refusal = await caller.confirm(tx, {
       preview: {
-        summary: `Record a ${input.type} payment of ${moneyIn(verdict.amount, currency)} (${input.method}) on reservation #${reservation.number}.`,
+        summary: fromDeposit
+          ? `Keep ${moneyIn(verdict.amount, currency)} of late fees from the deposit held on reservation #${reservation.number}.`
+          : `Record a ${input.type} payment of ${moneyIn(verdict.amount, currency)} (${input.method}) on reservation #${reservation.number}.`,
         details: { ...details, ...notesOf(input.notes) },
       },
       state: { status: reservation.status, facts },
@@ -317,12 +385,15 @@ export async function recordPayment(caller: PaymentRecordCaller, input: RecordPa
       origin: "manual",
       paidAt: new Date(),
       notes: input.notes ?? null,
+      retainedFromPaymentId: lateFee?.retainedFromPaymentId ?? null,
       facts,
     });
     const effectIds =
-      input.type === "rental" && Number(verdict.amount) > 0
-        ? await enqueueRentalSessionsExpiry(tx, storeId, reservation.id)
-        : [];
+      input.type === "late_fee"
+        ? await closeLateFeeRequests(tx, storeId, reservation.id)
+        : input.type === "rental" && Number(verdict.amount) > 0
+          ? await enqueueRentalSessionsExpiry(tx, storeId, reservation.id)
+          : [];
     return {
       ok: true,
       value: {
@@ -464,6 +535,7 @@ function selectStorePayment(executor: Database | Transaction, storeId: string, i
       paidAt: payments.paidAt,
       createdAt: payments.createdAt,
       refundOfPaymentId: payments.refundOfPaymentId,
+      retainedFromPaymentId: payments.retainedFromPaymentId,
       stripeRefundId: payments.stripeRefundId,
       stripePaymentIntentId: payments.stripePaymentIntentId,
       stripeChargeId: payments.stripeChargeId,
@@ -484,6 +556,16 @@ export async function storePayment(executor: Database | Transaction, storeId: st
 }
 
 type StorePayment = NonNullable<Awaited<ReturnType<typeof storePayment>>>;
+
+/** Whether a late fee is kept from this deposit payment: it is then not deleted before the fee's own. */
+export async function hasLateFeeKeptFrom(tx: Transaction, paymentId: string): Promise<boolean> {
+  const [kept] = await tx
+    .select({ id: payments.id })
+    .from(payments)
+    .where(and(eq(payments.retainedFromPaymentId, paymentId), eq(payments.status, "completed")))
+    .limit(1);
+  return kept !== undefined;
+}
 
 /**
  * Deletes a payment recorded by hand, and marks its reservation for the
@@ -506,6 +588,9 @@ export async function deletePayment(caller: PaymentRecordCaller, input: DeletePa
     // The archive never hides money owed: the reservation is restored first.
     if (payment.reservationArchivedAt !== null)
       return refused(paymentRecordErrors.reservationArchived(payment.reservationId, "delete"));
+
+    if (await hasLateFeeKeptFrom(tx, payment.id))
+      return refused(paymentRecordErrors.depositKeepsLateFee());
 
     // The payment as read: one record, whatever case its id was sent in.
     const details = {
@@ -564,6 +649,7 @@ const REFUNDABLE_TYPES: ReadonlySet<string> = new Set([
   "damage",
   "adjustment",
   "deposit_capture",
+  "late_fee",
 ]);
 
 /** The methods of a payment taken by hand: anything but Stripe. */
@@ -589,8 +675,8 @@ export function moneyIn(amount: string, currency: string): string {
 /**
  * Why a payment cannot be refunded by hand, whatever the amount: a refund's
  * own row (one linked to another, or a Stripe refund, `isStripeRefundRow`),
- * a type that holds no money to give back, a payment not completed, a
- * payment taken through Stripe, or one of zero or below.
+ * a type that holds no money to give back, a payment not completed, a late fee
+ * kept from the deposit, a payment taken through Stripe, or one of zero or below.
  */
 function refundablePaymentRefusal(payment: StorePayment): Error | null {
   if (payment.refundOfPaymentId !== null || isStripeRefundRow(payment)) {
@@ -602,6 +688,7 @@ function refundablePaymentRefusal(payment: StorePayment): Error | null {
   if (payment.status !== "completed") {
     return paymentRecordErrors.refundPaymentNotCompleted(payment.status);
   }
+  if (payment.retainedFromPaymentId !== null) return paymentRecordErrors.refundKeptFromDeposit();
   if (!MANUAL_METHODS.has(payment.method)) return paymentRecordErrors.refundStripePayment();
   if (!(hundredthsOf(payment.amount) > 0)) return paymentRecordErrors.refundPaymentNotReceived();
   return null;

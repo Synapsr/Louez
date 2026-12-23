@@ -132,6 +132,32 @@ export interface ReservationListSettings {
 }
 
 // ============================================================================
+// Late fees
+// ============================================================================
+
+/** How a late return is charged: the rental's own prices, or one amount per day started. */
+export const LATE_FEE_METHODS = ["rental_rate", "daily_amount"] as const;
+export type LateFeeMethod = (typeof LATE_FEE_METHODS)[number];
+
+/** The grace period a store starts with when it turns late fees on. */
+export const DEFAULT_LATE_FEE_GRACE_MINUTES = 60;
+
+/**
+ * What a late return costs. Amounts are decimal strings, tax included, in
+ * the store's currency. Each reservation keeps the rule it was created with
+ * (`reservations.late_fee_rule`).
+ */
+export interface LateFeeRule {
+  method: LateFeeMethod;
+  /** Per day started, for the whole reservation; null with `rental_rate`. */
+  amount: string | null;
+  /** Time after the due date that is never charged. */
+  graceMinutes: number;
+  /** The most a reservation's late fees may reach, all returns together; null for none. */
+  cap: string | null;
+}
+
+// ============================================================================
 // Tax Settings
 // ============================================================================
 
@@ -516,6 +542,12 @@ export interface StoreSettings {
    * change of this rule never reprices an existing reservation.
    */
   pickupDayUnbilled?: PickupDayUnbilledRule | null;
+  /**
+   * Late fees (`LateFeeRule`), off when absent or null. Each reservation
+   * records the rule in force when it is created: a change of this one never
+   * changes what an existing reservation's customer was told.
+   */
+  lateFees?: LateFeeRule | null;
   /**
    * How many calendar days after a rental's return the store gives back the
    * deposit it collected: past them, what is left to return is overdue
