@@ -2148,12 +2148,14 @@ export const depositStatus = mysqlEnum("deposit_status", [
 ]);
 
 // Where the customer accepted the contract: in the checkout, on the payment page, from
-// their account, or in store on the renter's device (with a drawn signature).
+// their account, or through a signing link the store gave them (with a drawn signature).
+// `in_store` (drawn on the store's own dashboard) has no writer left: older signatures keep it.
 export const CONTRACT_SIGNATURE_METHODS = [
   "checkout",
   "payment_page",
   "account",
   "in_store",
+  "signing_link",
 ] as const;
 export type ContractSignatureMethod = (typeof CONTRACT_SIGNATURE_METHODS)[number];
 
@@ -2207,6 +2209,10 @@ export const reservations = mysqlTable(
     signedAt: timestamp("signed_at", { mode: "date" }),
     signatureIp: varchar("signature_ip", { length: 50 }),
     signatureMethod: varchar("signature_method", { length: 20 }).$type<ContractSignatureMethod>(),
+    // The fingerprint of the contract terms that signature covered (packages/api
+    // services/contract-terms.ts): set with every signature, so a change of the terms
+    // after it asks for a new version. Null on signatures older than the column.
+    signedTermsHash: varchar("signed_terms_hash", { length: 64 }),
     // When the contract became final, on confirmation or payment. Not a customer signature.
     contractValidatedAt: timestamp("contract_validated_at", { mode: "date" }),
 
@@ -2809,7 +2815,23 @@ export const billingPolicies = mysqlTable(
   }),
 );
 
-export const documentType = mysqlEnum("document_type", ["contract", "invoice"]);
+// A contract or an invoice; a departure or a return inspection's report once signed.
+export const DOCUMENT_TYPES = [
+  "contract",
+  "invoice",
+  "departure_inspection",
+  "return_inspection",
+] as const;
+export type DocumentType = (typeof DOCUMENT_TYPES)[number];
+export const documentType = mysqlEnum("document_type", DOCUMENT_TYPES);
+
+// The documents a customer signs: the contract, and each inspection's report.
+export const SIGNED_DOCUMENT_TYPES = [
+  "contract",
+  "departure_inspection",
+  "return_inspection",
+] as const satisfies readonly DocumentType[];
+export type SignedDocumentType = (typeof SIGNED_DOCUMENT_TYPES)[number];
 
 // ============================================================================
 // Reservation Activity Log (Audit Trail)
@@ -2897,6 +2919,27 @@ export const documents = mysqlTable(
     fileName: varchar("file_name", { length: 255 }).notNull(),
     cgvSnapshot: longtext("cgv_snapshot"),
 
+    // A signed version (1, 2…): the PDF the customer signed, frozen and never
+    // written again. Null on a document rendered again from its record (the
+    // contract before its signature, an invoice).
+    version: int("version"),
+    // The inspection a signed report belongs to.
+    inspectionId: varchar("inspection_id", { length: 21 }),
+    // The fingerprint of what the signature covered (packages/api
+    // services/contract-terms.ts, services/inspection-content.ts).
+    contentHash: varchar("content_hash", { length: 64 }),
+    // The language the customer read and signed it in.
+    locale: varchar("locale", { length: 10 }),
+    signedAt: timestamp("signed_at", { mode: "date" }),
+    signerName: varchar("signer_name", { length: 255 }),
+    // How the customer signed; `in_store` for a report signed on the store's dashboard
+    // before signing links.
+    signatureMethod: varchar("signature_method", { length: 20 }).$type<ContractSignatureMethod>(),
+    signatureIp: varchar("signature_ip", { length: 50 }),
+    // The signing link it was signed through, and the team member who made it.
+    signingLinkId: varchar("signing_link_id", { length: 21 }),
+    initiatedByUserId: varchar("initiated_by_user_id", { length: 21 }),
+
     // Metadata
     generatedAt: timestamp("generated_at", { mode: "date" }).defaultNow().notNull(),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
@@ -2905,6 +2948,53 @@ export const documents = mysqlTable(
     // A reservation's page reads its documents: without it, a full scan of a
     // table of base64 PDFs.
     reservationIdx: index("documents_reservation_idx").on(table.reservationId),
+    // One row per signed version of a reservation's document.
+    signedVersionUnique: unique("documents_signed_version_unique").on(
+      table.reservationId,
+      table.type,
+      table.version,
+    ),
+  }),
+);
+
+/**
+ * A link a team member gives a customer to sign one document of one
+ * reservation on their own device, or on a tablet handed over, without the
+ * store's session (packages/api services/signing-links.ts). The link is the
+ * row's id followed by a secret stored hashed. It is used once, and lasts
+ * minutes: `used_at` once signed, `revoked_at` when the team took it back or
+ * gave a newer one, past `expires_at` it is expired.
+ */
+export const signingLinks = mysqlTable(
+  "signing_links",
+  {
+    id: id(),
+    storeId: varchar("store_id", { length: 21 }).notNull(),
+    reservationId: varchar("reservation_id", { length: 21 }).notNull(),
+    documentType: mysqlEnum("document_type", SIGNED_DOCUMENT_TYPES).notNull(),
+    // The inspection signed, for an inspection's report.
+    inspectionId: varchar("inspection_id", { length: 21 }),
+    // SHA-256 hex of the link's secret.
+    secretHash: varchar("secret_hash", { length: 64 }).notNull(),
+    // The language the page opens in; the customer may choose another.
+    locale: varchar("locale", { length: 10 }).notNull(),
+    // The document's version when the link was made.
+    documentVersion: int("document_version").notNull(),
+    // The member who made it; null once their account is deleted.
+    createdByUserId: varchar("created_by_user_id", { length: 21 }),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
+    revokedAt: timestamp("revoked_at", { mode: "date" }),
+    usedAt: timestamp("used_at", { mode: "date" }),
+    // The signed document it produced.
+    documentId: varchar("document_id", { length: 21 }),
+  },
+  (table) => ({
+    reservationIdx: index("signing_links_reservation_idx").on(
+      table.reservationId,
+      table.documentType,
+    ),
+    storeIdx: index("signing_links_store_idx").on(table.storeId),
   }),
 );
 
