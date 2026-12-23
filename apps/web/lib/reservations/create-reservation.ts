@@ -807,6 +807,7 @@ const buildReservationValues = (
         ? returnLeg.longitude.toString()
         : null,
     returnDistanceKm: delivery.returnDistanceKm?.toFixed(2) ?? null,
+    deliveryDistanceUnit: delivery.distanceUnit,
     pickupLocationId: delivery.pickupLocation?.locationId ?? null,
     returnLocationId: delivery.returnLocation?.locationId ?? null,
     pickupLocationSnapshot: delivery.pickupLocation?.snapshot ?? null,

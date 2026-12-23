@@ -7,11 +7,12 @@ import type { DeliverySettings } from "@louez/types";
 // a straight line. Any other store is routed as before.
 
 const routed: unknown[] = [];
+let routeKm = 12;
 mock.module("@louez/api/services", {
   namedExports: {
     getRouteDistance: async (params: unknown) => {
       routed.push(params);
-      return { distanceKm: 12, source: "route" };
+      return { distanceKm: routeKm, source: "route" };
     },
   },
 });
@@ -235,7 +236,7 @@ test("the minimum order for delivery applies to an optional delivery only", asyn
   const withMinimum: DeliverySettings = { ...settings, minimumOrderAmountForDelivery: 1000 };
   const resolve = async (
     products: Array<typeof tent | typeof stage | typeof chairs>,
-    overrides: Partial<DeliverySettings> = {},
+    overrides: Partial<Omit<DeliverySettings, "distanceUnit">> = {},
   ) => {
     const result = await resolveDelivery({
       store: store(null),
@@ -321,7 +322,7 @@ test("a delivery confirmed under the locks: the same store, radius and tariff, o
   assert.deepEqual(confirm({ ...withRadius, maximumDistance: 5 }), {
     ok: false,
     error: "errors.deliveryTooFar",
-    params: { maxDistance: 5 },
+    params: { maxDistance: 5, unit: "km" },
   });
   // The store moved: its legs were measured from elsewhere.
   assert.deepEqual(confirm(withRadius, { ...store(null), latitude: "47.3000000" }), {
@@ -337,6 +338,66 @@ test("a delivery confirmed under the locks: the same store, radius and tariff, o
     ok: false,
     error: "errors.deliveryTermsChanged",
   });
+});
+
+test("a store in miles: the fee, the radius and the refusal are in miles, and confirmed in miles only", async (t) => {
+  const { resolveDelivery, confirmDelivery } = await loadModule();
+  t.after(() => {
+    routeKm = 12;
+  });
+  const inMiles: DeliverySettings = {
+    enabled: true,
+    mode: "optional",
+    distanceUnit: "mi",
+    pricePerMile: 2,
+    minimumFee: 0,
+    maximumDistance: 11,
+    freeDeliveryThreshold: null,
+  };
+  const delivery = { outbound: leg, return: pickupLeg };
+  const resolve = (distanceKm: number) => {
+    routeKm = distanceKm;
+    return resolveDelivery({
+      store: store(null),
+      settings: inMiles,
+      delivery,
+      products: [tent],
+      subtotal: 600,
+    });
+  };
+
+  // 10.3 miles at 2.00.
+  const resolved = await resolve(16.58);
+  assert.ok(resolved.ok);
+  assert.equal(resolved.delivery.fee, 20.6);
+  assert.equal(resolved.delivery.distanceUnit, "mi");
+  assert.equal(resolved.delivery.outboundDistanceKm, 16.58, "kept as measured");
+
+  // 11.18 miles.
+  const tooFar = await resolve(18);
+  assert.equal(!tooFar.ok && tooFar.error, "errors.deliveryTooFar");
+  assert.deepEqual(!tooFar.ok && tooFar.params, { maxDistance: 11, unit: "mi" });
+
+  const confirm = (settings: DeliverySettings) =>
+    confirmDelivery({
+      store: {
+        settings: { reservationMode: "request", advanceNoticeMinutes: 0, delivery: settings },
+        latitude: store(null).latitude,
+        longitude: store(null).longitude,
+      },
+      products: [tent],
+      delivery,
+      resolved: resolved.delivery,
+      subtotal: 600,
+      eligibleSubtotal: 600,
+    });
+  assert.deepEqual(confirm(inMiles), { ok: true });
+  // Its unit changed meanwhile: refused even at a fee that happens to be the same.
+  const { pricePerMile: _, distanceUnit: __, ...terms } = inMiles;
+  assert.deepEqual(
+    confirm({ ...terms, distanceUnit: "km", pricePerKm: 20.6 / 16.58, maximumDistance: null }),
+    { ok: false, error: "errors.deliveryTermsChanged" },
+  );
 });
 
 test("a delivery confirmed under the locks: a return leg beyond the new radius says so", async () => {

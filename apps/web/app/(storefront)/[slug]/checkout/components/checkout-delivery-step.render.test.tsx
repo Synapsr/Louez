@@ -28,6 +28,7 @@ import {
   typeInto,
 } from "@/lib/testing/dom";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
+import { formatCurrency } from "@louez/utils";
 import messages from "@/messages/en.json";
 
 import type { StepId } from "../checkout.types";
@@ -90,11 +91,14 @@ const renderStep = ({
   pick = null,
   settings = DELIVERY,
   products = [TENT],
+  distanceKm = 12,
 }: {
   customer?: CustomerAddressFields;
   pick?: CustomerAddressPick | null;
   settings?: DeliverySettings;
   products?: ReturnType<typeof product>[];
+  /** What every address measures from the store. */
+  distanceKm?: number;
 } = {}) => {
   const searches: Array<{
     query: string;
@@ -132,7 +136,7 @@ const renderStep = ({
       subtotal: 100,
       resolveDistance: ({ destinationLatitude, destinationLongitude }) => {
         distances.push({ latitude: destinationLatitude, longitude: destinationLongitude });
-        return 12;
+        return distanceKm;
       },
     });
     delivery.current = state;
@@ -512,4 +516,44 @@ test("a store that does not let its products set their own mode offers its own d
   const text = step.container.textContent ?? "";
   assert.ok(!text.includes("Pickup only"), text);
   assert.ok(!text.includes("Delivery required"), text);
+});
+
+// A store in miles: the distance shown, times its price per mile, is the fee.
+
+const { pricePerKm: _pricePerKm, ...TERMS } = DELIVERY;
+const IN_MILES: DeliverySettings = {
+  ...TERMS,
+  distanceUnit: "mi",
+  pricePerMile: 2,
+  minimumFee: 0,
+  maximumDistance: 11,
+};
+const fields = { address: "24 Rue du Moulin", postalCode: "44470", city: "Carquefou" };
+const PICKED = {
+  customer: fields,
+  pick: { fields, latitude: carquefou.latitude, longitude: carquefou.longitude },
+};
+
+test("a store in miles shows its price, its distance and its fee in miles", async () => {
+  const step = renderStep({ ...PICKED, settings: IN_MILES, distanceKm: 16.58 });
+  unmount = step.unmount;
+  await settle();
+
+  const text = step.container.textContent ?? "";
+  assert.ok(text.includes(`${formatCurrency(2, "EUR", "en-US")}/mi`), text);
+  assert.ok(text.includes(`10.3 mi · ${formatCurrency(20.6, "EUR", "en-US")}`), text);
+  assert.ok(!/\bkm\b/.test(text), text);
+  assert.equal(step.canContinue(), true);
+});
+
+test("past the store's maximum in miles, the customer reads it in miles and cannot continue", async () => {
+  // 11.18 miles.
+  const step = renderStep({ ...PICKED, settings: IN_MILES, distanceKm: 18 });
+  unmount = step.unmount;
+  await settle();
+
+  const text = step.container.textContent ?? "";
+  assert.ok(text.includes("11 mi"), text);
+  assert.equal(step.delivery.current?.totalFee, 0);
+  assert.equal(step.canContinue(), false);
 });

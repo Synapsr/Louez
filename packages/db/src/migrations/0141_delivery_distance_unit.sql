@@ -1,0 +1,1 @@
+ALTER TABLE `reservations` ADD `delivery_distance_unit` enum('km','mi') DEFAULT 'km' NOT NULL;

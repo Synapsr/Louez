@@ -77,6 +77,7 @@ const RELEASE = [
   "0138_reservation_pickup_day_unbilled",
   "0139_reservation_pricing_timezone",
   "0140_traffic_calendar_days",
+  "0141_delivery_distance_unit",
 ];
 
 interface Journal {
@@ -188,6 +189,7 @@ describe(
         ["native_push_deliveries", "device_id"],
         ["store_plan_terms", "checkout_until"],
         ["store_credit_grants", "version"],
+        ["reservations", "delivery_distance_unit"],
       ] as const) {
         assert.ok(await columnExists(table, column), `${table}.${column} exists`);
       }

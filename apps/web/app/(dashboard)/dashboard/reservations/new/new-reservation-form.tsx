@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
+import { z } from "zod";
 
 import type { CapacityShortfall } from "@louez/api/contracts/reservations";
 import type { PricingMode, UnitAttributes } from "@louez/types";
@@ -42,6 +43,7 @@ import { isInsufficientCapacityResult } from "@/lib/reservations/util.insufficie
 import { invalidateManualCreationQuotes, invalidateReservationList } from "@/lib/orpc/invalidation";
 import { trackOpenReplayEvent } from "@/lib/openreplay/client";
 import { openReplayEvents } from "@/lib/openreplay/events";
+import { apiErrorDetails } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { partnersMutations } from "@/lib/queries/partners.queries";
 import { reservationsQueries } from "@/lib/queries/reservations.queries";
@@ -116,6 +118,9 @@ function createLineId() {
 }
 
 type PriceOverrideMode = "unit" | "total" | "percent";
+
+/** The values a refused creation's message holds, such as the store's maximum distance. */
+const errorParamsSchema = z.record(z.string(), z.union([z.string(), z.number()]));
 
 export function NewReservationForm({
   onReservationCreated,
@@ -274,7 +279,10 @@ export function NewReservationForm({
   const getActionErrorMessage = (error: unknown) => {
     if (error instanceof Error) {
       if (error.message.startsWith("errors.")) {
-        return tErrors(error.message.replace("errors.", ""));
+        return tErrors(
+          error.message.replace("errors.", ""),
+          errorParamsSchema.safeParse(apiErrorDetails(error)).data,
+        );
       }
       return error.message;
     }

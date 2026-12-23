@@ -259,7 +259,12 @@ import { TEST_RESERVATION_REFUSED_ERROR } from "@/lib/test-reservations/refusal"
 
 import { getPaymentMethodDetails } from "@/lib/stripe";
 import { calculateTotalDeliveryFee, validateDelivery } from "@/lib/utils/geo";
-import { evaluateReservationRules, minorUnitsPerUnit, roundToMinorUnit } from "@louez/utils";
+import {
+  evaluateReservationRules,
+  getDistanceUnit,
+  minorUnitsPerUnit,
+  roundToMinorUnit,
+} from "@louez/utils";
 import {
   paymentAmount,
   recordedPaymentAmount,
@@ -1054,7 +1059,10 @@ export async function createManualReservation(data: CreateReservationData) {
 
       const validation = validateDelivery(deliveryDistanceKm, storeDeliverySettings);
       if (!acceptsDeliveryDistance(validation, beyondRangeFee)) {
-        return { error: validation.errorKey || "errors.deliveryTooFar" };
+        return {
+          error: validation.errorKey || "errors.deliveryTooFar",
+          errorParams: validation.errorParams,
+        };
       }
     }
 
@@ -1074,7 +1082,10 @@ export async function createManualReservation(data: CreateReservationData) {
 
       const returnValidation = validateDelivery(returnDistanceKm, storeDeliverySettings);
       if (!acceptsDeliveryDistance(returnValidation, beyondRangeFee)) {
-        return { error: "errors.returnAddressTooFar" };
+        return {
+          error: "errors.returnAddressTooFar",
+          errorParams: returnValidation.errorParams,
+        };
       }
     }
   }
@@ -1395,6 +1406,7 @@ export async function createManualReservation(data: CreateReservationData) {
         returnLongitude:
           hasReturnDelivery && returnLeg.longitude != null ? returnLeg.longitude.toString() : null,
         returnDistanceKm: returnDistanceKm?.toFixed(2) ?? null,
+        deliveryDistanceUnit: getDistanceUnit(lockedDelivery),
         pickupLocationId: pickupLocation?.locationId ?? null,
         returnLocationId: returnLocation?.locationId ?? null,
         pickupLocationSnapshot: pickupLocation?.snapshot ?? null,
@@ -1872,6 +1884,7 @@ type ReservationDeliveryUpdateValues = Partial<
     | "returnLatitude"
     | "returnLongitude"
     | "returnDistanceKm"
+    | "deliveryDistanceUnit"
     | "deliveryFee"
     | "deliveryOption"
   >
@@ -3583,7 +3596,11 @@ export async function updateReservation(
         // The insurer's quote and the routes were taken outside: what they were
         // computed from must still hold (the renter, the store's position).
         const [lockedStore] = await tx
-          .select({ latitude: stores.latitude, longitude: stores.longitude })
+          .select({
+            latitude: stores.latitude,
+            longitude: stores.longitude,
+            settings: stores.settings,
+          })
           .from(stores)
           .where(eq(stores.id, store.id));
         const [lockedCustomer] =
@@ -3659,6 +3676,9 @@ export async function updateReservation(
           }
           if (data.delivery) {
             deliveryUpdateFields.deliveryFee = pricing.deliveryFee.toFixed(2);
+            deliveryUpdateFields.deliveryDistanceUnit = getDistanceUnit(
+              lockedStore?.settings?.delivery,
+            );
           }
           return { kind: "priced", ...pricing, taxOnlyWrites } as const;
         };

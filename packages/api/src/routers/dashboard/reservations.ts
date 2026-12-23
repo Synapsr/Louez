@@ -180,7 +180,10 @@ const createManualReservation = requirePermission("write")
         };
       }
       if (result.error) {
-        throw new ORPCError("BAD_REQUEST", { message: result.error });
+        throw new ORPCError("BAD_REQUEST", {
+          message: result.error,
+          data: { details: result.errorParams },
+        });
       }
       return result;
     } catch (error) {

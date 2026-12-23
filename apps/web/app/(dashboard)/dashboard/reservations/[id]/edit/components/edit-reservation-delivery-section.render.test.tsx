@@ -127,6 +127,7 @@ const renderSection = (
         deliveryMinimumWarning={null}
         deliveryPolicyError={deliveryPolicyError}
         storeAddress={STORE_DELIVERY.address}
+        deliverySettings={storeDelivery.settings}
         locations={[]}
         currency="EUR"
         onOutboundMethodChange={state.setOutboundMethod}
@@ -275,4 +276,41 @@ test("a leg the products refuse is said, even on legs folded at the store", asyn
   await settle();
 
   assert.equal(section.container.querySelector('[role="alert"]')?.textContent, refusal);
+});
+
+test("a store in miles reads the leg and its maximum in miles", async () => {
+  const { pricePerKm: _, ...terms } = DELIVERY;
+  const inMiles = (maximumDistance: number): StoreDeliveryInfo => ({
+    ...STORE_DELIVERY,
+    settings: { ...terms, distanceUnit: "mi", pricePerMile: 2, maximumDistance },
+  });
+  const located = deliveredTo({
+    address: "24 Rue du Moulin",
+    latitude: "47.2969000",
+    longitude: "-1.4901000",
+  });
+
+  // 12 km.
+  const reached = renderSection(located, inMiles(10));
+  await settle();
+  assert.ok(reached.container.textContent?.includes("7.46 mi"), "the distance");
+  reached.unmount();
+
+  const tooFar = renderSection(
+    deliveredTo({ address: "", latitude: null, longitude: null }),
+    inMiles(5),
+  );
+  unmount = tooFar.unmount;
+  act(() =>
+    tooFar.delivery.current?.setOutboundAddress({
+      address: carquefou.formattedAddress,
+      city: "",
+      postalCode: "",
+      country: "FR",
+      latitude: carquefou.latitude,
+      longitude: carquefou.longitude,
+    }),
+  );
+  await settle();
+  assert.match(tooFar.legError() ?? "", /5 mi/);
 });

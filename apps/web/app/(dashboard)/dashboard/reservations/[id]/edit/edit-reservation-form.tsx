@@ -1525,6 +1525,7 @@ export function EditReservationForm({
                   isDeliveryIncluded={delivery.isDeliveryIncluded}
                   deliveryMinimumWarning={deliveryMinimumWarning}
                   deliveryPolicyError={deliveryPolicyError}
+                  deliverySettings={storeDelivery.settings}
                   storeAddress={storeDelivery.address}
                   locations={storeDelivery.locations}
                   currency={currency}

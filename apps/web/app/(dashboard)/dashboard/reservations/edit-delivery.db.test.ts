@@ -4,6 +4,8 @@ import { after, before, describe, test } from "node:test";
 import { count, eq } from "drizzle-orm";
 
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
+import type { DeliverySettings } from "@louez/types";
+import { distanceInUnit } from "@louez/utils";
 
 import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
 
@@ -227,6 +229,7 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
         deliveryLatitude: r.deliveryLatitude,
         deliveryLongitude: r.deliveryLongitude,
         deliveryDistanceKm: r.deliveryDistanceKm,
+        deliveryDistanceUnit: r.deliveryDistanceUnit,
         returnMethod: r.returnMethod,
         returnAddress: r.returnAddress,
         returnLatitude: r.returnLatitude,
@@ -333,6 +336,91 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
     assert.equal(Number(row?.deliveryFee), await tariff([CARQUEFOU, null], 100));
     assert.ok(Number(row?.deliveryFee) > 0);
     assert.equal(Number(row?.totalAmount), 100 + Number(row?.deliveryFee));
+  });
+
+  describe("in a store that counts in miles", () => {
+    const { pricePerKm: _, ...terms } = DELIVERY;
+    const IN_MILES: DeliverySettings = {
+      ...terms,
+      distanceUnit: "mi",
+      pricePerMile: 3,
+      maximumDistance: 10,
+      freeDeliveryThreshold: null,
+    };
+    let saved: { delivery: unknown };
+    /** The store's settings, on its row and in the session the action reads. */
+    const save = async (settings: { delivery: unknown }) => {
+      const session = Reflect.get(globalThis, STORE_KEY) as { settings: { delivery: unknown } };
+      session.settings = settings;
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ settings: settings as never })
+        .where(eq(louezDb.stores.id, STORE));
+    };
+    before(async () => {
+      ({ settings: saved } = Reflect.get(globalThis, STORE_KEY) as { settings: typeof saved });
+      await save({ ...saved, delivery: IN_MILES });
+    });
+    after(() => save(saved));
+
+    /** The leg to Carquefou, priced from the miles its stored distance reads as. */
+    const assertPricedInMiles = async (reservationId: string) => {
+      const { row } = await rowOf(reservationId);
+      assert.equal(row?.deliveryDistanceUnit, "mi");
+      const miles = distanceInUnit(Number(row?.deliveryDistanceKm), "mi");
+      assert.ok(miles > 0);
+      assert.equal(row?.deliveryFee, (miles * 3).toFixed(2));
+    };
+
+    test("an edited delivery is priced in miles, and the reservation keeps that unit", async () => {
+      const booking = await reservation({ outbound: at(CARQUEFOU), deliveryFee: 16 });
+      assert.equal((await rowOf(booking.id)).row?.deliveryDistanceUnit, "km");
+      const result = await actions.updateReservation(booking.id, {
+        startDate: START,
+        endDate: THREE_DAYS,
+        delivery: { outbound: sent(at(CARQUEFOU)), return: sent(atStore) },
+      });
+      assert.equal(result.error, undefined);
+      await assertPricedInMiles(booking.id);
+    });
+
+    test("an edit that changes no price keeps the unit the delivery was priced in", async () => {
+      const booking = await reservation({
+        outbound: at(CARQUEFOU),
+        deliveryFee: 16,
+        country: "FR",
+      });
+      const before = await rowOf(booking.id);
+      const result = await actions.updateReservation(booking.id, {
+        startDate: START,
+        endDate: TWO_DAYS,
+        delivery: { outbound: sent(at(CARQUEFOU)), return: sent(atStore) },
+      });
+      assert.equal(result.error, undefined);
+      const { row } = await rowOf(booking.id);
+      assert.equal(row?.deliveryDistanceUnit, before.row?.deliveryDistanceUnit);
+      assert.equal(row?.deliveryFee, before.row?.deliveryFee);
+    });
+
+    test("a reservation created by hand is priced in miles, and refused past the maximum in miles", async () => {
+      const create = (place: Place) =>
+        actions.createManualReservation({
+          customerId: CUSTOMER,
+          startDate: START,
+          endDate: TWO_DAYS,
+          items: [{ productId, quantity: 1 }],
+          delivery: { outbound: sent(at(place)), return: sent(atStore) },
+          sendConfirmationEmail: false,
+        });
+      const created = await create(CARQUEFOU);
+      assert.equal(created.error, undefined);
+      assert.ok(created.reservationId);
+      await assertPricedInMiles(created.reservationId);
+
+      const far = await create({ address: "Rennes", latitude: 48.1173, longitude: -1.6778 });
+      assert.equal(far.error, "errors.deliveryTooFar");
+      assert.deepEqual("errorParams" in far && far.errorParams, { maxDistance: 10, unit: "mi" });
+    });
   });
 
   test("the same edit of the dates goes through once the leg goes back to the store, with no fee", async () => {

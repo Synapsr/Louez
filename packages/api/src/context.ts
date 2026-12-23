@@ -343,6 +343,8 @@ export interface BaseContext {
       success?: boolean;
       reservationId?: string;
       error?: string;
+      /** The values of the error's message, such as the store's maximum distance. */
+      errorParams?: Record<string, string | number>;
       shortfalls?: CapacityShortfall[];
     }>;
     getAvailableUnitsForReservationItem?: (reservationItemId: string) => Promise<{

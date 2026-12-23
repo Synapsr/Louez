@@ -519,6 +519,56 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
     assert.equal(detail.currency, "EUR");
   });
 
+  test("a delivery's distance comes with the unit it was priced in", async () => {
+    const setDistances = (id: string, unit: "km" | "mi") =>
+      louezDb.db
+        .update(louezDb.reservations)
+        .set({
+          deliveryDistanceKm: "16.58",
+          returnDistanceKm: "16.09",
+          deliveryDistanceUnit: unit,
+        })
+        .where(orm.eq(louezDb.reservations.id, id));
+    const distances = async (id: string) => {
+      const detail = await run("get", { id }, session());
+      return {
+        distanceUnit: detail.distanceUnit,
+        deliveryDistance: detail.deliveryDistance,
+        returnDistance: detail.returnDistance,
+        deliveryDistanceKm: detail.deliveryDistanceKm,
+        returnDistanceKm: detail.returnDistanceKm,
+      };
+    };
+
+    const inMiles = await reservation("confirmed");
+    await setDistances(inMiles, "mi");
+    assert.deepEqual(await distances(inMiles), {
+      distanceUnit: "mi",
+      deliveryDistance: "10.30",
+      returnDistance: "10.00",
+      deliveryDistanceKm: null,
+      returnDistanceKm: null,
+    });
+
+    const inKm = await reservation("confirmed");
+    await setDistances(inKm, "km");
+    assert.deepEqual(await distances(inKm), {
+      distanceUnit: "km",
+      deliveryDistance: "16.58",
+      returnDistance: "16.09",
+      deliveryDistanceKm: "16.58",
+      returnDistanceKm: "16.09",
+    });
+
+    assert.deepEqual(await distances(await reservation("confirmed")), {
+      distanceUnit: null,
+      deliveryDistance: null,
+      returnDistance: null,
+      deliveryDistanceKm: null,
+      returnDistanceKm: null,
+    });
+  });
+
   test("the detail keeps legacy Tulip coverage and excludes unselected lines, even for the same product", async () => {
     const [legacy, selected, excluded, unmapped] = await Promise.all([
       product(),
