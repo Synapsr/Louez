@@ -479,3 +479,37 @@ test("the summary subtotal leaves the insurance out; the stored one keeps it", (
   assert.deepEqual(editSubtotals(360, 0), { linesSubtotal: 360, subtotal: 360 });
   assert.deepEqual(editSubtotals(0.1 + 0.2, Number.NaN), { linesSubtotal: 0.3, subtotal: 0.3 });
 });
+
+// The tier a line reached is given as figures, not words: the card says it in
+// the dashboard's language ("-20% (7+ days)", "-20 % (7+ jours)").
+const tieredDayItem: EditableItem = {
+  ...dayItem,
+  pricingKind: "duration",
+  product: {
+    ...dayItem.product!,
+    pricingTiers: [{ id: "week", minDuration: 7, discountPercent: 20 }],
+  },
+};
+const EIGHT_DAYS = [
+  new Date("2031-06-10T09:00:00.000Z"),
+  new Date("2031-06-18T09:00:00.000Z"),
+] as const;
+
+test("the tier a line reached: its percentage, its threshold and the threshold's period", () => {
+  const result = calculateEditableItemPrice(tieredDayItem, ...EIGHT_DAYS, "UTC");
+  assert.deepEqual(result.tierDiscount, {
+    percent: 20,
+    threshold: { minDuration: 7, pricingMode: "day" },
+  });
+  // 8 days at 15.00, 20 % off: the price itself is unchanged by the label.
+  assert.equal(result.totalPrice, 96);
+});
+
+test("a line below every tier, or priced by hand, says no tier", () => {
+  assert.equal(calculateEditableItemPrice(tieredDayItem, ...THREE_DAYS, "UTC").tierDiscount, null);
+  assert.equal(
+    calculateEditableItemPrice({ ...tieredDayItem, isManualPrice: true }, ...EIGHT_DAYS, "UTC")
+      .tierDiscount,
+    null,
+  );
+});
