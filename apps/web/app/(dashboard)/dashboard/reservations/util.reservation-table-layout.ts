@@ -1,4 +1,8 @@
-import type { ReservationListColumn, ReservationListSettings } from "@louez/types";
+import type {
+  ReservationListColumn,
+  ReservationListColumnSetting,
+  ReservationListSettings,
+} from "@louez/types";
 import {
   isSameReservationListSettings,
   normalizeReservationListSettings,
@@ -84,17 +88,34 @@ export function setColumnVisible(
   };
 }
 
-/** The layout with a column one place earlier (-1) or later (1); at an end, unchanged. */
-export function moveColumn(
+/**
+ * The columns as « View » lists them: the shown ones in the table's order,
+ * then the hidden ones, which do not move.
+ */
+export const viewMenuColumns = (
   layout: ReservationListSettings,
-  id: ReservationListColumn,
-  by: -1 | 1,
+): ReservationListColumnSetting[] => [
+  ...layout.columns.filter((column) => column.visible),
+  ...layout.columns.filter((column) => !column.visible),
+];
+
+/**
+ * The layout with the shown column at `from` put at `to`, both counted among
+ * the shown columns only. The hidden ones keep their places, so a column
+ * shown again comes back where it was; out of range, unchanged.
+ */
+export function moveShownColumn(
+  layout: ReservationListSettings,
+  from: number,
+  to: number,
 ): ReservationListSettings {
-  const moving = layout.columns.find((column) => column.id === id);
-  if (!moving) return layout;
-  const to = layout.columns.indexOf(moving) + by;
-  if (to < 0 || to >= layout.columns.length) return layout;
-  const columns = layout.columns.filter((column) => column !== moving);
-  columns.splice(to, 0, moving);
-  return { columns };
+  const shown = layout.columns.filter((column) => column.visible);
+  const moving = shown[from];
+  if (!moving || from === to || to < 0 || to >= shown.length) return layout;
+  shown.splice(from, 1);
+  shown.splice(to, 0, moving);
+  let next = 0;
+  return {
+    columns: layout.columns.map((column) => (column.visible ? (shown[next++] ?? column) : column)),
+  };
 }

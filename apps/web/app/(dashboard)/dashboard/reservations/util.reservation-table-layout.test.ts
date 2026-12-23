@@ -8,12 +8,13 @@ import { DEFAULT_RESERVATION_LIST_SETTINGS } from "@louez/validations";
 import { RESERVATION_ACTIONS_COLUMN, reservationTableColumns } from "./reservations-table-columns";
 import {
   isOnlyVisibleColumn,
-  moveColumn,
+  moveShownColumn,
   readReservationTableLayout,
   reservationTableLayoutKey,
   setColumnVisible,
   toColumnOrder,
   toColumnVisibility,
+  viewMenuColumns,
 } from "./util.reservation-table-layout";
 
 const storeDefault: ReservationListSettings = {
@@ -120,27 +121,52 @@ describe("setColumnVisible", () => {
   });
 });
 
-describe("moveColumn", () => {
-  test("moves a column one place, the others keeping their order", () => {
-    assert.deepEqual(toColumnOrder(moveColumn(storeDefault, "number", -1)).slice(0, 3), [
+describe("viewMenuColumns", () => {
+  test("lists the shown columns in their order, then the hidden ones", () => {
+    const layout = setColumnVisible(storeDefault, "number", false);
+    assert.deepEqual(
+      viewMenuColumns(layout).map((column) => column.id),
+      ["customer", "status", "startDate", "amount", "paymentStatus", "items", "number", "endDate"],
+    );
+  });
+});
+
+describe("moveShownColumn", () => {
+  // Shown: customer, number, status, startDate, amount, paymentStatus, items (endDate hidden)
+  test("moves a shown column among the shown ones, the others keeping their order", () => {
+    assert.deepEqual(toColumnOrder(moveShownColumn(storeDefault, 1, 0)).slice(0, 3), [
       "number",
       "customer",
       "status",
     ]);
-    assert.deepEqual(toColumnOrder(moveColumn(storeDefault, "number", 1)).slice(0, 3), [
-      "customer",
-      "status",
+    assert.deepEqual(toColumnOrder(moveShownColumn(storeDefault, 0, 2)).slice(0, 3), [
       "number",
+      "status",
+      "customer",
     ]);
   });
 
-  test("a column keeps its visibility as it moves", () => {
-    const moved = moveColumn(storeDefault, "endDate", -1);
-    assert.deepEqual(moved.columns[3], { id: "endDate", visible: false });
+  test("a hidden column keeps its place, so it comes back there once shown", () => {
+    // startDate (3rd among the shown) goes past the hidden endDate, after amount
+    const moved = moveShownColumn(storeDefault, 3, 4);
+    assert.deepEqual(moved.columns[4], { id: "endDate", visible: false });
+    assert.deepEqual(toColumnOrder(moved), [
+      "customer",
+      "number",
+      "status",
+      "amount",
+      "endDate",
+      "startDate",
+      "paymentStatus",
+      "items",
+    ]);
+    assert.equal(toColumnOrder(setColumnVisible(moved, "endDate", true)).indexOf("endDate"), 4);
   });
 
-  test("at an end, nothing moves", () => {
-    assert.equal(moveColumn(storeDefault, "customer", -1), storeDefault);
-    assert.equal(moveColumn(storeDefault, "items", 1), storeDefault);
+  test("in place or out of range, nothing moves", () => {
+    assert.equal(moveShownColumn(storeDefault, 2, 2), storeDefault);
+    assert.equal(moveShownColumn(storeDefault, 0, -1), storeDefault);
+    assert.equal(moveShownColumn(storeDefault, 6, 7), storeDefault);
+    assert.equal(moveShownColumn(storeDefault, 7, 0), storeDefault);
   });
 });

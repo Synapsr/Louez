@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
+import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react";
+import { isSortable } from "@dnd-kit/react/sortable";
 import { useMutation } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, Columns3, RotateCcw, Save } from "lucide-react";
+import { Columns3, RotateCcw, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
   Button,
-  Checkbox,
-  Label,
   Popover,
   PopoverContent,
   PopoverTitle,
@@ -22,17 +22,15 @@ import {
 } from "@louez/ui";
 import { HelpCircleIcon } from "@louez/ui/icons";
 import type { ReservationListColumn, ReservationListSettings } from "@louez/types";
-import { cn } from "@louez/utils";
 
 import { LIST_CONTROL } from "@/components/dashboard/shared/list-toolbar";
 import { useStoreHasPermission } from "@/contexts/store-context";
 import { apiErrorText } from "@/lib/orpc/errors";
 import { settingsMutations } from "@/lib/queries/settings.queries";
 
-import { isOnlyVisibleColumn, moveColumn, setColumnVisible } from "./util.reservation-table-layout";
-
-/** The control of a column's line that keeps the focus once the column moved. */
-type MoveControl = "toggle" | "up" | "down";
+import { ReservationTableViewColumn } from "./reservation-table-view-column";
+import { ReservationTableViewToggle } from "./reservation-table-view-toggle";
+import { moveShownColumn, viewMenuColumns } from "./util.reservation-table-layout";
 
 interface ReservationTableViewMenuProps {
   layout: ReservationListSettings;
@@ -47,9 +45,9 @@ interface ReservationTableViewMenuProps {
 /**
  * The table's « View »: which columns show and in which order, kept for the
  * member on this browser; back to the store's default; and, for a member who
- * manages the settings, this layout as the store's default. A column moves
- * with its arrows, or Alt + ↑ / ↓ on its box; the focus stays on it and its
- * new place is announced.
+ * manages the settings, this layout as the store's default. A shown column
+ * moves by its grip, dragged or with ↑ / ↓; its new place is announced. The
+ * hidden ones wait at the bottom, without a grip.
  */
 export const ReservationTableViewMenu = ({
   layout,
@@ -61,9 +59,10 @@ export const ReservationTableViewMenu = ({
   const t = useTranslations("dashboard.reservations.table");
   const tErrors = useTranslations("errors");
   const canSaveDefault = useStoreHasPermission("manage_settings");
+  const moveHintId = useId();
   const [announcement, setAnnouncement] = useState("");
-  const lines = useRef(new Map<ReservationListColumn, HTMLLIElement>());
-  const focusAfterMove = useRef<{ id: ReservationListColumn; control: MoveControl } | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const focusAfterMove = useRef<ReservationListColumn | null>(null);
 
   const saveDefault = useMutation({
     ...settingsMutations.updateReservationList(),
@@ -74,33 +73,41 @@ export const ReservationTableViewMenu = ({
     onError: (error) => toastManager.add({ title: apiErrorText(error, tErrors), type: "error" }),
   });
 
-  // A moved line is put back in the list by React, which takes the focus
-  // from it: it goes back to the control that moved it, or to the other
-  // arrow once that one is at an end.
+  // A line moved from the keyboard is put back in the list by React, which
+  // takes the focus from its grip: it goes back there.
   useEffect(() => {
-    const target = focusAfterMove.current;
-    if (!target) return;
+    const id = focusAfterMove.current;
+    if (!id) return;
     focusAfterMove.current = null;
-    const line = lines.current.get(target.id);
-    const enabled = ":not([disabled]):not([data-disabled])";
-    const control =
-      line?.querySelector<HTMLElement>(`[data-control="${target.control}"]${enabled}`) ??
-      line?.querySelector<HTMLElement>(`[data-control]${enabled}`);
-    control?.focus();
+    list.current?.querySelector<HTMLElement>(`[data-column="${id}"] [data-grip]`)?.focus();
   }, [layout]);
 
-  const move = (id: ReservationListColumn, by: -1 | 1, control: MoveControl) => {
-    const next = moveColumn(layout, id, by);
-    if (next === layout) return;
-    focusAfterMove.current = { id, control };
+  const columns = viewMenuColumns(layout);
+  const shownCount = columns.filter((column) => column.visible).length;
+
+  /** Moves the shown column at `from` to `to`, both among the shown ones: the column moved, if any. */
+  const move = (from: number, to: number): ReservationListColumn | null => {
+    const moving = columns[from];
+    const next = moveShownColumn(layout, from, to);
+    if (!moving || next === layout) return null;
     setAnnouncement(
-      t("moved", {
-        column: t(`columns.${id}`),
-        position: next.columns.findIndex((column) => column.id === id) + 1,
-        count: next.columns.length,
-      }),
+      t("moved", { column: t(`columns.${moving.id}`), position: to + 1, count: shownCount }),
     );
     onChange(next);
+    return moving.id;
+  };
+
+  const finishDrag = (event: DragEndEvent) => {
+    if (event.canceled) return;
+    const { source } = event.operation;
+    if (!isSortable(source)) return;
+    move(source.initialIndex, source.index);
+  };
+
+  const moveFromKeyboard = (index: number, event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    focusAfterMove.current = move(index, event.key === "ArrowUp" ? index - 1 : index + 1);
   };
 
   return (
@@ -109,7 +116,7 @@ export const ReservationTableViewMenu = ({
         <Columns3 className="size-4" />
         {t("view")}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72">
+      <PopoverContent align="end" className="w-76">
         <div className="flex items-center justify-between gap-m p-xs">
           <PopoverTitle className="text-body-m">{t("columnsTitle")}</PopoverTitle>
           <TooltipProvider>
@@ -131,77 +138,42 @@ export const ReservationTableViewMenu = ({
           </TooltipProvider>
         </div>
 
-        <ul className="space-y-xxs">
-          {layout.columns.map((column, index) => {
-            const name = t(`columns.${column.id}`);
-            return (
-              <li
-                key={column.id}
-                ref={(line) => {
-                  if (line) lines.current.set(column.id, line);
-                  else lines.current.delete(column.id);
-                }}
-                className="flex items-center gap-xs"
-              >
-                <Label className="min-w-0 flex-1 gap-m px-xs py-xs">
-                  <Checkbox
-                    data-control="toggle"
-                    checked={column.visible}
-                    // The table always shows a column.
-                    disabled={column.visible && isOnlyVisibleColumn(layout, column.id)}
-                    onCheckedChange={(checked) =>
-                      onChange(setColumnVisible(layout, column.id, checked))
-                    }
-                    aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-                    onKeyDown={(event) => {
-                      if (!event.altKey) return;
-                      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-                      event.preventDefault();
-                      move(column.id, event.key === "ArrowUp" ? -1 : 1, "toggle");
-                    }}
-                  />
-                  <span
-                    className={cn(
-                      "truncate text-body-m",
-                      !column.visible && "text-muted-foreground",
-                    )}
-                  >
-                    {name}
-                  </span>
-                </Label>
-                <Button
-                  data-control="up"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={t("moveUp", { column: name })}
-                  disabled={index === 0}
-                  onClick={() => move(column.id, -1, "up")}
+        <DragDropProvider onDragEnd={finishDrag}>
+          <ul ref={list} className="space-y-xxs">
+            {columns.map((column, index) =>
+              column.visible ? (
+                <ReservationTableViewColumn
+                  key={column.id}
+                  id={column.id}
+                  index={index}
+                  gripLabel={t("moveColumn", { column: t(`columns.${column.id}`) })}
+                  gripHintId={moveHintId}
+                  onGripKeyDown={(event) => moveFromKeyboard(index, event)}
                 >
-                  <ChevronUp aria-hidden="true" />
-                </Button>
-                <Button
-                  data-control="down"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={t("moveDown", { column: name })}
-                  disabled={index === layout.columns.length - 1}
-                  onClick={() => move(column.id, 1, "down")}
-                >
-                  <ChevronDown aria-hidden="true" />
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+                  <ReservationTableViewToggle column={column} layout={layout} onChange={onChange} />
+                </ReservationTableViewColumn>
+              ) : (
+                <li key={column.id} data-column={column.id} className="flex items-center gap-xxs">
+                  {/* No grip: a hidden column has no place in the table. */}
+                  <span aria-hidden="true" className="size-7 shrink-0" />
+                  <ReservationTableViewToggle column={column} layout={layout} onChange={onChange} />
+                </li>
+              ),
+            )}
+          </ul>
+        </DragDropProvider>
+        <p id={moveHintId} hidden>
+          {t("moveHint")}
+        </p>
         <p aria-live="polite" className="sr-only">
           {announcement}
         </p>
 
-        <div className="mt-s flex flex-col items-stretch gap-xxs edge-t-s border-border/70 pt-s">
+        <div className="mt-s flex items-center justify-between gap-xs edge-t-s border-border/70 pt-s">
           <Button
             variant="ghost"
             size="sm"
-            className="justify-start"
+            title={t("resetLabel")}
             disabled={!isOwnLayout}
             onClick={onReset}
           >
@@ -212,7 +184,7 @@ export const ReservationTableViewMenu = ({
             <Button
               variant="ghost"
               size="sm"
-              className="justify-start"
+              title={t("saveDefaultLabel")}
               disabled={!isOwnLayout || saveDefault.isPending}
               isPending={saveDefault.isPending}
               onClick={() => saveDefault.mutate({ columns: layout.columns })}
