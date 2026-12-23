@@ -138,10 +138,11 @@ test("calendar legend follows the visible months and includes season boundaries"
 });
 
 test("headline identifies one season and uses the rental amount when seasons are mixed", () => {
+  // A store without a time zone reads its days in UTC.
   const selected = getStorefrontProductPrice({
     product,
-    startDate: new Date(2026, 6, 1),
-    endDate: new Date(2026, 6, 2),
+    startDate: new Date("2026-07-01T00:00:00Z"),
+    endDate: new Date("2026-07-02T00:00:00Z"),
   });
   assert.deepEqual(getSeasonalHeadline(product, selected.seasonalSegments, selected.subtotal), {
     amount: 40,
@@ -150,8 +151,8 @@ test("headline identifies one season and uses the rental amount when seasons are
   });
   const mixed = getStorefrontProductPrice({
     product,
-    startDate: new Date(2026, 5, 30),
-    endDate: new Date(2026, 6, 2),
+    startDate: new Date("2026-06-30T00:00:00Z"),
+    endDate: new Date("2026-07-02T00:00:00Z"),
   });
   assert.deepEqual(getSeasonalHeadline(product, mixed.seasonalSegments, mixed.subtotal), {
     amount: 65,

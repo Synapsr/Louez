@@ -32,6 +32,7 @@ const line = (overrides: Partial<PricedCartLine> & { productId: string }): Price
   savings: 0,
   totalDeposit: 0,
   taxSettings: null,
+  billedWindow: null,
   ...overrides,
 });
 

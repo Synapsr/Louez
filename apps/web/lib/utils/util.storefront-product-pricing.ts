@@ -1,5 +1,6 @@
 import type { DurationRoundingMode, PricingMode } from "@louez/types";
 import {
+  billedWindowMinutes,
   calculateDurationMinutes,
   calculateRateBasedPrice,
   isFixedPriceProduct,
@@ -68,6 +69,8 @@ export interface StorefrontProductPriceInput {
   endDate?: Date | string | null;
   /** Defaults to 1. */
   quantity?: number;
+  /** The store's rule leaves the pickup day of this period unbilled. */
+  pickupDayUnbilled?: boolean;
 }
 
 /** Whether a single base rate is being extended by a partial period. */
@@ -105,6 +108,7 @@ export const toCartItemForPricing = ({
   quantity = 1,
   timezone,
   durationRounding,
+  pickupDayUnbilled,
 }: StorefrontProductPriceInput): CartItemForPricing => {
   const seasonalPricings = product.seasonalPricings ?? [];
 
@@ -124,6 +128,7 @@ export const toCartItemForPricing = ({
     enforceStrictTiers: product.enforceStrictTiers ?? false,
     pricingTiers: normalizeStorefrontTiers(product.pricingTiers),
     seasonalPricings: seasonalPricings.length > 0 ? seasonalPricings : undefined,
+    ...(pickupDayUnbilled ? { pickupDayUnbilled } : {}),
   };
 };
 
@@ -163,7 +168,10 @@ export const getStorefrontBillingDetail = (
   )
     return null;
 
-  const rawDurationMinutes = calculateDurationMinutes(start, end);
+  // A line whose pickup day is not billed is explained over its billed days.
+  const rawDurationMinutes = priceResult.billedWindow
+    ? billedWindowMinutes(priceResult.billedWindow)
+    : calculateDurationMinutes(start, end);
   if (!Number.isFinite(rawDurationMinutes)) return null;
   const durationMinutes = normalizeBilledDurationMinutes(
     Math.max(1, Math.ceil(rawDurationMinutes)),

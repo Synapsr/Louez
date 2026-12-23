@@ -9,6 +9,8 @@ import { useTranslations } from "next-intl";
 import { IconTile } from "@louez/ui/components/icon-tile";
 import { cn, formatCurrency } from "@louez/utils";
 
+import { useFormatLocale } from "@/hooks/use-format-locale";
+
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
 import { getStockOption, type StockOption } from "../utils/util.product-kind-choices";
 import { useDurationFormat } from "./use-duration-format";
@@ -91,11 +93,12 @@ export function ProductFormHelpPanel({
   currency,
   showAiContext,
 }: ProductFormHelpPanelProps) {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.products.form");
   const draft = usePricingDraft(form, watchedValues);
   const { long } = useDurationFormat();
   const reducedMotion = useReducedMotion() ?? false;
-  const money = (value: number) => formatCurrency(value, currency);
+  const money = (value: number) => formatCurrency(value, currency, formatLocale);
   const pricingKind = watchedValues.pricingKind ?? "duration";
 
   // The way the pointer went since the last topic: 1 down the form, -1 up.

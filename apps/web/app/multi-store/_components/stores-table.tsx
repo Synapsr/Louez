@@ -19,6 +19,7 @@ import { ExternalLink, Crown, Sparkles, AlertTriangle, Zap } from "lucide-react"
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import { DashboardTrendBadge } from "@/components/dashboard/shared/dashboard-trend-badge";
 import { useInstanceConfig } from "@/components/instance-provider";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 import type { StorePerformance } from "@/lib/dashboard/multi-store-metrics";
 import { formatCount } from "./format";
 import { openStore } from "./util.open-store";
@@ -68,6 +69,7 @@ export function StoresTable({
   readOnly = false,
 }: StoresTableProps) {
   const locale = useLocale();
+  const { intl: formatLocale } = useFormatLocale();
   // Plans only exist on an instance that bills its stores.
   const { billingEnabled } = useInstanceConfig();
   const tErrors = useTranslations("errors");
@@ -137,7 +139,7 @@ export function StoresTable({
                 <TableCell className="text-right">
                   <div className="flex flex-col items-end gap-xs">
                     <span className="font-medium whitespace-nowrap tabular-nums">
-                      {formatCurrency(store.revenue)}
+                      {formatCurrency(store.revenue, store.currency, formatLocale)}
                     </span>
                     <DashboardTrendBadge trend={store.revenueChange} />
                   </div>

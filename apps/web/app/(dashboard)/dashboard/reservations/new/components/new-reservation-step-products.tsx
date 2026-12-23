@@ -20,9 +20,10 @@ import {
 } from "@louez/ui";
 import { WarningFillIcon } from "@louez/ui/icons/fill";
 import type { StockQuantityLimit } from "@louez/utils";
-import { cn, formatCurrency } from "@louez/utils";
+import { cn } from "@louez/utils";
 
 import { getDetailedDuration } from "@/lib/utils/duration";
+import { useFormatMoney } from "@/hooks/use-format-money";
 
 import type { PeriodAvailability } from "../hooks/use-new-reservation-warnings";
 import { useReservationDurationLabel } from "../hooks/use-reservation-duration-label";
@@ -49,6 +50,8 @@ interface NewReservationStepProductsProps {
   tulipInsurance: NewReservationTulipInsurance;
   startDate: Date | undefined;
   endDate: Date | undefined;
+  /** The reservation does not bill its pickup day. */
+  pickupDayUnbilled: boolean;
   availabilityWarnings: AvailabilityWarning[];
   periodAvailability: PeriodAvailability;
   hasSelectedPeriod: boolean;
@@ -83,6 +86,7 @@ export function NewReservationStepProducts({
   tulipInsurance,
   startDate,
   endDate,
+  pickupDayUnbilled,
   availabilityWarnings,
   periodAvailability,
   hasSelectedPeriod,
@@ -103,6 +107,7 @@ export function NewReservationStepProducts({
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
   const tReservations = useTranslations("dashboard.reservations");
+  const formatMoney = useFormatMoney();
   const [confirmUnavailableProductId, setConfirmUnavailableProductId] = useState<string | null>(
     null,
   );
@@ -175,11 +180,11 @@ export function NewReservationStepProducts({
     if (!hasSelectedPeriod) return map;
 
     for (const product of products) {
-      map.set(product.id, formatCurrency(getProductPricingDetails(product).lineSubtotal));
+      map.set(product.id, formatMoney(getProductPricingDetails(product).lineSubtotal));
     }
 
     return map;
-  }, [getProductPricingDetails, hasSelectedPeriod, products]);
+  }, [formatMoney, getProductPricingDetails, hasSelectedPeriod, products]);
 
   const handleAddFromCombobox = (productId: string) => {
     const remaining = availableQuantityByProduct.get(productId);
@@ -250,6 +255,7 @@ export function NewReservationStepProducts({
                     startDate={startDate}
                     endDate={endDate}
                     durationLabel={durationLabel}
+                    pickupDayUnbilled={pickupDayUnbilled}
                     addProduct={addProduct}
                     updateQuantity={updateQuantity}
                     updateSelectedAttributes={updateSelectedAttributes}

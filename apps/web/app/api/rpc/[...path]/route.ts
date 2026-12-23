@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { ResponseHeadersPlugin } from "@orpc/server/plugins";
@@ -14,6 +15,7 @@ import { useLogger, withEvlog } from "@/lib/evlog";
 import { generateContract } from "@/lib/pdf/generate";
 import { getConnectedAccountPayoutPage } from "@/lib/stripe/connected-account-finances";
 import { getCurrentStore } from "@/lib/store-context";
+import { SALES_CHANNEL_COOKIE, salesChannelFromCookie } from "@/lib/util.sales-channel";
 
 import {
   assignUnitsToReservationItem,
@@ -92,6 +94,8 @@ async function handleRequest(request: Request) {
       ports: apiPorts,
       getCurrentStore,
       getCustomerSession,
+      // The storefront's channel, as its checkout reads it.
+      salesChannel: salesChannelFromCookie((await cookies()).get(SALES_CHANNEL_COOKIE)?.value),
       getConnectedAccountPayoutPage,
       dashboardReservationActions: {
         updateReservation,

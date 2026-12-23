@@ -1,8 +1,10 @@
 import { useMemo } from "react";
-import { useStoreTimezone } from "@/contexts/store-context";
+import { useStoreDurationRounding, useStoreTimezone } from "@/contexts/store-context";
 
 import {
+  editedLineBilledAs,
   editedLineTaxSettings,
+  editedLineWindowChanged,
   priceEditedProductLine,
   priceProductGoneLine,
   subtotalWithRecordedPromotion,
@@ -12,8 +14,11 @@ import {
 import { priceCatalogLine } from "@louez/api/services/catalogue-line-pricing";
 import { taxSettingsForRepricing, type TaxDisplayMode } from "@louez/api/services/pricing-facts";
 import { computeReservationTotals } from "@louez/api/services/reservation-totals";
-import type { PricingKind, PricingMode, TaxSettings } from "@louez/types";
+import type { DurationRoundingMode, PricingKind, PricingMode, TaxSettings } from "@louez/types";
 import {
+  billedPeriodCount,
+  billedWindowDuration,
+  billedWindowMinutes,
   calculateDurationMinutes,
   isRateBasedProduct,
   minutesToPriceDuration,
@@ -31,6 +36,7 @@ import type {
   EditableItem,
   Product,
   ReservationCalculations,
+  TierDiscount,
 } from "../types";
 import { isAddedLine } from "../utils/editable-items";
 
@@ -51,40 +57,63 @@ export function calculateUnitPriceFromTotal(params: {
 }
 
 /**
- * Build a human-readable label for the applied pricing discount.
- *
- * For rate-based products we show the percentage saved.
- * For tier-based products we show the tier threshold (e.g. "-20% (7+ j)").
+ * The pricing discount the line gets, for its label (`-20%`, or `-20% (7+ days)`
+ * for a tier-based product, in the dashboard's language). A rate-based product
+ * says the percentage saved; a tier-based one the tier that applied, when the
+ * discount is that tier's. A season priced the line with its own tiers: the
+ * product's thresholds are not the ones applied, the percentage reads alone.
  */
-function buildTierLabel(
+function appliedTierDiscount(
   item: EditableItem,
   discountPercent: number | null,
   duration: number,
-): string | null {
+  seasonApplied: boolean,
+): TierDiscount | null {
   if (!discountPercent || discountPercent <= 0) return null;
 
-  // Rate-based: just show the percentage
-  if (isRateBasedProduct({ basePeriodMinutes: item.basePeriodMinutes })) {
-    return `-${Math.round(discountPercent)}%`;
+  const percentOnly = { percent: Math.round(discountPercent), threshold: null };
+  if (seasonApplied || isRateBasedProduct({ basePeriodMinutes: item.basePeriodMinutes })) {
+    return percentOnly;
   }
 
-  // Tier-based: find which tier was applied and show threshold
-  const tiers = item.product?.pricingTiers;
-  if (!tiers?.length) return `-${Math.round(discountPercent)}%`;
-
-  const mode = item.pricingMode;
-  const unit = mode === "hour" ? "h" : mode === "week" ? "sem" : "j";
-
-  // Find the highest tier that applies to this duration
-  const applicableTier = [...tiers]
+  // The highest tier this duration reaches.
+  const applicableTier = [...(item.product?.pricingTiers ?? [])]
     .sort((a, b) => b.minDuration - a.minDuration)
-    .find((t) => duration >= t.minDuration);
+    .find((tier) => duration >= tier.minDuration);
 
-  if (applicableTier && applicableTier.discountPercent > 0) {
-    return `-${Math.round(applicableTier.discountPercent)}% (${applicableTier.minDuration}+ ${unit})`;
+  if (!applicableTier || Math.round(applicableTier.discountPercent) !== percentOnly.percent) {
+    return percentOnly;
   }
 
-  return `-${Math.round(discountPercent)}%`;
+  return {
+    ...percentOnly,
+    threshold: { minDuration: applicableTier.minDuration, pricingMode: item.pricingMode },
+  };
+}
+
+/**
+ * Whether the window a line is billed over moved in the edit, as the server
+ * decides it (`editedLineWindowChanged`): the dates moved, or the pickup day
+ * turned on or off on a line billed by calendar days. A line priced from its
+ * product that did not move keeps its stored price.
+ */
+export function editableItemWindowChanged(
+  item: Pick<EditableItem, "product" | "stored">,
+  edit: {
+    datesChanged: boolean;
+    pickupDayUnbilledChanged: boolean;
+    start: Date;
+    end: Date;
+    timezone: string | undefined;
+  },
+): boolean {
+  return editedLineWindowChanged({
+    ...edit,
+    billedAs: editedLineBilledAs({
+      product: item.product,
+      pricingBreakdown: item.stored?.pricingBreakdown,
+    }),
+  });
 }
 
 /**
@@ -97,7 +126,8 @@ function buildTierLabel(
  * server prices it (`priceCatalogLine`, on the product as the server's
  * catalogue holds it), with the promotion in force at `pricedAt`, the
  * server's instant. Manual-price items use the user-set unit price
- * directly. `windowChanged`: the window is not the one stored.
+ * directly, per period billed. `windowChanged`: the window the line is
+ * billed over is not the one stored (`editedLineWindowChanged`).
  */
 export function calculateEditableItemPrice(
   item: EditableItem,
@@ -109,11 +139,15 @@ export function calculateEditableItemPrice(
   currency?: string,
   /** The server's instant: a line the edit adds takes the promotion in force at it. */
   pricedAt?: Date,
+  /** The reservation does not bill its pickup day: an eligible line is priced over its billed days. */
+  pickupDayUnbilled = false,
+  /** The store's rounding of durations (`StoreSettings.durationRounding`), as the server prices with it. */
+  durationRounding?: DurationRoundingMode,
 ): {
   totalPrice: number;
   effectiveUnitPrice: number;
   displayPricingMode: PricingMode;
-  tierLabel: string | null;
+  tierDiscount: TierDiscount | null;
   discount: number;
   originalSubtotal: number;
   savings: number;
@@ -158,7 +192,15 @@ export function calculateEditableItemPrice(
   };
 
   const mode = item.pricingMode;
-  const duration = item.pricingKind === "fixed" ? 1 : calculateDuration(startDate, endDate, mode);
+  const duration = billedPeriodCount({
+    start: startDate,
+    end: endDate,
+    timezone,
+    pickupDayUnbilled,
+    pricingKind: item.pricingKind,
+    pricingMode: mode,
+    basePeriodMinutes: item.basePeriodMinutes,
+  });
 
   // A line priced from its product, kept at its stored price, or its product gone.
   if (!item.isManualPrice && item.productId) {
@@ -188,7 +230,7 @@ export function calculateEditableItemPrice(
         effectiveUnitPrice:
           duration > 0 && item.quantity > 0 ? totalPrice / duration / item.quantity : totalPrice,
         displayPricingMode: item.pricingMode,
-        tierLabel: null,
+        tierDiscount: null,
         discount: 0,
         originalSubtotal: totalPrice,
         savings: 0,
@@ -207,7 +249,7 @@ export function calculateEditableItemPrice(
       totalPrice,
       effectiveUnitPrice: item.unitPrice,
       displayPricingMode: item.pricingMode,
-      tierLabel: null,
+      tierDiscount: null,
       discount: 0,
       originalSubtotal: totalPrice,
       savings: 0,
@@ -221,13 +263,22 @@ export function calculateEditableItemPrice(
   const product = item.product;
   const startIso = startDate.toISOString();
   const endIso = endDate.toISOString();
-  const durationMinutes = calculateDurationMinutes(startDate, endDate);
   // A line the edit adds: the server's price, the promotion in force at the server's instant.
   const added =
     isAddedLine(item) && pricedAt
       ? priceCatalogLine(
-          { ...product.catalogue, ...(timezone ? { timezone } : {}) },
-          { productId: product.id, quantity: item.quantity, startDate: startIso, endDate: endIso },
+          {
+            ...product.catalogue,
+            ...(timezone ? { timezone } : {}),
+            ...(durationRounding ? { durationRounding } : {}),
+          },
+          {
+            productId: product.id,
+            quantity: item.quantity,
+            startDate: startIso,
+            endDate: endIso,
+            pickupDayUnbilled,
+          },
           pricedAt,
         )
       : null;
@@ -256,17 +307,27 @@ export function calculateEditableItemPrice(
         price: t.price ?? null,
       })),
       seasonalPricings: product.seasonalPricings,
+      durationRounding,
+      pickupDayUnbilled,
     },
     null,
     null,
     pricedAt,
   );
+  const durationMinutes = result.billedWindow
+    ? billedWindowMinutes(result.billedWindow)
+    : calculateDurationMinutes(startDate, endDate);
 
   // Added: the server's price. Priced again: the promotion the line recorded, applied as recorded.
   const subtotal = added
     ? added.subtotal
     : subtotalWithRecordedPromotion(result.subtotal, item.stored).subtotal;
-  const tierLabel = buildTierLabel(item, result.discountPercent, duration);
+  const tierDiscount = appliedTierDiscount(
+    item,
+    result.discountPercent,
+    duration,
+    (result.seasonalSegments ?? []).some((segment) => segment.seasonalPricingId !== null),
+  );
 
   const displayPricingMode = isRateBasedProduct({
     basePeriodMinutes: product.basePeriodMinutes,
@@ -274,7 +335,11 @@ export function calculateEditableItemPrice(
     ? resolveRateDisplayPricingMode(durationMinutes, mode)
     : mode;
   const displayDuration =
-    product.pricingKind === "fixed" ? 1 : calculateDuration(startDate, endDate, displayPricingMode);
+    product.pricingKind === "fixed"
+      ? 1
+      : result.billedWindow
+        ? billedWindowDuration(result.billedWindow, displayPricingMode)
+        : calculateDuration(startDate, endDate, displayPricingMode);
 
   // Derive an effective unit price for display (total / duration / quantity)
   const effectiveUnitPrice =
@@ -286,7 +351,7 @@ export function calculateEditableItemPrice(
     totalPrice: subtotal,
     effectiveUnitPrice,
     displayPricingMode,
-    tierLabel,
+    tierDiscount,
     discount: result.discountPercent ?? 0,
     originalSubtotal: result.originalSubtotal,
     // Ordinary duration rates are cheaper than repeated base periods; that gap
@@ -426,7 +491,9 @@ interface UseEditReservationPricingParams {
   items: EditableItem[];
   fixedChargesTotal?: number;
   /** The window as stored: a line is priced again when the window is not this one. */
-  storedWindow?: { start: Date; end: Date };
+  storedWindow?: { start: Date; end: Date; pickupDayUnbilled: boolean };
+  /** Whether the edit leaves the pickup day unbilled. */
+  pickupDayUnbilled: boolean;
   /** The reservation's currency, in whose minor unit a typed price's total is rounded. */
   currency?: string;
   /** The server's instant when it read the reservation (`EditReservationFormProps.pricedAt`). */
@@ -439,21 +506,29 @@ export function useEditReservationPricing({
   items,
   fixedChargesTotal = 0,
   storedWindow,
+  pickupDayUnbilled,
   currency,
   pricedAt,
 }: UseEditReservationPricingParams) {
   const timezone = useStoreTimezone();
+  const durationRounding = useStoreDurationRounding();
+  // The periods a price typed per period counts: the billed days when the pickup day is not.
   const getDurationForMode = (mode: PricingMode) => {
     if (!startDate || !endDate) return 0;
-    return calculateDuration(startDate, endDate, mode);
+    return billedPeriodCount({
+      start: startDate,
+      end: endDate,
+      timezone,
+      pickupDayUnbilled,
+      pricingKind: "duration",
+      pricingMode: mode,
+    });
   };
-
-  const getDurationUnit = (mode: PricingMode) =>
-    mode === "hour" ? "h" : mode === "week" ? "sem" : "j";
 
   const newDuration = startDate && endDate ? calculateDuration(startDate, endDate, "day") : 0;
   const storedStart = storedWindow?.start.getTime();
   const storedEnd = storedWindow?.end.getTime();
+  const storedPickupDayUnbilled = storedWindow?.pickupDayUnbilled;
 
   const calculations = useMemo<ReservationCalculations>(() => {
     if (!startDate || !endDate) {
@@ -465,7 +540,7 @@ export function useEditReservationPricing({
           displayDuration: 0,
           effectiveUnitPrice: item.unitPrice,
           displayPricingMode: item.pricingMode,
-          tierLabel: null,
+          tierDiscount: null,
           discount: 0,
           originalSubtotal: 0,
           savings: 0,
@@ -479,16 +554,24 @@ export function useEditReservationPricing({
       };
     }
 
-    const windowChanged =
+    const datesChanged =
       storedStart === undefined ||
       startDate.getTime() !== storedStart ||
       endDate.getTime() !== storedEnd;
+    const pickupDayUnbilledChanged = pickupDayUnbilled !== storedPickupDayUnbilled;
     const calculatedItems: CalculatedEditableItem[] = [];
     let subtotal = 0;
     let deposit = 0;
     let totalSavings = 0;
 
     for (const item of items) {
+      const windowChanged = editableItemWindowChanged(item, {
+        datesChanged,
+        pickupDayUnbilledChanged,
+        start: startDate,
+        end: endDate,
+        timezone,
+      });
       const priceResult = calculateEditableItemPrice(
         item,
         startDate,
@@ -497,6 +580,8 @@ export function useEditReservationPricing({
         windowChanged,
         currency,
         pricedAt,
+        pickupDayUnbilled,
+        durationRounding,
       );
 
       calculatedItems.push({
@@ -506,7 +591,7 @@ export function useEditReservationPricing({
         displayDuration: priceResult.displayDuration,
         effectiveUnitPrice: priceResult.effectiveUnitPrice,
         displayPricingMode: priceResult.displayPricingMode,
-        tierLabel: priceResult.tierLabel,
+        tierDiscount: priceResult.tierDiscount,
         discount: priceResult.discount,
         originalSubtotal: priceResult.originalSubtotal,
         savings: priceResult.savings,
@@ -533,13 +618,15 @@ export function useEditReservationPricing({
     timezone,
     storedStart,
     storedEnd,
+    storedPickupDayUnbilled,
+    pickupDayUnbilled,
     currency,
     pricedAt,
+    durationRounding,
   ]);
 
   return {
     getDurationForMode,
-    getDurationUnit,
     newDuration,
     calculations,
   };

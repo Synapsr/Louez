@@ -124,6 +124,8 @@ const createPreview = (
     email: "camille.simon@example.com",
   },
   window: { startDate: "2026-12-13T13:00:00.000Z", endDate: "2026-12-17T13:00:00.000Z" },
+  pickupDayUnbilled: false,
+  billedPeriod: null,
   currency: "EUR",
   lines: [
     {
@@ -177,6 +179,8 @@ const datesPreview = (overrides: Partial<DateChangePreview> = {}): DateChangePre
     previousEndDate: "2026-12-17T13:00:00.000Z",
     startDate: "2026-12-13T13:00:00.000Z",
     endDate: "2026-12-19T13:00:00.000Z",
+    previousPickupDayUnbilled: false,
+    pickupDayUnbilled: false,
     previousTotal: "98.00",
     total: "128.00",
     previousTaxAmount: null,

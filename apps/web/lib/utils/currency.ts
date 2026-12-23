@@ -480,31 +480,3 @@ export function formatCurrencyValue(
     currency: currency,
   }).format(amount);
 }
-
-/**
- * Format currency for display in charts (compact format like "10k€")
- */
-export function formatCurrencyCompact(amount: number, currency: CurrencyCode = "EUR"): string {
-  const symbol = getCurrencySymbol(currency);
-
-  if (amount >= 1000000) {
-    return `${(amount / 1000000).toFixed(1)}M${symbol}`;
-  }
-  if (amount >= 1000) {
-    return `${(amount / 1000).toFixed(0)}k${symbol}`;
-  }
-  return `${amount.toFixed(0)}${symbol}`;
-}
-
-/**
- * Format a number with currency symbol suffix (e.g., "10.50€")
- * Useful for input displays and tables
- */
-export function formatAmountWithSymbol(
-  amount: number,
-  currency: CurrencyCode = "EUR",
-  decimals: number = 2,
-): string {
-  const symbol = getCurrencySymbol(currency);
-  return `${amount.toFixed(decimals)}${symbol}`;
-}

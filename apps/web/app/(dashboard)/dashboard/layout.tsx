@@ -251,6 +251,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
           storeSlug={store.slug}
           storeName={store.name}
           timezone={settings.timezone}
+          durationRounding={settings.durationRounding}
         >
           <StoreShareProvider
             storeSlug={store.slug}

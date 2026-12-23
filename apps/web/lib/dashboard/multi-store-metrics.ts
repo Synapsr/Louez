@@ -15,6 +15,7 @@ import type { Locale as DateFnsLocale } from 'date-fns'
 import { isBillingEnabled } from '@/lib/billing/mode'
 import { getPlan, getDefaultPlan } from '@/lib/plans'
 import { getStoreUsage } from '@/lib/plan-limits'
+import { sharedCurrencyOf } from '@/lib/dashboard/util.multi-store-currency'
 
 // ============================================================================
 // Types
@@ -24,6 +25,8 @@ export type Period = '7d' | '30d' | '90d' | '6m' | '12m'
 
 export interface MultiStoreMetrics {
   totalRevenue: number
+  /** The currency every store counts in; null when they differ, so the sum has none. */
+  currency: string | null
   previousPeriodRevenue: number
   revenueGrowth: number
   totalReservations: number
@@ -41,6 +44,8 @@ export interface StorePerformance {
   planSlug: string
   planName: string
   revenue: number
+  /** The currency the store's revenue is in. */
+  currency: string
   revenueChange: number
   reservations: number
   pendingReservations: number
@@ -106,6 +111,7 @@ export async function getMultiStoreMetrics(
   if (storeIds.length === 0) {
     return {
       totalRevenue: 0,
+      currency: null,
       previousPeriodRevenue: 0,
       revenueGrowth: 0,
       totalReservations: 0,
@@ -128,6 +134,7 @@ export async function getMultiStoreMetrics(
       previousPeriodStats,
       customerStats,
       pendingStats,
+      storeSettings,
     ] = await Promise.all([
       // Current period revenue and reservations
       db
@@ -185,6 +192,12 @@ export async function getMultiStoreMetrics(
             excludeTestReservations()
           )
         ),
+
+      // Each store's currency, to tell whether the total has one
+      db
+        .select({ id: stores.id, settings: stores.settings })
+        .from(stores)
+        .where(inArray(stores.id, storeIds)),
     ])
 
     const currentRevenue = parseFloat(currentPeriodStats[0]?.revenue || '0')
@@ -196,6 +209,7 @@ export async function getMultiStoreMetrics(
 
     return {
       totalRevenue: currentRevenue,
+      currency: sharedCurrencyOf(storeSettings.map((store) => salesStore(store).currency)),
       previousPeriodRevenue: previousRevenue,
       revenueGrowth,
       totalReservations: currentPeriodStats[0]?.count || 0,
@@ -208,6 +222,7 @@ export async function getMultiStoreMetrics(
     console.error('[MultiStore] Error fetching metrics:', error)
     return {
       totalRevenue: 0,
+      currency: null,
       previousPeriodRevenue: 0,
       revenueGrowth: 0,
       totalReservations: 0,
@@ -247,6 +262,7 @@ export async function getStorePerformance(
         name: stores.name,
         slug: stores.slug,
         logoUrl: stores.logoUrl,
+        settings: stores.settings,
         planSlug: subscriptions.planSlug,
       })
       .from(stores)
@@ -328,6 +344,7 @@ export async function getStorePerformance(
         planSlug: plan.slug,
         planName: plan.name,
         revenue: currentRevenue,
+        currency: salesStore(store).currency,
         revenueChange,
         reservations: current?.reservations || 0,
         pendingReservations: Number(current?.pending) || 0,

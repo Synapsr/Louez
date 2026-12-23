@@ -12,7 +12,12 @@ import {
   stores,
 } from "@louez/db";
 import type { LegMethod, ProductDeliveryMode } from "@louez/types";
-import { getRentalPaid, normalizeCurrency, type SeasonalPricingConfig } from "@louez/utils";
+import {
+  getRentalPaid,
+  isMarketplaceBooking,
+  normalizeCurrency,
+  type SeasonalPricingConfig,
+} from "@louez/utils";
 
 import {
   buildSeasonalPricingConfigs,
@@ -307,6 +312,10 @@ export async function getDashboardReservationEditContext(params: {
       updatedAt: reservation.updatedAt,
       startDate: reservation.startDate,
       endDate: reservation.endDate,
+      // Frozen at creation: only the store's edit changes it.
+      pickupDayUnbilled: reservation.pickupDayUnbilled,
+      // A marketplace booking bills its pickup day: the edit never stops billing it.
+      marketplaceBooking: isMarketplaceBooking(reservation),
       subtotalAmount: reservation.subtotalAmount,
       depositAmount: reservation.depositAmount,
       totalAmount: reservation.totalAmount,

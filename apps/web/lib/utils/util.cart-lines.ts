@@ -1,6 +1,15 @@
 import type { ProductPromotion } from "@louez/types";
-import type { PricingKind, ProductDeliveryMode, StockKind } from "@louez/types";
-import type { SeasonalPricingConfig, StockQuantityLimit } from "@louez/utils";
+import type {
+  PickupDayUnbilledRule,
+  PricingKind,
+  ProductDeliveryMode,
+  StockKind,
+} from "@louez/types";
+import {
+  shouldApplyPickupDayUnbilled,
+  type SeasonalPricingConfig,
+  type StockQuantityLimit,
+} from "@louez/utils";
 import type { StorefrontCartResolveInput, StorefrontCartResolveOutput } from "@louez/validations";
 
 import { type CartPricingTier, calculateCartItemPrice } from "@/lib/utils/cart-pricing";
@@ -78,6 +87,8 @@ export interface CartItem extends CartLineIntent {
   startDate: string;
   endDate: string;
   pricingMode: PricingMode;
+  /** The store's rule over the cart's period: the pickup day is not billed. */
+  pickupDayUnbilled?: boolean;
 }
 
 export type CartResolutionLine = StorefrontCartResolveOutput["lines"][number];
@@ -496,6 +507,8 @@ const applyResolvedLine = (
 export interface DeriveCartItemsParams {
   timezone?: string;
   durationRounding?: "exact" | "ceil_day";
+  /** The store's unbilled evening pickup, applied over the cart's period as the checkout applies it. */
+  pickupDayUnbilledRule?: PickupDayUnbilledRule | null;
   lines: CartLineIntent[];
   resolution: StorefrontCartResolveOutput | undefined;
   period: CartPeriod | null;
@@ -514,9 +527,16 @@ export const deriveCartItems = ({
   pricingMode,
   timezone,
   durationRounding,
+  pickupDayUnbilledRule,
 }: DeriveCartItemsParams): CartItem[] => {
   const resolvedByLineId = new Map((resolution?.lines ?? []).map((line) => [line.lineId, line]));
   const effectivePeriod = period ?? getDefaultCartPeriod();
+  const pickupDayUnbilled = shouldApplyPickupDayUnbilled({
+    start: effectivePeriod.startDate,
+    end: effectivePeriod.endDate,
+    timezone,
+    rule: pickupDayUnbilledRule,
+  });
 
   const items = lines.map(
     (line): CartItem => ({
@@ -526,6 +546,7 @@ export const deriveCartItems = ({
       startDate: effectivePeriod.startDate,
       endDate: effectivePeriod.endDate,
       pricingMode,
+      pickupDayUnbilled,
     }),
   );
 

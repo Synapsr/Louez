@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 const STATE_BADGE = {
   upcoming: "pending",
@@ -39,6 +40,7 @@ export const PartnerBookingRow = ({
   onAdjust,
   onRemove,
 }: PartnerBookingRowProps) => {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.partners.statement");
   const format = useFormatter();
   const cancelled = booking.state === "cancelled";
@@ -58,13 +60,13 @@ export const PartnerBookingRow = ({
             month: "short",
           })}
           {" · "}
-          {formatCurrency(booking.base, currency)}
+          {formatCurrency(booking.base, currency, formatLocale)}
           {booking.origin === "manual" && ` · ${t("manual")}`}
           {booking.origin === "code" && ` · ${t("byCode")}`}
         </p>
         {booking.adjustment && (
           <p className="text-muted-foreground text-body-s">
-            {t("adjusted", { amount: formatCurrency(booking.computed, currency) })}
+            {t("adjusted", { amount: formatCurrency(booking.computed, currency, formatLocale) })}
             {booking.adjustment.note && ` — ${booking.adjustment.note}`}
           </p>
         )}
@@ -76,7 +78,7 @@ export const PartnerBookingRow = ({
             cancelled && "text-muted-foreground line-through",
           )}
         >
-          {formatCurrency(booking.commission, currency)}
+          {formatCurrency(booking.commission, currency, formatLocale)}
         </p>
         <Badge variant={STATE_BADGE[booking.state]}>{t(`states.${booking.state}`)}</Badge>
       </div>

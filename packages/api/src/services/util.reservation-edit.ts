@@ -13,6 +13,7 @@ interface EditedReservation {
   status: string;
   startDate: Date;
   endDate: Date;
+  pickupDayUnbilled: boolean;
   subtotalAmount: string;
   depositAmount: string;
   totalAmount: string;
@@ -63,11 +64,12 @@ const coordinate = (value: string | null): string | null =>
 /**
  * Everything an edit's totals and item writes are computed from, and
  * everything it overwrites, as one string: two reads that give the same
- * string give the same edit. The window, the status, the stored amounts, the
- * insurance choice, the delivery legs (method, location, address) and each
- * line (id, product, quantity, unit price, total, deposit and breakdown, which
- * holds a typed price's mark). Not what an edit leaves alone: payments,
- * notes, the history, the customer, the assigned units.
+ * string give the same edit. The window and whether its pickup day is
+ * billed, the status, the stored amounts, the insurance choice, the delivery
+ * legs (method, location, address) and each line (id, product, quantity, unit
+ * price, total, deposit and breakdown, which holds a typed price's mark). Not
+ * what an edit leaves alone: payments, notes, the history, the customer, the
+ * assigned units.
  */
 export const fingerprintReservationEdit = (
   reservation: EditedReservation,
@@ -77,6 +79,7 @@ export const fingerprintReservationEdit = (
     reservation.status,
     reservation.startDate.getTime(),
     reservation.endDate.getTime(),
+    reservation.pickupDayUnbilled,
     money(reservation.subtotalAmount),
     money(reservation.depositAmount),
     money(reservation.totalAmount),

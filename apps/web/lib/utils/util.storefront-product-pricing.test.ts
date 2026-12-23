@@ -199,6 +199,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 30.18,
       savings: 0,
       discountPercent: null,
+      billedWindow: null,
     });
     assert.equal(isStorefrontPriceProrated({ product, startDate, endDate }), true);
     assert.equal(
@@ -246,6 +247,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 136.5,
       savings: 0,
       discountPercent: 0,
+      billedWindow: null,
     });
   });
 
@@ -269,6 +271,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 160,
       savings: 16,
       discountPercent: 10,
+      billedWindow: null,
     });
   });
 
@@ -289,6 +292,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 200,
       savings: 10,
       discountPercent: 5,
+      billedWindow: null,
     });
   });
 
@@ -305,6 +309,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 60,
       savings: 0,
       discountPercent: null,
+      billedWindow: null,
     });
   });
 
@@ -329,6 +334,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 60,
       savings: 28,
       discountPercent: null,
+      billedWindow: null,
     });
   });
 
@@ -353,13 +359,14 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 60,
       savings: 10,
       discountPercent: null,
+      billedWindow: null,
     });
   });
 
   test("seasonal pricing splits the rental by season and sums the segments", () => {
-    // Local dates: the seasonal splitter works on calendar days in the runtime zone.
-    const startDate = new Date(2026, 5, 30, 10, 0, 0);
-    const endDate = new Date(2026, 6, 2, 10, 0, 0);
+    // A store without a time zone reads its days in UTC, whatever the runtime's zone.
+    const startDate = new Date("2026-06-30T10:00:00.000Z");
+    const endDate = new Date("2026-07-02T10:00:00.000Z");
 
     const result = assertParityWithCart(
       {
@@ -393,6 +400,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 27.08,
       savings: 0,
       discountPercent: null,
+      billedWindow: null,
     });
   });
 
@@ -413,6 +421,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 50,
       savings: 0,
       discountPercent: null,
+      billedWindow: null,
     });
   });
 });

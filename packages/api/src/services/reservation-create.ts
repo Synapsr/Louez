@@ -41,6 +41,7 @@ import {
   normalizeCurrency,
   readLineChoice,
   resolveCartDeliveryPolicy,
+  shouldApplyPickupDayUnbilled,
 } from "@louez/utils";
 import { isPossiblePhoneNumberInput } from "@louez/validations";
 
@@ -147,6 +148,12 @@ export interface ReservationCreatePreview {
     email: string;
   };
   window: { startDate: string; endDate: string };
+  /**
+   * Unbilled evening pickup, as given or as the store's rule decides it, and
+   * the days billed when it changes the price (lines priced per day or longer).
+   */
+  pickupDayUnbilled: boolean;
+  billedPeriod: { startDate: string; endDate: string; days: number } | null;
   currency: string;
   /** Each line with its price, as the checkout prices it. */
   lines: Array<{
@@ -421,6 +428,9 @@ function summaryOf(preview: Omit<ReservationCreatePreview, "summary">): string {
     .join(", ");
   return [
     `Create a ${status === "quote" ? "quote" : "confirmed booking"} for ${who}, from ${window.startDate} to ${window.endDate}: ${what}.`,
+    preview.billedPeriod
+      ? `The pickup day is not billed: lines priced per day are billed from ${preview.billedPeriod.startDate} to ${preview.billedPeriod.endDate} (${preview.billedPeriod.days} days).`
+      : null,
     `Total ${totals.total} ${currency}${totals.taxAmount !== null ? ` (tax ${totals.taxAmount} ${currency}${totals.taxIncluded ? " included" : ""})` : ""}, deposit ${totals.deposit} ${currency}.`,
     status === "confirmed"
       ? "Its items leave the stock for these dates."
@@ -449,6 +459,18 @@ function summaryOf(preview: Omit<ReservationCreatePreview, "summary">): string {
     .filter(Boolean)
     .join(" ");
 }
+
+/** The days a priced cart bills when its pickup day is not billed: its lines priced per day share them. */
+const billedPeriodOf = (cart: PricedCart): ReservationCreatePreview["billedPeriod"] => {
+  const window = cart.lines.find((line) => line.billedWindow)?.billedWindow;
+  return window
+    ? {
+        startDate: window.start.toISOString(),
+        endDate: window.end.toISOString(),
+        days: window.days,
+      }
+    : null;
+};
 
 type Outcome =
   | { kind: "refused"; error: Error }
@@ -597,7 +619,16 @@ export async function createStoreReservation(
       if (missing.length > 0)
         return refuse(reservationCreateErrors.requiredAccessoriesMissing(missing));
 
-      // The price: the checkout's, read under the locks.
+      // The price: the checkout's, read under the locks. The pickup day as the
+      // caller chose it, or as the store's rule decides it for these dates.
+      const pickupDayUnbilled =
+        input.pickupDayUnbilled ??
+        shouldApplyPickupDayUnbilled({
+          start,
+          end,
+          timezone: settings?.timezone,
+          rule: settings?.pickupDayUnbilled,
+        });
       const now = new Date();
       const catalog: PricingCatalog = await loadPricingCatalog(tx, {
         storeId,
@@ -612,6 +643,7 @@ export async function createStoreReservation(
           quantity: line.quantity,
           startDate: start.toISOString(),
           endDate: end.toISOString(),
+          pickupDayUnbilled,
         })),
         now,
       });
@@ -728,6 +760,8 @@ export async function createStoreReservation(
           email: customerEmail,
         },
         window: { startDate: start.toISOString(), endDate: end.toISOString() },
+        pickupDayUnbilled,
+        billedPeriod: billedPeriodOf(cart),
         currency,
         lines: cart.lines.map((line, index) => ({
           line: index,
@@ -796,6 +830,7 @@ export async function createStoreReservation(
         source: "manual",
         startDate: start,
         endDate: end,
+        pickupDayUnbilled,
         subtotalAmount: money(totals.subtotal),
         depositAmount: money(totals.deposit),
         totalAmount: money(totals.total),

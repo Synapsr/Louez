@@ -33,6 +33,7 @@ import { ProductImage } from "@/components/product/product-image";
 import { useBillingNoteLabel } from "@/hooks/use-billing-note-label";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getRecordedBilledMinutes } from "@/lib/reservations/util.billed-duration";
+import { formatStoreDate } from "@/lib/utils/store-date";
 import {
   getReservationTotalsRows,
   toReservationTotalsAmounts,
@@ -87,6 +88,8 @@ export interface ReservationItemsDisplay {
   promoCodeSnapshot?: { code: string } | null;
   deliveryFee?: string | null;
   depositAmount: string;
+  /** The days billed when the pickup day is not (`getReservation`); null otherwise. */
+  billedPeriod?: { start: Date | string; end: Date | string; days: number } | null;
 }
 
 /** The counter's "Rental total ›" opens the breakdown it scrolls to. */
@@ -117,6 +120,7 @@ export const ReservationItemsCard = ({
   reservation,
   startDate,
   endDate,
+  storeTimezone,
   durationDays,
   durationHours,
   currency,
@@ -134,7 +138,7 @@ export const ReservationItemsCard = ({
   reservation: ReservationItemsDisplay;
   startDate: Date;
   endDate: Date;
-  /** Kept for callers that name the store's zone; the lines read the dates only. */
+  /** The store's zone: the billed days are its calendar days. */
   storeTimezone?: string;
   durationDays: number;
   durationHours: number;
@@ -222,6 +226,20 @@ export const ReservationItemsCard = ({
     deposit: t("totalDeposit"),
   };
   const detailRows = getItemDetailRows(itemDetails);
+  const billedPeriod = reservation.billedPeriod;
+  // The billed period ends at midnight after the return day: its last instant is that day.
+  const billedPeriodLabel = billedPeriod
+    ? t("pickupDayUnbilledBilled", {
+        start: formatStoreDate(billedPeriod.start, storeTimezone, "WEEKDAY_DATE", formatLocale),
+        end: formatStoreDate(
+          new Date(new Date(billedPeriod.end).getTime() - 1),
+          storeTimezone,
+          "WEEKDAY_DATE",
+          formatLocale,
+        ),
+        days: billedPeriod.days,
+      })
+    : null;
 
   return (
     <section
@@ -238,6 +256,14 @@ export const ReservationItemsCard = ({
         </h2>
         {headerAction}
       </div>
+      {billedPeriodLabel ? (
+        <p
+          className="-mt-s mb-l text-body-s text-muted-foreground"
+          data-attr="reservation-billed-period"
+        >
+          {billedPeriodLabel}
+        </p>
+      ) : null}
 
       <ul className="flex flex-col">
         {items.map((item) => {

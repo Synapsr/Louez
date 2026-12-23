@@ -4,7 +4,7 @@ import type { AppliedProductPromotion } from "@louez/types";
 import { usePricingNow } from "@/hooks/use-pricing-now";
 import { useMemo } from "react";
 
-import { isFixedPriceProduct, type PricingSegment } from "@louez/utils";
+import { isFixedPriceProduct, type BilledWindow, type PricingSegment } from "@louez/utils";
 
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
 
@@ -22,6 +22,7 @@ import {
 import {
   useDiscountVisibility,
   useStoreDurationRounding,
+  useStorePickupDayUnbilled,
   useStoreTimezone,
 } from "@/contexts/store-context";
 
@@ -46,6 +47,8 @@ export interface BookingPrice {
   /** True once the product can be priced: a forfait always, a rental once dates are set. */
   isPriced: boolean;
   billingDetail: StorefrontBillingDetail | null;
+  /** The days billed when the store's rule leaves the pickup day unbilled; null otherwise. */
+  billedWindow: BilledWindow | null;
   /** Product lines only, discount applied. */
   subtotal: number;
   /** Product lines before the discount; equals `subtotal` when none is shown. */
@@ -80,6 +83,7 @@ export const useBookingPrice = ({
   const isDiscountVisible = useDiscountVisibility();
   const timezone = useStoreTimezone();
   const durationRounding = useStoreDurationRounding();
+  const pickupDayUnbilled = useStorePickupDayUnbilled(period?.start, period?.end);
   const now = usePricingNow();
 
   return useMemo<BookingPrice>(() => {
@@ -98,6 +102,7 @@ export const useBookingPrice = ({
       return {
         isPriced,
         billingDetail: null,
+        billedWindow: null,
         subtotal: 0,
         originalSubtotal: 0,
         discountPercent: null,
@@ -115,6 +120,7 @@ export const useBookingPrice = ({
       startDate: period?.start,
       endDate: period?.end,
       quantity,
+      pickupDayUnbilled,
     });
     const showsDiscount =
       result.savings > 0 && isDiscountVisible(getEffectiveDiscountPercent(result));
@@ -130,6 +136,7 @@ export const useBookingPrice = ({
         startDate: period?.start,
         endDate: period?.end,
         quantity: extraQuantity,
+        pickupDayUnbilled,
       }).subtotal,
     }));
     const extrasTotal = extraPrices.reduce((sum, extra) => sum + extra.amount, 0);
@@ -144,9 +151,11 @@ export const useBookingPrice = ({
           startDate: period?.start,
           endDate: period?.end,
           quantity,
+          pickupDayUnbilled,
         }),
         result,
       ),
+      billedWindow: result.billedWindow,
       seasonalSegments: result.seasonalSegments,
       promotion: result.promotion,
       subtotal: result.subtotal,
@@ -157,5 +166,15 @@ export const useBookingPrice = ({
       total: result.subtotal + extrasTotal,
       deposit,
     };
-  }, [extras, isDiscountVisible, period, product, quantity, timezone, durationRounding, now]);
+  }, [
+    extras,
+    isDiscountVisible,
+    period,
+    product,
+    quantity,
+    timezone,
+    durationRounding,
+    pickupDayUnbilled,
+    now,
+  ]);
 };

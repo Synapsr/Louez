@@ -17,7 +17,6 @@ export {
   calculateDurationDays,
   formatDurationHuman,
   getCurrencySymbol,
-  formatAmountWithSymbol,
   getLogoForLightBackground,
 } from "./formatting";
 

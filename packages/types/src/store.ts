@@ -79,6 +79,20 @@ export interface CancellationPolicy {
 export const DURATION_ROUNDING_MODES = ["exact", "ceil_day"] as const;
 export type DurationRoundingMode = (typeof DURATION_ROUNDING_MODES)[number];
 
+/** The pickup time from which the pickup day is not billed, when a store turns the rule on. */
+export const DEFAULT_PICKUP_DAY_UNBILLED_CUTOFF = "16:00";
+
+/**
+ * Unbilled evening pickup: a pickup at or after `cutoffTime` (store time,
+ * "HH:MM", 24h) does not bill the pickup day. The rental is then billed by
+ * calendar days, from the day after pickup through the return day. Only the
+ * price changes: the goods stay booked from the real pickup.
+ */
+export interface PickupDayUnbilledRule {
+  enabled: boolean;
+  cutoffTime: string;
+}
+
 // ============================================================================
 // Tax Settings
 // ============================================================================
@@ -444,6 +458,12 @@ export interface StoreSettings {
    * - `"ceil_day"`: round mixed multi-day (or daily-base) durations up to whole days
    */
   durationRounding?: DurationRoundingMode;
+  /**
+   * Unbilled evening pickup (`PickupDayUnbilledRule`), off when absent or
+   * null. Each reservation records its own choice when it is created: a
+   * change of this rule never reprices an existing reservation.
+   */
+  pickupDayUnbilled?: PickupDayUnbilledRule | null;
   /**
    * How many calendar days after a rental's return the store gives back the
    * deposit it collected: past them, what is left to return is overdue

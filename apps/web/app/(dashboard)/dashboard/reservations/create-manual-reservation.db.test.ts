@@ -390,13 +390,15 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
 
   /**
    * The total the creation form shows, and sends, for these lines: each
-   * priced by the form (`productLinePricing`) at `now`, totalled by
-   * `creationTotals` in the store's settings.
+   * priced by the form (`productLinePricing`) at `now`, its pickup day billed
+   * or not as its switch says, totalled by `creationTotals` in the store's
+   * settings.
    */
   async function formTotal(
     lines: Array<{ productId: string; quantity: number; priceOverride?: number }>,
     window: { start: Date; end: Date; now: Date },
     settings: StoreSettings,
+    pickupDayUnbilled = false,
   ) {
     const productLines = [];
     for (const [index, line] of lines.entries()) {
@@ -414,6 +416,8 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
         startDate: window.start,
         endDate: window.end,
         timezone: settings.timezone,
+        durationRounding: settings.durationRounding,
+        pickupDayUnbilled,
         now: window.now,
       });
       productLines.push({
@@ -2042,6 +2046,8 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
           startDate: START,
           endDate: END,
           timezone: undefined,
+          durationRounding: undefined,
+          pickupDayUnbilled: false,
           now: AT,
         }),
       );
@@ -2783,6 +2789,293 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
         const written = await createAtStore([trailer, stage]);
         assert.equal(written.error, undefined, JSON.stringify(written));
         assert.ok(written.reservationId);
+      });
+    });
+  });
+
+  describe("an evening pickup whose day is not billed", () => {
+    const RULE: Partial<StoreSettings> = {
+      timezone: "Europe/Paris",
+      pickupDayUnbilled: { enabled: true, cutoffTime: "16:00" },
+    };
+    const RULE_SETTINGS: StoreSettings = { ...SETTINGS, ...RULE };
+    // Friday 17:00 to Sunday 18:00, Paris: Saturday and Sunday are billed.
+    const FRIDAY_EVENING = new Date("2031-06-13T15:00:00.000Z");
+    const FRIDAY_MORNING = new Date("2031-06-13T08:00:00.000Z");
+    const SUNDAY_EVENING = new Date("2031-06-15T16:00:00.000Z");
+
+    async function priced(
+      name: string,
+      price: string,
+      pricingMode: "day" | "hour",
+      quantity = 5,
+      basePeriodMinutes: number | null = null,
+    ) {
+      const id = nextId("prd");
+      await louezDb.db
+        .insert(louezDb.products)
+        .values({ id, storeId: STORE, name, price, pricingMode, quantity, basePeriodMinutes });
+      return id;
+    }
+
+    /** What a creation wrote of its window and its money. */
+    async function billedBy(reservationId: string | undefined) {
+      assert.ok(reservationId);
+      const [row] = await louezDb.db
+        .select({
+          startDate: louezDb.reservations.startDate,
+          endDate: louezDb.reservations.endDate,
+          pickupDayUnbilled: louezDb.reservations.pickupDayUnbilled,
+          totalAmount: louezDb.reservations.totalAmount,
+        })
+        .from(louezDb.reservations)
+        .where(eq(louezDb.reservations.id, reservationId));
+      const lines = await louezDb.db
+        .select({
+          productId: louezDb.reservationItems.productId,
+          totalPrice: louezDb.reservationItems.totalPrice,
+        })
+        .from(louezDb.reservationItems)
+        .where(eq(louezDb.reservationItems.reservationId, reservationId));
+      return {
+        ...row,
+        lines: Object.fromEntries(lines.map((line) => [line.productId, line.totalPrice])),
+      };
+    }
+
+    const byHand = (
+      items: Line[],
+      start: Date,
+      end: Date,
+      options: { pickupDayUnbilled?: boolean; allowOverbooking?: boolean } = {},
+    ) =>
+      actions.createManualReservation({
+        customerId: CUSTOMER,
+        startDate: start,
+        endDate: end,
+        items,
+        sendConfirmationEmail: false,
+        ...options,
+      });
+
+    const online = (items: Line[], start: Date, end: Date, salesChannel?: "marketplace") =>
+      checkout.createReservation({
+        source: "online",
+        salesChannel,
+        storeId: STORE,
+        customer: { email: "evening@example.test", firstName: "Eve", lastName: "Ning" },
+        items: items.map((item, index) => ({
+          lineId: String(index),
+          ...item,
+          startDate: start.toISOString(),
+          endDate: end.toISOString(),
+          unitPrice: 0,
+          depositPerUnit: 0,
+        })),
+        subtotalAmount: 0,
+        depositAmount: 0,
+        totalAmount: 0,
+      });
+
+    test("the form, the dashboard and the checkout bill Saturday and Sunday; an hourly line its hours", async () => {
+      const kayak = await priced("Evening kayak", "20.00", "day");
+      const board = await priced("Evening board", "5.00", "hour");
+      const items = [
+        { productId: kayak, quantity: 1 },
+        { productId: board, quantity: 1 },
+      ];
+      await withSettings(RULE, async () => {
+        const window = { start: FRIDAY_EVENING, end: SUNDAY_EVENING, now: new Date() };
+        assert.equal(await formTotal(items, window, RULE_SETTINGS, true), 285);
+
+        const manual = await byHand(items, FRIDAY_EVENING, SUNDAY_EVENING);
+        const checkedOut = await online(items, FRIDAY_EVENING, SUNDAY_EVENING);
+        assert.ok(checkedOut.ok, JSON.stringify(checkedOut));
+        for (const reservationId of [manual.reservationId, checkedOut.reservationId]) {
+          assert.deepEqual(await billedBy(reservationId), {
+            // The reservation keeps its real dates; only its price skips Friday.
+            startDate: FRIDAY_EVENING,
+            endDate: SUNDAY_EVENING,
+            pickupDayUnbilled: true,
+            totalAmount: "285.00",
+            lines: { [kayak]: "40.00", [board]: "245.00" },
+          });
+        }
+      });
+    });
+
+    test("before the cutoff the checkout bills the real dates; the store can decide otherwise by hand", async () => {
+      const kayak = await priced("Morning kayak", "20.00", "day");
+      const items = [{ productId: kayak, quantity: 1 }];
+      await withSettings(RULE, async () => {
+        const now = new Date();
+        const standard = await formTotal(
+          items,
+          { start: FRIDAY_MORNING, end: SUNDAY_EVENING, now },
+          RULE_SETTINGS,
+        );
+        assert.ok(standard > 40);
+
+        const checkedOut = await online(items, FRIDAY_MORNING, SUNDAY_EVENING);
+        assert.ok(checkedOut.ok, JSON.stringify(checkedOut));
+        const morning = await billedBy(checkedOut.reservationId);
+        assert.equal(morning.pickupDayUnbilled, false);
+        assert.equal(Number(morning.totalAmount), standard);
+
+        // The switch turned on for a morning pickup, off for an evening one.
+        const skipped = await billedBy(
+          (await byHand(items, FRIDAY_MORNING, SUNDAY_EVENING, { pickupDayUnbilled: true }))
+            .reservationId,
+        );
+        assert.deepEqual([skipped.pickupDayUnbilled, skipped.totalAmount], [true, "40.00"]);
+        const billed = await billedBy(
+          (await byHand(items, FRIDAY_EVENING, SUNDAY_EVENING, { pickupDayUnbilled: false }))
+            .reservationId,
+        );
+        assert.equal(billed.pickupDayUnbilled, false);
+        assert.equal(
+          Number(billed.totalAmount),
+          await formTotal(
+            items,
+            { start: FRIDAY_EVENING, end: SUNDAY_EVENING, now },
+            RULE_SETTINGS,
+          ),
+        );
+      });
+    });
+
+    test("a marketplace booking bills its real dates, whatever the store's rule", async () => {
+      const kayak = await priced("Marketplace kayak", "20.00", "day");
+      await withSettings(RULE, async () => {
+        // The marketplace quoted the real dates, and books at that price.
+        const standard = await formTotal(
+          [{ productId: kayak, quantity: 1 }],
+          { start: FRIDAY_EVENING, end: SUNDAY_EVENING, now: new Date() },
+          RULE_SETTINGS,
+        );
+        assert.ok(standard > 40);
+        const holdId = nextId("hold").padEnd(21, "0");
+        await louezDb.db.insert(louezDb.marketplaceBookingAttempts).values({
+          id: nextId("att"),
+          bookingAttemptId: `attempt-${holdId}`,
+          storeId: STORE,
+          quoteTokenHash: "0".repeat(64),
+          holdId,
+          reservationId: holdId,
+          status: "creating_hold",
+          expiresAt: new Date(Date.now() + 30 * MINUTE),
+        });
+        const result = await checkout.createReservation({
+          source: "marketplace",
+          marketplaceSecret: MARKETPLACE_SECRET,
+          reservationId: holdId,
+          storeId: STORE,
+          customer: { email: "walker@example.test", firstName: "Walk", lastName: "In" },
+          items: [
+            {
+              lineId: "0",
+              productId: kayak,
+              quantity: 1,
+              startDate: FRIDAY_EVENING.toISOString(),
+              endDate: SUNDAY_EVENING.toISOString(),
+              unitPrice: standard,
+              depositPerUnit: 0,
+            },
+          ],
+          subtotalAmount: standard,
+          depositAmount: 0,
+          totalAmount: standard,
+        });
+        assert.ok(result.ok, JSON.stringify(result));
+        const written = await billedBy(result.reservationId);
+        assert.equal(written.pickupDayUnbilled, false);
+        assert.equal(written.totalAmount, standard.toFixed(2));
+      });
+    });
+
+    test("a checkout through the marketplace's link bills its real dates, whatever the store's rule", async () => {
+      const kayak = await priced("Linked kayak", "20.00", "day");
+      const items = [{ productId: kayak, quantity: 1 }];
+      await withSettings(RULE, async () => {
+        const standard = await formTotal(
+          items,
+          { start: FRIDAY_EVENING, end: SUNDAY_EVENING, now: new Date() },
+          RULE_SETTINGS,
+        );
+        assert.ok(standard > 40);
+        const linked = await online(items, FRIDAY_EVENING, SUNDAY_EVENING, "marketplace");
+        assert.ok(linked.ok, JSON.stringify(linked));
+        const written = await billedBy(linked.reservationId);
+        assert.equal(written.pickupDayUnbilled, false);
+        assert.equal(written.totalAmount, standard.toFixed(2));
+      });
+    });
+
+    test("with durations rounded up to whole days, a mixed cart costs the same in the form, the dashboard and the checkout", async () => {
+      // Rates: 20.00 a day, 5.00 an hour.
+      const kayak = await priced("Rounded kayak", "20.00", "day", 5, 1440);
+      const board = await priced("Rounded board", "5.00", "hour", 5, 60);
+      const items = [
+        { productId: kayak, quantity: 1 },
+        { productId: board, quantity: 1 },
+      ];
+      const rounded = { ...RULE, durationRounding: "ceil_day" as const };
+      await withSettings(rounded, async () => {
+        const window = { start: FRIDAY_EVENING, end: SUNDAY_EVENING, now: new Date() };
+        // Saturday and Sunday for the kayak; the board's 49 hours rounded up to 3 days.
+        assert.equal(await formTotal(items, window, { ...RULE_SETTINGS, ...rounded }, true), 400);
+
+        const manual = await byHand(items, FRIDAY_EVENING, SUNDAY_EVENING);
+        assert.equal(manual.error, undefined, JSON.stringify(manual));
+        const checkedOut = await online(items, FRIDAY_EVENING, SUNDAY_EVENING);
+        assert.ok(checkedOut.ok, JSON.stringify(checkedOut));
+        for (const reservationId of [manual.reservationId, checkedOut.reservationId]) {
+          assert.deepEqual(await billedBy(reservationId), {
+            startDate: FRIDAY_EVENING,
+            endDate: SUNDAY_EVENING,
+            pickupDayUnbilled: true,
+            totalAmount: "400.00",
+            lines: { [kayak]: "40.00", [board]: "360.00" },
+          });
+        }
+      });
+    });
+
+    test("the goods stay booked from the real pickup to the real return, and the buffer follows it", async () => {
+      const kayak = await priced("Last kayak", "20.00", "day", 1);
+      await withSettings({ ...RULE, turnoverBufferMinutes: 60 }, async () => {
+        const evening = await billedBy(
+          (await byHand([{ productId: kayak, quantity: 1 }], FRIDAY_EVENING, SUNDAY_EVENING))
+            .reservationId,
+        );
+        assert.deepEqual([evening.pickupDayUnbilled, evening.totalAmount], [true, "40.00"]);
+
+        const at = (iso: string) => new Date(iso);
+        // Friday 12:00 to 17:30: the unbilled Friday evening is still booked.
+        assert.deepEqual(
+          await byHand(
+            [{ productId: kayak, quantity: 1 }],
+            at("2031-06-13T10:00:00.000Z"),
+            at("2031-06-13T15:30:00.000Z"),
+          ),
+          refusedWith(shortfall(kayak, "Last kayak", 1, 0)),
+        );
+        // Sunday 18:30: inside the hour after the real return.
+        assert.deepEqual(
+          await byHand(
+            [{ productId: kayak, quantity: 1 }],
+            at("2031-06-15T16:30:00.000Z"),
+            at("2031-06-15T18:00:00.000Z"),
+          ),
+          refusedWith(shortfall(kayak, "Last kayak", 1, 0)),
+        );
+        // Sunday 19:00, before the billed Monday midnight: free again.
+        const after = await byHand(
+          [{ productId: kayak, quantity: 1 }],
+          at("2031-06-15T17:00:00.000Z"),
+          at("2031-06-15T20:00:00.000Z"),
+        );
+        assert.equal(after.error, undefined, JSON.stringify(after));
       });
     });
   });

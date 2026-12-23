@@ -8,12 +8,13 @@ import { useTranslations } from "next-intl";
 import type { PricingMode } from "@louez/types";
 import { Badge, Button, Popover, PopoverContent, PopoverTrigger } from "@louez/ui";
 import type { StockQuantityLimit } from "@louez/utils";
-import { cn, formatCurrency, minutesToPriceDuration } from "@louez/utils";
+import { cn, minutesToPriceDuration } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { useBillingNoteLabel } from "@/hooks/use-billing-note-label";
 import { getLineBillingNote } from "@/lib/reservations/util.billed-duration";
+import { useFormatMoney } from "@/hooks/use-format-money";
 
 import type { PeriodAvailability } from "../hooks/use-new-reservation-warnings";
 import type { Product, ProductPricingDetails, SelectedProduct } from "../types";
@@ -35,6 +36,8 @@ interface NewReservationProductCardProps {
   endDate: Date | undefined;
   /** The rental's own length in words, for "2 jours, 20 heures facturés 1 semaine". */
   durationLabel: string;
+  /** The reservation does not bill its pickup day. */
+  pickupDayUnbilled?: boolean;
   addProduct: (productId: string) => void;
   updateQuantity: (lineId: string, delta: number) => void;
   updateSelectedAttributes: (lineId: string, axisKey: string, value: string | undefined) => void;
@@ -72,6 +75,7 @@ export const NewReservationProductCard = ({
   startDate,
   endDate,
   durationLabel,
+  pickupDayUnbilled = false,
   addProduct,
   updateQuantity,
   updateSelectedAttributes,
@@ -83,6 +87,7 @@ export const NewReservationProductCard = ({
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
   const tProductForm = useTranslations("dashboard.products.form");
+  const formatMoney = useFormatMoney();
   const timezone = useStoreTimezone();
   const formatBillingNote = useBillingNoteLabel();
   // The line whose quantity was typed past its stock: the limit is said there.
@@ -162,7 +167,7 @@ export const NewReservationProductCard = ({
     const label = tCommon(`${period.unit}Unit`, { count: period.duration });
     return period.duration === 1 ? label : `${period.duration} ${label}`;
   };
-  const unitPriceLabel = `${formatCurrency(summaryPricing.basePrice)}/${
+  const unitPriceLabel = `${formatMoney(summaryPricing.basePrice)}/${
     product.basePeriodMinutes && product.basePeriodMinutes > 0
       ? getPeriodLabel(product.basePeriodMinutes)
       : tCommon(`${summaryPricing.productPricingMode}Unit`, { count: 1 })
@@ -171,7 +176,7 @@ export const NewReservationProductCard = ({
   // How the price is reached, in the storefront's words, then the billed
   // length when it is not the rental's.
   const billingParts = formatBillingNote(
-    getLineBillingNote({ product, startDate, endDate, timezone }),
+    getLineBillingNote({ product, startDate, endDate, timezone, pickupDayUnbilled }),
     durationLabel,
   );
   const ratePlanLabel =
@@ -366,9 +371,9 @@ export const NewReservationProductCard = ({
           {/* The product's price, and under it its saving and the price it had. */}
           {showProductTotal && (
             <PriceStack
-              price={formatCurrency(productTotal)}
+              price={formatMoney(productTotal)}
               percent={productSavings > 0 ? discountDisplay : null}
-              original={productSavings > 0 ? formatCurrency(productOriginalTotal) : null}
+              original={productSavings > 0 ? formatMoney(productOriginalTotal) : null}
               strong
             />
           )}

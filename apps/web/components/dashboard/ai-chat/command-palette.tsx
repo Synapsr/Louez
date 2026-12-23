@@ -59,6 +59,7 @@ import {
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import { useWhatsNew } from "@/hooks/use-whats-new";
 import { searchQueries } from "@/lib/queries/search.queries";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { NewFeatureBadge } from "../new-feature-badge";
 import {
@@ -129,6 +130,7 @@ export const DashboardCommandPalette = ({
   onToggleAIChat,
   showAIChat,
 }: DashboardCommandPaletteProps) => {
+  const { intl: formatLocale } = useFormatLocale();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const router = useDashboardRouter();
@@ -309,7 +311,7 @@ export const DashboardCommandPalette = ({
           (product): CommandAction => ({
             value: `product-${product.id}`,
             label: product.name,
-            description: formatCurrency(Number(product.price), currency),
+            description: formatCurrency(Number(product.price), currency, formatLocale),
             keywords: "",
             icon: PackageIcon,
             kind: "navigate",

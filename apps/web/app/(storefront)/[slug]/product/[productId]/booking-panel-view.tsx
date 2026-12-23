@@ -4,7 +4,12 @@ import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { CancellationPolicy } from "@louez/types";
 import { Button } from "@louez/ui";
-import { calculateDurationMinutes, isFixedPriceProduct, pricingModeToMinutes } from "@louez/utils";
+import {
+  billedWindowMinutes,
+  calculateDurationMinutes,
+  isFixedPriceProduct,
+  pricingModeToMinutes,
+} from "@louez/utils";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { usePricingNow } from "@/hooks/use-pricing-now";
 import { usePeriodLabel } from "@/hooks/use-period-label";
@@ -111,10 +116,15 @@ export const BookingPanelView = ({
           ? product.basePeriodMinutes
           : pricingModeToMinutes(product.pricingMode),
       );
+  // The length billed: the calendar days when the pickup day is not billed.
   const durationLabel = isFixed
     ? t("storefront.product.fixedPricingLabel")
     : period
-      ? getSeasonalDurationParts(calculateDurationMinutes(period.start, period.end))
+      ? getSeasonalDurationParts(
+          price.billedWindow
+            ? billedWindowMinutes(price.billedWindow)
+            : calculateDurationMinutes(period.start, period.end),
+        )
           .map((part) => formatPeriodLabel(part, { alwaysShowCount: true }))
           .join(" ")
       : null;

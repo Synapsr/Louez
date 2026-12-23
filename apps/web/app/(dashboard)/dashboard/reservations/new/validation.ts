@@ -11,6 +11,7 @@ export function createManualReservationSchema(t: ValidationTranslator) {
       ),
       endDate: z.custom<Date | undefined>((value) => value === undefined || value instanceof Date),
       internalNotes: z.string(),
+      pickupDayUnbilled: z.boolean().nullable(),
     })
     .superRefine((data, ctx) => {
       if (data.customerId.trim().length === 0) {

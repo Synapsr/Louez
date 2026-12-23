@@ -36,7 +36,6 @@ interface EditReservationItemsSectionProps {
   currencySymbol: string;
   /** The reservation's currency, the amounts shown in it. */
   currency: string;
-  getDurationUnit: (mode: PricingMode) => string;
   onOpenCustomItemDialog: () => void;
   onAddProduct: (productId: string) => void;
   onQuantityChange: (itemId: string, quantity: number) => void;
@@ -79,7 +78,6 @@ export function EditReservationItemsSection({
   itemsCount,
   currencySymbol,
   currency,
-  getDurationUnit,
   onOpenCustomItemDialog,
   onAddProduct,
   onQuantityChange,
@@ -130,7 +128,6 @@ export function EditReservationItemsSection({
                 itemsCount={itemsCount}
                 currencySymbol={currencySymbol}
                 currency={currency}
-                getDurationUnit={getDurationUnit}
                 onQuantityChange={onQuantityChange}
                 onPriceChange={onPriceChange}
                 onTotalPriceChange={onTotalPriceChange}

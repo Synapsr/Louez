@@ -31,6 +31,7 @@ import {
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 
 import { useStoreHasPermission } from "@/contexts/store-context";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { partnerLinkUrl } from "@/lib/partners/util.partner-link";
 import { partnersMutations, partnersQueries } from "@/lib/queries/partners.queries";
@@ -120,9 +121,10 @@ export const PartnerDetail = ({
   // e-mails: only a person who manages partners gets it.
   const { data: space } = useQuery({ ...partnersQueries.spaceLink(partnerId), enabled: canManage });
   const spaceUrl = space?.url ?? null;
+  const { intl: formatLocale } = useFormatLocale();
 
   const link = partnerLinkUrl(storeUrl, partner.code);
-  const rule = formatPartnerRule(partner.commission, currency, t);
+  const rule = formatPartnerRule(partner.commission, currency, t, formatLocale);
 
   const { copy } = useCopyToClipboard({
     onCopy: () => {

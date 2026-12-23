@@ -14,12 +14,17 @@ import type {
   ProductTaxSettings,
   Rate,
   StockKind,
+  StoreSettings,
 } from "@louez/types";
 import {
   applyProductPromotion,
+  billedWindowDuration,
   calculateDuration,
   calculateFixedPrice,
   calculateSeasonalAwarePrice,
+  resolveBilledWindow,
+  shouldApplyPickupDayUnbilled,
+  type BilledWindow,
   type SeasonalPricingConfig,
 } from "@louez/utils";
 
@@ -61,11 +66,33 @@ export interface PricingCatalogProduct {
 
 export type PricingCatalog = Map<string, PricingCatalogProduct>;
 
+/**
+ * What the store's rule decides for a cart its customer books (the online
+ * store, its promo check, the phone receptionist), over the cart's period:
+ * its earliest start to its latest end. A customer never chooses it.
+ */
+export const storePickupDayUnbilled = (
+  lines: ReadonlyArray<{ startDate: string; endDate: string }>,
+  settings: Pick<StoreSettings, "timezone" | "pickupDayUnbilled"> | null | undefined,
+): boolean =>
+  lines.length > 0 &&
+  shouldApplyPickupDayUnbilled({
+    start: new Date(Math.min(...lines.map((line) => Date.parse(line.startDate)))),
+    end: new Date(Math.max(...lines.map((line) => Date.parse(line.endDate)))),
+    timezone: settings?.timezone,
+    rule: settings?.pickupDayUnbilled,
+  });
+
 export interface PricingCatalogLineInput {
   productId: string;
   quantity: number;
   startDate: string;
   endDate: string;
+  /**
+   * The reservation does not bill its pickup day (`reservations.pickup_day_unbilled`):
+   * an eligible line is priced over its billed window (`resolveBilledWindow`).
+   */
+  pickupDayUnbilled?: boolean;
 }
 
 export interface PricedCatalogLine {
@@ -75,6 +102,8 @@ export interface PricedCatalogLine {
   pricingKind: PricingKind;
   /** Billed periods (always 1 for a fixed-price product). */
   duration: number;
+  /** The calendar days billed when the pickup day is not; null when the physical period is. */
+  billedWindow: BilledWindow | null;
   /** Effective price per unit for the whole rental (subtotal / quantity). */
   unitPrice: number;
   depositPerUnit: number;
@@ -231,8 +260,6 @@ export const priceRegularCatalogLine = (
   product: PricingCatalogProduct,
   line: PricingCatalogLineInput,
 ): PricedCatalogLine => {
-  const duration = calculateDuration(line.startDate, line.endDate, product.pricingMode);
-
   if (product.pricingKind === "fixed") {
     const fixed = calculateFixedPrice(
       { basePrice: product.price, deposit: product.deposit, pricingMode: product.pricingMode },
@@ -243,6 +270,7 @@ export const priceRegularCatalogLine = (
       quantity: line.quantity,
       pricingKind: product.pricingKind,
       duration: 1,
+      billedWindow: null,
       unitPrice: fixed.effectivePricePerUnit,
       depositPerUnit: product.deposit,
       subtotal: fixed.subtotal,
@@ -252,6 +280,13 @@ export const priceRegularCatalogLine = (
     };
   }
 
+  const billedWindow = resolveBilledWindow({
+    start: line.startDate,
+    end: line.endDate,
+    timezone: product.timezone,
+    pickupDayUnbilled: line.pickupDayUnbilled,
+    product,
+  });
   const seasonal = calculateSeasonalAwarePrice(
     {
       timezone: product.timezone,
@@ -269,13 +304,17 @@ export const priceRegularCatalogLine = (
     line.startDate,
     line.endDate,
     line.quantity,
+    billedWindow,
   );
 
   return {
     productId: product.id,
     quantity: line.quantity,
     pricingKind: product.pricingKind,
-    duration,
+    duration: billedWindow
+      ? billedWindowDuration(billedWindow, product.pricingMode)
+      : calculateDuration(line.startDate, line.endDate, product.pricingMode),
+    billedWindow,
     unitPrice: seasonal.subtotal / Math.max(1, line.quantity),
     depositPerUnit: product.deposit,
     subtotal: seasonal.subtotal,

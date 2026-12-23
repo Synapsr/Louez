@@ -111,6 +111,10 @@ export interface Reservation {
   status: string;
   startDate: Date;
   endDate: Date;
+  /** The pickup day is not billed: frozen at creation, changed only by the store's edit. */
+  pickupDayUnbilled: boolean;
+  /** Made by the marketplace or through its link (`isMarketplaceBooking`): its pickup day is always billed. */
+  marketplaceBooking: boolean;
   subtotalAmount: string;
   depositAmount: string;
   totalAmount: string;
@@ -200,6 +204,14 @@ export interface EditReservationFormProps {
   };
 }
 
+/** The pricing discount a line gets, said on it as `-20%` or `-20% (7+ days)`. */
+export interface TierDiscount {
+  /** The discount, in whole percent. */
+  percent: number;
+  /** The tier a tier-based product reached; null for a rate or a discount without a tier. */
+  threshold: { minDuration: number; pricingMode: PricingMode } | null;
+}
+
 export interface CalculatedEditableItem extends EditableItem {
   totalPrice: number;
   duration: number;
@@ -207,7 +219,7 @@ export interface CalculatedEditableItem extends EditableItem {
   displayDuration: number;
   effectiveUnitPrice: number;
   displayPricingMode: PricingMode;
-  tierLabel: string | null;
+  tierDiscount: TierDiscount | null;
   discount: number;
   originalSubtotal: number;
   savings: number;

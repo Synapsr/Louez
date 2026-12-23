@@ -224,7 +224,7 @@ const buildGetters = (state: CartState): CartGetters => {
  * key is migrated once and removed.
  */
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const { storeSlug, timezone, durationRounding } = useStore();
+  const { storeSlug, timezone, durationRounding, pickupDayUnbilled } = useStore();
   const deliveryAvailability = useStoreDeliveryAvailability();
   const now = usePricingNow();
   const maxDiscountPercent = useStoreMaxDiscountPercent();
@@ -277,8 +277,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   });
 
   const items = useMemo(
-    () => deriveCartItems({ lines, resolution, period, pricingMode, timezone, durationRounding }),
-    [lines, resolution, period, pricingMode, timezone, durationRounding],
+    () =>
+      deriveCartItems({
+        lines,
+        resolution,
+        period,
+        pricingMode,
+        timezone,
+        durationRounding,
+        pickupDayUnbilledRule: pickupDayUnbilled,
+      }),
+    [lines, resolution, period, pricingMode, timezone, durationRounding, pickupDayUnbilled],
   );
 
   const summary = useMemo(

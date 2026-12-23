@@ -253,6 +253,8 @@ interface Reservation {
   returnPostalCode?: string | null;
   pickupLocationSnapshot?: ReservationLocationSnapshot | null;
   returnLocationSnapshot?: ReservationLocationSnapshot | null;
+  /** "Pickup day not billed · billed …", when the reservation does not bill its pickup day. */
+  pickupDayUnbilledNote?: string | null;
 }
 
 interface ContractDocumentProps {
@@ -545,6 +547,9 @@ export function ContractDocument({
               </View>
             </View>
           </View>
+          {reservation.pickupDayUnbilledNote ? (
+            <Text style={styles.periodBilledNote}>{reservation.pickupDayUnbilledNote}</Text>
+          ) : null}
         </View>
 
         {/* Equipment Table */}

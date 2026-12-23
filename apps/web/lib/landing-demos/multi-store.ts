@@ -37,6 +37,9 @@ export const DEMO_MULTI_STORES = [
   },
 ] satisfies { id: string; name: string; slug: string; logoUrl: string | null; role: "owner" }[];
 
+/** The demo stores all count in euros. */
+const DEMO_CURRENCY = "EUR";
+
 const PERIOD_DAYS: Record<Period, number> = {
   "7d": 7,
   "30d": 30,
@@ -109,6 +112,7 @@ export const createDemoMultiStoreData = (
       planSlug: "ultra",
       planName: "Ultra",
       revenue,
+      currency: DEMO_CURRENCY,
       revenueChange: ((revenue - previousRevenue) / previousRevenue) * 100,
       reservations: completedReservations[index] + pendingReservations,
       pendingReservations,
@@ -119,6 +123,7 @@ export const createDemoMultiStoreData = (
   return {
     metrics: {
       totalRevenue,
+      currency: DEMO_CURRENCY,
       previousPeriodRevenue,
       revenueGrowth: ((totalRevenue - previousPeriodRevenue) / previousPeriodRevenue) * 100,
       totalReservations: performance.reduce((total, store) => total + store.reservations, 0),
@@ -135,7 +140,9 @@ export const createDemoMultiStoreData = (
     performance,
     data,
     storeNames: DEMO_MULTI_STORES.map((store) => store.name),
-    storeCurrencies: Object.fromEntries(DEMO_MULTI_STORES.map((store) => [store.name, "EUR"])),
+    storeCurrencies: Object.fromEntries(
+      DEMO_MULTI_STORES.map((store) => [store.name, DEMO_CURRENCY]),
+    ),
     // All three stores have unlimited Ultra capacity, so the real alert stays hidden.
     limits: [],
   };

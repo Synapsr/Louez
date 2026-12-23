@@ -11,6 +11,7 @@ import { formatCurrency } from "@louez/utils";
 import { PRODUCT_LIST_LIMITS } from "@louez/validations";
 
 import { PriceDurationInput } from "@/components/ui/price-duration-input";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { PricingDepositField } from "./pricing-deposit-field";
 import { PricingModeControl } from "./pricing-mode-control";
@@ -298,6 +299,7 @@ function DiscountChip({
   disabled?: boolean;
   onChange: (percent: number) => void;
 }) {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.products.form");
 
   return (
@@ -334,7 +336,9 @@ function DiscountChip({
           {reference > 0 && (
             <p className="text-muted-foreground text-body-s">
               {t("pricingTiers.insteadOf")}{" "}
-              <span className="line-through">{formatCurrency(reference, currency)}</span>
+              <span className="line-through">
+                {formatCurrency(reference, currency, formatLocale)}
+              </span>
             </p>
           )}
         </div>

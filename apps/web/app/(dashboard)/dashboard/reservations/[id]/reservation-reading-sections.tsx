@@ -397,9 +397,12 @@ export const WhenSentence = ({
   // A plan called off stops drawing the eye: its dates in the sentence's own ink.
   const ink = calledOff ? "font-medium" : "font-medium text-foreground";
   const bold = (chunks: ReactNode) => <strong className={ink}>{chunks}</strong>;
-  // A date never breaks inside.
-  const dateTag = (chunks: ReactNode) => (
-    <strong className={cn(ink, "whitespace-nowrap")}>{chunks}</strong>
+  // A date never breaks inside. It reads short in the sentence and in full
+  // on hover and to a screen reader, its instant for the machine.
+  const dateTag = (date: Date) => (chunks: ReactNode) => (
+    <time dateTime={date.toISOString()} title={format.fullDateTime(date)}>
+      <strong className={cn(ink, "whitespace-nowrap")}>{chunks}</strong>
+    </time>
   );
   const at = (date: Date, onSameDay: boolean) => () => (
     <span>
@@ -407,7 +410,7 @@ export const WhenSentence = ({
         sameDay: onSameDay ? "yes" : "no",
         date: format.dateTime(date),
         time: format.time(date),
-        d: dateTag,
+        d: dateTag(date),
       })}
     </span>
   );

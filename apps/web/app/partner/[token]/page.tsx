@@ -22,6 +22,7 @@ import { PartnerSpaceLink } from "@/components/partners/partner-space-link";
 import { PartnerSpaceQuickActions } from "@/components/partners/partner-space-quick-actions";
 import { PartnerSpaceNotifications } from "@/components/partners/partner-space-notifications";
 import { PartnerSpaceSection } from "@/components/partners/partner-space-section";
+import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { partnerLinkUrl } from "@/lib/partners/util.partner-link";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import {
@@ -62,7 +63,8 @@ export default async function PartnerSpacePage({
 
   const t = await getTranslations("partnerSpace");
   const format = await getFormatter();
-  const money = (amount: number) => formatCurrency(amount, space.currency);
+  const { intl: formatLocale } = await getRequestFormatLocale();
+  const money = (amount: number) => formatCurrency(amount, space.currency, formatLocale);
   const monthLabel = (value: string) => {
     const [year, index] = value.split("-").map(Number);
     return format.dateTime(new Date(year, index - 1, 15), { month: "long", year: "numeric" });

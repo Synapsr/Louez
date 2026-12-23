@@ -317,7 +317,11 @@ export function ReservationsTableView({
 
                     {/* Amount */}
                     <TableCell className="text-right font-medium">
-                      {formatCurrency(parseFloat(reservation.totalAmount), currency, formatLocale)}
+                      {formatCurrency(
+                        parseFloat(reservation.totalAmount),
+                        reservation.currency || currency,
+                        formatLocale,
+                      )}
                     </TableCell>
 
                     {/* Status */}

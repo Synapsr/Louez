@@ -4,6 +4,7 @@ import type {
   BookingAttributeAxis,
   BusinessHours,
   DeliverySettings,
+  PickupDayUnbilledRule,
   PricingKind,
   PricingMode,
   ProductDeliveryMode,
@@ -183,6 +184,8 @@ export interface NewReservationFormProps {
    * changed meanwhile reloads the page, and with it this instant.
    */
   pricedAt: Date;
+  /** The store's unbilled evening pickup: the default of a reservation's choice. */
+  pickupDayUnbilledRule?: PickupDayUnbilledRule | null;
 }
 
 export type StepFieldName = "customerId" | "startDate" | "endDate";
@@ -192,6 +195,8 @@ export interface NewReservationFormValues {
   startDate: Date | undefined;
   endDate: Date | undefined;
   internalNotes: string;
+  /** Whether the pickup day is billed, as set by hand; null: the store's rule decides. */
+  pickupDayUnbilled: boolean | null;
 }
 
 export type ReservationStepId = "customer" | "period" | "products" | "delivery" | "confirm";
