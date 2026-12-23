@@ -185,6 +185,7 @@ function formTotal(input: Case) {
     startDate: START,
     endDate: input.end,
     timezone: undefined,
+    pickupDayUnbilled: false,
     now: NOW,
   });
   return creationTotals({
@@ -240,8 +241,11 @@ function serverTotal(input: Case) {
                 quantity: input.quantity,
                 pricingKind: catalogue.pricingKind,
                 pricingMode: catalogue.pricingMode,
+                basePeriodMinutes: catalogue.basePeriodMinutes,
                 startDate: START,
                 endDate: input.end,
+                timezone: undefined,
+                pickupDayUnbilled: false,
               }),
               input.currency,
             ).toFixed(2),

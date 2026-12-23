@@ -51,6 +51,7 @@ export const StorefrontProviders = ({
       storeName={store.name}
       timezone={settings.timezone}
       durationRounding={settings.durationRounding}
+      pickupDayUnbilled={settings.pickupDayUnbilled}
       maxDiscountPercent={store.theme?.maxDiscountPercent}
       basePath={basePath}
       periodRules={getStorePeriodRules(settings)}

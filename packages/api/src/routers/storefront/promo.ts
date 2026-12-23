@@ -45,6 +45,7 @@ const validate = storefrontProcedure
         storeId: context.store.id,
         timezone: context.store.settings?.timezone,
         durationRounding: context.store.settings?.durationRounding,
+        pickupDayUnbilled: context.store.settings?.pickupDayUnbilled,
         code: input.code,
         lines: input.lines,
       });

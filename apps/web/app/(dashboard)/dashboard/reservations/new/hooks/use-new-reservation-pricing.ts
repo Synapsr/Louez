@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from "react";
 import { useStoreTimezone } from "@/contexts/store-context";
 
-import { calculateDuration } from "@louez/utils";
+import type { PricingMode } from "@louez/types";
+import { billedPeriodCount, calculateDuration } from "@louez/utils";
 
 import { getDetailedDuration } from "@/lib/utils/duration";
 
@@ -17,6 +18,8 @@ interface UseNewReservationPricingParams {
   selectedProducts: SelectedProduct[];
   customItems: CustomItem[];
   products: Product[];
+  /** The reservation does not bill its pickup day. */
+  pickupDayUnbilled: boolean;
 }
 
 export function useNewReservationPricing({
@@ -26,17 +29,32 @@ export function useNewReservationPricing({
   selectedProducts,
   customItems,
   products,
+  pickupDayUnbilled,
 }: UseNewReservationPricingParams) {
   const timezone = useStoreTimezone();
-  const calculateDurationForMode = calculateDuration;
+  // The periods a price typed per period counts, as the server counts them:
+  // the billed days when the pickup day is not billed.
+  const calculateDurationForMode = useCallback(
+    (start: Date, end: Date, mode: PricingMode) =>
+      billedPeriodCount({
+        start,
+        end,
+        timezone,
+        pickupDayUnbilled,
+        pricingKind: "duration",
+        pricingMode: mode,
+      }),
+    [pickupDayUnbilled, timezone],
+  );
 
+  // The rental's own length, in days.
   const duration = useMemo(() => {
     if (!startDate || !endDate) {
       return 0;
     }
 
-    return calculateDurationForMode(startDate, endDate, "day");
-  }, [calculateDurationForMode, endDate, startDate]);
+    return calculateDuration(startDate, endDate, "day");
+  }, [endDate, startDate]);
 
   const detailedDuration = useMemo(() => {
     if (!startDate || !endDate) {
@@ -50,8 +68,16 @@ export function useNewReservationPricing({
 
   const getProductPricingDetails = useCallback(
     (product: Product, selectedItem?: SelectedProduct): ProductPricingDetails =>
-      productLinePricing({ product, selectedItem, startDate, endDate, timezone, now: pricedAt }),
-    [endDate, pricedAt, startDate, timezone],
+      productLinePricing({
+        product,
+        selectedItem,
+        startDate,
+        endDate,
+        timezone,
+        now: pricedAt,
+        pickupDayUnbilled,
+      }),
+    [endDate, pickupDayUnbilled, pricedAt, startDate, timezone],
   );
 
   const getCustomItemTotal = useCallback(

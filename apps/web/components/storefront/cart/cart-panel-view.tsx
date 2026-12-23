@@ -10,6 +10,7 @@ import type {
   CartPeriod,
   CartResolutionStatus,
 } from "@/contexts/cart-context";
+import { cartBilledWindow } from "@/lib/utils/cart-pricing";
 import {
   getCartLineAvailableMaximumQuantity,
   groupCartLinesByParent,
@@ -51,7 +52,12 @@ export const CartPanelView = ({
 
   return (
     <div className={cn("flex flex-col gap-xl", className)} data-slot="cart-panel">
-      <CartPeriodSummary period={period} />
+      <CartPeriodSummary
+        period={period}
+        billedDays={
+          cartBilledWindow(items, period?.startDate ?? null, period?.endDate ?? null)?.days ?? null
+        }
+      />
 
       {resolutionStatus === "error" ? (
         <Alert variant="warning" role="status">

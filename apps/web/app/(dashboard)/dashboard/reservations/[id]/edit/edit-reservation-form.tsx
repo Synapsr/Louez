@@ -35,7 +35,13 @@ import {
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
-import { calculateDuration, formatCurrency, getCurrencySymbol } from "@louez/utils";
+import {
+  calculateDuration,
+  formatCurrency,
+  getCurrencySymbol,
+  resolveReservationBilledWindow,
+  shouldApplyPickupDayUnbilled,
+} from "@louez/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { useBackTo } from "@/hooks/use-back-to";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
@@ -75,6 +81,7 @@ import { useReservationDurationLabel } from "../../new/hooks/use-reservation-dur
 import { useTulipLineInsurance } from "../../new/hooks/use-tulip-line-insurance";
 import { insuredQuoteItems, tulipInsuranceDisplay } from "../../new/utils/tulip-line-insurance";
 import type { CustomItemValues } from "../../new/utils/custom-item-form";
+import { ReservationPickupDayUnbilledField } from "../../new/components/reservation-pickup-day-unbilled-field";
 import { EditReservationItemsSection } from "./components/edit-reservation-items-section";
 import { EditReservationSummarySection } from "./components/edit-reservation-summary-section";
 import { EditReservationDeliveryPolicyAlert } from "./components/edit-reservation-delivery-policy-alert";
@@ -261,6 +268,8 @@ export function EditReservationForm({
   const [isLoading, setIsLoading] = useState(false);
   const [startDate, setStartDate] = useState<Date | undefined>(new Date(reservation.startDate));
   const [endDate, setEndDate] = useState<Date | undefined>(new Date(reservation.endDate));
+  // The reservation's own: a change of dates or of the store's rule never sets it.
+  const [pickupDayUnbilled, setPickupDayUnbilled] = useState(reservation.pickupDayUnbilled);
   const endMinTime =
     startDate && endDate && isSameStoreDay(startDate, endDate, timezone, formatLocale)
       ? formatStoreDate(startDate, timezone, "TIME_ONLY", formatLocale)
@@ -571,7 +580,9 @@ export function EditReservationForm({
     storedWindow: {
       start: new Date(reservation.startDate),
       end: new Date(reservation.endDate),
+      pickupDayUnbilled: reservation.pickupDayUnbilled,
     },
+    pickupDayUnbilled,
     currency,
     pricedAt,
   });
@@ -795,6 +806,7 @@ export function EditReservationForm({
         payload: {
           startDate,
           endDate,
+          pickupDayUnbilled,
           notifyCustomerByEmail,
           tulipInsuranceOptIn: effectiveTulipInsuranceOptIn,
           overrideTurnoverBuffer,
@@ -1127,6 +1139,7 @@ export function EditReservationForm({
   const hasChanges =
     (startDate?.getTime() ?? 0) !== new Date(reservation.startDate).getTime() ||
     (endDate?.getTime() ?? 0) !== new Date(reservation.endDate).getTime() ||
+    pickupDayUnbilled !== reservation.pickupDayUnbilled ||
     calculations.subtotal !== originalSubtotal ||
     effectiveTulipInsuranceOptIn !== initialInsurance.optIn ||
     insuranceSignature !== initialInsurance.signature ||
@@ -1150,6 +1163,38 @@ export function EditReservationForm({
   const hasScheduleChanges =
     (startDate?.getTime() ?? 0) !== new Date(reservation.startDate).getTime() ||
     (endDate?.getTime() ?? 0) !== new Date(reservation.endDate).getTime();
+
+  // "Don't bill the pickup day", offered where it changes a price (a return
+  // on a later day, a line priced per day or longer), or while it is on.
+  const pickupDayUnbilledWindow =
+    startDate && endDate
+      ? resolveReservationBilledWindow({
+          start: startDate,
+          end: endDate,
+          timezone,
+          pickupDayUnbilled: true,
+          products: items,
+        })
+      : null;
+  const showsPickupDayUnbilled =
+    pickupDayUnbilledWindow !== null || pickupDayUnbilled || reservation.pickupDayUnbilled;
+  // New dates the store's rule would decide otherwise: said, never applied.
+  const pickupDayUnbilledRule = storeSettings?.pickupDayUnbilled;
+  const ruleWouldNotBillPickupDay =
+    hasScheduleChanges && startDate && endDate && pickupDayUnbilledRule?.enabled
+      ? shouldApplyPickupDayUnbilled({
+          start: startDate,
+          end: endDate,
+          timezone,
+          rule: pickupDayUnbilledRule,
+        })
+      : null;
+  const pickupDayUnbilledHint =
+    ruleWouldNotBillPickupDay === null || ruleWouldNotBillPickupDay === pickupDayUnbilled
+      ? null
+      : ruleWouldNotBillPickupDay
+        ? tForm("pickupDayUnbilledRuleWouldNotBill")
+        : tForm("pickupDayUnbilledRuleWouldBill");
   // The dates the "modified" e-mail will show: the old ones only when they move.
   const modificationEmailPreview = useMemo<CustomerNoticePreview | null>(
     () =>
@@ -1183,11 +1228,21 @@ export function EditReservationForm({
         true,
         currency,
         pricedAt,
+        pickupDayUnbilled,
       );
       map.set(product.id, formatCurrency(totalPrice, currency, formatLocale));
     }
     return map;
-  }, [availableToAdd, currency, endDate, formatLocale, pricedAt, startDate, timezone]);
+  }, [
+    availableToAdd,
+    currency,
+    endDate,
+    formatLocale,
+    pickupDayUnbilled,
+    pricedAt,
+    startDate,
+    timezone,
+  ]);
 
   // What each line had before its savings, struck above its price as at
   // creation: the rate's saving the pricing gives, or, while the dates are
@@ -1407,7 +1462,17 @@ export function EditReservationForm({
                         )
                       ) : null
                     }
-                  />
+                  >
+                    {showsPickupDayUnbilled ? (
+                      <ReservationPickupDayUnbilledField
+                        checked={pickupDayUnbilled}
+                        onCheckedChange={setPickupDayUnbilled}
+                        billedWindow={pickupDayUnbilledWindow}
+                        timezone={timezone}
+                        hint={pickupDayUnbilledHint}
+                      />
+                    ) : null}
+                  </ReservationPeriodFields>
                 }
                 calculations={calculations}
                 originalTotals={lineOriginalTotals}

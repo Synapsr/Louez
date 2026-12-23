@@ -370,6 +370,8 @@ export const dashboardReservationUpdateReservationInputSchema = z.object({
   payload: z.object({
     startDate: z.union([dateTimeOrDateSchema, z.date()]).optional(),
     endDate: z.union([dateTimeOrDateSchema, z.date()]).optional(),
+    // The pickup day is not billed; absent: the reservation keeps its own.
+    pickupDayUnbilled: z.boolean().optional(),
     notifyCustomerByEmail: z.boolean().optional(),
     tulipInsuranceOptIn: z.boolean().optional(),
     overrideTurnoverBuffer: z.boolean().optional(),
@@ -544,6 +546,8 @@ export const dashboardReservationCreateManualReservationInputSchema = z.object({
     sendConfirmationEmail: z.boolean().optional(),
     sendAsQuote: z.boolean().optional(),
     allowOverbooking: z.boolean().optional(),
+    // The pickup day is not billed; absent: the store's rule decides.
+    pickupDayUnbilled: z.boolean().optional(),
     // The total the form showed, compared under the locks with what is written.
     expectedTotal: z.number().min(0).optional(),
   }),

@@ -890,6 +890,7 @@ describe(
             savings: line.promotion?.discountAmount ?? 0,
             totalDeposit: 0,
             taxSettings: null,
+            billedWindow: null,
             ...(line.promotion ? { promotion: line.promotion } : {}),
           },
           { taxRate: null, taxAmount: null, priceExclTax: null, totalExclTax: null },

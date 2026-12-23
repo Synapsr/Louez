@@ -3141,6 +3141,7 @@
       "periodEnd": "结束",
       "duration": "持续时间",
       "subtotalRental": "租金小计",
+      "pickupDayUnbilledBilled": "取货当天不计费 · 计费 {start} 至 {end}（{days, plural, other {# 天}}）",
       "subtotalExclTax": "小计（不含税）",
       "taxLine": "增值税 ({rate}%)",
       "taxLineNoRate": "增值税",
@@ -3610,6 +3611,10 @@
           "two_days": "2 天",
           "one_week": "1 周"
         },
+        "pickupDayUnbilled": "不对取货当天计费",
+        "pickupDayUnbilledBilled": "计费 {start} 至 {end} · {days, plural, other {# 天}}",
+        "pickupDayUnbilledRuleWouldNotBill": "按此时间，店铺规则不会对取货当天计费",
+        "pickupDayUnbilledRuleWouldBill": "按此时间，店铺规则会对取货当天计费",
         "summaryEmpty": "添加商品后即可查看金额。",
         "lineDiscountTooltip": "价格与折扣",
         "beyondRange": {
@@ -5740,7 +5745,11 @@
         "durationRoundingExact": "精确计算（按比例）",
         "durationRoundingExactDescription": "混合时长（如 1 天 8 小时）按精确比例计费。",
         "durationRoundingCeilDay": "向上取整至整天",
-        "durationRoundingCeilDayDescription": "超过 1 天的混合时长（如 1 天 8 小时）向上取整至下一个整天。"
+        "durationRoundingCeilDayDescription": "超过 1 天的混合时长（如 1 天 8 小时）向上取整至下一个整天。",
+        "pickupDayUnbilled": "傍晚取货当天不计费",
+        "pickupDayUnbilledCutoff": "取货时间起",
+        "pickupDayUnbilledDescription": "在此时间之后取货，当天不计费：租金按天计算，从取货次日起至归还日为止。设备自取货起即保持预订。按小时计费和固定价格的产品不受影响。",
+        "pickupDayUnbilledExample": "示例：周五 {time} 取货，周日 18:00 归还 → 计费周六和周日，共 2 天。"
       },
       "emailSettings": {
         "title": "电子邮件",
@@ -9662,6 +9671,7 @@
         "packagesApplied": "{count} × {period} 封装",
         "rateApplied": "适用利率：{period}",
         "proratedPrice": "按比例分配的价格",
+        "pickupDayUnbilled": "{time} 之后取货：取货当天不计费。",
         "depositNotCharged": "持卡，未扣费",
         "includedWithRental": "包含在本次租赁中"
       },
@@ -9721,6 +9731,7 @@
       "durationHours": "小时",
       "durationWeek": "周",
       "durationWeeks": "周",
+      "billedDaysPickupDayUnbilled": "{days, plural, other {计费 # 天}} · 傍晚取货当天不计费",
       "back": "返回",
       "orCustomDates": "或选择日期",
       "customDates": "选择我的日期",
@@ -11395,7 +11406,8 @@
       "end": "结束",
       "at": "在",
       "delivery": "发货",
-      "pickup": "门店自提"
+      "pickup": "门店自提",
+      "pickupDayUnbilled": "取货当天不计费 · 计费 {start} 至 {end}（{days, plural, other {# 天}}）"
     },
     "table": {
       "designation": "描述",

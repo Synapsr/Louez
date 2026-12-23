@@ -57,6 +57,19 @@ export {
   formatTaxLabel,
 } from "./tax";
 
+// Unbilled evening pickup
+export {
+  type BilledWindow,
+  type BilledWindowProduct,
+  isProductEligibleForPickupDayUnbilled,
+  shouldApplyPickupDayUnbilled,
+  resolveBilledWindow,
+  resolveReservationBilledWindow,
+  billedWindowMinutes,
+  billedWindowDuration,
+  billedPeriodCount,
+} from "./billed-window";
+
 // Seasonal pricing
 export {
   findSeasonalPricingForDate,

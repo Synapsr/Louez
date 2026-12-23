@@ -71,6 +71,7 @@ import type { Transport } from "../platform/actor";
 import { analyticsEventIdentity, enqueueEffects } from "../platform/effects";
 import { platformErrors } from "../platform/errors";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
+import { reservationBilledPeriod } from "./billed-period";
 import { customerNameSearchCondition, customerSearchCondition } from "./customer-search";
 import { depositReturnFollowUp, type DepositReturnDeadline } from "./deposit-returns";
 import { readArchiveBlockers } from "./reservation-archive";
@@ -499,6 +500,7 @@ export async function listReservations(reader: ReservationReader, input: ListRes
             source: true,
             startDate: true,
             endDate: true,
+            pickupDayUnbilled: true,
             createdAt: true,
             subtotalAmount: true,
             depositAmount: true,
@@ -521,8 +523,22 @@ export async function listReservations(reader: ReservationReader, input: ListRes
                 isCustomItem: true,
                 productSnapshot: true,
                 selectedAttributes: true,
+                // Read for the billed period; not part of the list item.
+                pricingBreakdown: true,
               },
-              with: { product: { columns: { id: true, name: true, images: true } } },
+              with: {
+                product: {
+                  columns: {
+                    id: true,
+                    name: true,
+                    images: true,
+                    // Read for the billed period; not part of the list item.
+                    pricingKind: true,
+                    pricingMode: true,
+                    basePeriodMinutes: true,
+                  },
+                },
+              },
             },
             payments: {
               columns: {
@@ -551,13 +567,15 @@ export async function listReservations(reader: ReservationReader, input: ListRes
       {
         ...row,
         customer: reader.customers ? row.customer : null,
+        billedPeriod: reservationBilledPeriod(row, reader.timezone),
         rentalPaid: rentalPaidOf(row.payments, currency ?? reader.currency),
         currency: currency ?? reader.currency,
         payments: reader.payments
           ? row.payments.map(({ currency: _currency, ...payment }) => payment)
           : [],
-        items: row.items.map((item) => ({
+        items: row.items.map(({ pricingBreakdown: _pricingBreakdown, product, ...item }) => ({
           ...item,
+          product: product ? { id: product.id, name: product.name, images: product.images } : null,
           productSnapshot: { name: item.productSnapshot.name },
           selectedAttributes: item.selectedAttributes ?? null,
         })),
@@ -823,6 +841,7 @@ export async function getReservation(
     refunds,
     disputes,
     depositReturn,
+    billedPeriod: reservationBilledPeriod(row, reader.timezone),
     rentalPaid: rentalPaidOf(row.payments, currency),
     currency,
     insuredProductIds: insured.map((mapping) => mapping.productId),

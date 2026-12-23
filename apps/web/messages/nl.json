@@ -3095,6 +3095,7 @@
       "periodEnd": "Einde",
       "duration": "Duur",
       "subtotalRental": "Subtotaal verhuur",
+      "pickupDayUnbilledBilled": "Ophaaldag niet gefactureerd · gefactureerd van {start} tot en met {end} ({days, plural, one {# dag} other {# dagen}})",
       "subtotalExclTax": "Subtotaal excl. BTW",
       "taxLine": "BTW ({rate}%)",
       "taxLineNoRate": "BTW",
@@ -3564,6 +3565,10 @@
           "two_days": "2 dagen",
           "one_week": "1 week"
         },
+        "pickupDayUnbilled": "Ophaaldag niet factureren",
+        "pickupDayUnbilledBilled": "Gefactureerd van {start} tot en met {end} · {days, plural, one {# dag} other {# dagen}}",
+        "pickupDayUnbilledRuleWouldNotBill": "Met deze tijden zou de regel van uw winkel de ophaaldag niet factureren",
+        "pickupDayUnbilledRuleWouldBill": "Met deze tijden zou de regel van uw winkel de ophaaldag factureren",
         "summaryEmpty": "Voeg producten toe om de bedragen te zien.",
         "lineDiscountTooltip": "Prijs en korting",
         "beyondRange": {
@@ -5385,7 +5390,11 @@
         "durationRoundingExact": "Exact (naar rato)",
         "durationRoundingExactDescription": "Gemengde duren (bijv. 1 dag 8 uur) worden exact naar rato berekend.",
         "durationRoundingCeilDay": "Naar hele dagen afronden",
-        "durationRoundingCeilDayDescription": "Gemengde duren langer dan een dag (bijv. 1 dag 8 uur) worden afgerond naar de eerstvolgende hele dag."
+        "durationRoundingCeilDayDescription": "Gemengde duren langer dan een dag (bijv. 1 dag 8 uur) worden afgerond naar de eerstvolgende hele dag.",
+        "pickupDayUnbilled": "Avondophaling niet gefactureerd",
+        "pickupDayUnbilledCutoff": "Ophalen vanaf",
+        "pickupDayUnbilledDescription": "Een ophaling vanaf dit tijdstip wordt die dag niet gefactureerd: de huur wordt per dag gefactureerd, van de dag na het ophalen tot en met de retourdag. Het materiaal blijft gereserveerd vanaf het ophalen. Producten per uur en met een vast tarief vallen hier niet onder.",
+        "pickupDayUnbilledExample": "Voorbeeld: ophalen vrijdag om {time}, retour zondag om 18:00 → gefactureerd zaterdag en zondag, 2 dagen."
       },
       "emailSettings": {
         "title": "E-mails",
@@ -9662,6 +9671,7 @@
         "packagesApplied": "{count} × pakket van {period}",
         "rateApplied": "Toegepast tarief: {period}",
         "proratedPrice": "Prijs naar verhouding berekend",
+        "pickupDayUnbilled": "Ophalen vanaf {time}: ophaaldag niet gefactureerd.",
         "depositNotCharged": "Reservering op de kaart, niet afgeschreven",
         "includedWithRental": "Inbegrepen bij deze huur"
       },
@@ -9721,6 +9731,7 @@
       "durationHours": "uren",
       "durationWeek": "week",
       "durationWeeks": "weken",
+      "billedDaysPickupDayUnbilled": "{days, plural, one {# dag gefactureerd} other {# dagen gefactureerd}} · avondophaling niet gefactureerd",
       "back": "Terug",
       "orCustomDates": "of kies data",
       "customDates": "Kies mijn data",
@@ -11395,7 +11406,8 @@
       "end": "Einde",
       "at": "om",
       "delivery": "Bezorging",
-      "pickup": "Ophalen in winkel"
+      "pickup": "Ophalen in winkel",
+      "pickupDayUnbilled": "Ophaaldag niet gefactureerd · gefactureerd van {start} tot en met {end} ({days, plural, one {# dag} other {# dagen}})"
     },
     "table": {
       "designation": "Omschrijving",

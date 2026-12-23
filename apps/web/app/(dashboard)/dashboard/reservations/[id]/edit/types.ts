@@ -111,6 +111,8 @@ export interface Reservation {
   status: string;
   startDate: Date;
   endDate: Date;
+  /** The pickup day is not billed: frozen at creation, changed only by the store's edit. */
+  pickupDayUnbilled: boolean;
   subtotalAmount: string;
   depositAmount: string;
   totalAmount: string;

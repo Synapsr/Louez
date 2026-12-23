@@ -5,7 +5,8 @@ import {
   type PricingCatalogProduct,
 } from "@louez/api/services/catalogue-line-pricing";
 import {
-  calculateDuration,
+  billedPeriodCount,
+  billedWindowMinutes,
   calculateDurationMinutes,
   calculateRateBasedPrice,
   findApplicableTier,
@@ -56,19 +57,31 @@ export function formCatalogueProduct(
   };
 }
 
-/** The total of a price typed by hand for a line, before its one rounding: the server's and the form's. */
+/**
+ * The total of a price typed by hand for a line, before its one rounding:
+ * the server's and the form's. Per period billed, the pickup day left out
+ * when the reservation does not bill it.
+ */
 export function typedLineSubtotal(input: {
   unitPrice: number;
   quantity: number;
   pricingKind: Product["pricingKind"];
   pricingMode: Product["pricingMode"];
+  basePeriodMinutes: Product["basePeriodMinutes"];
   startDate: Date;
   endDate: Date;
+  timezone: string | null | undefined;
+  pickupDayUnbilled: boolean;
 }): number {
-  const periods =
-    input.pricingKind === "fixed"
-      ? 1
-      : calculateDuration(input.startDate, input.endDate, input.pricingMode ?? "day");
+  const periods = billedPeriodCount({
+    start: input.startDate,
+    end: input.endDate,
+    timezone: input.timezone,
+    pickupDayUnbilled: input.pickupDayUnbilled,
+    pricingKind: input.pricingKind,
+    pricingMode: input.pricingMode ?? "day",
+    basePeriodMinutes: input.basePeriodMinutes,
+  });
   return input.unitPrice * periods * input.quantity;
 }
 
@@ -92,8 +105,10 @@ export function productLinePricing(input: {
   timezone: string | undefined;
   /** The instant a promotion is in force at: the one the server gave the page. */
   now: Date;
+  /** The reservation does not bill its pickup day. */
+  pickupDayUnbilled: boolean;
 }): ProductPricingDetails {
-  const { product, selectedItem, startDate, endDate, timezone, now } = input;
+  const { product, selectedItem, startDate, endDate, timezone, now, pickupDayUnbilled } = input;
   const productPricingMode = product.pricingMode ?? "day";
   const basePrice = parseFloat(product.price);
   const quantity = selectedItem?.quantity ?? 1;
@@ -137,10 +152,12 @@ export function productLinePricing(input: {
     quantity,
     startDate: start.toISOString(),
     endDate: end.toISOString(),
+    pickupDayUnbilled,
   };
   const regular = priceRegularCatalogLine(catalogue, line);
   const priced = priceCatalogLine(catalogue, line, now);
-  const productDuration = fixed ? 1 : calculateDuration(start, end, productPricingMode);
+  // The periods billed: 1 for a fixed price, the billed days when the pickup day is not.
+  const productDuration = regular.duration;
   const calculatedPrice = priced.subtotal / Math.max(1, quantity) / Math.max(1, productDuration);
   const lineSubtotal = hasPriceOverride
     ? typedLineSubtotal({
@@ -148,8 +165,11 @@ export function productLinePricing(input: {
         quantity,
         pricingKind: product.pricingKind,
         pricingMode: productPricingMode,
+        basePeriodMinutes: product.basePeriodMinutes,
         startDate: start,
         endDate: end,
+        timezone,
+        pickupDayUnbilled,
       })
     : priced.subtotal;
   const lineOriginalSubtotal = regular.originalSubtotal;
@@ -169,7 +189,9 @@ export function productLinePricing(input: {
             rates: catalogue.rates,
             enforceStrictTiers: catalogue.enforceStrictTiers,
           },
-          calculateDurationMinutes(start, end),
+          regular.billedWindow
+            ? billedWindowMinutes(regular.billedWindow)
+            : calculateDurationMinutes(start, end),
           quantity,
         )
       : null;

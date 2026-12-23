@@ -3095,6 +3095,7 @@
       "periodEnd": "Fine",
       "duration": "Durata",
       "subtotalRental": "Subtotale noleggio",
+      "pickupDayUnbilledBilled": "Giorno del ritiro non fatturato · fatturato dal {start} al {end} ({days, plural, one {# giorno} other {# giorni}})",
       "subtotalExclTax": "Subtotale IVA esclusa",
       "taxLine": "IVA ({rate}%)",
       "taxLineNoRate": "IVA",
@@ -3564,6 +3565,10 @@
           "two_days": "2 giorni",
           "one_week": "1 settimana"
         },
+        "pickupDayUnbilled": "Non fatturare il giorno del ritiro",
+        "pickupDayUnbilledBilled": "Fatturato dal {start} al {end} · {days, plural, one {# giorno} other {# giorni}}",
+        "pickupDayUnbilledRuleWouldNotBill": "Con questi orari, la regola del tuo negozio non fatturerebbe il giorno del ritiro",
+        "pickupDayUnbilledRuleWouldBill": "Con questi orari, la regola del tuo negozio fatturerebbe il giorno del ritiro",
         "summaryEmpty": "Aggiungi prodotti per vedere gli importi.",
         "lineDiscountTooltip": "Prezzo e sconto",
         "beyondRange": {
@@ -5385,7 +5390,11 @@
         "durationRoundingExact": "Esatto (proporzionale)",
         "durationRoundingExactDescription": "Le durate miste (es. 1 giorno e 8 ore) sono calcolate esattamente in proporzione.",
         "durationRoundingCeilDay": "Arrotonda al giorno intero",
-        "durationRoundingCeilDayDescription": "Le durate miste oltre un giorno (es. 1 giorno e 8 ore) vengono arrotondate al giorno intero successivo."
+        "durationRoundingCeilDayDescription": "Le durate miste oltre un giorno (es. 1 giorno e 8 ore) vengono arrotondate al giorno intero successivo.",
+        "pickupDayUnbilled": "Ritiro serale non fatturato",
+        "pickupDayUnbilledCutoff": "Ritiro a partire dalle",
+        "pickupDayUnbilledDescription": "Un ritiro a partire da quest'ora non viene fatturato quel giorno: il noleggio è fatturato a giornata, dal giorno dopo il ritiro fino al giorno della restituzione. L'attrezzatura resta prenotata dal ritiro. I prodotti a ore e a forfait non sono interessati.",
+        "pickupDayUnbilledExample": "Esempio: ritiro venerdì alle {time}, restituzione domenica alle 18:00 → fatturati sabato e domenica, 2 giorni."
       },
       "emailSettings": {
         "title": "Email",
@@ -9662,6 +9671,7 @@
         "packagesApplied": "{count} × pacchetto da {period}",
         "rateApplied": "Tariffa applicata: {period}",
         "proratedPrice": "Prezzo calcolato proporzionalmente",
+        "pickupDayUnbilled": "Ritiro dalle {time}: il giorno del ritiro non è fatturato.",
         "depositNotCharged": "Preautorizzazione, non addebitata",
         "includedWithRental": "Incluso con questo noleggio"
       },
@@ -9721,6 +9731,7 @@
       "durationHours": "ore",
       "durationWeek": "settimana",
       "durationWeeks": "settimane",
+      "billedDaysPickupDayUnbilled": "{days, plural, one {# giorno fatturato} other {# giorni fatturati}} · ritiro serale non fatturato",
       "back": "Indietro",
       "orCustomDates": "o scegli le date",
       "customDates": "Scegli le mie date",
@@ -11395,7 +11406,8 @@
       "end": "Fine",
       "at": "alle",
       "delivery": "Consegna",
-      "pickup": "Ritiro in negozio"
+      "pickup": "Ritiro in negozio",
+      "pickupDayUnbilled": "Giorno del ritiro non fatturato · fatturato dal {start} al {end} ({days, plural, one {# giorno} other {# giorni}})"
     },
     "table": {
       "designation": "Descrizione",

@@ -171,6 +171,8 @@ export interface BaseContext {
       data: {
         startDate?: Date;
         endDate?: Date;
+        /** The pickup day is not billed; absent: the reservation keeps its own. */
+        pickupDayUnbilled?: boolean;
         items?: Array<{
           id?: string;
           productId?: string | null;
@@ -328,6 +330,8 @@ export interface BaseContext {
       sendConfirmationEmail?: boolean;
       sendAsQuote?: boolean;
       allowOverbooking?: boolean;
+      /** The pickup day is not billed; absent: the store's rule decides. */
+      pickupDayUnbilled?: boolean;
     }) => Promise<{
       success?: boolean;
       reservationId?: string;

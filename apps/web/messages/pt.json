@@ -3095,6 +3095,7 @@
       "periodEnd": "Fim",
       "duration": "Duração",
       "subtotalRental": "Subtotal do aluguel",
+      "pickupDayUnbilledBilled": "Dia da retirada não cobrado · cobrado de {start} a {end} ({days, plural, one {# dia} other {# dias}})",
       "subtotalExclTax": "Subtotal sem IVA",
       "taxLine": "IVA ({rate}%)",
       "taxLineNoRate": "IVA",
@@ -3564,6 +3565,10 @@
           "two_days": "2 dias",
           "one_week": "1 semana"
         },
+        "pickupDayUnbilled": "Não cobrar o dia da retirada",
+        "pickupDayUnbilledBilled": "Cobrado de {start} a {end} · {days, plural, one {# dia} other {# dias}}",
+        "pickupDayUnbilledRuleWouldNotBill": "Com estes horários, a regra da sua loja não cobraria o dia da retirada",
+        "pickupDayUnbilledRuleWouldBill": "Com estes horários, a regra da sua loja cobraria o dia da retirada",
         "summaryEmpty": "Adicione produtos para ver os valores.",
         "lineDiscountTooltip": "Preço e desconto",
         "beyondRange": {
@@ -5385,7 +5390,11 @@
         "durationRoundingExact": "Exato (proporcional)",
         "durationRoundingExactDescription": "Durações mistas (ex. 1 dia e 8 h) são cobradas proporcionalmente.",
         "durationRoundingCeilDay": "Arredondar para dias inteiros",
-        "durationRoundingCeilDayDescription": "Durações mistas acima de um dia (ex. 1 dia e 8 h) são arredondadas para o próximo dia inteiro."
+        "durationRoundingCeilDayDescription": "Durações mistas acima de um dia (ex. 1 dia e 8 h) são arredondadas para o próximo dia inteiro.",
+        "pickupDayUnbilled": "Retirada à noite não cobrada",
+        "pickupDayUnbilledCutoff": "Retirada a partir de",
+        "pickupDayUnbilledDescription": "Uma retirada a partir deste horário não é cobrada nesse dia: o aluguel é cobrado por dia, do dia seguinte à retirada até o dia da devolução. O equipamento fica reservado desde a retirada. Produtos por hora e de valor fixo não são afetados.",
+        "pickupDayUnbilledExample": "Exemplo: retirada na sexta-feira às {time}, devolução no domingo às 18:00 → cobrados sábado e domingo, 2 dias."
       },
       "emailSettings": {
         "title": "Emails",
@@ -9662,6 +9671,7 @@
         "packagesApplied": "{count} × pacote de {period}",
         "rateApplied": "Tarifa aplicada: {period}",
         "proratedPrice": "Preço calculado proporcionalmente",
+        "pickupDayUnbilled": "Retirada a partir das {time}: o dia da retirada não é cobrado.",
         "depositNotCharged": "Pré-autorização no cartão, sem débito",
         "includedWithRental": "Incluído neste aluguel"
       },
@@ -9721,6 +9731,7 @@
       "durationHours": "horas",
       "durationWeek": "semana",
       "durationWeeks": "semanas",
+      "billedDaysPickupDayUnbilled": "{days, plural, one {# dia cobrado} other {# dias cobrados}} · retirada à noite não cobrada",
       "back": "Voltar",
       "orCustomDates": "ou escolher datas",
       "customDates": "Escolher minhas datas",
@@ -11395,7 +11406,8 @@
       "end": "Fim",
       "at": "às",
       "delivery": "Entrega",
-      "pickup": "Retirada na loja"
+      "pickup": "Retirada na loja",
+      "pickupDayUnbilled": "Dia da retirada não cobrado · cobrado de {start} a {end} ({days, plural, one {# dia} other {# dias}})"
     },
     "table": {
       "designation": "Descrição",

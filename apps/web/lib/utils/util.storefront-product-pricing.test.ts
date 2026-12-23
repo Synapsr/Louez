@@ -199,6 +199,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 30.18,
       savings: 0,
       discountPercent: null,
+      billedWindow: null,
     });
     assert.equal(isStorefrontPriceProrated({ product, startDate, endDate }), true);
     assert.equal(
@@ -246,6 +247,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 136.5,
       savings: 0,
       discountPercent: 0,
+      billedWindow: null,
     });
   });
 
@@ -269,6 +271,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 160,
       savings: 16,
       discountPercent: 10,
+      billedWindow: null,
     });
   });
 
@@ -289,6 +292,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 200,
       savings: 10,
       discountPercent: 5,
+      billedWindow: null,
     });
   });
 
@@ -305,6 +309,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 60,
       savings: 0,
       discountPercent: null,
+      billedWindow: null,
     });
   });
 
@@ -329,6 +334,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 60,
       savings: 28,
       discountPercent: null,
+      billedWindow: null,
     });
   });
 
@@ -353,6 +359,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 60,
       savings: 10,
       discountPercent: null,
+      billedWindow: null,
     });
   });
 
@@ -393,6 +400,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 27.08,
       savings: 0,
       discountPercent: null,
+      billedWindow: null,
     });
   });
 
@@ -413,6 +421,7 @@ describe("getStorefrontProductPrice", () => {
       originalSubtotal: 50,
       savings: 0,
       discountPercent: null,
+      billedWindow: null,
     });
   });
 });

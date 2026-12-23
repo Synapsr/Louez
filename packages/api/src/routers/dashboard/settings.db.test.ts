@@ -716,6 +716,40 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     );
   });
 
+  test("rules: the unbilled evening pickup is off by default, set with its time, and turned off", async () => {
+    const key = await apiKey();
+    assert.equal((await run("get", {}, key())).reservationRules.pickupDayUnbilled, null);
+
+    const rule = { enabled: true, cutoffTime: "17:30" };
+    const set = await run("updateReservationRules", { pickupDayUnbilled: rule }, key());
+    assert.deepEqual(set.reservationRules.pickupDayUnbilled, rule);
+    assert.deepEqual((await storedSettings())?.pickupDayUnbilled, rule);
+    assert.deepEqual((await run("get", {}, key())).reservationRules.pickupDayUnbilled, rule);
+
+    // Its time is 16:00 when left out, and a time of day on 24 hours.
+    const defaulted = await run(
+      "updateReservationRules",
+      { pickupDayUnbilled: { enabled: true } },
+      key(),
+    );
+    assert.deepEqual(defaulted.reservationRules.pickupDayUnbilled, {
+      enabled: true,
+      cutoffTime: "16:00",
+    });
+    await rejects(
+      run(
+        "updateReservationRules",
+        { pickupDayUnbilled: { enabled: true, cutoffTime: "24:00" } },
+        key(),
+      ),
+      "BAD_REQUEST",
+    );
+
+    const off = await run("updateReservationRules", { pickupDayUnbilled: null }, key());
+    assert.equal(off.reservationRules.pickupDayUnbilled, null);
+    assert.equal((await run("get", {}, key())).reservationRules.pickupDayUnbilled, null);
+  });
+
   // --- Business hours -------------------------------------------------------
 
   test("hours: named days change, the others stay, closures get ids", async () => {

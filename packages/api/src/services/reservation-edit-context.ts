@@ -307,6 +307,8 @@ export async function getDashboardReservationEditContext(params: {
       updatedAt: reservation.updatedAt,
       startDate: reservation.startDate,
       endDate: reservation.endDate,
+      // Frozen at creation: only the store's edit changes it.
+      pickupDayUnbilled: reservation.pickupDayUnbilled,
       subtotalAmount: reservation.subtotalAmount,
       depositAmount: reservation.depositAmount,
       totalAmount: reservation.totalAmount,

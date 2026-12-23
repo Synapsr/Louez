@@ -17,6 +17,7 @@ import {
   isRateBasedProduct,
   isFixedPriceProduct,
 } from "./calculate";
+import { billedWindowDuration, billedWindowMinutes, type BilledWindow } from "./billed-window";
 
 function roundCurrency(value: number): number {
   return Math.round(value * 100) / 100;
@@ -71,6 +72,8 @@ function startOfDay(d: Date, timezone?: string): Date {
 interface RawSegment {
   firstDay: Date; // midnight of first day
   lastDay: Date; // midnight of last day (inclusive)
+  /** Calendar days from firstDay through lastDay. */
+  days: number;
   seasonalPricing: SeasonalPricingConfig | null;
 }
 
@@ -102,11 +105,13 @@ export function buildRawSegments(
     if (lastSegment && lastSpId === spId) {
       // Extend current segment
       lastSegment.lastDay = new Date(currentDay);
+      lastSegment.days += 1;
     } else {
       // Start a new segment
       segments.push({
         firstDay: new Date(currentDay),
         lastDay: new Date(currentDay),
+        days: 1,
         seasonalPricing: sp,
       });
     }
@@ -128,6 +133,11 @@ export function buildRawSegments(
  * Each seasonal grid is evaluated for the full rental duration, then weighted
  * by its share of the elapsed time. Minimums and duration tiers never restart
  * at a season boundary; the product billing mode remains in effect.
+ *
+ * With a `billedWindow` (the pickup day not billed, `resolveBilledWindow`),
+ * the rental is priced over that window's calendar days instead of its
+ * physical period: each day counts 24 hours, a day of daylight saving time
+ * included, and each season its share of the days.
  */
 export function calculateSeasonalAwarePrice(
   product: {
@@ -151,19 +161,22 @@ export function calculateSeasonalAwarePrice(
   startDate: Date | string,
   endDate: Date | string,
   quantity: number,
+  billedWindow?: BilledWindow | null,
 ): SeasonalPriceResult {
-  const start = typeof startDate === "string" ? new Date(startDate) : startDate;
-  const end = typeof endDate === "string" ? new Date(endDate) : endDate;
+  const physicalStart = typeof startDate === "string" ? new Date(startDate) : startDate;
+  const physicalEnd = typeof endDate === "string" ? new Date(endDate) : endDate;
 
   if (isFixedPriceProduct(product)) {
-    return buildFixedResult(product, start, end, quantity);
+    return buildFixedResult(product, physicalStart, physicalEnd, quantity);
   }
 
+  const start = billedWindow?.start ?? physicalStart;
+  const end = billedWindow?.end ?? physicalEnd;
   const rateBased = isRateBasedProduct({ basePeriodMinutes: product.basePeriodMinutes });
 
   // Short-circuit: no seasonal pricing → use existing calculation
   if (!seasonalPricings.length || end <= start) {
-    return buildNonSeasonalResult(product, rateBased, start, end, quantity);
+    return buildNonSeasonalResult(product, rateBased, start, end, quantity, billedWindow);
   }
 
   // Check if any seasonal pricing actually overlaps with the reservation
@@ -174,7 +187,7 @@ export function calculateSeasonalAwarePrice(
   );
 
   if (!hasOverlap) {
-    return buildNonSeasonalResult(product, rateBased, start, end, quantity);
+    return buildNonSeasonalResult(product, rateBased, start, end, quantity, billedWindow);
   }
 
   // Build day-by-day segments
@@ -184,8 +197,12 @@ export function calculateSeasonalAwarePrice(
   const segments: PricingSegment[] = [];
   let totalSubtotal = 0;
   let totalOriginalSubtotal = 0;
-  const totalMinutes = calculateDurationMinutes(start, end);
-  const totalDuration = calculateDuration(start, end, product.pricingMode);
+  const totalMinutes = billedWindow
+    ? billedWindowMinutes(billedWindow)
+    : calculateDurationMinutes(start, end);
+  const totalDuration = billedWindow
+    ? billedWindowDuration(billedWindow, product.pricingMode)
+    : calculateDuration(start, end, product.pricingMode);
   const elapsedMs = end.getTime() - start.getTime();
   let unroundedSubtotal = 0;
   let unroundedOriginalSubtotal = 0;
@@ -213,8 +230,12 @@ export function calculateSeasonalAwarePrice(
 
     let subtotal: number;
     let originalSubtotal: number;
-    const durationMinutes = (segEnd.getTime() - segStart.getTime()) / 60000;
-    const share = (segEnd.getTime() - segStart.getTime()) / elapsedMs;
+    const durationMinutes = billedWindow
+      ? raw.days * 1440
+      : (segEnd.getTime() - segStart.getTime()) / 60000;
+    const share = billedWindow
+      ? raw.days / billedWindow.days
+      : (segEnd.getTime() - segStart.getTime()) / elapsedMs;
 
     if (rateBased) {
       const segPricing: RateBasedPricing = {
@@ -307,6 +328,7 @@ function buildNonSeasonalResult(
   start: Date,
   end: Date,
   quantity: number,
+  billedWindow: BilledWindow | null | undefined,
 ): SeasonalPriceResult {
   let subtotal: number;
   let originalSubtotal: number;
@@ -314,7 +336,9 @@ function buildNonSeasonalResult(
   const deposit = roundCurrency(product.deposit * quantity);
 
   if (rateBased) {
-    durationMinutes = calculateDurationMinutes(start, end);
+    durationMinutes = billedWindow
+      ? billedWindowMinutes(billedWindow)
+      : calculateDurationMinutes(start, end);
 
     const pricing: RateBasedPricing = {
       basePrice: product.basePrice,
@@ -330,8 +354,12 @@ function buildNonSeasonalResult(
     subtotal = result.subtotal;
     originalSubtotal = result.originalSubtotal;
   } else {
-    const duration = calculateDuration(start, end, product.pricingMode);
-    durationMinutes = (end.getTime() - start.getTime()) / (1000 * 60);
+    const duration = billedWindow
+      ? billedWindowDuration(billedWindow, product.pricingMode)
+      : calculateDuration(start, end, product.pricingMode);
+    durationMinutes = billedWindow
+      ? billedWindowMinutes(billedWindow)
+      : (end.getTime() - start.getTime()) / (1000 * 60);
 
     const pricing: ProductPricing = {
       basePrice: product.basePrice,

@@ -9,7 +9,10 @@ import {
 import { saveCustomerFieldValues } from "@louez/api/services/customer-fields";
 import { saveReservationItemDetails } from "@louez/api/services/customer-fields-online";
 import { saveCustomerProfileValues } from "@louez/api/services/customer-profile-fields";
-import { type PricingCatalog } from "@louez/api/services/catalogue-line-pricing";
+import {
+  storePickupDayUnbilled,
+  type PricingCatalog,
+} from "@louez/api/services/catalogue-line-pricing";
 import { loadPricingCatalog } from "@louez/api/services/pricing-catalog";
 import { changeSystemReservationStatus } from "@louez/api/services/system-reservation-status";
 import {
@@ -163,6 +166,8 @@ interface PreparedReservation {
   store: StoreRow;
   storeCountry: string;
   window: RentalWindow;
+  /** Unbilled evening pickup, as the store's rule decides it for the window. */
+  pickupDayUnbilled: boolean;
   catalog: PricingCatalog;
   cart: PricedCart;
   delivery: ResolvedDelivery;
@@ -418,7 +423,14 @@ const prepareReservation = async (
   const stockCheck = await preflightStock(db, catalog, input.items);
   if (!stockCheck.ok) return stockCheck;
 
-  const priced = priceCart({ catalog, lines: input.items });
+  // Whether the pickup day is billed is the store's rule, never the
+  // customer's; a marketplace booking keeps the marketplace's own price.
+  const pickupDayUnbilled =
+    input.source !== "marketplace" && storePickupDayUnbilled(input.items, settings);
+  const priced = priceCart({
+    catalog,
+    lines: input.items.map((item) => ({ ...item, pickupDayUnbilled })),
+  });
   if (!priced.ok) {
     return failReservation("errors.productNotFound");
   }
@@ -534,6 +546,7 @@ const prepareReservation = async (
       store,
       storeCountry,
       window,
+      pickupDayUnbilled,
       catalog,
       cart,
       delivery,
@@ -726,6 +739,7 @@ const buildReservationValues = (
     status: "pending",
     startDate: window.start,
     endDate: window.end,
+    pickupDayUnbilled: prepared.pickupDayUnbilled,
     subtotalAmount: totals.subtotal.toFixed(2),
     depositAmount: totals.deposit.toFixed(2),
     totalAmount: totals.total.toFixed(2),

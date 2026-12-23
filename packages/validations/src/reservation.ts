@@ -98,6 +98,15 @@ const reservationDateTimeSchema = z
 
 const reservationAttributesSchema = z.record(z.string().min(1).max(100), z.string().max(255));
 
+/**
+ * Whether the pickup day is billed is the store's rule
+ * (`StoreSettings.pickupDayUnbilled`), applied by the server: a storefront
+ * payload that sends it is refused, never read.
+ */
+const storeDecidesPickupDay = z
+  .never({ error: "The store's rule decides whether the pickup day is billed." })
+  .optional();
+
 export const reservationLocaleSchema = z.enum(supportedLocales);
 
 export const createReservationCustomerSchema = z.object({
@@ -128,6 +137,7 @@ export const createReservationLineSchema = z.object({
   unitPrice: z.number().min(0),
   /** Client estimate, only used for mismatch monitoring. */
   depositPerUnit: z.number().min(0),
+  pickupDayUnbilled: storeDecidesPickupDay,
 });
 
 export const createReservationDeliveryLegSchema = z.object({
@@ -191,6 +201,7 @@ export const createReservationInputSchema = z.object({
    * Same rule as `customerFields`: re-resolved server-side, the rest dropped.
    */
   profileFields: customerProfileValuesInputSchema.optional(),
+  pickupDayUnbilled: storeDecidesPickupDay,
 });
 
 /** `storefront.promo.validate`: the code plus the cart lines to price server-side. */
@@ -203,10 +214,12 @@ export const storefrontPromoValidateInputSchema = z.object({
         quantity: z.number().int().min(1).max(999),
         startDate: reservationDateTimeSchema,
         endDate: reservationDateTimeSchema,
+        pickupDayUnbilled: storeDecidesPickupDay,
       }),
     )
     .min(1)
     .max(50),
+  pickupDayUnbilled: storeDecidesPickupDay,
 });
 
 export const storefrontPromoValidateOutputSchema = z.discriminatedUnion("ok", [

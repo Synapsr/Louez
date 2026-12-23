@@ -3095,6 +3095,7 @@
       "periodEnd": "Koniec",
       "duration": "Czas trwania",
       "subtotalRental": "Suma wynajmu",
+      "pickupDayUnbilledBilled": "Dzień odbioru bez opłaty · rozliczane od {start} do {end} ({days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}})",
       "subtotalExclTax": "Suma netto",
       "taxLine": "VAT ({rate}%)",
       "taxLineNoRate": "VAT",
@@ -3564,6 +3565,10 @@
           "two_days": "2 dni",
           "one_week": "1 tydzień"
         },
+        "pickupDayUnbilled": "Nie naliczaj opłaty za dzień odbioru",
+        "pickupDayUnbilledBilled": "Rozliczane od {start} do {end} · {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+        "pickupDayUnbilledRuleWouldNotBill": "Przy tych godzinach reguła Twojego sklepu nie naliczyłaby opłaty za dzień odbioru",
+        "pickupDayUnbilledRuleWouldBill": "Przy tych godzinach reguła Twojego sklepu naliczyłaby opłatę za dzień odbioru",
         "summaryEmpty": "Dodaj produkty, aby zobaczyć kwoty.",
         "lineDiscountTooltip": "Cena i rabat",
         "beyondRange": {
@@ -5385,7 +5390,11 @@
         "durationRoundingExact": "Dokładne (proporcjonalne)",
         "durationRoundingExactDescription": "Mieszane okresy (np. 1 dzień 8 godz.) są rozliczane dokładnie proporcjonalnie.",
         "durationRoundingCeilDay": "Zaokrąglaj do pełnych dni",
-        "durationRoundingCeilDayDescription": "Mieszane okresy dłuższe niż 1 dzień (np. 1 dzień 8 godz.) są zaokrąglane w górę do pełnego dnia."
+        "durationRoundingCeilDayDescription": "Mieszane okresy dłuższe niż 1 dzień (np. 1 dzień 8 godz.) są zaokrąglane w górę do pełnego dnia.",
+        "pickupDayUnbilled": "Wieczorny odbiór bez opłaty",
+        "pickupDayUnbilledCutoff": "Odbiór od",
+        "pickupDayUnbilledDescription": "Odbiór od tej godziny nie jest liczony w tym dniu: wynajem jest rozliczany za dzień, od dnia po odbiorze do dnia zwrotu włącznie. Sprzęt pozostaje zarezerwowany od odbioru. Nie dotyczy produktów rozliczanych godzinowo ani ryczałtowo.",
+        "pickupDayUnbilledExample": "Przykład: odbiór w piątek o {time}, zwrot w niedzielę o 18:00 → rozliczane sobota i niedziela, 2 dni."
       },
       "emailSettings": {
         "title": "Emaile",
@@ -9662,6 +9671,7 @@
         "packagesApplied": "{count} × pakiet na {period}",
         "rateApplied": "Zastosowana stawka: {period}",
         "proratedPrice": "Cena obliczona proporcjonalnie",
+        "pickupDayUnbilled": "Odbiór od {time}: dzień odbioru bez opłaty.",
         "depositNotCharged": "Blokada na karcie, bez obciążenia",
         "includedWithRental": "W cenie tego wynajmu"
       },
@@ -9721,6 +9731,7 @@
       "durationHours": "godzin",
       "durationWeek": "tydzień",
       "durationWeeks": "tygodni",
+      "billedDaysPickupDayUnbilled": "{days, plural, one {# dzień płatny} few {# dni płatne} many {# dni płatnych} other {# dnia płatnego}} · wieczorny odbiór bez opłaty",
       "back": "Wstecz",
       "orCustomDates": "lub wybierz daty",
       "customDates": "Wybierz moje daty",
@@ -11395,7 +11406,8 @@
       "end": "Koniec",
       "at": "o",
       "delivery": "Dostawa",
-      "pickup": "Odbiór w sklepie"
+      "pickup": "Odbiór w sklepie",
+      "pickupDayUnbilled": "Dzień odbioru bez opłaty · rozliczane od {start} do {end} ({days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}})"
     },
     "table": {
       "designation": "Opis",

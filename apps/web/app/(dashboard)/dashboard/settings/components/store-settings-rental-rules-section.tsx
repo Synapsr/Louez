@@ -18,6 +18,7 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 import { getFieldError } from "@/hooks/form/form-context";
 
 import type { DurationUnit, StoreSettingsUnitsState } from "../hooks/use-store-settings-units";
+import { StoreSettingsPickupDayUnbilled } from "./store-settings-pickup-day-unbilled";
 import { StoreSettingsStockRules } from "./store-settings-stock-rules";
 
 /** The field's first error, for `FieldError` (which renders nothing without one). */
@@ -347,6 +348,8 @@ export function StoreSettingsTimingSection({ form, units }: StoreSettingsTimingS
           />
         )}
       </form.Field>
+
+      <StoreSettingsPickupDayUnbilled form={form} />
     </SettingsSection>
   );
 }

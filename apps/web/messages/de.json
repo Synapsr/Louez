@@ -3141,6 +3141,7 @@
       "periodEnd": "Ende",
       "duration": "Dauer",
       "subtotalRental": "Miet-Zwischensumme",
+      "pickupDayUnbilledBilled": "Abholtag nicht berechnet · berechnet von {start} bis {end} ({days, plural, one {# Tag} other {# Tage}})",
       "subtotalExclTax": "Zwischensumme netto",
       "taxLine": "MwSt ({rate}%)",
       "taxLineNoRate": "MwSt",
@@ -3610,6 +3611,10 @@
           "two_days": "2 Tage",
           "one_week": "1 Woche"
         },
+        "pickupDayUnbilled": "Abholtag nicht berechnen",
+        "pickupDayUnbilledBilled": "Berechnet von {start} bis {end} · {days, plural, one {# Tag} other {# Tage}}",
+        "pickupDayUnbilledRuleWouldNotBill": "Mit diesen Uhrzeiten würde die Regel Ihres Shops den Abholtag nicht berechnen",
+        "pickupDayUnbilledRuleWouldBill": "Mit diesen Uhrzeiten würde die Regel Ihres Shops den Abholtag berechnen",
         "summaryEmpty": "Fügen Sie Produkte hinzu, um die Beträge zu sehen.",
         "lineDiscountTooltip": "Preis und Rabatt",
         "beyondRange": {
@@ -5385,7 +5390,11 @@
         "durationRoundingExact": "Exakt (anteilig)",
         "durationRoundingExactDescription": "Gemischte Zeiträume (z. B. 1 Tag 8 Std.) werden exakt anteilig berechnet.",
         "durationRoundingCeilDay": "Auf volle Tage aufrunden",
-        "durationRoundingCeilDayDescription": "Gemischte Zeiträume über einem Tag (z. B. 1 Tag 8 Std.) werden auf den nächsten vollen Tag aufgerundet."
+        "durationRoundingCeilDayDescription": "Gemischte Zeiträume über einem Tag (z. B. 1 Tag 8 Std.) werden auf den nächsten vollen Tag aufgerundet.",
+        "pickupDayUnbilled": "Abendabholung nicht berechnet",
+        "pickupDayUnbilledCutoff": "Abholung ab",
+        "pickupDayUnbilledDescription": "Eine Abholung ab dieser Uhrzeit wird an diesem Tag nicht berechnet: Die Miete wird pro Tag berechnet, vom Tag nach der Abholung bis einschließlich zum Rückgabetag. Die Ausrüstung bleibt ab der Abholung reserviert. Stunden- und Pauschalprodukte sind nicht betroffen.",
+        "pickupDayUnbilledExample": "Beispiel: Abholung Freitag um {time}, Rückgabe Sonntag um 18:00 → berechnet werden Samstag und Sonntag, 2 Tage."
       },
       "emailSettings": {
         "title": "E-Mails",
@@ -9662,6 +9671,7 @@
         "packagesApplied": "{count} × Pauschale für {period}",
         "rateApplied": "Angewendeter Tarif: {period}",
         "proratedPrice": "Anteilig berechneter Preis",
+        "pickupDayUnbilled": "Abholung ab {time}: Abholtag wird nicht berechnet.",
         "depositNotCharged": "Kartenreservierung, keine Belastung",
         "includedWithRental": "In dieser Miete enthalten"
       },
@@ -9721,6 +9731,7 @@
       "durationHours": "Stunden",
       "durationWeek": "Woche",
       "durationWeeks": "Wochen",
+      "billedDaysPickupDayUnbilled": "{days, plural, one {# Tag berechnet} other {# Tage berechnet}} · Abendabholung nicht berechnet",
       "back": "Zurück",
       "orCustomDates": "oder Daten wählen",
       "customDates": "Meine Daten wählen",
@@ -11395,7 +11406,8 @@
       "end": "Ende",
       "at": "um",
       "delivery": "Lieferung",
-      "pickup": "Abholung im Geschäft"
+      "pickup": "Abholung im Geschäft",
+      "pickupDayUnbilled": "Abholtag nicht berechnet · berechnet von {start} bis {end} ({days, plural, one {# Tag} other {# Tage}})"
     },
     "table": {
       "designation": "Bezeichnung",

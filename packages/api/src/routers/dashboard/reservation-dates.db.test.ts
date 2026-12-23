@@ -287,12 +287,15 @@ describe(
     type Client = RouterClient<typeof router>;
     type UpdateInput = Parameters<Client["update"]>[0];
 
-    function update(input: UpdateInput, context: BaseContext) {
-      const client = orpc.createRouterClient(router, {
+    function client(context: BaseContext) {
+      return orpc.createRouterClient(router, {
         context,
         path: ["dashboard", "reservations"],
       }) as Client;
-      return client.update(input);
+    }
+
+    function update(input: UpdateInput, context: BaseContext) {
+      return client(context).update(input);
     }
 
     async function rejects(promise: Promise<unknown>, code: string) {
@@ -393,10 +396,10 @@ describe(
       return row?.settings ?? null;
     }
 
-    /** What the checkout's engine gives for these lines over a window. */
+    /** What the checkout's engine gives for these lines over a window, its pickup day billed or not. */
     async function engine(
       lines: ReadonlyArray<{ productId: string; quantity: number }>,
-      window: { start: Date; end: Date },
+      window: { start: Date; end: Date; pickupDayUnbilled?: boolean },
       now = new Date(),
     ) {
       const settings = await storeSettings();
@@ -412,6 +415,7 @@ describe(
           ...line,
           startDate: iso(window.start),
           endDate: iso(window.end),
+          pickupDayUnbilled: window.pickupDayUnbilled,
         })),
       });
       assert.ok(priced.ok, "the engine prices the lines");
@@ -495,6 +499,7 @@ describe(
           | "declined";
         start?: Date;
         end?: Date;
+        pickupDayUnbilled?: boolean;
         currency?: string | null;
         now?: Date;
         store?: string;
@@ -505,9 +510,10 @@ describe(
       const start = options.start ?? START;
       const end = options.end ?? END;
       const store = options.store ?? STORE;
+      const pickupDayUnbilled = options.pickupDayUnbilled ?? false;
       const priced = await engine(
         lines.map((line) => ({ productId: line.productId, quantity: line.quantity ?? 1 })),
-        { start, end },
+        { start, end, pickupDayUnbilled },
         options.now,
       );
       const id = nextId("rd_res");
@@ -520,6 +526,7 @@ describe(
         status: options.status ?? "confirmed",
         startDate: start,
         endDate: end,
+        pickupDayUnbilled,
         subtotalAmount: priced.subtotalAmount,
         depositAmount: "50.00",
         totalAmount: priced.totalAmount,
@@ -644,7 +651,7 @@ describe(
     async function assertPricedByEngine(
       id: string,
       lines: Line[],
-      window: { start: Date; end: Date },
+      window: { start: Date; end: Date; pickupDayUnbilled?: boolean },
     ) {
       const expected = await engine(
         lines.map((line) => ({ productId: line.productId, quantity: line.quantity ?? 1 })),
@@ -1761,6 +1768,69 @@ describe(
           events[0] && "reservationId" in events[0] ? events[0].reservationId : null,
           id,
         );
+      });
+    });
+
+    describe("the unbilled evening pickup", () => {
+      const RULE = {
+        timezone: "Europe/Paris",
+        pickupDayUnbilled: { enabled: true, cutoffTime: "16:00" },
+      };
+      // Friday 17:00 to Sunday 18:00, Paris: Saturday and Sunday billed.
+      const FRIDAY_EVENING = new Date("2030-07-05T15:00:00.000Z");
+      const SUNDAY_EVENING = new Date("2030-07-07T16:00:00.000Z");
+      const UNBILLED = { start: FRIDAY_EVENING, end: SUNDAY_EVENING, pickupDayUnbilled: true };
+
+      test("a rule changed since the booking reprices nothing: the guard passes, and new dates keep the pickup day unbilled", async () => {
+        await setSettings(RULE);
+        const kayak = await product({ quantity: 3, price: "20.00" });
+        const lines = [{ productId: kayak }];
+        const { id } = await book(lines, UNBILLED);
+        assert.equal((await reservationRow(id)).totalAmount, "40.00");
+
+        // The store turns the rule off, then moves the return to Monday 18:00.
+        await setSettings({ timezone: "Europe/Paris" });
+        const monday = day(SUNDAY_EVENING, 1);
+        const answer = await update(move(id, monday), session());
+
+        assert.equal(answer.changed, true);
+        assert.equal(answer.previousTotal, "40.00");
+        await assertPricedByEngine(id, lines, { ...UNBILLED, end: monday });
+        const row = await reservationRow(id);
+        assert.deepEqual([row.pickupDayUnbilled, row.totalAmount], [true, "60.00"]);
+        // Saturday to Monday, from midnight to midnight, store time.
+        const reservation = await client(session()).get({ id });
+        assert.equal(reservation.pickupDayUnbilled, true);
+        assert.deepEqual(reservation.billedPeriod, {
+          start: new Date("2030-07-05T22:00:00.000Z"),
+          end: new Date("2030-07-08T22:00:00.000Z"),
+          days: 3,
+        });
+      });
+
+      test("only the store's choice changes it: false bills the real dates, true skips the pickup day again", async () => {
+        await setSettings(RULE);
+        const kayak = await product({ quantity: 3, price: "20.00" });
+        const lines = [{ productId: kayak }];
+        const { id } = await book(lines, UNBILLED);
+
+        const billed = await update(
+          { id, pickupDayUnbilled: false, notifyCustomer: false },
+          session(),
+        );
+        assert.equal(billed.changed, true);
+        await assertPricedByEngine(id, lines, { start: FRIDAY_EVENING, end: SUNDAY_EVENING });
+        const reservation = await client(session()).get({ id });
+        assert.deepEqual([reservation.pickupDayUnbilled, reservation.billedPeriod], [false, null]);
+
+        await update({ id, pickupDayUnbilled: true, notifyCustomer: false }, session());
+        const row = await reservationRow(id);
+        assert.deepEqual([row.pickupDayUnbilled, row.totalAmount], [true, "40.00"]);
+        const unchanged = await update(
+          { id, pickupDayUnbilled: true, notifyCustomer: false },
+          session(),
+        );
+        assert.equal(unchanged.changed, false);
       });
     });
   },

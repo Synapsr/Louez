@@ -3141,6 +3141,7 @@
       "periodEnd": "Конец",
       "duration": "Продолжительность",
       "subtotalRental": "Итого по аренде",
+      "pickupDayUnbilledBilled": "День выдачи не оплачивается · оплата с {start} по {end} ({days, plural, one {# день} few {# дня} many {# дней} other {# дня}})",
       "subtotalExclTax": "Подытог без НДС",
       "taxLine": "НДС ({rate}%)",
       "taxLineNoRate": "НДС",
@@ -3610,6 +3611,10 @@
           "two_days": "2 дня",
           "one_week": "1 неделя"
         },
+        "pickupDayUnbilled": "Не учитывать день выдачи",
+        "pickupDayUnbilledBilled": "Оплата с {start} по {end} · {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+        "pickupDayUnbilledRuleWouldNotBill": "При этом времени правило вашего магазина не учитывало бы день выдачи",
+        "pickupDayUnbilledRuleWouldBill": "При этом времени правило вашего магазина учитывало бы день выдачи",
         "summaryEmpty": "Добавьте товары, чтобы увидеть суммы.",
         "lineDiscountTooltip": "Цена и скидка",
         "beyondRange": {
@@ -5740,7 +5745,11 @@
         "durationRoundingExact": "Точный расчёт (пропорционально)",
         "durationRoundingExactDescription": "Смешанные сроки (напр., 1 день 8 ч) рассчитываются точно пропорционально.",
         "durationRoundingCeilDay": "Округлять до полных дней",
-        "durationRoundingCeilDayDescription": "Смешанные сроки более 1 дня (напр., 1 день 8 ч) округляются вверх до полного дня."
+        "durationRoundingCeilDayDescription": "Смешанные сроки более 1 дня (напр., 1 день 8 ч) округляются вверх до полного дня.",
+        "pickupDayUnbilled": "Вечерняя выдача без оплаты дня",
+        "pickupDayUnbilledCutoff": "Выдача с",
+        "pickupDayUnbilledDescription": "Выдача с этого времени не оплачивается в этот день: аренда оплачивается посуточно, со дня после выдачи по день возврата включительно. Оборудование остаётся забронированным с момента выдачи. Почасовые товары и товары с фиксированной ценой не затрагиваются.",
+        "pickupDayUnbilledExample": "Пример: выдача в пятницу в {time}, возврат в воскресенье в 18:00 → оплачиваются суббота и воскресенье, 2 дня."
       },
       "emailSettings": {
         "title": "Электронная почта",
@@ -9662,6 +9671,7 @@
         "packagesApplied": "Пакет {count} × {period}",
         "rateApplied": "Применяемая ставка: {period}",
         "proratedPrice": "Пропорциональная цена",
+        "pickupDayUnbilled": "Выдача с {time}: день выдачи не оплачивается.",
         "depositNotCharged": "Карта заблокирована, оплата не взимается",
         "includedWithRental": "Включено в аренду"
       },
@@ -9721,6 +9731,7 @@
       "durationHours": "часы",
       "durationWeek": "неделя",
       "durationWeeks": "недели",
+      "billedDaysPickupDayUnbilled": "{days, plural, one {# день к оплате} few {# дня к оплате} many {# дней к оплате} other {# дня к оплате}} · вечерняя выдача без оплаты",
       "back": "Назад",
       "orCustomDates": "или выберите даты",
       "customDates": "Выберите мои даты",
@@ -11395,7 +11406,8 @@
       "end": "Конец",
       "at": "в",
       "delivery": "Доставка",
-      "pickup": "Самовывоз из магазина"
+      "pickup": "Самовывоз из магазина",
+      "pickupDayUnbilled": "День выдачи не оплачивается · оплата с {start} по {end} ({days, plural, one {# день} few {# дня} many {# дней} other {# дня}})"
     },
     "table": {
       "designation": "Описание",
