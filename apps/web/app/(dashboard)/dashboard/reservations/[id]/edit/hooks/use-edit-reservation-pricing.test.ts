@@ -479,3 +479,100 @@ test("the summary subtotal leaves the insurance out; the stored one keeps it", (
   assert.deepEqual(editSubtotals(360, 0), { linesSubtotal: 360, subtotal: 360 });
   assert.deepEqual(editSubtotals(0.1 + 0.2, Number.NaN), { linesSubtotal: 0.3, subtotal: 0.3 });
 });
+
+// The tier a line reached is given as figures, not words: the card says it in
+// the dashboard's language ("-20% (7+ days)", "-20 % (7+ jours)").
+const tieredDayItem: EditableItem = {
+  ...dayItem,
+  pricingKind: "duration",
+  product: {
+    ...dayItem.product!,
+    pricingTiers: [{ id: "week", minDuration: 7, discountPercent: 20 }],
+  },
+};
+const EIGHT_DAYS = [
+  new Date("2031-06-10T09:00:00.000Z"),
+  new Date("2031-06-18T09:00:00.000Z"),
+] as const;
+
+test("the tier a line reached: its percentage, its threshold and the threshold's period", () => {
+  const result = calculateEditableItemPrice(tieredDayItem, ...EIGHT_DAYS, "UTC");
+  assert.deepEqual(result.tierDiscount, {
+    percent: 20,
+    threshold: { minDuration: 7, pricingMode: "day" },
+  });
+  // 8 days at 15.00, 20 % off: the price itself is unchanged by the label.
+  assert.equal(result.totalPrice, 96);
+});
+
+test("a line below every tier, or priced by hand, says no tier", () => {
+  assert.equal(calculateEditableItemPrice(tieredDayItem, ...THREE_DAYS, "UTC").tierDiscount, null);
+  assert.equal(
+    calculateEditableItemPrice({ ...tieredDayItem, isManualPrice: true }, ...EIGHT_DAYS, "UTC")
+      .tierDiscount,
+    null,
+  );
+});
+
+// A season with tiers of its own: 50.00 a day, 10 % from 3 days. Eight days
+// in the season pay 360.00 (10 % off 400.00): the badge says the 10 % paid,
+// never a standard tier's threshold, whatever its percentage.
+const seasonal = (
+  standardTier: { minDuration: number; discountPercent: number },
+  season = { startDate: "2031-06-01", endDate: "2031-06-30" },
+): EditableItem => ({
+  ...tieredDayItem,
+  product: {
+    ...tieredDayItem.product!,
+    price: "50.00",
+    pricingTiers: [{ id: "standard", ...standardTier }],
+    seasonalPricings: [
+      {
+        id: "summer",
+        name: "Summer",
+        ...season,
+        basePrice: 50,
+        tiers: [{ id: "summer-3", minDuration: 3, discountPercent: 10, displayOrder: 0 }],
+        rates: [],
+      },
+    ],
+  },
+});
+
+test("a season's tier applied: its percentage alone, not the standard tier's", () => {
+  const result = calculateEditableItemPrice(
+    seasonal({ minDuration: 7, discountPercent: 20 }),
+    ...EIGHT_DAYS,
+    "UTC",
+  );
+  assert.equal(result.totalPrice, 360);
+  assert.deepEqual(result.tierDiscount, { percent: 10, threshold: null });
+});
+
+test("a season's tier with the standard tier's percentage: still no standard threshold", () => {
+  // 10 % from 3 days in the season, 10 % from 7 days in the standard grid.
+  const result = calculateEditableItemPrice(
+    seasonal({ minDuration: 7, discountPercent: 10 }),
+    ...EIGHT_DAYS,
+    "UTC",
+  );
+  assert.equal(result.totalPrice, 360);
+  assert.deepEqual(result.tierDiscount, { percent: 10, threshold: null });
+});
+
+test("a season that does not cover the booking: the standard tier and its threshold", () => {
+  const result = calculateEditableItemPrice(
+    seasonal(
+      { minDuration: 7, discountPercent: 20 },
+      { startDate: "2031-08-01", endDate: "2031-08-31" },
+    ),
+    ...EIGHT_DAYS,
+    "UTC",
+  );
+  // 8 days at 50.00, 20 % off.
+  assert.equal(result.totalPrice, 320);
+  assert.deepEqual(result.tierDiscount, {
+    percent: 20,
+    threshold: { minDuration: 7, pricingMode: "day" },
+  });
+});

@@ -31,6 +31,7 @@ import type {
   EditableItem,
   Product,
   ReservationCalculations,
+  TierDiscount,
 } from "../types";
 import { isAddedLine } from "../utils/editable-items";
 
@@ -51,40 +52,38 @@ export function calculateUnitPriceFromTotal(params: {
 }
 
 /**
- * Build a human-readable label for the applied pricing discount.
- *
- * For rate-based products we show the percentage saved.
- * For tier-based products we show the tier threshold (e.g. "-20% (7+ j)").
+ * The pricing discount the line gets, for its label (`-20%`, or `-20% (7+ days)`
+ * for a tier-based product, in the dashboard's language). A rate-based product
+ * says the percentage saved; a tier-based one the tier that applied, when the
+ * discount is that tier's. A season priced the line with its own tiers: the
+ * product's thresholds are not the ones applied, the percentage reads alone.
  */
-function buildTierLabel(
+function appliedTierDiscount(
   item: EditableItem,
   discountPercent: number | null,
   duration: number,
-): string | null {
+  seasonApplied: boolean,
+): TierDiscount | null {
   if (!discountPercent || discountPercent <= 0) return null;
 
-  // Rate-based: just show the percentage
-  if (isRateBasedProduct({ basePeriodMinutes: item.basePeriodMinutes })) {
-    return `-${Math.round(discountPercent)}%`;
+  const percentOnly = { percent: Math.round(discountPercent), threshold: null };
+  if (seasonApplied || isRateBasedProduct({ basePeriodMinutes: item.basePeriodMinutes })) {
+    return percentOnly;
   }
 
-  // Tier-based: find which tier was applied and show threshold
-  const tiers = item.product?.pricingTiers;
-  if (!tiers?.length) return `-${Math.round(discountPercent)}%`;
-
-  const mode = item.pricingMode;
-  const unit = mode === "hour" ? "h" : mode === "week" ? "sem" : "j";
-
-  // Find the highest tier that applies to this duration
-  const applicableTier = [...tiers]
+  // The highest tier this duration reaches.
+  const applicableTier = [...(item.product?.pricingTiers ?? [])]
     .sort((a, b) => b.minDuration - a.minDuration)
-    .find((t) => duration >= t.minDuration);
+    .find((tier) => duration >= tier.minDuration);
 
-  if (applicableTier && applicableTier.discountPercent > 0) {
-    return `-${Math.round(applicableTier.discountPercent)}% (${applicableTier.minDuration}+ ${unit})`;
+  if (!applicableTier || Math.round(applicableTier.discountPercent) !== percentOnly.percent) {
+    return percentOnly;
   }
 
-  return `-${Math.round(discountPercent)}%`;
+  return {
+    ...percentOnly,
+    threshold: { minDuration: applicableTier.minDuration, pricingMode: item.pricingMode },
+  };
 }
 
 /**
@@ -113,7 +112,7 @@ export function calculateEditableItemPrice(
   totalPrice: number;
   effectiveUnitPrice: number;
   displayPricingMode: PricingMode;
-  tierLabel: string | null;
+  tierDiscount: TierDiscount | null;
   discount: number;
   originalSubtotal: number;
   savings: number;
@@ -188,7 +187,7 @@ export function calculateEditableItemPrice(
         effectiveUnitPrice:
           duration > 0 && item.quantity > 0 ? totalPrice / duration / item.quantity : totalPrice,
         displayPricingMode: item.pricingMode,
-        tierLabel: null,
+        tierDiscount: null,
         discount: 0,
         originalSubtotal: totalPrice,
         savings: 0,
@@ -207,7 +206,7 @@ export function calculateEditableItemPrice(
       totalPrice,
       effectiveUnitPrice: item.unitPrice,
       displayPricingMode: item.pricingMode,
-      tierLabel: null,
+      tierDiscount: null,
       discount: 0,
       originalSubtotal: totalPrice,
       savings: 0,
@@ -266,7 +265,12 @@ export function calculateEditableItemPrice(
   const subtotal = added
     ? added.subtotal
     : subtotalWithRecordedPromotion(result.subtotal, item.stored).subtotal;
-  const tierLabel = buildTierLabel(item, result.discountPercent, duration);
+  const tierDiscount = appliedTierDiscount(
+    item,
+    result.discountPercent,
+    duration,
+    (result.seasonalSegments ?? []).some((segment) => segment.seasonalPricingId !== null),
+  );
 
   const displayPricingMode = isRateBasedProduct({
     basePeriodMinutes: product.basePeriodMinutes,
@@ -286,7 +290,7 @@ export function calculateEditableItemPrice(
     totalPrice: subtotal,
     effectiveUnitPrice,
     displayPricingMode,
-    tierLabel,
+    tierDiscount,
     discount: result.discountPercent ?? 0,
     originalSubtotal: result.originalSubtotal,
     // Ordinary duration rates are cheaper than repeated base periods; that gap
@@ -448,9 +452,6 @@ export function useEditReservationPricing({
     return calculateDuration(startDate, endDate, mode);
   };
 
-  const getDurationUnit = (mode: PricingMode) =>
-    mode === "hour" ? "h" : mode === "week" ? "sem" : "j";
-
   const newDuration = startDate && endDate ? calculateDuration(startDate, endDate, "day") : 0;
   const storedStart = storedWindow?.start.getTime();
   const storedEnd = storedWindow?.end.getTime();
@@ -465,7 +466,7 @@ export function useEditReservationPricing({
           displayDuration: 0,
           effectiveUnitPrice: item.unitPrice,
           displayPricingMode: item.pricingMode,
-          tierLabel: null,
+          tierDiscount: null,
           discount: 0,
           originalSubtotal: 0,
           savings: 0,
@@ -506,7 +507,7 @@ export function useEditReservationPricing({
         displayDuration: priceResult.displayDuration,
         effectiveUnitPrice: priceResult.effectiveUnitPrice,
         displayPricingMode: priceResult.displayPricingMode,
-        tierLabel: priceResult.tierLabel,
+        tierDiscount: priceResult.tierDiscount,
         discount: priceResult.discount,
         originalSubtotal: priceResult.originalSubtotal,
         savings: priceResult.savings,
@@ -539,7 +540,6 @@ export function useEditReservationPricing({
 
   return {
     getDurationForMode,
-    getDurationUnit,
     newDuration,
     calculations,
   };

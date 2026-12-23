@@ -563,7 +563,7 @@ export function EditReservationForm({
     if (!startDate) setStartDate(start);
     handleEndDateChange(quickDurationEnd(start, id));
   };
-  const { getDurationForMode, getDurationUnit, calculations } = useEditReservationPricing({
+  const { getDurationForMode, calculations } = useEditReservationPricing({
     startDate,
     endDate,
     items,
@@ -1416,7 +1416,6 @@ export function EditReservationForm({
                 itemsCount={items.length}
                 currencySymbol={currencySymbol}
                 currency={currency}
-                getDurationUnit={getDurationUnit}
                 onOpenCustomItemDialog={() =>
                   setCustomItemDialog((current) => ({ open: true, session: current.session + 1 }))
                 }

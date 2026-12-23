@@ -34,6 +34,7 @@ import {
 } from "../../../new/components/new-reservation-line-card";
 import { PriceStack } from "../../../new/components/new-reservation-product-line-row";
 import { TulipInsuranceChip } from "../../../new/components/new-reservation-tulip-insurance";
+import { usePricingModeLabels } from "../../../new/hooks/use-pricing-mode-labels";
 import type { AvailabilityWarning, CalculatedEditableItem } from "../types";
 
 interface EditReservationItemCardProps {
@@ -48,7 +49,6 @@ interface EditReservationItemCardProps {
   currencySymbol: string;
   /** The reservation's currency, the amounts shown in it. */
   currency: string;
-  getDurationUnit: (mode: PricingMode) => string;
   onQuantityChange: (itemId: string, quantity: number) => void;
   /** A price the field committed, with the one it showed: an unchanged one types nothing. */
   onPriceChange: (
@@ -86,7 +86,6 @@ export function EditReservationItemCard({
   itemsCount,
   currencySymbol,
   currency,
-  getDurationUnit,
   onQuantityChange,
   onPriceChange,
   onTotalPriceChange,
@@ -101,8 +100,10 @@ export function EditReservationItemCard({
   const tCommon = useTranslations("common");
   const tProductForm = useTranslations("dashboard.products.form");
   const { intl: formatLocale } = useFormatLocale();
+  // The period as creation says it: "3 days", "€50.00/day", and "€/day" in the price field.
+  const { perUnit, units } = usePricingModeLabels();
 
-  const unitLabel = getDurationUnit(item.displayPricingMode);
+  const unitLabel = units(item.displayPricingMode, 1);
   const isFixedPrice = item.pricingKind === "fixed";
   const isCustomItem = !item.product && !item.productId;
   const displayedUnitPrice = item.isManualPrice ? item.unitPrice : item.effectiveUnitPrice;
@@ -125,12 +126,24 @@ export function EditReservationItemCard({
     }));
   const rateLabel = isFixedPrice
     ? `${item.quantity} × ${formatCurrency(displayedUnitPrice, currency, formatLocale)} · ${tProductForm("fixedPriceLabel")}`
-    : `${item.quantity} × ${item.displayDuration} ${unitLabel} · ${formatCurrency(
-        displayedUnitPrice,
-        currency,
-        formatLocale,
-      )}/${unitLabel}`;
-  const note = [rateLabel, !item.isManualPrice && item.tierLabel].filter(Boolean).join(" · ");
+    : `${item.quantity} × ${item.displayDuration} ${units(
+        item.displayPricingMode,
+        item.displayDuration,
+      )} · ${formatCurrency(displayedUnitPrice, currency, formatLocale)}/${unitLabel}`;
+  const tierDiscount = item.tierDiscount;
+  const tierLabel = !tierDiscount
+    ? null
+    : tierDiscount.threshold
+      ? t("edit.tierDiscountFrom", {
+          percent: tierDiscount.percent,
+          count: tierDiscount.threshold.minDuration,
+          unit: units(tierDiscount.threshold.pricingMode, tierDiscount.threshold.minDuration),
+        })
+      : t("edit.tierDiscount", { percent: tierDiscount.percent });
+  const note = [rateLabel, !item.isManualPrice && tierLabel].filter(Boolean).join(" · ");
+  // A price set by hand stays per unit (or flat): the line total still follows
+  // the quantity, and the rental's length unless the price is flat.
+  const manualPriceHint = isFixedPrice ? t("edit.manualPriceHintFixed") : t("edit.manualPriceHint");
 
   const savedPercent =
     originalTotal !== null && originalTotal > 0
@@ -162,6 +175,10 @@ export function EditReservationItemCard({
     setDiscountValue("");
   };
   const priceFieldLabel = (label: string) => `${label}, ${item.productSnapshot.name}`;
+  // The unit price's label says its period, for a screen reader too.
+  const unitPriceLabel = isFixedPrice
+    ? t("edit.unitPrice")
+    : `${t("edit.unitPrice")} / ${unitLabel}`;
 
   return (
     <ReservationLineCard
@@ -218,11 +235,24 @@ export function EditReservationItemCard({
               />
             )}
             {/* A price set by hand is said on the line, as in production: no
-                need to open each price to find them. */}
+                need to open each price to find them. Its tooltip says what it
+                locks; the price's popover says it too, for a touch screen. */}
             {item.isManualPrice && item.product && (
-              <Badge variant="tertiary" size="xs" className="shrink-0 font-body">
-                {tForm("priceOverride.modified")}
-              </Badge>
+              <Tooltip>
+                <TooltipTrigger
+                  tabIndex={0}
+                  render={
+                    <Badge
+                      variant="tertiary"
+                      size="xs"
+                      className="shrink-0 cursor-help font-body outline-none focus-visible:ring-1 focus-visible:ring-ring/50"
+                    />
+                  }
+                >
+                  {tForm("priceOverride.modified")}
+                </TooltipTrigger>
+                <TooltipContent>{manualPriceHint}</TooltipContent>
+              </Tooltip>
             )}
             {/* A conflict is a "to do" badge on the line it already has, centred on its text. */}
             {warning && (
@@ -309,25 +339,30 @@ export function EditReservationItemCard({
                 </PopoverTitle>
                 {item.isManualPrice ? (
                   <Badge variant="warning">{tForm("priceOverride.modified")}</Badge>
-                ) : item.tierLabel ? (
+                ) : tierLabel ? (
                   <Badge variant="success" className="tabular-nums">
-                    {item.tierLabel}
+                    {tierLabel}
                   </Badge>
                 ) : null}
               </div>
+              {item.isManualPrice && (
+                <p className="text-body-s text-muted-foreground">{manualPriceHint}</p>
+              )}
 
               <div className="grid grid-cols-2 gap-m">
                 <div className="space-y-xs">
-                  <Label className="text-body-s text-muted-foreground">
-                    {isFixedPrice ? t("edit.unitPrice") : `${t("edit.unitPrice")} / ${unitLabel}`}
-                  </Label>
+                  <Label className="text-body-s text-muted-foreground">{unitPriceLabel}</Label>
                   <InputPrice
                     value={displayedUnitPrice}
                     onValueCommitted={(price) =>
                       onPriceChange(item.id, price, displayedUnitPrice, item.displayPricingMode)
                     }
-                    suffix={isFixedPrice ? currencySymbol : `${currencySymbol}/${unitLabel}`}
-                    ariaLabel={priceFieldLabel(t("edit.unitPrice"))}
+                    suffix={
+                      isFixedPrice
+                        ? currencySymbol
+                        : `${currencySymbol}/${perUnit(item.displayPricingMode)}`
+                    }
+                    ariaLabel={priceFieldLabel(unitPriceLabel)}
                     className="w-full"
                     wrapperClassName="w-full"
                   />

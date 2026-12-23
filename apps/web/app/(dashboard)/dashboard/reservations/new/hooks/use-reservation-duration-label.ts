@@ -28,7 +28,7 @@ export function useReservationDurationLabel(
     detailedDuration.days === 0 &&
       detailedDuration.hours === 0 &&
       detailedDuration.minutes > 0 &&
-      `${detailedDuration.minutes} min`,
+      t("durationMinutes", { count: detailedDuration.minutes }),
   ].filter(Boolean);
 
   return parts.join(", ") || fallback;
