@@ -1,6 +1,6 @@
 # A Store May Open Its Payments on Its Own Processor, Connected With a Key
 
-Louez took online payments through **Stripe Connect** only. Stripe opens no account in many countries Louez serves (India by invitation, Morocco, Argentina, Tunisia…), and a self-hosted instance needed a Connect platform of its own. A Store can now connect **another processor with its own key** (Mollie, Razorpay, and Stripe itself where the instance has no Connect platform), and choose which one opens its payments.
+Louez took online payments through **Stripe Connect** only. Stripe opens no account in many countries Louez serves (India by invitation, Morocco, Argentina, Tunisia…), and a self-hosted instance needed a Connect platform of its own. A Store can now connect **another processor with its own key** (Mollie, PayPal, SumUp, Razorpay and others, and Stripe itself where the instance has no Connect platform), and choose which one opens its payments.
 
 Decided by Téo and Loan, 2026-12-23.
 
@@ -10,6 +10,8 @@ Decided by Téo and Loan, 2026-12-23.
 - **One processor opens a Store's payments at a time**: `stores.payment_processor`, null for Stripe Connect. `paymentCollectorOf` (`@louez/payments/collector`) is the only reader of that choice. A Store that chose a processor is never sent back to Stripe silently.
 - **A payment is followed where it was opened**, whatever the Store chose since: its row names the processor (`payments.processor`) and the page (`checkout_session_id`, one column for every processor).
 - **A processor is asked, never believed.** An event, or the customer's return, only makes Louez read the page with the Store's key. A page no one told Louez about is read every minute until it is known to be over.
+- **What a customer agreed to is only taken for a booking that waits for it.** Some processors (PayPal) take the money when the store asks: Louez asks once, while the payment is pending. A page it stopped asking about can no longer be paid.
+- **Every page ends**, closed by Louez or by the life it was opened with. A processor that offers neither is not added.
 - **Louez takes nothing at source there.** The Store's commission is on its month-end invoice, at the same rate.
 - **The money never goes through Louez**, and the key never leaves the server: encrypted at rest, shown by its last characters, absent from the API, the MCP server and the logs. Only a person signed in to the dashboard connects one.
 

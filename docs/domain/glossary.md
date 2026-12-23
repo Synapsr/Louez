@@ -29,7 +29,7 @@ A ready-made set of Custom fields shipped in code, by country (Brazil: CPF/CNPJ,
 _Avoid_: preset, form template, inspection template
 
 **Payment processor**:
-The service whose hosted page a Customer pays a Store on: Stripe through Louez's own Stripe Connect, or one the Store connected with its own key (Mollie, Razorpay). One at a time opens a Store's new payments. French UI: "Processeur de paiement".
+The service whose hosted page a Customer pays a Store on: Stripe through Louez's own Stripe Connect, or one the Store connected with its own key (Mollie, PayPal, Tap). One at a time opens a Store's new payments. French UI: "Processeur de paiement".
 _Avoid_: payment provider, PSP, gateway, integration
 
 **Reservation payment**:
