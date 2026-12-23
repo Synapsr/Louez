@@ -156,6 +156,7 @@ Le Compose fourni définit toutes les variables requises. Pour un déploiement p
 | `LOUEZ_MODE`                            |         | `standalone` (défaut) ou `platform` (plusieurs boutiques, routage par sous-domaine)     |
 | `LOUEZ_BILLING`                         |         | `off` (défaut) : l'instance ne facture aucune boutique                                  |
 | `LOUEZ_SEARCH_INDEXING`                 |         | `on` (défaut) : boutiques indexables. `off` cache une instance de préproduction         |
+| `LOUEZ_INSTANCE_NAME`                   |         | Votre nom dans les titres du navigateur et l'app installée (`Louez` par défaut)         |
 | `LOUEZ_IMAGE_TAG`                       |         | Tag d'image utilisé par le Compose (`latest` par défaut)                                |
 | `BACKGROUND_REMOVAL_API_TOKEN`          |         | Jeton Bearer partagé quand le service de détourage est joignable publiquement           |
 | `AI_IMAGE_OPENAI_API_KEY`               |         | Amélioration GPT Image optionnelle ; le détourage local est inclus                      |

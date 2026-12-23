@@ -2,6 +2,7 @@ import { DashboardContentFrame } from "@/components/dashboard/dashboard-content-
 import { Suspense } from "react";
 
 import { eq } from "drizzle-orm";
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -54,6 +55,7 @@ import { auth } from "@/lib/auth";
 import { getBillingAccess } from "@/lib/billing/billing-access";
 import { legacyBillingApplies } from "@/lib/billing/policy";
 import { isSelfHosted } from "@/lib/hosting";
+import { getActiveStoreTitleMetadata } from "@/lib/instance-branding";
 import { parseKeyboardShortcutOverrides } from "@/lib/keyboard-shortcuts";
 import { getStoreLimits, getStorePlan } from "@/lib/plan-limits";
 import { areAiCreditsEnabled } from "@/lib/plans";
@@ -74,6 +76,15 @@ import { StoreShareProvider } from "@/contexts/store-share-context";
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
+
+/**
+ * Tabs carry the active store's name (`Reservations | <store>`). Without an onboarded
+ * store the layout redirects, and the root title stays.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const title = getActiveStoreTitleMetadata(await getCurrentStore());
+  return title ? { title } : {};
+}
 
 /** Total balance under which the sidebar shows its low-credit marker. */
 const LOW_AI_CREDITS_THRESHOLD = 5;
