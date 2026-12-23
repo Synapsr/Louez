@@ -133,6 +133,7 @@ _Open._ The dashboard numbers with a count of the year's reservations plus one, 
 
 **T5. A reservation's window is a real interval of the store's time.** The end is after the start, and a local date and time the customer or the store typed is one that exists in the store's time zone.
 _Partial._ The extension checks the time zone round trip, nonexistent local times included. `updateReservation` refuses an end that is not after the start (`update-reservation.db.test.ts`). The forms built on the date picker, the dashboard's edit included, do not check the round trip yet, and move a time the clocks skip forward.
+_Held_ for the end after the start in the online store's checkout, its promo check and the phone receptionist's quote: read on the store's clock, a line that does not end after it starts is refused with `errors.invalidData`, as the availability check refuses it (`toLineInstants`, `checkout-store-clock.db.test.ts`).
 _Held_ for the date change of the API and agents: it takes instants with their offset (no local time to round-trip), refuses an end that is not after the start, and an ongoing reservation's start that moves (`RESERVATION_WINDOW_INVALID`); `reservation-dates.db.test.ts` covers both.
 
 **T6. Pickup follows the contract's rules.** Validating the contract and signing it are two steps (`services/reservation-contract-validation.ts`); a store that requires a signature refuses a pickup without one (`services/reservation-status.ts`).

@@ -78,7 +78,8 @@ export type PricingCatalog = Map<string, PricingCatalogProduct>;
  * A customer's cart on exact instants. A date sent without an offset is on the
  * store's clock: it is read here, once, so opening hours, stock, the pickup day,
  * the price and the booking written all follow the same period. Null when a
- * date is none.
+ * date is none, or when a line does not end after it starts: a time the clocks
+ * skip moves on, possibly past an end that was after it as written.
  */
 export const toLineInstants = <Line extends { startDate: string; endDate: string }>(
   lines: readonly Line[],
@@ -89,7 +90,8 @@ export const toLineInstants = <Line extends { startDate: string; endDate: string
     start: toStoreInstant(line.startDate, timezone),
     end: toStoreInstant(line.endDate, timezone),
   }));
-  if (dated.some(({ start, end }) => Number.isNaN(start.getTime() + end.getTime()))) return null;
+  // A date that is none compares as false: refused with the periods turned around.
+  if (!dated.every(({ start, end }) => end > start)) return null;
   return dated.map(({ line, start, end }) => ({
     ...line,
     startDate: start.toISOString(),
