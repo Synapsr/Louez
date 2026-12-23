@@ -2,7 +2,7 @@ import "@/lib/testing/install-dom";
 
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { act } from "react";
+import { act, useState } from "react";
 import { NextIntlClientProvider } from "next-intl";
 
 import type { BilledWindow } from "@louez/utils";
@@ -34,15 +34,15 @@ const billedWindow: BilledWindow = {
 let unmount = () => {};
 afterEach(() => unmount());
 
+const publicEnv = publicEnvSchema.parse({
+  NEXT_PUBLIC_APP_URL: "https://app.louez.test",
+  NEXT_PUBLIC_APP_DOMAIN: "louez.test",
+});
+
 const renderRow = (control: Omit<PickupDayUnbilledSummaryControl, "onCheckedChange">) => {
   const changes: boolean[] = [];
   const view = mount(
-    <PublicEnvProvider
-      config={publicEnvSchema.parse({
-        NEXT_PUBLIC_APP_URL: "https://app.louez.test",
-        NEXT_PUBLIC_APP_DOMAIN: "louez.test",
-      })}
-    >
+    <PublicEnvProvider config={publicEnv}>
       <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
         <NewReservationSummaryPickupDayUnbilledRow
           {...control}
@@ -103,4 +103,72 @@ test("the store rule's hint is said under the days billed, and under the link", 
   const off = renderRow({ checked: false, billedWindow, timezone: "Europe/Paris", hint: HINT });
   assert.ok(off.text().startsWith(words.pickupDayUnbilled));
   assert.ok(off.text().endsWith(HINT), "under the link");
+});
+
+// Held by the page as the forms hold it: the row is told the new value back.
+const renderToggle = (initial: boolean) => {
+  let setFromElsewhere: (checked: boolean) => void = () => {};
+  const Harness = () => {
+    const [checked, setChecked] = useState(initial);
+    setFromElsewhere = setChecked;
+    return (
+      <NewReservationSummaryPickupDayUnbilledRow
+        checked={checked}
+        onCheckedChange={setChecked}
+        billedWindow={billedWindow}
+        timezone="Europe/Paris"
+      />
+    );
+  };
+  const view = mount(
+    <PublicEnvProvider config={publicEnv}>
+      <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
+        <Harness />
+      </NextIntlClientProvider>
+    </PublicEnvProvider>,
+  );
+  unmount = view.unmount;
+  const link = () =>
+    [...view.container.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes(words.pickupDayUnbilled),
+    );
+  const remove = () =>
+    view.container.querySelector<HTMLButtonElement>(
+      `button[aria-label="${words.pickupDayUnbilledRemove}"]`,
+    );
+  return {
+    ...view,
+    link,
+    remove,
+    setFromElsewhere: (checked: boolean) => setFromElsewhere(checked),
+  };
+};
+
+test("a toggle moves the focus to the button that replaces it, and nothing else does", () => {
+  const offAtMount = renderToggle(false);
+  assert.ok(document.activeElement === document.body, "no focus taken at mount, off");
+  offAtMount.unmount();
+
+  const view = renderToggle(true);
+  assert.ok(document.activeElement === document.body, "no focus taken at mount, on");
+
+  const remove = view.remove();
+  assert.ok(remove, "the ×");
+  act(() => {
+    remove.focus();
+    remove.click();
+  });
+  const link = view.link();
+  assert.ok(link, "the link, once off");
+  assert.ok(document.activeElement === link, "on → off: the focus is on the link");
+
+  act(() => link.click());
+  assert.ok(view.remove(), "the ×, once on");
+  assert.ok(document.activeElement === view.remove(), "off → on: the focus is on the ×");
+
+  // A value set elsewhere (new dates, the store's rule) leaves the focus where it is.
+  act(() => view.remove()?.blur());
+  act(() => view.setFromElsewhere(false));
+  assert.ok(view.link());
+  assert.ok(document.activeElement === document.body, "no focus taken by a value set elsewhere");
 });

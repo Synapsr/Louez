@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -42,16 +44,32 @@ export const NewReservationSummaryPickupDayUnbilledRow = ({
   const t = useTranslations("dashboard.reservations.manualForm");
   const { intl: locale } = useFormatLocale();
   const hintLine = hint ? <p className="text-warning-ink text-body-s">{hint}</p> : null;
+  // The button shown, link or ×: a toggle swaps one for the other, and the
+  // focus follows it there. Only after a press here, never at mount or when
+  // the value comes from elsewhere.
+  const actionRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef(false);
+  const toggle = (next: boolean) => {
+    restoreFocusRef.current = true;
+    onCheckedChange(next);
+  };
+
+  useEffect(() => {
+    if (!restoreFocusRef.current) return;
+    restoreFocusRef.current = false;
+    actionRef.current?.focus();
+  }, [checked]);
 
   if (!checked) {
     return (
       <div data-attr="reservation-pickup-day-unbilled">
         <Button
+          ref={actionRef}
           type="button"
           variant="ghost"
           touch
           className="text-primary hover:text-primary -ml-l h-8 text-body-m"
-          onClick={() => onCheckedChange(true)}
+          onClick={() => toggle(true)}
         >
           <Plus data-slot="icon" className="size-4" />
           {t("pickupDayUnbilled")}
@@ -63,13 +81,14 @@ export const NewReservationSummaryPickupDayUnbilledRow = ({
 
   const removeButton = (
     <Button
+      ref={actionRef}
       type="button"
       variant="ghost"
       size="icon-xs"
       touch
       className="text-muted-foreground hover:text-destructive"
       aria-label={t("pickupDayUnbilledRemove")}
-      onClick={() => onCheckedChange(false)}
+      onClick={() => toggle(false)}
     >
       <X className="size-3.5" />
     </Button>
