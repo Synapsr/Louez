@@ -90,7 +90,9 @@ test("a Stripe session is expired when recording its payment fails", async () =>
   const { buildStripeLineItems, getCheckoutChargeAmount, sumStripeLineItems } = createRequire(
     import.meta.url,
   )("./reservations/build-stripe-line-items.ts");
-  const { paymentCollectorOf } = createRequire(import.meta.url)("@louez/payments/collector");
+  const { collectableMinor, paymentCollectorOf } = createRequire(import.meta.url)(
+    "@louez/payments/collector",
+  );
   const { collectorColumns, openedBy } = createRequire(import.meta.url)(
     "./reservations/checkout-session-account.ts",
   );
@@ -112,6 +114,7 @@ test("a Stripe session is expired when recording its payment fails", async () =>
       url: "https://stripe.example.test/pay",
       sessionId: "created-session",
     }),
+    collectableMinor,
     paymentCollectorOf,
     collectorColumns,
     openedBy,
