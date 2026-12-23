@@ -15,6 +15,7 @@ import {
   reservations,
   storeLegalProfiles,
 } from "@louez/db";
+import { canTakeOnlinePayments } from "@louez/payments/collector";
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, gt, inArray, isNull, notExists, notInArray, sql } from "drizzle-orm";
 import { redirect, notFound } from "next/navigation";
@@ -216,7 +217,9 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
   const partialReturnEmail = withCustomerNotificationDefaults(
     store.customerNotificationSettings,
   ).customer_partial_return;
-  const stripeConfigured = Boolean(store.stripeAccountId);
+  // Card holds and refunds from here need Stripe Connect in use; a payment link, any processor.
+  const stripeConfigured = Boolean(store.stripeAccountId) && !store.paymentProcessor;
+  const onlinePayments = canTakeOnlinePayments(store);
   // The dashboard Stripe gives each account a payment row can open on (the one it was
   // taken on, else the store's), read once per account for the page: its link says where
   // it leads, and a payment on an account the store left says so. An account other stores
@@ -338,6 +341,7 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
         storeTimezone={storeTimezone}
         smsConfigured={smsConfigured}
         stripeConfigured={stripeConfigured}
+        onlinePayments={onlinePayments}
         defaultPaymentMethod={defaultPaymentMethod}
         inspectionSettings={inspectionSettings}
         contractSignatureMode={store.settings?.contractSignatureMode}

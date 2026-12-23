@@ -2887,8 +2887,9 @@
           "alreadySigned": "Уже подписан",
           "bookingClosed": "Бронирование закрыто",
           "connectStripe": "Сначала подключите Stripe",
+          "connectProcessor": "Сначала подключите платёжную систему",
           "connectStripeHold": "Подключите Stripe, чтобы блокировать сумму на карте",
-          "connectStripeLink": "Подключите Stripe, чтобы отправить ссылку на оплату",
+          "connectStripeLink": "Подключите платёжную систему, чтобы отправить ссылку",
           "holdLive": "Блокировка уже активна",
           "noCard": "Нет сохранённой карты",
           "noDeposit": "В этом бронировании нет залога",
@@ -3875,6 +3876,8 @@
         "refundAction": "Возврат",
         "refundTitle": "Верните этот платеж",
         "refundDescription": "С этого платежа вы можете вернуть средства на сумму до {amount}.",
+        "refundOnProcessor": "Сначала верните деньги клиенту из своего аккаунта {name}. Затем отметьте здесь, сколько вы вернули.",
+        "viewOnProcessor": "Открыть в {name}",
         "refundNote": "Примечание о возврате",
         "refundNotePlaceholder": "Причина, ссылка на перенос...",
         "refundConfirm": "Подтвердить возврат",
@@ -4085,8 +4088,8 @@
         "copyLink": "Скопировать ссылку",
         "linkCopied": "Ссылка скопирована",
         "copyFailed": "Не удалось скопировать",
-        "stripeNotConfigured": "Stripe не настроен",
-        "stripeNotConfiguredDescription": "Настройте Stripe в настройках для отправки запросов на онлайн-платежи."
+        "stripeNotConfigured": "Платёжная система не подключена",
+        "stripeNotConfiguredDescription": "Подключите Stripe или другую платёжную систему в разделе Настройки > Платежи, чтобы отправлять ссылки на оплату."
       },
       "onlinePayment": {
         "received": "Получено",

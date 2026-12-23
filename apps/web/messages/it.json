@@ -2841,8 +2841,9 @@
           "alreadySigned": "Già firmato",
           "bookingClosed": "Prenotazione chiusa",
           "connectStripe": "Collega prima Stripe",
+          "connectProcessor": "Collega prima un processore di pagamento",
           "connectStripeHold": "Collega Stripe per pre-autorizzare una carta",
-          "connectStripeLink": "Collega Stripe per inviare un link di pagamento",
+          "connectStripeLink": "Collega un processore di pagamento per inviare un link",
           "holdLive": "Una pre-autorizzazione è già attiva",
           "noCard": "Nessuna carta salvata",
           "noDeposit": "Nessun deposito su questa prenotazione",
@@ -3829,6 +3830,8 @@
         "refundAction": "Rimborsa",
         "refundTitle": "Rimborsa questo pagamento",
         "refundDescription": "Puoi rimborsare fino a {amount} per questo pagamento.",
+        "refundOnProcessor": "Rimborsa prima il cliente dal tuo account {name}. Poi annota qui quanto gli hai restituito.",
+        "viewOnProcessor": "Vedi su {name}",
         "refundNote": "Nota di rimborso",
         "refundNotePlaceholder": "Motivo, riferimento del bonifico...",
         "refundConfirm": "Conferma rimborso",
@@ -4039,8 +4042,8 @@
         "copyLink": "Copia link",
         "linkCopied": "Link copiato",
         "copyFailed": "Copia fallita",
-        "stripeNotConfigured": "Stripe non configurato",
-        "stripeNotConfiguredDescription": "Configura Stripe nelle impostazioni per inviare richieste di pagamento online."
+        "stripeNotConfigured": "Nessun processore collegato",
+        "stripeNotConfiguredDescription": "Collega Stripe o un altro processore in Impostazioni > Pagamenti per inviare link di pagamento."
       },
       "onlinePayment": {
         "received": "Ricevuto",

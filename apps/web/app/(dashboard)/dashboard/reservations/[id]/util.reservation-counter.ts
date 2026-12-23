@@ -207,6 +207,8 @@ export interface CounterInput {
   money: CounterMoney;
   hasCard: boolean;
   stripeConfigured: boolean;
+  /** Something opens an online payment now: a link can be sent (`canTakeOnlinePayments`). */
+  onlinePayments: boolean;
   hasEmail: boolean;
   stock: CounterStock;
   canGenerateInvoice: boolean;
@@ -281,7 +283,7 @@ export const buildCounterModel = (input: CounterInput, format: CounterFormat): C
     deposit.amount <= 0 || deposit.collected >= deposit.amount || deposit.hasLiveHold;
   const noStripeHold = input.stripeConfigured ? undefined : t("counter.disabled.connectStripeHold");
   // The link goes by e-mail, by SMS or copied: a customer without an address still gets it.
-  const noLink = input.stripeConfigured ? undefined : t("counter.disabled.connectStripeLink");
+  const noLink = input.onlinePayments ? undefined : t("counter.disabled.connectStripeLink");
 
   const base = {
     late: false,

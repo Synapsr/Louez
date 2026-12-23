@@ -351,7 +351,7 @@ const MoneyBlock = ({ phone = false }: { phone?: boolean }) => {
     readOnly,
     invoiceNumber,
     shortcuts,
-    stripeConfigured,
+    onlinePayments,
     recordPayment,
     requestPaymentLink,
     openLedger,
@@ -454,7 +454,7 @@ const MoneyBlock = ({ phone = false }: { phone?: boolean }) => {
               {
                 id: "cash-request-link",
                 label: t("counter.money.requestLink"),
-                disabledReason: stripeConfigured ? undefined : t("counter.disabled.connectStripe"),
+                disabledReason: onlinePayments ? undefined : t("counter.disabled.connectProcessor"),
                 onSelect: requestPaymentLink,
               },
             ]}

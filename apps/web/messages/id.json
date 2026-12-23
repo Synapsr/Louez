@@ -2887,8 +2887,9 @@
           "alreadySigned": "Sudah ditandatangani",
           "bookingClosed": "Reservasi ditutup",
           "connectStripe": "Hubungkan Stripe terlebih dahulu",
+          "connectProcessor": "Hubungkan pemroses pembayaran dulu",
           "connectStripeHold": "Hubungkan Stripe untuk otorisasi kartu",
-          "connectStripeLink": "Hubungkan Stripe untuk mengirim tautan pembayaran",
+          "connectStripeLink": "Hubungkan pemroses pembayaran untuk mengirim tautan",
           "holdLive": "Otorisasi kartu sudah aktif",
           "noCard": "Tidak ada kartu tersimpan",
           "noDeposit": "Reservasi ini tanpa uang jaminan",
@@ -3875,6 +3876,8 @@
         "refundAction": "Pengembalian dana",
         "refundTitle": "Kembalikan pembayaran ini",
         "refundDescription": "Anda dapat mengembalikan dana hingga {amount} dari pembayaran ini.",
+        "refundOnProcessor": "Kembalikan dana pelanggan dari akun {name} Anda terlebih dahulu. Lalu catat di sini jumlah yang dikembalikan.",
+        "viewOnProcessor": "Lihat di {name}",
         "refundNote": "Catatan pengembalian dana",
         "refundNotePlaceholder": "Alasannya, referensi transfer...",
         "refundConfirm": "Konfirmasikan pengembalian dana",
@@ -4085,8 +4088,8 @@
         "copyLink": "Salin tautan",
         "linkCopied": "Tautan disalin",
         "copyFailed": "Gagal menyalin",
-        "stripeNotConfigured": "Stripe tidak dikonfigurasi",
-        "stripeNotConfiguredDescription": "Konfigurasikan Stripe di pengaturan untuk mengirim permintaan pembayaran online."
+        "stripeNotConfigured": "Belum ada pemroses yang terhubung",
+        "stripeNotConfiguredDescription": "Hubungkan Stripe atau pemroses lain di Pengaturan > Pembayaran untuk mengirim tautan pembayaran."
       },
       "onlinePayment": {
         "received": "Diterima",

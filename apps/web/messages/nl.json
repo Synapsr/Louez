@@ -2841,8 +2841,9 @@
           "alreadySigned": "Al getekend",
           "bookingClosed": "Reservering afgesloten",
           "connectStripe": "Koppel eerst Stripe",
+          "connectProcessor": "Verbind eerst een betaalprovider",
           "connectStripeHold": "Koppel Stripe om een bedrag op een kaart te reserveren",
-          "connectStripeLink": "Koppel Stripe om een betaallink te sturen",
+          "connectStripeLink": "Verbind een betaalprovider om een link te sturen",
           "holdLive": "Er is al een reservering op de kaart actief",
           "noCard": "Geen kaart opgeslagen",
           "noDeposit": "Geen borg op deze reservering",
@@ -3829,6 +3830,8 @@
         "refundAction": "Terugbetalen",
         "refundTitle": "Deze betaling terugbetalen",
         "refundDescription": "Je kunt maximaal {amount} van deze betaling terugbetalen.",
+        "refundOnProcessor": "Betaal uw klant eerst terug vanuit uw {name}-account. Noteer hier daarna wat u hebt terugbetaald.",
+        "viewOnProcessor": "Bekijken bij {name}",
         "refundNote": "Notitie bij terugbetaling",
         "refundNotePlaceholder": "Reden, overschrijvingskenmerk...",
         "refundConfirm": "Terugbetaling bevestigen",
@@ -4039,8 +4042,8 @@
         "copyLink": "Link kopiëren",
         "linkCopied": "Link gekopieerd",
         "copyFailed": "Kopiëren mislukt",
-        "stripeNotConfigured": "Stripe niet geconfigureerd",
-        "stripeNotConfiguredDescription": "Configureer Stripe in de instellingen om online betalingsverzoeken te verzenden."
+        "stripeNotConfigured": "Geen provider verbonden",
+        "stripeNotConfiguredDescription": "Verbind Stripe of een andere provider via Instellingen > Betalingen om betaallinks te sturen."
       },
       "onlinePayment": {
         "received": "Ontvangen",

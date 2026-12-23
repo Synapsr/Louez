@@ -1,3 +1,5 @@
+import { isOnlinePaymentMethod } from "@louez/utils";
+
 /**
  * How the reservation's history reads its money events, with the payments
  * card's own words and signs: money in is "+" and green, money given back is
@@ -5,6 +7,10 @@
  */
 
 type ActivityMetadata = Record<string, unknown> | null;
+
+/** A money event of a payment the customer made online, on Stripe or another processor. */
+export const isOnline = ({ metadata }: { metadata?: ActivityMetadata }): boolean =>
+  typeof metadata?.method === "string" && isOnlinePaymentMethod(metadata.method);
 
 /** in: money collected · out: money given back · request: a payment link sent. */
 export type PaymentActivityTone = "in" | "out" | "neutral" | "pending" | "failed" | "request";
@@ -183,8 +189,7 @@ export const withoutRepeatedPayments = <T extends ReceivedLike>(activities: read
       (other) => other.activityType === "payment_received" && sameAs(other, activity),
     );
     if (index === -1) kept.push(activity);
-    else if (activity.metadata?.method === "stripe" && kept[index].metadata?.method !== "stripe")
-      kept[index] = activity;
+    else if (isOnline(activity) && !isOnline(kept[index])) kept[index] = activity;
   }
   return kept;
 };

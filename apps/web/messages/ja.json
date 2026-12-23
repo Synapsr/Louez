@@ -2887,8 +2887,9 @@
           "alreadySigned": "署名済み",
           "bookingClosed": "予約は終了しています",
           "connectStripe": "先にStripeを接続してください",
+          "connectProcessor": "先に決済サービスを接続してください",
           "connectStripeHold": "カードを仮押さえするにはStripeを接続してください",
-          "connectStripeLink": "支払いリンクを送るにはStripeを接続してください",
+          "connectStripeLink": "リンクを送るには決済サービスを接続してください",
           "holdLive": "仮押さえはすでに有効です",
           "noCard": "保存済みカードがありません",
           "noDeposit": "この予約に保証金はありません",
@@ -3875,6 +3876,8 @@
         "refundAction": "払い戻し",
         "refundTitle": "この支払いを返金してください",
         "refundDescription": "この支払いから最大 {amount} まで返金できます。",
+        "refundOnProcessor": "まず {name} のアカウントからお客様に返金してください。その後、返金した金額をここに記録します。",
+        "viewOnProcessor": "{name} で見る",
         "refundNote": "返金メモ",
         "refundNotePlaceholder": "理由、乗り換え先...",
         "refundConfirm": "返金を確認する",
@@ -4085,8 +4088,8 @@
         "copyLink": "リンクをコピー",
         "linkCopied": "リンクがコピーされました",
         "copyFailed": "コピーに失敗しました",
-        "stripeNotConfigured": "Stripe が構成されていません",
-        "stripeNotConfiguredDescription": "オンライン支払いリクエストを送信するように設定で Stripe を構成します。"
+        "stripeNotConfigured": "決済サービスが未接続です",
+        "stripeNotConfiguredDescription": "支払いリンクを送るには、設定 > 支払いで Stripe または別の決済サービスを接続してください。"
       },
       "onlinePayment": {
         "received": "受け取りました",

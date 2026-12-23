@@ -2841,8 +2841,9 @@
           "alreadySigned": "Już podpisano",
           "bookingClosed": "Rezerwacja zamknięta",
           "connectStripe": "Najpierw połącz Stripe",
+          "connectProcessor": "Najpierw połącz operatora płatności",
           "connectStripeHold": "Połącz Stripe, aby zablokować kwotę na karcie",
-          "connectStripeLink": "Połącz Stripe, aby wysłać link do płatności",
+          "connectStripeLink": "Połącz operatora płatności, aby wysłać link",
           "holdLive": "Blokada jest już aktywna",
           "noCard": "Brak zapisanej karty",
           "noDeposit": "Ta rezerwacja nie ma kaucji",
@@ -3829,6 +3830,8 @@
         "refundAction": "Zwróć",
         "refundTitle": "Zwróć tę płatność",
         "refundDescription": "Z tej płatności można zwrócić maksymalnie {amount}.",
+        "refundOnProcessor": "Najpierw zwróć klientowi pieniądze ze swojego konta {name}. Potem zapisz tutaj, ile zwróciłeś.",
+        "viewOnProcessor": "Zobacz w {name}",
         "refundNote": "Notatka do zwrotu",
         "refundNotePlaceholder": "Powód, numer referencyjny przelewu...",
         "refundConfirm": "Potwierdź zwrot",
@@ -4039,8 +4042,8 @@
         "copyLink": "Kopiuj link",
         "linkCopied": "Link skopiowany",
         "copyFailed": "Kopiowanie nie powiodło się",
-        "stripeNotConfigured": "Stripe nie skonfigurowany",
-        "stripeNotConfiguredDescription": "Skonfiguruj Stripe w ustawieniach, aby wysyłać prośby o płatność online."
+        "stripeNotConfigured": "Brak połączonego operatora",
+        "stripeNotConfiguredDescription": "Połącz Stripe lub innego operatora w Ustawienia > Płatności, aby wysyłać linki do płatności."
       },
       "onlinePayment": {
         "received": "Otrzymana",

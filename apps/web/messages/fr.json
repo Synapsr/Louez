@@ -2887,8 +2887,9 @@
           "alreadySigned": "Déjà signé",
           "bookingClosed": "Réservation close",
           "connectStripe": "Connectez d’abord Stripe",
+          "connectProcessor": "Connectez d’abord un processeur de paiement",
           "connectStripeHold": "Connectez Stripe pour prendre une empreinte",
-          "connectStripeLink": "Connectez Stripe pour envoyer un lien de paiement",
+          "connectStripeLink": "Connectez un processeur de paiement pour envoyer un lien",
           "holdLive": "Une empreinte est déjà active",
           "noCard": "Aucune carte enregistrée",
           "noDeposit": "Pas de caution sur cette réservation",
@@ -3893,6 +3894,8 @@
         "refundAction": "Rembourser",
         "refundTitle": "Rembourser ce paiement",
         "refundDescription": "Vous pouvez rembourser jusqu’à {amount} sur ce paiement.",
+        "refundOnProcessor": "Remboursez d’abord votre client depuis votre compte {name}. Notez ensuite ici ce que vous lui avez rendu.",
+        "viewOnProcessor": "Voir sur {name}",
         "refundNote": "Note de remboursement",
         "refundNotePlaceholder": "Motif, référence du virement...",
         "refundConfirm": "Confirmer le remboursement",
@@ -4103,8 +4106,8 @@
         "copyLink": "Copier le lien",
         "linkCopied": "Lien copié",
         "copyFailed": "Échec de la copie",
-        "stripeNotConfigured": "Stripe non configuré",
-        "stripeNotConfiguredDescription": "Configurez Stripe dans les paramètres pour envoyer des demandes de paiement en ligne."
+        "stripeNotConfigured": "Aucun processeur connecté",
+        "stripeNotConfiguredDescription": "Connectez Stripe ou un autre processeur dans Paramètres > Paiements pour envoyer des liens de paiement."
       },
       "onlinePayment": {
         "received": "Reçu",

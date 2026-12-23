@@ -49,6 +49,7 @@ import {
   getRentalOverpaid,
   getRentalRemaining,
   getReservationRentalAmount,
+  isOnlinePaymentMethod,
   isPaymentReceipt,
   isReservationCatchUp,
   resolveReservationBilling,
@@ -181,6 +182,8 @@ interface ReservationDetailClientProps {
   storeTimezone?: string;
   smsConfigured: boolean;
   stripeConfigured: boolean;
+  /** Something opens an online payment now: a link can be sent (`canTakeOnlinePayments`). */
+  onlinePayments: boolean;
   inspectionSettings: { enabled: boolean; mode: InspectionMode };
   contractSignatureMode?: ContractSignatureMode;
   /** The store marks confirmed reservations prepared (`reservationPreparationEnabled`). */
@@ -297,6 +300,7 @@ function ReservationDetailView({
   currency,
   storeTimezone,
   stripeConfigured,
+  onlinePayments,
   inspectionSettings,
   contractSignatureMode = DEFAULT_CONTRACT_SIGNATURE_MODE,
   preparationEnabled = false,
@@ -434,7 +438,7 @@ function ReservationDetailView({
   const hasLiveHold = hasLiveDepositAuthorization(reservation);
   const hasOnlinePaymentPending = payments.some(
     (payment: any) =>
-      payment.method === "stripe" &&
+      isOnlinePaymentMethod(payment.method) &&
       payment.type === "rental" &&
       payment.status === "pending" &&
       isPaymentReceipt(payment),
@@ -654,6 +658,7 @@ function ReservationDetailView({
       money: figures,
       hasCard: Boolean(reservation.stripePaymentMethodId),
       stripeConfigured,
+      onlinePayments,
       hasEmail,
       stock,
       canGenerateInvoice,
@@ -923,6 +928,7 @@ function ReservationDetailView({
   const noEmail = hasEmail ? undefined : t("counter.disabled.noEmail");
   const notOnYet = t("counter.disabled.bookingClosed");
   const noStripe = stripeConfigured ? undefined : t("counter.disabled.connectStripe");
+  const noOnline = onlinePayments ? undefined : t("counter.disabled.connectProcessor");
   const signable = status === "confirmed" || status === "ongoing";
   const editEntry: ReservationMenuEntry = {
     id: "edit",
@@ -990,7 +996,7 @@ function ReservationDetailView({
           id: "request-payment",
           icon: <Send />,
           label: t("counter.money.requestLink"),
-          disabledReason: readOnlyReason ?? noStripe,
+          disabledReason: readOnlyReason ?? noOnline,
           onSelect: () => requestPaymentAction("requestPayment"),
         },
         ...(phone ? [] : [editEntry]),
@@ -1311,7 +1317,7 @@ function ReservationDetailView({
         invoiceNumber,
         primaryPending,
         shortcuts,
-        stripeConfigured,
+        onlinePayments,
         runPrimary,
         runSecondary: transitions.pickupIntent,
         run,
@@ -1574,6 +1580,7 @@ function ReservationDetailView({
           phone: customer?.phone,
         }}
         stripeConfigured={stripeConfigured}
+        onlinePayments={onlinePayments}
         defaultPaymentMethod={defaultPaymentMethod}
         paymentAction={paymentAction}
         onPaymentActionClosed={handlePaymentActionClosed}

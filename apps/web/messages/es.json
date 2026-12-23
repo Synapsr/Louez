@@ -2887,8 +2887,9 @@
           "alreadySigned": "Ya firmado",
           "bookingClosed": "Reserva cerrada",
           "connectStripe": "Conecta Stripe primero",
+          "connectProcessor": "Conecte primero un procesador de pago",
           "connectStripeHold": "Conecta Stripe para retener una tarjeta",
-          "connectStripeLink": "Conecta Stripe para enviar un enlace de pago",
+          "connectStripeLink": "Conecte un procesador de pago para enviar un enlace",
           "holdLive": "Ya hay una retención activa",
           "noCard": "No hay tarjeta guardada",
           "noDeposit": "Esta reserva no tiene depósito",
@@ -3875,6 +3876,8 @@
         "refundAction": "Reembolsar",
         "refundTitle": "Reembolsar este pago",
         "refundDescription": "Puedes reembolsar hasta {amount} de este pago.",
+        "refundOnProcessor": "Reembolse primero a su cliente desde su cuenta de {name}. Después anote aquí lo que le ha devuelto.",
+        "viewOnProcessor": "Ver en {name}",
         "refundNote": "Nota del reembolso",
         "refundNotePlaceholder": "Motivo, referencia de transferencia...",
         "refundConfirm": "Confirmar reembolso",
@@ -4085,8 +4088,8 @@
         "copyLink": "Copiar enlace",
         "linkCopied": "Enlace copiado",
         "copyFailed": "Error al copiar",
-        "stripeNotConfigured": "Stripe no configurado",
-        "stripeNotConfiguredDescription": "Configure Stripe en los ajustes para enviar solicitudes de pago en línea."
+        "stripeNotConfigured": "Ningún procesador conectado",
+        "stripeNotConfiguredDescription": "Conecte Stripe u otro procesador en Ajustes > Pagos para enviar enlaces de pago."
       },
       "onlinePayment": {
         "received": "Recibido",

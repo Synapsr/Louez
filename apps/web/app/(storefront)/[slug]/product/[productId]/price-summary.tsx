@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { Price } from "@/components/storefront/ui/price";
 import { BillingDetail } from "@/components/storefront/product/billing-detail";
 import { SeasonSwatch } from "@/components/storefront/ui/season-swatch";
+import { useCardDeposits } from "@/contexts/store-context";
 import {
   getSeasonToneMap,
   getSeasonalPriceShares,
@@ -38,6 +39,8 @@ interface PriceSummaryProps {
 export const PriceSummary = ({ price, seasons, durationLabel }: PriceSummaryProps) => {
   const t = useTranslations("storefront.product");
   const ts = useTranslations("storefront.seasonalPricing");
+  const tCart = useTranslations("storefront.cart");
+  const cardDeposits = useCardDeposits();
 
   if (!price.isPriced) {
     return null;
@@ -120,7 +123,9 @@ export const PriceSummary = ({ price, seasons, durationLabel }: PriceSummaryProp
                 >
                   <CircleHelp aria-hidden="true" className="size-3.5" />
                 </TooltipTrigger>
-                <TooltipPopup className="max-w-64">{t("booking.depositNotCharged")}</TooltipPopup>
+                <TooltipPopup className="max-w-64">
+                  {cardDeposits ? t("booking.depositNotCharged") : tCart("depositNote")}
+                </TooltipPopup>
               </Tooltip>
             </DescriptionTerm>
             <DescriptionDetails>

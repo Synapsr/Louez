@@ -12,6 +12,7 @@ import { cn } from "@louez/utils";
 
 import { Price } from "@/components/storefront/ui/price";
 import type { CartSummary } from "@/contexts/cart-context";
+import { useCardDeposits } from "@/contexts/store-context";
 import { useFormatMoney } from "@/hooks/use-format-money";
 
 interface CartTotalsProps {
@@ -21,11 +22,12 @@ interface CartTotalsProps {
 
 /**
  * Subtotal, advertised savings, deposit and the total that counts. The
- * deposit is a hold, so it sits outside the total.
+ * deposit is held or handed over, never spent: it sits outside the total.
  */
 export const CartTotals = ({ summary, className }: CartTotalsProps) => {
   const t = useTranslations("storefront.cart");
   const formatMoney = useFormatMoney();
+  const cardDeposits = useCardDeposits();
   const { savings, originalSubtotal } = summary.displayableSavings;
   const showSavings = savings > 0;
 
@@ -59,7 +61,7 @@ export const CartTotals = ({ summary, className }: CartTotalsProps) => {
         <DescriptionItem>
           <DescriptionTerm>
             {t("deposit")}
-            <span className="ml-xs text-body-s">· {t("depositHold")}</span>
+            {cardDeposits && <span className="ml-xs text-body-s">· {t("depositHold")}</span>}
           </DescriptionTerm>
           <DescriptionDetails className="text-muted-foreground">
             {formatMoney(summary.deposit)}

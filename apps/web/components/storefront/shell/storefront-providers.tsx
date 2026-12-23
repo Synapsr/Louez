@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 
+import { usesStripeConnect } from "@louez/payments/collector";
 import type { StoreSettings } from "@louez/types";
 import { getDeliveryAvailability } from "@louez/utils";
 
@@ -55,6 +56,8 @@ export const StorefrontProviders = ({
       basePath={basePath}
       periodRules={getStorePeriodRules(settings)}
       deliveryAvailability={getDeliveryAvailability(settings.delivery, store)}
+      // A demo store simulates its card holds.
+      cardDeposits={usesStripeConnect(store) || Boolean(store.demoVertical)}
     >
       <CatalogNavigationProvider>{content}</CatalogNavigationProvider>
     </StoreProvider>

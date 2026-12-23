@@ -27,7 +27,7 @@ import { ReservationStatusBadge } from "@/components/dashboard/reservation-statu
 import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { formatCurrency, isPaymentReceipt } from "@louez/utils";
+import { formatCurrency, isOnlinePaymentMethod, isPaymentReceipt } from "@louez/utils";
 import { ReservationItemsTooltipList } from "./reservation-items-tooltip-list";
 import { ProductThumbs } from "@/components/dashboard/home/product-thumbs";
 import { useTranslations } from "next-intl";
@@ -202,7 +202,7 @@ export function ReservationsTableView({
                 const paymentBadgeStatus = status === "pending" ? "confirmed" : status;
                 const hasPendingOnlinePayment = reservation.payments.some(
                   (p) =>
-                    p.method === "stripe" &&
+                    isOnlinePaymentMethod(p.method) &&
                     p.status === "pending" &&
                     p.type === "rental" &&
                     isPaymentReceipt(p),

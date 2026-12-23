@@ -2887,8 +2887,9 @@
           "alreadySigned": "Already signed",
           "bookingClosed": "Booking closed",
           "connectStripe": "Connect Stripe first",
+          "connectProcessor": "Connect a payment processor first",
           "connectStripeHold": "Connect Stripe to hold a card",
-          "connectStripeLink": "Connect Stripe to send a payment link",
+          "connectStripeLink": "Connect a payment processor to send a link",
           "holdLive": "A hold is already live",
           "noCard": "No card on file",
           "noDeposit": "No deposit on this booking",
@@ -3882,6 +3883,8 @@
         "refundAction": "Refund",
         "refundTitle": "Refund this payment",
         "refundDescription": "You can refund up to {amount} from this payment.",
+        "refundOnProcessor": "Refund your customer from your {name} account first. Then record here what you gave back.",
+        "viewOnProcessor": "See on {name}",
         "refundNote": "Refund note",
         "refundNotePlaceholder": "Reason, transfer reference...",
         "refundConfirm": "Confirm refund",
@@ -4092,8 +4095,8 @@
         "copyLink": "Copy link",
         "linkCopied": "Link copied",
         "copyFailed": "Failed to copy",
-        "stripeNotConfigured": "Stripe not configured",
-        "stripeNotConfiguredDescription": "Configure Stripe in settings to send online payment requests."
+        "stripeNotConfigured": "No processor connected",
+        "stripeNotConfiguredDescription": "Connect Stripe or another processor in Settings > Payments to send payment links."
       },
       "onlinePayment": {
         "received": "Received",

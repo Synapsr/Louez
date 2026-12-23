@@ -2887,8 +2887,9 @@
           "alreadySigned": "Bereits unterschrieben",
           "bookingClosed": "Reservierung abgeschlossen",
           "connectStripe": "Zuerst Stripe verbinden",
+          "connectProcessor": "Verbinden Sie zuerst einen Zahlungsanbieter",
           "connectStripeHold": "Stripe verbinden, um eine Karte vorzuautorisieren",
-          "connectStripeLink": "Stripe verbinden, um einen Zahlungslink zu senden",
+          "connectStripeLink": "Verbinden Sie einen Zahlungsanbieter, um einen Link zu senden",
           "holdLive": "Eine Vorautorisierung ist bereits aktiv",
           "noCard": "Keine Karte hinterlegt",
           "noDeposit": "Keine Kaution bei dieser Reservierung",
@@ -3875,6 +3876,8 @@
         "refundAction": "Erstatten",
         "refundTitle": "Diese Zahlung erstatten",
         "refundDescription": "Von dieser Zahlung können bis zu {amount} erstattet werden.",
+        "refundOnProcessor": "Erstatten Sie Ihrem Kunden das Geld zuerst über Ihr {name}-Konto. Vermerken Sie dann hier, was Sie erstattet haben.",
+        "viewOnProcessor": "Bei {name} ansehen",
         "refundNote": "Erstattungsnotiz",
         "refundNotePlaceholder": "Grund, Überweisungsreferenz...",
         "refundConfirm": "Rückerstattung bestätigen",
@@ -4085,8 +4088,8 @@
         "copyLink": "Link kopieren",
         "linkCopied": "Link kopiert",
         "copyFailed": "Kopieren fehlgeschlagen",
-        "stripeNotConfigured": "Stripe nicht konfiguriert",
-        "stripeNotConfiguredDescription": "Konfigurieren Sie Stripe in den Einstellungen, um Online-Zahlungsanforderungen zu senden."
+        "stripeNotConfigured": "Kein Anbieter verbunden",
+        "stripeNotConfiguredDescription": "Verbinden Sie Stripe oder einen anderen Anbieter unter Einstellungen > Zahlungen, um Zahlungslinks zu senden."
       },
       "onlinePayment": {
         "received": "Erhalten",

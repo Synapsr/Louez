@@ -267,7 +267,7 @@ import {
   resolveUnitAssignmentScope,
   unitMatchesAssignmentScope,
 } from "@louez/api/services/unit-availability";
-import { canTakeOnlinePayments } from "@louez/payments/collector";
+import { canTakeOnlinePayments, usesStripeConnect } from "@louez/payments/collector";
 
 function getActionErrorKey(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.startsWith("errors.")) {
@@ -5404,7 +5404,7 @@ export async function requestPayment(
     if (typedCustom === null) return { error: "errors.invalidAmount" };
 
     // Something must be able to open the payment the customer is sent.
-    if (!canTakeOnlinePayments(store)) {
+    if (!canTakeOnlinePayments(store) || (data.type === "deposit" && !usesStripeConnect(store))) {
       return { error: "errors.stripeNotConfigured" };
     }
 

@@ -2887,8 +2887,9 @@
           "alreadySigned": "이미 서명됨",
           "bookingClosed": "예약 종료됨",
           "connectStripe": "먼저 Stripe를 연결하세요",
+          "connectProcessor": "먼저 결제 대행사를 연결하세요",
           "connectStripeHold": "카드 승인 보류를 하려면 Stripe를 연결하세요",
-          "connectStripeLink": "결제 링크를 보내려면 Stripe를 연결하세요",
+          "connectStripeLink": "링크를 보내려면 결제 대행사를 연결하세요",
           "holdLive": "승인 보류가 이미 유효합니다",
           "noCard": "저장된 카드 없음",
           "noDeposit": "이 예약에는 보증금이 없습니다",
@@ -3875,6 +3876,8 @@
         "refundAction": "환불",
         "refundTitle": "이 결제 금액을 환불하세요.",
         "refundDescription": "이번 결제 금액으로 최대 {amount}까지 환불받을 수 있습니다.",
+        "refundOnProcessor": "먼저 {name} 계정에서 고객에게 환불하세요. 그런 다음 환불한 금액을 여기에 기록하세요.",
+        "viewOnProcessor": "{name}에서 보기",
         "refundNote": "환불 메모",
         "refundNotePlaceholder": "사유, 이체 참조...",
         "refundConfirm": "환불 확인",
@@ -4085,8 +4088,8 @@
         "copyLink": "링크 복사",
         "linkCopied": "링크가 복사되었습니다",
         "copyFailed": "복사하지 못했습니다.",
-        "stripeNotConfigured": "Stripe가 구성되지 않았습니다.",
-        "stripeNotConfiguredDescription": "온라인 결제 요청을 보내려면 설정에서 Stripe를 구성하세요."
+        "stripeNotConfigured": "연결된 결제 대행사 없음",
+        "stripeNotConfiguredDescription": "결제 링크를 보내려면 설정 > 결제에서 Stripe나 다른 결제 대행사를 연결하세요."
       },
       "onlinePayment": {
         "received": "접수됨",

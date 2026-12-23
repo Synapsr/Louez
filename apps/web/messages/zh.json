@@ -2887,8 +2887,9 @@
           "alreadySigned": "已签署",
           "bookingClosed": "预订已结束",
           "connectStripe": "请先连接 Stripe",
+          "connectProcessor": "请先连接支付服务商",
           "connectStripeHold": "连接 Stripe 后才能预授权",
-          "connectStripeLink": "连接 Stripe 后才能发送付款链接",
+          "connectStripeLink": "连接支付服务商后即可发送付款链接",
           "holdLive": "已有有效的预授权",
           "noCard": "没有已保存的卡",
           "noDeposit": "此预订没有押金",
@@ -3875,6 +3876,8 @@
         "refundAction": "退款",
         "refundTitle": "退还这笔付款",
         "refundDescription": "您最多可以从这笔付款中退还 {amount}。",
+        "refundOnProcessor": "请先在您的 {name} 账户中给客户退款，然后在此记录退款金额。",
+        "viewOnProcessor": "在 {name} 查看",
         "refundNote": "退款说明",
         "refundNotePlaceholder": "原因，转参考...",
         "refundConfirm": "确认退款",
@@ -4085,8 +4088,8 @@
         "copyLink": "复制链接",
         "linkCopied": "链接已复制",
         "copyFailed": "复制失败",
-        "stripeNotConfigured": "Stripe 未配置",
-        "stripeNotConfiguredDescription": "在设置中配置 Stripe 以发送在线支付请求。"
+        "stripeNotConfigured": "尚未连接服务商",
+        "stripeNotConfiguredDescription": "请在“设置 > 付款”中连接 Stripe 或其他服务商，以发送付款链接。"
       },
       "onlinePayment": {
         "received": "已收到",
