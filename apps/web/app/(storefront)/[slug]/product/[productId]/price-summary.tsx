@@ -12,6 +12,7 @@ import type { SeasonalPricingConfig } from "@louez/utils";
 
 import { useTranslations } from "next-intl";
 
+import { useStorePickupDayUnbilledRule } from "@/contexts/store-context";
 import { Price } from "@/components/storefront/ui/price";
 import { BillingDetail } from "@/components/storefront/product/billing-detail";
 import { SeasonSwatch } from "@/components/storefront/ui/season-swatch";
@@ -41,6 +42,7 @@ export const PriceSummary = ({ price, seasons, durationLabel }: PriceSummaryProp
   const ts = useTranslations("storefront.seasonalPricing");
   const tCart = useTranslations("storefront.cart");
   const cardDeposits = useCardDeposits();
+  const pickupDayUnbilledRule = useStorePickupDayUnbilledRule();
 
   if (!price.isPriced) {
     return null;
@@ -58,6 +60,14 @@ export const PriceSummary = ({ price, seasons, durationLabel }: PriceSummaryProp
             {t("subtotal")}
             {durationLabel ? ` · ${durationLabel}` : null}
             <BillingDetail detail={price.billingDetail} className="mt-xs" />
+            {price.billedWindow && pickupDayUnbilledRule ? (
+              <span
+                className="mt-xs block text-body-s text-muted-foreground"
+                data-slot="pickup-day-unbilled"
+              >
+                {t("booking.pickupDayUnbilled", { time: pickupDayUnbilledRule.cutoffTime })}
+              </span>
+            ) : null}
           </DescriptionTerm>
           <DescriptionDetails>
             <Price

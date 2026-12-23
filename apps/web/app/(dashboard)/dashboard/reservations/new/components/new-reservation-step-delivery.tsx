@@ -35,6 +35,7 @@ import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-
 import { resolveStoreLegLocation } from "@/components/dashboard/util.reservation-store-legs";
 import { AddressInput } from "@/components/ui/address-input";
 import type { DeliveryCartProduct } from "@/lib/reservations/util.delivery-policy";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 import { isDeliveryOrderAmountEligible } from "@/lib/utils/geo";
 
 import type { DeliveryAddress, ReservationLocationOption } from "../types";
@@ -154,6 +155,7 @@ function DeliveryLeg({
   minimumBadge: string | null;
 }) {
   const t = useTranslations("dashboard.reservations.manualForm");
+  const { intl: formatLocale } = useFormatLocale();
   const legTitleId = useId();
   const isBeyondRangeAccepted = Boolean(error) && tooFar && beyondRangeAccepted;
   const selectedLocation =
@@ -364,7 +366,7 @@ function DeliveryLeg({
                     <>
                       <span>
                         {t("beyondRange.tariff", {
-                          amount: formatCurrency(tariff, currency),
+                          amount: formatCurrency(tariff, currency, formatLocale),
                           distance: distance.toFixed(1),
                         })}
                       </span>
@@ -419,7 +421,7 @@ function DeliveryLeg({
                     ? t("included")
                     : fee === 0
                       ? t("free")
-                      : formatCurrency(fee, currency)}
+                      : formatCurrency(fee, currency, formatLocale)}
                 </span>
               )}
             </div>
@@ -477,6 +479,7 @@ export function NewReservationStepDelivery({
 }: NewReservationStepDeliveryProps) {
   const t = useTranslations("dashboard.reservations.manualForm");
   const tErrors = useTranslations("errors");
+  const { intl: formatLocale } = useFormatLocale();
   const [isExpanded, setIsExpanded] = useState(false);
   const hasAnyDelivery = outboundMethod === "address" || returnMethod === "address";
   const isCollapsed = !isExpanded && !isDeliveryForced && !hasAnyDelivery;
@@ -488,7 +491,9 @@ export function NewReservationStepDelivery({
     deliveryMinimumAmount !== null &&
     !isDeliveryOrderAmountEligible(subtotal, deliverySettings, deliveryPolicy.kind);
   const minimumBadge = isBelowDeliveryMinimum
-    ? t("deliveryMinimumBadge", { amount: formatCurrency(deliveryMinimumAmount, currency) })
+    ? t("deliveryMinimumBadge", {
+        amount: formatCurrency(deliveryMinimumAmount, currency, formatLocale),
+      })
     : null;
   const pickupOnlyNotice =
     pickupOnlyProducts.length > 0 ? (
@@ -564,7 +569,7 @@ export function NewReservationStepDelivery({
           <TriangleAlertIcon />
           <AlertDescription>
             {t("deliveryMinimumOverrideWarning", {
-              amount: formatCurrency(deliveryMinimumAmount, currency),
+              amount: formatCurrency(deliveryMinimumAmount, currency, formatLocale),
             })}
           </AlertDescription>
         </Alert>
@@ -633,7 +638,7 @@ export function NewReservationStepDelivery({
           <div className="flex justify-between text-body-l font-heavy">
             <span>{t("totalDeliveryFee")}</span>
             <span className={totalFee === 0 ? "text-reservation-confirmed-text" : "text-primary"}>
-              {totalFee === 0 ? t("free") : formatCurrency(totalFee, currency)}
+              {totalFee === 0 ? t("free") : formatCurrency(totalFee, currency, formatLocale)}
             </span>
           </div>
         </>

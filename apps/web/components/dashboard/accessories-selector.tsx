@@ -17,6 +17,7 @@ import { cn, formatCurrency } from "@louez/utils";
 import { AccessoriesPickerDialog } from "@/components/dashboard/accessories-picker-dialog";
 import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { ProductImage } from "@/components/product/product-image";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import type { ProductAccessoryLinkInput } from "@louez/validations";
 
@@ -96,6 +97,7 @@ function AccessoryRow({
   onChange: (patch: Partial<Omit<ProductAccessoryLinkInput, "accessoryId">>) => void;
   onRemove: () => void;
 }) {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.products.form");
   const tProducts = useTranslations("dashboard.products");
   const tCommon = useTranslations("common");
@@ -149,7 +151,7 @@ function AccessoryRow({
           )}
         </p>
         <p className="text-muted-foreground text-body-s tabular-nums">
-          {formatCurrency(parseFloat(product.price), currency)}
+          {formatCurrency(parseFloat(product.price), currency, formatLocale)}
         </p>
       </div>
 

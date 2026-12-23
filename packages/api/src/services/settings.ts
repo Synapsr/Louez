@@ -9,6 +9,7 @@ import {
 } from "@louez/db";
 import {
   DEFAULT_CONTRACT_SIGNATURE_MODE,
+  DEFAULT_PICKUP_DAY_UNBILLED_CUTOFF,
   type BusinessHours,
   type DaySchedule,
   type DeliverySettings,
@@ -224,6 +225,12 @@ export const toReservationRulesView = (settings: StoreSettings) => ({
       }
     : DEFAULT_CANCELLATION_POLICY,
   durationRounding: settings.durationRounding ?? "exact",
+  pickupDayUnbilled: settings.pickupDayUnbilled
+    ? {
+        enabled: settings.pickupDayUnbilled.enabled,
+        cutoffTime: settings.pickupDayUnbilled.cutoffTime || DEFAULT_PICKUP_DAY_UNBILLED_CUTOFF,
+      }
+    : null,
   depositReturnDeadlineDays: depositReturnDeadlineDays(settings),
 });
 type ReservationRules = ReturnType<typeof toReservationRulesView>;

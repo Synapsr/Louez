@@ -1,12 +1,13 @@
 import type { ComponentType } from "react";
 
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import type { DeliverySettings, StoreSettings } from "@louez/types";
 import { CalendarCheckIcon, CheckCircleIcon, MapPinIcon, TruckIcon } from "@louez/ui/icons";
 import { formatCurrency } from "@louez/utils";
 
 import { SectionHeader } from "@/components/storefront/ui/section-header";
+import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 
 interface StoreServicesCardProps {
@@ -61,7 +62,10 @@ export const StoreServicesCard = async ({
   paymentProcessor,
   demoVertical,
 }: StoreServicesCardProps) => {
-  const [t, locale] = await Promise.all([getTranslations("storefront.about"), getLocale()]);
+  const [t, { intl: formatLocale }] = await Promise.all([
+    getTranslations("storefront.about"),
+    getRequestFormatLocale(),
+  ]);
   const mode = getEffectiveReservationMode({
     settings,
     stripeAccountId,
@@ -82,7 +86,7 @@ export const StoreServicesCard = async ({
     rows.push({
       key: "delivery",
       icon: TruckIcon,
-      text: describeDelivery(delivery, t, currency, locale),
+      text: describeDelivery(delivery, t, currency, formatLocale),
     });
   }
 

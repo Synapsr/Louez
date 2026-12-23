@@ -17,14 +17,18 @@ import {
 } from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
 
+import { ResponsiveStoreDate } from "@/components/shared/responsive-store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getDetailedDuration } from "@/lib/utils/duration";
-import { formatStoreDate } from "@/lib/utils/store-date";
 
 import {
   NewReservationInsuranceControl,
   type NewReservationTulipInsurance,
 } from "../../../new/components/new-reservation-tulip-insurance";
+import {
+  NewReservationSummaryPickupDayUnbilledRow,
+  type PickupDayUnbilledSummaryControl,
+} from "../../../new/components/new-reservation-summary-pickup-day-unbilled-row";
 import { useReservationDurationLabel } from "../../../new/hooks/use-reservation-duration-label";
 import type { TulipInsuranceDisplay } from "../../../new/utils/tulip-line-insurance";
 import type { EditSummaryFigures } from "../hooks/use-edit-reservation-pricing";
@@ -52,6 +56,8 @@ interface EditReservationSummarySectionProps {
   originalDeposit: number;
   originalDeliveryFee: number;
   calculations: ReservationCalculations;
+  /** "Don't bill the pickup day", under the subtotal; null where it is not offered. */
+  pickupDayUnbilled: PickupDayUnbilledSummaryControl | null;
   deliveryFee: number;
   /** The reservation's currency: every amount is shown in it, at its precision. */
   currency: string;
@@ -124,6 +130,7 @@ export const EditReservationSummarySection = ({
   originalDeposit,
   originalDeliveryFee,
   calculations,
+  pickupDayUnbilled,
   deliveryFee,
   currency,
   isLoading,
@@ -176,17 +183,23 @@ export const EditReservationSummarySection = ({
       <CardContent className="space-y-xxl">
         {hasPeriod && startDate && endDate && (
           <div className="space-y-xs text-body-m">
-            <div className="flex justify-between gap-m">
-              <span className="text-muted-foreground">{tForm("startDate")}</span>
-              <span className="tabular-nums">
-                {formatStoreDate(startDate, tz, "d MMM yyyy HH:mm", formatLocale)}
-              </span>
+            {/* The label keeps its width; the date takes the rest of the row,
+                in full where it fits, its day abbreviated where not. */}
+            <div className="flex items-baseline justify-between gap-m">
+              <span className="text-muted-foreground shrink-0">{tForm("startDate")}</span>
+              <ResponsiveStoreDate
+                date={startDate}
+                timezone={tz}
+                className="flex-1 text-end tabular-nums"
+              />
             </div>
-            <div className="flex justify-between gap-m">
-              <span className="text-muted-foreground">{tForm("endDate")}</span>
-              <span className="tabular-nums">
-                {formatStoreDate(endDate, tz, "d MMM yyyy HH:mm", formatLocale)}
-              </span>
+            <div className="flex items-baseline justify-between gap-m">
+              <span className="text-muted-foreground shrink-0">{tForm("endDate")}</span>
+              <ResponsiveStoreDate
+                date={endDate}
+                timezone={tz}
+                className="flex-1 text-end tabular-nums"
+              />
             </div>
             <div className="flex justify-between gap-m font-medium">
               <span>{tForm("duration")}</span>
@@ -219,6 +232,10 @@ export const EditReservationSummarySection = ({
             {money(calculations.linesSubtotal)}
           </Row>
           <div className="h-2" />
+          {/* The pickup day billed or not: it sets the subtotal right above. */}
+          {pickupDayUnbilled && (
+            <NewReservationSummaryPickupDayUnbilledRow {...pickupDayUnbilled} />
+          )}
           {insuranceDisplay.state !== "none" && (
             <Row
               label={

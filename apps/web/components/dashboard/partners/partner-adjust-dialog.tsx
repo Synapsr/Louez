@@ -22,6 +22,7 @@ import { formatCurrency, getCurrencySymbol } from "@louez/utils";
 import { useAppForm } from "@/hooks/form/form";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { partnersMutations, partnersQueries } from "@/lib/queries/partners.queries";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 interface PartnerAdjustDialogProps {
   booking: PartnerBooking | null;
@@ -40,6 +41,7 @@ export const PartnerAdjustDialog = ({
   onClose,
   onAdjusted,
 }: PartnerAdjustDialogProps) => {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.partners.adjust");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
@@ -95,7 +97,9 @@ export const PartnerAdjustDialog = ({
               <DialogHeader>
                 <DialogTitle>{t("title", { number: booking.number })}</DialogTitle>
                 <DialogDescription>
-                  {t("description", { amount: formatCurrency(booking.computed, currency) })}
+                  {t("description", {
+                    amount: formatCurrency(booking.computed, currency, formatLocale),
+                  })}
                 </DialogDescription>
               </DialogHeader>
               <DialogPanel className="space-y-xl">

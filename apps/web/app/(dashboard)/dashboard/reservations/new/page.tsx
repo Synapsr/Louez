@@ -243,6 +243,7 @@ export default async function NewReservationPage({ searchParams }: NewReservatio
         advanceNoticeMinutes={store.settings?.advanceNoticeMinutes || 0}
         pendingBlocksAvailability={store.settings?.pendingBlocksAvailability ?? true}
         turnoverBufferMinutes={store.settings?.turnoverBufferMinutes ?? 0}
+        pickupDayUnbilledRule={store.settings?.pickupDayUnbilled ?? null}
         existingReservations={activeReservations}
         deliverySettings={deliverySettings}
         storeLatitude={store.latitude ? parseFloat(store.latitude) : null}

@@ -14,6 +14,8 @@ import {
   calculateRateBasedPrice,
   calculateDurationMinutes,
   calculateSeasonalAwarePrice,
+  resolveBilledWindow,
+  type BilledWindow,
   type ProductPricing,
   type PricingSegment,
   type SeasonalPricingConfig,
@@ -48,6 +50,8 @@ export interface CartItemForPricing {
   enforceStrictTiers?: boolean;
   pricingTiers?: CartPricingTier[];
   seasonalPricings?: SeasonalPricingConfig[];
+  /** The pickup day is not billed (the store's rule over the cart's period, or the reservation's). */
+  pickupDayUnbilled?: boolean;
 }
 
 export interface CartItemPriceResult {
@@ -58,6 +62,49 @@ export interface CartItemPriceResult {
   savings: number;
   /** Configured duration discount or product promotion; excludes rate-grid comparisons. */
   discountPercent: number | null;
+  /** The calendar days billed when the pickup day is not; null when the real period is. */
+  billedWindow: BilledWindow | null;
+}
+
+/**
+ * The calendar days a cart line is billed for when its pickup day is not
+ * (`resolveBilledWindow`); null when it bills its real period.
+ */
+export function cartItemBilledWindow(
+  item: CartItemForPricing,
+  globalStartDate: string | null,
+  globalEndDate: string | null,
+): BilledWindow | null {
+  const start = globalStartDate || item.startDate;
+  const end = globalEndDate || item.endDate;
+  if (!start || !end) return null;
+  return resolveBilledWindow({
+    start,
+    end,
+    timezone: item.timezone,
+    pickupDayUnbilled: item.pickupDayUnbilled,
+    product: {
+      pricingKind: item.pricingKind,
+      pricingMode: item.productPricingMode || item.pricingMode || "day",
+      basePeriodMinutes: item.basePeriodMinutes,
+    },
+  });
+}
+
+/**
+ * The days a cart bills when its pickup day is not: the window of its lines
+ * priced per day or longer, null when none of them skips the pickup day.
+ */
+export function cartBilledWindow(
+  items: readonly CartItemForPricing[],
+  globalStartDate: string | null,
+  globalEndDate: string | null,
+): BilledWindow | null {
+  for (const item of items) {
+    const window = cartItemBilledWindow(item, globalStartDate, globalEndDate);
+    if (window) return window;
+  }
+  return null;
 }
 
 /**
@@ -68,6 +115,8 @@ export interface CartItemPriceResult {
  * - Rate-based products (basePeriodMinutes, linear interpolation)
  * - Tier-based progressive pricing (minDuration + discountPercent)
  * - Simple fixed-price (basePrice * duration * quantity)
+ * - Unbilled evening pickup: an eligible line is priced over its billed
+ *   window (`resolveBilledWindow`), as the server prices it
  *
  * This is the single source of truth for per-item pricing.
  * Used by cart-context, cart-sidebar, checkout-order-summary, reservation-payload
@@ -97,6 +146,7 @@ function calculateRegularCartItemPrice(
       originalSubtotal: result.originalSubtotal,
       savings: 0,
       discountPercent: 0,
+      billedWindow: null,
     };
   }
 
@@ -116,8 +166,11 @@ function calculateRegularCartItemPrice(
       displayOrder: index,
     }));
 
-  // 1. Seasonal-aware calculation (handles both rate-based and tier-based internally)
-  if (item.seasonalPricings && item.seasonalPricings.length > 0 && start && end) {
+  const billedWindow = cartItemBilledWindow(item, globalStartDate, globalEndDate);
+
+  // 1. Seasonal-aware calculation (handles both rate-based and tier-based
+  // internally), and the calendar days of a line whose pickup day is not billed.
+  if (((item.seasonalPricings?.length ?? 0) > 0 || billedWindow) && start && end) {
     const result = calculateSeasonalAwarePrice(
       {
         timezone: item.timezone,
@@ -136,13 +189,15 @@ function calculateRegularCartItemPrice(
         })),
         rates,
       },
-      item.seasonalPricings,
+      item.seasonalPricings ?? [],
       start,
       end,
       item.quantity,
+      billedWindow,
     );
 
     return {
+      billedWindow,
       seasonalSegments: result.isSeasonal ? result.segments : undefined,
       subtotal: result.subtotal,
       originalSubtotal: result.originalSubtotal,
@@ -179,6 +234,7 @@ function calculateRegularCartItemPrice(
       originalSubtotal: result.originalSubtotal,
       savings: result.savings,
       discountPercent: null,
+      billedWindow: null,
     };
   }
 
@@ -202,6 +258,7 @@ function calculateRegularCartItemPrice(
       originalSubtotal: result.originalSubtotal,
       savings: result.savings,
       discountPercent: result.discountPercent,
+      billedWindow: null,
     };
   }
 
@@ -214,6 +271,7 @@ function calculateRegularCartItemPrice(
     originalSubtotal: subtotal,
     savings: 0,
     discountPercent: null,
+    billedWindow: null,
   };
 }
 

@@ -1,6 +1,13 @@
-import type { AppliedProductPromotion, PricingBreakdown, ProductTaxSettings } from "@louez/types";
+import type {
+  AppliedProductPromotion,
+  PricingBreakdown,
+  PricingKind,
+  PricingMode,
+  ProductTaxSettings,
+} from "@louez/types";
+import { resolveBilledWindow, type BilledWindowProduct } from "@louez/utils";
 
-import { NOT_RECORDED, pricingBasisOf, recordedPromotion } from "./pricing-facts";
+import { linePricingKind, NOT_RECORDED, pricingBasisOf, recordedPromotion } from "./pricing-facts";
 
 /**
  * The line prices of a reservation the store edits from the dashboard
@@ -62,6 +69,65 @@ export type EditedLineTax =
 
 export const TAX_OF_TODAY: EditedLineTax = { kind: "today" };
 
+const toPricingMode = (value: unknown): PricingMode | null =>
+  value === "hour" || value === "day" || value === "week" ? value : null;
+
+/**
+ * How a line of the edit is billed, as its window reads it
+ * (`resolveBilledWindow`): as its product prices it while the product
+ * exists; once it is gone, by the kind and the mode its breakdown recorded,
+ * with no base period.
+ */
+export function editedLineBilledAs(line: {
+  product:
+    | { pricingKind: PricingKind; pricingMode: string | null; basePeriodMinutes?: number | null }
+    | null
+    | undefined;
+  pricingBreakdown: PricingBreakdown | null | undefined;
+}): BilledWindowProduct {
+  if (line.product) {
+    return {
+      pricingKind: line.product.pricingKind,
+      pricingMode: toPricingMode(line.product.pricingMode),
+      basePeriodMinutes: line.product.basePeriodMinutes ?? null,
+    };
+  }
+  return {
+    pricingKind: linePricingKind({ pricingBreakdown: line.pricingBreakdown }),
+    pricingMode: toPricingMode(line.pricingBreakdown?.pricingMode),
+    basePeriodMinutes: null,
+  };
+}
+
+/**
+ * Whether the window a line is billed over moved in the edit: its dates
+ * moved, or the pickup day went from billed to unbilled, or back, on a line
+ * that bills calendar days over these dates. Turning the pickup day on or
+ * off alone leaves an hourly, half-day or flat-rate line at its stored price,
+ * as it leaves every line of a rental returned on its pickup day.
+ */
+export function editedLineWindowChanged(input: {
+  datesChanged: boolean;
+  pickupDayUnbilledChanged: boolean;
+  start: Date;
+  end: Date;
+  timezone: string | null | undefined;
+  /** How the line is billed (`editedLineBilledAs`). */
+  billedAs: BilledWindowProduct;
+}): boolean {
+  if (input.datesChanged) return true;
+  if (!input.pickupDayUnbilledChanged) return false;
+  return (
+    resolveBilledWindow({
+      start: input.start,
+      end: input.end,
+      timezone: input.timezone,
+      pickupDayUnbilled: true,
+      product: input.billedAs,
+    }) !== null
+  );
+}
+
 export type EditedProductLinePrice =
   /** Its stored price stands: unit price, total and breakdown as they were; its tax as `tax` says. */
   | { kind: "kept"; subtotal: number; unitPrice: number; tax: EditedLineTax }
@@ -73,7 +139,8 @@ export type EditedProductLinePrice =
  * from its product, at the same quantity, over the same window. Whatever the
  * catalogue, its tiers, its seasons, a promotion or the tax settings did
  * since, its unit price, total and breakdown are those stored. Only a line
- * that changed, or every line when the window changed, is priced again.
+ * that changed, or one whose window moved (`editedLineWindowChanged`), is
+ * priced again.
  *
  * `stored` is the line as stored when it was priced from its product before
  * too; null for a new line, or one whose price was typed by hand.

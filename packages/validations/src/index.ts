@@ -20,6 +20,7 @@ export * from "./notifications";
 export * from "./payment-instructions";
 export * from "./onboarding";
 export * from "./phone";
+export * from "./pickup-day-unbilled";
 export * from "./product";
 export * from "./promo-code";
 export * from "./reservation";

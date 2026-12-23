@@ -22,6 +22,7 @@ import { formatCurrency } from "@louez/utils";
 import { useStoreHasPermission } from "@/contexts/store-context";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { partnersMutations, partnersQueries } from "@/lib/queries/partners.queries";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { PartnersReadOnlyNotice } from "./partners-read-only-notice";
 import { usePartnersAnalytics } from "./use-partners-analytics";
@@ -37,6 +38,7 @@ interface ReservationPartnerCardProps {
  * shown for a store without partners.
  */
 export const ReservationPartnerCard = ({ storeId, reservationId }: ReservationPartnerCardProps) => {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.partners.reservation");
   const tStates = useTranslations("dashboard.partners.statement.states");
   const tErrors = useTranslations("errors");
@@ -78,7 +80,7 @@ export const ReservationPartnerCard = ({ storeId, reservationId }: ReservationPa
               <p className="text-muted-foreground text-body-m">
                 {t(`origin.${current.origin}`)} ·{" "}
                 {t("commission", {
-                  amount: formatCurrency(current.commission, currency),
+                  amount: formatCurrency(current.commission, currency, formatLocale),
                   state: tStates(current.state),
                 })}
               </p>

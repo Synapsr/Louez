@@ -272,6 +272,24 @@ const preparedBySchema = z
   .nullable()
   .describe("The team member who marked it prepared; null while it is not marked.");
 
+const pickupDayUnbilledShape = {
+  pickupDayUnbilled: z
+    .boolean()
+    .describe(
+      "Unbilled evening pickup: true when the pickup day is not billed. Decided when the reservation was created (the store's rule, or the store's choice) and kept when the store's rule changes; only the store's edit changes it.",
+    ),
+  billedPeriod: z
+    .object({
+      start: z.date().describe("00:00, store time, on the day after pickup."),
+      end: z.date().describe("00:00, store time, on the day after return."),
+      days: z.number().int().describe("Calendar days billed, the return day included."),
+    })
+    .nullable()
+    .describe(
+      "The days billed when the pickup day is not: from the day after pickup through the return day. Lines priced per day or longer are billed over it; hourly, half-day and flat-rate ones, the stock and every rule keep startDate and endDate. Null when the reservation bills its real dates.",
+    ),
+};
+
 const reservationListItemSchema = z.object({
   id: z.string(),
   number: z.string(),
@@ -279,6 +297,7 @@ const reservationListItemSchema = z.object({
   source: z.string().nullable(),
   startDate: z.date(),
   endDate: z.date(),
+  ...pickupDayUnbilledShape,
   createdAt: z.date(),
   subtotalAmount: moneySchema,
   depositAmount: moneySchema,
@@ -430,6 +449,7 @@ export const reservationSchema = z.object({
   currency: z.string(),
   startDate: z.date(),
   endDate: z.date(),
+  ...pickupDayUnbilledShape,
   createdAt: z.date(),
   updatedAt: z.date(),
   pickedUpAt: z.date().nullable(),
@@ -1132,6 +1152,12 @@ export const updateReservationInput = z
       .describe(
         "The new end, ISO 8601 with its offset. Absent: the end stays as it is. It must come after the start.",
       ),
+    pickupDayUnbilled: z
+      .boolean()
+      .optional()
+      .describe(
+        "Unbilled evening pickup. true: the pickup day is not billed, and lines priced per day or longer are billed per day from the day after pickup through the return day; refused with INVALID_ARGUMENT for a marketplace booking, which always bills it. false: the real dates are billed. Absent: kept as stored, whatever the new dates and the store's rule today.",
+      ),
     notifyCustomer: z
       .boolean()
       .describe(
@@ -1150,10 +1176,16 @@ export const updateReservationInput = z
         "For new dates refused with RESERVATION_TURNOVER_BUFFER_CONFLICT (lines that fit the stock, not the turnover buffer the store keeps between rentals): true moves them all the same, for this change only. Send it only when the user chose to. It never passes a line the stock itself cannot cover (that is allowOverbooking).",
       ),
   })
-  .refine((input) => input.startDate !== undefined || input.endDate !== undefined, {
-    message: "Give startDate, endDate or both.",
-    path: ["startDate"],
-  });
+  .refine(
+    (input) =>
+      input.startDate !== undefined ||
+      input.endDate !== undefined ||
+      input.pickupDayUnbilled !== undefined,
+    {
+      message: "Give startDate, endDate, pickupDayUnbilled, or several.",
+      path: ["startDate"],
+    },
+  );
 
 /** A line short in a stock check, as an answer states it (`CapacityShortfall`). */
 export const capacityShortfallSchema = z.object({
@@ -1591,6 +1623,17 @@ export const reservationErrors = {
       message: `Not changed: ${field} (${at.toISOString()}) must be a whole second: a reservation's dates hold no fraction of a second.`,
       i18nKey: "errors.invalidData",
       details: { reason: "not_whole_seconds", field, at: at.toISOString() },
+    }),
+  /**
+   * The store asked not to bill the pickup day of a marketplace booking
+   * (`isMarketplaceBooking`), which always bills it.
+   */
+  pickupDayBilledOnMarketplace: (id: string) =>
+    apiError("BAD_REQUEST", "INVALID_ARGUMENT", {
+      message:
+        "Not changed: this reservation was booked through the marketplace, which always bills the pickup day, so pickupDayUnbilled cannot be true. Nothing was written. Call again without pickupDayUnbilled.",
+      i18nKey: "errors.pickupDayUnbilledMarketplace",
+      details: { id, path: "pickupDayUnbilled" },
     }),
   /**
    * The change needs a fact it cannot derive again, so it is not made here:

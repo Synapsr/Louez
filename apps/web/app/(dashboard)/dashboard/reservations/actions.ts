@@ -29,6 +29,8 @@ import {
 } from "@louez/api/services";
 import {
   cataloguePriceWithRecordedPromotion,
+  editedLineBilledAs,
+  editedLineWindowChanged,
   priceEditedProductLine,
   priceProductGoneLine,
   storedProductLineOf,
@@ -133,10 +135,15 @@ import {
   type PricingTier,
   type SeasonalPricingConfig,
   type SeasonalPriceResult,
-  calculateDuration,
+  billedPeriodCount,
+  billedWindowMinutes,
   calculateDurationMinutes,
   calculateFixedPrice,
   calculateSeasonalAwarePrice,
+  isMarketplaceBooking,
+  resolveBilledWindow,
+  shouldApplyPickupDayUnbilled,
+  type BilledWindowProduct,
 } from "@louez/utils";
 import { dashboardReservationAssignUnitsInputSchema } from "@louez/validations";
 
@@ -596,6 +603,8 @@ interface CreateReservationData {
   sendConfirmationEmail?: boolean;
   sendAsQuote?: boolean;
   allowOverbooking?: boolean;
+  /** The pickup day is not billed; absent: the store's rule decides. Frozen on the reservation. */
+  pickupDayUnbilled?: boolean;
   /**
    * The total the form showed. Compared under the locks with the total about
    * to be written; a difference refuses the creation as changed meanwhile.
@@ -734,6 +743,18 @@ export async function createManualReservation(data: CreateReservationData) {
     defaultOptional: true,
   });
 
+  // The pickup day is billed or not as the form chose, the store's rule
+  // otherwise; frozen on the reservation, a later change of the rule leaves it.
+  const timezone = store.settings?.timezone;
+  const pickupDayUnbilled =
+    data.pickupDayUnbilled ??
+    shouldApplyPickupDayUnbilled({
+      start: data.startDate,
+      end: data.endDate,
+      timezone,
+      rule: store.settings?.pickupDayUnbilled,
+    });
+
   // Calculate totals
   let subtotalAmount = 0;
   let depositAmount = 0;
@@ -755,7 +776,20 @@ export async function createManualReservation(data: CreateReservationData) {
 
       // Get effective pricing mode for this product
       const effectivePricingMode = toPricingMode(product.pricingMode);
-      const durationMinutes = calculateDurationMinutes(data.startDate, data.endDate);
+      const billedWindow = resolveBilledWindow({
+        start: data.startDate,
+        end: data.endDate,
+        timezone,
+        pickupDayUnbilled,
+        product: {
+          pricingKind: product.pricingKind,
+          pricingMode: effectivePricingMode,
+          basePeriodMinutes: product.basePeriodMinutes,
+        },
+      });
+      const durationMinutes = billedWindow
+        ? billedWindowMinutes(billedWindow)
+        : calculateDurationMinutes(data.startDate, data.endDate);
 
       // Convert pricing tiers to the expected format
       const tiers: PricingTier[] = (product.pricingTiers || []).map((tier) => ({
@@ -781,13 +815,14 @@ export async function createManualReservation(data: CreateReservationData) {
 
       const seasonalResult = calculateSeasonalAwarePrice(
         {
-          timezone: store.settings?.timezone,
+          timezone,
           basePrice: parseFloat(product.price),
           basePeriodMinutes: product.basePeriodMinutes ?? null,
           deposit: parseFloat(product.deposit || "0"),
           pricingKind: product.pricingKind,
           pricingMode: effectivePricingMode,
           enforceStrictTiers: product.enforceStrictTiers ?? false,
+          durationRounding: store.settings?.durationRounding,
           tiers,
           rates,
         },
@@ -795,6 +830,7 @@ export async function createManualReservation(data: CreateReservationData) {
         data.startDate,
         data.endDate,
         item.quantity,
+        billedWindow,
       );
 
       // Build a compatible result for existing code paths
@@ -829,8 +865,11 @@ export async function createManualReservation(data: CreateReservationData) {
           quantity: item.quantity,
           pricingKind: product.pricingKind,
           pricingMode: effectivePricingMode,
+          basePeriodMinutes: product.basePeriodMinutes,
           startDate: data.startDate,
           endDate: data.endDate,
+          timezone,
+          pickupDayUnbilled,
         });
 
         // Update pricing breakdown to reflect the override
@@ -863,10 +902,14 @@ export async function createManualReservation(data: CreateReservationData) {
   // counts once whatever the length, as a fixed product does.
   const customItemDetails = (data.customItems || []).map((item) => {
     const pricingKind = toPricingKind(item.pricingKind);
-    const duration =
-      pricingKind === "fixed"
-        ? 1
-        : calculateDuration(data.startDate, data.endDate, item.pricingMode);
+    const duration = billedPeriodCount({
+      start: data.startDate,
+      end: data.endDate,
+      timezone,
+      pickupDayUnbilled,
+      pricingKind,
+      pricingMode: item.pricingMode,
+    });
     const totalPrice = item.unitPrice * duration * item.quantity;
     const totalDeposit = item.deposit * item.quantity;
 
@@ -1129,6 +1172,7 @@ export async function createManualReservation(data: CreateReservationData) {
         storeId: store.id,
         productIds: lines.map(({ detail }) => detail.product.id),
         timezone: availabilityRules?.settings?.timezone,
+        durationRounding: availabilityRules?.settings?.durationRounding,
         includeInactive: true,
       });
       const pricedAt = new Date();
@@ -1163,6 +1207,7 @@ export async function createManualReservation(data: CreateReservationData) {
               quantity: detail.quantity,
               startDate: data.startDate.toISOString(),
               endDate: data.endDate.toISOString(),
+              pickupDayUnbilled,
             },
             pricedAt,
           ),
@@ -1314,6 +1359,7 @@ export async function createManualReservation(data: CreateReservationData) {
         currency,
         startDate: data.startDate,
         endDate: data.endDate,
+        pickupDayUnbilled,
         subtotalAmount: totals.subtotal.toFixed(2),
         depositAmount: depositAmount.toFixed(2),
         totalAmount: totals.total.toFixed(2),
@@ -1719,6 +1765,8 @@ interface UpdateDeliveryLeg {
 interface UpdateReservationData {
   startDate?: Date;
   endDate?: Date;
+  /** The pickup day is not billed; absent: the reservation keeps its own. */
+  pickupDayUnbilled?: boolean;
   notifyCustomerByEmail?: boolean;
   tulipInsuranceOptIn?: boolean;
   overrideTurnoverBuffer?: boolean;
@@ -2396,6 +2444,69 @@ export async function updateReservation(
   const dateChanged =
     newStartDate.getTime() !== reservation.startDate.getTime() ||
     newEndDate.getTime() !== reservation.endDate.getTime();
+  // The pickup day billed or not: the store's choice in this edit, the
+  // reservation's own otherwise. A change of the store's rule never reaches it.
+  const pickupDayUnbilled = data.pickupDayUnbilled ?? reservation.pickupDayUnbilled;
+  const pickupDayUnbilledChanged = pickupDayUnbilled !== reservation.pickupDayUnbilled;
+  // A marketplace booking bills its pickup day, whatever the store asks.
+  if (pickupDayUnbilledChanged && pickupDayUnbilled && isMarketplaceBooking(reservation)) {
+    return { error: "errors.pickupDayUnbilledMarketplace" };
+  }
+  // What a line is priced over moved: its window, or the days it bills.
+  const billingWindowChanged = dateChanged || pickupDayUnbilledChanged;
+  const timezone = store.settings?.timezone;
+  // The pickup day turned on or off alone moves only the lines billed by
+  // calendar days (`editedLineWindowChanged`): how each line's product is
+  // priced says which.
+  const lineProductIds = [
+    ...new Set(reservation.items.flatMap((item) => (item.productId ? [item.productId] : []))),
+  ];
+  const lineProductById = new Map(
+    (pickupDayUnbilledChanged && !dateChanged && lineProductIds.length > 0
+      ? await db.query.products.findMany({
+          where: and(eq(products.storeId, store.id), inArray(products.id, lineProductIds)),
+          columns: { id: true, pricingKind: true, pricingMode: true, basePeriodMinutes: true },
+        })
+      : []
+    ).map((product) => [product.id, product]),
+  );
+  const lineWindowChanged = (line: {
+    productId: string | null;
+    pricingBreakdown: PricingBreakdown | null;
+  }) =>
+    editedLineWindowChanged({
+      datesChanged: dateChanged,
+      pickupDayUnbilledChanged,
+      start: newStartDate,
+      end: newEndDate,
+      timezone,
+      billedAs: editedLineBilledAs({
+        product: line.productId ? lineProductById.get(line.productId) : null,
+        pricingBreakdown: line.pricingBreakdown,
+      }),
+    });
+  const billedWindowOf = (product: BilledWindowProduct) =>
+    resolveBilledWindow({
+      start: newStartDate,
+      end: newEndDate,
+      timezone,
+      pickupDayUnbilled,
+      product,
+    });
+  const billedPeriods = (
+    pricingKind: PricingKind,
+    pricingMode: PricingMode,
+    basePeriodMinutes?: number | null,
+  ) =>
+    billedPeriodCount({
+      start: newStartDate,
+      end: newEndDate,
+      timezone,
+      pickupDayUnbilled,
+      pricingKind,
+      pricingMode,
+      basePeriodMinutes,
+    });
   // A typed price's total is rounded once, by `roundToMinorUnit`, as the edit
   // form rounds it: the form previews what is written. A line kept, priced
   // from the catalogue or following a deleted product keeps the amount it is
@@ -2487,7 +2598,7 @@ export async function updateReservation(
       let pricingBreakdown: PricingBreakdown | null = null;
       let finalUnitPrice = item.unitPrice;
       let itemPricingMode: PricingMode = toPricingMode(item.pricingMode);
-      let duration = calculateDuration(newStartDate, newEndDate, itemPricingMode);
+      let duration = billedPeriods("duration", itemPricingMode);
       let totalPrice = item.unitPrice * duration * item.quantity;
       let manualPricingKind: PricingKind = "duration";
       let pricedFromProductId: string | null = null;
@@ -2500,10 +2611,14 @@ export async function updateReservation(
         existingProductLine && existingProductLine.productId === item.productId
           ? storedProductLineOf(existingProductLine)
           : null;
+      const lineMoved = lineWindowChanged({
+        productId: item.productId ?? null,
+        pricingBreakdown: existingProductLine?.pricingBreakdown ?? null,
+      });
       const productLinePrice = priceEditedProductLine({
         stored: storedProductLine,
         quantity: item.quantity,
-        windowChanged: dateChanged,
+        windowChanged: lineMoved,
       });
       let lineTax: EditedLineTax = TAX_OF_TODAY;
       let promotionPercentage: number | null = null;
@@ -2512,7 +2627,7 @@ export async function updateReservation(
       if (item.isManualPrice && item.productId) {
         const manualPriceProduct = await db.query.products.findFirst({
           where: and(eq(products.id, item.productId), eq(products.storeId, store.id)),
-          columns: { pricingKind: true },
+          columns: { pricingKind: true, basePeriodMinutes: true },
         });
         // The product may have been deleted since the reservation was created:
         // the line's breakdown recorded its kind, so a price typed on a
@@ -2521,7 +2636,11 @@ export async function updateReservation(
           product: manualPriceProduct,
           pricingBreakdown: item.id ? existingItemsById.get(item.id)?.pricingBreakdown : null,
         });
-        duration = manualPricingKind === "fixed" ? 1 : duration;
+        duration = billedPeriods(
+          manualPricingKind,
+          itemPricingMode,
+          manualPriceProduct?.basePeriodMinutes,
+        );
         totalPrice = item.unitPrice * duration * item.quantity;
       } else if (!item.productId) {
         // A custom line is one amount or a price per period, as typed; an
@@ -2554,13 +2673,13 @@ export async function updateReservation(
               storeId: store.id,
               productIds: [product.id],
               timezone: store.settings?.timezone,
+              durationRounding: store.settings?.durationRounding,
               includeInactive: true,
             })
           ).get(product.id);
           if (!catalogue) return { error: "errors.productNotFound" };
           pricedFromProductId = product.id;
           itemPricingMode = catalogue.pricingMode;
-          duration = calculateDuration(newStartDate, newEndDate, itemPricingMode);
           const priced = priceCartLine(
             catalogue,
             {
@@ -2568,9 +2687,11 @@ export async function updateReservation(
               quantity: item.quantity,
               startDate: newStartDate.toISOString(),
               endDate: newEndDate.toISOString(),
+              pickupDayUnbilled,
             },
             editedAt,
           );
+          duration = priced.duration;
           addedLine = { catalogue, priced };
           // Its breakdown, with its tax figures, is written under the locks.
           pricingBreakdown = null;
@@ -2582,8 +2703,15 @@ export async function updateReservation(
           pricedFromProductId = product.id;
           const effectivePricingMode = toPricingMode(product.pricingMode);
           itemPricingMode = effectivePricingMode;
-          duration = calculateDuration(newStartDate, newEndDate, itemPricingMode);
-          const durationMinutes = calculateDurationMinutes(newStartDate, newEndDate);
+          const billedWindow = billedWindowOf({
+            pricingKind: product.pricingKind,
+            pricingMode: itemPricingMode,
+            basePeriodMinutes: product.basePeriodMinutes,
+          });
+          duration = billedPeriods(product.pricingKind, itemPricingMode, product.basePeriodMinutes);
+          const durationMinutes = billedWindow
+            ? billedWindowMinutes(billedWindow)
+            : calculateDurationMinutes(newStartDate, newEndDate);
           const tiers: PricingTier[] = (product.pricingTiers || []).map((tier) => ({
             id: tier.id,
             minDuration: tier.minDuration ?? 1,
@@ -2609,13 +2737,14 @@ export async function updateReservation(
 
           const seasonalResultForItem = calculateSeasonalAwarePrice(
             {
-              timezone: store.settings?.timezone,
+              timezone,
               basePrice: parseFloat(product.price),
               basePeriodMinutes: product.basePeriodMinutes ?? null,
               deposit: parseFloat(product.deposit || "0"),
               pricingKind: product.pricingKind,
               pricingMode: itemPricingMode,
               enforceStrictTiers: product.enforceStrictTiers ?? false,
+              durationRounding: store.settings?.durationRounding,
               tiers,
               rates,
             },
@@ -2623,6 +2752,7 @@ export async function updateReservation(
             newStartDate,
             newEndDate,
             item.quantity,
+            billedWindow,
           );
 
           const priceResult = {
@@ -2657,7 +2787,7 @@ export async function updateReservation(
           const gone = priceProductGoneLine({
             stored: storedProductLine,
             quantity: item.quantity,
-            windowChanged: dateChanged,
+            windowChanged: lineMoved,
           });
           if (gone.kind === "refused") return { error: "errors.editProductGonePriceUnknown" };
           finalUnitPrice = gone.unitPrice;
@@ -2783,10 +2913,11 @@ export async function updateReservation(
       let pricedFromProductId: string | null = null;
       // A line priced from its product keeps its price when the window did not move (slice 11).
       const storedProductLine = !isManualPrice && item.productId ? storedProductLineOf(item) : null;
+      const lineMoved = lineWindowChanged(item);
       const productLinePrice = priceEditedProductLine({
         stored: storedProductLine,
         quantity: item.quantity,
-        windowChanged: dateChanged,
+        windowChanged: lineMoved,
       });
       let lineTax: EditedLineTax = TAX_OF_TODAY;
       let promotionPercentage: number | null = null;
@@ -2805,7 +2936,14 @@ export async function updateReservation(
         if (product) {
           pricedFromProductId = product.id;
           const effectivePricingMode = toPricingMode(product.pricingMode);
-          const itemDurationMinutes = calculateDurationMinutes(newStartDate, newEndDate);
+          const billedWindow = billedWindowOf({
+            pricingKind: product.pricingKind,
+            pricingMode: effectivePricingMode,
+            basePeriodMinutes: product.basePeriodMinutes,
+          });
+          const itemDurationMinutes = billedWindow
+            ? billedWindowMinutes(billedWindow)
+            : calculateDurationMinutes(newStartDate, newEndDate);
           const tiers: PricingTier[] = (product.pricingTiers || []).map((tier) => ({
             id: tier.id,
             minDuration: tier.minDuration ?? 1,
@@ -2831,13 +2969,14 @@ export async function updateReservation(
 
           const seasonalResultForDate = calculateSeasonalAwarePrice(
             {
-              timezone: store.settings?.timezone,
+              timezone,
               basePrice: parseFloat(product.price),
               basePeriodMinutes: product.basePeriodMinutes ?? null,
               deposit: parseFloat(product.deposit || "0"),
               pricingKind: product.pricingKind,
               pricingMode: effectivePricingMode,
               enforceStrictTiers: product.enforceStrictTiers ?? false,
+              durationRounding: store.settings?.durationRounding,
               tiers,
               rates,
             },
@@ -2845,6 +2984,7 @@ export async function updateReservation(
             newStartDate,
             newEndDate,
             item.quantity,
+            billedWindow,
           );
 
           // The promotion the line recorded, applied as recorded (slice 11).
@@ -2889,7 +3029,7 @@ export async function updateReservation(
           const gone = priceProductGoneLine({
             stored: storedProductLine,
             quantity: item.quantity,
-            windowChanged: dateChanged,
+            windowChanged: lineMoved,
           });
           if (gone.kind === "refused") return { error: "errors.editProductGonePriceUnknown" };
           finalUnitPrice = gone.unitPrice;
@@ -2915,17 +3055,20 @@ export async function updateReservation(
         // Manual overrides on fixed products stay independent of rental dates.
         const fallbackPricingMode = toPricingMode(pricingBreakdown?.pricingMode);
         let manualPricingKind = toPricingKind(pricingBreakdown?.pricingKind);
+        let basePeriodMinutes: number | null = null;
         if (item.productId) {
           const manualPriceProduct = await db.query.products.findFirst({
             where: and(eq(products.id, item.productId), eq(products.storeId, store.id)),
-            columns: { pricingKind: true },
+            columns: { pricingKind: true, basePeriodMinutes: true },
           });
           manualPricingKind = manualPriceProduct?.pricingKind ?? manualPricingKind;
+          basePeriodMinutes = manualPriceProduct?.basePeriodMinutes ?? null;
         }
-        const itemDuration =
-          manualPricingKind === "fixed"
-            ? 1
-            : calculateDuration(newStartDate, newEndDate, fallbackPricingMode);
+        const itemDuration = billedPeriods(
+          manualPricingKind,
+          fallbackPricingMode,
+          basePeriodMinutes,
+        );
         totalPrice = roundToMinorUnit(finalUnitPrice * itemDuration * item.quantity, lineCurrency);
         const nextPricingBreakdown = pricingBreakdown
           ? {
@@ -3246,7 +3389,7 @@ export async function updateReservation(
         normalizeLegValue(deliveryUpdateFields[field]) !== normalizeLegValue(reservation[field]),
     );
   const pricingChanged =
-    dateChanged ||
+    billingWindowChanged ||
     linesChanged ||
     deliveryChanged ||
     // An old row may hold no opt-in at all: none asked.
@@ -3296,6 +3439,7 @@ export async function updateReservation(
             status: reservations.status,
             startDate: reservations.startDate,
             endDate: reservations.endDate,
+            pickupDayUnbilled: reservations.pickupDayUnbilled,
             subtotalAmount: reservations.subtotalAmount,
             depositAmount: reservations.depositAmount,
             totalAmount: reservations.totalAmount,
@@ -3467,6 +3611,7 @@ export async function updateReservation(
           const pricing = await priceReservationEdit(tx, {
             storeId: store.id,
             window: { start: newStartDate, end: newEndDate },
+            pickupDayUnbilled,
             lines: editedLines.map((line) => ({
               ...line,
               taxExempt: taxExemptById.get(line.id) ?? null,
@@ -4028,6 +4173,7 @@ export async function updateReservation(
           .set({
             startDate: newStartDate,
             endDate: newEndDate,
+            pickupDayUnbilled,
             // An edit that does not reprice writes no monetary column: each key
             // is undefined then, which Drizzle leaves out. A repriced edit
             // writes null where the engine clears a column.
@@ -4074,12 +4220,14 @@ export async function updateReservation(
             previous: {
               startDate: previousState.startDate,
               endDate: previousState.endDate,
+              pickupDayUnbilled: reservation.pickupDayUnbilled,
               subtotalAmount: previousState.subtotalAmount,
               depositAmount: previousState.depositAmount,
             },
             updated: {
               startDate: newStartDate,
               endDate: newEndDate,
+              pickupDayUnbilled,
               subtotalAmount:
                 priced.kind === "priced" ? priced.totals.subtotal : previousState.subtotalAmount,
               depositAmount:

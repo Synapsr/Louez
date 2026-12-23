@@ -361,7 +361,9 @@ test("a leg past the maximum distance, accepted, costs the rates over its real d
   assert.equal(step.delivery.current?.totalFee, 18);
   assert.equal(step.delivery.current?.beyondRangeFee, 18, "the whole fee goes with the creation");
   assert.ok(
-    step.container.textContent?.includes(`Your rates: ${formatCurrency(18, "EUR")} for 12.0 km`),
+    step.container.textContent?.includes(
+      `Your rates: ${formatCurrency(18, "EUR", "en-US")} for 12.0 km`,
+    ),
   );
 
   pointerClick(buttonNamed(copy.beyondRange.offer));
@@ -388,6 +390,6 @@ test("below the order minimum, the delivery card says so before it is chosen", a
   await settle();
 
   const text = () => step.container.textContent ?? "";
-  assert.ok(text().includes(`Min. ${formatCurrency(500, "EUR")}`), text());
+  assert.ok(text().includes(`Min. ${formatCurrency(500, "EUR", "en-US")}`), text());
   assert.ok(!text().includes("normally available from"), "no warning before a delivery is chosen");
 });

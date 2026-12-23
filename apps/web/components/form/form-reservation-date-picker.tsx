@@ -5,6 +5,7 @@ import { isValid, parse } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import { CalendarIcon, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useFittingVariant } from "@/hooks/use-fitting-variant";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import {
   de,
@@ -57,6 +58,13 @@ import { cn } from "@louez/utils";
 import { buildStoreDate } from "@louez/utils";
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { getFieldError, useFieldContext } from "@/hooks/form/form-context";
+
+/**
+ * The time of a date as the time slots and `buildStoreDate` read it: 24-hour
+ * "HH:mm" whatever the language. The `TIME_ONLY` preset is for reading; in
+ * English it says "9:00 AM", which `buildStoreDate` turns into an Invalid Date.
+ */
+const STORE_TIME_PATTERN = "HH:mm";
 
 type DateSuggestion = {
   label: string;
@@ -123,6 +131,13 @@ export type ReservationDatePickerControlProps = {
    * 10 ahead) does not fit: a birth date goes back decades.
    */
   calendarBounds?: { startMonth: Date; endMonth: Date };
+  /**
+   * While the field is not being edited, read the date with its day of the
+   * week, in full when the field is wide enough and abbreviated when not. The
+   * text typed and parsed on focus stays the same. For a reservation's period,
+   * where the day says when the shop is open.
+   */
+  showWeekday?: boolean;
 };
 
 function generateTimeOptions(step = 30, minTime = "00:00", maxTime = "23:59") {
@@ -320,7 +335,7 @@ function parseManualDate(
   const explicitDate = parseExplicitDate(normalized, referenceDate ?? new Date());
   if (explicitDate) {
     const time = hasTimeIntent(normalized)
-      ? formatStoreDate(explicitDate, timezone, "TIME_ONLY", locale)
+      ? formatStoreDate(explicitDate, timezone, STORE_TIME_PATTERN, locale)
       : fallbackTime;
     return buildStoreDate(explicitDate, time, timezone);
   }
@@ -357,14 +372,19 @@ export function ReservationDatePickerControl({
   referenceDate,
   showTime = true,
   calendarBounds,
+  showWeekday = false,
 }: ReservationDatePickerControlProps) {
   const t = useTranslations("common.dateTimePicker");
+  // The language parses what is typed; the regional locale formats what is read.
   const locale = useLocale();
-  const { dateFns: dateLocale } = useFormatLocale();
+  const { dateFns: dateLocale, intl: formatLocale } = useFormatLocale();
   const isMobile = useIsMobile();
   const resolvedTimezone = timezone?.trim() || undefined;
   const [inputValue, setInputValue] = React.useState("");
   const [isFocused, setIsFocused] = React.useState(false);
+  // Typed into since focus or the last commit: only then is the text the
+  // member's, to parse; otherwise it follows `value`, even while focused.
+  const [isEditing, setIsEditing] = React.useState(false);
   const [internalOpen, setInternalOpen] = React.useState(false);
   const isControlled = controlledOpen !== undefined;
   const isOpen = isControlled ? controlledOpen : internalOpen;
@@ -397,7 +417,7 @@ export function ReservationDatePickerControl({
   );
 
   const currentTime = value
-    ? formatStoreDate(value, resolvedTimezone, "TIME_ONLY", locale)
+    ? formatStoreDate(value, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : timeOptions[0]?.value || "00:00";
 
   const findClosestTimeSlot = React.useCallback(
@@ -426,7 +446,7 @@ export function ReservationDatePickerControl({
     : timeOptions[0]?.value || "00:00";
   const fallbackTime = value ? currentTime : baseFallbackTime;
   const otherFallbackTime = range?.otherValue
-    ? formatStoreDate(range.otherValue, resolvedTimezone, "TIME_ONLY", locale)
+    ? formatStoreDate(range.otherValue, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : baseFallbackTime;
 
   const suggestions = React.useMemo<DateSuggestion[]>(() => {
@@ -478,16 +498,34 @@ export function ReservationDatePickerControl({
   const formattedValue = React.useCallback(
     (date: Date) => {
       const format = showTime ? "PPPp" : "PPP";
-      return formatStoreDate(date, resolvedTimezone, format, locale);
+      return formatStoreDate(date, resolvedTimezone, format, formatLocale);
     },
-    [locale, resolvedTimezone, showTime],
+    [formatLocale, resolvedTimezone, showTime],
   );
 
+  // The date with its day, the full reading first: what the field reads when not edited.
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const weekdayVariants = React.useMemo(
+    () =>
+      showWeekday && value
+        ? (showTime
+            ? (["FULL_DATETIME", "SHORT_DATETIME_WITH_YEAR"] as const)
+            : (["FULL_DATE", "WEEKDAY_DATE_WITH_YEAR"] as const)
+          ).map((preset) => formatStoreDate(value, resolvedTimezone, preset, formatLocale))
+        : [],
+    [formatLocale, resolvedTimezone, showTime, showWeekday, value],
+  );
+  const weekdayVariant = useFittingVariant(inputRef, weekdayVariants);
+  const fullWeekdayValue = weekdayVariants[0];
+  // Only a display: `inputValue` keeps the editable text, which focus brings back.
+  const displayedValue =
+    !isFocused && weekdayVariants.length > 0 ? weekdayVariants[weekdayVariant] : inputValue;
+
   React.useEffect(() => {
-    if (isFocused) return;
+    if (isFocused && isEditing) return;
 
     setInputValue(value ? formattedValue(value) : "");
-  }, [formattedValue, isFocused, value]);
+  }, [formattedValue, isEditing, isFocused, value]);
 
   const handleDateSelect = (selectedDate: Date | undefined) => {
     if (!selectedDate) {
@@ -532,10 +570,10 @@ export function ReservationDatePickerControl({
   const rangeStartDate = range ? (range.role === "start" ? value : range.otherValue) : undefined;
   const rangeEndDate = range ? (range.role === "end" ? value : range.otherValue) : undefined;
   const rangeStartTime = rangeStartDate
-    ? formatStoreDate(rangeStartDate, resolvedTimezone, "TIME_ONLY", locale)
+    ? formatStoreDate(rangeStartDate, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : timeOptions[0]?.value || "00:00";
   const rangeEndTime = rangeEndDate
-    ? formatStoreDate(rangeEndDate, resolvedTimezone, "TIME_ONLY", locale)
+    ? formatStoreDate(rangeEndDate, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : timeOptions[0]?.value || "00:00";
 
   const handleRangeTimeChange = (endpoint: "start" | "end", time: string | null) => {
@@ -564,6 +602,14 @@ export function ReservationDatePickerControl({
   };
 
   const commitInput = () => {
+    // Nothing typed, or the text given back as it was: nothing to parse. A
+    // round trip through the parser would drop the seconds and read the text
+    // in the browser's zone, not the store's, and the untouched field would
+    // count as an edit; a text left from before `value` changed would undo it.
+    setIsEditing(false);
+    const untouched = value ? inputValue === formattedValue(value) : !inputValue.trim();
+    if (!isEditing || untouched) return;
+
     if (!inputValue.trim()) {
       onChange(undefined);
       return;
@@ -593,7 +639,8 @@ export function ReservationDatePickerControl({
     const nextDate = parsed ?? suggestion.date;
     onChange(nextDate);
     setInputValue(formattedValue(nextDate));
-    setIsFocused(false);
+    // The input keeps the focus (the pick does not take it): it shows the new text.
+    setIsEditing(false);
   };
 
   // Day cells are square by default, so a full-width grid grows as tall as it
@@ -745,18 +792,26 @@ export function ReservationDatePickerControl({
         <FieldControl
           render={
             <Input
-              value={inputValue}
-              onChange={(event) => setInputValue(event.target.value)}
+              ref={inputRef}
+              value={displayedValue}
+              title={fullWeekdayValue}
+              onChange={(event) => {
+                setInputValue(event.target.value);
+                setIsEditing(true);
+              }}
               onBlur={() => {
                 setIsFocused(false);
                 commitInput();
               }}
-              onFocus={() => setIsFocused(true)}
+              onFocus={() => {
+                setIsFocused(true);
+                setIsEditing(false);
+              }}
               onKeyDown={(event) => {
+                // Enter commits and the field stays focused, on the editable text.
                 if (event.key === "Enter") {
                   event.preventDefault();
                   commitInput();
-                  setIsFocused(false);
                 }
               }}
               placeholder={placeholder ?? t("naturalPlaceholder")}
@@ -769,7 +824,7 @@ export function ReservationDatePickerControl({
             />
           }
         />
-        {isFocused && suggestions.length > 0 && (
+        {isFocused && isEditing && suggestions.length > 0 && (
           <div
             className={cn(
               "absolute left-0 right-0 top-[calc(100%+0.375rem)] z-30",
@@ -792,7 +847,7 @@ export function ReservationDatePickerControl({
               >
                 <span className="truncate">{suggestion.label}</span>
                 <span className="text-muted-foreground shrink-0 text-body-s">
-                  {formatStoreDate(suggestion.date, resolvedTimezone, "P HH:mm", locale)}
+                  {formatStoreDate(suggestion.date, resolvedTimezone, "P HH:mm", formatLocale)}
                 </span>
               </button>
             ))}

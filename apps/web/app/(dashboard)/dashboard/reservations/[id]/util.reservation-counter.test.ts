@@ -14,6 +14,7 @@ const format: CounterFormat = {
   t: (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key),
   money: (amount) => `€${amount.toFixed(2)}`,
   dateTime: (date) => date.toISOString().slice(0, 16),
+  fullDateTime: (date) => date.toISOString(),
   dateShort: (date) => date.toISOString().slice(0, 10),
   time: (date) => date.toISOString().slice(11, 16),
   day: (date) => date.toISOString().slice(0, 10),

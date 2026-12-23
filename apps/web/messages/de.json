@@ -92,7 +92,7 @@
     "weekUnit": "{count, plural, one {Woche} other {Wochen}}",
     "monthUnit": "{count, plural, one {Monat} other {Monate}}",
     "yearUnit": "{count, plural, one {Jahr} other {Jahre}}",
-    "minuteUnit": "{count, plural, one {minute} other {minutes}}",
+    "minuteUnit": "{count, plural, one {Minute} other {Minuten}}",
     "phoneInput": {
       "selectCountry": "Land auswählen",
       "searchCountry": "Land suchen...",
@@ -3142,6 +3142,7 @@
       "periodEnd": "Ende",
       "duration": "Dauer",
       "subtotalRental": "Miet-Zwischensumme",
+      "pickupDayUnbilledBilled": "Abholtag nicht berechnet · berechnet von {start} bis {end} ({days, plural, one {# Tag} other {# Tage}})",
       "subtotalExclTax": "Zwischensumme netto",
       "taxLine": "MwSt ({rate}%)",
       "taxLineNoRate": "MwSt",
@@ -3278,6 +3279,10 @@
         "ignoreEmailFailure": "Ignorieren",
         "lockPrice": "Preis sperren",
         "unlockPrice": "Zurück zum automatischen Preis (ersetzt den eingegebenen Preis)",
+        "tierDiscount": "-{percent} %",
+        "tierDiscountFrom": "-{percent} % ({count}+ {unit})",
+        "manualPriceHint": "Der Stückpreis ist fixiert; der Zeilenbetrag ändert sich weiterhin mit Menge und Mietdauer.",
+        "manualPriceHintFixed": "Der Pauschalpreis ist fixiert; der Zeilenbetrag ändert sich weiterhin mit der Menge, nicht mit der Mietdauer.",
         "adjustmentNegative": "Eine Rückerstattung von {amount} kann gewährt werden.",
         "warningDialogTitle": "Ausnahmeänderung bestätigen",
         "warningDialogDescription": "Diese Aktualisierung entspricht nicht den üblichen Reservierungsregeln. Überprüfen Sie die Warnungen vor dem Speichern.",
@@ -3416,6 +3421,7 @@
         "durationDays": "{count, plural, one {# Tag} other {# Tage}}",
         "durationHours": "{count, plural, one {# Stunde} other {# Stunden}}",
         "durationWeeks": "{count, plural, one {# Woche} other {# Wochen}}",
+        "durationMinutes": "{count, plural, one {# Minute} other {# Minuten}}",
         "reservationCreated": "Reservierung erstellt",
         "selectDatesError": "Bitte wählen Sie Daten aus",
         "addProductError": "Bitte fügen Sie mindestens ein Produkt hinzu",
@@ -3606,6 +3612,12 @@
           "two_days": "2 Tage",
           "one_week": "1 Woche"
         },
+        "pickupDayUnbilled": "Abholtag nicht berechnen",
+        "pickupDayUnbilledBilled": "Berechnet von {start} bis {end} · {days, plural, one {# Tag} other {# Tage}}",
+        "pickupDayUnbilledActive": "Abholtag nicht berechnet",
+        "pickupDayUnbilledRemove": "Abholtag berechnen",
+        "pickupDayUnbilledRuleWouldNotBill": "Mit diesen Uhrzeiten würde die Regel Ihres Shops den Abholtag nicht berechnen",
+        "pickupDayUnbilledRuleWouldBill": "Mit diesen Uhrzeiten würde die Regel Ihres Shops den Abholtag berechnen",
         "summaryEmpty": "Fügen Sie Produkte hinzu, um die Beträge zu sehen.",
         "lineDiscountTooltip": "Preis und Rabatt",
         "beyondRange": {
@@ -5383,7 +5395,11 @@
         "durationRoundingExact": "Exakt (anteilig)",
         "durationRoundingExactDescription": "Gemischte Zeiträume (z. B. 1 Tag 8 Std.) werden exakt anteilig berechnet.",
         "durationRoundingCeilDay": "Auf volle Tage aufrunden",
-        "durationRoundingCeilDayDescription": "Gemischte Zeiträume über einem Tag (z. B. 1 Tag 8 Std.) werden auf den nächsten vollen Tag aufgerundet."
+        "durationRoundingCeilDayDescription": "Gemischte Zeiträume über einem Tag (z. B. 1 Tag 8 Std.) werden auf den nächsten vollen Tag aufgerundet.",
+        "pickupDayUnbilled": "Abendabholung nicht berechnet",
+        "pickupDayUnbilledCutoff": "Abholung ab",
+        "pickupDayUnbilledDescription": "Eine Abholung ab dieser Uhrzeit wird an diesem Tag nicht berechnet: Die Miete wird pro Tag berechnet, vom Tag nach der Abholung bis einschließlich zum Rückgabetag. Die Ausrüstung bleibt ab der Abholung reserviert. Stunden- und Pauschalprodukte sind nicht betroffen.",
+        "pickupDayUnbilledExample": "Beispiel: Abholung Freitag um {time}, Rückgabe Sonntag um 18:00 → berechnet werden Samstag und Sonntag, 2 Tage."
       },
       "emailSettings": {
         "title": "E-Mails",
@@ -9738,6 +9754,7 @@
         "packagesApplied": "{count} × Pauschale für {period}",
         "rateApplied": "Angewendeter Tarif: {period}",
         "proratedPrice": "Anteilig berechneter Preis",
+        "pickupDayUnbilled": "Abholung ab {time}: Abholtag wird nicht berechnet.",
         "depositNotCharged": "Kartenreservierung, keine Belastung",
         "includedWithRental": "In dieser Miete enthalten"
       },
@@ -9797,6 +9814,7 @@
       "durationHours": "Stunden",
       "durationWeek": "Woche",
       "durationWeeks": "Wochen",
+      "billedDaysPickupDayUnbilled": "{days, plural, one {# Tag berechnet} other {# Tage berechnet}} · Abendabholung nicht berechnet",
       "back": "Zurück",
       "orCustomDates": "oder Daten wählen",
       "customDates": "Meine Daten wählen",
@@ -11478,7 +11496,8 @@
       "end": "Ende",
       "at": "um",
       "delivery": "Lieferung",
-      "pickup": "Abholung im Geschäft"
+      "pickup": "Abholung im Geschäft",
+      "pickupDayUnbilled": "Abholtag nicht berechnet · berechnet von {start} bis {end} ({days, plural, one {# Tag} other {# Tage}})"
     },
     "table": {
       "designation": "Bezeichnung",
@@ -11681,6 +11700,7 @@
     "reservationChangedMeanwhile": "Die Reservierung wurde in der Zwischenzeit geändert. Laden Sie die Seite neu und versuchen Sie es erneut.",
     "editTaxAdded": "Der Gesamtbetrag enthält jetzt die Steuer: vorher {previousTotal}, jetzt {newTotal}.",
     "editProductGonePriceUnknown": "Das Produkt einer Position wurde gelöscht, daher kann ihr Preis für andere Daten nicht berechnet werden. Geben Sie ihren Preis manuell ein und ändern Sie dann die Daten.",
+    "pickupDayUnbilledMarketplace": "Diese Reservierung wurde über den Marktplatz gebucht, der den Abholtag immer berechnet.",
     "endDateBeforeStart": "Das Enddatum muss nach dem Startdatum liegen",
     "negativeAmountOnlyForAdjustment": "Negative Beträge sind nur für Anpassungen zulässig",
     "productRequired": "Produkt erforderlich",
@@ -11851,6 +11871,10 @@
     "standaloneSingleStore": "Diese Instanz hostet nur einen einzigen Shop",
     "emailLoginUnavailable": "Die Anmeldung per E-Mail ist derzeit nicht verfügbar",
     "stripeNotConfigured": "Online-Zahlungen sind nicht verfügbar: Kein Anbieter ist verbunden. Reservierungen laufen im Anfragemodus.",
+    "googlePlacesNotConfigured": "Die Suche nach Google-Einträgen ist auf dieser Instanz nicht verfügbar: Auf dem Server ist kein Google-Places-API-Schlüssel (GOOGLE_PLACES_API_KEY) hinterlegt. Bitten Sie den Administrator der Instanz, einen hinzuzufügen.",
+    "googlePlacesDenied": "Google hat den Places-API-Schlüssel dieser Instanz abgelehnt. Der Schlüssel ist möglicherweise ungültig, oder die Places API bzw. die Abrechnung ist im zugehörigen Google-Cloud-Projekt nicht aktiviert. Bitten Sie den Administrator der Instanz, ihn zu prüfen.",
+    "googlePlacesQuotaExceeded": "Kontingent- oder Abrechnungslimit von Google Places erreicht. Prüfen Sie die Abrechnungseinstellungen in Google Cloud oder versuchen Sie es später noch einmal.",
+    "googlePlacesUnavailable": "Google Places hat nicht geantwortet. Versuchen Sie es gleich noch einmal.",
     "emailSendFailed": "Die E-Mail konnte nicht gesendet werden.",
     "marketplaceChannelNotFound": "Marketplace-Kanal nicht gefunden",
     "marketplaceSearchIndexingDisabled": "Ihr Shop ist in Suchmaschinen verborgen und kann daher nicht auf reeent veröffentlicht werden. Lassen Sie ihn zuerst wieder von Suchmaschinen indexieren.",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { cn } from "@louez/utils";
 
@@ -13,7 +13,7 @@ interface InputPriceProps {
    * Edits in progress stay local — the parent never sees intermediate values.
    */
   onValueCommitted: (value: number) => void;
-  /** Unit hint rendered inside the field (e.g. "€", "€/j") */
+  /** Unit hint rendered inside the field (e.g. "€", "€/day"); a longer one widens its room. */
   suffix: string;
   ariaLabel: string;
   placeholder?: string;
@@ -48,6 +48,22 @@ function InputPrice({
 }: InputPriceProps) {
   const [localValue, setLocalValue] = useState(displayEmpty ? "" : value.toFixed(2));
   const inputRef = useRef<HTMLInputElement>(null);
+  const suffixRef = useRef<HTMLSpanElement>(null);
+  // The field's padding leaves room for a short suffix ("€", "%"); a longer
+  // one ("€/semaine", "€/時間") moves the figure away so they never overlap.
+  const [suffixWidth, setSuffixWidth] = useState(0);
+
+  // Measured again whenever it resizes: a webfont loading late, a new suffix.
+  useLayoutEffect(() => {
+    const suffixElement = suffixRef.current;
+    if (!suffixElement) return;
+    const measure = () => setSuffixWidth(suffixElement.offsetWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(suffixElement);
+    return () => observer.disconnect();
+  }, [suffix]);
 
   useEffect(() => {
     if (document.activeElement !== inputRef.current) {
@@ -109,14 +125,22 @@ function InputPrice({
         aria-label={ariaLabel}
         aria-invalid={ariaInvalid}
         autoFocus={autoFocus}
+        style={
+          suffixWidth > 0
+            ? {
+                paddingInlineEnd: `max(0px, calc(${suffixWidth}px + var(--spacing) * 3 + var(--space-xs) - var(--space-xxl) * 4 / 3))`,
+              }
+            : undefined
+        }
         className={cn(
-          "h-auto w-28 *:pr-zero  *:min-w-0 pr-[calc(var(--space-xxl)*4/3)] text-right tabular-nums",
+          "h-auto w-28 *:pe-zero *:min-w-0 pe-[calc(var(--space-xxl)*4/3)] text-end tabular-nums",
           className,
         )}
       />
       <span
+        ref={suffixRef}
         className={cn(
-          "absolute top-1/2 right-3",
+          "absolute top-1/2 end-3",
           "text-body-s",
           "text-muted-foreground pointer-events-none -translate-y-1/2 select-none",
         )}

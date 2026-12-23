@@ -1,4 +1,5 @@
 import { validateReservationContract } from "@louez/api/services";
+import { reservationBilledPeriod } from "@louez/api/services/billed-period";
 import {
   getCustomerFieldValues,
   listCustomerFieldDefinitions,
@@ -18,7 +19,11 @@ import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { getCustomerPaymentRows } from "@/lib/reservations/util.payment-status";
 import { isReservationItemInsured, resolveReservationBilling } from "@louez/utils";
 
-import { getContractTestWatermark, getContractTranslations } from "./contract-i18n";
+import {
+  formatContractPickupDayUnbilled,
+  getContractTestWatermark,
+  getContractTranslations,
+} from "./contract-i18n";
 import { isLocale } from "@/lib/i18n/format-locale";
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { readArchivedContract } from "./stored-contract";
@@ -54,6 +59,8 @@ export async function generateContract({
       items: {
         with: {
           assignedUnits: true,
+          // What tells whether a line is billed by calendar days.
+          product: { columns: { pricingKind: true, pricingMode: true, basePeriodMinutes: true } },
         },
       },
       customer: true,
@@ -214,6 +221,9 @@ export async function generateContract({
     formatNumber: formatFieldNumber,
   });
 
+  // The days billed when the reservation does not bill its pickup day.
+  const billedPeriod = reservationBilledPeriod(reservation, store.settings?.timezone);
+
   // Generate PDF buffer
   const pdfBuffer = await renderToBuffer(
     ContractDocument({
@@ -251,6 +261,9 @@ export async function generateContract({
         returnPostalCode: reservation.returnPostalCode,
         pickupLocationSnapshot: reservation.pickupLocationSnapshot,
         returnLocationSnapshot: reservation.returnLocationSnapshot,
+        pickupDayUnbilledNote: billedPeriod
+          ? formatContractPickupDayUnbilled(locale, billedPeriod, store.settings?.timezone)
+          : null,
         items: reservation.items.map((item) => ({
           productSnapshot: item.productSnapshot as { name: string; description?: string | null },
           quantity: item.quantity,

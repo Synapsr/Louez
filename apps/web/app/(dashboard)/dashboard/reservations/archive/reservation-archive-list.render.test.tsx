@@ -38,6 +38,8 @@ const archived = (values: Partial<ArchivedReservation>): ArchivedReservation => 
   source: "manual",
   startDate: new Date("2030-06-01T07:00:00.000Z"),
   endDate: new Date("2030-06-03T16:00:00.000Z"),
+  pickupDayUnbilled: false,
+  billedPeriod: null,
   createdAt: new Date("2030-05-01T07:00:00.000Z"),
   subtotalAmount: "70.00",
   depositAmount: "50.00",

@@ -1,6 +1,6 @@
 import type { PricingMode } from "@louez/types";
 import {
-  calculateDuration,
+  billedPeriodCount,
   calculateDurationMinutes,
   isRateBasedProduct,
   priceDurationToMinutes,
@@ -36,27 +36,30 @@ const differingBilledMinutes = (
 /**
  * The billing note of a product line being priced: the same detail the
  * storefront cart shows for a rate-based product, and the billed length when
- * it is not the rental's (2 days 20 hours billed 1 week, or 3 days). Null
- * when there is nothing to explain: no period, a fixed price, a price that
- * follows the period exactly.
+ * it is not the rental's (2 days 20 hours billed 1 week, or 3 days, or the
+ * days after an unbilled pickup day). Null when there is nothing to explain:
+ * no period, a fixed price, a price that follows the period exactly.
  */
 export const getLineBillingNote = ({
   product,
   startDate,
   endDate,
   timezone,
+  pickupDayUnbilled = false,
 }: {
   product: StorefrontProductPricing;
   startDate: Date | undefined;
   endDate: Date | undefined;
   timezone?: string;
+  /** The reservation does not bill its pickup day. */
+  pickupDayUnbilled?: boolean;
 }): LineBillingNote | null => {
   if (!startDate || !endDate || endDate <= startDate || product.pricingKind === "fixed") {
     return null;
   }
 
   if (isRateBasedProduct({ basePeriodMinutes: product.basePeriodMinutes })) {
-    const input = { product, startDate, endDate, timezone };
+    const input = { product, startDate, endDate, timezone, pickupDayUnbilled };
     const detail = getStorefrontBillingDetail(
       toCartItemForPricing(input),
       getStorefrontProductPrice(input),
@@ -73,8 +76,17 @@ export const getLineBillingNote = ({
   }
 
   const mode = product.pricingMode ?? "day";
+  const periods = billedPeriodCount({
+    start: startDate,
+    end: endDate,
+    timezone,
+    pickupDayUnbilled,
+    pricingKind: product.pricingKind,
+    pricingMode: mode,
+    basePeriodMinutes: product.basePeriodMinutes,
+  });
   const billedMinutes = differingBilledMinutes(
-    priceDurationToMinutes(calculateDuration(startDate, endDate, mode), mode),
+    priceDurationToMinutes(periods, mode),
     startDate,
     endDate,
   );

@@ -9,6 +9,7 @@ import { formatCurrency } from "@louez/utils";
 
 import { DataTableSortHead, sortableTableFeatures } from "@/components/dashboard/shared/data-table";
 import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import type { ReceivedInvoiceListItem } from "./queries";
 import { PurchaseInvoiceActionBadge } from "./purchase-invoice-action-badge";
@@ -53,6 +54,7 @@ type PurchaseInvoicesTableProps = {
  * the URL (`?sort=&desc=`), and the server reads the page in that order.
  */
 export const PurchaseInvoicesTable = ({ invoices }: PurchaseInvoicesTableProps) => {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.purchaseInvoices.columns");
   const format = useFormatter();
   // Not shallow: the server reads the sorted page.
@@ -122,7 +124,7 @@ export const PurchaseInvoicesTable = ({ invoices }: PurchaseInvoicesTableProps) 
                   })}
                 </TableCell>
                 <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
-                  {formatCurrency(Number(invoice.totalInclTax), invoice.currency)}
+                  {formatCurrency(Number(invoice.totalInclTax), invoice.currency, formatLocale)}
                 </TableCell>
                 <TableCell>
                   <PurchaseInvoiceStatusBadge latestStatus={invoice.latestStatus} />

@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, useCallback, useContext, type ReactNode } from "react";
-import type { DurationRoundingMode } from "@louez/types";
+import type { DurationRoundingMode, PickupDayUnbilledRule } from "@louez/types";
 import {
   getDeliveryAvailability,
   hasPermission,
+  shouldApplyPickupDayUnbilled,
   type DeliveryAvailability,
   type MemberRole,
   type Permission,
@@ -24,6 +25,8 @@ interface StoreContextValue {
   storeName: string;
   timezone?: string;
   durationRounding?: DurationRoundingMode;
+  /** Unbilled evening pickup (`StoreSettings.pickupDayUnbilled`); absent or null: off. */
+  pickupDayUnbilled?: PickupDayUnbilledRule | null;
   maxDiscountPercent?: number | null;
   /**
    * Prefix of every storefront link on the current host, computed on the
@@ -57,6 +60,7 @@ interface StoreProviderProps {
   storeName: string;
   timezone?: string;
   durationRounding?: DurationRoundingMode;
+  pickupDayUnbilled?: PickupDayUnbilledRule | null;
   maxDiscountPercent?: number | null;
   basePath?: string;
   periodRules?: RentalPeriodRules;
@@ -75,6 +79,7 @@ export const StoreProvider = ({
   storeName,
   timezone,
   durationRounding,
+  pickupDayUnbilled,
   maxDiscountPercent,
   basePath,
   periodRules,
@@ -97,6 +102,7 @@ export const StoreProvider = ({
         storeName,
         timezone,
         durationRounding,
+        pickupDayUnbilled,
         maxDiscountPercent,
         basePath,
         periodRules,
@@ -147,6 +153,33 @@ export const useStoreTimezone = (): string | undefined => {
 export const useStoreDurationRounding = (): DurationRoundingMode | undefined => {
   const context = useContext(StoreContext);
   return context?.durationRounding;
+};
+
+/** The store's unbilled evening pickup; null outside a provider or when the store has none. */
+export const useStorePickupDayUnbilledRule = (): PickupDayUnbilledRule | null => {
+  const context = useContext(StoreContext);
+  return context?.pickupDayUnbilled ?? null;
+};
+
+/**
+ * Whether the store's rule leaves the pickup day of this period unbilled, as
+ * the checkout decides it: a pickup from the cutoff time, returned a later day.
+ */
+export const useStorePickupDayUnbilled = (
+  start: Date | string | null | undefined,
+  end: Date | string | null | undefined,
+): boolean => {
+  const context = useContext(StoreContext);
+  return Boolean(
+    start &&
+    end &&
+    shouldApplyPickupDayUnbilled({
+      start,
+      end,
+      timezone: context?.timezone,
+      rule: context?.pickupDayUnbilled,
+    }),
+  );
 };
 
 export const useStoreMaxDiscountPercent = (): number | null | undefined => {

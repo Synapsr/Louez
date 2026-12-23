@@ -13,6 +13,7 @@ import { DEPOSIT_RETURN_DEADLINE_DAYS_MAX } from "@louez/api/contracts/deposit-r
 import {
   CONTRACT_SIGNATURE_MODES,
   DEFAULT_CONTRACT_SIGNATURE_MODE,
+  DEFAULT_PICKUP_DAY_UNBILLED_CUTOFF,
   type StoreSettings,
 } from "@louez/types";
 import {
@@ -26,6 +27,7 @@ import {
   DEFAULT_CANCELLATION_POLICY,
   cancellationPolicySchema,
   durationRoundingSchema,
+  pickupCutoffTimeSchema,
 } from "@louez/validations";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
@@ -62,6 +64,7 @@ const reservationRulesSchema = z.object({
   reservationPreparationEnabled: z.boolean(),
   cancellationPolicy: cancellationPolicySchema,
   durationRounding: durationRoundingSchema,
+  pickupDayUnbilled: z.object({ enabled: z.boolean(), cutoffTime: pickupCutoffTimeSchema }),
   depositReturnDeadlineDays: z
     .number()
     .int()
@@ -116,6 +119,10 @@ export const ReservationRulesForm = ({
           }
         : DEFAULT_CANCELLATION_POLICY,
       durationRounding: settings?.durationRounding ?? "exact",
+      pickupDayUnbilled: {
+        enabled: settings?.pickupDayUnbilled?.enabled ?? false,
+        cutoffTime: settings?.pickupDayUnbilled?.cutoffTime || DEFAULT_PICKUP_DAY_UNBILLED_CUTOFF,
+      },
       depositReturnDeadlineDays: settings?.depositReturnDeadlineDays ?? null,
     },
     validators: { onSubmit: reservationRulesSchema },

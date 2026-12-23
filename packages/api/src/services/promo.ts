@@ -1,12 +1,16 @@
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Database } from "@louez/db";
-import type { DurationRoundingMode } from "@louez/types";
+import type { DurationRoundingMode, StoreSettings } from "@louez/types";
 import { promoCodes } from "@louez/db/schema";
 import type { PromoCodeSnapshot } from "@louez/types";
 import type { StorefrontPromoValidateOutput } from "@louez/validations";
 
-import { priceCatalogLine, type PricingCatalogLineInput } from "./catalogue-line-pricing";
+import {
+  priceCatalogLine,
+  storePickupDayUnbilled,
+  type PricingCatalogLineInput,
+} from "./catalogue-line-pricing";
 import { loadPricingCatalog } from "./pricing-catalog";
 
 /** The promo row fields the evaluation needs (a subset of `promoCodes`). */
@@ -185,9 +189,12 @@ export const validateStorefrontPromoCode = async (
     now?: Date;
     timezone?: string;
     durationRounding?: DurationRoundingMode;
+    /** The store's unbilled evening pickup, applied as the checkout applies it. */
+    pickupDayUnbilled?: StoreSettings["pickupDayUnbilled"];
   },
 ): Promise<StorefrontPromoValidateOutput> => {
   const now = params.now ?? new Date();
+  const pickupDayUnbilled = storePickupDayUnbilled(params.lines, params);
   const catalog = await loadPricingCatalog(database, {
     storeId: params.storeId,
     productIds: params.lines.map((line) => line.productId),
@@ -202,7 +209,7 @@ export const validateStorefrontPromoCode = async (
     if (!product) {
       return { ok: false, error: "errors.productNotFound" };
     }
-    const priced = priceCatalogLine(product, line, now);
+    const priced = priceCatalogLine(product, { ...line, pickupDayUnbilled }, now);
     subtotal += priced.subtotal;
     if (!priced.promotion) discountableSubtotal += priced.subtotal;
   }

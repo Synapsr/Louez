@@ -57,6 +57,8 @@ export interface EditedLine {
 export interface EditPricingInput {
   storeId: string;
   window: { start: Date; end: Date };
+  /** Unbilled evening pickup as the edit leaves it: the reservation's, or the store's new choice. */
+  pickupDayUnbilled: boolean;
   lines: readonly EditedLine[];
   /** The insurance premium, exempt from tax; 0 for none. */
   insuranceAmount: number;
@@ -116,6 +118,7 @@ export async function priceReservationEdit(
       quantity: line.quantity,
       startDate: input.window.start.toISOString(),
       endDate: input.window.end.toISOString(),
+      pickupDayUnbilled: input.pickupDayUnbilled,
     });
     const subtotal =
       line.promotionPercentage === null

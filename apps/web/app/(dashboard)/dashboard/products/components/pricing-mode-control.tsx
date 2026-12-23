@@ -13,6 +13,8 @@ import {
 } from "@louez/ui/components/radio-card";
 import { cn, formatCurrency } from "@louez/utils";
 
+import { useFormatLocale } from "@/hooks/use-format-locale";
+
 import { useDurationFormat } from "./use-duration-format";
 import type { PricingDraft } from "./use-pricing-draft";
 
@@ -68,6 +70,7 @@ export function PricingModeControl({
    *  radio at the end of each answer, after its words. */
   compact?: boolean;
 }) {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.products.form");
   const { short, long } = useDurationFormat();
 
@@ -104,7 +107,11 @@ export function PricingModeControl({
             <span className="text-muted-foreground text-body-s tabular-nums">
               {t.rich("calculationMode.exampleLine", {
                 duration: exampleDuration,
-                price: formatCurrency(draft.priceInMode(minutes, option.prorated), currency),
+                price: formatCurrency(
+                  draft.priceInMode(minutes, option.prorated),
+                  currency,
+                  formatLocale,
+                ),
                 b: (chunks) => <span className="text-foreground font-heavy">{chunks}</span>,
               })}
             </span>
@@ -150,7 +157,11 @@ export function PricingModeControl({
                 <span className="text-muted-foreground text-body-s tabular-nums">
                   {t.rich("calculationMode.exampleLine", {
                     duration: exampleDuration,
-                    price: formatCurrency(draft.priceInMode(minutes, option.prorated), currency),
+                    price: formatCurrency(
+                      draft.priceInMode(minutes, option.prorated),
+                      currency,
+                      formatLocale,
+                    ),
                     b: (chunks) => <span className="text-foreground font-heavy">{chunks}</span>,
                   })}
                 </span>

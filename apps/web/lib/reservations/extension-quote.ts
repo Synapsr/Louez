@@ -22,7 +22,12 @@ import {
   taxSettingsForRepricing,
 } from "@louez/api/services/pricing-facts";
 import type { BusinessHours } from "@louez/types";
-import { isInLegacyClosureSpan, isLegacyTimedClosure, isWithinBusinessHours } from "@louez/utils";
+import {
+  billedWindowMinutes,
+  isInLegacyClosureSpan,
+  isLegacyTimedClosure,
+  isWithinBusinessHours,
+} from "@louez/utils";
 import { validateRentalDuration } from "./validate-rental-window";
 import {
   lockReservationProducts,
@@ -363,6 +368,9 @@ export const quoteExtension = async (
     timezone: settings?.timezone,
     durationRounding: settings?.durationRounding,
   });
+  // Priced as booked, the pickup day billed or not as the reservation froze
+  // it: the new return moves the billed end to the midnight after it, so the
+  // supplement is the days added and nothing else.
   const price = (date: Date, quantityOf: (index: number) => number) =>
     priceCart({
       catalog,
@@ -374,6 +382,7 @@ export const quoteExtension = async (
                 quantity: quantityOf(index),
                 startDate: reservation.startDate.toISOString(),
                 endDate: date.toISOString(),
+                pickupDayUnbilled: reservation.pickupDayUnbilled,
               },
             ]
           : [],
@@ -468,7 +477,9 @@ export const quoteExtension = async (
           basePrice: product.price,
           effectivePrice: line.unitPrice,
           duration: line.duration,
-          durationMinutes: (end.getTime() - reservation.startDate.getTime()) / 60000,
+          durationMinutes: line.billedWindow
+            ? billedWindowMinutes(line.billedWindow)
+            : (end.getTime() - reservation.startDate.getTime()) / 60000,
           pricingMode: product.pricingMode,
           pricingKind: product.pricingKind,
           discountPercent:

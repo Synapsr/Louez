@@ -20,6 +20,7 @@ import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-r
 import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
 import { useStoreHasPermission } from "@/contexts/store-context";
 import { partnersQueries } from "@/lib/queries/partners.queries";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { PartnerFormDialog } from "./partner-form-dialog";
 import { PartnerSettingsDialog } from "./partner-settings-dialog";
@@ -40,6 +41,7 @@ interface PartnersOverviewProps {
  * buried under it.
  */
 export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps) => {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.partners");
   const format = useFormatter();
   const analytics = usePartnersAnalytics(storeId);
@@ -106,7 +108,7 @@ export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps
                 {t("statement.remaining")} · {monthLabel}
               </p>
               <p className="text-display-xs font-heavy tabular-nums">
-                {formatCurrency(remaining, list.currency)}
+                {formatCurrency(remaining, list.currency, formatLocale)}
               </p>
             </div>
             <Button
@@ -139,14 +141,18 @@ export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps
                   subtitle={
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate">
-                        {formatPartnerRule(partner.commission, list.currency, t)}
+                        {formatPartnerRule(partner.commission, list.currency, t, formatLocale)}
                       </span>
                       {/* Phone: the figures come under the rule, the name keeps the width. */}
                       <span className="truncate sm:hidden">
                         {partner.totals.remaining > 0 && (
                           <span className="text-foreground font-heavy tabular-nums">
                             {t("dueAmount", {
-                              amount: formatCurrency(partner.totals.remaining, list.currency),
+                              amount: formatCurrency(
+                                partner.totals.remaining,
+                                list.currency,
+                                formatLocale,
+                              ),
                             })}
                             {" · "}
                           </span>
@@ -160,7 +166,11 @@ export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps
                       {partner.totals.remaining > 0 && (
                         <p className="font-heavy">
                           {t("dueAmount", {
-                            amount: formatCurrency(partner.totals.remaining, list.currency),
+                            amount: formatCurrency(
+                              partner.totals.remaining,
+                              list.currency,
+                              formatLocale,
+                            ),
                           })}
                         </p>
                       )}
