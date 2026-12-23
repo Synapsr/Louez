@@ -29,6 +29,9 @@ export const DATE_FORMATS = {
   /** "lun. 5 janv. à 14:00" — dashboard period summary, reservation detail */
   SHORT_DATETIME: "EEE d MMM 'à' HH:mm",
 
+  /** "lun. 5 janv. 2026 à 14:00" — a period's ends, where the full day does not fit */
+  SHORT_DATETIME_WITH_YEAR: "EEE d MMM yyyy 'à' HH:mm",
+
   /** "05 janv. 2026 14:00" — activity timeline, audit logs */
   COMPACT_DATETIME: "dd MMM yyyy HH:mm",
 
@@ -62,6 +65,9 @@ export const DATE_FORMATS = {
   /** "lun. 5 janv." — a day of a rental, read down a list */
   WEEKDAY_DATE: "EEE d MMM",
 
+  /** "lun. 5 janv. 2026" — a date-only field, where the full day does not fit */
+  WEEKDAY_DATE_WITH_YEAR: "EEE d MMM yyyy",
+
   /** "lundi 05 janvier" — day name + date */
   DAY_AND_DATE: "EEEE dd MMMM",
 
@@ -78,15 +84,18 @@ const LOCALIZED_DATE_TIME_PARTS: Partial<Record<DateFormatPreset, { date: string
   {
     FULL_DATETIME: { date: "EEEE d MMMM yyyy", time: "HH:mm" },
     SHORT_DATETIME: { date: "EEE d MMM", time: "HH:mm" },
+    SHORT_DATETIME_WITH_YEAR: { date: "EEE d MMM yyyy", time: "HH:mm" },
     DATE_AT_TIME: { date: "d MMM yyyy", time: "HH:mm" },
     SHORT_DATE_AT_TIME: { date: "d MMM", time: "HH:mm" },
     PRECISE_DATETIME: { date: "d MMMM yyyy", time: "HH:mm:ss" },
   };
 
 // date-fns' localized patterns retain year/month/day order in CJK languages.
+// The short day follows the date in brackets, as calendars there print it: "08/27 (木)".
 const CJK_DATE_FORMATS: Record<DateFormatPreset, string> = {
   FULL_DATETIME: "PPPP HH:mm",
-  SHORT_DATETIME: "PP HH:mm",
+  SHORT_DATETIME: "MM/dd (EEE) HH:mm",
+  SHORT_DATETIME_WITH_YEAR: "PP (EEE) HH:mm",
   COMPACT_DATETIME: "P HH:mm",
   TIMESTAMP: "P HH:mm",
   DATE_AT_TIME: "PPP HH:mm",
@@ -98,6 +107,7 @@ const CJK_DATE_FORMATS: Record<DateFormatPreset, string> = {
   SHORT_DATE: "PP",
   SHORTEST_DATE: "MM/dd",
   WEEKDAY_DATE: "MM/dd (EEE)",
+  WEEKDAY_DATE_WITH_YEAR: "PP (EEE)",
   DAY_AND_DATE: "MM/dd EEEE",
   COMPACT_DATE: "MM/dd",
   PRECISE_DATETIME: "PPP HH:mm:ss",
@@ -107,6 +117,7 @@ const CJK_DATE_FORMATS: Record<DateFormatPreset, string> = {
 const EN_US_DATE_FORMATS: Record<DateFormatPreset, string> = {
   FULL_DATETIME: "EEEE, MMMM d, yyyy 'at' h:mm a",
   SHORT_DATETIME: "EEE, MMM d 'at' h:mm a",
+  SHORT_DATETIME_WITH_YEAR: "EEE, MMM d, yyyy 'at' h:mm a",
   COMPACT_DATETIME: "MMM d, yyyy h:mm a",
   TIMESTAMP: "MM/dd/yy h:mm a",
   DATE_AT_TIME: "MMM d, yyyy 'at' h:mm a",
@@ -118,6 +129,7 @@ const EN_US_DATE_FORMATS: Record<DateFormatPreset, string> = {
   SHORT_DATE: "MMM d, yyyy",
   SHORTEST_DATE: "MMM d",
   WEEKDAY_DATE: "EEE, MMM d",
+  WEEKDAY_DATE_WITH_YEAR: "EEE, MMM d, yyyy",
   DAY_AND_DATE: "EEEE, MMMM d",
   COMPACT_DATE: "MM/dd",
   PRECISE_DATETIME: "MMMM d, yyyy 'at' h:mm:ss a",

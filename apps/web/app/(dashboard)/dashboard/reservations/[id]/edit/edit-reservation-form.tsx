@@ -1357,6 +1357,7 @@ export function EditReservationForm({
                     start={
                       <ReservationDatePickerControl
                         id="edit-reservation-start-date"
+                        showWeekday
                         label={tForm("startDate")}
                         value={startDate}
                         onChange={setStartDate}
@@ -1374,6 +1375,7 @@ export function EditReservationForm({
                     end={
                       <ReservationDatePickerControl
                         id="edit-reservation-end-date"
+                        showWeekday
                         label={tForm("endDate")}
                         value={endDate}
                         onChange={handleEndDateChange}

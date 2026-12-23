@@ -66,6 +66,7 @@ export const useCounterFormat = ({
       t: (key, values) => t(key, values),
       money: (amount) => formatCurrency(amount, currency, locale),
       dateTime: (date) => formatStoreDate(date, timezone, "SHORT_DATETIME", locale),
+      fullDateTime: (date) => formatStoreDate(date, timezone, "FULL_DATETIME", locale),
       dateShort: (date) => formatStoreDate(date, timezone, "SHORTEST_DATE", locale),
       time: (date) => formatStoreDate(date, timezone, "TIME_ONLY", locale),
       day: (date) => {

@@ -229,6 +229,8 @@ export interface CounterFormat {
   money: (amount: number) => string;
   /** "Fri 11 Dec 11:00". */
   dateTime: (date: Date) => string;
+  /** "Friday 11 December 2026 at 11:00": a date's full reading, on hover and for screen readers. */
+  fullDateTime: (date: Date) => string;
   /** "11 Dec". */
   dateShort: (date: Date) => string;
   /** "11:00". */
