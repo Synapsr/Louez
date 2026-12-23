@@ -17,9 +17,9 @@ import {
 } from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
 
+import { ResponsiveStoreDate } from "@/components/shared/responsive-store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getDetailedDuration } from "@/lib/utils/duration";
-import { formatStoreDate } from "@/lib/utils/store-date";
 
 import {
   NewReservationInsuranceControl,
@@ -176,17 +176,23 @@ export const EditReservationSummarySection = ({
       <CardContent className="space-y-xxl">
         {hasPeriod && startDate && endDate && (
           <div className="space-y-xs text-body-m">
-            <div className="flex justify-between gap-m">
-              <span className="text-muted-foreground">{tForm("startDate")}</span>
-              <span className="tabular-nums">
-                {formatStoreDate(startDate, tz, "d MMM yyyy HH:mm", formatLocale)}
-              </span>
+            {/* The label keeps its width; the date takes the rest of the row,
+                in full where it fits, its day abbreviated where not. */}
+            <div className="flex items-baseline justify-between gap-m">
+              <span className="text-muted-foreground shrink-0">{tForm("startDate")}</span>
+              <ResponsiveStoreDate
+                date={startDate}
+                timezone={tz}
+                className="flex-1 text-end tabular-nums"
+              />
             </div>
-            <div className="flex justify-between gap-m">
-              <span className="text-muted-foreground">{tForm("endDate")}</span>
-              <span className="tabular-nums">
-                {formatStoreDate(endDate, tz, "d MMM yyyy HH:mm", formatLocale)}
-              </span>
+            <div className="flex items-baseline justify-between gap-m">
+              <span className="text-muted-foreground shrink-0">{tForm("endDate")}</span>
+              <ResponsiveStoreDate
+                date={endDate}
+                timezone={tz}
+                className="flex-1 text-end tabular-nums"
+              />
             </div>
             <div className="flex justify-between gap-m font-medium">
               <span>{tForm("duration")}</span>

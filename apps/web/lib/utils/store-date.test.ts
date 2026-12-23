@@ -64,3 +64,99 @@ test("Portuguese is formatted the Brazilian way", () => {
     "dom 7 fev",
   );
 });
+
+// 23:30 UTC on Wednesday 26 August is already Thursday 27 in Tokyo: every
+// reading below is the store's day, not the server's.
+const TOKYO_MORNING = new Date("2026-08-26T23:30:00.000Z");
+const WEEKDAY_PRESETS = [
+  "FULL_DATETIME",
+  "SHORT_DATETIME_WITH_YEAR",
+  "SHORT_DATETIME",
+  "FULL_DATE",
+  "WEEKDAY_DATE_WITH_YEAR",
+] as const;
+
+test("a period's dates read their day of the week in every regional format", () => {
+  const read = (locale: string) =>
+    WEEKDAY_PRESETS.map((preset) => formatStoreDate(TOKYO_MORNING, "Asia/Tokyo", preset, locale));
+
+  assert.deepEqual(read("fr"), [
+    "jeudi 27 août 2026 à 08:30",
+    "jeu. 27 août 2026 à 08:30",
+    "jeu. 27 août à 08:30",
+    "jeudi 27 août 2026",
+    "jeu. 27 août 2026",
+  ]);
+  assert.deepEqual(read("en-GB"), [
+    "Thursday 27 August 2026 at 08:30",
+    "Thu 27 Aug 2026 at 08:30",
+    "Thu 27 Aug at 08:30",
+    "Thursday 27 August 2026",
+    "Thu 27 Aug 2026",
+  ]);
+  assert.deepEqual(read("en-US"), [
+    "Thursday, August 27, 2026 at 8:30 AM",
+    "Thu, Aug 27, 2026 at 8:30 AM",
+    "Thu, Aug 27 at 8:30 AM",
+    "Thursday, August 27, 2026",
+    "Thu, Aug 27, 2026",
+  ]);
+  assert.deepEqual(read("pt-BR"), [
+    "quinta-feira 27 agosto 2026 às 08:30",
+    "qui 27 ago 2026 às 08:30",
+    "qui 27 ago às 08:30",
+    "quinta-feira 27 agosto 2026",
+    "qui 27 ago 2026",
+  ]);
+  assert.deepEqual(read("de"), [
+    "Donnerstag 27 August 2026 um 08:30",
+    "Do. 27 Aug. 2026 um 08:30",
+    "Do. 27 Aug. um 08:30",
+    "Donnerstag 27 August 2026",
+    "Do. 27 Aug. 2026",
+  ]);
+  assert.deepEqual(read("nl"), [
+    "donderdag 27 augustus 2026 om 08:30",
+    "don 27 aug. 2026 om 08:30",
+    "don 27 aug. om 08:30",
+    "donderdag 27 augustus 2026",
+    "don 27 aug. 2026",
+  ]);
+});
+
+test("CJK dates put the short day in brackets after the date, the short date-time included", () => {
+  const read = (locale: string) =>
+    WEEKDAY_PRESETS.map((preset) => formatStoreDate(TOKYO_MORNING, "Asia/Tokyo", preset, locale));
+
+  assert.deepEqual(read("ja"), [
+    "2026年8月27日木曜日 08:30",
+    "2026/08/27 (木) 08:30",
+    "08/27 (木) 08:30",
+    "2026年8月27日木曜日",
+    "2026/08/27 (木)",
+  ]);
+  assert.deepEqual(read("ko"), [
+    "2026년 8월 27일 목요일 08:30",
+    "2026.08.27 (목) 08:30",
+    "08/27 (목) 08:30",
+    "2026년 8월 27일 목요일",
+    "2026.08.27 (목)",
+  ]);
+  assert.deepEqual(read("zh-CN"), [
+    "2026年8月27日 星期四 08:30",
+    "2026-08-27 (周四) 08:30",
+    "08/27 (周四) 08:30",
+    "2026年8月27日 星期四",
+    "2026-08-27 (周四)",
+  ]);
+  // The short date-time reads as the short day does.
+  assert.equal(formatStoreDate(TOKYO_MORNING, "Asia/Tokyo", "WEEKDAY_DATE", "ja"), "08/27 (木)");
+});
+
+test("the day of the week is the store's, across the date line", () => {
+  assert.equal(
+    formatStoreDate(TOKYO_MORNING, "UTC", "SHORT_DATETIME_WITH_YEAR", "en-GB"),
+    "Wed 26 Aug 2026 at 23:30",
+  );
+  assert.equal(formatStoreDate(TOKYO_MORNING, "UTC", "SHORT_DATETIME", "ja"), "08/26 (水) 23:30");
+});

@@ -5,6 +5,7 @@ import { isValid, parse } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import { CalendarIcon, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useFittingVariant } from "@/hooks/use-fitting-variant";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import {
   de,
@@ -123,6 +124,13 @@ export type ReservationDatePickerControlProps = {
    * 10 ahead) does not fit: a birth date goes back decades.
    */
   calendarBounds?: { startMonth: Date; endMonth: Date };
+  /**
+   * While the field is not being edited, read the date with its day of the
+   * week, in full when the field is wide enough and abbreviated when not. The
+   * text typed and parsed on focus stays the same. For a reservation's period,
+   * where the day says when the shop is open.
+   */
+  showWeekday?: boolean;
 };
 
 function generateTimeOptions(step = 30, minTime = "00:00", maxTime = "23:59") {
@@ -357,10 +365,12 @@ export function ReservationDatePickerControl({
   referenceDate,
   showTime = true,
   calendarBounds,
+  showWeekday = false,
 }: ReservationDatePickerControlProps) {
   const t = useTranslations("common.dateTimePicker");
+  // The language parses what is typed; the regional locale formats what is read.
   const locale = useLocale();
-  const { dateFns: dateLocale } = useFormatLocale();
+  const { dateFns: dateLocale, intl: formatLocale } = useFormatLocale();
   const isMobile = useIsMobile();
   const resolvedTimezone = timezone?.trim() || undefined;
   const [inputValue, setInputValue] = React.useState("");
@@ -478,10 +488,28 @@ export function ReservationDatePickerControl({
   const formattedValue = React.useCallback(
     (date: Date) => {
       const format = showTime ? "PPPp" : "PPP";
-      return formatStoreDate(date, resolvedTimezone, format, locale);
+      return formatStoreDate(date, resolvedTimezone, format, formatLocale);
     },
-    [locale, resolvedTimezone, showTime],
+    [formatLocale, resolvedTimezone, showTime],
   );
+
+  // The date with its day, the full reading first: what the field reads when not edited.
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const weekdayVariants = React.useMemo(
+    () =>
+      showWeekday && value
+        ? (showTime
+            ? (["FULL_DATETIME", "SHORT_DATETIME_WITH_YEAR"] as const)
+            : (["FULL_DATE", "WEEKDAY_DATE_WITH_YEAR"] as const)
+          ).map((preset) => formatStoreDate(value, resolvedTimezone, preset, formatLocale))
+        : [],
+    [formatLocale, resolvedTimezone, showTime, showWeekday, value],
+  );
+  const weekdayVariant = useFittingVariant(inputRef, weekdayVariants);
+  const fullWeekdayValue = weekdayVariants[0];
+  // Only a display: `inputValue` keeps the editable text, which focus brings back.
+  const displayedValue =
+    !isFocused && weekdayVariants.length > 0 ? weekdayVariants[weekdayVariant] : inputValue;
 
   React.useEffect(() => {
     if (isFocused) return;
@@ -564,6 +592,12 @@ export function ReservationDatePickerControl({
   };
 
   const commitInput = () => {
+    // Left as it was given: nothing to parse. A round trip through the parser
+    // would drop the seconds and read the text in the browser's zone, not the
+    // store's, and the untouched field would count as an edit.
+    const untouched = value ? inputValue === formattedValue(value) : !inputValue.trim();
+    if (untouched) return;
+
     if (!inputValue.trim()) {
       onChange(undefined);
       return;
@@ -745,7 +779,9 @@ export function ReservationDatePickerControl({
         <FieldControl
           render={
             <Input
-              value={inputValue}
+              ref={inputRef}
+              value={displayedValue}
+              title={fullWeekdayValue}
               onChange={(event) => setInputValue(event.target.value)}
               onBlur={() => {
                 setIsFocused(false);
@@ -792,7 +828,7 @@ export function ReservationDatePickerControl({
               >
                 <span className="truncate">{suggestion.label}</span>
                 <span className="text-muted-foreground shrink-0 text-body-s">
-                  {formatStoreDate(suggestion.date, resolvedTimezone, "P HH:mm", locale)}
+                  {formatStoreDate(suggestion.date, resolvedTimezone, "P HH:mm", formatLocale)}
                 </span>
               </button>
             ))}

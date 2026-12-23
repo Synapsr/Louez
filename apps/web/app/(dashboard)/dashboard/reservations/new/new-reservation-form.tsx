@@ -1485,6 +1485,7 @@ export function NewReservationForm({
                         return (
                           <field.ReservationDatePicker
                             id="reservation-start-date"
+                            showWeekday
                             label={t("startDate")}
                             minTime={timeSlots.minTime}
                             maxTime={timeSlots.maxTime}
@@ -1511,6 +1512,7 @@ export function NewReservationForm({
                         return (
                           <field.ReservationDatePicker
                             id="reservation-end-date"
+                            showWeekday
                             label={t("endDate")}
                             minTime={timeSlots.minTime}
                             maxTime={timeSlots.maxTime}
