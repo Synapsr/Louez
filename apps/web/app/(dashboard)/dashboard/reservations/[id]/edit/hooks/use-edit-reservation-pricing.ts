@@ -55,17 +55,21 @@ export function calculateUnitPriceFromTotal(params: {
  * The pricing discount the line gets, for its label (`-20%`, or `-20% (7+ days)`
  * for a tier-based product, in the dashboard's language). A rate-based product
  * says the percentage saved; a tier-based one the tier that applied, when the
- * discount is that tier's: a season's own tiers say their percentage alone.
+ * discount is that tier's. A season priced the line with its own tiers: the
+ * product's thresholds are not the ones applied, the percentage reads alone.
  */
 function appliedTierDiscount(
   item: EditableItem,
   discountPercent: number | null,
   duration: number,
+  seasonApplied: boolean,
 ): TierDiscount | null {
   if (!discountPercent || discountPercent <= 0) return null;
 
   const percentOnly = { percent: Math.round(discountPercent), threshold: null };
-  if (isRateBasedProduct({ basePeriodMinutes: item.basePeriodMinutes })) return percentOnly;
+  if (seasonApplied || isRateBasedProduct({ basePeriodMinutes: item.basePeriodMinutes })) {
+    return percentOnly;
+  }
 
   // The highest tier this duration reaches.
   const applicableTier = [...(item.product?.pricingTiers ?? [])]
@@ -261,7 +265,12 @@ export function calculateEditableItemPrice(
   const subtotal = added
     ? added.subtotal
     : subtotalWithRecordedPromotion(result.subtotal, item.stored).subtotal;
-  const tierDiscount = appliedTierDiscount(item, result.discountPercent, duration);
+  const tierDiscount = appliedTierDiscount(
+    item,
+    result.discountPercent,
+    duration,
+    (result.seasonalSegments ?? []).some((segment) => segment.seasonalPricingId !== null),
+  );
 
   const displayPricingMode = isRateBasedProduct({
     basePeriodMinutes: product.basePeriodMinutes,
