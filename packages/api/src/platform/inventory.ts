@@ -1320,6 +1320,13 @@ export const capabilities = [
     migrated: true,
   },
   {
+    id: "settings.updateReservationList",
+    sources: [procedure("settings", "updateReservationList")],
+    kind: "write",
+    plan: { lot: "6" },
+    migrated: true,
+  },
+  {
     id: "settings.updateBusinessHours",
     sources: [procedure("settings", "updateBusinessHours")],
     kind: "write",

@@ -18,6 +18,9 @@ import {
   updateLegalInput,
   updateLegalOutput,
   updateLocationInput,
+  RESERVATION_LIST_HELP,
+  updateReservationListInput,
+  updateReservationListOutput,
   updateReservationRulesInput,
   updateReservationRulesOutput,
   updateStoreInfoInput,
@@ -35,7 +38,12 @@ import {
 } from "../../contracts/legal-profile";
 import { DEPOSIT_RETURN_DEADLINE_DAYS_MAX } from "../../contracts/deposit-returns";
 import { platformErrors } from "../../platform/errors";
-import { onlineStoreLinks, settingsLinks, type SettingsPage } from "../../platform/links";
+import {
+  dashboardPageLinks,
+  onlineStoreLinks,
+  settingsLinks,
+  type SettingsPage,
+} from "../../platform/links";
 import type { ProcedureScope } from "../../platform/permissions";
 import { storeProcedure } from "../../platform/procedures";
 import {
@@ -47,6 +55,7 @@ import {
   updateDelivery,
   updateLegal,
   updateLocation,
+  updateReservationList,
   updateReservationRules,
   updateStoreInfo,
   updateTaxes,
@@ -113,7 +122,7 @@ const get = storeProcedure
     mcp: {
       name: "settings_get",
       title: "Get Store Settings",
-      description: `Everything a store is set up with, in one call: its info and contact (store), company (country, time zone, currency, billing address), legal texts (whether the terms and the legal notice are set and their length; pass includeLegalTexts: true for the full texts, before editing them), the storefront (web address, URL, theme, logos, banner photos, whether search engines may index it), reservation rules (booking mode, durations, notice, buffers, extensions, the deposit return deadline), business hours and closures, delivery and pickup points (locations), taxes, and whether Stripe takes payments. Each section has its settings_update_* tool, which takes the field names shown here (the legal texts as cgv and legalNotice). ${LINKS_HELP}`,
+      description: `Everything a store is set up with, in one call: its info and contact (store), company (country, time zone, currency, billing address), legal texts (whether the terms and the legal notice are set and their length; pass includeLegalTexts: true for the full texts, before editing them), the storefront (web address, URL, theme, logos, banner photos, whether search engines may index it), reservation rules (booking mode, durations, notice, buffers, extensions, the deposit return deadline), the reservations table's default columns (reservationList), business hours and closures, delivery and pickup points (locations), taxes, and whether Stripe takes payments. Each section has its settings_update_* tool, which takes the field names shown here (the legal texts as cgv and legalNotice). ${LINKS_HELP}`,
       bundle: "settings",
       annotations: { idempotentHint: true },
     },
@@ -121,7 +130,7 @@ const get = storeProcedure
   .route({
     method: "GET",
     path: "/settings",
-    description: `Returns everything the store is set up with: its info and contact (\`store\`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, \`allowSearchIndexing\`, appearance), the reservation rules (the deposit return deadline among them), the business hours and closures, delivery, the pickup points (\`locations\`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; \`includeLegalTexts=true\` adds their full text, up to ${SETTINGS_LIMITS.richText.toLocaleString("en-US")} characters each. Each section is changed by its own \`PATCH /settings/…\` operation, which takes the field names shown here (the legal texts as \`cgv\` and \`legalNotice\`). ${REST_LINKS_NOTE} Each pickup point and the storefront come with their own \`links\`.`,
+    description: `Returns everything the store is set up with: its info and contact (\`store\`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, \`allowSearchIndexing\`, appearance), the reservation rules (the deposit return deadline among them), the reservations table's default columns (\`reservationList\`), the business hours and closures, delivery, the pickup points (\`locations\`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; \`includeLegalTexts=true\` adds their full text, up to ${SETTINGS_LIMITS.richText.toLocaleString("en-US")} characters each. Each section is changed by its own \`PATCH /settings/…\` operation, which takes the field names shown here (the legal texts as \`cgv\` and \`legalNotice\`). ${REST_LINKS_NOTE} Each pickup point and the storefront come with their own \`links\`.`,
   })
   .input(getSettingsInput)
   .output(getSettingsOutput)
@@ -266,6 +275,35 @@ const updateReservationRulesProcedure = storeProcedure
       links: links(context, "reservations"),
     };
   });
+
+const updateReservationListProcedure = storeProcedure
+  .meta({
+    capability: "settings.updateReservationList",
+    scope: WRITE,
+    mcp: {
+      name: "settings_update_reservation_list",
+      title: "Update Reservation Table Columns",
+      description: `Set which columns the dashboard's reservations table shows by default, for everyone in the store, and in which order. ${RESERVATION_LIST_HELP} Every column but items sorts the list: reservations_list's sort of the same name. Send the columns in the order to show, each with visible true or false, at least one shown; columns left out come after, in Louez's order. Each member may still change the table in their own browser, and their reset brings back this default. settings_get gives the current one (reservationList). Returns the columns, with the reservations table in \`links\`, the URL to give the user.`,
+      bundle: "settings",
+      effect: "overwrite",
+      annotations: { idempotentHint: true },
+    },
+  })
+  .route({
+    method: "PATCH",
+    path: "/settings/reservation-list",
+    description: `Sets the columns the dashboard's reservations table shows by default, for every member of the store, and their order. ${RESERVATION_LIST_HELP} Every column but items sorts the list: the \`sort\` of the same name on \`GET /reservations\`. \`columns\` lists them in the order to show, each \`{ "id", "visible" }\`: an unknown id, a column sent twice or a layout that would show none is refused with a validation error, and the columns left out come after the others, in Louez's order, shown except \`items\`. Only this setting is written; the store's other settings stay as they are. A member's own layout, kept in their browser, wins over it until they reset it. Returns every column as saved. \`links.dashboard\` is the reservations table.`,
+  })
+  .input(updateReservationListInput)
+  .output(updateReservationListOutput)
+  .handler(async ({ context, input }) => ({
+    reservationList: await updateReservationList(settingsActor(context), input),
+    links: dashboardPageLinks(
+      context.ports.urls,
+      context.store,
+      "/dashboard/reservations?view=list&display=table",
+    ),
+  }));
 
 const updateBusinessHoursProcedure = storeProcedure
   .meta({
@@ -534,6 +572,7 @@ export const dashboardSettingsRouter = {
   updateCompany: updateCompanyProcedure,
   updateLegal: updateLegalProcedure,
   updateReservationRules: updateReservationRulesProcedure,
+  updateReservationList: updateReservationListProcedure,
   updateBusinessHours: updateBusinessHoursProcedure,
   updateDelivery: updateDeliveryProcedure,
   createLocation: createLocationProcedure,

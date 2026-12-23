@@ -94,6 +94,8 @@ function settingsPaths(
       return ["/dashboard/settings", "/dashboard/settings/company", "/dashboard"];
     case "reservationRules":
       return ["/dashboard/settings/reservations", "/dashboard/settings", "/dashboard"];
+    case "reservationList":
+      return ["/dashboard/reservations"];
     case "businessHours":
       // Every storefront page of the store: the layout covers the product pages too.
       return [

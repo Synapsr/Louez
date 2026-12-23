@@ -844,6 +844,7 @@ export type SettingsSection =
   | "company"
   | "legal"
   | "reservationRules"
+  | "reservationList"
   | "businessHours"
   | "delivery"
   | "locations"

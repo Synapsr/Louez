@@ -60,7 +60,7 @@ test("a value the list does not take reads as no filter, never as a refused quer
       status: "declined",
       period: "year",
       paymentMethod: "bitcoin",
-      sort: "customer",
+      sort: "items",
       sortDirection: "sideways",
       page: "-2",
       pageSize: "5000",

@@ -269,6 +269,7 @@ describe("settings tools (database)", { skip: skipWithoutTestDatabase() }, () =>
       "settings_update_legal",
       "settings_update_legal_profile",
       "settings_update_location",
+      "settings_update_reservation_list",
       "settings_update_reservation_rules",
       "settings_update_store_info",
       "settings_update_taxes",
@@ -348,6 +349,103 @@ describe("settings tools (database)", { skip: skipWithoutTestDatabase() }, () =>
     });
     assert.equal(toolError(memberDenied)?.code, "PERMISSION_DENIED");
     assert.notEqual((await mcpCall(member, "settings_get", {})).isError, true);
+  });
+
+  test("the reservation table's columns: the same on MCP and OpenAPI, the rest of the settings kept", async () => {
+    const { eq } = await import("drizzle-orm");
+    const others = {
+      reservationMode: "request",
+      advanceNoticeMinutes: 0,
+      currency: "EUR",
+      timezone: "Europe/Paris",
+      minRentalMinutes: 60,
+    } as const;
+    await louezDb.db
+      .update(louezDb.stores)
+      .set({ settings: others })
+      .where(eq(louezDb.stores.id, STORE));
+    const stored = async () =>
+      (
+        await louezDb.db
+          .select({ settings: louezDb.stores.settings })
+          .from(louezDb.stores)
+          .where(eq(louezDb.stores.id, STORE))
+      )[0]?.settings;
+    const authorization = await key();
+
+    const viaMcp = output(
+      await mcpCall(authorization, "settings_update_reservation_list", {
+        columns: [
+          { id: "paymentStatus", visible: true },
+          { id: "customer", visible: true },
+          { id: "number", visible: false },
+        ],
+      }),
+    );
+    const columns = (viaMcp.reservationList as { columns: Json[] }).columns;
+    assert.deepEqual(columns.slice(0, 3), [
+      { id: "paymentStatus", visible: true },
+      { id: "customer", visible: true },
+      { id: "number", visible: false },
+    ]);
+    assert.equal(columns.length, 8, "the columns left out follow");
+    assert.equal(
+      (viaMcp.links as Json).dashboard,
+      `${TEST_APP_URL}/dashboard/reservations?view=list&display=table&store=${STORE}`,
+    );
+    const { reservationList, ...kept } = (await stored()) ?? {};
+    assert.deepEqual(kept, others);
+    assert.deepEqual(reservationList, viaMcp.reservationList);
+    assert.deepEqual(
+      output(await mcpCall(authorization, "settings_get", {})).reservationList,
+      viaMcp.reservationList,
+    );
+
+    // OpenAPI writes and reads the same.
+    const patched = await openApi(
+      "PATCH",
+      "/settings/reservation-list",
+      { columns: [{ id: "items", visible: true }] },
+      { authorization },
+    );
+    assert.equal(patched.status, 200);
+    const viaRest = (await patched.json()) as { reservationList: { columns: Json[] } };
+    assert.deepEqual(viaRest.reservationList.columns[0], { id: "items", visible: true });
+    const read = (await (await openApi("GET", "/settings", null, { authorization })).json()) as {
+      reservationList: unknown;
+    };
+    assert.deepEqual(read.reservationList, viaRest.reservationList);
+
+    // Checked strictly on both; refused, nothing changes.
+    for (const body of [
+      { columns: [{ id: "margin", visible: true }] },
+      { columns: [{ id: "items", visible: true }], width: "wide" },
+      {
+        columns: [
+          { id: "status", visible: true },
+          { id: "status", visible: true },
+        ],
+      },
+    ]) {
+      const refused = await openApi("PATCH", "/settings/reservation-list", body, {
+        authorization,
+      });
+      assert.equal(refused.status, 400, JSON.stringify(body));
+      const viaTool = await mcpCall(authorization, "settings_update_reservation_list", body);
+      assert.equal(viaTool.isError, true, JSON.stringify(body));
+    }
+    assert.deepEqual((await stored())?.reservationList, viaRest.reservationList);
+
+    // A read-only key and a member's key are refused, on both.
+    const update = { columns: [{ id: "status", visible: true }] };
+    for (const refusedKey of [await key(readOnly), await key(undefined, MEMBER)]) {
+      const denied = await mcpCall(refusedKey, "settings_update_reservation_list", update);
+      assert.equal(toolError(denied)?.code, "PERMISSION_DENIED");
+      const rest = await openApi("PATCH", "/settings/reservation-list", update, {
+        authorization: refusedKey,
+      });
+      assert.equal(rest.status, 403);
+    }
   });
 
   test("an agent fills the legal identity in two calls: the registry, then the profile", async () => {
