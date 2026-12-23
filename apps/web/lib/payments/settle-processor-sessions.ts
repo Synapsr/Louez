@@ -66,7 +66,8 @@ const selectSessions = () =>
  * booking of a storefront checkout is then cancelled when the page is past its lifetime;
  * before, it stays a while (`settleAbandonedCheckouts` cancels it later), since a customer
  * who gave up on one page may come back and pay on another. Past its lifetime, or with
- * `close`, a page still open is closed first.
+ * `close`, a page still open is closed first. Before, what the customer agreed to is taken,
+ * for a processor that waits for Louez to ask.
  */
 async function settleProcessorSession(
   row: ProcessorSessionRow,
@@ -78,7 +79,11 @@ async function settleProcessorSession(
   });
   if (!session) return "open";
   const overdue = row.createdAt < lookBefore(now);
-  const read = await readCheckoutSessionState(session, { expire: close, overdue });
+  const read = await readCheckoutSessionState(session, {
+    expire: close,
+    overdue,
+    take: row.status === "pending",
+  });
   if (read.state === "complete") {
     const { status } = await recordPaidCheckoutSession({
       storeId: row.storeId,

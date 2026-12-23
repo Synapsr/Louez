@@ -1,8 +1,9 @@
 import { z } from "zod";
 
+import { fromDecimal, toDecimal } from "../amounts";
 import { type PaymentProcessor, ProcessorError } from "../contract";
 import { callProcessor } from "../http";
-import { PROCESSOR_MANIFESTS } from "../manifests";
+import { mollieManifest } from "./mollie.manifest";
 
 const API = "https://api.mollie.com/v2";
 
@@ -69,15 +70,6 @@ const methodsAnswer = z.object({
   _embedded: z.object({ methods: z.array(z.object({ id: z.string() })) }),
 });
 
-/** Mollie writes an amount in the currency's own decimals: `10.00` EUR, `1000` JPY. */
-const decimalsOf = (currency: string): number => (currency.toUpperCase() === "JPY" ? 0 : 2);
-
-const toValue = (minor: number, currency: string): string =>
-  (minor / 10 ** decimalsOf(currency)).toFixed(decimalsOf(currency));
-
-const toMinor = (value: string, currency: string): number =>
-  Math.round(Number(value) * 10 ** decimalsOf(currency));
-
 const call = <Answer>(
   apiKey: string | undefined,
   method: "GET" | "POST" | "DELETE",
@@ -104,19 +96,19 @@ async function instantMethods(
 ): Promise<string[]> {
   const query = new URLSearchParams({
     "amount[currency]": currency,
-    "amount[value]": toValue(minor, currency),
+    "amount[value]": toDecimal(minor, currency),
   });
   const { _embedded } = await call(apiKey, "GET", `/methods?${query}`, methodsAnswer);
   return _embedded.methods.map(({ id }) => id).filter((id) => INSTANT_METHODS.has(id));
 }
 
 export const mollie: PaymentProcessor = {
-  manifest: PROCESSOR_MANIFESTS.mollie,
+  manifest: mollieManifest,
 
   async checkAccount({ apiKey }, currency) {
     const [profile, methods] = await Promise.all([
       call(apiKey, "GET", "/profiles/me", profileAnswer),
-      instantMethods(apiKey, currency, 100 * 10 ** decimalsOf(currency)),
+      instantMethods(apiKey, currency, fromDecimal(100, currency)),
     ]);
     return {
       mode: profile.mode,
@@ -137,7 +129,7 @@ export const mollie: PaymentProcessor = {
     }
     const locale = LOCALES[input.locale];
     const payment = await call(apiKey, "POST", "/payments", paymentAnswer, {
-      amount: { currency: input.currency, value: toValue(input.amountMinor, input.currency) },
+      amount: { currency: input.currency, value: toDecimal(input.amountMinor, input.currency) },
       description: input.description.slice(0, 255),
       redirectUrl: input.returnUrl,
       cancelUrl: input.cancelUrl,
@@ -164,7 +156,7 @@ export const mollie: PaymentProcessor = {
           state: "paid",
           payment: {
             id: payment.id,
-            amountMinor: toMinor(payment.amount.value, payment.amount.currency),
+            amountMinor: fromDecimal(payment.amount.value, payment.amount.currency),
             currency: payment.amount.currency.toUpperCase(),
             paidAt: payment.paidAt ? new Date(payment.paidAt) : null,
           },

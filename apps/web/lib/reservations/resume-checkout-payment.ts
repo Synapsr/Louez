@@ -53,7 +53,7 @@ const describeError = (error: unknown): string =>
 /** The page of a session the customer can still pay; null otherwise. */
 const openSessionUrl = async (session: OpenedCheckoutSession): Promise<string | null> => {
   if (session.processor !== undefined) {
-    const checkout = await readProcessorCheckout(session, { close: false });
+    const checkout = await readProcessorCheckout(session);
     return checkout?.state === "open" ? checkout.url : null;
   }
   const { status, url } = await getCheckoutSession(session.account, session.sessionId);

@@ -1,7 +1,6 @@
 import "server-only";
 
 import {
-  type CheckoutState,
   type OpenedCheckout,
   PAYMENT_PROCESSORS,
   ProcessorError,
@@ -13,6 +12,7 @@ import { log } from "@/lib/evlog";
 import { CHECKOUT_SESSION_LIFETIME_SECONDS } from "@/lib/stripe";
 
 import { markConnectionRefused, readPaymentConnection } from "./connections";
+import { type PageState, readPage, type ReadPageOptions } from "./read-page";
 
 /** A processor's page of one store, as its payment row names it. */
 export interface ProcessorSession {
@@ -86,24 +86,19 @@ export async function openProcessorCheckout(
 }
 
 /**
- * What became of a page, asked from the processor; closed first with `close`, when it
- * lets it. Null when it cannot be told: no key any more, a key refused, or no answer.
+ * What became of a page (`readPage`), asked with the store's key. Null when it cannot be
+ * told: no key any more, a key refused, or no answer.
  */
 export async function readProcessorCheckout(
   { storeId, processor, sessionId }: ProcessorSession,
-  { close }: { close: boolean },
-): Promise<CheckoutState | null> {
+  options: ReadPageOptions = {},
+): Promise<PageState | null> {
   try {
     const connection = await readPaymentConnection(storeId, processor);
     if (!connection) return null;
-    const { closeCheckout, readCheckout } = PAYMENT_PROCESSORS[processor];
-    return await refusedKeyIsMarked(connection.id, async () => {
-      const state = await readCheckout(connection.credentials, sessionId);
-      if (!close || state.state !== "open") return state;
-      // It may refuse, or be paid meanwhile: what it says next decides.
-      await closeCheckout(connection.credentials, sessionId).catch(() => undefined);
-      return readCheckout(connection.credentials, sessionId);
-    });
+    return await refusedKeyIsMarked(connection.id, () =>
+      readPage(PAYMENT_PROCESSORS[processor], connection.credentials, sessionId, options),
+    );
   } catch (error) {
     log.warn({
       payments: {

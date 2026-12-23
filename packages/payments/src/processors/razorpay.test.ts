@@ -19,24 +19,30 @@ const link = (status: string, extra: object = {}) => ({
   },
 });
 
+const READ = "GET /v1/payment_links/plink_KBnb7I424Rc1R9";
+const CLOSE = "POST /v1/payment_links/plink_KBnb7I424Rc1R9/cancel";
+
 describeProcessor({
   processor: razorpay,
   credentials,
   secret: credentials.keySecret,
   checkoutId: "plink_KBnb7I424Rc1R9",
-  read: "GET /v1/payment_links/plink_KBnb7I424Rc1R9",
-  close: "POST /v1/payment_links/plink_KBnb7I424Rc1R9/cancel",
-  open: link("created"),
-  paid: link("paid", {
-    amount_paid: 12_500,
-    payments: [
-      { payment_id: "pay_failed", status: "failed", created_at: 1_661_852_600 },
-      { payment_id: "pay_KBnebtRrhTEatJ", status: "captured", created_at: 1_661_852_741 },
-    ],
-  }),
-  closed: [link("expired"), link("cancelled")],
-  create: { "POST /v1/payment_links": link("created", { payments: null }) },
   currency: "INR",
+  create: { "POST /v1/payment_links": link("created", { payments: null }) },
+  opens: "POST /v1/payment_links",
+  open: { [READ]: link("created") },
+  paid: {
+    [READ]: link("paid", {
+      amount_paid: 12_500,
+      payments: [
+        { payment_id: "pay_failed", status: "failed", created_at: 1_661_852_600 },
+        { payment_id: "pay_KBnebtRrhTEatJ", status: "captured", created_at: 1_661_852_741 },
+      ],
+    }),
+  },
+  closed: [{ [READ]: link("expired") }, { [READ]: link("cancelled") }],
+  unknown: { [READ]: link("something_new") },
+  close: { calls: { [CLOSE]: { body: {} } }, closes: CLOSE },
 });
 
 describe("Razorpay", () => {

@@ -317,10 +317,11 @@ export async function openRentalCheckoutSession<
     });
     if (open?.checkoutSessionId) {
       const { checkoutSessionId: sessionId } = open;
-      const page = await readProcessorCheckout(
-        { storeId, processor: collector.processor, sessionId },
-        { close: false },
-      );
+      const page = await readProcessorCheckout({
+        storeId,
+        processor: collector.processor,
+        sessionId,
+      });
       if (page?.state === "open" && page.url) {
         return { ok: true, session: reopen({ sessionId, url: page.url }) };
       }

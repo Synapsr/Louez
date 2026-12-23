@@ -7,7 +7,7 @@ import {
   type ProcessorPayment,
 } from "../contract";
 import { callProcessor } from "../http";
-import { PROCESSOR_MANIFESTS } from "../manifests";
+import { razorpayManifest } from "./razorpay.manifest";
 
 const API = "https://api.razorpay.com/v1/payment_links";
 
@@ -65,7 +65,7 @@ function paidBy(link: z.infer<typeof paymentLink>): ProcessorPayment {
 }
 
 export const razorpay: PaymentProcessor = {
-  manifest: PROCESSOR_MANIFESTS.razorpay,
+  manifest: razorpayManifest,
 
   async checkAccount(credentials) {
     // Razorpay names no account to a key: reading its payment links proves the pair.

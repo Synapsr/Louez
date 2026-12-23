@@ -1,4 +1,9 @@
-import { isProcessorKey, PROCESSOR_MANIFESTS, type ProcessorKey } from "./manifests";
+import {
+  chargeableMinor,
+  isProcessorKey,
+  PROCESSOR_MANIFESTS,
+  type ProcessorKey,
+} from "./manifests";
 
 /** What a store's row says of how it takes payments online. */
 export interface CollectingStore {
@@ -35,6 +40,16 @@ export function paymentCollectorOf(store: CollectingStore): PaymentCollector | n
     ? { kind: "stripe_connect", accountId: store.stripeAccountId }
     : null;
 }
+
+/** What a collector charges of an amount in minor units: some take no cents (`wholeUnits`). */
+export const collectableMinor = (
+  collector: PaymentCollector,
+  minor: number,
+  currency: string,
+): number =>
+  collector.kind === "processor"
+    ? chargeableMinor(PROCESSOR_MANIFESTS[collector.processor], minor, currency)
+    : minor;
 
 export const canTakeOnlinePayments = (store: CollectingStore): boolean =>
   paymentCollectorOf(store) !== null;

@@ -1,10 +1,10 @@
-import type { ProcessorManifest } from "./manifests";
+import type { ProcessorManifest } from "./manifest";
 
 /**
  * What Louez asks of a payment processor a store connects with its own key: open a
  * hosted payment page, say what became of it, close it. The customer pays the store's
  * account directly, never Louez. No database, no framework and no SDK here: a
- * processor is one file of `processors/`, its manifest and its tests.
+ * processor is three files of `processors/`, its manifest, its calls and its tests.
  *
  * Stripe Connect, Louez's own integration, is not one of them: it also takes
  * deposits, refunds and Louez's commission (apps/web/lib/stripe).
@@ -22,6 +22,12 @@ export interface PaymentProcessor {
   readCheckout(credentials: ProcessorCredentials, checkoutId: string): Promise<CheckoutState>;
   /** Asks the processor to close a page. It may refuse: read the page to know. */
   closeCheckout(credentials: ProcessorCredentials, checkoutId: string): Promise<void>;
+  /**
+   * Takes the money of an `agreed` page. Only for a processor where the customer agrees on
+   * its page and the store then asks for the payment: a page there can never be paid
+   * without Louez, so it is over once Louez stops asking. Asked twice, it takes it once.
+   */
+  takePayment?(credentials: ProcessorCredentials, checkoutId: string): Promise<void>;
 }
 
 /** The fields of the manifest's `credentials`, by name. */
@@ -61,8 +67,13 @@ export interface OpenedCheckout {
 }
 
 export type CheckoutState =
-  /** May still be paid; `url` is null once the customer can no longer reopen it. */
+  /**
+   * May still be paid. `url` is where the customer goes back to it; null once they can no
+   * longer reopen it, while the processor settles what they did there.
+   */
   | { readonly state: "open"; readonly url: string | null }
+  /** The customer agreed, and nothing is taken until `takePayment`. */
+  | { readonly state: "agreed" }
   | { readonly state: "paid"; readonly payment: ProcessorPayment }
   /** Can never be paid. */
   | { readonly state: "closed" };

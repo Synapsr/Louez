@@ -1,0 +1,72 @@
+/**
+ * What a store sees of a processor. Plain data and links, with no secret and no network:
+ * the dashboard's pages read it in the browser too. Each processor has its own file,
+ * `processors/<key>.manifest.ts`.
+ */
+
+/**
+ * What a customer pays with. The common ones are translated; a brand (`iDEAL`, `PayPal`)
+ * is written the same in every language.
+ */
+export type PaymentMean = "card" | "bank" | "mobile_money" | { readonly brand: string };
+
+export interface CredentialField {
+  readonly name: string;
+  /** What the processor's own page calls it: the store looks for that word there. */
+  readonly label: string;
+  /** A secret field is never shown again once saved. */
+  readonly secret: boolean;
+  readonly placeholder: string;
+  /** The shape of a value, checked before the processor is asked. */
+  readonly pattern: RegExp;
+}
+
+export interface ProcessorManifest<Key extends string = string> {
+  readonly key: Key;
+  /** The brand, the same in every language. */
+  readonly name: string;
+  /** What its page takes, the best known first. */
+  readonly means: readonly PaymentMean[];
+  readonly credentials: readonly CredentialField[];
+  /** The store's page at the processor where a key is created, prefilled when it can be. */
+  readonly keyUrl: (keyName: string) => string;
+  /** Where the key is on the processor's site, in the words of its menus. */
+  readonly keyPath: string;
+  /** The store's payments at the processor, where it refunds them. */
+  readonly paymentsUrl: string;
+  /** The currencies its hosted page charges. */
+  readonly currencies: ReadonlySet<string>;
+  /** The ones of them it only charges in whole units, though they have cents. */
+  readonly wholeUnits?: ReadonlySet<string>;
+  /** The countries whose businesses can open an account, the main three first: they are named. */
+  readonly countries: ReadonlySet<string>;
+  /** The processor only takes payments from the web addresses its account lists. */
+  readonly checksWebsite: boolean;
+  /** Louez has not taken a payment with a real account there yet: the settings say "beta". */
+  readonly beta: boolean;
+}
+
+/** The credentials the manifest asks for, trimmed; null when one is missing or misshapen. */
+export function readCredentials(
+  manifest: ProcessorManifest,
+  values: Readonly<Record<string, string | undefined>>,
+): Record<string, string> | null {
+  const credentials: Record<string, string> = {};
+  for (const { name, pattern } of manifest.credentials) {
+    const value = values[name]?.trim() ?? "";
+    if (!pattern.test(value)) return null;
+    credentials[name] = value;
+  }
+  return credentials;
+}
+
+/** What is shown of a saved key: enough to recognise it, never enough to use it. */
+export function credentialHint(
+  manifest: ProcessorManifest,
+  credentials: Readonly<Record<string, string>>,
+): string {
+  const shown = manifest.credentials[0];
+  const value = shown ? (credentials[shown.name] ?? "") : "";
+  const prefix = /^(?:[a-z]+_)?(?:live|test)_/i.exec(value)?.[0] ?? "";
+  return `${prefix}…${value.slice(-4)}`;
+}

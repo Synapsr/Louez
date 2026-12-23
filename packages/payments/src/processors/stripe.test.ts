@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { afterEach, describe, mock, test } from "node:test";
 
 import { ProcessorError } from "../contract";
-import { PROCESSOR_MANIFESTS, STRIPE_KEY_PERMISSION } from "../manifests";
 import { checkoutInput, describeProcessor } from "../testing/contract-suite";
 import { fakeApi } from "../testing/fake-api";
 import { stripe } from "./stripe";
+import { STRIPE_KEY_PERMISSION, stripeManifest } from "./stripe.manifest";
 
 const apiKey = "rk_live_51AbCdEfGhIjKlMnOp";
 const checkout = (status: string, extra: object = {}) => ({
@@ -21,25 +21,29 @@ const checkout = (status: string, extra: object = {}) => ({
   },
 });
 
+const READ = "GET /v1/checkout/sessions/cs_live_a1b2c3";
+const CLOSE = "POST /v1/checkout/sessions/cs_live_a1b2c3/expire";
+
 describeProcessor({
   processor: stripe,
   credentials: { apiKey },
   secret: apiKey,
   checkoutId: "cs_live_a1b2c3",
-  read: "GET /v1/checkout/sessions/cs_live_a1b2c3",
-  close: "POST /v1/checkout/sessions/cs_live_a1b2c3/expire",
-  open: checkout("open"),
-  paid: checkout("complete", { payment_status: "paid", payment_intent: "pi_123" }),
-  closed: [checkout("expired")],
-  create: { "POST /v1/checkout/sessions": checkout("open") },
   currency: "EUR",
+  create: { "POST /v1/checkout/sessions": checkout("open") },
+  opens: "POST /v1/checkout/sessions",
+  open: { [READ]: checkout("open") },
+  paid: { [READ]: checkout("complete", { payment_status: "paid", payment_intent: "pi_123" }) },
+  closed: [{ [READ]: checkout("expired") }],
+  unknown: { [READ]: checkout("something_new") },
+  close: { calls: { [CLOSE]: { body: {} } }, closes: CLOSE },
 });
 
 describe("Stripe by key", () => {
   afterEach(() => mock.restoreAll());
 
   test("the link opens Stripe's form with the name and the one permission ticked", () => {
-    const url = new URL(PROCESSOR_MANIFESTS.stripe.keyUrl("Louez - Ar Mor Location"));
+    const url = new URL(stripeManifest.keyUrl("Louez - Ar Mor Location"));
     assert.equal(url.origin + url.pathname, "https://dashboard.stripe.com/apikeys/create");
     assert.equal(url.searchParams.get("name"), "Louez - Ar Mor Location");
     assert.equal(url.searchParams.get("permissions[0]"), STRIPE_KEY_PERMISSION);

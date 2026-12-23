@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { type PaymentProcessor, ProcessorError } from "../contract";
 import { callProcessor } from "../http";
-import { PROCESSOR_MANIFESTS } from "../manifests";
+import { stripeManifest } from "./stripe.manifest";
 
 const API = "https://api.stripe.com/v1/checkout/sessions";
 const API_VERSION = "2025-12-15.clover";
@@ -40,7 +40,7 @@ const call = <Answer>(
   );
 
 export const stripe: PaymentProcessor = {
-  manifest: PROCESSOR_MANIFESTS.stripe,
+  manifest: stripeManifest,
 
   async checkAccount({ apiKey }) {
     // An empty create is refused for what it lacks by a key that may write, and for the

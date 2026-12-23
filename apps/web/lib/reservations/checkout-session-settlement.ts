@@ -176,6 +176,8 @@ interface ReadCheckoutSessionOptions {
    * keep its page open much longer, so it is asked to close it.
    */
   overdue?: boolean;
+  /** The booking still waits for it: what the customer agreed to there is taken. */
+  take?: boolean;
   request?: CheckoutSessionReadOptions;
 }
 
@@ -189,11 +191,11 @@ interface ReadCheckoutSessionOptions {
  */
 export async function readCheckoutSessionState(
   session: OpenedCheckoutSession,
-  { expire, overdue = false, request = {} }: ReadCheckoutSessionOptions,
+  { expire, overdue = false, take = false, request = {} }: ReadCheckoutSessionOptions,
 ): Promise<CheckoutSessionState> {
   if (session.processor !== undefined) {
     const { processor, sessionId: id } = session;
-    const checkout = await readProcessorCheckout(session, { close: expire || overdue });
+    const checkout = await readProcessorCheckout(session, { close: expire || overdue, take });
     if (checkout?.state === "paid") return { state: "complete" };
     return checkout?.state === "closed"
       ? { state: "expired", session: { id, amount_total: null, currency: null, processor } }

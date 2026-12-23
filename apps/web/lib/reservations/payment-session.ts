@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 
 import { db, reservations, stores } from "@louez/db";
-import { paymentCollectorOf } from "@louez/payments/collector";
+import { collectableMinor, paymentCollectorOf } from "@louez/payments/collector";
 import {
   roundDownToMinorUnit,
   validateStripePaymentAmount,
@@ -138,7 +138,11 @@ export async function createReservationPaymentSessionForCustomer(
       amount: fixedCharge ?? getRentalBalance(reservation, currency).due,
       fixed: fixedCharge !== null,
     };
-    const chargeCents = toStripeChargeCents(charge.amount, currency);
+    const chargeCents = collectableMinor(
+      collector,
+      toStripeChargeCents(charge.amount, currency),
+      currency,
+    );
     const chargeAmount = fromStripeCents(chargeCents, currency);
 
     // The reservation as read takes this charge, by `rentalChargeRefusal`: read

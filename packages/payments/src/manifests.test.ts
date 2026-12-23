@@ -5,15 +5,18 @@ import { PAYMENT_PROCESSORS } from "./index";
 import { credentialHint, isProcessorKey, PROCESSOR_KEYS, PROCESSOR_MANIFESTS } from "./manifests";
 
 test("each processor is under its own key, with one secret at least", () => {
+  assert.deepEqual([...PROCESSOR_KEYS], Object.keys(PROCESSOR_MANIFESTS));
   for (const key of PROCESSOR_KEYS) {
     const { manifest } = PAYMENT_PROCESSORS[key];
     assert.equal(manifest, PROCESSOR_MANIFESTS[key]);
     assert.equal(manifest.key, key);
     assert.ok(manifest.credentials.some(({ secret }) => secret));
+    assert.ok(manifest.means.length > 0);
+    for (const code of manifest.wholeUnits ?? []) assert.ok(manifest.currencies.has(code));
     for (const code of manifest.currencies) assert.match(code, /^[A-Z]{3}$/);
     for (const code of manifest.countries) assert.match(code, /^[A-Z]{2}$/);
   }
-  assert.ok(!isProcessorKey("paypal"));
+  assert.ok(!isProcessorKey("louez"));
   assert.ok(!isProcessorKey(null));
 });
 

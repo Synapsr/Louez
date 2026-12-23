@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { after, before, beforeEach, describe, mock, test } from "node:test";
 
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
+import { PROCESSOR_KEYS } from "@louez/payments/manifests";
 import type { RouterClient } from "@orpc/server";
 
 import type { BaseContext } from "../../context";
@@ -307,14 +308,15 @@ describe(
 
     test("Stripe is offered by key only where Louez has no Stripe of its own", async () => {
       const keys = async () => (await client().list({})).processors.map(({ key }) => key);
-      assert.deepEqual(await keys(), ["mollie", "razorpay"]);
+      const others = PROCESSOR_KEYS.filter((key) => key !== "stripe");
+      assert.deepEqual(await keys(), others);
       const credentials = { apiKey: "rk_live_51AbCdEfGhIjKlMnOp" };
       assert.equal(
         await codeOf(client().connect({ processor: "stripe", credentials })),
         "PAYMENT_PROCESSOR_NOT_OFFERED",
       );
       connect = false;
-      assert.deepEqual(await keys(), ["stripe", "mollie", "razorpay"]);
+      assert.deepEqual(await keys(), ["stripe", ...others]);
     });
 
     test("a member who does not manage the settings, and a demo store, change nothing", async () => {

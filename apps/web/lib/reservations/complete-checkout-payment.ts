@@ -538,17 +538,20 @@ const completeProcessorCheckout = async ({
   sessionId,
   processor,
   paymentRequestId,
+  awaited,
 }: {
   storeId: string;
   reservationId: string;
   sessionId: string;
   processor: string;
   paymentRequestId: string | null;
+  /** The booking still waits for this payment: what the customer agreed to is taken. */
+  awaited: boolean;
 }): Promise<CompleteCheckoutPaymentResult> => {
   if (!isProcessorKey(processor)) return { status: "payment_unavailable" };
   const checkout = await readProcessorCheckout(
     { storeId, processor, sessionId },
-    { close: false },
+    { take: awaited },
   );
   // Not read: nothing says it was not paid.
   if (!checkout) return { status: "processing" };
@@ -621,6 +624,7 @@ export const completeCheckoutPayment = async (
   const [sessionRow] = await db
     .select({
       origin: payments.origin,
+      status: payments.status,
       processor: payments.processor,
       paymentRequestId: payments.paymentRequestId,
       stripeAccountId: payments.stripeAccountId,
@@ -642,6 +646,7 @@ export const completeCheckoutPayment = async (
       sessionId: input.checkoutSessionId,
       processor: sessionRow.processor,
       paymentRequestId: sessionRow.paymentRequestId,
+      awaited: sessionRow.status === "pending",
     });
   }
   const sessionAccount = checkoutSessionAccount({

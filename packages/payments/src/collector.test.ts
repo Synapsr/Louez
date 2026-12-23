@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canTakeOnlinePayments, paymentCollectorOf, usesStripeConnect } from "./collector";
+import {
+  canTakeOnlinePayments,
+  collectableMinor,
+  paymentCollectorOf,
+  usesStripeConnect,
+} from "./collector";
 
 const connect = { stripeAccountId: "acct_1", stripeChargesEnabled: true };
 
@@ -24,4 +29,14 @@ test("a currency the processor does not charge, or a processor since removed, ta
   const store = { ...connect, paymentProcessor: "razorpay", settings: { currency: "EUR" } };
   assert.equal(paymentCollectorOf(store), null);
   assert.equal(paymentCollectorOf({ ...connect, paymentProcessor: "gone" }), null);
+});
+
+test("a processor that takes no cents is asked for less, never for more", () => {
+  const paypal = { kind: "processor", processor: "paypal" } as const;
+  assert.equal(collectableMinor(paypal, 125_099, "HUF"), 125_000);
+  assert.equal(collectableMinor(paypal, 125_099, "EUR"), 125_099);
+  assert.equal(
+    collectableMinor({ kind: "stripe_connect", accountId: "acct_1" }, 125_099, "HUF"),
+    125_099,
+  );
 });

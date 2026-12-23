@@ -26,18 +26,22 @@ const methods = (...ids: string[]) => ({
   body: { count: ids.length, _embedded: { methods: ids.map((id) => ({ id })) } },
 });
 
+const READ = "GET /v2/payments/tr_5B8cwPMGnU";
+const CLOSE = "DELETE /v2/payments/tr_5B8cwPMGnU";
+
 describeProcessor({
   processor: mollie,
   credentials: { apiKey },
   secret: apiKey,
   checkoutId: "tr_5B8cwPMGnU",
-  read: "GET /v2/payments/tr_5B8cwPMGnU",
-  close: "DELETE /v2/payments/tr_5B8cwPMGnU",
-  open: payment("open"),
-  paid: payment("paid", { paidAt: "2026-12-23T10:00:00+00:00" }),
-  closed: [payment("canceled"), payment("expired"), payment("failed")],
-  create: { "GET /v2/methods": methods("creditcard"), "POST /v2/payments": payment("open") },
   currency: "EUR",
+  create: { "GET /v2/methods": methods("creditcard"), "POST /v2/payments": payment("open") },
+  opens: "POST /v2/payments",
+  open: { [READ]: payment("open") },
+  paid: { [READ]: payment("paid", { paidAt: "2026-12-23T10:00:00+00:00" }) },
+  closed: ["canceled", "expired", "failed"].map((status) => ({ [READ]: payment(status) })),
+  unknown: { [READ]: payment("something_new") },
+  close: { calls: { [CLOSE]: { body: {} } }, closes: CLOSE },
 });
 
 describe("Mollie", () => {

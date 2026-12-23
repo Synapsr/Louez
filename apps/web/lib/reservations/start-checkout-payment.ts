@@ -1,7 +1,7 @@
 import { nanoid } from "nanoid";
 
 import { db, markReservation, payments, reservationActivity } from "@louez/db";
-import { type CollectingStore, paymentCollectorOf } from "@louez/payments/collector";
+import { type CollectingStore, collectableMinor, paymentCollectorOf } from "@louez/payments/collector";
 
 import { toMinorOrThrow } from "@/lib/billing-sync/money";
 import { log } from "@/lib/evlog";
@@ -115,7 +115,7 @@ export const startCheckoutPayment = async ({
     });
 
     // What the session charges, the sum of its lines; its pending row states it.
-    const chargeCents = sumStripeLineItems(lineItems);
+    const chargeCents = collectableMinor(collector, sumStripeLineItems(lineItems), currency);
     const chargedAmount = fromStripeCents(chargeCents, currency);
     // The reservation was just written from these totals, tax included.
     const insuranceShareMinor = paymentInsuranceShareMinor("rental", chargeCents, () => ({
