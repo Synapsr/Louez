@@ -2459,7 +2459,7 @@ export const manifest: Manifest = {
             "name": "pickupDayUnbilled",
             "flag": "pickup-day-unbilled",
             "kind": "boolean",
-            "description": "Unbilled evening pickup. true: the pickup day is not billed, and lines priced per day or longer are billed per day from the day after pickup through the return day; false: the real dates are billed. Absent: kept as stored, whatever the new dates and the store's rule today."
+            "description": "Unbilled evening pickup. true: the pickup day is not billed, and lines priced per day or longer are billed per day from the day after pickup through the return day; refused with INVALID_ARGUMENT for a marketplace booking, which always bills it. false: the real dates are billed. Absent: kept as stored, whatever the new dates and the store's rule today."
           },
           {
             "name": "notifyCustomer",

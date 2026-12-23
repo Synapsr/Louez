@@ -45,7 +45,7 @@ import {
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { useBackTo } from "@/hooks/use-back-to";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
-import { useStoreTimezone } from "@/contexts/store-context";
+import { useStoreDurationRounding, useStoreTimezone } from "@/contexts/store-context";
 import { evaluateReservationRules, type ReservationValidationWarning } from "@louez/utils";
 import { getDetailedDuration } from "@/lib/utils/duration";
 import { formatStoreDate } from "@/lib/utils/store-date";
@@ -244,6 +244,7 @@ export function EditReservationForm({
   const posthog = usePostHog();
   const { intl: formatLocale } = useFormatLocale();
   const timezone = useStoreTimezone();
+  const durationRounding = useStoreDurationRounding();
   const currencySymbol = getCurrencySymbol(currency);
 
   const updateReservationMutation = useMutation(
@@ -1173,11 +1174,18 @@ export function EditReservationForm({
           end: endDate,
           timezone,
           pickupDayUnbilled: true,
-          products: items,
+          // Each line as the form prices it: a custom line or a price typed by hand included.
+          products: items.map((item) => ({
+            pricingKind: item.pricingKind,
+            pricingMode: item.pricingMode,
+            basePeriodMinutes: item.basePeriodMinutes ?? null,
+          })),
         })
       : null;
-  const showsPickupDayUnbilled =
-    pickupDayUnbilledWindow !== null || pickupDayUnbilled || reservation.pickupDayUnbilled;
+  // A marketplace booking bills its pickup day: offered only to turn off a flag it holds.
+  const showsPickupDayUnbilled = reservation.marketplaceBooking
+    ? reservation.pickupDayUnbilled
+    : pickupDayUnbilledWindow !== null || pickupDayUnbilled || reservation.pickupDayUnbilled;
   // New dates the store's rule would decide otherwise: said, never applied.
   const pickupDayUnbilledRule = storeSettings?.pickupDayUnbilled;
   const ruleWouldNotBillPickupDay =
@@ -1229,6 +1237,7 @@ export function EditReservationForm({
         currency,
         pricedAt,
         pickupDayUnbilled,
+        durationRounding,
       );
       map.set(product.id, formatCurrency(totalPrice, currency, formatLocale));
     }
@@ -1236,6 +1245,7 @@ export function EditReservationForm({
   }, [
     availableToAdd,
     currency,
+    durationRounding,
     endDate,
     formatLocale,
     pickupDayUnbilled,

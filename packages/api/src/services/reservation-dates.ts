@@ -20,6 +20,7 @@ import {
   billedWindowMinutes,
   evaluateReservationRules,
   getRentalPaid,
+  isMarketplaceBooking,
   isPooledCombinationKey,
 } from "@louez/utils";
 import { and, eq, inArray } from "drizzle-orm";
@@ -603,6 +604,10 @@ export async function changeReservationDates(
       }
       const stored = storedFactRefusal(locked);
       if (stored) return dashboard(stored);
+      // A marketplace booking bills its pickup day, whatever the store asks.
+      if (request.pickupDayUnbilled && !locked.pickupDayUnbilled && isMarketplaceBooking(locked)) {
+        return { kind: "refused", error: reservationErrors.pickupDayBilledOnMarketplace(id) };
+      }
       const now = new Date();
       if (await hasOpenExtensionCheckout(tx, id, now.getTime())) {
         return dashboard("extension_checkout_open");

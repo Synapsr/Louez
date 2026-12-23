@@ -1145,7 +1145,7 @@ export const updateReservationInput = z
       .boolean()
       .optional()
       .describe(
-        "Unbilled evening pickup. true: the pickup day is not billed, and lines priced per day or longer are billed per day from the day after pickup through the return day; false: the real dates are billed. Absent: kept as stored, whatever the new dates and the store's rule today.",
+        "Unbilled evening pickup. true: the pickup day is not billed, and lines priced per day or longer are billed per day from the day after pickup through the return day; refused with INVALID_ARGUMENT for a marketplace booking, which always bills it. false: the real dates are billed. Absent: kept as stored, whatever the new dates and the store's rule today.",
       ),
     notifyCustomer: z
       .boolean()
@@ -1612,6 +1612,17 @@ export const reservationErrors = {
       message: `Not changed: ${field} (${at.toISOString()}) must be a whole second: a reservation's dates hold no fraction of a second.`,
       i18nKey: "errors.invalidData",
       details: { reason: "not_whole_seconds", field, at: at.toISOString() },
+    }),
+  /**
+   * The store asked not to bill the pickup day of a marketplace booking
+   * (`isMarketplaceBooking`), which always bills it.
+   */
+  pickupDayBilledOnMarketplace: (id: string) =>
+    apiError("BAD_REQUEST", "INVALID_ARGUMENT", {
+      message:
+        "Not changed: this reservation was booked through the marketplace, which always bills the pickup day, so pickupDayUnbilled cannot be true. Nothing was written. Call again without pickupDayUnbilled.",
+      i18nKey: "errors.pickupDayUnbilledMarketplace",
+      details: { id, path: "pickupDayUnbilled" },
     }),
   /**
    * The change needs a fact it cannot derive again, so it is not made here:

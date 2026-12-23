@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useStoreTimezone } from "@/contexts/store-context";
+import { useStoreDurationRounding, useStoreTimezone } from "@/contexts/store-context";
 
 import type { PricingMode } from "@louez/types";
 import { billedPeriodCount, calculateDuration } from "@louez/utils";
@@ -32,6 +32,7 @@ export function useNewReservationPricing({
   pickupDayUnbilled,
 }: UseNewReservationPricingParams) {
   const timezone = useStoreTimezone();
+  const durationRounding = useStoreDurationRounding();
   // The periods a price typed per period counts, as the server counts them:
   // the billed days when the pickup day is not billed.
   const calculateDurationForMode = useCallback(
@@ -74,10 +75,11 @@ export function useNewReservationPricing({
         startDate,
         endDate,
         timezone,
+        durationRounding,
         now: pricedAt,
         pickupDayUnbilled,
       }),
-    [endDate, pickupDayUnbilled, pricedAt, startDate, timezone],
+    [durationRounding, endDate, pickupDayUnbilled, pricedAt, startDate, timezone],
   );
 
   const getCustomItemTotal = useCallback(

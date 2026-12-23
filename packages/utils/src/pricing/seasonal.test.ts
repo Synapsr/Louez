@@ -23,7 +23,7 @@ const summer = [
     rates: [],
   },
 ];
-const date = (day: number, hour = 0) => new Date(2026, 5, day, hour);
+const date = (day: number, hour = 0) => new Date(Date.UTC(2026, 5, day, hour));
 
 test("full days retain their respective seasonal prices and one deposit", () => {
   const result = calculateSeasonalAwarePrice(daily, summer, date(30), date(32), 2);
@@ -63,8 +63,8 @@ test("return at the end of a season excludes the next base period", () => {
   const result = calculateSeasonalAwarePrice(
     daily,
     summer,
-    new Date(2026, 6, 31, 12),
-    new Date(2026, 7, 1),
+    new Date(Date.UTC(2026, 6, 31, 12)),
+    new Date(Date.UTC(2026, 7, 1)),
     1,
   );
   assert.equal(result.subtotal, 40);

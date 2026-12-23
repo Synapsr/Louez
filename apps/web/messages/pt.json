@@ -11609,6 +11609,7 @@
     "reservationChangedMeanwhile": "A reserva foi alterada nesse meio-tempo. Recarregue a página e tente novamente.",
     "editTaxAdded": "O total inclui agora o imposto: {previousTotal} antes, {newTotal} agora.",
     "editProductGonePriceUnknown": "O produto de uma linha foi excluído, por isso o preço não pode ser calculado para outras datas. Escreva o preço à mão e depois altere as datas.",
+    "pickupDayUnbilledMarketplace": "Esta reserva foi feita pelo marketplace, que cobra sempre o dia da retirada.",
     "endDateBeforeStart": "A data de fim deve ser posterior à data de início",
     "negativeAmountOnlyForAdjustment": "Valores negativos são permitidos apenas para ajustes",
     "productRequired": "Produto obrigatório",

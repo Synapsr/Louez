@@ -4,6 +4,7 @@ import {
   toPricingCatalogProduct,
   type PricingCatalogProduct,
 } from "@louez/api/services/catalogue-line-pricing";
+import type { DurationRoundingMode } from "@louez/types";
 import {
   billedPeriodCount,
   billedWindowMinutes,
@@ -17,14 +18,17 @@ import type { Product, ProductPricingDetails, SelectedProduct } from "../types";
 
 /**
  * The product as the server's catalogue holds it (`loadPricingCatalog`): the
- * same conversion of the same rows, the store's timezone with it.
+ * same conversion of the same rows, the store's timezone and rounding of
+ * durations with it.
  */
 export function formCatalogueProduct(
   product: Product,
   timezone: string | undefined,
+  durationRounding: DurationRoundingMode | undefined,
 ): PricingCatalogProduct {
   return {
     ...(timezone ? { timezone } : {}),
+    ...(durationRounding ? { durationRounding } : {}),
     ...toPricingCatalogProduct(
       {
         id: product.id,
@@ -103,12 +107,23 @@ export function productLinePricing(input: {
   startDate: Date | undefined;
   endDate: Date | undefined;
   timezone: string | undefined;
+  /** The store's rounding of durations (`StoreSettings.durationRounding`). */
+  durationRounding: DurationRoundingMode | undefined;
   /** The instant a promotion is in force at: the one the server gave the page. */
   now: Date;
   /** The reservation does not bill its pickup day. */
   pickupDayUnbilled: boolean;
 }): ProductPricingDetails {
-  const { product, selectedItem, startDate, endDate, timezone, now, pickupDayUnbilled } = input;
+  const {
+    product,
+    selectedItem,
+    startDate,
+    endDate,
+    timezone,
+    durationRounding,
+    now,
+    pickupDayUnbilled,
+  } = input;
   const productPricingMode = product.pricingMode ?? "day";
   const basePrice = parseFloat(product.price);
   const quantity = selectedItem?.quantity ?? 1;
@@ -146,7 +161,7 @@ export function productLinePricing(input: {
   // A fixed price does not depend on the dates: priced at the instant when none are chosen.
   const start = startDate ?? now;
   const end = endDate ?? now;
-  const catalogue = formCatalogueProduct(product, timezone);
+  const catalogue = formCatalogueProduct(product, timezone, durationRounding);
   const line = {
     productId: product.id,
     quantity,

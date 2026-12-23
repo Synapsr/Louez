@@ -7,10 +7,12 @@ import type { DurationRoundingMode } from "@louez/types";
 
 import {
   billedPeriodCount,
+  isMarketplaceBooking,
   isProductEligibleForPickupDayUnbilled,
   resolveBilledWindow,
   resolveReservationBilledWindow,
   shouldApplyPickupDayUnbilled,
+  type BilledWindowProduct,
 } from "./billed-window";
 import { calculateSeasonalAwarePrice } from "./seasonal";
 
@@ -25,7 +27,7 @@ const SAT = "2026-06-06";
 const SUN = "2026-06-07";
 const MON = "2026-06-08";
 
-type Product = Parameters<typeof calculateSeasonalAwarePrice>[0];
+type Product = Parameters<typeof calculateSeasonalAwarePrice>[0] & BilledWindowProduct;
 
 const daily = (durationRounding: DurationRoundingMode): Product => ({
   timezone: PARIS,
@@ -194,9 +196,54 @@ describe("products the rule never affects", () => {
   }
 
   test("weekly and daily bases are eligible", () => {
-    assert.equal(isProductEligibleForPickupDayUnbilled({ basePeriodMinutes: 1440 }), true);
-    assert.equal(isProductEligibleForPickupDayUnbilled({ basePeriodMinutes: 10080 }), true);
-    assert.equal(isProductEligibleForPickupDayUnbilled({ pricingMode: "week" }), true);
+    const duration = (pricingMode: "day" | "week" | null, basePeriodMinutes: number | null) =>
+      isProductEligibleForPickupDayUnbilled({
+        pricingKind: "duration",
+        pricingMode,
+        basePeriodMinutes,
+      });
+    assert.equal(duration(null, 1440), true);
+    assert.equal(duration(null, 10080), true);
+    assert.equal(duration("week", null), true);
+    assert.equal(duration("day", null), true);
+  });
+
+  test("a line that does not say how it is priced bills its physical period", () => {
+    const eligible = (product: BilledWindowProduct) =>
+      isProductEligibleForPickupDayUnbilled(product);
+    // No pricing kind: not known to be a duration price, whatever its period.
+    assert.equal(
+      eligible({ pricingKind: undefined, pricingMode: "day", basePeriodMinutes: 1440 }),
+      false,
+    );
+    assert.equal(
+      eligible({ pricingKind: null, pricingMode: "week", basePeriodMinutes: null }),
+      false,
+    );
+    // A duration price with neither a base period nor a mode is not a day price.
+    assert.equal(
+      eligible({ pricingKind: "duration", pricingMode: undefined, basePeriodMinutes: undefined }),
+      false,
+    );
+    assert.equal(
+      eligible({ pricingKind: "duration", pricingMode: null, basePeriodMinutes: 0 }),
+      false,
+    );
+    // A rate's base period decides over its mode.
+    assert.equal(
+      eligible({ pricingKind: "duration", pricingMode: "day", basePeriodMinutes: 720 }),
+      false,
+    );
+    assert.equal(
+      resolveBilledWindow({
+        start,
+        end,
+        timezone: PARIS,
+        pickupDayUnbilled: true,
+        product: { pricingKind: undefined, pricingMode: "day", basePeriodMinutes: null },
+      }),
+      null,
+    );
   });
 });
 
@@ -286,7 +333,14 @@ describe("a price typed per period", () => {
   const end = paris(`${SUN}T18:00`);
   test("counts the billed days of a day-priced line, the hours of an hourly one", () => {
     const count = (pricingMode: "hour" | "day" | "week", pickupDayUnbilled: boolean) =>
-      billedPeriodCount({ start, end, timezone: PARIS, pickupDayUnbilled, pricingMode });
+      billedPeriodCount({
+        start,
+        end,
+        timezone: PARIS,
+        pickupDayUnbilled,
+        pricingKind: "duration",
+        pricingMode,
+      });
     assert.equal(count("day", true), 2);
     assert.equal(count("day", false), 3);
     assert.equal(count("week", true), 1);
@@ -302,5 +356,117 @@ describe("a price typed per period", () => {
       }),
       1,
     );
+  });
+});
+
+describe("a midnight that daylight saving skips", () => {
+  // America/Santiago moves to summer time at 00:00 on Sunday 2026-09-06:
+  // that day starts at 01:00, 04:00 UTC.
+  const SANTIAGO = "America/Santiago";
+  const santiago = (local: string) => fromZonedTime(local, SANTIAGO);
+  const product: Product = { ...daily("exact"), timezone: SANTIAGO };
+  const highSundaySeptember = [
+    { ...highSunday[0], startDate: "2026-09-06", endDate: "2026-09-06", basePrice: 40 },
+  ];
+  const start = santiago("2026-09-05T17:00");
+  const end = santiago("2026-09-07T18:00");
+
+  test("Sat 17:00 → Mon 18:00 bills Sunday at high season and Monday at base: 60 EUR", () => {
+    const pickupDayUnbilled = shouldApplyPickupDayUnbilled({
+      start,
+      end,
+      timezone: SANTIAGO,
+      rule: RULE,
+    });
+    const window = resolveBilledWindow({
+      start,
+      end,
+      timezone: SANTIAGO,
+      pickupDayUnbilled,
+      product,
+    });
+    assert.equal(window?.days, 2);
+    assert.equal(window?.start.toISOString(), "2026-09-06T04:00:00.000Z");
+    assert.equal(window?.end.toISOString(), "2026-09-08T03:00:00.000Z");
+
+    const result = calculateSeasonalAwarePrice(product, highSundaySeptember, start, end, 1, window);
+    assert.deepEqual(
+      result.segments.map((segment) => [
+        segment.seasonalPricingId,
+        segment.subtotal,
+        segment.durationMinutes,
+      ]),
+      [
+        ["high", 40, 1440],
+        [null, 20, 1440],
+      ],
+    );
+    assert.equal(result.subtotal, 60);
+  });
+
+  test("the physical period starts Sunday's season where the gap ends", () => {
+    const result = calculateSeasonalAwarePrice(product, highSundaySeptember, start, end, 1);
+    assert.deepEqual(
+      result.segments.map((segment) => [
+        segment.seasonalPricingId,
+        segment.startDate.toISOString(),
+        segment.durationMinutes,
+      ]),
+      [
+        [null, "2026-09-05T21:00:00.000Z", 420],
+        ["high", "2026-09-06T04:00:00.000Z", 1380],
+        [null, "2026-09-07T03:00:00.000Z", 1080],
+      ],
+    );
+  });
+});
+
+describe("a store without a time zone", () => {
+  test("reads its days and seasons in UTC, whatever the runtime's time zone", () => {
+    const product: Product = { ...daily("exact"), timezone: undefined };
+    const start = new Date(`${FRI}T17:00:00Z`);
+    const end = new Date(`${SUN}T18:00:00Z`);
+    const price = () => {
+      const window = resolveBilledWindow({
+        start,
+        end,
+        timezone: undefined,
+        pickupDayUnbilled: true,
+        product,
+      });
+      return {
+        window,
+        billed: calculateSeasonalAwarePrice(product, highSunday, start, end, 1, window),
+        standard: calculateSeasonalAwarePrice(product, highSunday, start, end, 1),
+      };
+    };
+
+    const runtimeZone = process.env.TZ;
+    let byZone: Array<ReturnType<typeof price>>;
+    try {
+      byZone = ["UTC", "America/Los_Angeles", "Asia/Tokyo"].map((zone) => {
+        process.env.TZ = zone;
+        return price();
+      });
+    } finally {
+      if (runtimeZone === undefined) delete process.env.TZ;
+      else process.env.TZ = runtimeZone;
+    }
+
+    for (const result of byZone) assert.deepEqual(result, byZone[0]);
+    const [utc] = byZone;
+    assert.equal(utc.window?.start.toISOString(), `${SAT}T00:00:00.000Z`);
+    // Saturday at 20, Sunday's high season at 30.
+    assert.equal(utc.billed.subtotal, 50);
+    assert.equal(utc.standard.segments[1]?.startDate.toISOString(), `${SUN}T00:00:00.000Z`);
+  });
+});
+
+describe("a marketplace booking", () => {
+  test("made by the marketplace, or through the storefront it links to", () => {
+    assert.equal(isMarketplaceBooking({ source: "marketplace", salesChannel: null }), true);
+    assert.equal(isMarketplaceBooking({ source: "online", salesChannel: "marketplace" }), true);
+    assert.equal(isMarketplaceBooking({ source: "online", salesChannel: null }), false);
+    assert.equal(isMarketplaceBooking({ source: "manual" }), false);
   });
 });

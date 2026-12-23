@@ -113,6 +113,8 @@ export interface Reservation {
   endDate: Date;
   /** The pickup day is not billed: frozen at creation, changed only by the store's edit. */
   pickupDayUnbilled: boolean;
+  /** Made by the marketplace or through its link (`isMarketplaceBooking`): its pickup day is always billed. */
+  marketplaceBooking: boolean;
   subtotalAmount: string;
   depositAmount: string;
   totalAmount: string;

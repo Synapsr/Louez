@@ -9,6 +9,7 @@ import type { EditableItem } from "../types";
 import {
   calculateEditableItemPrice,
   calculateUnitPriceFromTotal,
+  editableItemWindowChanged,
   editSubtotals,
   editSummaryFigures,
   previewEditTotals,
@@ -272,6 +273,45 @@ test("the preview of a line the edit leaves as it was: its stored price and rate
       .totalPrice,
     45,
   );
+});
+
+test("the pickup day turned on or off alone moves only a line billed by calendar days", () => {
+  // Booked at 2.00 an hour for 48 hours; the product costs 15.00 now.
+  const hourItem: EditableItem = {
+    ...dayItem,
+    pricingMode: "hour",
+    product: { ...dayItem.product!, pricingMode: "hour" },
+    stored: stored(96, dayBreakdown(48, 2, { pricingMode: "hour" })),
+  };
+  const dayLine: EditableItem = { ...dayItem, stored: stored(20, dayBreakdown(2, 10)) };
+  const toggled = {
+    datesChanged: false,
+    pickupDayUnbilledChanged: true,
+    start: TWO_DAYS[0],
+    end: TWO_DAYS[1],
+    timezone: "UTC",
+  };
+  assert.equal(editableItemWindowChanged(hourItem, toggled), false);
+  assert.equal(editableItemWindowChanged(dayLine, toggled), true);
+  // Its product gone: as its breakdown recorded it.
+  assert.equal(editableItemWindowChanged({ ...hourItem, product: null }, toggled), false);
+  assert.equal(editableItemWindowChanged({ ...dayLine, product: null }, toggled), true);
+  // Returned on its pickup day, no line bills calendar days; new dates move every line.
+  const sameDay = { ...toggled, end: new Date("2031-06-10T18:00:00.000Z") };
+  assert.equal(editableItemWindowChanged(dayLine, sameDay), false);
+  assert.equal(editableItemWindowChanged(hourItem, { ...toggled, datesChanged: true }), true);
+
+  // The hourly line's preview: its stored price, not today's 15.00 an hour.
+  const preview = calculateEditableItemPrice(
+    hourItem,
+    ...TWO_DAYS,
+    "UTC",
+    editableItemWindowChanged(hourItem, toggled),
+    "EUR",
+    undefined,
+    true,
+  );
+  assert.equal(preview.totalPrice, 96);
 });
 
 test("the preview of a promoted line whose window moved: the promotion recorded applied", () => {

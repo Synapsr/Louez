@@ -416,6 +416,7 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
         startDate: window.start,
         endDate: window.end,
         timezone: settings.timezone,
+        durationRounding: settings.durationRounding,
         pickupDayUnbilled,
         now: window.now,
       });
@@ -2045,6 +2046,7 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
           startDate: START,
           endDate: END,
           timezone: undefined,
+          durationRounding: undefined,
           pickupDayUnbilled: false,
           now: AT,
         }),
@@ -2802,11 +2804,17 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
     const FRIDAY_MORNING = new Date("2031-06-13T08:00:00.000Z");
     const SUNDAY_EVENING = new Date("2031-06-15T16:00:00.000Z");
 
-    async function priced(name: string, price: string, pricingMode: "day" | "hour", quantity = 5) {
+    async function priced(
+      name: string,
+      price: string,
+      pricingMode: "day" | "hour",
+      quantity = 5,
+      basePeriodMinutes: number | null = null,
+    ) {
       const id = nextId("prd");
       await louezDb.db
         .insert(louezDb.products)
-        .values({ id, storeId: STORE, name, price, pricingMode, quantity });
+        .values({ id, storeId: STORE, name, price, pricingMode, quantity, basePeriodMinutes });
       return id;
     }
 
@@ -2850,9 +2858,10 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
         ...options,
       });
 
-    const online = (items: Line[], start: Date, end: Date) =>
+    const online = (items: Line[], start: Date, end: Date, salesChannel?: "marketplace") =>
       checkout.createReservation({
         source: "online",
+        salesChannel,
         storeId: STORE,
         customer: { email: "evening@example.test", firstName: "Eve", lastName: "Ning" },
         items: items.map((item, index) => ({
@@ -2981,6 +2990,54 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
         const written = await billedBy(result.reservationId);
         assert.equal(written.pickupDayUnbilled, false);
         assert.equal(written.totalAmount, standard.toFixed(2));
+      });
+    });
+
+    test("a checkout through the marketplace's link bills its real dates, whatever the store's rule", async () => {
+      const kayak = await priced("Linked kayak", "20.00", "day");
+      const items = [{ productId: kayak, quantity: 1 }];
+      await withSettings(RULE, async () => {
+        const standard = await formTotal(
+          items,
+          { start: FRIDAY_EVENING, end: SUNDAY_EVENING, now: new Date() },
+          RULE_SETTINGS,
+        );
+        assert.ok(standard > 40);
+        const linked = await online(items, FRIDAY_EVENING, SUNDAY_EVENING, "marketplace");
+        assert.ok(linked.ok, JSON.stringify(linked));
+        const written = await billedBy(linked.reservationId);
+        assert.equal(written.pickupDayUnbilled, false);
+        assert.equal(written.totalAmount, standard.toFixed(2));
+      });
+    });
+
+    test("with durations rounded up to whole days, a mixed cart costs the same in the form, the dashboard and the checkout", async () => {
+      // Rates: 20.00 a day, 5.00 an hour.
+      const kayak = await priced("Rounded kayak", "20.00", "day", 5, 1440);
+      const board = await priced("Rounded board", "5.00", "hour", 5, 60);
+      const items = [
+        { productId: kayak, quantity: 1 },
+        { productId: board, quantity: 1 },
+      ];
+      const rounded = { ...RULE, durationRounding: "ceil_day" as const };
+      await withSettings(rounded, async () => {
+        const window = { start: FRIDAY_EVENING, end: SUNDAY_EVENING, now: new Date() };
+        // Saturday and Sunday for the kayak; the board's 49 hours rounded up to 3 days.
+        assert.equal(await formTotal(items, window, { ...RULE_SETTINGS, ...rounded }, true), 400);
+
+        const manual = await byHand(items, FRIDAY_EVENING, SUNDAY_EVENING);
+        assert.equal(manual.error, undefined, JSON.stringify(manual));
+        const checkedOut = await online(items, FRIDAY_EVENING, SUNDAY_EVENING);
+        assert.ok(checkedOut.ok, JSON.stringify(checkedOut));
+        for (const reservationId of [manual.reservationId, checkedOut.reservationId]) {
+          assert.deepEqual(await billedBy(reservationId), {
+            startDate: FRIDAY_EVENING,
+            endDate: SUNDAY_EVENING,
+            pickupDayUnbilled: true,
+            totalAmount: "400.00",
+            lines: { [kayak]: "40.00", [board]: "360.00" },
+          });
+        }
       });
     });
 

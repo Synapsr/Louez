@@ -98,6 +98,7 @@ import type {
 import { buildRecapDeliveryLeg, buildRecapItemLines } from "./utils/recap-lines";
 import { creationTotals } from "./utils/creation-totals";
 import type { CustomItemValues } from "./utils/custom-item-form";
+import { creationPickupDayUnbilled } from "./utils/pickup-day-unbilled";
 import {
   insuredQuoteItems,
   newReservationInsuranceDefault,
@@ -462,7 +463,7 @@ export function NewReservationForm({
           sendConfirmationEmail: sendAsQuoteRef.current ? true : sendConfirmationEmail,
           sendAsQuote: sendAsQuoteRef.current,
           allowOverbooking: options.allowOverbooking,
-          pickupDayUnbilled,
+          pickupDayUnbilled: pickupDayUnbilledChoice,
           // What the person confirms: the server refuses a creation whose total differs.
           expectedTotal: totals.total,
         },
@@ -738,7 +739,11 @@ export function NewReservationForm({
               products.filter((product) => product.id === line.productId),
             ),
             ...customItems,
-          ],
+          ].map(({ pricingKind, pricingMode, basePeriodMinutes }) => ({
+            pricingKind,
+            pricingMode,
+            basePeriodMinutes: basePeriodMinutes ?? null,
+          })),
         })
       : null;
   const pickupDayUnbilledByRule = Boolean(
@@ -751,8 +756,11 @@ export function NewReservationForm({
       rule: pickupDayUnbilledRule,
     }),
   );
-  const pickupDayUnbilled =
-    pickupDayUnbilledWindow !== null && (watchPickupDayUnbilled ?? pickupDayUnbilledByRule);
+  const { shown: pickupDayUnbilled, sent: pickupDayUnbilledChoice } = creationPickupDayUnbilled({
+    offered: pickupDayUnbilledWindow !== null,
+    chosen: watchPickupDayUnbilled,
+    byRule: pickupDayUnbilledByRule,
+  });
 
   const {
     calculateDurationForMode,

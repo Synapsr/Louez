@@ -17,6 +17,7 @@ const pricedAs = (line: BilledLine): BilledWindowProduct | null =>
     ? {
         pricingKind: line.pricingBreakdown.pricingKind ?? "duration",
         pricingMode: line.pricingBreakdown.pricingMode,
+        basePeriodMinutes: null,
       }
     : null);
 

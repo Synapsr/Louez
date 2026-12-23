@@ -61,6 +61,7 @@ export {
 export {
   type BilledWindow,
   type BilledWindowProduct,
+  isMarketplaceBooking,
   isProductEligibleForPickupDayUnbilled,
   shouldApplyPickupDayUnbilled,
   resolveBilledWindow,

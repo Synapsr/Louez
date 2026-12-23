@@ -53,6 +53,7 @@ import {
 } from "@louez/validations";
 import {
   advisorValidationCovers,
+  isMarketplaceBooking,
   normalizeCurrency,
   validateStripePaymentAmount,
   type LineChoice,
@@ -183,6 +184,8 @@ interface PreparedReservation {
 
 type PrepareInput = QuoteReservationRequest & {
   customer: CreateReservationCustomerInput;
+  /** The channel a booking came through; a quote has none. */
+  salesChannel?: CreateReservationRequest["salesChannel"];
   advisorConversationId?: string;
   clientAmounts: { subtotal: number; deposit: number; total: number } | null;
   customerFields?: CreateReservationRequest["customerFields"];
@@ -424,9 +427,10 @@ const prepareReservation = async (
   if (!stockCheck.ok) return stockCheck;
 
   // Whether the pickup day is billed is the store's rule, never the
-  // customer's; a marketplace booking keeps the marketplace's own price.
+  // customer's; a marketplace booking, made by the marketplace or through the
+  // storefront it links to, bills its pickup day.
   const pickupDayUnbilled =
-    input.source !== "marketplace" && storePickupDayUnbilled(input.items, settings);
+    !isMarketplaceBooking(input) && storePickupDayUnbilled(input.items, settings);
   const priced = priceCart({
     catalog,
     lines: input.items.map((item) => ({ ...item, pickupDayUnbilled })),

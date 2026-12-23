@@ -413,5 +413,91 @@ describe(
           .where(orm.eq(louezDb.stores.id, STORE));
       }
     });
+
+    test("with durations rounded up to whole days, a mixed cart bills the same over MCP and REST", async () => {
+      const [store] = await louezDb.db
+        .select({ settings: louezDb.stores.settings })
+        .from(louezDb.stores)
+        .where(orm.eq(louezDb.stores.id, STORE));
+      // Rates: 20.00 a day, 5.00 an hour.
+      const [kayak, board] = ["ct_rounded_kayak_0001", "ct_rounded_board_0001"];
+      await louezDb.db.insert(louezDb.products).values([
+        {
+          id: kayak,
+          storeId: STORE,
+          name: "Rounded kayak",
+          price: "20.00",
+          pricingMode: "day",
+          basePeriodMinutes: 1440,
+          quantity: 3,
+        },
+        {
+          id: board,
+          storeId: STORE,
+          name: "Rounded board",
+          price: "5.00",
+          pricingMode: "hour",
+          basePeriodMinutes: 60,
+          quantity: 3,
+        },
+      ]);
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({
+          settings: {
+            ...store!.settings!,
+            timezone: "Europe/Paris",
+            durationRounding: "ceil_day",
+            pickupDayUnbilled: { enabled: true, cutoffTime: "16:00" },
+          },
+        })
+        .where(orm.eq(louezDb.stores.id, STORE));
+      const authorization = await apiKey(writes, { confirmSensitive: false });
+      try {
+        // Friday 17:00 to Sunday 18:00, Paris: the kayak bills Saturday and
+        // Sunday (40.00), the board its 49 hours rounded up to 3 days (360.00).
+        const cart = {
+          customer: { id: CUSTOMER },
+          startDate: "2031-06-13T15:00:00.000Z",
+          endDate: "2031-06-15T16:00:00.000Z",
+          lines: [
+            { productId: kayak, quantity: 1 },
+            { productId: board, quantity: 1 },
+          ],
+          status: "quote",
+          notifyCustomer: false,
+        };
+        const billing = (reservation: Json) => ({
+          pickupDayUnbilled: reservation.pickupDayUnbilled,
+          subtotalAmount: reservation.subtotalAmount,
+          totalAmount: reservation.totalAmount,
+        });
+        const response = await openApi("/reservations", cart, {
+          authorization,
+          "idempotency-key": "rounded-rest",
+        });
+        assert.equal(response.status, 200, await response.clone().text());
+        const viaRest = ((await response.json()) as { reservation: Json }).reservation;
+        const viaMcp = output(
+          await mcpCall(authorization, "reservations_create", {
+            ...cart,
+            idempotencyKey: "rounded-mcp",
+          }),
+        ).reservation as Json;
+
+        const expected = {
+          pickupDayUnbilled: true,
+          subtotalAmount: "400.00",
+          totalAmount: "400.00",
+        };
+        assert.deepEqual(billing(viaRest), expected);
+        assert.deepEqual(billing(viaMcp), expected);
+      } finally {
+        await louezDb.db
+          .update(louezDb.stores)
+          .set({ settings: store!.settings })
+          .where(orm.eq(louezDb.stores.id, STORE));
+      }
+    });
   },
 );

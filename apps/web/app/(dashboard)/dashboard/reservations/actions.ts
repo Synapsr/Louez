@@ -29,6 +29,8 @@ import {
 } from "@louez/api/services";
 import {
   cataloguePriceWithRecordedPromotion,
+  editedLineBilledAs,
+  editedLineWindowChanged,
   priceEditedProductLine,
   priceProductGoneLine,
   storedProductLineOf,
@@ -138,6 +140,7 @@ import {
   calculateDurationMinutes,
   calculateFixedPrice,
   calculateSeasonalAwarePrice,
+  isMarketplaceBooking,
   resolveBilledWindow,
   shouldApplyPickupDayUnbilled,
   type BilledWindowProduct,
@@ -813,6 +816,7 @@ export async function createManualReservation(data: CreateReservationData) {
           pricingKind: product.pricingKind,
           pricingMode: effectivePricingMode,
           enforceStrictTiers: product.enforceStrictTiers ?? false,
+          durationRounding: store.settings?.durationRounding,
           tiers,
           rates,
         },
@@ -1162,6 +1166,7 @@ export async function createManualReservation(data: CreateReservationData) {
         storeId: store.id,
         productIds: lines.map(({ detail }) => detail.product.id),
         timezone: availabilityRules?.settings?.timezone,
+        durationRounding: availabilityRules?.settings?.durationRounding,
         includeInactive: true,
       });
       const pricedAt = new Date();
@@ -2437,9 +2442,43 @@ export async function updateReservation(
   // reservation's own otherwise. A change of the store's rule never reaches it.
   const pickupDayUnbilled = data.pickupDayUnbilled ?? reservation.pickupDayUnbilled;
   const pickupDayUnbilledChanged = pickupDayUnbilled !== reservation.pickupDayUnbilled;
+  // A marketplace booking bills its pickup day, whatever the store asks.
+  if (pickupDayUnbilledChanged && pickupDayUnbilled && isMarketplaceBooking(reservation)) {
+    return { error: "errors.pickupDayUnbilledMarketplace" };
+  }
   // What a line is priced over moved: its window, or the days it bills.
   const billingWindowChanged = dateChanged || pickupDayUnbilledChanged;
   const timezone = store.settings?.timezone;
+  // The pickup day turned on or off alone moves only the lines billed by
+  // calendar days (`editedLineWindowChanged`): how each line's product is
+  // priced says which.
+  const lineProductIds = [
+    ...new Set(reservation.items.flatMap((item) => (item.productId ? [item.productId] : []))),
+  ];
+  const lineProductById = new Map(
+    (pickupDayUnbilledChanged && !dateChanged && lineProductIds.length > 0
+      ? await db.query.products.findMany({
+          where: and(eq(products.storeId, store.id), inArray(products.id, lineProductIds)),
+          columns: { id: true, pricingKind: true, pricingMode: true, basePeriodMinutes: true },
+        })
+      : []
+    ).map((product) => [product.id, product]),
+  );
+  const lineWindowChanged = (line: {
+    productId: string | null;
+    pricingBreakdown: PricingBreakdown | null;
+  }) =>
+    editedLineWindowChanged({
+      datesChanged: dateChanged,
+      pickupDayUnbilledChanged,
+      start: newStartDate,
+      end: newEndDate,
+      timezone,
+      billedAs: editedLineBilledAs({
+        product: line.productId ? lineProductById.get(line.productId) : null,
+        pricingBreakdown: line.pricingBreakdown,
+      }),
+    });
   const billedWindowOf = (product: BilledWindowProduct) =>
     resolveBilledWindow({
       start: newStartDate,
@@ -2566,10 +2605,14 @@ export async function updateReservation(
         existingProductLine && existingProductLine.productId === item.productId
           ? storedProductLineOf(existingProductLine)
           : null;
+      const lineMoved = lineWindowChanged({
+        productId: item.productId ?? null,
+        pricingBreakdown: existingProductLine?.pricingBreakdown ?? null,
+      });
       const productLinePrice = priceEditedProductLine({
         stored: storedProductLine,
         quantity: item.quantity,
-        windowChanged: billingWindowChanged,
+        windowChanged: lineMoved,
       });
       let lineTax: EditedLineTax = TAX_OF_TODAY;
       let promotionPercentage: number | null = null;
@@ -2624,6 +2667,7 @@ export async function updateReservation(
               storeId: store.id,
               productIds: [product.id],
               timezone: store.settings?.timezone,
+              durationRounding: store.settings?.durationRounding,
               includeInactive: true,
             })
           ).get(product.id);
@@ -2694,6 +2738,7 @@ export async function updateReservation(
               pricingKind: product.pricingKind,
               pricingMode: itemPricingMode,
               enforceStrictTiers: product.enforceStrictTiers ?? false,
+              durationRounding: store.settings?.durationRounding,
               tiers,
               rates,
             },
@@ -2736,7 +2781,7 @@ export async function updateReservation(
           const gone = priceProductGoneLine({
             stored: storedProductLine,
             quantity: item.quantity,
-            windowChanged: billingWindowChanged,
+            windowChanged: lineMoved,
           });
           if (gone.kind === "refused") return { error: "errors.editProductGonePriceUnknown" };
           finalUnitPrice = gone.unitPrice;
@@ -2862,10 +2907,11 @@ export async function updateReservation(
       let pricedFromProductId: string | null = null;
       // A line priced from its product keeps its price when the window did not move (slice 11).
       const storedProductLine = !isManualPrice && item.productId ? storedProductLineOf(item) : null;
+      const lineMoved = lineWindowChanged(item);
       const productLinePrice = priceEditedProductLine({
         stored: storedProductLine,
         quantity: item.quantity,
-        windowChanged: billingWindowChanged,
+        windowChanged: lineMoved,
       });
       let lineTax: EditedLineTax = TAX_OF_TODAY;
       let promotionPercentage: number | null = null;
@@ -2924,6 +2970,7 @@ export async function updateReservation(
               pricingKind: product.pricingKind,
               pricingMode: effectivePricingMode,
               enforceStrictTiers: product.enforceStrictTiers ?? false,
+              durationRounding: store.settings?.durationRounding,
               tiers,
               rates,
             },
@@ -2976,7 +3023,7 @@ export async function updateReservation(
           const gone = priceProductGoneLine({
             stored: storedProductLine,
             quantity: item.quantity,
-            windowChanged: billingWindowChanged,
+            windowChanged: lineMoved,
           });
           if (gone.kind === "refused") return { error: "errors.editProductGonePriceUnknown" };
           finalUnitPrice = gone.unitPrice;

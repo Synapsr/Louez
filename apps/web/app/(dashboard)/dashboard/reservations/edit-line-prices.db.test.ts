@@ -19,6 +19,7 @@ import { linePricingKind, pricingBasisOf } from "@louez/api/services/pricing-fac
 import type { EditableItem } from "./[id]/edit/types";
 import {
   calculateEditableItemPrice,
+  editableItemWindowChanged,
   previewEditTotals,
 } from "./[id]/edit/hooks/use-edit-reservation-pricing";
 import { STORE_KEY } from "./actions-test-stubs";
@@ -173,8 +174,12 @@ describe(
       await database?.drop();
     });
 
-    /** A product priced by the day. */
-    async function product(price = "10.00", pricingMode: "hour" | "day" | "week" = "day") {
+    /** A product priced by the day, or by `pricingMode`, at a rate of `basePeriodMinutes` if given. */
+    async function product(
+      price = "10.00",
+      pricingMode: "hour" | "day" | "week" = "day",
+      basePeriodMinutes: number | null = null,
+    ) {
       const id = nextId("prd");
       await louezDb.db.insert(louezDb.products).values({
         id,
@@ -182,15 +187,22 @@ describe(
         name: `Kayak ${id}`,
         price,
         pricingMode,
+        basePeriodMinutes,
         quantity: 20,
       });
       return id;
     }
 
-    /** A confirmed reservation from START to `end`, with these lines as stored. */
+    /** A confirmed reservation from `start` (START) to `end`, with these lines as stored. */
     async function booking(
       lines: Line[],
-      options: { end?: Date; taxDisplayMode?: "inclusive" | "exclusive" | null } = {},
+      options: {
+        start?: Date;
+        end?: Date;
+        taxDisplayMode?: "inclusive" | "exclusive" | null;
+        pickupDayUnbilled?: boolean;
+        salesChannel?: "marketplace";
+      } = {},
     ) {
       const id = nextId("res");
       const total = lines.reduce((sum, line) => sum + Number(line.totalPrice), 0).toFixed(2);
@@ -200,14 +212,16 @@ describe(
         customerId: CUSTOMER,
         number: id,
         status: "confirmed",
-        startDate: START,
+        startDate: options.start ?? START,
         endDate: options.end ?? TWO_DAYS,
         subtotalAmount: total,
         depositAmount: "0.00",
         totalAmount: total,
         currency: "EUR",
         taxDisplayMode: options.taxDisplayMode ?? null,
+        pickupDayUnbilled: options.pickupDayUnbilled ?? false,
         source: "online",
+        salesChannel: options.salesChannel ?? null,
       });
       const itemIds: string[] = [];
       for (const line of lines) {
@@ -300,6 +314,8 @@ describe(
         pricedAt?: Date;
         /** Prices the store types in a line's price field, by line id. */
         typed?: Record<string, number>;
+        /** The pickup day billed or not, as the form's switch leaves it; absent: as stored. */
+        pickupDayUnbilled?: boolean;
       },
     ) {
       const row = await reservationRow(reservationId);
@@ -381,17 +397,26 @@ describe(
       }
       // The form sends the lines it loaded, then the ones the store added.
       editable.push(...added);
-      const windowChanged = end.getTime() !== row.endDate.getTime();
+      const settings = store?.settings;
+      const pickupDayUnbilled = edit.pickupDayUnbilled ?? row.pickupDayUnbilled;
       const calculated = editable.map((item) => ({
         ...item,
         ...calculateEditableItemPrice(
           item,
           row.startDate,
           end,
-          undefined,
-          windowChanged,
+          settings?.timezone,
+          editableItemWindowChanged(item, {
+            datesChanged: end.getTime() !== row.endDate.getTime(),
+            pickupDayUnbilledChanged: pickupDayUnbilled !== row.pickupDayUnbilled,
+            start: row.startDate,
+            end,
+            timezone: settings?.timezone,
+          }),
           row.currency ?? "EUR",
           edit.pricedAt,
+          pickupDayUnbilled,
+          settings?.durationRounding,
         ),
       }));
       return previewEditTotals({
@@ -1562,6 +1587,117 @@ describe(
         // It would write 70.00 where the form showed 60.00.
         assert.equal(result.error, "errors.reservationChangedMeanwhile");
         assert.equal((await reservationRow(id)).totalAmount, "50.00");
+      });
+    });
+
+    describe("the pickup day turned on or off", () => {
+      const PARIS = "Europe/Paris";
+      // Friday 17:00 to Sunday 18:00, Paris: 49 hours, Saturday and Sunday billed without Friday.
+      const FRIDAY_EVENING = new Date("2031-06-13T15:00:00.000Z");
+      const SUNDAY_EVENING = new Date("2031-06-15T16:00:00.000Z");
+      const SUNDAY_LATER = new Date("2031-06-15T17:00:00.000Z");
+      const hourly = (hours: number, price: number) =>
+        breakdownOf(hours, price, { pricingMode: "hour" });
+
+      test("alone, it keeps an hourly line at its stored price, whatever its catalogue price did since", async () => {
+        await useStore({ timezone: PARIS });
+        const board = await product("4.00", "hour");
+        const kayak = await product("20.00", "day");
+        // Booked at 4.00 an hour for 49 hours, and 3 days at 20.00.
+        const { id } = await booking(
+          [
+            { productId: board, quantity: 1, totalPrice: "196.00", breakdown: hourly(49, 4) },
+            { productId: kayak, quantity: 1, totalPrice: "60.00", breakdown: breakdownOf(3, 20) },
+          ],
+          { start: FRIDAY_EVENING, end: SUNDAY_EVENING },
+        );
+        await louezDb.db
+          .update(louezDb.products)
+          .set({ price: "5.00" })
+          .where(eq(louezDb.products.id, board));
+
+        const shown = await previewOf(id, { pickupDayUnbilled: true });
+        const result = await actions.updateReservation(id, {
+          pickupDayUnbilled: true,
+          expectedTotal: Number(shown),
+        });
+
+        assert.equal(result.error, undefined, JSON.stringify(result));
+        // The board as booked; the kayak billed Saturday and Sunday.
+        assert.deepEqual(
+          (await items(id)).map((line) => [line.productId, line.totalPrice]),
+          [
+            [board, "196.00"],
+            [kayak, "40.00"],
+          ],
+        );
+        const row = await reservationRow(id);
+        assert.equal(row.pickupDayUnbilled, true);
+        assert.equal(row.totalAmount, "236.00");
+        assert.equal(shown, row.totalAmount, "the form showed what is written");
+      });
+
+      test("on a marketplace booking: refused, nothing written, and the form does not offer it", async () => {
+        await useStore({ timezone: PARIS });
+        const kayak = await product("20.00", "day");
+        // Booked on the storefront through the marketplace's link.
+        const { id } = await booking(
+          [{ productId: kayak, quantity: 1, totalPrice: "60.00", breakdown: breakdownOf(3, 20) }],
+          { start: FRIDAY_EVENING, end: SUNDAY_EVENING, salesChannel: "marketplace" },
+        );
+        const stored = await reservationRow(id);
+
+        const result = await actions.updateReservation(id, { pickupDayUnbilled: true });
+
+        assert.equal(result.error, "errors.pickupDayUnbilledMarketplace");
+        assert.deepEqual(await reservationRow(id), stored);
+        const context = await editContext.getDashboardReservationEditContext({
+          reservationId: id,
+          storeId: STORE,
+        });
+        assert.ok(context.editable);
+        assert.equal(context.reservation.marketplaceBooking, true);
+      });
+
+      test("with durations rounded up to whole days, a mixed cart is priced as the checkout prices it", async () => {
+        await useStore({ timezone: PARIS, durationRounding: "ceil_day" });
+        // Rates: 5.00 an hour, 20.00 a day. 49 hours round up to 3 days: 72 hours, 3 days.
+        const board = await product("5.00", "hour", 60);
+        const kayak = await product("20.00", "day", 1440);
+        const { id } = await booking(
+          [
+            { productId: board, quantity: 1, totalPrice: "360.00", breakdown: hourly(72, 5) },
+            { productId: kayak, quantity: 1, totalPrice: "60.00", breakdown: breakdownOf(3, 20) },
+          ],
+          { start: FRIDAY_EVENING, end: SUNDAY_EVENING },
+        );
+
+        // Turned on alone: the board kept, the kayak billed Saturday and Sunday.
+        const toggled = await previewOf(id, { pickupDayUnbilled: true });
+        const first = await actions.updateReservation(id, {
+          pickupDayUnbilled: true,
+          expectedTotal: Number(toggled),
+        });
+        assert.equal(first.error, undefined, JSON.stringify(first));
+        assert.equal(toggled, "400.00");
+        assert.equal((await reservationRow(id)).totalAmount, "400.00");
+
+        // An hour later on Sunday: both lines priced again, the board's 50 hours still 3 days.
+        const moved = await previewOf(id, { end: SUNDAY_LATER });
+        const second = await actions.updateReservation(id, {
+          endDate: SUNDAY_LATER,
+          items: await formLines(id),
+          expectedTotal: Number(moved),
+        });
+        assert.equal(second.error, undefined, JSON.stringify(second));
+        assert.equal(moved, "400.00");
+        assert.deepEqual(
+          (await items(id)).map((line) => [line.productId, line.totalPrice]),
+          [
+            [board, "360.00"],
+            [kayak, "40.00"],
+          ],
+        );
       });
     });
   },

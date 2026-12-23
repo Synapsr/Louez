@@ -392,3 +392,65 @@ test("an evening pickup: the product page and the cart bill the same days, as th
   assert.ok(morning.productPage[0]! > 40);
   assert.equal(morning.cart, morning.productPage[0]! + morning.productPage[1]!);
 });
+
+test("with durations rounded up to whole days, the product page and the cart bill a mixed cart alike", () => {
+  const rule = { enabled: true, cutoffTime: "16:00" };
+  const timezone = "Europe/Paris";
+  const durationRounding = "ceil_day" as const;
+  // Rates: 20.00 a day, 5.00 an hour.
+  const products = [
+    {
+      id: "kayak",
+      name: "Kayak",
+      images: null,
+      price: "20.00",
+      pricingMode: "day" as const,
+      basePeriodMinutes: 1440,
+    },
+    {
+      id: "board",
+      name: "Board",
+      images: null,
+      price: "5.00",
+      pricingMode: "hour" as const,
+      basePeriodMinutes: 60,
+    },
+  ];
+  const lines = products.reduce<CartLineIntent[]>(
+    (cart, product) => addCartLine(cart, toCartLineInput(product, { quantity: 1, maxQuantity: 5 })),
+    [],
+  );
+  // Friday 17:00 to Sunday 18:00, Paris.
+  const window = { startDate: "2030-07-05T15:00:00.000Z", endDate: "2030-07-07T16:00:00.000Z" };
+  const items = deriveCartItems({
+    lines,
+    resolution: undefined,
+    period: window,
+    pricingMode: "day",
+    timezone,
+    durationRounding,
+    pickupDayUnbilledRule: rule,
+  });
+  const pickupDayUnbilled = shouldApplyPickupDayUnbilled({
+    start: window.startDate,
+    end: window.endDate,
+    timezone,
+    rule,
+  });
+
+  // The kayak bills Saturday and Sunday; the board its 49 hours rounded up to 3 days.
+  assert.deepEqual(
+    products.map(
+      (product) =>
+        getStorefrontProductPrice({
+          product,
+          ...window,
+          timezone,
+          durationRounding,
+          pickupDayUnbilled,
+        }).subtotal,
+    ),
+    [40, 360],
+  );
+  assert.equal(summarizeCart(items, window, null).subtotal, 400);
+});

@@ -1,7 +1,8 @@
-import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import { formatInTimeZone } from "date-fns-tz";
 import type { PickupDayUnbilledRule, PricingKind, PricingMode } from "@louez/types";
 
 import { calculateDuration } from "./calculate";
+import { storeDayOf, storeDayStart, storeTimezone } from "./store-days";
 
 /**
  * Unbilled evening pickup: the period a rental is billed for when its pickup
@@ -12,71 +13,70 @@ import { calculateDuration } from "./calculate";
  */
 
 const MINUTES_PER_DAY = 1440;
-const MS_PER_DAY = 86_400_000;
-/** A store without a time zone reads its days in UTC, on the server and in the browser alike. */
-const FALLBACK_TIMEZONE = "UTC";
 
 type Instant = Date | string;
 
 /** The whole calendar days a rental is billed for, in the store's time zone. */
 export interface BilledWindow {
-  /** 00:00, store time, on the day after pickup. */
+  /** The start, store time, of the day after pickup: its midnight, unless daylight saving skips it. */
   start: Date;
-  /** 00:00, store time, on the day after return. */
+  /** The start, store time, of the day after return. */
   end: Date;
   /** Calendar days billed: from the day after pickup through the return day. */
   days: number;
 }
 
-/** What decides whether a line can be billed by calendar days. */
+/**
+ * What decides whether a line can be billed by calendar days. Every key is
+ * required, so a caller states each one: a value it does not know makes the
+ * line ineligible, never a day price by default.
+ */
 export interface BilledWindowProduct {
-  pricingKind?: PricingKind | null;
-  pricingMode?: PricingMode | null;
-  basePeriodMinutes?: number | null;
+  pricingKind: PricingKind | null | undefined;
+  pricingMode: PricingMode | null | undefined;
+  basePeriodMinutes: number | null | undefined;
 }
 
 const toInstant = (value: Instant): Date => (typeof value === "string" ? new Date(value) : value);
-
-/** The day of `at` in `timezone`, counted in days since 1970-01-01. */
-const localDayNumber = (at: Date, timezone: string): number => {
-  const [year, month, day] = formatInTimeZone(at, timezone, "yyyy-MM-dd").split("-").map(Number);
-  return Date.UTC(year, month - 1, day) / MS_PER_DAY;
-};
-
-/** 00:00 in `timezone` on the day `dayNumber`. */
-const localMidnight = (dayNumber: number, timezone: string): Date =>
-  fromZonedTime(
-    `${new Date(dayNumber * MS_PER_DAY).toISOString().slice(0, 10)}T00:00:00`,
-    timezone,
-  );
 
 /** Pickup and return days in the store's time zone, or null for an invalid instant. */
 const localDays = (start: Instant, end: Instant, timezone: string | null | undefined) => {
   const pickup = toInstant(start);
   const back = toInstant(end);
   if (!Number.isFinite(pickup.getTime()) || !Number.isFinite(back.getTime())) return null;
-  const zone = timezone || FALLBACK_TIMEZONE;
+  const zone = storeTimezone(timezone);
   return {
     zone,
     pickup,
-    pickupDay: localDayNumber(pickup, zone),
-    returnDay: localDayNumber(back, zone),
+    pickupDay: storeDayOf(pickup, zone),
+    returnDay: storeDayOf(back, zone),
   };
 };
 
 /**
  * Whether a line can skip its pickup day: a duration price whose base period
- * is a day or more. Hourly, half-day and flat-rate products always bill the
- * physical period.
+ * is a day or more, a rate's base period when it has one, its pricing mode
+ * otherwise. Hourly, half-day and flat-rate products always bill the
+ * physical period, and so does a line that does not say how it is priced.
  */
 export function isProductEligibleForPickupDayUnbilled(product: BilledWindowProduct): boolean {
-  if (product.pricingKind === "fixed") return false;
+  if (product.pricingKind !== "duration") return false;
   if (typeof product.basePeriodMinutes === "number" && product.basePeriodMinutes > 0) {
     return product.basePeriodMinutes >= MINUTES_PER_DAY;
   }
-  const mode = product.pricingMode ?? "day";
-  return mode === "day" || mode === "week";
+  return product.pricingMode === "day" || product.pricingMode === "week";
 }
+
+/**
+ * Whether a reservation is a marketplace booking: made by the marketplace
+ * (`source`), or through the storefront it sends its visitors to
+ * (`salesChannel`). A marketplace booking always bills its pickup day: the
+ * marketplace shows every store's prices over the real dates.
+ */
+export const isMarketplaceBooking = (booking: {
+  source?: string | null;
+  salesChannel?: string | null;
+}): boolean => booking.source === "marketplace" || booking.salesChannel === "marketplace";
 
 /**
  * What the store's rule decides for a new reservation: on when the rule is
@@ -130,8 +130,8 @@ export function resolveBilledWindow({
   const days = local.returnDay - local.pickupDay;
   if (days < 1) return null;
   return {
-    start: localMidnight(local.pickupDay + 1, local.zone),
-    end: localMidnight(local.returnDay + 1, local.zone),
+    start: storeDayStart(local.pickupDay + 1, local.zone),
+    end: storeDayStart(local.returnDay + 1, local.zone),
     days,
   };
 }
@@ -192,7 +192,7 @@ export function billedPeriodCount({
   end: Instant;
   timezone?: string | null;
   pickupDayUnbilled: boolean | null | undefined;
-  pricingKind?: PricingKind | null;
+  pricingKind: PricingKind | null | undefined;
   pricingMode: PricingMode;
   /** The product's base period, when the line is a catalogue product's. */
   basePeriodMinutes?: number | null;

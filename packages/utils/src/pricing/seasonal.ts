@@ -1,4 +1,3 @@
-import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 import type { PricingKind, PricingMode, Rate } from "@louez/types";
 
 import type {
@@ -18,6 +17,7 @@ import {
   isFixedPriceProduct,
 } from "./calculate";
 import { billedWindowDuration, billedWindowMinutes, type BilledWindow } from "./billed-window";
+import { storeDayKey, storeDayOf, storeDayStart, storeTimezone } from "./store-days";
 
 function roundCurrency(value: number): number {
   return Math.round(value * 100) / 100;
@@ -39,47 +39,23 @@ export function findSeasonalPricingForDate(
   return null;
 }
 
-/**
- * Format a Date as YYYY-MM-DD string.
- */
-function toDateKey(d: Date, timezone?: string): string {
-  if (timezone) return formatInTimeZone(d, timezone, "yyyy-MM-dd");
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-/**
- * Add N days to a Date, returning a new Date at midnight.
- */
-function addDays(d: Date, n: number, timezone?: string): Date {
-  const result = timezone ? toZonedTime(d, timezone) : new Date(d);
-  result.setDate(result.getDate() + n);
-  return timezone ? fromZonedTime(result, timezone) : result;
-}
-
-/**
- * Get midnight (00:00) of a given date.
- */
-function startOfDay(d: Date, timezone?: string): Date {
-  if (timezone) return fromZonedTime(`${toDateKey(d, timezone)}T00:00:00`, timezone);
-  const result = new Date(d);
-  result.setHours(0, 0, 0, 0);
-  return result;
-}
+/** The store's calendar date of an instant, `YYYY-MM-DD`. */
+const toDateKey = (d: Date, timezone: string): string => storeDayKey(storeDayOf(d, timezone));
 
 interface RawSegment {
-  firstDay: Date; // midnight of first day
-  lastDay: Date; // midnight of last day (inclusive)
-  /** Calendar days from firstDay through lastDay. */
+  /** The start, store time, of the segment's first day. */
+  firstDay: Date;
+  /** The start, store time, of the day after its last day. */
+  endDay: Date;
+  /** Calendar days from its first day through its last. */
   days: number;
   seasonalPricing: SeasonalPricingConfig | null;
 }
 
 /**
- * Build contiguous segments from a reservation date range,
- * grouping consecutive days that share the same pricing.
+ * Build contiguous segments from a reservation date range, grouping
+ * consecutive calendar days, in the store's time zone (UTC without one),
+ * that share the same pricing.
  */
 export function buildRawSegments(
   seasonalPricings: SeasonalPricingConfig[],
@@ -87,16 +63,17 @@ export function buildRawSegments(
   endDate: Date,
   timezone?: string,
 ): RawSegment[] {
+  const zone = storeTimezone(timezone);
   const segments: RawSegment[] = [];
 
-  // Walk day-by-day from startDate to endDate
-  const firstDay = startOfDay(startDate, timezone);
+  // Walk the calendar days by their dates, so a day of 23 or 25 hours, or one
+  // whose midnight daylight saving skips, is still exactly one day.
+  let day = storeDayOf(startDate, zone);
+  let dayStart = storeDayStart(day, zone);
 
-  let currentDay = new Date(firstDay);
-
-  while (currentDay < endDate) {
-    const dateKey = toDateKey(currentDay, timezone);
-    const sp = findSeasonalPricingForDate(seasonalPricings, dateKey);
+  while (dayStart < endDate) {
+    const nextDayStart = storeDayStart(day + 1, zone);
+    const sp = findSeasonalPricingForDate(seasonalPricings, storeDayKey(day));
     const spId = sp?.id ?? null;
 
     const lastSegment = segments[segments.length - 1];
@@ -104,19 +81,20 @@ export function buildRawSegments(
 
     if (lastSegment && lastSpId === spId) {
       // Extend current segment
-      lastSegment.lastDay = new Date(currentDay);
+      lastSegment.endDay = nextDayStart;
       lastSegment.days += 1;
     } else {
       // Start a new segment
       segments.push({
-        firstDay: new Date(currentDay),
-        lastDay: new Date(currentDay),
+        firstDay: dayStart,
+        endDay: nextDayStart,
         days: 1,
         seasonalPricing: sp,
       });
     }
 
-    currentDay = addDays(currentDay, 1, timezone);
+    day += 1;
+    dayStart = nextDayStart;
   }
 
   return segments;
@@ -132,7 +110,9 @@ export function buildRawSegments(
  * the reservation is split into contiguous segments by pricing period.
  * Each seasonal grid is evaluated for the full rental duration, then weighted
  * by its share of the elapsed time. Minimums and duration tiers never restart
- * at a season boundary; the product billing mode remains in effect.
+ * at a season boundary; the product billing mode remains in effect. Days and
+ * seasons are read in `product.timezone`, UTC for a store without one, so a
+ * server and a browser in other zones price the same days.
  *
  * With a `billedWindow` (the pickup day not billed, `resolveBilledWindow`),
  * the rental is priced over that window's calendar days instead of its
@@ -180,8 +160,9 @@ export function calculateSeasonalAwarePrice(
   }
 
   // Check if any seasonal pricing actually overlaps with the reservation
-  const reservationStart = toDateKey(start, product.timezone);
-  const reservationEnd = toDateKey(end, product.timezone);
+  const zone = storeTimezone(product.timezone);
+  const reservationStart = toDateKey(start, zone);
+  const reservationEnd = toDateKey(end, zone);
   const hasOverlap = seasonalPricings.some(
     (sp) => sp.startDate <= reservationEnd && sp.endDate >= reservationStart,
   );
@@ -191,7 +172,7 @@ export function calculateSeasonalAwarePrice(
   }
 
   // Build day-by-day segments
-  const rawSegments = buildRawSegments(seasonalPricings, start, end, product.timezone);
+  const rawSegments = buildRawSegments(seasonalPricings, start, end, zone);
 
   // Calculate each segment
   const segments: PricingSegment[] = [];
@@ -215,7 +196,7 @@ export function calculateSeasonalAwarePrice(
     // - Last segment ends at the reservation's actual end time
     // - Intermediate segments span full days (midnight to midnight)
     const segStart = i === 0 ? start : raw.firstDay;
-    const segEnd = i === rawSegments.length - 1 ? end : addDays(raw.lastDay, 1, product.timezone); // midnight of the day after last day
+    const segEnd = i === rawSegments.length - 1 ? end : raw.endDay;
 
     const sp = raw.seasonalPricing;
     const segBasePrice = sp ? sp.basePrice : product.basePrice;

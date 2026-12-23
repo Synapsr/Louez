@@ -185,6 +185,7 @@ function formTotal(input: Case) {
     startDate: START,
     endDate: input.end,
     timezone: undefined,
+    durationRounding: undefined,
     pickupDayUnbilled: false,
     now: NOW,
   });

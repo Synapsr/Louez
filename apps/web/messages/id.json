@@ -11609,6 +11609,7 @@
     "reservationChangedMeanwhile": "Reservasi diubah sementara Anda mengedit. Muat ulang halaman dan coba lagi.",
     "editTaxAdded": "Total kini sudah termasuk pajak: sebelumnya {previousTotal}, sekarang {newTotal}.",
     "editProductGonePriceUnknown": "Produk sebuah baris telah dihapus, sehingga harganya tidak dapat dihitung untuk tanggal lain. Ketik harganya secara manual, lalu ubah tanggalnya.",
+    "pickupDayUnbilledMarketplace": "Reservasi ini dibuat melalui marketplace, yang selalu menagih hari pengambilan.",
     "endDateBeforeStart": "Tanggal akhir harus setelah tanggal mulai",
     "negativeAmountOnlyForAdjustment": "Jumlah negatif hanya diperbolehkan untuk penyesuaian",
     "productRequired": "Produk diperlukan",
