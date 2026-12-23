@@ -173,6 +173,10 @@ export function createPinnedTransport(options: PinnedTransportOptions = {}): Gua
         },
       );
       request.once("error", reject);
+      // A protocol upgrade ends the connection with neither an answer nor an error.
+      request.once("close", () => {
+        reject(new TypeError("The connection closed before an answer"));
+      });
       request.end();
     });
   };
