@@ -1136,8 +1136,8 @@ export async function createManualReservation(data: CreateReservationData) {
         };
       }
       const refusedDistance = refuseDeliveryDistances({
-        outboundLeg: hasOutboundDelivery ? { distanceKm: deliveryDistanceKm } : null,
-        returnLeg: hasReturnDelivery ? { distanceKm: returnDistanceKm } : null,
+        outboundLeg: hasOutboundDelivery ? { distanceKm: deliveryDistanceKm, moved: true } : null,
+        returnLeg: hasReturnDelivery ? { distanceKm: returnDistanceKm, moved: true } : null,
         settings: lockedDelivery,
         beyondRangeFee,
       });
@@ -3388,19 +3388,21 @@ export async function updateReservation(
         normalizeLegValue(deliveryUpdateFields[field]) !== normalizeLegValue(reservation[field]),
     );
   const deliveryChanged = changesLeg(DELIVERY_LEG_FIELDS);
-  // A leg sent to another place is held to the store's maximum distance, under
-  // the locks. One left where it was booked is not: the owner may have accepted
-  // it past the maximum, or the store may have shortened it since.
-  const movedLegs = {
+  // The address legs an edit prices again, checked under the locks.
+  const measuredLegs = {
     outboundLeg:
-      data.delivery?.outbound.method === "address" &&
-      changesLeg(["outboundMethod", "deliveryLatitude", "deliveryLongitude"])
-        ? { distanceKm: outboundDistanceKm }
+      data.delivery?.outbound.method === "address"
+        ? {
+            distanceKm: outboundDistanceKm,
+            moved: changesLeg(["outboundMethod", "deliveryLatitude", "deliveryLongitude"]),
+          }
         : null,
     returnLeg:
-      data.delivery?.return.method === "address" &&
-      changesLeg(["returnMethod", "returnLatitude", "returnLongitude"])
-        ? { distanceKm: returnDistanceKm }
+      data.delivery?.return.method === "address"
+        ? {
+            distanceKm: returnDistanceKm,
+            moved: changesLeg(["returnMethod", "returnLatitude", "returnLongitude"]),
+          }
         : null,
   };
   const pricingChanged =
@@ -3622,10 +3624,13 @@ export async function updateReservation(
         if (insideBasis !== outsideBasis) {
           return { error: "errors.reservationChangedMeanwhile" };
         }
-        const refusedDistance = refuseDeliveryDistances({
-          ...movedLegs,
-          settings: lockedStore?.settings?.delivery,
-        });
+        // An edit that changes no price keeps the delivery's fee and distances as stored.
+        const refusedDistance = pricingChanged
+          ? refuseDeliveryDistances({
+              ...measuredLegs,
+              settings: lockedStore?.settings?.delivery,
+            })
+          : null;
         if (refusedDistance) return refusedDistance;
 
         // The totals: the tax engine over the lines, under the locks (M1),

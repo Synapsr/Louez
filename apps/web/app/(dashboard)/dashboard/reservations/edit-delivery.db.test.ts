@@ -642,6 +642,58 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
           }
           assert.deepEqual(await rowOf(booking.id), before);
         }));
+
+      for (const [leg, legs] of [
+        ["delivery", [at(CARQUEFOU), atStore]],
+        ["collection", [atStore, at(CARQUEFOU)]],
+      ] as const) {
+        test(`is not set any more refuses new dates on a ${leg} to the same address, and keeps its fee`, async () => {
+          const created = await create(legs[0], legs[1]);
+          assert.equal(created.error, undefined);
+          const id = created.reservationId;
+          assert.ok(id);
+          const before = await rowOf(id);
+          assert.ok(Number(before.row?.deliveryFee) > 0);
+          const delivery = { outbound: sent(legs[0]), return: sent(legs[1]) };
+          const money = async () => {
+            const { row } = await rowOf(id);
+            return [
+              row?.deliveryFee,
+              row?.deliveryDistanceKm,
+              row?.returnDistanceKm,
+              row?.deliveryDistanceUnit,
+            ];
+          };
+          const booked = await money();
+
+          await withStoreAt({ latitude: null, longitude: null }, async () => {
+            const repriced = await actions.updateReservation(id, {
+              startDate: START,
+              endDate: THREE_DAYS,
+              delivery,
+            });
+            assert.equal(repriced.error, "errors.storeCoordinatesNotConfigured");
+            assert.deepEqual(await rowOf(id), before, "nothing is written");
+
+            // The same dates and the same address: no price is worked out again.
+            const unchanged = await actions.updateReservation(id, {
+              startDate: START,
+              endDate: TWO_DAYS,
+              delivery,
+            });
+            assert.equal(unchanged.error, undefined);
+            assert.deepEqual(await money(), booked);
+
+            // New dates sent without a delivery section: the stored fee stays.
+            const dates = await actions.updateReservation(id, {
+              startDate: START,
+              endDate: THREE_DAYS,
+            });
+            assert.equal(dates.error, undefined);
+            assert.deepEqual(await money(), booked);
+          });
+        });
+      }
     });
 
     test("a delivery accepted past the maximum keeps its place through an edit of the dates", async () => {

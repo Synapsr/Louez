@@ -40,8 +40,8 @@ describe("a delivery past the maximum distance", () => {
   test("either leg past the maximum is refused under its own message, with the store's maximum", () => {
     const refuse = (outboundKm: number | null, returnKm: number | null) =>
       refuseDeliveryDistances({
-        outboundLeg: outboundKm === null ? null : { distanceKm: outboundKm },
-        returnLeg: returnKm === null ? null : { distanceKm: returnKm },
+        outboundLeg: outboundKm === null ? null : { distanceKm: outboundKm, moved: true },
+        returnLeg: returnKm === null ? null : { distanceKm: returnKm, moved: true },
         settings: IN_MILES,
       });
     const errorParams = { maxDistance: 10, unit: "mi" };
@@ -52,24 +52,33 @@ describe("a delivery past the maximum distance", () => {
     assert.deepEqual(refuse(null, 16.104), { error: "errors.returnAddressTooFar", errorParams });
   });
 
-  test("a leg no route was measured to is refused, whatever the owner's fee", () => {
-    const measured = { distanceKm: 3 };
-    const unmeasured = { distanceKm: null };
-    for (const [outboundLeg, returnLeg] of [
-      [unmeasured, null],
-      [measured, unmeasured],
-    ] as const) {
-      for (const beyondRangeFee of [undefined, 45]) {
-        assert.deepEqual(
-          refuseDeliveryDistances({ outboundLeg, returnLeg, settings: IN_MILES, beyondRangeFee }),
-          { error: "errors.storeCoordinatesNotConfigured" },
-        );
+  test("a leg no route was measured to is refused, moved or not, whatever the owner's fee", () => {
+    for (const moved of [true, false]) {
+      const measured = { distanceKm: 3, moved };
+      const unmeasured = { distanceKm: null, moved };
+      for (const [outboundLeg, returnLeg] of [
+        [unmeasured, null],
+        [measured, unmeasured],
+      ] as const) {
+        for (const beyondRangeFee of [undefined, 45]) {
+          assert.deepEqual(
+            refuseDeliveryDistances({ outboundLeg, returnLeg, settings: IN_MILES, beyondRangeFee }),
+            { error: "errors.storeCoordinatesNotConfigured" },
+          );
+        }
       }
     }
   });
 
+  test("a measured leg left where it was booked is held to no maximum, even once delivery is off", () => {
+    const leg = { distanceKm: 50, moved: false };
+    for (const settings of [IN_MILES, { ...IN_MILES, enabled: false }, undefined]) {
+      assert.equal(refuseDeliveryDistances({ outboundLeg: leg, returnLeg: leg, settings }), null);
+    }
+  });
+
   test("the owner's fee lets both legs past the maximum, never past a delivery turned off", () => {
-    const leg = { distanceKm: 50 };
+    const leg = { distanceKm: 50, moved: true };
     const far = { outboundLeg: leg, returnLeg: leg, beyondRangeFee: 45 };
     assert.equal(refuseDeliveryDistances({ ...far, settings: IN_MILES }), null);
     for (const settings of [{ ...IN_MILES, enabled: false }, undefined]) {
