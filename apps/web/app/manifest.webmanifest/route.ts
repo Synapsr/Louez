@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { getAppName } from "@/lib/instance-branding";
+
 // Localized per request so the installed app's metadata (description, lang)
 // matches each visitor's language rather than a single fixed locale. The locale
 // is resolved by the shared next-intl config (NEXT_LOCALE cookie, then
@@ -16,7 +18,10 @@ const BRAND_COLOR = "#ffffff";
 // symbol only reaches fresh installs.
 const ICON_VERSION = "3";
 
+// Named after the instance (LOUEZ_INSTANCE_NAME), never after a store: the manifest
+// is the same for every visitor and reads no session.
 export async function GET() {
+  const appName = getAppName();
   const locale = await getLocale();
   const t = await getTranslations({
     locale,
@@ -24,8 +29,8 @@ export async function GET() {
   });
 
   const manifest = {
-    name: "Louez",
-    short_name: "Louez",
+    name: appName,
+    short_name: appName,
     description: t("subtitle"),
     id: "/",
     start_url: "/",

@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { db, users } from "@louez/db";
@@ -10,11 +11,18 @@ import { DashboardSaveShortcut } from "@/components/shared/dashboard-save-shortc
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { StoreProvider } from "@/contexts/store-context";
 import { auth } from "@/lib/auth";
+import { getActiveStoreTitleMetadata } from "@/lib/instance-branding";
 import { parseKeyboardShortcutOverrides } from "@/lib/keyboard-shortcuts";
 import { getCurrentStore } from "@/lib/store-context";
 
 // The session and the active store are read on every request.
 export const instant = false;
+
+/** Titled after the active store, like the dashboard (dashboard/layout.tsx). */
+export async function generateMetadata(): Promise<Metadata> {
+  const title = getActiveStoreTitleMetadata(await getCurrentStore());
+  return title ? { title } : {};
+}
 
 /**
  * The online store editor takes the whole screen: it sits beside the

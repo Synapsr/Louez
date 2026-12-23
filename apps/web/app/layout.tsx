@@ -21,6 +21,7 @@ import { PublicEnvProvider } from "@/components/shared/public-env-provider";
 
 import { getPublicEnv } from "@/env";
 import { getInstanceConfig } from "@/lib/deployment";
+import { getRootTitleMetadata } from "@/lib/instance-branding";
 import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { ORPCProvider } from "@/lib/orpc/provider";
 import { NO_INDEX_ROBOTS, isSearchIndexingEnabled } from "@/lib/search-indexing";
@@ -47,11 +48,8 @@ const StatusPaletteSwitcher =
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
+// The title is set per request (generateMetadata), from LOUEZ_INSTANCE_NAME.
 const baseMetadata: Metadata = {
-  title: {
-    default: messages.app.name,
-    template: `%s | ${messages.app.name}`,
-  },
   description: messages.app.description,
   icons: {
     icon: [
@@ -80,12 +78,15 @@ export async function generateViewport(): Promise<Viewport> {
   return nativeApp.isNativeApp ? NATIVE_APP_VIEWPORT : {};
 }
 
-// Read at request time, so the prebuilt image honors LOUEZ_SEARCH_INDEXING. A page
-// that sets its own robots (lib/seo.tsx) applies the switch itself.
+// Read at request time, so the prebuilt image honors LOUEZ_INSTANCE_NAME and
+// LOUEZ_SEARCH_INDEXING. A page that sets its own robots (lib/seo.tsx) applies the
+// switch itself. The title never names a store: pages before a store is chosen
+// (sign-in, store choice, onboarding) only carry this one.
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
-  if (isSearchIndexingEnabled()) return baseMetadata;
-  return { ...baseMetadata, robots: NO_INDEX_ROBOTS };
+  const metadata: Metadata = { ...baseMetadata, title: getRootTitleMetadata(messages.app.name) };
+  if (isSearchIndexingEnabled()) return metadata;
+  return { ...metadata, robots: NO_INDEX_ROBOTS };
 }
 
 export default async function RootLayout({

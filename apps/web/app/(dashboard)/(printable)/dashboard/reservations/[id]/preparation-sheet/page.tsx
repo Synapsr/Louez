@@ -7,6 +7,7 @@ import { ORPCError } from "@orpc/server";
 import { getTranslations } from "next-intl/server";
 
 import { serverApi } from "@/lib/api/server-api";
+import { getStorePageTitle } from "@/lib/instance-branding";
 import { getCurrentStore } from "@/lib/store-context";
 
 import { PreparationSheetDocument } from "./preparation-sheet-document";
@@ -33,8 +34,11 @@ export const generateMetadata = async ({
   params,
 }: PreparationSheetPageProps): Promise<Metadata> => {
   const t = await getTranslations("dashboard.reservations.preparationSheet");
-  const sheet = (await getCurrentStore()) ? await loadSheet((await params).id) : null;
-  return { title: sheet ? t("metaTitle", { number: sheet.reservation.number }) : t("title") };
+  const store = await getCurrentStore();
+  const sheet = store ? await loadSheet((await params).id) : null;
+  const pageTitle = sheet ? t("metaTitle", { number: sheet.reservation.number }) : t("title");
+  // Outside the dashboard layout, so the store's name is added here.
+  return { title: getStorePageTitle(pageTitle, store) };
 };
 
 /**

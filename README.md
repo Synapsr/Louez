@@ -156,6 +156,7 @@ The bundled Compose file sets every required variable. For a custom deployment:
 | `LOUEZ_MODE`                            |          | `standalone` (default) or `platform` (several stores, subdomain routing) |
 | `LOUEZ_BILLING`                         |          | `off` (default): the instance bills no store                             |
 | `LOUEZ_SEARCH_INDEXING`                 |          | `on` (default): stores are indexable. `off` hides a staging instance     |
+| `LOUEZ_INSTANCE_NAME`                   |          | Your name in browser titles and the installed app (`Louez` by default)   |
 | `LOUEZ_IMAGE_TAG`                       |          | Image tag used by the Compose file (`latest` by default)                 |
 | `BACKGROUND_REMOVAL_API_TOKEN`          |          | Shared Bearer token when the image worker is publicly reachable          |
 | `AI_IMAGE_OPENAI_API_KEY`               |          | Optional GPT Image enhancement; local background removal is bundled      |

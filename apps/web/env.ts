@@ -9,6 +9,7 @@ import { env as validationsEnv } from "@louez/validations/env";
 
 import { louezBillingSchema } from "@/lib/billing/mode";
 import { louezHostedBySchema } from "@/lib/hosting";
+import { louezInstanceNameSchema } from "@/lib/instance-branding";
 import { louezSearchIndexingSchema } from "@/lib/search-indexing";
 import {
   publicEnvSchema,
@@ -422,6 +423,10 @@ export const env = createEnv({
     // search results. Consumed through lib/search-indexing.ts at call time, like
     // LOUEZ_MODE.
     LOUEZ_SEARCH_INDEXING: louezSearchIndexingSchema,
+    // Instance name, for a single-company instance: browser titles before a store is
+    // chosen and the installed app's name. Unset (the default): Louez.io and Louez.
+    // Consumed through lib/instance-branding.ts at call time, like LOUEZ_MODE.
+    LOUEZ_INSTANCE_NAME: louezInstanceNameSchema,
     // The private billing service (louez-billing docs/api, README §4.3 and §12). Ignored
     // unless LOUEZ_BILLING=cloud and BILLING_SERVICE_URL are both set; then
     // lib/billing-sync/config.ts checks them and the server refuses to start when one is
@@ -571,6 +576,7 @@ export const env = createEnv({
     LOUEZ_BILLING: process.env.LOUEZ_BILLING,
     LOUEZ_HOSTED_BY: process.env.LOUEZ_HOSTED_BY,
     LOUEZ_SEARCH_INDEXING: process.env.LOUEZ_SEARCH_INDEXING,
+    LOUEZ_INSTANCE_NAME: process.env.LOUEZ_INSTANCE_NAME,
     BILLING_SERVICE_URL: process.env.BILLING_SERVICE_URL,
     BILLING_PLAN_OFFERS: process.env.BILLING_PLAN_OFFERS,
     BILLING_EXTRA_FEATURES: process.env.BILLING_EXTRA_FEATURES,
