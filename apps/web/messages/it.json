@@ -7012,65 +7012,63 @@
           }
         },
         "instructions": {
-          "title": "Altri modi di pagare",
-          "description": "Spiega ai tuoi clienti come pagarti senza pagamento online. Lo leggono quando prenotano, nelle e-mail e nella loro prenotazione, finché resta qualcosa da pagare. Quando il denaro arriva, registralo nella prenotazione.",
+          "title": "Pagamento diretto",
+          "summary": "Bonifico, contanti o un tuo link.",
+          "on": "Attivo",
+          "description": "Spiega ai tuoi clienti come pagarti senza pagamento online.",
           "text": "Istruzioni di pagamento",
+          "textDescription": "Lo leggono quando prenotano, nelle e-mail e nella loro prenotazione, finché resta qualcosa da pagare. Quando il denaro arriva, registralo nella prenotazione.",
           "textPlaceholder": "Bonifico: intestatario del conto, IBAN, BIC\nOppure in contanti o con carta al ritiro",
           "link": "Link di pagamento",
           "linkDescription": "La tua pagina di pagamento: PayPal, Wise o un’altra. Il pulsante che vedono i clienti indica il sito.",
           "linkInvalid": "Inserisci un indirizzo che inizia con https://"
         },
         "processors": {
-          "title": "Altri processori di pagamento",
+          "title": "Altri modi di incassare",
           "titleAlone": "Pagamento online",
+          "listTitle": "Modi di incassare",
           "description": "I tuoi clienti pagano online sul tuo conto presso il processore che scegli. Il denaro arriva direttamente lì.",
+          "seeAll": "Vedi tutti",
+          "forStore": "Per il tuo negozio",
+          "elsewhere": "In altri paesi",
           "notConfigured": "Questa istanza non può conservare una chiave di pagamento. Il suo amministratore deve impostare INTEGRATION_ENCRYPTION_KEY.",
           "recommended": "Consigliato",
+          "beta": "Beta",
           "inUse": "In uso",
+          "inUseDescription": "I tuoi clienti pagano online sul tuo conto {name}.",
+          "connected": "Collegato",
+          "manage": "Gestisci",
           "testMode": "Modalità di prova",
           "testModeWarning": "Con una chiave di prova i tuoi clienti non pagano davvero, ma le loro prenotazioni sono confermate. Sostituiscila con la chiave reale prima di aprire.",
           "stripeNotUsed": "I tuoi nuovi pagamenti passano da {name}. Stripe conserva quelli già ricevuti.",
           "useStripe": "Usa Stripe",
-          "connect": "Collega",
           "connectName": "Collega {name}",
           "use": "Usa",
           "replaceKey": "Sostituisci la chiave",
           "disconnect": "Disconnetti",
           "openPayments": "Vedi i miei pagamenti su {name}",
           "account": "Chiave {key}",
-          "accountNamed": "{account} · chiave {key}",
           "refused": "{name} rifiuta la tua chiave: i tuoi clienti non possono più pagare online. Sostituiscila.",
           "currency": "{name} non incassa nella tua valuta ({currency}).",
-          "about": {
-            "stripe": "Carta, con il tuo account Stripe.",
-            "mollie": "Carta, iDEAL, Bancontact, PayPal… per le aziende in Europa.",
-            "razorpay": "Carta, UPI e banche indiane, per le aziende in India, Malesia e Singapore."
+          "means": {
+            "card": "Carta",
+            "bank": "Bonifico",
+            "mobile_money": "Pagamento mobile"
           },
           "none": "Nessun altro processore è ancora adatto al tuo paese e alla tua valuta. Dicci quale usi.",
           "request": "Il tuo processore non c’è?",
           "requestDescription": "Dicci quale usi: leggiamo ogni richiesta.",
-          "requestAction": "Richiedi un processore",
           "disconnectTitle": "Disconnettere {name}?",
           "disconnectDescription": "Louez elimina la tua chiave e i tuoi clienti non potranno più pagare con {name}. I pagamenti già ricevuti restano nelle tue prenotazioni.",
-          "dialog": {
-            "title": "Collega {name}",
-            "replaceTitle": "Sostituisci la chiave di {name}",
+          "setup": {
             "description": "Mantieni il tuo account {name}. Louez vi apre i pagamenti dei tuoi clienti.",
             "createKey": "Crea una chiave su {name}",
+            "findKey": "La trovi sul loro sito in «{path}». Prendi la chiave reale, non quella di prova.",
+            "prefilled": "Il nome e l’unico permesso necessario (Checkout Sessions, scrittura) sono già compilati. Crea la chiave, poi copiala.",
             "openKeyPage": "Apri la pagina delle chiavi di {name}",
-            "help": {
-              "stripe": "Il nome e l’unico permesso necessario (Checkout Sessions, scrittura) sono già compilati. Crea la chiave, poi copiala.",
-              "mollie": "Copia la chiave API «Live» del tuo sito, o creane una. Mollie la mostra una sola volta.",
-              "razorpay": "Passa alla modalità «Live» e genera una chiave. Razorpay mostra il «Key Secret» una sola volta."
-            },
             "website": "Dichiara il tuo negozio su {name}",
             "websiteDescription": "Aggiungi questo indirizzo ai siti del tuo account {name}. Altrimenti {name} può bloccare i pagamenti dei tuoi clienti.",
             "pasteKey": "Incolla qui la chiave",
-            "fields": {
-              "apiKey": "Chiave API",
-              "keyId": "Key ID",
-              "keySecret": "Key Secret"
-            },
             "fieldInvalid": "Non è una chiave {name}. Copiala per intero.",
             "safe": "La tua chiave è cifrata. Louez non la mostra più.",
             "changes": {
@@ -7078,8 +7076,7 @@
               "refunds": "Rimborsi dal tuo account {name}, poi annoti il rimborso in Louez.",
               "deposits": "Louez non blocca la cauzione sulla carta: la prendi al ritiro.",
               "commission": "La commissione Louez arriva nella fattura di fine mese."
-            },
-            "submit": "Collega"
+            }
           },
           "toasts": {
             "ready": "{name} è collegato. I tuoi prossimi pagamenti passano da lì.",

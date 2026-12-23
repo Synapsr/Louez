@@ -95,7 +95,7 @@ function settingsPaths(
     case "reservationRules":
       return ["/dashboard/settings/reservations", "/dashboard/settings", "/dashboard"];
     case "paymentInstructions":
-      return ["/dashboard/settings/payments"];
+      return [{ path: "/dashboard/settings/payments", type: "layout" }];
     case "businessHours":
       // Every storefront page of the store: the layout covers the product pages too.
       return [
@@ -191,7 +191,7 @@ function pathsToRevalidate(event: ApiEvent): Array<string | { path: string; type
     case "store.paymentProcessorChanged":
       // Its storefront asks for a payment, or for a request, by what opens one.
       return [
-        "/dashboard/settings/payments",
+        { path: "/dashboard/settings/payments", type: "layout" },
         "/dashboard/settings",
         "/dashboard",
         { path: `/${event.store.slug}`, type: "layout" },

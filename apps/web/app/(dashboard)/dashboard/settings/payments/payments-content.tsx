@@ -12,13 +12,14 @@ import type {
 } from "@/lib/stripe/account-migration-core";
 import type { StoreStripeAccountView } from "@/lib/stripe/store-account-view";
 
-import { PaymentProcessorsSection } from "./payment-processors-section";
+import { OtherMeansSection } from "./other-means-section";
+import { ProcessorInUseCard } from "./processor-in-use-card";
 import { StripeAccountMigrationCard } from "./stripe-account-migration-card";
 import { StripeBalanceCard } from "./stripe-balance-card";
 import { StripeConnectCard } from "./stripe-connect-card";
 import { StripeLegacyAccountCard } from "./stripe-legacy-account-card";
+import { sortProcessors } from "./util.payment-processors";
 import { PaymentFlowExplanation } from "./payment-flow-explanation";
-import { PaymentInstructionsForm } from "./payment-instructions-form";
 
 export interface PaymentsContentProps {
   stripeAccountId: string | null;
@@ -41,11 +42,6 @@ export interface PaymentsContentProps {
   onlinePayments: boolean;
   /** The other processors it can open them with; null for a member who may not choose. */
   processors: PaymentProcessorsView | null;
-  storeUrl: string;
-  /** This instance bills its stores a commission. */
-  billed: boolean;
-  /** Louez's team reads the requests this instance sends. */
-  canRequest: boolean;
 }
 
 export function PaymentsContent({
@@ -62,21 +58,16 @@ export function PaymentsContent({
   paymentInstructions,
   onlinePayments,
   processors,
-  storeUrl,
-  billed,
-  canRequest,
 }: PaymentsContentProps) {
   const tErrors = useTranslations("errors");
   const tPayments = useTranslations("dashboard.settings.payments");
 
-  const processorsSection = processors && (
-    <PaymentProcessorsSection
-      view={processors}
-      besideStripe={stripeConfigured}
-      storeUrl={storeUrl}
-      billed={billed}
-      canRequest={canRequest}
-    />
+  const { inUse = null, forStore = null } = processors ? sortProcessors(processors) : {};
+  const inUseCard = inUse && processors && (
+    <ProcessorInUseCard processor={inUse} currency={processors.currency} />
+  );
+  const otherMeans = (title: string) => (
+    <OtherMeansSection title={title} processors={forStore} instructions={paymentInstructions} />
   );
   const flowExplanation = (
     // Setting a processor up is its own card's one button: the walkthrough
@@ -90,11 +81,11 @@ export function PaymentsContent({
 
   // Louez has no Stripe of its own here: the store connects a processor with its key,
   // its Stripe account included.
-  if (!stripeConfigured && processorsSection) {
+  if (!stripeConfigured && processors) {
     return (
       <>
-        {processorsSection}
-        <PaymentInstructionsForm instructions={paymentInstructions} />
+        {inUseCard}
+        {otherMeans(tPayments(inUse ? "processors.title" : "processors.titleAlone"))}
         {onlinePayments && flowExplanation}
       </>
     );
@@ -115,13 +106,15 @@ export function PaymentsContent({
             </div>
           </div>
         </SettingsSection>
-        <PaymentInstructionsForm instructions={paymentInstructions} />
+        {otherMeans(tPayments("processors.title"))}
       </>
     );
   }
 
   return (
     <>
+      {inUseCard}
+
       {migrationOffer && (
         <StripeAccountMigrationCard onboardingAccountId={migrationOffer.onboardingAccountId} />
       )}
@@ -136,9 +129,7 @@ export function PaymentsContent({
         finances={account.finances}
         shared={account.shared}
         recommended={stripeInCountry}
-        usedInstead={
-          processors?.processors.find(({ key }) => key === processors.chosen)?.name ?? null
-        }
+        usedInstead={inUse?.name ?? null}
       />
 
       {legacyAccounts.map((account) => (
@@ -149,9 +140,7 @@ export function PaymentsContent({
         />
       ))}
 
-      {processorsSection}
-
-      <PaymentInstructionsForm instructions={paymentInstructions} />
+      {otherMeans(tPayments("processors.title"))}
 
       {flowExplanation}
     </>

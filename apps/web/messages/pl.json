@@ -7012,65 +7012,63 @@
           }
         },
         "instructions": {
-          "title": "Inne sposoby płatności",
-          "description": "Napisz klientom, jak mogą zapłacić bez płatności online. Widzą to przy rezerwacji, w e-mailach i na stronie rezerwacji, dopóki zostało coś do zapłaty. Gdy pieniądze wpłyną, zapisz je w rezerwacji.",
+          "title": "Płatność bezpośrednia",
+          "summary": "Przelew, gotówka lub własny link.",
+          "on": "Włączone",
+          "description": "Napisz klientom, jak mogą zapłacić bez płatności online.",
           "text": "Instrukcje płatności",
+          "textDescription": "Widzą to przy rezerwacji, w e-mailach i na stronie rezerwacji, dopóki zostało coś do zapłaty. Gdy pieniądze wpłyną, zapisz je w rezerwacji.",
           "textPlaceholder": "Przelew: właściciel konta, numer konta\nLub gotówką albo kartą przy odbiorze",
           "link": "Link do płatności",
           "linkDescription": "Twoja własna strona płatności: PayPal, Wise lub inna. Przycisk widoczny dla klientów podaje nazwę strony.",
           "linkInvalid": "Podaj adres zaczynający się od https://"
         },
         "processors": {
-          "title": "Inni operatorzy płatności",
+          "title": "Inne sposoby przyjmowania płatności",
           "titleAlone": "Płatność online",
+          "listTitle": "Sposoby przyjmowania płatności",
           "description": "Klienci płacą online na Twoje własne konto u wybranego operatora. Pieniądze trafiają tam bezpośrednio.",
+          "seeAll": "Zobacz wszystkie",
+          "forStore": "Dla Twojego sklepu",
+          "elsewhere": "W innych krajach",
           "notConfigured": "Ta instancja nie może przechować klucza płatności. Administrator musi ustawić INTEGRATION_ENCRYPTION_KEY.",
           "recommended": "Polecane",
+          "beta": "Beta",
           "inUse": "Używany",
+          "inUseDescription": "Klienci płacą online na Twoje konto {name}.",
+          "connected": "Połączono",
+          "manage": "Zarządzaj",
           "testMode": "Tryb testowy",
           "testModeWarning": "Z kluczem testowym klienci tak naprawdę nie płacą, a ich rezerwacje są potwierdzane. Przed otwarciem zastąp go prawdziwym kluczem.",
           "stripeNotUsed": "Nowe płatności przechodzą przez {name}. W Stripe zostają te już otrzymane.",
           "useStripe": "Użyj Stripe",
-          "connect": "Połącz",
           "connectName": "Połącz {name}",
           "use": "Użyj",
           "replaceKey": "Zmień klucz",
           "disconnect": "Rozłącz",
           "openPayments": "Zobacz moje płatności w {name}",
           "account": "Klucz {key}",
-          "accountNamed": "{account} · klucz {key}",
           "refused": "{name} odrzuca Twój klucz: klienci nie mogą już płacić online. Zmień go.",
           "currency": "{name} nie przyjmuje płatności w Twojej walucie ({currency}).",
-          "about": {
-            "stripe": "Karta, przez Twoje własne konto Stripe.",
-            "mollie": "Karta, iDEAL, Bancontact, PayPal… dla firm z Europy.",
-            "razorpay": "Karta, UPI i indyjskie banki, dla firm z Indii, Malezji i Singapuru."
+          "means": {
+            "card": "Karta",
+            "bank": "Przelew",
+            "mobile_money": "Płatność mobilna"
           },
           "none": "Żaden inny operator nie pasuje jeszcze do Twojego kraju i waluty. Napisz nam, z którego korzystasz.",
           "request": "Nie ma Twojego operatora?",
           "requestDescription": "Napisz nam, z którego korzystasz: czytamy każde zgłoszenie.",
-          "requestAction": "Zgłoś operatora",
           "disconnectTitle": "Rozłączyć {name}?",
           "disconnectDescription": "Louez usuwa Twój klucz i klienci nie zapłacą już przez {name}. Otrzymane płatności zostają przy rezerwacjach.",
-          "dialog": {
-            "title": "Połącz {name}",
-            "replaceTitle": "Zmień klucz {name}",
+          "setup": {
             "description": "Zachowujesz swoje konto {name}. Louez otwiera tam płatności klientów.",
             "createKey": "Utwórz klucz w {name}",
+            "findKey": "Znajdziesz go na ich stronie w „{path}”. Weź klucz produkcyjny, a nie testowy.",
+            "prefilled": "Nazwa i jedyne potrzebne uprawnienie (Checkout Sessions, zapis) są już wypełnione. Utwórz klucz i go skopiuj.",
             "openKeyPage": "Otwórz stronę kluczy {name}",
-            "help": {
-              "stripe": "Nazwa i jedyne potrzebne uprawnienie (Checkout Sessions, zapis) są już wypełnione. Utwórz klucz i go skopiuj.",
-              "mollie": "Skopiuj klucz API „Live” swojej strony albo utwórz nowy. Mollie pokazuje go tylko raz.",
-              "razorpay": "Przejdź w tryb „Live” i wygeneruj klucz. Razorpay pokazuje „Key Secret” tylko raz."
-            },
             "website": "Zgłoś swój sklep w {name}",
             "websiteDescription": "Dodaj ten adres do stron swojego konta {name}. W przeciwnym razie {name} może blokować płatności klientów.",
             "pasteKey": "Wklej klucz tutaj",
-            "fields": {
-              "apiKey": "Klucz API",
-              "keyId": "Key ID",
-              "keySecret": "Key Secret"
-            },
             "fieldInvalid": "To nie jest klucz {name}. Skopiuj go w całości.",
             "safe": "Klucz jest zaszyfrowany. Louez nigdy więcej go nie pokaże.",
             "changes": {
@@ -7078,8 +7076,7 @@
               "refunds": "Zwracasz pieniądze ze swojego konta {name}, a potem zapisujesz zwrot w Louez.",
               "deposits": "Louez nie blokuje kaucji na karcie: pobierasz ją przy odbiorze.",
               "commission": "Prowizja Louez trafia na fakturę na koniec miesiąca."
-            },
-            "submit": "Połącz"
+            }
           },
           "toasts": {
             "ready": "{name} jest połączony. Kolejne płatności przechodzą przez niego.",

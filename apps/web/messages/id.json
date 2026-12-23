@@ -7150,65 +7150,63 @@
           }
         },
         "instructions": {
-          "title": "Cara pembayaran lain",
-          "description": "Beri tahu pelanggan cara membayar Anda tanpa pembayaran online. Mereka membacanya saat memesan, di email, dan di reservasi mereka, selama masih ada yang harus dibayar. Saat uang masuk, catat di reservasi.",
+          "title": "Pembayaran langsung",
+          "summary": "Transfer bank, tunai, atau tautan Anda sendiri.",
+          "on": "Aktif",
+          "description": "Beri tahu pelanggan cara membayar Anda tanpa pembayaran online.",
           "text": "Petunjuk pembayaran",
+          "textDescription": "Mereka membacanya saat memesan, di email, dan di reservasi mereka, selama masih ada yang harus dibayar. Saat uang masuk, catat di reservasi.",
           "textPlaceholder": "Transfer bank: nama pemilik rekening, nomor rekening\nAtau tunai atau kartu saat pengambilan",
           "link": "Tautan pembayaran",
           "linkDescription": "Halaman pembayaran Anda sendiri: PayPal, Wise, atau lainnya. Tombol yang dilihat pelanggan menyebutkan nama situsnya.",
           "linkInvalid": "Masukkan alamat yang diawali https://"
         },
         "processors": {
-          "title": "Pemroses pembayaran lain",
+          "title": "Cara lain menerima pembayaran",
           "titleAlone": "Pembayaran online",
+          "listTitle": "Cara menerima pembayaran",
           "description": "Pelanggan membayar online ke akun Anda sendiri di pemroses pilihan Anda. Uangnya langsung masuk ke sana.",
+          "seeAll": "Lihat semua",
+          "forStore": "Untuk toko Anda",
+          "elsewhere": "Di negara lain",
           "notConfigured": "Instans ini tidak dapat menyimpan kunci pembayaran. Administratornya harus mengatur INTEGRATION_ENCRYPTION_KEY.",
           "recommended": "Disarankan",
+          "beta": "Beta",
           "inUse": "Digunakan",
+          "inUseDescription": "Pelanggan membayar online ke akun {name} Anda.",
+          "connected": "Terhubung",
+          "manage": "Kelola",
           "testMode": "Mode uji coba",
           "testModeWarning": "Dengan kunci uji coba, pelanggan tidak benar-benar membayar, tetapi reservasinya dikonfirmasi. Ganti dengan kunci asli sebelum Anda buka.",
           "stripeNotUsed": "Pembayaran baru Anda melalui {name}. Stripe menyimpan yang sudah Anda terima.",
           "useStripe": "Gunakan Stripe",
-          "connect": "Hubungkan",
           "connectName": "Hubungkan {name}",
           "use": "Gunakan",
           "replaceKey": "Ganti kunci",
           "disconnect": "Putuskan sambungan",
           "openPayments": "Lihat pembayaran saya di {name}",
           "account": "Kunci {key}",
-          "accountNamed": "{account} · kunci {key}",
           "refused": "{name} menolak kunci Anda: pelanggan tidak bisa lagi membayar online. Ganti kuncinya.",
           "currency": "{name} tidak menerima mata uang Anda ({currency}).",
-          "about": {
-            "stripe": "Kartu, dengan akun Stripe Anda sendiri.",
-            "mollie": "Kartu, iDEAL, Bancontact, PayPal… untuk bisnis di Eropa.",
-            "razorpay": "Kartu, UPI, dan bank India, untuk bisnis di India, Malaysia, dan Singapura."
+          "means": {
+            "card": "Kartu",
+            "bank": "Transfer bank",
+            "mobile_money": "Pembayaran seluler"
           },
           "none": "Belum ada pemroses lain yang cocok untuk negara dan mata uang Anda. Beri tahu kami yang Anda pakai.",
           "request": "Pemroses Anda tidak ada?",
           "requestDescription": "Beri tahu kami yang Anda pakai: kami membaca setiap permintaan.",
-          "requestAction": "Minta pemroses",
           "disconnectTitle": "Putuskan sambungan {name}?",
           "disconnectDescription": "Louez menghapus kunci Anda, dan pelanggan tidak bisa lagi membayar dengan {name}. Pembayaran yang sudah diterima tetap ada di reservasi Anda.",
-          "dialog": {
-            "title": "Hubungkan {name}",
-            "replaceTitle": "Ganti kunci {name}",
+          "setup": {
             "description": "Akun {name} tetap milik Anda. Louez membuka pembayaran pelanggan Anda di sana.",
             "createKey": "Buat kunci di {name}",
+            "findKey": "Kuncinya ada di situs mereka, di “{path}”. Gunakan kunci live, bukan kunci uji coba.",
+            "prefilled": "Nama dan satu-satunya izin yang diperlukan (Checkout Sessions, tulis) sudah terisi. Buat kuncinya, lalu salin.",
             "openKeyPage": "Buka halaman kunci {name}",
-            "help": {
-              "stripe": "Nama dan satu-satunya izin yang diperlukan (Checkout Sessions, tulis) sudah terisi. Buat kuncinya, lalu salin.",
-              "mollie": "Salin kunci API “Live” situs Anda, atau buat yang baru. Mollie hanya menampilkannya sekali.",
-              "razorpay": "Beralihlah ke mode “Live” dan buat kunci. Razorpay hanya menampilkan “Key Secret” sekali."
-            },
             "website": "Daftarkan toko Anda di {name}",
             "websiteDescription": "Tambahkan alamat ini ke situs web akun {name} Anda. Jika tidak, {name} bisa memblokir pembayaran pelanggan.",
             "pasteKey": "Tempel kunci di sini",
-            "fields": {
-              "apiKey": "Kunci API",
-              "keyId": "Key ID",
-              "keySecret": "Key Secret"
-            },
             "fieldInvalid": "Ini bukan kunci {name}. Salin seluruhnya.",
             "safe": "Kunci Anda dienkripsi. Louez tidak akan menampilkannya lagi.",
             "changes": {
@@ -7216,8 +7214,7 @@
               "refunds": "Anda mengembalikan dana dari akun {name}, lalu mencatatnya di Louez.",
               "deposits": "Louez tidak menahan deposit di kartu: Anda mengambilnya saat penyerahan.",
               "commission": "Komisi Louez masuk di tagihan akhir bulan Anda."
-            },
-            "submit": "Hubungkan"
+            }
           },
           "toasts": {
             "ready": "{name} terhubung. Pembayaran berikutnya melalui sana.",

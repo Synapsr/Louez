@@ -318,7 +318,7 @@ const updatePaymentInstructionsProcedure = storeProcedure
     instructions: await updatePaymentInstructions(settingsActor(context), input, {
       confirm: confirmPaymentInstructions(context, path, input),
     }),
-    links: links(context, "payments"),
+    links: links(context, "paymentInstructions"),
   }));
 
 const updateBusinessHoursProcedure = storeProcedure

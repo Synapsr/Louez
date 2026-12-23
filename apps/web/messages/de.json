@@ -7012,65 +7012,63 @@
           }
         },
         "instructions": {
-          "title": "Andere Zahlungsarten",
-          "description": "Sagen Sie Ihren Kunden, wie sie ohne Online-Zahlung bezahlen. Sie lesen es bei der Buchung, in ihren E-Mails und in ihrer Reservierung, solange noch etwas offen ist. Wenn das Geld eingeht, erfassen Sie es in der Reservierung.",
+          "title": "Direkte Zahlung",
+          "summary": "Überweisung, Bargeld oder Ihr eigener Link.",
+          "on": "Aktiv",
+          "description": "Sagen Sie Ihren Kunden, wie sie ohne Online-Zahlung bezahlen.",
           "text": "Zahlungshinweise",
+          "textDescription": "Sie lesen es bei der Buchung, in ihren E-Mails und in ihrer Reservierung, solange noch etwas offen ist. Wenn das Geld eingeht, erfassen Sie es in der Reservierung.",
           "textPlaceholder": "Überweisung: Kontoinhaber, IBAN, BIC\nOder bar oder mit Karte bei der Abholung",
           "link": "Zahlungslink",
           "linkDescription": "Ihre eigene Zahlungsseite: PayPal, Wise oder eine andere. Der Button für Ihre Kunden nennt die Website.",
           "linkInvalid": "Geben Sie eine Adresse ein, die mit https:// beginnt"
         },
         "processors": {
-          "title": "Andere Zahlungsanbieter",
+          "title": "Weitere Zahlungsarten",
           "titleAlone": "Online-Zahlung",
+          "listTitle": "Zahlungsarten",
           "description": "Ihre Kunden zahlen online auf Ihr eigenes Konto bei dem Anbieter Ihrer Wahl. Das Geld geht direkt dorthin.",
+          "seeAll": "Alle ansehen",
+          "forStore": "Für Ihren Shop",
+          "elsewhere": "In anderen Ländern",
           "notConfigured": "Diese Instanz kann keinen Zahlungsschlüssel speichern. Ihr Administrator muss INTEGRATION_ENCRYPTION_KEY setzen.",
           "recommended": "Empfohlen",
+          "beta": "Beta",
           "inUse": "In Verwendung",
+          "inUseDescription": "Ihre Kunden zahlen online auf Ihr {name}-Konto.",
+          "connected": "Verbunden",
+          "manage": "Verwalten",
           "testMode": "Testmodus",
           "testModeWarning": "Mit einem Testschlüssel zahlen Ihre Kunden nicht wirklich, ihre Reservierungen werden aber bestätigt. Ersetzen Sie ihn vor der Eröffnung durch Ihren Live-Schlüssel.",
           "stripeNotUsed": "Ihre neuen Zahlungen laufen über {name}. Stripe behält die bereits erhaltenen.",
           "useStripe": "Stripe verwenden",
-          "connect": "Verbinden",
           "connectName": "{name} verbinden",
           "use": "Verwenden",
           "replaceKey": "Schlüssel ersetzen",
           "disconnect": "Trennen",
           "openPayments": "Meine Zahlungen bei {name} ansehen",
           "account": "Schlüssel {key}",
-          "accountNamed": "{account} · Schlüssel {key}",
           "refused": "{name} lehnt Ihren Schlüssel ab: Ihre Kunden können nicht mehr online zahlen. Ersetzen Sie ihn.",
           "currency": "{name} nimmt keine Zahlungen in Ihrer Währung ({currency}) an.",
-          "about": {
-            "stripe": "Karte, mit Ihrem eigenen Stripe-Konto.",
-            "mollie": "Karte, iDEAL, Bancontact, PayPal… für Unternehmen in Europa.",
-            "razorpay": "Karte, UPI und indische Banken, für Unternehmen in Indien, Malaysia und Singapur."
+          "means": {
+            "card": "Karte",
+            "bank": "Überweisung",
+            "mobile_money": "Mobile Zahlung"
           },
           "none": "Noch passt kein anderer Anbieter zu Ihrem Land und Ihrer Währung. Sagen Sie uns, welchen Sie nutzen.",
           "request": "Ihr Anbieter ist nicht dabei?",
           "requestDescription": "Sagen Sie uns, welchen Sie nutzen: Wir lesen jede Anfrage.",
-          "requestAction": "Anbieter anfragen",
           "disconnectTitle": "{name} trennen?",
           "disconnectDescription": "Louez löscht Ihren Schlüssel, und Ihre Kunden können nicht mehr mit {name} zahlen. Bereits erhaltene Zahlungen bleiben bei Ihren Reservierungen.",
-          "dialog": {
-            "title": "{name} verbinden",
-            "replaceTitle": "Schlüssel von {name} ersetzen",
+          "setup": {
             "description": "Sie behalten Ihr {name}-Konto. Louez öffnet dort die Zahlungen Ihrer Kunden.",
             "createKey": "Erstellen Sie einen Schlüssel bei {name}",
+            "findKey": "Sie finden ihn dort unter „{path}“. Nehmen Sie den Live-Schlüssel, nicht den Testschlüssel.",
+            "prefilled": "Der Name und die einzige nötige Berechtigung (Checkout Sessions, Schreiben) sind schon ausgefüllt. Erstellen Sie den Schlüssel und kopieren Sie ihn.",
             "openKeyPage": "Schlüsselseite von {name} öffnen",
-            "help": {
-              "stripe": "Der Name und die einzige nötige Berechtigung (Checkout Sessions, Schreiben) sind schon ausgefüllt. Erstellen Sie den Schlüssel und kopieren Sie ihn.",
-              "mollie": "Kopieren Sie den „Live“-API-Schlüssel Ihrer Website oder erstellen Sie einen. Mollie zeigt ihn nur einmal.",
-              "razorpay": "Wechseln Sie in den „Live“-Modus und erzeugen Sie einen Schlüssel. Razorpay zeigt das „Key Secret“ nur einmal."
-            },
             "website": "Melden Sie Ihren Shop bei {name} an",
             "websiteDescription": "Fügen Sie diese Adresse zu den Websites Ihres {name}-Kontos hinzu. Sonst kann {name} die Zahlungen Ihrer Kunden blockieren.",
             "pasteKey": "Fügen Sie den Schlüssel hier ein",
-            "fields": {
-              "apiKey": "API-Schlüssel",
-              "keyId": "Key ID",
-              "keySecret": "Key Secret"
-            },
             "fieldInvalid": "Das ist kein {name}-Schlüssel. Kopieren Sie ihn vollständig.",
             "safe": "Ihr Schlüssel wird verschlüsselt. Louez zeigt ihn nie wieder an.",
             "changes": {
@@ -7078,8 +7076,7 @@
               "refunds": "Sie erstatten über Ihr {name}-Konto und vermerken die Erstattung dann in Louez.",
               "deposits": "Louez hält keine Kaution auf der Karte zurück: Sie nehmen sie bei der Abholung entgegen.",
               "commission": "Die Louez-Provision steht auf Ihrer Rechnung am Monatsende."
-            },
-            "submit": "Verbinden"
+            }
           },
           "toasts": {
             "ready": "{name} ist verbunden. Ihre nächsten Zahlungen laufen darüber.",

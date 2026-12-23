@@ -7012,65 +7012,63 @@
           }
         },
         "instructions": {
-          "title": "Outras formas de pagamento",
-          "description": "Diga aos seus clientes como pagar sem pagamento online. Eles leem ao reservar, nos e-mails e na reserva, enquanto houver algo a pagar. Quando o dinheiro chegar, registre-o na reserva.",
+          "title": "Pagamento direto",
+          "summary": "Transferência, dinheiro ou o seu próprio link.",
+          "on": "Ativado",
+          "description": "Diga aos seus clientes como pagar sem pagamento online.",
           "text": "Instruções de pagamento",
+          "textDescription": "Eles leem ao reservar, nos e-mails e na reserva, enquanto houver algo a pagar. Quando o dinheiro chegar, registre-o na reserva.",
           "textPlaceholder": "Transferência: titular da conta, banco, conta\nOu em dinheiro ou cartão na retirada",
           "link": "Link de pagamento",
           "linkDescription": "Sua própria página de pagamento: PayPal, Wise ou outra. O botão que seus clientes veem indica o site.",
           "linkInvalid": "Digite um endereço que comece com https://"
         },
         "processors": {
-          "title": "Outros processadores de pagamento",
+          "title": "Outras formas de receber",
           "titleAlone": "Pagamento online",
+          "listTitle": "Formas de receber",
           "description": "Seus clientes pagam online na sua própria conta, no processador que você escolher. O dinheiro chega direto lá.",
+          "seeAll": "Ver tudo",
+          "forStore": "Para a sua loja",
+          "elsewhere": "Em outros países",
           "notConfigured": "Esta instância não pode guardar uma chave de pagamento. O administrador precisa definir INTEGRATION_ENCRYPTION_KEY.",
           "recommended": "Recomendado",
+          "beta": "Beta",
           "inUse": "Em uso",
+          "inUseDescription": "Seus clientes pagam online na sua conta do {name}.",
+          "connected": "Conectado",
+          "manage": "Gerenciar",
           "testMode": "Modo de teste",
           "testModeWarning": "Com uma chave de teste, seus clientes não pagam de verdade, mas as reservas são confirmadas. Troque pela sua chave real antes de abrir.",
           "stripeNotUsed": "Seus novos pagamentos passam pelo {name}. O Stripe guarda os que você já recebeu.",
           "useStripe": "Usar o Stripe",
-          "connect": "Conectar",
           "connectName": "Conectar {name}",
           "use": "Usar",
           "replaceKey": "Trocar a chave",
           "disconnect": "Desconectar",
           "openPayments": "Ver meus pagamentos no {name}",
           "account": "Chave {key}",
-          "accountNamed": "{account} · chave {key}",
           "refused": "O {name} recusa sua chave: seus clientes não podem mais pagar online. Troque-a.",
           "currency": "O {name} não recebe na sua moeda ({currency}).",
-          "about": {
-            "stripe": "Cartão, com a sua própria conta Stripe.",
-            "mollie": "Cartão, iDEAL, Bancontact, PayPal… para empresas da Europa.",
-            "razorpay": "Cartão, UPI e bancos indianos, para empresas da Índia, da Malásia e de Singapura."
+          "means": {
+            "card": "Cartão",
+            "bank": "Transferência",
+            "mobile_money": "Pagamento móvel"
           },
           "none": "Nenhum outro processador atende ainda o seu país e a sua moeda. Diga qual você usa.",
           "request": "Seu processador não está aqui?",
           "requestDescription": "Diga qual você usa: lemos cada pedido.",
-          "requestAction": "Pedir um processador",
           "disconnectTitle": "Desconectar {name}?",
           "disconnectDescription": "O Louez apaga sua chave e seus clientes não poderão mais pagar com o {name}. Os pagamentos já recebidos continuam nas suas reservas.",
-          "dialog": {
-            "title": "Conectar {name}",
-            "replaceTitle": "Trocar a chave do {name}",
+          "setup": {
             "description": "Você mantém sua conta no {name}. O Louez abre lá os pagamentos dos seus clientes.",
             "createKey": "Crie uma chave no {name}",
+            "findKey": "Ela fica no site deles, em “{path}”. Use a chave real, não a de teste.",
+            "prefilled": "O nome e a única permissão necessária (Checkout Sessions, escrita) já estão preenchidos. Crie a chave e copie-a.",
             "openKeyPage": "Abrir a página de chaves do {name}",
-            "help": {
-              "stripe": "O nome e a única permissão necessária (Checkout Sessions, escrita) já estão preenchidos. Crie a chave e copie-a.",
-              "mollie": "Copie a chave API “Live” do seu site, ou crie uma. O Mollie só a mostra uma vez.",
-              "razorpay": "Passe para o modo “Live” e gere uma chave. O Razorpay só mostra o “Key Secret” uma vez."
-            },
             "website": "Declare sua loja no {name}",
             "websiteDescription": "Adicione este endereço aos sites da sua conta {name}. Caso contrário, o {name} pode bloquear os pagamentos dos seus clientes.",
             "pasteKey": "Cole a chave aqui",
-            "fields": {
-              "apiKey": "Chave API",
-              "keyId": "Key ID",
-              "keySecret": "Key Secret"
-            },
             "fieldInvalid": "Esta não é uma chave do {name}. Copie-a por inteiro.",
             "safe": "Sua chave é criptografada. O Louez nunca mais a mostra.",
             "changes": {
@@ -7078,8 +7076,7 @@
               "refunds": "Você reembolsa pela sua conta {name} e depois anota o reembolso no Louez.",
               "deposits": "O Louez não bloqueia a caução no cartão: você a recebe na retirada.",
               "commission": "A comissão do Louez vem na sua fatura de fim de mês."
-            },
-            "submit": "Conectar"
+            }
           },
           "toasts": {
             "ready": "{name} está conectado. Seus próximos pagamentos passam por ele.",

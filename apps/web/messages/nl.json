@@ -7012,65 +7012,63 @@
           }
         },
         "instructions": {
-          "title": "Andere betaalmanieren",
-          "description": "Vertel uw klanten hoe ze u zonder online betaling betalen. Ze lezen het bij het boeken, in hun e-mails en bij hun reservering, zolang er nog iets te betalen is. Komt het geld binnen, registreer het dan bij de reservering.",
+          "title": "Directe betaling",
+          "summary": "Overschrijving, contant of uw eigen link.",
+          "on": "Aan",
+          "description": "Vertel uw klanten hoe ze u zonder online betaling betalen.",
           "text": "Betaalinstructies",
+          "textDescription": "Ze lezen het bij het boeken, in hun e-mails en bij hun reservering, zolang er nog iets te betalen is. Komt het geld binnen, registreer het dan bij de reservering.",
           "textPlaceholder": "Overschrijving: rekeninghouder, IBAN, BIC\nOf contant of met kaart bij het ophalen",
           "link": "Betaallink",
           "linkDescription": "Uw eigen betaalpagina: PayPal, Wise of een andere. De knop die uw klanten zien, noemt de site.",
           "linkInvalid": "Vul een adres in dat begint met https://"
         },
         "processors": {
-          "title": "Andere betaalproviders",
+          "title": "Andere betaalmogelijkheden",
           "titleAlone": "Online betaling",
+          "listTitle": "Betaalmogelijkheden",
           "description": "Uw klanten betalen online op uw eigen account bij de provider van uw keuze. Het geld komt daar direct binnen.",
+          "seeAll": "Alles bekijken",
+          "forStore": "Voor uw winkel",
+          "elsewhere": "In andere landen",
           "notConfigured": "Deze instantie kan geen betaalsleutel bewaren. De beheerder moet INTEGRATION_ENCRYPTION_KEY instellen.",
           "recommended": "Aanbevolen",
+          "beta": "Bèta",
           "inUse": "In gebruik",
+          "inUseDescription": "Uw klanten betalen online op uw account bij {name}.",
+          "connected": "Verbonden",
+          "manage": "Beheren",
           "testMode": "Testmodus",
           "testModeWarning": "Met een testsleutel betalen uw klanten niet echt, maar hun reserveringen worden wel bevestigd. Vervang hem door uw echte sleutel voordat u opengaat.",
           "stripeNotUsed": "Uw nieuwe betalingen lopen via {name}. Stripe houdt de betalingen die u al ontving.",
           "useStripe": "Stripe gebruiken",
-          "connect": "Verbinden",
           "connectName": "{name} verbinden",
           "use": "Gebruiken",
           "replaceKey": "Sleutel vervangen",
           "disconnect": "Ontkoppelen",
           "openPayments": "Mijn betalingen bij {name} bekijken",
           "account": "Sleutel {key}",
-          "accountNamed": "{account} · sleutel {key}",
           "refused": "{name} weigert uw sleutel: uw klanten kunnen niet meer online betalen. Vervang hem.",
           "currency": "{name} accepteert uw valuta niet ({currency}).",
-          "about": {
-            "stripe": "Kaart, met uw eigen Stripe-account.",
-            "mollie": "Kaart, iDEAL, Bancontact, PayPal… voor bedrijven in Europa.",
-            "razorpay": "Kaart, UPI en Indiase banken, voor bedrijven in India, Maleisië en Singapore."
+          "means": {
+            "card": "Kaart",
+            "bank": "Overschrijving",
+            "mobile_money": "Mobiel betalen"
           },
           "none": "Er past nog geen andere provider bij uw land en valuta. Laat ons weten welke u gebruikt.",
           "request": "Staat uw provider er niet bij?",
           "requestDescription": "Laat ons weten welke u gebruikt: we lezen elk verzoek.",
-          "requestAction": "Provider aanvragen",
           "disconnectTitle": "{name} ontkoppelen?",
           "disconnectDescription": "Louez verwijdert uw sleutel en uw klanten kunnen niet meer met {name} betalen. Ontvangen betalingen blijven bij uw reserveringen staan.",
-          "dialog": {
-            "title": "{name} verbinden",
-            "replaceTitle": "Sleutel van {name} vervangen",
+          "setup": {
             "description": "U houdt uw {name}-account. Louez opent daar de betalingen van uw klanten.",
             "createKey": "Maak een sleutel aan bij {name}",
+            "findKey": "U vindt hem op hun site onder ‘{path}’. Neem de live-sleutel, niet de testsleutel.",
+            "prefilled": "De naam en het enige benodigde recht (Checkout Sessions, schrijven) zijn al ingevuld. Maak de sleutel aan en kopieer hem.",
             "openKeyPage": "Sleutelpagina van {name} openen",
-            "help": {
-              "stripe": "De naam en het enige benodigde recht (Checkout Sessions, schrijven) zijn al ingevuld. Maak de sleutel aan en kopieer hem.",
-              "mollie": "Kopieer de ‘Live’ API-sleutel van uw website, of maak er een aan. Mollie toont hem maar één keer.",
-              "razorpay": "Ga naar de ‘Live’-modus en genereer een sleutel. Razorpay toont het ‘Key Secret’ maar één keer."
-            },
             "website": "Meld uw winkel aan bij {name}",
             "websiteDescription": "Voeg dit adres toe aan de websites van uw {name}-account. Anders kan {name} de betalingen van uw klanten blokkeren.",
             "pasteKey": "Plak de sleutel hier",
-            "fields": {
-              "apiKey": "API-sleutel",
-              "keyId": "Key ID",
-              "keySecret": "Key Secret"
-            },
             "fieldInvalid": "Dit is geen sleutel van {name}. Kopieer hem volledig.",
             "safe": "Uw sleutel wordt versleuteld. Louez toont hem nooit meer.",
             "changes": {
@@ -7078,8 +7076,7 @@
               "refunds": "U betaalt terug vanuit uw {name}-account en noteert de terugbetaling daarna in Louez.",
               "deposits": "Louez blokkeert geen borg op de kaart: u neemt die bij het ophalen.",
               "commission": "De Louez-commissie staat op uw factuur aan het einde van de maand."
-            },
-            "submit": "Verbinden"
+            }
           },
           "toasts": {
             "ready": "{name} is verbonden. Uw volgende betalingen lopen hierlangs.",

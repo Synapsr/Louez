@@ -7151,65 +7151,63 @@
           }
         },
         "instructions": {
-          "title": "Autres moyens de paiement",
-          "description": "Dites à vos clients comment vous payer sans paiement en ligne. Ils le lisent à la réservation, dans leurs e-mails et sur leur réservation, tant qu’il reste quelque chose à payer. Quand l’argent arrive, enregistrez-le sur la réservation.",
+          "title": "Paiement direct",
+          "summary": "Virement, espèces ou votre propre lien.",
+          "on": "Activé",
+          "description": "Dites à vos clients comment vous payer sans paiement en ligne.",
           "text": "Consignes de paiement",
+          "textDescription": "Ils le lisent à la réservation, dans leurs e-mails et sur leur réservation, tant qu’il reste quelque chose à payer. Quand l’argent arrive, enregistrez-le sur la réservation.",
           "textPlaceholder": "Virement : titulaire du compte, IBAN, BIC\nOu en espèces ou par carte au retrait",
           "link": "Lien de paiement",
           "linkDescription": "Votre propre page de paiement : PayPal, Wise ou une autre. Le bouton que voient vos clients nomme le site.",
           "linkInvalid": "Entrez une adresse qui commence par https://"
         },
         "processors": {
-          "title": "Autres processeurs de paiement",
+          "title": "Autres moyens de paiement",
           "titleAlone": "Paiement en ligne",
+          "listTitle": "Moyens de paiement",
           "description": "Vos clients paient en ligne sur votre propre compte chez le processeur de votre choix. L’argent y arrive directement.",
+          "seeAll": "Voir tout",
+          "forStore": "Pour votre boutique",
+          "elsewhere": "Dans d’autres pays",
           "notConfigured": "Cette instance ne peut pas garder de clé de paiement. Son administrateur doit définir la variable INTEGRATION_ENCRYPTION_KEY.",
           "recommended": "Recommandé",
+          "beta": "Bêta",
           "inUse": "Utilisé",
+          "inUseDescription": "Vos clients paient en ligne sur votre compte {name}.",
+          "connected": "Connecté",
+          "manage": "Gérer",
           "testMode": "Mode test",
           "testModeWarning": "Avec une clé de test, vos clients ne paient pas vraiment, mais leurs réservations sont confirmées. Remplacez-la par votre clé réelle avant d’ouvrir.",
           "stripeNotUsed": "Vos nouveaux paiements passent par {name}. Stripe garde ceux que vous avez déjà reçus.",
           "useStripe": "Utiliser Stripe",
-          "connect": "Connecter",
           "connectName": "Connecter {name}",
           "use": "Utiliser",
           "replaceKey": "Remplacer la clé",
           "disconnect": "Déconnecter",
           "openPayments": "Voir mes paiements sur {name}",
           "account": "Clé {key}",
-          "accountNamed": "{account} · clé {key}",
           "refused": "{name} refuse votre clé : vos clients ne peuvent plus payer en ligne. Remplacez-la.",
           "currency": "{name} n’encaisse pas dans votre monnaie ({currency}).",
-          "about": {
-            "stripe": "Carte bancaire, avec votre propre compte Stripe.",
-            "mollie": "Carte, iDEAL, Bancontact, PayPal… pour les entreprises d’Europe.",
-            "razorpay": "Carte, UPI et banques indiennes, pour les entreprises d’Inde, de Malaisie et de Singapour."
+          "means": {
+            "card": "Carte",
+            "bank": "Virement",
+            "mobile_money": "Paiement mobile"
           },
           "none": "Aucun autre processeur ne convient encore à votre pays et à votre monnaie. Dites-nous lequel vous utilisez.",
           "request": "Votre processeur n’est pas là ?",
           "requestDescription": "Dites-nous lequel vous utilisez : nous lisons chaque demande.",
-          "requestAction": "Demander un processeur",
           "disconnectTitle": "Déconnecter {name} ?",
           "disconnectDescription": "Louez supprime votre clé, et vos clients ne pourront plus payer avec {name}. Les paiements déjà reçus restent sur vos réservations.",
-          "dialog": {
-            "title": "Connecter {name}",
-            "replaceTitle": "Remplacer la clé de {name}",
+          "setup": {
             "description": "Vous gardez votre compte {name}. Louez y ouvre les paiements de vos clients.",
             "createKey": "Créez une clé chez {name}",
+            "findKey": "Elle se trouve chez eux dans « {path} ». Prenez la clé réelle, pas celle de test.",
+            "prefilled": "Le nom et le seul droit nécessaire (Checkout Sessions, écriture) sont déjà remplis. Créez la clé, puis copiez-la.",
             "openKeyPage": "Ouvrir la page des clés {name}",
-            "help": {
-              "stripe": "Le nom et le seul droit nécessaire (Checkout Sessions, écriture) sont déjà remplis. Créez la clé, puis copiez-la.",
-              "mollie": "Copiez la clé API « Live » de votre site, ou créez-en une. Mollie ne la montre qu’une fois.",
-              "razorpay": "Passez en mode « Live » et générez une clé. Razorpay ne montre le « Key Secret » qu’une fois."
-            },
             "website": "Déclarez votre boutique chez {name}",
             "websiteDescription": "Ajoutez cette adresse aux sites de votre compte {name}. Sinon, {name} peut bloquer les paiements de vos clients.",
             "pasteKey": "Collez la clé ici",
-            "fields": {
-              "apiKey": "Clé API",
-              "keyId": "Key ID",
-              "keySecret": "Key Secret"
-            },
             "fieldInvalid": "Ce n’est pas une clé {name}. Copiez-la en entier.",
             "safe": "Votre clé est chiffrée. Louez ne la montre plus jamais.",
             "changes": {
@@ -7217,8 +7215,7 @@
               "refunds": "Vous remboursez depuis votre compte {name}, puis vous notez le remboursement dans Louez.",
               "deposits": "Louez ne bloque pas de caution sur la carte : vous la prenez au retrait.",
               "commission": "La commission Louez arrive sur votre facture de fin de mois."
-            },
-            "submit": "Connecter"
+            }
           },
           "toasts": {
             "ready": "{name} est connecté. Vos prochains paiements passent par lui.",

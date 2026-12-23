@@ -7151,65 +7151,63 @@
           }
         },
         "instructions": {
-          "title": "Other ways to pay",
-          "description": "Tell your customers how to pay you without online payment. They read it when they book, in their emails and on their booking, while something is left to pay. When the money arrives, record it on the booking.",
+          "title": "Direct payment",
+          "summary": "Bank transfer, cash or your own link.",
+          "on": "On",
+          "description": "Tell your customers how to pay you without online payment.",
           "text": "Payment instructions",
+          "textDescription": "They read it when they book, in their emails and on their booking, while something is left to pay. When the money arrives, record it on the booking.",
           "textPlaceholder": "Bank transfer: account holder, IBAN, BIC\nOr cash or card at pickup",
           "link": "Payment link",
           "linkDescription": "Your own payment page: PayPal, Wise or another. The button your customers see names the site.",
           "linkInvalid": "Enter an address that starts with https://"
         },
         "processors": {
-          "title": "Other payment processors",
+          "title": "Other ways to get paid",
           "titleAlone": "Online payment",
+          "listTitle": "Payment methods",
           "description": "Your customers pay online into your own account with the processor you choose. The money goes straight there.",
+          "seeAll": "See all",
+          "forStore": "For your store",
+          "elsewhere": "In other countries",
           "notConfigured": "This instance cannot keep a payment key. Its administrator must set INTEGRATION_ENCRYPTION_KEY.",
           "recommended": "Recommended",
+          "beta": "Beta",
           "inUse": "In use",
+          "inUseDescription": "Your customers pay online into your {name} account.",
+          "connected": "Connected",
+          "manage": "Manage",
           "testMode": "Test mode",
           "testModeWarning": "With a test key, your customers do not really pay, yet their reservations are confirmed. Replace it with your live key before you open.",
           "stripeNotUsed": "Your new payments go through {name}. Stripe keeps the ones you already received.",
           "useStripe": "Use Stripe",
-          "connect": "Connect",
           "connectName": "Connect {name}",
           "use": "Use",
           "replaceKey": "Replace the key",
           "disconnect": "Disconnect",
           "openPayments": "See my payments on {name}",
           "account": "Key {key}",
-          "accountNamed": "{account} · key {key}",
           "refused": "{name} refuses your key: your customers can no longer pay online. Replace it.",
           "currency": "{name} does not take payments in your currency ({currency}).",
-          "about": {
-            "stripe": "Cards, with your own Stripe account.",
-            "mollie": "Cards, iDEAL, Bancontact, PayPal… for businesses in Europe.",
-            "razorpay": "Cards, UPI and Indian banks, for businesses in India, Malaysia and Singapore."
+          "means": {
+            "card": "Card",
+            "bank": "Bank transfer",
+            "mobile_money": "Mobile money"
           },
           "none": "No other processor fits your country and currency yet. Tell us which one you use.",
           "request": "Your processor isn’t here?",
           "requestDescription": "Tell us which one you use: we read every request.",
-          "requestAction": "Request a processor",
           "disconnectTitle": "Disconnect {name}?",
           "disconnectDescription": "Louez deletes your key, and your customers can no longer pay with {name}. The payments you already received stay on your reservations.",
-          "dialog": {
-            "title": "Connect {name}",
-            "replaceTitle": "Replace the {name} key",
+          "setup": {
             "description": "You keep your {name} account. Louez opens your customers’ payments there.",
             "createKey": "Create a key on {name}",
+            "findKey": "You will find it on their site under “{path}”. Take the live key, not the test one.",
+            "prefilled": "The name and the only permission it needs (Checkout Sessions, write) are already filled in. Create the key, then copy it.",
             "openKeyPage": "Open the {name} keys page",
-            "help": {
-              "stripe": "The name and the only permission it needs (Checkout Sessions, write) are already filled in. Create the key, then copy it.",
-              "mollie": "Copy the “Live” API key of your website, or create one. Mollie shows it only once.",
-              "razorpay": "Switch to “Live” mode and generate a key. Razorpay shows the “Key Secret” only once."
-            },
             "website": "Tell {name} about your store",
             "websiteDescription": "Add this address to the websites of your {name} account. Otherwise {name} may block your customers’ payments.",
             "pasteKey": "Paste the key here",
-            "fields": {
-              "apiKey": "API key",
-              "keyId": "Key ID",
-              "keySecret": "Key Secret"
-            },
             "fieldInvalid": "This is not a {name} key. Copy all of it.",
             "safe": "Your key is encrypted. Louez never shows it again.",
             "changes": {
@@ -7217,8 +7215,7 @@
               "refunds": "You refund from your {name} account, then record the refund in Louez.",
               "deposits": "Louez does not hold deposits on the card: you take them at pickup.",
               "commission": "The Louez commission comes on your end-of-month invoice."
-            },
-            "submit": "Connect"
+            }
           },
           "toasts": {
             "ready": "{name} is connected. Your next payments go through it.",

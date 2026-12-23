@@ -7150,65 +7150,63 @@
           }
         },
         "instructions": {
-          "title": "その他の支払い方法",
-          "description": "オンライン決済以外の支払い方法をお客様に伝えます。支払いが残っている間、予約時の画面、メール、予約ページに表示されます。入金があったら、予約に記録してください。",
+          "title": "直接のお支払い",
+          "summary": "振込、現金、またはご自身のリンク。",
+          "on": "オン",
+          "description": "オンライン決済以外の支払い方法をお客様に伝えます。",
           "text": "支払い案内",
+          "textDescription": "支払いが残っている間、予約時の画面、メール、予約ページに表示されます。入金があったら、予約に記録してください。",
           "textPlaceholder": "銀行振込：銀行名、口座番号、口座名義\nまたは受け取り時に現金かカード",
           "link": "支払いリンク",
           "linkDescription": "PayPal や Wise など、ご自身の支払いページです。お客様に表示されるボタンにはサイト名が入ります。",
           "linkInvalid": "https:// で始まるアドレスを入力してください"
         },
         "processors": {
-          "title": "その他の決済サービス",
+          "title": "その他の受け取り方法",
           "titleAlone": "オンライン決済",
+          "listTitle": "支払いの受け取り方法",
           "description": "お客様は、選んだ決済サービスのあなた自身のアカウントにオンラインで支払います。代金は直接そこに入ります。",
+          "seeAll": "すべて見る",
+          "forStore": "あなたのお店向け",
+          "elsewhere": "ほかの国",
           "notConfigured": "このインスタンスは決済キーを保管できません。管理者が INTEGRATION_ENCRYPTION_KEY を設定する必要があります。",
           "recommended": "おすすめ",
+          "beta": "ベータ版",
           "inUse": "使用中",
+          "inUseDescription": "お客様は、あなたの {name} アカウントにオンラインで支払います。",
+          "connected": "接続済み",
+          "manage": "管理",
           "testMode": "テストモード",
           "testModeWarning": "テストキーでは実際の支払いは行われませんが、予約は確定します。営業を始める前に本番キーに替えてください。",
           "stripeNotUsed": "新しい支払いは {name} を通ります。受け取り済みの支払いは Stripe に残ります。",
           "useStripe": "Stripe を使う",
-          "connect": "接続",
           "connectName": "{name} を接続",
           "use": "使う",
           "replaceKey": "キーを変更",
           "disconnect": "切断",
           "openPayments": "{name} で支払いを見る",
           "account": "キー {key}",
-          "accountNamed": "{account} · キー {key}",
           "refused": "{name} がキーを拒否しています。お客様はオンラインで支払えません。キーを変更してください。",
           "currency": "{name} はお使いの通貨（{currency}）に対応していません。",
-          "about": {
-            "stripe": "カード決済。ご自身の Stripe アカウントを使います。",
-            "mollie": "カード、iDEAL、Bancontact、PayPal など。ヨーロッパの事業者向け。",
-            "razorpay": "カード、UPI、インドの銀行。インド、マレーシア、シンガポールの事業者向け。"
+          "means": {
+            "card": "カード",
+            "bank": "銀行振込",
+            "mobile_money": "モバイル決済"
           },
           "none": "お住まいの国と通貨に合う決済サービスはまだほかにありません。お使いのサービスを教えてください。",
           "request": "お使いのサービスがありませんか？",
           "requestDescription": "お使いのサービスを教えてください。すべてのご要望を読んでいます。",
-          "requestAction": "サービスを要望",
           "disconnectTitle": "{name} を切断しますか？",
           "disconnectDescription": "Louez はキーを削除し、お客様は {name} で支払えなくなります。受け取り済みの支払いは予約に残ります。",
-          "dialog": {
-            "title": "{name} を接続",
-            "replaceTitle": "{name} のキーを変更",
+          "setup": {
             "description": "{name} のアカウントはそのままお使いいただけます。Louez がそこでお客様の支払いを開きます。",
             "createKey": "{name} でキーを作成",
+            "findKey": "サイト内の「{path}」にあります。テスト用ではなく、本番用のキーを使ってください。",
+            "prefilled": "名前と、必要な唯一の権限（Checkout Sessions、書き込み）は入力済みです。キーを作成してコピーしてください。",
             "openKeyPage": "{name} のキーのページを開く",
-            "help": {
-              "stripe": "名前と、必要な唯一の権限（Checkout Sessions、書き込み）は入力済みです。キーを作成してコピーしてください。",
-              "mollie": "サイトの「Live」API キーをコピーするか、新しく作成します。Mollie がキーを表示するのは一度だけです。",
-              "razorpay": "「Live」モードに切り替えてキーを生成します。Razorpay が「Key Secret」を表示するのは一度だけです。"
-            },
             "website": "{name} にショップを登録",
             "websiteDescription": "このアドレスを {name} アカウントのウェブサイトに追加してください。追加しないと、{name} がお客様の支払いを止めることがあります。",
             "pasteKey": "ここにキーを貼り付け",
-            "fields": {
-              "apiKey": "API キー",
-              "keyId": "Key ID",
-              "keySecret": "Key Secret"
-            },
             "fieldInvalid": "{name} のキーではありません。全体をコピーしてください。",
             "safe": "キーは暗号化されます。Louez が再び表示することはありません。",
             "changes": {
@@ -7216,8 +7214,7 @@
               "refunds": "返金は {name} のアカウントで行い、その後 Louez に記録します。",
               "deposits": "Louez はカードでデポジットを確保しません。受け渡し時にお預かりください。",
               "commission": "Louez の手数料は月末の請求書に入ります。"
-            },
-            "submit": "接続"
+            }
           },
           "toasts": {
             "ready": "{name} を接続しました。次の支払いから使われます。",

@@ -1,34 +1,79 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 
-import { type OfferedProcessor, offeredProcessors } from "./util.payment-processors";
+import type { PaymentProcessorsView } from "@louez/api/contracts/payment-processors";
+import { PROCESSOR_KEYS } from "@louez/payments/manifests";
 
-const processor = (patch: Partial<OfferedProcessor>): OfferedProcessor => ({
-  key: "mollie",
-  name: "Mollie",
+import {
+  countriesOf,
+  processorLogo,
+  sortProcessors,
+  type StoreProcessor,
+} from "./util.payment-processors";
+
+const processor = (key: StoreProcessor["key"], patch: Partial<StoreProcessor> = {}) => ({
+  key,
+  name: key,
   chargesCurrency: true,
   opensInCountry: true,
   connection: null,
   ...patch,
 });
-const shown = (...processors: OfferedProcessor[]) =>
-  offeredProcessors({
-    chosen: "stripe_connect",
+const connection = {
+  mode: "live" as const,
+  accountName: null,
+  keyHint: "live_…1234",
+  refused: false,
+};
+const sorted = (
+  processors: StoreProcessor[],
+  chosen: PaymentProcessorsView["chosen"] = "stripe_connect",
+) => {
+  const { inUse, forStore, elsewhere } = sortProcessors({
+    chosen,
     currency: "EUR",
     canConnect: true,
     processors,
-  }).length;
+  });
+  const keys = (list: StoreProcessor[]) => list.map(({ key }) => key);
+  return { inUse: inUse?.key ?? null, forStore: keys(forStore), elsewhere: keys(elsewhere) };
+};
 
-test("a store sees what serves its currency and its country, and what it already connected", () => {
-  const connection = {
-    mode: "live" as const,
-    accountName: null,
-    keyHint: "live_…1234",
-    refused: false,
-  };
-  assert.equal(shown(processor({})), 1);
-  assert.equal(shown(processor({ opensInCountry: null })), 1);
-  assert.equal(shown(processor({ chargesCurrency: false })), 0);
-  assert.equal(shown(processor({ opensInCountry: false })), 0);
-  assert.equal(shown(processor({ chargesCurrency: false, connection })), 1);
+test("a store is offered what serves its currency and its country; the rest is elsewhere", () => {
+  assert.deepEqual(
+    sorted([
+      processor("mollie"),
+      processor("sumup", { opensInCountry: null }),
+      processor("razorpay", { chargesCurrency: false }),
+      processor("tap", { opensInCountry: false }),
+    ]),
+    { inUse: null, forStore: ["mollie", "sumup"], elsewhere: ["razorpay", "tap"] },
+  );
+});
+
+test("what it uses stands apart, and what it has a key at comes first, whatever it charges", () => {
+  assert.deepEqual(
+    sorted(
+      [
+        processor("mollie"),
+        processor("paypal", { connection }),
+        processor("razorpay", { connection, chargesCurrency: false }),
+      ],
+      "paypal",
+    ),
+    { inUse: "paypal", forStore: ["razorpay", "mollie"], elsewhere: [] },
+  );
+});
+
+test("a processor is placed by the countries people know, in their language", () => {
+  assert.equal(countriesOf("konnect", "fr"), "Tunisie");
+  assert.equal(countriesOf("paypal", "en"), "United States, United Kingdom, Germany…");
+});
+
+test("every processor has its mark", () => {
+  for (const key of PROCESSOR_KEYS) {
+    assert.ok(existsSync(join(process.cwd(), "public", processorLogo(key))), key);
+  }
 });

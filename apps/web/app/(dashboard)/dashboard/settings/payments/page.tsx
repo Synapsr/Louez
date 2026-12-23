@@ -10,9 +10,7 @@ import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 
 import { apiPorts } from "@/lib/api/ports";
 import { serverApi } from "@/lib/api/server-api";
-import { isBillingEnabled } from "@/lib/billing/mode";
 import { log } from "@/lib/evlog";
-import { isSelfHosted } from "@/lib/hosting";
 import {
   getStripeAccountAccess,
   getStripeAccountMigrationOffer,
@@ -25,7 +23,6 @@ import {
   type ConnectedAccountFinances,
 } from "@/lib/stripe/connected-account-finances";
 import { getCurrentStore, hasPermission } from "@/lib/store-context";
-import { getStorefrontUrl } from "@/lib/storefront-url";
 import { PaymentsContent } from "./payments-content";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -107,9 +104,6 @@ export default async function PaymentsSettingsPage() {
         paymentInstructions={store.settings?.paymentInstructions ?? null}
         onlinePayments={canTakeOnlinePayments(store)}
         processors={processors}
-        storeUrl={getStorefrontUrl(store.slug)}
-        billed={isBillingEnabled()}
-        canRequest={!isSelfHosted()}
       />
     </SettingsPageShell>
   );

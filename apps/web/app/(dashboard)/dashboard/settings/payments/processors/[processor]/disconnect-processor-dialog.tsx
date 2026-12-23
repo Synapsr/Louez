@@ -22,10 +22,10 @@ import { UnlinkIcon } from "@louez/ui/icons";
 import { apiErrorText } from "@/lib/orpc/errors";
 import { paymentProcessorsMutations } from "@/lib/queries/payment-processors.queries";
 
-import type { OfferedProcessor } from "./util.payment-processors";
+import type { StoreProcessor } from "../../util.payment-processors";
 
 interface DisconnectProcessorDialogProps {
-  processor: OfferedProcessor;
+  processor: StoreProcessor;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }

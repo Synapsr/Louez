@@ -2,16 +2,21 @@
 
 import { useCallback, useRef, useState } from "react";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CodeIcon, PlusIcon, TerminalIcon, WarningIcon } from "@louez/ui/icons";
+import { CodeIcon, TerminalIcon, WarningIcon } from "@louez/ui/icons";
 import { useTranslations } from "next-intl";
 
-import { Alert, AlertDescription, Badge, Skeleton } from "@louez/ui";
+import { Alert, AlertDescription, Skeleton } from "@louez/ui";
 
 import type { IntegrationCatalogItem } from "@/lib/integrations/registry/types";
+import {
+  CATALOG_GRID_CLASS,
+  CatalogRequestTile,
+  CatalogTile,
+  type CatalogTileStatus,
+} from "@/components/dashboard/catalog-tile";
 import { SearchInput } from "@/components/ui/search-input";
 import { orpc } from "@/lib/orpc/react";
 
@@ -62,66 +67,6 @@ const LOUEZ_ITEMS: BuiltInItem[] = [
 ];
 
 const TULIP_INTEGRATION_ID = "tulip";
-
-type Status = { label: string } | undefined;
-
-/** One integration, one small card: the whole card opens it. */
-function IntegrationTile({
-  href,
-  icon: Icon,
-  logo,
-  name,
-  description,
-  badge,
-  status,
-  onPrefetch,
-}: {
-  href: string;
-  icon?: React.ElementType;
-  logo?: string;
-  name: string;
-  description: string;
-  badge?: { label: string; variant: "progress" | "expired" };
-  status?: Status;
-  onPrefetch?: () => void;
-}) {
-  return (
-    <Link
-      href={href}
-      onFocus={onPrefetch}
-      onMouseEnter={onPrefetch}
-      onTouchStart={onPrefetch}
-      className={TILE_CLASS}
-    >
-      <span className="flex items-start justify-between gap-m">
-        {Icon ? (
-          <span className="bg-muted flex size-9 shrink-0 items-center justify-center corner-m">
-            <Icon aria-hidden="true" className="size-4" />
-          </span>
-        ) : (
-          <span className="bg-background size-9 shrink-0 overflow-hidden corner-m edge-s p-xs">
-            {logo && <img src={logo} alt="" className="size-full object-contain" />}
-          </span>
-        )}
-        {status ? (
-          <span className="flex items-center gap-s text-body-s">
-            <span aria-hidden="true" className="bg-success size-1.5 corner-full" />
-            {status.label}
-          </span>
-        ) : (
-          badge && <Badge variant={badge.variant}>{badge.label}</Badge>
-        )}
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate font-medium">{name}</span>
-        <span className="text-muted-foreground line-clamp-2 text-body-s">{description}</span>
-      </span>
-    </Link>
-  );
-}
-
-const TILE_CLASS =
-  "bg-card shadow-card hover:bg-muted/40 focus-visible:ring-ring flex min-w-0 flex-col gap-l corner-l p-l text-left outline-none transition-colors focus-visible:ring-2";
 
 type Category = "louez" | "calendar" | "insurance";
 
@@ -222,7 +167,7 @@ export function IntegrationsCatalogView({ canRequest }: { canRequest: boolean })
         name,
         description,
         row: (
-          <IntegrationTile
+          <CatalogTile
             key={item.id}
             href={item.href}
             icon={item.icon}
@@ -247,7 +192,7 @@ export function IntegrationsCatalogView({ canRequest }: { canRequest: boolean })
         const name = resolveMessage(item.nameKey, item.id);
         const description = resolveMessage(item.descriptionKey, "");
         // A calendar is connected; an insurer is switched on.
-        const status: Status =
+        const status: CatalogTileStatus | undefined =
           item.category === "calendar"
             ? item.connected
               ? { label: resolveMessage(`${hub}.statusLabels.connected`, "Connected") }
@@ -261,7 +206,7 @@ export function IntegrationsCatalogView({ canRequest }: { canRequest: boolean })
           name,
           description,
           row: (
-            <IntegrationTile
+            <CatalogTile
               key={item.id}
               href={`/dashboard/settings/integrations/${item.id}`}
               logo={item.logoPath}
@@ -298,26 +243,15 @@ export function IntegrationsCatalogView({ canRequest }: { canRequest: boolean })
 
   // What is not here can be asked for: the search's words go along.
   const requestTile = (
-    <button
+    <CatalogRequestTile
       key="request"
-      type="button"
+      name={
+        shown.length === 0 && typed ? tRequest("buttonFor", { tool: typed }) : tRequest("button")
+      }
+      description={tRequest("description")}
       onClick={() => openRequest(shown.length === 0 ? typed : "")}
-      className="hover:bg-muted/40 focus-visible:ring-ring text-muted-foreground flex min-w-0 flex-col gap-l corner-l border border-dashed p-l text-left outline-none transition-colors focus-visible:ring-2"
-    >
-      <span className="flex size-9 items-center justify-center corner-m border border-dashed">
-        <PlusIcon aria-hidden="true" className="size-4" />
-      </span>
-      <span className="min-w-0">
-        <span className="text-foreground block truncate font-medium">
-          {shown.length === 0 && typed
-            ? tRequest("buttonFor", { tool: typed })
-            : tRequest("button")}
-        </span>
-        <span className="line-clamp-2 text-body-s">{tRequest("description")}</span>
-      </span>
-    </button>
+    />
   );
-  const gridClass = "grid grid-cols-1 gap-m @md/catalog:grid-cols-2 @3xl/catalog:grid-cols-3";
 
   return (
     <div className="@container/catalog min-w-0 space-y-xl">
@@ -342,7 +276,7 @@ export function IntegrationsCatalogView({ canRequest }: { canRequest: boolean })
       {visibleGroups.map((group) => (
         <section key={group.category} className="space-y-m">
           <h3 className="text-muted-foreground text-body-s font-medium">{group.label}</h3>
-          <div className={gridClass}>
+          <div className={CATALOG_GRID_CLASS}>
             {shown.filter((entry) => entry.category === group.category).map((entry) => entry.row)}
             {catalogQuery.isLoading &&
               group.category !== "louez" &&
@@ -359,7 +293,7 @@ export function IntegrationsCatalogView({ canRequest }: { canRequest: boolean })
           <p className="text-muted-foreground text-body-m">
             {typed ? tRequest("noMatch", { search: typed }) : null}
           </p>
-          {canRequest && <div className={gridClass}>{requestTile}</div>}
+          {canRequest && <div className={CATALOG_GRID_CLASS}>{requestTile}</div>}
         </div>
       )}
 
