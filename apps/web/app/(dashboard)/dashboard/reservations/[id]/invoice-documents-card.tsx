@@ -9,6 +9,7 @@ import { Download, RefreshCw } from "lucide-react";
 import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger, toastManager } from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
 
+import { useFormatLocale } from "@/hooks/use-format-locale";
 import { reservationsMutations } from "@/lib/queries/reservations.queries";
 
 import { IN_CARD_BUTTON } from "./split-action";
@@ -60,6 +61,7 @@ export const InvoiceDocumentRow = ({
 }) => {
   const t = useTranslations("dashboard.reservations.invoiceDocuments");
   const locale = useLocale();
+  const { intl: formatLocale } = useFormatLocale();
   const router = useRouter();
   // Turning until the page shows the new status.
   const [isRefreshing, startRefresh] = useTransition();
@@ -88,7 +90,7 @@ export const InvoiceDocumentRow = ({
           )}
           {" · "}
           <span className="tabular-nums">
-            {formatCurrency(Number(invoice.totalInclTax), invoice.currency, locale)}
+            {formatCurrency(Number(invoice.totalInclTax), invoice.currency, formatLocale)}
           </span>
         </span>
       </span>
