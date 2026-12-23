@@ -189,6 +189,19 @@
       "page": "Halaman {current} dari {total}",
       "previous": "Halaman sebelumnya",
       "next": "Halaman berikutnya"
+    },
+    "lateFee": {
+      "title": "Denda keterlambatan",
+      "helpLabel": "Cara menghitung denda keterlambatan",
+      "lateReturn": "Pengembalian terlambat",
+      "perDay": "{amount} per hari",
+      "atRentalRate": "sesuai tarif sewa",
+      "terms": {
+        "rentalRate": "Pengembalian terlambat dikenakan biaya di luar sewa: setiap barang yang terlambat dikenakan biaya sebesar biaya perpanjangannya hingga dikembalikan.",
+        "dailyAmount": "Pengembalian terlambat dikenakan biaya di luar sewa: {amount} per hari yang dimulai.",
+        "grace": "Masa tenggang, tidak pernah dikenakan biaya: {duration}.",
+        "cap": "Tidak pernah lebih dari {amount} secara keseluruhan."
+      }
     }
   },
   "auth": {
@@ -3738,7 +3751,10 @@
             "email_not_configured": "Pengiriman email belum dikonfigurasi"
           }
         },
-        "signedPdfNotKept": "V{version} ditandatangani · PDF tidak disimpan"
+        "signedPdfNotKept": "V{version} ditandatangani · PDF tidak disimpan",
+        "late_fee_applied": "Denda keterlambatan ditambahkan",
+        "late_fee_adjusted": "Denda keterlambatan diubah",
+        "late_fee_waived": "Denda keterlambatan dibatalkan"
       },
       "archive": {
         "open": "Reservasi yang diarsipkan",
@@ -3919,7 +3935,8 @@
           "damage": "Kerusakan",
           "depositHold": "Penangguhan otorisasi",
           "depositCapture": "Setoran ditangkap",
-          "adjustment": "Penyesuaian"
+          "adjustment": "Penyesuaian",
+          "lateFee": "Denda keterlambatan"
         },
         "type": "Jenis pembayaran",
         "recordAdjustmentDescription": "Catat penyesuaian harga (positif atau negatif)",
@@ -4077,6 +4094,10 @@
           "custom": {
             "name": "Jumlah khusus",
             "description": "Jumlah lain untuk sewa, misalnya uang muka"
+          },
+          "late_fee": {
+            "name": "Denda keterlambatan",
+            "description": "Minta denda keterlambatan yang masih terutang"
           }
         },
         "customAmount": "Jumlah",
@@ -4119,7 +4140,8 @@
         "depositReturned": "Uang jaminan sudah dikembalikan",
         "depositToCollectAmount": "{formattedAmount} tersisa untuk dikumpulkan",
         "depositFullyReturned": "Deposit telah dikembalikan seluruhnya",
-        "toRefund": "Perlu dikembalikan"
+        "toRefund": "Perlu dikembalikan",
+        "lateFeeToCollect": "Denda belum diterima"
       },
       "quoteCard": {
         "confirm": "Konfirmasikan secara langsung"
@@ -4271,7 +4293,51 @@
         "cancelConfirm": "Batalkan pengembalian",
         "keepReturn": "Biarkan",
         "cancelSuccess": "Pengembalian dibatalkan",
-        "maintenanceConflicts": "Sudah dipesan: tetapkan unit lain untuk {numbers}, unit yang dikembalikan kini dalam perawatan."
+        "maintenanceConflicts": "Sudah dipesan: tetapkan unit lain untuk {numbers}, unit yang dikembalikan kini dalam perawatan.",
+        "cancelLateFee": "Denda keterlambatannya ikut dibatalkan."
+      },
+      "lateFee": {
+        "suggestedHelp": "Jadwal pengembaliannya sudah lewat tujuh hari atau lebih: jumlahnya hanya diusulkan. Tambahkan jika Anda ingin menagihnya.",
+        "ruleHelp": "Ini aturan yang berlaku saat reservasi dibuat. Tidak ada yang ditagih tanpa Anda.",
+        "estimateLabel": "Denda keterlambatan saat ini: {amount}, lihat rinciannya",
+        "estimateHelp": "Biaya jika dikembalikan sekarang. Jumlahnya bertambah seiring keterlambatan, dan Anda bisa mengubah atau membatalkannya saat mencatat pengembalian.",
+        "estimateSuggestedHelp": "Biaya jika dikembalikan sekarang. Jadwalnya sudah lewat tujuh hari atau lebih: tidak ada yang ditagih kecuali Anda menambahkannya.",
+        "waive": "Batalkan denda",
+        "waived": "Dibatalkan",
+        "waivedFor": "Dibatalkan: {reason}",
+        "waiveReasons": {
+          "goodwill": "Kebijakan toko",
+          "agreed_return": "Pengembalian disepakati",
+          "schedule_error": "Kesalahan jadwal",
+          "other": "Lainnya…"
+        },
+        "reason": "Alasan",
+        "reasonPlaceholder": "Mengapa Anda membatalkan denda",
+        "restore": "Pulihkan",
+        "add": "Tambahkan {amount}",
+        "aboveCap": "Maksimal {amount}: batas yang diberitahukan kepada pelanggan Anda.",
+        "belowPaid": "Pelanggan sudah membayar {amount}. Kembalikan dulu pembayaran itu.",
+        "suggested": "Jadwal pengembalian lewat tujuh hari atau lebih: tidak ditagih kecuali Anda menambahkannya.",
+        "suggestedShort": "Diusulkan, belum ditambahkan",
+        "actions": "Tindakan denda keterlambatan",
+        "edit": "Ubah jumlah",
+        "collect": "Terima denda keterlambatan",
+        "capture": "Tagih dari dana yang ditahan",
+        "keep": "Potong dari uang jaminan",
+        "keepDescription": "Dipotong dari uang jaminan yang sudah Anda pegang: pelanggan tidak membayar lagi.",
+        "sendLink": "Kirim tautan",
+        "recordDescription": "Catat pembayaran yang diterima untuk denda keterlambatan",
+        "remaining": "Denda keterlambatan yang belum dibayar: {amount}",
+        "toPay": "Denda keterlambatan belum dibayar",
+        "keptFromDeposit": "Dari uang jaminan",
+        "captureOther": "Kerusakan atau jumlah lain",
+        "waiveTitle": "Batalkan denda keterlambatan?",
+        "waiveDescription": "Pelanggan tidak berutang apa pun atas keterlambatan ini. Pelanggan tidak diberi tahu.",
+        "editTitle": "Ubah denda keterlambatan",
+        "editDescription": "Yang harus dibayar pelanggan di luar sewa. Tidak ada yang ditagih, dan pelanggan tidak diberi tahu.",
+        "amount": "Jumlah",
+        "waivedToast": "Denda keterlambatan dibatalkan",
+        "updatedToast": "Denda keterlambatan diperbarui"
       }
     },
     "customers": {
@@ -8363,6 +8429,26 @@
         "daysLabel": "Hari untuk mengembalikan deposit",
         "daysHelp": "Hari kalender setelah sewa ditandai dikembalikan, dari 1 hingga {max}. Penahanan di kartu yang tidak pernah ditagih tidak dihitung: penahanan itu dilepas, bukan dikembalikan.",
         "offHelp": "Nonaktif secara default. Menonaktifkannya menyembunyikan pemantauan dan pengingatnya; tidak ada pembayaran atau riwayat yang dihapus."
+      },
+      "lateFees": {
+        "description": "Biaya pengembalian terlambat, di luar sewa. Anda yang memutuskan setiap kali barang kembali.",
+        "helpRentalRate": "Sesuai tarif sewa, setiap barang yang terlambat dikenakan biaya sebesar biaya perpanjangannya hingga dikembalikan.",
+        "helpDailyAmount": "Dengan jumlah per hari, seluruh reservasi dikenakan jumlah itu per hari yang dimulai.",
+        "helpDecide": "Anda melihat jumlahnya sebelum mencatat pengembalian, dan bisa mengubah atau membatalkannya. Tidak ada yang ditagih dengan sendirinya.",
+        "exampleRentalRate": "Contoh: sepeda seharga {price} per hari, kembali terlambat satu hari, bertambah {price}.",
+        "exampleDaily": "Contoh: jadwal kembali Senin pukul 18:00 dan dikembalikan Selasa pukul 21:00, {price} per hari: {days, plural, other {# hari yang dimulai}}, jadi {amount}.",
+        "helpExisting": "Berlaku untuk reservasi baru. Yang sudah dibuat tetap memakai aturan awalnya, dan reservasi dari marketplace tidak pernah dikenakan denda keterlambatan.",
+        "noGrace": "Tidak ada",
+        "methods": {
+          "off": "Nonaktif",
+          "rental_rate": "Tarif sewa",
+          "daily_amount": "Jumlah per hari"
+        },
+        "amount": "Jumlah per hari",
+        "amountRequired": "Masukkan jumlah per hari.",
+        "grace": "Masa tenggang",
+        "cap": "Batas maksimal",
+        "noCap": "Tidak ada"
       }
     },
     "commandPalette": {
@@ -10309,7 +10395,8 @@
       "amountDue": "Jumlah yang harus dibayar",
       "requestKind": {
         "rental": "Sewa",
-        "custom": "Pembayaran"
+        "custom": "Pembayaran",
+        "late_fee": "Denda keterlambatan"
       },
       "greeting": "Hai {name}, {store} meminta pembayaran.",
       "payButton": "Bayar {amount}",
@@ -10608,7 +10695,8 @@
         "inspection_return_completed": "Laporan kondisi pengembalian selesai",
         "inspection_damage_detected": "Kerusakan dicatat dalam laporan kondisi",
         "inspection_signed": "Laporan kondisi ditandatangani",
-        "stripe_refund_count": "{amount} pengembalian dana dicatat oleh Stripe untuk pembayaran ini"
+        "stripe_refund_count": "{amount} pengembalian dana dicatat oleh Stripe untuk pembayaran ini",
+        "payment_added_late_fee": "Pembayaran denda keterlambatan dicatat ({amount})"
       },
       "inspections": {
         "title": "Laporan kondisi",
@@ -10641,7 +10729,8 @@
           "damage": "Kerusakan",
           "adjustment": "Penyesuaian",
           "deposit_hold": "Penahanan dana",
-          "deposit_capture": "Deposit ditagih"
+          "deposit_capture": "Deposit ditagih",
+          "late_fee": "Denda keterlambatan"
         },
         "methods": {
           "stripe": "Kartu daring",
@@ -11496,7 +11585,8 @@
       "damage": "Kerusakan",
       "deposit_hold": "Penahanan dana",
       "deposit_capture": "Deposit ditagih",
-      "adjustment": "Penyesuaian"
+      "adjustment": "Penyesuaian",
+      "late_fee": "Denda keterlambatan"
     },
     "paymentMethods": {
       "stripe": "Kartu daring",
@@ -11654,7 +11744,7 @@
     "customerNotFound": "Pelanggan tidak ditemukan",
     "reservationNotFound": "Reservasi tidak ditemukan",
     "reservationArchiveOpenStatus": "Hanya reservasi yang selesai, dibatalkan, ditolak, atau tidak disetujui yang dapat diarsipkan.",
-    "reservationArchiveBalanceDue": "Masih ada uang yang terutang: sewa belum lunas, atau permintaan pembayaran masih terbuka.",
+    "reservationArchiveBalanceDue": "Masih ada uang yang terutang: sewa belum lunas, denda keterlambatan belum dibayar, atau permintaan pembayaran masih terbuka.",
     "reservationArchiveDepositHeld": "Deposit masih ditahan, atau otorisasi kartunya belum selesai.",
     "reservationArchiveRefundPending": "Pengembalian dana masih diproses.",
     "reservationArchived": "Reservasi ini diarsipkan. Pulihkan terlebih dahulu, lalu coba lagi.",
@@ -11910,7 +12000,16 @@
     "contractAlreadySigned": "Kontrak ini sudah ditandatangani.",
     "inspectionAlreadySigned": "Laporan ini sudah ditandatangani.",
     "inspectionNotSignable": "Laporan ini baru dapat ditandatangani setelah inspeksi selesai.",
-    "documentNotFound": "Dokumen tidak ditemukan."
+    "documentNotFound": "Dokumen tidak ditemukan.",
+    "lateFee": {
+      "notApplicable": "Reservasi ini tidak memiliki denda keterlambatan yang bisa diubah.",
+      "aboveCap": "Jumlah ini melebihi batas denda keterlambatan yang diberitahukan kepada pelanggan Anda.",
+      "belowPaid": "Pelanggan sudah membayar denda keterlambatan lebih dari itu. Kembalikan dulu pembayarannya.",
+      "exceedsDue": "Jumlah ini melebihi denda keterlambatan yang masih terutang.",
+      "exceedsDeposit": "Jumlah ini melebihi sisa uang jaminan yang Anda pegang.",
+      "depositKeepsFee": "Denda keterlambatan dipotong dari uang jaminan ini. Hapus dulu pembayaran denda itu.",
+      "keptFromDeposit": "Denda keterlambatan ini dipotong dari uang jaminan. Hapus pembayarannya, bukan mengembalikannya."
+    }
   },
   "welcome": {
     "hello": "Selamat datang di Louez, {name}",
@@ -12452,7 +12551,8 @@
           "undoReturnWithinRules": "Batalkan pengembalian sebagian?",
           "undoReturnPastBuffer": "Batalkan pengembalian sebagian meski melanggar jeda antarsewa Anda?",
           "undoReturnBeyondStock": "Batalkan pengembalian sebagian melebihi stok Anda?",
-          "undoReturnBeyondStockAndBuffer": "Batalkan pengembalian sebagian melebihi stok dan jeda antarsewa Anda?"
+          "undoReturnBeyondStockAndBuffer": "Batalkan pengembalian sebagian melebihi stok dan jeda antarsewa Anda?",
+          "keepLateFee": "Potong denda keterlambatan dari uang jaminan?"
         },
         "facts": {
           "booking": "Pemesanan #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12595,8 @@
           "bookingLines": "{quantity} × <v>{product}</v> dan {others, plural, other {# baris lagi}}",
           "datesMoved": "Tanggal: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Total baru: <v>{total}</v> (selisih: <v>{difference}</v>). Tidak ada yang ditagih atau dikembalikan.",
-          "returnUndone": "Pengembalian dibatalkan: {quantity} × <v>{product}</v>, dicatat pada <v>{atDate}</v> pukul <v>{atTime}</v>"
+          "returnUndone": "Pengembalian dibatalkan: {quantity} × <v>{product}</v>, dicatat pada <v>{atDate}</v> pukul <v>{atTime}</v>",
+          "keptFromDeposit": "<v>{type}</v>: <v>{amount}</v> dipotong dari uang jaminan"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12606,8 @@
             "deposit_capture": "Uang jaminan ditarik",
             "deposit_return": "Pengembalian uang jaminan",
             "damage": "Kerusakan",
-            "adjustment": "Penyesuaian"
+            "adjustment": "Penyesuaian",
+            "late_fee": "Denda keterlambatan"
           },
           "paymentMethod": {
             "stripe": "Stripe",

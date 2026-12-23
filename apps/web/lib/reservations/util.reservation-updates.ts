@@ -22,7 +22,8 @@ export type ReservationUpdatePaymentType =
   | "deposit"
   | "deposit_return"
   | "damage"
-  | "adjustment";
+  | "adjustment"
+  | "late_fee";
 
 export type ReservationUpdate = { id: string; at: Date } & (
   | {
@@ -81,7 +82,7 @@ const cancellationSchema = z
   .object({ source: z.string().nullable().default(null) })
   .catch({ source: null });
 const manualPaymentSchema = z.object({
-  type: z.enum(["rental", "deposit", "deposit_return", "damage", "adjustment"]),
+  type: z.enum(["rental", "deposit", "deposit_return", "damage", "adjustment", "late_fee"]),
   amount: money.default(null),
 });
 const modificationSchema = z

@@ -3,6 +3,7 @@ import { nanoid } from "nanoid";
 import { z } from "zod";
 
 import { enqueueEffects } from "@louez/api/platform/effects";
+import { closeLateFeeRequests, readLateFeeReservation } from "@louez/api/services/late-fee-records";
 import {
   type Database,
   type Transaction,
@@ -13,9 +14,10 @@ import {
   reservations,
   stores,
 } from "@louez/db";
+import { getLateFeeBalance } from "@louez/utils";
 
 import { log } from "@/lib/evlog";
-import { fromStripeCents } from "@/lib/stripe";
+import { fromStripeCents, toStripeCents } from "@/lib/stripe";
 
 import {
   type AttemptFact,
@@ -313,7 +315,7 @@ async function writeHoldRow(
   return id;
 }
 
-/** The `deposit_capture` row of a PaymentIntent: written once, whoever records it first. */
+/** The `deposit_capture` row of a PaymentIntent: written once (`created`), whoever records it first. */
 async function ensureCaptureRow(
   tx: Transaction,
   input: {
@@ -322,7 +324,7 @@ async function ensureCaptureRow(
     readonly intent: DepositIntent;
     readonly reason: string | null;
   },
-): Promise<string | null> {
+): Promise<{ readonly id: string; readonly created: boolean } | null> {
   const { intent } = input;
   if (!(intent.capturedMinor > 0)) return null;
   const now = new Date();
@@ -344,7 +346,7 @@ async function ensureCaptureRow(
         .set({ notes: input.reason, updatedAt: now })
         .where(eq(payments.id, recorded.id));
     }
-    return recorded.id;
+    return { id: recorded.id, created: false };
   }
   const id = nanoid();
   await tx.insert(payments).values({
@@ -367,7 +369,50 @@ async function ensureCaptureRow(
     createdAt: now,
     updatedAt: now,
   });
-  return id;
+  return { id, created: true };
+}
+
+/**
+ * The late fees the store took with a capture, recorded with it, in its transaction:
+ * a `late_fee` payment kept from the capture, at most what is still owed for them. It is
+ * the capture's own money, whose charge the capture's row names, so it names none.
+ * Returns the outbox rows that expire the sessions its open link left.
+ */
+async function writeCapturedLateFee(
+  tx: Transaction,
+  input: {
+    readonly storeId: string;
+    readonly reservationId: string;
+    readonly capturePaymentId: string;
+    readonly intent: DepositIntent;
+  },
+): Promise<string[]> {
+  const { storeId, reservationId, intent } = input;
+  const asked = Math.min(intent.lateFeeMinor ?? 0, intent.capturedMinor);
+  if (asked <= 0) return [];
+  const reservation = await readLateFeeReservation(tx, storeId, reservationId);
+  if (!reservation || reservation.currency !== intent.currency) return [];
+  const { due } = getLateFeeBalance(reservation, intent.currency);
+  const keptMinor = Math.min(asked, toStripeCents(due, intent.currency));
+  if (keptMinor <= 0) return [];
+  const now = new Date();
+  await tx.insert(payments).values({
+    id: nanoid(),
+    reservationId,
+    amount: storedAmount(keptMinor, intent.currency),
+    type: "late_fee",
+    method: "other",
+    status: "completed",
+    retainedFromPaymentId: input.capturePaymentId,
+    currency: intent.currency,
+    grossMinor: keptMinor,
+    insuranceShareMinor: 0,
+    origin: "deposit",
+    paidAt: now,
+    createdAt: now,
+    updatedAt: now,
+  });
+  return closeLateFeeRequests(tx, storeId, reservationId);
 }
 
 async function writeReservationDeposit(
@@ -441,7 +486,12 @@ export type SettledDepositIntent =
       readonly outcome: HoldOutcome;
       /** The `deposit_capture` row of the PaymentIntent, when it was captured. */
       readonly capturePaymentId: string | null;
-      /** The outbox rows added for a release that became owed: hand them to the dispatcher. */
+      /** The `late_fee` rows kept from that capture. */
+      readonly lateFeePaymentIds: readonly string[];
+      /**
+       * The outbox rows added for a release that became owed, or for the late fees the
+       * capture paid: hand them to the dispatcher.
+       */
       readonly effectIds: readonly string[];
     };
 
@@ -537,7 +587,7 @@ async function writeDepositIntent(
   if (writes.reservation) {
     await writeReservationDeposit(tx, reservationId, writes.reservation, intent);
   }
-  const capturePaymentId = writes.capture
+  const capture = writes.capture
     ? await ensureCaptureRow(tx, {
         reservationId,
         accountId,
@@ -545,6 +595,20 @@ async function writeDepositIntent(
         reason: input.captureReason ?? null,
       })
     : null;
+  const lateFeeEffectIds = capture?.created
+    ? await writeCapturedLateFee(tx, {
+        storeId: deposit.storeId,
+        reservationId,
+        capturePaymentId: capture.id,
+        intent,
+      })
+    : [];
+  const lateFeePayments = capture
+    ? await tx
+        .select({ id: payments.id })
+        .from(payments)
+        .where(and(eq(payments.retainedFromPaymentId, capture.id), eq(payments.type, "late_fee")))
+    : [];
   if (writes.activity) {
     await writeHoldActivity(tx, {
       reservationId,
@@ -556,7 +620,7 @@ async function writeDepositIntent(
   }
   // The debt and the work that pays it are one write: a crash after it leaves the
   // outbox row, which the cron runs.
-  const effectIds =
+  const releaseEffectIds =
     writes.owesRelease && rowId
       ? await enqueueEffects(tx, deposit.storeId, [
           {
@@ -573,7 +637,13 @@ async function writeDepositIntent(
   if (writes.row || writes.reservation || writes.capture) {
     await markReservationIds(tx, [reservationId]);
   }
-  return { status: "settled", outcome: writes.outcome, capturePaymentId, effectIds };
+  return {
+    status: "settled",
+    outcome: writes.outcome,
+    capturePaymentId: capture?.id ?? null,
+    lateFeePaymentIds: lateFeePayments.map((row) => row.id),
+    effectIds: [...releaseEffectIds, ...lateFeeEffectIds],
+  };
 }
 
 /**

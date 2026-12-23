@@ -6,12 +6,14 @@ import {
   invoices,
   isPaymentReceiptSql,
   payments,
+  reservationLateFees,
   reservations,
   storeIntegrations,
   storeLegalProfiles,
+  type Transaction,
 } from "@louez/db";
 import { isStripeRefundRow, resolveReservationBilling } from "@louez/utils";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import { log } from "@/lib/evlog";
@@ -21,13 +23,15 @@ import { generateContract } from "@/lib/pdf/generate";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
-import { buildCreditNoteSnapshots, buildInvoiceSnapshots } from "./core";
+import { buildCreditNoteSnapshots, buildInvoiceSnapshots, type LateFeeRate } from "./core";
 import { getPaymentInvoiceGenerationEligibility } from "./eligibility";
 import { isElectronicInvoicingEnabled } from "./feature";
+import { readPaymentsToInvoice } from "./revenue-payments";
 import { claimInvoiceNumber } from "./sequence";
 import { tryTransmitInvoiceNow } from "./superpdp-transmission";
+import { REVENUE_PAYMENT_TYPES } from "./util.revenue-payments";
 
-const REVENUE_PAYMENT_TYPES = new Set(["rental", "damage", "adjustment", "deposit_capture"]);
+const REVENUE_TYPES: ReadonlySet<string> = new Set(REVENUE_PAYMENT_TYPES);
 
 export type InvoiceGenerationSkipReason =
   | "payment_not_found"
@@ -68,6 +72,26 @@ export async function isStoreInvoiceGenerationEnabled(storeId: string): Promise<
     )
     .limit(1);
   return Boolean(profile) && (await isElectronicInvoicingEnabled(storeId));
+}
+
+/** What each tax rate weighs in the late fees the reservation's returns charged. */
+async function readLateFeeRates(tx: Transaction, reservationId: string): Promise<LateFeeRate[]> {
+  const rows = await tx
+    .select({
+      taxRate: reservationLateFees.taxRate,
+      amount: sql<string>`SUM(${reservationLateFees.amount})`,
+    })
+    .from(reservationLateFees)
+    .where(
+      and(
+        eq(reservationLateFees.reservationId, reservationId),
+        isNull(reservationLateFees.cancelledAt),
+      ),
+    )
+    .groupBy(reservationLateFees.taxRate);
+  return rows
+    .filter((row) => Number(row.amount) > 0)
+    .sort((a, b) => Number(a.taxRate ?? 0) - Number(b.taxRate ?? 0));
 }
 
 export async function generateInvoiceForPayment(
@@ -153,7 +177,7 @@ export async function generateInvoiceForPayment(
       payment.status !== "completed" ||
       payment.stripeRefundId !== null ||
       payment.refundOfPaymentId !== null ||
-      !REVENUE_PAYMENT_TYPES.has(payment.type) ||
+      !REVENUE_TYPES.has(payment.type) ||
       Number(payment.amount) <= 0
     ) {
       return skipped("payment_not_eligible");
@@ -198,6 +222,13 @@ export async function generateInvoiceForPayment(
       .from(reservations)
       .where(eq(reservations.id, payment.reservation.id))
       .for("update");
+    // A late fee kept from a capture is billed by one of their two invoices.
+    const toInvoice = (await readPaymentsToInvoice(tx, payment.reservation.id)).find(
+      (row) => row.id === payment.id,
+    );
+    if (!toInvoice) return skipped("already_invoiced");
+    const lateFeeRates =
+      payment.type === "late_fee" ? await readLateFeeRates(tx, payment.reservation.id) : undefined;
     const [firstInvoice] = await tx
       .select({ id: invoices.id })
       .from(invoices)
@@ -237,12 +268,14 @@ export async function generateInvoiceForPayment(
         issueDate,
         type: "invoice",
         currency,
-        amountInclTax: payment.amount,
+        amountInclTax: toInvoice.amount,
+        lateFeeRates,
         // Post-return charges are their own supply — a dedicated line, not a
         // pro-rata slice of the rental lines.
         ...(payment.type === "damage" ||
         payment.type === "adjustment" ||
-        payment.type === "deposit_capture"
+        payment.type === "deposit_capture" ||
+        payment.type === "late_fee"
           ? { chargeKind: payment.type }
           : {}),
       },
@@ -277,7 +310,7 @@ export async function generateInvoiceForPayment(
         vatBreakdown: snapshots.vatBreakdown,
         totals: snapshots.totals,
         processingRule: snapshots.processingRule,
-        payment: { method: payment.method, paidAt: payment.paidAt, amount: payment.amount },
+        payment: { method: payment.method, paidAt: payment.paidAt, amount: toInvoice.amount },
       }),
     );
 
@@ -549,7 +582,7 @@ export async function generateCreditNoteForRefund(
     // The note's amount is the refund row's own; a caller expecting another refunds nothing.
     const refundAmount = refundPayment.amount;
     if (
-      !REVENUE_PAYMENT_TYPES.has(originalPayment.type) ||
+      !REVENUE_TYPES.has(originalPayment.type) ||
       !originalIsReceipt ||
       originalPayment.reservationId !== refundPayment.reservationId ||
       !["rental", "deposit_return"].includes(refundPayment.type) ||

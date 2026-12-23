@@ -4,6 +4,7 @@ import { AlertCircle, ArrowDownLeft, CheckCircle, TriangleAlert } from "lucide-r
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import type { LateFeeRequestInput } from "@louez/api/contracts/late-fees";
 import {
   Button,
   Dialog,
@@ -15,11 +16,13 @@ import {
 } from "@louez/ui";
 import { SuccessSolidIcon } from "@louez/ui/icons";
 
+import { ReturnLateFeeRow } from "./return-late-fee-row";
 import { useReservationMoney } from "./use-reservation-money";
+import { useReturnLateFee, type ReturnLateFeeSource } from "./use-return-late-fee";
 
-interface ReturnConfirmDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+interface ReturnConfirmContentProps {
+  /** Null while nothing is being returned (the dialog closing). */
+  lateFee: ReturnLateFeeSource | null;
   rentalAmount: number;
   rentalPaid: number;
   depositAmount: number;
@@ -27,22 +30,40 @@ interface ReturnConfirmDialogProps {
   depositReturned: number;
   hasActiveAuthorization: boolean;
   currency: string;
-  onConfirm: () => void;
+  /** With what the store decided of the late fee, when the reservation keeps a rule. */
+  onConfirm: (lateFee: LateFeeRequestInput | undefined) => void;
   /** Damage, the return, then the deposit back: chained by the caller. */
-  onDeclareDamage?: () => void;
+  onDeclareDamage?: (lateFee: LateFeeRequestInput | undefined) => void;
   /** Where the damage dialog is not at hand (the list), the reservation's page. */
   damageHref?: string;
   isPending?: boolean;
   readOnly?: boolean;
 }
 
+interface ReturnConfirmDialogProps extends ReturnConfirmContentProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
 /**
- * "Confirmer le retour": the money summary, then the counter's answer: back in
- * good condition, or damaged.
+ * "Confirmer le retour": the money summary, with what the lateness costs, then
+ * the counter's answer: back in good condition, or damaged.
  */
 export const ReturnConfirmDialog = ({
   open,
   onOpenChange,
+  ...content
+}: ReturnConfirmDialogProps) => (
+  <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogPopup className="max-w-md">
+      <ReturnConfirmContent {...content} />
+    </DialogPopup>
+  </Dialog>
+);
+
+/** Mounted for one opening: the late fee is read then, and stays as shown. */
+const ReturnConfirmContent = ({
+  lateFee,
   rentalAmount,
   rentalPaid,
   depositAmount,
@@ -55,9 +76,12 @@ export const ReturnConfirmDialog = ({
   damageHref,
   isPending = false,
   readOnly = false,
-}: ReturnConfirmDialogProps) => {
+}: ReturnConfirmContentProps) => {
   const t = useTranslations("dashboard.reservations");
   const money = useReservationMoney(currency);
+  const lateFeeField = useReturnLateFee(
+    lateFee ?? { reservationId: "", endDate: new Date(), hasRule: false },
+  );
 
   const isRentalFullyPaid = rentalPaid >= rentalAmount;
   const isDepositFullyCollected = depositCollected >= depositAmount;
@@ -95,96 +119,95 @@ export const ReturnConfirmDialog = ({
   );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("smartActions.returnConfirmTitle")}</DialogTitle>
-          <DialogDescription>{t("smartActions.returnConfirmDescription")}</DialogDescription>
-        </DialogHeader>
+    <>
+      <DialogHeader>
+        <DialogTitle>{t("smartActions.returnConfirmTitle")}</DialogTitle>
+        <DialogDescription>{t("smartActions.returnConfirmDescription")}</DialogDescription>
+      </DialogHeader>
 
-        <DialogPanel>
-          <div className="space-y-xxl">
-            {/* Where the money stands, then what goes back once confirmed. */}
-            <div className="space-y-l corner-l bg-muted p-xl">
+      <DialogPanel>
+        <div className="space-y-xxl">
+          {/* Where the money stands, then what goes back once confirmed. */}
+          <div className="space-y-l corner-l bg-muted p-xl">
+            <SummaryRow
+              label={t("payment.rental")}
+              value={
+                isRentalFullyPaid
+                  ? t("smartActions.fullyPaid")
+                  : t("smartActions.partiallyPaid", {
+                      paid: money(rentalPaid),
+                      total: money(rentalAmount),
+                    })
+              }
+              settled={isRentalFullyPaid}
+            />
+            {depositAmount > 0 && (
               <SummaryRow
-                label={t("payment.rental")}
+                label={t("payment.deposit")}
                 value={
-                  isRentalFullyPaid
-                    ? t("smartActions.fullyPaid")
-                    : t("smartActions.partiallyPaid", {
-                        paid: money(rentalPaid),
-                        total: money(rentalAmount),
-                      })
+                  isDepositFullyCollected
+                    ? `${money(depositCollected)} ${t("smartActions.collected")}`
+                    : hasActiveAuthorization
+                      ? t("smartActions.authorized")
+                      : t("smartActions.notCollected")
                 }
-                settled={isRentalFullyPaid}
+                settled={isDepositCovered}
               />
-              {depositAmount > 0 && (
-                <SummaryRow
-                  label={t("payment.deposit")}
-                  value={
-                    isDepositFullyCollected
-                      ? `${money(depositCollected)} ${t("smartActions.collected")}`
-                      : hasActiveAuthorization
-                        ? t("smartActions.authorized")
-                        : t("smartActions.notCollected")
-                  }
-                  settled={isDepositCovered}
-                />
-              )}
-              {depositToReturn > 0 && (
-                <div className="-mx-xs flex items-center justify-between gap-l corner-m bg-background px-l py-m text-body-m shadow-card">
-                  <span className="flex items-center gap-m font-medium">
-                    <ArrowDownLeft className="size-4 text-primary" aria-hidden />
-                    {t("smartActions.toReturnToCustomer")}
-                  </span>
-                  <span className="font-heavy tabular-nums text-primary">
-                    {money(depositToReturn)}
-                  </span>
-                </div>
-              )}
-            </div>
+            )}
+            <ReturnLateFeeRow field={lateFeeField} currency={currency} disabled={isPending} />
+            {depositToReturn > 0 && (
+              <div className="-mx-xs flex items-center justify-between gap-l corner-m bg-background px-l py-m text-body-m shadow-card">
+                <span className="flex items-center gap-m font-medium">
+                  <ArrowDownLeft className="size-4 text-primary" aria-hidden />
+                  {t("smartActions.toReturnToCustomer")}
+                </span>
+                <span className="font-heavy tabular-nums text-primary">
+                  {money(depositToReturn)}
+                </span>
+              </div>
+            )}
+          </div>
 
-            {/* The counter's answer: the expected one first and filled, the
-                other right under it. */}
-            <div className="space-y-l">
-              <p className="text-body-m font-medium">{t("smartActions.returnQuestion")}</p>
+          {/* The counter's answer: the expected one first and filled, the
+              other right under it. */}
+          <div className="space-y-l">
+            <p className="text-body-m font-medium">{t("smartActions.returnQuestion")}</p>
+            <Button
+              disabled={readOnly || !lateFeeField.canConfirm}
+              onClick={() => onConfirm(lateFeeField.request)}
+              isPending={isPending}
+              touch
+              className="w-full"
+            >
+              <CheckCircle data-slot="icon" />
+              {t("smartActions.confirmReturn")}
+            </Button>
+            {damageHref ? (
               <Button
-                disabled={readOnly}
-                onClick={onConfirm}
-                isPending={isPending}
+                variant="destructive-ghost"
                 touch
                 className="w-full"
+                disabled={readOnly}
+                render={<Link href={damageHref} />}
               >
-                <CheckCircle data-slot="icon" />
-                {t("smartActions.confirmReturn")}
+                {damageLabel}
               </Button>
-              {damageHref ? (
+            ) : (
+              onDeclareDamage && (
                 <Button
                   variant="destructive-ghost"
                   touch
                   className="w-full"
-                  disabled={readOnly}
-                  render={<Link href={damageHref} />}
+                  disabled={readOnly || isPending || !lateFeeField.canConfirm}
+                  onClick={() => onDeclareDamage(lateFeeField.request)}
                 >
                   {damageLabel}
                 </Button>
-              ) : (
-                onDeclareDamage && (
-                  <Button
-                    variant="destructive-ghost"
-                    touch
-                    className="w-full"
-                    disabled={readOnly || isPending}
-                    onClick={onDeclareDamage}
-                  >
-                    {damageLabel}
-                  </Button>
-                )
-              )}
-            </div>
+              )
+            )}
           </div>
-        </DialogPanel>
-      </DialogPopup>
-    </Dialog>
+        </div>
+      </DialogPanel>
+    </>
   );
 };

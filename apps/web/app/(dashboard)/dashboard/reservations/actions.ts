@@ -156,7 +156,9 @@ import {
   calculateDurationMinutes,
   calculateFixedPrice,
   calculateSeasonalAwarePrice,
+  getLateFeeBalance,
   isMarketplaceBooking,
+  lateFeeRuleOfBooking,
   resolveBilledWindow,
   shouldApplyPickupDayUnbilled,
   storePromotionTimezone,
@@ -234,7 +236,10 @@ import {
 import { depositHoldDeps } from "@/lib/reservations/deposit-hold-live";
 import { resolveReservationLocationSnapshot } from "@louez/api/services/location-snapshots";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
-import { paymentRequestTerms } from "@/lib/reservations/util.payment-request";
+import {
+  paymentRequestTerms,
+  type PaymentRequestType,
+} from "@/lib/reservations/util.payment-request";
 import { getRentalRemaining } from "@louez/utils";
 import {
   compareReservationDemand,
@@ -283,7 +288,12 @@ import {
   recordedPaymentAmount,
   type RecordedAmountVerdict,
 } from "@louez/api/services/payment-amount";
-import { recordDepositReturn, recordPaymentRefund } from "@louez/api/services/payment-records";
+import { closeLateFeeRequests } from "@louez/api/services/late-fee-records";
+import {
+  judgeLateFeePayment,
+  recordDepositReturn,
+  recordPaymentRefund,
+} from "@louez/api/services/payment-records";
 import { buildUnitEvent } from "@louez/api/services/unit-mutations";
 import {
   resolveUnitAssignmentScope,
@@ -1374,6 +1384,7 @@ export async function createManualReservation(data: CreateReservationData) {
         pickupDayUnbilled,
         // The zone its days were priced in: a store that changes its own changes no price.
         pricingTimezone: storeTimezone(timezone),
+        lateFeeRule: lateFeeRuleOfBooking(store.settings, { source: "manual" }),
         subtotalAmount: totals.subtotal.toFixed(2),
         depositAmount: depositAmount.toFixed(2),
         totalAmount: totals.total.toFixed(2),
@@ -4562,7 +4573,13 @@ async function finishReservationEdit(
 // Payment Actions
 // ============================================================================
 
-export type PaymentType = "rental" | "deposit" | "deposit_return" | "damage" | "adjustment";
+export type PaymentType =
+  | "rental"
+  | "deposit"
+  | "deposit_return"
+  | "damage"
+  | "adjustment"
+  | "late_fee";
 export type PaymentMethod = "cash" | "card" | "transfer" | "check" | "other";
 
 /** An amount as the form sent it: the text typed, which the writes judge as it is. */
@@ -4572,6 +4589,8 @@ interface RecordPaymentData {
   type: PaymentType;
   amount: TypedAmount;
   method: PaymentMethod;
+  /** A late fee kept from the deposit held, rather than received. */
+  fromDeposit?: boolean;
   paidAt?: Date;
   notes?: string;
 }
@@ -4698,6 +4717,19 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
         );
         if (amount > depositRemaining) return { error: "errors.amountExceedsDue" };
       }
+      const fromDeposit = data.fromDeposit === true;
+      if (fromDeposit && data.type !== "late_fee") return { error: "errors.invalidData" };
+      const lateFee =
+        data.type === "late_fee"
+          ? await judgeLateFeePayment(tx, {
+              storeId: store.id,
+              reservationId,
+              amount: verdict.amount,
+              currency,
+              fromDeposit,
+            })
+          : null;
+      if (lateFee && !lateFee.ok) return { error: paymentErrorKey(lateFee.error) };
 
       await insertRecordedPayment(tx, {
         id: paymentId,
@@ -4710,7 +4742,11 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
         origin: "manual",
         paidAt: data.paidAt || new Date(),
         notes: data.notes || null,
+        retainedFromPaymentId: lateFee?.retainedFromPaymentId ?? null,
       });
+      if (data.type === "late_fee") {
+        return { effectIds: await closeLateFeeRequests(tx, store.id, reservationId) };
+      }
       if (data.type !== "rental" || amount <= 0) return { effectIds: [] };
       await validateReservationContract(tx, reservationId, store.id, "payment");
       return { effectIds: await enqueueRentalSessionsExpiry(tx, store.id, reservationId) };
@@ -4720,7 +4756,7 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
   dispatchApiEffects(written.effectIds);
 
   let invoiceNumber: string | undefined;
-  if (["rental", "damage", "adjustment"].includes(data.type) && amount > 0) {
+  if (["rental", "damage", "adjustment", "late_fee"].includes(data.type) && amount > 0) {
     const invoiceGeneration = await tryGenerateInvoiceForPayment(
       paymentId,
       "dashboard_record_payment",
@@ -4739,17 +4775,21 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
     type: data.type,
     amount,
     method: data.method,
+    ...(data.fromDeposit ? { fromDeposit: true } : {}),
   });
 
   // Platform admin notification, tagged for a test reservation (lib/test-reservations).
-  notifyPaymentReceived(
-    { id: store.id, name: store.name, slug: store.slug },
-    reservation.number,
-    amount,
-    reservationCurrency(reservation.currency, store.settings),
-    paymentId,
-    { isTest: reservation.isTest },
-  ).catch(() => {});
+  // A late fee kept from the deposit brings no money in: nothing was received.
+  if (!data.fromDeposit) {
+    notifyPaymentReceived(
+      { id: store.id, name: store.name, slug: store.slug },
+      reservation.number,
+      amount,
+      reservationCurrency(reservation.currency, store.settings),
+      paymentId,
+      { isTest: reservation.isTest },
+    ).catch(() => {});
+  }
 
   revalidatePath("/dashboard/reservations");
   revalidatePath(`/dashboard/reservations/${reservationId}`);
@@ -4865,7 +4905,7 @@ export async function deletePayment(paymentId: string) {
     reservationId: payment.reservationId,
     storeId: store.id,
   });
-  if (deleted.archived) return { error: "errors.reservationArchived" };
+  if ("error" in deleted) return { error: deleted.error };
   dispatchApiEffects(deleted.effectIds);
 
   // Log activity
@@ -5184,7 +5224,12 @@ export async function createDepositHold(reservationId: string): Promise<CreateDe
  */
 export async function captureDepositHold(
   reservationId: string,
-  data: { amount: TypedAmount; reason: string },
+  data: {
+    amount: TypedAmount;
+    /** The part of `amount` taken for the late fees still owed. */
+    lateFeeAmount?: TypedAmount;
+    reason: string;
+  },
 ) {
   const store = await getStoreForUser();
   if (!store) {
@@ -5195,6 +5240,9 @@ export async function captureDepositHold(
   // hold's currency before Stripe is asked anything.
   const typed = typedAmount(data.amount);
   if (typed === null) return { error: "errors.invalidAmount" };
+  const typedLateFee =
+    data.lateFeeAmount === undefined ? undefined : typedAmount(data.lateFeeAmount);
+  if (typedLateFee === null) return { error: "errors.invalidAmount" };
 
   const result = await captureReferencedDepositHold(
     {
@@ -5204,6 +5252,7 @@ export async function captureDepositHold(
       storeSettings: store.settings,
       actorUserId: await getActorUserId(),
       amount: typed,
+      lateFeeAmount: typedLateFee,
       reason: data.reason,
     },
     depositHoldDeps,
@@ -5214,6 +5263,9 @@ export async function captureDepositHold(
 
   if (result.capturePaymentId) {
     await tryGenerateInvoiceForPayment(result.capturePaymentId, "dashboard_capture_deposit_hold");
+  }
+  for (const paymentId of result.lateFeePaymentIds) {
+    await tryGenerateInvoiceForPayment(paymentId, "dashboard_capture_deposit_hold");
   }
 
   revalidatePath("/dashboard/reservations");
@@ -5709,8 +5761,11 @@ export async function sendAccessLinkBySms(reservationId: string) {
 // ============================================================================
 
 export interface RequestPaymentInput {
-  type: "rental" | "deposit" | "custom";
-  /** A custom request's amount, as typed: required for the `custom` type. */
+  type: PaymentRequestType;
+  /**
+   * The amount, as typed: required for the `custom` type; for `late_fee`, all
+   * that is still due when left out.
+   */
   amount?: TypedAmount;
   channels: { email: boolean; sms: boolean };
   customMessage?: string;
@@ -5735,7 +5790,10 @@ export async function requestPayment(
     // A custom amount is text, normalised as the form does it (`typedAmount`),
     // and judged as typed with the reservation's currency below: anything
     // else is no amount, and nothing is created or sent.
-    const typedCustom = data.type === "custom" ? typedAmount(data.amount) : undefined;
+    const typedCustom =
+      data.type === "custom" || (data.type === "late_fee" && data.amount !== undefined)
+        ? typedAmount(data.amount)
+        : undefined;
     if (typedCustom === null) return { error: "errors.invalidAmount" };
 
     // Check Stripe is configured and able to take payments
@@ -5749,6 +5807,7 @@ export async function requestPayment(
       with: {
         customer: true,
         payments: true,
+        lateFees: { columns: { amount: true, cancelledAt: true } },
       },
     });
 
@@ -5778,6 +5837,10 @@ export async function requestPayment(
       type: data.type,
       customAmount: typedCustom,
       reservation,
+      lateFeeDue: getLateFeeBalance(
+        reservation,
+        reservationCurrency(reservation.currency, store.settings),
+      ).due,
       storeSettings: store.settings,
     });
     if (!terms.ok) {
@@ -5791,6 +5854,7 @@ export async function requestPayment(
     // Written under the reservation's lock, which the archive takes too: an
     // archived reservation asks the customer for no money (the archive never
     // hides money owed), and one archived meanwhile is read as archived here.
+    let replacedSessionIds: string[] = [];
     const paymentUrl = await runReservationOnlyChange(
       { reservationId, storeId: store.id },
       async (tx) => {
@@ -5811,7 +5875,12 @@ export async function requestPayment(
           return link.url;
         }
 
-        // For rental/custom, create a persistent payment request.
+        // The late fees have one open link at a time: a new one replaces it.
+        if (data.type === "late_fee") {
+          replacedSessionIds = await closeLateFeeRequests(tx, store.id, reservationId);
+        }
+
+        // For rental/custom/late_fee, create a persistent payment request.
         // The customer receives a link to /pay/ which creates a fresh
         // Stripe Checkout Session on demand (no 24h expiry issue).
         const token = nanoid(64);
@@ -5825,7 +5894,7 @@ export async function requestPayment(
           amount: amount.toFixed(2),
           currency,
           description,
-          type: data.type as "rental" | "custom",
+          type: data.type,
           status: "pending",
           expiresAt,
           createdAt: new Date(),
@@ -5835,6 +5904,7 @@ export async function requestPayment(
       },
     );
     if (paymentUrl === null) return { error: "errors.reservationArchived" };
+    dispatchApiEffects(replacedSessionIds);
 
     // Send notifications. A channel counts as sent only when its message
     // really went out; the request and its link stay whatever happened.

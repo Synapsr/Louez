@@ -25,6 +25,7 @@ import {
 } from "@louez/ui";
 import {
   DEFAULT_CANCELLATION_POLICY,
+  LATE_FEE_GRACE_MAX_MINUTES,
   cancellationPolicySchema,
   durationRoundingSchema,
   pickupCutoffTimeSchema,
@@ -47,6 +48,8 @@ import { StripeRequiredDialog } from "../components/stripe-required-dialog";
 import { useStoreSettingsUnits } from "../hooks/use-store-settings-units";
 import { CancellationPolicyCard } from "./cancellation-policy-card";
 import { DepositReturnDeadlineCard } from "./deposit-return-deadline-card";
+import { LateFeesCard } from "./late-fees-card";
+import { LATE_FEE_SETTINGS_METHODS, lateFeeSettingsValue } from "./util.late-fee-settings";
 import { buildReservationRulesUpdate } from "./util.reservation-rules";
 
 const reservationRulesSchema = z.object({
@@ -71,6 +74,14 @@ const reservationRulesSchema = z.object({
     .min(1)
     .max(DEPOSIT_RETURN_DEADLINE_DAYS_MAX)
     .nullable(),
+  lateFees: z
+    .object({
+      method: z.enum(LATE_FEE_SETTINGS_METHODS),
+      amount: z.number().min(0).nullable(),
+      graceMinutes: z.number().int().min(0).max(LATE_FEE_GRACE_MAX_MINUTES),
+      cap: z.number().min(0).nullable(),
+    })
+    .refine((lateFees) => lateFees.method !== "daily_amount" || Boolean(lateFees.amount)),
 });
 
 interface ReservationRulesFormProps {
@@ -123,6 +134,7 @@ export const ReservationRulesForm = ({
         cutoffTime: settings?.pickupDayUnbilled?.cutoffTime || DEFAULT_PICKUP_DAY_UNBILLED_CUTOFF,
       },
       depositReturnDeadlineDays: settings?.depositReturnDeadlineDays ?? null,
+      lateFees: lateFeeSettingsValue(settings?.lateFees),
     },
     validators: { onSubmit: reservationRulesSchema },
     validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
@@ -130,7 +142,10 @@ export const ReservationRulesForm = ({
       setRootError(null);
       try {
         await updateRules.mutateAsync(
-          buildReservationRulesUpdate(value, settings?.depositReturnDeadlineDays ?? null),
+          buildReservationRulesUpdate(value, {
+            depositReturnDeadlineDays: settings?.depositReturnDeadlineDays ?? null,
+            lateFees: settings?.lateFees ?? null,
+          }),
         );
       } catch (error) {
         const key = apiErrorKey(error);
@@ -262,6 +277,15 @@ export const ReservationRulesForm = ({
                 />
               )}
             </form.AppField>
+            <form.Field name="lateFees">
+              {(field) => (
+                <LateFeesCard
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                  amountInvalid={field.state.meta.errors.length > 0}
+                />
+              )}
+            </form.Field>
             <form.Field name="cancellationPolicy">
               {(field) => (
                 <CancellationPolicyCard

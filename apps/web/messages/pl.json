@@ -189,6 +189,19 @@
       "page": "Strona {current} z {total}",
       "previous": "Poprzednia strona",
       "next": "Następna strona"
+    },
+    "lateFee": {
+      "title": "Opłaty za spóźnienie",
+      "helpLabel": "Jak liczone są opłaty za spóźnienie",
+      "lateReturn": "Zwrot po terminie",
+      "perDay": "{amount} za dzień",
+      "atRentalRate": "według stawki wynajmu",
+      "terms": {
+        "rentalRate": "Zwrot po terminie jest płatny oprócz wynajmu: każdy spóźniony przedmiot kosztuje tyle, ile kosztowałoby jego przedłużenie do chwili zwrotu.",
+        "dailyAmount": "Zwrot po terminie jest płatny oprócz wynajmu: {amount} za każdy rozpoczęty dzień.",
+        "grace": "Tolerancja, nigdy nieliczona: {duration}.",
+        "cap": "Nigdy więcej niż {amount} łącznie."
+      }
     }
   },
   "auth": {
@@ -3692,7 +3705,10 @@
             "email_not_configured": "Wysyłka e-maili nie jest skonfigurowana"
           }
         },
-        "signedPdfNotKept": "V{version} podpisana · PDF nie został zachowany"
+        "signedPdfNotKept": "V{version} podpisana · PDF nie został zachowany",
+        "late_fee_applied": "Dodano opłaty za spóźnienie",
+        "late_fee_adjusted": "Zmieniono opłaty za spóźnienie",
+        "late_fee_waived": "Anulowano opłaty za spóźnienie"
       },
       "archive": {
         "open": "Zarchiwizowane rezerwacje",
@@ -3873,7 +3889,8 @@
           "damage": "Uszkodzenia",
           "depositHold": "Autoryzacja",
           "depositCapture": "Kaucja pobrana",
-          "adjustment": "Korekta"
+          "adjustment": "Korekta",
+          "lateFee": "Opłaty za spóźnienie"
         },
         "type": "Typ płatności",
         "recordAdjustmentDescription": "Zarejestruj korektę ceny (dodatnią lub ujemną)",
@@ -4031,6 +4048,10 @@
           "custom": {
             "name": "Kwota niestandardowa",
             "description": "Inna kwota za wynajem, np. zaliczka"
+          },
+          "late_fee": {
+            "name": "Opłaty za spóźnienie",
+            "description": "Poproś o należne jeszcze opłaty za spóźnienie"
           }
         },
         "customAmount": "Kwota",
@@ -4073,7 +4094,8 @@
         "depositReturned": "Kaucja zwrócona",
         "depositToCollectAmount": "{formattedAmount} pozostało do pobrania",
         "depositFullyReturned": "Kaucja została w całości zwrócona",
-        "toRefund": "Do zwrotu"
+        "toRefund": "Do zwrotu",
+        "lateFeeToCollect": "Spóźnienie do opłaty"
       },
       "quoteCard": {
         "confirm": "Potwierdź bezpośrednio"
@@ -4225,7 +4247,51 @@
         "cancelConfirm": "Anuluj zwrot",
         "keepReturn": "Zachowaj",
         "cancelSuccess": "Zwrot anulowany",
-        "maintenanceConflicts": "Już zarezerwowana: przypisz inną jednostkę do {numbers}, zwrócona jest teraz w konserwacji."
+        "maintenanceConflicts": "Już zarezerwowana: przypisz inną jednostkę do {numbers}, zwrócona jest teraz w konserwacji.",
+        "cancelLateFee": "Jego opłaty za spóźnienie zostaną anulowane razem z nim."
+      },
+      "lateFee": {
+        "suggestedHelp": "Zwrot był planowany co najmniej siedem dni temu: kwota jest tylko proponowana. Dodaj ją, jeśli chcesz ją naliczyć.",
+        "ruleHelp": "To zasada obowiązująca w chwili utworzenia rezerwacji. Nic nie jest pobierane bez Twojej decyzji.",
+        "estimateLabel": "Opłaty za spóźnienie w tej chwili: {amount}, zobacz szczegóły",
+        "estimateHelp": "Tyle kosztowałby zwrot teraz. Kwota rośnie wraz ze spóźnieniem, a przy zapisywaniu zwrotu możesz ją zmienić lub anulować.",
+        "estimateSuggestedHelp": "Tyle kosztowałby zwrot teraz. Był planowany co najmniej siedem dni temu: nic nie zostanie naliczone, jeśli tego nie dodasz.",
+        "waive": "Anuluj opłaty",
+        "waived": "Anulowane",
+        "waivedFor": "Anulowane: {reason}",
+        "waiveReasons": {
+          "goodwill": "Gest handlowy",
+          "agreed_return": "Zwrot uzgodniony",
+          "schedule_error": "Błędna godzina",
+          "other": "Inny…"
+        },
+        "reason": "Powód",
+        "reasonPlaceholder": "Dlaczego anulujesz opłaty",
+        "restore": "Przywróć",
+        "add": "Dodaj {amount}",
+        "aboveCap": "Maksymalnie {amount}: limit podany klientowi.",
+        "belowPaid": "Klient zapłacił już {amount}. Najpierw zwróć tę płatność.",
+        "suggested": "Zwrot planowany co najmniej siedem dni temu: nienaliczone, dopóki ich nie dodasz.",
+        "suggestedShort": "Proponowane, niedodane",
+        "actions": "Działania na opłatach za spóźnienie",
+        "edit": "Zmień kwotę",
+        "collect": "Pobierz opłaty za spóźnienie",
+        "capture": "Pobierz z blokady na karcie",
+        "keep": "Zatrzymaj z kaucji",
+        "keepDescription": "Zatrzymane z kaucji, którą już masz: klient nic nie dopłaca.",
+        "sendLink": "Wyślij link",
+        "recordDescription": "Zapisz otrzymaną płatność za opłaty za spóźnienie",
+        "remaining": "Opłaty za spóźnienie do zapłaty: {amount}",
+        "toPay": "Opłaty za spóźnienie do zapłaty",
+        "keptFromDeposit": "Z kaucji",
+        "captureOther": "Szkody lub inna kwota",
+        "waiveTitle": "Anulować opłaty za spóźnienie?",
+        "waiveDescription": "Klient nic nie jest winien za spóźnienie. Nie zostanie powiadomiony.",
+        "editTitle": "Zmień opłaty za spóźnienie",
+        "editDescription": "Ile klient jest winien oprócz wynajmu. Nic nie zostanie pobrane i klient nie zostanie powiadomiony.",
+        "amount": "Kwota",
+        "waivedToast": "Opłaty za spóźnienie anulowane",
+        "updatedToast": "Opłaty za spóźnienie zaktualizowane"
       }
     },
     "customers": {
@@ -8363,6 +8429,26 @@
         "daysLabel": "Dni na zwrot kaucji",
         "daysHelp": "Dni kalendarzowe od oznaczenia wynajmu jako zwróconego, od 1 do {max}. Blokada na karcie, która nigdy nie została pobrana, nie jest liczona: jest zwalniana, a nie zwracana.",
         "offHelp": "Domyślnie wyłączone. Wyłączenie ukrywa śledzenie i jego alerty; żadna płatność ani historia nie zostaje usunięta."
+      },
+      "lateFees": {
+        "description": "Ile kosztuje zwrot po terminie, oprócz wynajmu. Decydujesz przy każdym zwrocie.",
+        "helpRentalRate": "Według stawki wynajmu każdy spóźniony przedmiot kosztuje tyle, ile kosztowałoby jego przedłużenie do chwili zwrotu.",
+        "helpDailyAmount": "Przy kwocie za dzień cała rezerwacja kosztuje tę kwotę za każdy rozpoczęty dzień.",
+        "helpDecide": "Widzisz kwotę przed zapisaniem zwrotu i możesz ją zmienić lub anulować. Nic nie jest pobierane samo.",
+        "exampleRentalRate": "Przykład: rower za {price} dziennie, oddany dzień po terminie, kosztuje {price} więcej.",
+        "exampleDaily": "Przykład: termin w poniedziałek o 18:00, zwrot we wtorek o 21:00, po {price} za dzień: {days, plural, one {# rozpoczęty dzień} few {# rozpoczęte dni} many {# rozpoczętych dni} other {# rozpoczętego dnia}}, czyli {amount}.",
+        "helpExisting": "Dotyczy nowych rezerwacji. Już utworzone zachowują swoją pierwotną zasadę, a rezerwacje z marketplace nigdy nie mają opłat za spóźnienie.",
+        "noGrace": "Brak",
+        "methods": {
+          "off": "Wyłączone",
+          "rental_rate": "Stawka wynajmu",
+          "daily_amount": "Kwota za dzień"
+        },
+        "amount": "Kwota za dzień",
+        "amountRequired": "Podaj kwotę za dzień.",
+        "grace": "Tolerancja",
+        "cap": "Limit",
+        "noCap": "Brak"
       }
     },
     "commandPalette": {
@@ -10309,7 +10395,8 @@
       "amountDue": "Kwota do zapłaty",
       "requestKind": {
         "rental": "Wynajem",
-        "custom": "Płatność"
+        "custom": "Płatność",
+        "late_fee": "Opłaty za spóźnienie"
       },
       "greeting": "Cześć {name}, {store} prosi o płatność.",
       "payButton": "Zapłać {amount}",
@@ -10608,7 +10695,8 @@
         "inspection_return_completed": "Sporządzono protokół zwrotu",
         "inspection_damage_detected": "W protokole stwierdzono szkody",
         "inspection_signed": "Protokół podpisany",
-        "stripe_refund_count": "{amount} zwrotu naliczonego przez Stripe dla tej płatności"
+        "stripe_refund_count": "{amount} zwrotu naliczonego przez Stripe dla tej płatności",
+        "payment_added_late_fee": "Zarejestrowano płatność opłat za spóźnienie ({amount})"
       },
       "inspections": {
         "title": "Protokoły stanu",
@@ -10641,7 +10729,8 @@
           "damage": "Uszkodzenia",
           "adjustment": "Korekta",
           "deposit_hold": "Autoryzacja",
-          "deposit_capture": "Kaucja pobrana"
+          "deposit_capture": "Kaucja pobrana",
+          "late_fee": "Opłaty za spóźnienie"
         },
         "methods": {
           "stripe": "Karta online",
@@ -11496,7 +11585,8 @@
       "damage": "Uszkodzenia",
       "deposit_hold": "Autoryzacja",
       "deposit_capture": "Kaucja pobrana",
-      "adjustment": "Korekta"
+      "adjustment": "Korekta",
+      "late_fee": "Opłaty za spóźnienie"
     },
     "paymentMethods": {
       "stripe": "Karta online",
@@ -11654,7 +11744,7 @@
     "customerNotFound": "Nie znaleziono klienta",
     "reservationNotFound": "Nie znaleziono rezerwacji",
     "reservationArchiveOpenStatus": "Zarchiwizować można tylko rezerwację zakończoną, anulowaną, odrzuconą lub odrzuconą przez klienta.",
-    "reservationArchiveBalanceDue": "Pozostaje kwota do zapłaty: wynajem nie jest w pełni opłacony lub prośba o płatność jest nadal otwarta.",
+    "reservationArchiveBalanceDue": "Pozostaje kwota do zapłaty: wynajem nie jest w pełni opłacony, zostały opłaty za spóźnienie do zapłaty lub prośba o płatność jest nadal otwarta.",
     "reservationArchiveDepositHeld": "Kaucja jest nadal zatrzymana albo jej autoryzacja na karcie nie została jeszcze rozliczona.",
     "reservationArchiveRefundPending": "Zwrot jest nadal w toku.",
     "reservationArchived": "Ta rezerwacja jest zarchiwizowana. Najpierw ją przywróć, a potem spróbuj ponownie.",
@@ -11910,7 +12000,16 @@
     "contractAlreadySigned": "Ta umowa jest już podpisana.",
     "inspectionAlreadySigned": "Ten protokół jest już podpisany.",
     "inspectionNotSignable": "Ten protokół można podpisać dopiero po zakończeniu inspekcji.",
-    "documentNotFound": "Nie znaleziono dokumentu."
+    "documentNotFound": "Nie znaleziono dokumentu.",
+    "lateFee": {
+      "notApplicable": "Ta rezerwacja nie ma opłat za spóźnienie do zmiany.",
+      "aboveCap": "Ta kwota przekracza limit opłat za spóźnienie podany klientowi.",
+      "belowPaid": "Klient zapłacił już więcej w opłatach za spóźnienie. Najpierw zwróć tę płatność.",
+      "exceedsDue": "Ta kwota przekracza należne jeszcze opłaty za spóźnienie.",
+      "exceedsDeposit": "Ta kwota przekracza to, co zostało z kaucji, którą masz.",
+      "depositKeepsFee": "Z tej kaucji zatrzymano opłaty za spóźnienie. Najpierw usuń tę płatność.",
+      "keptFromDeposit": "Te opłaty za spóźnienie zatrzymano z kaucji. Usuń płatność zamiast ją zwracać."
+    }
   },
   "welcome": {
     "hello": "Witaj w Louez, {name}",
@@ -12452,7 +12551,8 @@
           "undoReturnWithinRules": "Cofnąć częściowy zwrot?",
           "undoReturnPastBuffer": "Cofnąć częściowy zwrot mimo przerwy między wynajmami?",
           "undoReturnBeyondStock": "Cofnąć częściowy zwrot ponad stan magazynu?",
-          "undoReturnBeyondStockAndBuffer": "Cofnąć częściowy zwrot ponad stan magazynu i mimo przerwy między wynajmami?"
+          "undoReturnBeyondStockAndBuffer": "Cofnąć częściowy zwrot ponad stan magazynu i mimo przerwy między wynajmami?",
+          "keepLateFee": "Zatrzymać opłaty za spóźnienie z kaucji?"
         },
         "facts": {
           "booking": "Rezerwacja #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12595,8 @@
           "bookingLines": "{quantity} × <v>{product}</v> i {others, plural, one {jeszcze # pozycja} few {jeszcze # pozycje} other {jeszcze # pozycji}}",
           "datesMoved": "Daty: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Nowa suma: <v>{total}</v> (różnica: <v>{difference}</v>). Nic nie jest pobierane ani zwracane.",
-          "returnUndone": "Zwrot cofnięty: {quantity} × <v>{product}</v>, zapisany <v>{atDate}</v> o <v>{atTime}</v>"
+          "returnUndone": "Zwrot cofnięty: {quantity} × <v>{product}</v>, zapisany <v>{atDate}</v> o <v>{atTime}</v>",
+          "keptFromDeposit": "<v>{type}</v>: <v>{amount}</v> zatrzymane z kaucji"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12606,8 @@
             "deposit_capture": "Pobrana kaucja",
             "deposit_return": "Zwrot kaucji",
             "damage": "Uszkodzenia",
-            "adjustment": "Korekta"
+            "adjustment": "Korekta",
+            "late_fee": "Opłaty za spóźnienie"
           },
           "paymentMethod": {
             "stripe": "Stripe",

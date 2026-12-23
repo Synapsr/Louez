@@ -22,6 +22,7 @@ export type StripeRefundRow = Pick<
   | "method"
   | "status"
   | "refundOfPaymentId"
+  | "retainedFromPaymentId"
   | "stripeRefundId"
   | "stripePaymentIntentId"
   | "stripeCheckoutSessionId"
@@ -62,13 +63,14 @@ export type StripeRefundAvailability =
   | { state: "available" };
 
 /** The money a store takes online and may give back through Stripe. */
-const REFUNDABLE_TYPES = new Set(["rental", "damage", "adjustment", "deposit_capture"]);
+const REFUNDABLE_TYPES = new Set(["rental", "damage", "adjustment", "deposit_capture", "late_fee"]);
 
 /**
  * What the payment can still give back, as the page counts it, in hundredths of its
  * currency: the row's amount (Stripe's refunds already come off it), less the refunds
- * the store gave by hand against it and the refunds still being sent (asked, with no row
- * of their own yet). The dialog reads the exact figure from Stripe before anything is sent.
+ * the store gave by hand against it, the late fees kept from it and the refunds still
+ * being sent (asked, with no row of their own yet). The dialog reads the exact figure
+ * from Stripe before anything is sent.
  */
 export function stripeRefundRemaining(
   payment: StripeRefundRow,
@@ -82,6 +84,9 @@ export function stripeRefundRemaining(
         !isStripeRefundRow(row),
     )
     .reduce((sum, row) => sum + hundredthsOf(row.amount), 0);
+  const keptFrom = context.payments
+    .filter((row) => row.retainedFromPaymentId === payment.id && row.status === "completed")
+    .reduce((sum, row) => sum + hundredthsOf(row.amount), 0);
   const inFlight = context.refunds
     .filter(
       (refund) =>
@@ -90,7 +95,7 @@ export function stripeRefundRemaining(
         refund.refundPaymentId === null,
     )
     .reduce((sum, refund) => sum + hundredthsOf(refund.amount), 0);
-  return hundredthsOf(payment.amount) - byHand - inFlight;
+  return hundredthsOf(payment.amount) - byHand - keptFrom - inFlight;
 }
 
 /**
@@ -229,6 +234,7 @@ const PAYMENT_TYPE_KEYS: Record<string, string> = {
   deposit_hold: "depositHold",
   deposit_capture: "depositCapture",
   adjustment: "adjustment",
+  late_fee: "lateFee",
 };
 
 export const paymentTypeKey = (type: string) => PAYMENT_TYPE_KEYS[type] ?? "adjustment";

@@ -31,6 +31,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import type { LateFee } from "@louez/api/contracts/late-fees";
 import { describeShortfallLine } from "@louez/api/contracts/reservations";
 import { isArchivableReservationStatus } from "@louez/api/contracts/reservation-archive";
 import type { ReservationItemDetailsView } from "@louez/api/services/customer-fields-online";
@@ -142,6 +143,7 @@ import {
   type PaymentActionRequest,
 } from "./util.payment-action";
 import { visibleActivity } from "./util.preparation-activity";
+import { lateFeeStanding, undoesLateFee } from "./util.return-late-fee";
 import {
   buildCounterModel,
   shortName,
@@ -451,6 +453,8 @@ function ReservationDetailView({
       }
     : null;
   const returnsInPart = canReturnInPart(status, items);
+  // The rule it was created with, and what its late returns cost; null without a rule.
+  const lateFee: LateFee | null = reservation.lateFee ?? null;
   // Money owed now (confirmed, ongoing, completed); recording and asking stay open in
   // every status, as in prod: this only decides where a damage can be declared.
   const collectsMoney = isMoneyCollectedInStatus(status);
@@ -589,8 +593,11 @@ function ReservationDetailView({
     contractSigned,
     contractSignatureMode,
     catchUp: isReservationCatchUp(endDate, now),
+    endDate,
+    lateFee,
     preparation,
     onPaymentAction: requestPaymentAction,
+    onLateFeeOwed: () => openLedger("lateFee"),
   });
   const accessLink = useReservationAccessLink(reservationId, status);
   const declineDateChange = useMutation({
@@ -608,12 +615,18 @@ function ReservationDetailView({
   });
 
   const format = useCounterFormat({ now, timezone: storeTimezone, currency });
+  const lateFees = lateFeeStanding(lateFee);
+  // Cancelled, they are no money: the payments still say so.
+  const lateFeeOwed =
+    lateFees && (lateFees.applied > 0 || lateFees.suggested > 0) ? lateFees : null;
   const figures = {
     rentalTotal: rental,
     rentalPaid,
     rentalDue,
     rentalOverpaid: getRentalOverpaid(reservation, rentalPaid),
     damageFees: getDamageFees(payments),
+    lateFee: lateFeeOwed,
+    lateFeeDue: lateFeeOwed?.due ?? 0,
     hasOnlinePaymentPending,
     deposit: {
       amount: depositAmount,
@@ -772,6 +785,9 @@ function ReservationDetailView({
         // The button says "Cash": the dialog opens on cash.
         recordPayment({ method: "cash", amount: rentalDue });
         return;
+      case "late-fee":
+        openLedger("lateFee");
+        return;
       case "generate-invoice":
         transitions.generateInvoice();
         return;
@@ -816,6 +832,9 @@ function ReservationDetailView({
         return;
       case "view-deposit":
         openLedger("deposit");
+        return;
+      case "view-late-fee":
+        openLedger("lateFee");
         return;
       case "read-note":
         scrollToSection("customer-note");
@@ -1538,6 +1557,7 @@ function ReservationDetailView({
       {/* The payments and their dialogs, mounted with the page: the counter,
           the menu and the bar open them; the panel shows the ledger. */}
       <UnifiedPaymentSection
+        lateFee={lateFee}
         ledgerOpen={ledger.open}
         ledgerFocus={ledger.focus}
         onLedgerOpenChange={(open, focus) =>
@@ -1633,6 +1653,8 @@ function ReservationDetailView({
           customerEmail={customer?.email ?? null}
           customerName={customerName}
           depositHeld={Number(reservation.depositAmount) > 0}
+          currency={currency}
+          hasLateFeeRule={lateFee !== null}
           onClose={() => setPartialReturnOpen(false)}
         />
       ) : null}
@@ -1642,6 +1664,11 @@ function ReservationDetailView({
           entry={returnToCancel.entry}
           productName={returnToCancel.productName}
           endDate={endDate}
+          chargesLateFee={undoesLateFee(
+            returnToCancel.entry,
+            items.flatMap((item: { returns?: ReservationReturn[] }) => item.returns ?? []),
+            lateFee?.fees ?? [],
+          )}
           onClose={() => setReturnToCancel(null)}
         />
       ) : null}
@@ -1658,6 +1685,8 @@ const BAR_ANALYTICS_ACTION: Record<CounterPrimaryKind, ReservationAnalyticsActio
   "give-back-deposit": reservationAnalyticsActions.returnDeposit,
   "release-hold": reservationAnalyticsActions.releaseDepositHold,
   "cash-balance": reservationAnalyticsActions.recordPayment,
+  // Opens the payments on the late fees; what is done there is counted there.
+  "late-fee": null,
   "mark-prepared": null,
   "generate-invoice": null,
   refund: null,

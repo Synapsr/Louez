@@ -11,9 +11,10 @@ import {
   reservations,
 } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
-import { getCurrencySymbol } from "@louez/utils";
+import { getCurrencySymbol, getLateFeeBalance } from "@louez/utils";
 
 import { log } from "@/lib/evlog";
+import { readLateFeeReservation } from "@louez/api/services/late-fee-records";
 import { currencyMinorOf, recordedPaymentAmount } from "@louez/api/services/payment-amount";
 
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
@@ -1315,6 +1316,7 @@ export type DepositSettlementError =
   | "errors.amountTooPrecise"
   | "errors.currencyNotSupportedForPayments"
   | "errors.reasonRequired"
+  | "errors.lateFee.exceedsDue"
   | "errors.stripe.captureFailed"
   | "errors.stripe.releaseFailed";
 
@@ -1379,6 +1381,8 @@ export type DepositCaptureResult =
   | {
       readonly ok: true;
       readonly capturePaymentId: string | null;
+      /** The late fees kept from it. */
+      readonly lateFeePaymentIds: readonly string[];
       readonly amountCapturedMinor: number;
     }
   | { readonly ok: false; readonly error: DepositSettlementError };
@@ -1402,9 +1406,18 @@ export type DepositCaptureResult =
  * ceiling, the deposit, in the currency's minor units. The minor units sent
  * are derived from that text (`currencyMinorOf`), never from a rounded float:
  * 19.999 euros is refused, not captured as 20.00.
+ *
+ * Stripe captures a hold once, so what the store takes for late fees goes with the
+ * rest: `lateFeeAmount`, a part of `amount`, at most what is still owed for them. The
+ * capture and the late fee it pays are recorded together, and a capture for late fees
+ * alone needs no reason.
  */
 export async function captureDepositHold(
-  input: DepositSettlementInput & { readonly amount: string; readonly reason: string },
+  input: DepositSettlementInput & {
+    readonly amount: string;
+    readonly lateFeeAmount?: string;
+    readonly reason: string;
+  },
   deps: DepositHoldDeps,
 ): Promise<DepositCaptureResult> {
   const hold = await loadReferencedHold(deps.database, input);
@@ -1425,7 +1438,24 @@ export async function captureDepositHold(
   if (amountMinor > currencyMinorOf(hold.depositAmount, hold.currency)) {
     return { ok: false, error: "errors.invalidAmount" };
   }
-  if (!input.reason.trim()) return { ok: false, error: "errors.reasonRequired" };
+  let lateFeeMinor = 0;
+  if (input.lateFeeAmount !== undefined) {
+    const lateFee = recordedPaymentAmount(input.lateFeeAmount, "late_fee", hold.currency);
+    if (!lateFee.ok) return { ok: false, error: "errors.invalidAmount" };
+    lateFeeMinor = currencyMinorOf(lateFee.amount, hold.currency);
+    if (lateFeeMinor > amountMinor) return { ok: false, error: "errors.invalidAmount" };
+    const reservation = await readLateFeeReservation(
+      deps.database,
+      input.storeId,
+      input.reservationId,
+    );
+    const due = reservation ? getLateFeeBalance(reservation, hold.currency).due : 0;
+    if (lateFeeMinor > toStripeCents(due, hold.currency)) {
+      return { ok: false, error: "errors.lateFee.exceedsDue" };
+    }
+  }
+  const reason = input.reason.trim();
+  if (!reason && lateFeeMinor < amountMinor) return { ok: false, error: "errors.reasonRequired" };
 
   try {
     const held = await deps.stripe.readIntent(hold.accountId, hold.paymentIntentId);
@@ -1439,7 +1469,12 @@ export async function captureDepositHold(
     // Never above what the hold authorized, in its minor units.
     if (amountMinor > held.amountMinor) return { ok: false, error: "errors.invalidAmount" };
 
-    const intent = await deps.stripe.capture(hold.accountId, hold.paymentIntentId, amountMinor);
+    const intent = await deps.stripe.capture(
+      hold.accountId,
+      hold.paymentIntentId,
+      amountMinor,
+      lateFeeMinor,
+    );
     const capturedAmount = fromStripeCents(intent.capturedMinor, intent.currency);
     const settled = await settleDepositIntent(deps.database, {
       reservationId: input.reservationId,
@@ -1447,9 +1482,9 @@ export async function captureDepositHold(
       accountId: hold.accountId,
       intent,
       actorUserId: input.actorUserId,
-      captureReason: input.reason,
+      captureReason: reason || null,
       descriptions: {
-        deposit_captured: `Caution capturée: ${capturedAmount.toFixed(2)}${getCurrencySymbol(intent.currency)} - ${input.reason}`,
+        deposit_captured: `Caution capturée: ${capturedAmount.toFixed(2)}${getCurrencySymbol(intent.currency)} - ${reason || "Frais de retard"}`,
       },
     });
     if (settled.status === "reservation_not_found") {
@@ -1462,9 +1497,11 @@ export async function captureDepositHold(
       );
       return { ok: false, error: "errors.stripe.captureFailed" };
     }
+    deps.dispatchEffects(settled.effectIds);
     return {
       ok: true,
       capturePaymentId: settled.capturePaymentId,
+      lateFeePaymentIds: settled.lateFeePaymentIds,
       amountCapturedMinor: intent.capturedMinor,
     };
   } catch (error) {

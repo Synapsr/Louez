@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { usePostHog } from "posthog-js/react";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 
+import type { LateFee, LateFeeRequestInput } from "@louez/api/contracts/late-fees";
 import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 import type { ContractSignatureMode } from "@louez/types";
 import {
@@ -27,7 +28,7 @@ import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-d
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { SigningLinkDialog } from "@/components/dashboard/signing-link-dialog";
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
-import { apiErrorKey } from "@/lib/orpc/errors";
+import { apiErrorKey, apiErrorText } from "@/lib/orpc/errors";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { orpc } from "@/lib/orpc/react";
 import { reservationsMutations } from "@/lib/queries/reservations.queries";
@@ -104,6 +105,9 @@ export interface ReservationTransitionsInput {
   contractSignatureMode: ContractSignatureMode;
   /** Ended long ago (`isReservationCatchUp`): what the store requires no longer blocks. */
   catchUp: boolean;
+  /** When everything is due back, and whether a late return costs something. */
+  endDate: Date;
+  lateFee: Pick<LateFee, "estimated"> | null;
   /** Null while the store does not mark reservations prepared. */
   preparation: ReservationPreparation | null;
   /** Opens one of the payments card's own dialogs, and calls back with how it closed. */
@@ -112,6 +116,8 @@ export interface ReservationTransitionsInput {
     amount?: number,
     onClosed?: (outcome: PaymentActionOutcome) => void,
   ) => void;
+  /** A return charged a late fee: the payments open on it, with every way to be paid. */
+  onLateFeeOwed: () => void;
 }
 
 /**
@@ -145,8 +151,11 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
     contractSigned,
     contractSignatureMode,
     catchUp,
+    endDate,
+    lateFee,
     preparation,
     onPaymentAction,
+    onLateFeeOwed,
   } = input;
   const t = useTranslations("dashboard.reservations");
   const tCommon = useTranslations("common");
@@ -328,7 +337,7 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
         toastManager.add({
           title: unitConflict
             ? tErrors("assignedUnitsConflict", { identifiers: unitConflict.identifiers })
-            : tErrors("generic"),
+            : apiErrorText(error, tErrors),
           type: "error",
         });
       }
@@ -406,13 +415,23 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
     setPickupConfirmOpen(false);
   };
 
-  // Back in good condition: the deposit held goes back next, as after damages.
-  const handleReturn = async () => {
+  /**
+   * What is left once it is back: the late fees it was charged, which the deposit
+   * may pay, else the deposit held to give back.
+   */
+  const settleAfterReturn = (fee: LateFeeRequestInput | undefined) => {
+    if (fee && "amount" in fee && Number(fee.amount) > 0) onLateFeeOwed();
+    else if (depositHeld > 0) onPaymentAction("depositReturn");
+  };
+
+  // Back in good condition, or after damages: what is left to settle comes next.
+  const handleReturn = async (fee: LateFeeRequestInput | undefined) => {
     const returned = await changeStatus("completed", undefined, {
       catchUp: catchUp && inspectionSkipped,
+      lateFee: fee,
     });
     setReturnConfirmOpen(false);
-    if (returned && depositHeld > 0) onPaymentAction("depositReturn");
+    if (returned) settleAfterReturn(fee);
   };
 
   /** "Mark picked up": the inspection first when the store asks for it, then the warnings. */
@@ -430,9 +449,9 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
   };
 
   // "Return with damage": the damage first (the server takes it on a rental
-  // still out), then the return, then the deposit back with the damage taken
-  // off. Closing the damage dialog unsaved goes back to the return.
-  const returnWithDamage = () => {
+  // still out), then the return, then its late fees or the deposit back with the
+  // damage taken off. Closing the damage dialog unsaved goes back to the return.
+  const declareDamageThenReturn = (fee: LateFeeRequestInput | undefined) => {
     setReturnConfirmOpen(false);
     onPaymentAction("damage", undefined, (outcome) => {
       if (!outcome.done) {
@@ -441,10 +460,20 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
       }
       void changeStatus("completed", undefined, {
         catchUp: catchUp && inspectionSkipped,
+        lateFee: fee,
       }).then((returned) => {
-        if (returned && depositHeld > 0) onPaymentAction("depositReturn");
+        if (returned) settleAfterReturn(fee);
       });
     });
+  };
+
+  /**
+   * "Return with damage" without the return dialog. A late return goes through
+   * it first: what the lateness costs is seen there before anything is recorded.
+   */
+  const returnWithDamage = () => {
+    if (lateFee?.estimated) setReturnConfirmOpen(true);
+    else declareDamageThenReturn(lateFee ? { amount: "0" } : undefined);
   };
 
   /** "Confirm return": the inspection first when the store asks for it. */
@@ -635,6 +664,7 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
       <ReturnConfirmDialog
         open={returnConfirmOpen}
         onOpenChange={setReturnConfirmOpen}
+        lateFee={{ reservationId, endDate, hasRule: lateFee !== null }}
         rentalAmount={rentalAmount}
         rentalPaid={rentalPaid}
         depositAmount={depositAmount}
@@ -643,7 +673,7 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
         hasActiveAuthorization={hasActiveAuthorization}
         currency={currency}
         onConfirm={handleReturn}
-        onDeclareDamage={returnWithDamage}
+        onDeclareDamage={declareDamageThenReturn}
         isPending={isLoading}
         readOnly={readOnly}
       />

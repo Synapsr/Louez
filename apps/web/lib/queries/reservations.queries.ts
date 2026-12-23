@@ -1,3 +1,4 @@
+import type { PreviewLateFeeInput } from "@louez/api/contracts/late-fees";
 import type { ListReservationsInput } from "@louez/api/contracts/reservations";
 import type { StorefrontAvailabilityInput } from "@louez/validations";
 
@@ -18,6 +19,9 @@ export const reservationsQueries = {
     }),
   confirmationStockKey: (reservationId: string) =>
     orpc.dashboard.reservations.previewConfirmationStock.key({ input: { reservationId } }),
+  /** What recording a return now would charge for its lateness. */
+  lateFeePreview: (input: PreviewLateFeeInput) =>
+    orpc.dashboard.reservations.previewLateFee.queryOptions({ input }),
   /** The stock of a period, for a reservation typed by hand. */
   availability: (input: StorefrontAvailabilityInput) =>
     orpc.dashboard.reservations.checkAvailability.queryOptions({ input }),

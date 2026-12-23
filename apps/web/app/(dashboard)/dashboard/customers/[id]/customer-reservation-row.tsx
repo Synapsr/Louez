@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { Building2, CreditCard } from "lucide-react";
+import { Building2, Clock, CreditCard } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@louez/ui";
@@ -132,6 +132,7 @@ export const CustomerReservationRow = ({
             depositReturned={balance.depositReturned}
             depositStillToReturn={balance.depositStillToReturn}
             depositAuthorized={balance.depositAuthorized}
+            lateFeeDue={balance.lateFeeDue}
             status={reservation.status}
             currency={currency}
           />
@@ -140,6 +141,14 @@ export const CustomerReservationRow = ({
               <CreditCard className="size-3 shrink-0" />
               {tReservations("smartActions.paymentIncomplete", {
                 remaining: formatCurrency(balance.rentalRemaining, currency, formatLocale),
+              })}
+            </p>
+          )}
+          {(balance.lateFeeDue ?? 0) > 0 && (
+            <p className="flex items-center gap-s text-body-s text-warning-ink">
+              <Clock className="size-3 shrink-0" />
+              {tReservations("lateFee.remaining", {
+                amount: formatCurrency(balance.lateFeeDue ?? 0, currency, formatLocale),
               })}
             </p>
           )}

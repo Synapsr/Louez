@@ -95,6 +95,7 @@ export interface ContractTranslations {
     deposit_hold: string;
     deposit_capture: string;
     adjustment: string;
+    late_fee: string;
   };
   paymentMethods: {
     stripe: string;
@@ -211,7 +212,8 @@ interface Payment {
     | "damage"
     | "deposit_hold"
     | "deposit_capture"
-    | "adjustment";
+    | "adjustment"
+    | "late_fee";
   method: "stripe" | "cash" | "card" | "transfer" | "check" | "other";
   status: "pending" | "completed" | "failed" | "refunded" | "authorized" | "cancelled";
   paidAt?: Date | null;
@@ -261,6 +263,8 @@ interface Reservation {
   returnLocationSnapshot?: ReservationLocationSnapshot | null;
   /** "Pickup day not billed · billed …", when the reservation does not bill its pickup day. */
   pickupDayUnbilledNote?: string | null;
+  /** What a late return costs, by the rule the reservation keeps; null when it costs nothing. */
+  lateFeeCondition?: string | null;
 }
 
 interface ContractDocumentProps {
@@ -723,6 +727,12 @@ export function ContractDocument({
               <View style={styles.conditionBullet} />
               <Text style={styles.conditionText}>{t.conditions.condition3}</Text>
             </View>
+            {reservation.lateFeeCondition ? (
+              <View style={styles.conditionItem}>
+                <View style={styles.conditionBullet} />
+                <Text style={styles.conditionText}>{reservation.lateFeeCondition}</Text>
+              </View>
+            ) : null}
             <View style={styles.conditionItem}>
               <View style={styles.conditionBullet} />
               <Text style={styles.conditionText}>

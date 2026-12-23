@@ -83,6 +83,12 @@ export interface BuildInvoiceSnapshotsSource {
   customer: SnapshotCustomer;
 }
 
+/** Late fees owed at a tax rate, tax included; a null rate is outside tax. */
+export interface LateFeeRate {
+  taxRate: string | null;
+  amount: string;
+}
+
 export interface BuildInvoiceSnapshotsAmounts {
   number: string;
   issueDate: string;
@@ -90,11 +96,17 @@ export interface BuildInvoiceSnapshotsAmounts {
   currency: string;
   amountInclTax: string;
   /**
-   * Post-return charge (damage, deposit capture, adjustment): the invoice
-   * carries one dedicated line for the charge instead of pro-rata slices of
-   * the rental lines, which would misdescribe the supply.
+   * Post-return charge (damage, deposit capture, adjustment, late fee): the
+   * invoice carries a dedicated line for the charge instead of pro-rata slices
+   * of the rental lines, which would misdescribe the supply.
    */
-  chargeKind?: "damage" | "adjustment" | "deposit_capture";
+  chargeKind?: "damage" | "adjustment" | "deposit_capture" | "late_fee";
+  /**
+   * With `late_fee`: what each tax rate weighs in the late fees the reservation
+   * owes. The payment is shared over them, a line per rate; the store's rate
+   * when none is given.
+   */
+  lateFeeRates?: readonly LateFeeRate[];
   precedingInvoice?: { number: string; issueDate: string };
 }
 
@@ -330,7 +342,46 @@ const CHARGE_LINE_LABELS: Record<
   damage: { fr: "Dommages et réparations", en: "Damages and repairs" },
   deposit_capture: { fr: "Retenue sur caution — dommages", en: "Deposit retained — damages" },
   adjustment: { fr: "Frais complémentaires", en: "Additional charges" },
+  late_fee: { fr: "Frais de retard", en: "Late fees" },
 };
+
+/**
+ * A late fee payment's lines: its amount shared over the tax rates of the late
+ * fees owed, by what each weighs, the cents left on the last. A rate the store
+ * no longer charges, its taxes off, is not charged here either.
+ */
+function buildLateFeeLines(
+  source: BuildInvoiceSnapshotsSource,
+  amountInclTax: string,
+  rates: readonly LateFeeRate[] | undefined,
+): InvoiceLineSnapshot[] {
+  const owed = (rates ?? []).filter((rate) => toCents(rate.amount) > 0);
+  if (owed.length === 0 || !source.store.settings?.tax?.enabled) {
+    return [buildChargeLine(source, "late_fee", amountInclTax)];
+  }
+  const useFrenchLabels = ["FR", "BE"].includes(source.legalProfile.country);
+  const total = owed.reduce((sum, rate) => sum + toCents(rate.amount), 0);
+  let left = toCents(amountInclTax);
+  return owed.flatMap((rate, index) => {
+    const share =
+      index === owed.length - 1
+        ? left
+        : Math.round((toCents(amountInclTax) * toCents(rate.amount)) / total);
+    left -= share;
+    if (share <= 0) return [];
+    const gross = calculateGrossAmounts(fromCents(share), rate.taxRate, true, "inclusive");
+    return [
+      createLine({
+        id: owed.length === 1 ? "charge:late_fee" : `charge:late_fee:${rate.taxRate ?? "0.00"}`,
+        description: CHARGE_LINE_LABELS.late_fee[useFrenchLabels ? "fr" : "en"],
+        quantity: 1,
+        exclTaxCents: gross.exclTaxCents,
+        taxCents: gross.taxCents,
+        taxRate: rate.taxRate,
+      }),
+    ];
+  });
+}
 
 function buildChargeLine(
   source: BuildInvoiceSnapshotsSource,
@@ -673,9 +724,12 @@ export function buildInvoiceSnapshots(
   const seller = toSellerSnapshot(source);
   const buyer = toBuyerSnapshot(source);
   const taxEnabled = source.store.settings?.tax?.enabled ?? false;
-  const lines = amounts.chargeKind
-    ? [buildChargeLine(source, amounts.chargeKind, amounts.amountInclTax)]
-    : scaleInvoiceLines(buildFullInvoiceLines(source), amounts.amountInclTax);
+  const lines =
+    amounts.chargeKind === "late_fee"
+      ? buildLateFeeLines(source, amounts.amountInclTax, amounts.lateFeeRates)
+      : amounts.chargeKind
+        ? [buildChargeLine(source, amounts.chargeKind, amounts.amountInclTax)]
+        : scaleInvoiceLines(buildFullInvoiceLines(source), amounts.amountInclTax);
   const insuranceLineIds = amounts.chargeKind ? new Set<string>() : getInsuranceLineIds(source);
   const vatBreakdown = buildVatBreakdown(lines, taxEnabled, insuranceLineIds);
   const totals = {

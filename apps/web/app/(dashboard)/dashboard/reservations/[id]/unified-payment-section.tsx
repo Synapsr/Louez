@@ -25,6 +25,7 @@ import {
 import { toastManager } from "@louez/ui";
 import { formatDistanceToNow } from "date-fns";
 
+import type { LateFee, LateFeeRequestInput } from "@louez/api/contracts/late-fees";
 import { Alert, Button, Spinner } from "@louez/ui";
 import { IconTile } from "@louez/ui/components/icon-tile";
 import { Badge } from "@louez/ui";
@@ -79,6 +80,7 @@ import {
   currencyMinorDigits,
   depositHoldRowKind,
   getCurrencySymbol,
+  getLateFeesKeptFromDeposit,
   getSettledPaymentAmount,
   isPaymentReceipt,
   normalizeCurrency,
@@ -95,6 +97,7 @@ import {
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { orpc } from "@/lib/orpc/react";
+import { apiErrorText } from "@/lib/orpc/errors";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { paymentRefusalKey } from "@/lib/reservations/util.payment-refusal";
 import { typedAmount } from "@/lib/reservations/util.typed-amount";
@@ -117,8 +120,11 @@ import {
 
 import { DepositAttemptDialog } from "./deposit-attempt-dialog";
 import { DepositAuthorizationLinkDialog } from "./deposit-authorization-link-dialog";
+import { LateFeeDialog } from "./late-fee-dialog";
+import { LateFeeLedgerBlock } from "./late-fee-ledger-block";
 import { ManualPaymentRefundDialog } from "./manual-payment-refund-dialog";
 import { PaymentStatusBadge } from "./payment-status-badge";
+import { PaymentTotalRow } from "./payment-total-row";
 import { PendingStripeRefundsWatcher } from "./pending-stripe-refunds-watcher";
 import { StripePaymentRowActions } from "./stripe-payment-row-actions";
 import { StripeRefundDialog } from "./stripe-refund-dialog";
@@ -129,7 +135,9 @@ import type {
   PaymentActionOutcome,
   PaymentActionRequest,
 } from "./util.payment-action";
+import { captureAmounts } from "./util.deposit-capture";
 import { formatAmountInput, parseAmountInput } from "./util.payment-amount-input";
+import { lateFeeStanding } from "./util.return-late-fee";
 import {
   getRemainingRefundableAmount,
   isManualPaymentMethod,
@@ -181,7 +189,7 @@ interface PaymentMethodInfo {
   expYear: number | null;
 }
 
-type PaymentType = "rental" | "deposit" | "deposit_return" | "damage" | "adjustment";
+type PaymentType = "rental" | "deposit" | "deposit_return" | "damage" | "adjustment" | "late_fee";
 export type PaymentMethod = "cash" | "card" | "transfer" | "check" | "other";
 
 type DepositStatus =
@@ -199,6 +207,8 @@ interface UnifiedPaymentSectionProps {
   reservationNumber: string;
   depositAmount: string;
   totalAmount: string;
+  /** Its late fees (`reservation.lateFee`), owed apart from the rental. */
+  lateFee?: LateFee | null;
   payments: Payment[];
   /** The refunds asked through Louez (`reservation.refunds`): whether Stripe settled each. */
   refunds: readonly StripeRefundOperation[];
@@ -239,7 +249,7 @@ interface UnifiedPaymentSectionProps {
    */
   ledgerOpen?: boolean;
   onLedgerOpenChange?: (open: boolean, focus?: PaymentLedgerFocus) => void;
-  /** Where the panel opens: the payments, or the deposit. */
+  /** Where the panel opens: the payments, the deposit or the late fees. */
   ledgerFocus?: PaymentLedgerFocus | null;
   /** Above the payments in the panel (the deposit's return deadline). */
   ledgerTop?: ReactNode;
@@ -253,7 +263,13 @@ interface UnifiedPaymentSectionProps {
 }
 
 /** The part of the payments panel the page opens it on. */
-export type PaymentLedgerFocus = "payments" | "deposit";
+export type PaymentLedgerFocus = "payments" | "deposit" | "lateFee";
+
+/** Each part's place in the panel, but the payments': their history, unfolded. */
+const LEDGER_FOCUS_ID = {
+  deposit: "payment-deposit",
+  lateFee: "payment-late-fee",
+} as const satisfies Partial<Record<PaymentLedgerFocus, string>>;
 
 const METHOD_ICONS: Record<string, React.ReactNode> = {
   cash: <Banknote className="h-3.5 w-3.5" />,
@@ -314,6 +330,7 @@ export function UnifiedPaymentSection({
   reservationNumber,
   depositAmount,
   totalAmount,
+  lateFee = null,
   payments,
   refunds,
   disputes,
@@ -402,23 +419,33 @@ export function UnifiedPaymentSection({
   const [authorizationUrl, setAuthorizationUrl] = useState<string | null>(null);
   const [requestPaymentModalOpen, setRequestPaymentModalOpen] = useState(false);
   // What the payment link opens on: the deposit when the counter asks for it.
-  const [requestPaymentType, setRequestPaymentType] = useState<"deposit" | null>(null);
+  const [requestPaymentType, setRequestPaymentType] = useState<"deposit" | "late_fee" | null>(null);
+  // The late fees corrected or cancelled.
+  const [lateFeeDialog, setLateFeeDialog] = useState<"edit" | "waive" | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodInfo | null>(null);
 
   // Form state
   const [paymentType, setPaymentType] = useState<PaymentType>("rental");
+  // A late fee kept from the deposit held, rather than received.
+  const [fromDeposit, setFromDeposit] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethodType, setPaymentMethodType] = useState<PaymentMethod>(defaultPaymentMethod);
   const [paymentNotes, setPaymentNotes] = useState("");
   const paymentAmountRef = useRef<HTMLInputElement>(null);
   const [captureAmount, setCaptureAmount] = useState("");
+  // The late fees taken with the hold: one capture, two amounts.
+  const [captureLateFee, setCaptureLateFee] = useState("");
   const [captureReason, setCaptureReason] = useState("");
+
+  const lateFees = lateFeeStanding(lateFee);
+  const lateFeeDue = lateFees?.due ?? 0;
 
   // Option arrays for selects
   const paymentTypeOptions = [
     { value: "rental", label: t("payment.types.rental") },
     { value: "deposit", label: t("payment.types.deposit") },
     { value: "adjustment", label: t("payment.types.adjustment") },
+    ...(lateFeeDue > 0 ? [{ value: "late_fee", label: t("payment.types.lateFee") }] : []),
   ];
 
   const paymentMethodOptions = [
@@ -447,17 +474,27 @@ export function UnifiedPaymentSection({
 
   // In the reservation's currency, as the deposit is counted: a damage in another counts for nothing.
   const damagesPaid = getSettledPaymentAmount(payments, "damage", currency);
-  // What "Restituer la caution" suggests: the deposit held, less the damages declared.
-  const depositToReturn = Math.max(0, depositHeld.returnable / 100 - damagesPaid);
+  // The late fees kept from it: no longer the customer's to get back.
+  const lateFeesKept = getLateFeesKeptFromDeposit(payments, currency);
   // What can still be given back, damages or not: the server allows a return up to the
   // deposit held, so a part can go back even once damages are declared (as in prod).
-  const depositReturnable = depositHeld.returnable / 100;
+  const depositReturnable = Math.max(
+    0,
+    (depositHeld.returnable - Math.round(lateFeesKept * 100)) / 100,
+  );
+  // What "Restituer la caution" suggests: the deposit held, less the damages declared.
+  const depositToReturn = Math.max(0, depositReturnable - damagesPaid);
 
   const rentalRemaining = getRentalRemaining({ totalAmount }, rentalPaid, currency);
   const depositRemaining = Math.max(0, deposit - depositCollected);
 
   const isRentalFullyPaid = rentalRemaining === 0;
   const isDepositFullyCollected = depositRemaining === 0;
+
+  // Authorization expiration
+  const authorizationExpired = depositAuthorizationExpiresAt
+    ? new Date(depositAuthorizationExpiresAt) < new Date()
+    : false;
 
   // Money is owed on a confirmed, ongoing or completed reservation only: a request
   // or a quote owes nothing yet, a cancelled or refused one gives back what it
@@ -468,6 +505,10 @@ export function UnifiedPaymentSection({
   const closedWithoutRental = isClosedWithoutRental(status);
   // The deposit is "to return" once the items are back or the rental is off.
   const depositDue = status === "completed" || closedWithoutRental;
+  // The deposit can settle the late fees: on the card's hold, or from the money held.
+  const lateFeeFromHold =
+    depositStatusVal === "authorized" && !authorizationExpired ? Math.min(lateFeeDue, deposit) : 0;
+  const lateFeeFromDeposit = Math.min(lateFeeDue, depositToReturn);
   const refundablePayments = payments.filter((payment) =>
     isManualPaymentRefundEligible(payment, payments),
   );
@@ -511,11 +552,6 @@ export function UnifiedPaymentSection({
   // An authorization the store asked for, which Stripe has not confirmed: asking again
   // asks about that one, never for a second.
   const holdUnconfirmed = payments.some((payment) => depositHoldRowKind(payment) === "unconfirmed");
-
-  // Authorization expiration
-  const authorizationExpired = depositAuthorizationExpiresAt
-    ? new Date(depositAuthorizationExpiresAt) < new Date()
-    : false;
 
   const authorizationTimeRemaining = depositAuthorizationExpiresAt
     ? formatDistanceToNow(new Date(depositAuthorizationExpiresAt), {
@@ -571,6 +607,14 @@ export function UnifiedPaymentSection({
     }),
   );
 
+  const updateLateFeeMutation = useMutation(
+    orpc.dashboard.reservations.updateLateFee.mutationOptions({
+      onSuccess: async () => {
+        await invalidateReservationAll(queryClient, reservationId);
+      },
+    }),
+  );
+
   const recordDamageMutation = useMutation(
     orpc.dashboard.reservations.recordDamage.mutationOptions({
       onSuccess: async () => {
@@ -613,10 +657,19 @@ export function UnifiedPaymentSection({
       ? money(typedPaymentAmount)
       : null;
 
+  // What the capture takes as typed: its total on the button, its reason asked when due.
+  const typedCapture = captureAmounts({
+    amount: captureAmount,
+    lateFee: lateFeeDue > 0 ? captureLateFee : "",
+    currency,
+  });
+  const captureNeedsReason = !typedCapture.ok || typedCapture.needsReason;
+
   const resetForm = () => {
     setPaymentAmount("");
     setPaymentMethodType("cash");
     setPaymentNotes("");
+    setFromDeposit(false);
   };
 
   // Payment handlers
@@ -629,11 +682,14 @@ export function UnifiedPaymentSection({
       return;
     }
 
+    const kept = paymentType === "late_fee" && fromDeposit;
+    // No means of payment brings in a fee kept from the deposit.
+    const method = kept ? "other" : paymentMethodType;
     const startedAt = captureReservationActionStarted({
       reservationId,
       reservationStatus: status,
       action: reservationAnalyticsActions.recordPayment,
-      properties: { payment_type: paymentType, payment_method: paymentMethodType },
+      properties: { payment_type: paymentType, payment_method: method },
     });
 
     setIsLoading(true);
@@ -643,7 +699,8 @@ export function UnifiedPaymentSection({
         payload: {
           type: paymentType,
           amount,
-          method: paymentMethodType,
+          method,
+          ...(kept ? { fromDeposit: true } : {}),
           notes: paymentNotes || undefined,
         },
       });
@@ -666,7 +723,7 @@ export function UnifiedPaymentSection({
         action: reservationAnalyticsActions.recordPayment,
         startedAt,
         error,
-        properties: { payment_type: paymentType, payment_method: paymentMethodType },
+        properties: { payment_type: paymentType, payment_method: method },
       });
       // The action's own refusal, translated: "exceeds the deposit" for the
       // second of two returns sent together, never a generic failure.
@@ -678,7 +735,7 @@ export function UnifiedPaymentSection({
 
   const handleReturnDeposit = async () => {
     const amount = typedAmount(parseAmountInput(paymentAmount)) ?? "";
-    const verdict = depositReturnAmount(amount, currency, depositHeld.returnable);
+    const verdict = depositReturnAmount(amount, currency, Math.round(depositReturnable * 100));
     if (!verdict.ok) {
       toastManager.add({ title: amountRefusal(verdict.refusal), type: "error" });
       return;
@@ -801,10 +858,8 @@ export function UnifiedPaymentSection({
         error,
       });
       toastManager.add({
-        title:
-          error instanceof Error && error.message === "errors.paymentInvoiced"
-            ? tErrors("paymentInvoiced")
-            : tErrors("generic"),
+        // Its own refusal: invoiced, or a late fee is kept from it.
+        title: apiErrorText(error, tErrors),
         type: "error",
       });
     } finally {
@@ -878,25 +933,28 @@ export function UnifiedPaymentSection({
   const handleCapture = async () => {
     // As typed, judged by the capture's own function: the currency's decimals,
     // then the deposit, both in the currency's minor units, never a float.
-    const amount = typedAmount(parseAmountInput(captureAmount)) ?? "";
-    const verdict = recordedPaymentAmount(amount, "damage", currency);
-    if (!verdict.ok) {
+    const capture = typedCapture;
+    if (!capture.ok) {
       const title =
-        verdict.refusal === "too_precise" || verdict.refusal === "currency_unsupported"
-          ? amountRefusal(verdict.refusal)
+        capture.refusal === "too_precise" || capture.refusal === "currency_unsupported"
+          ? amountRefusal(capture.refusal)
           : t("deposit.invalidCaptureAmount");
       toastManager.add({ title, type: "error" });
       return;
     }
+    const { amount, lateFeeAmount } = capture;
 
-    if (
-      currencyMinorOf(verdict.amount, currency) > currencyMinorOf(depositAmount || "0", currency)
-    ) {
+    if (currencyMinorOf(amount, currency) > currencyMinorOf(depositAmount || "0", currency)) {
       toastManager.add({ title: t("deposit.captureExceedsDeposit"), type: "error" });
       return;
     }
+    if (lateFeeAmount && Number(lateFeeAmount) > lateFeeDue) {
+      toastManager.add({ title: tErrors("lateFee.exceedsDue"), type: "error" });
+      return;
+    }
 
-    if (!captureReason.trim()) {
+    // The late fees are their own reason: the rest of the capture says why.
+    if (capture.needsReason && !captureReason.trim()) {
       toastManager.add({ title: t("deposit.reasonRequired"), type: "error" });
       return;
     }
@@ -913,12 +971,14 @@ export function UnifiedPaymentSection({
         reservationId,
         payload: {
           amount,
+          ...(lateFeeAmount ? { lateFeeAmount } : {}),
           reason: captureReason,
         },
       });
       toastManager.add({ title: t("deposit.captured"), type: "success" });
       setCaptureModalOpen(false);
       setCaptureAmount("");
+      setCaptureLateFee("");
       setCaptureReason("");
     } catch (error) {
       captureReservationActionFailed({
@@ -959,6 +1019,31 @@ export function UnifiedPaymentSection({
     }
   };
 
+  /**
+   * The late fees after their return: a new amount, their cancellation, or the
+   * amount only proposed. The page and the list read them again.
+   */
+  const handleUpdateLateFee = async (request: LateFeeRequestInput) => {
+    try {
+      await updateLateFeeMutation.mutateAsync({ id: reservationId, lateFee: request });
+      toastManager.add({
+        title: t("waive" in request ? "lateFee.waivedToast" : "lateFee.updatedToast"),
+        type: "success",
+      });
+      setLateFeeDialog(null);
+    } catch (error) {
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
+    }
+  };
+
+  /** The capture of the hold: the late fees still owed first, then `other`. */
+  const openCaptureModal = (lateFeeAmount: number, other: number) => {
+    setCaptureLateFee(lateFeeAmount > 0 ? amountInput(lateFeeAmount) : "");
+    setCaptureAmount(other > 0 ? amountInput(other) : "");
+    setCaptureModalOpen(true);
+  };
+  const openFullCapture = () => openCaptureModal(lateFeeFromHold, deposit - lateFeeFromHold);
+
   const openPaymentModal = (
     type: PaymentType,
     suggestedAmount?: number,
@@ -968,10 +1053,15 @@ export function UnifiedPaymentSection({
     setPaymentAmount(suggestedAmount ? amountInput(suggestedAmount) : "");
     // A method only for this opening ("Cash €40"): the next one starts from the store's default.
     setPaymentMethodType(method ?? defaultPaymentMethod);
+    setFromDeposit(false);
     setPaymentModalOpen(true);
   };
+  const openKeepFromDeposit = () => {
+    openPaymentModal("late_fee", lateFeeFromDeposit);
+    setFromDeposit(true);
+  };
 
-  const openRequestPayment = (type: "deposit" | null) => {
+  const openRequestPayment = (type: "deposit" | "late_fee" | null) => {
     setRequestPaymentType(type);
     setRequestPaymentModalOpen(true);
   };
@@ -1032,16 +1122,16 @@ export function UnifiedPaymentSection({
     return false;
   };
 
-  // The panel opens on what the page asked for: the payments unfolded, or the deposit.
+  // The panel opens on what the page asked for: the payments unfolded, or one of its parts.
   const ledgerFocusKey = ledgerOpen ? ledgerFocus : null;
   useEffect(() => {
     if (!ledgerFocusKey) return;
     if (ledgerFocusKey === "payments") setHistoryExpanded(true);
     const timer = window.setTimeout(() => {
       const target =
-        ledgerFocusKey === "deposit"
-          ? document.getElementById("payment-deposit")
-          : historyRef.current;
+        ledgerFocusKey === "payments"
+          ? historyRef.current
+          : document.getElementById(LEDGER_FOCUS_ID[ledgerFocusKey]);
       target?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 250);
     return () => window.clearTimeout(timer);
@@ -1069,8 +1159,7 @@ export function UnifiedPaymentSection({
         return;
       case "captureHold":
         requestedActionRef.current = null;
-        setCaptureAmount(amountInput(deposit));
-        setCaptureModalOpen(true);
+        openFullCapture();
         return;
       case "requestPayment":
       case "requestDeposit":
@@ -1097,32 +1186,6 @@ export function UnifiedPaymentSection({
 
   const getTypeLabel = (type: string) => t(`payment.types.${paymentTypeKey(type)}`);
 
-  /** One figure of the panel's totals: the label at the start, the amount at the end, one action after it. */
-  const totalRow = (
-    label: string,
-    amount: number,
-    options: { tone?: "success" | "warning" | "muted"; strong?: boolean; action?: ReactNode } = {},
-  ) => (
-    <div className="flex min-h-7 items-center gap-m text-body-m">
-      <span
-        className={cn("min-w-0 flex-1", options.strong ? "font-medium" : "text-muted-foreground")}
-      >
-        {label}
-      </span>
-      <span
-        className={cn(
-          "shrink-0 tabular-nums",
-          options.strong && "font-heavy",
-          options.tone === "success" && "text-success",
-          options.tone === "warning" && "text-warning",
-          options.tone === "muted" && "text-muted-foreground",
-        )}
-      >
-        {money(amount)}
-      </span>
-      {options.action ?? <span aria-hidden className="w-7 shrink-0 pointer-coarse:w-11" />}
-    </div>
-  );
   const recordButton = (kind: "rental" | "deposit", amount: number) => {
     const label = kind === "rental" ? t("payment.recordRental") : t("payment.recordDeposit");
     return (
@@ -1150,25 +1213,36 @@ export function UnifiedPaymentSection({
   // what is owed last, the deposit after the rental (Téo's totals rule).
   const rentalTotals = (
     <div className="min-w-0">
-      {totalRow(t("counter.money.rentalTotal"), rental, { strong: true })}
-      {totalRow(t("payment.paid"), rentalPaid, { tone: rentalPaid > 0 ? "success" : "muted" })}
-      {totalRow(t("counter.money.due"), rentalRemaining, {
-        tone: isRentalFullyPaid || !collectsMoney ? "muted" : "warning",
-        action: isRentalFullyPaid ? undefined : recordButton("rental", rentalRemaining),
-      })}
+      <PaymentTotalRow label={t("counter.money.rentalTotal")} value={money(rental)} strong />
+      <PaymentTotalRow
+        label={t("payment.paid")}
+        value={money(rentalPaid)}
+        tone={rentalPaid > 0 ? "success" : "muted"}
+      />
+      <PaymentTotalRow
+        label={t("counter.money.due")}
+        value={money(rentalRemaining)}
+        tone={isRentalFullyPaid || !collectsMoney ? "muted" : "warning"}
+        action={isRentalFullyPaid ? undefined : recordButton("rental", rentalRemaining)}
+      />
     </div>
   );
   const depositTotals = (
     <div className="min-w-0">
-      {totalRow(t("payment.deposit"), deposit, { strong: true })}
-      {totalRow(t("payment.depositCollected"), depositCollected, {
-        tone: depositCollected > 0 ? "success" : "muted",
-      })}
-      {!isDepositFullyCollected &&
-        totalRow(t("payment.toCollect"), depositRemaining, {
-          tone: collectsMoney ? "warning" : "muted",
-          action: recordButton("deposit", depositRemaining),
-        })}
+      <PaymentTotalRow label={t("payment.deposit")} value={money(deposit)} strong />
+      <PaymentTotalRow
+        label={t("payment.depositCollected")}
+        value={money(depositCollected)}
+        tone={depositCollected > 0 ? "success" : "muted"}
+      />
+      {!isDepositFullyCollected && (
+        <PaymentTotalRow
+          label={t("payment.toCollect")}
+          value={money(depositRemaining)}
+          tone={collectsMoney ? "warning" : "muted"}
+          action={recordButton("deposit", depositRemaining)}
+        />
+      )}
     </div>
   );
 
@@ -1280,6 +1354,34 @@ export function UnifiedPaymentSection({
             )}
           </div>
 
+          {/* Late fees: owed apart from the rental, once a late return was recorded */}
+          {lateFee && lateFees && (
+            <LateFeeLedgerBlock
+              lateFee={lateFee}
+              standing={lateFees}
+              currency={currency}
+              readOnly={readOnly}
+              onCapture={
+                lateFeeFromHold > 0 ? () => openCaptureModal(lateFeeFromHold, 0) : undefined
+              }
+              onKeepFromDeposit={lateFeeFromDeposit > 0 ? openKeepFromDeposit : undefined}
+              onRequestLink={
+                stripeConfigured && lateFeeDue >= 0.5
+                  ? () => openRequestPayment("late_fee")
+                  : undefined
+              }
+              onRecord={() => openPaymentModal("late_fee", lateFeeDue)}
+              onEdit={() => setLateFeeDialog("edit")}
+              onWaive={() => setLateFeeDialog("waive")}
+              onAddSuggested={() =>
+                void handleUpdateLateFee({
+                  amount: (lateFees.applied + lateFees.suggested).toFixed(2),
+                })
+              }
+              isPending={updateLateFeeMutation.isPending}
+            />
+          )}
+
           {/* Deposit: collected out of due while owed; then held, then returned */}
           {deposit > 0 && (
             <div
@@ -1289,13 +1391,19 @@ export function UnifiedPaymentSection({
               {depositTotals}
 
               {/* What left the deposit, and what is still to give back once due */}
-              {((depositTaken && (depositReturned > 0 || damagesPaid > 0)) ||
+              {((depositTaken && (depositReturned > 0 || damagesPaid > 0 || lateFeesKept > 0)) ||
                 (depositDue && depositToReturn > 0)) && (
                 <div className="space-y-s corner-l bg-muted p-l text-body-m">
                   {depositTaken && damagesPaid > 0 && (
                     <div className="flex justify-between gap-l">
                       <span className="text-muted-foreground">{t("payment.damagesDeducted")}</span>
                       <span className="tabular-nums">-{money(damagesPaid)}</span>
+                    </div>
+                  )}
+                  {lateFeesKept > 0 && (
+                    <div className="flex justify-between gap-l">
+                      <span className="text-muted-foreground">{t("payment.types.lateFee")}</span>
+                      <span className="tabular-nums">-{money(lateFeesKept)}</span>
                     </div>
                   )}
                   {depositReturned > 0 && (
@@ -1423,10 +1531,7 @@ export function UnifiedPaymentSection({
                           <Button
                             size="sm"
                             variant="destructive"
-                            onClick={() => {
-                              setCaptureAmount(amountInput(deposit));
-                              setCaptureModalOpen(true);
-                            }}
+                            onClick={openFullCapture}
                             disabled={readOnly || isLoading}
                           >
                             <Banknote data-slot="icon" />
@@ -1629,6 +1734,11 @@ export function UnifiedPaymentSection({
                                 Stripe
                               </Badge>
                             )}
+                            {payment.retainedFromPaymentId && (
+                              <Badge variant="secondary" size="xs">
+                                {t("lateFee.keptFromDeposit")}
+                              </Badge>
+                            )}
                             {payment.status === "authorized" &&
                               depositHoldRowKind(payment) !== "release_pending" && (
                                 <Badge variant="pending" size="xs">
@@ -1711,6 +1821,8 @@ export function UnifiedPaymentSection({
                           // Green is money collected; money given back stays neutral.
                           payment.status === "completed" &&
                             payment.type !== "deposit_hold" &&
+                            // Kept from the deposit: that money came in with it.
+                            !payment.retainedFromPaymentId &&
                             !refundState &&
                             parseFloat(payment.amount) > 0 &&
                             "text-reservation-confirmed-text",
@@ -1725,7 +1837,7 @@ export function UnifiedPaymentSection({
                             "text-muted-foreground",
                         )}
                       >
-                        {refundState === "failed"
+                        {refundState === "failed" || payment.retainedFromPaymentId
                           ? ""
                           : refundState
                             ? "-"
@@ -1828,6 +1940,7 @@ export function UnifiedPaymentSection({
                 depositReturned={depositReturned}
                 depositStillToReturn={depositToReturn}
                 depositAuthorized={depositStatusVal === "authorized" && !authorizationExpired}
+                lateFeeDue={lateFeeDue}
                 currency={currency}
               />
             </SheetDescription>
@@ -1862,13 +1975,19 @@ export function UnifiedPaymentSection({
       <Dialog open={paymentModalOpen} onOpenChange={(open) => handlePaymentModalOpenChange(open)}>
         <DialogPopup className="max-w-sm" initialFocus={paymentAmountRef}>
           <DialogHeader>
-            <DialogTitle>{t("payment.recordPayment")}</DialogTitle>
+            <DialogTitle>
+              {fromDeposit ? t("lateFee.keep") : t("payment.recordPayment")}
+            </DialogTitle>
             <DialogDescription>
-              {paymentType === "rental"
-                ? t("payment.recordRentalDescription")
-                : paymentType === "adjustment"
-                  ? t("payment.recordAdjustmentDescription")
-                  : t("payment.recordDepositDescription")}
+              {fromDeposit
+                ? t("lateFee.keepDescription")
+                : paymentType === "late_fee"
+                  ? t("lateFee.recordDescription")
+                  : paymentType === "rental"
+                    ? t("payment.recordRentalDescription")
+                    : paymentType === "adjustment"
+                      ? t("payment.recordAdjustmentDescription")
+                      : t("payment.recordDepositDescription")}
             </DialogDescription>
           </DialogHeader>
 
@@ -1883,27 +2002,32 @@ export function UnifiedPaymentSection({
             <DialogPanel>
               <div className="space-y-xxl">
                 {/* What is paid: a segmented choice, set by the button that
-                    opened the dialog. */}
-                <ToggleGroup
-                  aria-label={t("payment.type")}
-                  variant="outline"
-                  className="w-full"
-                  value={[paymentType]}
-                  onValueChange={(groupValue) => {
-                    const type = groupValue[0] as PaymentType | undefined;
-                    if (type) setPaymentType(type);
-                  }}
-                >
-                  {paymentTypeOptions.map((option) => (
-                    <ToggleGroupItem
-                      key={option.value}
-                      value={option.value}
-                      className="h-11 flex-1 px-m text-body-m sm:h-9"
-                    >
-                      {option.label}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
+                    opened the dialog. Two by two once the late fees join them. */}
+                {!fromDeposit && (
+                  <ToggleGroup
+                    aria-label={t("payment.type")}
+                    variant="outline"
+                    className={cn("w-full", paymentTypeOptions.length > 3 && "flex-wrap gap-m")}
+                    value={[paymentType]}
+                    onValueChange={(groupValue) => {
+                      const type = groupValue[0] as PaymentType | undefined;
+                      if (type) setPaymentType(type);
+                    }}
+                  >
+                    {paymentTypeOptions.map((option) => (
+                      <ToggleGroupItem
+                        key={option.value}
+                        value={option.value}
+                        className={cn(
+                          "h-11 flex-1 px-m text-body-m sm:h-9",
+                          paymentTypeOptions.length > 3 && "basis-[calc(50%-0.25rem)] edge-s!",
+                        )}
+                      >
+                        {option.label}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                )}
 
                 <div className="space-y-s">
                   <Label htmlFor="record-payment-amount">{t("payment.amount")}</Label>
@@ -1934,42 +2058,46 @@ export function UnifiedPaymentSection({
                         ? t("payment.rentalRemaining", {
                             formattedAmount: money(rentalRemaining),
                           })
-                        : t("payment.depositRemaining", {
-                            formattedAmount: money(depositRemaining),
-                          })}
+                        : paymentType === "late_fee"
+                          ? t("lateFee.remaining", { amount: money(lateFeeDue) })
+                          : t("payment.depositRemaining", {
+                              formattedAmount: money(depositRemaining),
+                            })}
                   </p>
                 </div>
 
-                {/* How: every method in sight, one tap. */}
-                <div className="space-y-s">
-                  <Label id="record-payment-method">{t("payment.method")}</Label>
-                  <ToggleGroup
-                    aria-labelledby="record-payment-method"
-                    variant="outline"
-                    className="flex w-full flex-wrap gap-m"
-                    value={[paymentMethodType]}
-                    onValueChange={(groupValue) => {
-                      const method = groupValue[0] as PaymentMethod | undefined;
-                      if (method) setPaymentMethodType(method);
-                    }}
-                  >
-                    {paymentMethodOptions.map((option) => (
-                      <ToggleGroupItem
-                        key={option.value}
-                        value={option.value}
-                        className={cn(
-                          "h-11 grow basis-[calc(50%-0.25rem)] justify-center gap-m",
-                          "edge-s! px-l",
-                          "text-body-m",
-                          "data-pressed:border-primary data-pressed:bg-primary/8 data-pressed:text-primary sm:h-10 sm:basis-auto",
-                        )}
-                      >
-                        {METHOD_ICONS[option.value]}
-                        <span>{option.label}</span>
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </div>
+                {/* How: every method in sight, one tap; none for a fee kept from the deposit. */}
+                {!fromDeposit && (
+                  <div className="space-y-s">
+                    <Label id="record-payment-method">{t("payment.method")}</Label>
+                    <ToggleGroup
+                      aria-labelledby="record-payment-method"
+                      variant="outline"
+                      className="flex w-full flex-wrap gap-m"
+                      value={[paymentMethodType]}
+                      onValueChange={(groupValue) => {
+                        const method = groupValue[0] as PaymentMethod | undefined;
+                        if (method) setPaymentMethodType(method);
+                      }}
+                    >
+                      {paymentMethodOptions.map((option) => (
+                        <ToggleGroupItem
+                          key={option.value}
+                          value={option.value}
+                          className={cn(
+                            "h-11 grow basis-[calc(50%-0.25rem)] justify-center gap-m",
+                            "edge-s! px-l",
+                            "text-body-m",
+                            "data-pressed:border-primary data-pressed:bg-primary/8 data-pressed:text-primary sm:h-10 sm:basis-auto",
+                          )}
+                        >
+                          {METHOD_ICONS[option.value]}
+                          <span>{option.label}</span>
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                )}
 
                 {/* The note, in sight like the rest: optional, two lines. */}
                 <div className="space-y-s">
@@ -2040,6 +2168,12 @@ export function UnifiedPaymentSection({
                   <div className="flex justify-between text-muted-foreground">
                     <span>{t("payment.alreadyReturned")}</span>
                     <span>-{money(depositHeld.returned / 100)}</span>
+                  </div>
+                )}
+                {lateFeesKept > 0 && (
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>{t("payment.types.lateFee")}</span>
+                    <span>-{money(lateFeesKept)}</span>
                   </div>
                 )}
                 {damagesPaid > 0 && (
@@ -2326,8 +2460,31 @@ export function UnifiedPaymentSection({
                 </div>
               </div>
 
+              {lateFeeDue > 0 && (
+                <div className="space-y-m">
+                  <Label htmlFor="captureLateFee">{t("payment.types.lateFee")}</Label>
+                  <div className="relative">
+                    <Input
+                      id="captureLateFee"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={captureLateFee}
+                      onChange={(e) => setCaptureLateFee(e.target.value)}
+                      placeholder={amountPlaceholder}
+                      className="pr-[calc(var(--space-xxl)*2)]"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-body-m">
+                      {currencySymbol}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-m">
-                <Label htmlFor="captureAmount">{t("deposit.captureAmount")}</Label>
+                <Label htmlFor="captureAmount">
+                  {lateFeeDue > 0 ? t("lateFee.captureOther") : t("deposit.captureAmount")}
+                </Label>
                 <div className="relative">
                   <Input
                     id="captureAmount"
@@ -2345,22 +2502,25 @@ export function UnifiedPaymentSection({
                 </div>
               </div>
 
-              <div className="space-y-m">
-                <Label htmlFor="captureReason">
-                  {t("deposit.captureReason")} <span className="text-destructive">*</span>
-                </Label>
-                <Textarea
-                  id="captureReason"
-                  value={captureReason}
-                  onChange={(e) => setCaptureReason(e.target.value)}
-                  placeholder={t("deposit.captureReasonPlaceholder")}
-                  rows={3}
-                  className="resize-none"
-                />
-                <p className="text-body-s text-muted-foreground">
-                  {t("deposit.captureReasonHint")}
-                </p>
-              </div>
+              {/* The late fees say why by themselves. */}
+              {captureNeedsReason && (
+                <div className="space-y-m">
+                  <Label htmlFor="captureReason">
+                    {t("deposit.captureReason")} <span className="text-destructive">*</span>
+                  </Label>
+                  <Textarea
+                    id="captureReason"
+                    value={captureReason}
+                    onChange={(e) => setCaptureReason(e.target.value)}
+                    placeholder={t("deposit.captureReasonPlaceholder")}
+                    rows={3}
+                    className="resize-none"
+                  />
+                  <p className="text-body-s text-muted-foreground">
+                    {t("deposit.captureReasonHint")}
+                  </p>
+                </div>
+              )}
             </div>
           </DialogPanel>
 
@@ -2381,6 +2541,7 @@ export function UnifiedPaymentSection({
               isPending={isLoading}
             >
               {t("deposit.confirmCapture")}
+              {lateFeeDue > 0 && typedCapture.ok ? ` · ${money(typedCapture.amount)}` : null}
             </Button>
           </DialogFooter>
         </DialogPopup>
@@ -2428,8 +2589,21 @@ export function UnifiedPaymentSection({
         depositStatus={depositStatusVal}
         currency={currency}
         stripeConfigured={stripeConfigured}
+        lateFeeDue={lateFeeDue}
         initialType={requestPaymentType}
       />
+
+      {lateFeeDialog && lateFee && lateFees ? (
+        <LateFeeDialog
+          mode={lateFeeDialog}
+          standing={lateFees}
+          cap={lateFee.ruleSnapshot.cap === null ? null : Number(lateFee.ruleSnapshot.cap)}
+          currency={currency}
+          isPending={updateLateFeeMutation.isPending}
+          onSubmit={(request) => void handleUpdateLateFee(request)}
+          onClose={() => setLateFeeDialog(null)}
+        />
+      ) : null}
 
       <DepositAuthorizationLinkDialog
         authorizationUrl={authorizationUrl}

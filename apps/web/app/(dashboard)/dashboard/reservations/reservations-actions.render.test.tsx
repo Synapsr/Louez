@@ -70,11 +70,13 @@ const json = (body: unknown, status = 200) =>
   });
 
 let missingInspection: "return" | null;
+let lateFee: { estimated: { amount: string } | null } | null;
 let detailFails: boolean;
 let sent: Array<Record<string, unknown>>;
 
 beforeEach(() => {
   missingInspection = "return";
+  lateFee = null;
   detailFails = false;
   sent = [];
   setFetchHandler(async (request) => {
@@ -106,6 +108,7 @@ beforeEach(() => {
         status: "ongoing",
         endDate: endDate.toISOString(),
         missingInspection,
+        lateFee,
         subtotalAmount: "20.00",
         totalAmount: "20.00",
         depositAmount: "0.00",
@@ -123,6 +126,19 @@ beforeEach(() => {
           initiatedBy: null,
         },
         signedDocuments: [],
+      });
+    }
+    if (endpoint === "previewLateFee") {
+      return json({
+        currency: "EUR",
+        dueAt: endDate.toISOString(),
+        returnedAt: new Date().toISOString(),
+        late: true,
+        lateMinutes: 2880,
+        computed: "30.00",
+        maxAmount: null,
+        suggestedOnly: false,
+        ruleSnapshot: { method: "daily_amount", amount: "15.00", graceMinutes: 60, cap: null },
       });
     }
     return json(null);
@@ -240,4 +256,25 @@ test("a refusal the list could not foresee opens the same prompt", async () => {
   assert.equal(sent[0]?.catchUp, undefined);
   await press(words.skipInspection);
   assert.equal(sent.at(-1)?.catchUp, true);
+});
+
+test("a late fee runs: the return dialog opens with it, though nothing else is left to settle", async () => {
+  missingInspection = null;
+  lateFee = { estimated: { amount: "30.00" } };
+  await open(daysAgo(2));
+  assert.deepEqual(sent, []);
+  assert.ok(isShown(messages.common.lateFee.title));
+  await press(words.confirmReturn);
+  assert.deepEqual(sent, [
+    { id: RESERVATION, status: "completed", catchUp: false, lateFee: { amount: "30.00" } },
+  ]);
+});
+
+test("a rule and no fee yet: the return goes at once, and charges none", async () => {
+  missingInspection = null;
+  lateFee = { estimated: null };
+  await open(daysAgo(2));
+  assert.deepEqual(sent, [
+    { id: RESERVATION, status: "completed", catchUp: false, lateFee: { amount: "0" } },
+  ]);
 });

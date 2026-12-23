@@ -159,6 +159,63 @@ describe("assistant tools (database)", { skip: skipWithoutTestDatabase() }, () =
     assert.ok(seeing.includes(`/dashboard/reservations/${reservationId}?store=${STORE}`), seeing);
   });
 
+  test("a late return tells its fee before anything is recorded, then sends what the user decided", async () => {
+    const sent: unknown[] = [];
+    const estimated = { amount: "45.00", lateMinutes: 1620, suggestedOnly: false };
+    let lateFee: object | null = {
+      ruleSnapshot: { method: "daily_amount", amount: "22.50", graceMinutes: 60, cap: null },
+      estimated,
+    };
+    const api = {
+      reservations: {
+        get: async () => ({ currency: "EUR", lateFee }),
+        updateStatus: async (input: object) => {
+          sent.push(input);
+          return { id: "res_late", from: "ongoing", to: "completed", links: {}, warnings: [] };
+        },
+      },
+    };
+    const aiTools = await import("./tools");
+    const tools = aiTools.createAITools({
+      storeId: STORE,
+      userId: USER,
+      storeName: "AI tools",
+      timezone: "Europe/Paris",
+      urls: createTestUrls(),
+      api: api as unknown as Parameters<typeof createAITools>[0]["api"],
+      permissions: {
+        reservations: "write",
+        products: "none",
+        customers: "none",
+        categories: "none",
+        payments: "none",
+        analytics: "none",
+        settings: "none",
+      },
+    });
+    const complete = async (input: { lateFee?: { amount: string } } = {}) => {
+      const output = await tools.update_reservation_status.execute?.(
+        { reservationId: "res_late", status: "completed", ...input },
+        options,
+      );
+      assert.ok(output && "success" in output);
+      return output;
+    };
+
+    const asked = await complete();
+    assert.equal(asked.success, false);
+    assert.equal(asked.lateFee?.amount, "45.00");
+    assert.deepEqual(sent, []);
+
+    assert.equal((await complete({ lateFee: { amount: "20.00" } })).success, true);
+    lateFee = null;
+    assert.equal((await complete()).success, true);
+    assert.deepEqual(sent, [
+      { id: "res_late", status: "completed", lateFee: { amount: "20.00" } },
+      { id: "res_late", status: "completed" },
+    ]);
+  });
+
   test("a product's kept delivery mode is said applied only while the store lets products set their own", async () => {
     // The product as the products procedures answer it; the store's delivery is read in the database.
     const stage = {

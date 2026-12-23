@@ -1,3 +1,4 @@
+import type { LateFeeRequestInput } from "@louez/api/contracts/late-fees";
 import type { recordReservationReturnInput } from "@louez/api/contracts/reservation-returns";
 import type { ReservationReturn } from "@louez/api/contracts/reservations";
 import { nanoid } from "nanoid";
@@ -155,12 +156,25 @@ export const toggleMaintenance = (
 
 type RecordReturnInput = z.input<typeof recordReservationReturnInput>;
 
+/** How many of each line a selection gives back, for the lateness it is charged. */
+export const returnedQuantities = (selection: PartialReturnSelection) =>
+  [...new Set([...Object.keys(selection.bulk), ...Object.keys(selection.units)])]
+    .map((reservationItemId) => ({
+      reservationItemId,
+      quantity:
+        (selection.bulk[reservationItemId] ?? 0) +
+        (selection.units[reservationItemId] ?? []).length,
+    }))
+    .filter((line) => line.quantity > 0);
+
 /** The request a selection makes: one entry per line giving something back. */
 export function buildRecordReturnInput(params: {
   reservationId: string;
   actionKey: string;
   selection: PartialReturnSelection;
   notifyCustomer: boolean;
+  /** What the store decided of the late fee, when the reservation keeps a rule. */
+  lateFee?: LateFeeRequestInput;
 }): RecordReturnInput {
   const { selection } = params;
   const lineIds = [...new Set([...Object.keys(selection.bulk), ...Object.keys(selection.units)])];
@@ -184,6 +198,7 @@ export function buildRecordReturnInput(params: {
     actionKey: params.actionKey,
     lines,
     notifyCustomer: params.notifyCustomer,
+    ...(params.lateFee ? { lateFee: params.lateFee } : {}),
     ...(maintenanceUnitIds.length > 0
       ? { maintenanceUnitIds, maintenanceReason: "repair" as const }
       : {}),
@@ -202,6 +217,8 @@ export function partialReturnReceipt(params: {
   endDate: Date;
   depositHeld: boolean;
   returnedAt: Date;
+  /** The return charges a late fee. */
+  lateFeeCharged: boolean;
 }): PartialReturnDetails | null {
   const states = new Map(params.items.map((item) => [item.id, lineReturnState(item)]));
   const { lines } = buildRecordReturnInput({
@@ -238,6 +255,7 @@ export function partialReturnReceipt(params: {
     stillOut,
     endDate: params.endDate,
     depositHeld: params.depositHeld,
+    lateFeeCharged: params.lateFeeCharged,
   };
 }
 

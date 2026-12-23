@@ -79,11 +79,22 @@ export type DepositHoldStripe = {
     /** The last PaymentIntent of the page before; null for the first page. */
     readonly startingAfter: string | null;
   }): Promise<{ readonly intents: readonly DepositIntent[]; readonly hasMore: boolean }>;
-  /** Captures part or all of an authorization. Throws when Stripe captured nothing. */
-  capture(accountId: string, paymentIntentId: string, amountMinor: number): Promise<DepositIntent>;
+  /**
+   * Captures part or all of an authorization, `lateFeeMinor` of it for late fees.
+   * Throws when Stripe captured nothing.
+   */
+  capture(
+    accountId: string,
+    paymentIntentId: string,
+    amountMinor: number,
+    lateFeeMinor?: number,
+  ): Promise<DepositIntent>;
   /** Cancels an authorization; one already cancelled is released. Throws otherwise. */
   release(accountId: string, paymentIntentId: string): Promise<DepositIntent>;
 };
+
+/** The part of a capture taken for late fees, in the currency's minor units, on its PaymentIntent. */
+const LATE_FEE_METADATA = "louezLateFeeMinor";
 
 /** A Stripe reference, expanded or not. */
 type StripeRef = string | { readonly id: string } | null;
@@ -124,6 +135,7 @@ export const depositIntentFromStripe = (paymentIntent: StripeDepositIntent): Dep
   const charge =
     typeof paymentIntent.latest_charge === "object" ? paymentIntent.latest_charge : null;
   const captureBefore = charge?.payment_method_details?.card?.capture_before;
+  const lateFeeMinor = Number(paymentIntent.metadata?.[LATE_FEE_METADATA] ?? 0);
   return {
     paymentIntentId: paymentIntent.id,
     status: paymentIntent.status,
@@ -137,6 +149,7 @@ export const depositIntentFromStripe = (paymentIntent: StripeDepositIntent): Dep
     chargeId: stripeRefId(paymentIntent.latest_charge),
     attemptId: paymentIntent.metadata?.[DEPOSIT_HOLD_ATTEMPT_METADATA] ?? null,
     reservationId: paymentIntent.metadata?.reservationId ?? null,
+    ...(Number.isSafeInteger(lateFeeMinor) && lateFeeMinor > 0 ? { lateFeeMinor } : {}),
   };
 };
 
@@ -232,15 +245,20 @@ export const stripeDepositHold: DepositHoldStripe = {
   /**
    * Stripe captures a PaymentIntent once; any amount left is released. The key makes a
    * capture repeated after a lost answer return that capture, so Louez can record it; a
-   * capture of another amount is another key, and Stripe refuses it.
+   * capture of another amount is another key, and Stripe refuses it. The part taken for
+   * late fees travels in the metadata, which the webhook reads too.
    */
-  async capture(accountId, paymentIntentId, amountMinor) {
+  async capture(accountId, paymentIntentId, amountMinor, lateFeeMinor = 0) {
     const paymentIntent = await stripe.paymentIntents.capture(
       paymentIntentId,
-      { amount_to_capture: amountMinor, expand: ["latest_charge"] },
+      {
+        amount_to_capture: amountMinor,
+        ...(lateFeeMinor > 0 ? { metadata: { [LATE_FEE_METADATA]: String(lateFeeMinor) } } : {}),
+        expand: ["latest_charge"],
+      },
       {
         stripeAccount: accountId,
-        idempotencyKey: `deposit-capture:${paymentIntentId}:${amountMinor}`,
+        idempotencyKey: `deposit-capture:${paymentIntentId}:${amountMinor}${lateFeeMinor > 0 ? `:${lateFeeMinor}` : ""}`,
       },
     );
     return depositIntentFromStripe(paymentIntent);

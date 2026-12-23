@@ -79,6 +79,31 @@ describe("exports of archived reservations (database)", { skip: skipWithoutTestD
     assert.equal(data.rows.length, 2);
   });
 
+  test("the reservations export ends with the late fees owed, apart from the total", async () => {
+    const fee = {
+      reservationId: "res_exp_active",
+      storeId: STORE,
+      dueAt: new Date("2030-06-03T09:00:00.000Z"),
+      returnedAt: new Date("2030-06-04T09:00:00.000Z"),
+      computedAmount: "45.00",
+      currency: "EUR",
+    };
+    await louezDb.db.insert(louezDb.reservationLateFees).values([
+      { ...fee, amount: "45.00" },
+      { ...fee, amount: "15.00", cancelledAt: new Date("2030-06-05T09:00:00.000Z") },
+    ]);
+    const data = await exports.queryExportData(STORE, {
+      type: "reservations",
+      format: "csv",
+      ...RANGE,
+    });
+    assert.equal(data.headers.at(-1), "Late Fees");
+    const active = data.json.findIndex((row) => row.id === "res_exp_active");
+    assert.equal(data.rows[active]?.at(-1), "45.00");
+    assert.equal(data.rows[1 - active]?.at(-1), "0.00");
+    assert.equal(data.json[active]?.totalAmount, "70.00");
+  });
+
   test("the payments export holds its payment", async () => {
     const data = await exports.queryExportData(STORE, {
       type: "payments",

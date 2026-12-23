@@ -189,6 +189,19 @@
       "page": "Página {current} de {total}",
       "previous": "Página anterior",
       "next": "Página siguiente"
+    },
+    "lateFee": {
+      "title": "Recargos por retraso",
+      "helpLabel": "Cómo se calculan los recargos por retraso",
+      "lateReturn": "Devolución con retraso",
+      "perDay": "{amount} al día",
+      "atRentalRate": "a la tarifa del alquiler",
+      "terms": {
+        "rentalRate": "Una devolución con retraso se cobra además del alquiler: cada artículo con retraso cuesta lo que habría costado prolongarlo hasta la devolución.",
+        "dailyAmount": "Una devolución con retraso se cobra además del alquiler: {amount} por día empezado.",
+        "grace": "Margen de cortesía, nunca cobrado: {duration}.",
+        "cap": "Nunca más de {amount} en total."
+      }
     }
   },
   "auth": {
@@ -3738,7 +3751,10 @@
             "email_not_configured": "El envío de correos no está configurado"
           }
         },
-        "signedPdfNotKept": "V{version} firmada · PDF no conservado"
+        "signedPdfNotKept": "V{version} firmada · PDF no conservado",
+        "late_fee_applied": "Recargos por retraso añadidos",
+        "late_fee_adjusted": "Recargos por retraso modificados",
+        "late_fee_waived": "Recargos por retraso anulados"
       },
       "archive": {
         "open": "Reservas archivadas",
@@ -3919,7 +3935,8 @@
           "damage": "Daños",
           "depositHold": "Autorización",
           "depositCapture": "Depósito capturado",
-          "adjustment": "Ajuste"
+          "adjustment": "Ajuste",
+          "lateFee": "Recargos por retraso"
         },
         "type": "Tipo de pago",
         "recordAdjustmentDescription": "Registrar un ajuste de precio (positivo o negativo)",
@@ -4077,6 +4094,10 @@
           "custom": {
             "name": "Monto personalizado",
             "description": "Otro importe del alquiler, como un anticipo"
+          },
+          "late_fee": {
+            "name": "Recargos por retraso",
+            "description": "Pedir los recargos por retraso aún pendientes"
           }
         },
         "customAmount": "Monto",
@@ -4119,7 +4140,8 @@
         "depositReturned": "Depósito devuelto",
         "depositToCollectAmount": "{formattedAmount} restante por cobrar",
         "depositFullyReturned": "El depósito ha sido devuelto en su totalidad",
-        "toRefund": "A reembolsar"
+        "toRefund": "A reembolsar",
+        "lateFeeToCollect": "Retraso por cobrar"
       },
       "quoteCard": {
         "confirm": "Confirmar directamente"
@@ -4271,7 +4293,51 @@
         "cancelConfirm": "Anular la devolución",
         "keepReturn": "Mantenerla",
         "cancelSuccess": "Devolución anulada",
-        "maintenanceConflicts": "Ya reservada: asigna otra unidad a {numbers}, la que se devolvió está ahora en mantenimiento."
+        "maintenanceConflicts": "Ya reservada: asigna otra unidad a {numbers}, la que se devolvió está ahora en mantenimiento.",
+        "cancelLateFee": "Sus recargos por retraso se anulan con ella."
+      },
+      "lateFee": {
+        "suggestedHelp": "La devolución estaba prevista hace siete días o más: el importe solo se propone. Añádalo si quiere cobrarlo.",
+        "ruleHelp": "Es la regla vigente cuando se creó la reserva. No se cobra nada sin usted.",
+        "estimateLabel": "Recargos por retraso en este momento: {amount}, ver el detalle",
+        "estimateHelp": "Lo que costaría la devolución ahora. Aumenta con el retraso, y puede cambiarlo o anularlo al registrar la devolución.",
+        "estimateSuggestedHelp": "Lo que costaría la devolución ahora. Estaba prevista hace siete días o más: no se cobra nada si no lo añade.",
+        "waive": "Anular los recargos",
+        "waived": "Anulados",
+        "waivedFor": "Anulados: {reason}",
+        "waiveReasons": {
+          "goodwill": "Gesto comercial",
+          "agreed_return": "Devolución acordada",
+          "schedule_error": "Error de horario",
+          "other": "Otro…"
+        },
+        "reason": "Motivo",
+        "reasonPlaceholder": "Por qué anula los recargos",
+        "restore": "Restablecer",
+        "add": "Añadir {amount}",
+        "aboveCap": "{amount} como máximo: el tope comunicado a su cliente.",
+        "belowPaid": "El cliente ya pagó {amount}. Reembolse primero ese pago.",
+        "suggested": "Devolución prevista hace siete días o más: no se cobran si no los añade.",
+        "suggestedShort": "Propuestos, no añadidos",
+        "actions": "Acciones de los recargos por retraso",
+        "edit": "Cambiar el importe",
+        "collect": "Cobrar los recargos por retraso",
+        "capture": "Cobrar de la retención",
+        "keep": "Retener del depósito",
+        "keepDescription": "Se retienen del depósito que ya tiene: el cliente no paga nada más.",
+        "sendLink": "Enviar un enlace",
+        "recordDescription": "Registre un pago recibido por los recargos por retraso",
+        "remaining": "Recargos por retraso pendientes: {amount}",
+        "toPay": "Recargos por retraso por pagar",
+        "keptFromDeposit": "Del depósito",
+        "captureOther": "Daños u otro importe",
+        "waiveTitle": "¿Anular los recargos por retraso?",
+        "waiveDescription": "El cliente no debe nada por el retraso. No se le avisa.",
+        "editTitle": "Cambiar los recargos por retraso",
+        "editDescription": "Lo que el cliente debe además del alquiler. No se cobra nada y no se le avisa.",
+        "amount": "Importe",
+        "waivedToast": "Recargos por retraso anulados",
+        "updatedToast": "Recargos por retraso actualizados"
       }
     },
     "customers": {
@@ -8363,6 +8429,26 @@
         "daysLabel": "Días para devolver una fianza",
         "daysHelp": "Días naturales después de marcar el alquiler como devuelto, de 1 a {max}. Una retención en tarjeta nunca cobrada no cuenta: se libera, no se devuelve.",
         "offHelp": "Desactivado por defecto. Desactivarlo oculta el seguimiento y sus avisos; no se elimina ningún pago ni historial."
+      },
+      "lateFees": {
+        "description": "Lo que cuesta una devolución con retraso, además del alquiler. Usted decide en cada devolución.",
+        "helpRentalRate": "A la tarifa del alquiler, cada artículo con retraso cuesta lo que habría costado prolongarlo hasta la devolución.",
+        "helpDailyAmount": "Con un importe al día, toda la reserva cuesta ese importe por día empezado.",
+        "helpDecide": "Usted ve el importe antes de registrar la devolución y puede cambiarlo o anularlo. No se cobra nada por sí solo.",
+        "exampleRentalRate": "Ejemplo: una bicicleta a {price} al día, devuelta un día tarde, cuesta {price} más.",
+        "exampleDaily": "Ejemplo: prevista el lunes a las 18:00 y devuelta el martes a las 21:00, a {price} al día: {days, plural, one {# día empezado} other {# días empezados}}, es decir {amount}.",
+        "helpExisting": "Se aplica a las reservas nuevas. Las ya creadas conservan su regla original, y las reservas del marketplace nunca tienen recargos por retraso.",
+        "noGrace": "Ninguno",
+        "methods": {
+          "off": "Desactivados",
+          "rental_rate": "Tarifa del alquiler",
+          "daily_amount": "Importe al día"
+        },
+        "amount": "Importe al día",
+        "amountRequired": "Indique un importe al día.",
+        "grace": "Margen de cortesía",
+        "cap": "Tope",
+        "noCap": "Ninguno"
       }
     },
     "commandPalette": {
@@ -10309,7 +10395,8 @@
       "amountDue": "Importe a pagar",
       "requestKind": {
         "rental": "Alquiler",
-        "custom": "Pago"
+        "custom": "Pago",
+        "late_fee": "Recargos por retraso"
       },
       "greeting": "Hola {name}, {store} solicita un pago.",
       "payButton": "Pagar {amount}",
@@ -10619,7 +10706,8 @@
         "inspection_return_completed": "Inspección de devolución realizada",
         "inspection_damage_detected": "Daños constatados en la inspección",
         "inspection_signed": "Inspección firmada",
-        "stripe_refund_count": "{amount} de reembolso contado por Stripe en este pago"
+        "stripe_refund_count": "{amount} de reembolso contado por Stripe en este pago",
+        "payment_added_late_fee": "Pago de recargos por retraso registrado ({amount})"
       },
       "inspections": {
         "title": "Inspecciones",
@@ -10652,7 +10740,8 @@
           "damage": "Daños",
           "adjustment": "Ajuste",
           "deposit_hold": "Autorización",
-          "deposit_capture": "Depósito capturado"
+          "deposit_capture": "Depósito capturado",
+          "late_fee": "Recargos por retraso"
         },
         "methods": {
           "stripe": "Tarjeta en línea",
@@ -11496,7 +11585,8 @@
       "damage": "Daños",
       "deposit_hold": "Autorización",
       "deposit_capture": "Depósito capturado",
-      "adjustment": "Ajuste"
+      "adjustment": "Ajuste",
+      "late_fee": "Recargos por retraso"
     },
     "paymentMethods": {
       "stripe": "Tarjeta en línea",
@@ -11654,7 +11744,7 @@
     "customerNotFound": "Cliente no encontrado",
     "reservationNotFound": "Reserva no encontrada",
     "reservationArchiveOpenStatus": "Solo se puede archivar una reserva completada, cancelada, rechazada o declinada.",
-    "reservationArchiveBalanceDue": "Aún se debe dinero: el alquiler no está pagado por completo o hay una solicitud de pago abierta.",
+    "reservationArchiveBalanceDue": "Aún se debe dinero: el alquiler no está pagado por completo, quedan recargos por retraso por pagar o hay una solicitud de pago abierta.",
     "reservationArchiveDepositHeld": "Todavía se retiene una fianza, o su autorización en tarjeta aún no se ha resuelto.",
     "reservationArchiveRefundPending": "Todavía hay un reembolso en curso.",
     "reservationArchived": "Esta reserva está archivada. Restáurala primero y vuelve a intentarlo.",
@@ -11910,7 +12000,16 @@
     "contractAlreadySigned": "Este contrato ya está firmado.",
     "inspectionAlreadySigned": "Este informe ya está firmado.",
     "inspectionNotSignable": "Este informe solo se puede firmar cuando la inspección esté terminada.",
-    "documentNotFound": "Documento no encontrado."
+    "documentNotFound": "Documento no encontrado.",
+    "lateFee": {
+      "notApplicable": "Esta reserva no tiene recargos por retraso que cambiar.",
+      "aboveCap": "Este importe supera el tope de recargos por retraso comunicado a su cliente.",
+      "belowPaid": "El cliente ya pagó más que eso en recargos por retraso. Reembolse primero el pago.",
+      "exceedsDue": "Este importe supera los recargos por retraso pendientes.",
+      "exceedsDeposit": "Este importe supera lo que queda del depósito que tiene.",
+      "depositKeepsFee": "Se retuvieron recargos por retraso de este depósito. Elimine primero ese pago.",
+      "keptFromDeposit": "Estos recargos por retraso se retuvieron del depósito. Elimine el pago en lugar de reembolsarlo."
+    }
   },
   "welcome": {
     "hello": "Bienvenido a Louez, {name}",
@@ -12452,7 +12551,8 @@
           "undoReturnWithinRules": "¿Anular la devolución parcial?",
           "undoReturnPastBuffer": "¿Anular la devolución parcial pese a tu margen entre alquileres?",
           "undoReturnBeyondStock": "¿Anular la devolución parcial por encima de tu stock?",
-          "undoReturnBeyondStockAndBuffer": "¿Anular la devolución parcial por encima de tu stock y de tu margen entre alquileres?"
+          "undoReturnBeyondStockAndBuffer": "¿Anular la devolución parcial por encima de tu stock y de tu margen entre alquileres?",
+          "keepLateFee": "¿Retener recargos por retraso del depósito?"
         },
         "facts": {
           "booking": "Reserva #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12595,8 @@
           "bookingLines": "{quantity} × <v>{product}</v> y {others, plural, one {# línea más} other {# líneas más}}",
           "datesMoved": "Fechas: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Nuevo total: <v>{total}</v> (diferencia: <v>{difference}</v>). No se cobra ni se reembolsa nada.",
-          "returnUndone": "Devolución anulada: {quantity} × <v>{product}</v>, registrada el <v>{atDate}</v> a las <v>{atTime}</v>"
+          "returnUndone": "Devolución anulada: {quantity} × <v>{product}</v>, registrada el <v>{atDate}</v> a las <v>{atTime}</v>",
+          "keptFromDeposit": "<v>{type}</v>: <v>{amount}</v> retenidos del depósito"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12606,8 @@
             "deposit_capture": "Depósito cobrado",
             "deposit_return": "Devolución del depósito",
             "damage": "Daños",
-            "adjustment": "Ajuste"
+            "adjustment": "Ajuste",
+            "late_fee": "Recargos por retraso"
           },
           "paymentMethod": {
             "stripe": "Stripe",

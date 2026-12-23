@@ -86,6 +86,7 @@ export async function buildReservationSnapshot(
       stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
       stripeRefundId: payments.stripeRefundId,
       refundOfPaymentId: payments.refundOfPaymentId,
+      retainedFromPaymentId: payments.retainedFromPaymentId,
       grossMinor: payments.grossMinor,
       insuranceShareMinor: payments.insuranceShareMinor,
       origin: payments.origin,

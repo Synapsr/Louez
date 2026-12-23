@@ -42,6 +42,7 @@ import {
   type StatusStockRefusal,
 } from "@/lib/reservations/status-stock-refusal";
 import { readUnitConflictRefusal } from "@/lib/reservations/unit-conflict-refusal";
+import { apiErrorText } from "@/lib/orpc/errors";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { orpc } from "@/lib/orpc/react";
 import {
@@ -53,12 +54,14 @@ import {
   captureReservationActionStarted,
 } from "@/lib/product-analytics/reservation-analytics-client";
 import { getReservationStatusAnalyticsAction } from "@/lib/product-analytics/reservation-analytics";
+import type { LateFeeRequestInput } from "@louez/api/contracts/late-fees";
 import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 
 import { InspectionPromptDialog } from "./[id]/inspection-prompt-dialog";
 import { PickupConfirmDialog } from "./[id]/pickup-confirm-dialog";
 import { RejectRequestDialog } from "./[id]/reject-request-dialog";
 import { ReturnConfirmDialog } from "./[id]/return-confirm-dialog";
+import type { ReturnLateFeeSource } from "./[id]/use-return-late-fee";
 import { getPickupChecklist, type PickupChecklist } from "./[id]/util.pickup-checklist";
 import { reservationLinkActionHref } from "./[id]/util.reservation-link-action";
 import type { Reservation, ReservationStatus, ReservationsPage } from "./reservations-types";
@@ -81,6 +84,10 @@ interface ReservationMoneyState {
   missingInspection: InspectionType | null;
   /** Ended long ago: what the store requires no longer blocks. */
   catchUp: boolean;
+  /** Its late fees, as the return dialog reads them. */
+  lateFee: ReturnLateFeeSource;
+  /** Returned now, it costs something for its lateness. */
+  lateFeeRuns: boolean;
 }
 
 /** The required inspection's prompt, and how to go on when it is skipped. */
@@ -92,6 +99,12 @@ interface InspectionPrompt {
   catchUp: boolean;
   onSkip: () => void;
 }
+
+/**
+ * A return whose late fee was not shown charges none, as nobody saw it: what the rule
+ * gave is kept with the reservation, for the store to add from its payments.
+ */
+const NO_LATE_FEE = { lateFee: { amount: "0" } } as const satisfies StatusOverrides;
 
 /** What the closed pickup dialog renders while it fades out. */
 const EMPTY_CHECKLIST = getPickupChecklist({
@@ -138,6 +151,12 @@ const readReservationMoneyState = async (
     reservation,
     missingInspection: detail.missingInspection,
     catchUp,
+    lateFee: {
+      reservationId: reservation.id,
+      endDate: new Date(detail.endDate),
+      hasRule: detail.lateFee != null,
+    },
+    lateFeeRuns: detail.lateFee?.estimated != null,
     rentalAmount,
     rentalPaid,
     depositAmount,
@@ -201,7 +220,7 @@ interface ConfirmDialogsProps {
   acknowledged: boolean;
   setAcknowledged: (acknowledged: boolean) => void;
   confirmPickup: () => Promise<void>;
-  confirmReturn: () => Promise<void>;
+  confirmReturn: (lateFee: LateFeeRequestInput | undefined) => Promise<void>;
   inspectionPrompt: InspectionPrompt | null;
   closeInspectionPrompt: () => void;
   signDialogOpen: boolean;
@@ -414,7 +433,11 @@ export function useReservationActions(): UseReservationActionsReturn {
           reservationId: reservation.id,
           type: missingInspection,
           catchUp: isReservationCatchUp(new Date(reservation.endDate), new Date()),
-          onSkip: () => void changeStatus(reservation, newStatus, { catchUp: true }),
+          onSkip: () =>
+            void changeStatus(reservation, newStatus, {
+              catchUp: true,
+              lateFee: overrides.lateFee,
+            }),
         });
       // The stock, or the turnover buffer, is short: the store may confirm
       // anyway, from the dialog.
@@ -425,7 +448,7 @@ export function useReservationActions(): UseReservationActionsReturn {
         toastManager.add({
           title: unitConflict
             ? tErrors("assignedUnitsConflict", { identifiers: unitConflict.identifiers })
-            : tErrors("generic"),
+            : apiErrorText(error, tErrors),
           type: "error",
         });
       }
@@ -436,7 +459,8 @@ export function useReservationActions(): UseReservationActionsReturn {
 
   // The pickup and the return ask first, as on the reservation's page, when
   // something is left to settle (the bug was a list that handed over without a
-  // word); with nothing left, the button acts at once.
+  // word) or the lateness costs something; with nothing left, the button acts at
+  // once.
   const handleStatusChange = async (
     e: React.MouseEvent,
     reservation: Reservation,
@@ -460,7 +484,7 @@ export function useReservationActions(): UseReservationActionsReturn {
     }
 
     if (!state) {
-      await changeStatus(reservation, newStatus);
+      await changeStatus(reservation, newStatus, newStatus === "completed" ? NO_LATE_FEE : {});
     } else if (state.missingInspection) {
       const read = state;
       setInspectionPrompt({
@@ -488,11 +512,14 @@ export function useReservationActions(): UseReservationActionsReturn {
       setPickup(state);
     } else if (
       newStatus === "completed" &&
-      (state.rentalPaid < state.rentalAmount || state.depositHeld > 0)
+      (state.rentalPaid < state.rentalAmount || state.depositHeld > 0 || state.lateFeeRuns)
     ) {
       setReturning(state);
     } else {
-      await changeStatus(state.reservation, newStatus, { catchUp: state.catchUp });
+      await changeStatus(state.reservation, newStatus, {
+        catchUp: state.catchUp,
+        ...(newStatus === "completed" && state.lateFee.hasRule ? NO_LATE_FEE : {}),
+      });
     }
   };
 
@@ -502,9 +529,12 @@ export function useReservationActions(): UseReservationActionsReturn {
     setPickup(null);
   };
 
-  const confirmReturn = async () => {
+  const confirmReturn = async (lateFee: LateFeeRequestInput | undefined) => {
     if (!returning) return;
-    await changeStatus(returning.reservation, "completed", { catchUp: returning.catchUp });
+    await changeStatus(returning.reservation, "completed", {
+      catchUp: returning.catchUp,
+      lateFee,
+    });
     setReturning(null);
   };
 
@@ -757,6 +787,7 @@ export function ReservationConfirmDialogs({
         onOpenChange={(open) => {
           if (!open) closeReturn();
         }}
+        lateFee={returning?.lateFee ?? null}
         rentalAmount={returning?.rentalAmount ?? 0}
         rentalPaid={returning?.rentalPaid ?? 0}
         depositAmount={returning?.depositAmount ?? 0}
@@ -764,7 +795,7 @@ export function ReservationConfirmDialogs({
         depositReturned={returning?.depositReturned ?? 0}
         hasActiveAuthorization={returning?.hasActiveAuthorization ?? false}
         currency={currency}
-        onConfirm={() => void confirmReturn()}
+        onConfirm={(lateFee) => void confirmReturn(lateFee)}
         damageHref={
           returning ? reservationLinkActionHref(returning.reservation.id, "damage") : undefined
         }

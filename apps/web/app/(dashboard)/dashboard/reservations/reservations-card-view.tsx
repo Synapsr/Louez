@@ -145,6 +145,7 @@ export function ReservationsCardView({
                   depositReturned={depositTotals.returned}
                   depositStillToReturn={getDepositStillToReturn(reservation.payments)}
                   depositAuthorized={hasLiveDepositAuthorization(reservation)}
+                  lateFeeDue={Number(reservation.lateFeeDue ?? 0)}
                   status={paymentBadgeStatus}
                   currency={reservation.currency}
                   className="text-body-s"

@@ -35,6 +35,8 @@ interface CancelReturnDialogProps {
   entry: ReservationReturn;
   productName: string;
   endDate: Date;
+  /** The return came late and charges the customer: its fees go with it. */
+  chargesLateFee: boolean;
   onClose: () => void;
 }
 
@@ -49,6 +51,7 @@ export const CancelReturnDialog = ({
   entry,
   productName,
   endDate,
+  chargesLateFee,
   onClose,
 }: CancelReturnDialogProps) => {
   const t = useTranslations("dashboard.reservations.partialReturn");
@@ -110,6 +113,7 @@ export const CancelReturnDialog = ({
               product: productName,
               date: formatStoreDate(endDate, timezone, "SHORT_DATETIME", formatLocale),
             })}
+            {chargesLateFee ? ` ${t("cancelLateFee")}` : null}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

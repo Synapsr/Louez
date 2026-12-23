@@ -16,6 +16,8 @@ export interface PaymentRefundState {
   method: string;
   status: string;
   refundOfPaymentId: string | null;
+  /** On a late fee kept from the deposit, that payment: nothing to refund, it goes back with it. */
+  retainedFromPaymentId?: string | null;
   stripeRefundId?: string | null;
   stripePaymentIntentId?: string | null;
   stripeCheckoutSessionId?: string | null;
@@ -26,6 +28,7 @@ const REFUNDABLE_PAYMENT_TYPES = new Set([
   "damage",
   "adjustment",
   "deposit_capture",
+  "late_fee",
 ]);
 
 /**
@@ -55,6 +58,7 @@ export const isManualPaymentRefundEligible = (
   isManualPaymentMethod(payment.method) &&
   payment.status === "completed" &&
   payment.refundOfPaymentId === null &&
+  !payment.retainedFromPaymentId &&
   REFUNDABLE_PAYMENT_TYPES.has(payment.type) &&
   Number(payment.amount) > 0 &&
   getRemainingRefundableAmount(payment, payments) > 0;

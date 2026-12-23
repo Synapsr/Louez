@@ -32,6 +32,7 @@ export type PaymentRow = Pick<
   | "stripeCheckoutSessionId"
   | "stripeRefundId"
   | "refundOfPaymentId"
+  | "retainedFromPaymentId"
   | "grossMinor"
   | "insuranceShareMinor"
   | "origin"
@@ -149,11 +150,16 @@ export function foldRefundRows<Row extends RefundLinkRow>(
 /**
  * Plan decision 8 (README Q36): extensions and custom requests are stored as `rental`.
  * The gross backfill reads it too, to freeze the insurance share this builder computes.
+ * The contract knows no late fee: one paid by the store's link is a custom request, as
+ * its session says, and one recorded by hand or kept from the deposit is a damage.
  */
 export function paymentKind(
   row: Pick<PaymentRow, "id" | "type" | "origin" | "paymentRequestId">,
   input: Pick<PaymentsInput, "customRequestIds" | "extensionPaymentIds">,
 ): PaymentKind {
+  if (row.type === "late_fee") {
+    return row.origin === "payment_request" ? "custom_request" : "damage";
+  }
   if (row.type !== "rental") return row.type;
   if (row.origin === "extension") return "extension";
   if (row.origin === null && input.extensionPaymentIds.has(row.id)) return "extension";
@@ -225,6 +231,19 @@ function appFee(
 }
 
 /**
+ * A late fee kept from the capture of a card hold: the capture's own payment already
+ * sends that money, as the charge Stripe took. It is no payment of its own.
+ */
+export const isKeptFromCapture = (
+  row: Pick<PaymentRow, "retainedFromPaymentId">,
+  rows: readonly Pick<PaymentRow, "id" | "type">[],
+): boolean =>
+  row.retainedFromPaymentId !== null &&
+  rows.some(
+    (source) => source.id === row.retainedFromPaymentId && source.type === "deposit_capture",
+  );
+
+/**
  * Builds the payments of a reservation snapshot.
  *
  * Refunds come in three historical shapes (README Q7):
@@ -244,7 +263,9 @@ function appFee(
  */
 export function buildPaymentSnapshots(input: PaymentsInput): PaymentSnapshot[] {
   const { checks } = input;
-  const { originals, refundsOf } = foldRefundRows(input.rows);
+  const folded = foldRefundRows(input.rows);
+  const { refundsOf } = folded;
+  const originals = folded.originals.filter((row) => !isKeptFromCapture(row, input.rows));
   checks.limit("payments", originals.length, MAX_PAYMENTS);
 
   return originals.map((row) => {

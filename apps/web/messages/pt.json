@@ -189,6 +189,19 @@
       "page": "Página {current} de {total}",
       "previous": "Página anterior",
       "next": "Página seguinte"
+    },
+    "lateFee": {
+      "title": "Taxas de atraso",
+      "helpLabel": "Como são calculadas as taxas de atraso",
+      "lateReturn": "Devolução com atraso",
+      "perDay": "{amount} por dia",
+      "atRentalRate": "pela tarifa do aluguel",
+      "terms": {
+        "rentalRate": "Uma devolução com atraso é cobrada além do aluguel: cada item atrasado custa o que teria custado prolongá-lo até a devolução.",
+        "dailyAmount": "Uma devolução com atraso é cobrada além do aluguel: {amount} por dia iniciado.",
+        "grace": "Tolerância, nunca cobrada: {duration}.",
+        "cap": "Nunca mais de {amount} no total."
+      }
     }
   },
   "auth": {
@@ -3692,7 +3705,10 @@
             "email_not_configured": "O envio de e-mails não está configurado"
           }
         },
-        "signedPdfNotKept": "V{version} assinada · PDF não conservado"
+        "signedPdfNotKept": "V{version} assinada · PDF não conservado",
+        "late_fee_applied": "Taxas de atraso adicionadas",
+        "late_fee_adjusted": "Taxas de atraso alteradas",
+        "late_fee_waived": "Taxas de atraso canceladas"
       },
       "archive": {
         "open": "Reservas arquivadas",
@@ -3873,7 +3889,8 @@
           "damage": "Danos",
           "depositHold": "Autorização",
           "depositCapture": "Caução capturada",
-          "adjustment": "Ajuste"
+          "adjustment": "Ajuste",
+          "lateFee": "Taxas de atraso"
         },
         "type": "Tipo de pagamento",
         "recordAdjustmentDescription": "Registrar um ajuste de preço (positivo ou negativo)",
@@ -4031,6 +4048,10 @@
           "custom": {
             "name": "Valor personalizado",
             "description": "Outro valor do aluguel, como um sinal"
+          },
+          "late_fee": {
+            "name": "Taxas de atraso",
+            "description": "Pedir as taxas de atraso ainda devidas"
           }
         },
         "customAmount": "Valor",
@@ -4073,7 +4094,8 @@
         "depositReturned": "Caução devolvida",
         "depositToCollectAmount": "{formattedAmount} restante a coletar",
         "depositFullyReturned": "A caução foi totalmente devolvida",
-        "toRefund": "A reembolsar"
+        "toRefund": "A reembolsar",
+        "lateFeeToCollect": "Atraso a cobrar"
       },
       "quoteCard": {
         "confirm": "Confirmar diretamente"
@@ -4225,7 +4247,51 @@
         "cancelConfirm": "Anular a devolução",
         "keepReturn": "Mantê-la",
         "cancelSuccess": "Devolução anulada",
-        "maintenanceConflicts": "Já reservada: atribua outra unidade a {numbers}, a que foi devolvida está agora em manutenção."
+        "maintenanceConflicts": "Já reservada: atribua outra unidade a {numbers}, a que foi devolvida está agora em manutenção.",
+        "cancelLateFee": "As taxas de atraso dela são canceladas junto."
+      },
+      "lateFee": {
+        "suggestedHelp": "A devolução estava prevista há sete dias ou mais: o valor é apenas proposto. Adicione-o se quiser cobrá-lo.",
+        "ruleHelp": "É a regra em vigor quando a reserva foi criada. Nada é cobrado sem você.",
+        "estimateLabel": "Taxas de atraso neste momento: {amount}, ver os detalhes",
+        "estimateHelp": "Quanto a devolução custaria agora. O valor aumenta com o atraso, e você pode alterá-lo ou cancelá-lo ao registrar a devolução.",
+        "estimateSuggestedHelp": "Quanto a devolução custaria agora. Estava prevista há sete dias ou mais: nada é cobrado se você não adicionar.",
+        "waive": "Cancelar as taxas",
+        "waived": "Canceladas",
+        "waivedFor": "Canceladas: {reason}",
+        "waiveReasons": {
+          "goodwill": "Gesto comercial",
+          "agreed_return": "Devolução combinada",
+          "schedule_error": "Erro de horário",
+          "other": "Outro…"
+        },
+        "reason": "Motivo",
+        "reasonPlaceholder": "Por que você cancela as taxas",
+        "restore": "Restaurar",
+        "add": "Adicionar {amount}",
+        "aboveCap": "No máximo {amount}: o teto informado ao seu cliente.",
+        "belowPaid": "O cliente já pagou {amount}. Reembolse primeiro esse pagamento.",
+        "suggested": "Devolução prevista há sete dias ou mais: não cobradas enquanto você não as adicionar.",
+        "suggestedShort": "Propostas, não adicionadas",
+        "actions": "Ações das taxas de atraso",
+        "edit": "Alterar o valor",
+        "collect": "Cobrar as taxas de atraso",
+        "capture": "Cobrar da retenção no cartão",
+        "keep": "Reter da caução",
+        "keepDescription": "Retidas da caução que você já tem: o cliente não paga mais nada.",
+        "sendLink": "Enviar um link",
+        "recordDescription": "Registre um pagamento recebido pelas taxas de atraso",
+        "remaining": "Taxas de atraso a pagar: {amount}",
+        "toPay": "Taxas de atraso a pagar",
+        "keptFromDeposit": "Da caução",
+        "captureOther": "Danos ou outro valor",
+        "waiveTitle": "Cancelar as taxas de atraso?",
+        "waiveDescription": "O cliente não deve nada pelo atraso. Ele não é avisado.",
+        "editTitle": "Alterar as taxas de atraso",
+        "editDescription": "O que o cliente deve além do aluguel. Nada é cobrado e ele não é avisado.",
+        "amount": "Valor",
+        "waivedToast": "Taxas de atraso canceladas",
+        "updatedToast": "Taxas de atraso atualizadas"
       }
     },
     "customers": {
@@ -8363,6 +8429,26 @@
         "daysLabel": "Dias para devolver uma caução",
         "daysHelp": "Dias de calendário após o aluguel ser marcado como devolvido, de 1 a {max}. Uma pré-autorização no cartão nunca cobrada não conta: é liberada, não devolvida.",
         "offHelp": "Desativado por padrão. Desativá-lo oculta o acompanhamento e seus alertas; nenhum pagamento nem histórico é excluído."
+      },
+      "lateFees": {
+        "description": "Quanto custa uma devolução com atraso, além do aluguel. Você decide a cada devolução.",
+        "helpRentalRate": "Pela tarifa do aluguel, cada item atrasado custa o que teria custado prolongá-lo até a devolução.",
+        "helpDailyAmount": "Com um valor por dia, a reserva inteira custa esse valor por dia iniciado.",
+        "helpDecide": "Você vê o valor antes de registrar a devolução e pode alterá-lo ou cancelá-lo. Nada é cobrado sozinho.",
+        "exampleRentalRate": "Exemplo: uma bicicleta a {price} por dia, devolvida com um dia de atraso, custa {price} a mais.",
+        "exampleDaily": "Exemplo: prevista para segunda-feira às 18:00 e devolvida na terça às 21:00, a {price} por dia: {days, plural, one {# dia iniciado} other {# dias iniciados}}, ou seja, {amount}.",
+        "helpExisting": "Vale para as novas reservas. As já criadas mantêm a regra original, e as reservas do marketplace nunca têm taxas de atraso.",
+        "noGrace": "Nenhuma",
+        "methods": {
+          "off": "Desativadas",
+          "rental_rate": "Tarifa do aluguel",
+          "daily_amount": "Valor por dia"
+        },
+        "amount": "Valor por dia",
+        "amountRequired": "Informe um valor por dia.",
+        "grace": "Tolerância",
+        "cap": "Teto",
+        "noCap": "Nenhum"
       }
     },
     "commandPalette": {
@@ -10309,7 +10395,8 @@
       "amountDue": "Valor a pagar",
       "requestKind": {
         "rental": "Aluguel",
-        "custom": "Pagamento"
+        "custom": "Pagamento",
+        "late_fee": "Taxas de atraso"
       },
       "greeting": "Olá {name}, {store} solicita um pagamento.",
       "payButton": "Pagar {amount}",
@@ -10608,7 +10695,8 @@
         "inspection_return_completed": "Vistoria de devolução realizada",
         "inspection_damage_detected": "Danos constatados na vistoria",
         "inspection_signed": "Vistoria assinada",
-        "stripe_refund_count": "{amount} de reembolso contabilizado pelo Stripe neste pagamento"
+        "stripe_refund_count": "{amount} de reembolso contabilizado pelo Stripe neste pagamento",
+        "payment_added_late_fee": "Pagamento das taxas de atraso registrado ({amount})"
       },
       "inspections": {
         "title": "Vistorias",
@@ -10641,7 +10729,8 @@
           "damage": "Danos",
           "adjustment": "Ajuste",
           "deposit_hold": "Autorização",
-          "deposit_capture": "Caução capturada"
+          "deposit_capture": "Caução capturada",
+          "late_fee": "Taxas de atraso"
         },
         "methods": {
           "stripe": "Cartão online",
@@ -11496,7 +11585,8 @@
       "damage": "Danos",
       "deposit_hold": "Autorização",
       "deposit_capture": "Caução capturada",
-      "adjustment": "Ajuste"
+      "adjustment": "Ajuste",
+      "late_fee": "Taxas de atraso"
     },
     "paymentMethods": {
       "stripe": "Cartão online",
@@ -11654,7 +11744,7 @@
     "customerNotFound": "Cliente não encontrado",
     "reservationNotFound": "Reserva não encontrada",
     "reservationArchiveOpenStatus": "Só uma reserva concluída, cancelada, rejeitada ou recusada pode ser arquivada.",
-    "reservationArchiveBalanceDue": "Ainda há valores em aberto: o aluguel não está totalmente pago, ou um pedido de pagamento ainda está aberto.",
+    "reservationArchiveBalanceDue": "Ainda há valores em aberto: o aluguel não está totalmente pago, restam taxas de atraso a pagar ou um pedido de pagamento ainda está aberto.",
     "reservationArchiveDepositHeld": "Ainda há uma caução retida, ou sua autorização no cartão ainda não foi resolvida.",
     "reservationArchiveRefundPending": "Ainda há um reembolso em andamento.",
     "reservationArchived": "Esta reserva está arquivada. Restaure-a primeiro e tente novamente.",
@@ -11910,7 +12000,16 @@
     "contractAlreadySigned": "Este contrato já está assinado.",
     "inspectionAlreadySigned": "Este relatório já está assinado.",
     "inspectionNotSignable": "Este relatório só pode ser assinado depois de concluída a inspeção.",
-    "documentNotFound": "Documento não encontrado."
+    "documentNotFound": "Documento não encontrado.",
+    "lateFee": {
+      "notApplicable": "Esta reserva não tem taxas de atraso para alterar.",
+      "aboveCap": "Este valor ultrapassa o teto das taxas de atraso informado ao seu cliente.",
+      "belowPaid": "O cliente já pagou mais do que isso em taxas de atraso. Reembolse primeiro o pagamento.",
+      "exceedsDue": "Este valor ultrapassa as taxas de atraso ainda devidas.",
+      "exceedsDeposit": "Este valor ultrapassa o que resta da caução que você tem.",
+      "depositKeepsFee": "Taxas de atraso foram retidas desta caução. Exclua primeiro esse pagamento.",
+      "keptFromDeposit": "Estas taxas de atraso foram retidas da caução. Exclua o pagamento em vez de reembolsá-lo."
+    }
   },
   "welcome": {
     "hello": "Bem-vindo à Louez, {name}",
@@ -12452,7 +12551,8 @@
           "undoReturnWithinRules": "Anular a devolução parcial?",
           "undoReturnPastBuffer": "Anular a devolução parcial apesar da sua margem entre aluguéis?",
           "undoReturnBeyondStock": "Anular a devolução parcial acima do seu estoque?",
-          "undoReturnBeyondStockAndBuffer": "Anular a devolução parcial acima do seu estoque e da sua margem entre aluguéis?"
+          "undoReturnBeyondStockAndBuffer": "Anular a devolução parcial acima do seu estoque e da sua margem entre aluguéis?",
+          "keepLateFee": "Reter taxas de atraso da caução?"
         },
         "facts": {
           "booking": "Reserva #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12595,8 @@
           "bookingLines": "{quantity} × <v>{product}</v> e {others, plural, one {mais # linha} other {mais # linhas}}",
           "datesMoved": "Datas: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Novo total: <v>{total}</v> (diferença: <v>{difference}</v>). Nada é cobrado nem reembolsado.",
-          "returnUndone": "Devolução anulada: {quantity} × <v>{product}</v>, registrada a <v>{atDate}</v> às <v>{atTime}</v>"
+          "returnUndone": "Devolução anulada: {quantity} × <v>{product}</v>, registrada a <v>{atDate}</v> às <v>{atTime}</v>",
+          "keptFromDeposit": "<v>{type}</v>: <v>{amount}</v> retidos da caução"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12606,8 @@
             "deposit_capture": "Caução cobrada",
             "deposit_return": "Devolução da caução",
             "damage": "Danos",
-            "adjustment": "Ajuste"
+            "adjustment": "Ajuste",
+            "late_fee": "Taxas de atraso"
           },
           "paymentMethod": {
             "stripe": "Stripe",

@@ -27,6 +27,8 @@ import { CustomerEmailPreview } from "./customer-email-preview";
 
 import { PartialReturnEmailOption } from "./partial-return-email-option";
 import { PartialReturnLineRow } from "./partial-return-line-row";
+import { ReturnLateFeeRow } from "./return-late-fee-row";
+import { useReturnLateFee } from "./use-return-late-fee";
 import {
   EMPTY_SELECTION,
   buildRecordReturnInput,
@@ -35,6 +37,7 @@ import {
   partialReturnEmailOption,
   partialReturnReceipt,
   returnableLines,
+  returnedQuantities,
   selectedCount,
   setBulk,
   toggleMaintenance,
@@ -55,6 +58,9 @@ interface PartialReturnDialogProps {
   customerName: string;
   /** A deposit is held until everything is back: the receipt says so. */
   depositHeld: boolean;
+  currency: string;
+  /** The reservation keeps a late fee rule: what comes back late costs something. */
+  hasLateFeeRule: boolean;
   onClose: () => void;
 }
 
@@ -73,6 +79,8 @@ export const PartialReturnDialog = ({
   customerEmail,
   customerName,
   depositHeld,
+  currency,
+  hasLateFeeRule,
   onClose,
 }: PartialReturnDialogProps) => {
   const t = useTranslations("dashboard.reservations.partialReturn");
@@ -86,6 +94,15 @@ export const PartialReturnDialog = ({
   const [actionKey] = useState(newReturnActionKey);
   const [selection, setSelection] = useState(EMPTY_SELECTION);
   const [notifyCustomer, setNotifyCustomer] = useState(emailOption === "available");
+  const returning = useMemo(() => returnedQuantities(selection), [selection]);
+  const lateFeeField = useReturnLateFee({
+    reservationId,
+    endDate,
+    hasRule: hasLateFeeRule,
+    lines: returning,
+  });
+  const { fee } = lateFeeField;
+  const lateFeeCharged = fee.state === "charged" && fee.amount > 0;
   // The receipt's time: this opening's, as near the real one as a preview gets.
   const [openedAt] = useState(() => new Date());
   const receiptPreview = useMemo(() => {
@@ -95,9 +112,10 @@ export const PartialReturnDialog = ({
       endDate,
       depositHeld,
       returnedAt: openedAt,
+      lateFeeCharged,
     });
     return partialReturn ? ({ kind: "partialReturn", partialReturn } as const) : null;
-  }, [items, selection, endDate, depositHeld, openedAt]);
+  }, [items, selection, endDate, depositHeld, openedAt, lateFeeCharged]);
 
   const recordMutation = useMutation(orpc.dashboard.reservations.recordReturn.mutationOptions());
   const lines = returnableLines(items);
@@ -112,6 +130,7 @@ export const PartialReturnDialog = ({
           actionKey,
           selection,
           notifyCustomer: emailOption === "available" && notifyCustomer,
+          lateFee: lateFeeField.request,
         }),
       );
       toastManager.add({
@@ -188,7 +207,13 @@ export const PartialReturnDialog = ({
                 />
               }
             />
-            <p className="text-body-s text-muted-foreground">{t("priceUnchanged")}</p>
+            {fee.state === "none" && !lateFeeField.reading && !lateFeeField.failed ? (
+              <p className="text-body-s text-muted-foreground">{t("priceUnchanged")}</p>
+            ) : (
+              <div className="corner-l bg-muted p-l">
+                <ReturnLateFeeRow field={lateFeeField} currency={currency} disabled={pending} />
+              </div>
+            )}
           </div>
         </DialogPanel>
         <DialogFooter className="sm:items-center">
@@ -200,7 +225,7 @@ export const PartialReturnDialog = ({
           </Button>
           <Button
             type="button"
-            disabled={count === 0}
+            disabled={count === 0 || !lateFeeField.canConfirm}
             isPending={pending}
             onClick={() => void handleSubmit()}
           >

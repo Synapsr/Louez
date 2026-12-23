@@ -189,6 +189,19 @@
       "page": "第 {current} 页，共 {total} 页",
       "previous": "上一页",
       "next": "下一页"
+    },
+    "lateFee": {
+      "title": "逾期费",
+      "helpLabel": "逾期费如何计算",
+      "lateReturn": "逾期归还",
+      "perDay": "每天 {amount}",
+      "atRentalRate": "按租金标准",
+      "terms": {
+        "rentalRate": "逾期归还会在租金之外另行收费：每件逾期物品的费用，等于将其延长到归还时所需的费用。",
+        "dailyAmount": "逾期归还会在租金之外另行收费：每开始一天 {amount}。",
+        "grace": "宽限期，不收费：{duration}。",
+        "cap": "总计不超过 {amount}。"
+      }
     }
   },
   "auth": {
@@ -3738,7 +3751,10 @@
             "email_not_configured": "未配置电子邮件发送"
           }
         },
-        "signedPdfNotKept": "V{version} 已签署 · 未保留 PDF"
+        "signedPdfNotKept": "V{version} 已签署 · 未保留 PDF",
+        "late_fee_applied": "已添加逾期费",
+        "late_fee_adjusted": "已修改逾期费",
+        "late_fee_waived": "已取消逾期费"
       },
       "archive": {
         "open": "已归档的预订",
@@ -3919,7 +3935,8 @@
           "damage": "损害赔偿",
           "depositHold": "授权保留",
           "depositCapture": "押金已扣除",
-          "adjustment": "调整"
+          "adjustment": "调整",
+          "lateFee": "逾期费"
         },
         "type": "支付方式",
         "recordAdjustmentDescription": "记录价格调整（正数或负数）",
@@ -4077,6 +4094,10 @@
           "custom": {
             "name": "定制金额",
             "description": "租金的其他金额，例如预付款"
+          },
+          "late_fee": {
+            "name": "逾期费",
+            "description": "请求支付尚欠的逾期费"
           }
         },
         "customAmount": "金额",
@@ -4119,7 +4140,8 @@
         "depositReturned": "押金已退还",
         "depositToCollectAmount": "待收取 {formattedAmount}",
         "depositFullyReturned": "押金已全额退还",
-        "toRefund": "待退款"
+        "toRefund": "待退款",
+        "lateFeeToCollect": "待收逾期费"
       },
       "quoteCard": {
         "confirm": "直接确认"
@@ -4271,7 +4293,51 @@
         "cancelConfirm": "取消归还",
         "keepReturn": "保留",
         "cancelSuccess": "归还已取消",
-        "maintenanceConflicts": "已被预订：请为 {numbers} 分配其他单元，已归还的单元正在维护中。"
+        "maintenanceConflicts": "已被预订：请为 {numbers} 分配其他单元，已归还的单元正在维护中。",
+        "cancelLateFee": "其逾期费也会一并取消。"
+      },
+      "lateFee": {
+        "suggestedHelp": "原定归还时间已过七天或更久：该金额仅为建议。如需收取，请添加。",
+        "ruleHelp": "这是创建预订时适用的规则。未经您操作，不会收取任何款项。",
+        "estimateLabel": "当前逾期费：{amount}，查看详情",
+        "estimateHelp": "现在归还所需的费用。金额会随逾期时间增加，您可以在记录归还时修改或取消。",
+        "estimateSuggestedHelp": "现在归还所需的费用。原定归还时间已过七天或更久：除非您添加，否则不会收取。",
+        "waive": "取消费用",
+        "waived": "已取消",
+        "waivedFor": "已取消：{reason}",
+        "waiveReasons": {
+          "goodwill": "商业优惠",
+          "agreed_return": "已约定归还时间",
+          "schedule_error": "时间有误",
+          "other": "其他…"
+        },
+        "reason": "原因",
+        "reasonPlaceholder": "取消费用的原因",
+        "restore": "恢复",
+        "add": "添加 {amount}",
+        "aboveCap": "最多 {amount}：这是已告知客户的上限。",
+        "belowPaid": "客户已支付 {amount}。请先退还该笔付款。",
+        "suggested": "原定归还时间已过七天或更久：除非您添加，否则不收取。",
+        "suggestedShort": "建议金额，未添加",
+        "actions": "逾期费操作",
+        "edit": "修改金额",
+        "collect": "收取逾期费",
+        "capture": "从预授权中扣取",
+        "keep": "从押金中扣留",
+        "keepDescription": "从您已持有的押金中扣留：客户无需另行付款。",
+        "sendLink": "发送链接",
+        "recordDescription": "记录收到的逾期费付款",
+        "remaining": "待付逾期费：{amount}",
+        "toPay": "待付逾期费",
+        "keptFromDeposit": "来自押金",
+        "captureOther": "损坏或其他金额",
+        "waiveTitle": "取消逾期费？",
+        "waiveDescription": "客户无需为逾期付费，也不会收到通知。",
+        "editTitle": "修改逾期费",
+        "editDescription": "客户在租金之外应付的金额。不会收取任何款项，客户也不会收到通知。",
+        "amount": "金额",
+        "waivedToast": "逾期费已取消",
+        "updatedToast": "逾期费已更新"
       }
     },
     "customers": {
@@ -8363,6 +8429,26 @@
         "daysLabel": "退还押金的天数",
         "daysHelp": "租赁标记为已归还后的自然日天数，1 至 {max} 天。从未扣款的银行卡预授权不计入：它会被释放，而不是退还。",
         "offHelp": "默认关闭。关闭后将隐藏跟进及其提醒，不会删除任何付款或历史记录。"
+      },
+      "lateFees": {
+        "description": "逾期归还在租金之外的费用。每次归还由您决定。",
+        "helpRentalRate": "按租金标准时，每件逾期物品的费用等于将其延长到归还时所需的费用。",
+        "helpDailyAmount": "按每天金额时，整个预订每开始一天收取该金额。",
+        "helpDecide": "您可以在记录归还前看到金额，并可修改或取消。系统不会自动收款。",
+        "exampleRentalRate": "示例：每天 {price} 的自行车，晚一天归还，多付 {price}。",
+        "exampleDaily": "示例：应于周一 18:00 归还，实际周二 21:00 归还，每天 {price}：{days, plural, other {# 个已开始的天数}}，即 {amount}。",
+        "helpExisting": "适用于新预订。已创建的预订保留原有规则，来自市场平台的预订不收取逾期费。",
+        "noGrace": "无",
+        "methods": {
+          "off": "关闭",
+          "rental_rate": "租金标准",
+          "daily_amount": "每天金额"
+        },
+        "amount": "每天金额",
+        "amountRequired": "请输入每天的金额。",
+        "grace": "宽限期",
+        "cap": "上限",
+        "noCap": "无"
       }
     },
     "commandPalette": {
@@ -10309,7 +10395,8 @@
       "amountDue": "应付金额",
       "requestKind": {
         "rental": "租赁",
-        "custom": "付款"
+        "custom": "付款",
+        "late_fee": "逾期费"
       },
       "greeting": "您好 {name}，{store} 正在请求付款。",
       "payButton": "支付{amount}",
@@ -10608,7 +10695,8 @@
         "inspection_return_completed": "归还状况报告已完成",
         "inspection_damage_detected": "状况报告中注明的损坏",
         "inspection_signed": "已签署状况报告",
-        "stripe_refund_count": "Stripe 在此付款上计入的退款：{amount}"
+        "stripe_refund_count": "Stripe 在此付款上计入的退款：{amount}",
+        "payment_added_late_fee": "已记录逾期费付款 ({amount})"
       },
       "inspections": {
         "title": "状况报告",
@@ -10641,7 +10729,8 @@
           "damage": "损害赔偿",
           "adjustment": "调整",
           "deposit_hold": "预授权冻结",
-          "deposit_capture": "押金已扣款"
+          "deposit_capture": "押金已扣款",
+          "late_fee": "逾期费"
         },
         "methods": {
           "stripe": "网上办卡",
@@ -11496,7 +11585,8 @@
       "damage": "损害赔偿",
       "deposit_hold": "预授权冻结",
       "deposit_capture": "押金已扣款",
-      "adjustment": "调整"
+      "adjustment": "调整",
+      "late_fee": "逾期费"
     },
     "paymentMethods": {
       "stripe": "网上办卡",
@@ -11654,7 +11744,7 @@
     "customerNotFound": "未找到客户",
     "reservationNotFound": "未找到预订",
     "reservationArchiveOpenStatus": "只有已完成、已取消、已拒绝或已婉拒的预订才能归档。",
-    "reservationArchiveBalanceDue": "仍有款项未结清：租金尚未全部付清，或仍有未完成的付款请求。",
+    "reservationArchiveBalanceDue": "仍有款项未结清：租金尚未全部付清、仍有逾期费待付，或仍有未完成的付款请求。",
     "reservationArchiveDepositHeld": "押金仍被保留，或其银行卡预授权尚未结清。",
     "reservationArchiveRefundPending": "仍有退款正在处理中。",
     "reservationArchived": "此预订已归档。请先恢复，然后重试。",
@@ -11910,7 +12000,16 @@
     "contractAlreadySigned": "此合同已签署。",
     "inspectionAlreadySigned": "此报告已签署。",
     "inspectionNotSignable": "检查完成后才能签署此报告。",
-    "documentNotFound": "未找到文件。"
+    "documentNotFound": "未找到文件。",
+    "lateFee": {
+      "notApplicable": "该预订没有可修改的逾期费。",
+      "aboveCap": "该金额超过已告知客户的逾期费上限。",
+      "belowPaid": "客户已支付的逾期费高于该金额。请先退还付款。",
+      "exceedsDue": "该金额超过尚欠的逾期费。",
+      "exceedsDeposit": "该金额超过您所持押金的余额。",
+      "depositKeepsFee": "已从该押金中扣留逾期费。请先删除该笔逾期费付款。",
+      "keptFromDeposit": "这笔逾期费是从押金中扣留的。请删除该付款，而不是退款。"
+    }
   },
   "welcome": {
     "hello": "欢迎来到 Louez，{name}",
@@ -12452,7 +12551,8 @@
           "undoReturnWithinRules": "撤销这次部分归还？",
           "undoReturnPastBuffer": "不顾两次租赁之间的间隔，撤销这次部分归还？",
           "undoReturnBeyondStock": "超出库存撤销这次部分归还？",
-          "undoReturnBeyondStockAndBuffer": "超出库存和两次租赁之间的间隔，撤销这次部分归还？"
+          "undoReturnBeyondStockAndBuffer": "超出库存和两次租赁之间的间隔，撤销这次部分归还？",
+          "keepLateFee": "从押金中扣留逾期费？"
         },
         "facts": {
           "booking": "预订 #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12595,8 @@
           "bookingLines": "<v>{product}</v> × {quantity}，另有 {others, plural, other {# 行}}",
           "datesMoved": "日期：<v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "新总额：<v>{total}</v>（差额：<v>{difference}</v>）。不会扣款，也不会退款。",
-          "returnUndone": "已撤销的归还：<v>{product}</v> × {quantity}，记录于 <v>{atDate}</v> <v>{atTime}</v>"
+          "returnUndone": "已撤销的归还：<v>{product}</v> × {quantity}，记录于 <v>{atDate}</v> <v>{atTime}</v>",
+          "keptFromDeposit": "<v>{type}</v>：从所持押金中扣留 <v>{amount}</v>"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12606,8 @@
             "deposit_capture": "扣取的押金",
             "deposit_return": "退还押金",
             "damage": "损坏赔偿",
-            "adjustment": "调整"
+            "adjustment": "调整",
+            "late_fee": "逾期费"
           },
           "paymentMethod": {
             "stripe": "Stripe",

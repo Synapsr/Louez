@@ -189,6 +189,19 @@
       "page": "Page {current} sur {total}",
       "previous": "Page précédente",
       "next": "Page suivante"
+    },
+    "lateFee": {
+      "title": "Frais de retard",
+      "helpLabel": "Comment sont calculés les frais de retard",
+      "lateReturn": "Retour en retard",
+      "perDay": "{amount} par jour",
+      "atRentalRate": "au tarif de location",
+      "terms": {
+        "rentalRate": "Un retour en retard est facturé en plus de la location : chaque article en retard coûte ce qu'aurait coûté sa prolongation jusqu'au retour.",
+        "dailyAmount": "Un retour en retard est facturé en plus de la location : {amount} par jour commencé.",
+        "grace": "Délai de grâce, jamais facturé : {duration}.",
+        "cap": "Jamais plus de {amount} au total."
+      }
     }
   },
   "auth": {
@@ -3756,7 +3769,10 @@
             "email_not_configured": "L'envoi d'e-mails n'est pas configuré"
           }
         },
-        "signedPdfNotKept": "V{version} signée · PDF non conservé"
+        "signedPdfNotKept": "V{version} signée · PDF non conservé",
+        "late_fee_applied": "Frais de retard ajoutés",
+        "late_fee_adjusted": "Frais de retard modifiés",
+        "late_fee_waived": "Frais de retard annulés"
       },
       "archive": {
         "open": "Réservations archivées",
@@ -3937,7 +3953,8 @@
           "damage": "Dommages",
           "depositHold": "Empreinte bancaire",
           "depositCapture": "Caution prélevée",
-          "adjustment": "Ajustement"
+          "adjustment": "Ajustement",
+          "lateFee": "Frais de retard"
         },
         "type": "Type de paiement",
         "recordAdjustmentDescription": "Enregistrez un ajustement de prix (positif ou négatif)",
@@ -4095,6 +4112,10 @@
           "custom": {
             "name": "Montant personnalisé",
             "description": "Un autre montant de la location, par exemple un acompte"
+          },
+          "late_fee": {
+            "name": "Frais de retard",
+            "description": "Demander les frais de retard encore dus"
           }
         },
         "customAmount": "Montant",
@@ -4137,7 +4158,8 @@
         "depositReturned": "Caution rendue",
         "depositToCollectAmount": "{formattedAmount} restant à encaisser",
         "depositFullyReturned": "La caution a été intégralement restituée",
-        "toRefund": "À rembourser"
+        "toRefund": "À rembourser",
+        "lateFeeToCollect": "Retard à encaisser"
       },
       "quoteCard": {
         "confirm": "Confirmer directement"
@@ -4271,7 +4293,51 @@
         "cancelConfirm": "Annuler le retour",
         "keepReturn": "Le garder",
         "cancelSuccess": "Retour annulé",
-        "maintenanceConflicts": "Déjà réservé : attribuez une autre unité à {numbers}, celle qui est revenue est en maintenance."
+        "maintenanceConflicts": "Déjà réservé : attribuez une autre unité à {numbers}, celle qui est revenue est en maintenance.",
+        "cancelLateFee": "Ses frais de retard sont annulés avec lui."
+      },
+      "lateFee": {
+        "suggestedHelp": "Le retour était prévu il y a sept jours ou plus : le montant est seulement proposé. Ajoutez-le si vous voulez le facturer.",
+        "ruleHelp": "C'est la règle en vigueur à la création de la réservation. Rien n'est encaissé sans vous.",
+        "estimateLabel": "Frais de retard à cet instant : {amount}, voir le détail",
+        "estimateHelp": "Ce que coûterait le retour maintenant. Le montant augmente avec le retard, et vous pouvez le modifier ou l'annuler en enregistrant le retour.",
+        "estimateSuggestedHelp": "Ce que coûterait le retour maintenant. Il était prévu il y a sept jours ou plus : rien n'est facturé tant que vous ne l'ajoutez pas.",
+        "waive": "Annuler les frais",
+        "waived": "Annulés",
+        "waivedFor": "Annulés : {reason}",
+        "waiveReasons": {
+          "goodwill": "Geste commercial",
+          "agreed_return": "Retour convenu",
+          "schedule_error": "Erreur d'horaire",
+          "other": "Autre…"
+        },
+        "reason": "Motif",
+        "reasonPlaceholder": "Pourquoi annuler les frais",
+        "restore": "Rétablir",
+        "add": "Ajouter {amount}",
+        "aboveCap": "{amount} au maximum : le plafond annoncé à votre client.",
+        "belowPaid": "Le client a déjà payé {amount}. Remboursez d'abord ce paiement.",
+        "suggested": "Retour prévu il y a sept jours ou plus : non facturés tant que vous ne les ajoutez pas.",
+        "suggestedShort": "Proposés, non ajoutés",
+        "actions": "Actions sur les frais de retard",
+        "edit": "Modifier le montant",
+        "collect": "Encaisser les frais de retard",
+        "capture": "Prélever sur l'empreinte",
+        "keep": "Garder sur la caution",
+        "keepDescription": "Gardés sur la caution que vous détenez déjà : le client ne paie rien de plus.",
+        "sendLink": "Envoyer un lien",
+        "recordDescription": "Enregistrez un paiement reçu pour les frais de retard",
+        "remaining": "Frais de retard restant à payer : {amount}",
+        "toPay": "Frais de retard à payer",
+        "keptFromDeposit": "Sur la caution",
+        "captureOther": "Dommages ou autre montant",
+        "waiveTitle": "Annuler les frais de retard ?",
+        "waiveDescription": "Le client ne doit rien pour ce retard. Il n'est pas prévenu.",
+        "editTitle": "Modifier les frais de retard",
+        "editDescription": "Ce que le client doit en plus de la location. Rien n'est encaissé et il n'est pas prévenu.",
+        "amount": "Montant",
+        "waivedToast": "Frais de retard annulés",
+        "updatedToast": "Frais de retard modifiés"
       }
     },
     "customers": {
@@ -8363,6 +8429,26 @@
         "daysLabel": "Jours pour rendre une caution",
         "daysHelp": "Jours calendaires après le retour de la location, de 1 à {max}. Une empreinte bancaire jamais encaissée n'est pas comptée : elle est libérée, pas rendue.",
         "offHelp": "Désactivé par défaut. Le désactiver masque le suivi et ses alertes ; aucun paiement ni historique n'est supprimé."
+      },
+      "lateFees": {
+        "description": "Ce que coûte un retour en retard, en plus de la location. Vous décidez à chaque retour.",
+        "helpRentalRate": "Au tarif de location, chaque article en retard coûte ce qu'aurait coûté sa prolongation jusqu'au retour.",
+        "helpDailyAmount": "Avec un montant par jour, toute la réservation coûte ce montant par jour commencé.",
+        "helpDecide": "Vous voyez le montant avant d'enregistrer le retour, et pouvez le modifier ou l'annuler. Rien n'est encaissé tout seul.",
+        "exampleRentalRate": "Exemple : un vélo à {price} par jour, rendu un jour plus tard que prévu, coûte {price} de plus.",
+        "exampleDaily": "Exemple : attendu lundi à 18:00 et rendu mardi à 21:00, à {price} par jour : {days, plural, one {# jour commencé} other {# jours commencés}}, soit {amount}.",
+        "helpExisting": "S'applique aux nouvelles réservations. Celles déjà créées gardent leur règle d'origine, et les réservations de la marketplace n'ont jamais de frais de retard.",
+        "noGrace": "Aucun",
+        "methods": {
+          "off": "Désactivés",
+          "rental_rate": "Tarif de location",
+          "daily_amount": "Montant par jour"
+        },
+        "amount": "Montant par jour",
+        "amountRequired": "Indiquez un montant par jour.",
+        "grace": "Délai de grâce",
+        "cap": "Plafond",
+        "noCap": "Aucun"
       }
     },
     "commandPalette": {
@@ -10309,7 +10395,8 @@
       "amountDue": "Montant à régler",
       "requestKind": {
         "rental": "Location",
-        "custom": "Paiement"
+        "custom": "Paiement",
+        "late_fee": "Frais de retard"
       },
       "greeting": "Bonjour {name}, {store} vous demande un paiement.",
       "payButton": "Payer {amount}",
@@ -10608,7 +10695,8 @@
         "inspection_return_completed": "État des lieux de retour réalisé",
         "inspection_damage_detected": "Dommages constatés à l’état des lieux",
         "inspection_signed": "État des lieux signé",
-        "stripe_refund_count": "{amount} de remboursement compté par Stripe sur ce paiement"
+        "stripe_refund_count": "{amount} de remboursement compté par Stripe sur ce paiement",
+        "payment_added_late_fee": "Paiement des frais de retard enregistré ({amount})"
       },
       "inspections": {
         "title": "États des lieux",
@@ -10641,7 +10729,8 @@
           "damage": "Dommages",
           "adjustment": "Ajustement",
           "deposit_hold": "Empreinte bancaire",
-          "deposit_capture": "Caution prélevée"
+          "deposit_capture": "Caution prélevée",
+          "late_fee": "Frais de retard"
         },
         "methods": {
           "stripe": "Carte en ligne",
@@ -11496,7 +11585,8 @@
       "damage": "Dommages",
       "deposit_hold": "Empreinte bancaire",
       "deposit_capture": "Caution prélevée",
-      "adjustment": "Ajustement"
+      "adjustment": "Ajustement",
+      "late_fee": "Frais de retard"
     },
     "paymentMethods": {
       "stripe": "Carte en ligne",
@@ -11654,7 +11744,7 @@
     "customerNotFound": "Client introuvable",
     "reservationNotFound": "Réservation introuvable",
     "reservationArchiveOpenStatus": "Seule une réservation terminée, annulée, refusée ou déclinée peut être archivée.",
-    "reservationArchiveBalanceDue": "Un montant reste dû : la location n'est pas entièrement payée, ou une demande de paiement est encore ouverte.",
+    "reservationArchiveBalanceDue": "Un montant reste dû : la location n'est pas entièrement payée, des frais de retard restent à payer, ou une demande de paiement est encore ouverte.",
     "reservationArchiveDepositHeld": "Une caution est encore détenue, ou son empreinte bancaire n'est pas encore réglée.",
     "reservationArchiveRefundPending": "Un remboursement est encore en cours.",
     "reservationArchived": "Cette réservation est archivée. Restaurez-la d'abord, puis réessayez.",
@@ -11910,7 +12000,16 @@
     "contractAlreadySigned": "Ce contrat est déjà signé.",
     "inspectionAlreadySigned": "Ce rapport est déjà signé.",
     "inspectionNotSignable": "Ce rapport ne peut être signé qu'une fois l'état des lieux terminé.",
-    "documentNotFound": "Document introuvable."
+    "documentNotFound": "Document introuvable.",
+    "lateFee": {
+      "notApplicable": "Cette réservation n'a pas de frais de retard à modifier.",
+      "aboveCap": "Ce montant dépasse le plafond des frais de retard annoncé à votre client.",
+      "belowPaid": "Le client a déjà payé plus que cela en frais de retard. Remboursez d'abord ce paiement.",
+      "exceedsDue": "Ce montant dépasse les frais de retard encore dus.",
+      "exceedsDeposit": "Ce montant dépasse ce qu'il reste de la caution que vous détenez.",
+      "depositKeepsFee": "Des frais de retard ont été gardés sur cette caution. Supprimez d'abord ce paiement de frais de retard.",
+      "keptFromDeposit": "Ces frais de retard ont été gardés sur la caution. Supprimez le paiement au lieu de le rembourser."
+    }
   },
   "welcome": {
     "hello": "Bienvenue sur Louez, {name}",
@@ -12452,7 +12551,8 @@
           "undoReturnWithinRules": "Annuler le retour partiel ?",
           "undoReturnPastBuffer": "Annuler le retour partiel malgré votre délai entre deux locations ?",
           "undoReturnBeyondStock": "Annuler le retour partiel au-delà de votre stock ?",
-          "undoReturnBeyondStockAndBuffer": "Annuler le retour partiel au-delà de votre stock et de votre délai entre deux locations ?"
+          "undoReturnBeyondStockAndBuffer": "Annuler le retour partiel au-delà de votre stock et de votre délai entre deux locations ?",
+          "keepLateFee": "Garder des frais de retard sur la caution ?"
         },
         "facts": {
           "booking": "Réservation #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12595,8 @@
           "bookingLines": "{quantity} × <v>{product}</v> et {others, plural, one {# autre ligne} other {# autres lignes}}",
           "datesMoved": "Dates déplacées : <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Nouveau total : <v>{total}</v> (écart : <v>{difference}</v>). Rien n’est débité ni remboursé.",
-          "returnUndone": "Retour annulé : {quantity} × <v>{product}</v>, enregistré le <v>{atDate}</v> à <v>{atTime}</v>"
+          "returnUndone": "Retour annulé : {quantity} × <v>{product}</v>, enregistré le <v>{atDate}</v> à <v>{atTime}</v>",
+          "keptFromDeposit": "<v>{type}</v> : <v>{amount}</v> gardés sur la caution détenue"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12606,8 @@
             "deposit_capture": "Caution encaissée",
             "deposit_return": "Caution rendue",
             "damage": "Dommages",
-            "adjustment": "Ajustement"
+            "adjustment": "Ajustement",
+            "late_fee": "Frais de retard"
           },
           "paymentMethod": {
             "stripe": "Stripe",

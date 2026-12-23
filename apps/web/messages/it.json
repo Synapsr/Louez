@@ -189,6 +189,19 @@
       "page": "Pagina {current} di {total}",
       "previous": "Pagina precedente",
       "next": "Pagina successiva"
+    },
+    "lateFee": {
+      "title": "Costi per ritardo",
+      "helpLabel": "Come si calcolano i costi per ritardo",
+      "lateReturn": "Restituzione in ritardo",
+      "perDay": "{amount} al giorno",
+      "atRentalRate": "alla tariffa del noleggio",
+      "terms": {
+        "rentalRate": "Una restituzione in ritardo si paga in aggiunta al noleggio: ogni articolo in ritardo costa quanto sarebbe costato prolungarlo fino alla restituzione.",
+        "dailyAmount": "Una restituzione in ritardo si paga in aggiunta al noleggio: {amount} per ogni giorno iniziato.",
+        "grace": "Tolleranza, mai addebitata: {duration}.",
+        "cap": "Mai più di {amount} in totale."
+      }
     }
   },
   "auth": {
@@ -3692,7 +3705,10 @@
             "email_not_configured": "L'invio di e-mail non è configurato"
           }
         },
-        "signedPdfNotKept": "V{version} firmata · PDF non conservato"
+        "signedPdfNotKept": "V{version} firmata · PDF non conservato",
+        "late_fee_applied": "Costi per ritardo aggiunti",
+        "late_fee_adjusted": "Costi per ritardo modificati",
+        "late_fee_waived": "Costi per ritardo annullati"
       },
       "archive": {
         "open": "Prenotazioni archiviate",
@@ -3873,7 +3889,8 @@
           "damage": "Danni",
           "depositHold": "Autorizzazione",
           "depositCapture": "Deposito addebitato",
-          "adjustment": "Rettifica"
+          "adjustment": "Rettifica",
+          "lateFee": "Costi per ritardo"
         },
         "type": "Tipo di pagamento",
         "recordAdjustmentDescription": "Registra una rettifica di prezzo (positiva o negativa)",
@@ -4031,6 +4048,10 @@
           "custom": {
             "name": "Importo personalizzato",
             "description": "Un altro importo del noleggio, ad esempio un acconto"
+          },
+          "late_fee": {
+            "name": "Costi per ritardo",
+            "description": "Chiedi i costi per ritardo ancora dovuti"
           }
         },
         "customAmount": "Importo",
@@ -4073,7 +4094,8 @@
         "depositReturned": "Deposito restituito",
         "depositToCollectAmount": "{formattedAmount} rimanente da riscuotere",
         "depositFullyReturned": "Il deposito è stato completamente restituito",
-        "toRefund": "Da rimborsare"
+        "toRefund": "Da rimborsare",
+        "lateFeeToCollect": "Ritardo da riscuotere"
       },
       "quoteCard": {
         "confirm": "Conferma direttamente"
@@ -4225,7 +4247,51 @@
         "cancelConfirm": "Annulla la restituzione",
         "keepReturn": "Mantienila",
         "cancelSuccess": "Restituzione annullata",
-        "maintenanceConflicts": "Già prenotata: assegna un'altra unità a {numbers}, quella rientrata ora è in manutenzione."
+        "maintenanceConflicts": "Già prenotata: assegna un'altra unità a {numbers}, quella rientrata ora è in manutenzione.",
+        "cancelLateFee": "I suoi costi per ritardo vengono annullati con essa."
+      },
+      "lateFee": {
+        "suggestedHelp": "La restituzione era prevista sette o più giorni fa: l'importo è solo proposto. Aggiungilo se vuoi addebitarlo.",
+        "ruleHelp": "È la regola in vigore quando è stata creata la prenotazione. Nulla viene incassato senza di te.",
+        "estimateLabel": "Costi per ritardo in questo momento: {amount}, vedi il dettaglio",
+        "estimateHelp": "Quanto costerebbe la restituzione ora. L'importo cresce con il ritardo, e puoi modificarlo o annullarlo quando registri la restituzione.",
+        "estimateSuggestedHelp": "Quanto costerebbe la restituzione ora. Era prevista sette o più giorni fa: nulla viene addebitato se non lo aggiungi.",
+        "waive": "Annulla i costi",
+        "waived": "Annullati",
+        "waivedFor": "Annullati: {reason}",
+        "waiveReasons": {
+          "goodwill": "Gesto commerciale",
+          "agreed_return": "Restituzione concordata",
+          "schedule_error": "Errore di orario",
+          "other": "Altro…"
+        },
+        "reason": "Motivo",
+        "reasonPlaceholder": "Perché annulli i costi",
+        "restore": "Ripristina",
+        "add": "Aggiungi {amount}",
+        "aboveCap": "{amount} al massimo: il tetto comunicato al cliente.",
+        "belowPaid": "Il cliente ha già pagato {amount}. Rimborsa prima quel pagamento.",
+        "suggested": "Restituzione prevista sette o più giorni fa: non addebitati se non li aggiungi.",
+        "suggestedShort": "Proposti, non aggiunti",
+        "actions": "Azioni sui costi per ritardo",
+        "edit": "Modifica l'importo",
+        "collect": "Riscuoti i costi per ritardo",
+        "capture": "Addebita dal blocco sulla carta",
+        "keep": "Trattieni dal deposito",
+        "keepDescription": "Trattenuti dal deposito che hai già: il cliente non paga altro.",
+        "sendLink": "Invia un link",
+        "recordDescription": "Registra un pagamento ricevuto per i costi per ritardo",
+        "remaining": "Costi per ritardo ancora da pagare: {amount}",
+        "toPay": "Costi per ritardo da pagare",
+        "keptFromDeposit": "Dal deposito",
+        "captureOther": "Danni o altro importo",
+        "waiveTitle": "Annullare i costi per ritardo?",
+        "waiveDescription": "Il cliente non deve nulla per il ritardo. Non viene avvisato.",
+        "editTitle": "Modifica i costi per ritardo",
+        "editDescription": "Quanto deve il cliente in aggiunta al noleggio. Nulla viene incassato e non viene avvisato.",
+        "amount": "Importo",
+        "waivedToast": "Costi per ritardo annullati",
+        "updatedToast": "Costi per ritardo aggiornati"
       }
     },
     "customers": {
@@ -8363,6 +8429,26 @@
         "daysLabel": "Giorni per restituire una cauzione",
         "daysHelp": "Giorni di calendario dopo che il noleggio è segnato come rientrato, da 1 a {max}. Un blocco sulla carta mai riscosso non viene contato: viene sbloccato, non restituito.",
         "offHelp": "Disattivato per impostazione predefinita. Disattivarlo nasconde il monitoraggio e i suoi avvisi; nessun pagamento né cronologia viene eliminato."
+      },
+      "lateFees": {
+        "description": "Quanto costa una restituzione in ritardo, in aggiunta al noleggio. Decidi tu a ogni restituzione.",
+        "helpRentalRate": "Alla tariffa del noleggio, ogni articolo in ritardo costa quanto sarebbe costato prolungarlo fino alla restituzione.",
+        "helpDailyAmount": "Con un importo al giorno, l'intera prenotazione costa quell'importo per ogni giorno iniziato.",
+        "helpDecide": "Vedi l'importo prima di registrare la restituzione e puoi modificarlo o annullarlo. Nulla viene incassato da solo.",
+        "exampleRentalRate": "Esempio: una bici a {price} al giorno, restituita con un giorno di ritardo, costa {price} in più.",
+        "exampleDaily": "Esempio: attesa lunedì alle 18:00 e restituita martedì alle 21:00, a {price} al giorno: {days, plural, one {# giorno iniziato} other {# giorni iniziati}}, cioè {amount}.",
+        "helpExisting": "Vale per le nuove prenotazioni. Quelle già create mantengono la regola originale, e le prenotazioni del marketplace non hanno mai costi per ritardo.",
+        "noGrace": "Nessuna",
+        "methods": {
+          "off": "Disattivati",
+          "rental_rate": "Tariffa di noleggio",
+          "daily_amount": "Importo al giorno"
+        },
+        "amount": "Importo al giorno",
+        "amountRequired": "Indica un importo al giorno.",
+        "grace": "Tolleranza",
+        "cap": "Tetto massimo",
+        "noCap": "Nessuno"
       }
     },
     "commandPalette": {
@@ -10309,7 +10395,8 @@
       "amountDue": "Importo dovuto",
       "requestKind": {
         "rental": "Noleggio",
-        "custom": "Pagamento"
+        "custom": "Pagamento",
+        "late_fee": "Costi per ritardo"
       },
       "greeting": "Ciao {name}, {store} richiede un pagamento.",
       "payButton": "Paga {amount}",
@@ -10608,7 +10695,8 @@
         "inspection_return_completed": "Verbale di riconsegna compilato",
         "inspection_damage_detected": "Danni rilevati nel verbale",
         "inspection_signed": "Verbale firmato",
-        "stripe_refund_count": "{amount} di rimborso conteggiato da Stripe su questo pagamento"
+        "stripe_refund_count": "{amount} di rimborso conteggiato da Stripe su questo pagamento",
+        "payment_added_late_fee": "Pagamento dei costi per ritardo registrato ({amount})"
       },
       "inspections": {
         "title": "Verbali di stato",
@@ -10641,7 +10729,8 @@
           "damage": "Danni",
           "adjustment": "Aggiustamento",
           "deposit_hold": "Autorizzazione",
-          "deposit_capture": "Deposito addebitato"
+          "deposit_capture": "Deposito addebitato",
+          "late_fee": "Costi per ritardo"
         },
         "methods": {
           "stripe": "Carta online",
@@ -11496,7 +11585,8 @@
       "damage": "Danni",
       "deposit_hold": "Autorizzazione",
       "deposit_capture": "Deposito addebitato",
-      "adjustment": "Aggiustamento"
+      "adjustment": "Aggiustamento",
+      "late_fee": "Costi per ritardo"
     },
     "paymentMethods": {
       "stripe": "Carta online",
@@ -11654,7 +11744,7 @@
     "customerNotFound": "Cliente non trovato",
     "reservationNotFound": "Prenotazione non trovata",
     "reservationArchiveOpenStatus": "Solo una prenotazione completata, annullata, rifiutata o declinata può essere archiviata.",
-    "reservationArchiveBalanceDue": "C'è ancora un importo dovuto: il noleggio non è interamente pagato oppure una richiesta di pagamento è ancora aperta.",
+    "reservationArchiveBalanceDue": "C'è ancora un importo dovuto: il noleggio non è interamente pagato, restano costi per ritardo da pagare oppure una richiesta di pagamento è ancora aperta.",
     "reservationArchiveDepositHeld": "Una cauzione è ancora trattenuta, oppure la sua autorizzazione sulla carta non è ancora conclusa.",
     "reservationArchiveRefundPending": "Un rimborso è ancora in corso.",
     "reservationArchived": "Questa prenotazione è archiviata. Ripristinala prima, poi riprova.",
@@ -11910,7 +12000,16 @@
     "contractAlreadySigned": "Questo contratto è già firmato.",
     "inspectionAlreadySigned": "Questo verbale è già firmato.",
     "inspectionNotSignable": "Questo verbale può essere firmato solo a ispezione conclusa.",
-    "documentNotFound": "Documento non trovato."
+    "documentNotFound": "Documento non trovato.",
+    "lateFee": {
+      "notApplicable": "Questa prenotazione non ha costi per ritardo da modificare.",
+      "aboveCap": "Questo importo supera il tetto dei costi per ritardo comunicato al cliente.",
+      "belowPaid": "Il cliente ha già pagato più di così in costi per ritardo. Rimborsa prima il pagamento.",
+      "exceedsDue": "Questo importo supera i costi per ritardo ancora dovuti.",
+      "exceedsDeposit": "Questo importo supera ciò che resta del deposito che hai.",
+      "depositKeepsFee": "Da questo deposito sono stati trattenuti costi per ritardo. Elimina prima quel pagamento.",
+      "keptFromDeposit": "Questi costi per ritardo sono stati trattenuti dal deposito. Elimina il pagamento invece di rimborsarlo."
+    }
   },
   "welcome": {
     "hello": "Benvenuto su Louez, {name}",
@@ -12452,7 +12551,8 @@
           "undoReturnWithinRules": "Annullare la restituzione parziale?",
           "undoReturnPastBuffer": "Annullare la restituzione parziale nonostante il tuo margine tra due noleggi?",
           "undoReturnBeyondStock": "Annullare la restituzione parziale oltre la tua disponibilità?",
-          "undoReturnBeyondStockAndBuffer": "Annullare la restituzione parziale oltre la tua disponibilità e il tuo margine tra due noleggi?"
+          "undoReturnBeyondStockAndBuffer": "Annullare la restituzione parziale oltre la tua disponibilità e il tuo margine tra due noleggi?",
+          "keepLateFee": "Trattenere i costi per ritardo dal deposito?"
         },
         "facts": {
           "booking": "Prenotazione #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12595,8 @@
           "bookingLines": "{quantity} × <v>{product}</v> e {others, plural, one {# altra riga} other {altre # righe}}",
           "datesMoved": "Date: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Nuovo totale: <v>{total}</v> (differenza: <v>{difference}</v>). Nulla viene addebitato o rimborsato.",
-          "returnUndone": "Restituzione annullata: {quantity} × <v>{product}</v>, registrata il <v>{atDate}</v> alle <v>{atTime}</v>"
+          "returnUndone": "Restituzione annullata: {quantity} × <v>{product}</v>, registrata il <v>{atDate}</v> alle <v>{atTime}</v>",
+          "keptFromDeposit": "<v>{type}</v>: <v>{amount}</v> trattenuti dal deposito"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12606,8 @@
             "deposit_capture": "Deposito incassato",
             "deposit_return": "Restituzione del deposito",
             "damage": "Danni",
-            "adjustment": "Rettifica"
+            "adjustment": "Rettifica",
+            "late_fee": "Costi per ritardo"
           },
           "paymentMethod": {
             "stripe": "Stripe",

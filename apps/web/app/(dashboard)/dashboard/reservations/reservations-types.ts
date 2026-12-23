@@ -38,7 +38,8 @@ export interface Payment {
     | "damage"
     | "deposit_hold"
     | "deposit_capture"
-    | "adjustment";
+    | "adjustment"
+    | "late_fee";
   method: "cash" | "card" | "transfer" | "check" | "other" | "stripe";
   status: "pending" | "completed" | "failed" | "refunded" | "authorized" | "cancelled";
   refundOfPaymentId?: string | null;
@@ -71,6 +72,8 @@ export interface Reservation {
   payments: Payment[];
   /** What settles the rental, read by the server in the reservation's currency (`getRentalPaid`). */
   rentalPaid: string;
+  /** Still owed for late returns, apart from the rental; null without the payments, absent on demo rows. */
+  lateFeeDue?: string | null;
   /** The reservation's currency, its amounts'. */
   currency: string;
   signedAt?: Date | string | null;

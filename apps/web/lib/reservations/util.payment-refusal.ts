@@ -1,7 +1,7 @@
 /**
  * The refusals the dashboard's payment actions answer with (`recordPayment`,
  * `returnDeposit`, `recordDamage`, `refundManualPayment`), each a key of the
- * root `errors` messages, in every locale.
+ * `errors` messages, in every locale.
  */
 export const PAYMENT_REFUSAL_KEYS: ReadonlySet<string> = new Set([
   "errors.amountExceedsDeposit",
@@ -9,6 +9,8 @@ export const PAYMENT_REFUSAL_KEYS: ReadonlySet<string> = new Set([
   "errors.amountTooPrecise",
   "errors.currencyNotSupportedForPayments",
   "errors.invalidAmount",
+  "errors.lateFee.exceedsDeposit",
+  "errors.lateFee.exceedsDue",
   "errors.negativeAmountOnlyForAdjustment",
   "errors.paymentNotFound",
   "errors.reservationArchived",

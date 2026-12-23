@@ -189,6 +189,19 @@
       "page": "{current} / {total}ページ",
       "previous": "前のページ",
       "next": "次のページ"
+    },
+    "lateFee": {
+      "title": "延滞料金",
+      "helpLabel": "延滞料金の計算方法",
+      "lateReturn": "返却の遅れ",
+      "perDay": "1日あたり {amount}",
+      "atRentalRate": "レンタル料金と同額",
+      "terms": {
+        "rentalRate": "返却が遅れると、レンタル料金とは別に料金がかかります。遅れた品目ごとに、返却時まで延長した場合の料金がかかります。",
+        "dailyAmount": "返却が遅れると、レンタル料金とは別に料金がかかります。開始した1日ごとに {amount} です。",
+        "grace": "猶予時間（請求されません）：{duration}。",
+        "cap": "合計で {amount} を超えることはありません。"
+      }
     }
   },
   "auth": {
@@ -3738,7 +3751,10 @@
             "email_not_configured": "メール送信が設定されていません"
           }
         },
-        "signedPdfNotKept": "V{version} 署名済み · PDF未保存"
+        "signedPdfNotKept": "V{version} 署名済み · PDF未保存",
+        "late_fee_applied": "延滞料金を追加",
+        "late_fee_adjusted": "延滞料金を変更",
+        "late_fee_waived": "延滞料金を取り消し"
       },
       "archive": {
         "open": "アーカイブ済みの予約",
@@ -3919,7 +3935,8 @@
           "damage": "損害賠償",
           "depositHold": "仮押さえ",
           "depositCapture": "デポジットの請求",
-          "adjustment": "調整"
+          "adjustment": "調整",
+          "lateFee": "延滞料金"
         },
         "type": "支払いタイプ",
         "recordAdjustmentDescription": "価格調整を記録します（プラスまたはマイナス）",
@@ -4077,6 +4094,10 @@
           "custom": {
             "name": "カスタム金額",
             "description": "レンタル料金の一部など、別の金額（前払い金など）"
+          },
+          "late_fee": {
+            "name": "延滞料金",
+            "description": "未払いの延滞料金を請求する"
           }
         },
         "customAmount": "金額",
@@ -4119,7 +4140,8 @@
         "depositReturned": "保証金返金済み",
         "depositToCollectAmount": "残り {formattedAmount} を回収します",
         "depositFullyReturned": "デポジットは全額返還されました",
-        "toRefund": "返金待ち"
+        "toRefund": "返金待ち",
+        "lateFeeToCollect": "延滞料金未受領"
       },
       "quoteCard": {
         "confirm": "直接確認する"
@@ -4271,7 +4293,51 @@
         "cancelConfirm": "返却を取り消す",
         "keepReturn": "そのままにする",
         "cancelSuccess": "返却を取り消しました",
-        "maintenanceConflicts": "予約済み：{numbers} に別のユニットを割り当ててください。返却されたユニットはメンテナンス中です。"
+        "maintenanceConflicts": "予約済み：{numbers} に別のユニットを割り当ててください。返却されたユニットはメンテナンス中です。",
+        "cancelLateFee": "この返却の延滞料金も取り消されます。"
+      },
+      "lateFee": {
+        "suggestedHelp": "返却予定日から7日以上経っているため、金額は提案のみです。請求する場合は追加してください。",
+        "ruleHelp": "予約の作成時に適用されていたルールです。お店の操作なしに請求されることはありません。",
+        "estimateLabel": "現時点の延滞料金：{amount}、詳細を見る",
+        "estimateHelp": "今返却した場合の料金です。遅れるほど増え、返却を記録するときに変更や取り消しができます。",
+        "estimateSuggestedHelp": "今返却した場合の料金です。返却予定日から7日以上経っているため、追加しない限り請求されません。",
+        "waive": "料金を取り消す",
+        "waived": "取り消し済み",
+        "waivedFor": "取り消し済み：{reason}",
+        "waiveReasons": {
+          "goodwill": "サービス",
+          "agreed_return": "返却時刻を合意済み",
+          "schedule_error": "時刻の誤り",
+          "other": "その他…"
+        },
+        "reason": "理由",
+        "reasonPlaceholder": "料金を取り消す理由",
+        "restore": "元に戻す",
+        "add": "{amount} を追加",
+        "aboveCap": "上限は {amount} です。お客様にお伝えした上限額です。",
+        "belowPaid": "お客様はすでに {amount} を支払っています。先にその支払いを返金してください。",
+        "suggested": "返却予定日から7日以上経過：追加しない限り請求されません。",
+        "suggestedShort": "提案のみ、未追加",
+        "actions": "延滞料金の操作",
+        "edit": "金額を変更",
+        "collect": "延滞料金を受け取る",
+        "capture": "カードの仮押さえから請求",
+        "keep": "保証金から差し引く",
+        "keepDescription": "すでに預かっている保証金から差し引きます。お客様の追加の支払いはありません。",
+        "sendLink": "リンクを送る",
+        "recordDescription": "延滞料金として受け取った支払いを記録します",
+        "remaining": "未払いの延滞料金：{amount}",
+        "toPay": "未払いの延滞料金",
+        "keptFromDeposit": "保証金から",
+        "captureOther": "損害またはその他の金額",
+        "waiveTitle": "延滞料金を取り消しますか？",
+        "waiveDescription": "お客様に延滞分の支払いは発生しません。お客様には通知されません。",
+        "editTitle": "延滞料金を変更",
+        "editDescription": "レンタル料金とは別にお客様が支払う金額です。請求は行われず、お客様には通知されません。",
+        "amount": "金額",
+        "waivedToast": "延滞料金を取り消しました",
+        "updatedToast": "延滞料金を更新しました"
       }
     },
     "customers": {
@@ -8363,6 +8429,26 @@
         "daysLabel": "デポジットを返却するまでの日数",
         "daysHelp": "レンタルが返却済みになってからの暦日数（1〜{max}日）。請求されなかったカードの仮押さえは含まれません。返却ではなく解除されます。",
         "offHelp": "初期設定はオフです。オフにすると追跡とその通知が非表示になりますが、支払いや履歴は削除されません。"
+      },
+      "lateFees": {
+        "description": "返却が遅れたときに、レンタル料金とは別にかかる料金です。返却のたびに判断できます。",
+        "helpRentalRate": "レンタル料金と同額の場合、遅れた品目ごとに、返却時まで延長した場合の料金がかかります。",
+        "helpDailyAmount": "1日あたりの金額の場合、予約全体で、開始した1日ごとにその金額がかかります。",
+        "helpDecide": "返却を記録する前に金額を確認し、変更や取り消しができます。自動で請求されることはありません。",
+        "exampleRentalRate": "例：1日 {price} の自転車を1日遅れで返却すると、{price} 増えます。",
+        "exampleDaily": "例：月曜 18:00 が返却予定で、火曜 21:00 に返却、1日 {price} の場合：{days, plural, other {#日分}}、{amount} です。",
+        "helpExisting": "新しい予約に適用されます。作成済みの予約は当時のルールのままで、マーケットプレイスの予約に延滞料金はかかりません。",
+        "noGrace": "なし",
+        "methods": {
+          "off": "オフ",
+          "rental_rate": "レンタル料金",
+          "daily_amount": "1日あたりの金額"
+        },
+        "amount": "1日あたりの金額",
+        "amountRequired": "1日あたりの金額を入力してください。",
+        "grace": "猶予時間",
+        "cap": "上限額",
+        "noCap": "なし"
       }
     },
     "commandPalette": {
@@ -10309,7 +10395,8 @@
       "amountDue": "未払い額",
       "requestKind": {
         "rental": "レンタル",
-        "custom": "お支払い"
+        "custom": "お支払い",
+        "late_fee": "延滞料金"
       },
       "greeting": "こんにちは、{name}。{store} が支払いを要求しています。",
       "payButton": "{amount}を支払う",
@@ -10608,7 +10695,8 @@
         "inspection_return_completed": "返却時の状態報告が完了しました",
         "inspection_damage_detected": "コンディションレポートに記載されたダメージ",
         "inspection_signed": "状態報告書に署名",
-        "stripe_refund_count": "この支払いについてStripeが計上した返金：{amount}"
+        "stripe_refund_count": "この支払いについてStripeが計上した返金：{amount}",
+        "payment_added_late_fee": "延滞料金の支払いを記録 ({amount})"
       },
       "inspections": {
         "title": "状態レポート",
@@ -10641,7 +10729,8 @@
           "damage": "損害賠償",
           "adjustment": "調整",
           "deposit_hold": "与信枠の確保",
-          "deposit_capture": "保証金を決済済み"
+          "deposit_capture": "保証金を決済済み",
+          "late_fee": "延滞料金"
         },
         "methods": {
           "stripe": "オンラインカード",
@@ -11496,7 +11585,8 @@
       "damage": "損害賠償",
       "deposit_hold": "与信枠の確保",
       "deposit_capture": "保証金を決済済み",
-      "adjustment": "調整"
+      "adjustment": "調整",
+      "late_fee": "延滞料金"
     },
     "paymentMethods": {
       "stripe": "オンラインカード",
@@ -11654,7 +11744,7 @@
     "customerNotFound": "顧客が見つかりません",
     "reservationNotFound": "予約が見つかりませんでした",
     "reservationArchiveOpenStatus": "アーカイブできるのは、完了・キャンセル・却下・辞退された予約のみです。",
-    "reservationArchiveBalanceDue": "未払いの金額があります。レンタル料金が全額支払われていないか、支払いリクエストがまだ未完了です。",
+    "reservationArchiveBalanceDue": "未払いの金額があります。レンタル料金が全額支払われていないか、延滞料金が未払いか、支払いリクエストがまだ未完了です。",
     "reservationArchiveDepositHeld": "保証金がまだ保持されているか、カードの仮売上がまだ確定していません。",
     "reservationArchiveRefundPending": "返金がまだ処理中です。",
     "reservationArchived": "この予約はアーカイブされています。先に復元してから、もう一度お試しください。",
@@ -11910,7 +12000,16 @@
     "contractAlreadySigned": "この契約書はすでに署名されています。",
     "inspectionAlreadySigned": "この報告書はすでに署名されています。",
     "inspectionNotSignable": "この報告書は点検の完了後に署名できます。",
-    "documentNotFound": "書類が見つかりません。"
+    "documentNotFound": "書類が見つかりません。",
+    "lateFee": {
+      "notApplicable": "この予約には変更できる延滞料金がありません。",
+      "aboveCap": "この金額は、お客様にお伝えした延滞料金の上限を超えています。",
+      "belowPaid": "お客様はすでにこれより多い延滞料金を支払っています。先にその支払いを返金してください。",
+      "exceedsDue": "この金額は、未払いの延滞料金を超えています。",
+      "exceedsDeposit": "この金額は、預かっている保証金の残りを超えています。",
+      "depositKeepsFee": "この保証金から延滞料金を差し引いています。先にその支払いを削除してください。",
+      "keptFromDeposit": "この延滞料金は保証金から差し引いたものです。返金ではなく、支払いを削除してください。"
+    }
   },
   "welcome": {
     "hello": "Louez へようこそ、{name}さん",
@@ -12452,7 +12551,8 @@
           "undoReturnWithinRules": "一部返却を取り消しますか？",
           "undoReturnPastBuffer": "レンタル間の間隔を守らずに一部返却を取り消しますか？",
           "undoReturnBeyondStock": "在庫を超えて一部返却を取り消しますか？",
-          "undoReturnBeyondStockAndBuffer": "在庫とレンタル間の間隔を超えて一部返却を取り消しますか？"
+          "undoReturnBeyondStockAndBuffer": "在庫とレンタル間の間隔を超えて一部返却を取り消しますか？",
+          "keepLateFee": "保証金から延滞料金を差し引きますか？"
         },
         "facts": {
           "booking": "予約 #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12595,8 @@
           "bookingLines": "<v>{product}</v> × {quantity} ほか {others, plural, other {# 件の明細}}",
           "datesMoved": "日程: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "新しい合計: <v>{total}</v>（差額: <v>{difference}</v>）。請求も返金も行いません。",
-          "returnUndone": "取り消された返却：<v>{product}</v> × {quantity}、<v>{atDate}</v> <v>{atTime}</v> に記録"
+          "returnUndone": "取り消された返却：<v>{product}</v> × {quantity}、<v>{atDate}</v> <v>{atTime}</v> に記録",
+          "keptFromDeposit": "<v>{type}</v>：預かっている保証金から <v>{amount}</v> を差し引き"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12606,8 @@
             "deposit_capture": "保証金の徴収",
             "deposit_return": "保証金の返却",
             "damage": "損害",
-            "adjustment": "調整"
+            "adjustment": "調整",
+            "late_fee": "延滞料金"
           },
           "paymentMethod": {
             "stripe": "Stripe",

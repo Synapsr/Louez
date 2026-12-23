@@ -189,6 +189,19 @@
       "page": "Page {current} of {total}",
       "previous": "Previous page",
       "next": "Next page"
+    },
+    "lateFee": {
+      "title": "Late fees",
+      "helpLabel": "How late fees work",
+      "lateReturn": "Late return",
+      "perDay": "{amount} per day",
+      "atRentalRate": "at the rental rate",
+      "terms": {
+        "rentalRate": "A late return is charged on top of the rental: each late item costs what extending it until it is back would have cost.",
+        "dailyAmount": "A late return is charged on top of the rental: {amount} per day started.",
+        "grace": "Grace period, never charged: {duration}.",
+        "cap": "Never more than {amount} in total."
+      }
     }
   },
   "auth": {
@@ -3745,7 +3758,10 @@
             "email_not_configured": "Email sending is not configured"
           }
         },
-        "signedPdfNotKept": "V{version} signed · PDF not kept"
+        "signedPdfNotKept": "V{version} signed · PDF not kept",
+        "late_fee_applied": "Late fees added",
+        "late_fee_adjusted": "Late fees changed",
+        "late_fee_waived": "Late fees cancelled"
       },
       "archive": {
         "open": "Archived reservations",
@@ -3926,7 +3942,8 @@
           "damage": "Damages",
           "depositHold": "Authorization hold",
           "depositCapture": "Deposit captured",
-          "adjustment": "Adjustment"
+          "adjustment": "Adjustment",
+          "lateFee": "Late fees"
         },
         "type": "Payment type",
         "recordAdjustmentDescription": "Record a price adjustment (positive or negative)",
@@ -4084,6 +4101,10 @@
           "custom": {
             "name": "Custom amount",
             "description": "Another amount toward the rental, such as an advance"
+          },
+          "late_fee": {
+            "name": "Late fees",
+            "description": "Ask for the late fees still owed"
           }
         },
         "customAmount": "Amount",
@@ -4126,7 +4147,8 @@
         "depositReturned": "Deposit returned",
         "depositToCollectAmount": "{formattedAmount} remaining to collect",
         "depositFullyReturned": "The deposit has been fully returned",
-        "toRefund": "To refund"
+        "toRefund": "To refund",
+        "lateFeeToCollect": "Late fees due"
       },
       "quoteCard": {
         "confirm": "Confirm directly"
@@ -4271,7 +4293,51 @@
         "cancelConfirm": "Cancel the return",
         "keepReturn": "Keep it",
         "cancelSuccess": "Return cancelled",
-        "maintenanceConflicts": "Booked again: give {numbers} another unit, the one that came back is now in maintenance."
+        "maintenanceConflicts": "Booked again: give {numbers} another unit, the one that came back is now in maintenance.",
+        "cancelLateFee": "Its late fees are cancelled with it."
+      },
+      "lateFee": {
+        "suggestedHelp": "It was due back seven days ago or more: the amount is only proposed. Add it if you want to charge it.",
+        "ruleHelp": "This is the rule the reservation was created with. Nothing is collected without you.",
+        "estimateLabel": "Late fees right now: {amount}, see the details",
+        "estimateHelp": "What the return would cost now. It grows with the delay, and you can change or cancel it when you record the return.",
+        "estimateSuggestedHelp": "What the return would cost now. It was due back seven days ago or more: nothing is charged unless you add it.",
+        "waive": "Cancel the fees",
+        "waived": "Cancelled",
+        "waivedFor": "Cancelled: {reason}",
+        "waiveReasons": {
+          "goodwill": "Goodwill gesture",
+          "agreed_return": "Agreed return",
+          "schedule_error": "Wrong time",
+          "other": "Other…"
+        },
+        "reason": "Reason",
+        "reasonPlaceholder": "Why you cancel the fees",
+        "restore": "Restore",
+        "add": "Add {amount}",
+        "aboveCap": "{amount} at most: the cap your customer was told.",
+        "belowPaid": "The customer already paid {amount}. Refund that payment first.",
+        "suggested": "Due back seven days ago or more: not charged unless you add it.",
+        "suggestedShort": "Proposed, not added",
+        "actions": "Late fee actions",
+        "edit": "Change the amount",
+        "collect": "Collect the late fees",
+        "capture": "Charge the card hold",
+        "keep": "Keep from the deposit",
+        "keepDescription": "Kept from the deposit you already hold: the customer pays nothing more.",
+        "sendLink": "Send a link",
+        "recordDescription": "Record a payment received for the late fees",
+        "remaining": "Late fees left to pay: {amount}",
+        "toPay": "Late fees to pay",
+        "keptFromDeposit": "From the deposit",
+        "captureOther": "Damages or other amount",
+        "waiveTitle": "Cancel the late fees?",
+        "waiveDescription": "The customer owes nothing for the late return. They are not notified.",
+        "editTitle": "Change the late fees",
+        "editDescription": "What the customer owes on top of the rental. Nothing is collected, and they are not notified.",
+        "amount": "Amount",
+        "waivedToast": "Late fees cancelled",
+        "updatedToast": "Late fees updated"
       }
     },
     "customers": {
@@ -8363,6 +8429,26 @@
         "daysLabel": "Days to give a deposit back",
         "daysHelp": "Calendar days after the rental is marked returned, from 1 to {max}. A card hold that was never captured isn't counted: it's released, not returned.",
         "offHelp": "Off by default. Turning it off hides the follow-up and its alerts; no payment or history is deleted."
+      },
+      "lateFees": {
+        "description": "What a late return costs, on top of the rental. You decide on each return.",
+        "helpRentalRate": "At the rental rate, each late item costs what extending it until it is back would have cost.",
+        "helpDailyAmount": "With an amount per day, the whole reservation costs that amount per day started.",
+        "helpDecide": "You see the amount before you record the return, and can change or cancel it. Nothing is collected on its own.",
+        "exampleRentalRate": "Example: a bike at {price} a day, back one day late, costs {price} more.",
+        "exampleDaily": "Example: due back Monday at 18:00 and returned Tuesday at 21:00, at {price} a day: {days, plural, one {# day started} other {# days started}}, so {amount}.",
+        "helpExisting": "It applies to new reservations. Those already created keep the rule they were booked with, and marketplace reservations never have late fees.",
+        "noGrace": "None",
+        "methods": {
+          "off": "Off",
+          "rental_rate": "Rental rate",
+          "daily_amount": "Amount per day"
+        },
+        "amount": "Amount per day",
+        "amountRequired": "Enter an amount per day.",
+        "grace": "Grace period",
+        "cap": "Cap",
+        "noCap": "None"
       }
     },
     "commandPalette": {
@@ -10309,7 +10395,8 @@
       "amountDue": "Amount due",
       "requestKind": {
         "rental": "Rental",
-        "custom": "Payment"
+        "custom": "Payment",
+        "late_fee": "Late fees"
       },
       "greeting": "Hi {name}, {store} is requesting a payment.",
       "payButton": "Pay {amount}",
@@ -10608,7 +10695,8 @@
         "inspection_return_completed": "Return condition report completed",
         "inspection_damage_detected": "Damage noted in the condition report",
         "inspection_signed": "Condition report signed",
-        "stripe_refund_count": "{amount} in refunds counted by Stripe on this payment"
+        "stripe_refund_count": "{amount} in refunds counted by Stripe on this payment",
+        "payment_added_late_fee": "Late fee payment recorded ({amount})"
       },
       "inspections": {
         "title": "Condition reports",
@@ -10641,7 +10729,8 @@
           "damage": "Damages",
           "adjustment": "Adjustment",
           "deposit_hold": "Authorization hold",
-          "deposit_capture": "Deposit captured"
+          "deposit_capture": "Deposit captured",
+          "late_fee": "Late fees"
         },
         "methods": {
           "stripe": "Online card",
@@ -11496,7 +11585,8 @@
       "damage": "Damages",
       "deposit_hold": "Authorization hold",
       "deposit_capture": "Deposit captured",
-      "adjustment": "Adjustment"
+      "adjustment": "Adjustment",
+      "late_fee": "Late fees"
     },
     "paymentMethods": {
       "stripe": "Online card",
@@ -11654,7 +11744,7 @@
     "customerNotFound": "Customer not found",
     "reservationNotFound": "Reservation not found",
     "reservationArchiveOpenStatus": "Only a completed, cancelled, rejected or declined reservation can be archived.",
-    "reservationArchiveBalanceDue": "Money is still owed: the rental isn't fully paid, or a payment request is still open.",
+    "reservationArchiveBalanceDue": "There is still money owed: the rental is not fully paid, late fees are left to pay, or a payment request is still open.",
     "reservationArchiveDepositHeld": "A deposit is still held, or its card authorization isn't settled yet.",
     "reservationArchiveRefundPending": "A refund is still in progress.",
     "reservationArchived": "This reservation is archived. Restore it first, then try again.",
@@ -11910,7 +12000,16 @@
     "contractAlreadySigned": "This contract is already signed.",
     "inspectionAlreadySigned": "This report is already signed.",
     "inspectionNotSignable": "This report can't be signed until the inspection is finished.",
-    "documentNotFound": "Document not found."
+    "documentNotFound": "Document not found.",
+    "lateFee": {
+      "notApplicable": "There are no late fees to change on this reservation.",
+      "aboveCap": "This amount is above the cap on late fees your customer was told.",
+      "belowPaid": "The customer already paid more than that in late fees. Refund the payment first.",
+      "exceedsDue": "This amount is more than the late fees still owed.",
+      "exceedsDeposit": "This amount is more than what is left of the deposit you hold.",
+      "depositKeepsFee": "Late fees were kept from this deposit. Delete that late fee payment first.",
+      "keptFromDeposit": "These late fees were kept from the deposit. Delete the payment instead of refunding it."
+    }
   },
   "welcome": {
     "hello": "Welcome to Louez, {name}",
@@ -12452,7 +12551,8 @@
           "undoReturnWithinRules": "Undo the partial return?",
           "undoReturnPastBuffer": "Undo the partial return despite your turnover buffer?",
           "undoReturnBeyondStock": "Undo the partial return beyond your stock?",
-          "undoReturnBeyondStockAndBuffer": "Undo the partial return beyond your stock and your turnover buffer?"
+          "undoReturnBeyondStockAndBuffer": "Undo the partial return beyond your stock and your turnover buffer?",
+          "keepLateFee": "Keep late fees from the deposit?"
         },
         "facts": {
           "booking": "Booking #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12595,8 @@
           "bookingLines": "{quantity} × <v>{product}</v> and {others, plural, one {# more line} other {# more lines}}",
           "datesMoved": "Dates: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "New total: <v>{total}</v> (difference: <v>{difference}</v>). Nothing is charged or refunded.",
-          "returnUndone": "Return undone: {quantity} × <v>{product}</v>, recorded on <v>{atDate}</v> at <v>{atTime}</v>"
+          "returnUndone": "Return undone: {quantity} × <v>{product}</v>, recorded on <v>{atDate}</v> at <v>{atTime}</v>",
+          "keptFromDeposit": "<v>{type}</v>: <v>{amount}</v> kept from the deposit held"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12606,8 @@
             "deposit_capture": "Deposit kept",
             "deposit_return": "Deposit return",
             "damage": "Damages",
-            "adjustment": "Adjustment"
+            "adjustment": "Adjustment",
+            "late_fee": "Late fees"
           },
           "paymentMethod": {
             "stripe": "Stripe",
