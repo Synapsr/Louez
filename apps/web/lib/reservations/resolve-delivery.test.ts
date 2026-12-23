@@ -87,6 +87,25 @@ test("any other store's delivery is routed", async () => {
   assert.equal(routed.length, 2);
 });
 
+test("an address on a coordinate of 0 is routed; one without its place is asked for", async () => {
+  const resolveDelivery = await loadResolveDelivery();
+  const resolve = (outbound: { latitude?: number; longitude?: number }) =>
+    resolveDelivery({
+      store: store(null),
+      settings,
+      delivery: { outbound: { ...leg, ...outbound }, return: pickupLeg },
+      products: [tent],
+      subtotal: 600,
+    });
+  for (const zero of [{ longitude: 0 }, { latitude: 0 }]) {
+    routed.length = 0;
+    assert.equal((await resolve(zero)).ok, true);
+    assert.equal(routed.length, 1);
+  }
+  const unplaced = await resolve({ longitude: undefined });
+  assert.equal(!unplaced.ok && unplaced.error, "errors.deliveryAddressRequired");
+});
+
 // Each product's delivery mode, as the server read it, decides the legs.
 
 const pickupLeg = { method: "store" as const };

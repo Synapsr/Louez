@@ -6,6 +6,7 @@ import { distanceInUnit, distanceToKm, getDistanceUnit, toMeasuredKm } from "@lo
 
 import {
   calculateDistanceFee,
+  calculateHaversineDistance,
   calculateLegFee,
   calculateTotalDeliveryFee,
   validateDelivery,
@@ -52,6 +53,13 @@ test("16,104 metres are past 10 miles, and priced as the 10.01 miles they are", 
     errorParams: { maxDistance: 10, unit: "mi" },
   });
   assert.equal(calculateLegFee(measuredKm, inMiles), 20.02);
+});
+
+test("a distance as the crow flies is measured to the metre", () => {
+  const north = (km: number) => 47.2125 + (km / 6371) * (180 / Math.PI);
+  assert.equal(calculateHaversineDistance(47.2125, -1.5592, north(16.1044), -1.5592), 16.104);
+  assert.equal(calculateHaversineDistance(47.2125, -1.5592, north(16.1036), -1.5592), 16.104);
+  assert.equal(calculateHaversineDistance(47.2125, 0, 47.2125, 0), 0);
 });
 
 test("a distance in the store's unit costs what the leg measured at that distance costs", () => {

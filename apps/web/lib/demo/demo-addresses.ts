@@ -1,5 +1,4 @@
 import type { AddressDetails } from "@louez/types";
-import { toMeasuredKm } from "@louez/utils";
 
 import type { AddressInputSource } from "@/components/ui/address-input";
 import { calculateHaversineDistance } from "@/lib/utils/geo";
@@ -44,11 +43,9 @@ export const straightLineDistanceKm = (params: {
   destinationLatitude: number;
   destinationLongitude: number;
 }): number =>
-  toMeasuredKm(
-    calculateHaversineDistance(
-      params.originLatitude,
-      params.originLongitude,
-      params.destinationLatitude,
-      params.destinationLongitude,
-    ),
+  calculateHaversineDistance(
+    params.originLatitude,
+    params.originLongitude,
+    params.destinationLatitude,
+    params.destinationLongitude,
   );

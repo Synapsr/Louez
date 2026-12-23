@@ -86,7 +86,7 @@ const getAddressLegCoordinates = (
   leg: CreateReservationDeliveryLegInput | undefined,
 ): AddressLegCoordinates | null => {
   if (leg?.method !== "address") return null;
-  if (!leg.latitude || !leg.longitude) return { ok: false, reason: "missing" };
+  if (leg.latitude == null || leg.longitude == null) return { ok: false, reason: "missing" };
   if (!isCoordinateInRange(leg.latitude, leg.longitude)) {
     return { ok: false, reason: "out_of_range" };
   }

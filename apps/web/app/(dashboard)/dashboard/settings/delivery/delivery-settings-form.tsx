@@ -324,7 +324,12 @@ export const DeliverySettingsForm = ({
     setTestLatitude(latitude);
     setTestLongitude(longitude);
 
-    if (latitude && longitude && storeLatitude && storeLongitude) {
+    if (
+      latitude !== null &&
+      longitude !== null &&
+      storeLatitude !== null &&
+      storeLongitude !== null
+    ) {
       const distance = calculateHaversineDistance(
         storeLatitude,
         storeLongitude,

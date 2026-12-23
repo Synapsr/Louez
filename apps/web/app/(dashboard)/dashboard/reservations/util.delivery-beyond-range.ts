@@ -18,30 +18,37 @@ export function acceptsDeliveryDistance(
   return beyondRangeFee !== undefined && validation.errorKey === "errors.deliveryTooFar";
 }
 
+/** An address leg to check: its distance is null when no route could be measured to it. */
+export interface MeasuredLeg {
+  distanceKm: number | null;
+}
+
 /**
- * Why the store's delivery, as its lock reads it, refuses the measured legs:
- * the first one past its maximum distance, or any when it delivers no more.
- * Null when they go through. A leg not to check is null.
+ * Why the store's delivery, as its lock reads it, refuses these legs: the
+ * first one past its maximum distance or not measured, or any when it delivers
+ * no more. Null when they go through. A leg not to check is null.
  */
 export function refuseDeliveryDistances({
-  outboundDistanceKm,
-  returnDistanceKm,
+  outboundLeg,
+  returnLeg,
   settings,
   beyondRangeFee,
 }: {
-  outboundDistanceKm: number | null;
-  returnDistanceKm: number | null;
+  outboundLeg: MeasuredLeg | null;
+  returnLeg: MeasuredLeg | null;
   settings: DeliverySettings | undefined;
   beyondRangeFee?: number;
 }): { error: string; errorParams?: { maxDistance: number; unit: DistanceUnit } } | null {
   const legs = [
-    { distanceKm: outboundDistanceKm, tooFar: "errors.deliveryTooFar" },
-    { distanceKm: returnDistanceKm, tooFar: "errors.returnAddressTooFar" },
+    { leg: outboundLeg, tooFar: "errors.deliveryTooFar" },
+    { leg: returnLeg, tooFar: "errors.returnAddressTooFar" },
   ];
-  for (const { distanceKm, tooFar } of legs) {
-    if (distanceKm === null) continue;
+  for (const { leg, tooFar } of legs) {
+    if (!leg) continue;
     if (!settings?.enabled) return { error: "errors.deliveryNotEnabled" };
-    const validation = validateDelivery(distanceKm, settings);
+    // The leg has its place, checked before: the store has none to measure from.
+    if (leg.distanceKm === null) return { error: "errors.storeCoordinatesNotConfigured" };
+    const validation = validateDelivery(leg.distanceKm, settings);
     if (!acceptsDeliveryDistance(validation, beyondRangeFee)) {
       return { error: tooFar, errorParams: validation.errorParams };
     }

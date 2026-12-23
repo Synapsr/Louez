@@ -96,17 +96,18 @@ const deliveredTo = (outbound: {
 });
 
 /** The address and distance calls, at the network, answered by the test; a distance answers 12 km at once. */
-const controlledNetwork = () => ({
-  queryClient: new QueryClient(),
-  requests: controlledRpc({ distance: { distanceKm: 12 } }),
+const controlledNetwork = (answers: Record<string, unknown> = { distance: { distanceKm: 12 } }) => ({
+  queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  requests: controlledRpc(answers),
 });
 
 const renderSection = (
   initialDelivery: ReservationDelivery,
   storeDelivery: StoreDeliveryInfo | null = STORE_DELIVERY,
   deliveryPolicyError: string | null = null,
+  answers?: Record<string, unknown>,
 ) => {
-  const { queryClient, requests } = controlledNetwork();
+  const { queryClient, requests } = controlledNetwork(answers);
   const delivery = { current: null as ReturnType<typeof useEditReservationDelivery> | null };
 
   const Section = () => {
@@ -276,6 +277,56 @@ test("a leg the products refuse is said, even on legs folded at the store", asyn
   await settle();
 
   assert.equal(section.container.querySelector('[role="alert"]')?.textContent, refusal);
+});
+
+const AT_STORE: ReservationDelivery = {
+  ...deliveredTo({ address: "", latitude: null, longitude: null }),
+  outboundMethod: "store",
+};
+const placeAt = (latitude: number, longitude: number) => ({
+  address: "Chosen on the map",
+  city: "",
+  postalCode: "",
+  country: "FR",
+  latitude,
+  longitude,
+});
+
+test("an address or a store on a coordinate of 0 is measured, on either leg", async () => {
+  for (const [store, place] of [
+    [STORE_DELIVERY, placeAt(47.2, 0)],
+    [STORE_DELIVERY, placeAt(0, -1.5)],
+    [{ ...STORE_DELIVERY, longitude: 0 }, placeAt(47.2, 0.1)],
+    [{ ...STORE_DELIVERY, latitude: 0 }, placeAt(0.1, -1.5)],
+  ] as const) {
+    const section = renderSection(AT_STORE, store);
+    unmount = section.unmount;
+    act(() => {
+      section.delivery.current?.setOutboundAddress(place);
+      section.delivery.current?.setInboundAddress(place);
+    });
+    await settle();
+    assert.equal(section.delivery.current?.outbound.distance, 12);
+    assert.equal(section.delivery.current?.inbound.distance, 12);
+    section.unmount();
+    unmount = null;
+  }
+});
+
+test("when no route answers, the leg is measured to the metre, as the server measures it", async () => {
+  const section = renderSection(AT_STORE, STORE_DELIVERY, null, {});
+  unmount = section.unmount;
+  act(() =>
+    section.delivery.current?.setOutboundAddress(placeAt(carquefou.latitude, carquefou.longitude)),
+  );
+  await settle();
+  section.requests
+    .findLast((request) => request.endpoint === "distance")
+    ?.answer.reject(new TypeError("offline"));
+  await settle();
+  const distance = section.delivery.current?.outbound.distance;
+  assert.ok(distance);
+  assert.equal(distance, Number(distance.toFixed(3)));
 });
 
 test("a store in miles reads the leg and its maximum in miles", async () => {

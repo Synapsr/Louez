@@ -60,6 +60,16 @@ const RENNES: Place = {
   longitude: -1.6778,
 };
 
+/** 16,104 metres north of the store: 10.01 miles, 16.10 km once rounded to the hundredth. */
+const JUST_PAST_TEN_MILES: Place = {
+  address: "La Lande, 44390 Nort-sur-Erdre",
+  latitude: STORE_POSITION.latitude + (16.104 / 6371) * (180 / Math.PI),
+  longitude: STORE_POSITION.longitude,
+};
+/** On the Greenwich meridian or the equator: one coordinate is 0, far past any maximum here. */
+const ON_THE_MERIDIAN: Place = { address: "Villers-sur-Mer", latitude: 47.2125, longitude: 0 };
+const ON_THE_EQUATOR: Place = { address: "Null Island", latitude: 0, longitude: -1.5592 };
+
 /** A leg as a reservation stores it: at the store, or at an address with or without its place. */
 type StoredLeg =
   | { method: "store" }
@@ -121,7 +131,7 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
       price: "10.00",
       pricingMode: "day",
       // Enough for every rental of the suite at once: only the delivery is under test.
-      quantity: 100,
+      quantity: 1000,
     });
   });
 
@@ -240,6 +250,7 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
         returnAddress: r.returnAddress,
         returnLatitude: r.returnLatitude,
         returnLongitude: r.returnLongitude,
+        returnDistanceKm: r.returnDistanceKm,
         updatedAt: r.updatedAt,
       })
       .from(r)
@@ -501,6 +512,136 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
       const late = await whileRowHolds(shortened, () => edit(at(REZE), atStore));
       assert.equal(late.error, "errors.deliveryTooFar");
       assert.deepEqual(await rowOf(booking.id), before);
+    });
+
+    test("16,104 metres booked by hand read back and edit at the price they were created at", async () => {
+      await save({ ...saved, delivery: { ...IN_MILES, pricePerMile: 2, maximumDistance: 15 } });
+      try {
+        const legs = [at(JUST_PAST_TEN_MILES), at(JUST_PAST_TEN_MILES)] as const;
+        const created = await create(...legs);
+        assert.equal(created.error, undefined);
+        assert.ok(created.reservationId);
+        const { row } = await rowOf(created.reservationId);
+        assert.equal(row?.deliveryFee, "40.04", "10.01 miles at 2.00, twice");
+        assert.equal(row?.deliveryDistanceKm, "16.104");
+        assert.equal(row?.returnDistanceKm, "16.104");
+
+        // What the edit form reads, and the fee it shows from it.
+        const { reservation: read } = await services.getDashboardReservationEditContext({
+          storeId: STORE,
+          reservationId: created.reservationId,
+        });
+        assert.ok(read);
+        const shown = calculateTotalDeliveryFee(
+          Number(read.delivery.deliveryDistanceKm),
+          Number(read.delivery.returnDistanceKm),
+          { ...IN_MILES, pricePerMile: 2 },
+          30,
+        ).totalFee;
+        assert.equal(shown, 40.04);
+
+        // One day more: a bike at 10.00 a day, and the delivery the form showed.
+        const edited = await actions.updateReservation(created.reservationId, {
+          startDate: START,
+          endDate: THREE_DAYS,
+          delivery: { outbound: sent(legs[0]), return: sent(legs[1]) },
+          expectedTotal: 30 + shown,
+          loadedEditToken: read.editToken,
+        });
+        assert.equal(edited.error, undefined);
+        const after = await rowOf(created.reservationId);
+        assert.equal(after.row?.deliveryFee, "40.04");
+        assert.equal(after.row?.totalAmount, "70.04");
+      } finally {
+        await save({ ...saved, delivery: IN_MILES });
+      }
+    });
+
+    for (const zero of [ON_THE_MERIDIAN, ON_THE_EQUATOR]) {
+      test(`a coordinate of 0 is measured, on either leg: ${zero.address} is past the maximum`, async () => {
+        const booking = await reservation({ outbound: at(CARQUEFOU), deliveryFee: 16 });
+        const before = await rowOf(booking.id);
+        const total = await bookings();
+        for (const [outbound, back, error] of [
+          [at(zero), atStore, "errors.deliveryTooFar"],
+          [at(CARQUEFOU), at(zero), "errors.returnAddressTooFar"],
+        ] as const) {
+          const edited = await actions.updateReservation(booking.id, {
+            delivery: { outbound: sent(outbound), return: sent(back) },
+          });
+          assert.equal(edited.error, error);
+          assert.equal((await create(outbound, back)).error, error);
+        }
+        assert.deepEqual(await rowOf(booking.id), before);
+        assert.equal(await bookings(), total, "nothing is written");
+
+        const accepted = await create(at(zero), at(zero), 45);
+        assert.equal(accepted.error, undefined);
+        assert.ok(accepted.reservationId);
+        const { row } = await rowOf(accepted.reservationId);
+        assert.equal(Number(row?.deliveryLatitude), zero.latitude);
+        assert.equal(row?.deliveryLongitude, zero.longitude.toFixed(7));
+        assert.equal(row?.returnLatitude, zero.latitude.toFixed(7));
+        assert.equal(row?.returnLongitude, zero.longitude.toFixed(7));
+        assert.ok(Number(row?.deliveryDistanceKm) > 100);
+        assert.ok(Number(row?.returnDistanceKm) > 100);
+      });
+    }
+
+    describe("whose own position", () => {
+      type Position = { latitude: string | null; longitude: string | null };
+      /** The store's position while `action` runs, on its row and in the session. */
+      const withStoreAt = async (position: Position, action: () => Promise<void>) => {
+        const session = Reflect.get(globalThis, STORE_KEY) as Position;
+        const home = { latitude: session.latitude, longitude: session.longitude };
+        const move = async (to: Position) => {
+          Object.assign(session, to);
+          await louezDb.db.update(louezDb.stores).set(to).where(eq(louezDb.stores.id, STORE));
+        };
+        await move(position);
+        try {
+          await action();
+        } finally {
+          await move(home);
+        }
+      };
+
+      test("holds a coordinate of 0 measures its legs, and holds them to its maximum", () =>
+        withStoreAt({ latitude: "47.2125000", longitude: "0.0000000" }, async () => {
+          const near = at({ address: "Near", latitude: 47.2125, longitude: 0.05 });
+          const created = await create(near);
+          assert.equal(created.error, undefined);
+          assert.ok(created.reservationId);
+          await assertPricedInMiles(created.reservationId);
+
+          const booking = await reservation({ outbound: atStore, deliveryFee: 0 });
+          const edit = (outbound: StoredLeg, back: StoredLeg) =>
+            actions.updateReservation(booking.id, {
+              startDate: START,
+              endDate: TWO_DAYS,
+              delivery: { outbound: sent(outbound), return: sent(back) },
+            });
+          assert.equal((await edit(at(CARQUEFOU), atStore)).error, "errors.deliveryTooFar");
+          assert.equal((await edit(atStore, at(CARQUEFOU))).error, "errors.returnAddressTooFar");
+          assert.equal((await edit(near, atStore)).error, undefined);
+          await assertPricedInMiles(booking.id);
+        }));
+
+      test("is not set refuses a leg sent to another address, never delivered for free", () =>
+        withStoreAt({ latitude: null, longitude: null }, async () => {
+          const booking = await reservation({ outbound: at(CARQUEFOU), deliveryFee: 16 });
+          const before = await rowOf(booking.id);
+          for (const [outbound, back] of [
+            [at(REZE), atStore],
+            [at(CARQUEFOU), at(REZE)],
+          ] as const) {
+            const moved = await actions.updateReservation(booking.id, {
+              delivery: { outbound: sent(outbound), return: sent(back) },
+            });
+            assert.equal(moved.error, "errors.storeCoordinatesNotConfigured");
+          }
+          assert.deepEqual(await rowOf(booking.id), before);
+        }));
     });
 
     test("a delivery accepted past the maximum keeps its place through an edit of the dates", async () => {

@@ -3,6 +3,7 @@ import {
   distanceInUnit,
   getDistanceUnit,
   getPricePerDistanceUnit,
+  toMeasuredKm,
   type CartDeliveryPolicyKind,
 } from '@louez/utils'
 
@@ -14,7 +15,8 @@ function toRadians(degrees: number): number {
 }
 
 /**
- * Calculate distance between two points using Haversine formula
+ * Calculate distance between two points using Haversine formula, to the metre
+ * as the server measures a route: both price an address alike.
  * @param lat1 - Latitude of point 1
  * @param lon1 - Longitude of point 1
  * @param lat2 - Latitude of point 2
@@ -41,7 +43,7 @@ export function calculateHaversineDistance(
 
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 
-  return R * c
+  return toMeasuredKm(R * c)
 }
 
 // ---------------------------------------------------------------------------

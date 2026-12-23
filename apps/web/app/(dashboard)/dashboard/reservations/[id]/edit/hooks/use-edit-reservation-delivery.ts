@@ -10,7 +10,10 @@ import {
 } from '@/lib/utils/geo'
 import { fetchDeliveryDistanceKm } from '@/lib/utils/delivery-distance'
 
-import { lacksChosenPlace } from '@/app/(dashboard)/dashboard/reservations/util.delivery-leg-choice'
+import {
+  chosenPlaceOf,
+  lacksChosenPlace,
+} from '@/app/(dashboard)/dashboard/reservations/util.delivery-leg-choice'
 import type { ReservationDelivery, StoreDeliveryInfo } from '../types'
 
 /**
@@ -163,28 +166,23 @@ export function useEditReservationDelivery({
       _leg: 'outbound' | 'inbound',
       address: DeliveryLegAddress,
     ): Promise<{ distance: number | null; error: string | null }> => {
-      if (!storeDelivery?.latitude || !storeDelivery?.longitude) {
+      const origin = storeDelivery && chosenPlaceOf(storeDelivery)
+      const destination = chosenPlaceOf(address)
+      if (!origin || !destination) {
         return Promise.resolve({ distance: null, error: null })
       }
-
-      if (!address.latitude || !address.longitude) {
-        return Promise.resolve({ distance: null, error: null })
-      }
-
-      const storeLatitude = storeDelivery.latitude
-      const storeLongitude = storeDelivery.longitude
 
       const distancePromise = fetchDeliveryDistanceKm(queryClient, {
-        originLatitude: storeLatitude,
-        originLongitude: storeLongitude,
-        destinationLatitude: address.latitude,
-        destinationLongitude: address.longitude,
+        originLatitude: origin.latitude,
+        originLongitude: origin.longitude,
+        destinationLatitude: destination.latitude,
+        destinationLongitude: destination.longitude,
       }).catch(() =>
         calculateHaversineDistance(
-          storeLatitude,
-          storeLongitude,
-          address.latitude!,
-          address.longitude!,
+          origin.latitude,
+          origin.longitude,
+          destination.latitude,
+          destination.longitude,
         ),
       )
 
