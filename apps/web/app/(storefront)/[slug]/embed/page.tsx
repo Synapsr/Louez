@@ -58,6 +58,7 @@ const EmbedPage = async ({ params }: EmbedPageProps) => {
             settings: store.settings,
             stripeAccountId: store.stripeAccountId,
             stripeChargesEnabled: store.stripeChargesEnabled,
+            paymentProcessor: store.paymentProcessor,
             demoVertical: store.demoVertical,
           })}
         />

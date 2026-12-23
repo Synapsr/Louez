@@ -3869,7 +3869,8 @@
           "transfer": "Bonifico",
           "check": "Assegno",
           "stripe": "Stripe",
-          "other": "Altro"
+          "other": "Altro",
+          "online": "Pagamento online"
         },
         "status": {
           "pending": "In attesa",
@@ -4608,7 +4609,8 @@
         "card": "Carta (in sede)",
         "transfer": "Bonifico",
         "check": "Assegno",
-        "other": "Altro"
+        "other": "Altro",
+        "online": "Pagamento online"
       },
       "revenueChartDescription": "Incassi Stripe e pagamenti manuali dei noleggi — cauzioni e rimborsi esclusi",
       "revenueAbbrev": "Incassi",
@@ -10585,7 +10587,8 @@
           "card": "Carta",
           "transfer": "Bonifico",
           "check": "Assegno",
-          "other": "Altro"
+          "other": "Altro",
+          "online": "Pagamento online"
         },
         "status": {
           "completed": "Pagato",
@@ -11444,7 +11447,8 @@
       "card": "Carta",
       "transfer": "Bonifico",
       "check": "Assegno",
-      "other": "Altro"
+      "other": "Altro",
+      "online": "Pagamento online"
     },
     "paymentStatus": {
       "completed": "Pagato",
@@ -12439,7 +12443,8 @@
             "card": "Carta",
             "transfer": "Bonifico",
             "check": "Assegno",
-            "other": "Altro"
+            "other": "Altro",
+            "online": "Pagamento online"
           },
           "customerMessage": {
             "request_accepted": "richiesta accettata",

@@ -3915,7 +3915,8 @@
           "transfer": "Pemindahan",
           "check": "Periksa",
           "stripe": "Stripe",
-          "other": "Lainnya"
+          "other": "Lainnya",
+          "online": "Pembayaran online"
         },
         "status": {
           "pending": "Tertunda",
@@ -4654,7 +4655,8 @@
         "card": "Kartu (secara langsung)",
         "transfer": "Transfer bank",
         "check": "Periksa",
-        "other": "Lainnya"
+        "other": "Lainnya",
+        "online": "Pembayaran online"
       },
       "revenueChartDescription": "Stripe dan pembayaran sewa manual — tidak termasuk deposit dan pengembalian uang",
       "revenueAbbrev": "Tanda terima",
@@ -10585,7 +10587,8 @@
           "card": "Kartu",
           "transfer": "Pemindahan",
           "check": "Periksa",
-          "other": "Lainnya"
+          "other": "Lainnya",
+          "online": "Pembayaran online"
         },
         "status": {
           "completed": "Sudah dibayar",
@@ -11444,7 +11447,8 @@
       "card": "Kartu",
       "transfer": "Pemindahan",
       "check": "Periksa",
-      "other": "Lainnya"
+      "other": "Lainnya",
+      "online": "Pembayaran online"
     },
     "paymentStatus": {
       "completed": "Sudah dibayar",
@@ -12439,7 +12443,8 @@
             "card": "Kartu",
             "transfer": "Transfer bank",
             "check": "Cek",
-            "other": "Lainnya"
+            "other": "Lainnya",
+            "online": "Pembayaran online"
           },
           "customerMessage": {
             "request_accepted": "permintaan diterima",

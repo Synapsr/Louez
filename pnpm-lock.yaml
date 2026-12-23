@@ -143,6 +143,9 @@ importers:
       '@louez/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
+      '@louez/payments':
+        specifier: workspace:*
+        version: link:../../packages/payments
       '@louez/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -414,6 +417,9 @@ importers:
       '@louez/db':
         specifier: workspace:*
         version: link:../db
+      '@louez/payments':
+        specifier: workspace:*
+        version: link:../payments
       '@louez/types':
         specifier: workspace:*
         version: link:../types
@@ -673,9 +679,6 @@ importers:
 
   packages/payments:
     dependencies:
-      '@louez/utils':
-        specifier: workspace:*
-        version: link:../utils
       zod:
         specifier: ^4.3.5
         version: 4.3.5

@@ -86,6 +86,7 @@ export const RESERVATION_PAYMENT_METHODS = [
   "check",
   "other",
   "stripe",
+  "online",
 ] as const;
 export type ReservationPaymentMethod = (typeof RESERVATION_PAYMENT_METHODS)[number];
 const paymentMethodSchema = z.enum(RESERVATION_PAYMENT_METHODS);
@@ -613,6 +614,16 @@ export const reservationSchema = z.object({
       stripeRefundId: z.string().nullable(),
       stripePaymentIntentId: z.string().nullable(),
       checkoutSessionId: z.string().nullable(),
+      processor: z
+        .string()
+        .nullable()
+        .describe(
+          "On an `online` payment, the processor the customer paid on (`mollie`, `razorpay`, `stripe` by key). Null on every other one, `stripe` included.",
+        ),
+      processorPaymentId: z
+        .string()
+        .nullable()
+        .describe("The payment's ID at that processor, once paid."),
       stripeAccountId: z
         .string()
         .nullable()
@@ -623,7 +634,7 @@ export const reservationSchema = z.object({
         .date()
         .nullable()
         .describe(
-          "On a rental payment's Checkout Session: when Louez learnt from Stripe that it can no longer be paid. Null while that is not known, and on every other row.",
+          "On a rental payment's checkout page: when Louez learnt from its processor that it can no longer be paid. Null while that is not known, and on every other row.",
         ),
     }),
   ),

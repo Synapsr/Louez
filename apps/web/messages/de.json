@@ -3915,7 +3915,8 @@
           "transfer": "Überweisung",
           "check": "Scheck",
           "stripe": "Stripe",
-          "other": "Andere"
+          "other": "Andere",
+          "online": "Online-Zahlung"
         },
         "status": {
           "pending": "Ausstehend",
@@ -4654,7 +4655,8 @@
         "card": "Karte (vor Ort)",
         "transfer": "Überweisung",
         "check": "Scheck",
-        "other": "Sonstige"
+        "other": "Sonstige",
+        "online": "Online-Zahlung"
       },
       "revenueChartDescription": "Stripe-Eingänge und manuelle Zahlungen für Vermietungen — Kautionen und Rückerstattungen ausgenommen",
       "revenueAbbrev": "Eingänge",
@@ -10596,7 +10598,8 @@
           "card": "Karte",
           "transfer": "Überweisung",
           "check": "Scheck",
-          "other": "Andere"
+          "other": "Andere",
+          "online": "Online-Zahlung"
         },
         "status": {
           "completed": "Bezahlt",
@@ -11444,7 +11447,8 @@
       "card": "Karte",
       "transfer": "Überweisung",
       "check": "Scheck",
-      "other": "Andere"
+      "other": "Andere",
+      "online": "Online-Zahlung"
     },
     "paymentStatus": {
       "completed": "Bezahlt",
@@ -12439,7 +12443,8 @@
             "card": "Karte",
             "transfer": "Überweisung",
             "check": "Scheck",
-            "other": "Sonstige"
+            "other": "Sonstige",
+            "online": "Online-Zahlung"
           },
           "customerMessage": {
             "request_accepted": "Anfrage angenommen",

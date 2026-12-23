@@ -10,11 +10,15 @@ const paymentInstructions = {
   text: "IBAN FR76 3000 4000",
   link: "https://www.paypal.com/paypalme/store",
 };
-const requests = { settings: { reservationMode: "request" as const, paymentInstructions } };
+const requests = {
+  settings: { reservationMode: "request" as const, paymentInstructions },
+  paymentProcessor: null,
+};
 const online = {
   settings: { reservationMode: "payment" as const, paymentInstructions },
   stripeAccountId: "acct_1",
   stripeChargesEnabled: true,
+  paymentProcessor: null,
 };
 const paid = (amount: string) => ({
   type: "rental",
@@ -59,7 +63,7 @@ test("shown while something is left to pay, for that amount", () => {
   assert.equal(view(requests, "ongoing", [paid("50.00")])?.due, 70);
   assert.equal(view(requests, "completed", [paid("50.00")])?.due, 70);
   assert.equal(view(requests, "confirmed", [paid("120.00")]), null);
-  assert.equal(view({ settings: { reservationMode: "request" } }, "confirmed"), null);
+  assert.equal(view({ ...requests, settings: { reservationMode: "request" } }, "confirmed"), null);
   // A balance left after a deposit paid online can be settled another way.
   assert.equal(view(online, "confirmed", [paid("36.00")])?.due, 84);
 });

@@ -3,10 +3,15 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 
 import { checkoutSessionRowIn, db, payments, reservations } from "@louez/db";
+import { canTakeOnlinePayments } from "@louez/payments/collector";
 import type { StoreSettings } from "@louez/types";
 
 import { log } from "@/lib/evlog";
-import { checkoutSessionAccount } from "@/lib/reservations/checkout-session-account";
+import { readProcessorCheckout } from "@/lib/payments/processor-checkout";
+import {
+  type OpenedCheckoutSession,
+  openedCheckoutSession,
+} from "@/lib/reservations/checkout-session-account";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { createReservationPaymentSessionForCustomer } from "@/lib/reservations/payment-session";
 import { getRentalBalance, rentalChargeRefusal } from "@louez/utils";
@@ -38,18 +43,29 @@ interface ResumeCheckoutPaymentStore {
   slug: string;
   stripeAccountId: string | null;
   stripeChargesEnabled: boolean | null;
+  paymentProcessor: string | null;
   settings: Pick<StoreSettings, "currency"> | null;
 }
 
 const describeError = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
+/** The page of a session the customer can still pay; null otherwise. */
+const openSessionUrl = async (session: OpenedCheckoutSession): Promise<string | null> => {
+  if (session.processor !== undefined) {
+    const checkout = await readProcessorCheckout(session, { close: false });
+    return checkout?.state === "open" ? checkout.url : null;
+  }
+  const { status, url } = await getCheckoutSession(session.account, session.sessionId);
+  return status === "open" ? url : null;
+};
+
 /**
- * Send the customer back to Stripe for a pending online checkout. The open
- * session is reused when Stripe still holds it (same amount, same lines), on
- * the account it was created on, even one the store has left or disconnected
- * since; after its 30-minute expiry a new one is created for the same charge,
- * on the store's account, which must take payments.
+ * Send the customer back to the payment page of a pending online checkout. The open
+ * session is reused while it is still held (same amount, same lines) where it was
+ * created, even on an account or a processor the store has left since; after its
+ * 30-minute expiry a new one is created for the same charge, on what opens the store's
+ * payments now.
  *
  * Shared by the cancelled page (the customer clicks "resume") and by the
  * checkout itself (the customer re-submits an unchanged cart).
@@ -85,7 +101,14 @@ export const resumeCheckoutPayment = async ({
   // (a partial deposit or the full total) and its session may still be open. A
   // payment request's row is the store's request, not the checkout.
   const checkoutPayment = await db.query.payments.findFirst({
-    columns: { amount: true, status: true, checkoutSessionId: true, stripeAccountId: true },
+    columns: {
+      amount: true,
+      status: true,
+      origin: true,
+      checkoutSessionId: true,
+      processor: true,
+      stripeAccountId: true,
+    },
     where: and(eq(payments.reservationId, reservationId), checkoutSessionRowIn(payments)),
     orderBy: desc(payments.createdAt),
   });
@@ -105,25 +128,19 @@ export const resumeCheckoutPayment = async ({
       currency,
     ) === null;
 
-  // On the account the session was created on, which the store may have left, or
-  // disconnected from, since: the customer pays it there.
-  const sessionAccount = checkoutSessionAccount({
-    recordedAccountId: checkoutPayment.stripeAccountId,
-    storeAccountId: store.stripeAccountId,
-  });
-  if (checkoutPayment.status === "pending" && chargeFits && sessionAccount) {
+  // Where the session was created, which the store may have left, or disconnected from,
+  // since: the customer pays it there.
+  const open = openedCheckoutSession(checkoutPayment, store);
+  if (checkoutPayment.status === "pending" && chargeFits && open) {
     try {
-      const session = await getCheckoutSession(sessionAccount, checkoutPayment.checkoutSessionId);
-      if (session.status === "open" && session.url) {
-        return { ok: true, url: session.url };
-      }
+      const url = await openSessionUrl(open);
+      if (url) return { ok: true, url };
     } catch (error) {
       log.warn("checkout-resume", `session lookup failed: ${describeError(error)}`);
     }
   }
 
-  // A new session is created on the store's account.
-  if (!store.stripeAccountId || !store.stripeChargesEnabled) {
+  if (!canTakeOnlinePayments(store)) {
     return { ok: false, error: "payment_unavailable" };
   }
 

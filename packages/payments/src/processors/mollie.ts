@@ -1,4 +1,3 @@
-import { currencyMinorFactor } from "@louez/utils";
 import { z } from "zod";
 
 import { type PaymentProcessor, ProcessorError } from "../contract";
@@ -71,13 +70,13 @@ const methodsAnswer = z.object({
 });
 
 /** Mollie writes an amount in the currency's own decimals: `10.00` EUR, `1000` JPY. */
-const toValue = (minor: number, currency: string): string => {
-  const factor = currencyMinorFactor(currency);
-  return (minor / factor).toFixed(factor === 1 ? 0 : 2);
-};
+const decimalsOf = (currency: string): number => (currency.toUpperCase() === "JPY" ? 0 : 2);
+
+const toValue = (minor: number, currency: string): string =>
+  (minor / 10 ** decimalsOf(currency)).toFixed(decimalsOf(currency));
 
 const toMinor = (value: string, currency: string): number =>
-  Math.round(Number(value) * currencyMinorFactor(currency));
+  Math.round(Number(value) * 10 ** decimalsOf(currency));
 
 const call = <Answer>(
   apiKey: string | undefined,
@@ -117,7 +116,7 @@ export const mollie: PaymentProcessor = {
   async checkAccount({ apiKey }, currency) {
     const [profile, methods] = await Promise.all([
       call(apiKey, "GET", "/profiles/me", profileAnswer),
-      instantMethods(apiKey, currency, 100 * currencyMinorFactor(currency)),
+      instantMethods(apiKey, currency, 100 * 10 ** decimalsOf(currency)),
     ]);
     return {
       mode: profile.mode,

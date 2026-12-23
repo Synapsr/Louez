@@ -42,6 +42,8 @@ interface ClaimCompletedCheckoutPaymentParams {
   amount: number;
   currency: string;
   checkoutSessionId: string;
+  /** The store's own processor, and the payment's id there; null on Stripe Connect. */
+  processor: { key: string; paymentId: string } | null;
   stripePaymentIntentId: string | null;
   stripeChargeId: string | null;
   stripePaymentMethodId: string | null;
@@ -147,6 +149,8 @@ export async function claimCompletedCheckoutPayment(
     }
 
     const facts = {
+      processor: params.processor?.key ?? null,
+      processorPaymentId: params.processor?.paymentId ?? null,
       stripePaymentIntentId: params.stripePaymentIntentId,
       stripeChargeId: params.stripeChargeId,
       stripePaymentMethodId: params.stripePaymentMethodId,
@@ -181,7 +185,7 @@ export async function claimCompletedCheckoutPayment(
         reservationId: params.reservationId,
         amount: params.amount.toFixed(2),
         type: "rental",
-        method: "stripe",
+        method: params.processor ? "online" : "stripe",
         status: "completed",
         checkoutSessionId: params.checkoutSessionId,
         origin: params.origin,

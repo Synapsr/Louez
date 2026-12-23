@@ -483,7 +483,7 @@ type StorePayment = NonNullable<Awaited<ReturnType<typeof storePayment>>>;
 
 /**
  * Deletes a payment recorded by hand, and marks its reservation for the
- * billing service in the same transaction. A Stripe payment is refused. A
+ * billing service in the same transaction. A payment made online is refused. A
  * refund deleted no longer gives its money back: the customer owes less, and
  * the rental's open Checkout Sessions are expired (`enqueueRentalSessionsExpiry`).
  */
@@ -499,6 +499,8 @@ export async function deletePayment(caller: PaymentRecordCaller, input: DeletePa
     // Refused whatever anyone answers: before asking.
     if (payment.method === "stripe")
       return refused(paymentRecordErrors.stripePaymentNotDeletable());
+    if (payment.method === "online")
+      return refused(paymentRecordErrors.onlinePaymentNotDeletable());
     // The archive never hides money owed: the reservation is restored first.
     if (payment.reservationArchivedAt !== null)
       return refused(paymentRecordErrors.reservationArchived(payment.reservationId, "delete"));
@@ -562,8 +564,11 @@ const REFUNDABLE_TYPES: ReadonlySet<string> = new Set([
   "deposit_capture",
 ]);
 
-/** The methods of a payment taken by hand: anything but Stripe. */
-const MANUAL_METHODS: ReadonlySet<string> = new Set(["cash", "card", "transfer", "check", "other"]);
+/**
+ * The payments Louez gives back through Stripe itself. Any other is refunded by hand and
+ * noted here: one paid on another processor (`online`) is refunded on that processor.
+ */
+const REFUNDED_BY_LOUEZ = "stripe";
 
 /**
  * An amount in its own currency, as the previews and refusals of a payment
@@ -586,7 +591,7 @@ export function moneyIn(amount: string, currency: string): string {
  * Why a payment cannot be refunded by hand, whatever the amount: a refund's
  * own row (one linked to another, or a Stripe refund, `isStripeRefundRow`),
  * a type that holds no money to give back, a payment not completed, a
- * payment taken through Stripe, or one of zero or below.
+ * payment taken through Stripe Connect, or one of zero or below.
  */
 function refundablePaymentRefusal(payment: StorePayment): Error | null {
   if (payment.refundOfPaymentId !== null || isStripeRefundRow(payment)) {
@@ -598,7 +603,7 @@ function refundablePaymentRefusal(payment: StorePayment): Error | null {
   if (payment.status !== "completed") {
     return paymentRecordErrors.refundPaymentNotCompleted(payment.status);
   }
-  if (!MANUAL_METHODS.has(payment.method)) return paymentRecordErrors.refundStripePayment();
+  if (payment.method === REFUNDED_BY_LOUEZ) return paymentRecordErrors.refundStripePayment();
   if (!(hundredthsOf(payment.amount) > 0)) return paymentRecordErrors.refundPaymentNotReceived();
   return null;
 }

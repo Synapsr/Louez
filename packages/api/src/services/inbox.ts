@@ -495,7 +495,7 @@ type Source = (window: Window, shaper: Shaper) => Promise<Candidate[]>;
 /** Pending requests for the store to answer: not a checkout waiting for its payment, not a marketplace hold. */
 const bookingRequests: Source = async (window, shaper) => {
   // From its creation, or from when its checkout stopped waiting for payment.
-  const checkoutEnded = sql`(SELECT MAX(${payments.updatedAt}) FROM ${payments} WHERE ${payments.reservationId} = ${reservations.id} AND ${payments.type} = 'rental' AND ${payments.method} = 'stripe' AND ${payments.checkoutSessionId} IS NOT NULL AND ${payments.status} <> 'pending')`;
+  const checkoutEnded = sql`(SELECT MAX(${payments.updatedAt}) FROM ${payments} WHERE ${payments.reservationId} = ${reservations.id} AND ${payments.type} = 'rental' AND ${payments.method} IN ('stripe', 'online') AND ${payments.checkoutSessionId} IS NOT NULL AND ${payments.status} <> 'pending')`;
   const requestSince =
     sql<Date>`GREATEST(${reservations.createdAt}, COALESCE(${checkoutEnded}, ${reservations.createdAt}))`.mapWith(
       reservations.createdAt,
@@ -519,7 +519,7 @@ const bookingRequests: Source = async (window, shaper) => {
               and(
                 eq(payments.reservationId, reservations.id),
                 eq(payments.type, "rental"),
-                eq(payments.method, "stripe"),
+                inArray(payments.method, ["stripe", "online"]),
                 eq(payments.status, "pending"),
                 isNotNull(payments.checkoutSessionId),
               ),

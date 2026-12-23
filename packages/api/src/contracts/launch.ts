@@ -62,10 +62,10 @@ export const reservationModeSchema = z.enum(["payment", "request"]);
 export const bookingModeSchema = z.object({
   /** What the store chose: online payment at checkout, or requests it accepts. */
   intended: reservationModeSchema,
-  /** What the storefront does now: payment needs Stripe, so without it customers send requests. */
+  /** What the storefront does now: payment needs a processor, so without one customers send requests. */
   effective: reservationModeSchema,
-  /** Whether Stripe takes payments for this store. */
-  stripeChargeable: z.boolean(),
+  /** Whether a processor (Stripe, or another the store connected) takes its payments. */
+  onlinePayments: z.boolean(),
 });
 
 /** The legal identification a French store's legal notice must name. */

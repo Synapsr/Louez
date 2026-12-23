@@ -270,7 +270,7 @@ export async function generateContract({
             id: payment.id,
             amount: payment.amount,
             type: payment.type as "rental" | "deposit" | "deposit_return" | "damage",
-            method: payment.method as "stripe" | "cash" | "card" | "transfer" | "check" | "other",
+            method: payment.method,
             status: payment.status as "pending" | "completed" | "failed" | "refunded",
             paidAt: payment.paidAt,
             createdAt: payment.createdAt,

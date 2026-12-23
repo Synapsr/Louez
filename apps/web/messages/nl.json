@@ -3869,7 +3869,8 @@
           "transfer": "Overboeking",
           "check": "Cheque",
           "stripe": "Stripe",
-          "other": "Anders"
+          "other": "Anders",
+          "online": "Online betaling"
         },
         "status": {
           "pending": "In behandeling",
@@ -4608,7 +4609,8 @@
         "card": "Kaart (ter plaatse)",
         "transfer": "Overschrijving",
         "check": "Cheque",
-        "other": "Overig"
+        "other": "Overig",
+        "online": "Online betaling"
       },
       "revenueChartDescription": "Stripe-ontvangsten en handmatige betalingen van verhuur — waarborgen en terugbetalingen uitgesloten",
       "revenueAbbrev": "Ontvangsten",
@@ -10596,7 +10598,8 @@
           "card": "Kaart",
           "transfer": "Overschrijving",
           "check": "Cheque",
-          "other": "Andere"
+          "other": "Andere",
+          "online": "Online betaling"
         },
         "status": {
           "completed": "Betaald",
@@ -11444,7 +11447,8 @@
       "card": "Pinpas",
       "transfer": "Overboeking",
       "check": "Cheque",
-      "other": "Anders"
+      "other": "Anders",
+      "online": "Online betaling"
     },
     "paymentStatus": {
       "completed": "Betaald",
@@ -12439,7 +12443,8 @@
             "card": "Kaart",
             "transfer": "Overboeking",
             "check": "Cheque",
-            "other": "Anders"
+            "other": "Anders",
+            "online": "Online betaling"
           },
           "customerMessage": {
             "request_accepted": "aanvraag geaccepteerd",

@@ -92,6 +92,7 @@ describe("checkout payment claim (database)", { skip: skipWithoutTestDatabase() 
       amount: 60,
       currency: "EUR",
       checkoutSessionId: `cs_${reservationId}`,
+      processor: null,
       stripePaymentIntentId: `pi_${reservationId}`,
       stripeChargeId: `ch_${reservationId}`,
       stripePaymentMethodId: "pm_card",

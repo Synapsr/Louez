@@ -3915,7 +3915,8 @@
           "transfer": "转乘",
           "check": "检查",
           "stripe": "Stripe",
-          "other": "其他"
+          "other": "其他",
+          "online": "在线支付"
         },
         "status": {
           "pending": "待定",
@@ -4654,7 +4655,8 @@
         "card": "卡（本人）",
         "transfer": "银行转账",
         "check": "检查",
-        "other": "其他"
+        "other": "其他",
+        "online": "在线支付"
       },
       "revenueChartDescription": "Stripe 和手动租金支付 — 不包括押金和退款",
       "revenueAbbrev": "收据",
@@ -10585,7 +10587,8 @@
           "card": "卡",
           "transfer": "转乘",
           "check": "检查",
-          "other": "其他"
+          "other": "其他",
+          "online": "在线支付"
         },
         "status": {
           "completed": "已付款",
@@ -11444,7 +11447,8 @@
       "card": "卡",
       "transfer": "转乘",
       "check": "检查",
-      "other": "其他"
+      "other": "其他",
+      "online": "在线支付"
     },
     "paymentStatus": {
       "completed": "已付款",
@@ -12439,7 +12443,8 @@
             "card": "银行卡",
             "transfer": "银行转账",
             "check": "支票",
-            "other": "其他"
+            "other": "其他",
+            "online": "在线支付"
           },
           "customerMessage": {
             "request_accepted": "申请已通过",

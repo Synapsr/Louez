@@ -75,6 +75,8 @@ const payment = (patch: Partial<Payment>): Payment => ({
   stripeRefundId: null,
   stripePaymentIntentId: null,
   checkoutSessionId: null,
+  processor: null,
+  processorPaymentId: null,
   stripeAccountId: null,
   sessionSettledAt: null,
   ...patch,

@@ -1,3 +1,6 @@
+import type { PaymentCollector } from "@louez/payments/collector";
+import { isProcessorKey, type ProcessorKey } from "@louez/payments/manifests";
+
 /**
  * The origins of the payment rows Louez writes when a session is paid, not when
  * it creates it: an extension's session has no payment row before. These origins
@@ -29,3 +32,52 @@ export const checkoutSessionAccount = <StoreAccount extends string | null>({
   readonly recordedAccountId: string | null;
   readonly storeAccountId: StoreAccount;
 }): string | StoreAccount => recordedAccountId || storeAccountId;
+
+/** A checkout session where it lives: a connected Stripe account, or the store's processor. */
+export type OpenedCheckoutSession =
+  | { sessionId: string; account: string; processor?: undefined }
+  | { sessionId: string; processor: ProcessorKey; storeId: string; account?: undefined };
+
+/**
+ * The session a payment row names, to read where it was opened: on the row's processor, or
+ * on the Stripe account of `checkoutSessionAccount`. Null when the row names none, or no
+ * place to read it.
+ */
+export function openedCheckoutSession(
+  row: {
+    readonly checkoutSessionId: string | null;
+    readonly processor: string | null;
+    readonly origin: string | null;
+    readonly stripeAccountId: string | null;
+  },
+  store: { readonly id: string; readonly stripeAccountId: string | null },
+): OpenedCheckoutSession | null {
+  const { checkoutSessionId: sessionId } = row;
+  if (!sessionId) return null;
+  if (row.processor !== null) {
+    return isProcessorKey(row.processor)
+      ? { sessionId, processor: row.processor, storeId: store.id }
+      : null;
+  }
+  const account = checkoutSessionAccount({
+    recordedAccountId: isSessionCreationRow(row) ? row.stripeAccountId : null,
+    storeAccountId: store.stripeAccountId,
+  });
+  return account ? { sessionId, account } : null;
+}
+
+/** The columns of a payment row that say where its session is opened. */
+export const collectorColumns = (collector: PaymentCollector) =>
+  collector.kind === "stripe_connect"
+    ? { method: "stripe" as const, processor: null, stripeAccountId: collector.accountId }
+    : { method: "online" as const, processor: collector.processor, stripeAccountId: null };
+
+/** Where the collector opens a session, for its row and for whoever reads it next. */
+export const openedBy = (
+  collector: PaymentCollector,
+  storeId: string,
+  sessionId: string,
+): OpenedCheckoutSession =>
+  collector.kind === "stripe_connect"
+    ? { sessionId, account: collector.accountId }
+    : { sessionId, processor: collector.processor, storeId };

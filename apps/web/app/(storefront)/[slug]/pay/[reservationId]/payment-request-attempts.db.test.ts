@@ -297,6 +297,7 @@ describe(
         amount,
         currency,
         checkoutSessionId: sessionId,
+        processor: null,
         stripePaymentIntentId: `pi_${sessionId}`,
         stripeChargeId: `ch_${sessionId}`,
         stripePaymentMethodId: "pm_card",

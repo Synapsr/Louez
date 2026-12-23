@@ -101,6 +101,7 @@ export interface ContractTranslations {
     transfer: string;
     check: string;
     other: string;
+    online: string;
   };
   paymentStatus: {
     completed: string;
@@ -208,7 +209,7 @@ interface Payment {
     | "deposit_hold"
     | "deposit_capture"
     | "adjustment";
-  method: "stripe" | "cash" | "card" | "transfer" | "check" | "other";
+  method: "stripe" | "cash" | "card" | "transfer" | "check" | "other" | "online";
   status: "pending" | "completed" | "failed" | "refunded" | "authorized" | "cancelled";
   paidAt?: Date | null;
   createdAt: Date;

@@ -568,6 +568,7 @@ describe(
         slug: SLUG,
         stripeAccountId: ACCOUNT,
         stripeChargesEnabled: true,
+        paymentProcessor: null,
         settings: null,
       };
       // A request-flow reservation: its only session is the store's request.

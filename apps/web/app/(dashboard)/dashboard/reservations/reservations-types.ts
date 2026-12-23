@@ -39,7 +39,7 @@ export interface Payment {
     | "deposit_hold"
     | "deposit_capture"
     | "adjustment";
-  method: "cash" | "card" | "transfer" | "check" | "other" | "stripe";
+  method: "cash" | "card" | "transfer" | "check" | "other" | "stripe" | "online";
   status: "pending" | "completed" | "failed" | "refunded" | "authorized" | "cancelled";
   refundOfPaymentId?: string | null;
   stripeRefundId?: string | null;

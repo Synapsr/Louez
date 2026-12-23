@@ -3933,7 +3933,8 @@
           "transfer": "Virement",
           "check": "Chèque",
           "stripe": "Stripe",
-          "other": "Autre"
+          "other": "Autre",
+          "online": "Paiement en ligne"
         },
         "status": {
           "pending": "En attente",
@@ -4654,7 +4655,8 @@
         "card": "Carte (sur place)",
         "transfer": "Virement",
         "check": "Chèque",
-        "other": "Autre"
+        "other": "Autre",
+        "online": "Paiement en ligne"
       },
       "revenueChartDescription": "Encaissements Stripe et paiements manuels des locations — cautions et remboursements exclus",
       "revenueAbbrev": "Encaissements",
@@ -10585,7 +10587,8 @@
           "card": "Carte bancaire",
           "transfer": "Virement",
           "check": "Chèque",
-          "other": "Autre"
+          "other": "Autre",
+          "online": "Paiement en ligne"
         },
         "status": {
           "completed": "Payé",
@@ -11444,7 +11447,8 @@
       "card": "Carte bancaire",
       "transfer": "Virement",
       "check": "Chèque",
-      "other": "Autre"
+      "other": "Autre",
+      "online": "Paiement en ligne"
     },
     "paymentStatus": {
       "completed": "Payé",
@@ -12439,7 +12443,8 @@
             "card": "Carte",
             "transfer": "Virement",
             "check": "Chèque",
-            "other": "Autre"
+            "other": "Autre",
+            "online": "Paiement en ligne"
           },
           "customerMessage": {
             "request_accepted": "demande acceptée",

@@ -12,6 +12,7 @@ import { invoicesPort } from "@/lib/api/invoices-port";
 import { dispatchApiJobs } from "@/lib/api/jobs";
 import { marketplacePort } from "@/lib/api/marketplace-port";
 import { ownerNotificationsPort } from "@/lib/api/owner-notifications-port";
+import { paymentProcessorsPort } from "@/lib/api/payment-processors-port";
 import { paymentRecordsPort } from "@/lib/api/payment-records-port";
 import { paymentRefundsPort } from "@/lib/api/payment-refunds-port";
 import { platformAdminSettingsPort } from "@/lib/api/platform-admin-settings-port";
@@ -62,6 +63,7 @@ export const apiPorts: ApiPorts = {
   hostedBy: getHostedBy,
   stripeConnect: () => (isConnectConfigured() ? getStripe() : null),
   stripeAccount: stripeAccountPort,
+  paymentProcessors: paymentProcessorsPort,
   billing: billingPort,
   billingSettings: billingSettingsPort,
   subscriptions: subscriptionsPort,

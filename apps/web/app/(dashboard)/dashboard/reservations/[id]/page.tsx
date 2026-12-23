@@ -16,7 +16,7 @@ import {
   storeLegalProfiles,
 } from "@louez/db";
 import { ORPCError } from "@orpc/server";
-import { and, desc, eq, gt, inArray, isNull, ne, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, notExists, notInArray, sql } from "drizzle-orm";
 import { redirect, notFound } from "next/navigation";
 
 import { getReservationInput, reservationOutput } from "@louez/api/contracts/reservations";
@@ -39,6 +39,7 @@ import { isSmsConfigured } from "@/lib/sms";
 import { getCurrentStore } from "@/lib/store-context";
 
 import { ReservationDetailClient, type StripeAccountsReading } from "./reservation-detail-client";
+import { isManualPaymentMethod } from "./util.payment-refunds";
 import { opensInStripe } from "./util.stripe-refund";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -101,7 +102,7 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
         and(
           eq(reservations.storeId, store.id),
           eq(payments.status, "completed"),
-          ne(payments.method, "stripe"),
+          notInArray(payments.method, ["stripe", "online"]),
         ),
       )
       .orderBy(desc(payments.createdAt))
@@ -273,7 +274,9 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
 
   const inspectionSettings = store.settings?.inspection || DEFAULT_INSPECTION_SETTINGS;
   const defaultPaymentMethod =
-    lastManualPayment && lastManualPayment.method !== "stripe" ? lastManualPayment.method : "cash";
+    lastManualPayment && isManualPaymentMethod(lastManualPayment.method)
+      ? lastManualPayment.method
+      : "cash";
 
   const departureInspection = reservationInspections.find((i) => i.type === "departure");
   const returnInspection = reservationInspections.find((i) => i.type === "return");

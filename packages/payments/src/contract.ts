@@ -39,7 +39,7 @@ export interface ProcessorAccount {
 export interface CheckoutInput {
   /** The payment's id in Louez: unique, at most 40 characters. */
   readonly reference: string;
-  /** In the currency's minor units (`currencyMinorFactor`). */
+  /** In the currency's minor units, as Louez counts them: cents, whole yen. */
   readonly amountMinor: number;
   readonly currency: string;
   readonly description: string;

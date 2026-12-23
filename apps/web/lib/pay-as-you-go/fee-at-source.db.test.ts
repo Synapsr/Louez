@@ -515,6 +515,7 @@ describe("the policy's fee at source (database)", { skip: skipWithoutTestDatabas
       amount: 200,
       currency: "EUR",
       checkoutSessionId: "cs_fas_1",
+      processor: null,
       stripePaymentIntentId: "pi_fas_session",
       stripeChargeId: "ch_fas_session",
       stripePaymentMethodId: null,

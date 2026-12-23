@@ -1,3 +1,5 @@
+import { isOnlinePaymentMethod } from "./util.payment-method";
+
 /**
  * How a `payments` row moves money. `packages/db/src/payment-receipts.ts`
  * applies the same rule in SQL: change one, change the other.
@@ -66,7 +68,7 @@ export const isPaymentInCurrency = (
   payment: Pick<SettledPaymentRow, "method" | "currency">,
   currency: string,
 ): boolean =>
-  payment.method !== "stripe" ||
+  !isOnlinePaymentMethod(payment.method) ||
   !payment.currency ||
   payment.currency.toUpperCase() === currency.toUpperCase();
 

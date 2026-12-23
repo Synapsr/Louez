@@ -12,7 +12,7 @@ import {
   type ReservationEffectRunner,
   type StoreNotAcceptingReservationsError,
 } from "@louez/db";
-import { isPaymentReceipt } from "@louez/utils";
+import { isPaymentReceipt, isOnlinePaymentMethod } from "@louez/utils";
 import { and, eq } from "drizzle-orm";
 
 import { validateReservationContract } from "./reservation-contract-validation";
@@ -331,7 +331,7 @@ async function cancelRequest(
       if (
         paymentRows.some(
           (payment) =>
-            payment.method === "stripe" &&
+            isOnlinePaymentMethod(payment.method) &&
             payment.status === "pending" &&
             payment.type !== "deposit_hold" &&
             isPaymentReceipt(payment),

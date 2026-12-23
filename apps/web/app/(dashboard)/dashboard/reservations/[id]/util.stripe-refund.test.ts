@@ -52,6 +52,8 @@ const paid = (patch: Partial<ReservationPayment> = {}): ReservationPayment => ({
   stripeRefundId: null,
   stripePaymentIntentId: "pi_1",
   checkoutSessionId: "cs_1",
+  processor: null,
+  processorPaymentId: null,
   stripeAccountId: null,
   sessionSettledAt: null,
   ...patch,
@@ -103,6 +105,8 @@ describe("stripeRefundAvailability", () => {
       stripeRefundId: null,
       stripePaymentIntentId: "pi_real",
       checkoutSessionId: "cs_real",
+      processor: null,
+      processorPaymentId: null,
       stripeAccountId: null,
       sessionSettledAt: null,
     };

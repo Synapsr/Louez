@@ -3922,7 +3922,8 @@
           "transfer": "Transfer",
           "check": "Cheque",
           "stripe": "Stripe",
-          "other": "Other"
+          "other": "Other",
+          "online": "Online payment"
         },
         "status": {
           "pending": "Pending",
@@ -4654,7 +4655,8 @@
         "card": "Card (in person)",
         "transfer": "Bank transfer",
         "check": "Cheque",
-        "other": "Other"
+        "other": "Other",
+        "online": "Online payment"
       },
       "revenueChartDescription": "Stripe and manual rental payments — deposits and refunds excluded",
       "revenueAbbrev": "Receipts",
@@ -10585,7 +10587,8 @@
           "card": "Card",
           "transfer": "Transfer",
           "check": "Cheque",
-          "other": "Other"
+          "other": "Other",
+          "online": "Online payment"
         },
         "status": {
           "completed": "Paid",
@@ -11444,7 +11447,8 @@
       "card": "Card",
       "transfer": "Transfer",
       "check": "Cheque",
-      "other": "Other"
+      "other": "Other",
+      "online": "Online payment"
     },
     "paymentStatus": {
       "completed": "Paid",
@@ -12439,7 +12443,8 @@
             "card": "Card",
             "transfer": "Bank transfer",
             "check": "Cheque",
-            "other": "Other"
+            "other": "Other",
+            "online": "Online payment"
           },
           "customerMessage": {
             "request_accepted": "request accepted",

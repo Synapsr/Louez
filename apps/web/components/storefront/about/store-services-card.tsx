@@ -13,6 +13,7 @@ interface StoreServicesCardProps {
   settings: StoreSettings | null | undefined;
   stripeAccountId: string | null;
   stripeChargesEnabled: boolean | null;
+  paymentProcessor: string | null;
   demoVertical?: string | null;
 }
 
@@ -57,6 +58,7 @@ export const StoreServicesCard = async ({
   settings,
   stripeAccountId,
   stripeChargesEnabled,
+  paymentProcessor,
   demoVertical,
 }: StoreServicesCardProps) => {
   const [t, locale] = await Promise.all([getTranslations("storefront.about"), getLocale()]);
@@ -64,6 +66,7 @@ export const StoreServicesCard = async ({
     settings,
     stripeAccountId,
     stripeChargesEnabled,
+    paymentProcessor,
     demoVertical,
   });
   const currency = settings?.currency ?? "EUR";

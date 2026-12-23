@@ -188,6 +188,14 @@ function pathsToRevalidate(event: ApiEvent): Array<string | { path: string; type
     case "store.stripeAccountChanged":
     case "store.stripeMigrationStep":
       return ["/dashboard/settings/payments", "/dashboard/settings", "/dashboard"];
+    case "store.paymentProcessorChanged":
+      // Its storefront asks for a payment, or for a request, by what opens one.
+      return [
+        "/dashboard/settings/payments",
+        "/dashboard/settings",
+        "/dashboard",
+        { path: `/${event.store.slug}`, type: "layout" },
+      ];
     case "store.storefrontUpdated":
       return [];
     case "store.legalProfileUpdated":
@@ -267,6 +275,19 @@ function backgroundEffect(event: ApiEvent): (() => Promise<void>) | null {
           storeId: store.id,
           event: STRIPE_MIGRATION_STEP_EVENTS[event.step],
           properties: event.surface ? { surface: event.surface } : undefined,
+        });
+    case "store.paymentProcessorChanged":
+      return () =>
+        captureProductServerEvent({
+          distinctId: event.userId,
+          event: productAnalyticsEvents.paymentProcessorChanged,
+          properties: {
+            feature: "payments",
+            surface: "dashboard",
+            store_id: store.id,
+            processor: event.processor,
+            action: event.action,
+          },
         });
     case "store.legalProfileUpdated":
       // The PDP's e-reporting calendar follows the VAT regime (best effort).

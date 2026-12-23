@@ -56,6 +56,10 @@ import { runIsolatedTasks } from "./isolated-tasks";
  *   Stripe (5 seconds at most, no retry), one over marked, a paid one recorded, and
  *   the checkout cancelled when nothing of it can still be paid; at most 20 a run,
  *   drawn at random, and none taken after 20 seconds (lib/reservations/abandoned-checkouts.ts)
+ * - Processor sessions: every minute, before the abandoned checkouts. The payment pages
+ *   opened on the stores' own processors (Mollie, Razorpay...), some of which never tell
+ *   Louez what became of one: each unsettled one is read there, and closed once past its
+ *   lifetime; at most 25 a run and 15 seconds (lib/payments/settle-processor-sessions.ts)
  * - Agent-ready API: every minute, with the API effects (api-tasks.ts). The background
  *   jobs the first dispatch left, such as AI photos, run in the background, never in
  *   this request. Retention, each bounded per run: inbox acknowledgements, handoffs and

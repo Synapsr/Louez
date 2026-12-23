@@ -34,6 +34,7 @@ import {
   type PricingMode,
 } from "@louez/utils";
 import type { BookingCheckoutInput, BookingHoldInput, BookingQuoteInput } from "@louez/validations";
+import { paymentCollectorOf } from "@louez/payments/collector";
 
 import { getStorefrontAvailability } from "./availability";
 import { resolveStorefrontCart } from "./cart";
@@ -832,6 +833,7 @@ export async function checkoutMarketplaceBooking(params: {
             slug: true,
             stripeAccountId: true,
             stripeChargesEnabled: true,
+            paymentProcessor: true,
           },
         },
         payments: {
@@ -903,7 +905,8 @@ export async function checkoutMarketplaceBooking(params: {
     }
 
     // A new payment is taken on the store's account, which must take payments.
-    if (!reservation.store.stripeAccountId || !reservation.store.stripeChargesEnabled) {
+    const collector = paymentCollectorOf(reservation.store);
+    if (collector?.kind !== "stripe_connect") {
       throw new ApiServiceError("BAD_REQUEST", "payment_unavailable");
     }
     // A new payment starts only while the store is on the marketplace: a hold made

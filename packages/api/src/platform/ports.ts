@@ -23,6 +23,7 @@ import type { MarketplacePort } from "./ports/marketplace";
 import type { OwnerNotificationsPort } from "./ports/owner-notifications";
 import type { PlatformAdminSettingsPort } from "./ports/platform-admin-settings";
 import type { ReviewBoosterPort } from "./ports/review-booster";
+import type { PaymentProcessorsPort } from "./ports/payment-processors";
 import type { StripeAccountPort } from "./ports/stripe-account";
 import type { SubscriptionsPort } from "./ports/subscriptions";
 
@@ -99,6 +100,8 @@ export interface ApiPorts {
   stripeConnect?: () => StripeConnectClient | null;
   /** The dashboard's way back from Stripe Connect. Absent where no procedure needs it. */
   stripeAccount?: StripeAccountPort;
+  /** The processors a store connects with its own key. Absent where no procedure needs it. */
+  paymentProcessors?: PaymentProcessorsPort;
   /** Louez's billing of the store, owned by the app and the billing service. */
   billing?: BillingPort;
   /** The changes the billing settings make. Absent where no procedure needs it. */
@@ -923,6 +926,14 @@ export type ApiEvent =
   | { type: "store.settingsUpdated"; store: ApiEventStore; section: SettingsSection }
   /** The store's Stripe account, or its move to one of its own: the payment settings and the home. */
   | { type: "store.stripeAccountChanged"; store: ApiEventStore }
+  /** What opens the store's payments: the same pages, its storefront, and the analytics event. */
+  | {
+      type: "store.paymentProcessorChanged";
+      store: ApiEventStore;
+      userId: string;
+      processor: string;
+      action: "connected" | "chosen" | "disconnected";
+    }
   /** A member's step of that move: the same pages, and the analytics event. */
   | {
       type: "store.stripeMigrationStep";

@@ -7,6 +7,7 @@ import {
   type PaymentInstructions,
 } from "@louez/types";
 import { getLogoForLightBackground, type ReservationLegFields } from "@louez/utils";
+import { canTakeOnlinePayments } from "@louez/payments/collector";
 
 import { resolveEmailLogo } from "@/lib/email/logo";
 import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
@@ -48,6 +49,7 @@ interface ManualReservationEmailStore {
   customerNotificationSettings?: CustomerNotificationSettings | null;
   stripeAccountId?: string | null;
   stripeChargesEnabled?: boolean | null;
+  paymentProcessor: string | null;
 }
 
 interface ManualReservationEmailReservation extends ReservationLegFields {
@@ -106,7 +108,7 @@ export async function toManualEmailRenderContext(
   const isPaid = (reservation.payments ?? []).some(
     (payment) => payment.type === "rental" && payment.status === "completed",
   );
-  const isStripeEnabled = Boolean(store.stripeAccountId && store.stripeChargesEnabled);
+  const takesOnlinePayments = canTakeOnlinePayments(store);
 
   return {
     store: {
@@ -142,7 +144,7 @@ export async function toManualEmailRenderContext(
     },
     reservationUrl: getStorefrontUrl(store.slug, `/account/reservations/${reservation.id}`),
     logoUrl: logo.url,
-    showPaymentCta: !isPaid && isStripeEnabled,
+    showPaymentCta: !isPaid && takesOnlinePayments,
     contractSigned: reservation.signedAt !== null,
     notificationContent: notificationContentOf(store),
   };

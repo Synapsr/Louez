@@ -3915,7 +3915,8 @@
           "transfer": "환승",
           "check": "확인",
           "stripe": "Stripe",
-          "other": "기타"
+          "other": "기타",
+          "online": "온라인 결제"
         },
         "status": {
           "pending": "보류 중",
@@ -4654,7 +4655,8 @@
         "card": "카드 (직접)",
         "transfer": "은행 송금",
         "check": "확인",
-        "other": "기타"
+        "other": "기타",
+        "online": "온라인 결제"
       },
       "revenueChartDescription": "Stripe 및 수동 렌탈 결제 - 보증금 및 환불 제외",
       "revenueAbbrev": "영수증",
@@ -10585,7 +10587,8 @@
           "card": "카드",
           "transfer": "환승",
           "check": "확인",
-          "other": "기타"
+          "other": "기타",
+          "online": "온라인 결제"
         },
         "status": {
           "completed": "결제 완료",
@@ -11444,7 +11447,8 @@
       "card": "카드",
       "transfer": "환승",
       "check": "확인",
-      "other": "기타"
+      "other": "기타",
+      "online": "온라인 결제"
     },
     "paymentStatus": {
       "completed": "결제 완료",
@@ -12439,7 +12443,8 @@
             "card": "카드",
             "transfer": "계좌이체",
             "check": "수표",
-            "other": "기타"
+            "other": "기타",
+            "online": "온라인 결제"
           },
           "customerMessage": {
             "request_accepted": "요청 수락",

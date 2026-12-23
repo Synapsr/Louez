@@ -3915,7 +3915,8 @@
           "transfer": "転送",
           "check": "チェックする",
           "stripe": "Stripe",
-          "other": "その他"
+          "other": "その他",
+          "online": "オンライン決済"
         },
         "status": {
           "pending": "保留中",
@@ -4654,7 +4655,8 @@
         "card": "カード（本人）",
         "transfer": "銀行振込",
         "check": "チェックする",
-        "other": "その他"
+        "other": "その他",
+        "online": "オンライン決済"
       },
       "revenueChartDescription": "Stripe および手動レンタル料金の支払い - デポジットと返金は除く",
       "revenueAbbrev": "領収書",
@@ -10585,7 +10587,8 @@
           "card": "カード",
           "transfer": "転送",
           "check": "チェックする",
-          "other": "その他"
+          "other": "その他",
+          "online": "オンライン決済"
         },
         "status": {
           "completed": "支払い済み",
@@ -11444,7 +11447,8 @@
       "card": "カード",
       "transfer": "転送",
       "check": "チェックする",
-      "other": "その他"
+      "other": "その他",
+      "online": "オンライン決済"
     },
     "paymentStatus": {
       "completed": "支払い済み",
@@ -12439,7 +12443,8 @@
             "card": "カード",
             "transfer": "銀行振込",
             "check": "小切手",
-            "other": "その他"
+            "other": "その他",
+            "online": "オンライン決済"
           },
           "customerMessage": {
             "request_accepted": "リクエスト承認",

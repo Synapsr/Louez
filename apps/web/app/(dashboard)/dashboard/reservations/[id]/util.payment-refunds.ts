@@ -48,11 +48,15 @@ export const getRemainingRefundableAmount = (
   return Math.max(0, Math.round((Number(payment.amount) - alreadyRefunded) * 100) / 100);
 };
 
+/**
+ * Refunds the store makes itself, then notes here: of a payment taken by hand, and of one
+ * paid online on another processor than Stripe Connect, which Louez does not refund.
+ */
 export const isManualPaymentRefundEligible = (
   payment: PaymentRefundState,
   payments: PaymentRefundState[],
 ) =>
-  isManualPaymentMethod(payment.method) &&
+  payment.method !== "stripe" &&
   payment.status === "completed" &&
   payment.refundOfPaymentId === null &&
   REFUNDABLE_PAYMENT_TYPES.has(payment.type) &&

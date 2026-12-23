@@ -366,7 +366,15 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
     );
 
     assert.deepEqual(result, {
-      sessions: [{ sessionId: "cs_open", stripeAccountId: "acct_before_move" }],
+      sessions: [
+        {
+          id: open,
+          checkoutSessionId: "cs_open",
+          processor: null,
+          origin: null,
+          stripeAccountId: "acct_before_move",
+        },
+      ],
       effects: [
         { type: "legacy_fee.void", storeId: STORE, reservationId: id },
       ] satisfies ReservationBillingEffect[],
@@ -1914,6 +1922,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
         amount: 10,
         currency: "EUR",
         checkoutSessionId: `cs_${id}`,
+        processor: null,
         stripePaymentIntentId: `pi_rental_${id}`,
         stripeChargeId: `ch_${id}`,
         stripePaymentMethodId: "pm_test",
@@ -2058,6 +2067,8 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
           id: PAYING_STORE,
           slug: "checkout-paying",
           stripeAccountId: PAYING_ACCOUNT,
+          stripeChargesEnabled: true,
+          paymentProcessor: null,
           settings: { currency: "EUR" },
         },
         reservation: {
@@ -2126,6 +2137,8 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
           id: PAYING_STORE,
           slug: "checkout-paying",
           stripeAccountId: PAYING_ACCOUNT,
+          stripeChargesEnabled: true,
+          paymentProcessor: null,
           settings: { currency: "JPY" },
         },
         reservation: {

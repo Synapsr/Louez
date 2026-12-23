@@ -3915,7 +3915,8 @@
           "transfer": "Transferencia",
           "check": "Cheque",
           "stripe": "Stripe",
-          "other": "Otro"
+          "other": "Otro",
+          "online": "Pago en línea"
         },
         "status": {
           "pending": "Pendiente",
@@ -4654,7 +4655,8 @@
         "card": "Tarjeta (presencial)",
         "transfer": "Transferencia",
         "check": "Cheque",
-        "other": "Otro"
+        "other": "Otro",
+        "online": "Pago en línea"
       },
       "revenueChartDescription": "Cobros Stripe y pagos manuales de los alquileres — depósitos y reembolsos excluidos",
       "revenueAbbrev": "Cobros",
@@ -10596,7 +10598,8 @@
           "card": "Tarjeta",
           "transfer": "Transferencia",
           "check": "Cheque",
-          "other": "Otro"
+          "other": "Otro",
+          "online": "Pago en línea"
         },
         "status": {
           "completed": "Pagado",
@@ -11444,7 +11447,8 @@
       "card": "Tarjeta",
       "transfer": "Transferencia",
       "check": "Cheque",
-      "other": "Otro"
+      "other": "Otro",
+      "online": "Pago en línea"
     },
     "paymentStatus": {
       "completed": "Pagado",
@@ -12439,7 +12443,8 @@
             "card": "Tarjeta",
             "transfer": "Transferencia",
             "check": "Cheque",
-            "other": "Otro"
+            "other": "Otro",
+            "online": "Pago en línea"
           },
           "customerMessage": {
             "request_accepted": "solicitud aceptada",

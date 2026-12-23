@@ -1360,6 +1360,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
         settings: { currency: "EUR" },
         stripeAccountId: NEXT_ACCOUNT,
         stripeChargesEnabled: true,
+        paymentProcessor: null,
       };
       const asked = await authorizationRequest.requestDepositAuthorizationAfterLeftAccountFailure(
         {
@@ -1432,6 +1433,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
         settings: { currency: "EUR" },
         stripeAccountId: NEXT_ACCOUNT,
         stripeChargesEnabled: true,
+        paymentProcessor: null,
       };
       const ask = (reservationId: string, overrides: Partial<typeof store> = {}) =>
         authorizationRequest.requestDepositAuthorizationAfterLeftAccountFailure(deps, {
@@ -1474,6 +1476,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
         settings: { currency: "EUR" },
         stripeAccountId: NEXT_ACCOUNT,
         stripeChargesEnabled: true,
+        paymentProcessor: null,
       };
       const ask = (reservationId: string) =>
         authorizationRequest.requestDepositAuthorizationAfterLeftAccountFailure(deps, {

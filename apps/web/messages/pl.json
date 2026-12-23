@@ -3869,7 +3869,8 @@
           "transfer": "Przelew",
           "check": "Czek",
           "stripe": "Stripe",
-          "other": "Inne"
+          "other": "Inne",
+          "online": "Płatność online"
         },
         "status": {
           "pending": "Oczekująca",
@@ -4608,7 +4609,8 @@
         "card": "Karta (na miejscu)",
         "transfer": "Przelew",
         "check": "Czek",
-        "other": "Inne"
+        "other": "Inne",
+        "online": "Płatność online"
       },
       "revenueChartDescription": "Wpływy Stripe i płatności ręczne z wynajmów — bez kaucji i zwrotów",
       "revenueAbbrev": "Wpływy",
@@ -10585,7 +10587,8 @@
           "card": "Karta",
           "transfer": "Przelew",
           "check": "Czek",
-          "other": "Inne"
+          "other": "Inne",
+          "online": "Płatność online"
         },
         "status": {
           "completed": "Zapłacone",
@@ -11444,7 +11447,8 @@
       "card": "Karta",
       "transfer": "Przelew",
       "check": "Czek",
-      "other": "Inne"
+      "other": "Inne",
+      "online": "Płatność online"
     },
     "paymentStatus": {
       "completed": "Opłacone",
@@ -12439,7 +12443,8 @@
             "card": "Karta",
             "transfer": "Przelew",
             "check": "Czek",
-            "other": "Inna"
+            "other": "Inna",
+            "online": "Płatność online"
           },
           "customerMessage": {
             "request_accepted": "prośba przyjęta",

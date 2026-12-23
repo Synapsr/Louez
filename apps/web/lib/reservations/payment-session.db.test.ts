@@ -1091,7 +1091,13 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       },
     ) =>
       resumeModule.resumeCheckoutPayment({
-        store: { id: STORE, slug: SLUG, ...account, settings: { currency: "USD" } },
+        store: {
+          id: STORE,
+          slug: SLUG,
+          ...account,
+          paymentProcessor: null,
+          settings: { currency: "USD" },
+        },
         reservationId,
       });
 

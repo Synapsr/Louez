@@ -72,12 +72,13 @@ const reservationRulesSchema = z.object({
 
 interface ReservationRulesFormProps {
   settings: StoreSettings | null;
-  stripeChargesEnabled: boolean;
+  /** Something can open an online payment now (`canTakeOnlinePayments`). */
+  onlinePayments: boolean;
 }
 
 export const ReservationRulesForm = ({
   settings,
-  stripeChargesEnabled,
+  onlinePayments,
 }: ReservationRulesFormProps) => {
   const router = useRouter();
   const t = useTranslations("dashboard.settings");
@@ -153,7 +154,7 @@ export const ReservationRulesForm = ({
               timing, the pickup, then during and after. */}
           <StoreSettingsBookingSection
             form={form}
-            stripeChargesEnabled={stripeChargesEnabled}
+            onlinePayments={onlinePayments}
             reservationMode={reservationMode}
             pendingBlocksAvailability={pendingBlocksAvailability}
             onStripeRequired={() => setIsStripeRequiredDialogOpen(true)}

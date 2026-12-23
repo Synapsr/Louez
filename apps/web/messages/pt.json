@@ -3869,7 +3869,8 @@
           "transfer": "Transferência",
           "check": "Cheque",
           "stripe": "Stripe",
-          "other": "Outro"
+          "other": "Outro",
+          "online": "Pagamento online"
         },
         "status": {
           "pending": "Pendente",
@@ -4608,7 +4609,8 @@
         "card": "Cartão (presencial)",
         "transfer": "Transferência",
         "check": "Cheque",
-        "other": "Outro"
+        "other": "Outro",
+        "online": "Pagamento online"
       },
       "revenueChartDescription": "Recebimentos Stripe e pagamentos manuais dos aluguéis — cauções e reembolsos excluídos",
       "revenueAbbrev": "Recebimentos",
@@ -10585,7 +10587,8 @@
           "card": "Cartão",
           "transfer": "Transferência",
           "check": "Cheque",
-          "other": "Outro"
+          "other": "Outro",
+          "online": "Pagamento online"
         },
         "status": {
           "completed": "Pago",
@@ -11444,7 +11447,8 @@
       "card": "Cartão",
       "transfer": "Transferência",
       "check": "Cheque",
-      "other": "Outro"
+      "other": "Outro",
+      "online": "Pagamento online"
     },
     "paymentStatus": {
       "completed": "Pago",
@@ -12439,7 +12443,8 @@
             "card": "Cartão",
             "transfer": "Transferência",
             "check": "Cheque",
-            "other": "Outro"
+            "other": "Outro",
+            "online": "Pagamento online"
           },
           "customerMessage": {
             "request_accepted": "pedido aceito",

@@ -296,6 +296,7 @@ export const loadHomePage = async (
       settings,
       stripeAccountId: store.stripeAccountId,
       stripeChargesEnabled: store.stripeChargesEnabled,
+      paymentProcessor: store.paymentProcessor,
       demoVertical: store.demoVertical,
     }),
     place,

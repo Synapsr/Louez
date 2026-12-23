@@ -15,6 +15,7 @@ import { requireCustomerSession } from "@/lib/customer-auth/require-customer-ses
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { getRentalBalance } from "@louez/utils";
+import { canTakeOnlinePayments } from "@louez/payments/collector";
 import { getReservationActions } from "@/lib/reservations/util.reservation-actions";
 import { generateStoreMetadata } from "@/lib/seo";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
@@ -105,8 +106,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
       status: row.status,
       rentalDue: getRentalBalance(row, reservationCurrency(row.currency, store.settings)).due,
       isSigned: row.signedAt !== null,
-      stripeAccountId: store.stripeAccountId,
-      stripeChargesEnabled: store.stripeChargesEnabled,
+      onlinePayment: canTakeOnlinePayments(store),
     }).required,
   }));
 
