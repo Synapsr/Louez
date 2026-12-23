@@ -2,8 +2,17 @@ import type { GoogleReview } from '@louez/types'
 import { env } from '@/env'
 import { type PlaceFailure, toPlaceFailure } from './util.place-failures'
 
-const GOOGLE_PLACES_API_KEY = env.GOOGLE_PLACES_API_KEY
 const QUOTA_OR_BILLING_STATUSES = new Set(['OVER_QUERY_LIMIT', 'OVER_DAILY_LIMIT', 'REQUEST_DENIED'])
+/** How long a search or a details call may take before Google counts as unreachable. */
+const PLACES_TIMEOUT_MS = 8000
+
+/** The instance's key, read at each call; null when it has none (a self-hosted Louez may not). */
+const getApiKey = (): string | null => env.GOOGLE_PLACES_API_KEY?.trim() || null
+
+/** Whether this instance has a Google Places API key, so searching for a listing can work. */
+export function isGooglePlacesConfigured(): boolean {
+  return getApiKey() !== null
+}
 
 export interface PlaceSearchResult {
   placeId: string
@@ -13,6 +22,26 @@ export interface PlaceSearchResult {
   reviewCount?: number
   photoUrl?: string
 }
+
+/**
+ * Why a search gave no listings, when Google did not answer it.
+ * - `not_configured`: this instance has no API key.
+ * - `denied`: Google refused the key (invalid, or the Places API or billing off).
+ * - `quota_exceeded`: the key's quota is spent.
+ * - `temporary`: Google answered an error, too late, or not at all.
+ */
+export type PlaceSearchFailure = 'not_configured' | 'denied' | 'quota_exceeded' | 'temporary'
+
+/** A search's listings, none included, or why Google gave none. */
+export type PlaceSearchLookup =
+  | { ok: true; results: PlaceSearchResult[] }
+  | { ok: false; failure: PlaceSearchFailure }
+
+const SEARCH_FAILURES = new Map<string, PlaceSearchFailure>([
+  ['REQUEST_DENIED', 'denied'],
+  ['OVER_QUERY_LIMIT', 'quota_exceeded'],
+  ['OVER_DAILY_LIMIT', 'quota_exceeded'],
+])
 
 const PHOTO_MAX_WIDTH = 100
 const PHOTO_TIMEOUT_MS = 3000
@@ -72,33 +101,39 @@ function logPlacesApiError(
 }
 
 /**
- * Search for places using Google Places API Text Search
+ * Search for places using Google Places API Text Search: the listings, none
+ * when Google has none, or why Google gave no answer.
  */
-export async function searchPlaces(query: string): Promise<PlaceSearchResult[]> {
-  if (!GOOGLE_PLACES_API_KEY) {
+export async function searchPlaces(query: string): Promise<PlaceSearchLookup> {
+  const apiKey = getApiKey()
+  if (!apiKey) {
     console.error('GOOGLE_PLACES_API_KEY is not configured')
-    return []
+    return { ok: false, failure: 'not_configured' }
   }
 
   if (!query || query.length < 2) {
-    return []
+    return { ok: true, results: [] }
   }
 
   try {
     const url = new URL('https://maps.googleapis.com/maps/api/place/textsearch/json')
     url.searchParams.set('query', query)
     url.searchParams.set('type', 'establishment')
-    url.searchParams.set('key', GOOGLE_PLACES_API_KEY)
+    url.searchParams.set('key', apiKey)
 
-    const response = await fetch(url.toString())
+    const response = await fetch(url.toString(), { signal: AbortSignal.timeout(PLACES_TIMEOUT_MS) })
+    if (!response.ok) {
+      logPlacesApiError('search', `HTTP ${response.status}`)
+      return { ok: false, failure: 'temporary' }
+    }
     const data = await response.json()
 
     if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
       logPlacesApiError('search', data.status, data.error_message)
-      return []
+      return { ok: false, failure: SEARCH_FAILURES.get(data.status) ?? 'temporary' }
     }
 
-    return await Promise.all((data.results || []).slice(0, 5).map(async (result: {
+    const results = await Promise.all((data.results || []).slice(0, 5).map(async (result: {
       place_id: string
       name: string
       formatted_address: string
@@ -112,12 +147,14 @@ export async function searchPlaces(query: string): Promise<PlaceSearchResult[]> 
       rating: result.rating,
       reviewCount: result.user_ratings_total,
       photoUrl: result.photos?.[0]?.photo_reference
-        ? await resolvePhotoUrl(result.photos[0].photo_reference, GOOGLE_PLACES_API_KEY)
+        ? await resolvePhotoUrl(result.photos[0].photo_reference, apiKey)
         : undefined,
     })))
+    return { ok: true, results }
   } catch (error) {
+    // A timeout, a network failure or an answer that is not JSON.
     console.error('Error searching Google Places:', error)
-    return []
+    return { ok: false, failure: 'temporary' }
   }
 }
 
@@ -132,7 +169,8 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
  * Get place details including reviews, or why Google gave none
  */
 export async function lookupPlaceDetails(placeId: string): Promise<PlaceLookup> {
-  if (!GOOGLE_PLACES_API_KEY) {
+  const apiKey = getApiKey()
+  if (!apiKey) {
     console.error('GOOGLE_PLACES_API_KEY is not configured')
     return { details: null, failure: 'temporary' }
   }
@@ -143,9 +181,13 @@ export async function lookupPlaceDetails(placeId: string): Promise<PlaceLookup> 
     url.searchParams.set('fields', 'place_id,name,formatted_address,rating,user_ratings_total,reviews,url')
     url.searchParams.set('reviews_sort', 'newest')
     url.searchParams.set('reviews_no_translations', 'true')
-    url.searchParams.set('key', GOOGLE_PLACES_API_KEY)
+    url.searchParams.set('key', apiKey)
 
-    const response = await fetch(url.toString())
+    const response = await fetch(url.toString(), { signal: AbortSignal.timeout(PLACES_TIMEOUT_MS) })
+    if (!response.ok) {
+      logPlacesApiError('details', `HTTP ${response.status}`, undefined, placeId)
+      return { details: null, failure: 'temporary' }
+    }
     const data = await response.json()
 
     if (data.status !== 'OK') {

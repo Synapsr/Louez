@@ -6,6 +6,7 @@ import { getCurrentStore } from "@/lib/store-context";
 import { getStorePlan } from "@/lib/plan-limits";
 import { ReviewBoosterForm } from "./review-booster-form";
 import { getLocaleFromCountry } from "@/lib/email/i18n";
+import { isGooglePlacesConfigured } from "@/lib/google-places";
 import { getCachedPlaceDetails } from "@/lib/google-places/cache";
 import { isPlaceGone } from "@/lib/google-places/util.place-failures";
 import { mergeCurrentPlaceDetails } from "@/lib/google-places/util.place-summary";
@@ -40,6 +41,7 @@ export default async function ReviewBoosterPage() {
         store={storeWithCurrentPlaceDetails}
         gonePlaceId={isPlaceGone(placeId) ? placeId : null}
         hasFeatureAccess={plan.features.reviewBooster}
+        googlePlacesConfigured={isGooglePlacesConfigured()}
         hasAutomationAccess={plan.features.reviewBoosterAutomation}
         automationIsExtra={plan.extraFeatures.includes("reviewBoosterAutomation")}
         planSlug={plan.slug}

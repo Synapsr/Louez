@@ -72,6 +72,8 @@ interface ReviewBoosterFormProps {
   /** The linked listing, when Google no longer knows it. */
   gonePlaceId?: string | null;
   hasFeatureAccess: boolean;
+  /** This instance has a Google Places API key: without one, no listing can be searched for. */
+  googlePlacesConfigured: boolean;
   hasAutomationAccess: boolean;
   /** The store has the automation in addition to its plan. */
   automationIsExtra: boolean;
@@ -94,6 +96,7 @@ export function ReviewBoosterForm({
   store,
   gonePlaceId = null,
   hasFeatureAccess,
+  googlePlacesConfigured,
   hasAutomationAccess,
   automationIsExtra,
   storeLocale,
@@ -102,6 +105,7 @@ export function ReviewBoosterForm({
   const format = useFormatter();
   const t = useTranslations("dashboard.settings.reviewBooster");
   const tc = useTranslations("common");
+  const tErrors = useTranslations("errors");
   // Inside the Louez app a locked feature states it is not in the plan, with
   // no word of unlocking it (lib/native/purchases.ts).
   const purchasesAllowed = usePurchasesAllowed();
@@ -223,6 +227,29 @@ export function ReviewBoosterForm({
           </div>
         </div>
       </div>
+    );
+  }
+
+  // Nothing linked, and this instance has no Google Places key: say it,
+  // instead of a search that cannot answer.
+  if (!settings.googlePlaceId && !googlePlacesConfigured) {
+    return (
+      <SettingsSection>
+        <div className="flex min-w-0 items-start gap-l">
+          <span
+            aria-hidden="true"
+            className="bg-muted flex size-11 shrink-0 items-center justify-center corner-m"
+          >
+            <StoreIcon className="text-muted-foreground size-5" />
+          </span>
+          <div className="min-w-0 space-y-xs">
+            <h3 className="text-body-l font-heavy">{t("connect.title")}</h3>
+            <p className="text-muted-foreground max-w-prose text-body-m">
+              {tErrors("googlePlacesNotConfigured")}
+            </p>
+          </div>
+        </div>
+      </SettingsSection>
     );
   }
 
@@ -519,11 +546,18 @@ export function ReviewBoosterForm({
         <DialogPopup className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("changeDialog.title")}</DialogTitle>
-            <DialogDescription>{t("intro.searchHelp")}</DialogDescription>
+            {/* Without a Google Places key no other listing can be found: unlinking still works. */}
+            <DialogDescription>
+              {googlePlacesConfigured
+                ? t("intro.searchHelp")
+                : tErrors("googlePlacesNotConfigured")}
+            </DialogDescription>
           </DialogHeader>
-          <DialogPanel>
-            <GooglePlaceSearch autoFocus onPlaceSelect={linkPlace} disabled={isPending} />
-          </DialogPanel>
+          {googlePlacesConfigured && (
+            <DialogPanel>
+              <GooglePlaceSearch autoFocus onPlaceSelect={linkPlace} disabled={isPending} />
+            </DialogPanel>
+          )}
           <DialogFooter>
             <Button data-dismiss variant="ghost" onClick={() => setChangeOpen(false)}>
               {tc("cancel")}
