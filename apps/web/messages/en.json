@@ -3106,7 +3106,6 @@
       "paymentType": "Type",
       "paymentMethod": "Method",
       "paymentAmount": "Amount",
-      "paymentStatusLabel": "Status",
       "paymentPaid": "Paid",
       "paymentRental": "Rental",
       "paymentDeposit": "Deposit",
@@ -4205,6 +4204,28 @@
       },
       "displayCards": "Card view",
       "displayTable": "Table view",
+      "table": {
+        "columns": {
+          "number": "Number",
+          "customer": "Customer",
+          "status": "Status",
+          "startDate": "Start",
+          "endDate": "End",
+          "amount": "Total",
+          "paymentStatus": "Payment",
+          "items": "Items"
+        },
+        "view": "View",
+        "columnsTitle": "Columns",
+        "helpLabel": "About the columns",
+        "help": "Your columns are kept on this browser. The company default is what every member starts from. Alt + ↑ / ↓ moves a column.",
+        "moveUp": "Move {column} up",
+        "moveDown": "Move {column} down",
+        "moved": "{column}: position {position} of {count}",
+        "reset": "Reset to company default",
+        "saveDefault": "Save as company default",
+        "savedDefault": "Saved as the company default"
+      },
       "emptyState": {
         "title": "Your first booking is on its way",
         "description": "Online or at the counter, every rental will land here with its payment and deposit.",

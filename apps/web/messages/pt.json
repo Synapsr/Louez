@@ -3054,7 +3054,6 @@
       "paymentType": "Tipo",
       "paymentMethod": "Método",
       "paymentAmount": "Valor",
-      "paymentStatusLabel": "Estado",
       "paymentPaid": "Pago",
       "paymentRental": "Aluguel",
       "paymentDeposit": "Caução",
@@ -4152,6 +4151,28 @@
       },
       "displayCards": "Visualização em cartões",
       "displayTable": "Visualização em tabela",
+      "table": {
+        "columns": {
+          "number": "Número",
+          "customer": "Cliente",
+          "status": "Estado",
+          "startDate": "Início",
+          "endDate": "Fim",
+          "amount": "Total",
+          "paymentStatus": "Pagamento",
+          "items": "Itens"
+        },
+        "view": "Visualização",
+        "columnsTitle": "Colunas",
+        "helpLabel": "Sobre as colunas",
+        "help": "Suas colunas ficam salvas neste navegador. O padrão da empresa é o ponto de partida de cada membro. Alt + ↑ / ↓ move uma coluna.",
+        "moveUp": "Mover {column} para cima",
+        "moveDown": "Mover {column} para baixo",
+        "moved": "{column}: posição {position} de {count}",
+        "reset": "Redefinir para o padrão da empresa",
+        "saveDefault": "Salvar como padrão da empresa",
+        "savedDefault": "Salvo como padrão da empresa"
+      },
       "emptyState": {
         "title": "Sua primeira reserva está a caminho",
         "description": "Online ou no balcão, cada aluguel aparecerá aqui com o pagamento e a caução.",

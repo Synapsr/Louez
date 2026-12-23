@@ -4,15 +4,18 @@ import { useSyncExternalStore } from "react";
 
 import { useSearchParams } from "next/navigation";
 
+import type { ReservationListColumn, ReservationListSettings } from "@louez/types";
 import { Card, CardContent, Skeleton } from "@louez/ui";
 import { PageHeader, PageHeaderActions, PageHeaderContent } from "@louez/ui/components/page-header";
 import { cn } from "@louez/utils";
+import { DEFAULT_RESERVATION_LIST_SETTINGS } from "@louez/validations";
 
 import {
   DataTableSkeleton,
   ListToolbarSkeleton,
   SegmentedTabsSkeleton,
   TabsSkeleton,
+  type SkeletonColumn,
 } from "@/components/dashboard/shared/page-skeletons";
 
 import { useStore } from "@/contexts/store-context";
@@ -48,16 +51,52 @@ const useLandingView = (): ReservationView => {
   return RESERVATION_VIEWS.find((view) => view === asked) ?? "list";
 };
 
+/** What each column of the table holds, drawn at its size. */
+const TABLE_SKELETON_COLUMNS = {
+  number: { cell: "text", width: "w-16" },
+  customer: { cell: "text", width: "w-32" },
+  status: { cell: "badge" },
+  startDate: { cell: "text", width: "w-32" },
+  endDate: { cell: "text", width: "w-32" },
+  amount: { cell: "number", align: "end" },
+  paymentStatus: { cell: "badge" },
+  items: { cell: "text", width: "w-24" },
+} as const satisfies Record<ReservationListColumn, SkeletonColumn>;
+
+/** The table while it loads, in the columns it will show, its actions last. */
+export const ReservationTableSkeleton = ({
+  layout = DEFAULT_RESERVATION_LIST_SETTINGS,
+  rows,
+  className,
+}: {
+  layout?: ReservationListSettings;
+  rows?: number;
+  className?: string;
+}) => (
+  <DataTableSkeleton
+    className={className}
+    rows={rows}
+    columns={[
+      ...layout.columns
+        .filter((column) => column.visible)
+        .map((column) => TABLE_SKELETON_COLUMNS[column.id]),
+      { cell: "menu", className: "w-[50px]" },
+    ]}
+  />
+);
+
 /**
  * The list's reservations while they load: the cards (always on a phone) or,
  * on a computer that chose it, the table, with the real list's frame and
- * columns.
+ * the member's columns (`layout`, once read).
  */
 export const ReservationListSkeleton = ({
   display,
+  layout,
   rows = 6,
 }: {
   display: "cards" | "table";
+  layout?: ReservationListSettings;
   rows?: number;
 }) => {
   const cards = (
@@ -108,20 +147,7 @@ export const ReservationListSkeleton = ({
   return (
     <div aria-busy="true">
       <div className="sm:hidden">{cards}</div>
-      <DataTableSkeleton
-        className="hidden sm:block"
-        rows={rows + 2}
-        columns={[
-          { cell: "text", width: "w-16", className: "w-[100px]" },
-          { cell: "lines" },
-          { cell: "text", width: "w-24", className: "hidden md:table-cell" },
-          { cell: "lines", width: "w-28" },
-          { cell: "number", align: "end" },
-          { cell: "badge" },
-          { cell: "badge", className: "hidden lg:table-cell" },
-          { cell: "menu", className: "w-[50px]" },
-        ]}
-      />
+      <ReservationTableSkeleton className="hidden sm:block" layout={layout} rows={rows + 2} />
     </div>
   );
 };
@@ -176,7 +202,12 @@ export const ReservationsPageSkeleton = () => {
                 "w-45 max-sm:hidden",
                 "w-64 max-sm:hidden",
               ]}
-              end={["w-20 max-sm:hidden"]}
+              // The table adds its « View » beside the cards or table switch.
+              end={
+                display === "table"
+                  ? ["w-20 max-sm:hidden", "w-20 max-sm:hidden"]
+                  : ["w-20 max-sm:hidden"]
+              }
             />
           </div>
           <ReservationListSkeleton display={display} />

@@ -3054,7 +3054,6 @@
       "paymentType": "Typ",
       "paymentMethod": "Metoda",
       "paymentAmount": "Kwota",
-      "paymentStatusLabel": "Status",
       "paymentPaid": "Opłacone",
       "paymentRental": "Wynajem",
       "paymentDeposit": "Kaucja",
@@ -4152,6 +4151,28 @@
       },
       "displayCards": "Widok kart",
       "displayTable": "Widok tabeli",
+      "table": {
+        "columns": {
+          "number": "Numer",
+          "customer": "Klient",
+          "status": "Status",
+          "startDate": "Początek",
+          "endDate": "Koniec",
+          "amount": "Suma",
+          "paymentStatus": "Płatność",
+          "items": "Przedmioty"
+        },
+        "view": "Widok",
+        "columnsTitle": "Kolumny",
+        "helpLabel": "O kolumnach",
+        "help": "Twoje kolumny są zapisywane w tej przeglądarce. Domyślny układ firmy to punkt wyjścia każdego członka. Alt + ↑ / ↓ przesuwa kolumnę.",
+        "moveUp": "Przesuń {column} w górę",
+        "moveDown": "Przesuń {column} w dół",
+        "moved": "{column}: pozycja {position} z {count}",
+        "reset": "Przywróć domyślny układ firmy",
+        "saveDefault": "Zapisz jako domyślny układ firmy",
+        "savedDefault": "Zapisano jako domyślny układ firmy"
+      },
       "emptyState": {
         "title": "Twoja pierwsza rezerwacja już wkrótce",
         "description": "Online lub przy ladzie: każdy wynajem trafi tutaj, razem z płatnością i kaucją.",

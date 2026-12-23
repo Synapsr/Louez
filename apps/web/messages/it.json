@@ -3054,7 +3054,6 @@
       "paymentType": "Tipo",
       "paymentMethod": "Metodo",
       "paymentAmount": "Importo",
-      "paymentStatusLabel": "Stato",
       "paymentPaid": "Pagato",
       "paymentRental": "Noleggio",
       "paymentDeposit": "Deposito",
@@ -4152,6 +4151,28 @@
       },
       "displayCards": "Vista schede",
       "displayTable": "Vista tabella",
+      "table": {
+        "columns": {
+          "number": "Numero",
+          "customer": "Cliente",
+          "status": "Stato",
+          "startDate": "Inizio",
+          "endDate": "Fine",
+          "amount": "Totale",
+          "paymentStatus": "Pagamento",
+          "items": "Articoli"
+        },
+        "view": "Vista",
+        "columnsTitle": "Colonne",
+        "helpLabel": "Informazioni sulle colonne",
+        "help": "Le tue colonne sono salvate in questo browser. Il predefinito aziendale è il punto di partenza di ogni membro. Alt + ↑ / ↓ sposta una colonna.",
+        "moveUp": "Sposta su {column}",
+        "moveDown": "Sposta giù {column}",
+        "moved": "{column}: posizione {position} di {count}",
+        "reset": "Ripristina il predefinito aziendale",
+        "saveDefault": "Salva come predefinito aziendale",
+        "savedDefault": "Salvato come predefinito aziendale"
+      },
       "emptyState": {
         "title": "La tua prima prenotazione sta arrivando",
         "description": "Online o al banco, ogni noleggio comparirà qui con il suo pagamento e la sua cauzione.",

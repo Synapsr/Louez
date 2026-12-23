@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { listReservationsInput } from "@louez/api/contracts/reservations";
+import { RESERVATION_SORTS, listReservationsInput } from "@louez/api/contracts/reservations";
 
 import {
   hasReservationListFilters,
   loadReservationListState,
+  toListSort,
   toReservationListInput,
+  toTableSorting,
 } from "./reservations-list-query";
 
 test("a bare URL reads as the first page of the whole list, newest first", () => {
@@ -83,4 +85,26 @@ test("only a filter that narrows the list counts as one", () => {
   assert.equal(hasReservationListFilters(loadReservationListState({ search: "x" })), false);
   assert.equal(hasReservationListFilters(loadReservationListState({ operation: "return" })), true);
   assert.equal(hasReservationListFilters(loadReservationListState({ status: "quote" })), true);
+});
+
+test("the table reads the URL's sort, the start date latest first by default", () => {
+  assert.deepEqual(toTableSorting({ sort: null, sortDirection: null }), [
+    { id: "startDate", desc: true },
+  ]);
+  assert.deepEqual(toTableSorting({ sort: "customer", sortDirection: "asc" }), [
+    { id: "customer", desc: false },
+  ]);
+});
+
+test("each sortable column of the table writes its sort and direction back to the URL", () => {
+  for (const sort of RESERVATION_SORTS) {
+    assert.deepEqual(toListSort([{ id: sort, desc: true }]), { sort, sortDirection: "desc" });
+    assert.deepEqual(toListSort([{ id: sort, desc: false }]), { sort, sortDirection: "asc" });
+    // And the URL reads it back as the same sort.
+    const state = loadReservationListState({ sort, sortDirection: "asc" });
+    assert.deepEqual(toTableSorting(state), [{ id: sort, desc: false }]);
+  }
+  // A column the list does not sort by, or no sorting, writes nothing.
+  assert.equal(toListSort([{ id: "items", desc: true }]), null);
+  assert.equal(toListSort([]), null);
 });

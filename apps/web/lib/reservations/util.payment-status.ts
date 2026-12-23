@@ -293,6 +293,42 @@ export interface ReservationMoneyReading {
   depositAuthorized?: boolean;
 }
 
+export type ReservationDepositBadge = Extract<
+  ReservationMoneyBadge,
+  "depositToCollect" | "depositToReturn" | "depositReturned"
+>;
+
+/**
+ * What the store has to do with a reservation's deposit, its rental left
+ * out: collect it, unless a hold on the card stands for it (no longer once
+ * the items are back); return it once the items are back, never before; or
+ * that it went back. Null without a deposit, in a status that collects no
+ * money, or with nothing to say.
+ */
+export const getReservationDepositBadge = ({
+  status,
+  depositAmount,
+  depositCollected,
+  depositReturned,
+  depositStillToReturn,
+  depositAuthorized = false,
+}: Omit<
+  ReservationMoneyReading,
+  "rentalAmount" | "rentalPaid"
+>): ReservationDepositBadge | null => {
+  if (depositAmount <= 0 || !isMoneyCollectedInStatus(status)) return null;
+  // Once the items are back, a deposit never collected is no longer asked for.
+  const depositOwed = depositCollected + MONEY_EPSILON < depositAmount;
+  if (depositOwed && !depositAuthorized && status !== "completed") return "depositToCollect";
+  // Before the items are back, a deposit collected is simply held.
+  const itemsBack = !status || status === "completed";
+  if (itemsBack && depositStillToReturn > MONEY_EPSILON) return "depositToReturn";
+  if (depositReturned > MONEY_EPSILON && depositStillToReturn <= MONEY_EPSILON) {
+    return "depositReturned";
+  }
+  return null;
+};
+
 /**
  * The one money badge a reservation shows, in its header and on its payments
  * card: what the store has to do next with the money, or that it is settled.
@@ -302,16 +338,10 @@ export interface ReservationMoneyReading {
  * The deposit is "to return" once the items are back, never before. Null when
  * there is nothing to say.
  */
-export const getReservationMoneyBadge = ({
-  status,
-  rentalAmount,
-  rentalPaid,
-  depositAmount,
-  depositCollected,
-  depositReturned,
-  depositStillToReturn,
-  depositAuthorized = false,
-}: ReservationMoneyReading): ReservationMoneyBadge | null => {
+export const getReservationMoneyBadge = (
+  reading: ReservationMoneyReading,
+): ReservationMoneyBadge | null => {
+  const { status, rentalAmount, rentalPaid, depositStillToReturn } = reading;
   const rentalSettled = rentalPaid + MONEY_EPSILON >= rentalAmount;
   if (isClosedWithoutRental(status)) {
     return rentalPaid + depositStillToReturn > MONEY_EPSILON ? "toRefund" : null;
@@ -321,18 +351,7 @@ export const getReservationMoneyBadge = ({
     return rentalSettled ? "paid" : "partial";
   }
   if (!rentalSettled) return rentalPaid > MONEY_EPSILON ? "partial" : "unpaid";
-  if (depositAmount > 0) {
-    // Once the items are back, a deposit never collected is no longer asked for.
-    const depositOwed = depositCollected + MONEY_EPSILON < depositAmount;
-    if (depositOwed && !depositAuthorized && status !== "completed") return "depositToCollect";
-    // Before the items are back, a deposit collected is simply held.
-    const itemsBack = !status || status === "completed";
-    if (itemsBack && depositStillToReturn > MONEY_EPSILON) return "depositToReturn";
-    if (depositReturned > MONEY_EPSILON && depositStillToReturn <= MONEY_EPSILON) {
-      return "depositReturned";
-    }
-  }
-  return "paid";
+  return getReservationDepositBadge(reading) ?? "paid";
 };
 
 /**

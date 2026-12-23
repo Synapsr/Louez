@@ -3100,7 +3100,6 @@
       "paymentType": "유형",
       "paymentMethod": "방법",
       "paymentAmount": "금액",
-      "paymentStatusLabel": "상태",
       "paymentPaid": "결제 완료",
       "paymentRental": "렌탈",
       "paymentDeposit": "보증금",
@@ -4198,6 +4197,28 @@
       },
       "displayCards": "카드 보기",
       "displayTable": "테이블 보기",
+      "table": {
+        "columns": {
+          "number": "번호",
+          "customer": "고객",
+          "status": "상태",
+          "startDate": "시작",
+          "endDate": "종료",
+          "amount": "합계",
+          "paymentStatus": "결제",
+          "items": "품목"
+        },
+        "view": "보기",
+        "columnsTitle": "열",
+        "helpLabel": "열 정보",
+        "help": "열 설정은 이 브라우저에 저장됩니다. 회사 기본값은 모든 멤버의 시작 설정입니다. Alt + ↑ / ↓ 로 열을 이동합니다.",
+        "moveUp": "{column} 위로 이동",
+        "moveDown": "{column} 아래로 이동",
+        "moved": "{column}: {count}개 중 {position}번째",
+        "reset": "회사 기본값으로 재설정",
+        "saveDefault": "회사 기본값으로 저장",
+        "savedDefault": "회사 기본값으로 저장되었습니다"
+      },
       "emptyState": {
         "title": "첫 예약이 곧 도착합니다",
         "description": "온라인이든 매장이든, 모든 대여가 결제와 보증금과 함께 여기에 표시됩니다.",

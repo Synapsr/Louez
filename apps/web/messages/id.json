@@ -3100,7 +3100,6 @@
       "paymentType": "Ketik",
       "paymentMethod": "Metode",
       "paymentAmount": "Jumlah",
-      "paymentStatusLabel": "Status",
       "paymentPaid": "Sudah dibayar",
       "paymentRental": "Sewa",
       "paymentDeposit": "Uang jaminan",
@@ -4198,6 +4197,28 @@
       },
       "displayCards": "Tampilan kartu",
       "displayTable": "Tampilan tabel",
+      "table": {
+        "columns": {
+          "number": "Nomor",
+          "customer": "Pelanggan",
+          "status": "Status",
+          "startDate": "Mulai",
+          "endDate": "Selesai",
+          "amount": "Jumlah",
+          "paymentStatus": "Pembayaran",
+          "items": "Barang"
+        },
+        "view": "Tampilan",
+        "columnsTitle": "Kolom",
+        "helpLabel": "Tentang kolom",
+        "help": "Kolom Anda disimpan di browser ini. Default perusahaan adalah titik awal setiap anggota. Alt + ↑ / ↓ memindahkan kolom.",
+        "moveUp": "Naikkan {column}",
+        "moveDown": "Turunkan {column}",
+        "moved": "{column}: posisi {position} dari {count}",
+        "reset": "Atur ulang ke default perusahaan",
+        "saveDefault": "Simpan sebagai default perusahaan",
+        "savedDefault": "Disimpan sebagai default perusahaan"
+      },
       "emptyState": {
         "title": "Pemesanan pertama Anda segera tiba",
         "description": "Online atau di konter, setiap penyewaan akan muncul di sini beserta pembayaran dan depositnya.",

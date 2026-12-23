@@ -3100,7 +3100,6 @@
       "paymentType": "Tipo",
       "paymentMethod": "Método",
       "paymentAmount": "Monto",
-      "paymentStatusLabel": "Estado",
       "paymentPaid": "Pagado",
       "paymentRental": "Alquiler",
       "paymentDeposit": "Depósito",
@@ -4198,6 +4197,28 @@
       },
       "displayCards": "Vista de tarjetas",
       "displayTable": "Vista de tabla",
+      "table": {
+        "columns": {
+          "number": "Número",
+          "customer": "Cliente",
+          "status": "Estado",
+          "startDate": "Inicio",
+          "endDate": "Fin",
+          "amount": "Total",
+          "paymentStatus": "Pago",
+          "items": "Artículos"
+        },
+        "view": "Vista",
+        "columnsTitle": "Columnas",
+        "helpLabel": "Acerca de las columnas",
+        "help": "Tus columnas se guardan en este navegador. El predeterminado de la empresa es el punto de partida de cada miembro. Alt + ↑ / ↓ mueve una columna.",
+        "moveUp": "Subir {column}",
+        "moveDown": "Bajar {column}",
+        "moved": "{column}: posición {position} de {count}",
+        "reset": "Restablecer al predeterminado de la empresa",
+        "saveDefault": "Guardar como predeterminado de la empresa",
+        "savedDefault": "Guardado como predeterminado de la empresa"
+      },
       "emptyState": {
         "title": "Tu primera reserva está en camino",
         "description": "En línea o en el mostrador, cada alquiler aparecerá aquí con su pago y su fianza.",

@@ -3106,7 +3106,6 @@
       "paymentType": "Type",
       "paymentMethod": "Méthode",
       "paymentAmount": "Montant",
-      "paymentStatusLabel": "Statut",
       "paymentPaid": "Payé",
       "paymentRental": "Location",
       "paymentDeposit": "Caution",
@@ -4205,6 +4204,28 @@
       },
       "displayCards": "Vue cartes",
       "displayTable": "Vue tableau",
+      "table": {
+        "columns": {
+          "number": "Numéro",
+          "customer": "Client",
+          "status": "Statut",
+          "startDate": "Début",
+          "endDate": "Fin",
+          "amount": "Total",
+          "paymentStatus": "Paiement",
+          "items": "Articles"
+        },
+        "view": "Vue",
+        "columnsTitle": "Colonnes",
+        "helpLabel": "À propos des colonnes",
+        "help": "Vos colonnes sont gardées sur ce navigateur. Le défaut entreprise est le point de départ de chaque membre. Alt + ↑ / ↓ déplace une colonne.",
+        "moveUp": "Monter {column}",
+        "moveDown": "Descendre {column}",
+        "moved": "{column} : position {position} sur {count}",
+        "reset": "Réinitialiser vers le défaut entreprise",
+        "saveDefault": "Enregistrer comme défaut entreprise",
+        "savedDefault": "Enregistré comme défaut entreprise"
+      },
       "emptyState": {
         "title": "Votre première réservation arrive bientôt",
         "description": "En ligne ou au comptoir, chaque location se retrouvera ici avec son paiement et sa caution.",

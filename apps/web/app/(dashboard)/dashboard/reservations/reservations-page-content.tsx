@@ -20,6 +20,7 @@ import {
   TooltipTrigger,
 } from "@louez/ui";
 import { CalendarSyncIcon } from "@louez/ui/icons";
+import type { ReservationListSettings } from "@louez/types";
 import { cn } from "@louez/utils";
 
 import { Pagination } from "@/components/ui/pagination";
@@ -40,22 +41,19 @@ import { ReservationConfirmDialogs, useReservationActions } from "./reservations
 import type { ReservationsDevState } from "./reservations-dev-samples";
 import { ReservationsCardView } from "./reservations-card-view";
 import { ReservationsFilters } from "./reservations-filters";
-import { ReservationListSkeleton } from "./reservations-page-skeleton";
+import { ReservationListSkeleton, ReservationTableSkeleton } from "./reservations-page-skeleton";
 import { hasReservationListFilters, toReservationListInput } from "./reservations-list-query";
+import { ReservationTableViewMenu } from "./reservation-table-view-menu";
 import { ReservationsTableView } from "./reservations-table-view";
 import { ReservationsPageHeading } from "./reservations-page-heading";
 import { ReservationsViewSwitcher } from "./reservations-view-switcher";
-import type {
-  Reservation,
-  ReservationCounts,
-  ReservationsPage,
-  SortField,
-} from "./reservations-types";
+import type { Reservation, ReservationCounts, ReservationsPage } from "./reservations-types";
 import {
   reservationListQueryOptions,
   usePrefetchReservationList,
   useReservationListState,
 } from "./use-reservation-list";
+import { useReservationTableLayout } from "./use-reservation-table-layout";
 
 const RESERVATION_PAGE_SIZES = [10, 25, 50] as const;
 
@@ -89,6 +87,10 @@ interface ReservationsPageContentProps {
   };
   storeHasReservations: boolean;
   storeId: string;
+  /** The signed-in member, whose own table layout this browser keeps. */
+  userId: string;
+  /** The table's columns the store's members start from (`settings.reservationList`). */
+  tableDefault: ReservationListSettings;
   limits: LimitStatus;
   currency?: string;
   timezone?: string;
@@ -107,6 +109,8 @@ export function ReservationsPageContent({
   calendarData,
   storeHasReservations,
   storeId,
+  userId,
+  tableDefault,
   limits,
   currency,
   timezone,
@@ -161,8 +165,6 @@ export function ReservationsPageContent({
   const [listState, setListState] = useReservationListState();
   const prefetchList = usePrefetchReservationList();
   const { period, search, page: currentPage, pageSize: currentPageSize } = listState;
-  const currentSort = listState.sort ?? undefined;
-  const currentSortDirection = listState.sortDirection ?? "desc";
 
   const isListView = activeView === "list";
 
@@ -203,22 +205,12 @@ export function ReservationsPageContent({
     [activeView, setReservationViewState, storeId],
   );
 
+  // The table's columns: the member's on this browser, else the store's.
+  const tableLayout = useReservationTableLayout({ userId, storeId, storeDefault: tableDefault });
+
   // Actions hook
   const { loadingAction, handleStatusChange, openRejectDialog, confirmDialogsProps } =
     useReservationActions();
-
-  // A new sort starts again from the first page, newest first; the same
-  // column again flips the direction.
-  const handleSortChange = useCallback(
-    (field: SortField) => {
-      void setListState({
-        sort: field,
-        sortDirection: currentSort === field && currentSortDirection === "desc" ? "asc" : "desc",
-        page: null,
-      });
-    },
-    [currentSort, currentSortDirection, setListState],
-  );
 
   const listInput = toReservationListInput(listState);
   const listQueryOptions = reservationListQueryOptions(listInput);
@@ -367,19 +359,21 @@ export function ReservationsPageContent({
       <>
         <div className="sm:hidden">{cards}</div>
         <div className="hidden sm:block">
-          <ReservationsTableView
-            reservations={items}
-            currency={currency}
-            timezone={timezone}
-            returnTo={listReturnTo}
-            showTodayOperation={isTodayPeriod}
-            currentSort={currentSort}
-            currentSortDirection={currentSortDirection}
-            onSortChange={handleSortChange}
-            loadingAction={loadingAction}
-            handleStatusChange={handleStatusChange}
-            openRejectDialog={openRejectDialog}
-          />
+          {/* Until the browser's layout is read, its outline: never another layout first. */}
+          {tableLayout.layout ? (
+            <ReservationsTableView
+              reservations={items}
+              layout={tableLayout.layout}
+              timezone={timezone}
+              returnTo={listReturnTo}
+              showTodayOperation={isTodayPeriod}
+              loadingAction={loadingAction}
+              handleStatusChange={handleStatusChange}
+              openRejectDialog={openRejectDialog}
+            />
+          ) : (
+            <ReservationTableSkeleton rows={items.length} />
+          )}
         </div>
       </>
     );
@@ -491,7 +485,16 @@ export function ReservationsPageContent({
           <ReservationsFilters
             counts={counts}
             endSlot={
-              <div className="hidden sm:block">
+              <div className="hidden items-center gap-m sm:flex">
+                {displayMode === "table" && tableLayout.layout && (
+                  <ReservationTableViewMenu
+                    layout={tableLayout.layout}
+                    isOwnLayout={tableLayout.isOwnLayout}
+                    onChange={tableLayout.setLayout}
+                    onReset={tableLayout.resetLayout}
+                    onSavedAsDefault={tableLayout.adoptStoreDefault}
+                  />
+                )}
                 <ToggleGroup
                   size="lg"
                   value={[displayMode]}
@@ -524,7 +527,7 @@ export function ReservationsPageContent({
           ) : isFirstLoad ? (
             // Nothing read yet for this list (opened from the calendar or the
             // planning): its outline, not an empty page.
-            <ReservationListSkeleton display={displayMode} />
+            <ReservationListSkeleton display={displayMode} layout={tableLayout.layout} />
           ) : isEmpty ? (
             storeHasReservations ? (
               // Dimmed as the list is while the next search or filter loads.

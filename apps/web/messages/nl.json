@@ -3054,7 +3054,6 @@
       "paymentType": "Type",
       "paymentMethod": "Methode",
       "paymentAmount": "Bedrag",
-      "paymentStatusLabel": "Status",
       "paymentPaid": "Betaald",
       "paymentRental": "Verhuur",
       "paymentDeposit": "Borg",
@@ -4152,6 +4151,28 @@
       },
       "displayCards": "Kaartweergave",
       "displayTable": "Tabelweergave",
+      "table": {
+        "columns": {
+          "number": "Nummer",
+          "customer": "Klant",
+          "status": "Status",
+          "startDate": "Begin",
+          "endDate": "Einde",
+          "amount": "Totaal",
+          "paymentStatus": "Betaling",
+          "items": "Artikelen"
+        },
+        "view": "Weergave",
+        "columnsTitle": "Kolommen",
+        "helpLabel": "Over de kolommen",
+        "help": "Je kolommen worden in deze browser bewaard. De bedrijfsstandaard is het vertrekpunt van elk lid. Alt + ↑ / ↓ verplaatst een kolom.",
+        "moveUp": "{column} omhoog",
+        "moveDown": "{column} omlaag",
+        "moved": "{column}: positie {position} van {count}",
+        "reset": "Terugzetten naar bedrijfsstandaard",
+        "saveDefault": "Opslaan als bedrijfsstandaard",
+        "savedDefault": "Opgeslagen als bedrijfsstandaard"
+      },
       "emptyState": {
         "title": "Je eerste reservering komt eraan",
         "description": "Online of aan de balie: elke verhuur komt hier terecht, met betaling en borg.",
