@@ -101,7 +101,7 @@ function responseHeaders(headers: IncomingMessage["headers"]): Headers {
 
 /**
  * The CIMD plugin's Node transport (`@better-auth/cimd/node`
- * `fetchClientMetadataResource`, 1.7.18), with `maxHeaderSize` set per
+ * `fetchClientMetadataResource`, 1.7.31), with `maxHeaderSize` set per
  * request: that one takes no such option, and raising Node's limit for the
  * process would raise it for the requests the app serves too. Every DNS
  * answer must be public; the first is pinned for the connection, while the
@@ -191,7 +191,7 @@ const JSON_CONTENT_TYPE = /^application\/(?:[-\w.]+\+)?json\s*(?:;|$)/i;
  * `transport` for a caller that may refuse an answer without reading or
  * cancelling its body, which would keep its connection open: the CIMD plugin
  * does on a redirect, a status other than 200 or a type other than JSON
- * (1.7.18). Each answer is read here before it is handed on: nothing of an
+ * (1.7.31). Each answer is read here before it is handed on: nothing of an
  * answer other than a JSON 200, at most `maxBytes` + 1 bytes of that one (the
  * caller sees it is too large), so the connection is closed by then. A body
  * still coming when the caller's signal aborts is cancelled.

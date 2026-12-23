@@ -31,6 +31,7 @@ import {
 } from "./approval-help";
 import { CONFIRMATION_TTL_MS } from "./confirmation";
 import { reportUnexpectedErrors } from "./error-reporting";
+import { nameInputIssues } from "./input-issues";
 import { type RequestLogSink, logRefusals, logRequestError } from "./refusal-log";
 import { largeBodyBusy, takeLargeBodyPlace } from "./large-bodies";
 import { APPROVAL_POLL_SECONDS, apiError, type ApiErrorData } from "./errors";
@@ -745,8 +746,8 @@ export function createOpenApiHandler(
     interceptors: log ? [onError(logRequestError(log))] : [],
     // An unexpected error reaches error tracking through `ports.reportError`.
     clientInterceptors: log
-      ? [reportUnexpectedErrors, logRefusals(log.refusal)]
-      : [reportUnexpectedErrors],
+      ? [reportUnexpectedErrors, logRefusals(log.refusal), nameInputIssues]
+      : [reportUnexpectedErrors, nameInputIssues],
   });
 }
 

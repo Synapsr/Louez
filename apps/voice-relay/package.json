@@ -19,15 +19,15 @@
   },
   "dependencies": {
     "@louez/voice": "workspace:*",
-    "evlog": "^2.16.0",
-    "ws": "^8.21.0",
-    "zod": "^4.3.5"
+    "evlog": "^2.41.0",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "@types/ws": "^8.5.13",
-    "esbuild": "0.27.2",
-    "tsx": "^4.21.0",
+    "@types/ws": "^8.18.2",
+    "esbuild": "0.28.2",
+    "tsx": "catalog:",
     "typescript": "^5.7.3"
   },
   "engines": {

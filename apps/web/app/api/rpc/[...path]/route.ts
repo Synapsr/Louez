@@ -4,6 +4,7 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { ResponseHeadersPlugin } from "@orpc/server/plugins";
 
 import { reportUnexpectedErrors } from "@louez/api/platform/error-reporting";
+import { nameInputIssues } from "@louez/api/platform/input-issues";
 import { logRefusals, logRequestError } from "@louez/api/platform/refusal-log";
 import { appRouter } from "@louez/api/router";
 
@@ -70,7 +71,7 @@ const handler = new RPCHandler(appRouter, {
   plugins: [rpcCsrfHandlerPlugin(), new ResponseHeadersPlugin()],
   // An unexpected error reaches error tracking through `ports.reportError`; a
   // refused call is logged by its facts, never its words, and a fault as it is.
-  clientInterceptors: [reportUnexpectedErrors, logRefusals(rpcLog.refusal)],
+  clientInterceptors: [reportUnexpectedErrors, logRefusals(rpcLog.refusal), nameInputIssues],
   interceptors: [onError(logRequestError(rpcLog))],
 });
 

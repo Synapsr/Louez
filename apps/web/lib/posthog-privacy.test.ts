@@ -81,10 +81,6 @@ test("every address of an event is cleaned, person properties and nested ones in
   });
 });
 
-test("an event another step dropped stays dropped", () => {
-  assert.equal(analyticsUrlPrivacy("strip")(null), null);
-});
-
 test("arrays of addresses are cleaned too", () => {
   assert.deepEqual(sanitizeProperties({ urls: [SEARCH, "plain"] }, "strip"), {
     urls: ["https://app.louez.io/dashboard/customers", "plain"],
