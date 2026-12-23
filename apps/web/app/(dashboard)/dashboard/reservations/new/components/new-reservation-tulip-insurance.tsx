@@ -4,7 +4,9 @@ import { Lock, Shield } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Spinner, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
-import { cn, formatCurrency } from "@louez/utils";
+import { cn } from "@louez/utils";
+
+import { useFormatMoney } from "@/hooks/use-format-money";
 
 import type { TulipInsuranceDisplay } from "../utils/tulip-line-insurance";
 
@@ -160,6 +162,7 @@ export const NewReservationInsuranceControl = ({
  */
 export const useTulipInsuranceSummaryRow = (display: TulipInsuranceDisplay) => {
   const t = useTranslations("dashboard.reservations.manualForm.tulipInsurance");
+  const formatMoney = useFormatMoney();
   if (display.state === "none") return null;
   const label = t("summaryLabel", { count: display.insuredCount });
   switch (display.state) {
@@ -168,7 +171,7 @@ export const useTulipInsuranceSummaryRow = (display: TulipInsuranceDisplay) => {
         label: display.estimated
           ? t("summaryLabelEstimated", { count: display.insuredCount })
           : label,
-        value: formatCurrency(display.amount),
+        value: formatMoney(display.amount),
         muted: false,
       };
     case "included":

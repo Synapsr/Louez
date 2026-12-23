@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { Checkbox, Separator } from "@louez/ui";
-import { formatCurrency } from "@louez/utils";
+
+import { useFormatMoney } from "@/hooks/use-format-money";
 
 import type { ReservationStepId } from "../types";
 import type { ReservationRecapItemLine } from "../utils/recap-lines";
@@ -83,6 +84,7 @@ export function NewReservationSummaryPanel({
 }: NewReservationSummaryPanelProps) {
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCheckout = useTranslations("storefront.checkout");
+  const formatMoney = useFormatMoney();
   const insuranceRow = useTulipInsuranceSummaryRow(tulipInsurance.display);
 
   return (
@@ -99,7 +101,7 @@ export function NewReservationSummaryPanel({
                 {line.quantity} × {line.name}
                 {line.attributes.length > 0 ? ` · ${line.attributes.join(", ")}` : ""}
               </span>
-              <span className="tabular-nums">{formatCurrency(line.total)}</span>
+              <span className="tabular-nums">{formatMoney(line.total)}</span>
               {/* The amounts' column, as the rows below keep it. */}
               <AmountActionSlot />
             </li>
@@ -124,14 +126,14 @@ export function NewReservationSummaryPanel({
               subtotal is what the discount, the delivery and the total build on. */}
           {totalSavings > 0 && (
             <AmountRow label={t("originalPrice")} muted>
-              {formatCurrency(originalSubtotal)}
+              {formatMoney(originalSubtotal)}
             </AmountRow>
           )}
           {totalSavings > 0 && (
-            <AmountRow label={t("totalSavings")}>-{formatCurrency(totalSavings)}</AmountRow>
+            <AmountRow label={t("totalSavings")}>-{formatMoney(totalSavings)}</AmountRow>
           )}
           <AmountRow label={t("subtotal")} strong>
-            {formatCurrency(subtotal)}
+            {formatMoney(subtotal)}
           </AmountRow>
           {/* What follows is added to the subtotal or taken from it, down
               to the total. */}
@@ -150,17 +152,17 @@ export function NewReservationSummaryPanel({
             onDiscountChange={onDiscountChange}
           />
           {deliveryFee > 0 && (
-            <AmountRow label={t("totalDeliveryFee")}>{formatCurrency(deliveryFee)}</AmountRow>
+            <AmountRow label={t("totalDeliveryFee")}>{formatMoney(deliveryFee)}</AmountRow>
           )}
 
           {taxDisplay?.mode === "exclusive" && (
-            <AmountRow label={t("taxLine")}>{formatCurrency(taxDisplay.taxOnTop)}</AmountRow>
+            <AmountRow label={t("taxLine")}>{formatMoney(taxDisplay.taxOnTop)}</AmountRow>
           )}
 
           <Separator className="my-m mr-[calc(var(--space-xxl)*1.5)]" />
           <div className="flex min-h-8 items-center gap-m text-body-l font-heavy">
             <span className="flex-1">{t("total")}</span>
-            <span className="tabular-nums">{formatCurrency(total)}</span>
+            <span className="tabular-nums">{formatMoney(total)}</span>
             <AmountActionSlot />
           </div>
           {taxDisplay && (

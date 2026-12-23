@@ -16,11 +16,12 @@ import {
   DrawerTitle,
   Separator,
 } from "@louez/ui";
-import { cn, formatCurrency } from "@louez/utils";
+import { cn } from "@louez/utils";
 
 import { getCustomerDisplayName } from "@/components/dashboard/util.customer-display-name";
 import { ProductImage } from "@/components/product/product-image";
 import { useFormatLocale } from "@/hooks/use-format-locale";
+import { useFormatMoney } from "@/hooks/use-format-money";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
 import type { AvailabilityWarning, Customer, PeriodWarning } from "../types";
@@ -108,6 +109,7 @@ export function NewReservationConfirmDrawer({
   const tCheckout = useTranslations("storefront.checkout");
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
+  const formatMoney = useFormatMoney();
 
   const hasRuleWarnings = periodWarnings.length > 0 || availabilityWarnings.length > 0;
   // A quote always has one: it holds no stock until accepted.
@@ -264,7 +266,7 @@ export function NewReservationConfirmDrawer({
                       <p className="text-body-s text-warning-ink">{t("priceOverride.modified")}</p>
                     )}
                   </div>
-                  <span className="shrink-0 tabular-nums">{formatCurrency(line.total)}</span>
+                  <span className="shrink-0 tabular-nums">{formatMoney(line.total)}</span>
                 </li>
               ))}
             </ul>
@@ -286,7 +288,7 @@ export function NewReservationConfirmDrawer({
                     </p>
                   </div>
                   {(leg?.fee ?? 0) > 0 && (
-                    <span className="shrink-0 tabular-nums">{formatCurrency(leg?.fee ?? 0)}</span>
+                    <span className="shrink-0 tabular-nums">{formatMoney(leg?.fee ?? 0)}</span>
                   )}
                 </div>
               ))}
@@ -299,7 +301,7 @@ export function NewReservationConfirmDrawer({
           <div className="space-y-s text-body-m">
             <div className="flex items-baseline justify-between gap-l">
               <span className="text-muted-foreground">{t("subtotal")}</span>
-              <span className="tabular-nums">{formatCurrency(subtotal)}</span>
+              <span className="tabular-nums">{formatMoney(subtotal)}</span>
             </div>
             {insuranceRow && (
               <div className="flex items-baseline justify-between gap-l">
@@ -312,20 +314,20 @@ export function NewReservationConfirmDrawer({
             {discountAmount > 0 && (
               <div className="flex items-baseline justify-between gap-l">
                 <span className="text-muted-foreground">{t("globalDiscount.label")}</span>
-                <span className="tabular-nums">-{formatCurrency(discountAmount)}</span>
+                <span className="tabular-nums">-{formatMoney(discountAmount)}</span>
               </div>
             )}
             {deliveryFee > 0 && (
               <div className="flex items-baseline justify-between gap-l">
                 <span className="text-muted-foreground">{t("totalDeliveryFee")}</span>
-                <span className="tabular-nums">{formatCurrency(deliveryFee)}</span>
+                <span className="tabular-nums">{formatMoney(deliveryFee)}</span>
               </div>
             )}
 
             {taxDisplay?.mode === "exclusive" && (
               <div className="flex items-baseline justify-between gap-l">
                 <span className="text-muted-foreground">{t("taxLine")}</span>
-                <span className="tabular-nums">{formatCurrency(taxDisplay.taxOnTop)}</span>
+                <span className="tabular-nums">{formatMoney(taxDisplay.taxOnTop)}</span>
               </div>
             )}
 
@@ -333,7 +335,7 @@ export function NewReservationConfirmDrawer({
 
             <div className="flex items-baseline justify-between gap-l text-body-l font-heavy">
               <span>{t("total")}</span>
-              <span className="tabular-nums">{formatCurrency(total)}</span>
+              <span className="tabular-nums">{formatMoney(total)}</span>
             </div>
             {taxDisplay && (
               <p className="text-muted-foreground text-body-s">
@@ -345,7 +347,7 @@ export function NewReservationConfirmDrawer({
             {/* The deposit after the total, as on main: held, not charged. */}
             <div className="flex items-baseline justify-between gap-l">
               <span className="text-muted-foreground">{t("deposit")}</span>
-              <span className="tabular-nums">{formatCurrency(deposit)}</span>
+              <span className="tabular-nums">{formatMoney(deposit)}</span>
             </div>
           </div>
 

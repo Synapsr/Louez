@@ -6,7 +6,9 @@ import { NextIntlClientProvider } from "next-intl";
 
 import { buildCombinationKey } from "@louez/utils";
 
+import { PublicEnvProvider } from "@/components/shared/public-env-provider";
 import { mount } from "@/lib/testing/dom";
+import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
 
 import type { PeriodAvailability } from "../hooks/use-new-reservation-warnings";
@@ -90,23 +92,30 @@ const render = (
     productsById: new Map(),
   };
   const view = mount(
-    <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
-      <NewReservationProductCard
-        product={product}
-        productLines={lines}
-        periodAvailability={periodAvailability}
-        hasSelectedPeriod={false}
-        startDate={undefined}
-        endDate={undefined}
-        durationLabel=""
-        addProduct={() => {}}
-        updateQuantity={() => {}}
-        updateSelectedAttributes={() => {}}
-        removeSelectedProductLine={() => {}}
-        openPriceOverrideDialog={() => {}}
-        getProductPricingDetails={() => pricing}
-      />
-    </NextIntlClientProvider>,
+    <PublicEnvProvider
+      config={publicEnvSchema.parse({
+        NEXT_PUBLIC_APP_URL: "https://app.example.com",
+        NEXT_PUBLIC_APP_DOMAIN: "example.com",
+      })}
+    >
+      <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
+        <NewReservationProductCard
+          product={product}
+          productLines={lines}
+          periodAvailability={periodAvailability}
+          hasSelectedPeriod={false}
+          startDate={undefined}
+          endDate={undefined}
+          durationLabel=""
+          addProduct={() => {}}
+          updateQuantity={() => {}}
+          updateSelectedAttributes={() => {}}
+          removeSelectedProductLine={() => {}}
+          openPriceOverrideDialog={() => {}}
+          getProductPricingDetails={() => pricing}
+        />
+      </NextIntlClientProvider>
+    </PublicEnvProvider>,
   );
   unmount = view.unmount;
   return view.container;

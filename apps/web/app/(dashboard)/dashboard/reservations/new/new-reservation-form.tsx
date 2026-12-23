@@ -48,8 +48,9 @@ import { useAppForm } from "@/hooks/form/form";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useHideMobileTabBar } from "@/hooks/use-mobile-tab-bar-hidden";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
-import { useStoreTimezone } from "@/contexts/store-context";
+import { useStoreCurrency, useStoreTimezone } from "@/contexts/store-context";
 
 import { NewReservationConfirmDrawer } from "./components/new-reservation-confirm-drawer";
 import { NewReservationCustomItemDialog } from "./components/new-reservation-custom-item-dialog";
@@ -134,6 +135,10 @@ export function NewReservationForm({
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const timezone = useStoreTimezone();
+  const storeCurrency = useStoreCurrency();
+  // The amounts on screen read in the reservation's currency, else the store's.
+  const displayCurrency = currency ?? storeCurrency;
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
@@ -1631,7 +1636,7 @@ export function NewReservationForm({
                       isAddressDeliveryEnabled={delivery.isAddressDeliveryEnabled}
                       pickupOnlyProducts={delivery.pickupOnlyProducts}
                       subtotal={subtotal + tulipInsuranceAmount}
-                      currency="EUR"
+                      currency={displayCurrency}
                       storeAddress={storeAddress}
                       locations={storeLocations}
                       isDeliveryForced={delivery.isDeliveryForced}
@@ -1935,7 +1940,7 @@ export function NewReservationForm({
                         {changed && (
                           <>
                             <span className="text-muted-foreground line-through">
-                              {formatCurrency(calculatedTotal)}
+                              {formatCurrency(calculatedTotal, displayCurrency, formatLocale)}
                             </span>
                             <span aria-hidden className="text-muted-foreground">
                               →
@@ -1954,6 +1959,8 @@ export function NewReservationForm({
                             changed
                               ? resolvedOverrideUnitPrice * priceOverrideDivisor
                               : calculatedTotal,
+                            displayCurrency,
+                            formatLocale,
                           )}
                         </span>
                       </span>
@@ -1961,7 +1968,7 @@ export function NewReservationForm({
                     <div className="text-muted-foreground flex items-start justify-between gap-l text-body-s">
                       <span>{priceOverrideDialog.note}</span>
                       <span className="shrink-0 tabular-nums">
-                        {formatCurrency(unitPrice)}/
+                        {formatCurrency(unitPrice, displayCurrency, formatLocale)}/
                         {getPricingUnitLabel(priceOverrideDialog.pricingMode)}
                       </span>
                     </div>

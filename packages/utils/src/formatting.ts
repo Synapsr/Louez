@@ -290,16 +290,6 @@ export function getCurrencySymbol(currency: string = "EUR"): string {
   return symbolMap[currency] || currency;
 }
 
-// Format amount with symbol suffix (e.g., "10.50€")
-export function formatAmountWithSymbol(
-  amount: number,
-  currency: string = "EUR",
-  decimals: number = 2,
-): string {
-  const symbol = getCurrencySymbol(currency);
-  return `${amount.toFixed(decimals)}${symbol}`;
-}
-
 /**
  * Resolves the logo URL to use for light-background contexts (PDFs, emails).
  * When a store uses dark theme and has a dedicated dark logo, use it.

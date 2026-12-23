@@ -37,6 +37,7 @@ import { useStoreHasPermission } from "@/contexts/store-context";
 import { downloadFile } from "@/lib/native/capabilities";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { partnersMutations, partnersQueries } from "@/lib/queries/partners.queries";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { PartnerAdjustDialog } from "./partner-adjust-dialog";
 import { PartnerBookingRow } from "./partner-booking-row";
@@ -71,6 +72,7 @@ export const PartnerStatementCard = ({
   analytics,
   aside,
 }: PartnerStatementCardProps) => {
+  const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.partners.statement");
   const tPartners = useTranslations("dashboard.partners");
   const tErrors = useTranslations("errors");
@@ -91,7 +93,7 @@ export const PartnerStatementCard = ({
   // behind the current one.
   const dueMonths = new Set(dueMonthList);
   const otherMonthDue = [...dueMonths].some((month) => month !== statement.month);
-  const money = (amount: number) => formatCurrency(amount, currency);
+  const money = (amount: number) => formatCurrency(amount, currency, formatLocale);
 
   const monthLabel = (month: string) => {
     const [year, index] = month.split("-").map(Number);

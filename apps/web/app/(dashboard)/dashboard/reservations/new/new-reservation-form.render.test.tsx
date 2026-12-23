@@ -60,8 +60,8 @@ const load = async () => ({
 });
 
 const words = messages.dashboard.reservations.manualForm;
-/** An amount as a card reads, its spaces plain. */
-const money = (amount: number) => formatCurrency(amount).replace(/\s+/g, " ");
+/** An amount as a card reads in English (en-US), its spaces plain. */
+const money = (amount: number) => formatCurrency(amount, "EUR", "en-US").replace(/\s+/g, " ");
 const ada = {
   id: "cus_form_ada",
   email: "ada@example.test",

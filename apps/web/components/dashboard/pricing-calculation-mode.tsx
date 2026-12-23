@@ -7,6 +7,7 @@ import type { Rate } from "@louez/types";
 import { formatCurrency } from "@louez/utils";
 
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import {
   formatPricingPreviewDuration,
@@ -34,6 +35,7 @@ export const PricingCalculationMode = ({
 }: PricingCalculationModeProps) => {
   const t = useTranslations("dashboard.products.form.calculationMode");
   const locale = useLocale();
+  const { intl: formatLocale } = useFormatLocale();
   const id = useId();
   const preview = getPricingCalculationPreview(
     basePrice,
@@ -67,12 +69,12 @@ export const PricingCalculationMode = ({
             })}
           </span>
           <span className="font-medium tabular-nums">
-            {formatCurrency(preview.subtotal, currency, locale)}
+            {formatCurrency(preview.subtotal, currency, formatLocale)}
           </span>
         </p>
         <p className="text-muted-foreground text-body-s">
           {t("minimum", {
-            price: formatCurrency(basePrice, currency, locale),
+            price: formatCurrency(basePrice, currency, formatLocale),
             duration: formatPricingPreviewDuration(basePeriodMinutes, locale),
           })}
         </p>

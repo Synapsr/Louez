@@ -328,7 +328,7 @@ export function ReservationsCardView({
                       <span className="font-heavy text-body-l">
                         {formatCurrency(
                           parseFloat(reservation.totalAmount),
-                          currency,
+                          reservation.currency || currency,
                           formatLocale,
                         )}
                       </span>

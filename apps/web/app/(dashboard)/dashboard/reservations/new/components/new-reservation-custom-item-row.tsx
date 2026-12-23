@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 
 import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import { InputQuantity } from "@louez/ui/components/input-quantity";
-import { formatCurrency } from "@louez/utils";
+
+import { useFormatMoney } from "@/hooks/use-format-money";
 
 import type { CustomItem } from "../types";
 
@@ -40,6 +41,7 @@ export const NewReservationCustomItemRow = ({
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
   const tCart = useTranslations("storefront.cart");
+  const formatMoney = useFormatMoney();
   const unitLabel = (count: number) => tCommon(`${item.pricingMode}Unit`, { count });
 
   return (
@@ -61,10 +63,10 @@ export const NewReservationCustomItemRow = ({
           )}
           <p className="text-muted-foreground mt-xxs text-body-s tabular-nums">
             {item.pricingKind === "fixed" ? (
-              `${t("customItem.priceFixed")} · ${formatCurrency(item.unitPrice)}`
+              `${t("customItem.priceFixed")} · ${formatMoney(item.unitPrice)}`
             ) : (
               <>
-                {formatCurrency(item.unitPrice)}/{unitLabel(1)}
+                {formatMoney(item.unitPrice)}/{unitLabel(1)}
                 {duration > 0 && ` · ${item.quantity} × ${duration} ${unitLabel(duration)}`}
               </>
             )}
@@ -90,7 +92,7 @@ export const NewReservationCustomItemRow = ({
             />
           </div>
           <span className="ml-auto">
-            <PriceStack price={duration > 0 ? formatCurrency(total) : null} />
+            <PriceStack price={duration > 0 ? formatMoney(total) : null} />
           </span>
           <Tooltip>
             <TooltipTrigger
