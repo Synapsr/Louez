@@ -12,6 +12,7 @@ export {
 } from "./util.next-step";
 export { ShareModal } from "./share-modal";
 export { StripeMigrationBannerSection } from "./stripe-migration-banner-section";
+export { TimezoneConfirmationBanner } from "./timezone-confirmation-banner";
 export { TodayCard } from "./today-card";
 export type {
   HomeCalendarDay,

@@ -201,6 +201,7 @@ describe(
         end?: Date;
         taxDisplayMode?: "inclusive" | "exclusive" | null;
         pickupDayUnbilled?: boolean;
+        pricingTimezone?: string;
         salesChannel?: "marketplace";
       } = {},
     ) {
@@ -220,6 +221,7 @@ describe(
         currency: "EUR",
         taxDisplayMode: options.taxDisplayMode ?? null,
         pickupDayUnbilled: options.pickupDayUnbilled ?? false,
+        pricingTimezone: options.pricingTimezone ?? null,
         source: "online",
         salesChannel: options.salesChannel ?? null,
       });
@@ -399,19 +401,24 @@ describe(
       editable.push(...added);
       const settings = store?.settings;
       const pickupDayUnbilled = edit.pickupDayUnbilled ?? row.pickupDayUnbilled;
+      const datesChanged = end.getTime() !== row.endDate.getTime();
+      // As the form: new dates in the store's zone, the stored ones in the one of their price.
+      const timezone = datesChanged
+        ? settings?.timezone
+        : (row.pricingTimezone ?? settings?.timezone);
       const calculated = editable.map((item) => ({
         ...item,
         ...calculateEditableItemPrice(
           item,
           row.startDate,
           end,
-          settings?.timezone,
+          timezone,
           editableItemWindowChanged(item, {
-            datesChanged: end.getTime() !== row.endDate.getTime(),
+            datesChanged,
             pickupDayUnbilledChanged: pickupDayUnbilled !== row.pickupDayUnbilled,
             start: row.startDate,
             end,
-            timezone: settings?.timezone,
+            timezone,
           }),
           row.currency ?? "EUR",
           edit.pricedAt,
@@ -1587,6 +1594,81 @@ describe(
         // It would write 70.00 where the form showed 60.00.
         assert.equal(result.error, "errors.reservationChangedMeanwhile");
         assert.equal((await reservationRow(id)).totalAmount, "50.00");
+      });
+    });
+
+    describe("a store that changed its time zone since the booking", () => {
+      const PARIS = "Europe/Paris";
+      const LOS_ANGELES = "America/Los_Angeles";
+      // Friday 17:00 to Monday 08:00 in Paris: three days billed without Friday.
+      // In Los Angeles it ends on Sunday at 23:00: two.
+      const FRIDAY = new Date("2031-06-13T15:00:00.000Z");
+      const MONDAY = new Date("2031-06-16T06:00:00.000Z");
+
+      /** Two lines over that weekend, 20.00 a day each: priced in Paris, edited in Los Angeles. */
+      async function bookedInParis() {
+        await useStore({ timezone: LOS_ANGELES, country: "US" });
+        const [a, b] = [await product("20.00"), await product("20.00")];
+        const line = { quantity: 1, totalPrice: "60.00", breakdown: breakdownOf(3, 20) };
+        const { id } = await booking(
+          [
+            { productId: a, ...line },
+            { productId: b, ...line },
+          ],
+          { start: FRIDAY, end: MONDAY, pickupDayUnbilled: true, pricingTimezone: PARIS },
+        );
+        const lineB = (await items(id)).find((item) => item.productId === b);
+        assert.ok(lineB);
+        return { id, a, b, lineB };
+      }
+
+      const totalsOf = async (id: string) =>
+        new Map((await items(id)).map((line) => [line.productId, line.totalPrice]));
+
+      test("a quantity changed: the days stay those of the booking, and the form shows the same total", async () => {
+        const { id, a, b, lineB } = await bookedInParis();
+        const quantities = { [lineB.id]: 2 };
+        const shown = await previewOf(id, { quantities });
+
+        const result = await actions.updateReservation(id, {
+          items: await formLines(id, quantities),
+          expectedTotal: Number(shown),
+        });
+
+        assert.equal(result.error, undefined, JSON.stringify(result));
+        const totals = await totalsOf(id);
+        assert.deepEqual([totals.get(a), totals.get(b)], ["60.00", "120.00"]);
+        const row = await reservationRow(id);
+        assert.deepEqual([row.totalAmount, row.pricingTimezone], ["180.00", PARIS]);
+      });
+
+      test("the edit form reads the zone of the price, not the store's", async () => {
+        const { id } = await bookedInParis();
+        const context = await editContext.getDashboardReservationEditContext({
+          reservationId: id,
+          storeId: STORE,
+        });
+        assert.ok(context.editable);
+        assert.equal(context.reservation.pricingTimezone, PARIS);
+      });
+
+      test("new dates: counted in the store's own zone, as the form shows", async () => {
+        const { id, a, b } = await bookedInParis();
+        const end = new Date(MONDAY.getTime() + DAY);
+        const shown = await previewOf(id, { end });
+
+        const result = await actions.updateReservation(id, {
+          endDate: end,
+          expectedTotal: Number(shown),
+        });
+
+        assert.equal(result.error, undefined, JSON.stringify(result));
+        // To Monday 23:00 in Los Angeles: Saturday, Sunday and Monday.
+        const totals = await totalsOf(id);
+        assert.deepEqual([totals.get(a), totals.get(b)], ["60.00", "60.00"]);
+        const row = await reservationRow(id);
+        assert.deepEqual([row.totalAmount, row.pricingTimezone], ["120.00", LOS_ANGELES]);
+        assert.equal(shown, row.totalAmount);
       });
     });
 

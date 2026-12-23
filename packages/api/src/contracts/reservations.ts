@@ -280,9 +280,14 @@ const pickupDayUnbilledShape = {
     ),
   billedPeriod: z
     .object({
-      start: z.date().describe("00:00, store time, on the day after pickup."),
-      end: z.date().describe("00:00, store time, on the day after return."),
+      start: z.date().describe("00:00, in `timezone`, on the day after pickup."),
+      end: z.date().describe("00:00, in `timezone`, on the day after return."),
       days: z.number().int().describe("Calendar days billed, the return day included."),
+      timezone: z
+        .string()
+        .describe(
+          "The IANA time zone the days are counted in: the store's when the reservation was priced, kept when the store changes its own.",
+        ),
     })
     .nullable()
     .describe(

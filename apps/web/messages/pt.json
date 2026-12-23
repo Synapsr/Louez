@@ -1516,7 +1516,8 @@
         "copy": "Copiar o link",
         "copied": "Link copiado",
         "share": "Compartilhar"
-      }
+      },
+      "timezoneConfirmation": "Esta é a hora local da sua loja?"
     },
     "products": {
       "title": "Produtos",
@@ -4783,10 +4784,15 @@
       "store": "Loja",
       "company": "Empresa",
       "companySettings": {
-        "description": "País, moeda e endereço de faturamento da sua empresa",
+        "description": "País, fuso horário, moeda e endereço de faturamento da sua empresa",
         "localization": {
-          "countryDescription": "Fuso horário: {timezone}. Seus horários de abertura e suas reservas seguem esta hora. Um novo país seleciona também sua moeda.",
           "currencyDescription": "A moeda de todas as suas tarifas, usada para mostrar seus preços e faturar seus clientes. Mudar de moeda não converte seus preços."
+        },
+        "timezoneChange": {
+          "title": "Alterar o fuso horário?",
+          "openingHours": "Seus horários de abertura continuam os mesmos, na hora local.",
+          "reservations": "{count, plural, one {Sua próxima reserva mantém seu momento real e aparece} other {Suas {count} próximas reservas mantêm seu momento real e aparecem}} no novo fuso horário.",
+          "prices": "Os preços das reservas existentes não mudam."
         }
       },
       "reservationRules": "Regras de reserva",
@@ -11141,6 +11147,7 @@
       "locationSection": "Localização e contato",
       "country": "País",
       "countryPlaceholder": "Selecione um país",
+      "timezone": "Fuso horário",
       "currency": "Moeda",
       "currencyPlaceholder": "Selecione uma moeda",
       "address": "Endereço",
@@ -11771,6 +11778,7 @@
     "conversationNotFound": "Conversa não encontrada",
     "featureNotAvailable": "Este recurso não está disponível no seu plano",
     "telephonyNotConfigured": "A telefonia não está configurada pelo operador.",
+    "timezoneNotInCountry": "Este fuso horário não pertence ao país da loja",
     "insufficientAiCredits": "Créditos de IA insuficientes — recarregue para ativar seu número",
     "numberAlreadyBound": "Já existe um número ativo. Libere-o primeiro.",
     "provisioningFailed": "Não foi possível provisionar este número. Tente outro.",

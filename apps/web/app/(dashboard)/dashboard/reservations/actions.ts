@@ -145,6 +145,7 @@ import {
   isMarketplaceBooking,
   resolveBilledWindow,
   shouldApplyPickupDayUnbilled,
+  storeTimezone,
   type BilledWindowProduct,
 } from "@louez/utils";
 import { dashboardReservationAssignUnitsInputSchema } from "@louez/validations";
@@ -1364,6 +1365,8 @@ export async function createManualReservation(data: CreateReservationData) {
         startDate: data.startDate,
         endDate: data.endDate,
         pickupDayUnbilled,
+        // The zone its days were priced in: a store that changes its own changes no price.
+        pricingTimezone: storeTimezone(timezone),
         subtotalAmount: totals.subtotal.toFixed(2),
         depositAmount: depositAmount.toFixed(2),
         totalAmount: totals.total.toFixed(2),
@@ -2458,7 +2461,13 @@ export async function updateReservation(
   }
   // What a line is priced over moved: its window, or the days it bills.
   const billingWindowChanged = dateChanged || pickupDayUnbilledChanged;
-  const timezone = store.settings?.timezone;
+  // New dates are priced in the store's time zone; the stored ones stay in the
+  // zone they were priced in, which the store may have left since.
+  const timezone = storeTimezone(
+    dateChanged
+      ? store.settings?.timezone
+      : (reservation.pricingTimezone ?? store.settings?.timezone),
+  );
   // The pickup day turned on or off alone moves only the lines billed by
   // calendar days (`editedLineWindowChanged`): how each line's product is
   // priced says which.
@@ -2676,7 +2685,7 @@ export async function updateReservation(
             await loadPricingCatalog(db, {
               storeId: store.id,
               productIds: [product.id],
-              timezone: store.settings?.timezone,
+              timezone,
               durationRounding: store.settings?.durationRounding,
               includeInactive: true,
             })
@@ -3444,6 +3453,7 @@ export async function updateReservation(
             startDate: reservations.startDate,
             endDate: reservations.endDate,
             pickupDayUnbilled: reservations.pickupDayUnbilled,
+            pricingTimezone: reservations.pricingTimezone,
             subtotalAmount: reservations.subtotalAmount,
             depositAmount: reservations.depositAmount,
             totalAmount: reservations.totalAmount,
@@ -3615,6 +3625,7 @@ export async function updateReservation(
           const pricing = await priceReservationEdit(tx, {
             storeId: store.id,
             window: { start: newStartDate, end: newEndDate },
+            timezone,
             pickupDayUnbilled,
             lines: editedLines.map((line) => ({
               ...line,
@@ -4178,6 +4189,7 @@ export async function updateReservation(
             startDate: newStartDate,
             endDate: newEndDate,
             pickupDayUnbilled,
+            pricingTimezone: timezone,
             // An edit that does not reprice writes no monetary column: each key
             // is undefined then, which Drizzle leaves out. A repriced edit
             // writes null where the engine clears a column.

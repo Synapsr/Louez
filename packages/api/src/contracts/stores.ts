@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { apiError } from "../platform/errors";
 import { resourceLinksSchema } from "./links";
+import { timezoneField } from "./timezones";
 
 /**
  * The stores contract: the stores a connection may act on, and a new one,
@@ -90,7 +91,12 @@ const storeInfoInput = z.object({
   slug: slugField,
   country: z
     .enum(COUNTRY_CODES)
-    .describe("Where the store is, as an ISO 3166-1 alpha-2 code (FR). It sets the time zone."),
+    .describe("Where the store is, as an ISO 3166-1 alpha-2 code (FR)."),
+  timezone: timezoneField
+    .optional()
+    .describe(
+      "The store's IANA time zone, among those stores_list_timezones gives for the country (America/Los_Angeles). Left out: the country's main one.",
+    ),
   currency: currencyField.describe("The store's currency, as an ISO 4217 code (EUR)."),
   address: storeInfoSchema.shape.address.describe("The store's postal address, on one line."),
   latitude: storeInfoSchema.shape.latitude,

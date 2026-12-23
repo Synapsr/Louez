@@ -37,6 +37,8 @@ export async function getOnboardingDraft(params: GetOnboardingDraftParams) {
       name: store.name,
       slug: store.slug,
       country,
+      // Null for the country's main zone nobody chose yet: the step suggests one.
+      timezone: settings?.timezoneConfirmed ? (settings.timezone ?? null) : null,
       currency,
       address: store.address ?? "",
       latitude: Number.isFinite(latitude) ? latitude : null,

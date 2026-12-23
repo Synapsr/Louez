@@ -38,8 +38,9 @@ export { toAbsoluteUrl } from "./url";
 // How a store hands its rentals over: delivery, pickup points, delivery-only modes
 export * from "./delivery-availability";
 
-// Countries a store can be in, with their time zones, its currencies, and store referral codes
+// Countries a store can be in, their time zones, its currencies, and store referral codes
 export * from "./countries";
+export * from "./util.country-timezone";
 export * from "./currencies";
 export * from "./referral-code";
 export * from "./customer-social-links";

@@ -16,6 +16,7 @@ import {
   getRentalPaid,
   isMarketplaceBooking,
   normalizeCurrency,
+  storeTimezone,
   type SeasonalPricingConfig,
 } from "@louez/utils";
 
@@ -257,7 +258,7 @@ export async function getDashboardReservationEditContext(params: {
     return { editable: false as const };
   }
 
-  const [availableProducts, [existingReservations, storeCurrency]] = await Promise.all([
+  const [availableProducts, [existingReservations, storeSettings]] = await Promise.all([
     db.query.products.findMany({
       where: and(eq(products.storeId, storeId), eq(products.status, "active")),
       with: {
@@ -279,10 +280,12 @@ export async function getDashboardReservationEditContext(params: {
               reservationId,
               store?.settings?.pendingBlocksAvailability ?? true,
             ),
-            normalizeCurrency(store?.settings?.currency),
+            store?.settings,
           ] as const,
       ),
   ]);
+
+  const storeCurrency = normalizeCurrency(storeSettings?.currency);
 
   const effectiveQuantities = await getEffectiveProductQuantities(
     db,
@@ -314,6 +317,8 @@ export async function getDashboardReservationEditContext(params: {
       endDate: reservation.endDate,
       // Frozen at creation: only the store's edit changes it.
       pickupDayUnbilled: reservation.pickupDayUnbilled,
+      // The zone its price counts its days in, until its dates change.
+      pricingTimezone: storeTimezone(reservation.pricingTimezone ?? storeSettings?.timezone),
       // A marketplace booking bills its pickup day: the edit never stops billing it.
       marketplaceBooking: isMarketplaceBooking(reservation),
       subtotalAmount: reservation.subtotalAmount,

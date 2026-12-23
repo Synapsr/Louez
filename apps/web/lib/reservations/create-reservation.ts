@@ -55,6 +55,7 @@ import {
   advisorValidationCovers,
   isMarketplaceBooking,
   normalizeCurrency,
+  storeTimezone,
   validateStripePaymentAmount,
   type LineChoice,
 } from "@louez/utils";
@@ -744,6 +745,8 @@ const buildReservationValues = (
     startDate: window.start,
     endDate: window.end,
     pickupDayUnbilled: prepared.pickupDayUnbilled,
+    // The zone its days were priced in: a store that changes its own changes no price.
+    pricingTimezone: storeTimezone(store.settings?.timezone),
     subtotalAmount: totals.subtotal.toFixed(2),
     depositAmount: totals.deposit.toFixed(2),
     totalAmount: totals.total.toFixed(2),

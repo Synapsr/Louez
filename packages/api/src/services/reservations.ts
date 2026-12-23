@@ -488,6 +488,8 @@ export async function listReservations(reader: ReservationReader, input: ListRes
             startDate: true,
             endDate: true,
             pickupDayUnbilled: true,
+            // Read for the billed period; not part of the list item.
+            pricingTimezone: true,
             createdAt: true,
             subtotalAmount: true,
             depositAmount: true,
@@ -549,12 +551,12 @@ export async function listReservations(reader: ReservationReader, input: ListRes
   const items: ReservationListItem[] = page.flatMap(({ id }) => {
     const found = byId.get(id);
     if (!found) return [];
-    const { currency, ...row } = found;
+    const { currency, pricingTimezone: _pricingTimezone, ...row } = found;
     return [
       {
         ...row,
         customer: reader.customers ? row.customer : null,
-        billedPeriod: reservationBilledPeriod(row, reader.timezone),
+        billedPeriod: reservationBilledPeriod(found, reader.timezone),
         rentalPaid: rentalPaidOf(row.payments, currency ?? reader.currency),
         currency: currency ?? reader.currency,
         payments: reader.payments

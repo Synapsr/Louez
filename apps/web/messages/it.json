@@ -1516,7 +1516,8 @@
         "copy": "Copia il link",
         "copied": "Link copiato",
         "share": "Condividi"
-      }
+      },
+      "timezoneConfirmation": "È questa l'ora locale del tuo negozio?"
     },
     "products": {
       "title": "Prodotti",
@@ -4783,10 +4784,15 @@
       "store": "Negozio",
       "company": "Azienda",
       "companySettings": {
-        "description": "Paese, valuta e indirizzo di fatturazione della tua azienda",
+        "description": "Paese, fuso orario, valuta e indirizzo di fatturazione della tua azienda",
         "localization": {
-          "countryDescription": "Fuso orario: {timezone}. Gli orari di apertura e le prenotazioni seguono quest'ora. Un nuovo paese seleziona anche la sua valuta.",
           "currencyDescription": "La valuta di tutte le tariffe, usata per mostrare i prezzi e fatturare i tuoi clienti. Cambiare valuta non converte i prezzi."
+        },
+        "timezoneChange": {
+          "title": "Cambiare il fuso orario?",
+          "openingHours": "Gli orari di apertura restano gli stessi, in ora locale.",
+          "reservations": "{count, plural, one {La tua prossima prenotazione mantiene il suo momento reale e viene mostrata} other {Le tue {count} prossime prenotazioni mantengono il loro momento reale e vengono mostrate}} nel nuovo fuso orario.",
+          "prices": "I prezzi delle prenotazioni esistenti non cambiano."
         }
       },
       "reservationRules": "Regole di prenotazione",
@@ -11141,6 +11147,7 @@
       "locationSection": "Posizione e contatto",
       "country": "Paese",
       "countryPlaceholder": "Seleziona un paese",
+      "timezone": "Fuso orario",
       "currency": "Valuta",
       "currencyPlaceholder": "Seleziona una valuta",
       "address": "Indirizzo",
@@ -11771,6 +11778,7 @@
     "conversationNotFound": "Conversazione non trovata",
     "featureNotAvailable": "Questa funzione non è disponibile nel tuo piano",
     "telephonyNotConfigured": "La telefonia non è configurata dall'operatore.",
+    "timezoneNotInCountry": "Questo fuso orario non appartiene al paese del negozio",
     "insufficientAiCredits": "Crediti IA insufficienti — ricarica per attivare il tuo numero",
     "numberAlreadyBound": "Un numero è già attivo. Rilascialo prima.",
     "provisioningFailed": "Impossibile attivare questo numero. Provane un altro.",

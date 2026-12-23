@@ -364,12 +364,12 @@ export const quoteExtension = async (
   const catalog = await loadPricingCatalog(tx, {
     storeId: reservation.storeId,
     productIds,
-    timezone: settings?.timezone,
+    timezone: reservation.pricingTimezone ?? settings?.timezone,
     durationRounding: settings?.durationRounding,
   });
-  // Priced as booked, the pickup day billed or not as the reservation froze
-  // it: the new return moves the billed end to the midnight after it, so the
-  // supplement is the days added and nothing else.
+  // Priced as booked, in the time zone it was, the pickup day billed or not as
+  // the reservation froze it: the new return moves the billed end to the
+  // midnight after it, so the supplement is the days added and nothing else.
   const price = (date: Date, quantityOf: (index: number) => number) =>
     priceCart({
       catalog,

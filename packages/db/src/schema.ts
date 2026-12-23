@@ -2243,6 +2243,12 @@ export const reservations = mysqlTable(
     // The reservation's currency, frozen at creation (billing contract Q4). Null for
     // rows created before it existed; readers fall back to the store's currency.
     currency: varchar("currency", { length: 3 }),
+    // The time zone its days are counted in, for its price and its billed
+    // period: the store's when it was booked, or when its dates last changed.
+    // A store that changes its time zone never changes a price. Null for rows
+    // created before 0139 while the store kept its zone; readers fall back to
+    // the store's (packages/api services/store-timezone.ts).
+    pricingTimezone: varchar("pricing_timezone", { length: 64 }),
 
     // Notes
     customerNotes: text("customer_notes"),

@@ -22,6 +22,7 @@ import { apiError } from "../platform/errors";
 import { DEPOSIT_RETURN_DEADLINE_DAYS_MAX } from "./deposit-returns";
 import { resourceLinksSchema } from "./links";
 import { appearanceView } from "./online-store";
+import { timezoneField } from "./timezones";
 
 /**
  * The store settings contract: what a store needs before it goes live, read
@@ -122,7 +123,7 @@ export const storeInfoView = z.object({
 
 export const companyView = z.object({
   country: z.string().nullable(),
-  /** Follows the country. */
+  /** An IANA zone of the country or of its territories: every date and opening hour is in it. */
   timezone: z.string().nullable(),
   currency: z.string(),
   billingAddress: z.object({
@@ -340,7 +341,12 @@ export const updateCompanyInput = z.object({
   country: countryField
     .optional()
     .describe(
-      "Where the company is. It sets the store's time zone, which every date and opening hour follows.",
+      "Where the company is. A store whose time zone is not in the new country moves to that country's main one, unless `timezone` says which.",
+    ),
+  timezone: timezoneField
+    .optional()
+    .describe(
+      "The IANA time zone every date and opening hour follows, among those stores_list_timezones gives for the store's country (America/Los_Angeles). Reservations keep their real moment and their price.",
     ),
   currency: z
     .string()

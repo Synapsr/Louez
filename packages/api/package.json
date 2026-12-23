@@ -68,6 +68,7 @@
     "./services/reservation-status": "./src/services/reservation-status.ts",
     "./services/reservation-totals": "./src/services/reservation-totals.ts",
     "./services/reservation-unit-move": "./src/services/reservation-unit-move.ts",
+    "./services/store-timezone": "./src/services/store-timezone.ts",
     "./services/reservations": "./src/services/reservations.ts",
     "./services/rental-sessions": "./src/services/rental-sessions.ts",
     "./services/sales-analytics": "./src/services/sales-analytics.ts",

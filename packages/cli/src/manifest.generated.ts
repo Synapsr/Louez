@@ -3592,7 +3592,7 @@ export const manifest: Manifest = {
       "method": "PATCH",
       "path": "/settings/company",
       "summary": "Update Company Details",
-      "description": "Changes the company's country, the currency and the billing address printed on contracts and invoices. The country sets the store's time zone, which every date and opening hour follows. New reservations use the new currency for their prices, deposits and payments. A currency Louez does not take is refused with `CURRENCY_NOT_SUPPORTED`, unless it is the store's current one sent back unchanged. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. A new country or currency asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview; the billing address alone is saved directly. Returns the company settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
+      "description": "Changes the company's country, the store's time zone, the currency and the billing address printed on contracts and invoices. Every date and opening hour follows `timezone`, one of the time zones `GET /stores/timezones` lists for the store's country; another one is refused with `TIMEZONE_NOT_IN_COUNTRY`. A new country keeps the time zone when it has it too, and takes its own main one otherwise. After a new time zone, opening hours stay the same on the store's clock, and existing reservations keep their real moment and their price. New reservations use the new currency for their prices, deposits and payments. A currency Louez does not take is refused with `CURRENCY_NOT_SUPPORTED`, unless it is the store's current one sent back unchanged. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. A new country, time zone or currency asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview; the billing address alone is saved directly. Returns the company settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -3652,7 +3652,13 @@ export const manifest: Manifest = {
               "SA",
               "ZA"
             ],
-            "description": "Where the company is. It sets the store's time zone, which every date and opening hour follows."
+            "description": "Where the company is. A store whose time zone is not in the new country moves to that country's main one, unless `timezone` says which."
+          },
+          {
+            "name": "timezone",
+            "flag": "timezone",
+            "kind": "string",
+            "description": "The IANA time zone every date and opening hour follows, among those stores_list_timezones gives for the store's country (America/Los_Angeles). Reservations keep their real moment and their price."
           },
           {
             "name": "currency",
@@ -4632,7 +4638,13 @@ export const manifest: Manifest = {
               "ZA"
             ],
             "required": true,
-            "description": "Where the store is, as an ISO 3166-1 alpha-2 code (FR). It sets the time zone."
+            "description": "Where the store is, as an ISO 3166-1 alpha-2 code (FR)."
+          },
+          {
+            "name": "timezone",
+            "flag": "timezone",
+            "kind": "string",
+            "description": "The store's IANA time zone, among those stores_list_timezones gives for the country (America/Los_Angeles). Left out: the country's main one."
           },
           {
             "name": "currency",
@@ -4735,6 +4747,28 @@ export const manifest: Manifest = {
           "kind": "string",
           "required": true,
           "description": "The web address to check. A name works too: suggestions come from it."
+        }
+      ],
+      "body": null,
+      "idempotent": false,
+      "confirmation": false
+    },
+    {
+      "id": "stores_list_timezones",
+      "group": "stores",
+      "action": "list-timezones",
+      "method": "GET",
+      "path": "/stores/timezones",
+      "summary": "List Time Zones",
+      "description": "Lists the time zones a store may run on in a country (`country`, an ISO 3166-1 alpha-2 code): the country's own, `mainTimezone` first, then those of its overseas territories, whose ISO code is in `territory`. Zones that always tell the same time come once. Each has its IANA name (`timezone`) and its offset from UTC now (`utcOffset`). `PATCH /settings/company` takes one as `timezone`.",
+      "pathParams": [],
+      "query": [
+        {
+          "name": "country",
+          "flag": "country",
+          "kind": "string",
+          "required": true,
+          "description": "An ISO 3166-1 alpha-2 code (US)."
         }
       ],
       "body": null,

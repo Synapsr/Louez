@@ -42,6 +42,7 @@ import {
   readLineChoice,
   resolveCartDeliveryPolicy,
   shouldApplyPickupDayUnbilled,
+  storeTimezone,
 } from "@louez/utils";
 import { isPossiblePhoneNumberInput } from "@louez/validations";
 
@@ -834,6 +835,8 @@ export async function createStoreReservation(
         startDate: start,
         endDate: end,
         pickupDayUnbilled,
+        // The zone its days were priced in: a store that changes its own changes no price.
+        pricingTimezone: storeTimezone(settings?.timezone),
         subtotalAmount: money(totals.subtotal),
         depositAmount: money(totals.deposit),
         totalAmount: money(totals.total),

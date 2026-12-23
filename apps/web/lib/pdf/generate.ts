@@ -267,7 +267,7 @@ export async function generateContract({
         pickupLocationSnapshot: reservation.pickupLocationSnapshot,
         returnLocationSnapshot: reservation.returnLocationSnapshot,
         pickupDayUnbilledNote: billedPeriod
-          ? formatContractPickupDayUnbilled(locale, billedPeriod, store.settings?.timezone)
+          ? formatContractPickupDayUnbilled(locale, billedPeriod)
           : null,
         items: reservation.items.map((item) => ({
           productSnapshot: item.productSnapshot as { name: string; description?: string | null },

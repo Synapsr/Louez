@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./countries": "./src/countries.ts",
+    "./country-timezone": "./src/util.country-timezone.ts",
     "./currencies": "./src/currencies.ts",
     "./referral-code": "./src/referral-code.ts",
     "./sanitize-rich-text": "./src/html/sanitize-rich-text.ts"
