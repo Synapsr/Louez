@@ -3,6 +3,8 @@ import {
   completeInspectionOutput,
   createInspectionInput,
   createInspectionOutput,
+  reopenInspectionInput,
+  reopenInspectionOutput,
   updateInspectionSettingsInput,
   updateInspectionSettingsOutput,
 } from "../../contracts/inspections";
@@ -10,6 +12,7 @@ import type { ProcedureScope } from "../../platform/permissions";
 import {
   completeInspection,
   createInspection,
+  reopenInspection,
   updateInspectionSettings,
   type InspectionCaller,
 } from "../../services/inspections";
@@ -19,7 +22,8 @@ import { settingsActor, settingsUpdated } from "./settings-context";
 
 /**
  * A reservation's inspections, and whether and how the store does them. The
- * customer signs a completed report on a signing link (reservation-signing.ts).
+ * customer signs a completed report on a signing link (reservation-signing.ts);
+ * a report reopened to correct is signed again, as its next version.
  */
 
 const WRITE: ProcedureScope = { domain: "reservations", level: "write" };
@@ -42,6 +46,11 @@ const complete = sessionStoreProcedure("inspections.complete", WRITE)
     completeInspection(inspectionCaller(context), inspectionId, outcome),
   );
 
+const reopen = sessionStoreProcedure("inspections.reopen", WRITE)
+  .input(reopenInspectionInput)
+  .output(reopenInspectionOutput)
+  .handler(({ context, input }) => reopenInspection(inspectionCaller(context), input.inspectionId));
+
 const updateSettings = sessionStoreProcedure("settings.updateInspections", {
   domain: "settings",
   level: "write",
@@ -55,4 +64,4 @@ const updateSettings = sessionStoreProcedure("settings.updateInspections", {
     return { ok: true as const };
   });
 
-export const dashboardInspectionsRouter = { create, complete, updateSettings };
+export const dashboardInspectionsRouter = { create, complete, reopen, updateSettings };

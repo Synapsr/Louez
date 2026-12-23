@@ -742,6 +742,12 @@ export const capabilities = [
     plan: { lot: "2e" },
   },
   {
+    id: "inspections.reopen",
+    sources: [procedure("inspections", "reopen")],
+    kind: "write",
+    plan: { lot: "2e" },
+  },
+  {
     id: "inspections.getReport",
     sources: [route(ROUTE.inspectionReport, "GET")],
     kind: "read",

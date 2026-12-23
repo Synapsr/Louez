@@ -2956,9 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · laporan PDF",
+          "signedReport": "{inspection} · versi {version}, ditandatangani pada {date}",
           "signReport": "{inspection} · minta tanda tangan",
           "title": "Dokumen",
           "signed": "Ditandatangani {date}",
+          "signedVersionMissing": "{signed} · versi bertanda tangan tidak disimpan",
           "signedWith": "Ditandatangani {date} · {method}",
           "invoices": "Faktur dan nota kredit ({count})",
           "paidNothingInvoiced": "{amount} dibayar, belum ada yang ditagih",
@@ -6869,7 +6871,12 @@
           "items": "{count,plural,one{# barang} other{# item}}",
           "changesDetected": "{count,plural,one{# perubahan} other{# perubahan}}",
           "downloadPdf": "Unduh PDF",
-          "sign": "Minta tanda tangan"
+          "sign": "Minta tanda tangan",
+          "edit": "Ubah",
+          "editSigned": {
+            "title": "Ubah inspeksi yang sudah ditandatangani?",
+            "description": "Versi yang ditandatangani tetap dapat diunduh. Pelanggan akan menandatangani versi yang dikoreksi."
+          }
         },
         "wizard": {
           "title": "Inspeksi - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "Saya mengakui bahwa saya telah membaca dan menyetujui syarat dan ketentuan sewa umum tanpa syarat.",
       "dateLabel": "Tanggal:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Versi bertanda tangan tidak disimpan: dokumen dibuat ulang dari reservasi saat ini.",
       "atBooking": "Ditandatangani saat pemesanan",
       "atBookingText": "Persetujuan atas ketentuan sewa saat memesan secara online dianggap sebagai penandatanganan kontrak ini.",
       "inStore": "Ditandatangani di toko",

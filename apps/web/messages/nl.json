@@ -2910,9 +2910,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · pdf-rapport",
+          "signedReport": "{inspection} · versie {version}, ondertekend op {date}",
           "signReport": "{inspection} · laten ondertekenen",
           "title": "Documenten",
           "signed": "Getekend {date}",
+          "signedVersionMissing": "{signed} · ondertekende versie niet bewaard",
           "signedWith": "Getekend {date} · {method}",
           "invoices": "Facturen en creditnota's ({count})",
           "paidNothingInvoiced": "{amount} betaald, nog niets gefactureerd",
@@ -6731,7 +6733,12 @@
           "items": "{count, plural, one {# artikel} other {# artikelen}}",
           "changesDetected": "{count, plural, one {# wijziging} other {# wijzigingen}}",
           "downloadPdf": "PDF downloaden",
-          "sign": "Laten ondertekenen"
+          "sign": "Laten ondertekenen",
+          "edit": "Bewerken",
+          "editSigned": {
+            "title": "Ondertekende inspectie bewerken?",
+            "description": "De ondertekende versie blijft downloadbaar. De klant ondertekent de gecorrigeerde versie."
+          }
         },
         "wizard": {
           "title": "Opnameverslag - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "Ik erken dat ik de algemene huurvoorwaarden heb gelezen en ga zonder voorbehoud akkoord.",
       "dateLabel": "Datum:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Ondertekende versie niet bewaard: document weergegeven op basis van de huidige reservering.",
       "atBooking": "Ondertekend bij reservering",
       "atBookingText": "Algemene huurvoorwaarden geaccepteerd bij de online reservering, wat geldt als ondertekening van deze overeenkomst.",
       "inStore": "Ter plaatse ondertekend",

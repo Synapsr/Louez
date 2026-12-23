@@ -1,3 +1,5 @@
+import type { SignedDocumentType } from "@louez/db";
+
 import {
   SIGNING_LINK_TTL_MINUTES,
   createSigningLinkInput,
@@ -9,7 +11,7 @@ import {
   signingLinkSchema,
 } from "../../contracts/signing";
 import { reservationErrors } from "../../contracts/reservations";
-import { platformErrors } from "../../platform/errors";
+import { apiError, platformErrors } from "../../platform/errors";
 import { dashboardPath } from "../../platform/links";
 import type { ProcedureScope } from "../../platform/permissions";
 import { storeProcedure } from "../../platform/procedures";
@@ -35,15 +37,28 @@ import { mayRead, type ProductContext } from "./product-context";
 const RESERVATIONS_WRITE: ProcedureScope = { domain: "reservations", level: "write" };
 const RESERVATIONS_READ: ProcedureScope = { domain: "reservations", level: "read" };
 
-/** The link's page and a signed PDF show the customer: a caller that may read them. */
-async function refuseUnreadable(context: ProductContext, reservationId: string) {
+/**
+ * The link's page and a signed PDF show the customer, and a contract its
+ * payments: a caller that may read them.
+ */
+async function refuseUnreadable(
+  context: ProductContext,
+  reservationId: string,
+  documentType: SignedDocumentType,
+) {
   if (await hidesTestReservation(context.actor, reservationId)) {
     throw reservationErrors.notFound(reservationId);
   }
   if (!mayRead(context, "customers")) throw platformErrors.permissionDenied("customers:read");
+  if (documentType === "contract" && !mayRead(context, "payments")) {
+    throw platformErrors.permissionDenied("payments:read");
+  }
 }
 
-const LINK_NOTE = `A link opens for ${SIGNING_LINK_TTL_MINUTES} minutes, once: the customer's signature, a revocation or a newer link for the same document closes it. Its page shows the document and nothing else of the store's dashboard, whoever's device it opens on.`;
+const LINK_NOTE = `A link opens for ${SIGNING_LINK_TTL_MINUTES} minutes, once: the customer's signature, a revocation or a newer link for the same document closes it. It holds the document as it stood when it was made: changed since, it no longer signs (DOCUMENT_STALE), and a new link is needed. Its page shows the document and nothing else of the store's dashboard, whoever's device it opens on.`;
+
+const READ_NOTE =
+  "Needs customers read, and payments read for the contract: it prints the payments.";
 
 export const createSigningLink = storeProcedure
   .meta({
@@ -54,7 +69,7 @@ export const createSigningLink = storeProcedure
     mcp: {
       name: "reservations_create_signing_link",
       title: "Create Signing Link",
-      description: `Create the link for the customer to sign one document of a reservation themselves: its contract (documentType: contract), or its departure_inspection or return_inspection report once the team completed it. \`url\` is the customer's page, opened on a tablet handed to them or shown as a QR code. Only the customer signs, on that page: no tool signs for them. ${LINK_NOTE} locale sets the page's language (the reservation's by default); the customer may change it. Refused with CONTRACT_ALREADY_SIGNED when the customer signed the current terms, CONTRACT_NOT_SIGNABLE once the reservation is closed, INSPECTION_NOT_SIGNABLE when the report is missing, a draft or signed. Needs customers read: the page shows the customer's details.`,
+      description: `Create the link for the customer to sign one document of a reservation themselves: its contract (documentType: contract), or its departure_inspection or return_inspection report once the team completed it. \`url\` is the customer's page, opened on a tablet handed to them or shown as a QR code. Only the customer signs, on that page: no tool signs for them. ${LINK_NOTE} locale sets the page's language (the reservation's by default); the customer may change it. Refused with CONTRACT_ALREADY_SIGNED when the customer signed the current terms, CONTRACT_NOT_SIGNABLE once the reservation is closed, INSPECTION_NOT_SIGNABLE when the report is missing, a draft or signed. ${READ_NOTE}`,
       bundle: "daily",
       effect: "overwrite",
     },
@@ -67,19 +82,26 @@ export const createSigningLink = storeProcedure
       "",
       `${LINK_NOTE} The answer's \`url\` holds the link's secret and is given only here: show it as it is, or encode it in a QR code. \`GET /reservations/{id}/signing-links/{linkId}\` follows the link's \`status\`; \`DELETE\` revokes it.`,
       "",
-      "Nothing signs through the API: the customer signs on the link's page, and their signature is checked against the document as the page showed it (`DOCUMENT_STALE` otherwise, and the page asks them to read it again). Refused with `CONTRACT_ALREADY_SIGNED` when the customer signed the current terms of the contract, `CONTRACT_NOT_SIGNABLE` once the reservation is closed, `INSPECTION_NOT_SIGNABLE` when the report is missing, a draft or already signed. Needs customers read, as the page shows the customer's details.",
+      `Nothing signs through the API: the customer signs on the link's page, and their signature is recorded only on the document the link was made for (\`DOCUMENT_STALE\` otherwise). Refused with \`CONTRACT_ALREADY_SIGNED\` when the customer signed the current terms of the contract, \`CONTRACT_NOT_SIGNABLE\` once the reservation is closed, \`INSPECTION_NOT_SIGNABLE\` when the report is missing, a draft or already signed. ${READ_NOTE}`,
     ].join("\n"),
   })
   .input(createSigningLinkInput)
   .output(createSigningLinkOutput)
   .handler(async ({ context, input }) => {
-    await refuseUnreadable(context, input.id);
+    await refuseUnreadable(context, input.id, input.documentType);
+    const documents = context.ports.signedDocuments;
+    if (!documents) {
+      throw apiError("INTERNAL_SERVER_ERROR", "NOT_AVAILABLE_TO_THIS_AGENT", {
+        message: "This Louez cannot render the documents customers sign.",
+      });
+    }
     return createLink(
       {
         storeId: context.actor.storeId,
         userId: context.actor.credential.userId,
         storeLocale: context.store.settings?.locale,
         urls: context.ports.urls,
+        documents,
       },
       { reservationId: input.id, documentType: input.documentType, locale: input.locale },
     );
@@ -153,8 +175,7 @@ export const getSignedDocument = storeProcedure
     mcp: {
       name: "reservations_get_signed_document",
       title: "Get Signed Document",
-      description:
-        "A version of a document the customer signed (reservations_get lists them in signedDocuments): its version, who signed, when, how and through whose link, and the fingerprint of what they signed. The PDF is kept as it was signed, never regenerated; give the user downloadUrl to open it. Needs customers read.",
+      description: `A version of a document the customer signed (reservations_get lists them in signedDocuments): its version, who signed, when, how and through whose link, and the fingerprint of what they signed. The PDF is kept as it was signed, never regenerated; give the user downloadUrl to open it. ${READ_NOTE}`,
       bundle: "daily",
       annotations: { idempotentHint: true },
       // The PDF's bytes stay out of an agent's answer: the link opens it.
@@ -164,18 +185,17 @@ export const getSignedDocument = storeProcedure
   .route({
     method: "GET",
     path: "/reservations/{id}/signed-documents/{documentId}",
-    description:
-      "Returns a version of a document the customer signed (`signedDocuments` of `GET /reservations/{id}` lists them): its type, version, signer, date, method, the link it was signed through and who created that link, the fingerprint of the terms or the report signed (`contentHash`), and the PDF as it was signed (`contentBase64`), never regenerated: a later change of the reservation makes a new version and leaves this one as it is. `downloadUrl` opens it in the Louez dashboard. Needs customers read. An id the reservation does not have answers 404 `SIGNED_DOCUMENT_NOT_FOUND`.",
+    description: `Returns a version of a document the customer signed (\`signedDocuments\` of \`GET /reservations/{id}\` lists them): its type, version, signer, date, method, the link it was signed through and who created that link, the fingerprint of the document signed (\`contentHash\`), and the PDF as it was signed (\`contentBase64\`), never regenerated: a later change of the reservation makes a new version and leaves this one as it is. \`downloadUrl\` opens it in the Louez dashboard. ${READ_NOTE} An id the reservation does not have answers 404 \`SIGNED_DOCUMENT_NOT_FOUND\`.`,
   })
   .input(getSignedDocumentInput)
   .output(getSignedDocumentOutput)
   .handler(async ({ context, input }) => {
-    await refuseUnreadable(context, input.id);
     const file = await readSignedDocumentFile(
       { storeId: context.actor.storeId, reservationId: input.id },
       input.documentId,
     );
     if (!file) throw signingErrors.signedDocumentNotFound(input.documentId);
+    await refuseUnreadable(context, input.id, file.type);
     const { fileUrl, type, ...record } = file;
     return {
       ...record,

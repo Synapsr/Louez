@@ -122,6 +122,7 @@ export interface ContractTranslations {
     validatedOnLabel: string;
     dateLabel: string;
     ipLabel: string;
+    signedVersionMissing: string;
   };
   conditions: {
     condition1: string;
@@ -239,6 +240,8 @@ interface Reservation {
   signatureIp?: string | null;
   /** Drawn by the customer on the renter's device, when signed in store. */
   drawnSignature?: { signerName: string; image: string } | null;
+  /** A signature recorded before Louez kept signed PDFs: this is not the copy signed. */
+  signedVersionMissing?: boolean;
   createdAt: Date;
   customer: Customer;
   items: ReservationItem[];
@@ -828,6 +831,9 @@ export function ContractDocument({
                       {t.signature.ipLabel} {reservation.signatureIp}
                     </Text>
                   )}
+                {reservation.signedAt && reservation.signedVersionMissing && (
+                  <Text style={styles.signatureIp}>{t.signature.signedVersionMissing}</Text>
+                )}
               </View>
             </View>
           </View>

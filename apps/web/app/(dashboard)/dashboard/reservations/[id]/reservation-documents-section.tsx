@@ -174,6 +174,11 @@ export const ReservationDocumentsSection = ({
       onSelect: () =>
         window.open(`/api/reservations/${id}/signed-documents/${document.id}`, "_blank"),
     }));
+  // Signed before Louez kept signed PDFs: the download is not the copy signed.
+  const withSignedCopy = (signed: string) =>
+    reservation.contract.signedVersionMissing
+      ? t("counter.documents.signedVersionMissing", { signed })
+      : signed;
   const signatureMethod =
     typeof reservation.signatureMethod === "string" &&
     t.has(`contract.methods.${reservation.signatureMethod}`)
@@ -211,6 +216,13 @@ export const ReservationDocumentsSection = ({
     (Boolean(departureInspection || returnInspection) ||
       status === "confirmed" ||
       status === "ongoing");
+  const latestVersionOf = (type: SignedDocumentView["documentType"]) =>
+    Math.max(
+      0,
+      ...signedDocuments
+        .filter((document) => document.documentType === type)
+        .map((document) => document.version),
+    );
   // A finished inspection's PDF report, under the row's chevron.
   const reportChoices: SplitActionChoice[] = (
     [
@@ -227,6 +239,26 @@ export const ReservationDocumentsSection = ({
           },
         ]
       : []),
+    // Its earlier signed versions, each as it was signed; the current one is the report.
+    ...signedDocuments
+      .filter(
+        (document) =>
+          document.documentType === `${kind}_inspection` &&
+          !(
+            inspection?.status === "signed" &&
+            document.version === latestVersionOf(`${kind}_inspection`)
+          ),
+      )
+      .map((document) => ({
+        id: `inspection-version-${kind}-${document.version}`,
+        label: t("counter.documents.signedReport", {
+          inspection: name,
+          version: document.version,
+          date: format.dateTime(new Date(document.signedAt)),
+        }),
+        onSelect: () =>
+          window.open(`/api/reservations/${id}/signed-documents/${document.id}`, "_blank"),
+      })),
     ...(inspection?.status === "completed" && writes
       ? [
           {
@@ -297,12 +329,14 @@ export const ReservationDocumentsSection = ({
             contractOutdated
               ? t("contract.outdatedBadge")
               : signedAt
-                ? signatureMethod
-                  ? t("counter.documents.signedWith", {
-                      date: format.dateTime(signedAt),
-                      method: signatureMethod,
-                    })
-                  : t("counter.documents.signed", { date: format.dateTime(signedAt) })
+                ? withSignedCopy(
+                    signatureMethod
+                      ? t("counter.documents.signedWith", {
+                          date: format.dateTime(signedAt),
+                          method: signatureMethod,
+                        })
+                      : t("counter.documents.signed", { date: format.dateTime(signedAt) }),
+                  )
                 : t("contract.unsignedBadge")
           }
           action={

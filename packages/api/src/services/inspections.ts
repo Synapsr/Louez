@@ -12,11 +12,12 @@ import {
   reservationItemUnits,
   reservations,
   shareStoreRow,
+  signingLinks,
   type Transaction,
 } from "@louez/db";
 import type { InspectionSettings, StoreSettings } from "@louez/types";
 import type { CompleteInspectionInput, CreateInspectionInput } from "@louez/validations";
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import { inspectionErrors, type RepairDowntimeSuggestion } from "../contracts/inspections";
@@ -333,6 +334,50 @@ export async function completeInspection(
   );
 
   return { repairDowntimeSuggestion: damagedUnits.length > 0 ? { units: damagedUnits } : null };
+}
+
+/**
+ * Opens a working revision of a completed or signed inspection: a draft
+ * again, without the customer's signature, its signing links closed. Its
+ * signed versions stay as they were, downloadable; signing the revision keeps
+ * the next one. A draft is left as it is.
+ */
+export async function reopenInspection(
+  caller: InspectionCaller,
+  inspectionId: string,
+): Promise<{ ok: true }> {
+  const { store } = caller;
+  const inspection = await findInspection(store.id, inspectionId);
+  if (inspection.status === "draft") return { ok: true };
+
+  const written = await db.transaction(async (tx) => {
+    if (!(await lockStoreReservation(tx, store.id, inspection.reservationId))) return false;
+    const now = new Date();
+    await tx
+      .update(inspections)
+      .set({
+        status: "draft",
+        customerSignature: null,
+        signedAt: null,
+        signatureIp: null,
+        updatedAt: now,
+      })
+      .where(and(eq(inspections.id, inspectionId), eq(inspections.storeId, store.id)));
+    await tx
+      .update(signingLinks)
+      .set({ revokedAt: now })
+      .where(
+        and(
+          eq(signingLinks.inspectionId, inspectionId),
+          isNull(signingLinks.usedAt),
+          isNull(signingLinks.revokedAt),
+          gt(signingLinks.expiresAt, now),
+        ),
+      );
+    return true;
+  });
+  if (!written) throw inspectionErrors.notFound(inspectionId);
+  return { ok: true };
 }
 
 /** The settings a store without any is taken to have. */

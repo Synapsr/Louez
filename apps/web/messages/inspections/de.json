@@ -39,7 +39,8 @@
     "signedAt": "Unterschrieben am",
     "ipAddress": "IP-Adresse",
     "notSigned": "Nicht unterschrieben",
-    "signer": "Unterzeichner"
+    "signer": "Unterzeichner",
+    "signedVersionMissing": "Unterschriebene Version nicht aufbewahrt: Protokoll nach dem aktuellen Stand wiedergegeben."
   },
   "footer": {
     "poweredBy": "Erstellt mit Louez.io",

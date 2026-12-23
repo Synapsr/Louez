@@ -2910,9 +2910,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · rapporto PDF",
+          "signedReport": "{inspection} · versione {version}, firmata il {date}",
           "signReport": "{inspection} · fai firmare",
           "title": "Documenti",
           "signed": "Firmato {date}",
+          "signedVersionMissing": "{signed} · versione firmata non conservata",
           "signedWith": "Firmato {date} · {method}",
           "invoices": "Fatture e note di credito ({count})",
           "paidNothingInvoiced": "{amount} pagati, niente fatturato",
@@ -6731,7 +6733,12 @@
           "items": "{count, plural, one {# articolo} other {# articoli}}",
           "changesDetected": "{count, plural, one {# modifica} other {# modifiche}}",
           "downloadPdf": "Scarica PDF",
-          "sign": "Fai firmare"
+          "sign": "Fai firmare",
+          "edit": "Modifica",
+          "editSigned": {
+            "title": "Modificare il verbale firmato?",
+            "description": "La versione firmata resta scaricabile. Il cliente firmerà la versione corretta."
+          }
         },
         "wizard": {
           "title": "Verbale di consegna - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "Riconosco di aver letto e accetto i termini e le condizioni generali di noleggio senza riserve.",
       "dateLabel": "Data:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Versione firmata non conservata: documento riprodotto dalla prenotazione attuale.",
       "atBooking": "Firmato alla prenotazione",
       "atBookingText": "Condizioni generali di noleggio accettate al momento della prenotazione online, il che vale come firma del presente contratto.",
       "inStore": "Firmato in negozio",

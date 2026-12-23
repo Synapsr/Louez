@@ -35,30 +35,37 @@ async function reportSigned(reservationId: string, inspectionId: string) {
 const json = (body: Record<string, unknown>, status: number) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
+const describe = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 /**
- * The customer's signature on a signing link's page. Answers `{ ok: true }`,
- * or the refusal's `code` (`DOCUMENT_STALE`, `SIGNING_LINK_CLOSED`, …) for the
- * page to say what to do. The link is its only credential.
+ * The customer's signature on a signing link's page. Answers `{ ok: true }`
+ * once it is recorded, or the refusal's `code` (`DOCUMENT_STALE`,
+ * `SIGNING_LINK_CLOSED`, …) for the page to say what to do. The link is its
+ * only credential.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const parsed = signingLinkSubmitSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ code: "INVALID_ARGUMENT" }, 400);
 
+  let signed: Awaited<ReturnType<typeof submitLinkSignature>>;
   try {
-    const signed = await submitLinkSignature(token, parsed.data, request.headers);
-    if (signed.inspectionId) await reportSigned(signed.reservationId, signed.inspectionId);
-    else revalidatePath(`/dashboard/reservations/${signed.reservationId}`);
-    return json({ ok: true }, 200);
+    signed = await submitLinkSignature(token, parsed.data, request.headers);
   } catch (error) {
     if (error instanceof ORPCError) {
       const code = (error.data as { code?: unknown } | undefined)?.code;
       return json({ code: typeof code === "string" ? code : "SIGNING_FAILED" }, error.status);
     }
-    log.error(
-      "reservation",
-      `link signature failed: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    log.error("reservation", `link signature failed: ${describe(error)}`);
     return json({ code: "SIGNING_FAILED" }, 500);
   }
+
+  // Recorded: what follows only refreshes the team's pages, and never undoes it.
+  try {
+    if (signed.inspectionId) await reportSigned(signed.reservationId, signed.inspectionId);
+    else revalidatePath(`/dashboard/reservations/${signed.reservationId}`);
+  } catch (error) {
+    log.error("reservation", `link signature recorded, pages not refreshed: ${describe(error)}`);
+  }
+  return json({ ok: true }, 200);
 }

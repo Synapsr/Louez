@@ -6,7 +6,10 @@ import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "
 
 import type { RouterClient } from "@orpc/server";
 
+import type { BaseContext } from "../../context";
+import { sha256, stableStringify } from "../../platform/hash";
 import { createMemoryStorage } from "../../platform/memory-storage";
+import type { SignedDocumentsPort } from "../../platform/ports/signed-documents";
 import { createTestNewStores } from "../../platform/test-new-stores";
 import { createTestUrls, TEST_APP_URL } from "../../platform/test-urls";
 
@@ -43,8 +46,10 @@ mock.module("@louez/auth", {
 
 // Signing links, on the database: the store creates one for a document, the
 // customer opens it and signs on its page (services/signing-links.ts, which
-// the page calls with the PDF it rendered). Each signature freezes its PDF as
-// a version that nothing rewrites; terms changed afterwards ask for a new one.
+// the page calls with the PDF it rendered). A link holds the fingerprint of
+// the document it was made for, and signs only that. Each signature keeps its
+// PDF as a version that nothing rewrites; terms changed afterwards ask for a
+// new one.
 
 const OWNER = "sg_owner_user_0000001";
 const MEMBER = "sg_member_user_000001";
@@ -62,7 +67,60 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
   let orpc: typeof import("@orpc/server");
   let orm: typeof import("drizzle-orm");
   let links: typeof import("../../services/signing-links");
+  let numbers: typeof import("../../services/document-numbers");
+  let terms: typeof import("../../services/contract-terms");
+  let sign: typeof import("../../services/reservation-sign");
+  let apiKeys: typeof import("../../services/api-keys");
   let router: typeof import("./reservations").dashboardReservationsRouter;
+  let inspectionsRouter: typeof import("./inspections").dashboardInspectionsRouter;
+
+  /**
+   * The app's documents (apps/web lib/signing), reduced to what the PDF
+   * depends on here: the number and the terms of a contract, the number and
+   * the findings of a report.
+   */
+  const documents: SignedDocumentsPort = {
+    async fingerprint(tx, target) {
+      if (target.type === "contract") {
+        const [row] = await tx
+          .select({ number: louezDb.reservations.contractNumber })
+          .from(louezDb.reservations)
+          .where(orm.eq(louezDb.reservations.id, target.reservationId));
+        const termsHash = await terms.readContractTermsHash(target.reservationId, tx);
+        return row && termsHash ? sha256(stableStringify({ number: row.number, termsHash })) : null;
+      }
+      const [report] = await tx
+        .select({
+          number: louezDb.inspections.reportNumber,
+          notes: louezDb.inspections.notes,
+          hasDamage: louezDb.inspections.hasDamage,
+        })
+        .from(louezDb.inspections)
+        .where(orm.eq(louezDb.inspections.id, target.inspectionId));
+      if (!report) return null;
+      const findings = await tx
+        .select({
+          condition: louezDb.inspectionItems.overallCondition,
+          notes: louezDb.inspectionItems.notes,
+        })
+        .from(louezDb.inspectionItems)
+        .where(orm.eq(louezDb.inspectionItems.inspectionId, target.inspectionId))
+        .orderBy(louezDb.inspectionItems.id);
+      return sha256(stableStringify({ report, findings }));
+    },
+    async render(target, { locale, signature }) {
+      const number = await numbers.ensureDocumentNumber(target);
+      const contentHash = await louezDb.db.transaction((tx) => documents.fingerprint(tx, target));
+      if (!number || !contentHash) return null;
+      return {
+        contentHash,
+        number,
+        fileName: `${number}.pdf`,
+        fileUrl: pdf(`${number} ${signature.method}`),
+        locale,
+      };
+    },
+  };
 
   const ports = {
     planFeatures: async () => ({ apiAccess: true }),
@@ -73,6 +131,7 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     insurance: { createContract: async () => null, cancelContract: async () => {} },
     newStores: createTestNewStores(),
     dispatchEffects: () => {},
+    signedDocuments: documents,
   };
 
   before(async () => {
@@ -81,7 +140,12 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     orpc = await import("@orpc/server");
     orm = await import("drizzle-orm");
     links = await import("../../services/signing-links");
+    numbers = await import("../../services/document-numbers");
+    terms = await import("../../services/contract-terms");
+    sign = await import("../../services/reservation-sign");
+    apiKeys = await import("../../services/api-keys");
     ({ dashboardReservationsRouter: router } = await import("./reservations"));
+    ({ dashboardInspectionsRouter: inspectionsRouter } = await import("./inspections"));
     const { db } = louezDb;
 
     await db.insert(louezDb.users).values([
@@ -134,6 +198,7 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     await db.delete(louezDb.inspections);
     await db.delete(louezDb.reservationItems);
     await db.delete(louezDb.reservations);
+    await db.delete(louezDb.documentSequences);
   });
 
   // --- Fixtures -----------------------------------------------------------------
@@ -190,16 +255,44 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
 
   // --- Callers ------------------------------------------------------------------
 
+  const session = (userId = OWNER, storeId = STORE): BaseContext => ({
+    headers: new Headers({
+      [SESSION_HEADER]: userId,
+      cookie: `louez_active_store=${storeId}`,
+    }),
+    transport: "rpc",
+    ports,
+    receipt: {},
+  });
+
   type Client = RouterClient<typeof router>;
-  function client(userId = OWNER, storeId = STORE): Client {
+  const client = (userId = OWNER, storeId = STORE): Client =>
+    orpc.createRouterClient(router, {
+      path: ["dashboard", "reservations"],
+      context: session(userId, storeId),
+    }) as Client;
+
+  const inspectionsClient = () =>
+    orpc.createRouterClient(inspectionsRouter, {
+      path: ["dashboard", "inspections"],
+      context: session(),
+    }) as RouterClient<typeof inspectionsRouter>;
+
+  type Permissions = Parameters<typeof apiKeys.createApiKey>[0]["permissions"];
+  /** An API key of the store, with the permissions given. */
+  async function apiKeyClient(permissions: Permissions): Promise<Client> {
+    const created = await apiKeys.createApiKey({
+      db: louezDb.db,
+      storeId: STORE,
+      userId: OWNER,
+      name: "Signing agent",
+      permissions,
+    });
     return orpc.createRouterClient(router, {
       path: ["dashboard", "reservations"],
       context: {
-        headers: new Headers({
-          [SESSION_HEADER]: userId,
-          cookie: `louez_active_store=${storeId}`,
-        }),
-        transport: "rpc",
+        headers: new Headers({ authorization: `Bearer ${created.key}` }),
+        transport: "openapi",
         ports,
         receipt: {},
       },
@@ -218,30 +311,46 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     return url.slice(`${TEST_APP_URL}/sign/`.length);
   };
 
-  /** The customer's page: opened, read, then signed with the PDF it rendered. */
-  async function signOnPage(token: string, text = "signed", hash?: string) {
+  /**
+   * The customer's page (apps/web lib/signing/sign-with-link.ts): the PDF
+   * rendered with their signature as the document stands, then signed.
+   */
+  async function signOnPage(token: string, text = "signed") {
     const opened = await links.openSigningLink(token);
     assert.ok(opened);
-    const openedHash = hash ?? (await links.readSigningLinkContentHash(opened));
-    assert.ok(openedHash);
-    return links.signWithLink(
-      token,
-      {
-        openedHash,
-        signerName: "Ada Lovelace",
-        image: PNG,
-        ip: "203.0.113.7",
-        signedAt: new Date(Math.floor(Date.now() / 1000) * 1000),
+    const target = links.signingTarget(opened);
+    assert.ok(target);
+    const signature = {
+      signerName: "Ada Lovelace",
+      image: PNG,
+      ip: "203.0.113.7",
+      signedAt: new Date(Math.floor(Date.now() / 1000) * 1000),
+    };
+    const rendered = await documents.render(target, {
+      locale: "fr",
+      signature: {
+        signedAt: signature.signedAt,
+        method: "signing_link",
+        ip: signature.ip,
+        drawn: { signerName: signature.signerName, image: signature.image },
       },
-      {
-        contentHash: openedHash,
-        number: "DOC-1",
-        fileName: "contrat.pdf",
-        fileUrl: pdf(text),
-        locale: "fr",
-      },
-    );
+    });
+    assert.ok(rendered);
+    return links.signWithLink(token, signature, { ...rendered, fileUrl: pdf(text) }, documents);
   }
+
+  const reservationRow = async (id: string) =>
+    (
+      await louezDb.db
+        .select()
+        .from(louezDb.reservations)
+        .where(orm.eq(louezDb.reservations.id, id))
+    )[0];
+
+  const inspectionRow = async (id: string) =>
+    (
+      await louezDb.db.select().from(louezDb.inspections).where(orm.eq(louezDb.inspections.id, id))
+    )[0];
 
   const linkRow = async (id: string) =>
     (
@@ -322,11 +431,45 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
 
     assert.equal((await client().getSigningLink({ id, linkId: link.id })).status, "expired");
     assert.equal(await codeOf(signOnPage(tokenOf(link.url))), "SIGNING_LINK_CLOSED");
-    const [reservationRow] = await louezDb.db
-      .select({ signedAt: louezDb.reservations.signedAt })
-      .from(louezDb.reservations)
-      .where(orm.eq(louezDb.reservations.id, id));
-    assert.equal(reservationRow?.signedAt, null);
+    assert.equal((await reservationRow(id))?.signedAt, null);
+  });
+
+  test("a link that expires while its signature awaits the locks signs nothing", async () => {
+    const id = await reservation();
+    const link = await client().createSigningLink({ id, documentType: "contract" });
+    // A whole second: the column keeps no fraction.
+    const expiresAt = new Date(Math.ceil((Date.now() + 2000) / 1000) * 1000);
+    await louezDb.db
+      .update(louezDb.signingLinks)
+      .set({ expiresAt })
+      .where(orm.eq(louezDb.signingLinks.id, link.id));
+    // Another write holds the link's row past its expiry: the signature, sent
+    // while the link was open, waits for it.
+    let taken = () => {};
+    let release = () => {};
+    const lockTaken = new Promise<void>((resolve) => {
+      taken = resolve;
+    });
+    const held = louezDb.db.transaction(async (tx) => {
+      await tx
+        .select({ id: louezDb.signingLinks.id })
+        .from(louezDb.signingLinks)
+        .where(orm.eq(louezDb.signingLinks.id, link.id))
+        .for("update");
+      taken();
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    });
+    await lockTaken;
+    const signing = codeOf(signOnPage(tokenOf(link.url)));
+    await new Promise((resolve) => setTimeout(resolve, expiresAt.getTime() - Date.now() + 300));
+    release();
+    await held;
+
+    assert.equal(await signing, "SIGNING_LINK_CLOSED");
+    assert.equal((await signedRows(id)).length, 0);
+    assert.equal((await reservationRow(id))?.signedAt, null);
   });
 
   test("another store's reservation and links are not found", async () => {
@@ -358,7 +501,7 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
 
   // --- Signing the contract -----------------------------------------------------
 
-  test("the customer signs once: the PDF is frozen as version 1, with who made the link", async () => {
+  test("the customer signs once: the PDF is kept as version 1, with who made the link", async () => {
     const id = await reservation();
     const link = await client(MEMBER).createSigningLink({ id, documentType: "contract" });
     const token = tokenOf(link.url);
@@ -375,7 +518,7 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     assert.equal(document.signatureIp, "203.0.113.7");
     assert.equal(document.signingLinkId, link.id);
     assert.equal(document.initiatedByUserId, MEMBER, "the member who made the link");
-    assert.equal(document.contentHash?.length, 64);
+    assert.equal(document.contentHash, (await linkRow(link.id))?.contentHash);
 
     const used = await client().getSigningLink({ id, linkId: link.id });
     assert.equal(used.status, "used");
@@ -393,6 +536,7 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
       status: "signed",
       version: 1,
       signedDocumentVersion: 1,
+      signedVersionMissing: false,
       signerName: "Ada Lovelace",
       initiatedBy: { id: MEMBER, name: "Mia Member" },
     });
@@ -417,25 +561,70 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     });
   });
 
-  test("terms changed while the page was open refuse the signature with DOCUMENT_STALE", async () => {
+  test("a link signs only the document it was made for: changed since, DOCUMENT_STALE", async () => {
     const id = await reservation();
     const link = await client().createSigningLink({ id, documentType: "contract" });
     const token = tokenOf(link.url);
-    const opened = await links.openSigningLink(token);
-    assert.ok(opened);
-    const openedHash = await links.readSigningLinkContentHash(opened);
-    assert.ok(openedHash);
 
     await louezDb.db
       .update(louezDb.reservations)
       .set({ endDate: new Date("2031-05-13T09:00:00.000Z") })
       .where(orm.eq(louezDb.reservations.id, id));
 
-    assert.equal(await codeOf(signOnPage(token, "stale", openedHash)), "DOCUMENT_STALE");
+    assert.equal(await codeOf(signOnPage(token, "stale")), "DOCUMENT_STALE");
+    // Opened again, the page renders the new terms: the link still refuses them.
+    assert.equal(await codeOf(signOnPage(token, "stale again")), "DOCUMENT_STALE");
     assert.equal((await signedRows(id)).length, 0, "nothing is written");
+    assert.equal((await reservationRow(id))?.signedAt, null);
     assert.equal((await client().getSigningLink({ id, linkId: link.id })).status, "active");
-    // Read again, the page signs the terms as they stand.
-    assert.equal((await signOnPage(token)).version, 1);
+
+    // A PDF that does not show the link's document is refused as well.
+    const opened = await links.openSigningLink(token);
+    assert.ok(opened);
+    assert.equal(
+      await codeOf(
+        links.signWithLink(
+          token,
+          { signerName: "Ada Lovelace", image: PNG, ip: null, signedAt: new Date() },
+          {
+            contentHash: "0".repeat(64),
+            number: "forged",
+            fileName: "forged.pdf",
+            fileUrl: pdf("forged"),
+            locale: "fr",
+          },
+          documents,
+        ),
+      ),
+      "DOCUMENT_STALE",
+    );
+
+    // A new link holds the terms as they stand, and signs them.
+    const renewed = await client().createSigningLink({ id, documentType: "contract" });
+    assert.notEqual((await linkRow(renewed.id))?.contentHash, opened.contentHash);
+    assert.equal((await signOnPage(tokenOf(renewed.url), "contract v1")).version, 1);
+    assert.equal((await client().getSigningLink({ id, linkId: link.id })).status, "revoked");
+  });
+
+  test("the customer's name and address are terms: changed, the signed contract is outdated", async () => {
+    const id = await reservation();
+    await signOnPage(
+      tokenOf((await client().createSigningLink({ id, documentType: "contract" })).url),
+    );
+    assert.equal((await client().get({ id })).contract.status, "signed");
+
+    await louezDb.db
+      .update(louezDb.customers)
+      .set({ address: "12 rue des Lilas" })
+      .where(orm.eq(louezDb.customers.id, CUSTOMER));
+    try {
+      assert.equal((await client().get({ id })).contract.status, "outdated");
+    } finally {
+      await louezDb.db
+        .update(louezDb.customers)
+        .set({ address: null })
+        .where(orm.eq(louezDb.customers.id, CUSTOMER));
+    }
   });
 
   test("a signed version is never rewritten: changed terms ask for version 2, beside it", async () => {
@@ -486,6 +675,35 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     );
   });
 
+  test("a contract is numbered once, from the store's sequence: every version prints it", async () => {
+    const year = new Date().getFullYear();
+    const id = await reservation();
+    assert.equal((await reservationRow(id))?.contractNumber, null);
+    await client().createSigningLink({ id, documentType: "contract" });
+    assert.equal((await reservationRow(id))?.contractNumber, `${year}-0001`);
+    // A new link, or another reservation, takes no number of this one.
+    const link = await client().createSigningLink({ id, documentType: "contract" });
+    const next = await reservation();
+    await client().createSigningLink({ id: next, documentType: "contract" });
+    assert.equal((await reservationRow(next))?.contractNumber, `${year}-0002`);
+
+    await signOnPage(tokenOf(link.url));
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ totalAmount: "60.00" })
+      .where(orm.eq(louezDb.reservations.id, id));
+    await signOnPage(
+      tokenOf((await client().createSigningLink({ id, documentType: "contract" })).url),
+    );
+    assert.deepEqual(
+      (await signedRows(id)).map((row) => [row.version, row.number]),
+      [
+        [1, `${year}-0001`],
+        [2, `${year}-0001`],
+      ],
+    );
+  });
+
   test("a signed document of another store is not found", async () => {
     const id = await reservation();
     const link = await client().createSigningLink({ id, documentType: "contract" });
@@ -495,6 +713,128 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     assert.equal(
       await codeOf(client(OWNER, OTHER_STORE).getSignedDocument({ id, documentId: document.id })),
       "SIGNED_DOCUMENT_NOT_FOUND",
+    );
+  });
+
+  test("a contract prints its payments: its link and signed versions need payments read", async () => {
+    const id = await reservation();
+    const inspectionId = await inspection(id);
+    await signOnPage(
+      tokenOf((await client().createSigningLink({ id, documentType: "contract" })).url),
+    );
+    await signOnPage(
+      tokenOf((await client().createSigningLink({ id, documentType: "departure_inspection" })).url),
+    );
+    const [contract, report] = await signedRows(id).then((rows) =>
+      ["contract", "departure_inspection"].map((type) => rows.find((row) => row.type === type)),
+    );
+    assert.ok(contract && report);
+    assert.equal(report.inspectionId, inspectionId);
+
+    const permissions: Permissions = {
+      reservations: "write",
+      products: "none",
+      customers: "read",
+      categories: "none",
+      payments: "none",
+      analytics: "none",
+      settings: "none",
+    };
+    const withoutPayments = await apiKeyClient(permissions);
+    assert.equal(
+      await codeOf(withoutPayments.createSigningLink({ id, documentType: "contract" })),
+      "PERMISSION_DENIED",
+    );
+    assert.equal(
+      await codeOf(withoutPayments.getSignedDocument({ id, documentId: contract.id })),
+      "PERMISSION_DENIED",
+    );
+    // The report prints no payment.
+    const read = await withoutPayments.getSignedDocument({ id, documentId: report.id });
+    assert.equal(read.documentType, "departure_inspection");
+
+    const withPayments = await apiKeyClient({ ...permissions, payments: "read" });
+    assert.equal(
+      (await withPayments.getSignedDocument({ id, documentId: contract.id })).version,
+      1,
+    );
+  });
+
+  // --- Signed elsewhere than on a link ------------------------------------------
+
+  test("terms accepted online are kept with their PDF, in the same transaction", async () => {
+    const id = await reservation();
+    const accepted = await sign.acceptReservationContract({
+      reservationId: id,
+      storeId: STORE,
+      ip: "198.51.100.4",
+      method: "account",
+      documents,
+    });
+    assert.ok(accepted.ok);
+
+    const [document] = await signedRows(id);
+    assert.ok(document);
+    const signed = await reservationRow(id);
+    assert.equal(document.version, 1);
+    assert.equal(document.signatureMethod, "account");
+    assert.equal(document.signerName, null);
+    assert.equal(document.number, signed?.contractNumber);
+    assert.equal(document.signedAt?.getTime(), signed?.signedAt?.getTime());
+    assert.equal(document.fileUrl, pdf(`${signed?.contractNumber} account`));
+    assert.deepEqual(
+      await sign.acceptReservationContract({
+        reservationId: id,
+        storeId: STORE,
+        ip: null,
+        method: "account",
+        documents,
+      }),
+      { ok: false, reason: "already_signed" },
+    );
+  });
+
+  test("terms changed while their PDF renders are not accepted: nothing is written", async () => {
+    const id = await reservation();
+    const accepted = await sign.acceptReservationContract({
+      reservationId: id,
+      storeId: STORE,
+      ip: null,
+      method: "payment_page",
+      documents: {
+        ...documents,
+        async render(target, options) {
+          const rendered = await documents.render(target, options);
+          await louezDb.db
+            .update(louezDb.reservations)
+            .set({ totalAmount: "45.00" })
+            .where(orm.eq(louezDb.reservations.id, id));
+          return rendered;
+        },
+      },
+    });
+    assert.deepEqual(accepted, { ok: false, reason: "stale" });
+    assert.equal((await signedRows(id)).length, 0);
+    const row = await reservationRow(id);
+    assert.equal(row?.signedAt, null);
+    assert.equal(row?.signedTermsHash, null);
+  });
+
+  test("a signature recorded before signed copies were kept says so, and forges none", async () => {
+    const id = await reservation();
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ signedAt: new Date("2031-04-01T10:00:00.000Z"), signatureMethod: "checkout" })
+      .where(orm.eq(louezDb.reservations.id, id));
+
+    const view = await client().get({ id });
+    assert.equal(view.contract.status, "signed");
+    assert.equal(view.contract.signedVersionMissing, true);
+    assert.equal(view.contract.signedDocumentVersion, null);
+    assert.equal(view.signedDocuments.length, 0);
+    assert.equal(
+      await codeOf(client().createSigningLink({ id, documentType: "contract" })),
+      "CONTRACT_ALREADY_SIGNED",
     );
   });
 
@@ -527,13 +867,12 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     assert.equal(report?.type, "departure_inspection");
     assert.equal(report?.inspectionId, draftId);
     assert.equal(report?.initiatedByUserId, MEMBER);
-    const [signedInspection] = await louezDb.db
-      .select()
-      .from(louezDb.inspections)
-      .where(orm.eq(louezDb.inspections.id, draftId));
+    const signedInspection = await inspectionRow(draftId);
     assert.equal(signedInspection?.status, "signed");
     assert.equal(signedInspection?.customerSignature, PNG);
     assert.equal(signedInspection?.signatureIp, "203.0.113.7");
+    assert.equal(report?.number, signedInspection?.reportNumber);
+    assert.match(report?.number ?? "", /^EDL-\d{4}-0001$/);
 
     assert.equal(
       await codeOf(client().createSigningLink({ id, documentType: "departure_inspection" })),
@@ -550,18 +889,74 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     const id = await reservation();
     const inspectionId = await inspection(id);
     const link = await client().createSigningLink({ id, documentType: "departure_inspection" });
-    const token = tokenOf(link.url);
-    const opened = await links.openSigningLink(token);
-    assert.ok(opened);
-    const openedHash = await links.readSigningLinkContentHash(opened);
-    assert.ok(openedHash);
 
     await louezDb.db
       .update(louezDb.inspectionItems)
       .set({ overallCondition: "damaged" })
       .where(orm.eq(louezDb.inspectionItems.inspectionId, inspectionId));
 
-    assert.equal(await codeOf(signOnPage(token, "stale", openedHash)), "DOCUMENT_STALE");
+    assert.equal(await codeOf(signOnPage(tokenOf(link.url), "stale")), "DOCUMENT_STALE");
     assert.equal((await signedRows(id)).length, 0);
+  });
+
+  test("a signed report reopened is corrected and signed as version 2; version 1 stays", async () => {
+    const id = await reservation();
+    const inspectionId = await inspection(id);
+    await signOnPage(
+      tokenOf((await client().createSigningLink({ id, documentType: "departure_inspection" })).url),
+      "report v1",
+    );
+    const signed = await inspectionRow(inspectionId);
+    assert.equal(signed?.status, "signed");
+
+    await inspectionsClient().reopen({ inspectionId });
+    const reopened = await inspectionRow(inspectionId);
+    assert.equal(reopened?.status, "draft");
+    assert.equal(reopened?.customerSignature, null);
+    assert.equal(reopened?.signedAt, null);
+    assert.equal(reopened?.reportNumber, signed?.reportNumber, "the report keeps its number");
+    // A draft is not signed.
+    assert.equal(
+      await codeOf(client().createSigningLink({ id, documentType: "departure_inspection" })),
+      "INSPECTION_NOT_SIGNABLE",
+    );
+
+    // Corrected, then completed again: a link opens for version 2. Reopened
+    // meanwhile, its link closes.
+    await louezDb.db
+      .update(louezDb.inspectionItems)
+      .set({ overallCondition: "damaged", notes: "Scratch on the hull" })
+      .where(orm.eq(louezDb.inspectionItems.inspectionId, inspectionId));
+    const complete = () =>
+      louezDb.db
+        .update(louezDb.inspections)
+        .set({ status: "completed" })
+        .where(orm.eq(louezDb.inspections.id, inspectionId));
+    await complete();
+    const closed = await client().createSigningLink({ id, documentType: "departure_inspection" });
+    assert.equal(closed.documentVersion, 2);
+    await inspectionsClient().reopen({ inspectionId });
+    assert.equal((await client().getSigningLink({ id, linkId: closed.id })).status, "revoked");
+    await complete();
+
+    const link = await client().createSigningLink({ id, documentType: "departure_inspection" });
+    await signOnPage(tokenOf(link.url), "report v2");
+    const versions = await signedRows(id);
+    assert.deepEqual(
+      versions.map((row) => [row.version, row.fileUrl, row.number]),
+      [
+        [1, pdf("report v1"), signed?.reportNumber],
+        [2, pdf("report v2"), signed?.reportNumber],
+      ],
+    );
+    assert.notEqual(versions[0]?.contentHash, versions[1]?.contentHash);
+    assert.equal((await inspectionRow(inspectionId))?.status, "signed");
+    // Version 1 downloads as it was signed.
+    const v1 = versions[0];
+    assert.ok(v1);
+    assert.equal(
+      (await client().getSignedDocument({ id, documentId: v1.id })).contentBase64,
+      Buffer.from("report v1").toString("base64"),
+    );
   });
 });

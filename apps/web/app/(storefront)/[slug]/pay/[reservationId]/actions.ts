@@ -1,20 +1,19 @@
 "use server";
 
 import { headers } from "next/headers";
-import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 
 import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 
-import { acceptReservationContract } from "@louez/api/services";
+import { acceptReservationContract, getClientIp } from "@louez/api/services";
 import { readContractState } from "@louez/api/services/signed-documents";
 import { db, paymentRequests, reservations, type Transaction } from "@louez/db";
 import { normalizeCurrency, validateStripePaymentAmount, getRentalBalance } from "@louez/utils";
 
 import { reservationTotalsMinor } from "@/lib/billing-sync/money";
 import { log } from "@/lib/evlog";
-import { freezeSignedContract } from "@/lib/pdf/generate";
+import { signedDocumentsPort } from "@/lib/signing/signed-documents-port";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import {
   openRentalCheckoutSession,
@@ -269,22 +268,26 @@ export const initiatePayment = async (
     return { ok: false, error: "invalid_token" };
   }
   // The customer signs by accepting the rental terms here, with the date and their IP
-  // address, before paying. The signed contract is kept once the answer is sent.
+  // address, before paying: recorded with the contract's PDF, as its next version.
   if (await requiresContractAcceptance(reservation, paymentRequest)) {
     if (!parsed.data.acceptContract) {
       return { ok: false, error: "contract_not_accepted" };
     }
-    await acceptReservationContract({
+    const accepted = await acceptReservationContract({
       reservationId: reservation.id,
       storeId: store.id,
-      headers: await headers(),
+      ip: getClientIp(await headers()),
       method: "payment_page",
+      documents: signedDocumentsPort,
+    }).catch((error: unknown) => {
+      log.error("reservation", `contract not signed: ${describeError(error)}`);
+      return null;
     });
-    after(() =>
-      freezeSignedContract(reservation.id).catch((error: unknown) =>
-        log.error("reservation", `signed contract not kept: ${describeError(error)}`),
-      ),
-    );
+    if (!accepted) return { ok: false, error: "session_creation_failed" };
+    // Changed while the customer read it: they read it again, and accept it again.
+    if (!accepted.ok && accepted.reason === "stale") {
+      return { ok: false, error: "contract_not_accepted" };
+    }
   }
 
   const currency = paymentRequest.currency;

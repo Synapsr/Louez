@@ -39,7 +39,8 @@
     "signedAt": "Ondertekend op",
     "ipAddress": "IP-adres",
     "notSigned": "Niet ondertekend",
-    "signer": "Ondertekenaar"
+    "signer": "Ondertekenaar",
+    "signedVersionMissing": "Ondertekende versie niet bewaard: rapport weergegeven op basis van de huidige inspectie."
   },
   "footer": {
     "poweredBy": "Gemaakt met Louez.io",

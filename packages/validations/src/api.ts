@@ -876,12 +876,11 @@ export const isSignaturePng = (dataUrl: string): boolean => {
 
 /**
  * The customer's signature on a signing link's page: their name, the signature they drew,
- * and the fingerprint of the document as the page showed it (`openedHash`).
+ * and the language they read the document in.
  */
 export const signingLinkSubmitSchema = z.object({
   signerName: z.string().trim().min(1).max(255),
   signature: z.string().max(MAX_SIGNATURE_DATA_URL_LENGTH).refine(isSignaturePng),
-  openedHash: z.string().regex(/^[a-f0-9]{64}$/),
   locale: z.enum(supportedLocales),
 });
 

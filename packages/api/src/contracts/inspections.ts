@@ -38,6 +38,10 @@ export const completeInspectionOutput = z.object({
   repairDowntimeSuggestion: repairDowntimeSuggestionSchema.nullable(),
 });
 
+/** A completed or signed inspection, opened again as a draft to correct. */
+export const reopenInspectionInput = z.object({ inspectionId });
+export const reopenInspectionOutput = z.object({ ok: z.literal(true) });
+
 export const updateInspectionSettingsInput = inspectionSettingsSchema;
 export const updateInspectionSettingsOutput = z.object({ ok: z.literal(true) });
 

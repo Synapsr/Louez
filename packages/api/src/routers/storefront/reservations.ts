@@ -14,13 +14,20 @@ const sign = storefrontAuthProcedure
       });
     }
 
+    const documents = context.ports?.signedDocuments;
+    if (!documents) {
+      throw new ORPCError("INTERNAL_SERVER_ERROR", {
+        message: "errors.contractGenerationFailed",
+      });
+    }
+
     try {
       return await signReservationAsCustomer({
         reservationId: input.reservationId,
         storeId: context.store.id,
         customerId: context.customer.id,
         headers: context.headers,
-        freezeSignedContract: context.freezeSignedContract,
+        documents,
       });
     } catch (error) {
       throw toORPCError(error);

@@ -2956,9 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · PDF 报告",
+          "signedReport": "{inspection} · 第 {version} 版，签署于 {date}",
           "signReport": "{inspection} · 请客户签署",
           "title": "文件",
           "signed": "{date} 已签署",
+          "signedVersionMissing": "{signed} · 未保留签署版本",
           "signedWith": "{date} 已签署 · {method}",
           "invoices": "发票和贷记单（{count}）",
           "paidNothingInvoiced": "已付 {amount}，尚未开票",
@@ -6869,7 +6871,12 @@
           "items": "{count,plural,one{# 项目} other{# 项目}}",
           "changesDetected": "{count,plural,one{# 改变} other{# 变化}}",
           "downloadPdf": "下载PDF",
-          "sign": "请客户签署"
+          "sign": "请客户签署",
+          "edit": "编辑",
+          "editSigned": {
+            "title": "编辑已签署的检查报告？",
+            "description": "已签署的版本仍可下载。客户将签署更正后的版本。"
+          }
         },
         "wizard": {
           "title": "检查 - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "我承认我已毫无保留地阅读并同意一般租赁条款和条件。",
       "dateLabel": "日期：",
       "ipLabel": "IP:",
+      "signedVersionMissing": "未保留签署版本：文件根据当前预订重新生成。",
       "atBooking": "预订时已签署",
       "atBookingText": "在线预订时接受租赁条款，即视为签署本合同。",
       "inStore": "现场签署",

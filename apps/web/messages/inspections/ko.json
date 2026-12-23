@@ -39,7 +39,8 @@
     "signedAt": "서명 날짜",
     "ipAddress": "IP 주소",
     "notSigned": "서명되지 않음",
-    "signer": "서명자"
+    "signer": "서명자",
+    "signedVersionMissing": "서명된 버전이 보관되지 않음: 현재 점검 내용으로 재현한 보고서입니다."
   },
   "footer": {
     "poweredBy": "Louez.io로 구동",

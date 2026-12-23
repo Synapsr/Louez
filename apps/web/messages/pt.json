@@ -2910,9 +2910,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · relatório PDF",
+          "signedReport": "{inspection} · versão {version}, assinada em {date}",
           "signReport": "{inspection} · mandar assinar",
           "title": "Documentos",
           "signed": "Assinado {date}",
+          "signedVersionMissing": "{signed} · versão assinada não conservada",
           "signedWith": "Assinado {date} · {method}",
           "invoices": "Faturas e notas de crédito ({count})",
           "paidNothingInvoiced": "{amount} pagos, nada faturado ainda",
@@ -6731,7 +6733,12 @@
           "items": "{count, plural, one {# item} other {# itens}}",
           "changesDetected": "{count, plural, one {# alteração} other {# alterações}}",
           "downloadPdf": "Baixar PDF",
-          "sign": "Mandar assinar"
+          "sign": "Mandar assinar",
+          "edit": "Editar",
+          "editSigned": {
+            "title": "Editar a vistoria assinada?",
+            "description": "A versão assinada continua disponível para download. O cliente assinará a versão corrigida."
+          }
         },
         "wizard": {
           "title": "Vistoria - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "Reconheço que li e concordo com os termos e condições gerais de aluguel sem reservas.",
       "dateLabel": "Data:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Versão assinada não conservada: documento reproduzido a partir da reserva atual.",
       "atBooking": "Assinado na reserva",
       "atBookingText": "Condições gerais de aluguel aceitas na reserva online, o que vale como assinatura do presente contrato.",
       "inStore": "Assinado na loja",

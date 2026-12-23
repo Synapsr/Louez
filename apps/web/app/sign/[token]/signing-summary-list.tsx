@@ -70,7 +70,7 @@ export const SigningSummaryList = ({ summary }: { summary: SigningSummary }) => 
       <DescriptionItem>
         <DescriptionTerm>{t("damage")}</DescriptionTerm>
         <DescriptionDetails>
-          {summary.hasDamage ? (summary.damageDescription ?? t("damageFound")) : t("noDamage")}
+          {summary.hasDamage ? t("damageFound") : t("noDamage")}
         </DescriptionDetails>
       </DescriptionItem>
     </DescriptionList>

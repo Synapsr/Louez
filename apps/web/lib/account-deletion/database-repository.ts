@@ -972,9 +972,17 @@ const purgeOwnedData = async (
       await transaction
         .delete(schema.signingLinks)
         .where(inArray(schema.signingLinks.storeId, storeIds));
+      if (reservationIds.length > 0) {
+        await transaction
+          .delete(schema.reservationContractSignatures)
+          .where(inArray(schema.reservationContractSignatures.reservationId, reservationIds));
+      }
       await transaction
         .delete(schema.invoiceSequences)
         .where(inArray(schema.invoiceSequences.storeId, storeIds));
+      await transaction
+        .delete(schema.documentSequences)
+        .where(inArray(schema.documentSequences.storeId, storeIds));
       await transaction
         .delete(schema.platformFees)
         .where(inArray(schema.platformFees.storeId, storeIds));

@@ -2956,9 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · PDF-Bericht",
+          "signedReport": "{inspection} · Version {version}, unterschrieben am {date}",
           "signReport": "{inspection} · unterschreiben lassen",
           "title": "Dokumente",
           "signed": "Unterschrieben {date}",
+          "signedVersionMissing": "{signed} · unterschriebene Version nicht aufbewahrt",
           "signedWith": "Unterschrieben {date} · {method}",
           "invoices": "Rechnungen und Gutschriften ({count})",
           "paidNothingInvoiced": "{amount} bezahlt, noch nichts abgerechnet",
@@ -6731,7 +6733,12 @@
           "items": "{count, plural, one {# Artikel} other {# Artikel}}",
           "changesDetected": "{count, plural, one {# Änderung} other {# Änderungen}}",
           "downloadPdf": "PDF herunterladen",
-          "sign": "Unterschreiben lassen"
+          "sign": "Unterschreiben lassen",
+          "edit": "Bearbeiten",
+          "editSigned": {
+            "title": "Unterschriebenes Protokoll bearbeiten?",
+            "description": "Die unterschriebene Version bleibt herunterladbar. Der Kunde unterschreibt die korrigierte Version."
+          }
         },
         "wizard": {
           "title": "Übergabeprotokoll - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "Ich bestätige, dass ich die allgemeinen Mietbedingungen gelesen habe und ohne Vorbehalt akzeptiere.",
       "dateLabel": "Datum:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Unterschriebene Version nicht aufbewahrt: Dokument nach der aktuellen Buchung wiedergegeben.",
       "atBooking": "Bei der Buchung unterschrieben",
       "atBookingText": "Allgemeine Mietbedingungen bei der Online-Buchung akzeptiert, was als Unterzeichnung dieses Vertrags gilt.",
       "inStore": "Vor Ort unterschrieben",

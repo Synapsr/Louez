@@ -36,6 +36,7 @@ import { apiStorage } from "@/lib/storage/api-storage";
 import { isSmsConfigured } from "@/lib/sms/client";
 import { getStripe, isConnectConfigured } from "@/lib/stripe/client";
 import { newStorePort } from "@/lib/stores/new-store-port";
+import { signedDocumentsPort } from "@/lib/signing/signed-documents-port";
 
 /**
  * What the app lends the agent-ready API (packages/api platform/ports.ts).
@@ -77,6 +78,7 @@ export const apiPorts: ApiPorts = {
   purchaseInvoices: purchaseInvoicesPort,
   integrationRequests: integrationRequestsPort,
   smsTopup: smsTopupPort,
+  signedDocuments: signedDocumentsPort,
   team: {
     collaboratorLimit: async (storeId) => (await getStorePlan(storeId)).features.maxCollaborators,
     emailConfigured: isEmailConfigured,

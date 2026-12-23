@@ -8,7 +8,7 @@ import type { NextRequest } from "next/server";
 
 import { bookingJson, bookingServiceError, readBookingPost } from "@/lib/booking-api-route";
 import { useLogger, withEvlog } from "@/lib/evlog";
-import { freezeSignedContract } from "@/lib/pdf/generate";
+import { signedDocumentsPort } from "@/lib/signing/signed-documents-port";
 
 const handlePost = async (
   request: NextRequest,
@@ -42,7 +42,7 @@ const handlePost = async (
       storeId: reservation.storeId,
       customerId: reservation.customerId,
       headers: signatureHeaders,
-      freezeSignedContract,
+      documents: signedDocumentsPort,
     });
 
     return bookingJson({ success: result.success, signedAt: result.signedAt });

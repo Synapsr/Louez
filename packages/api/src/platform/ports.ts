@@ -23,6 +23,7 @@ import type { MarketplacePort } from "./ports/marketplace";
 import type { OwnerNotificationsPort } from "./ports/owner-notifications";
 import type { PlatformAdminSettingsPort } from "./ports/platform-admin-settings";
 import type { ReviewBoosterPort } from "./ports/review-booster";
+import type { SignedDocumentsPort } from "./ports/signed-documents";
 import type { StripeAccountPort } from "./ports/stripe-account";
 import type { SubscriptionsPort } from "./ports/subscriptions";
 
@@ -150,6 +151,11 @@ export interface ApiPorts {
   /** The invoices the store issues, and the ones it receives. Absent where no procedure needs them. */
   invoices?: InvoicesPort;
   purchaseInvoices?: PurchaseInvoicesPort;
+  /**
+   * The documents a customer signs, read and rendered by the app: a signature
+   * is kept with its PDF. Absent where no procedure needs them.
+   */
+  signedDocuments?: SignedDocumentsPort;
   /** The message a store sends the Louez team for an integration it lacks. */
   integrationRequests?: IntegrationRequestsPort;
   /** Louez's sale of SMS credits, through Stripe. */

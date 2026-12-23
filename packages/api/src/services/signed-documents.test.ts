@@ -11,7 +11,6 @@ for (const name of ["@louez/types", "@louez/utils", "@louez/validations"]) {
 
 const { contractStateOf } = await import("./signed-documents");
 const { contractTermsHash } = await import("./contract-terms");
-const { inspectionContentHash } = await import("./inspection-content");
 
 // What a signature covers, and what it leaves the contract in: unsigned,
 // signed, or changed since it was signed (outdated), with the version the
@@ -59,6 +58,25 @@ const terms = {
       productSnapshot: { name: "Paddle" },
     },
   ],
+  customer: {
+    firstName: "Ada",
+    lastName: "Lovelace",
+    address: "12 quai du Rhône",
+    city: "Lyon",
+    postalCode: "69002",
+    billing: {
+      customerType: "individual" as const,
+      companyName: null,
+      companyNumber: null,
+      companyNumberScheme: null,
+      vatNumber: null,
+    },
+    fields: { licence: "B-123" },
+  },
+  itemDetails: [
+    { itemId: "b", unitIndex: 1, participantName: "Grace", values: { size: "M" } },
+    { itemId: "b", unitIndex: 0, participantName: "Ada", values: { size: "S" } },
+  ],
 };
 
 test("the terms' fingerprint follows the terms, never the order of the lines", () => {
@@ -90,42 +108,40 @@ test("the terms' fingerprint follows the terms, never the order of the lines", (
   );
 });
 
-test("a report's fingerprint follows its findings, never the order of its items or photos", () => {
-  const report = {
-    type: "departure",
-    notes: null,
-    hasDamage: false,
-    damageDescription: null,
-    estimatedDamageCost: null,
-    items: [
-      {
-        id: "i1",
-        productSnapshot: { name: "Kayak", unitIdentifier: "K-1" },
-        overallCondition: "good",
-        notes: null,
-        photos: [
-          { id: "p2", photoKey: "b.webp", caption: null },
-          { id: "p1", photoKey: "a.webp", caption: "Hull" },
-        ],
-      },
-    ],
-  };
-  const hash = inspectionContentHash(report);
-  const [item] = report.items;
-  assert.ok(item);
+test("the terms cover who rents and what was recorded of each unit, never in what order", () => {
+  const hash = contractTermsHash(terms);
   assert.equal(
-    inspectionContentHash({ ...report, items: [{ ...item, photos: [...item.photos].reverse() }] }),
+    contractTermsHash({ ...terms, itemDetails: [...terms.itemDetails].reverse() }),
     hash,
   );
   assert.notEqual(
-    inspectionContentHash({ ...report, items: [{ ...item, overallCondition: "damaged" }] }),
+    contractTermsHash({
+      ...terms,
+      customer: {
+        ...terms.customer,
+        billing: { ...terms.customer.billing, customerType: "business", companyName: "LUMY" },
+      },
+    }),
     hash,
+    "billed to a company",
   );
-  assert.notEqual(inspectionContentHash({ ...report, notes: "Scratch" }), hash);
+  assert.notEqual(
+    contractTermsHash({ ...terms, customer: { ...terms.customer, fields: { licence: "B-456" } } }),
+    hash,
+    "a detail the store asks of the customer",
+  );
+  assert.notEqual(
+    contractTermsHash({
+      ...terms,
+      itemDetails: [{ itemId: "b", unitIndex: 0, participantName: "Ada", values: { size: "L" } }],
+    }),
+    hash,
+    "a unit's details",
+  );
 });
 
 const signedAt = new Date("2031-05-01T10:00:00.000Z");
-const version = (n: number, contentHash: string, at = signedAt) => ({
+const version = (n: number, contentHash: string | null, at = signedAt) => ({
   id: `doc_${n}`,
   type: "contract" as const,
   inspectionId: null,
@@ -144,50 +160,44 @@ test("unsigned, the next signature makes the version after the newest one", () =
   assert.deepEqual(contractStateOf({ signedAt: null, signedTermsHash: null }, "h1", null), {
     status: "unsigned",
     version: 1,
-    contentHash: "h1",
+    termsHash: "h1",
     signedDocument: null,
-    awaitsFreeze: false,
   });
   // Signed once, the signature taken back: version 2 comes next, beside 1.
   const state = contractStateOf({ signedAt: null, signedTermsHash: null }, "h1", version(1, "h0"));
   assert.equal(state.version, 2);
 });
 
-test("signed and frozen: signed while the terms hold, outdated once they change", () => {
+test("signed: signed while the terms hold, outdated once they change", () => {
   const signature = { signedAt, signedTermsHash: "h1" };
-  const current = contractStateOf(signature, "h1", version(1, "h1"));
+  const current = contractStateOf(signature, "h1", version(1, "d1"));
   assert.equal(current.status, "signed");
   assert.equal(current.version, 1);
   assert.equal(current.signedDocument?.id, "doc_1");
 
-  const changed = contractStateOf(signature, "h2", version(1, "h1"));
+  const changed = contractStateOf(signature, "h2", version(1, "d1"));
   assert.equal(changed.status, "outdated");
   assert.equal(changed.version, 2, "the next signature makes version 2");
   assert.equal(changed.signedDocument?.version, 1);
 });
 
-test("signed, not frozen yet: signed when the recorded terms are today's, the freeze still to make", () => {
-  const recorded = contractStateOf({ signedAt, signedTermsHash: "h1" }, "h1", null);
+test("a signature recorded before signed versions stands, its PDF missing, never made up", () => {
+  // Its terms are unknown: it covers the contract as it stands, and no version is its own.
+  const legacy = contractStateOf({ signedAt, signedTermsHash: null }, "h9", null);
   assert.deepEqual(
-    { status: recorded.status, version: recorded.version, awaitsFreeze: recorded.awaitsFreeze },
-    { status: "signed", version: 1, awaitsFreeze: true },
+    { status: legacy.status, signedDocument: legacy.signedDocument },
+    { status: "signed", signedDocument: null },
   );
-  // A signature from before the fingerprints covers the terms it is read with.
-  assert.equal(contractStateOf({ signedAt, signedTermsHash: null }, "h9", null).status, "signed");
-
-  const changed = contractStateOf({ signedAt, signedTermsHash: "h1" }, "h2", null);
-  assert.equal(changed.status, "outdated");
-  assert.equal(changed.awaitsFreeze, false, "nothing to freeze: the terms are not the signed ones");
-
-  // An older version frozen, the newer signature not yet.
+  // Its PDF stored after it, adopted as version 1, is its own.
+  const adopted = contractStateOf({ signedAt, signedTermsHash: null }, "h9", version(1, null));
+  assert.equal(adopted.signedDocument?.version, 1);
+  // A newer signature than the newest version owns none of them.
   const newer = new Date("2031-05-02T10:00:00.000Z");
-  const pending = contractStateOf(
-    { signedAt: newer, signedTermsHash: "h2" },
-    "h2",
-    version(1, "h1"),
+  const unowned = contractStateOf(
+    { signedAt: newer, signedTermsHash: null },
+    "h9",
+    version(1, "d1"),
   );
-  assert.deepEqual(
-    { status: pending.status, version: pending.version, awaitsFreeze: pending.awaitsFreeze },
-    { status: "signed", version: 2, awaitsFreeze: true },
-  );
+  assert.equal(unowned.signedDocument, null);
+  assert.equal(unowned.version, 2);
 });

@@ -1,6 +1,7 @@
 import { and, asc, between, eq, inArray } from "drizzle-orm";
 import { strToU8, Zip, ZipPassThrough } from "fflate";
 
+import { listSignedDocuments, readSignedDocumentFile } from "@louez/api/services/signed-documents";
 import { db, excludeTestReservations, reservations } from "@louez/db";
 
 import { generateContract } from "@/lib/pdf/generate";
@@ -13,6 +14,7 @@ export interface ContractExportReservation {
 }
 
 interface ContractArchiveOptions {
+  storeId: string;
   reservations: ContractExportReservation[];
   locale: ContractExportParams["locale"];
   onContractError?: (error: Error, reservation: ContractExportReservation) => void;
@@ -58,6 +60,51 @@ function sanitizeArchiveFileName(fileName: string, reservationId: string): strin
   return `${sanitized || `contract-${reservationId}`}.pdf`;
 }
 
+interface ExportedContract {
+  fileName: string;
+  pdf: Buffer;
+}
+
+/**
+ * The PDFs a reservation's contract is exported as: every version the customer
+ * signed, as it was signed, oldest first; for a reservation with no signed
+ * version, its contract as it stands, rendered once when there is none.
+ */
+async function readExportedContracts(
+  storeId: string,
+  reservation: ContractExportReservation,
+  locale: ContractExportParams["locale"],
+): Promise<ExportedContract[]> {
+  const baseName =
+    locale === "en" ? `contract-${reservation.number}` : `contrat-${reservation.number}`;
+  const versions = (await listSignedDocuments(reservation.id))
+    .filter((document) => document.type === "contract")
+    .sort((a, b) => a.version - b.version);
+
+  if (versions.length === 0) {
+    const contract = await generateContract({ reservationId: reservation.id, locale });
+    const pdf = contract ? storedPdfBuffer(contract) : null;
+    if (!pdf) {
+      throw new Error("Contract PDF is unavailable after generation");
+    }
+    return [{ fileName: `${baseName}.pdf`, pdf }];
+  }
+
+  const contracts: ExportedContract[] = [];
+  for (const version of versions) {
+    const signed = await readSignedDocumentFile(
+      { storeId, reservationId: reservation.id },
+      version.id,
+    );
+    const pdf = signed ? storedPdfBuffer(signed) : null;
+    if (!pdf) {
+      throw new Error(`Signed contract version ${version.version} is unavailable`);
+    }
+    contracts.push({ fileName: `${baseName}-v${version.version}.pdf`, pdf });
+  }
+  return contracts;
+}
+
 function createFailureReport(
   failures: ContractExportReservation[],
   locale: ContractExportParams["locale"],
@@ -76,6 +123,7 @@ function createFailureReport(
 }
 
 export function createContractArchiveStream({
+  storeId,
   reservations: exportReservations,
   locale,
   onContractError,
@@ -120,27 +168,19 @@ export function createContractArchiveStream({
           if (cancelled) return;
 
           try {
-            // The stored contract, rendered once when there is none; a signed one as signed.
-            const contract = await generateContract({ reservationId: reservation.id, locale });
-            const pdfBuffer = contract ? storedPdfBuffer(contract) : null;
+            const contracts = await readExportedContracts(storeId, reservation, locale);
 
-            if (!pdfBuffer) {
-              throw new Error("Contract PDF is unavailable after generation");
+            for (const contract of contracts) {
+              let fileName = sanitizeArchiveFileName(contract.fileName, reservation.id);
+              if (fileNames.has(fileName)) {
+                fileName = fileName.replace(/\.pdf$/i, `-${reservation.id.slice(-6)}.pdf`);
+              }
+              fileNames.add(fileName);
+
+              const entry = new ZipPassThrough(fileName);
+              archive?.add(entry);
+              entry.push(new Uint8Array(contract.pdf), true);
             }
-
-            const localizedFileName =
-              locale === "en"
-                ? `contract-${reservation.number}.pdf`
-                : `contrat-${reservation.number}.pdf`;
-            let fileName = sanitizeArchiveFileName(localizedFileName, reservation.id);
-            if (fileNames.has(fileName)) {
-              fileName = fileName.replace(/\.pdf$/i, `-${reservation.id.slice(-6)}.pdf`);
-            }
-            fileNames.add(fileName);
-
-            const entry = new ZipPassThrough(fileName);
-            archive?.add(entry);
-            entry.push(new Uint8Array(pdfBuffer), true);
           } catch (error) {
             const resolvedError = toError(error, "Contract generation failed");
             failures.push(reservation);

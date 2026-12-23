@@ -39,7 +39,8 @@
     "signedAt": "署名場所",
     "ipAddress": "IPアドレス",
     "notSigned": "署名されていません",
-    "signer": "署名者"
+    "signer": "署名者",
+    "signedVersionMissing": "署名済みバージョンは保存されていません：現在の点検内容から再現した報告書です。"
   },
   "footer": {
     "poweredBy": "Powered by Louez.io",

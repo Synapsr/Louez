@@ -39,7 +39,8 @@
     "signedAt": "Firmado el",
     "ipAddress": "Dirección IP",
     "notSigned": "Sin firmar",
-    "signer": "Firmante"
+    "signer": "Firmante",
+    "signedVersionMissing": "Versión firmada no conservada: informe reproducido a partir de la inspección actual."
   },
   "footer": {
     "poweredBy": "Generado por Louez.io",

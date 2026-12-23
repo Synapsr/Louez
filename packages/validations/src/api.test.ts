@@ -84,7 +84,6 @@ test("a signing link's signature must be a real PNG of a sensible size", async (
     signingLinkSubmitSchema.safeParse({
       signerName: "Tanguy Girard",
       signature,
-      openedHash: "a".repeat(64),
       locale: "fr",
     }).success;
 

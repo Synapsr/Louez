@@ -2213,6 +2213,9 @@ export const reservations = mysqlTable(
     // services/contract-terms.ts): set with every signature, so a change of the terms
     // after it asks for a new version. Null on signatures older than the column.
     signedTermsHash: varchar("signed_terms_hash", { length: 64 }),
+    // The contract's number, given once (document_sequences) and printed on
+    // every version of it.
+    contractNumber: varchar("contract_number", { length: 50 }),
     // When the contract became final, on confirmation or payment. Not a customer signature.
     contractValidatedAt: timestamp("contract_validated_at", { mode: "date" }),
 
@@ -2925,15 +2928,15 @@ export const documents = mysqlTable(
     version: int("version"),
     // The inspection a signed report belongs to.
     inspectionId: varchar("inspection_id", { length: 21 }),
-    // The fingerprint of what the signature covered (packages/api
-    // services/contract-terms.ts, services/inspection-content.ts).
+    // The fingerprint of everything the PDF printed but the signature (apps/web
+    // lib/signing/document-snapshot.ts). Null on a contract signed before
+    // versions, kept as the PDF it was stored as.
     contentHash: varchar("content_hash", { length: 64 }),
     // The language the customer read and signed it in.
     locale: varchar("locale", { length: 10 }),
     signedAt: timestamp("signed_at", { mode: "date" }),
     signerName: varchar("signer_name", { length: 255 }),
-    // How the customer signed; `in_store` for a report signed on the store's dashboard
-    // before signing links.
+    // How the customer signed.
     signatureMethod: varchar("signature_method", { length: 20 }).$type<ContractSignatureMethod>(),
     signatureIp: varchar("signature_ip", { length: 50 }),
     // The signing link it was signed through, and the team member who made it.
@@ -2980,6 +2983,9 @@ export const signingLinks = mysqlTable(
     locale: varchar("locale", { length: 10 }).notNull(),
     // The document's version when the link was made.
     documentVersion: int("document_version").notNull(),
+    // The fingerprint of the document as it stood when the link was made: the
+    // customer signs that, or nothing.
+    contentHash: varchar("content_hash", { length: 64 }).notNull(),
     // The member who made it; null once their account is deleted.
     createdByUserId: varchar("created_by_user_id", { length: 21 }),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
@@ -2995,6 +3001,34 @@ export const signingLinks = mysqlTable(
       table.documentType,
     ),
     storeIdx: index("signing_links_store_idx").on(table.storeId),
+  }),
+);
+
+/**
+ * The numbers a store gives its contracts and inspection reports, one series
+ * each per year: a contract keeps the number it was given for all its
+ * versions, a report the one it was first shown with.
+ */
+export const DOCUMENT_NUMBER_SERIES = ["contract", "inspection"] as const;
+export type DocumentNumberSeries = (typeof DOCUMENT_NUMBER_SERIES)[number];
+
+export const documentSequences = mysqlTable(
+  "document_sequences",
+  {
+    id: id(),
+    storeId: varchar("store_id", { length: 21 }).notNull(),
+    series: mysqlEnum("series", DOCUMENT_NUMBER_SERIES).notNull(),
+    year: int("year").notNull(),
+    nextNumber: int("next_number").default(1).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    storeSeriesYearUnique: unique("document_sequences_store_series_year_unique").on(
+      table.storeId,
+      table.series,
+      table.year,
+    ),
   }),
 );
 
@@ -4841,6 +4875,9 @@ export const inspections = mysqlTable(
     // Performed by
     performedById: varchar("performed_by_id", { length: 21 }),
     performedAt: timestamp("performed_at", { mode: "date" }),
+    // The report's number, given the first time it is shown (document_sequences)
+    // and kept for every version of it.
+    reportNumber: varchar("report_number", { length: 50 }),
     // Customer signature
     customerSignature: longtext("customer_signature"), // Base64 signature image
     signedAt: timestamp("signed_at", { mode: "date" }),

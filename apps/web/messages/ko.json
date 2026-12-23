@@ -2956,9 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · PDF 보고서",
+          "signedReport": "{inspection} · 버전 {version}, {date} 서명",
           "signReport": "{inspection} · 서명 받기",
           "title": "문서",
           "signed": "{date} 서명됨",
+          "signedVersionMissing": "{signed} · 서명된 버전 미보관",
           "signedWith": "{date} 서명됨 · {method}",
           "invoices": "인보이스 및 크레딧 노트({count})",
           "paidNothingInvoiced": "{amount} 결제됨, 아직 청구 안 됨",
@@ -6869,7 +6871,12 @@
           "items": "{count,plural,one{# 아이템} other{# 아이템}}",
           "changesDetected": "{count,plural,one{# 변화} other{# 변화}}",
           "downloadPdf": "PDF 다운로드",
-          "sign": "서명 받기"
+          "sign": "서명 받기",
+          "edit": "수정",
+          "editSigned": {
+            "title": "서명된 점검 보고서를 수정할까요?",
+            "description": "서명된 버전은 계속 다운로드할 수 있습니다. 고객이 수정된 버전에 서명합니다."
+          }
         },
         "wizard": {
           "title": "점검 - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "나는 예약 없이 일반 임대 이용 약관을 읽고 동의했음을 인정합니다.",
       "dateLabel": "날짜:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "서명된 버전이 보관되지 않음: 현재 예약 내용으로 재현한 문서입니다.",
       "atBooking": "예약 시 서명 완료",
       "atBookingText": "온라인 예약 시 대여 약관에 동의하면 이 계약에 서명한 것으로 간주됩니다.",
       "inStore": "매장에서 서명",

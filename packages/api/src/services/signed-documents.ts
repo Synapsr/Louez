@@ -1,8 +1,6 @@
 import {
   db,
   documents,
-  inspections,
-  isDuplicateKeyError,
   reservations,
   SIGNED_DOCUMENT_TYPES,
   users,
@@ -11,18 +9,16 @@ import {
   type Transaction,
 } from "@louez/db";
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
-import { nanoid } from "nanoid";
 
 import type { ContractStatus } from "../contracts/signing";
 import { contractTermsHash, readContractTerms } from "./contract-terms";
-import { inspectionContentHash, readInspectionContent } from "./inspection-content";
 
 /**
- * The documents a customer signed, frozen: each signature stores the PDF the
- * customer read, as a new version of its document, and that row is never
- * written again. A download of a signed document serves those bytes; a change
- * of its terms after the signature asks for a new version, signed apart, and
- * the older versions stay as they were.
+ * The documents a customer signed: each signature is recorded with the PDF
+ * the customer read, in one transaction, as a new version of its document,
+ * and that row is never written again. A download of a signed document serves
+ * those bytes; a change of its terms after the signature asks for a new
+ * version, signed apart, and the older versions stay as they were.
  */
 
 type Executor = Pick<Transaction, "select">;
@@ -200,57 +196,39 @@ export interface ContractState {
   status: ContractStatus;
   /** The current terms' version: the signed one, or the one to sign. */
   version: number;
-  /** The current terms' fingerprint. */
-  contentHash: string;
-  /** The signed version of the current signature, once frozen. */
-  signedDocument: SignedDocumentRecord | null;
+  /** The current terms' fingerprint (services/contract-terms.ts). */
+  termsHash: string;
   /**
-   * A signature whose PDF is not frozen yet (recorded at checkout, or before
-   * versions): its contract is frozen the next time it is rendered.
+   * The signed version of the current signature. Null before any, and for a
+   * signature recorded before signed versions whose PDF was not kept.
    */
-  awaitsFreeze: boolean;
+  signedDocument: SignedDocumentRecord | null;
 }
 
 /**
  * The contract's state from its signature, its current terms and its newest
- * signed version. A frozen version belongs to the current signature when it
- * carries its date. A signature not frozen yet covers the current terms when
- * it recorded them (`signedTermsHash`), or recorded none (older signatures).
+ * signed version, which belongs to the signature when it carries its date. A
+ * signature covers the current terms when it recorded them
+ * (`signedTermsHash`); one recorded before terms were (null) stands as it is,
+ * its terms unknown.
  */
 export function contractStateOf(
   signature: { signedAt: Date | null; signedTermsHash: string | null },
-  contentHash: string,
+  termsHash: string,
   latest: SignedDocumentRecord | null,
 ): ContractState {
   const next = (latest?.version ?? 0) + 1;
   if (!signature.signedAt) {
-    return {
-      status: "unsigned",
-      version: next,
-      contentHash,
-      signedDocument: null,
-      awaitsFreeze: false,
-    };
+    return { status: "unsigned", version: next, termsHash, signedDocument: null };
   }
-  const frozen =
+  const signedDocument =
     latest && latest.signedAt.getTime() === signature.signedAt.getTime() ? latest : null;
-  if (frozen) {
-    const current = frozen.contentHash === contentHash;
-    return {
-      status: current ? "signed" : "outdated",
-      version: current ? frozen.version : frozen.version + 1,
-      contentHash,
-      signedDocument: frozen,
-      awaitsFreeze: false,
-    };
-  }
-  const covered = signature.signedTermsHash === null || signature.signedTermsHash === contentHash;
+  const current = signature.signedTermsHash === null || signature.signedTermsHash === termsHash;
   return {
-    status: covered ? "signed" : "outdated",
-    version: next,
-    contentHash,
-    signedDocument: null,
-    awaitsFreeze: covered,
+    status: current ? "signed" : "outdated",
+    version: current && signedDocument ? signedDocument.version : next,
+    termsHash,
+    signedDocument,
   };
 }
 
@@ -277,142 +255,28 @@ export async function readContractState(
 export const signatureDate = (now = new Date()): Date =>
   new Date(Math.floor(now.getTime() / 1000) * 1000);
 
-/** A signature's PDF, rendered after it was recorded, to keep as its version. */
-export interface FrozenRendering {
-  /** The fingerprint of what it was rendered from. */
-  contentHash: string;
-  number: string;
-  fileName: string;
-  fileUrl: string;
-  locale: string;
-}
-
 /**
- * Keeps the PDF of a contract signature recorded without one (at checkout, on
- * the payment page, from the customer's account or the marketplace, or before
- * versions) as the contract's next version, once: when the reservation still
- * carries that signature and the PDF was rendered from the terms it covers.
- * Returns the version's id, or null when there was nothing to freeze or the
- * terms changed meanwhile (the PDF would not be what was signed).
+ * The signed version of an inspection's current signature, with its bytes;
+ * null while it is not signed, or was signed before signed versions and its
+ * PDF was not kept. A report reopened and signed again has a newer version:
+ * the earlier ones stay as they were.
  */
-export async function freezeContractSignature(
-  reservationId: string,
-  signature: { signedAt: Date; signerName: string | null },
-  rendering: FrozenRendering,
-): Promise<string | null> {
-  const id = nanoid();
-  try {
-    return await db.transaction(async (tx) => {
-      const [reservation] = await tx
-        .select({
-          signedAt: reservations.signedAt,
-          signatureMethod: reservations.signatureMethod,
-          signatureIp: reservations.signatureIp,
-        })
-        .from(reservations)
-        .where(eq(reservations.id, reservationId))
-        .for("update");
-      const state = await readContractState(reservationId, tx);
-      if (
-        !reservation?.signedAt ||
-        !reservation.signatureMethod ||
-        reservation.signedAt.getTime() !== signature.signedAt.getTime() ||
-        !state?.awaitsFreeze ||
-        state.contentHash !== rendering.contentHash
-      ) {
-        return null;
-      }
-      await insertSignedDocument(tx, {
-        id,
-        reservationId,
-        type: "contract",
-        inspectionId: null,
-        version: state.version,
-        ...rendering,
-        signedAt: reservation.signedAt,
-        signerName: signature.signerName,
-        signatureMethod: reservation.signatureMethod,
-        signatureIp: reservation.signatureIp,
-        signingLinkId: null,
-        initiatedByUserId: null,
-      });
-      return id;
-    });
-  } catch (error) {
-    // Frozen meanwhile by another download.
-    if (isDuplicateKeyError(error)) return null;
-    throw error;
-  }
-}
-
-/** The signed version of an inspection's report, or null while it has none. */
-export async function signedInspectionReport(
-  inspectionId: string,
+export async function currentInspectionReport(
+  inspection: { id: string; status: string; signedAt: Date | null },
   executor: Executor = db,
 ): Promise<{ id: string; fileName: string; fileUrl: string } | null> {
+  if (inspection.status !== "signed" || !inspection.signedAt) return null;
   const [row] = await executor
     .select({ id: documents.id, fileName: documents.fileName, fileUrl: documents.fileUrl })
     .from(documents)
-    .where(and(eq(documents.inspectionId, inspectionId), isNotNull(documents.version)))
+    .where(
+      and(
+        eq(documents.inspectionId, inspection.id),
+        isNotNull(documents.version),
+        eq(documents.signedAt, inspection.signedAt),
+      ),
+    )
     .orderBy(desc(documents.version))
     .limit(1);
   return row ?? null;
-}
-
-/**
- * Keeps the report of an inspection signed on the store's device, before
- * signing links, as its signed version, once, when it was rendered from the
- * report as it stands. Returns the version's id, or null when there was
- * nothing to freeze.
- */
-export async function freezeInspectionSignature(
-  inspectionId: string,
-  rendering: FrozenRendering,
-): Promise<string | null> {
-  const id = nanoid();
-  try {
-    return await db.transaction(async (tx) => {
-      const [inspection] = await tx
-        .select({
-          reservationId: inspections.reservationId,
-          type: inspections.type,
-          status: inspections.status,
-          signedAt: inspections.signedAt,
-          signatureIp: inspections.signatureIp,
-        })
-        .from(inspections)
-        .where(eq(inspections.id, inspectionId))
-        .limit(1);
-      if (!inspection || inspection.status !== "signed" || !inspection.signedAt) return null;
-      const [reservation] = await tx
-        .select({ id: reservations.id })
-        .from(reservations)
-        .where(eq(reservations.id, inspection.reservationId))
-        .for("update");
-      const content = reservation ? await readInspectionContent(tx, inspectionId) : null;
-      if (!content || inspectionContentHash(content) !== rendering.contentHash) return null;
-      if (await signedInspectionReport(inspectionId, tx)) return null;
-      const type = inspection.type === "departure" ? "departure_inspection" : "return_inspection";
-      const latest = await latestSignedDocument(tx, inspection.reservationId, type);
-      await insertSignedDocument(tx, {
-        id,
-        reservationId: inspection.reservationId,
-        type,
-        inspectionId,
-        version: (latest?.version ?? 0) + 1,
-        ...rendering,
-        signedAt: inspection.signedAt,
-        signerName: null,
-        // Signed on the store's device: the method signatures there were recorded under.
-        signatureMethod: "in_store",
-        signatureIp: inspection.signatureIp,
-        signingLinkId: null,
-        initiatedByUserId: null,
-      });
-      return id;
-    });
-  } catch (error) {
-    if (isDuplicateKeyError(error)) return null;
-    throw error;
-  }
 }

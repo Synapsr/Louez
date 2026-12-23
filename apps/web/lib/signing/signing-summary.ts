@@ -1,21 +1,10 @@
-import { and, asc, eq } from "drizzle-orm";
-
-import type { OpenedSigningLink } from "@louez/api/services/signing-links";
-import {
-  customers,
-  db,
-  inspectionItems,
-  inspections,
-  reservationItems,
-  reservations,
-  stores,
-} from "@louez/db";
+import type { DocumentSnapshot } from "./document-snapshot";
 
 /**
- * What a signing link's page shows of its document, read as it stands: the
- * contract's period, lines and amounts, or the report's findings item by item.
- * Nothing else of the reservation (its notes, its payments, the team's
- * history) reaches the page.
+ * What a signing link's page shows of its document, from the snapshot its PDF
+ * is rendered from: the contract's period, lines and amounts, or the report's
+ * findings item by item. Nothing else of the reservation (its notes, its
+ * payments, the team's history) reaches the page.
  */
 export type SigningSummary = {
   store: { name: string; logoUrl: string | null };
@@ -36,100 +25,44 @@ export type SigningSummary = {
       kind: "inspection";
       items: Array<{ id: string; name: string; condition: string | null; notes: string | null }>;
       hasDamage: boolean;
-      damageDescription: string | null;
     }
 );
 
-export async function readSigningSummary(
-  link: Pick<OpenedSigningLink, "storeId" | "reservationId" | "inspectionId" | "documentType">,
-): Promise<SigningSummary | null> {
-  const [row] = await db
-    .select({
-      number: reservations.number,
-      startDate: reservations.startDate,
-      endDate: reservations.endDate,
-      currency: reservations.currency,
-      totalAmount: reservations.totalAmount,
-      depositAmount: reservations.depositAmount,
-      firstName: customers.firstName,
-      lastName: customers.lastName,
-      storeName: stores.name,
-      logoUrl: stores.logoUrl,
-      settings: stores.settings,
-    })
-    .from(reservations)
-    .innerJoin(stores, eq(stores.id, reservations.storeId))
-    .innerJoin(customers, eq(customers.id, reservations.customerId))
-    .where(and(eq(reservations.id, link.reservationId), eq(reservations.storeId, link.storeId)))
-    .limit(1);
-  if (!row) return null;
-  const common = {
-    store: { name: row.storeName, logoUrl: row.logoUrl },
-    reservationNumber: row.number,
-    customerName: `${row.firstName} ${row.lastName}`.trim(),
-    timezone: row.settings?.timezone ?? null,
-  };
-
-  if (link.documentType === "contract") {
-    const items = await db
-      .select({
-        id: reservationItems.id,
-        productSnapshot: reservationItems.productSnapshot,
-        quantity: reservationItems.quantity,
-        totalPrice: reservationItems.totalPrice,
-      })
-      .from(reservationItems)
-      .where(eq(reservationItems.reservationId, link.reservationId))
-      .orderBy(asc(reservationItems.createdAt), asc(reservationItems.id));
+export function signingSummaryOf(snapshot: DocumentSnapshot): SigningSummary {
+  if (snapshot.type === "contract") {
+    const { content } = snapshot;
     return {
-      ...common,
+      store: { name: content.store.name, logoUrl: content.store.logoUrl },
+      reservationNumber: content.reservation.number,
+      customerName: `${content.customer.firstName} ${content.customer.lastName}`.trim(),
+      timezone: content.timezone,
       kind: "contract",
-      startDate: row.startDate,
-      endDate: row.endDate,
-      currency: row.currency ?? row.settings?.currency ?? "EUR",
-      items: items.map((item) => ({
+      startDate: content.reservation.startDate,
+      endDate: content.reservation.endDate,
+      currency: content.currency,
+      items: content.items.map((item) => ({
         id: item.id,
         name: item.productSnapshot.name,
         quantity: item.quantity,
         totalPrice: Number(item.totalPrice),
       })),
-      total: Number(row.totalAmount),
-      deposit: Number(row.depositAmount),
+      total: Number(content.reservation.totalAmount),
+      deposit: Number(content.reservation.depositAmount),
     };
   }
-
-  if (!link.inspectionId) return null;
-  const [inspection] = await db
-    .select({
-      hasDamage: inspections.hasDamage,
-      damageDescription: inspections.damageDescription,
-    })
-    .from(inspections)
-    .where(eq(inspections.id, link.inspectionId))
-    .limit(1);
-  if (!inspection) return null;
-  const items = await db
-    .select({
-      id: inspectionItems.id,
-      productSnapshot: inspectionItems.productSnapshot,
-      overallCondition: inspectionItems.overallCondition,
-      notes: inspectionItems.notes,
-    })
-    .from(inspectionItems)
-    .where(eq(inspectionItems.inspectionId, link.inspectionId))
-    .orderBy(asc(inspectionItems.createdAt), asc(inspectionItems.id));
+  const { content } = snapshot;
   return {
-    ...common,
+    store: { name: content.store.name, logoUrl: content.store.logoUrl },
+    reservationNumber: content.inspection.reservationNumber,
+    customerName: content.inspection.customerName,
+    timezone: content.timezone,
     kind: "inspection",
-    items: items.map((item) => ({
+    items: content.items.map((item) => ({
       id: item.id,
-      name: item.productSnapshot.unitIdentifier
-        ? `${item.productSnapshot.name} — ${item.productSnapshot.unitIdentifier}`
-        : item.productSnapshot.name,
-      condition: item.overallCondition,
+      name: item.productName,
+      condition: item.condition,
       notes: item.notes,
     })),
-    hasDamage: inspection.hasDamage,
-    damageDescription: inspection.damageDescription,
+    hasDamage: content.inspection.hasDamage,
   };
 }

@@ -39,7 +39,8 @@
     "signedAt": "Podpisano",
     "ipAddress": "Adres IP",
     "notSigned": "Niepodpisany",
-    "signer": "Podpisujący"
+    "signer": "Podpisujący",
+    "signedVersionMissing": "Podpisana wersja nie została zachowana: protokół odtworzony na podstawie bieżącego stanu."
   },
   "footer": {
     "poweredBy": "Wygenerowano przez Louez.io",

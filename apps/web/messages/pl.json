@@ -2910,9 +2910,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · raport PDF",
+          "signedReport": "{inspection} · wersja {version}, podpisana {date}",
           "signReport": "{inspection} · do podpisu",
           "title": "Dokumenty",
           "signed": "Podpisano {date}",
+          "signedVersionMissing": "{signed} · podpisana wersja nie została zachowana",
           "signedWith": "Podpisano {date} · {method}",
           "invoices": "Faktury i korekty ({count})",
           "paidNothingInvoiced": "Zapłacono {amount}, nic nie zafakturowano",
@@ -6731,7 +6733,12 @@
           "items": "{count, plural, one {# przedmiot} few {# przedmioty} other {# przedmiotów}}",
           "changesDetected": "{count, plural, one {# zmiana} few {# zmiany} other {# zmian}}",
           "downloadPdf": "Pobierz PDF",
-          "sign": "Daj do podpisu"
+          "sign": "Daj do podpisu",
+          "edit": "Edytuj",
+          "editSigned": {
+            "title": "Edytować podpisany protokół?",
+            "description": "Podpisana wersja nadal jest do pobrania. Klient podpisze poprawioną wersję."
+          }
         },
         "wizard": {
           "title": "Protokół - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "Potwierdzam, że zapoznałem się z ogólnymi warunkami najmu i akceptuję je bez zastrzeżeń.",
       "dateLabel": "Data:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Podpisana wersja nie została zachowana: dokument odtworzony na podstawie bieżącej rezerwacji.",
       "atBooking": "Podpisano przy rezerwacji",
       "atBookingText": "Ogólne warunki wynajmu zaakceptowane podczas rezerwacji online, co jest równoznaczne z podpisaniem niniejszej umowy.",
       "inStore": "Podpisana na miejscu",

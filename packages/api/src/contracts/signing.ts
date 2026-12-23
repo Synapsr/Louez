@@ -88,7 +88,9 @@ export const signedDocumentSchema = z.object({
   contentHash: z
     .string()
     .nullable()
-    .describe("The fingerprint of the terms or the report the customer signed."),
+    .describe(
+      "The fingerprint of the document the customer signed; null for a contract stored before signed versions.",
+    ),
   locale: z.string().nullable(),
   fileName: z.string(),
   signedAt: z.date(),
@@ -136,6 +138,11 @@ export const contractStateSchema = z.object({
     .int()
     .nullable()
     .describe("The newest version the customer signed; null before any."),
+  signedVersionMissing: z
+    .boolean()
+    .describe(
+      "True for a signature recorded before Louez kept signed versions, of which no PDF was stored: the contract is rendered from the reservation as it stands, and says that its signed version was not kept.",
+    ),
   signerName: z.string().nullable(),
   initiatedBy: personSchema.nullable(),
 });

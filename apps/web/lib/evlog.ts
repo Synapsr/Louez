@@ -1,19 +1,19 @@
-import { initLogger, type RedactConfig } from 'evlog';
-import { createFsDrain } from 'evlog/fs';
-import { createEvlog } from 'evlog/next';
-import { createInstrumentation } from 'evlog/next/instrumentation';
+import { initLogger, type RedactConfig } from "evlog";
+import { createFsDrain } from "evlog/fs";
+import { createEvlog } from "evlog/next";
+import { createInstrumentation } from "evlog/next/instrumentation";
 
-import { LOG_SECRET_PATTERNS, REDACTED } from '@louez/api/platform/redact';
+import { LOG_SECRET_PATTERNS, REDACTED } from "@louez/api/platform/redact";
 
 const drain = createFsDrain({
-  dir: '.evlog/logs',
+  dir: ".evlog/logs",
   maxFiles: 14,
   maxSizePerFile: 10 * 1024 * 1024,
   pretty: false,
 });
 
 const evlogOptions = {
-  service: 'louez-web',
+  service: "louez-web",
   sampling: {
     keep: [{ status: 400 }, { status: 500 }, { duration: 1000 }],
   },
@@ -22,13 +22,14 @@ const evlogOptions = {
 
 /**
  * Applied to every event before it is printed or drained: the secrets of a
- * handoff's URLs and of a partner's space (packages/api platform/redact.ts),
- * and in production evlog's own personal-data maskers, as without this option.
+ * handoff's URLs, of a partner's space and of a signing link (packages/api
+ * platform/redact.ts), and in production evlog's own personal-data maskers, as
+ * without this option.
  */
 export const evlogRedact: RedactConfig = {
   patterns: [...LOG_SECRET_PATTERNS],
   replacement: REDACTED,
-  ...(process.env.NODE_ENV === 'production' ? {} : { builtins: false }),
+  ...(process.env.NODE_ENV === "production" ? {} : { builtins: false }),
 };
 
 /**

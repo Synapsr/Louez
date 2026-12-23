@@ -43,8 +43,6 @@ interface SigningScreenProps {
   path: string;
   locale: Locale;
   documentType: SignedDocumentType;
-  /** The fingerprint of the document as this page shows it. */
-  openedHash: string;
   summary: SigningSummary;
 }
 
@@ -53,13 +51,7 @@ interface SigningScreenProps {
  * writes their name, signs on the pad and confirms. Full screen on a phone or a
  * tablet, in portrait or landscape; the language is theirs to choose.
  */
-export const SigningScreen = ({
-  path,
-  locale,
-  documentType,
-  openedHash,
-  summary,
-}: SigningScreenProps) => {
+export const SigningScreen = ({ path, locale, documentType, summary }: SigningScreenProps) => {
   const t = useTranslations("signing");
   const router = useRouter();
   const [signerName, setSignerName] = useState(summary.customerName);
@@ -78,7 +70,7 @@ export const SigningScreen = ({
   const submit = () => {
     if (!canSubmit || !signature) return;
     setOutcome(null);
-    submission.mutate({ signerName: signerName.trim(), signature, openedHash, locale });
+    submission.mutate({ signerName: signerName.trim(), signature, locale });
   };
 
   if (outcome === "signed" || outcome === "closed") {

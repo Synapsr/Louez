@@ -12,7 +12,6 @@ import { requestLog } from "@/lib/api/request-log";
 import { unknownProcedureResponse } from "@/lib/app-version/unknown-procedure";
 import { rpcCsrfHandlerPlugin } from "@/lib/orpc/csrf";
 import { useLogger, withEvlog } from "@/lib/evlog";
-import { freezeSignedContract } from "@/lib/pdf/generate";
 import { getConnectedAccountPayoutPage } from "@/lib/stripe/connected-account-finances";
 import { getCurrentStore } from "@/lib/store-context";
 import { SALES_CHANNEL_COOKIE, salesChannelFromCookie } from "@/lib/util.sales-channel";
@@ -144,7 +143,6 @@ async function handleRequest(request: Request) {
       dashboardReferralActions: {
         getRewardSummary: getReferralRewardSummary,
       },
-      freezeSignedContract,
     },
   });
 

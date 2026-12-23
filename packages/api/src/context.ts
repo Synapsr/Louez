@@ -159,7 +159,6 @@ export interface BaseContext {
    * day (`isMarketplaceBooking`).
    */
   salesChannel?: "marketplace" | null;
-  freezeSignedContract?: (reservationId: string) => Promise<void>;
   getConnectedAccountPayoutPage?: (input: { accountId: string; cursor?: string }) => Promise<{
     items: Array<{
       id: string;

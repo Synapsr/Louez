@@ -1,18 +1,16 @@
 import { signingErrors } from "@louez/api/contracts/signing";
 import { getClientIp } from "@louez/api/services";
 import { signatureDate } from "@louez/api/services/signed-documents";
-import { openSigningLink, signWithLink } from "@louez/api/services/signing-links";
-import type { SupportedLocale } from "@louez/types";
+import { openSigningLink, signingTarget, signWithLink } from "@louez/api/services/signing-links";
 import type { SigningLinkSubmitInput } from "@louez/validations";
 
-import { renderContractForSigning } from "@/lib/pdf/generate";
-import { renderInspectionForSigning } from "@/lib/pdf/generate-inspection";
+import { signedDocumentsPort } from "./signed-documents-port";
 
 /**
  * The customer signs through a link: their signature is printed on the PDF of
  * the document as it stands, rendered before the write, then recorded with that
  * PDF as the document's new version (`signWithLink`), which checks under the
- * reservation's lock that nothing changed since the page showed it.
+ * reservation's lock that the document is still the one the link was made for.
  */
 export async function submitLinkSignature(
   token: string,
@@ -22,49 +20,28 @@ export async function submitLinkSignature(
   const link = await openSigningLink(token);
   if (!link) throw signingErrors.linkNotFound(token.slice(0, 21));
   if (link.status !== "active") throw signingErrors.linkClosed(link.id, link.status);
+  const target = signingTarget(link);
+  if (!target) throw signingErrors.linkNotFound(link.id);
 
-  const locale: SupportedLocale = input.locale;
   const signedAt = signatureDate();
   const ip = getClientIp(headers);
   const signatureIp = ip === "unknown" ? null : ip;
-  const rendered =
-    link.documentType === "contract"
-      ? await renderContractForSigning(link.reservationId, {
-          locale,
-          signature: {
-            signedAt,
-            signatureMethod: "signing_link",
-            signatureIp,
-            drawnSignature: { signerName: input.signerName, image: input.signature },
-          },
-        })
-      : link.inspectionId
-        ? await renderInspectionForSigning(link.inspectionId, {
-            locale,
-            signature: {
-              signedAt,
-              signatureIp,
-              image: input.signature,
-              signerName: input.signerName,
-            },
-          })
-        : null;
+  const drawn = { signerName: input.signerName, image: input.signature };
+  const rendered = await signedDocumentsPort.render(target, {
+    locale: input.locale,
+    signature: { signedAt, method: "signing_link", ip: signatureIp, drawn },
+  });
   if (!rendered) throw signingErrors.linkNotFound(link.id);
-  // Changed since the page showed it: read again before signing.
-  if (rendered.contentHash !== input.openedHash) {
+  // Changed since the link was made: it no longer signs.
+  if (rendered.contentHash !== link.contentHash) {
     throw signingErrors.documentStale(link.reservationId);
   }
 
   const { documentId } = await signWithLink(
     token,
-    {
-      openedHash: input.openedHash,
-      signerName: input.signerName,
-      image: input.signature,
-      ip: signatureIp,
-      signedAt,
-    },
-    { ...rendered, locale },
+    { ...drawn, ip: signatureIp, signedAt },
+    rendered,
+    signedDocumentsPort,
   );
   return { documentId, reservationId: link.reservationId, inspectionId: link.inspectionId };
 }

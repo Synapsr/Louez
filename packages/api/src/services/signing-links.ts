@@ -24,14 +24,14 @@ import {
 } from "../contracts/signing";
 import { sha256 } from "../platform/hash";
 import type { UrlsPort } from "../platform/ports";
-import { inspectionContentHash, readInspectionContent } from "./inspection-content";
+import type {
+  RenderedSignedDocument,
+  SignedDocumentsPort,
+  SignedDocumentTarget,
+} from "../platform/ports/signed-documents";
+import { documentNumberOf } from "./document-numbers";
 import { CONTRACT_SIGNABLE_STATUSES } from "./reservation-sign";
-import {
-  insertSignedDocument,
-  latestSignedDocument,
-  readContractState,
-  type SignedDocumentValues,
-} from "./signed-documents";
+import { insertSignedDocument, latestSignedDocument, readContractState } from "./signed-documents";
 
 /**
  * Signing links: the page a store opens on a tablet, or gives the customer as
@@ -40,6 +40,11 @@ import {
  * a secret, of which the row keeps the hash. It opens for
  * `SIGNING_LINK_TTL_MINUTES`, once: a signature, a revocation or a newer link
  * for the same document closes it.
+ *
+ * A link holds the fingerprint of its document as it stood when it was made
+ * (`SignedDocumentsPort.fingerprint`): the page shows that document, and the
+ * signature is recorded only on it. Changed meanwhile, the link no longer
+ * signs (`DOCUMENT_STALE`): the team makes a new one.
  */
 
 const TTL_MS = SIGNING_LINK_TTL_MINUTES * 60_000;
@@ -70,6 +75,7 @@ const LINK_STATE_COLUMNS = {
   documentType: signingLinks.documentType,
   inspectionId: signingLinks.inspectionId,
   documentVersion: signingLinks.documentVersion,
+  contentHash: signingLinks.contentHash,
   locale: signingLinks.locale,
   createdByUserId: signingLinks.createdByUserId,
   expiresAt: signingLinks.expiresAt,
@@ -136,6 +142,49 @@ async function lockReservation(tx: Transaction, storeId: string, reservationId: 
 const isContractSignable = (status: string) =>
   CONTRACT_SIGNABLE_STATUSES.some((signable) => signable === status);
 
+/** The document a link signs. */
+export const signingTarget = (
+  link: Pick<LinkRow, "reservationId" | "documentType" | "inspectionId">,
+): SignedDocumentTarget | null => {
+  if (!isInspectionDocument(link.documentType)) {
+    return { type: "contract", reservationId: link.reservationId };
+  }
+  return link.inspectionId
+    ? {
+        type: link.documentType,
+        reservationId: link.reservationId,
+        inspectionId: link.inspectionId,
+      }
+    : null;
+};
+
+/** The contract, while the customer may sign it: refused once signed, or the rental closed. */
+async function contractToSign(tx: Transaction, reservation: { id: string; status: string }) {
+  if (!isContractSignable(reservation.status)) {
+    throw signingErrors.contractNotSignable(reservation.id);
+  }
+  const state = await readContractState(reservation.id, tx);
+  if (!state) throw reservationErrors.notFound(reservation.id);
+  if (state.status === "signed") throw signingErrors.contractAlreadySigned(reservation.id);
+  return state;
+}
+
+type ReportState = { id: string; status: string };
+
+/** Refused unless the report is completed: a draft is not finished, a signed one is signed. */
+function assertReportSignable(
+  inspection: ReportState | undefined,
+  id: string,
+): asserts inspection is ReportState {
+  if (!inspection) throw signingErrors.inspectionNotSignable(id, "missing");
+  if (inspection.status !== "completed") {
+    throw signingErrors.inspectionNotSignable(
+      inspection.id,
+      inspection.status === "draft" ? "draft" : "signed",
+    );
+  }
+}
+
 /**
  * The document a link may be created for, and the version the customer
  * signs: refused when there is nothing to sign.
@@ -145,15 +194,10 @@ async function documentToSign(
   reservation: { id: string; status: string },
   storeId: string,
   documentType: SignedDocumentType,
-): Promise<{ inspectionId: string | null; version: number }> {
+): Promise<{ target: SignedDocumentTarget; version: number }> {
   if (!isInspectionDocument(documentType)) {
-    if (!isContractSignable(reservation.status)) {
-      throw signingErrors.contractNotSignable(reservation.id);
-    }
-    const state = await readContractState(reservation.id, tx);
-    if (!state) throw reservationErrors.notFound(reservation.id);
-    if (state.status === "signed") throw signingErrors.contractAlreadySigned(reservation.id);
-    return { inspectionId: null, version: state.version };
+    const state = await contractToSign(tx, reservation);
+    return { target: { type: "contract", reservationId: reservation.id }, version: state.version };
   }
   const [inspection] = await tx
     .select({ id: inspections.id, status: inspections.status })
@@ -165,16 +209,13 @@ async function documentToSign(
         eq(inspections.type, INSPECTION_TYPES[documentType]),
       ),
     )
-    .limit(1);
-  if (!inspection) throw signingErrors.inspectionNotSignable(reservation.id, "missing");
-  if (inspection.status !== "completed") {
-    throw signingErrors.inspectionNotSignable(
-      inspection.id,
-      inspection.status === "draft" ? "draft" : "signed",
-    );
-  }
+    .for("update");
+  assertReportSignable(inspection, reservation.id);
   const latest = await latestSignedDocument(tx, reservation.id, documentType);
-  return { inspectionId: inspection.id, version: (latest?.version ?? 0) + 1 };
+  return {
+    target: { type: documentType, reservationId: reservation.id, inspectionId: inspection.id },
+    version: (latest?.version ?? 0) + 1,
+  };
 }
 
 export interface SigningLinkCaller {
@@ -184,6 +225,7 @@ export interface SigningLinkCaller {
   /** The store's language, when the reservation has none. */
   storeLocale: string | null | undefined;
   urls: UrlsPort;
+  documents: Pick<SignedDocumentsPort, "fingerprint">;
 }
 
 /**
@@ -202,7 +244,16 @@ export async function createSigningLink(
   const row = await db.transaction(async (tx) => {
     const reservation = await lockReservation(tx, caller.storeId, input.reservationId);
     if (!reservation) throw reservationErrors.notFound(input.reservationId);
-    const target = await documentToSign(tx, reservation, caller.storeId, input.documentType);
+    const { target, version } = await documentToSign(
+      tx,
+      reservation,
+      caller.storeId,
+      input.documentType,
+    );
+    // Numbered before its fingerprint: the number is part of what the customer reads.
+    await documentNumberOf(tx, target);
+    const contentHash = await caller.documents.fingerprint(tx, target);
+    if (!contentHash) throw reservationErrors.notFound(reservation.id);
     const locale =
       input.locale ??
       (isSupportedLocale(reservation.locale) ? reservation.locale : null) ??
@@ -217,10 +268,11 @@ export async function createSigningLink(
       storeId: caller.storeId,
       reservationId: reservation.id,
       documentType: input.documentType,
-      inspectionId: target.inspectionId,
+      inspectionId: target.type === "contract" ? null : target.inspectionId,
       secretHash: sha256(secret),
       locale,
-      documentVersion: target.version,
+      documentVersion: version,
+      contentHash,
       createdByUserId: caller.userId,
       createdAt: now,
       expiresAt: new Date(now.getTime() + TTL_MS),
@@ -306,6 +358,8 @@ export interface OpenedSigningLink {
   documentType: SignedDocumentType;
   inspectionId: string | null;
   documentVersion: number;
+  /** The fingerprint of the document it signs (`SignedDocumentsPort.fingerprint`). */
+  contentHash: string;
   locale: SupportedLocale;
   status: SigningLinkStatus;
   expiresAt: Date;
@@ -330,6 +384,7 @@ export async function openSigningLink(token: string): Promise<OpenedSigningLink 
     documentType: row.documentType,
     inspectionId: row.inspectionId,
     documentVersion: row.documentVersion,
+    contentHash: row.contentHash,
     locale: isSupportedLocale(row.locale) ? row.locale : "en",
     status: signingLinkStatus(row),
     expiresAt: row.expiresAt,
@@ -337,23 +392,8 @@ export async function openSigningLink(token: string): Promise<OpenedSigningLink 
   };
 }
 
-/** The fingerprint of what the link's document holds now: the customer's page reads it open. */
-export async function readSigningLinkContentHash(
-  link: Pick<OpenedSigningLink, "reservationId" | "inspectionId" | "documentType">,
-  executor: Pick<Transaction, "select"> = db,
-): Promise<string | null> {
-  if (!isInspectionDocument(link.documentType)) {
-    return (await readContractState(link.reservationId, executor))?.contentHash ?? null;
-  }
-  if (!link.inspectionId) return null;
-  const content = await readInspectionContent(executor, link.inspectionId);
-  return content ? inspectionContentHash(content) : null;
-}
-
 /** The customer's signature, as the link's page took it. */
 export interface LinkSignature {
-  /** The fingerprint of the document as the page showed it. */
-  openedHash: string;
   signerName: string;
   /** The drawn signature, a PNG data URL. */
   image: string;
@@ -362,27 +402,18 @@ export interface LinkSignature {
   signedAt: Date;
 }
 
-/** The signed PDF, rendered with the signature before the write. */
-export interface RenderedSignedDocument {
-  /** The fingerprint of what it was rendered from. */
-  contentHash: string;
-  number: string;
-  fileName: string;
-  /** A `data:application/pdf;base64,` URL. */
-  fileUrl: string;
-  locale: SupportedLocale;
-}
-
 /**
  * Records the customer's signature through a link, with the PDF they signed
- * as the document's new version. Refused with `DOCUMENT_STALE` when the
- * document changed since the page showed it, or since the PDF was rendered:
- * the customer reads it again first. The link closes with the signature.
+ * as the document's new version. Refused with `DOCUMENT_STALE` unless the
+ * document, read under the reservation's lock, and the PDF rendered before it
+ * both have the fingerprint the link was made with: the customer signs what
+ * the page showed, or nothing. The link closes with the signature.
  */
 export async function signWithLink(
   token: string,
   signature: LinkSignature,
   rendered: RenderedSignedDocument,
+  documents: Pick<SignedDocumentsPort, "fingerprint">,
 ): Promise<{ documentId: string; version: number }> {
   const opened = await openSigningLink(token);
   if (!opened) throw signingErrors.linkNotFound(token.slice(0, 21));
@@ -399,41 +430,34 @@ export async function signWithLink(
       .where(eq(signingLinks.id, opened.id))
       .for("update");
     if (!link) throw signingErrors.linkNotFound(opened.id);
-    const status = signingLinkStatus(link, signedAt);
+    // Its time once the locks are held: a link that expired while they were awaited is closed.
+    const status = signingLinkStatus(link);
     if (status !== "active") throw signingErrors.linkClosed(link.id, status);
+    const target = signingTarget(link);
+    if (!target) throw signingErrors.linkNotFound(link.id);
 
     const stale = () => signingErrors.documentStale(reservation.id);
-    let current: string;
-    if (isInspectionDocument(link.documentType)) {
-      const [inspection] = link.inspectionId
-        ? await tx
-            .select({ status: inspections.status })
-            .from(inspections)
-            .where(eq(inspections.id, link.inspectionId))
-            .for("update")
-        : [];
-      if (!inspection || inspection.status !== "completed") {
-        throw signingErrors.inspectionNotSignable(
-          link.inspectionId ?? reservation.id,
-          inspection?.status === "draft" ? "draft" : inspection ? "signed" : "missing",
-        );
-      }
-      current = (await readSigningLinkContentHash(link, tx)) ?? "";
-    } else {
-      if (!isContractSignable(reservation.status)) {
-        throw signingErrors.contractNotSignable(reservation.id);
-      }
-      const state = await readContractState(reservation.id, tx);
-      if (!state) throw reservationErrors.notFound(reservation.id);
-      if (state.status === "signed") throw signingErrors.contractAlreadySigned(reservation.id);
+    let termsHash: string | null = null;
+    if (target.type === "contract") {
+      const state = await contractToSign(tx, reservation);
       if (state.version !== link.documentVersion) throw stale();
-      current = state.contentHash;
+      termsHash = state.termsHash;
+    } else {
+      const [inspection] = await tx
+        .select({ id: inspections.id, status: inspections.status })
+        .from(inspections)
+        .where(eq(inspections.id, target.inspectionId))
+        .for("update");
+      assertReportSignable(inspection, target.inspectionId);
     }
-    if (current !== signature.openedHash || rendered.contentHash !== signature.openedHash) {
+    if (
+      rendered.contentHash !== link.contentHash ||
+      (await documents.fingerprint(tx, target)) !== link.contentHash
+    ) {
       throw stale();
     }
 
-    const values: SignedDocumentValues = {
+    await insertSignedDocument(tx, {
       id: documentId,
       reservationId: reservation.id,
       type: link.documentType,
@@ -442,7 +466,7 @@ export async function signWithLink(
       number: rendered.number,
       fileName: rendered.fileName,
       fileUrl: rendered.fileUrl,
-      contentHash: current,
+      contentHash: link.contentHash,
       locale: rendered.locale,
       signedAt,
       signerName: signature.signerName,
@@ -450,8 +474,7 @@ export async function signWithLink(
       signatureIp: signature.ip,
       signingLinkId: link.id,
       initiatedByUserId: link.createdByUserId,
-    };
-    await insertSignedDocument(tx, values);
+    });
 
     const metadata = {
       method: "signing_link",
@@ -459,7 +482,7 @@ export async function signWithLink(
       version: link.documentVersion,
       signingLinkId: link.id,
     };
-    if (link.inspectionId) {
+    if (target.type !== "contract") {
       await tx
         .update(inspections)
         .set({
@@ -469,7 +492,7 @@ export async function signWithLink(
           signatureIp: signature.ip,
           updatedAt: signedAt,
         })
-        .where(eq(inspections.id, link.inspectionId));
+        .where(eq(inspections.id, target.inspectionId));
       await tx.insert(reservationActivity).values({
         reservationId: reservation.id,
         userId: link.createdByUserId,
@@ -484,7 +507,7 @@ export async function signWithLink(
           signedAt,
           signatureIp: signature.ip,
           signatureMethod: "signing_link",
-          signedTermsHash: current,
+          signedTermsHash: termsHash,
           updatedAt: signedAt,
         })
         .where(eq(reservations.id, reservation.id));

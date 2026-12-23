@@ -61,7 +61,7 @@ The page a member hands the Customer to sign one document of a Reservation thems
 _Avoid_: signature URL, in-store signing, magic link
 
 **Signed version**:
-The PDF of a contract or an inspection report as the Customer signed it, kept byte for byte with the fingerprint of the terms or the report it shows (`content_hash`), who signed, when, how and through whose Signing link. Nothing rewrites it: downloads serve it as it is, and a change of the contract's terms after the signature (an extension, a new line, a new price) makes the contract "changed since signing" until the customer signs version 2, beside version 1. Stored as `documents` rows with a `version`. French UI: "Version signée".
+The PDF of a contract or an inspection report as the Customer signed it, kept byte for byte with the fingerprint of the document it shows (`content_hash`), who signed, when, how and, when signed on one, through whose Signing link. Every signature makes one, whether given on a Signing link, at checkout, from the customer's account or on the payment page. Nothing rewrites it: downloads serve it as it is, and a change of the contract's terms after the signature (an extension, a new line, a new price) makes the contract "changed since signing" until the customer signs version 2, beside version 1; an inspection report corrected after its signature is signed again the same way. A signature recorded before Louez kept them becomes version 1 only from the PDF stored after it; without one, Louez says the signed version was not kept, and never makes one up. Stored as `documents` rows with a `version`. French UI: "Version signée".
 _Avoid_: regenerated contract, signed copy
 
 **Platform billing**:

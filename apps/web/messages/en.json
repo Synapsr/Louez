@@ -2956,9 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · PDF report",
+          "signedReport": "{inspection} · version {version}, signed on {date}",
           "signReport": "{inspection} · have it signed",
           "title": "Documents",
           "signed": "Signed {date}",
+          "signedVersionMissing": "{signed} · signed version not kept",
           "signedWith": "Signed {date} · {method}",
           "invoices": "Invoices and credit notes ({count})",
           "paidNothingInvoiced": "{amount} paid, nothing invoiced yet",
@@ -6870,7 +6872,12 @@
           "items": "{count, plural, one {# item} other {# items}}",
           "changesDetected": "{count, plural, one {# change} other {# changes}}",
           "downloadPdf": "Download PDF",
-          "sign": "Have it signed"
+          "sign": "Have it signed",
+          "edit": "Edit",
+          "editSigned": {
+            "title": "Edit the signed inspection?",
+            "description": "The signed version stays downloadable. The customer will sign the corrected version."
+          }
         },
         "wizard": {
           "title": "Inspection - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "I acknowledge that I have read and agree to the general rental terms and conditions without reservation.",
       "dateLabel": "Date:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Signed version not kept: document reproduced from the current reservation.",
       "atBooking": "Signed at booking",
       "atBookingText": "Rental terms accepted when booking online, which counts as signing this contract.",
       "inStore": "Signed in store",

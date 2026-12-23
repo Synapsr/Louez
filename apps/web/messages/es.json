@@ -2956,9 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · informe PDF",
+          "signedReport": "{inspection} · versión {version}, firmada el {date}",
           "signReport": "{inspection} · hacer firmar",
           "title": "Documentos",
           "signed": "Firmado {date}",
+          "signedVersionMissing": "{signed} · versión firmada no conservada",
           "signedWith": "Firmado {date} · {method}",
           "invoices": "Facturas y abonos ({count})",
           "paidNothingInvoiced": "{amount} pagados, nada facturado aún",
@@ -6731,7 +6733,12 @@
           "items": "{count, plural, one {# artículo} other {# artículos}}",
           "changesDetected": "{count, plural, one {# cambio} other {# cambios}}",
           "downloadPdf": "Descargar PDF",
-          "sign": "Hacer firmar"
+          "sign": "Hacer firmar",
+          "edit": "Editar",
+          "editSigned": {
+            "title": "¿Editar la inspección firmada?",
+            "description": "La versión firmada sigue disponible para descargar. El cliente firmará la versión corregida."
+          }
         },
         "wizard": {
           "title": "Acta de entrega - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "Reconozco que he leído y acepto los términos y condiciones generales de alquiler sin reservas.",
       "dateLabel": "Fecha:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Versión firmada no conservada: documento reproducido a partir de la reserva actual.",
       "atBooking": "Firmado al reservar",
       "atBookingText": "Condiciones generales de alquiler aceptadas al reservar en línea, lo que equivale a la firma del presente contrato.",
       "inStore": "Firmado en la tienda",

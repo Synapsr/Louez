@@ -2,11 +2,11 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import {
+  acceptReservationContract,
   lockMarketplaceBookability,
   MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR,
   validateRequiredAccessoryLines,
 } from "@louez/api/services";
-import { readContractTermsHash } from "@louez/api/services/contract-terms";
 import { saveCustomerFieldValues } from "@louez/api/services/customer-fields";
 import { saveReservationItemDetails } from "@louez/api/services/customer-fields-online";
 import { saveCustomerProfileValues } from "@louez/api/services/customer-profile-fields";
@@ -77,6 +77,7 @@ import { renterGateRefusalParams } from "@/lib/billing/reservation-gate-error";
 import { timingSafeEqualStrings } from "@/lib/catalog-auth";
 import { describeWebhookError } from "@/app/api/webhooks/stripe/connect/webhook-error";
 import { log } from "@/lib/evlog";
+import { signedDocumentsPort } from "@/lib/signing/signed-documents-port";
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import { normalizePhoneNumber } from "@/lib/sms/phone";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -764,14 +765,6 @@ const buildReservationValues = (
     customerNotes: request.customerNotes || null,
     source: request.source,
     salesChannel: request.salesChannel ?? null,
-    // The web checkout requires accepting the rental terms: the customer signs here.
-    ...(request.source === "online"
-      ? {
-          signedAt: new Date(),
-          signatureIp: request.termsAcceptedFromIp ?? null,
-          signatureMethod: "checkout" as const,
-        }
-      : {}),
     // Frozen at creation: the store can change its currency later (billing contract Q4).
     currency: normalizeCurrency(store.settings?.currency),
     billingSnapshot: buildReservationBillingSnapshot(request.customer, prepared.companyIdentity),
@@ -1271,14 +1264,6 @@ const writeReservation = async (
       itemIdByLine: itemRows.slice(0, request.items.length).map((item) => item.id),
       itemDetails: checkoutFields.itemDetails,
     });
-    // Signed at checkout: the signature covers the terms as written here.
-    if (reservationValues.signedAt) {
-      await tx
-        .update(reservations)
-        .set({ signedTermsHash: await readContractTermsHash(reservationId, tx) })
-        .where(eq(reservations.id, reservationId));
-    }
-
     await tx.insert(reservationActivity).values({
       id: nanoid(),
       reservationId,
@@ -1346,6 +1331,31 @@ const writeReservation = async (
     expireCheckoutSessions(store.stripeAccountId, supersededSessions);
   }
   return written;
+};
+
+/**
+ * The customer's acceptance of the rental terms at checkout, recorded with the
+ * contract's PDF as its first version, once the reservation is written. Not
+ * recorded, the reservation stays to sign from the customer's account or on a
+ * signing link: the checkout goes on.
+ */
+const signAtCheckout = async (storeId: string, reservationId: string, ip: string | null) => {
+  const accepted = await acceptReservationContract({
+    reservationId,
+    storeId,
+    ip,
+    method: "checkout",
+    documents: signedDocumentsPort,
+  }).catch((error: unknown) => {
+    log.error(
+      "reservation",
+      `checkout signature not recorded: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return null;
+  });
+  if (accepted && !accepted.ok) {
+    log.error("reservation", `checkout signature not recorded: ${accepted.reason}`);
+  }
 };
 
 /**
@@ -1446,6 +1456,11 @@ export const createReservation = async (
 
     if (written.replay) {
       return { ...base, idempotentReplay: true };
+    }
+    // The web checkout requires accepting the rental terms: the customer signs here. A
+    // resumed checkout was signed when it was made.
+    if (request.source === "online" && !written.reused) {
+      await signAtCheckout(store.id, written.reservationId, request.termsAcceptedFromIp ?? null);
     }
 
     const reservationSummary = {

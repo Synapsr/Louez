@@ -2956,9 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · отчёт PDF",
+          "signedReport": "{inspection} · версия {version}, подписана {date}",
           "signReport": "{inspection} · дать подписать",
           "title": "Документы",
           "signed": "Подписан {date}",
+          "signedVersionMissing": "{signed} · подписанная версия не сохранена",
           "signedWith": "Подписан {date} · {method}",
           "invoices": "Счета и корректировки ({count})",
           "paidNothingInvoiced": "Оплачено {amount}, счёт не выставлен",
@@ -6869,7 +6871,12 @@
           "items": "{count,plural,one{# предмет} few{# предмета} many{# предметов} other{# шт.}}",
           "changesDetected": "{count,plural,one{# изменение} few{# изменения} many{# изменений} other{# изменения}}",
           "downloadPdf": "Скачать PDF",
-          "sign": "Дать подписать"
+          "sign": "Дать подписать",
+          "edit": "Изменить",
+          "editSigned": {
+            "title": "Изменить подписанный акт осмотра?",
+            "description": "Подписанная версия останется доступной для скачивания. Клиент подпишет исправленную версию."
+          }
         },
         "wizard": {
           "title": "Осмотр - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "Я подтверждаю, что прочитал и согласен с общими условиями аренды без каких-либо оговорок.",
       "dateLabel": "Дата:",
       "ipLabel": "ИП:",
+      "signedVersionMissing": "Подписанная версия не сохранена: документ воспроизведён по текущему бронированию.",
       "atBooking": "Подписан при бронировании",
       "atBookingText": "Принятие условий аренды при онлайн-бронировании считается подписанием этого договора.",
       "inStore": "Подписан на месте",

@@ -2,14 +2,12 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-import {
-  openSigningLink,
-  readSigningLinkContentHash,
-  signingPath,
-} from "@louez/api/services/signing-links";
+import { openSigningLink, signingPath, signingTarget } from "@louez/api/services/signing-links";
+import { db } from "@louez/db";
 
 import { isLocale } from "@/i18n/config";
-import { readSigningSummary } from "@/lib/signing/signing-summary";
+import { readDocumentSnapshot, snapshotFingerprint } from "@/lib/signing/document-snapshot";
+import { signingSummaryOf } from "@/lib/signing/signing-summary";
 
 import { SigningClosed } from "./signing-closed";
 import { SigningScreen } from "./signing-screen";
@@ -24,7 +22,9 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * A signing link's page: one document of one reservation for the customer to
  * read and sign, in the language they choose (`?lang`, the link's by default).
- * It reads nothing of the device's session: the link is its only credential.
+ * It shows the document only as it stood when the link was made: changed
+ * since, the link no longer opens. It reads nothing of the device's session:
+ * the link is its only credential.
  */
 export default async function SigningPage({
   params,
@@ -43,19 +43,18 @@ export default async function SigningPage({
   // The language is in the address, which the proxy reads before the page.
   if (!isLocale(lang)) redirect(`${signingPath(token)}?lang=${link.locale}`);
 
-  const [summary, contentHash] = await Promise.all([
-    readSigningSummary(link),
-    readSigningLinkContentHash(link),
-  ]);
-  if (!summary || !contentHash) return <SigningClosed reason="closed" />;
+  const target = signingTarget(link);
+  const snapshot = target ? await readDocumentSnapshot(db, target) : null;
+  if (!snapshot || snapshotFingerprint(snapshot) !== link.contentHash) {
+    return <SigningClosed reason="closed" />;
+  }
 
   return (
     <SigningScreen
       path={signingPath(token)}
       locale={lang}
       documentType={link.documentType}
-      openedHash={contentHash}
-      summary={summary}
+      summary={signingSummaryOf(snapshot)}
     />
   );
 }

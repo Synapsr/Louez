@@ -4,6 +4,7 @@ import { after, before, describe, mock, test } from "node:test";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 import { createMemoryStorage } from "@louez/api/platform/memory-storage";
+import type { SignedDocumentsPort } from "@louez/api/platform/ports/signed-documents";
 import { createTestNewStores } from "@louez/api/platform/test-new-stores";
 import { createTestUrls, TEST_APP_URL } from "@louez/api/platform/test-urls";
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
@@ -67,6 +68,14 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
     storage: createMemoryStorage(),
     urls: createTestUrls(),
     afterCommit: () => {},
+    signedDocuments: {
+      // The app's documents, reduced here to the contract's terms.
+      fingerprint: async (tx, target) => {
+        const { readContractTermsHash } = await import("@louez/api/services/contract-terms");
+        return readContractTermsHash(target.reservationId, tx);
+      },
+      render: async () => null,
+    } satisfies SignedDocumentsPort,
   };
 
   before(async () => {
@@ -978,24 +987,22 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
     const token = String(link.url).slice(`${TEST_APP_URL}/sign/`.length);
     const opened = await links.openSigningLink(token);
     assert.ok(opened);
-    const openedHash = await links.readSigningLinkContentHash(opened);
-    assert.ok(openedHash);
     await links.signWithLink(
       token,
       {
-        openedHash,
         signerName: "Ada Lovelace",
         image: "data:image/png;base64,iVBORw0KGgo=",
         ip: null,
         signedAt: new Date(Math.floor(Date.now() / 1000) * 1000),
       },
       {
-        contentHash: openedHash,
-        number: "DOC-1",
+        contentHash: opened.contentHash,
+        number: "2031-0001",
         fileName: "contract.pdf",
         fileUrl: `data:application/pdf;base64,${Buffer.from("%PDF signed").toString("base64")}`,
         locale: "en",
       },
+      ports.signedDocuments,
     );
 
     const read = output(await mcpCall(authorization, "reservations_get", { id }));

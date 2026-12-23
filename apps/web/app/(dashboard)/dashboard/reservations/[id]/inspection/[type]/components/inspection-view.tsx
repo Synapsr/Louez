@@ -25,6 +25,7 @@ import type { ConditionRating, InspectionStatus, InspectionType } from "@louez/t
 import { useBackTo } from "@/hooks/use-back-to";
 import { SigningLinkDialog } from "@/components/dashboard/signing-link-dialog";
 import { InspectionDraftFinish } from "./inspection-draft-finish";
+import { InspectionReopen } from "./inspection-reopen";
 
 interface InspectionPhoto {
   id: string;
@@ -156,6 +157,9 @@ export function InspectionView({
           <Kbd className="h-6 px-s font-data text-body-s tabular-nums">#{reservationNumber}</Kbd>
           <span className="min-w-0 truncate text-body-m text-muted-foreground">{customerName}</span>
         </div>
+        {inspection.status !== "draft" && !readOnly && (
+          <InspectionReopen inspectionId={inspection.id} signed={inspection.status === "signed"} />
+        )}
         {inspection.status === "completed" && !readOnly && (
           <Button className="shrink-0" onClick={() => setSigningOpen(true)}>
             <PenLine data-slot="icon" />

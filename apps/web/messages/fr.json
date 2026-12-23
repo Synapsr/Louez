@@ -2956,9 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · rapport PDF",
+          "signedReport": "{inspection} · version {version}, signée le {date}",
           "signReport": "{inspection} · faire signer",
           "title": "Documents",
           "signed": "Signé {date}",
+          "signedVersionMissing": "{signed} · version signée non conservée",
           "signedWith": "Signé {date} · {method}",
           "invoices": "Factures et avoirs ({count})",
           "paidNothingInvoiced": "{amount} payés, rien de facturé",
@@ -6870,7 +6872,12 @@
           "items": "{count, plural, one {# équipement} other {# équipements}}",
           "changesDetected": "{count, plural, one {# modification} other {# modifications}}",
           "downloadPdf": "Télécharger le PDF",
-          "sign": "Faire signer"
+          "sign": "Faire signer",
+          "edit": "Modifier",
+          "editSigned": {
+            "title": "Modifier l'état des lieux signé ?",
+            "description": "La version signée reste téléchargeable. Le client signera la version corrigée."
+          }
         },
         "wizard": {
           "title": "État des lieux - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "Je reconnais avoir pris connaissance des conditions générales de location et les accepte sans réserve.",
       "dateLabel": "Date :",
       "ipLabel": "IP :",
+      "signedVersionMissing": "Version signée non conservée : document reproduit d'après la réservation actuelle.",
       "atBooking": "Signé à la réservation",
       "atBookingText": "Conditions générales de location acceptées lors de la réservation en ligne, ce qui vaut signature du présent contrat.",
       "inStore": "Signé sur place",

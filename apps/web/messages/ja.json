@@ -2956,9 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · PDFレポート",
+          "signedReport": "{inspection} · バージョン {version}（{date} 署名）",
           "signReport": "{inspection} · 署名してもらう",
           "title": "書類",
           "signed": "{date}に署名",
+          "signedVersionMissing": "{signed} · 署名済みバージョンは未保存",
           "signedWith": "{date}に署名 · {method}",
           "invoices": "請求書とクレジットノート（{count}）",
           "paidNothingInvoiced": "{amount}支払い済み、未請求",
@@ -6869,7 +6871,12 @@
           "items": "{count,plural,one{# アイテム} other{# アイテム}}",
           "changesDetected": "{count,plural,one{# 変化する} other{# 変化}}",
           "downloadPdf": "PDFをダウンロード",
-          "sign": "署名してもらう"
+          "sign": "署名してもらう",
+          "edit": "編集",
+          "editSigned": {
+            "title": "署名済みの点検記録を編集しますか？",
+            "description": "署名済みのバージョンは引き続きダウンロードできます。お客様は修正版に署名します。"
+          }
         },
         "wizard": {
           "title": "点検 - {type}",
@@ -11478,6 +11485,7 @@
       "customerText": "私は、一般的なレンタル利用規約を読み、無条件で同意したことを認めます。",
       "dateLabel": "日付:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "署名済みバージョンは保存されていません：現在の予約内容から再現した書類です。",
       "atBooking": "予約時に署名済み",
       "atBookingText": "オンライン予約時にレンタル規約に同意することで、本契約への署名とみなされます。",
       "inStore": "店頭で署名",

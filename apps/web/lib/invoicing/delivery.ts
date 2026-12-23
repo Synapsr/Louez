@@ -1,7 +1,8 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
+import { latestSignedDocument, readSignedDocumentFile } from "@louez/api/services/signed-documents";
 import { db, documents, invoices, payments, reservations } from "@louez/db";
 
 import type { EmailAttachment } from "@/lib/email/client";
@@ -37,6 +38,34 @@ function decodePdfAttachment(input: {
 }
 
 /**
+ * The contract the e-mail attaches: the newest signed version, as the customer
+ * signed it, when there is one; otherwise the working copy.
+ */
+async function readContractAttachment(scope: {
+  storeId: string;
+  reservationId: string;
+}): Promise<EmailAttachment | null> {
+  const signed = await latestSignedDocument(db, scope.reservationId, "contract");
+  const contract = signed
+    ? await readSignedDocumentFile(scope, signed.id)
+    : await db.query.documents.findFirst({
+        where: and(
+          eq(documents.reservationId, scope.reservationId),
+          eq(documents.type, "contract"),
+          isNull(documents.version),
+        ),
+        columns: { id: true, fileName: true, fileUrl: true },
+      });
+  return contract
+    ? decodePdfAttachment({
+        fileName: contract.fileName,
+        fileUrl: contract.fileUrl,
+        cid: `contract-${contract.id}`,
+      })
+    : null;
+}
+
+/**
  * A test reservation has no invoice (packages/db test-reservations.ts): where the
  * store's confirmation would attach its documents, it attaches the watermarked
  * contract alone; elsewhere the e-mail links to the account page, as for anyone.
@@ -46,17 +75,7 @@ async function prepareTestReservationDelivery(
   storeId: string,
 ): Promise<InitialInvoiceEmailDelivery> {
   if (!(await isStoreInvoiceGenerationEnabled(storeId))) return { attachments: [] };
-  const contract = await db.query.documents.findFirst({
-    where: and(eq(documents.reservationId, reservationId), eq(documents.type, "contract")),
-    columns: { id: true, fileName: true, fileUrl: true },
-  });
-  const attachment = contract
-    ? decodePdfAttachment({
-        fileName: contract.fileName,
-        fileUrl: contract.fileUrl,
-        cid: `contract-${contract.id}`,
-      })
-    : null;
+  const attachment = await readContractAttachment({ storeId, reservationId });
   return { attachments: attachment ? [attachment] : [] };
 }
 
@@ -90,23 +109,13 @@ export async function prepareInitialInvoiceEmailDelivery(
 
   if (!initialInvoice) return { attachments: [] };
 
-  const contract = await db.query.documents.findFirst({
-    where: and(eq(documents.reservationId, reservationId), eq(documents.type, "contract")),
-    columns: { id: true, fileName: true, fileUrl: true },
-  });
   const candidates = [
     decodePdfAttachment({
       fileName: initialInvoice.document.fileName,
       fileUrl: initialInvoice.document.fileUrl,
       cid: `invoice-${initialInvoice.id}`,
     }),
-    contract
-      ? decodePdfAttachment({
-          fileName: contract.fileName,
-          fileUrl: contract.fileUrl,
-          cid: `contract-${contract.id}`,
-        })
-      : null,
+    await readContractAttachment({ storeId: initialInvoice.reservation.store.id, reservationId }),
   ];
 
   const attachments: EmailAttachment[] = [];

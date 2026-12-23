@@ -911,7 +911,8 @@ function contractView(state: ContractState): Reservation["contract"] {
   return {
     status: state.status,
     version: state.version,
-    signedDocumentVersion: signed?.version ?? (state.awaitsFreeze ? state.version : null),
+    signedDocumentVersion: signed?.version ?? null,
+    signedVersionMissing: state.status !== "unsigned" && !signed,
     signerName: signed?.signerName ?? null,
     initiatedBy: signed?.initiatedBy ?? null,
   };

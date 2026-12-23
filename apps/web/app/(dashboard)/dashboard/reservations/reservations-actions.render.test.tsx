@@ -118,6 +118,7 @@ beforeEach(() => {
           status: "unsigned",
           version: 1,
           signedDocumentVersion: null,
+          signedVersionMissing: false,
           signerName: null,
           initiatedBy: null,
         },

@@ -39,7 +39,8 @@
     "signedAt": "Ditandatangani di",
     "ipAddress": "Alamat IP",
     "notSigned": "Tidak ditandatangani",
-    "signer": "Penanda tangan"
+    "signer": "Penanda tangan",
+    "signedVersionMissing": "Versi bertanda tangan tidak disimpan: laporan dibuat ulang dari inspeksi saat ini."
   },
   "footer": {
     "poweredBy": "Didukung oleh Louez.io",

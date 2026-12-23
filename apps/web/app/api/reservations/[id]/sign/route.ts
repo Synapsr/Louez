@@ -9,7 +9,7 @@ import { reservationSignInputSchema } from "@louez/validations";
 
 import { getCustomerSession } from "@/lib/customer-auth/session";
 import { log } from "@/lib/evlog";
-import { freezeSignedContract } from "@/lib/pdf/generate";
+import { signedDocumentsPort } from "@/lib/signing/signed-documents-port";
 
 const statusFromServiceCode = (code: ApiServiceError["code"]): number => {
   switch (code) {
@@ -50,7 +50,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         storeId: reservation.storeId,
         customerId: customerSession.customerId,
         headers: request.headers,
-        freezeSignedContract,
+        documents: signedDocumentsPort,
       }),
     );
   } catch (error) {
