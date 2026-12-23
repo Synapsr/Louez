@@ -462,6 +462,46 @@ describe("a store without a time zone", () => {
   });
 });
 
+describe("a runtime whose own daylight saving skips the store's pickup time", () => {
+  test("reads the pickup time on the store's clock, whatever the runtime's time zone", () => {
+    // 02:30 in a UTC store, a time New York's clocks skip on 2026-03-08.
+    const product: Product = { ...daily("ceil_day"), timezone: "UTC" };
+    const start = new Date("2026-03-08T02:30:00Z");
+    const end = new Date("2026-03-09T18:00:00Z");
+    const price = () => {
+      const pickupDayUnbilled = shouldApplyPickupDayUnbilled({
+        start,
+        end,
+        timezone: "UTC",
+        rule: { enabled: true, cutoffTime: "03:00" },
+      });
+      const window = resolveBilledWindow({
+        start,
+        end,
+        timezone: "UTC",
+        pickupDayUnbilled,
+        product,
+      });
+      return {
+        pickupDayUnbilled,
+        subtotal: calculateSeasonalAwarePrice(product, [], start, end, 1, window).subtotal,
+      };
+    };
+
+    const runtimeZone = process.env.TZ;
+    try {
+      for (const zone of ["UTC", "America/New_York"]) {
+        process.env.TZ = zone;
+        // Before the cutoff: both days billed.
+        assert.deepEqual(price(), { pickupDayUnbilled: false, subtotal: 40 }, zone);
+      }
+    } finally {
+      if (runtimeZone === undefined) delete process.env.TZ;
+      else process.env.TZ = runtimeZone;
+    }
+  });
+});
+
 describe("a marketplace booking", () => {
   test("made by the marketplace, or through the storefront it links to", () => {
     assert.equal(isMarketplaceBooking({ source: "marketplace", salesChannel: null }), true);

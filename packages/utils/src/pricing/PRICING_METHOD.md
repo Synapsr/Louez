@@ -102,7 +102,7 @@ This keeps proration out of advertised discounts. A single rate of 15 EUR per we
 
 ## Seasonal pricing
 
-Season dates use the store timezone, UTC for a store without one, on the server and in the browser alike. Days are walked by their dates: a day of 23 or 25 hours is one day, and a day whose midnight a change of daylight saving time skips (America/Santiago) starts where the gap ends. A rental occupies `[start, end)`: returning exactly when a new season begins never incurs that season's price. Seasonal end dates are inclusive calendar dates.
+Season dates use the store timezone, UTC for a store without one, on the server and in the browser alike. Dates and times, the pickup's cutoff time included, are read on the store's clock by Intl (`store-days.ts`), never from a Date in the runtime's zone, which the runtime's own daylight saving gap would move by an hour. Days are walked by their dates: a day of 23 or 25 hours is one day, and a day whose midnight a change of daylight saving time skips (America/Santiago) starts where the gap ends. A rental occupies `[start, end)`: returning exactly when a new season begins never incurs that season's price. Seasonal end dates are inclusive calendar dates.
 
 Evaluate each applicable seasonal grid for the **full rental duration**, using the product's strict or progressive mode. Allocate that result in proportion to the elapsed time covered by the season. The base grid applies outside configured seasons. This preserves the minimum and the duration tiers across season boundaries, instead of restarting them for every segment.
 

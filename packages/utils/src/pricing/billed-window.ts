@@ -1,8 +1,7 @@
-import { formatInTimeZone } from "date-fns-tz";
 import type { PickupDayUnbilledRule, PricingKind, PricingMode } from "@louez/types";
 
 import { calculateDuration } from "./calculate";
-import { storeDayOf, storeDayStart, storeTimezone } from "./store-days";
+import { storeDayOf, storeDayStart, storeTimeOf, storeTimezone } from "./store-days";
 
 /**
  * Unbilled evening pickup: the period a rental is billed for when its pickup
@@ -98,7 +97,7 @@ export function shouldApplyPickupDayUnbilled({
   const days = localDays(start, end, timezone);
   if (!days || days.returnDay <= days.pickupDay) return false;
   // "HH:mm" strings order as the times they write.
-  return formatInTimeZone(days.pickup, days.zone, "HH:mm") >= rule.cutoffTime;
+  return storeTimeOf(days.pickup, days.zone) >= rule.cutoffTime;
 }
 
 /**
