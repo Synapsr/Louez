@@ -1,6 +1,7 @@
 import {
   getGooglePlaceInput,
   getGooglePlaceOutput,
+  googlePlaceSearchErrors,
   reviewBoosterWriteOutput,
   searchGooglePlacesInput,
   searchGooglePlacesOutput,
@@ -53,9 +54,12 @@ const updateTemplate = sessionStoreProcedure("settings.updateReviewBoosterTempla
 const searchPlaces = sessionStoreProcedure("settings.searchGooglePlaces", READ)
   .input(searchGooglePlacesInput)
   .output(searchGooglePlacesOutput)
-  .handler(async ({ context, input }) => ({
-    results: await reviewBoosterPort(context.ports).searchPlaces(input.query),
-  }));
+  .handler(async ({ context, input }) => {
+    const search = await reviewBoosterPort(context.ports).searchPlaces(input.query);
+    // Google not answering is said as such, never as a search without results.
+    if (!search.ok) throw googlePlaceSearchErrors[search.failure]();
+    return { results: search.results };
+  });
 
 const getPlaceDetails = sessionStoreProcedure("settings.getGooglePlaceDetails", READ)
   .input(getGooglePlaceInput)

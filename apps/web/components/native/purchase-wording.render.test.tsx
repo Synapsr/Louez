@@ -146,6 +146,7 @@ const SCREENS: Array<{ name: string; screen: () => ReactNode; inApp: string }> =
       <ReviewBoosterForm
         store={reviewStore}
         hasFeatureAccess={false}
+        googlePlacesConfigured
         hasAutomationAccess={false}
         automationIsExtra={false}
         planSlug="start"
@@ -160,6 +161,7 @@ const SCREENS: Array<{ name: string; screen: () => ReactNode; inApp: string }> =
       <ReviewBoosterForm
         store={reviewStore}
         hasFeatureAccess
+        googlePlacesConfigured
         hasAutomationAccess={false}
         automationIsExtra={false}
         planSlug="start"

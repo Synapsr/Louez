@@ -11,6 +11,7 @@ import {
   type TestDatabase,
 } from "@louez/db/testing";
 
+import type { GooglePlaceSearchFailure } from "../../contracts/review-booster";
 import { createMemoryStorage } from "../../platform/memory-storage";
 import type { ApiEvent, ApiPorts } from "../../platform/ports";
 import { createTestNewStores } from "../../platform/test-new-stores";
@@ -108,6 +109,8 @@ describe(
     /** What the app answers, and what it was asked. */
     let discordAnswers = true;
     let automation = true;
+    /** Why Google gives no listings, or null when it answers. */
+    let searchFailure: GooglePlaceSearchFailure | null = null;
     const asked: unknown[] = [];
     const ports: ApiPorts = {
       planFeatures: async () => ({ apiAccess: true }),
@@ -130,7 +133,10 @@ describe(
       },
       reviewBooster: {
         access: async () => ({ reviews: true, automation }),
-        searchPlaces: async (query) => [{ placeId: "place-1", name: query, address: "Brest" }],
+        searchPlaces: async (query) =>
+          searchFailure
+            ? { ok: false, failure: searchFailure }
+            : { ok: true, results: [{ placeId: "place-1", name: query, address: "Brest" }] },
         placeDetails: async () => null,
       },
       marketplace: {
@@ -169,6 +175,7 @@ describe(
     beforeEach(async () => {
       discordAnswers = true;
       automation = true;
+      searchFailure = null;
       events.length = 0;
       asked.length = 0;
       const { db } = louezDb;
@@ -412,6 +419,27 @@ describe(
         results: [{ placeId: "place-1", name: "Surf", address: "Brest" }],
       });
       assert.deepEqual(await reviewBooster.getPlaceDetails({ placeId: "gone" }), { place: null });
+    });
+
+    test("a search Google does not answer is refused with why, never as no results", async () => {
+      const { reviewBooster } = client(MEMBER);
+      const expected: [GooglePlaceSearchFailure, string, number, boolean][] = [
+        ["not_configured", "GOOGLE_PLACES_NOT_CONFIGURED", 409, false],
+        ["denied", "GOOGLE_PLACES_DENIED", 409, false],
+        ["quota_exceeded", "GOOGLE_PLACES_QUOTA_EXCEEDED", 429, true],
+        ["temporary", "GOOGLE_PLACES_UNAVAILABLE", 409, true],
+      ];
+      for (const [failure, code, status, retryable] of expected) {
+        searchFailure = failure;
+        const error = await reviewBooster.searchPlaces({ query: "Surf" }).then(
+          () => assert.fail("it should be refused"),
+          (refused: { status: number; data?: { code?: string; retryable?: boolean } }) => refused,
+        );
+        assert.deepEqual(
+          [error.data?.code, error.status, error.data?.retryable],
+          [code, status, retryable],
+        );
+      }
     });
 
     test("the owner turns the marketplace on, claims an offered listing, and turns it off", async () => {

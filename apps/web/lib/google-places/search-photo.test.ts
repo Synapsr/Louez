@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { before, mock, test } from "node:test";
 
+import type { PlaceSearchResult } from "./index";
+
 // The search's photos are shown by the browser. Google's photo endpoint takes
 // the server's API key in its address: the page gets where it redirects, never
 // that address.
@@ -11,9 +13,14 @@ mock.module("@/env", { namedExports: { env: { GOOGLE_PLACES_API_KEY: KEY } } });
 const realFetch = globalThis.fetch;
 let photoAnswer: () => Response | Promise<Response>;
 
-let searchPlaces: typeof import("./index").searchPlaces;
+let searchPlaces: (query: string) => Promise<PlaceSearchResult[]>;
 before(async () => {
-  ({ searchPlaces } = await import("./index"));
+  const places = await import("./index");
+  searchPlaces = async (query) => {
+    const search = await places.searchPlaces(query);
+    assert.ok(search.ok, "Google answered the search");
+    return search.results;
+  };
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
     assert.equal(url.searchParams.get("key"), KEY);

@@ -18,6 +18,7 @@ import { SearchIcon, StarIcon, StoreIcon } from "@louez/ui/icons";
 import type { GooglePlace, GooglePlaceSearchResult } from "@louez/api/contracts/review-booster";
 import { cn } from "@louez/utils";
 
+import { apiErrorKey } from "@/lib/orpc/errors";
 import { reviewBoosterQueries } from "@/lib/queries/review-booster.queries";
 
 interface GooglePlaceSearchProps {
@@ -42,12 +43,14 @@ export function GooglePlaceSearch({
   const controlsDisabled = useControlsDisabled();
   const t = useTranslations("dashboard.settings.reviewBooster");
   const tc = useTranslations("common");
+  const tErrors = useTranslations("errors");
   const [query, setQuery] = useState("");
   const queryClient = useQueryClient();
   const [results, setResults] = useState<GooglePlaceSearchResult[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
-  // The search itself failed (refused or unreachable): said as an error, not "no results".
-  const [searchFailed, setSearchFailed] = useState(false);
+  // Why the search itself failed (no key, a refused key, a spent quota, Google
+  // unreachable): said as an error, never as "no results".
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -69,12 +72,14 @@ export function GooglePlaceSearch({
     try {
       const response = await queryClient.fetchQuery(reviewBoosterQueries.searchPlaces(searchQuery));
       setResults(response.results);
-      setSearchFailed(false);
+      setSearchError(null);
       setHasSearched(true);
     } catch (error) {
       console.error("Error searching places:", error);
+      // The API's own reason when it gives one; the generic one when Louez itself was not reached.
+      const key = apiErrorKey(error);
       setResults([]);
-      setSearchFailed(true);
+      setSearchError(key && tErrors.has(key) ? tErrors(key) : t("searchFailed"));
       setHasSearched(true);
     } finally {
       setIsSearching(false);
@@ -92,7 +97,7 @@ export function GooglePlaceSearch({
     setQuery("");
     setResults([]);
     setHasSearched(false);
-    setSearchFailed(false);
+    setSearchError(null);
   };
 
   const handleSelect = async (place: GooglePlaceSearchResult) => {
@@ -204,9 +209,9 @@ export function GooglePlaceSearch({
               </li>
             ))}
           </ul>
-        ) : busy ? null : searchFailed ? (
+        ) : busy ? null : searchError ? (
           <p role="alert" className="text-destructive-ink px-m py-s text-body-m">
-            {t("searchFailed")}
+            {searchError}
           </p>
         ) : (
           <p className="text-muted-foreground px-m py-s text-body-m">{t("noResults")}</p>

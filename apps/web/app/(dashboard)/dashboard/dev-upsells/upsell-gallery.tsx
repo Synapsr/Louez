@@ -84,6 +84,7 @@ export const UpsellGallery = () => {
           // The locked state reads nothing from the store.
           store={{} as never}
           hasFeatureAccess={false}
+          googlePlacesConfigured
           hasAutomationAccess={false}
           automationIsExtra={false}
           planSlug="pay_as_you_go"
