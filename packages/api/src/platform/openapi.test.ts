@@ -180,6 +180,10 @@ describe("OpenAPI document", () => {
         "GET /reservations": "reservations_list",
         "GET /reservations/{id}": "reservations_get",
         "GET /reservations/{id}/preparation-sheet": "reservations_get_preparation_sheet",
+        "POST /reservations/{id}/signing-links": "reservations_create_signing_link",
+        "GET /reservations/{id}/signing-links/{linkId}": "reservations_get_signing_link",
+        "DELETE /reservations/{id}/signing-links/{linkId}": "reservations_revoke_signing_link",
+        "GET /reservations/{id}/signed-documents/{documentId}": "reservations_get_signed_document",
         "GET /reservations/counters": "reservations_poll",
         "GET /reservations/calendar": "reservations_list_calendar_period",
         "GET /reservations/planning": "reservations_get_planning_timeline",
@@ -909,6 +913,7 @@ describe("the public reference", () => {
     "DELETE /products/downtimes/{downtimeId}",
     "DELETE /products/seasonal-pricings/{id}",
     "DELETE /products/{id}",
+    "DELETE /reservations/{id}/signing-links/{linkId}",
     "DELETE /team/members/{id}",
     "DELETE /variants/values/{id}",
     "DELETE /variants/{id}",
@@ -1571,7 +1576,7 @@ describe("the content types an operation takes", () => {
         path,
       );
     }
-    assert.equal(none, 15);
+    assert.equal(none, 16);
   });
 
   test("an operation with a file field reads a multipart form and JSON, and nothing else", async () => {

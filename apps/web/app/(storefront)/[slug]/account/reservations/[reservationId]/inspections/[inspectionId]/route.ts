@@ -9,7 +9,7 @@ import { db, inspections, reservations } from "@louez/db";
 import { getCustomerSession } from "@/lib/customer-auth/session";
 import { buildLoginPath } from "@/lib/customer-auth/util.account-redirect";
 import { log } from "@/lib/evlog";
-import { getInspectionReportPdfBuffer } from "@/lib/pdf/generate-inspection";
+import { getInspectionReportPdf } from "@/lib/pdf/generate-inspection";
 import type { SupportedLocale } from "@/lib/pdf/inspection-report";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -90,7 +90,7 @@ export async function GET(
       ? langParam
       : getPreferredLocale(request.headers.get("Accept-Language"));
 
-  const result = await getInspectionReportPdfBuffer(inspection.id, locale);
+  const result = await getInspectionReportPdf(inspection.id, locale).catch(() => null);
   if (!result) {
     log.error("reservation", `inspection report generation failed for ${inspection.id}`);
     return new NextResponse("Failed to generate inspection report", { status: 500 });

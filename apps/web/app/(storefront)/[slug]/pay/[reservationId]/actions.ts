@@ -1,17 +1,20 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 
 import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 
 import { acceptReservationContract } from "@louez/api/services";
+import { readContractState } from "@louez/api/services/signed-documents";
 import { db, paymentRequests, reservations, type Transaction } from "@louez/db";
 import { normalizeCurrency, validateStripePaymentAmount, getRentalBalance } from "@louez/utils";
 
 import { reservationTotalsMinor } from "@/lib/billing-sync/money";
 import { log } from "@/lib/evlog";
+import { freezeSignedContract } from "@/lib/pdf/generate";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import {
   openRentalCheckoutSession,
@@ -75,10 +78,13 @@ const initiateInputSchema = accessInputSchema.extend({
 });
 
 /** Paying for the rental is when a customer who has not signed yet accepts the rental terms. */
-const requiresContractAcceptance = (
-  reservation: { signedAt: Date | null },
+/** A rental payment asks the customer to sign its terms, unless they signed them already. */
+const requiresContractAcceptance = async (
+  reservation: { id: string },
   paymentRequest: { type: "rental" | "custom" },
-): boolean => reservation.signedAt === null && paymentRequest.type === "rental";
+): Promise<boolean> =>
+  paymentRequest.type === "rental" &&
+  (await readContractState(reservation.id))?.status !== "signed";
 
 const describeError = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -240,7 +246,7 @@ export const getPaymentRequestData = async (
       type: paymentRequest.type,
     },
     customer: { firstName: reservation.customer.firstName },
-    requiresContractAcceptance: requiresContractAcceptance(reservation, paymentRequest),
+    requiresContractAcceptance: await requiresContractAcceptance(reservation, paymentRequest),
   };
 };
 
@@ -263,8 +269,8 @@ export const initiatePayment = async (
     return { ok: false, error: "invalid_token" };
   }
   // The customer signs by accepting the rental terms here, with the date and their IP
-  // address, before paying. The contract picks the signature up when it is next generated.
-  if (requiresContractAcceptance(reservation, paymentRequest)) {
+  // address, before paying. The signed contract is kept once the answer is sent.
+  if (await requiresContractAcceptance(reservation, paymentRequest)) {
     if (!parsed.data.acceptContract) {
       return { ok: false, error: "contract_not_accepted" };
     }
@@ -274,6 +280,11 @@ export const initiatePayment = async (
       headers: await headers(),
       method: "payment_page",
     });
+    after(() =>
+      freezeSignedContract(reservation.id).catch((error: unknown) =>
+        log.error("reservation", `signed contract not kept: ${describeError(error)}`),
+      ),
+    );
   }
 
   const currency = paymentRequest.currency;

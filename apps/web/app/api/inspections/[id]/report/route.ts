@@ -1,93 +1,65 @@
-import { NextResponse } from 'next/server'
-import { db } from '@louez/db'
-import { getCurrentStore } from '@/lib/store-context'
-import { inspections, reservations } from '@louez/db'
-import { eq, and } from 'drizzle-orm'
-import { getInspectionReportPdfBuffer } from '@/lib/pdf/generate-inspection'
-import type { SupportedLocale } from '@/lib/pdf/inspection-report'
+import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
 
-// Parse Accept-Language header to determine preferred locale
-function getPreferredLocale(acceptLanguage: string | null): SupportedLocale {
-  if (!acceptLanguage) {
-    return 'fr'
-  }
+import { db, inspections, reservations } from "@louez/db";
 
-  const languages = acceptLanguage
-    .split(',')
-    .map((lang) => {
-      const [code, quality = 'q=1'] = lang.trim().split(';')
-      const q = parseFloat(quality.replace('q=', '')) || 1
-      return { code: code.toLowerCase().split('-')[0], q }
-    })
-    .sort((a, b) => b.q - a.q)
+import { preferredLocaleFromAcceptLanguage } from "@/i18n/config";
+import { log } from "@/lib/evlog";
+import { isLocale } from "@/lib/i18n/format-locale";
+import { getInspectionReportPdf } from "@/lib/pdf/generate-inspection";
+import type { SupportedLocale } from "@/lib/pdf/inspection-report";
+import { getCurrentStore } from "@/lib/store-context";
 
-  for (const { code } of languages) {
-    if (code === 'en') return 'en'
-    if (code === 'fr') return 'fr'
-  }
+/**
+ * An inspection's report, for a member of its store: once signed, the PDF the
+ * customer signed, as it was signed; before, rendered in the language asked
+ * (`?lang`), the reservation's, or the browser's.
+ */
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id: inspectionId } = await params;
 
-  return 'fr'
-}
-
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id: inspectionId } = await params
-
-  // Get store for user
-  const store = await getCurrentStore()
-
+  const store = await getCurrentStore();
   if (!store) {
-    return new NextResponse('Unauthorized', { status: 401 })
+    return new NextResponse("Unauthorized", { status: 401 });
   }
 
-  // Get inspection
-  const inspection = await db.query.inspections.findFirst({
-    where: eq(inspections.id, inspectionId),
-  })
-
-  if (!inspection) {
-    return new NextResponse('Inspection not found', { status: 404 })
+  const [row] = await db
+    .select({ id: inspections.id, reservationLocale: reservations.locale })
+    .from(inspections)
+    .innerJoin(
+      reservations,
+      and(eq(reservations.id, inspections.reservationId), eq(reservations.storeId, store.id)),
+    )
+    .where(eq(inspections.id, inspectionId))
+    .limit(1);
+  if (!row) {
+    return new NextResponse("Inspection not found", { status: 404 });
   }
 
-  // Verify the inspection belongs to a reservation of this store
-  const reservation = await db.query.reservations.findFirst({
-    where: and(
-      eq(reservations.id, inspection.reservationId),
-      eq(reservations.storeId, store.id)
-    ),
-  })
+  const langParam = new URL(request.url).searchParams.get("lang");
+  const locale: SupportedLocale =
+    langParam !== null && isLocale(langParam)
+      ? langParam
+      : row.reservationLocale && isLocale(row.reservationLocale)
+        ? row.reservationLocale
+        : (preferredLocaleFromAcceptLanguage(request.headers.get("Accept-Language")) ?? "fr");
 
-  if (!reservation) {
-    return new NextResponse('Unauthorized', { status: 401 })
-  }
-
-  // Detect language from query parameter or Accept-Language header
-  const url = new URL(request.url)
-  const langParam = url.searchParams.get('lang')
-
-  let locale: SupportedLocale
-  if (langParam === 'en' || langParam === 'fr') {
-    locale = langParam
-  } else {
-    const acceptLanguage = request.headers.get('Accept-Language')
-    locale = getPreferredLocale(acceptLanguage)
-  }
-
-  // Generate PDF
-  const result = await getInspectionReportPdfBuffer(inspectionId, locale)
-
+  const result = await getInspectionReportPdf(inspectionId, locale).catch((error: unknown) => {
+    log.error(
+      "reservation",
+      `inspection report failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return null;
+  });
   if (!result) {
-    return new NextResponse('Failed to generate inspection report', { status: 500 })
+    return new NextResponse("Failed to generate inspection report", { status: 500 });
   }
 
-  // Return PDF
   return new NextResponse(new Uint8Array(result.buffer), {
     headers: {
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${result.fileName}"`,
-      'Content-Language': locale,
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${result.fileName}"`,
+      "Content-Language": locale,
     },
-  })
+  });
 }

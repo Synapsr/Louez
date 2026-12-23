@@ -15,11 +15,7 @@ import {
   type Transaction,
 } from "@louez/db";
 import type { InspectionSettings, StoreSettings } from "@louez/types";
-import type {
-  CompleteInspectionInput,
-  CreateInspectionInput,
-  SignInspectionInput,
-} from "@louez/validations";
+import type { CompleteInspectionInput, CreateInspectionInput } from "@louez/validations";
 import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
@@ -30,7 +26,8 @@ import { recordTestReservationEvent, testReservationAnalytics } from "./test-res
 
 /**
  * A reservation's departure and return inspections: drafted with their items
- * and photos, completed, then signed by the customer.
+ * and photos, completed, then signed by the customer on a signing link
+ * (services/signing-links.ts).
  */
 
 /** Who inspects, and what the app lends. */
@@ -336,40 +333,6 @@ export async function completeInspection(
   );
 
   return { repairDowntimeSuggestion: damagedUnits.length > 0 ? { units: damagedUnits } : null };
-}
-
-export async function signInspection(
-  caller: InspectionCaller,
-  inspectionId: string,
-  { customerSignature }: SignInspectionInput,
-): Promise<void> {
-  const { store } = caller;
-  const inspection = await findInspection(store.id, inspectionId);
-  if (inspection.status === "signed") throw inspectionErrors.alreadySigned(inspectionId);
-
-  const now = new Date();
-  const written = await db.transaction(async (tx) => {
-    if (!(await lockStoreReservation(tx, store.id, inspection.reservationId))) return false;
-    await tx
-      .update(inspections)
-      .set({ status: "signed", customerSignature, signedAt: now, updatedAt: now })
-      .where(and(eq(inspections.id, inspectionId), eq(inspections.storeId, store.id)));
-
-    await tx.insert(reservationActivity).values({
-      reservationId: inspection.reservationId,
-      activityType: "inspection_signed",
-      userId: caller.userId,
-    });
-    return true;
-  });
-  if (!written) throw inspectionErrors.notFound(inspectionId);
-
-  emit(caller, {
-    reservationId: inspection.reservationId,
-    inspectionType: inspection.type,
-    step: "signed",
-    facts: {},
-  });
 }
 
 /** The settings a store without any is taken to have. */

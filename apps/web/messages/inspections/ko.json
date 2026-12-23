@@ -38,7 +38,8 @@
     "customerSignature": "고객 서명",
     "signedAt": "서명 날짜",
     "ipAddress": "IP 주소",
-    "notSigned": "서명되지 않음"
+    "notSigned": "서명되지 않음",
+    "signer": "서명자"
   },
   "footer": {
     "poweredBy": "Louez.io로 구동",

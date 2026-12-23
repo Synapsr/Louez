@@ -50,28 +50,6 @@ export const typeInto = (target: HTMLElement, value: string) => {
   target.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
-/** A signature-like stroke across the target, for `fraction` from 0 to 1. */
-export const strokePoint = (target: HTMLElement, fraction: number) => {
-  const rect = target.getBoundingClientRect();
-  return {
-    x: rect.left + rect.width * (0.2 + 0.6 * fraction),
-    y:
-      rect.top +
-      rect.height * (0.55 - 0.2 * Math.sin(fraction * Math.PI * 3) * (1 - 0.5 * fraction)),
-  };
-};
-
-export const strokeOn = (
-  target: HTMLElement,
-  step: "start" | "move" | "end",
-  point: { x: number; y: number },
-) => {
-  const type = step === "start" ? "down" : step === "move" ? "move" : "up";
-  const buttons = step === "end" ? 0 : 1;
-  dispatch(target, `pointer${type}`, point, buttons);
-  dispatch(target, `mouse${type}`, point, buttons);
-};
-
 /** Scenes listen to `emit` cues with `useDemoCue`, where no control of the product moves them on. */
 export const DEMO_CUE_EVENT = "louez:demo:cue";
 export const emitDemoCue = (name: string) =>

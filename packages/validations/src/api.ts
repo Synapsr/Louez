@@ -1,4 +1,5 @@
 import { productPromotionSchema } from "./product-promotion";
+import { supportedLocales } from "@louez/types";
 import { z } from "zod";
 
 import { isValidImageUrl } from "./image";
@@ -215,7 +216,7 @@ export const storefrontCartResolveOutputSchema = z.object({
 
 export const reservationSignOutputSchema = z.object({
   success: z.literal(true),
-  signedBy: z.enum(["customer", "admin"]),
+  signedBy: z.literal("customer"),
   signedAt: z.string(),
 });
 
@@ -873,10 +874,15 @@ export const isSignaturePng = (dataUrl: string): boolean => {
   return width > 0 && height > 0 && width <= MAX_SIGNATURE_SIDE && height <= MAX_SIGNATURE_SIDE;
 };
 
-export const dashboardReservationSignInStoreInputSchema = z.object({
-  reservationId: z.string().length(21),
+/**
+ * The customer's signature on a signing link's page: their name, the signature they drew,
+ * and the fingerprint of the document as the page showed it (`openedHash`).
+ */
+export const signingLinkSubmitSchema = z.object({
   signerName: z.string().trim().min(1).max(255),
   signature: z.string().max(MAX_SIGNATURE_DATA_URL_LENGTH).refine(isSignaturePng),
+  openedHash: z.string().regex(/^[a-f0-9]{64}$/),
+  locale: z.enum(supportedLocales),
 });
 
 export type StorefrontAvailabilityInput = z.infer<typeof storefrontAvailabilityInputSchema>;
@@ -1008,6 +1014,4 @@ export type AddressDetailsInput = z.infer<typeof addressDetailsInputSchema>;
 export type AddressReverseGeocodeInput = z.infer<typeof addressReverseGeocodeInputSchema>;
 export type RouteDistanceInput = z.infer<typeof routeDistanceInputSchema>;
 export type ReservationSignInput = z.infer<typeof reservationSignInputSchema>;
-export type DashboardReservationSignInStoreInput = z.infer<
-  typeof dashboardReservationSignInStoreInputSchema
->;
+export type SigningLinkSubmitInput = z.infer<typeof signingLinkSubmitSchema>;

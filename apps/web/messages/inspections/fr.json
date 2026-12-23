@@ -38,7 +38,8 @@
     "customerSignature": "Signature du client",
     "signedAt": "Signé le",
     "ipAddress": "Adresse IP",
-    "notSigned": "Non signé"
+    "notSigned": "Non signé",
+    "signer": "Signataire"
   },
   "footer": {
     "poweredBy": "Généré par Louez.io",

@@ -5,7 +5,8 @@ import { NextResponse } from "next/server";
 
 import { bookingJson, bookingServiceError, verifyBookingGet } from "@/lib/booking-api-route";
 import { useLogger, withEvlog } from "@/lib/evlog";
-import { generateContract, getContractPdfBuffer } from "@/lib/pdf/generate";
+import { generateContract } from "@/lib/pdf/generate";
+import { storedPdfBuffer } from "@/lib/pdf/util.stored-pdf";
 import { readArchivedContract } from "@/lib/pdf/stored-contract";
 
 const handleGet = async (
@@ -45,8 +46,8 @@ const handleGet = async (
       });
     }
 
-    // Same behavior as the customer portal route: regenerate so the PDF always
-    // reflects the latest reservation data in the requested locale.
+    // Same behavior as the customer portal route: the contract to sign reflects the
+    // latest reservation data in the requested locale; a signed one is the PDF signed.
     const contract = await generateContract({
       reservationId: reservation.id,
       regenerate: true,
@@ -55,7 +56,7 @@ const handleGet = async (
     if (!contract) {
       return bookingJson({ error: "errors.internalServerError" }, 500);
     }
-    const pdfBuffer = await getContractPdfBuffer(reservation.id);
+    const pdfBuffer = storedPdfBuffer(contract);
     if (!pdfBuffer) {
       return bookingJson({ error: "errors.internalServerError" }, 500);
     }

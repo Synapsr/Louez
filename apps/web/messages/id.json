@@ -2956,6 +2956,7 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · laporan PDF",
+          "signReport": "{inspection} · minta tanda tangan",
           "title": "Dokumen",
           "signed": "Ditandatangani {date}",
           "signedWith": "Ditandatangani {date} · {method}",
@@ -3321,27 +3322,20 @@
         "download": "Unduh",
         "signedBadge": "Kontrak ditandatangani",
         "unsignedBadge": "Kontrak belum ditandatangani",
+        "outdatedBadge": "Diubah sejak ditandatangani",
         "signedOn": "Pada {date}",
+        "signedVersion": "Versi {version}, ditandatangani {date}",
         "unsignedTooltip": "Pelanggan belum menyetujui kontrak. Mereka dapat menandatanganinya melalui tautan di email, atau di toko saat pengambilan.",
         "methods": {
           "checkout": "Disetujui saat pemesanan online",
           "payment_page": "Ditandatangani di halaman pembayaran",
           "account": "Ditandatangani dari akun pelanggan",
-          "in_store": "Ditandatangani di toko"
+          "in_store": "Ditandatangani di toko",
+          "signing_link": "Ditandatangani melalui tautan tanda tangan"
         },
         "signInStore": "Tanda tangan di toko",
         "sendSignatureLink": "Kirim untuk ditandatangani",
-        "signatureLinkSent": "Tautan tanda tangan dikirim ke pelanggan",
-        "signDialog": {
-          "title": "Tanda tangan kontrak di toko",
-          "description": "Biarkan pelanggan membaca kontrak lalu menandatanganinya di perangkat ini. Tanda tangan dan namanya akan tercantum di kontrak.",
-          "viewContract": "Buka kontrak",
-          "signerName": "Nama penanda tangan",
-          "acceptance": "Pelanggan telah membaca kontrak dan syarat sewa serta menyetujuinya.",
-          "confirm": "Konfirmasi tanda tangan",
-          "success": "Kontrak ditandatangani",
-          "alreadySigned": "Kontrak ini sudah ditandatangani."
-        }
+        "signatureLinkSent": "Tautan tanda tangan dikirim ke pelanggan"
       },
       "notes": {
         "title": "Catatan dalaman",
@@ -6874,7 +6868,8 @@
           "photos": "{count,plural,one{# foto} other{# foto}}",
           "items": "{count,plural,one{# barang} other{# item}}",
           "changesDetected": "{count,plural,one{# perubahan} other{# perubahan}}",
-          "downloadPdf": "Unduh PDF"
+          "downloadPdf": "Unduh PDF",
+          "sign": "Minta tanda tangan"
         },
         "wizard": {
           "title": "Inspeksi - {type}",
@@ -6903,14 +6898,7 @@
           "damageDetected": "Kerusakan terdeteksi",
           "globalNotes": "Catatan umum",
           "globalNotesPlaceholder": "Tambahkan catatan umum tentang pemeriksaan...",
-          "signingAs": "Menandatangani sebagai {name}",
-          "signHere": "Tanda tangan di sini",
-          "clearSignature": "Jelas",
-          "signatureConfirmation": "Saya mengonfirmasi telah memeriksa kondisi peralatan dan menerima persyaratannya",
           "signatureComplete": "Tanda tangan divalidasi",
-          "customerSignature": "Tanda tangan pelanggan",
-          "signatureTitle": "Tanda tangan",
-          "signatureDescription": "Pelanggan harus menandatangani untuk memvalidasi pemeriksaan",
           "back": "Kembali",
           "previous": "Sebelumnya",
           "complete": "Lengkap",
@@ -9353,6 +9341,30 @@
     "legalLinks": {
       "privacy": "Kebijakan privasi",
       "terms": "Ketentuan layanan"
+    },
+    "signingLink": {
+      "title": {
+        "contract": "Minta tanda tangan kontrak",
+        "departure_inspection": "Minta tanda tangan laporan keberangkatan",
+        "return_inspection": "Minta tanda tangan laporan pengembalian"
+      },
+      "helpLabel": "Cara kerjanya",
+      "help": "Sebaiknya pelanggan memindai kode QR dengan ponselnya, atau Anda membuka tautan di tablet yang tidak masuk ke akun. Anda juga bisa membukanya di perangkat ini lalu memberikannya: halaman hanya menampilkan dokumen ini, tidak pernah sesi Anda. Tautan hanya berlaku sekali dan kedaluwarsa setelah 15 menit.",
+      "qrAlt": "Kode QR tautan tanda tangan",
+      "expiresIn": "Kedaluwarsa dalam {time}",
+      "linkLabel": "Tautan tanda tangan",
+      "copy": "Salin tautan",
+      "copied": "Tautan disalin",
+      "open": "Buka di perangkat ini",
+      "revoke": "Cabut",
+      "revoked": "Tautan dicabut",
+      "signed": "Ditandatangani oleh pelanggan",
+      "closed": {
+        "expired": "Tautan ini telah kedaluwarsa.",
+        "revoked": "Tautan ini telah dicabut."
+      },
+      "renew": "Tautan baru",
+      "retry": "Coba lagi"
     }
   },
   "storefront": {
@@ -11469,6 +11481,7 @@
       "atBooking": "Ditandatangani saat pemesanan",
       "atBookingText": "Persetujuan atas ketentuan sewa saat memesan secara online dianggap sebagai penandatanganan kontrak ini.",
       "inStore": "Ditandatangani di toko",
+      "onLink": "Ditandatangani secara elektronik",
       "signerLabel": "Penanda tangan:",
       "signedOnLabel": "Ditandatangani pada:",
       "validatedOnLabel": "Divalidasi pada:"
@@ -11844,7 +11857,15 @@
       "unitReturned": "Unit ini sudah dikembalikan dan tidak bisa dilepas atau diganti. Batalkan pengembaliannya dulu.",
       "tooManyUnits": "Unit yang ditetapkan lebih banyak daripada jumlah yang masih keluar pada baris ini."
     },
-    "nativeAppPurchaseUnavailable": "Tindakan ini tidak tersedia di aplikasi."
+    "nativeAppPurchaseUnavailable": "Tindakan ini tidak tersedia di aplikasi.",
+    "documentStale": "Dokumen berubah saat dibuka. Muat ulang untuk menandatangani versi terbaru.",
+    "signingLinkNotFound": "Tautan tanda tangan ini tidak ada.",
+    "signingLinkUsed": "Tautan tanda tangan ini sudah digunakan.",
+    "signingLinkClosed": "Tautan tanda tangan ini sudah tidak berlaku.",
+    "contractAlreadySigned": "Kontrak ini sudah ditandatangani.",
+    "inspectionAlreadySigned": "Laporan ini sudah ditandatangani.",
+    "inspectionNotSignable": "Laporan ini baru dapat ditandatangani setelah inspeksi selesai.",
+    "documentNotFound": "Dokumen tidak ditemukan."
   },
   "welcome": {
     "hello": "Selamat datang di Louez, {name}",
@@ -12459,6 +12480,57 @@
           }
         }
       }
+    }
+  },
+  "signing": {
+    "metaTitle": "Tanda tangani dokumen",
+    "language": "Bahasa",
+    "documents": {
+      "contract": "Kontrak sewa",
+      "departure_inspection": "Laporan inspeksi keberangkatan",
+      "return_inspection": "Laporan inspeksi pengembalian"
+    },
+    "reservation": "Pemesanan #{number}",
+    "helpLabel": "Bantuan",
+    "help": "Baca dokumen, tulis nama Anda, tanda tangani di kotak, lalu konfirmasi. Setelah ditandatangani, dokumen tidak dapat diubah lagi.",
+    "period": "Periode",
+    "total": "Total",
+    "deposit": "Deposit",
+    "conditions": {
+      "excellent": "Sangat baik",
+      "good": "Baik",
+      "fair": "Cukup",
+      "damaged": "Rusak"
+    },
+    "damage": "Kerusakan",
+    "damageFound": "Ditemukan kerusakan",
+    "noDamage": "Tidak ada",
+    "readDocument": "Baca dokumen lengkap",
+    "signerName": "Nama lengkap Anda",
+    "signHere": "Tanda tangan di sini",
+    "clear": "Hapus",
+    "accept": {
+      "contract": "Saya telah membaca kontrak dan ketentuan sewa, dan saya menyetujuinya.",
+      "inspection": "Saya mengonfirmasi kondisi yang dijelaskan dalam laporan ini."
+    },
+    "submit": "Tanda tangani",
+    "failed": "Tanda tangan tidak dapat disimpan. Silakan coba lagi.",
+    "signed": {
+      "title": "Terima kasih!",
+      "description": "Dokumen Anda sudah ditandatangani. Anda dapat mengembalikan perangkat."
+    },
+    "used": {
+      "title": "Sudah ditandatangani",
+      "description": "Dokumen ini sudah ditandatangani dengan tautan ini."
+    },
+    "closed": {
+      "title": "Tautan tidak berlaku",
+      "description": "Tautan ini telah kedaluwarsa atau ditarik. Minta tautan baru ke toko."
+    },
+    "stale": {
+      "title": "Dokumen telah berubah",
+      "description": "Dokumen diperbarui saat Anda membacanya. Muat ulang untuk menandatangani versi terbaru.",
+      "reload": "Muat ulang"
     }
   },
   "partnerSpace": {

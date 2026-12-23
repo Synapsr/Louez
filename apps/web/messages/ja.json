@@ -2956,6 +2956,7 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · PDFレポート",
+          "signReport": "{inspection} · 署名してもらう",
           "title": "書類",
           "signed": "{date}に署名",
           "signedWith": "{date}に署名 · {method}",
@@ -3321,27 +3322,20 @@
         "download": "ダウンロード",
         "signedBadge": "契約署名済み",
         "unsignedBadge": "契約未署名",
+        "outdatedBadge": "署名後に変更あり",
         "signedOn": "{date}",
+        "signedVersion": "バージョン {version}、{date} 署名",
         "unsignedTooltip": "お客様はまだ契約に同意していません。メールのリンクから、または受け取り時に店頭で署名できます。",
         "methods": {
           "checkout": "オンライン予約時に同意",
           "payment_page": "支払いページで署名",
           "account": "顧客アカウントから署名",
-          "in_store": "店頭で署名"
+          "in_store": "店頭で署名",
+          "signing_link": "署名リンクで署名"
         },
         "signInStore": "店頭で署名してもらう",
         "sendSignatureLink": "署名用に送信",
-        "signatureLinkSent": "署名用リンクをお客様に送信しました",
-        "signDialog": {
-          "title": "店頭での契約署名",
-          "description": "お客様に契約書を確認してもらい、この端末で署名してもらいます。署名と氏名が契約書に記載されます。",
-          "viewContract": "契約書を開く",
-          "signerName": "署名者の氏名",
-          "acceptance": "お客様は契約書とレンタル規約を確認し、同意しました。",
-          "confirm": "署名を確定",
-          "success": "契約に署名しました",
-          "alreadySigned": "この契約はすでに署名済みです。"
-        }
+        "signatureLinkSent": "署名用リンクをお客様に送信しました"
       },
       "notes": {
         "title": "内部メモ",
@@ -6874,7 +6868,8 @@
           "photos": "{count,plural,one{# 写真} other{# 写真}}",
           "items": "{count,plural,one{# アイテム} other{# アイテム}}",
           "changesDetected": "{count,plural,one{# 変化する} other{# 変化}}",
-          "downloadPdf": "PDFをダウンロード"
+          "downloadPdf": "PDFをダウンロード",
+          "sign": "署名してもらう"
         },
         "wizard": {
           "title": "点検 - {type}",
@@ -6903,14 +6898,7 @@
           "damageDetected": "損傷が検出されました",
           "globalNotes": "一般的な注意事項",
           "globalNotesPlaceholder": "点検に関する全体的なメモを追加...",
-          "signingAs": "{name} として署名",
-          "signHere": "ここに署名してください",
-          "clearSignature": "クリア",
-          "signatureConfirmation": "機器の状態を確認したことを確認し、規約に同意します",
           "signatureComplete": "署名が検証されました",
-          "customerSignature": "顧客の署名",
-          "signatureTitle": "署名",
-          "signatureDescription": "点検を確定するには、お客様の署名が必要です",
           "back": "戻る",
           "previous": "前へ",
           "complete": "完了",
@@ -9353,6 +9341,30 @@
     "legalLinks": {
       "privacy": "プライバシーポリシー",
       "terms": "利用規約"
+    },
+    "signingLink": {
+      "title": {
+        "contract": "契約書に署名してもらう",
+        "departure_inspection": "貸出時報告書に署名してもらう",
+        "return_inspection": "返却時報告書に署名してもらう"
+      },
+      "helpLabel": "使い方",
+      "help": "おすすめは、お客様がご自身のスマートフォンでQRコードを読み取るか、ログインしていないタブレットでリンクを開く方法です。この端末で開いてお客様にお渡しすることもできます。ページにはこの書類だけが表示され、あなたのセッションは表示されません。リンクは1回限り有効で、15分後に失効します。",
+      "qrAlt": "署名リンクのQRコード",
+      "expiresIn": "残り {time}",
+      "linkLabel": "署名リンク",
+      "copy": "リンクをコピー",
+      "copied": "リンクをコピーしました",
+      "open": "この端末で開く",
+      "revoke": "取り消す",
+      "revoked": "リンクを取り消しました",
+      "signed": "お客様が署名しました",
+      "closed": {
+        "expired": "このリンクは期限切れです。",
+        "revoked": "このリンクは取り消されました。"
+      },
+      "renew": "新しいリンク",
+      "retry": "再試行"
     }
   },
   "storefront": {
@@ -11469,6 +11481,7 @@
       "atBooking": "予約時に署名済み",
       "atBookingText": "オンライン予約時にレンタル規約に同意することで、本契約への署名とみなされます。",
       "inStore": "店頭で署名",
+      "onLink": "電子署名済み",
       "signerLabel": "署名者：",
       "signedOnLabel": "署名日時：",
       "validatedOnLabel": "承認日時："
@@ -11844,7 +11857,15 @@
       "unitReturned": "このユニットは返却済みのため、外したり交換したりできません。先に返却を取り消してください。",
       "tooManyUnits": "この明細でまだ貸出中の数量より多くのユニットが割り当てられています。"
     },
-    "nativeAppPurchaseUnavailable": "この操作はアプリではご利用いただけません。"
+    "nativeAppPurchaseUnavailable": "この操作はアプリではご利用いただけません。",
+    "documentStale": "書類が開いている間に変更されました。再読み込みして最新版に署名してください。",
+    "signingLinkNotFound": "この署名リンクは存在しません。",
+    "signingLinkUsed": "この署名リンクはすでに使用されています。",
+    "signingLinkClosed": "この署名リンクは無効になりました。",
+    "contractAlreadySigned": "この契約書はすでに署名されています。",
+    "inspectionAlreadySigned": "この報告書はすでに署名されています。",
+    "inspectionNotSignable": "この報告書は点検の完了後に署名できます。",
+    "documentNotFound": "書類が見つかりません。"
   },
   "welcome": {
     "hello": "Louez へようこそ、{name}さん",
@@ -12459,6 +12480,57 @@
           }
         }
       }
+    }
+  },
+  "signing": {
+    "metaTitle": "書類への署名",
+    "language": "言語",
+    "documents": {
+      "contract": "レンタル契約書",
+      "departure_inspection": "貸出時点検報告書",
+      "return_inspection": "返却時点検報告書"
+    },
+    "reservation": "予約 #{number}",
+    "helpLabel": "ヘルプ",
+    "help": "書類を読み、お名前を入力し、枠内に署名してから確定してください。署名後、書類は変更できません。",
+    "period": "期間",
+    "total": "合計",
+    "deposit": "保証金",
+    "conditions": {
+      "excellent": "非常に良い",
+      "good": "良い",
+      "fair": "普通",
+      "damaged": "損傷あり"
+    },
+    "damage": "損傷",
+    "damageFound": "損傷あり",
+    "noDamage": "なし",
+    "readDocument": "書類全文を読む",
+    "signerName": "氏名",
+    "signHere": "ここに署名",
+    "clear": "消去",
+    "accept": {
+      "contract": "契約書とレンタル規約を読み、これに同意します。",
+      "inspection": "この報告書に記載された状態を確認します。"
+    },
+    "submit": "署名する",
+    "failed": "署名を保存できませんでした。もう一度お試しください。",
+    "signed": {
+      "title": "ありがとうございました！",
+      "description": "書類への署名が完了しました。端末をお返しください。"
+    },
+    "used": {
+      "title": "署名済み",
+      "description": "この書類はこのリンクですでに署名されています。"
+    },
+    "closed": {
+      "title": "リンクは無効です",
+      "description": "このリンクは期限切れか取り消されています。店舗に新しいリンクをご依頼ください。"
+    },
+    "stale": {
+      "title": "書類が変更されました",
+      "description": "閲覧中に更新されました。再読み込みして最新版に署名してください。",
+      "reload": "再読み込み"
     }
   },
   "partnerSpace": {

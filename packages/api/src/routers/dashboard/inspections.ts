@@ -3,8 +3,6 @@ import {
   completeInspectionOutput,
   createInspectionInput,
   createInspectionOutput,
-  signInspectionInput,
-  signInspectionOutput,
   updateInspectionSettingsInput,
   updateInspectionSettingsOutput,
 } from "../../contracts/inspections";
@@ -12,7 +10,6 @@ import type { ProcedureScope } from "../../platform/permissions";
 import {
   completeInspection,
   createInspection,
-  signInspection,
   updateInspectionSettings,
   type InspectionCaller,
 } from "../../services/inspections";
@@ -20,7 +17,10 @@ import type { ProductContext } from "./product-context";
 import { sessionStoreProcedure } from "./session-procedures";
 import { settingsActor, settingsUpdated } from "./settings-context";
 
-/** A reservation's inspections, and whether and how the store does them. */
+/**
+ * A reservation's inspections, and whether and how the store does them. The
+ * customer signs a completed report on a signing link (reservation-signing.ts).
+ */
 
 const WRITE: ProcedureScope = { domain: "reservations", level: "write" };
 
@@ -42,14 +42,6 @@ const complete = sessionStoreProcedure("inspections.complete", WRITE)
     completeInspection(inspectionCaller(context), inspectionId, outcome),
   );
 
-const sign = sessionStoreProcedure("inspections.sign", WRITE)
-  .input(signInspectionInput)
-  .output(signInspectionOutput)
-  .handler(async ({ context, input: { inspectionId, ...signature } }) => {
-    await signInspection(inspectionCaller(context), inspectionId, signature);
-    return { ok: true as const };
-  });
-
 const updateSettings = sessionStoreProcedure("settings.updateInspections", {
   domain: "settings",
   level: "write",
@@ -63,4 +55,4 @@ const updateSettings = sessionStoreProcedure("settings.updateInspections", {
     return { ok: true as const };
   });
 
-export const dashboardInspectionsRouter = { create, complete, sign, updateSettings };
+export const dashboardInspectionsRouter = { create, complete, updateSettings };

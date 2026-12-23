@@ -1,0 +1,57 @@
+{
+  "documentType": {
+    "departure": "Inspectierapport – Ophalen",
+    "return": "Inspectierapport – Terugbrengen"
+  },
+  "documentNumber": "Nr. {number}",
+  "reservationNumber": "Reservering nr. {number}",
+  "sections": {
+    "inspectionDetails": "Inspectiegegevens",
+    "equipment": "Geïnspecteerde uitrusting",
+    "signature": "Handtekening",
+    "notes": "Algemene opmerkingen"
+  },
+  "parties": {
+    "store": "Verhuurder",
+    "customer": "Klant"
+  },
+  "period": {
+    "date": "Datum",
+    "time": "Tijd",
+    "performedBy": "Uitgevoerd door"
+  },
+  "condition": {
+    "excellent": "Uitstekend",
+    "good": "Goed",
+    "fair": "Redelijk",
+    "damaged": "Beschadigd",
+    "label": "Staat"
+  },
+  "table": {
+    "equipment": "Uitrusting",
+    "condition": "Staat",
+    "photos": "Foto's",
+    "notes": "Opmerkingen",
+    "photoUnavailable": "Foto niet beschikbaar"
+  },
+  "signature": {
+    "customerSignature": "Handtekening van de klant",
+    "signedAt": "Ondertekend op",
+    "ipAddress": "IP-adres",
+    "notSigned": "Niet ondertekend",
+    "signer": "Ondertekenaar"
+  },
+  "footer": {
+    "poweredBy": "Gemaakt met Louez.io",
+    "generatedOn": "Gemaakt op",
+    "page": "Pagina",
+    "of": "van"
+  },
+  "summary": {
+    "totalItems": "artikelen",
+    "withIssues": "met problemen",
+    "photos": "foto's",
+    "damageDetected": "Schade vastgesteld",
+    "noDamage": "Geen schade"
+  }
+}

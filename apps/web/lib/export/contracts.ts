@@ -3,7 +3,8 @@ import { strToU8, Zip, ZipPassThrough } from "fflate";
 
 import { db, excludeTestReservations, reservations } from "@louez/db";
 
-import { generateContract, getContractPdfBuffer } from "@/lib/pdf/generate";
+import { generateContract } from "@/lib/pdf/generate";
+import { storedPdfBuffer } from "@/lib/pdf/util.stored-pdf";
 import type { ContractExportParams } from "./types";
 
 export interface ContractExportReservation {
@@ -119,15 +120,9 @@ export function createContractArchiveStream({
           if (cancelled) return;
 
           try {
-            let pdfBuffer = await getContractPdfBuffer(reservation.id);
-
-            if (!pdfBuffer) {
-              await generateContract({
-                reservationId: reservation.id,
-                locale,
-              });
-              pdfBuffer = await getContractPdfBuffer(reservation.id);
-            }
+            // The stored contract, rendered once when there is none; a signed one as signed.
+            const contract = await generateContract({ reservationId: reservation.id, locale });
+            const pdfBuffer = contract ? storedPdfBuffer(contract) : null;
 
             if (!pdfBuffer) {
               throw new Error("Contract PDF is unavailable after generation");

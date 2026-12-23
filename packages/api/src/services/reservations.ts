@@ -1,6 +1,7 @@
 import {
   customers,
   db,
+  documents,
   excludeTestCustomers,
   excludeTestReservations,
   payments,
@@ -85,6 +86,12 @@ import {
   listReservationPaymentDisputes,
 } from "./reservation-refunds";
 import { resolveTimezone } from "./sales-window";
+import {
+  listSignedDocuments,
+  readContractState,
+  type ContractState,
+  type SignedDocumentRecord,
+} from "./signed-documents";
 import { overdueDepartureSql, overdueReturnSql } from "./store-metrics";
 import {
   storePeriodBounds,
@@ -697,6 +704,7 @@ export async function getReservation(
     columns: {
       storeId: false,
       signatureIp: false,
+      signedTermsHash: false,
       depositPaymentIntentId: false,
       stripeCustomerId: false,
       billableAt: false,
@@ -776,8 +784,10 @@ export async function getReservation(
           sessionSettledAt: true,
         },
       },
+      // The documents as generated: a signed version is in `signedDocuments`.
       documents: {
         columns: { id: true, type: true, number: true, fileName: true, generatedAt: true },
+        where: isNull(documents.version),
       },
       activity: {
         columns: {
@@ -797,7 +807,15 @@ export async function getReservation(
 
   const productIds = row.items.filter(isTulipInsuranceCandidateItem).map((item) => item.productId);
   const currency = row.currency ?? reader.currency;
-  const [insured, refunds, disputes, archiveBlockers, missingInspection] = await Promise.all([
+  const [
+    insured,
+    refunds,
+    disputes,
+    archiveBlockers,
+    missingInspection,
+    contractState,
+    signedDocuments,
+  ] = await Promise.all([
     hasReservationInsuranceCoverage(row) && productIds.length > 0
       ? executor
           .selectDistinct({ productId: productsTulip.productId })
@@ -832,7 +850,10 @@ export async function getReservation(
       { payments: row.payments, activity: row.activity },
     ),
     readNextMissingInspection(executor, reader.storeId, row),
+    readContractState(row.id, executor),
+    listSignedDocuments(row.id, executor),
   ]);
+  if (!contractState) throw reservationErrors.notFound(id);
 
   const {
     preparedByUser,
@@ -860,6 +881,8 @@ export async function getReservation(
     preparedBy: row.preparedBy ? { id: row.preparedBy, name: preparedByUser?.name ?? null } : null,
     preparationToken: preparationToken(row),
     missingInspection,
+    contract: contractView(contractState),
+    signedDocuments: signedDocuments.map(signedDocumentView),
     refunds,
     disputes,
     depositReturn,
@@ -880,6 +903,22 @@ export async function getReservation(
   };
   const visible = reader.payments ? reservation : withoutPayments(reservation);
   return reader.customers ? visible : withoutCustomer(visible);
+}
+
+/** The contract's state as a reservation gives it. */
+function contractView(state: ContractState): Reservation["contract"] {
+  const signed = state.signedDocument;
+  return {
+    status: state.status,
+    version: state.version,
+    signedDocumentVersion: signed?.version ?? (state.awaitsFreeze ? state.version : null),
+    signerName: signed?.signerName ?? null,
+    initiatedBy: signed?.initiatedBy ?? null,
+  };
+}
+
+function signedDocumentView({ type, ...record }: SignedDocumentRecord) {
+  return { ...record, documentType: type };
 }
 
 /** The reservation without its payment rows, Stripe ids and the payment details of its history. */
@@ -922,6 +961,11 @@ function withoutCustomer(reservation: Reservation): Reservation {
     returnCity: null,
     returnPostalCode: null,
     returnCountry: null,
+    contract: { ...reservation.contract, signerName: null },
+    signedDocuments: reservation.signedDocuments.map((document) => ({
+      ...document,
+      signerName: null,
+    })),
     // Activity texts and details name emails, phones and what the customer asked.
     activity: reservation.activity.map((entry) => ({
       ...entry,

@@ -1,14 +1,14 @@
 import {
   db,
   reservationActivity,
-  reservationContractSignatures,
   reservations,
   type ContractSignatureMethod,
 } from '@louez/db'
-import { and, eq, inArray, isNull } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { ApiServiceError } from './errors'
+import { readContractState, signatureDate } from './signed-documents'
 
-function getClientIp(headers: Headers): string {
+export function getClientIp(headers: Headers): string {
   const cfConnectingIp = headers.get('cf-connecting-ip')
   if (cfConnectingIp) return cfConnectingIp.trim()
 
@@ -59,96 +59,82 @@ interface SignReservationByCustomerParams {
   storeId: string
   customerId: string
   headers: Headers
-  regenerateContract?: (reservationId: string) => Promise<void>
-}
-
-interface SignReservationInStoreParams {
-  reservationId: string
-  storeId: string
-  userId: string
-  signerName: string
-  /** PNG data URL drawn by the customer on the renter's device. */
-  image: string
-  headers: Headers
-  regenerateContract?: (reservationId: string) => Promise<void>
+  freezeSignedContract?: (reservationId: string) => Promise<void>
 }
 
 /** A contract is signed while the rental is ahead or under way, never once it is closed. */
-const SIGNABLE_STATUSES = ['pending', 'confirmed', 'ongoing'] as const
+export const CONTRACT_SIGNABLE_STATUSES = ['pending', 'confirmed', 'ongoing'] as const
 
 type AcceptContractResult =
   | { ok: true; signedAt: Date }
   | { ok: false; reason: 'already_signed' | 'not_signable' }
 
 /**
- * Records the customer's acceptance of the contract, once: date, IP address and where it
- * happened, plus the drawn signature when signed in store. Refused when the reservation is
- * already signed or closed, even if it changed after the caller read it.
+ * Records the customer's acceptance of the contract's current terms: date, IP address,
+ * where it happened, and the terms' fingerprint. Refused when the customer already signed
+ * these terms or the reservation is closed, even if it changed after the caller read it.
+ * Terms changed since an earlier signature are signed again, as the contract's next version.
  */
 export async function acceptReservationContract(params: {
   reservationId: string
   storeId: string
   headers: Headers
-  method: ContractSignatureMethod
-  drawnSignature?: { userId: string; signerName: string; image: string }
+  method: Exclude<ContractSignatureMethod, 'signing_link' | 'in_store'>
 }): Promise<AcceptContractResult> {
-  const { reservationId, storeId, method, drawnSignature } = params
-  const signedAt = new Date()
+  const { reservationId, storeId, method } = params
+  const signedAt = signatureDate()
   return db.transaction(async (tx) => {
-    const [result] = await tx
+    const [reservation] = await tx
+      .select({ status: reservations.status })
+      .from(reservations)
+      .where(and(eq(reservations.id, reservationId), eq(reservations.storeId, storeId)))
+      .for('update')
+    const state = reservation ? await readContractState(reservationId, tx) : null
+    if (!reservation || !state) return { ok: false, reason: 'not_signable' }
+    if (state.status === 'signed') return { ok: false, reason: 'already_signed' }
+    if (!CONTRACT_SIGNABLE_STATUSES.some((status) => status === reservation.status)) {
+      return { ok: false, reason: 'not_signable' }
+    }
+
+    await tx
       .update(reservations)
       .set({
         signedAt,
         signatureIp: getClientIp(params.headers),
         signatureMethod: method,
+        signedTermsHash: state.contentHash,
         updatedAt: signedAt,
       })
-      .where(
-        and(
-          eq(reservations.id, reservationId),
-          eq(reservations.storeId, storeId),
-          isNull(reservations.signedAt),
-          inArray(reservations.status, SIGNABLE_STATUSES),
-        ),
-      )
-    if (result.affectedRows === 0) {
-      const [current] = await tx
-        .select({ signedAt: reservations.signedAt })
-        .from(reservations)
-        .where(and(eq(reservations.id, reservationId), eq(reservations.storeId, storeId)))
-      return { ok: false, reason: current?.signedAt ? 'already_signed' : 'not_signable' }
-    }
-
-    if (drawnSignature) {
-      await tx.insert(reservationContractSignatures).values({
-        reservationId,
-        signerName: drawnSignature.signerName,
-        image: drawnSignature.image,
-        createdAt: signedAt,
-      })
-    }
+      .where(eq(reservations.id, reservationId))
     await tx.insert(reservationActivity).values({
       reservationId,
-      userId: drawnSignature?.userId ?? null,
+      userId: null,
       activityType: 'contract_signed',
-      metadata: { method, ...(drawnSignature ? { signerName: drawnSignature.signerName } : {}) },
+      metadata: { method, version: state.version },
       createdAt: signedAt,
     })
     return { ok: true, signedAt }
   })
 }
 
-async function persistSignature(params: {
-  reservationId: string
-  storeId: string
-  signedBy: 'customer' | 'admin'
-  headers: Headers
-  method: ContractSignatureMethod
-  drawnSignature?: { userId: string; signerName: string; image: string }
-  regenerateContract?: (reservationId: string) => Promise<void>
-}) {
-  const { reservationId, signedBy, regenerateContract } = params
-  const accepted = await acceptReservationContract(params)
+/**
+ * The customer signs the contract's current terms from their account or the marketplace;
+ * the signed PDF is then frozen as the contract's new version.
+ */
+export async function signReservationAsCustomer(params: SignReservationByCustomerParams) {
+  const { reservationId, storeId, customerId, headers, freezeSignedContract } = params
+
+  const reservation = await getReservationSigningContext(reservationId)
+  if (reservation.storeId !== storeId || reservation.customerId !== customerId) {
+    throw new ApiServiceError('FORBIDDEN', 'errors.unauthorized')
+  }
+
+  const accepted = await acceptReservationContract({
+    reservationId,
+    storeId: reservation.storeId,
+    headers,
+    method: 'account',
+  })
   if (!accepted.ok) {
     throw new ApiServiceError(
       'BAD_REQUEST',
@@ -157,11 +143,10 @@ async function persistSignature(params: {
         : 'errors.contractNotSignable',
     )
   }
-  const { signedAt } = accepted
 
-  if (regenerateContract) {
+  if (freezeSignedContract) {
     try {
-      await regenerateContract(reservationId)
+      await freezeSignedContract(reservationId)
     } catch {
       throw new ApiServiceError('INTERNAL_SERVER_ERROR', 'errors.contractGenerationFailed')
     }
@@ -169,58 +154,7 @@ async function persistSignature(params: {
 
   return {
     success: true as const,
-    signedBy,
-    signedAt: signedAt.toISOString(),
+    signedBy: 'customer' as const,
+    signedAt: accepted.signedAt.toISOString(),
   }
-}
-
-export async function signReservationAsCustomer(
-  params: SignReservationByCustomerParams,
-) {
-  const { reservationId, storeId, customerId, headers, regenerateContract } = params
-
-  const reservation = await getReservationSigningContext(reservationId)
-
-  if (reservation.signedAt) {
-    throw new ApiServiceError('BAD_REQUEST', 'errors.contractAlreadySigned')
-  }
-
-  if (reservation.storeId !== storeId || reservation.customerId !== customerId) {
-    throw new ApiServiceError('FORBIDDEN', 'errors.unauthorized')
-  }
-
-  return persistSignature({
-    reservationId,
-    storeId: reservation.storeId,
-    headers,
-    signedBy: 'customer',
-    method: 'account',
-    regenerateContract,
-  })
-}
-
-/** The customer signs on the renter's device, at pickup: a drawn signature and their name. */
-export async function signReservationInStore(params: SignReservationInStoreParams) {
-  const { reservationId, storeId, userId, signerName, image, headers, regenerateContract } =
-    params
-
-  const reservation = await getReservationSigningContext(reservationId)
-
-  if (reservation.signedAt) {
-    throw new ApiServiceError('BAD_REQUEST', 'errors.contractAlreadySigned')
-  }
-
-  if (reservation.storeId !== storeId) {
-    throw new ApiServiceError('FORBIDDEN', 'errors.unauthorized')
-  }
-
-  return persistSignature({
-    reservationId,
-    storeId: reservation.storeId,
-    headers,
-    signedBy: 'admin',
-    method: 'in_store',
-    drawnSignature: { userId, signerName, image },
-    regenerateContract,
-  })
 }

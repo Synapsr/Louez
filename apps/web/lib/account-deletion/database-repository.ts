@@ -830,6 +830,14 @@ const purgeOwnedData = async (
       .set({ performedById: null })
       .where(eq(schema.inspections.performedById, context.user.id));
     await transaction
+      .update(schema.signingLinks)
+      .set({ createdByUserId: null })
+      .where(eq(schema.signingLinks.createdByUserId, context.user.id));
+    await transaction
+      .update(schema.documents)
+      .set({ initiatedByUserId: null })
+      .where(eq(schema.documents.initiatedByUserId, context.user.id));
+    await transaction
       .update(schema.reservationActivity)
       .set({ userId: null })
       .where(eq(schema.reservationActivity.userId, context.user.id));
@@ -961,6 +969,9 @@ const purgeOwnedData = async (
       if (documentIds.length > 0) {
         await transaction.delete(schema.documents).where(inArray(schema.documents.id, documentIds));
       }
+      await transaction
+        .delete(schema.signingLinks)
+        .where(inArray(schema.signingLinks.storeId, storeIds));
       await transaction
         .delete(schema.invoiceSequences)
         .where(inArray(schema.invoiceSequences.storeId, storeIds));

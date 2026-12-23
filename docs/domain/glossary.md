@@ -56,6 +56,14 @@ _Avoid_: demo reservation, sandbox, fake booking
 A closed Reservation (`completed`, `cancelled`, `rejected` or `declined`) the store took out of its daily list, its calendar and its planning, to keep them to the work at hand. Its status, amounts, payments, deposit, refunds, documents and history stay as they were, and the customer's page, the exports, the invoices, the statistics, the API and the agents still read it; the reservations' Archive page lists them, by search and by the year the rental starts. It enters the archive only when nothing about its money is open: no balance due, no deposit held, no refund on its way. Restored, it is back where it was. Stored as `reservations.archived_at`. French UI: "Réservation archivée".
 _Avoid_: deleted, hidden, closed (alone)
 
+**Signing link**:
+The page a member hands the Customer to sign one document of a Reservation themselves: its contract, or its departure or return inspection report once the team completed it. Scanned from its QR code, or opened on any device, a member's signed-in one included, it holds its own credential and never a member's session, shows that document and nothing else of the dashboard, in the language the customer picks. It opens for 15 minutes, once: the signature, a revocation or a newer link for the same document closes it. It records who created it. Stored as `signing_links`, its secret only as a hash. French UI: "Lien de signature".
+_Avoid_: signature URL, in-store signing, magic link
+
+**Signed version**:
+The PDF of a contract or an inspection report as the Customer signed it, kept byte for byte with the fingerprint of the terms or the report it shows (`content_hash`), who signed, when, how and through whose Signing link. Nothing rewrites it: downloads serve it as it is, and a change of the contract's terms after the signature (an extension, a new line, a new price) makes the contract "changed since signing" until the customer signs version 2, beside version 1. Stored as `documents` rows with a `version`. French UI: "Version signée".
+_Avoid_: regenerated contract, signed copy
+
 **Platform billing**:
 Louez billing its Stores: the Louez commission, plans, top-ups, referral rewards and month-end invoices. On only when `LOUEZ_BILLING=cloud` (Louez Cloud); a self-hosted instance, single-store or multi-store, bills no Store, writes no billing rows, gives every Store every feature without a plan limit, and has no plan, billing, referral or platform-admin page.
 _Avoid_: payments (a Customer paying a Store), Stripe Connect

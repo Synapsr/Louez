@@ -116,6 +116,7 @@ export interface ContractTranslations {
     atBooking: string;
     atBookingText: string;
     inStore: string;
+    onLink: string;
     signerLabel: string;
     signedOnLabel: string;
     validatedOnLabel: string;
@@ -384,7 +385,9 @@ export function ContractDocument({
       ? "atBooking"
       : reservation.signatureMethod === "in_store"
         ? "inStore"
-        : "signed";
+        : reservation.signatureMethod === "signing_link"
+          ? "onLink"
+          : "signed";
 
   return (
     <Document>
@@ -745,7 +748,7 @@ export function ContractDocument({
 
             {/*
               Only the customer signs: by accepting the rental terms at checkout, on the payment
-              page, from their account, or by drawing a signature on the renter's device. Until
+              page, from their account, or by drawing a signature on a signing link's page. Until
               then the contract waits for them, validated or not.
             */}
             <View style={styles.signatureBox}>
@@ -762,9 +765,11 @@ export function ContractDocument({
                     ? t.signature.atBooking
                     : customerSignature === "inStore"
                       ? t.signature.inStore
-                      : customerSignature === "signed"
-                        ? t.signature.signed
-                        : t.signature.pending}
+                      : customerSignature === "onLink"
+                        ? t.signature.onLink
+                        : customerSignature === "signed"
+                          ? t.signature.signed
+                          : t.signature.pending}
                 </Text>
               </View>
               <View style={styles.signatureContent}>
@@ -802,19 +807,22 @@ export function ContractDocument({
                     </View>
                   )
                 )}
-                {customerSignature === "inStore" && reservation.drawnSignature && (
-                  <>
-                    <View style={styles.signatureDateRow}>
-                      <Text style={styles.signatureDateLabel}>{t.signature.signerLabel}</Text>
-                      <Text style={styles.signatureDate}>
-                        {reservation.drawnSignature.signerName}
-                      </Text>
-                    </View>
-                    <Image src={reservation.drawnSignature.image} style={styles.signatureImage} />
-                  </>
-                )}
+                {(customerSignature === "inStore" || customerSignature === "onLink") &&
+                  reservation.drawnSignature && (
+                    <>
+                      <View style={styles.signatureDateRow}>
+                        <Text style={styles.signatureDateLabel}>{t.signature.signerLabel}</Text>
+                        <Text style={styles.signatureDate}>
+                          {reservation.drawnSignature.signerName}
+                        </Text>
+                      </View>
+                      <Image src={reservation.drawnSignature.image} style={styles.signatureImage} />
+                    </>
+                  )}
                 {/* In store, the address is the renter's own: the drawn signature stands instead. */}
-                {(customerSignature === "atBooking" || customerSignature === "signed") &&
+                {(customerSignature === "atBooking" ||
+                  customerSignature === "signed" ||
+                  customerSignature === "onLink") &&
                   reservation.signatureIp && (
                     <Text style={styles.signatureIp}>
                       {t.signature.ipLabel} {reservation.signatureIp}

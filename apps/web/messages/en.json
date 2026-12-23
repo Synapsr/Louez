@@ -2956,6 +2956,7 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · PDF report",
+          "signReport": "{inspection} · have it signed",
           "title": "Documents",
           "signed": "Signed {date}",
           "signedWith": "Signed {date} · {method}",
@@ -3328,27 +3329,20 @@
         "download": "Download",
         "signedBadge": "Contract signed",
         "unsignedBadge": "Contract not signed",
+        "outdatedBadge": "Changed since signing",
         "signedOn": "On {date}",
+        "signedVersion": "Version {version}, signed {date}",
         "unsignedTooltip": "The customer hasn't accepted the contract yet. They can sign it from the link in their email, or in store at pickup.",
         "methods": {
           "checkout": "Accepted when booking online",
           "payment_page": "Signed on the payment page",
           "account": "Signed from their customer account",
-          "in_store": "Signed in store"
+          "in_store": "Signed in store",
+          "signing_link": "Signed through a signing link"
         },
         "signInStore": "Sign in store",
         "sendSignatureLink": "Send for signature",
-        "signatureLinkSent": "Signing link sent to the customer",
-        "signDialog": {
-          "title": "Sign the contract in store",
-          "description": "Let the customer read the contract, then sign on this device. Their signature and name will appear on the contract.",
-          "viewContract": "Open the contract",
-          "signerName": "Signer's name",
-          "acceptance": "The customer has read the contract and the rental terms and accepts them.",
-          "confirm": "Confirm signature",
-          "success": "Contract signed",
-          "alreadySigned": "This contract is already signed."
-        }
+        "signatureLinkSent": "Signing link sent to the customer"
       },
       "notes": {
         "title": "Internal notes",
@@ -6875,7 +6869,8 @@
           "photos": "{count, plural, one {# photo} other {# photos}}",
           "items": "{count, plural, one {# item} other {# items}}",
           "changesDetected": "{count, plural, one {# change} other {# changes}}",
-          "downloadPdf": "Download PDF"
+          "downloadPdf": "Download PDF",
+          "sign": "Have it signed"
         },
         "wizard": {
           "title": "Inspection - {type}",
@@ -6904,14 +6899,7 @@
           "damageDetected": "Damage detected",
           "globalNotes": "General notes",
           "globalNotesPlaceholder": "Add general notes about the inspection...",
-          "signingAs": "Signing as {name}",
-          "signHere": "Sign here",
-          "clearSignature": "Clear",
-          "signatureConfirmation": "I confirm having checked the equipment condition and accept the terms",
           "signatureComplete": "Signature validated",
-          "customerSignature": "Customer signature",
-          "signatureTitle": "Signature",
-          "signatureDescription": "The customer must sign to validate the inspection",
           "back": "Back",
           "previous": "Previous",
           "complete": "Complete",
@@ -9353,6 +9341,30 @@
     "legalLinks": {
       "privacy": "Privacy policy",
       "terms": "Terms of service"
+    },
+    "signingLink": {
+      "title": {
+        "contract": "Have the contract signed",
+        "departure_inspection": "Have the departure report signed",
+        "return_inspection": "Have the return report signed"
+      },
+      "helpLabel": "How it works",
+      "help": "Best: the customer scans the QR code with their phone, or you open the link on a tablet that isn't signed in. You can also open it on this device and hand it over: the page shows only this document, never your session. The link works once and expires after 15 minutes.",
+      "qrAlt": "QR code of the signing link",
+      "expiresIn": "Expires in {time}",
+      "linkLabel": "Signing link",
+      "copy": "Copy the link",
+      "copied": "Link copied",
+      "open": "Open on this device",
+      "revoke": "Revoke",
+      "revoked": "Link revoked",
+      "signed": "Signed by the customer",
+      "closed": {
+        "expired": "This link has expired.",
+        "revoked": "This link was revoked."
+      },
+      "renew": "New link",
+      "retry": "Try again"
     }
   },
   "storefront": {
@@ -11469,6 +11481,7 @@
       "atBooking": "Signed at booking",
       "atBookingText": "Rental terms accepted when booking online, which counts as signing this contract.",
       "inStore": "Signed in store",
+      "onLink": "Signed electronically",
       "signerLabel": "Signer:",
       "signedOnLabel": "Signed on:",
       "validatedOnLabel": "Validated on:"
@@ -11844,7 +11857,15 @@
       "unitReturned": "This unit has already been returned and cannot be removed or replaced. Cancel its return first.",
       "tooManyUnits": "More units are assigned than the quantity still out on this line."
     },
-    "nativeAppPurchaseUnavailable": "This action isn't available in the app."
+    "nativeAppPurchaseUnavailable": "This action isn't available in the app.",
+    "documentStale": "The document changed while it was open. Reload it to sign the latest version.",
+    "signingLinkNotFound": "This signing link doesn't exist.",
+    "signingLinkUsed": "This signing link has already been used.",
+    "signingLinkClosed": "This signing link is no longer valid.",
+    "contractAlreadySigned": "This contract is already signed.",
+    "inspectionAlreadySigned": "This report is already signed.",
+    "inspectionNotSignable": "This report can't be signed until the inspection is finished.",
+    "documentNotFound": "Document not found."
   },
   "welcome": {
     "hello": "Welcome to Louez, {name}",
@@ -12459,6 +12480,57 @@
           }
         }
       }
+    }
+  },
+  "signing": {
+    "metaTitle": "Sign the document",
+    "language": "Language",
+    "documents": {
+      "contract": "Rental contract",
+      "departure_inspection": "Departure inspection report",
+      "return_inspection": "Return inspection report"
+    },
+    "reservation": "Booking #{number}",
+    "helpLabel": "Help",
+    "help": "Read the document, write your name, sign in the box, then confirm. Once signed, the document can no longer be changed.",
+    "period": "Period",
+    "total": "Total",
+    "deposit": "Deposit",
+    "conditions": {
+      "excellent": "Excellent",
+      "good": "Good",
+      "fair": "Fair",
+      "damaged": "Damaged"
+    },
+    "damage": "Damage",
+    "damageFound": "Damage found",
+    "noDamage": "None",
+    "readDocument": "Read the full document",
+    "signerName": "Your full name",
+    "signHere": "Sign here",
+    "clear": "Clear",
+    "accept": {
+      "contract": "I have read the contract and the rental terms, and I accept them.",
+      "inspection": "I confirm the condition described in this report."
+    },
+    "submit": "Sign",
+    "failed": "The signature could not be saved. Please try again.",
+    "signed": {
+      "title": "Thank you!",
+      "description": "Your document is signed. You can hand the device back."
+    },
+    "used": {
+      "title": "Already signed",
+      "description": "This document has already been signed with this link."
+    },
+    "closed": {
+      "title": "Link no longer valid",
+      "description": "This link has expired or was withdrawn. Ask the store for a new one."
+    },
+    "stale": {
+      "title": "The document has changed",
+      "description": "It was updated while you were reading it. Reload to sign the latest version.",
+      "reload": "Reload"
     }
   },
   "partnerSpace": {

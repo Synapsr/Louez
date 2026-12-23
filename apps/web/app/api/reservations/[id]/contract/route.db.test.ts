@@ -22,7 +22,6 @@ const GENERATED_AT = new Date("2030-06-01T08:00:00.000Z");
 const STUBS: Record<string, string> = {
   "@/lib/pdf/generate": [
     'export async function generateContract() { throw new Error("rendered again"); }',
-    'export async function getContractPdfBuffer() { throw new Error("read again"); }',
     "",
   ].join("\n"),
   "@/lib/store-context": `export async function getCurrentStore() { return { id: ${JSON.stringify(STORE)}, userId: "user_arch_contract" }; }\n`,

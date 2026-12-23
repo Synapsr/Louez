@@ -38,7 +38,8 @@
     "customerSignature": "Tanda Tangan Pelanggan",
     "signedAt": "Ditandatangani di",
     "ipAddress": "Alamat IP",
-    "notSigned": "Tidak ditandatangani"
+    "notSigned": "Tidak ditandatangani",
+    "signer": "Penanda tangan"
   },
   "footer": {
     "poweredBy": "Didukung oleh Louez.io",

@@ -2,13 +2,15 @@ import {
   completeInspectionSchema,
   createInspectionSchema,
   inspectionSettingsSchema,
-  signInspectionSchema,
 } from "@louez/validations";
 import { z } from "zod";
 
 import { apiError } from "../platform/errors";
 
-/** A reservation's departure and return inspections, as the dashboard writes them. */
+/**
+ * A reservation's departure and return inspections, as the dashboard writes
+ * them; the customer signs a completed one on a signing link (contracts/signing.ts).
+ */
 
 const inspectionId = z.string().min(1).max(64);
 
@@ -35,10 +37,6 @@ export const completeInspectionOutput = z.object({
   /** Null when no unit came back damaged, and always on a departure or a test reservation. */
   repairDowntimeSuggestion: repairDowntimeSuggestionSchema.nullable(),
 });
-
-/** The customer's signature, drawn on the store's device: an image as a data URL. */
-export const signInspectionInput = signInspectionSchema.extend({ inspectionId });
-export const signInspectionOutput = z.object({ ok: z.literal(true) });
 
 export const updateInspectionSettingsInput = inspectionSettingsSchema;
 export const updateInspectionSettingsOutput = z.object({ ok: z.literal(true) });
@@ -68,12 +66,6 @@ export const inspectionErrors = {
     apiError("CONFLICT", "INSPECTION_ALREADY_COMPLETED", {
       message: "This inspection is already completed.",
       i18nKey: "errors.inspectionAlreadyCompleted",
-      details: { id },
-    }),
-  alreadySigned: (id: string) =>
-    apiError("CONFLICT", "INSPECTION_ALREADY_SIGNED", {
-      message: "This inspection is already signed.",
-      i18nKey: "errors.inspectionAlreadySigned",
       details: { id },
     }),
 };

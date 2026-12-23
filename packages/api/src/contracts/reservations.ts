@@ -5,6 +5,7 @@ import { answerPageInput } from "../platform/answer-pages";
 import { apiError } from "../platform/errors";
 import { depositReturnFollowUpSchema } from "./deposit-returns";
 import { resourceLinksSchema } from "./links";
+import { contractStateSchema, signedDocumentSchema } from "./signing";
 import {
   ARCHIVE_BLOCKER_TEXTS,
   RESERVATION_ARCHIVE_BLOCKERS,
@@ -471,6 +472,15 @@ export const reservationSchema = z.object({
    */
   archiveBlockers: z.array(z.enum(RESERVATION_ARCHIVE_BLOCKERS)),
   ...contractSignatureShape,
+  /** Where its contract stands: signed, unsigned, or signed before its terms changed. */
+  contract: contractStateSchema,
+  /**
+   * The versions of its contract and inspection reports the customer signed,
+   * newest first per document: each kept as it was signed
+   * (`GET /reservations/{id}/signed-documents/{documentId}`). Without
+   * customers read, without the signer's name.
+   */
+  signedDocuments: z.array(signedDocumentSchema),
   preparedAt: preparedAtSchema,
   preparedBy: preparedBySchema,
   preparationToken: z

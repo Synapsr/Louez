@@ -33,6 +33,7 @@ import {
   reservations,
   reviewRequestLogs,
   runReservationChange,
+  signingLinks,
   smsLogs,
   storeMarketplaceChannels,
   storefrontEvents,
@@ -275,6 +276,7 @@ async function deleteReservationRows(
     .delete(reservationContractSignatures)
     .where(eq(reservationContractSignatures.reservationId, reservationId));
   await tx.delete(documents).where(eq(documents.reservationId, reservationId));
+  await tx.delete(signingLinks).where(eq(signingLinks.reservationId, reservationId));
   await tx.delete(emailLogs).where(eq(emailLogs.reservationId, reservationId));
   await tx.delete(smsLogs).where(eq(smsLogs.reservationId, reservationId));
   await tx.delete(discordLogs).where(eq(discordLogs.reservationId, reservationId));

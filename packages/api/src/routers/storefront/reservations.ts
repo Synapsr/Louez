@@ -20,7 +20,7 @@ const sign = storefrontAuthProcedure
         storeId: context.store.id,
         customerId: context.customer.id,
         headers: context.headers,
-        regenerateContract: context.regenerateContract,
+        freezeSignedContract: context.freezeSignedContract,
       });
     } catch (error) {
       throw toORPCError(error);

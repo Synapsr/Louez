@@ -6,6 +6,7 @@ import {
   MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR,
   validateRequiredAccessoryLines,
 } from "@louez/api/services";
+import { readContractTermsHash } from "@louez/api/services/contract-terms";
 import { saveCustomerFieldValues } from "@louez/api/services/customer-fields";
 import { saveReservationItemDetails } from "@louez/api/services/customer-fields-online";
 import { saveCustomerProfileValues } from "@louez/api/services/customer-profile-fields";
@@ -1270,6 +1271,13 @@ const writeReservation = async (
       itemIdByLine: itemRows.slice(0, request.items.length).map((item) => item.id),
       itemDetails: checkoutFields.itemDetails,
     });
+    // Signed at checkout: the signature covers the terms as written here.
+    if (reservationValues.signedAt) {
+      await tx
+        .update(reservations)
+        .set({ signedTermsHash: await readContractTermsHash(reservationId, tx) })
+        .where(eq(reservations.id, reservationId));
+    }
 
     await tx.insert(reservationActivity).values({
       id: nanoid(),

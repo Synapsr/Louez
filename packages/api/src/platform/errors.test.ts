@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { createRequire } from "node:module";
+import { describe, mock, test } from "node:test";
 
 import { ORPCError, ValidationError } from "@orpc/server";
 
-import { reservationErrors } from "../contracts/reservations";
-import { depositAttemptErrors } from "../contracts/deposit-attempts";
-import { ApiServiceError } from "../services/errors";
-import { toORPCError } from "../utils/orpc-error";
-import { apiError, isRefusal, platformErrors, readAfterCommit } from "./errors";
+// tsx loads @louez/types as CommonJS, whose `export *` names ESM cannot see.
+const require = createRequire(import.meta.url);
+mock.module("@louez/types", { namedExports: require("@louez/types") });
+
+const { reservationErrors } = await import("../contracts/reservations");
+const { depositAttemptErrors } = await import("../contracts/deposit-attempts");
+const { ApiServiceError } = await import("../services/errors");
+const { toORPCError } = await import("../utils/orpc-error");
+const { apiError, isRefusal, platformErrors, readAfterCommit } = await import("./errors");
 
 // Every kind of error a write's handler can end on today, and which side of
 // the rule it falls on: a refusal is `failed` and its idempotency key may run

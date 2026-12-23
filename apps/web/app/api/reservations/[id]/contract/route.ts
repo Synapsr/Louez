@@ -4,7 +4,8 @@ import { db } from '@louez/db'
 import { getCurrentStore } from '@/lib/store-context'
 import { reservations } from '@louez/db'
 import { eq, and } from 'drizzle-orm'
-import { generateContract, getContractPdfBuffer } from '@/lib/pdf/generate'
+import { generateContract } from '@/lib/pdf/generate'
+import { storedPdfBuffer } from '@/lib/pdf/util.stored-pdf'
 import { readArchivedContract } from '@/lib/pdf/stored-contract'
 import type { SupportedLocale } from '@/lib/pdf/contract'
 import {
@@ -100,8 +101,8 @@ export async function GET(
     locale = getPreferredLocale(acceptLanguage)
   }
 
-  // Always regenerate contract to ensure latest data with correct locale (an
-  // archived reservation's stored one is kept: `generateContract` returns it)
+  // The contract to sign, rendered from the latest data in the chosen language;
+  // a signed contract is the PDF the customer signed, never rendered again.
   const contract = await generateContract({ reservationId, regenerate: true, locale })
   if (!contract) {
     await captureProductServerEvent({
@@ -119,8 +120,7 @@ export async function GET(
     return new NextResponse('Failed to generate contract', { status: 500 })
   }
 
-  // Get PDF buffer
-  const pdfBuffer = await getContractPdfBuffer(reservationId)
+  const pdfBuffer = storedPdfBuffer(contract)
 
   if (!pdfBuffer) {
     await captureProductServerEvent({

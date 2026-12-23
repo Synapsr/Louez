@@ -138,6 +138,19 @@ describe("MCP directory conformance", () => {
     }
   });
 
+  test("no tool signs in the customer's place: a link hands them the document", () => {
+    const signing = tools
+      .map((tool) => tool.name)
+      .filter((name) => /(^|_)(sign|signs|signed|signing|signature)(_|$)/.test(name))
+      .sort();
+    assert.deepEqual(signing, [
+      "reservations_create_signing_link",
+      "reservations_get_signed_document",
+      "reservations_get_signing_link",
+      "reservations_revoke_signing_link",
+    ]);
+  });
+
   test("every listed tool has a name, a title, a description and the three hints", () => {
     const problems: string[] = [];
     for (const tool of tools) {
@@ -291,8 +304,11 @@ describe("MCP directory conformance", () => {
       products_withdraw_variant: "delete/public",
       reservations_archive: "overwrite",
       reservations_cancel: "overwrite/provider",
+      reservations_create_signing_link: "overwrite",
       reservations_get: "read",
       reservations_get_preparation_sheet: "read",
+      reservations_get_signed_document: "read",
+      reservations_get_signing_link: "read",
       reservations_get_planning_timeline: "read",
       reservations_list: "read",
       reservations_list_archive_years: "read",
@@ -301,6 +317,7 @@ describe("MCP directory conformance", () => {
       reservations_list_upcoming: "read",
       reservations_poll: "read",
       reservations_restore: "overwrite",
+      reservations_revoke_signing_link: "overwrite",
       reservations_update: "overwrite/customer",
       reservations_update_notes: "overwrite",
       reservations_record_return: "additive/customer",

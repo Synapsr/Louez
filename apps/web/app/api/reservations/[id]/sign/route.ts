@@ -9,7 +9,7 @@ import { reservationSignInputSchema } from "@louez/validations";
 
 import { getCustomerSession } from "@/lib/customer-auth/session";
 import { log } from "@/lib/evlog";
-import { generateContract } from "@/lib/pdf/generate";
+import { freezeSignedContract } from "@/lib/pdf/generate";
 
 const statusFromServiceCode = (code: ApiServiceError["code"]): number => {
   switch (code) {
@@ -26,10 +26,6 @@ const statusFromServiceCode = (code: ApiServiceError["code"]): number => {
   }
 };
 
-const regenerateContract = async (reservationId: string): Promise<void> => {
-  await generateContract({ reservationId, regenerate: true });
-};
-
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const parsed = reservationSignInputSchema.safeParse({ reservationId: id });
@@ -42,8 +38,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const { reservationId } = parsed.data;
     const reservation = await getReservationSigningContext(reservationId);
 
-    // Only the customer signs here. The store collects a signature in its dashboard, drawn
-    // on its device, through the in-store signing procedure.
+    // Only the customer signs here. The store hands the customer a signing link instead.
     const customerSession = await getCustomerSession(reservation.storeId);
     if (!customerSession || customerSession.customerId !== reservation.customerId) {
       return NextResponse.json({ error: "errors.customerNotAuthenticated" }, { status: 401 });
@@ -55,7 +50,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         storeId: reservation.storeId,
         customerId: customerSession.customerId,
         headers: request.headers,
-        regenerateContract,
+        freezeSignedContract,
       }),
     );
   } catch (error) {

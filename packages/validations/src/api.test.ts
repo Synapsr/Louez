@@ -78,13 +78,14 @@ const pngDataUrl = (
   return `data:image/png;base64,${body.toString("base64")}`;
 };
 
-test("an in-store signature must be a real PNG of a sensible size", async () => {
-  const { dashboardReservationSignInStoreInputSchema } = await apiSchemas;
+test("a signing link's signature must be a real PNG of a sensible size", async () => {
+  const { signingLinkSubmitSchema } = await apiSchemas;
   const sign = (signature: string) =>
-    dashboardReservationSignInStoreInputSchema.safeParse({
-      reservationId: productId,
+    signingLinkSubmitSchema.safeParse({
       signerName: "Tanguy Girard",
       signature,
+      openedHash: "a".repeat(64),
+      locale: "fr",
     }).success;
 
   assert.equal(sign(pngDataUrl(900, 300)), true);

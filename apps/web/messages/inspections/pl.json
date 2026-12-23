@@ -1,0 +1,57 @@
+{
+  "documentType": {
+    "departure": "Protokół stanu – Wydanie",
+    "return": "Protokół stanu – Zwrot"
+  },
+  "documentNumber": "Nr {number}",
+  "reservationNumber": "Rezerwacja nr {number}",
+  "sections": {
+    "inspectionDetails": "Szczegóły kontroli",
+    "equipment": "Sprawdzony sprzęt",
+    "signature": "Podpis",
+    "notes": "Uwagi ogólne"
+  },
+  "parties": {
+    "store": "Wynajmujący",
+    "customer": "Klient"
+  },
+  "period": {
+    "date": "Data",
+    "time": "Godzina",
+    "performedBy": "Wykonał(a)"
+  },
+  "condition": {
+    "excellent": "Doskonały",
+    "good": "Dobry",
+    "fair": "Dostateczny",
+    "damaged": "Uszkodzony",
+    "label": "Stan"
+  },
+  "table": {
+    "equipment": "Sprzęt",
+    "condition": "Stan",
+    "photos": "Zdjęcia",
+    "notes": "Uwagi",
+    "photoUnavailable": "Zdjęcie niedostępne"
+  },
+  "signature": {
+    "customerSignature": "Podpis klienta",
+    "signedAt": "Podpisano",
+    "ipAddress": "Adres IP",
+    "notSigned": "Niepodpisany",
+    "signer": "Podpisujący"
+  },
+  "footer": {
+    "poweredBy": "Wygenerowano przez Louez.io",
+    "generatedOn": "Wygenerowano",
+    "page": "Strona",
+    "of": "z"
+  },
+  "summary": {
+    "totalItems": "pozycji",
+    "withIssues": "z usterkami",
+    "photos": "zdjęć",
+    "damageDetected": "Wykryto uszkodzenia",
+    "noDamage": "Brak uszkodzeń"
+  }
+}

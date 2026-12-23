@@ -114,6 +114,14 @@ beforeEach(() => {
         payments: [
           { id: "pay_1", amount: "20.00", type: "rental", method: "cash", status: "completed" },
         ],
+        contract: {
+          status: "unsigned",
+          version: 1,
+          signedDocumentVersion: null,
+          signerName: null,
+          initiatedBy: null,
+        },
+        signedDocuments: [],
       });
     }
     return json(null);
