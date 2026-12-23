@@ -43,6 +43,17 @@ const SEARCH_FAILURES = new Map<string, PlaceSearchFailure>([
   ['OVER_DAILY_LIMIT', 'quota_exceeded'],
 ])
 
+/**
+ * Why Google refused a search. `OVER_QUERY_LIMIT` also answers a project whose
+ * billing is off or invalid: that one is a refusal, which waiting never lifts.
+ */
+const toSearchFailure = (status: unknown, message: unknown): PlaceSearchFailure => {
+  if (status === 'OVER_QUERY_LIMIT' && typeof message === 'string' && /billing/i.test(message)) {
+    return 'denied'
+  }
+  return (typeof status === 'string' && SEARCH_FAILURES.get(status)) || 'temporary'
+}
+
 const PHOTO_MAX_WIDTH = 100
 const PHOTO_TIMEOUT_MS = 3000
 /** Where Google serves the photos: the only host the page may show one from (img-src). */
@@ -130,7 +141,13 @@ export async function searchPlaces(query: string): Promise<PlaceSearchLookup> {
 
     if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
       logPlacesApiError('search', data.status, data.error_message)
-      return { ok: false, failure: SEARCH_FAILURES.get(data.status) ?? 'temporary' }
+      return { ok: false, failure: toSearchFailure(data.status, data.error_message) }
+    }
+
+    // An `OK` answer always lists its results: one without is no answer.
+    if (data.status === 'OK' && !Array.isArray(data.results)) {
+      logPlacesApiError('search', data.status, 'OK answer without a results list')
+      return { ok: false, failure: 'temporary' }
     }
 
     const results = await Promise.all((data.results || []).slice(0, 5).map(async (result: {

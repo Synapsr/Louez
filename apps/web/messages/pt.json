@@ -11765,7 +11765,7 @@
     "stripeNotConfigured": "Os pagamentos online não estão disponíveis: esta instância não tem chaves Stripe configuradas. As reservas funcionam em modo de pedido.",
     "googlePlacesNotConfigured": "A pesquisa de perfis do Google não está disponível nesta instância: o servidor não tem uma chave de API do Google Places (GOOGLE_PLACES_API_KEY). Peça ao administrador da instância para adicionar uma.",
     "googlePlacesDenied": "O Google recusou a chave de API do Places desta instância. A chave pode ser inválida, ou a API Places ou a faturação não estão ativadas no respetivo projeto Google Cloud. Peça ao administrador da instância para a verificar.",
-    "googlePlacesQuotaExceeded": "Esta instância esgotou a sua quota do Google Places. Tente novamente mais tarde.",
+    "googlePlacesQuotaExceeded": "Limite de quota ou de faturação do Google Places atingido. Verifique as definições de faturação do Google Cloud ou tente novamente mais tarde.",
     "googlePlacesUnavailable": "O Google Places não respondeu. Tente novamente daqui a pouco.",
     "emailSendFailed": "Falha ao enviar o e-mail.",
     "marketplaceChannelNotFound": "Canal do marketplace não encontrado",

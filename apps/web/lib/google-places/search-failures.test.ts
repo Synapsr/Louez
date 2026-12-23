@@ -51,6 +51,7 @@ test("an instance without a key is not configured, and asks Google nothing", asy
 test("no listing found is an answer, not a failure", async () => {
   for (const body of [
     { status: "ZERO_RESULTS", results: [] },
+    { status: "ZERO_RESULTS" },
     { status: "OK", results: [] },
   ]) {
     answer = google(body);
@@ -66,10 +67,29 @@ test("each refusal from Google says why", async () => {
       "denied",
     ],
     [google({ status: "OVER_QUERY_LIMIT" }), "quota_exceeded"],
+    [
+      google({
+        status: "OVER_QUERY_LIMIT",
+        error_message: "You have exceeded your daily request quota for this API.",
+      }),
+      "quota_exceeded",
+    ],
+    // A project without billing is refused, not asked to wait.
+    [
+      google({
+        status: "OVER_QUERY_LIMIT",
+        error_message:
+          "You must enable Billing on the Google Cloud Project at https://console.cloud.google.com/project/_/billing/enable",
+      }),
+      "denied",
+    ],
     [google({ status: "OVER_DAILY_LIMIT" }), "quota_exceeded"],
     [google({ status: "UNKNOWN_ERROR" }), "temporary"],
     [google({ status: "INVALID_REQUEST" }), "temporary"],
     [google({ status: "OK", results: [] }, 503), "temporary"],
+    // An `OK` answer without its list of results is not "no listing".
+    [google({ status: "OK" }), "temporary"],
+    [google({ status: "OK", results: { place_id: "place-1" } }), "temporary"],
     [() => new Response("<html>Bad gateway</html>", { status: 200 }), "temporary"],
     [timeout, "temporary"],
     [() => Promise.reject(new TypeError("fetch failed")), "temporary"],

@@ -11765,7 +11765,7 @@
     "stripeNotConfigured": "Онлайн-платежи недоступны: для этого экземпляра не настроены ключи Stripe. Резервирование выполняется в режиме запроса.",
     "googlePlacesNotConfigured": "Поиск карточек Google недоступен на этом экземпляре: на сервере нет ключа API Google Places (GOOGLE_PLACES_API_KEY). Попросите администратора экземпляра добавить его.",
     "googlePlacesDenied": "Google отклонил ключ API Places этого экземпляра. Возможно, ключ недействителен или в его проекте Google Cloud не включены Places API или оплата. Попросите администратора экземпляра проверить его.",
-    "googlePlacesQuotaExceeded": "Этот экземпляр исчерпал квоту Google Places. Повторите попытку позже.",
+    "googlePlacesQuotaExceeded": "Достигнут лимит квоты или оплаты Google Places. Проверьте настройки оплаты в Google Cloud или повторите попытку позже.",
     "googlePlacesUnavailable": "Google Places не ответил. Повторите попытку через минуту.",
     "emailSendFailed": "Не удалось отправить письмо.",
     "marketplaceChannelNotFound": "Канал торговой площадки не найден",

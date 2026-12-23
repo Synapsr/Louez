@@ -11765,7 +11765,7 @@
     "stripeNotConfigured": "Płatności online są niedostępne: ta instancja nie ma skonfigurowanych kluczy Stripe. Rezerwacje działają w trybie próśb o rezerwację.",
     "googlePlacesNotConfigured": "Wyszukiwanie wizytówek Google jest niedostępne w tej instancji: serwer nie ma klucza API Google Places (GOOGLE_PLACES_API_KEY). Poproś administratora instancji o jego dodanie.",
     "googlePlacesDenied": "Google odrzucił klucz API Places tej instancji. Klucz może być nieprawidłowy albo w jego projekcie Google Cloud nie włączono interfejsu Places API lub płatności. Poproś administratora instancji o jego sprawdzenie.",
-    "googlePlacesQuotaExceeded": "Ta instancja wykorzystała limit Google Places. Spróbuj ponownie później.",
+    "googlePlacesQuotaExceeded": "Osiągnięto limit Google Places lub limit płatności. Sprawdź ustawienia płatności w Google Cloud albo spróbuj ponownie później.",
     "googlePlacesUnavailable": "Google Places nie odpowiedział. Spróbuj ponownie za chwilę.",
     "emailSendFailed": "Nie udało się wysłać wiadomości e-mail.",
     "marketplaceChannelNotFound": "Nie znaleziono kanału marketplace",

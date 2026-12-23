@@ -11765,7 +11765,7 @@
     "stripeNotConfigured": "Pembayaran online tidak tersedia: instance ini tidak memiliki kunci Stripe yang dikonfigurasi. Reservasi dijalankan dalam mode permintaan.",
     "googlePlacesNotConfigured": "Pencarian profil Google tidak tersedia di instance ini: server tidak memiliki kunci API Google Places (GOOGLE_PLACES_API_KEY). Minta administrator instance untuk menambahkannya.",
     "googlePlacesDenied": "Google menolak kunci API Places milik instance ini. Kunci mungkin tidak valid, atau Places API maupun penagihan belum diaktifkan di proyek Google Cloud-nya. Minta administrator instance untuk memeriksanya.",
-    "googlePlacesQuotaExceeded": "Instance ini telah menghabiskan kuota Google Places-nya. Coba lagi nanti.",
+    "googlePlacesQuotaExceeded": "Batas kuota atau penagihan Google Places telah tercapai. Periksa pengaturan penagihan Google Cloud atau coba lagi nanti.",
     "googlePlacesUnavailable": "Google Places tidak merespons. Coba lagi sebentar lagi.",
     "emailSendFailed": "Gagal mengirim email.",
     "marketplaceChannelNotFound": "Saluran pasar tidak ditemukan",

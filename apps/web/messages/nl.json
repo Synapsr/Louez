@@ -11765,7 +11765,7 @@
     "stripeNotConfigured": "Online betalingen zijn niet beschikbaar: deze instantie heeft geen Stripe-sleutels geconfigureerd. Reserveringen verlopen in aanvraagmodus.",
     "googlePlacesNotConfigured": "Zoeken naar Google-vermeldingen is niet beschikbaar op deze instantie: de server heeft geen Google Places API-sleutel (GOOGLE_PLACES_API_KEY). Vraag de beheerder van de instantie er een toe te voegen.",
     "googlePlacesDenied": "Google heeft de Places API-sleutel van deze instantie geweigerd. De sleutel is mogelijk ongeldig, of de Places API of facturering is niet ingeschakeld in het bijbehorende Google Cloud-project. Vraag de beheerder van de instantie deze te controleren.",
-    "googlePlacesQuotaExceeded": "Deze instantie heeft haar Google Places-quotum verbruikt. Probeer het later opnieuw.",
+    "googlePlacesQuotaExceeded": "Quotum- of factureringslimiet van Google Places bereikt. Controleer de factureringsinstellingen in Google Cloud of probeer het later opnieuw.",
     "googlePlacesUnavailable": "Google Places reageerde niet. Probeer het zo opnieuw.",
     "emailSendFailed": "Verzenden van de e-mail is mislukt.",
     "marketplaceChannelNotFound": "Marketplace-kanaal niet gevonden",

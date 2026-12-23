@@ -68,7 +68,8 @@ export const reviewBoosterErrors = {
     }),
   googlePlacesQuotaExceeded: () =>
     apiError("TOO_MANY_REQUESTS", "GOOGLE_PLACES_QUOTA_EXCEEDED", {
-      message: "This instance's Google Places quota is used up. Try again later.",
+      message:
+        "This instance reached its Google Places quota or billing limit. Check the billing settings of its Google Cloud project, or try again later.",
       i18nKey: "errors.googlePlacesQuotaExceeded",
       retryable: true,
     }),
