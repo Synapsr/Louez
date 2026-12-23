@@ -74,6 +74,7 @@ const RELEASE = [
   "0135_ai_data_consents",
   "0136_store_plan_terms",
   "0137_store_credit_grants",
+  "0138_payment_processors",
 ];
 
 interface Journal {
@@ -185,6 +186,9 @@ describe(
         ["native_push_deliveries", "device_id"],
         ["store_plan_terms", "checkout_until"],
         ["store_credit_grants", "version"],
+        ["store_payment_connections", "credentials_encrypted"],
+        ["payments", "processor"],
+        ["stores", "payment_processor"],
       ] as const) {
         assert.ok(await columnExists(table, column), `${table}.${column} exists`);
       }

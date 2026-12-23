@@ -651,7 +651,7 @@ function describeLaunch(
     bookingMode.effective === "payment"
       ? "Customers book and pay online at checkout."
       : bookingMode.intended === "payment"
-        ? "Customers send booking requests the store accepts or refuses: Stripe is not connected yet, so online payment starts once it is."
+        ? "Customers send booking requests the store accepts or refuses: no processor takes its payments yet, so online payment starts once one is connected."
         : "Customers send booking requests the store accepts or refuses.",
     checklist.catalog.hasPricedProduct
       ? "The active products are listed with their prices."

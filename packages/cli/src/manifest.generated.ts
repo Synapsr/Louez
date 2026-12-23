@@ -2215,7 +2215,8 @@ export const manifest: Manifest = {
             "transfer",
             "check",
             "other",
-            "stripe"
+            "stripe",
+            "online"
           ],
           "description": "Only reservations with a completed payment by this method. Needs read access to payments."
         },
@@ -3495,7 +3496,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/settings",
       "summary": "Get Store Settings",
-      "description": "Returns everything the store is set up with: its info and contact (`store`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, `allowSearchIndexing`, appearance), the reservation rules (the deposit return deadline among them), the business hours and closures, delivery, the pickup points (`locations`), taxes, and `payments`: whether Stripe takes them, and the instructions customers read to pay another way. The terms and the legal notice come as a summary, whether each is set and its length; `includeLegalTexts=true` adds their full text, up to 100,000 characters each. Each section is changed by its own `PATCH /settings/…` operation, which takes the field names shown here (the legal texts as `cgv` and `legalNotice`). `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home. Each pickup point and the storefront come with their own `links`.",
+      "description": "Returns everything the store is set up with: its info and contact (`store`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, `allowSearchIndexing`, appearance), the reservation rules (the deposit return deadline among them), the business hours and closures, delivery, the pickup points (`locations`), taxes, and `payments`: the processor that opens online payments (`processor`, null while none can), whether Stripe Connect takes them, and the instructions customers read to pay another way. The terms and the legal notice come as a summary, whether each is set and its length; `includeLegalTexts=true` adds their full text, up to 100,000 characters each. Each section is changed by its own `PATCH /settings/…` operation, which takes the field names shown here (the legal texts as `cgv` and `legalNotice`). `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home. Each pickup point and the storefront come with their own `links`.",
       "pathParams": [],
       "query": [
         {

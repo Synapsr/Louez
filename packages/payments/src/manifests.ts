@@ -87,7 +87,7 @@ const mollie: ProcessorManifest = {
       name: "apiKey",
       secret: true,
       placeholder: "live_…",
-      pattern: /^(live|test)_[A-Za-z0-9]{20,}$/,
+      pattern: /^(live|test)_[A-Za-z0-9]{30,}$/,
     },
   ],
   keyUrl: () => "https://my.mollie.com/dashboard/developers/api-access-tokens",

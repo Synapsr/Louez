@@ -445,6 +445,29 @@ describe(
       assert.equal((await back(id, sessionId)).status, "completed");
     });
 
+    test("a key this instance can no longer decrypt reads as refused, and records nothing", async () => {
+      const { id, sessionId } = await openCheckout();
+      page(sessionId).status = "paid";
+      const row = eq(louezDb.storePaymentConnections.id, CONNECTION);
+      await louezDb.db
+        .update(louezDb.storePaymentConnections)
+        .set({ credentialsEncrypted: "not.a.secret", refusedAt: null })
+        .where(row);
+      calls = [];
+      assert.equal((await back(id, sessionId)).status, "processing");
+      assert.deepEqual(calls, []);
+      const [connection] = await louezDb.db
+        .select({ refusedAt: louezDb.storePaymentConnections.refusedAt })
+        .from(louezDb.storePaymentConnections)
+        .where(row);
+      assert.ok(connection?.refusedAt);
+      await louezDb.db
+        .update(louezDb.storePaymentConnections)
+        .set({ ...encrypt({ apiKey: API_KEY }), refusedAt: null })
+        .where(row);
+      assert.equal((await back(id, sessionId)).status, "completed");
+    });
+
     test("before a key goes, its pages are closed; one that cannot be holds it", async () => {
       // What the tests above left open.
       for (const opened of pages.values()) {

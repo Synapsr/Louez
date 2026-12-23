@@ -659,7 +659,7 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     );
     await louezDb.db
       .update(louezDb.stores)
-      .set({ stripeChargesEnabled: true })
+      .set({ stripeAccountId: "acct_1", stripeChargesEnabled: true })
       .where(orm.eq(louezDb.stores.id, STORE));
 
     const input = { reservationMode: "payment" as const, onlinePaymentDepositPercentage: 30 };

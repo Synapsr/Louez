@@ -162,7 +162,7 @@ The bundled Compose file sets every required variable. For a custom deployment:
 | `AI_IMAGE_OPENAI_API_KEY`               |          | Optional GPT Image enhancement; local background removal is bundled      |
 | `SMTP_*`                                |          | Outgoing email. Optional: email features turn off without it             |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` |          | Google sign-in. Optional                                                 |
-| `STRIPE_*`                              |          | Online payments. Optional: without it, the store takes booking requests  |
+| `STRIPE_*`                              |          | Stripe Connect. Optional: a store can paste its own processor key        |
 
 Open the dashboard on `NEXT_PUBLIC_APP_URL` (or `AUTH_URL`) or on an origin listed in `BETTER_AUTH_TRUSTED_ORIGINS` (comma-separated). The in-app assistant refuses requests from any other origin, and the server logs which origin it refused.
 

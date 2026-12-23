@@ -307,7 +307,7 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
     assert.deepEqual(checklist.bookingMode, {
       intended: "payment",
       effective: "request",
-      stripeChargeable: false,
+      onlinePayments: false,
     });
     assert.deepEqual(checklist.milestones, {
       firstReservation: false,
@@ -323,7 +323,7 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
       "settings_update_reservation_rules",
       "settings_update_payment_instructions",
     ]);
-    assert.match(payments?.why ?? "", /Stripe is not connected/);
+    assert.match(payments?.why ?? "", /no processor takes its payments yet/);
     // Offline: the store's links hold no storefront.
     assert.deepEqual(checklist.links, { dashboard: `${TEST_APP_URL}/dashboard?store=${STORE}` });
 
@@ -359,7 +359,7 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
     assert.deepEqual(checklist.bookingMode, {
       intended: "payment",
       effective: "payment",
-      stripeChargeable: true,
+      onlinePayments: true,
     });
   });
 
@@ -402,7 +402,7 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
     assert.deepEqual(checklist.bookingMode, {
       intended: "request",
       effective: "request",
-      stripeChargeable: false,
+      onlinePayments: false,
     });
 
     // An active pickup point, with several points on, is where customers collect.
@@ -986,7 +986,7 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
     assert.deepEqual(result.bookingMode, {
       intended: "request",
       effective: "request",
-      stripeChargeable: false,
+      onlinePayments: false,
     });
     assert.ok(result.remaining.some((item) => item.key === "products"));
     assert.ok(result.remaining.every((item) => item.status !== "done"));
@@ -1165,7 +1165,7 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
     assert.deepEqual(preview.details.bookingMode, {
       intended: "payment",
       effective: "request",
-      stripeChargeable: false,
+      onlinePayments: false,
     });
     assert.ok(preview.details.customersWillSee.some((line) => /booking requests/.test(line)));
     assert.ok(

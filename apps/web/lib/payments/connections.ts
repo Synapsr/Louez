@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db, storePaymentConnections } from "@louez/db";
 import type { ProcessorCredentials, ProcessorKey } from "@louez/payments";
 
+import { log } from "@/lib/evlog";
 import { decryptIntegrationSecret, encryptIntegrationSecret } from "@/lib/integrations/credentials";
 
 const credentialsSchema = z.record(z.string(), z.string());
@@ -16,7 +17,7 @@ export interface PaymentConnection {
   credentials: ProcessorCredentials;
 }
 
-/** Null when the store has no key there: it never had one, or disconnected it since. */
+/** Null when the store has no key there, or none this instance can still read. */
 export async function readPaymentConnection(
   storeId: string,
   processor: ProcessorKey,
@@ -34,10 +35,17 @@ export async function readPaymentConnection(
       ),
     );
   if (!row) return null;
-  const credentials = credentialsSchema.parse(
-    JSON.parse(decryptIntegrationSecret(row.credentialsEncrypted)),
-  );
-  return { id: row.id, credentials };
+  try {
+    const credentials = credentialsSchema.parse(
+      JSON.parse(decryptIntegrationSecret(row.credentialsEncrypted)),
+    );
+    return { id: row.id, credentials };
+  } catch {
+    // Encrypted with another INTEGRATION_ENCRYPTION_KEY: as lost as a key refused.
+    log.error({ payments: { event: "processor_key_unreadable", storeId, processor } });
+    await markConnectionRefused(row.id);
+    return null;
+  }
 }
 
 /** The columns that hold a key, encrypted. */
