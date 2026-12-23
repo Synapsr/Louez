@@ -59,6 +59,13 @@ import { buildStoreDate } from "@louez/utils";
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { getFieldError, useFieldContext } from "@/hooks/form/form-context";
 
+/**
+ * The time of a date as the time slots and `buildStoreDate` read it: 24-hour
+ * "HH:mm" whatever the language. The `TIME_ONLY` preset is for reading; in
+ * English it says "9:00 AM", which `buildStoreDate` turns into an Invalid Date.
+ */
+const STORE_TIME_PATTERN = "HH:mm";
+
 type DateSuggestion = {
   label: string;
   date: Date;
@@ -328,7 +335,7 @@ function parseManualDate(
   const explicitDate = parseExplicitDate(normalized, referenceDate ?? new Date());
   if (explicitDate) {
     const time = hasTimeIntent(normalized)
-      ? formatStoreDate(explicitDate, timezone, "TIME_ONLY", locale)
+      ? formatStoreDate(explicitDate, timezone, STORE_TIME_PATTERN, locale)
       : fallbackTime;
     return buildStoreDate(explicitDate, time, timezone);
   }
@@ -375,6 +382,9 @@ export function ReservationDatePickerControl({
   const resolvedTimezone = timezone?.trim() || undefined;
   const [inputValue, setInputValue] = React.useState("");
   const [isFocused, setIsFocused] = React.useState(false);
+  // Typed into since focus or the last commit: only then is the text the
+  // member's, to parse; otherwise it follows `value`, even while focused.
+  const [isEditing, setIsEditing] = React.useState(false);
   const [internalOpen, setInternalOpen] = React.useState(false);
   const isControlled = controlledOpen !== undefined;
   const isOpen = isControlled ? controlledOpen : internalOpen;
@@ -407,7 +417,7 @@ export function ReservationDatePickerControl({
   );
 
   const currentTime = value
-    ? formatStoreDate(value, resolvedTimezone, "TIME_ONLY", locale)
+    ? formatStoreDate(value, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : timeOptions[0]?.value || "00:00";
 
   const findClosestTimeSlot = React.useCallback(
@@ -436,7 +446,7 @@ export function ReservationDatePickerControl({
     : timeOptions[0]?.value || "00:00";
   const fallbackTime = value ? currentTime : baseFallbackTime;
   const otherFallbackTime = range?.otherValue
-    ? formatStoreDate(range.otherValue, resolvedTimezone, "TIME_ONLY", locale)
+    ? formatStoreDate(range.otherValue, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : baseFallbackTime;
 
   const suggestions = React.useMemo<DateSuggestion[]>(() => {
@@ -512,10 +522,10 @@ export function ReservationDatePickerControl({
     !isFocused && weekdayVariants.length > 0 ? weekdayVariants[weekdayVariant] : inputValue;
 
   React.useEffect(() => {
-    if (isFocused) return;
+    if (isFocused && isEditing) return;
 
     setInputValue(value ? formattedValue(value) : "");
-  }, [formattedValue, isFocused, value]);
+  }, [formattedValue, isEditing, isFocused, value]);
 
   const handleDateSelect = (selectedDate: Date | undefined) => {
     if (!selectedDate) {
@@ -560,10 +570,10 @@ export function ReservationDatePickerControl({
   const rangeStartDate = range ? (range.role === "start" ? value : range.otherValue) : undefined;
   const rangeEndDate = range ? (range.role === "end" ? value : range.otherValue) : undefined;
   const rangeStartTime = rangeStartDate
-    ? formatStoreDate(rangeStartDate, resolvedTimezone, "TIME_ONLY", locale)
+    ? formatStoreDate(rangeStartDate, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : timeOptions[0]?.value || "00:00";
   const rangeEndTime = rangeEndDate
-    ? formatStoreDate(rangeEndDate, resolvedTimezone, "TIME_ONLY", locale)
+    ? formatStoreDate(rangeEndDate, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : timeOptions[0]?.value || "00:00";
 
   const handleRangeTimeChange = (endpoint: "start" | "end", time: string | null) => {
@@ -592,11 +602,13 @@ export function ReservationDatePickerControl({
   };
 
   const commitInput = () => {
-    // Left as it was given: nothing to parse. A round trip through the parser
-    // would drop the seconds and read the text in the browser's zone, not the
-    // store's, and the untouched field would count as an edit.
+    // Nothing typed, or the text given back as it was: nothing to parse. A
+    // round trip through the parser would drop the seconds and read the text
+    // in the browser's zone, not the store's, and the untouched field would
+    // count as an edit; a text left from before `value` changed would undo it.
+    setIsEditing(false);
     const untouched = value ? inputValue === formattedValue(value) : !inputValue.trim();
-    if (untouched) return;
+    if (!isEditing || untouched) return;
 
     if (!inputValue.trim()) {
       onChange(undefined);
@@ -627,7 +639,8 @@ export function ReservationDatePickerControl({
     const nextDate = parsed ?? suggestion.date;
     onChange(nextDate);
     setInputValue(formattedValue(nextDate));
-    setIsFocused(false);
+    // The input keeps the focus (the pick does not take it): it shows the new text.
+    setIsEditing(false);
   };
 
   // Day cells are square by default, so a full-width grid grows as tall as it
@@ -782,17 +795,23 @@ export function ReservationDatePickerControl({
               ref={inputRef}
               value={displayedValue}
               title={fullWeekdayValue}
-              onChange={(event) => setInputValue(event.target.value)}
+              onChange={(event) => {
+                setInputValue(event.target.value);
+                setIsEditing(true);
+              }}
               onBlur={() => {
                 setIsFocused(false);
                 commitInput();
               }}
-              onFocus={() => setIsFocused(true)}
+              onFocus={() => {
+                setIsFocused(true);
+                setIsEditing(false);
+              }}
               onKeyDown={(event) => {
+                // Enter commits and the field stays focused, on the editable text.
                 if (event.key === "Enter") {
                   event.preventDefault();
                   commitInput();
-                  setIsFocused(false);
                 }
               }}
               placeholder={placeholder ?? t("naturalPlaceholder")}
@@ -805,7 +824,7 @@ export function ReservationDatePickerControl({
             />
           }
         />
-        {isFocused && suggestions.length > 0 && (
+        {isFocused && isEditing && suggestions.length > 0 && (
           <div
             className={cn(
               "absolute left-0 right-0 top-[calc(100%+0.375rem)] z-30",

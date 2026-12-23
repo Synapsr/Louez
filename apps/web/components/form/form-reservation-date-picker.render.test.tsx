@@ -66,14 +66,25 @@ const renderPicker = ({
   showWeekday,
   locale = "en",
   showTime,
+  initial = PICKUP,
+  range = false,
 }: {
   showWeekday?: boolean;
   locale?: "en" | "fr";
   showTime?: boolean;
+  /** The value the field starts with; null for an empty field. */
+  initial?: Date | null;
+  /** The field as a period's start, its end beside it. */
+  range?: boolean;
 }) => {
   const onChange = mock.fn<(date: Date | undefined) => void>();
+  const onOtherChange = mock.fn<(date: Date | undefined) => void>();
+  // The value from outside, as the calendar or a quick length sets it while the field is focused.
+  let setFromOutside: (date: Date | undefined) => void = () => {};
   const Picker = () => {
-    const [value, setValue] = useState<Date | undefined>(PICKUP);
+    const [value, setValue] = useState<Date | undefined>(initial ?? undefined);
+    const [end, setEnd] = useState<Date | undefined>(undefined);
+    setFromOutside = setValue;
     return (
       <ReservationDatePickerControl
         id="start"
@@ -86,6 +97,18 @@ const renderPicker = ({
         timezone="Europe/Paris"
         showWeekday={showWeekday}
         showTime={showTime}
+        range={
+          range
+            ? {
+                role: "start",
+                otherValue: end,
+                onOtherChange: (date) => {
+                  onOtherChange(date);
+                  setEnd(date);
+                },
+              }
+            : undefined
+        }
       />
     );
   };
@@ -107,7 +130,24 @@ const renderPicker = ({
   );
   const input = view.container.querySelector<HTMLInputElement>("input#start");
   assert.ok(input, "the date field");
-  return { ...view, input, onChange };
+  return {
+    ...view,
+    input,
+    onChange,
+    onOtherChange,
+    setValue: (date: Date | undefined) => act(() => setFromOutside(date)),
+  };
+};
+
+/** Opens the calendar and picks a day of September 2026. */
+const pickDay = (day: number) => {
+  const trigger = document.querySelector<HTMLButtonElement>('button[aria-label="Select"]');
+  assert.ok(trigger, "the calendar trigger");
+  act(() => trigger.click());
+  const key = new Date(2026, 8, day).toLocaleDateString();
+  const button = document.querySelector<HTMLButtonElement>(`button[data-day="${key}"]`);
+  assert.ok(button, `the day ${key}`);
+  act(() => button.click());
 };
 
 let unmount: (() => void) | undefined;
@@ -208,4 +248,78 @@ test("what is typed is still parsed, explicit or natural, in the store's zone", 
   blur(view.input);
   assert.equal(view.onChange.mock.callCount(), 2);
   assert.match(view.input.value, /^samedi 5 septembre 2026 à /);
+});
+
+test("a value set while the field is focused, nothing typed, survives the blur", () => {
+  const view = renderPicker({ showWeekday: true });
+  unmount = view.unmount;
+  focus(view.input);
+  // The calendar, a quick length or the other end moves the date meanwhile.
+  const next = new Date("2026-09-03T07:00:00.000Z");
+  view.setValue(next);
+  assert.equal(view.input.value, "September 3rd, 2026 at 9:00 AM", "the field follows it");
+  blur(view.input);
+
+  assert.equal(view.onChange.mock.callCount(), 0, "the old text is not parsed back over it");
+  assert.equal(view.input.value, "Thursday, September 3, 2026 at 9:00 AM");
+});
+
+test("an empty field given a date while focused keeps it on blur", () => {
+  const view = renderPicker({ showWeekday: true, initial: null });
+  unmount = view.unmount;
+  assert.equal(view.input.value, "");
+  focus(view.input);
+  view.setValue(new Date("2026-09-03T07:00:00.000Z"));
+  blur(view.input);
+
+  assert.equal(view.onChange.mock.callCount(), 0, "the empty text does not clear it");
+  assert.equal(view.input.value, "Thursday, September 3, 2026 at 9:00 AM");
+});
+
+test("Enter commits and keeps the editable text while the field keeps the focus", () => {
+  const view = renderPicker({ showWeekday: true, locale: "fr" });
+  unmount = view.unmount;
+  focus(view.input);
+  typeInto(view.input, "03/09/2026");
+  pressKey(view.input, "Enter");
+
+  assert.equal(view.onChange.mock.callCount(), 1);
+  assert.equal(view.input.value, "3 septembre 2026 à 09:00", "the editable text, not the weekday");
+
+  // Still focused: what is typed next shows, and the blur commits it.
+  typeInto(view.input, "04/09/2026");
+  assert.equal(view.input.value, "04/09/2026");
+  blur(view.input);
+  assert.equal(view.onChange.mock.callCount(), 2);
+  assert.equal(
+    view.onChange.mock.calls[1]?.arguments[0]?.toISOString(),
+    "2026-09-04T07:00:00.000Z",
+  );
+  assert.equal(view.input.value, "vendredi 4 septembre 2026 à 09:00");
+});
+
+test("in English a day picked in the calendar keeps the field's time", () => {
+  const view = renderPicker({ showWeekday: true });
+  unmount = view.unmount;
+  pickDay(3);
+
+  const picked = view.onChange.mock.calls[0]?.arguments[0];
+  assert.ok(picked && !Number.isNaN(picked.getTime()), "a valid date, not an Invalid Date");
+  assert.equal(picked.toISOString(), "2026-09-03T07:00:00.000Z", "9:00 AM in Paris");
+  assert.equal(view.input.value, "Thursday, September 3, 2026 at 9:00 AM");
+});
+
+test("in English a range picked in the calendar gives two valid dates", () => {
+  const view = renderPicker({ showWeekday: true, range: true });
+  unmount = view.unmount;
+  // The start is set: the next day picked ends the range.
+  pickDay(3);
+
+  const start = view.onChange.mock.calls.at(-1)?.arguments[0];
+  const end = view.onOtherChange.mock.calls.at(-1)?.arguments[0];
+  // The start is rebuilt at its own time, its seconds kept as they always were.
+  assert.equal(start?.toISOString(), "2026-08-27T07:00:42.000Z");
+  assert.ok(end && !Number.isNaN(end.getTime()), "a valid end, not an Invalid Date");
+  // An end not set yet takes the first time slot, 00:00 in Paris, with no default time given.
+  assert.equal(end.toISOString(), "2026-09-02T22:00:00.000Z");
 });

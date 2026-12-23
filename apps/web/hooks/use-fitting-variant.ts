@@ -2,6 +2,8 @@
 
 import { useCallback, useLayoutEffect, useState, type RefObject } from "react";
 
+import { canvasFont } from "@/lib/utils/util.canvas-font";
+
 /** Room kept beside the text: canvas widths ignore kerning tweaks and tabular figures. */
 const SAFETY_MARGIN_PX = 2;
 
@@ -18,12 +20,6 @@ const getMeasuringContext = () => {
   }
   return measuringContext;
 };
-
-const fontOf = (style: CSSStyleDeclaration) =>
-  style.font ||
-  [style.fontStyle, style.fontVariant, style.fontWeight, style.fontSize, style.fontFamily]
-    .filter(Boolean)
-    .join(" ");
 
 const pixels = (value: string) => Number.parseFloat(value) || 0;
 
@@ -55,7 +51,7 @@ export const useFittingVariant = (
     const style = getComputedStyle(element);
     const available = element.clientWidth - pixels(style.paddingLeft) - pixels(style.paddingRight);
 
-    context.font = fontOf(style);
+    context.font = canvasFont(style);
     const widths = variants.map((text) => context.measureText(text).width + SAFETY_MARGIN_PX);
     const fits = widths.findIndex((width) => width <= available);
     // None fits: the narrowest, which the box then clips.
@@ -73,12 +69,19 @@ export const useFittingVariant = (
 
     const observer = new ResizeObserver(() => measure());
     observer.observe(element);
-    // The web font changes every width once it lands.
+    // A web font changes every width once it lands: the first ones with
+    // `ready`, any loaded later (a weight first used further down) with `loadingdone`.
     let active = true;
-    document.fonts?.ready.then(() => active && measure()).catch(() => {});
+    const fonts = typeof document === "undefined" ? undefined : document.fonts;
+    const remeasure = () => {
+      if (active) measure();
+    };
+    fonts?.ready?.then(remeasure).catch(() => {});
+    fonts?.addEventListener?.("loadingdone", remeasure);
     return () => {
       active = false;
       observer.disconnect();
+      fonts?.removeEventListener?.("loadingdone", remeasure);
     };
   }, [choosing, measure, ref]);
 
