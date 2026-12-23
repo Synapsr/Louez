@@ -119,6 +119,12 @@ export const createReservationInput = z.object({
     .describe(
       "Refused with RESERVATION_TURNOVER_BUFFER_CONFLICT (lines that fit the stock but not the turnover buffer the store keeps between rentals): true creates it all the same, for when the user chose a shorter turnaround. It never passes a line the stock itself cannot cover (that is allowOverbooking).",
     ),
+  pickupDayUnbilled: z
+    .boolean()
+    .optional()
+    .describe(
+      "Unbilled evening pickup. true: the pickup day is not billed, and lines priced per day or longer are billed per day from the day after pickup through the return day (hourly, half-day and flat-rate lines, the stock and the rules keep the real dates; a return on the pickup day bills normally). false: the real dates are billed. Left out: the store's rule decides from the pickup time (settings_get, reservationRules.pickupDayUnbilled). Kept on the reservation: a later change of the store's rule never reprices it.",
+    ),
   internalNotes: z.string().max(100_000).optional().describe("Notes only the store's team sees."),
   customLines: refused(z.array(objectSchema), "lines that are not catalog products."),
   depositOverride: refused(

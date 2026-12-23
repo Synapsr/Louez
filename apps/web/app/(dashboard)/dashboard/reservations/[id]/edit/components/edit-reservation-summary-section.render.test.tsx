@@ -104,6 +104,7 @@ const renderSummary = (locale: keyof typeof messagesByLocale) =>
             deposit: 0,
             totalSavings: 0,
           }}
+          pickupDayUnbilled={null}
           deliveryFee={0}
           currency="EUR"
           isLoading={false}

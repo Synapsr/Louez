@@ -609,6 +609,7 @@ export const SCHEMA_NAMES = {
     "photo_key",
     "photo_url",
     "picked_up_at",
+    "pickup_day_unbilled",
     "pickup_location_id",
     "pickup_location_snapshot",
     "place_id",

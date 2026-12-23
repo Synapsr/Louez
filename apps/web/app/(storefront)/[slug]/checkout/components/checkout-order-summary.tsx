@@ -21,7 +21,7 @@ import type { CartItem } from "@/contexts/cart-context";
 import { useDiscountVisibility } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { useFormatMoney } from "@/hooks/use-format-money";
-import { calculateCartItemPrice } from "@/lib/utils/cart-pricing";
+import { calculateCartItemPrice, cartBilledWindow } from "@/lib/utils/cart-pricing";
 import { groupCartLinesByParent } from "@/lib/utils/cart-required-accessories";
 import { getDetailedDuration } from "@/lib/utils/duration";
 import { getEffectiveDiscountPercent } from "@/lib/utils/util.discount-visibility";
@@ -122,6 +122,7 @@ export const CheckoutOrderSummary = ({
   className,
 }: CheckoutOrderSummaryProps) => {
   const t = useTranslations("storefront.checkout");
+  const tDates = useTranslations("storefront.dateSelection");
   const formatMoney = useFormatMoney();
   const { intl: formatLocale } = useFormatLocale();
   const isDiscountVisible = useDiscountVisibility();
@@ -148,9 +149,13 @@ export const CheckoutOrderSummary = ({
     ...group.children.map((child) => ({ item: child, parentName: group.line.productName })),
   ]);
 
+  // The real dates, and the days billed when the pickup day is not.
+  const billedWindow = cartBilledWindow(items, globalStartDate, globalEndDate);
   const periodLabel = (() => {
     if (!globalStartDate || !globalEndDate) return null;
     const dateFormat = new Intl.DateTimeFormat(formatLocale, { day: "numeric", month: "short" });
+    const dates = `${dateFormat.format(new Date(globalStartDate))} → ${dateFormat.format(new Date(globalEndDate))}`;
+    if (billedWindow) return dates;
     const { days, hours } = getDetailedDuration(globalStartDate, globalEndDate);
     const duration =
       days === 0
@@ -158,7 +163,7 @@ export const CheckoutOrderSummary = ({
         : hours === 0
           ? `${days}${t("dayAbbreviation")}`
           : `${days}${t("dayAbbreviation")} ${hours}h`;
-    return `${dateFormat.format(new Date(globalStartDate))} → ${dateFormat.format(new Date(globalEndDate))} · ${duration}`;
+    return `${dates} · ${duration}`;
   })();
 
   return (
@@ -191,7 +196,14 @@ export const CheckoutOrderSummary = ({
             "bg-muted",
           )}
         >
-          <span className="truncate">{periodLabel}</span>
+          <span className="min-w-0">
+            <span className="block truncate">{periodLabel}</span>
+            {billedWindow ? (
+              <span className="block text-body-s text-muted-foreground">
+                {tDates("billedDaysPickupDayUnbilled", { days: billedWindow.days })}
+              </span>
+            ) : null}
+          </span>
           <Button
             type="button"
             variant="ghost"

@@ -3141,6 +3141,7 @@
       "periodEnd": "종료",
       "duration": "기간",
       "subtotalRental": "임대소계",
+      "pickupDayUnbilledBilled": "픽업 당일 미청구 · {start}~{end} 청구 ({days, plural, other {#일}})",
       "subtotalExclTax": "소계(세금 제외)",
       "taxLine": "부가가치세({rate}%)",
       "taxLineNoRate": "부가가치세",
@@ -3610,6 +3611,12 @@
           "two_days": "2일",
           "one_week": "1주"
         },
+        "pickupDayUnbilled": "픽업 당일 청구 안 함",
+        "pickupDayUnbilledBilled": "{start}~{end} 청구 · {days, plural, other {#일}}",
+        "pickupDayUnbilledActive": "픽업 당일 미청구",
+        "pickupDayUnbilledRemove": "픽업 당일 청구",
+        "pickupDayUnbilledRuleWouldNotBill": "이 시간대에는 매장 규칙상 픽업 당일이 청구되지 않습니다",
+        "pickupDayUnbilledRuleWouldBill": "이 시간대에는 매장 규칙상 픽업 당일이 청구됩니다",
         "summaryEmpty": "상품을 추가하면 금액이 표시됩니다.",
         "lineDiscountTooltip": "가격 및 할인",
         "beyondRange": {
@@ -5740,7 +5747,11 @@
         "durationRoundingExact": "정확히 계산 (비례)",
         "durationRoundingExactDescription": "1일 8시간 같은 혼합 기간을 정확한 비례 금액으로 계산합니다.",
         "durationRoundingCeilDay": "일 단위로 올림",
-        "durationRoundingCeilDayDescription": "1일을 초과하는 혼합 기간(예: 1일 8시간)을 다음 온전한 일수로 올림합니다."
+        "durationRoundingCeilDayDescription": "1일을 초과하는 혼합 기간(예: 1일 8시간)을 다음 온전한 일수로 올림합니다.",
+        "pickupDayUnbilled": "저녁 픽업일 미청구",
+        "pickupDayUnbilledCutoff": "픽업 기준 시각",
+        "pickupDayUnbilledDescription": "이 시각 이후의 픽업은 당일 요금이 청구되지 않습니다. 대여료는 픽업 다음 날부터 반납일까지 일 단위로 청구됩니다. 장비는 픽업 시점부터 예약된 상태로 유지됩니다. 시간 단위 및 정액 상품에는 적용되지 않습니다.",
+        "pickupDayUnbilledExample": "예: 금요일 {time} 픽업, 일요일 18:00 반납 → 토요일과 일요일 2일 청구."
       },
       "emailSettings": {
         "title": "이메일",
@@ -9662,6 +9673,7 @@
         "packagesApplied": "{count} × {period} 패키지",
         "rateApplied": "적용요금 : {period}",
         "proratedPrice": "일할 계산된 가격",
+        "pickupDayUnbilled": "{time} 이후 픽업: 픽업 당일은 청구되지 않습니다.",
         "depositNotCharged": "카드 보류, 청구되지 않음",
         "includedWithRental": "이 대여에 포함됨"
       },
@@ -9721,6 +9733,7 @@
       "durationHours": "시간",
       "durationWeek": "주",
       "durationWeeks": "주",
+      "billedDaysPickupDayUnbilled": "{days, plural, other {#일 청구}} · 저녁 픽업일 미청구",
       "back": "뒤로",
       "orCustomDates": "또는 날짜를 선택하세요",
       "customDates": "내 날짜를 선택하세요",
@@ -11395,7 +11408,8 @@
       "end": "종료",
       "at": "~에",
       "delivery": "배송",
-      "pickup": "매장픽업"
+      "pickup": "매장픽업",
+      "pickupDayUnbilled": "픽업 당일 미청구 · {start}~{end} 청구 ({days, plural, other {#일}})"
     },
     "table": {
       "designation": "설명",
@@ -11597,6 +11611,7 @@
     "reservationChangedMeanwhile": "수정하는 동안 예약이 변경되었습니다. 페이지를 새로고침하고 다시 시도하세요.",
     "editTaxAdded": "이제 합계에 세금이 포함됩니다. 이전 {previousTotal}, 현재 {newTotal}.",
     "editProductGonePriceUnknown": "항목의 상품이 삭제되어 다른 날짜의 가격을 계산할 수 없습니다. 가격을 직접 입력한 뒤 날짜를 변경하세요.",
+    "pickupDayUnbilledMarketplace": "이 예약은 마켓플레이스를 통해 이루어져 픽업 당일이 항상 청구됩니다.",
     "endDateBeforeStart": "종료 일시는 시작 일시보다 뒤여야 합니다.",
     "negativeAmountOnlyForAdjustment": "마이너스 금액은 조정에만 허용됩니다.",
     "productRequired": "필요한 제품",

@@ -51,6 +51,8 @@ export const StorefrontProviders = ({
       storeName={store.name}
       timezone={settings.timezone}
       durationRounding={settings.durationRounding}
+      // A marketplace booking bills its pickup day: its visitor sees the real dates priced.
+      pickupDayUnbilled={variant === "marketplace" ? null : settings.pickupDayUnbilled}
       maxDiscountPercent={store.theme?.maxDiscountPercent}
       basePath={basePath}
       periodRules={getStorePeriodRules(settings)}

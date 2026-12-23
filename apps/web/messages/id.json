@@ -3141,6 +3141,7 @@
       "periodEnd": "Akhir",
       "duration": "Durasi",
       "subtotalRental": "Subtotal sewa",
+      "pickupDayUnbilledBilled": "Hari pengambilan tidak ditagih · ditagih {start} sampai {end} ({days, plural, other {# hari}})",
       "subtotalExclTax": "Subtotal belum termasuk pajak",
       "taxLine": "PPN ({rate}%)",
       "taxLineNoRate": "PPN",
@@ -3610,6 +3611,12 @@
           "two_days": "2 hari",
           "one_week": "1 minggu"
         },
+        "pickupDayUnbilled": "Jangan tagih hari pengambilan",
+        "pickupDayUnbilledBilled": "Ditagih {start} sampai {end} · {days, plural, other {# hari}}",
+        "pickupDayUnbilledActive": "Hari pengambilan tidak ditagih",
+        "pickupDayUnbilledRemove": "Tagih hari pengambilan",
+        "pickupDayUnbilledRuleWouldNotBill": "Dengan jam ini, aturan toko Anda tidak akan menagih hari pengambilan",
+        "pickupDayUnbilledRuleWouldBill": "Dengan jam ini, aturan toko Anda akan menagih hari pengambilan",
         "summaryEmpty": "Tambahkan produk untuk melihat jumlahnya.",
         "lineDiscountTooltip": "Harga dan diskon",
         "beyondRange": {
@@ -5740,7 +5747,11 @@
         "durationRoundingExact": "Tepat (proporsional)",
         "durationRoundingExactDescription": "Durasi campuran (mis. 1 hari 8 jam) dihitung secara proporsional tepat.",
         "durationRoundingCeilDay": "Bulatkan ke hari penuh",
-        "durationRoundingCeilDayDescription": "Durasi campuran lebih dari 1 hari (mis. 1 hari 8 jam) dibulatkan ke hari penuh berikutnya."
+        "durationRoundingCeilDayDescription": "Durasi campuran lebih dari 1 hari (mis. 1 hari 8 jam) dibulatkan ke hari penuh berikutnya.",
+        "pickupDayUnbilled": "Pengambilan sore tidak ditagih",
+        "pickupDayUnbilledCutoff": "Pengambilan mulai",
+        "pickupDayUnbilledDescription": "Pengambilan mulai jam ini tidak ditagih pada hari itu: sewa ditagih per hari, dari hari setelah pengambilan hingga hari pengembalian. Perlengkapan tetap dipesan sejak pengambilan. Produk per jam dan bertarif tetap tidak terpengaruh.",
+        "pickupDayUnbilledExample": "Contoh: ambil Jumat pukul {time}, kembali Minggu pukul 18:00 → ditagih Sabtu dan Minggu, 2 hari."
       },
       "emailSettings": {
         "title": "Email",
@@ -9662,6 +9673,7 @@
         "packagesApplied": "Paket {count} × {period}",
         "rateApplied": "Tarif yang diterapkan: {period}",
         "proratedPrice": "Harga prorata",
+        "pickupDayUnbilled": "Pengambilan mulai {time}: hari pengambilan tidak ditagih.",
         "depositNotCharged": "Penahanan kartu, tidak dikenakan biaya",
         "includedWithRental": "Termasuk dalam sewa ini"
       },
@@ -9721,6 +9733,7 @@
       "durationHours": "jam",
       "durationWeek": "minggu",
       "durationWeeks": "minggu",
+      "billedDaysPickupDayUnbilled": "{days, plural, other {# hari ditagih}} · pengambilan sore tidak ditagih",
       "back": "Kembali",
       "orCustomDates": "atau pilih tanggal",
       "customDates": "Pilih tanggal saya",
@@ -11395,7 +11408,8 @@
       "end": "Akhir",
       "at": "di",
       "delivery": "Pengiriman",
-      "pickup": "Penjemputan di toko"
+      "pickup": "Penjemputan di toko",
+      "pickupDayUnbilled": "Hari pengambilan tidak ditagih · ditagih {start} sampai {end} ({days, plural, other {# hari}})"
     },
     "table": {
       "designation": "Deskripsi",
@@ -11597,6 +11611,7 @@
     "reservationChangedMeanwhile": "Reservasi diubah sementara Anda mengedit. Muat ulang halaman dan coba lagi.",
     "editTaxAdded": "Total kini sudah termasuk pajak: sebelumnya {previousTotal}, sekarang {newTotal}.",
     "editProductGonePriceUnknown": "Produk sebuah baris telah dihapus, sehingga harganya tidak dapat dihitung untuk tanggal lain. Ketik harganya secara manual, lalu ubah tanggalnya.",
+    "pickupDayUnbilledMarketplace": "Reservasi ini dibuat melalui marketplace, yang selalu menagih hari pengambilan.",
     "endDateBeforeStart": "Tanggal akhir harus setelah tanggal mulai",
     "negativeAmountOnlyForAdjustment": "Jumlah negatif hanya diperbolehkan untuk penyesuaian",
     "productRequired": "Produk diperlukan",

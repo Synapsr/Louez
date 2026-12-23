@@ -36,6 +36,8 @@ interface NewReservationProductCardProps {
   endDate: Date | undefined;
   /** The rental's own length in words, for "2 jours, 20 heures facturés 1 semaine". */
   durationLabel: string;
+  /** The reservation does not bill its pickup day. */
+  pickupDayUnbilled?: boolean;
   addProduct: (productId: string) => void;
   updateQuantity: (lineId: string, delta: number) => void;
   updateSelectedAttributes: (lineId: string, axisKey: string, value: string | undefined) => void;
@@ -73,6 +75,7 @@ export const NewReservationProductCard = ({
   startDate,
   endDate,
   durationLabel,
+  pickupDayUnbilled = false,
   addProduct,
   updateQuantity,
   updateSelectedAttributes,
@@ -173,7 +176,7 @@ export const NewReservationProductCard = ({
   // How the price is reached, in the storefront's words, then the billed
   // length when it is not the rental's.
   const billingParts = formatBillingNote(
-    getLineBillingNote({ product, startDate, endDate, timezone }),
+    getLineBillingNote({ product, startDate, endDate, timezone, pickupDayUnbilled }),
     durationLabel,
   );
   const ratePlanLabel =

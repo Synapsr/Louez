@@ -11,6 +11,7 @@ export const PENDING_CHECKOUT_RESERVATION_KEYS = [
   "customerId",
   "startDate",
   "endDate",
+  "pickupDayUnbilled",
   "subtotalAmount",
   "depositAmount",
   "totalAmount",

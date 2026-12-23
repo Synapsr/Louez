@@ -4,7 +4,7 @@ import { describe, test } from "node:test";
 import { createManualReservationSchema } from "./validation";
 
 const schema = createManualReservationSchema((key) => key);
-const base = { customerId: "c1", internalNotes: "" };
+const base = { customerId: "c1", internalNotes: "", pickupDayUnbilled: null };
 const at = (iso: string) => new Date(iso);
 
 const endDateMessages = (value: Record<string, unknown>) => {

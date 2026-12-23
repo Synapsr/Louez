@@ -152,6 +152,13 @@ export interface BaseContext {
   resHeaders?: Headers;
   getCurrentStore?: () => Promise<(StoreData & Record<string, unknown>) | null>;
   getCustomerSession?: (storeSlug: string) => Promise<{ customer: CustomerData } | null>;
+  /**
+   * The storefront visit's sales channel, read by the web app from its
+   * channel cookie as its checkout reads it: "marketplace" for a visitor the
+   * marketplace sent, null otherwise. A marketplace booking bills its pickup
+   * day (`isMarketplaceBooking`).
+   */
+  salesChannel?: "marketplace" | null;
   regenerateContract?: (reservationId: string) => Promise<void>;
   getConnectedAccountPayoutPage?: (input: { accountId: string; cursor?: string }) => Promise<{
     items: Array<{
@@ -171,6 +178,8 @@ export interface BaseContext {
       data: {
         startDate?: Date;
         endDate?: Date;
+        /** The pickup day is not billed; absent: the reservation keeps its own. */
+        pickupDayUnbilled?: boolean;
         items?: Array<{
           id?: string;
           productId?: string | null;
@@ -328,6 +337,8 @@ export interface BaseContext {
       sendConfirmationEmail?: boolean;
       sendAsQuote?: boolean;
       allowOverbooking?: boolean;
+      /** The pickup day is not billed; absent: the store's rule decides. */
+      pickupDayUnbilled?: boolean;
     }) => Promise<{
       success?: boolean;
       reservationId?: string;

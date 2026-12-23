@@ -3147,6 +3147,7 @@
       "periodEnd": "Fin",
       "duration": "Durée",
       "subtotalRental": "Sous-total location",
+      "pickupDayUnbilledBilled": "Jour du retrait non facturé · facturé du {start} au {end} ({days, plural, one {# jour} other {# jours}})",
       "subtotalExclTax": "Sous-total HT",
       "taxLine": "TVA ({rate}%)",
       "taxLineNoRate": "TVA",
@@ -3628,6 +3629,12 @@
           "two_days": "2 jours",
           "one_week": "1 semaine"
         },
+        "pickupDayUnbilled": "Ne pas facturer le jour du retrait",
+        "pickupDayUnbilledBilled": "Facturé du {start} au {end} · {days, plural, one {# jour} other {# jours}}",
+        "pickupDayUnbilledActive": "Jour du retrait non facturé",
+        "pickupDayUnbilledRemove": "Facturer le jour du retrait",
+        "pickupDayUnbilledRuleWouldNotBill": "Avec ces horaires, la règle de la boutique ne facturerait pas le jour du retrait",
+        "pickupDayUnbilledRuleWouldBill": "Avec ces horaires, la règle de la boutique facturerait le jour du retrait",
         "summaryEmpty": "Ajoutez des produits pour voir les montants.",
         "lineDiscountTooltip": "Prix et remise",
         "beyondRange": {
@@ -5741,7 +5748,11 @@
         "durationRoundingExact": "Exact (prorata linéaire)",
         "durationRoundingExactDescription": "Les durées mixtes (ex. 1 jour et 8 h) sont calculées au prorata exact.",
         "durationRoundingCeilDay": "Journée supérieure",
-        "durationRoundingCeilDayDescription": "Les durées mixtes de plus d'une journée (ex. 1 jour et 8 h) sont arrondies à la journée entière supérieure."
+        "durationRoundingCeilDayDescription": "Les durées mixtes de plus d'une journée (ex. 1 jour et 8 h) sont arrondies à la journée entière supérieure.",
+        "pickupDayUnbilled": "Retrait la veille non facturé",
+        "pickupDayUnbilledCutoff": "Retrait à partir de",
+        "pickupDayUnbilledDescription": "Un retrait à partir de cette heure n'est pas facturé ce jour-là : la location est facturée par jour, du lendemain du retrait jusqu'au jour du retour. Le matériel reste réservé dès le retrait. Les produits à l'heure et au forfait ne sont pas concernés.",
+        "pickupDayUnbilledExample": "Exemple : retrait vendredi à {time}, retour dimanche à 18:00 → facturé samedi et dimanche, 2 jours."
       },
       "emailSettings": {
         "title": "Emails",
@@ -9662,6 +9673,7 @@
         "packagesApplied": "{count} × forfait de {period}",
         "rateApplied": "Tarif appliqué : {period}",
         "proratedPrice": "Tarif calculé au prorata",
+        "pickupDayUnbilled": "Retrait à partir de {time} : le jour du retrait n'est pas facturé.",
         "depositNotCharged": "Empreinte bancaire, non débitée",
         "includedWithRental": "Inclus avec cette location"
       },
@@ -9721,6 +9733,7 @@
       "durationHours": "heures",
       "durationWeek": "semaine",
       "durationWeeks": "semaines",
+      "billedDaysPickupDayUnbilled": "{days, plural, one {# jour facturé} other {# jours facturés}} · retrait la veille non facturé",
       "back": "Retour",
       "orCustomDates": "ou choisir des dates",
       "customDates": "Choisir mes dates",
@@ -11395,7 +11408,8 @@
       "end": "Fin",
       "at": "à",
       "delivery": "Livraison",
-      "pickup": "Retrait en magasin"
+      "pickup": "Retrait en magasin",
+      "pickupDayUnbilled": "Jour du retrait non facturé · facturé du {start} au {end} ({days, plural, one {# jour} other {# jours}})"
     },
     "table": {
       "designation": "Désignation",
@@ -11597,6 +11611,7 @@
     "reservationChangedMeanwhile": "La réservation a été modifiée entre-temps. Rechargez la page avant de réessayer.",
     "editTaxAdded": "Le total inclut désormais la taxe : {previousTotal} avant, {newTotal} maintenant.",
     "editProductGonePriceUnknown": "Le produit d'une ligne a été supprimé : son prix ne peut pas être calculé pour d'autres dates. Saisissez son prix à la main, puis changez les dates.",
+    "pickupDayUnbilledMarketplace": "Cette réservation a été faite via la marketplace, qui facture toujours le jour du retrait.",
     "endDateBeforeStart": "La date de fin doit être après la date de début",
     "negativeAmountOnlyForAdjustment": "Les montants négatifs sont réservés aux ajustements",
     "productRequired": "Produit requis",

@@ -16,7 +16,13 @@ import {
   type Transaction,
 } from "@louez/db";
 import type { PricingBreakdown } from "@louez/types";
-import { evaluateReservationRules, getRentalPaid, isPooledCombinationKey } from "@louez/utils";
+import {
+  billedWindowMinutes,
+  evaluateReservationRules,
+  getRentalPaid,
+  isMarketplaceBooking,
+  isPooledCombinationKey,
+} from "@louez/utils";
 import { and, eq, inArray } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
@@ -113,6 +119,8 @@ export interface DateChangeRequest {
   startDate?: Date;
   /** Absent: the end stays as stored. */
   endDate?: Date;
+  /** Unbilled evening pickup, the store's choice. Absent: kept as stored, whatever the new dates. */
+  pickupDayUnbilled?: boolean;
   notifyCustomer: boolean;
   /** Book over the returnable stock the new dates find short, on purpose (S3). */
   allowOverbooking?: boolean;
@@ -135,6 +143,9 @@ export interface DateChangePreview {
     previousEndDate: string;
     startDate: string;
     endDate: string;
+    previousPickupDayUnbilled: boolean;
+    /** Unbilled evening pickup after the change. */
+    pickupDayUnbilled: boolean;
     previousTotal: string;
     total: string;
     previousTaxAmount: string | null;
@@ -276,11 +287,14 @@ function storedFactRefusal(locked: LockedReservation): DateChangeDashboardReason
   return null;
 }
 
-/** The priced lines of a window, in the lines' order; null when a line's product is not in the catalogue. */
+/**
+ * The priced lines of a window, in the lines' order, the pickup day billed
+ * or not; null when a line's product is not in the catalogue.
+ */
 function priceWindow(
   catalog: PricingCatalog,
   items: readonly LockedItem[],
-  window: { start: Date; end: Date },
+  window: { start: Date; end: Date; pickupDayUnbilled: boolean },
   now: Date,
 ): PricedCart | null {
   const priced = priceCart({
@@ -291,6 +305,7 @@ function priceWindow(
       quantity: item.quantity,
       startDate: window.start.toISOString(),
       endDate: window.end.toISOString(),
+      pickupDayUnbilled: window.pickupDayUnbilled,
     })),
   });
   return priced.ok ? priced.cart : null;
@@ -399,7 +414,9 @@ function breakdownOf(
     basePrice: product?.price ?? line.unitPrice,
     effectivePrice: line.unitPrice,
     duration: line.duration,
-    durationMinutes: (window.end.getTime() - window.start.getTime()) / 60_000,
+    durationMinutes: line.billedWindow
+      ? billedWindowMinutes(line.billedWindow)
+      : (window.end.getTime() - window.start.getTime()) / 60_000,
     pricingMode: product?.pricingMode ?? "day",
     pricingKind: line.pricingKind,
     discountPercent: line.promotion
@@ -587,6 +604,10 @@ export async function changeReservationDates(
       }
       const stored = storedFactRefusal(locked);
       if (stored) return dashboard(stored);
+      // A marketplace booking bills its pickup day, whatever the store asks.
+      if (request.pickupDayUnbilled && !locked.pickupDayUnbilled && isMarketplaceBooking(locked)) {
+        return { kind: "refused", error: reservationErrors.pickupDayBilledOnMarketplace(id) };
+      }
       const now = new Date();
       if (await hasOpenExtensionCheckout(tx, id, now.getTime())) {
         return dashboard("extension_checkout_open");
@@ -603,8 +624,14 @@ export async function changeReservationDates(
       }
       if (await hasVanishedVariant(tx, locked, catalog)) return dashboard("variant_unavailable");
 
-      // The pricing guard: today's rules over the stored window give the stored prices back.
-      const storedCart = priceWindow(catalog, locked.items, previous, now);
+      // The pricing guard: today's rules over the stored window, the pickup
+      // day billed as stored, give the stored prices back.
+      const storedCart = priceWindow(
+        catalog,
+        locked.items,
+        { ...previous, pickupDayUnbilled: locked.pickupDayUnbilled },
+        now,
+      );
       if (!storedCart) return dashboard("product_unavailable");
       const verdict = reproduces(locked, storedCart, totalsOf(storedCart, locked));
       if (verdict !== "yes") return dashboard(verdict);
@@ -616,10 +643,13 @@ export async function changeReservationDates(
         previousTotal: money(Number(locked.totalAmount)),
       };
 
-      // The same dates: nothing to do, nothing written, nothing sent.
+      // Only the store's choice changes it: new dates keep the pickup day as stored.
+      const pickupDayUnbilled = request.pickupDayUnbilled ?? locked.pickupDayUnbilled;
+      // The same dates, billed the same: nothing to do, nothing written, nothing sent.
       if (
         window.start.getTime() === previous.start.getTime() &&
-        window.end.getTime() === previous.end.getTime()
+        window.end.getTime() === previous.end.getTime() &&
+        pickupDayUnbilled === locked.pickupDayUnbilled
       ) {
         return {
           kind: "unchanged",
@@ -637,7 +667,7 @@ export async function changeReservationDates(
       }
 
       // The new prices, by the same engine.
-      const cart = priceWindow(catalog, locked.items, window, now);
+      const cart = priceWindow(catalog, locked.items, { ...window, pickupDayUnbilled }, now);
       if (!cart) return dashboard("product_unavailable");
       const totals = totalsOf(cart, locked);
       if (!Number.isFinite(totals.total) || totals.total > 99_999_999.99) {
@@ -692,7 +722,7 @@ export async function changeReservationDates(
         locked,
         caller,
         currency,
-        window,
+        window: { ...window, pickupDayUnbilled },
         totals,
         difference,
         lines,
@@ -740,6 +770,7 @@ export async function changeReservationDates(
         .set({
           startDate: window.start,
           endDate: window.end,
+          pickupDayUnbilled,
           subtotalAmount: money(totals.subtotal),
           totalAmount: money(totals.total),
           subtotalExclTax: nullableMoney(totals.subtotalExclTax),
@@ -772,6 +803,7 @@ export async function changeReservationDates(
           previous: {
             startDate: previous.start,
             endDate: previous.end,
+            pickupDayUnbilled: locked.pickupDayUnbilled,
             subtotalAmount: Number(locked.subtotalAmount),
             depositAmount: Number(locked.depositAmount),
             totalAmount: Number(locked.totalAmount),
@@ -779,6 +811,7 @@ export async function changeReservationDates(
           updated: {
             startDate: window.start,
             endDate: window.end,
+            pickupDayUnbilled,
             subtotalAmount: Number(money(totals.subtotal)),
             depositAmount: Number(locked.depositAmount),
             totalAmount: Number(money(totals.total)),
@@ -882,7 +915,7 @@ function buildPreview(facts: {
   locked: LockedReservation;
   caller: DateChangeCaller;
   currency: string;
-  window: { start: Date; end: Date };
+  window: { start: Date; end: Date; pickupDayUnbilled: boolean };
   totals: ReservationTotals;
   difference: string;
   lines: DateChangePreview["lines"];
@@ -901,6 +934,11 @@ function buildPreview(facts: {
   const label = `reservation #${locked.number}${customer ? ` for ${customer.name}` : ""}`;
   const summary = [
     `Move ${label} from ${locked.startDate.toISOString()} – ${locked.endDate.toISOString()} to ${window.start.toISOString()} – ${window.end.toISOString()}.`,
+    window.pickupDayUnbilled !== locked.pickupDayUnbilled
+      ? window.pickupDayUnbilled
+        ? "Its pickup day is no longer billed: lines priced per day are billed from the day after pickup through the return day."
+        : "Its pickup day is billed again: lines are billed over its real dates."
+      : null,
     `Its total goes from ${previousTotal} to ${total} ${currency} (difference ${facts.difference} ${currency}), priced by today's rules, which give its stored prices back; the deposit stays ${money(Number(locked.depositAmount))} ${currency}. Nothing is charged or refunded.`,
     facts.overbooking
       ? facts.overbooking.shortfalls.length > 0
@@ -932,6 +970,8 @@ function buildPreview(facts: {
       previousEndDate: locked.endDate.toISOString(),
       startDate: window.start.toISOString(),
       endDate: window.end.toISOString(),
+      previousPickupDayUnbilled: locked.pickupDayUnbilled,
+      pickupDayUnbilled: window.pickupDayUnbilled,
       previousTotal,
       total,
       previousTaxAmount: locked.taxAmount === null ? null : money(Number(locked.taxAmount)),

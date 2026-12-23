@@ -50,6 +50,8 @@ interface NewReservationStepProductsProps {
   tulipInsurance: NewReservationTulipInsurance;
   startDate: Date | undefined;
   endDate: Date | undefined;
+  /** The reservation does not bill its pickup day. */
+  pickupDayUnbilled: boolean;
   availabilityWarnings: AvailabilityWarning[];
   periodAvailability: PeriodAvailability;
   hasSelectedPeriod: boolean;
@@ -84,6 +86,7 @@ export function NewReservationStepProducts({
   tulipInsurance,
   startDate,
   endDate,
+  pickupDayUnbilled,
   availabilityWarnings,
   periodAvailability,
   hasSelectedPeriod,
@@ -252,6 +255,7 @@ export function NewReservationStepProducts({
                     startDate={startDate}
                     endDate={endDate}
                     durationLabel={durationLabel}
+                    pickupDayUnbilled={pickupDayUnbilled}
                     addProduct={addProduct}
                     updateQuantity={updateQuantity}
                     updateSelectedAttributes={updateSelectedAttributes}

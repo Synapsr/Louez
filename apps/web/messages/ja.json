@@ -3141,6 +3141,7 @@
       "periodEnd": "終了",
       "duration": "期間",
       "subtotalRental": "レンタル小計",
+      "pickupDayUnbilledBilled": "受け取り日は請求なし · {start}〜{end} を請求（{days, plural, other {#日}}）",
       "subtotalExclTax": "小計（税抜）",
       "taxLine": "VAT ({rate}%)",
       "taxLineNoRate": "VAT",
@@ -3610,6 +3611,12 @@
           "two_days": "2日",
           "one_week": "1週間"
         },
+        "pickupDayUnbilled": "受け取り日を請求しない",
+        "pickupDayUnbilledBilled": "{start}〜{end} を請求 · {days, plural, other {#日}}",
+        "pickupDayUnbilledActive": "受け取り日は請求なし",
+        "pickupDayUnbilledRemove": "受け取り日を請求する",
+        "pickupDayUnbilledRuleWouldNotBill": "この時刻では、ストアのルールでは受け取り日は請求されません",
+        "pickupDayUnbilledRuleWouldBill": "この時刻では、ストアのルールでは受け取り日も請求されます",
         "summaryEmpty": "商品を追加すると金額が表示されます。",
         "lineDiscountTooltip": "価格と割引",
         "beyondRange": {
@@ -5740,7 +5747,11 @@
         "durationRoundingExact": "正確（日割り計算）",
         "durationRoundingExactDescription": "1日8時間などの端数期間は正確な日割りで計算されます。",
         "durationRoundingCeilDay": "1日単位で切り上げ",
-        "durationRoundingCeilDayDescription": "1日を超える端数期間（例：1日8時間）は次の1日単位に切り上げられます。"
+        "durationRoundingCeilDayDescription": "1日を超える端数期間（例：1日8時間）は次の1日単位に切り上げられます。",
+        "pickupDayUnbilled": "夕方の受け取り日は請求しない",
+        "pickupDayUnbilledCutoff": "この時刻以降の受け取り",
+        "pickupDayUnbilledDescription": "この時刻以降の受け取りは、その日を請求しません。レンタルは受け取りの翌日から返却日までの日単位で請求されます。機材は受け取り時から予約されたままです。時間単位および定額の商品には適用されません。",
+        "pickupDayUnbilledExample": "例：金曜日 {time} に受け取り、日曜日 18:00 に返却 → 土曜日と日曜日の2日分を請求。"
       },
       "emailSettings": {
         "title": "メール",
@@ -9662,6 +9673,7 @@
         "packagesApplied": "{count} × {period} パッケージ",
         "rateApplied": "適用レート: {period}",
         "proratedPrice": "日割り価格",
+        "pickupDayUnbilled": "{time} 以降の受け取り：受け取り日は請求されません。",
         "depositNotCharged": "カード保留、チャージなし",
         "includedWithRental": "このレンタルに含まれています"
       },
@@ -9721,6 +9733,7 @@
       "durationHours": "時間",
       "durationWeek": "週",
       "durationWeeks": "週",
+      "billedDaysPickupDayUnbilled": "{days, plural, other {#日分を請求}} · 夕方の受け取り日は請求なし",
       "back": "戻る",
       "orCustomDates": "または日付を選択してください",
       "customDates": "日付を選択してください",
@@ -11395,7 +11408,8 @@
       "end": "終了",
       "at": "で",
       "delivery": "配送",
-      "pickup": "店頭受け取り"
+      "pickup": "店頭受け取り",
+      "pickupDayUnbilled": "受け取り日は請求なし · {start}〜{end} を請求（{days, plural, other {#日}}）"
     },
     "table": {
       "designation": "説明",
@@ -11597,6 +11611,7 @@
     "reservationChangedMeanwhile": "編集中に予約が変更されました。ページをリロードして、もう一度お試しください。",
     "editTaxAdded": "合計に税金が含まれるようになりました：変更前 {previousTotal}、現在 {newTotal}。",
     "editProductGonePriceUnknown": "明細の商品が削除されているため、別の日程の価格を計算できません。価格を手入力してから日程を変更してください。",
+    "pickupDayUnbilledMarketplace": "この予約はマーケットプレイス経由のため、受け取り日は常に請求されます。",
     "endDateBeforeStart": "終了日時は開始日時より後である必要があります",
     "negativeAmountOnlyForAdjustment": "マイナスの金額は調整の場合にのみ許可されます",
     "productRequired": "必要な製品",

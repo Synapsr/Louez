@@ -5,6 +5,7 @@ import {
 import { ORPCError } from "@orpc/server";
 
 import { db } from "@louez/db";
+import { isMarketplaceBooking } from "@louez/utils";
 
 import { storefrontProcedure } from "../../procedures";
 import { checkPromoValidationRateLimit, validateStorefrontPromoCode } from "../../services";
@@ -45,6 +46,10 @@ const validate = storefrontProcedure
         storeId: context.store.id,
         timezone: context.store.settings?.timezone,
         durationRounding: context.store.settings?.durationRounding,
+        // As the checkout applies it: never to a marketplace booking.
+        pickupDayUnbilled: isMarketplaceBooking({ salesChannel: context.salesChannel })
+          ? null
+          : context.store.settings?.pickupDayUnbilled,
         code: input.code,
         lines: input.lines,
       });

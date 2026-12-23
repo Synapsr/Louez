@@ -2175,6 +2175,12 @@ export const reservations = mysqlTable(
     // Dates
     startDate: timestamp("start_date", { mode: "date" }).notNull(),
     endDate: timestamp("end_date", { mode: "date" }).notNull(),
+    // Unbilled evening pickup: the pickup day is not billed, the rental is
+    // billed by calendar days from the day after pickup through the return
+    // day (@louez/utils resolveBilledWindow). Only the price reads it; the
+    // stock keeps the dates above. Decided at creation, from the store's rule
+    // or the merchant's choice; only the merchant's edit changes it.
+    pickupDayUnbilled: boolean("pickup_day_unbilled").default(false).notNull(),
 
     // Amounts
     subtotalAmount: decimal("subtotal_amount", {

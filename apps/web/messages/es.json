@@ -3141,6 +3141,7 @@
       "periodEnd": "Fin",
       "duration": "Duración",
       "subtotalRental": "Subtotal alquiler",
+      "pickupDayUnbilledBilled": "Día de recogida no facturado · facturado del {start} al {end} ({days, plural, one {# día} other {# días}})",
       "subtotalExclTax": "Subtotal sin IVA",
       "taxLine": "IVA ({rate}%)",
       "taxLineNoRate": "IVA",
@@ -3610,6 +3611,12 @@
           "two_days": "2 días",
           "one_week": "1 semana"
         },
+        "pickupDayUnbilled": "No facturar el día de recogida",
+        "pickupDayUnbilledBilled": "Facturado del {start} al {end} · {days, plural, one {# día} other {# días}}",
+        "pickupDayUnbilledActive": "Día de recogida no facturado",
+        "pickupDayUnbilledRemove": "Facturar el día de recogida",
+        "pickupDayUnbilledRuleWouldNotBill": "Con estos horarios, la regla de su tienda no facturaría el día de recogida",
+        "pickupDayUnbilledRuleWouldBill": "Con estos horarios, la regla de su tienda facturaría el día de recogida",
         "summaryEmpty": "Añade productos para ver los importes.",
         "lineDiscountTooltip": "Precio y descuento",
         "beyondRange": {
@@ -5385,7 +5392,11 @@
         "durationRoundingExact": "Exacto (prorrateo lineal)",
         "durationRoundingExactDescription": "Las duraciones mixtas (ej. 1 día y 8 h) se calculan de forma prorrateada exacta.",
         "durationRoundingCeilDay": "Redondear al día completo",
-        "durationRoundingCeilDayDescription": "Las duraciones mixtas superiores a un día (ej. 1 día y 8 h) se redondean al día completo superior."
+        "durationRoundingCeilDayDescription": "Las duraciones mixtas superiores a un día (ej. 1 día y 8 h) se redondean al día completo superior.",
+        "pickupDayUnbilled": "Recogida de tarde no facturada",
+        "pickupDayUnbilledCutoff": "Recogida a partir de",
+        "pickupDayUnbilledDescription": "Una recogida a partir de esta hora no se factura ese día: el alquiler se factura por día, desde el día siguiente a la recogida hasta el día de la devolución. El material queda reservado desde la recogida. Los productos por horas y de tarifa plana no se ven afectados.",
+        "pickupDayUnbilledExample": "Ejemplo: recogida el viernes a las {time}, devolución el domingo a las 18:00 → se facturan sábado y domingo, 2 días."
       },
       "emailSettings": {
         "title": "Correos",
@@ -9662,6 +9673,7 @@
         "packagesApplied": "{count} × paquete de {period}",
         "rateApplied": "Tarifa aplicada: {period}",
         "proratedPrice": "Precio calculado proporcionalmente",
+        "pickupDayUnbilled": "Recogida a partir de las {time}: el día de recogida no se factura.",
         "depositNotCharged": "Retención en la tarjeta, sin cargo",
         "includedWithRental": "Incluido con este alquiler"
       },
@@ -9721,6 +9733,7 @@
       "durationHours": "horas",
       "durationWeek": "semana",
       "durationWeeks": "semanas",
+      "billedDaysPickupDayUnbilled": "{days, plural, one {# día facturado} other {# días facturados}} · recogida de tarde no facturada",
       "back": "Volver",
       "orCustomDates": "o elegir fechas",
       "customDates": "Elegir mis fechas",
@@ -11395,7 +11408,8 @@
       "end": "Fin",
       "at": "a las",
       "delivery": "Entrega",
-      "pickup": "Recogida en tienda"
+      "pickup": "Recogida en tienda",
+      "pickupDayUnbilled": "Día de recogida no facturado · facturado del {start} al {end} ({days, plural, one {# día} other {# días}})"
     },
     "table": {
       "designation": "Descripción",
@@ -11597,6 +11611,7 @@
     "reservationChangedMeanwhile": "La reserva se modificó entretanto. Recarga la página e inténtalo de nuevo.",
     "editTaxAdded": "El total ahora incluye el impuesto: {previousTotal} antes, {newTotal} ahora.",
     "editProductGonePriceUnknown": "El producto de una línea se ha eliminado, así que su precio no se puede calcular para otras fechas. Escribe su precio a mano y luego cambia las fechas.",
+    "pickupDayUnbilledMarketplace": "Esta reserva se hizo a través del marketplace, que siempre factura el día de recogida.",
     "endDateBeforeStart": "La fecha de fin debe ser posterior a la de inicio",
     "negativeAmountOnlyForAdjustment": "Los importes negativos solo están permitidos para ajustes",
     "productRequired": "Producto requerido",

@@ -11,6 +11,8 @@ import { formatRentalPeriod } from "@/lib/utils/store-date";
 
 interface CartPeriodSummaryProps {
   period: CartPeriod | null;
+  /** The calendar days billed when the store's rule leaves the pickup day unbilled. */
+  billedDays?: number | null;
   className?: string;
 }
 
@@ -25,9 +27,10 @@ const toPeriodValue = (period: CartPeriod): { start: Date; end: Date } | null =>
  * side, how long they add up to on the other. The period is picked in the
  * catalogue and on the product page, so a control here would be a third
  * entry point for something the cart only reports. Nothing is rendered
- * without a period.
+ * without a period. When the pickup day is not billed, the length is the
+ * days billed; the dates stay the real ones.
  */
-export const CartPeriodSummary = ({ period, className }: CartPeriodSummaryProps) => {
+export const CartPeriodSummary = ({ period, billedDays, className }: CartPeriodSummaryProps) => {
   const t = useTranslations("storefront.dateSelection");
   const locale = useLocale();
   const timezone = useStoreTimezone();
@@ -37,11 +40,13 @@ export const CartPeriodSummary = ({ period, className }: CartPeriodSummaryProps)
     return null;
   }
 
-  const duration = formatDetailedDuration(value.start, value.end, {
-    day: t("durationDay"),
-    days: t("durationDays"),
-    and: t("and"),
-  });
+  const duration = billedDays
+    ? t("billedDaysPickupDayUnbilled", { days: billedDays })
+    : formatDetailedDuration(value.start, value.end, {
+        day: t("durationDay"),
+        days: t("durationDays"),
+        and: t("and"),
+      });
 
   return (
     <div

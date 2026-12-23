@@ -6,6 +6,8 @@ import {
   dayScheduleSchema,
   durationRoundingSchema,
   isPossiblePhoneNumberInput,
+  pickupCutoffTimeSchema,
+  pickupDayUnbilledRuleSchema,
 } from "@louez/validations";
 import {
   RICH_TEXT_MAX_DEPTH,
@@ -157,6 +159,10 @@ export const reservationRulesView = z.object({
   reservationPreparationEnabled: z.boolean(),
   cancellationPolicy: cancellationPolicySchema,
   durationRounding: z.enum(DURATION_ROUNDING_MODES),
+  /** Unbilled evening pickup; null: off. */
+  pickupDayUnbilled: z
+    .object({ enabled: z.boolean(), cutoffTime: pickupCutoffTimeSchema })
+    .nullable(),
   /** Calendar days after a return to give back a deposit collected; null: no deadline, nothing followed. */
   depositReturnDeadlineDays: z.number().int().nullable(),
 });
@@ -460,6 +466,12 @@ export const updateReservationRulesInput = z.object({
     .optional()
     .describe(
       'How mixed durations are billed: "exact" (linear proration) or "ceil_day" (round mixed multi-day or daily-base durations up to whole days).',
+    ),
+  pickupDayUnbilled: pickupDayUnbilledRuleSchema
+    .nullable()
+    .optional()
+    .describe(
+      'Unbilled evening pickup: { enabled, cutoffTime } with cutoffTime "HH:MM" on 24 hours (16:00 when left out). When enabled, a new reservation picked up at or after cutoffTime (store time) and returned on a later day does not bill its pickup day: it is billed per day, from the day after pickup through the return day. Hourly, half-day and flat-rate products are not affected, and the goods stay booked from the pickup. Each reservation keeps the choice made when it was created: changing this rule never reprices an existing one. null turns it off.',
     ),
   depositReturnDeadlineDays: z
     .number()

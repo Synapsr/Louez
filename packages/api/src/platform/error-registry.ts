@@ -374,6 +374,7 @@ export const LOUEZ_ERROR_I18N_KEYS: ReadonlySet<string> = new Set([
   "errors.passwordChangeRequired",
   "errors.permissionDenied",
   "errors.phoneNumberInUse",
+  "errors.pickupDayUnbilledMarketplace",
   "errors.planChangeNoLongerPending",
   "errors.planNoPaymentMethod",
   "errors.planOfferUnavailable",

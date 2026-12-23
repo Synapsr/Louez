@@ -42,6 +42,7 @@ const Subtotal = ({ pricedAt }: { pricedAt: Date }) => {
     selectedProducts: [{ lineId: "0", productId: paddle.id, quantity: 2 }],
     customItems: [],
     products: [paddle],
+    pickupDayUnbilled: false,
   });
   return <>{subtotal.toFixed(2)}</>;
 };

@@ -26,7 +26,12 @@ import {
   DialogTitle,
 } from "@louez/ui";
 import { Label } from "@louez/ui";
-import { cn, formatCurrency } from "@louez/utils";
+import {
+  cn,
+  formatCurrency,
+  resolveReservationBilledWindow,
+  shouldApplyPickupDayUnbilled,
+} from "@louez/utils";
 
 import { NewReservationPartnerCard } from "@/components/dashboard/partners/new-reservation-partner-card";
 import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-dialog";
@@ -92,6 +97,7 @@ import type {
 import { buildRecapDeliveryLeg, buildRecapItemLines } from "./utils/recap-lines";
 import { creationTotals } from "./utils/creation-totals";
 import type { CustomItemValues } from "./utils/custom-item-form";
+import { creationPickupDayUnbilled } from "./utils/pickup-day-unbilled";
 import {
   insuredQuoteItems,
   newReservationInsuranceDefault,
@@ -130,6 +136,7 @@ export function NewReservationForm({
   taxSettings,
   currency,
   pricedAt,
+  pickupDayUnbilledRule = null,
 }: NewReservationFormProps & { onReservationCreated: () => void }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -455,6 +462,7 @@ export function NewReservationForm({
           sendConfirmationEmail: sendAsQuoteRef.current ? true : sendConfirmationEmail,
           sendAsQuote: sendAsQuoteRef.current,
           allowOverbooking: options.allowOverbooking,
+          pickupDayUnbilled: pickupDayUnbilledChoice,
           // What the person confirms: the server refuses a creation whose total differs.
           expectedTotal: totals.total,
         },
@@ -565,6 +573,7 @@ export function NewReservationForm({
       startDate: undefined as Date | undefined,
       endDate: undefined as Date | undefined,
       internalNotes: "",
+      pickupDayUnbilled: null as boolean | null,
     },
     validationLogic: revalidateLogic({
       mode: "submit",
@@ -601,6 +610,7 @@ export function NewReservationForm({
   const watchCustomerId = useStore(form.store, (s) => s.values.customerId);
   const watchStartDate = useStore(form.store, (s) => s.values.startDate as Date | undefined);
   const watchEndDate = useStore(form.store, (s) => s.values.endDate as Date | undefined);
+  const watchPickupDayUnbilled = useStore(form.store, (s) => s.values.pickupDayUnbilled);
   const watchedValues = useStore(form.store, (s) => s.values as NewReservationFormValues);
   const isSaving = createReservationMutation.isPending;
 
@@ -713,6 +723,44 @@ export function NewReservationForm({
     [periodAvailability],
   );
 
+  // The pickup day billed or not: as set by hand, else as the store's rule
+  // decides for these dates. Offered only where it changes a price: a return
+  // on a later day than the pickup, and a line priced per day or longer.
+  const pickupDayUnbilledWindow =
+    watchStartDate && watchEndDate
+      ? resolveReservationBilledWindow({
+          start: watchStartDate,
+          end: watchEndDate,
+          timezone,
+          pickupDayUnbilled: true,
+          products: [
+            ...selectedProducts.flatMap((line) =>
+              products.filter((product) => product.id === line.productId),
+            ),
+            ...customItems,
+          ].map(({ pricingKind, pricingMode, basePeriodMinutes }) => ({
+            pricingKind,
+            pricingMode,
+            basePeriodMinutes: basePeriodMinutes ?? null,
+          })),
+        })
+      : null;
+  const pickupDayUnbilledByRule = Boolean(
+    watchStartDate &&
+    watchEndDate &&
+    shouldApplyPickupDayUnbilled({
+      start: watchStartDate,
+      end: watchEndDate,
+      timezone,
+      rule: pickupDayUnbilledRule,
+    }),
+  );
+  const { shown: pickupDayUnbilled, sent: pickupDayUnbilledChoice } = creationPickupDayUnbilled({
+    offered: pickupDayUnbilledWindow !== null,
+    chosen: watchPickupDayUnbilled,
+    byRule: pickupDayUnbilledByRule,
+  });
+
   const {
     calculateDurationForMode,
     duration,
@@ -731,6 +779,7 @@ export function NewReservationForm({
     selectedProducts,
     customItems,
     products,
+    pickupDayUnbilled,
   });
 
   const effectiveTulipInsuranceOptInForPreview = tulipInsurance.insuredProductIds.length > 0;
@@ -1601,6 +1650,7 @@ export function NewReservationForm({
                 tulipInsurance={insuranceControl}
                 startDate={watchStartDate}
                 endDate={watchEndDate}
+                pickupDayUnbilled={pickupDayUnbilled}
                 availabilityWarnings={availabilityWarnings}
                 periodAvailability={periodAvailability}
                 hasSelectedPeriod={hasSelectedPeriod}
@@ -1709,6 +1759,17 @@ export function NewReservationForm({
               <NewReservationSummaryPanel
                 itemLines={recapItemLines}
                 subtotal={subtotal}
+                pickupDayUnbilled={
+                  pickupDayUnbilledWindow
+                    ? {
+                        checked: pickupDayUnbilled,
+                        onCheckedChange: (checked) =>
+                          form.setFieldValue("pickupDayUnbilled", checked),
+                        billedWindow: pickupDayUnbilledWindow,
+                        timezone,
+                      }
+                    : null
+                }
                 originalSubtotal={originalSubtotal}
                 totalSavings={totalSavings}
                 tulipInsuranceAmount={tulipInsuranceAmount}

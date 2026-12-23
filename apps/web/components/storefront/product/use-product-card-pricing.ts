@@ -5,6 +5,7 @@ import {
   useDiscountVisibility,
   useStoreDurationRounding,
   useStoreMaxDiscountPercent,
+  useStorePickupDayUnbilled,
   useStoreTimezone,
 } from "@/contexts/store-context";
 
@@ -48,6 +49,7 @@ export const useProductCardPricing = (
   const t = useTranslations();
   const timezone = useStoreTimezone();
   const durationRounding = useStoreDurationRounding();
+  const pickupDayUnbilled = useStorePickupDayUnbilled(period?.startDate, period?.endDate);
   const now = usePricingNow();
   const formatPeriodLabel = usePeriodLabel();
   const isDiscountVisible = useDiscountVisibility();
@@ -80,12 +82,15 @@ export const useProductCardPricing = (
     startDate: period.startDate,
     endDate: period.endDate,
     quantity: 1,
+    pickupDayUnbilled,
   });
   const percent = getEffectiveDiscountPercent(result);
   const showsDiscount = result.savings > 0 && isDiscountVisible(percent);
   const { days, hours, totalHours } = getDetailedDuration(period.startDate, period.endDate);
-  const durationLabel =
-    days === 0
+  // The days billed when the pickup day is not.
+  const durationLabel = result.billedWindow
+    ? t("common.days", { count: result.billedWindow.days })
+    : days === 0
       ? t("common.hours", { count: totalHours })
       : hours === 0
         ? t("common.days", { count: days })

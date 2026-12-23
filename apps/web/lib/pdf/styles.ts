@@ -183,6 +183,12 @@ export function createContractStyles(_primaryColor: string = "#0066FF", locale: 
       flexDirection: "row",
       gap: 12,
     },
+    /** The days billed, under the period, when its pickup day is not. */
+    periodBilledNote: {
+      fontSize: 8.5,
+      color: c.body,
+      marginTop: 6,
+    },
     periodCard: {
       flex: 1,
       backgroundColor: c.block,

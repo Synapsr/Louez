@@ -74,6 +74,7 @@ const RELEASE = [
   "0135_ai_data_consents",
   "0136_store_plan_terms",
   "0137_store_credit_grants",
+  "0138_reservation_pickup_day_unbilled",
 ];
 
 interface Journal {
