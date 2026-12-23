@@ -2397,6 +2397,52 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
     });
   });
 
+  test("a captured deposit given back by hand is not refunded online a second time", async () => {
+    const stripe = fakeStripe();
+    const capture = await createPayment(stripe, { type: "deposit_capture", amountMinor: 5_000 });
+    // What `recordDepositReturn` writes: a return of the reservation's deposit, which
+    // names no payment.
+    const giveBackByHand = (amount: string) =>
+      louezDb.db.insert(louezDb.payments).values({
+        id: `pay_return_${++counter}`,
+        reservationId: capture.reservationId,
+        amount,
+        type: "deposit_return",
+        method: "cash",
+        status: "completed",
+        currency: "EUR",
+        origin: "deposit",
+      });
+
+    await giveBackByHand("20.00");
+    const over = await refund(stripe, request(capture.paymentId, 3_001));
+    assert.equal(!over.ok && over.code, "REFUND_EXCEEDS_REFUNDABLE");
+    assert.equal(!over.ok && "refundableMinor" in over && over.refundableMinor, 3_000);
+
+    await giveBackByHand("30.00");
+    const twice = await refund(stripe, request(capture.paymentId, 1));
+    assert.equal(!twice.ok && twice.code, "REFUND_EXCEEDS_REFUNDABLE");
+    assert.equal(stripe.movedMinor(stripe.charges.get(capture.chargeId)!), 0);
+  });
+
+  test("a captured deposit asked back online is no longer returnable by hand", async () => {
+    const stripe = fakeStripe();
+    const capture = await createPayment(stripe, { type: "deposit_capture", amountMinor: 5_000 });
+    const { readDepositBalance } = await import("@louez/api/services/deposit-returns");
+    const balance = () =>
+      readDepositBalance(louezDb.db, { id: capture.reservationId, currency: "EUR" });
+    assert.equal((await balance()).returnable, 5_000);
+
+    // Asked, and not heard from yet: the money may already be on its way.
+    const asked = await expectOk(await requestOnly(stripe, request(capture.paymentId, 2_000)));
+    assert.deepEqual(await balance(), { collected: 5_000, returned: 2_000, returnable: 3_000 });
+
+    // Made and recorded: counted once, through its row.
+    await send(stripe, asked.id);
+    assert.equal(stripe.movedMinor(stripe.charges.get(capture.chargeId)!), 2_000);
+    assert.deepEqual(await balance(), { collected: 5_000, returned: 2_000, returnable: 3_000 });
+  });
+
   // ---------------------------------------------------------------------------
   // Refusals
   // ---------------------------------------------------------------------------

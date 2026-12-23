@@ -1,6 +1,16 @@
-import { customers, db, excludeTestReservations, payments, reservations } from "@louez/db";
+import {
+  customers,
+  db,
+  excludeTestReservations,
+  paymentRefundOperations,
+  payments,
+  reservations,
+  type Database,
+  type Transaction,
+} from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 import {
+  currencyMinorDigits,
   depositHoldRowKind,
   getSettledPaymentAmount,
   isPaymentInCurrency,
@@ -19,7 +29,12 @@ import {
   type DepositReturnStatus,
   type ListOverdueDepositReturnsInput,
 } from "../contracts/deposit-returns";
-import { depositBalance, fromHundredths, hundredthsOf } from "./payment-amount";
+import {
+  depositBalance,
+  type DepositBalanceHundredths,
+  fromHundredths,
+  hundredthsOf,
+} from "./payment-amount";
 
 /**
  * The follow-up of a deposit's return, read from the reservation's payments
@@ -54,6 +69,61 @@ export interface DepositLedgerRow {
   stripeCheckoutSessionId: string | null;
   releaseOwedAt: Date | null;
   createdAt: Date;
+}
+
+/**
+ * What a write may still give back of a reservation's deposit, read under the
+ * reservation's lock: its `depositBalance`, with the online refunds of it already asked
+ * and not recorded yet (`requested`, `unresolved`) counted as given back. The one
+ * ceiling of both ways a deposit goes back, by hand (`recordDepositReturn`) and through
+ * Stripe (apps/web lib/reservations/stripe-refund.ts): a return recorded by hand names
+ * no payment, so neither sees the other in its own rows.
+ */
+export async function readDepositBalance(
+  executor: Pick<Database | Transaction, "select">,
+  reservation: { readonly id: string; readonly currency: string },
+): Promise<DepositBalanceHundredths> {
+  const { id, currency } = reservation;
+  const rows = await executor
+    .select({
+      id: payments.id,
+      type: payments.type,
+      status: payments.status,
+      amount: payments.amount,
+      method: payments.method,
+      currency: payments.currency,
+      refundOfPaymentId: payments.refundOfPaymentId,
+      stripeRefundId: payments.stripeRefundId,
+      stripePaymentIntentId: payments.stripePaymentIntentId,
+      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+    })
+    .from(payments)
+    .where(eq(payments.reservationId, id));
+  const balance = depositBalance(rows, currency);
+
+  // Reached through the deposit's payments, by the table's index on the payment.
+  const depositPaymentIds = rows.flatMap((row) =>
+    row.type === "deposit" || row.type === "deposit_capture" ? [row.id] : [],
+  );
+  if (depositPaymentIds.length === 0) return balance;
+  const o = paymentRefundOperations;
+  const asked = await executor
+    .select({ amountMinor: o.amountMinor })
+    .from(o)
+    .where(
+      and(
+        inArray(o.paymentId, depositPaymentIds),
+        inArray(o.status, ["requested", "unresolved"]),
+        eq(o.currency, currency.toUpperCase()),
+      ),
+    );
+  const askedMinor = asked.reduce((sum, row) => sum + row.amountMinor, 0);
+  const askedHundredths = currencyMinorDigits(currency) === 0 ? askedMinor * 100 : askedMinor;
+  return {
+    collected: balance.collected,
+    returned: balance.returned + askedHundredths,
+    returnable: Math.max(0, balance.returnable - askedHundredths),
+  };
 }
 
 /** A reservation's deposit, in hundredths of its currency. */
