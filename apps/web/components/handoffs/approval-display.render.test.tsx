@@ -21,6 +21,7 @@ import {
   createReservationPresentation,
   moveDatesPresentation,
   deletePaymentPresentation,
+  paymentInstructionsPresentation,
   recordDepositReturnPresentation,
   recordPaymentPresentation,
   recordRefundPresentation,
@@ -372,6 +373,19 @@ const BRANCHES: Array<{
       email: "nina.roux@example.com",
       invitedAt: new Date("2026-11-02T08:30:00.000Z"),
     }),
+  },
+  {
+    name: "the payment instructions changed, a text of two lines and a link",
+    summary: 'Change how customers of "Vélo Liberté" are told to pay it.',
+    presentation: paymentInstructionsPresentation({
+      text: "Bank transfer: DE89 3704 0044 0532 0130 00\nOr cash at pickup",
+      link: "https://paypal.me/velo-liberte",
+    }),
+  },
+  {
+    name: "the payment instructions cleared",
+    summary: 'Change how customers of "Vélo Liberté" are told to pay it.',
+    presentation: paymentInstructionsPresentation({ text: null, link: null }),
   },
   {
     name: "a booking confirmed past the turnover buffer, a message goes",
@@ -822,6 +836,28 @@ const SCREENS: Record<string, { en: string[]; fr: string[] }> = {
       "Invitation envoyée à nina.roux@example.com",
       "Envoyée le 2 nov. 2026",
       "Son lien ne fonctionnera plus : la personne ne rejoindra pas votre équipe.",
+    ],
+  },
+  "the payment instructions changed, a text of two lines and a link": {
+    en: [
+      "Change your payment instructions?",
+      "Instructions: Bank transfer: DE89 3704 0044 0532 0130 00 Or cash at pickup",
+      "Payment link: https://paypal.me/velo-liberte",
+      "Your customers will send their money there: check every detail.",
+    ],
+    fr: [
+      "Modifier vos consignes de paiement ?",
+      "Consignes : Bank transfer: DE89 3704 0044 0532 0130 00 Or cash at pickup",
+      "Lien de paiement : https://paypal.me/velo-liberte",
+      "Vos clients enverront leur argent là : vérifiez chaque détail.",
+    ],
+  },
+  "the payment instructions cleared": {
+    en: ["Change your payment instructions?", "No written instructions.", "No payment link."],
+    fr: [
+      "Modifier vos consignes de paiement ?",
+      "Aucune consigne écrite.",
+      "Aucun lien de paiement.",
     ],
   },
   "a booking confirmed past the turnover buffer, a message goes": {
@@ -1493,7 +1529,7 @@ describe("one question on the page", () => {
       /data-slot="card-title">Record a payment received\?<\/div><div class="[^"]*" data-slot="card-description"><bdi>Vélo Liberté<\/bdi> · asked by/,
     );
     assert.ok(!visible(html).includes("Approve a payment?"), "no second question");
-    assert.match(visible(html), /Changes the money recorded for your store\./);
+    assert.match(visible(html), /Affects your store’s money\./);
   });
 
   test("without a display, the title names the kind of action, as before", () => {
@@ -1880,6 +1916,8 @@ describe("the display's texts", () => {
             `${locale}, ${branch.name}: ${line}`,
           );
         }
+        // A setting of the store is about no record.
+        if (branch.presentation?.display.headline.key === "changePaymentInstructions") continue;
         // The record: a booking's number, a member or an invitation, or the customer a booking is created for.
         assert.ok(
           lines.some(

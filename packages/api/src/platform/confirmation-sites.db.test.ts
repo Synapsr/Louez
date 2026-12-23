@@ -90,6 +90,7 @@ const STAND_INS: Record<string, string[]> = {
     "updateReservationRules",
     "updateDelivery",
     "updateTaxes",
+    "updatePaymentInstructions",
   ],
   "../services/legal-profile": ["upsertLegalProfile"],
   "../services/online-store": ["updateStoreSlug"],
@@ -279,7 +280,15 @@ const datesPreview = (overrides: Record<string, unknown>) => ({
     difference: "20.00",
   },
   customer: { name: "Ann Lee", email: "ann@cs.test" },
-  lines: [{ id: "cs_item_000000000001", product: "City bike", quantity: 1, previousTotal: "80.00", total: "100.00" }],
+  lines: [
+    {
+      id: "cs_item_000000000001",
+      product: "City bike",
+      quantity: 1,
+      previousTotal: "80.00",
+      total: "100.00",
+    },
+  ],
   capacity: { overbooked: false, shortfalls: [] },
   overbooking: null,
   turnoverBuffer: null,
@@ -310,7 +319,13 @@ const createPreview = (overrides: Record<string, unknown>) => ({
       promotion: false,
     },
   ],
-  totals: { subtotal: "80.00", taxAmount: null, taxIncluded: true, total: "80.00", deposit: "0.00" },
+  totals: {
+    subtotal: "80.00",
+    taxAmount: null,
+    taxIncluded: true,
+    total: "80.00",
+    deposit: "0.00",
+  },
   overbooking: null,
   turnoverBuffer: null,
   message: { sends: false, kind: null, channel: null, to: null, reason: "not_asked" },
@@ -543,6 +558,21 @@ const SITES: Site[] = [
     }),
   ),
   {
+    path: ["dashboard", "settings", "updatePaymentInstructions"],
+    input: { text: "IBAN FR76 1234" },
+    branches: [
+      {
+        name: "changes",
+        preview: {
+          summary: "Customers pay by transfer.",
+          changes: { text: { from: null, to: "IBAN FR76 1234" } },
+        },
+        asksWithOptionOff: true,
+        presentation: { facts: { text: "IBAN FR76 1234", link: null } },
+      },
+    ],
+  },
+  {
     path: ["dashboard", "settings", "upsertLegalProfile"],
     input: { legalName: "Cycles SARL" },
     branches: [
@@ -751,7 +781,13 @@ const SITES: Site[] = [
       {
         name: "a message goes",
         preview: createPreview({
-          message: { sends: true, kind: "quote", channel: "email", to: "ann@cs.test", reason: null },
+          message: {
+            sends: true,
+            kind: "quote",
+            channel: "email",
+            to: "ann@cs.test",
+            reason: null,
+          },
         }),
         asksWithOptionOff: false,
       },
@@ -765,7 +801,13 @@ const SITES: Site[] = [
         name: "past the turnover buffer, a message goes",
         preview: createPreview({
           turnoverBuffer: { shortfalls: [createShortfall], turnoverBufferMinutes: 60 },
-          message: { sends: true, kind: "quote", channel: "email", to: "ann@cs.test", reason: null },
+          message: {
+            sends: true,
+            kind: "quote",
+            channel: "email",
+            to: "ann@cs.test",
+            reason: null,
+          },
         }),
         asksWithOptionOff: true,
         presentation: {
@@ -963,6 +1005,8 @@ const FINGERPRINTS: Record<string, string> = {
     "d2a1f383b1a6cbd0d50a836cdd5d705a895bdf3b9bab9ca9a4de09e2749c8e04",
   "dashboard.settings.updateTaxes, changes":
     "111a61219e55d91e3555f2c2199cfaecdb8115eac387e47c8e149240cd1f626d",
+  "dashboard.settings.updatePaymentInstructions, changes":
+    "4f06e1c5d9eea4d01feea1d3135424f0b7bc5716cd67a989933541e08eff62f8",
   "dashboard.settings.upsertLegalProfile, changes":
     "8650f650eb576e3dbea8abb10718be5c0ba370c0aa5828e57a8c026eb2431162",
   "dashboard.onlineStore.updateSlug, store online":
@@ -1049,6 +1093,7 @@ const CONSEQUENCES: Record<string, readonly Consequence[] | null> = {
   "dashboard.settings.updateReservationRules, changes": ["change"],
   "dashboard.settings.updateDelivery, changes": ["change"],
   "dashboard.settings.updateTaxes, changes": ["change"],
+  "dashboard.settings.updatePaymentInstructions, changes": ["money"],
   "dashboard.settings.upsertLegalProfile, changes": ["change"],
   "dashboard.onlineStore.updateSlug, store online": ["deletion"],
   "dashboard.onlineStore.updateSlug, store offline": ["change"],
@@ -1390,7 +1435,10 @@ describe(
         insert: async () => {
           throw new Error("the refund writer is not reached");
         },
-        creditNote: async () => ({ status: "not_applicable" as const, reason: "invoicing_disabled" }),
+        creditNote: async () => ({
+          status: "not_applicable" as const,
+          reason: "invoicing_disabled",
+        }),
       },
     };
 
@@ -1673,7 +1721,11 @@ describe(
               );
               const second = await attempt(site, branch, kind, confirmSensitive, approval.id);
               assert.equal(second, null, `${label}: the approval lets the call go on`);
-              assert.deepEqual(emitted, [declared], `${label}: the approved call declares the same`);
+              assert.deepEqual(
+                emitted,
+                [declared],
+                `${label}: the approved call declares the same`,
+              );
               const third = await attempt(site, branch, kind, confirmSensitive, approval.id);
               assert.equal(errorData(third)?.code, "APPROVAL_INVALID", `${label}: once only`);
               assert.deepEqual(errorData(third)?.details, { reason: "used" });

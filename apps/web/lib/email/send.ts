@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { getEmailTranslations, type EmailLocale } from "./i18n";
 import { getLogoForLightBackground } from "@louez/utils";
 import { resolveEmailLogo } from "./logo";
+import { readPaymentInstructions } from "./read-payment-instructions";
 import { reservationCurrency as currencyOfReservation } from "@/lib/reservations/payment-billing-facts";
 import {
   composeDepositAuthorizationRequestEmail,
@@ -276,6 +277,7 @@ export async function sendReservationConfirmationEmail({
     ? customContent.subject.replace("{number}", reservation.number)
     : `${t.confirmReservation.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
+  const paymentInstructions = await readPaymentInstructions(store.id, reservation.id);
   const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     ReservationConfirmationEmail({
@@ -295,6 +297,7 @@ export async function sendReservationConfirmationEmail({
       ...toReservationEmailProps(reservation),
       reservationUrl,
       contractSignatureUrl,
+      paymentInstructions,
       customContent,
       locale,
       currency: currencyOf(store, reservation),
@@ -533,6 +536,10 @@ export async function sendRequestAcceptedEmail({
     ? customContent.subject.replace("{number}", reservation.number)
     : `${t.requestAccepted.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
+  // A customer sent to pay online has one thing to do.
+  const paymentInstructions = paymentUrl
+    ? null
+    : await readPaymentInstructions(store.id, reservation.id);
   const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     RequestAcceptedEmail({
@@ -554,6 +561,7 @@ export async function sendRequestAcceptedEmail({
       contractUrl,
       termsUrl,
       paymentUrl,
+      paymentInstructions,
       customContent,
       locale,
       currency: currencyOf(store, reservation),

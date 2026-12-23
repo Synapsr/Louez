@@ -3495,7 +3495,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/settings",
       "summary": "Get Store Settings",
-      "description": "Returns everything the store is set up with: its info and contact (`store`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, `allowSearchIndexing`, appearance), the reservation rules (the deposit return deadline among them), the business hours and closures, delivery, the pickup points (`locations`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; `includeLegalTexts=true` adds their full text, up to 100,000 characters each. Each section is changed by its own `PATCH /settings/…` operation, which takes the field names shown here (the legal texts as `cgv` and `legalNotice`). `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home. Each pickup point and the storefront come with their own `links`.",
+      "description": "Returns everything the store is set up with: its info and contact (`store`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, `allowSearchIndexing`, appearance), the reservation rules (the deposit return deadline among them), the business hours and closures, delivery, the pickup points (`locations`), taxes, and `payments`: whether Stripe takes them, and the instructions customers read to pay another way. The terms and the legal notice come as a summary, whether each is set and its length; `includeLegalTexts=true` adds their full text, up to 100,000 characters each. Each section is changed by its own `PATCH /settings/…` operation, which takes the field names shown here (the legal texts as `cgv` and `legalNotice`). `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home. Each pickup point and the storefront come with their own `links`.",
       "pathParams": [],
       "query": [
         {
@@ -3772,6 +3772,38 @@ export const manifest: Manifest = {
             "kind": "integer",
             "nullable": true,
             "description": "How many calendar days after a rental's return the store gives back the deposit it collected, 1 to 365: past them, what is left to give back shows as overdue on the reservation and in the inbox. null turns the follow-up off; no payment changes either way. Changing it needs write access to payments too."
+          }
+        ]
+      },
+      "idempotent": true,
+      "confirmation": true
+    },
+    {
+      "id": "settings_update_payment_instructions",
+      "group": "settings",
+      "action": "update-payment-instructions",
+      "method": "PATCH",
+      "path": "/settings/payment-instructions",
+      "summary": "Update Payment Instructions",
+      "description": "Changes how customers are told to pay the store outside online payment: `text` (bank details, cash or card at pickup), plain text with its line breaks, and `link`, an `https` payment page of the store's own. Customers read it when they book, by e-mail and on their booking, while something is left to pay. Louez charges nothing by it: record what the store receives with `POST /reservations/{reservationId}/payments`. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Null clears a field. It needs the approval of the key's owner, whatever the key's confirmation setting: the first call changes nothing and answers 412 `APPROVAL_REQUIRED` with a preview of the text and the link and `data.details.approval.url`, a Louez page where the key's owner, signed in, approves or refuses within 24 hours. `GET /handoffs/{id}`, with the approval's id, says where it stands; read it every 30 seconds or more. Once it is approved, the same request with the approval's id in `Louez-Confirmation` carries it out, once, within an hour and while the store is still as the preview showed. The operation's own refusals (a record not found, a balance exceeded) answer first, so an approval error comes only for a request that is otherwise still valid. A refusal answers 409 `APPROVAL_DECLINED`. For 412 `APPROVAL_INVALID`, check `details.reason` before retrying: `used` means the action already ran; `approver_not_allowed` means someone allowed must act in Louez; `expired` or `state_changed` requires a new preview, requested without `Louez-Confirmation`; `other_request` requires this request's approval, or a new approval. Too many approval requests answers 429 `APPROVALS_FULL`, with `Retry-After`. The guide's \"Approvals\" section describes each answer. Returns the instructions. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
+      "pathParams": [],
+      "query": [],
+      "body": {
+        "required": true,
+        "fields": [
+          {
+            "name": "text",
+            "flag": "text",
+            "kind": "string",
+            "nullable": true,
+            "description": "How customers pay outside online payment, in the store's own words: bank details, cash or card at pickup. Plain text, line breaks kept, 500 characters at most; null clears it."
+          },
+          {
+            "name": "link",
+            "flag": "link",
+            "kind": "string",
+            "nullable": true,
+            "description": "An https page of the store's own where customers pay, such as https://paypal.me/your-store, shown as a button that names its site; null clears it."
           }
         ]
       },

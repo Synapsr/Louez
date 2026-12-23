@@ -226,3 +226,28 @@ test("the browser renderer produces the exact html the server sends", async () =
     assert.equal(await browserRender.render(element), await render(element));
   }
 });
+
+test("a payment asked by hand says how to pay, when the store wrote it", async () => {
+  const without = await build({ templateId: "payment_request" });
+  assert.ok(!("error" in without));
+  assert.doesNotMatch(without.html, /Comment régler/);
+
+  const result = await buildManualReservationEmailFromContext(
+    {
+      ...context,
+      store: {
+        ...context.store,
+        settings: {
+          ...context.store.settings,
+          paymentInstructions: { text: "IBAN FR76 3000 4000", link: "https://paypal.me/armor" },
+        },
+      },
+    },
+    { templateId: "payment_request" },
+  );
+  assert.ok(!("error" in result));
+  // The amount the email asks for, once more above the way to pay it.
+  assert.match(result.html, /Comment régler[^<]*1[^<]*258,00/);
+  assert.match(result.html, /IBAN FR76 3000 4000/);
+  assert.match(result.html, /Payer sur paypal\.me/);
+});

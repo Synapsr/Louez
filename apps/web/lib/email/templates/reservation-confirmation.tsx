@@ -5,12 +5,14 @@ import {
   EmailHeading,
   EmailText,
   ItemsTable,
+  PaymentInstructions,
   ReservationPeriod,
   StoreNote,
   getReservationEmailPlaces,
   getReservationEmailTotals,
   resolveCustomContent,
   type EmailItem,
+  type EmailPaymentInstructions,
   type ReservationEmailAmounts,
   type ReservationEmailPlacesSource,
 } from "./components";
@@ -38,6 +40,8 @@ interface ReservationConfirmationEmailProps
   items: ReservationItem[];
   reservationUrl: string;
   contractSignatureUrl?: string;
+  /** How to pay outside online payment, while something is left to pay. */
+  paymentInstructions?: EmailPaymentInstructions | null;
   customContent?: EmailCustomContent;
   locale?: EmailLocale;
   currency?: string;
@@ -59,6 +63,7 @@ export function ReservationConfirmationEmail({
   items,
   reservationUrl,
   contractSignatureUrl,
+  paymentInstructions,
   customContent,
   locale = "fr",
   currency = "EUR",
@@ -133,6 +138,13 @@ export function ReservationConfirmationEmail({
         totals={totals}
         formatCurrency={formatCurrency}
         quantityLabel={tc.quantity}
+      />
+
+      <PaymentInstructions
+        instructions={paymentInstructions}
+        reservationNumber={reservationNumber}
+        primaryColor={primaryColor}
+        locale={locale}
       />
 
       <CtaButton href={reservationUrl} label={tc.viewReservation} primaryColor={primaryColor} />

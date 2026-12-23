@@ -6,6 +6,9 @@ import {
   dayScheduleSchema,
   durationRoundingSchema,
   isPossiblePhoneNumberInput,
+  PAYMENT_INSTRUCTIONS_MAX,
+  paymentInstructionsTextSchema,
+  paymentLinkSchema,
 } from "@louez/validations";
 import { RICH_TEXT_MAX_DEPTH, WEEK_DAYS, type WeekDay } from "@louez/utils";
 import { z } from "zod";
@@ -228,6 +231,13 @@ export const legalSummaryView = z.object({
   textsIncluded: z.boolean(),
 });
 
+const paymentInstructionsView = z.object({
+  /** Plain text; null when the store says nothing. */
+  text: z.string().nullable(),
+  /** The store's own https payment page; null for none. */
+  link: z.string().nullable(),
+});
+
 export const getSettingsOutput = z.object({
   store: storeInfoView,
   company: companyView,
@@ -258,6 +268,8 @@ export const getSettingsOutput = z.object({
   payments: z.object({
     /** Card payments work at checkout only once Stripe is connected (a link from the dashboard). */
     stripeChargesEnabled: z.boolean(),
+    /** How customers pay outside online payment, shown on their booking while money is due. */
+    instructions: paymentInstructionsView,
   }),
   /** The store's settings in the dashboard and, once it is online, its storefront. */
   links: resourceLinksSchema,
@@ -465,6 +477,27 @@ export type UpdateReservationRulesInput = z.infer<typeof updateReservationRulesI
 
 export const updateReservationRulesOutput = z.object({
   reservationRules: reservationRulesView,
+  links: resourceLinksSchema,
+});
+
+export const updatePaymentInstructionsInput = z.object({
+  text: paymentInstructionsTextSchema
+    .nullable()
+    .optional()
+    .describe(
+      `How customers pay outside online payment, in the store's own words: bank details, cash or card at pickup. Plain text, line breaks kept, ${PAYMENT_INSTRUCTIONS_MAX} characters at most; null clears it.`,
+    ),
+  link: paymentLinkSchema
+    .nullable()
+    .optional()
+    .describe(
+      "An https page of the store's own where customers pay, such as https://paypal.me/your-store, shown as a button that names its site; null clears it.",
+    ),
+});
+export type UpdatePaymentInstructionsInput = z.infer<typeof updatePaymentInstructionsInput>;
+
+export const updatePaymentInstructionsOutput = z.object({
+  instructions: paymentInstructionsView,
   links: resourceLinksSchema,
 });
 

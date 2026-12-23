@@ -269,6 +269,7 @@ describe("settings tools (database)", { skip: skipWithoutTestDatabase() }, () =>
       "settings_update_legal",
       "settings_update_legal_profile",
       "settings_update_location",
+      "settings_update_payment_instructions",
       "settings_update_reservation_rules",
       "settings_update_store_info",
       "settings_update_taxes",

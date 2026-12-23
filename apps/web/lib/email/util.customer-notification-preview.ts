@@ -4,6 +4,7 @@ import type {
   CustomerTemplateNotificationEventType,
 } from "@louez/types";
 
+import { getPaymentInstructionsText } from "@/lib/reservations/util.payment-instructions";
 import {
   mergeTemplateWithLegacy,
   type LegacyCustomerEmailSettings,
@@ -88,6 +89,8 @@ export function composeCustomerNotificationPreview({
   const currency = store.settings?.currency || "EUR";
   const total = items.reduce((sum, item) => sum + item.totalPrice, 0);
   const amounts = { subtotal: total, total };
+  const instructions = getPaymentInstructionsText(store.settings?.paymentInstructions);
+  const paymentInstructions = instructions && { ...instructions, due: total, currency };
   const withNumber = (subject: string) => subject.replaceAll("{number}", SAMPLE_NUMBER);
   const fromStore = (subject: string) => `${withNumber(subject)} - ${store.name}`;
 
@@ -144,6 +147,7 @@ export function composeCustomerNotificationPreview({
           ...amounts,
           reservationUrl: SAMPLE_URL,
           contractUrl: SAMPLE_URL,
+          paymentInstructions,
           customContent: content,
           currency,
         }),
@@ -165,6 +169,7 @@ export function composeCustomerNotificationPreview({
           items: items.map((item) => ({ ...item, unitPrice: item.totalPrice / item.quantity })),
           ...amounts,
           reservationUrl: SAMPLE_URL,
+          paymentInstructions,
           customContent: content,
           currency,
         }),

@@ -117,6 +117,8 @@ const DECLARED: Record<string, readonly string[]> = {
     "cancelConsequences(preview)",
   ],
   "packages/api/src/routers/dashboard/settings.ts#confirmChanges": ['["change"]'],
+  // Where customers send their money: a person approves what an agent writes there.
+  "packages/api/src/routers/dashboard/settings.ts#confirmPaymentInstructions": ['["money"]'],
   "packages/api/src/routers/dashboard/settings.ts#upsertLegalProfileProcedure": ['["change"]'],
   "packages/api/src/routers/dashboard/stores.ts#completeOnboarding": ['["change"]'],
   "packages/api/src/routers/dashboard/stores.ts#create": ['["change"]'],

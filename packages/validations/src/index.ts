@@ -17,6 +17,7 @@ export * from "./inspection";
 export * from "./inventory";
 export * from "./legal-profile";
 export * from "./notifications";
+export * from "./payment-instructions";
 export * from "./onboarding";
 export * from "./phone";
 export * from "./product";

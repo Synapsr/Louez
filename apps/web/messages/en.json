@@ -7024,7 +7024,7 @@
       },
       "payments": {
         "title": "Payments",
-        "description": "Configure online payments for your store",
+        "description": "Choose how your customers pay you",
         "stripeConnect": "Card payments with Stripe",
         "notConnectedDescription": "Connect your Stripe account to accept online payments. You will be redirected to Stripe to complete the setup.",
         "incompleteDescription": "Your Stripe setup is incomplete. Please complete the setup to accept payments.",
@@ -7128,6 +7128,15 @@
               "description": "Instant payment mode is enabled but Stripe is not configured. Customers won't be able to complete reservations."
             }
           }
+        },
+        "instructions": {
+          "title": "Other ways to pay",
+          "description": "Tell your customers how to pay you without online payment. They read it when they book, in their emails and on their booking, while something is left to pay. When the money arrives, record it on the booking.",
+          "text": "Payment instructions",
+          "textPlaceholder": "Bank transfer: account holder, IBAN, BIC\nOr cash or card at pickup",
+          "link": "Payment link",
+          "linkDescription": "Your own payment page: PayPal, Wise or another. The button your customers see names the site.",
+          "linkInvalid": "Enter an address that starts with https://"
         }
       },
       "subscriptionSettings": {
@@ -11056,6 +11065,12 @@
       "freeAnytime": "Free cancellation anytime",
       "freeUntilHours": "Free cancellation up to {count}h before",
       "freeUntilDays": "Free cancellation up to {count} days before"
+    },
+    "paymentInstructions": {
+      "title": "How to pay {amount}",
+      "onceAccepted": "Nothing to pay yet: wait until {name} accepts your request.",
+      "payOn": "Pay on {site}",
+      "reference": "Reference to give with your payment: <v>{number}</v>"
     }
   },
   "onboarding": {
@@ -12241,7 +12256,7 @@
       "trustShort": "Only Louez’s summary counts.",
       "stake": {
         "access_removed": "Revokes access to your store.",
-        "money": "Changes the money recorded for your store.",
+        "money": "Affects your store’s money.",
         "stock_override": "Allows a booking past your stock or your turnover buffer.",
         "deletion": "Deletes for good: it can’t be undone.",
         "customer_message": "Sends a message to a customer: it can’t be taken back.",
@@ -12357,7 +12372,8 @@
           "undoReturnWithinRules": "Undo the partial return?",
           "undoReturnPastBuffer": "Undo the partial return despite your turnover buffer?",
           "undoReturnBeyondStock": "Undo the partial return beyond your stock?",
-          "undoReturnBeyondStockAndBuffer": "Undo the partial return beyond your stock and your turnover buffer?"
+          "undoReturnBeyondStockAndBuffer": "Undo the partial return beyond your stock and your turnover buffer?",
+          "changePaymentInstructions": "Change your payment instructions?"
         },
         "facts": {
           "booking": "Booking #<v>{number}</v> · <v>{customer}</v>",
@@ -12400,7 +12416,12 @@
           "bookingLines": "{quantity} × <v>{product}</v> and {others, plural, one {# more line} other {# more lines}}",
           "datesMoved": "Dates: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "New total: <v>{total}</v> (difference: <v>{difference}</v>). Nothing is charged or refunded.",
-          "returnUndone": "Return undone: {quantity} × <v>{product}</v>, recorded on <v>{atDate}</v> at <v>{atTime}</v>"
+          "returnUndone": "Return undone: {quantity} × <v>{product}</v>, recorded on <v>{atDate}</v> at <v>{atTime}</v>",
+          "paymentText": "Instructions: <v>{text}</v>",
+          "noPaymentText": "No written instructions.",
+          "paymentLink": "Payment link: <v>{link}</v>",
+          "noPaymentLink": "No payment link.",
+          "customersPayThere": "Your customers will send their money there: check every detail."
         },
         "choices": {
           "paymentType": {

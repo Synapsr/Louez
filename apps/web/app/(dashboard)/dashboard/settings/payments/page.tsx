@@ -90,6 +90,7 @@ export default async function PaymentsSettingsPage() {
         account={account}
         migrationOffer={migrationOffer}
         legacyAccounts={legacyAccounts}
+        paymentInstructions={store.settings?.paymentInstructions ?? null}
       />
     </SettingsPageShell>
   );

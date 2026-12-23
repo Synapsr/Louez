@@ -464,5 +464,10 @@
     "firstPayout": "Stripe holds the first payout of a new account for a while, often 7 to 14 days depending on your country and business; the date is shown in your Stripe dashboard.",
     "payoutsPending": "Stripe still needs to verify your bank account for your payouts.",
     "cta": "View my payment settings"
+  },
+  "paymentInstructions": {
+    "title": "How to pay {amount}",
+    "reference": "Reference to give with your payment: {number}",
+    "payOn": "Pay on {site}"
   }
 }

@@ -124,6 +124,8 @@ export const SETUP_FACT_KEYS = [
   "billing_address_same_as_store",
   "reservation_mode",
   "online_payment_deposit_percentage",
+  "has_payment_text",
+  "has_payment_link",
   "business_hours_enabled",
   "open_days_count",
   "days_changed_count",
@@ -245,6 +247,11 @@ const FACTS: Record<string, (input: Fields, output: Fields) => SetupFacts | null
         typeof input.onlinePaymentDepositPercentage === "number"
           ? input.onlinePaymentDepositPercentage
           : undefined,
+    }),
+  "settings.updatePaymentInstructions": (input) =>
+    defined({
+      has_payment_text: "text" in input ? isSetString(input.text) : undefined,
+      has_payment_link: "link" in input ? isSetString(input.link) : undefined,
     }),
   "settings.updateBusinessHours": (input) => {
     const schedule = isFields(input.schedule) ? input.schedule : undefined;

@@ -12,6 +12,8 @@ import { after, before, beforeEach, describe, test } from "node:test";
 // machine and no database is read.
 
 const SENT_KEY = "__louezSendTestEmails";
+/** The stored reservation a sender reads what is left to pay from; none by default. */
+const ROW_KEY = "__louezSendTestReservation";
 const directory = mkdtempSync(join(tmpdir(), "louez-email-send-"));
 const transportPath = join(directory, "email.cjs");
 writeFileSync(
@@ -29,7 +31,16 @@ writeFileSync(
 const databasePath = join(directory, "db.cjs");
 writeFileSync(
   databasePath,
-  "module.exports = { db: { insert: () => ({ values: async () => {} }) }, emailLogs: {} };",
+  [
+    "module.exports = {",
+    "  db: {",
+    "    insert: () => ({ values: async () => {} }),",
+    `    query: { reservations: { findFirst: async () => globalThis[${JSON.stringify(ROW_KEY)}] } },`,
+    "  },",
+    "  emailLogs: {},",
+    "  reservations: {},",
+    "};",
+  ].join("\n"),
 );
 after(() => rmSync(directory, { recursive: true }));
 
@@ -51,7 +62,10 @@ Reflect.get(
     if (specifier === "@louez/email" && parent.includes("email/client.ts")) {
       return { url: pathToFileURL(transportPath).href, shortCircuit: true };
     }
-    if (specifier === "@louez/db" && parent.includes("email/send.ts")) {
+    if (
+      specifier === "@louez/db" &&
+      (parent.includes("email/send.ts") || parent.includes("email/read-payment-instructions.ts"))
+    ) {
       return { url: pathToFileURL(databasePath).href, shortCircuit: true };
     }
     return next(specifier, context);
@@ -289,4 +303,74 @@ describe("reservation emails state the delivery fee, the discount and where the 
       );
     });
   }
+});
+
+describe("an email that leaves something to pay says how, in the store's words", () => {
+  let send: typeof import("./send");
+
+  before(async () => {
+    send = await import("./send");
+  });
+  after(() => Reflect.deleteProperty(globalThis, ROW_KEY));
+
+  /** The reservation as stored when the email goes out: 120.00, less what was paid. */
+  const stored = (paid: string | null, link: string | null = "https://paypal.me/harbour") => ({
+    status: "confirmed",
+    totalAmount: "120.00",
+    currency: "GBP",
+    payments: paid
+      ? [{ type: "rental", status: "completed", method: "transfer", amount: paid }]
+      : [],
+    store: {
+      settings: { paymentInstructions: { text: "Sort code 00-00-00\nOr cash at pickup", link } },
+      stripeAccountId: null,
+      stripeChargesEnabled: false,
+      demoVertical: null,
+    },
+  });
+  const reservation = {
+    id: "res_instructions",
+    number: "R-3003",
+    currency: "GBP",
+    startDate,
+    endDate,
+    subtotalAmount: 120,
+    totalAmount: 120,
+    depositAmount: 0,
+  };
+  const base = { to, store, customer, locale, reservation, items, reservationUrl: url };
+  const htmlOf = async (row: unknown, sender: () => Promise<unknown>) => {
+    Reflect.set(globalThis, ROW_KEY, row);
+    sent.length = 0;
+    await sender();
+    return (sent[0] ?? "").replace(/<!-- -->/g, "");
+  };
+  const accepted = (paymentUrl?: string) => () =>
+    send.sendRequestAcceptedEmail({ ...base, contractUrl: url, paymentUrl });
+  const confirmed = () => send.sendReservationConfirmationEmail(base);
+
+  for (const [name, sender] of Object.entries({ accepted: accepted(), confirmed })) {
+    test(`${name}: what is left then, the text, the reference and the store's page`, async () => {
+      const html = await htmlOf(stored("50.00"), sender);
+      assert.match(html, /How to pay £70\.00/);
+      assert.match(html, /Sort code 00-00-00\nOr cash at pickup/);
+      assert.match(html, /Reference to give with your payment: R-3003/);
+      assert.match(html, /href="https:\/\/paypal\.me\/harbour"/);
+      assert.match(html, /Pay on paypal\.me/);
+
+      const textAlone = await htmlOf(stored(null, null), sender);
+      assert.match(textAlone, /How to pay £120\.00/);
+      assert.doesNotMatch(textAlone, /Pay on/);
+    });
+
+    test(`${name}: nothing once it is paid`, async () => {
+      assert.doesNotMatch(await htmlOf(stored("120.00"), sender), /How to pay/);
+    });
+  }
+
+  test("accepted with a link to pay online: that link alone", async () => {
+    const html = await htmlOf(stored(null), accepted("https://pay.louez.test/session"));
+    assert.match(html, /https:\/\/pay\.louez\.test\/session/);
+    assert.doesNotMatch(html, /How to pay/);
+  });
 });

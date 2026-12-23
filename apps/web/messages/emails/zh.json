@@ -464,5 +464,10 @@
     "firstPayout": "Stripe 对新账户的首次打款设有等待期（视国家和业务情况，通常为 7 至 14 天）；具体日期可在您的 Stripe 控制台中查看。",
     "payoutsPending": "Stripe 仍需验证您的银行账户才能向您打款。",
     "cta": "查看我的付款设置"
+  },
+  "paymentInstructions": {
+    "title": "如何支付 {amount}",
+    "reference": "付款时请注明编号：{number}",
+    "payOn": "前往 {site} 付款"
   }
 }

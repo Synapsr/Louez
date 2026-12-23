@@ -6885,7 +6885,7 @@
       },
       "payments": {
         "title": "Betalingen",
-        "description": "Configureer online betalingen voor uw winkel",
+        "description": "Kies hoe uw klanten u betalen",
         "stripeConnect": "Kaartbetalingen met Stripe",
         "notConnectedDescription": "Verbind uw Stripe-account om online betalingen te accepteren. U wordt doorgestuurd naar Stripe om de configuratie te voltooien.",
         "incompleteDescription": "Uw Stripe-configuratie is onvolledig. Voltooi de configuratie om betalingen te accepteren.",
@@ -6989,6 +6989,15 @@
               "description": "Directe betaling is geactiveerd maar Stripe is niet geconfigureerd. Klanten kunnen reserveringen niet voltooien."
             }
           }
+        },
+        "instructions": {
+          "title": "Andere betaalmanieren",
+          "description": "Vertel uw klanten hoe ze u zonder online betaling betalen. Ze lezen het bij het boeken, in hun e-mails en bij hun reservering, zolang er nog iets te betalen is. Komt het geld binnen, registreer het dan bij de reservering.",
+          "text": "Betaalinstructies",
+          "textPlaceholder": "Overschrijving: rekeninghouder, IBAN, BIC\nOf contant of met kaart bij het ophalen",
+          "link": "Betaallink",
+          "linkDescription": "Uw eigen betaalpagina: PayPal, Wise of een andere. De knop die uw klanten zien, noemt de site.",
+          "linkInvalid": "Vul een adres in dat begint met https://"
         }
       },
       "subscriptionSettings": {
@@ -11056,6 +11065,12 @@
       "freeAnytime": "Altijd gratis annuleren",
       "freeUntilHours": "Gratis annuleren tot {count} uur vooraf",
       "freeUntilDays": "Gratis annuleren tot {count} dagen vooraf"
+    },
+    "paymentInstructions": {
+      "title": "Zo betaalt u {amount}",
+      "onceAccepted": "U hoeft nog niets te betalen: wacht tot {name} uw aanvraag accepteert.",
+      "payOn": "Betalen op {site}",
+      "reference": "Vermeld bij uw betaling: <v>{number}</v>"
     }
   },
   "onboarding": {
@@ -12241,7 +12256,7 @@
       "trustShort": "Alleen de samenvatting van Louez telt.",
       "stake": {
         "access_removed": "Trekt een toegang tot je winkel in.",
-        "money": "Wijzigt het geld dat voor je winkel is geregistreerd.",
+        "money": "Heeft invloed op het geld van je winkel.",
         "stock_override": "Staat een boeking toe boven je beschikbare voorraad of zonder de ingestelde tijd tussen twee verhuren aan te houden.",
         "deletion": "Verwijdert definitief: dit is niet terug te draaien.",
         "customer_message": "Stuurt een bericht naar een klant: dit is niet terug te halen.",
@@ -12357,7 +12372,8 @@
           "undoReturnWithinRules": "De gedeeltelijke retour ongedaan maken?",
           "undoReturnPastBuffer": "De gedeeltelijke retour ongedaan maken ondanks je tijd tussen twee verhuren?",
           "undoReturnBeyondStock": "De gedeeltelijke retour ongedaan maken boven je voorraad?",
-          "undoReturnBeyondStockAndBuffer": "De gedeeltelijke retour ongedaan maken boven je voorraad en je tijd tussen twee verhuren?"
+          "undoReturnBeyondStockAndBuffer": "De gedeeltelijke retour ongedaan maken boven je voorraad en je tijd tussen twee verhuren?",
+          "changePaymentInstructions": "Je betaalinstructies wijzigen?"
         },
         "facts": {
           "booking": "Boeking #<v>{number}</v> · <v>{customer}</v>",
@@ -12400,7 +12416,12 @@
           "bookingLines": "{quantity} × <v>{product}</v> en {others, plural, one {nog # regel} other {nog # regels}}",
           "datesMoved": "Data: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Nieuw totaal: <v>{total}</v> (verschil: <v>{difference}</v>). Er wordt niets afgeschreven of terugbetaald.",
-          "returnUndone": "Retour ongedaan gemaakt: {quantity} × <v>{product}</v>, geregistreerd op <v>{atDate}</v> om <v>{atTime}</v>"
+          "returnUndone": "Retour ongedaan gemaakt: {quantity} × <v>{product}</v>, geregistreerd op <v>{atDate}</v> om <v>{atTime}</v>",
+          "paymentText": "Instructies: <v>{text}</v>",
+          "noPaymentText": "Geen geschreven instructies.",
+          "paymentLink": "Betaallink: <v>{link}</v>",
+          "noPaymentLink": "Geen betaallink.",
+          "customersPayThere": "Je klanten sturen hun geld daarheen: controleer elk detail."
         },
         "choices": {
           "paymentType": {

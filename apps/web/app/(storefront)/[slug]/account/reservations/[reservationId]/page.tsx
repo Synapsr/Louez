@@ -36,6 +36,7 @@ import {
 
 import type { ReservationUpdateView } from "@/components/storefront/account/reservation-updates-card";
 
+import { PaymentInstructionsCard } from "@/components/storefront/payment-instructions-card";
 import { DemoOwnerSideCard } from "@/components/storefront/account/demo-owner-side-card";
 import { ReviewPromptCard } from "@/components/storefront/review-prompt-card";
 
@@ -70,6 +71,7 @@ import {
   type FulfillmentLeg,
   type FulfillmentPlace,
 } from "@/lib/reservations/util.reservation-fulfillment";
+import { getPaymentInstructionsView } from "@/lib/reservations/util.payment-instructions";
 import { toReservationTotalsAmounts } from "@/lib/reservations/util.reservation-totals-rows";
 import { generateStoreMetadata } from "@/lib/seo";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
@@ -248,6 +250,7 @@ export default async function ReservationDetailPage({
   const status = toReservationStatus(reservation.status);
   const currency = reservationCurrency(reservation.currency, store.settings);
   const rentalBalance = getRentalBalance(reservation, currency);
+  const paymentInstructions = getPaymentInstructionsView({ store, reservation, currency });
   const damageFees = getDamageFees(reservation.payments);
   // The payment the landing names by its session; nothing for a link that names none.
   const paymentStatus = getReservationPaymentStatus(reservation.payments, query.session_id);
@@ -434,6 +437,15 @@ export default async function ReservationDetailPage({
         }
         demoPrompt={
           store.demoVertical ? <DemoOwnerSideCard reservationId={reservation.id} /> : null
+        }
+        paymentInstructions={
+          paymentInstructions ? (
+            <PaymentInstructionsCard
+              instructions={paymentInstructions}
+              reservationNumber={reservation.number}
+              storeName={store.name}
+            />
+          ) : null
         }
         rentalDetails={
           <ReservationRentalDetails reservationId={reservationId} initialData={rentalDetails} />

@@ -342,6 +342,7 @@ describe("MCP directory conformance", () => {
       settings_update_legal: "overwrite/public",
       settings_update_legal_profile: "overwrite/public",
       settings_update_location: "overwrite/public",
+      settings_update_payment_instructions: "overwrite/public",
       settings_update_reservation_rules: "overwrite/public",
       settings_update_store_info: "overwrite/public",
       settings_update_taxes: "overwrite/public",
@@ -448,6 +449,7 @@ describe("MCP directory conformance", () => {
       "delete_payment",
       "team_remove_member",
       "team_cancel_invitation",
+      "settings_update_payment_instructions",
       "allowOverbooking or overrideTurnoverBuffer (reservations_update_status, reservations_create, reservations_update)",
     ]) {
       assert.ok(instructions.includes(name), name);
@@ -482,6 +484,7 @@ describe("MCP directory conformance", () => {
       "delete_payment",
       "team_remove_member",
       "team_cancel_invitation",
+      "settings_update_payment_instructions",
       "reservations_update_status",
       "reservations_create",
       "reservations_update",

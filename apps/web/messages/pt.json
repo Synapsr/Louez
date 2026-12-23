@@ -6885,7 +6885,7 @@
       },
       "payments": {
         "title": "Pagamentos",
-        "description": "Configure pagamentos online para sua loja",
+        "description": "Escolha como seus clientes pagam você",
         "stripeConnect": "Pagamentos com cartão via Stripe",
         "notConnectedDescription": "Conecte sua conta Stripe para aceitar pagamentos online. Você será redirecionado para o Stripe para concluir a configuração.",
         "incompleteDescription": "Sua configuração Stripe está incompleta. Por favor, conclua a configuração para aceitar pagamentos.",
@@ -6989,6 +6989,15 @@
               "description": "O modo de pagamento imediato está ativo, mas o Stripe não está configurado. Os clientes não poderão concluir as reservas."
             }
           }
+        },
+        "instructions": {
+          "title": "Outras formas de pagamento",
+          "description": "Diga aos seus clientes como pagar sem pagamento online. Eles leem ao reservar, nos e-mails e na reserva, enquanto houver algo a pagar. Quando o dinheiro chegar, registre-o na reserva.",
+          "text": "Instruções de pagamento",
+          "textPlaceholder": "Transferência: titular da conta, banco, conta\nOu em dinheiro ou cartão na retirada",
+          "link": "Link de pagamento",
+          "linkDescription": "Sua própria página de pagamento: PayPal, Wise ou outra. O botão que seus clientes veem indica o site.",
+          "linkInvalid": "Digite um endereço que comece com https://"
         }
       },
       "subscriptionSettings": {
@@ -11056,6 +11065,12 @@
       "freeAnytime": "Cancelamento gratuito a qualquer momento",
       "freeUntilHours": "Cancelamento gratuito até {count}h antes",
       "freeUntilDays": "Cancelamento gratuito até {count} dias antes"
+    },
+    "paymentInstructions": {
+      "title": "Como pagar {amount}",
+      "onceAccepted": "Nada a pagar por enquanto: aguarde {name} aceitar sua solicitação.",
+      "payOn": "Pagar em {site}",
+      "reference": "Referência para informar no pagamento: <v>{number}</v>"
     }
   },
   "onboarding": {
@@ -12241,7 +12256,7 @@
       "trustShort": "Só conta o resumo do Louez.",
       "stake": {
         "access_removed": "Remove um acesso à sua loja.",
-        "money": "Altera o dinheiro registrado para sua loja.",
+        "money": "Afeta o dinheiro da sua loja.",
         "stock_override": "Permite uma reserva acima do estoque disponível ou sem respeitar sua margem entre aluguéis.",
         "deletion": "Exclui definitivamente: não se pode desfazer.",
         "customer_message": "Envia uma mensagem a um cliente: não se pode retirar.",
@@ -12357,7 +12372,8 @@
           "undoReturnWithinRules": "Anular a devolução parcial?",
           "undoReturnPastBuffer": "Anular a devolução parcial apesar da sua margem entre aluguéis?",
           "undoReturnBeyondStock": "Anular a devolução parcial acima do seu estoque?",
-          "undoReturnBeyondStockAndBuffer": "Anular a devolução parcial acima do seu estoque e da sua margem entre aluguéis?"
+          "undoReturnBeyondStockAndBuffer": "Anular a devolução parcial acima do seu estoque e da sua margem entre aluguéis?",
+          "changePaymentInstructions": "Alterar suas instruções de pagamento?"
         },
         "facts": {
           "booking": "Reserva #<v>{number}</v> · <v>{customer}</v>",
@@ -12400,7 +12416,12 @@
           "bookingLines": "{quantity} × <v>{product}</v> e {others, plural, one {mais # linha} other {mais # linhas}}",
           "datesMoved": "Datas: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Novo total: <v>{total}</v> (diferença: <v>{difference}</v>). Nada é cobrado nem reembolsado.",
-          "returnUndone": "Devolução anulada: {quantity} × <v>{product}</v>, registrada a <v>{atDate}</v> às <v>{atTime}</v>"
+          "returnUndone": "Devolução anulada: {quantity} × <v>{product}</v>, registrada a <v>{atDate}</v> às <v>{atTime}</v>",
+          "paymentText": "Instruções: <v>{text}</v>",
+          "noPaymentText": "Nenhuma instrução escrita.",
+          "paymentLink": "Link de pagamento: <v>{link}</v>",
+          "noPaymentLink": "Nenhum link de pagamento.",
+          "customersPayThere": "Seus clientes enviarão o dinheiro para lá: confira cada detalhe."
         },
         "choices": {
           "paymentType": {

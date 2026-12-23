@@ -19,7 +19,7 @@
 export type ReservationMode = "payment" | "request";
 export type ReservationConfirmationVariant = "confirmed" | "request";
 
-interface ReservationModeStore {
+export interface ReservationModeStore {
   settings?: { reservationMode?: ReservationMode | null } | null;
   stripeAccountId?: string | null;
   stripeChargesEnabled?: boolean | null;

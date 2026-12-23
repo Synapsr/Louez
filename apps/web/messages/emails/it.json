@@ -464,5 +464,10 @@
     "firstPayout": "Stripe applica un ritardo al primo versamento di un nuovo account, spesso da 7 a 14 giorni a seconda del paese e dell'attività; la data è indicata nella tua dashboard Stripe.",
     "payoutsPending": "Stripe deve ancora verificare il tuo conto bancario per i tuoi versamenti.",
     "cta": "Vedi le mie impostazioni di pagamento"
+  },
+  "paymentInstructions": {
+    "title": "Come pagare {amount}",
+    "reference": "Riferimento da indicare con il pagamento: {number}",
+    "payOn": "Paga su {site}"
   }
 }
