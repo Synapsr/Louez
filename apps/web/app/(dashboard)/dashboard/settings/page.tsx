@@ -2,6 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
+import { instanceStoreRegions } from "@louez/api/services/store-regions";
+
 import { getCurrentStore } from "@/lib/store-context";
 
 import { CompanySettingsForm } from "./company-settings-form";
@@ -21,7 +23,11 @@ export default async function CompanySettingsPage() {
 
   return (
     <SettingsPageShell title={t("company")} description={t("companySettings.description")}>
-      <CompanySettingsForm settings={store.settings} storeAddress={store.address} />
+      <CompanySettingsForm
+        settings={store.settings}
+        storeAddress={store.address}
+        regions={instanceStoreRegions()}
+      />
     </SettingsPageShell>
   );
 }

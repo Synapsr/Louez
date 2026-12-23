@@ -37,6 +37,7 @@ import {
   SendIcon,
   WarningIcon,
 } from "@louez/ui/icons";
+import type { Country } from "@louez/utils/countries";
 import { InvoiceFillIcon } from "@louez/ui/icons/fill";
 import {
   createStoreLegalProfileSchema,
@@ -86,6 +87,8 @@ import {
 
 type InvoicingFlowProps = {
   defaultCountry: string;
+  /** The countries this instance offers its stores. */
+  countries: readonly Country[];
   profile: LegalProfileView | null;
   /** Server-derived snapshot; the page keys this component on it. */
   progress: InvoicingSetupProgress;
@@ -133,6 +136,7 @@ let wizardStaysOpen = false;
  */
 export const InvoicingFlow = ({
   defaultCountry,
+  countries,
   profile,
   progress,
   transmissionEnvironment,
@@ -315,6 +319,7 @@ export const InvoicingFlow = ({
           <field.CountrySelect
             label={t("identity.country")}
             description={t("identity.countryDescription")}
+            countries={countries}
             onValueChange={handleCountryChange}
           />
         )}

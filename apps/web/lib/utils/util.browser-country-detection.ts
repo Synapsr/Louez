@@ -1,4 +1,4 @@
-import { SUPPORTED_COUNTRIES, getCountryByCode } from "@louez/utils/countries";
+import type { Country } from "@louez/utils/countries";
 
 export const ONBOARDING_FALLBACK_COUNTRY = "FR";
 
@@ -62,16 +62,35 @@ function getBrowserTimezone(): string | null {
   }
 }
 
-function getCountryFromTimezone(timezone: string | null): string | null {
-  if (!timezone) return null;
-
-  return SUPPORTED_COUNTRIES.find((country) => country.timezone === timezone)?.code ?? null;
+/** A zone under the one name this engine gives it: Chrome still says Asia/Calcutta. */
+function canonicalTimezone(timezone: string): string {
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: timezone }).resolvedOptions().timeZone;
+  } catch {
+    return timezone;
+  }
 }
 
-export function detectCountryFromBrowser(): BrowserCountryDetection {
+function getCountryFromTimezone(
+  timezone: string | null,
+  countries: readonly Country[],
+): string | null {
+  if (!timezone) return null;
+
+  const canonical = canonicalTimezone(timezone);
+  return (
+    countries.find((country) => country.timezone === timezone)?.code ??
+    countries.find((country) => canonicalTimezone(country.timezone) === canonical)?.code ??
+    null
+  );
+}
+
+/** The visitor's country among the ones offered (`countries`): never one the form cannot save. */
+export function detectCountryFromBrowser(countries: readonly Country[]): BrowserCountryDetection {
+  const isOffered = (code: string) => countries.some((country) => country.code === code);
   const localeCandidates = getBrowserLocaleCandidates();
   const timezone = getBrowserTimezone();
-  const timezoneCountry = getCountryFromTimezone(timezone);
+  const timezoneCountry = getCountryFromTimezone(timezone, countries);
 
   if (timezoneCountry) {
     return {
@@ -85,7 +104,7 @@ export function detectCountryFromBrowser(): BrowserCountryDetection {
 
   for (const locale of localeCandidates) {
     const regionCode = extractRegionCode(locale);
-    if (regionCode && getCountryByCode(regionCode)) {
+    if (regionCode && isOffered(regionCode)) {
       return {
         country: regionCode,
         source: "locale-region",
@@ -99,7 +118,7 @@ export function detectCountryFromBrowser(): BrowserCountryDetection {
   const primaryLanguage = localeCandidates[0]?.split(/[-_]/)[0]?.toLowerCase();
   const languageCountry = primaryLanguage ? LANGUAGE_TO_COUNTRY[primaryLanguage] : null;
 
-  if (languageCountry) {
+  if (languageCountry && isOffered(languageCountry)) {
     return {
       country: languageCountry,
       source: "language-map",

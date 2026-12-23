@@ -36,6 +36,7 @@ import {
   resolvePendingReferral,
   saveOnboardingStoreInfo,
 } from "../../services/store-creation";
+import { assertStoreRegion } from "../../services/store-regions";
 import { confirmUnderLock, mayRead } from "./product-context";
 import { settingsActor } from "./settings-context";
 
@@ -186,6 +187,7 @@ const create = accountProcedure
     });
 
     await assertInstanceTakesAStore(ports.newStores.singleStore());
+    assertStoreRegion(input, null);
     await assertUnderCreationLimit(actor);
     await assertSlugFree(input.slug);
 

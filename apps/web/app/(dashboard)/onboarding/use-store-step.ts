@@ -11,6 +11,7 @@ import {
   createStoreInfoSchema,
   isValidImageUrlClient,
 } from "@louez/validations";
+import type { Country } from "@louez/utils/countries";
 
 import { reportAffiliateSignup } from "@/lib/acquisition/klibon-browser";
 import { apiErrorKey } from "@/lib/orpc/errors";
@@ -31,6 +32,8 @@ interface UseStoreStepParams {
   editingStoreId: string | null;
   /** The signed-in user's email, reported to Klibon (reportAffiliateSignup). */
   accountEmail: string;
+  /** The countries this instance offers its stores. */
+  countries: readonly Country[];
   initialCountry: string;
   shouldDetectBrowserCountry: boolean;
 }
@@ -38,6 +41,7 @@ interface UseStoreStepParams {
 export const useStoreStep = ({
   editingStoreId,
   accountEmail,
+  countries,
   initialCountry,
   shouldDetectBrowserCountry,
 }: UseStoreStepParams) => {
@@ -202,14 +206,14 @@ export const useStoreStep = ({
   useEffect(() => {
     if (hasAppliedBrowserDefaults.current) return;
 
-    const detection = detectCountryFromBrowser();
+    const detection = detectCountryFromBrowser(countries);
     const detectedCurrency = getDefaultCurrencyForCountry(detection.country);
 
     form.setFieldValue("country", detection.country);
     form.setFieldValue("currency", detectedCurrency);
 
     hasAppliedBrowserDefaults.current = true;
-  }, [form]);
+  }, [countries, form]);
 
   const handleCountrySelection = (newCountry: string) => {
     form.setFieldValue("currency", getDefaultCurrencyForCountry(newCountry));

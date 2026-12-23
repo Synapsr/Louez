@@ -29,6 +29,7 @@ import { stableStringify } from "../platform/hash";
 import type { NewStorePort, NewStoreTerms } from "../platform/ports";
 import { setupActorOf, storeCreatedBy } from "../platform/setup-analytics";
 import { resolveReferralAttribution, type ReferralAttribution } from "./referral-attribution";
+import { assertStoreRegion } from "./store-regions";
 
 /**
  * A new store, the same for the onboarding and for an agent: its default
@@ -625,6 +626,7 @@ export async function saveOnboardingStoreInfo(input: {
   let saved: { result: string[] | undefined } | null;
   try {
     saved = await mergeStoreRow(db, storeId, async ({ settings: current }, tx) => {
+      assertStoreRegion(store, current);
       // The slug, settings and referral columns are in the store's billing snapshot.
       await markStore(tx, storeId);
       const rewarded = referral.attribution ? await input.rewardReferredStore(tx, storeId) : false;

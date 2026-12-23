@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 
+import { instanceStoreRegions } from "@louez/api/services/store-regions";
 import { Button } from "@louez/ui";
 
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
@@ -143,7 +144,11 @@ export default async function BillingSettingsPage({
           title={t("details.title")}
           description={t("details.description")}
         >
-          <BillingDetailsFormView details={details.value} readOnly={readOnly} />
+          <BillingDetailsFormView
+            details={details.value}
+            countries={instanceStoreRegions().countries}
+            readOnly={readOnly}
+          />
         </SettingsSection>
       ) : (
         <SettingsSection title={t("details.title")} description={t("details.description")}>

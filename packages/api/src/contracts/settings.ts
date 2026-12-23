@@ -7,19 +7,14 @@ import {
   durationRoundingSchema,
   isPossiblePhoneNumberInput,
 } from "@louez/validations";
-import {
-  RICH_TEXT_MAX_DEPTH,
-  SUPPORTED_COUNTRIES,
-  SUPPORTED_CURRENCY_CODES,
-  WEEK_DAYS,
-  type WeekDay,
-} from "@louez/utils";
+import { RICH_TEXT_MAX_DEPTH, WEEK_DAYS, type WeekDay } from "@louez/utils";
 import { z } from "zod";
 
 import { apiError } from "../platform/errors";
 import { DEPOSIT_RETURN_DEADLINE_DAYS_MAX } from "./deposit-returns";
 import { resourceLinksSchema } from "./links";
 import { appearanceView } from "./online-store";
+import { countryField as anyCountryField, currencyField } from "./stores";
 
 /**
  * The store settings contract: what a store needs before it goes live, read
@@ -51,11 +46,7 @@ export const SETTINGS_LIMITS = {
   maxMinutes: 525_600,
 } as const;
 
-const COUNTRY_CODES = SUPPORTED_COUNTRIES.map((country) => country.code) as [string, ...string[]];
-
-const countryField = z
-  .enum(COUNTRY_CODES)
-  .describe("An ISO 3166-1 alpha-2 code among the countries Louez supports (FR).");
+const countryField = anyCountryField.describe("An ISO 3166-1 alpha-2 code (FR).");
 
 /** Money in the store's currency, as a decimal string ("1.50"). */
 const moneyField = (max: number) =>
@@ -336,12 +327,10 @@ export const updateCompanyInput = z.object({
     .describe(
       "Where the company is. It sets the store's time zone, which every date and opening hour follows.",
     ),
-  currency: z
-    .string()
-    .regex(/^[A-Z]{3}$/)
+  currency: currencyField
     .optional()
     .describe(
-      `The currency of every price, deposit and payment, among ${SUPPORTED_CURRENCY_CODES.join(", ")}. Existing reservations keep their own. A store set up in a currency no longer on the list may send it back unchanged.`,
+      "The currency of every price, deposit and payment, as an ISO 4217 code (EUR). Existing reservations keep their own. A store set up in a currency the instance no longer offers may send it back unchanged.",
     ),
   billingAddress: billingAddressInput
     .optional()
@@ -699,12 +688,6 @@ export const settingsErrors = {
       message: `A store has ${limit} pickup points at most. Deactivate or reuse one instead.`,
       i18nKey: "errors.locationLimitReached",
       details: { limit },
-    }),
-  currencyNotSupported: (currency: string) =>
-    apiError("BAD_REQUEST", "CURRENCY_NOT_SUPPORTED", {
-      message: `Louez does not take ${currency}. Pick one of ${SUPPORTED_CURRENCY_CODES.join(", ")}.`,
-      i18nKey: "errors.invalidData",
-      details: { currency, supported: [...SUPPORTED_CURRENCY_CODES] },
     }),
   textTooDeep: (field: string) =>
     apiError("BAD_REQUEST", "TEXT_TOO_DEEP", {

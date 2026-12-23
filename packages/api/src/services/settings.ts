@@ -23,7 +23,6 @@ import {
   getTimezoneForCountry,
   normalizeCurrency,
   hasRichTextContent,
-  isSupportedCurrency,
   normalizeDaySchedule,
   WEEK_DAYS,
 } from "@louez/utils";
@@ -50,6 +49,7 @@ import { depositReturnDeadlineDays } from "./deposit-returns";
 import { toAppearanceView } from "./online-store";
 import type { ConfirmStep } from "./products";
 import { agentTextToStoredHtml } from "./rich-text";
+import { assertStoreRegion } from "./store-regions";
 import { raiseConfirmation, type ConfirmationRefusal } from "../platform/confirmation";
 
 /**
@@ -525,14 +525,11 @@ export async function updateCompany(
   if (!hasField(input)) throw settingsErrors.nothingToUpdate();
   const settings = await writeUnderLock(actor, "company", options.confirm, async (row, tx) => {
     const current = settingsOf(row);
-    // A currency Louez no longer takes stays only as it is, never as a new choice.
-    if (
-      input.currency !== undefined &&
-      !isSupportedCurrency(input.currency) &&
-      input.currency !== current.currency
-    ) {
-      throw settingsErrors.currencyNotSupported(input.currency);
-    }
+    // What the instance does not offer stays only as it is, never as a new choice.
+    assertStoreRegion(input, current);
+    const billingCountry =
+      input.billingAddress?.sameAsStore === false ? input.billingAddress.country : null;
+    assertStoreRegion({ country: billingCountry }, { country: current.billingAddress?.country });
     const next: StoreSettings = { ...current };
     if (input.country !== undefined) {
       next.country = input.country;

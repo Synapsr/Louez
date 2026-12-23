@@ -46,6 +46,7 @@ export * from "./delivery-availability";
 // Countries a store can be in, with their time zones, its currencies, and store referral codes
 export * from "./countries";
 export * from "./currencies";
+export * from "./store-regions";
 export * from "./referral-code";
 export * from "./customer-social-links";
 
