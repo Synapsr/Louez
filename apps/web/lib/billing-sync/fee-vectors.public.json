@@ -1,6 +1,6 @@
 {
   "source": "louez-billing docs/api/fee-examples.json",
-  "docsVersion": "1.0.4",
+  "docsVersion": "1.7.0",
   "note": "Public vectors only (contract Q33). Refresh from the service docs; never add private ones.",
   "vectors": [
     {
@@ -361,13 +361,41 @@
       "function": "toMinor",
       "side": "louez",
       "public": true,
-      "summary": "three-decimal currencies are not supported in contract 1",
+      "summary": "three-decimal currency: thousandths",
       "input": {
         "decimal": "1.000",
         "currency": "KWD"
       },
       "expected": {
-        "error": "unsupported_currency"
+        "minor": 1000
+      }
+    },
+    {
+      "id": "minor-12",
+      "function": "toMinor",
+      "side": "louez",
+      "public": true,
+      "summary": "three-decimal: a stored hundredth ends in 0",
+      "input": {
+        "decimal": "1234.56",
+        "currency": "tnd"
+      },
+      "expected": {
+        "minor": 1234560
+      }
+    },
+    {
+      "id": "minor-13",
+      "function": "toMinor",
+      "side": "louez",
+      "public": true,
+      "summary": "three-decimal, exact half rounds up",
+      "input": {
+        "decimal": "0.0005",
+        "currency": "BHD"
+      },
+      "expected": {
+        "minor": 1
       }
     },
     {
@@ -1789,6 +1817,49 @@
         "reservationMinor": 50,
         "marketplaceMinor": 0,
         "baseMinor": 1000
+      }
+    },
+    {
+      "id": "source-40",
+      "function": "feeAtSource",
+      "side": "louez",
+      "public": true,
+      "summary": "a three-decimal currency: nothing at source, the month end bills it",
+      "input": {
+        "policy": {
+          "invoicing": "service",
+          "currency": "EUR",
+          "applicationFee": {
+            "kind": "percent",
+            "rateBps": 123,
+            "minMinor": 0,
+            "maxMinor": null,
+            "excludeInsurance": true,
+            "appliesTo": [
+              "rental",
+              "extension",
+              "adjustment"
+            ]
+          },
+          "marketplaceFeeMinor": 150
+        },
+        "payment": {
+          "chargeMinor": 250000,
+          "currency": "KWD",
+          "kind": "rental",
+          "insuranceShareMinor": 0,
+          "isMarketplace": false,
+          "marketplaceWaived": false,
+          "marketplaceAlreadyTaken": false,
+          "reservationAlreadyBillable": false,
+          "reservationFeeAlreadyTaken": false
+        }
+      },
+      "expected": {
+        "totalMinor": 0,
+        "reservationMinor": 0,
+        "marketplaceMinor": 0,
+        "baseMinor": 0
       }
     },
     {

@@ -432,7 +432,7 @@ async function planPayment(
     }
   } else if (row.grossMinor === null) {
     const gross = grossMinorOf(row.amount, currency);
-    if (gross === null) unresolved.push({ facts: ["grossMinor"], reason: "unsupported_currency" });
+    if (gross === null) unresolved.push({ facts: ["grossMinor"], reason: "amount_unreadable" });
     else fill.grossMinor = gross;
   }
 

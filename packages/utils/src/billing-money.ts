@@ -50,8 +50,7 @@ export const ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
 /**
  * Stripe's three-decimal currencies. Louez counts them to the hundredth, as its rows
  * hold them (`decimal(10,2)`) and as finely as Stripe charges them: it refuses an amount
- * whose last thousandth is not zero. The billing contract does not carry them (fees.md
- * §3), so Louez Cloud does not offer them.
+ * whose last thousandth is not zero.
  */
 export const THREE_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
   "BHD",
