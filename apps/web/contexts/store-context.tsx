@@ -38,6 +38,8 @@ interface StoreContextValue {
   deliveryAvailability?: DeliveryAvailability;
   /** Deposits are held on the customer's card (`usesStripeConnect`); absent outside the storefront. */
   cardDeposits?: boolean;
+  /** Customers pay on Stripe's page, whose means are known; absent outside the storefront. */
+  stripeCheckout?: boolean;
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
@@ -60,6 +62,7 @@ interface StoreProviderProps {
   periodRules?: RentalPeriodRules;
   deliveryAvailability?: DeliveryAvailability;
   cardDeposits?: boolean;
+  stripeCheckout?: boolean;
 }
 
 export const StoreProvider = ({
@@ -77,6 +80,7 @@ export const StoreProvider = ({
   periodRules,
   deliveryAvailability,
   cardDeposits,
+  stripeCheckout,
 }: StoreProviderProps) => {
   // Set the store slug for the ORPC client synchronously during render,
   // so it's available before any child component makes API calls.
@@ -98,6 +102,7 @@ export const StoreProvider = ({
         periodRules,
         deliveryAvailability,
         cardDeposits,
+        stripeCheckout,
       }}
     >
       {children}
@@ -166,6 +171,15 @@ export const useStoreDeliveryAvailability = (): DeliveryAvailability => {
 export const useCardDeposits = (): boolean => {
   const context = useContext(StoreContext);
   return context?.cardDeposits ?? true;
+};
+
+/**
+ * Whether customers pay on Stripe's page. Another processor's shows the means its account
+ * turned on, which Louez does not know. The landing demos and tests show Stripe's.
+ */
+export const useStripeCheckout = (): boolean => {
+  const context = useContext(StoreContext);
+  return context?.stripeCheckout ?? true;
 };
 
 /**

@@ -58,6 +58,7 @@ export const StorefrontProviders = ({
       deliveryAvailability={getDeliveryAvailability(settings.delivery, store)}
       // A demo store simulates its card holds.
       cardDeposits={usesStripeConnect(store) || Boolean(store.demoVertical)}
+      stripeCheckout={store.paymentProcessor === null || store.paymentProcessor === "stripe"}
     >
       <CatalogNavigationProvider>{content}</CatalogNavigationProvider>
     </StoreProvider>

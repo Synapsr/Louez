@@ -103,6 +103,7 @@ const render = async (
               stripeOnboardingComplete
               reservationMode="payment"
               stripeConfigured={stripeConfigured}
+              stripeInCountry
               defaultCurrency="EUR"
               account={account}
               migrationOffer={null}

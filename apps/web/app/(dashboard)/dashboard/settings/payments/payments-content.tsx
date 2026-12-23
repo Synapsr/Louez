@@ -26,6 +26,8 @@ export interface PaymentsContentProps {
   stripeOnboardingComplete: boolean;
   reservationMode: "payment" | "request";
   stripeConfigured: boolean;
+  /** Businesses of the store's country can open a Stripe account: Louez then recommends it. */
+  stripeInCountry: boolean;
   defaultCurrency: string;
   /** The store's active account: its finances and dashboard, when the member may see them. */
   account: StoreStripeAccountView;
@@ -52,6 +54,7 @@ export function PaymentsContent({
   stripeOnboardingComplete,
   reservationMode,
   stripeConfigured,
+  stripeInCountry,
   defaultCurrency,
   account,
   migrationOffer,
@@ -132,6 +135,7 @@ export function PaymentsContent({
         defaultCurrency={defaultCurrency}
         finances={account.finances}
         shared={account.shared}
+        recommended={stripeInCountry}
         usedInstead={
           processors?.processors.find(({ key }) => key === processors.chosen)?.name ?? null
         }

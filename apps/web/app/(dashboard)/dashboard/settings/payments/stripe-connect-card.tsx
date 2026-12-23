@@ -81,6 +81,7 @@ interface StripeConnectCardProps {
    * the whole account's, are not shown.
    */
   shared: boolean;
+  recommended: boolean;
   /** The processor that opens the store's payments instead of Stripe, by its name. */
   usedInstead: string | null;
 }
@@ -100,6 +101,7 @@ export function StripeConnectCard({
   defaultCurrency,
   finances,
   shared,
+  recommended,
   usedInstead,
 }: StripeConnectCardProps) {
   const t = useTranslations("dashboard.settings.payments");
@@ -267,7 +269,9 @@ export function StripeConnectCard({
         <div className="min-w-0 space-y-l">
           <div className="flex flex-wrap items-center gap-m">
             <h3 className="text-body-l font-heavy">{t("stripeConnect")}</h3>
-            {!isConnected && <Badge variant="secondary">{tProcessors("recommended")}</Badge>}
+            {recommended && !isConnected && (
+              <Badge variant="secondary">{tProcessors("recommended")}</Badge>
+            )}
             {isConnected && (
               <Badge variant={isActive ? "progress" : "expired"}>
                 {isActive ? (
