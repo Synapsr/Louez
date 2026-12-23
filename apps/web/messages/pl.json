@@ -5370,10 +5370,10 @@
         "requireAddress": "Wymagaj adresu klienta",
         "requireAddressDescription": "Dodaje krok w checkout do zebrania adresu pocztowego",
         "stripeRequired": {
-          "title": "Wymagana konfiguracja Stripe",
-          "description": "Tryb natychmiastowej płatności wymaga Stripe do przetwarzania płatności online.",
-          "benefits": "Konfiguracja zajmuje tylko kilka minut. Będziesz mógł przyjmować płatności kartą i zabezpieczać rezerwacje kaucjami.",
-          "configureStripe": "Skonfiguruj Stripe",
+          "title": "Połącz operatora płatności",
+          "description": "Płatność natychmiastowa wymaga operatora, który przyjmie pieniądze: Stripe, którego polecamy, lub innego.",
+          "benefits": "Konfiguracja zajmuje tylko kilka minut. Ze Stripe możesz też blokować kaucje na karcie.",
+          "configureStripe": "Otwórz płatności",
           "keepRequest": "Pozostań w trybie próśb o rezerwację"
         },
         "durationRounding": "Zaokrąglanie mieszanych okresów",
@@ -6976,7 +6976,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Przyjmuj płatności online",
-              "description": "Włącz Stripe, aby klienci mogli płacić kartą. Możesz także wysyłać linki do płatności przez email lub SMS.",
+              "description": "Połącz Stripe lub innego operatora, aby klienci mogli płacić online. Możesz też wysyłać im linki do płatności e-mailem lub SMS-em.",
               "action": "Skonfiguruj Stripe"
             },
             "instantPayment": {
@@ -6988,7 +6988,7 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "Niekompletna konfiguracja",
-              "description": "Tryb natychmiastowej płatności jest włączony, ale Stripe nie jest skonfigurowany. Klienci nie będą mogli dokończyć rezerwacji."
+              "description": "Płatność natychmiastowa jest włączona, ale nic nie jest jeszcze połączone, by ją przyjąć. Do tego czasu klienci wysyłają prośby, które akceptujesz lub odrzucasz."
             }
           }
         },
@@ -7000,6 +7000,75 @@
           "link": "Link do płatności",
           "linkDescription": "Twoja własna strona płatności: PayPal, Wise lub inna. Przycisk widoczny dla klientów podaje nazwę strony.",
           "linkInvalid": "Podaj adres zaczynający się od https://"
+        },
+        "processors": {
+          "title": "Inni operatorzy płatności",
+          "titleAlone": "Płatność online",
+          "description": "Klienci płacą online na Twoje własne konto u wybranego operatora. Pieniądze trafiają tam bezpośrednio.",
+          "notConfigured": "Ta instancja nie może przechować klucza płatności. Administrator musi ustawić INTEGRATION_ENCRYPTION_KEY.",
+          "recommended": "Polecane",
+          "inUse": "Używany",
+          "testMode": "Tryb testowy",
+          "testModeWarning": "Z kluczem testowym klienci tak naprawdę nie płacą, a ich rezerwacje są potwierdzane. Przed otwarciem zastąp go prawdziwym kluczem.",
+          "stripeNotUsed": "Nowe płatności przechodzą przez {name}. W Stripe zostają te już otrzymane.",
+          "useStripe": "Użyj Stripe",
+          "connect": "Połącz",
+          "connectName": "Połącz {name}",
+          "use": "Użyj",
+          "replaceKey": "Zmień klucz",
+          "disconnect": "Rozłącz",
+          "openPayments": "Zobacz moje płatności w {name}",
+          "account": "Klucz {key}",
+          "accountNamed": "{account} · klucz {key}",
+          "refused": "{name} odrzuca Twój klucz: klienci nie mogą już płacić online. Zmień go.",
+          "currency": "{name} nie przyjmuje płatności w Twojej walucie ({currency}).",
+          "about": {
+            "stripe": "Karta, przez Twoje własne konto Stripe.",
+            "mollie": "Karta, iDEAL, Bancontact, PayPal… dla firm z Europy.",
+            "razorpay": "Karta, UPI i indyjskie banki, dla firm z Indii, Malezji i Singapuru."
+          },
+          "none": "Żaden inny operator nie pasuje jeszcze do Twojego kraju i waluty. Napisz nam, z którego korzystasz.",
+          "request": "Nie ma Twojego operatora?",
+          "requestDescription": "Napisz nam, z którego korzystasz: czytamy każde zgłoszenie.",
+          "requestAction": "Zgłoś operatora",
+          "disconnectTitle": "Rozłączyć {name}?",
+          "disconnectDescription": "Louez usuwa Twój klucz i klienci nie zapłacą już przez {name}. Otrzymane płatności zostają przy rezerwacjach.",
+          "dialog": {
+            "title": "Połącz {name}",
+            "replaceTitle": "Zmień klucz {name}",
+            "description": "Zachowujesz swoje konto {name}. Louez otwiera tam płatności klientów.",
+            "createKey": "Utwórz klucz w {name}",
+            "openKeyPage": "Otwórz stronę kluczy {name}",
+            "help": {
+              "stripe": "Nazwa i jedyne potrzebne uprawnienie (Checkout Sessions, zapis) są już wypełnione. Utwórz klucz i go skopiuj.",
+              "mollie": "Skopiuj klucz API „Live” swojej strony albo utwórz nowy. Mollie pokazuje go tylko raz.",
+              "razorpay": "Przejdź w tryb „Live” i wygeneruj klucz. Razorpay pokazuje „Key Secret” tylko raz."
+            },
+            "website": "Zgłoś swój sklep w {name}",
+            "websiteDescription": "Dodaj ten adres do stron swojego konta {name}. W przeciwnym razie {name} może blokować płatności klientów.",
+            "pasteKey": "Wklej klucz tutaj",
+            "fields": {
+              "apiKey": "Klucz API",
+              "keyId": "Key ID",
+              "keySecret": "Key Secret"
+            },
+            "fieldInvalid": "To nie jest klucz {name}. Skopiuj go w całości.",
+            "safe": "Klucz jest zaszyfrowany. Louez nigdy więcej go nie pokaże.",
+            "changes": {
+              "title": "Co się zmienia z {name}",
+              "refunds": "Zwracasz pieniądze ze swojego konta {name}, a potem zapisujesz zwrot w Louez.",
+              "deposits": "Louez nie blokuje kaucji na karcie: pobierasz ją przy odbiorze.",
+              "commission": "Prowizja Louez trafia na fakturę na koniec miesiąca."
+            },
+            "submit": "Połącz"
+          },
+          "toasts": {
+            "ready": "{name} jest połączony. Kolejne płatności przechodzą przez niego.",
+            "no_payment_method": "Klucz zapisany. Włącz metodę płatności w {name}, a potem kliknij „Użyj”.",
+            "account_not_verified": "Klucz zapisany. {name} musi jeszcze zweryfikować Twoje konto: potem kliknij „Użyj”.",
+            "chosen": "Kolejne płatności przechodzą przez {name}.",
+            "disconnected": "{name} jest rozłączony."
+          }
         }
       },
       "subscriptionSettings": {
@@ -11778,7 +11847,7 @@
     "unexpected": "Coś poszło nie tak. Spróbuj ponownie.",
     "standaloneSingleStore": "Ta instancja obsługuje tylko jeden sklep",
     "emailLoginUnavailable": "Logowanie przez e-mail jest obecnie niedostępne",
-    "stripeNotConfigured": "Płatności online są niedostępne: ta instancja nie ma skonfigurowanych kluczy Stripe. Rezerwacje działają w trybie próśb o rezerwację.",
+    "stripeNotConfigured": "Płatności online są niedostępne: żaden operator nie jest połączony. Rezerwacje działają w trybie próśb.",
     "emailSendFailed": "Nie udało się wysłać wiadomości e-mail.",
     "marketplaceChannelNotFound": "Nie znaleziono kanału marketplace",
     "marketplaceSearchIndexingDisabled": "Twój sklep jest ukryty przed wyszukiwarkami, więc nie można go opublikować w reeent. Najpierw ponownie pozwól wyszukiwarkom go indeksować.",
@@ -11805,7 +11874,7 @@
     "profileFieldInvalid": "Pole „{field}” jest nieprawidłowe.",
     "agentConnectionNotFound": "Ten połączony agent już nie istnieje.",
     "oauthRequestInvalid": "Ta prośba o połączenie jest już nieważna. Rozpocznij ją ponownie w swoim agencie.",
-    "stripeRequiredForPaymentMode": "Tryb płatności online wymaga połączonego konta Stripe. Połącz Stripe w Ustawienia > Płatności.",
+    "stripeRequiredForPaymentMode": "Płatność online wymaga połączonego operatora, Stripe lub innego. Połącz go w Ustawienia > Płatności.",
     "locationLimitReached": "Sklep może mieć maksymalnie 50 punktów odbioru. Dezaktywuj jeden lub użyj go ponownie.",
     "depositAttempt": {
       "needsStripe": "Louez znalazł w Stripe autoryzację dla tej prośby, ale nie odpowiada ona temu, o co proszono (zmieniona kwota, karta lub referencja): Louez jej nie zapisał, a prośba pozostaje otwarta. Anuluj ją w panelu Stripe, a następnie kliknij „Zamknij prośbę”. Jeśli zamiast tego pobierzesz ją w Stripe, Louez nie zapisze tej kwoty, a prośba pozostanie otwarta: skontaktuj się z pomocą techniczną Louez.",
@@ -11834,7 +11903,17 @@
       "unitReturned": "Ten egzemplarz został już zwrócony i nie można go usunąć ani zastąpić. Najpierw anuluj jego zwrot.",
       "tooManyUnits": "Przypisano więcej egzemplarzy, niż jest jeszcze wydanych w tej pozycji."
     },
-    "nativeAppPurchaseUnavailable": "Ta czynność nie jest dostępna w aplikacji."
+    "nativeAppPurchaseUnavailable": "Ta czynność nie jest dostępna w aplikacji.",
+    "paymentProcessor": {
+      "notConfigured": "Ta instancja nie może przechować klucza płatności. Administrator musi ustawić INTEGRATION_ENCRYPTION_KEY.",
+      "notConnected": "U tego operatora nic nie jest połączone.",
+      "notReady": "To konto nie może jeszcze przyjmować płatności. Włącz metodę płatności lub dokończ weryfikację i spróbuj ponownie.",
+      "currency": "Ten operator nie przyjmuje płatności w Twojej walucie.",
+      "keyMalformed": "Ten klucz ma niewłaściwy format. Skopiuj go w całości.",
+      "keyRefused": "Operator odrzuca ten klucz. Sprawdź, czy jest aktywny i ma właściwe uprawnienia.",
+      "unavailable": "Operator nie odpowiada. Spróbuj ponownie za chwilę.",
+      "pagesOpen": "Klient właśnie płaci. Spróbuj ponownie za kilka minut."
+    }
   },
   "welcome": {
     "hello": "Witaj w Louez, {name}",

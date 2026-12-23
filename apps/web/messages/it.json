@@ -5370,10 +5370,10 @@
         "requireAddress": "Richiedi indirizzo cliente",
         "requireAddressDescription": "Aggiunge un passaggio al checkout per raccogliere l'indirizzo postale",
         "stripeRequired": {
-          "title": "Configurazione Stripe richiesta",
-          "description": "La modalità pagamento immediato richiede Stripe per elaborare i pagamenti online.",
-          "benefits": "La configurazione richiede solo pochi minuti. Potrai accettare pagamenti con carta e proteggere le tue prenotazioni con depositi.",
-          "configureStripe": "Configura Stripe",
+          "title": "Collega un processore di pagamento",
+          "description": "Il pagamento immediato richiede un processore per incassare: Stripe, che consigliamo, o un altro.",
+          "benefits": "La configurazione richiede solo pochi minuti. Con Stripe potrai anche bloccare le cauzioni sulla carta.",
+          "configureStripe": "Apri i pagamenti",
           "keepRequest": "Mantieni modalità richiesta"
         },
         "durationRounding": "Arrotondamento durate miste",
@@ -6976,7 +6976,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Accetta pagamenti online",
-              "description": "Attiva Stripe per permettere ai clienti di pagare con carta. Puoi anche inviare link di pagamento via email o SMS.",
+              "description": "Collega Stripe o un altro processore perché i tuoi clienti paghino online. Potrai anche inviare loro link di pagamento via e-mail o SMS.",
               "action": "Configura Stripe"
             },
             "instantPayment": {
@@ -6988,7 +6988,7 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "Configurazione incompleta",
-              "description": "La modalità pagamento immediato è attiva ma Stripe non è configurato. I clienti non potranno completare le prenotazioni."
+              "description": "Il pagamento immediato è attivo, ma non è ancora collegato nulla per incassare. Nel frattempo i tuoi clienti inviano richieste che accetti o rifiuti."
             }
           }
         },
@@ -7000,6 +7000,75 @@
           "link": "Link di pagamento",
           "linkDescription": "La tua pagina di pagamento: PayPal, Wise o un’altra. Il pulsante che vedono i clienti indica il sito.",
           "linkInvalid": "Inserisci un indirizzo che inizia con https://"
+        },
+        "processors": {
+          "title": "Altri processori di pagamento",
+          "titleAlone": "Pagamento online",
+          "description": "I tuoi clienti pagano online sul tuo conto presso il processore che scegli. Il denaro arriva direttamente lì.",
+          "notConfigured": "Questa istanza non può conservare una chiave di pagamento. Il suo amministratore deve impostare INTEGRATION_ENCRYPTION_KEY.",
+          "recommended": "Consigliato",
+          "inUse": "In uso",
+          "testMode": "Modalità di prova",
+          "testModeWarning": "Con una chiave di prova i tuoi clienti non pagano davvero, ma le loro prenotazioni sono confermate. Sostituiscila con la chiave reale prima di aprire.",
+          "stripeNotUsed": "I tuoi nuovi pagamenti passano da {name}. Stripe conserva quelli già ricevuti.",
+          "useStripe": "Usa Stripe",
+          "connect": "Collega",
+          "connectName": "Collega {name}",
+          "use": "Usa",
+          "replaceKey": "Sostituisci la chiave",
+          "disconnect": "Disconnetti",
+          "openPayments": "Vedi i miei pagamenti su {name}",
+          "account": "Chiave {key}",
+          "accountNamed": "{account} · chiave {key}",
+          "refused": "{name} rifiuta la tua chiave: i tuoi clienti non possono più pagare online. Sostituiscila.",
+          "currency": "{name} non incassa nella tua valuta ({currency}).",
+          "about": {
+            "stripe": "Carta, con il tuo account Stripe.",
+            "mollie": "Carta, iDEAL, Bancontact, PayPal… per le aziende in Europa.",
+            "razorpay": "Carta, UPI e banche indiane, per le aziende in India, Malesia e Singapore."
+          },
+          "none": "Nessun altro processore è ancora adatto al tuo paese e alla tua valuta. Dicci quale usi.",
+          "request": "Il tuo processore non c’è?",
+          "requestDescription": "Dicci quale usi: leggiamo ogni richiesta.",
+          "requestAction": "Richiedi un processore",
+          "disconnectTitle": "Disconnettere {name}?",
+          "disconnectDescription": "Louez elimina la tua chiave e i tuoi clienti non potranno più pagare con {name}. I pagamenti già ricevuti restano nelle tue prenotazioni.",
+          "dialog": {
+            "title": "Collega {name}",
+            "replaceTitle": "Sostituisci la chiave di {name}",
+            "description": "Mantieni il tuo account {name}. Louez vi apre i pagamenti dei tuoi clienti.",
+            "createKey": "Crea una chiave su {name}",
+            "openKeyPage": "Apri la pagina delle chiavi di {name}",
+            "help": {
+              "stripe": "Il nome e l’unico permesso necessario (Checkout Sessions, scrittura) sono già compilati. Crea la chiave, poi copiala.",
+              "mollie": "Copia la chiave API «Live» del tuo sito, o creane una. Mollie la mostra una sola volta.",
+              "razorpay": "Passa alla modalità «Live» e genera una chiave. Razorpay mostra il «Key Secret» una sola volta."
+            },
+            "website": "Dichiara il tuo negozio su {name}",
+            "websiteDescription": "Aggiungi questo indirizzo ai siti del tuo account {name}. Altrimenti {name} può bloccare i pagamenti dei tuoi clienti.",
+            "pasteKey": "Incolla qui la chiave",
+            "fields": {
+              "apiKey": "Chiave API",
+              "keyId": "Key ID",
+              "keySecret": "Key Secret"
+            },
+            "fieldInvalid": "Non è una chiave {name}. Copiala per intero.",
+            "safe": "La tua chiave è cifrata. Louez non la mostra più.",
+            "changes": {
+              "title": "Cosa cambia con {name}",
+              "refunds": "Rimborsi dal tuo account {name}, poi annoti il rimborso in Louez.",
+              "deposits": "Louez non blocca la cauzione sulla carta: la prendi al ritiro.",
+              "commission": "La commissione Louez arriva nella fattura di fine mese."
+            },
+            "submit": "Collega"
+          },
+          "toasts": {
+            "ready": "{name} è collegato. I tuoi prossimi pagamenti passano da lì.",
+            "no_payment_method": "Chiave salvata. Attiva un metodo di pagamento su {name}, poi clicca su «Usa».",
+            "account_not_verified": "Chiave salvata. {name} deve ancora verificare il tuo account: poi clicca su «Usa».",
+            "chosen": "I tuoi prossimi pagamenti passano da {name}.",
+            "disconnected": "{name} è disconnesso."
+          }
         }
       },
       "subscriptionSettings": {
@@ -11778,7 +11847,7 @@
     "unexpected": "Qualcosa è andato storto. Riprova.",
     "standaloneSingleStore": "Questa istanza ospita un solo negozio",
     "emailLoginUnavailable": "L'accesso via email non è al momento disponibile",
-    "stripeNotConfigured": "I pagamenti online non sono disponibili: questa istanza non ha chiavi Stripe configurate. Le prenotazioni funzionano in modalità richiesta.",
+    "stripeNotConfigured": "I pagamenti online non sono disponibili: nessun processore è collegato. Le prenotazioni funzionano in modalità richiesta.",
     "emailSendFailed": "Invio dell'email non riuscito.",
     "marketplaceChannelNotFound": "Canale marketplace non trovato",
     "marketplaceSearchIndexingDisabled": "Il tuo negozio è nascosto dai motori di ricerca, quindi non può essere pubblicato su reeent. Consenti prima di nuovo ai motori di ricerca di indicizzarlo.",
@@ -11805,7 +11874,7 @@
     "profileFieldInvalid": "«{field}» non è valido.",
     "agentConnectionNotFound": "Questo agente collegato non esiste più.",
     "oauthRequestInvalid": "Questa richiesta di connessione non è più valida. La riavvii dal suo agente.",
-    "stripeRequiredForPaymentMode": "La modalità di pagamento online richiede un account Stripe collegato. Collega Stripe in Impostazioni > Pagamenti.",
+    "stripeRequiredForPaymentMode": "Il pagamento online richiede un processore collegato, Stripe o un altro. Collegalo in Impostazioni > Pagamenti.",
     "locationLimitReached": "Un negozio può avere al massimo 50 punti di ritiro. Disattivane uno o riutilizzalo.",
     "depositAttempt": {
       "needsStripe": "Louez ha trovato su Stripe un'autorizzazione per questa richiesta, ma non corrisponde a quanto richiesto (importo, carta o riferimento modificati): Louez non l'ha registrata e la richiesta resta aperta. Annullala dalla dashboard di Stripe, poi fai clic su «Chiudi la richiesta». Se invece la incassi su Stripe, Louez non registra quell'importo e la richiesta resta aperta: contatta l'assistenza Louez.",
@@ -11834,7 +11903,17 @@
       "unitReturned": "Questa unità è già stata restituita e non può essere rimossa né sostituita. Annulla prima la sua restituzione.",
       "tooManyUnits": "Sono assegnate più unità della quantità ancora fuori su questa riga."
     },
-    "nativeAppPurchaseUnavailable": "Questa azione non è disponibile nell’app."
+    "nativeAppPurchaseUnavailable": "Questa azione non è disponibile nell’app.",
+    "paymentProcessor": {
+      "notConfigured": "Questa istanza non può conservare una chiave di pagamento. Il suo amministratore deve impostare INTEGRATION_ENCRYPTION_KEY.",
+      "notConnected": "Non c’è nulla di collegato con questo processore.",
+      "notReady": "Questo account non può ancora incassare. Attiva un metodo di pagamento o completa la verifica, poi riprova.",
+      "currency": "Questo processore non incassa nella tua valuta.",
+      "keyMalformed": "Questa chiave non ha il formato giusto. Copiala per intero.",
+      "keyRefused": "Il processore rifiuta questa chiave. Verifica che sia attiva e abbia i permessi giusti.",
+      "unavailable": "Il processore non risponde. Riprova tra poco.",
+      "pagesOpen": "Un cliente sta pagando in questo momento. Riprova tra qualche minuto."
+    }
   },
   "welcome": {
     "hello": "Benvenuto su Louez, {name}",

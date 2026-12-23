@@ -5726,10 +5726,10 @@
         "requireAddress": "Require customer address",
         "requireAddressDescription": "Adds a step to checkout to collect postal address",
         "stripeRequired": {
-          "title": "Stripe configuration required",
-          "description": "Instant payment mode requires Stripe to process online payments.",
-          "benefits": "Setup only takes a few minutes. You'll be able to accept card payments and secure your reservations with deposits.",
-          "configureStripe": "Configure Stripe",
+          "title": "Connect a payment processor",
+          "description": "Instant payment needs a processor to take the money: Stripe, which we recommend, or another.",
+          "benefits": "Setup only takes a few minutes. With Stripe, you can also hold deposits on the card.",
+          "configureStripe": "Open payments",
           "keepRequest": "Keep request mode"
         },
         "durationRounding": "Mixed-duration rounding",
@@ -7115,7 +7115,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Accept online payments",
-              "description": "Enable Stripe to let customers pay by card. You can also send payment links via email or SMS.",
+              "description": "Connect Stripe or another processor so your customers can pay online. You can also send them payment links by email or SMS.",
               "action": "Configure Stripe"
             },
             "instantPayment": {
@@ -7127,7 +7127,7 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "Incomplete configuration",
-              "description": "Instant payment mode is enabled but Stripe is not configured. Customers won't be able to complete reservations."
+              "description": "Instant payment is on, but nothing is connected to take the money yet. Meanwhile, your customers send requests that you accept or decline."
             }
           }
         },
@@ -7139,6 +7139,75 @@
           "link": "Payment link",
           "linkDescription": "Your own payment page: PayPal, Wise or another. The button your customers see names the site.",
           "linkInvalid": "Enter an address that starts with https://"
+        },
+        "processors": {
+          "title": "Other payment processors",
+          "titleAlone": "Online payment",
+          "description": "Your customers pay online into your own account with the processor you choose. The money goes straight there.",
+          "notConfigured": "This instance cannot keep a payment key. Its administrator must set INTEGRATION_ENCRYPTION_KEY.",
+          "recommended": "Recommended",
+          "inUse": "In use",
+          "testMode": "Test mode",
+          "testModeWarning": "With a test key, your customers do not really pay, yet their reservations are confirmed. Replace it with your live key before you open.",
+          "stripeNotUsed": "Your new payments go through {name}. Stripe keeps the ones you already received.",
+          "useStripe": "Use Stripe",
+          "connect": "Connect",
+          "connectName": "Connect {name}",
+          "use": "Use",
+          "replaceKey": "Replace the key",
+          "disconnect": "Disconnect",
+          "openPayments": "See my payments on {name}",
+          "account": "Key {key}",
+          "accountNamed": "{account} · key {key}",
+          "refused": "{name} refuses your key: your customers can no longer pay online. Replace it.",
+          "currency": "{name} does not take payments in your currency ({currency}).",
+          "about": {
+            "stripe": "Cards, with your own Stripe account.",
+            "mollie": "Cards, iDEAL, Bancontact, PayPal… for businesses in Europe.",
+            "razorpay": "Cards, UPI and Indian banks, for businesses in India, Malaysia and Singapore."
+          },
+          "none": "No other processor fits your country and currency yet. Tell us which one you use.",
+          "request": "Your processor isn’t here?",
+          "requestDescription": "Tell us which one you use: we read every request.",
+          "requestAction": "Request a processor",
+          "disconnectTitle": "Disconnect {name}?",
+          "disconnectDescription": "Louez deletes your key, and your customers can no longer pay with {name}. The payments you already received stay on your reservations.",
+          "dialog": {
+            "title": "Connect {name}",
+            "replaceTitle": "Replace the {name} key",
+            "description": "You keep your {name} account. Louez opens your customers’ payments there.",
+            "createKey": "Create a key on {name}",
+            "openKeyPage": "Open the {name} keys page",
+            "help": {
+              "stripe": "The name and the only permission it needs (Checkout Sessions, write) are already filled in. Create the key, then copy it.",
+              "mollie": "Copy the “Live” API key of your website, or create one. Mollie shows it only once.",
+              "razorpay": "Switch to “Live” mode and generate a key. Razorpay shows the “Key Secret” only once."
+            },
+            "website": "Tell {name} about your store",
+            "websiteDescription": "Add this address to the websites of your {name} account. Otherwise {name} may block your customers’ payments.",
+            "pasteKey": "Paste the key here",
+            "fields": {
+              "apiKey": "API key",
+              "keyId": "Key ID",
+              "keySecret": "Key Secret"
+            },
+            "fieldInvalid": "This is not a {name} key. Copy all of it.",
+            "safe": "Your key is encrypted. Louez never shows it again.",
+            "changes": {
+              "title": "What changes with {name}",
+              "refunds": "You refund from your {name} account, then record the refund in Louez.",
+              "deposits": "Louez does not hold deposits on the card: you take them at pickup.",
+              "commission": "The Louez commission comes on your end-of-month invoice."
+            },
+            "submit": "Connect"
+          },
+          "toasts": {
+            "ready": "{name} is connected. Your next payments go through it.",
+            "no_payment_method": "Key saved. Turn on a payment method on {name}, then click “Use”.",
+            "account_not_verified": "Key saved. {name} still has to verify your account: then click “Use”.",
+            "chosen": "Your next payments go through {name}.",
+            "disconnected": "{name} is disconnected."
+          }
         }
       },
       "subscriptionSettings": {
@@ -11778,7 +11847,7 @@
     "unexpected": "Something went wrong. Please try again.",
     "standaloneSingleStore": "This instance hosts a single store",
     "emailLoginUnavailable": "Email sign-in is unavailable at the moment",
-    "stripeNotConfigured": "Online payments are not available: this instance has no Stripe keys configured. Reservations run in request mode.",
+    "stripeNotConfigured": "Online payments are not available: no processor is connected. Reservations run in request mode.",
     "emailSendFailed": "Failed to send the email.",
     "marketplaceChannelNotFound": "Marketplace channel not found",
     "marketplaceSearchIndexingDisabled": "Your store is hidden from search engines, so it can't be published on reeent. Let search engines index it again first.",
@@ -11805,7 +11874,7 @@
     "profileFieldInvalid": "“{field}” is not valid.",
     "agentConnectionNotFound": "This connected agent no longer exists.",
     "oauthRequestInvalid": "This connection request is no longer valid. Start it again from your agent.",
-    "stripeRequiredForPaymentMode": "Online payment mode needs a connected Stripe account. Connect Stripe in Settings > Payments.",
+    "stripeRequiredForPaymentMode": "Online payment needs a connected processor, Stripe or another. Connect one in Settings > Payments.",
     "locationLimitReached": "A store can have 50 pickup points at most. Deactivate or reuse one instead.",
     "depositAttempt": {
       "needsStripe": "Louez found an authorization at Stripe for this hold request, but it does not match what was asked (amount, card or reference changed): Louez did not record it, and the request stays open. Cancel it from the Stripe dashboard, then click “Close the request”. If you capture it in Stripe instead, Louez does not record that amount and the request stays open: contact Louez support.",
@@ -11834,7 +11903,17 @@
       "unitReturned": "This unit has already been returned and cannot be removed or replaced. Cancel its return first.",
       "tooManyUnits": "More units are assigned than the quantity still out on this line."
     },
-    "nativeAppPurchaseUnavailable": "This action isn't available in the app."
+    "nativeAppPurchaseUnavailable": "This action isn't available in the app.",
+    "paymentProcessor": {
+      "notConfigured": "This instance cannot keep a payment key. Its administrator must set INTEGRATION_ENCRYPTION_KEY.",
+      "notConnected": "Nothing is connected with this processor.",
+      "notReady": "This account cannot take payments yet. Turn on a payment method or finish its verification, then try again.",
+      "currency": "This processor does not take payments in your currency.",
+      "keyMalformed": "This key does not have the right format. Copy all of it.",
+      "keyRefused": "The processor refuses this key. Check that it is active and has the right permissions.",
+      "unavailable": "The processor is not answering. Try again in a moment.",
+      "pagesOpen": "A customer is paying right now. Try again in a few minutes."
+    }
   },
   "welcome": {
     "hello": "Welcome to Louez, {name}",

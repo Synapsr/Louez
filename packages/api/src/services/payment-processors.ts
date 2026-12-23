@@ -115,7 +115,7 @@ export async function listPaymentProcessors(
 /** The account a key opens, or why it opens none. */
 async function readAccount(
   processor: ProcessorKey,
-  credentials: Record<string, string>,
+  credentials: Readonly<Record<string, string>>,
   currency: string,
 ) {
   try {
@@ -190,12 +190,17 @@ export async function choosePaymentProcessor(
   caller: PaymentProcessorCaller,
   processor: ProcessorKey | "stripe_connect",
 ): Promise<void> {
-  const currency = currencyOf(caller);
   if (processor !== "stripe_connect") {
+    const currency = currencyOf(caller);
     const { manifest } = PAYMENT_PROCESSORS[processor];
     if (!manifest.currencies.has(currency)) {
       throw paymentProcessorErrors.currencyUnsupported(manifest.name, currency);
     }
+    // Asked again now: what was left to do there may be done, or undone, since.
+    const credentials = await caller.port.readCredentials(caller.store.id, processor);
+    if (!credentials) throw paymentProcessorErrors.notConnected();
+    const account = await readAccount(processor, credentials, currency);
+    if (account.pending !== null) throw paymentProcessorErrors.notReady();
   }
   await db.transaction(async (tx) => {
     if (!(await lockStoreRow(tx, caller.store.id))) throw platformErrors.noStore();
@@ -206,11 +211,12 @@ export async function choosePaymentProcessor(
         .where(eq(stores.id, caller.store.id));
       if (!row?.accountId || !row.chargeable) throw paymentProcessorErrors.notConnected();
     } else {
-      const [row] = await tx
-        .select({ refusedAt: storePaymentConnections.refusedAt })
-        .from(storePaymentConnections)
+      // The key just passed: a refusal noted before no longer holds.
+      const [kept] = await tx
+        .update(storePaymentConnections)
+        .set({ refusedAt: null })
         .where(connectionOf(caller.store.id, processor));
-      if (!row || row.refusedAt !== null) throw paymentProcessorErrors.notConnected();
+      if (kept.affectedRows === 0) throw paymentProcessorErrors.notConnected();
     }
     await tx
       .update(stores)

@@ -99,8 +99,15 @@ export const paymentProcessorErrors = {
     }),
   notConnected: () =>
     apiError("CONFLICT", "PAYMENT_PROCESSOR_NOT_CONNECTED", {
-      message: "The store has no key at that processor, or it can take no payment yet.",
+      message: "The store has nothing connected there that takes payments.",
       i18nKey: "errors.paymentProcessor.notConnected",
+    }),
+  /** The key works, and the account behind it takes no payment yet. */
+  notReady: () =>
+    apiError("CONFLICT", "PAYMENT_PROCESSOR_NOT_READY", {
+      message:
+        "The store's account there takes no payment yet: turn on a payment method, or finish its verification.",
+      i18nKey: "errors.paymentProcessor.notReady",
     }),
   /** A customer may still pay on one of its pages: without the key, Louez would never know. */
   pagesOpen: () =>

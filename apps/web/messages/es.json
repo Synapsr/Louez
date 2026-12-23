@@ -5370,10 +5370,10 @@
         "requireAddress": "Requerir dirección del cliente",
         "requireAddressDescription": "Agrega un paso al checkout para recopilar la dirección postal",
         "stripeRequired": {
-          "title": "Configuración de Stripe requerida",
-          "description": "El modo de pago inmediato requiere Stripe para procesar pagos en línea.",
-          "benefits": "La configuración solo toma unos minutos. Podrá aceptar pagos con tarjeta y asegurar sus reservas con depósitos.",
-          "configureStripe": "Configurar Stripe",
+          "title": "Conecte un procesador de pago",
+          "description": "El pago inmediato necesita un procesador para cobrar: Stripe, que recomendamos, u otro.",
+          "benefits": "La configuración solo lleva unos minutos. Con Stripe también podrá bloquear fianzas en la tarjeta.",
+          "configureStripe": "Abrir los pagos",
           "keepRequest": "Mantener modo solicitud"
         },
         "durationRounding": "Redondeo en duraciones mixtas",
@@ -6976,7 +6976,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Acepte pagos en línea",
-              "description": "Active Stripe para que los clientes puedan pagar con tarjeta. También puede enviar enlaces de pago por correo o SMS.",
+              "description": "Conecte Stripe u otro procesador para que sus clientes paguen en línea. También podrá enviarles enlaces de pago por correo o SMS.",
               "action": "Configurar Stripe"
             },
             "instantPayment": {
@@ -6988,7 +6988,7 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "Configuración incompleta",
-              "description": "El modo de pago inmediato está activado pero Stripe no está configurado. Los clientes no podrán completar las reservas."
+              "description": "El pago inmediato está activado, pero todavía no hay nada conectado para cobrar. Mientras tanto, sus clientes envían solicitudes que usted acepta o rechaza."
             }
           }
         },
@@ -7000,6 +7000,75 @@
           "link": "Enlace de pago",
           "linkDescription": "Su propia página de pago: PayPal, Wise u otra. El botón que ven sus clientes indica el sitio.",
           "linkInvalid": "Introduzca una dirección que empiece por https://"
+        },
+        "processors": {
+          "title": "Otros procesadores de pago",
+          "titleAlone": "Pago en línea",
+          "description": "Sus clientes pagan en línea en su propia cuenta con el procesador que elija. El dinero llega ahí directamente.",
+          "notConfigured": "Esta instancia no puede guardar una clave de pago. Su administrador debe definir INTEGRATION_ENCRYPTION_KEY.",
+          "recommended": "Recomendado",
+          "inUse": "En uso",
+          "testMode": "Modo de prueba",
+          "testModeWarning": "Con una clave de prueba, sus clientes no pagan de verdad, pero sus reservas se confirman. Cámbiela por su clave real antes de abrir.",
+          "stripeNotUsed": "Sus nuevos pagos pasan por {name}. Stripe conserva los que ya recibió.",
+          "useStripe": "Usar Stripe",
+          "connect": "Conectar",
+          "connectName": "Conectar {name}",
+          "use": "Usar",
+          "replaceKey": "Cambiar la clave",
+          "disconnect": "Desconectar",
+          "openPayments": "Ver mis pagos en {name}",
+          "account": "Clave {key}",
+          "accountNamed": "{account} · clave {key}",
+          "refused": "{name} rechaza su clave: sus clientes ya no pueden pagar en línea. Cámbiela.",
+          "currency": "{name} no cobra en su moneda ({currency}).",
+          "about": {
+            "stripe": "Tarjeta, con su propia cuenta de Stripe.",
+            "mollie": "Tarjeta, iDEAL, Bancontact, PayPal… para empresas de Europa.",
+            "razorpay": "Tarjeta, UPI y bancos indios, para empresas de India, Malasia y Singapur."
+          },
+          "none": "Ningún otro procesador se adapta todavía a su país y su moneda. Díganos cuál usa.",
+          "request": "¿No está su procesador?",
+          "requestDescription": "Díganos cuál usa: leemos cada solicitud.",
+          "requestAction": "Solicitar un procesador",
+          "disconnectTitle": "¿Desconectar {name}?",
+          "disconnectDescription": "Louez elimina su clave y sus clientes ya no podrán pagar con {name}. Los pagos ya recibidos siguen en sus reservas.",
+          "dialog": {
+            "title": "Conectar {name}",
+            "replaceTitle": "Cambiar la clave de {name}",
+            "description": "Conserva su cuenta de {name}. Louez abre ahí los pagos de sus clientes.",
+            "createKey": "Cree una clave en {name}",
+            "openKeyPage": "Abrir la página de claves de {name}",
+            "help": {
+              "stripe": "El nombre y el único permiso necesario (Checkout Sessions, escritura) ya están rellenados. Cree la clave y cópiela.",
+              "mollie": "Copie la clave API «Live» de su sitio, o cree una. Mollie solo la muestra una vez.",
+              "razorpay": "Pase al modo «Live» y genere una clave. Razorpay solo muestra el «Key Secret» una vez."
+            },
+            "website": "Declare su tienda en {name}",
+            "websiteDescription": "Añada esta dirección a los sitios de su cuenta de {name}. Si no, {name} puede bloquear los pagos de sus clientes.",
+            "pasteKey": "Pegue la clave aquí",
+            "fields": {
+              "apiKey": "Clave API",
+              "keyId": "Key ID",
+              "keySecret": "Key Secret"
+            },
+            "fieldInvalid": "No es una clave de {name}. Cópiela entera.",
+            "safe": "Su clave está cifrada. Louez no la vuelve a mostrar.",
+            "changes": {
+              "title": "Qué cambia con {name}",
+              "refunds": "Usted reembolsa desde su cuenta de {name} y luego anota el reembolso en Louez.",
+              "deposits": "Louez no bloquea la fianza en la tarjeta: la toma usted en la recogida.",
+              "commission": "La comisión de Louez llega en su factura de fin de mes."
+            },
+            "submit": "Conectar"
+          },
+          "toasts": {
+            "ready": "{name} está conectado. Sus próximos pagos pasan por él.",
+            "no_payment_method": "Clave guardada. Active un medio de pago en {name} y luego haga clic en «Usar».",
+            "account_not_verified": "Clave guardada. {name} aún debe verificar su cuenta: después, haga clic en «Usar».",
+            "chosen": "Sus próximos pagos pasan por {name}.",
+            "disconnected": "{name} está desconectado."
+          }
         }
       },
       "subscriptionSettings": {
@@ -11778,7 +11847,7 @@
     "unexpected": "Algo salió mal. Inténtalo de nuevo.",
     "standaloneSingleStore": "Esta instancia aloja una sola tienda",
     "emailLoginUnavailable": "El inicio de sesión por correo no está disponible por el momento",
-    "stripeNotConfigured": "Los pagos en línea no están disponibles: esta instancia no tiene claves de Stripe configuradas. Las reservas funcionan en modo solicitud.",
+    "stripeNotConfigured": "Los pagos en línea no están disponibles: no hay ningún procesador conectado. Las reservas funcionan en modo solicitud.",
     "emailSendFailed": "No se pudo enviar el correo electrónico.",
     "marketplaceChannelNotFound": "Canal de marketplace no encontrado",
     "marketplaceSearchIndexingDisabled": "Tu tienda está oculta en los buscadores, así que no se puede publicar en reeent. Primero vuelve a permitir que los buscadores la indexen.",
@@ -11805,7 +11874,7 @@
     "profileFieldInvalid": "«{field}» no es válido.",
     "agentConnectionNotFound": "Este agente conectado ya no existe.",
     "oauthRequestInvalid": "Esta solicitud de conexión ya no es válida. Iníciela de nuevo desde su agente.",
-    "stripeRequiredForPaymentMode": "El modo de pago en línea requiere una cuenta de Stripe conectada. Conecta Stripe en Ajustes > Pagos.",
+    "stripeRequiredForPaymentMode": "El pago en línea necesita un procesador conectado, Stripe u otro. Conéctelo en Ajustes > Pagos.",
     "locationLimitReached": "Una tienda puede tener 50 puntos de recogida como máximo. Desactiva uno o reutilízalo.",
     "depositAttempt": {
       "needsStripe": "Louez encontró en Stripe una autorización para esta solicitud, pero no corresponde a lo que se pidió (importe, tarjeta o referencia modificados): Louez no la registró y la solicitud sigue abierta. Cancélela desde el panel de Stripe y luego haga clic en «Cerrar la solicitud». Si en su lugar la cobra en Stripe, Louez no registra ese importe y la solicitud sigue abierta: contacte con el soporte de Louez.",
@@ -11834,7 +11903,17 @@
       "unitReturned": "Esta unidad ya se devolvió y no se puede quitar ni sustituir. Anula primero su devolución.",
       "tooManyUnits": "Hay más unidades asignadas que la cantidad que sigue fuera en esta línea."
     },
-    "nativeAppPurchaseUnavailable": "Esta acción no está disponible en la aplicación."
+    "nativeAppPurchaseUnavailable": "Esta acción no está disponible en la aplicación.",
+    "paymentProcessor": {
+      "notConfigured": "Esta instancia no puede guardar una clave de pago. Su administrador debe definir INTEGRATION_ENCRYPTION_KEY.",
+      "notConnected": "No hay nada conectado con este procesador.",
+      "notReady": "Esta cuenta todavía no puede cobrar. Active un medio de pago o termine su verificación y vuelva a intentarlo.",
+      "currency": "Este procesador no cobra en su moneda.",
+      "keyMalformed": "Esta clave no tiene el formato correcto. Cópiela entera.",
+      "keyRefused": "El procesador rechaza esta clave. Compruebe que está activa y tiene los permisos correctos.",
+      "unavailable": "El procesador no responde. Vuelva a intentarlo en un momento.",
+      "pagesOpen": "Un cliente está pagando ahora mismo. Vuelva a intentarlo en unos minutos."
+    }
   },
   "welcome": {
     "hello": "Bienvenido a Louez, {name}",

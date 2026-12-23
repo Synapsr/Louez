@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import type { PaymentProcessorsView } from "@louez/api/contracts/payment-processors";
 import type { PaymentInstructions } from "@louez/types";
 
 import { SettingsSection } from "@/components/dashboard/settings-section";
@@ -11,6 +12,7 @@ import type {
 } from "@/lib/stripe/account-migration-core";
 import type { StoreStripeAccountView } from "@/lib/stripe/store-account-view";
 
+import { PaymentProcessorsSection } from "./payment-processors-section";
 import { StripeAccountMigrationCard } from "./stripe-account-migration-card";
 import { StripeBalanceCard } from "./stripe-balance-card";
 import { StripeConnectCard } from "./stripe-connect-card";
@@ -33,6 +35,15 @@ export interface PaymentsContentProps {
   legacyAccounts: readonly LegacyStripeAccountView[];
   /** How customers pay the store outside online payment, as it wrote it. */
   paymentInstructions: PaymentInstructions | null;
+  /** Something opens the store's online payments now (`canTakeOnlinePayments`). */
+  onlinePayments: boolean;
+  /** The other processors it can open them with; null for a member who may not choose. */
+  processors: PaymentProcessorsView | null;
+  storeUrl: string;
+  /** This instance bills its stores a commission. */
+  billed: boolean;
+  /** Louez's team reads the requests this instance sends. */
+  canRequest: boolean;
 }
 
 export function PaymentsContent({
@@ -46,12 +57,47 @@ export function PaymentsContent({
   migrationOffer,
   legacyAccounts,
   paymentInstructions,
+  onlinePayments,
+  processors,
+  storeUrl,
+  billed,
+  canRequest,
 }: PaymentsContentProps) {
   const tErrors = useTranslations("errors");
   const tPayments = useTranslations("dashboard.settings.payments");
 
-  // Instance has no Stripe keys: online payments cannot be enabled from the
-  // dashboard, so say it instead of offering a connect flow that would fail.
+  const processorsSection = processors && (
+    <PaymentProcessorsSection
+      view={processors}
+      besideStripe={stripeConfigured}
+      storeUrl={storeUrl}
+      billed={billed}
+      canRequest={canRequest}
+    />
+  );
+  const flowExplanation = (
+    // Setting a processor up is its own card's one button: the walkthrough
+    // explains, without a second one.
+    <PaymentFlowExplanation
+      reservationMode={reservationMode}
+      onlinePayments={onlinePayments}
+      stripeAccountConnected={!!stripeAccountId}
+    />
+  );
+
+  // Louez has no Stripe of its own here: the store connects a processor with its key,
+  // its Stripe account included.
+  if (!stripeConfigured && processorsSection) {
+    return (
+      <>
+        {processorsSection}
+        <PaymentInstructionsForm instructions={paymentInstructions} />
+        {onlinePayments && flowExplanation}
+      </>
+    );
+  }
+
+  // Nor may this member connect one: say it instead of offering what would fail.
   if (!stripeConfigured) {
     return (
       <>
@@ -86,6 +132,9 @@ export function PaymentsContent({
         defaultCurrency={defaultCurrency}
         finances={account.finances}
         shared={account.shared}
+        usedInstead={
+          processors?.processors.find(({ key }) => key === processors.chosen)?.name ?? null
+        }
       />
 
       {legacyAccounts.map((account) => (
@@ -96,15 +145,11 @@ export function PaymentsContent({
         />
       ))}
 
+      {processorsSection}
+
       <PaymentInstructionsForm instructions={paymentInstructions} />
 
-      {/* Setting Stripe up is the Stripe card's one button: the walkthrough
-          below explains, without a second one. */}
-      <PaymentFlowExplanation
-        reservationMode={reservationMode}
-        stripeChargesEnabled={stripeChargesEnabled}
-        stripeAccountConnected={!!stripeAccountId}
-      />
+      {flowExplanation}
     </>
   );
 }

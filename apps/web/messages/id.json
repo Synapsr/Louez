@@ -5725,10 +5725,10 @@
         "requireAddress": "Membutuhkan alamat pelanggan",
         "requireAddressDescription": "Menambahkan langkah ke checkout untuk mengumpulkan alamat pos",
         "stripeRequired": {
-          "title": "Konfigurasi Stripe diperlukan",
-          "description": "Mode pembayaran instan memerlukan Stripe untuk memproses pembayaran online.",
-          "benefits": "Penyiapan hanya membutuhkan waktu beberapa menit. Anda akan dapat menerima pembayaran kartu dan mengamankan reservasi Anda dengan deposit.",
-          "configureStripe": "Konfigurasikan Stripe",
+          "title": "Hubungkan pemroses pembayaran",
+          "description": "Pembayaran langsung memerlukan pemroses untuk menerima uang: Stripe, yang kami sarankan, atau yang lain.",
+          "benefits": "Pengaturannya hanya beberapa menit. Dengan Stripe, Anda juga bisa menahan deposit di kartu.",
+          "configureStripe": "Buka pembayaran",
           "keepRequest": "Pertahankan mode permintaan"
         },
         "durationRounding": "Pembulatan durasi campuran",
@@ -7114,7 +7114,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Terima pembayaran online",
-              "description": "Aktifkan Stripe agar pelanggan dapat membayar dengan kartu. Anda juga dapat mengirimkan link pembayaran melalui email atau SMS.",
+              "description": "Hubungkan Stripe atau pemroses lain agar pelanggan bisa membayar online. Anda juga bisa mengirim tautan pembayaran lewat email atau SMS.",
               "action": "Konfigurasikan Stripe"
             },
             "instantPayment": {
@@ -7126,7 +7126,7 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "Konfigurasi tidak lengkap",
-              "description": "Mode pembayaran instan diaktifkan tetapi Stripe tidak dikonfigurasi. Pelanggan tidak akan dapat menyelesaikan reservasi."
+              "description": "Pembayaran langsung aktif, tetapi belum ada yang terhubung untuk menerimanya. Sementara itu, pelanggan mengirim permintaan yang Anda terima atau tolak."
             }
           }
         },
@@ -7138,6 +7138,75 @@
           "link": "Tautan pembayaran",
           "linkDescription": "Halaman pembayaran Anda sendiri: PayPal, Wise, atau lainnya. Tombol yang dilihat pelanggan menyebutkan nama situsnya.",
           "linkInvalid": "Masukkan alamat yang diawali https://"
+        },
+        "processors": {
+          "title": "Pemroses pembayaran lain",
+          "titleAlone": "Pembayaran online",
+          "description": "Pelanggan membayar online ke akun Anda sendiri di pemroses pilihan Anda. Uangnya langsung masuk ke sana.",
+          "notConfigured": "Instans ini tidak dapat menyimpan kunci pembayaran. Administratornya harus mengatur INTEGRATION_ENCRYPTION_KEY.",
+          "recommended": "Disarankan",
+          "inUse": "Digunakan",
+          "testMode": "Mode uji coba",
+          "testModeWarning": "Dengan kunci uji coba, pelanggan tidak benar-benar membayar, tetapi reservasinya dikonfirmasi. Ganti dengan kunci asli sebelum Anda buka.",
+          "stripeNotUsed": "Pembayaran baru Anda melalui {name}. Stripe menyimpan yang sudah Anda terima.",
+          "useStripe": "Gunakan Stripe",
+          "connect": "Hubungkan",
+          "connectName": "Hubungkan {name}",
+          "use": "Gunakan",
+          "replaceKey": "Ganti kunci",
+          "disconnect": "Putuskan sambungan",
+          "openPayments": "Lihat pembayaran saya di {name}",
+          "account": "Kunci {key}",
+          "accountNamed": "{account} · kunci {key}",
+          "refused": "{name} menolak kunci Anda: pelanggan tidak bisa lagi membayar online. Ganti kuncinya.",
+          "currency": "{name} tidak menerima mata uang Anda ({currency}).",
+          "about": {
+            "stripe": "Kartu, dengan akun Stripe Anda sendiri.",
+            "mollie": "Kartu, iDEAL, Bancontact, PayPal… untuk bisnis di Eropa.",
+            "razorpay": "Kartu, UPI, dan bank India, untuk bisnis di India, Malaysia, dan Singapura."
+          },
+          "none": "Belum ada pemroses lain yang cocok untuk negara dan mata uang Anda. Beri tahu kami yang Anda pakai.",
+          "request": "Pemroses Anda tidak ada?",
+          "requestDescription": "Beri tahu kami yang Anda pakai: kami membaca setiap permintaan.",
+          "requestAction": "Minta pemroses",
+          "disconnectTitle": "Putuskan sambungan {name}?",
+          "disconnectDescription": "Louez menghapus kunci Anda, dan pelanggan tidak bisa lagi membayar dengan {name}. Pembayaran yang sudah diterima tetap ada di reservasi Anda.",
+          "dialog": {
+            "title": "Hubungkan {name}",
+            "replaceTitle": "Ganti kunci {name}",
+            "description": "Akun {name} tetap milik Anda. Louez membuka pembayaran pelanggan Anda di sana.",
+            "createKey": "Buat kunci di {name}",
+            "openKeyPage": "Buka halaman kunci {name}",
+            "help": {
+              "stripe": "Nama dan satu-satunya izin yang diperlukan (Checkout Sessions, tulis) sudah terisi. Buat kuncinya, lalu salin.",
+              "mollie": "Salin kunci API “Live” situs Anda, atau buat yang baru. Mollie hanya menampilkannya sekali.",
+              "razorpay": "Beralihlah ke mode “Live” dan buat kunci. Razorpay hanya menampilkan “Key Secret” sekali."
+            },
+            "website": "Daftarkan toko Anda di {name}",
+            "websiteDescription": "Tambahkan alamat ini ke situs web akun {name} Anda. Jika tidak, {name} bisa memblokir pembayaran pelanggan.",
+            "pasteKey": "Tempel kunci di sini",
+            "fields": {
+              "apiKey": "Kunci API",
+              "keyId": "Key ID",
+              "keySecret": "Key Secret"
+            },
+            "fieldInvalid": "Ini bukan kunci {name}. Salin seluruhnya.",
+            "safe": "Kunci Anda dienkripsi. Louez tidak akan menampilkannya lagi.",
+            "changes": {
+              "title": "Yang berubah dengan {name}",
+              "refunds": "Anda mengembalikan dana dari akun {name}, lalu mencatatnya di Louez.",
+              "deposits": "Louez tidak menahan deposit di kartu: Anda mengambilnya saat penyerahan.",
+              "commission": "Komisi Louez masuk di tagihan akhir bulan Anda."
+            },
+            "submit": "Hubungkan"
+          },
+          "toasts": {
+            "ready": "{name} terhubung. Pembayaran berikutnya melalui sana.",
+            "no_payment_method": "Kunci tersimpan. Aktifkan metode pembayaran di {name}, lalu klik “Gunakan”.",
+            "account_not_verified": "Kunci tersimpan. {name} masih harus memverifikasi akun Anda: setelah itu, klik “Gunakan”.",
+            "chosen": "Pembayaran berikutnya melalui {name}.",
+            "disconnected": "Sambungan {name} diputus."
+          }
         }
       },
       "subscriptionSettings": {
@@ -11778,7 +11847,7 @@
     "unexpected": "Ada yang tidak beres. Silakan coba lagi.",
     "standaloneSingleStore": "Mesin virtual ini menghosting satu toko",
     "emailLoginUnavailable": "Masuk email tidak tersedia saat ini",
-    "stripeNotConfigured": "Pembayaran online tidak tersedia: instance ini tidak memiliki kunci Stripe yang dikonfigurasi. Reservasi dijalankan dalam mode permintaan.",
+    "stripeNotConfigured": "Pembayaran online tidak tersedia: belum ada pemroses yang terhubung. Reservasi berjalan dalam mode permintaan.",
     "emailSendFailed": "Gagal mengirim email.",
     "marketplaceChannelNotFound": "Saluran pasar tidak ditemukan",
     "marketplaceSearchIndexingDisabled": "Toko Anda disembunyikan dari mesin pencari, jadi tidak dapat diterbitkan di reeent. Izinkan kembali mesin pencari mengindeksnya terlebih dahulu.",
@@ -11805,7 +11874,7 @@
     "profileFieldInvalid": "“{field}” tidak valid.",
     "agentConnectionNotFound": "Agen terhubung ini sudah tidak ada.",
     "oauthRequestInvalid": "Permintaan koneksi ini sudah tidak berlaku. Mulai ulang dari agen Anda.",
-    "stripeRequiredForPaymentMode": "Mode pembayaran online memerlukan akun Stripe yang terhubung. Hubungkan Stripe di Pengaturan > Pembayaran.",
+    "stripeRequiredForPaymentMode": "Pembayaran online memerlukan pemroses yang terhubung, Stripe atau lainnya. Hubungkan di Pengaturan > Pembayaran.",
     "locationLimitReached": "Satu toko dapat memiliki paling banyak 50 titik pengambilan. Nonaktifkan salah satu atau gunakan kembali.",
     "depositAttempt": {
       "needsStripe": "Louez menemukan otorisasi di Stripe untuk permintaan ini, tetapi tidak sesuai dengan yang diminta (jumlah, kartu, atau referensi berubah): Louez tidak mencatatnya dan permintaan tetap terbuka. Batalkan dari dasbor Stripe, lalu klik “Tutup permintaan”. Jika Anda malah mengambilnya di Stripe, Louez tidak mencatat jumlah itu dan permintaan tetap terbuka: hubungi dukungan Louez.",
@@ -11834,7 +11903,17 @@
       "unitReturned": "Unit ini sudah dikembalikan dan tidak bisa dilepas atau diganti. Batalkan pengembaliannya dulu.",
       "tooManyUnits": "Unit yang ditetapkan lebih banyak daripada jumlah yang masih keluar pada baris ini."
     },
-    "nativeAppPurchaseUnavailable": "Tindakan ini tidak tersedia di aplikasi."
+    "nativeAppPurchaseUnavailable": "Tindakan ini tidak tersedia di aplikasi.",
+    "paymentProcessor": {
+      "notConfigured": "Instans ini tidak dapat menyimpan kunci pembayaran. Administratornya harus mengatur INTEGRATION_ENCRYPTION_KEY.",
+      "notConnected": "Tidak ada yang terhubung di pemroses ini.",
+      "notReady": "Akun ini belum bisa menerima pembayaran. Aktifkan metode pembayaran atau selesaikan verifikasinya, lalu coba lagi.",
+      "currency": "Pemroses ini tidak menerima mata uang Anda.",
+      "keyMalformed": "Format kunci ini tidak benar. Salin seluruhnya.",
+      "keyRefused": "Pemroses menolak kunci ini. Pastikan kuncinya aktif dan memiliki izin yang benar.",
+      "unavailable": "Pemroses tidak merespons. Coba lagi sebentar lagi.",
+      "pagesOpen": "Seorang pelanggan sedang membayar. Coba lagi dalam beberapa menit."
+    }
   },
   "welcome": {
     "hello": "Selamat datang di Louez, {name}",

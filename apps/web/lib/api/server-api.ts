@@ -59,6 +59,10 @@ export async function serverApi() {
       context,
       path: ["dashboard", "visibility"],
     }),
+    paymentProcessors: createRouterClient(appRouter.dashboard.paymentProcessors, {
+      context,
+      path: ["dashboard", "paymentProcessors"],
+    }),
     partners: createRouterClient(appRouter.dashboard.partners, {
       context,
       path: ["dashboard", "partners"],

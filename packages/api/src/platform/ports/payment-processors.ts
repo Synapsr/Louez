@@ -12,6 +12,11 @@ export interface PaymentProcessorsPort {
     credentialsEncrypted: string;
     keyVersion: number;
   };
+  /** The store's key there, opened for one call; null when it has none. */
+  readCredentials: (
+    storeId: string,
+    processor: ProcessorKey,
+  ) => Promise<Readonly<Record<string, string>> | null>;
   /**
    * Closes the pages the store's customers may still pay on there, records those already
    * paid, and counts what stays open.

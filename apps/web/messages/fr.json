@@ -5726,10 +5726,10 @@
         "requireAddress": "Demander l'adresse du client",
         "requireAddressDescription": "Ajoute une étape au checkout pour collecter l'adresse postale",
         "stripeRequired": {
-          "title": "Configuration Stripe requise",
-          "description": "Le mode paiement immédiat nécessite Stripe pour encaisser les paiements en ligne.",
-          "benefits": "La configuration ne prend que quelques minutes. Vous pourrez accepter les cartes bancaires et sécuriser vos réservations avec des cautions.",
-          "configureStripe": "Configurer Stripe",
+          "title": "Connectez un processeur de paiement",
+          "description": "Le paiement immédiat a besoin d’un processeur pour encaisser : Stripe, que nous recommandons, ou un autre.",
+          "benefits": "La configuration ne prend que quelques minutes. Avec Stripe, vous pourrez aussi bloquer des cautions sur la carte.",
+          "configureStripe": "Ouvrir les paiements",
           "keepRequest": "Rester en mode demande"
         },
         "durationRounding": "Arrondi sur durées mixtes",
@@ -7115,7 +7115,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Acceptez les paiements en ligne",
-              "description": "Activez Stripe pour permettre à vos clients de payer par carte. Vous pourrez aussi envoyer des liens de paiement par email ou SMS.",
+              "description": "Connectez Stripe ou un autre processeur pour que vos clients paient en ligne. Vous pourrez aussi leur envoyer des liens de paiement par email ou SMS.",
               "action": "Configurer Stripe"
             },
             "instantPayment": {
@@ -7127,7 +7127,7 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "Configuration incomplète",
-              "description": "Le mode paiement immédiat est activé mais Stripe n'est pas configuré. Vos clients ne pourront pas finaliser leurs réservations."
+              "description": "Le paiement immédiat est activé, mais rien n’est encore connecté pour encaisser. En attendant, vos clients envoient des demandes que vous acceptez ou refusez."
             }
           }
         },
@@ -7139,6 +7139,75 @@
           "link": "Lien de paiement",
           "linkDescription": "Votre propre page de paiement : PayPal, Wise ou une autre. Le bouton que voient vos clients nomme le site.",
           "linkInvalid": "Entrez une adresse qui commence par https://"
+        },
+        "processors": {
+          "title": "Autres processeurs de paiement",
+          "titleAlone": "Paiement en ligne",
+          "description": "Vos clients paient en ligne sur votre propre compte chez le processeur de votre choix. L’argent y arrive directement.",
+          "notConfigured": "Cette instance ne peut pas garder de clé de paiement. Son administrateur doit définir la variable INTEGRATION_ENCRYPTION_KEY.",
+          "recommended": "Recommandé",
+          "inUse": "Utilisé",
+          "testMode": "Mode test",
+          "testModeWarning": "Avec une clé de test, vos clients ne paient pas vraiment, mais leurs réservations sont confirmées. Remplacez-la par votre clé réelle avant d’ouvrir.",
+          "stripeNotUsed": "Vos nouveaux paiements passent par {name}. Stripe garde ceux que vous avez déjà reçus.",
+          "useStripe": "Utiliser Stripe",
+          "connect": "Connecter",
+          "connectName": "Connecter {name}",
+          "use": "Utiliser",
+          "replaceKey": "Remplacer la clé",
+          "disconnect": "Déconnecter",
+          "openPayments": "Voir mes paiements sur {name}",
+          "account": "Clé {key}",
+          "accountNamed": "{account} · clé {key}",
+          "refused": "{name} refuse votre clé : vos clients ne peuvent plus payer en ligne. Remplacez-la.",
+          "currency": "{name} n’encaisse pas dans votre monnaie ({currency}).",
+          "about": {
+            "stripe": "Carte bancaire, avec votre propre compte Stripe.",
+            "mollie": "Carte, iDEAL, Bancontact, PayPal… pour les entreprises d’Europe.",
+            "razorpay": "Carte, UPI et banques indiennes, pour les entreprises d’Inde, de Malaisie et de Singapour."
+          },
+          "none": "Aucun autre processeur ne convient encore à votre pays et à votre monnaie. Dites-nous lequel vous utilisez.",
+          "request": "Votre processeur n’est pas là ?",
+          "requestDescription": "Dites-nous lequel vous utilisez : nous lisons chaque demande.",
+          "requestAction": "Demander un processeur",
+          "disconnectTitle": "Déconnecter {name} ?",
+          "disconnectDescription": "Louez supprime votre clé, et vos clients ne pourront plus payer avec {name}. Les paiements déjà reçus restent sur vos réservations.",
+          "dialog": {
+            "title": "Connecter {name}",
+            "replaceTitle": "Remplacer la clé de {name}",
+            "description": "Vous gardez votre compte {name}. Louez y ouvre les paiements de vos clients.",
+            "createKey": "Créez une clé chez {name}",
+            "openKeyPage": "Ouvrir la page des clés {name}",
+            "help": {
+              "stripe": "Le nom et le seul droit nécessaire (Checkout Sessions, écriture) sont déjà remplis. Créez la clé, puis copiez-la.",
+              "mollie": "Copiez la clé API « Live » de votre site, ou créez-en une. Mollie ne la montre qu’une fois.",
+              "razorpay": "Passez en mode « Live » et générez une clé. Razorpay ne montre le « Key Secret » qu’une fois."
+            },
+            "website": "Déclarez votre boutique chez {name}",
+            "websiteDescription": "Ajoutez cette adresse aux sites de votre compte {name}. Sinon, {name} peut bloquer les paiements de vos clients.",
+            "pasteKey": "Collez la clé ici",
+            "fields": {
+              "apiKey": "Clé API",
+              "keyId": "Key ID",
+              "keySecret": "Key Secret"
+            },
+            "fieldInvalid": "Ce n’est pas une clé {name}. Copiez-la en entier.",
+            "safe": "Votre clé est chiffrée. Louez ne la montre plus jamais.",
+            "changes": {
+              "title": "Ce qui change avec {name}",
+              "refunds": "Vous remboursez depuis votre compte {name}, puis vous notez le remboursement dans Louez.",
+              "deposits": "Louez ne bloque pas de caution sur la carte : vous la prenez au retrait.",
+              "commission": "La commission Louez arrive sur votre facture de fin de mois."
+            },
+            "submit": "Connecter"
+          },
+          "toasts": {
+            "ready": "{name} est connecté. Vos prochains paiements passent par lui.",
+            "no_payment_method": "Clé enregistrée. Activez un moyen de paiement chez {name}, puis cliquez sur « Utiliser ».",
+            "account_not_verified": "Clé enregistrée. {name} doit encore vérifier votre compte : ensuite, cliquez sur « Utiliser ».",
+            "chosen": "Vos prochains paiements passent par {name}.",
+            "disconnected": "{name} est déconnecté."
+          }
         }
       },
       "subscriptionSettings": {
@@ -11778,7 +11847,7 @@
     "unexpected": "Une erreur est survenue. Réessayez.",
     "standaloneSingleStore": "Cette instance héberge une seule boutique",
     "emailLoginUnavailable": "La connexion par e-mail n'est pas disponible pour le moment",
-    "stripeNotConfigured": "Les paiements en ligne ne sont pas disponibles : aucune clé Stripe n'est configurée sur cette instance. Les réservations fonctionnent en mode demande.",
+    "stripeNotConfigured": "Les paiements en ligne ne sont pas disponibles : aucun processeur n’est connecté. Les réservations fonctionnent en mode demande.",
     "emailSendFailed": "Échec de l'envoi de l'e-mail.",
     "marketplaceChannelNotFound": "Canal marketplace introuvable",
     "marketplaceSearchIndexingDisabled": "Votre boutique est masquée des moteurs de recherche : elle ne peut pas être publiée sur reeent. Laissez d’abord les moteurs de recherche l’indexer de nouveau.",
@@ -11805,7 +11874,7 @@
     "profileFieldInvalid": "« {field} » n'est pas valide.",
     "agentConnectionNotFound": "Cet agent connecté n’existe plus.",
     "oauthRequestInvalid": "Cette demande de connexion n’est plus valide. Relancez-la depuis votre agent.",
-    "stripeRequiredForPaymentMode": "Le mode paiement en ligne nécessite un compte Stripe connecté. Connectez Stripe dans Paramètres > Paiements.",
+    "stripeRequiredForPaymentMode": "Le paiement en ligne nécessite un processeur connecté, Stripe ou un autre. Connectez-le dans Paramètres > Paiements.",
     "locationLimitReached": "Une boutique peut avoir 50 points de retrait au maximum. Désactivez-en un ou réutilisez-le.",
     "depositAttempt": {
       "needsStripe": "Louez a trouvé chez Stripe une autorisation pour cette demande d'empreinte, mais elle ne correspond pas à ce qui a été demandé (montant, carte ou référence modifiés) : Louez ne l'a pas enregistrée et la demande reste ouverte. Annulez-la depuis le tableau de bord Stripe, puis cliquez sur « Clore la demande ». Si vous la prélevez dans Stripe à la place, Louez n'enregistre pas ce montant et la demande reste ouverte : contactez le support Louez.",
@@ -11834,7 +11903,17 @@
       "unitReturned": "Cette unité a déjà été rendue et ne peut être ni retirée ni remplacée. Annulez d'abord son retour.",
       "tooManyUnits": "Plus d'unités sont affectées que la quantité encore sortie sur cette ligne."
     },
-    "nativeAppPurchaseUnavailable": "Cette action n’est pas disponible dans l’application."
+    "nativeAppPurchaseUnavailable": "Cette action n’est pas disponible dans l’application.",
+    "paymentProcessor": {
+      "notConfigured": "Cette instance ne peut pas garder de clé de paiement. Son administrateur doit définir INTEGRATION_ENCRYPTION_KEY.",
+      "notConnected": "Rien n’est connecté chez ce processeur.",
+      "notReady": "Ce compte ne peut pas encore encaisser. Activez un moyen de paiement ou terminez sa vérification, puis réessayez.",
+      "currency": "Ce processeur n’encaisse pas dans votre monnaie.",
+      "keyMalformed": "Cette clé n’a pas le bon format. Copiez-la en entier.",
+      "keyRefused": "Le processeur refuse cette clé. Vérifiez qu’elle est active et qu’elle a les bons droits.",
+      "unavailable": "Le processeur ne répond pas. Réessayez dans un instant.",
+      "pagesOpen": "Un client est en train de payer. Réessayez dans quelques minutes."
+    }
   },
   "welcome": {
     "hello": "Bienvenue sur Louez, {name}",

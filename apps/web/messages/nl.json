@@ -5370,10 +5370,10 @@
         "requireAddress": "Klantadres vereisen",
         "requireAddressDescription": "Voegt een stap toe aan de checkout om het postadres te verzamelen",
         "stripeRequired": {
-          "title": "Stripe-configuratie vereist",
-          "description": "Directe betaling vereist Stripe om online betalingen te verwerken.",
-          "benefits": "De instelling duurt slechts enkele minuten. U kunt kaartbetalingen accepteren en uw reserveringen beveiligen met borgsommen.",
-          "configureStripe": "Stripe configureren",
+          "title": "Verbind een betaalprovider",
+          "description": "Directe betaling heeft een provider nodig om het geld te ontvangen: Stripe, onze aanbeveling, of een andere.",
+          "benefits": "Het instellen duurt maar een paar minuten. Met Stripe kunt u ook borg op de kaart blokkeren.",
+          "configureStripe": "Betalingen openen",
           "keepRequest": "Aanvraagmodus behouden"
         },
         "durationRounding": "Afronding gemengde duur",
@@ -6976,7 +6976,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Accepteer online betalingen",
-              "description": "Activeer Stripe zodat klanten met kaart kunnen betalen. U kunt ook betaallinks versturen via e-mail of SMS.",
+              "description": "Verbind Stripe of een andere provider zodat uw klanten online kunnen betalen. U kunt ze ook betaallinks sturen per e-mail of sms.",
               "action": "Stripe configureren"
             },
             "instantPayment": {
@@ -6988,7 +6988,7 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "Onvolledige configuratie",
-              "description": "Directe betaling is geactiveerd maar Stripe is niet geconfigureerd. Klanten kunnen reserveringen niet voltooien."
+              "description": "Directe betaling staat aan, maar er is nog niets verbonden om betalingen te ontvangen. Tot die tijd sturen uw klanten aanvragen die u accepteert of weigert."
             }
           }
         },
@@ -7000,6 +7000,75 @@
           "link": "Betaallink",
           "linkDescription": "Uw eigen betaalpagina: PayPal, Wise of een andere. De knop die uw klanten zien, noemt de site.",
           "linkInvalid": "Vul een adres in dat begint met https://"
+        },
+        "processors": {
+          "title": "Andere betaalproviders",
+          "titleAlone": "Online betaling",
+          "description": "Uw klanten betalen online op uw eigen account bij de provider van uw keuze. Het geld komt daar direct binnen.",
+          "notConfigured": "Deze instantie kan geen betaalsleutel bewaren. De beheerder moet INTEGRATION_ENCRYPTION_KEY instellen.",
+          "recommended": "Aanbevolen",
+          "inUse": "In gebruik",
+          "testMode": "Testmodus",
+          "testModeWarning": "Met een testsleutel betalen uw klanten niet echt, maar hun reserveringen worden wel bevestigd. Vervang hem door uw echte sleutel voordat u opengaat.",
+          "stripeNotUsed": "Uw nieuwe betalingen lopen via {name}. Stripe houdt de betalingen die u al ontving.",
+          "useStripe": "Stripe gebruiken",
+          "connect": "Verbinden",
+          "connectName": "{name} verbinden",
+          "use": "Gebruiken",
+          "replaceKey": "Sleutel vervangen",
+          "disconnect": "Ontkoppelen",
+          "openPayments": "Mijn betalingen bij {name} bekijken",
+          "account": "Sleutel {key}",
+          "accountNamed": "{account} · sleutel {key}",
+          "refused": "{name} weigert uw sleutel: uw klanten kunnen niet meer online betalen. Vervang hem.",
+          "currency": "{name} accepteert uw valuta niet ({currency}).",
+          "about": {
+            "stripe": "Kaart, met uw eigen Stripe-account.",
+            "mollie": "Kaart, iDEAL, Bancontact, PayPal… voor bedrijven in Europa.",
+            "razorpay": "Kaart, UPI en Indiase banken, voor bedrijven in India, Maleisië en Singapore."
+          },
+          "none": "Er past nog geen andere provider bij uw land en valuta. Laat ons weten welke u gebruikt.",
+          "request": "Staat uw provider er niet bij?",
+          "requestDescription": "Laat ons weten welke u gebruikt: we lezen elk verzoek.",
+          "requestAction": "Provider aanvragen",
+          "disconnectTitle": "{name} ontkoppelen?",
+          "disconnectDescription": "Louez verwijdert uw sleutel en uw klanten kunnen niet meer met {name} betalen. Ontvangen betalingen blijven bij uw reserveringen staan.",
+          "dialog": {
+            "title": "{name} verbinden",
+            "replaceTitle": "Sleutel van {name} vervangen",
+            "description": "U houdt uw {name}-account. Louez opent daar de betalingen van uw klanten.",
+            "createKey": "Maak een sleutel aan bij {name}",
+            "openKeyPage": "Sleutelpagina van {name} openen",
+            "help": {
+              "stripe": "De naam en het enige benodigde recht (Checkout Sessions, schrijven) zijn al ingevuld. Maak de sleutel aan en kopieer hem.",
+              "mollie": "Kopieer de ‘Live’ API-sleutel van uw website, of maak er een aan. Mollie toont hem maar één keer.",
+              "razorpay": "Ga naar de ‘Live’-modus en genereer een sleutel. Razorpay toont het ‘Key Secret’ maar één keer."
+            },
+            "website": "Meld uw winkel aan bij {name}",
+            "websiteDescription": "Voeg dit adres toe aan de websites van uw {name}-account. Anders kan {name} de betalingen van uw klanten blokkeren.",
+            "pasteKey": "Plak de sleutel hier",
+            "fields": {
+              "apiKey": "API-sleutel",
+              "keyId": "Key ID",
+              "keySecret": "Key Secret"
+            },
+            "fieldInvalid": "Dit is geen sleutel van {name}. Kopieer hem volledig.",
+            "safe": "Uw sleutel wordt versleuteld. Louez toont hem nooit meer.",
+            "changes": {
+              "title": "Wat er verandert met {name}",
+              "refunds": "U betaalt terug vanuit uw {name}-account en noteert de terugbetaling daarna in Louez.",
+              "deposits": "Louez blokkeert geen borg op de kaart: u neemt die bij het ophalen.",
+              "commission": "De Louez-commissie staat op uw factuur aan het einde van de maand."
+            },
+            "submit": "Verbinden"
+          },
+          "toasts": {
+            "ready": "{name} is verbonden. Uw volgende betalingen lopen hierlangs.",
+            "no_payment_method": "Sleutel opgeslagen. Zet een betaalmethode aan bij {name} en klik daarna op ‘Gebruiken’.",
+            "account_not_verified": "Sleutel opgeslagen. {name} moet uw account nog controleren: klik daarna op ‘Gebruiken’.",
+            "chosen": "Uw volgende betalingen lopen via {name}.",
+            "disconnected": "{name} is ontkoppeld."
+          }
         }
       },
       "subscriptionSettings": {
@@ -11778,7 +11847,7 @@
     "unexpected": "Er ging iets mis. Probeer opnieuw.",
     "standaloneSingleStore": "Deze instantie host één winkel",
     "emailLoginUnavailable": "Inloggen via e-mail is momenteel niet beschikbaar",
-    "stripeNotConfigured": "Online betalingen zijn niet beschikbaar: deze instantie heeft geen Stripe-sleutels geconfigureerd. Reserveringen verlopen in aanvraagmodus.",
+    "stripeNotConfigured": "Online betalingen zijn niet beschikbaar: er is geen provider verbonden. Reserveringen werken in aanvraagmodus.",
     "emailSendFailed": "Verzenden van de e-mail is mislukt.",
     "marketplaceChannelNotFound": "Marketplace-kanaal niet gevonden",
     "marketplaceSearchIndexingDisabled": "Je winkel is verborgen voor zoekmachines en kan daarom niet op reeent worden gepubliceerd. Laat zoekmachines hem eerst weer indexeren.",
@@ -11805,7 +11874,7 @@
     "profileFieldInvalid": "„{field}” is ongeldig.",
     "agentConnectionNotFound": "Deze gekoppelde agent bestaat niet meer.",
     "oauthRequestInvalid": "Dit koppelverzoek is niet meer geldig. Start het opnieuw vanuit uw agent.",
-    "stripeRequiredForPaymentMode": "Online betalen vereist een gekoppeld Stripe-account. Koppel Stripe via Instellingen > Betalingen.",
+    "stripeRequiredForPaymentMode": "Voor online betalen is een verbonden provider nodig, Stripe of een andere. Verbind die via Instellingen > Betalingen.",
     "locationLimitReached": "Een winkel kan maximaal 50 afhaalpunten hebben. Deactiveer er een of gebruik er een opnieuw.",
     "depositAttempt": {
       "needsStripe": "Louez heeft bij Stripe een autorisatie voor dit verzoek gevonden, maar die komt niet overeen met wat werd gevraagd (bedrag, kaart of referentie gewijzigd): Louez heeft ze niet geregistreerd en het verzoek blijft open. Annuleer ze via het Stripe-dashboard en klik daarna op ‘Verzoek sluiten’. Int u ze in plaats daarvan in Stripe, dan registreert Louez dat bedrag niet en blijft het verzoek open: neem contact op met Louez-support.",
@@ -11834,7 +11903,17 @@
       "unitReturned": "Deze eenheid is al geretourneerd en kan niet worden verwijderd of vervangen. Annuleer eerst de retour.",
       "tooManyUnits": "Er zijn meer eenheden toegewezen dan er op deze regel nog uit zijn."
     },
-    "nativeAppPurchaseUnavailable": "Deze actie is niet beschikbaar in de app."
+    "nativeAppPurchaseUnavailable": "Deze actie is niet beschikbaar in de app.",
+    "paymentProcessor": {
+      "notConfigured": "Deze instantie kan geen betaalsleutel bewaren. De beheerder moet INTEGRATION_ENCRYPTION_KEY instellen.",
+      "notConnected": "Er is niets verbonden bij deze provider.",
+      "notReady": "Dit account kan nog geen betalingen ontvangen. Zet een betaalmethode aan of rond de controle af en probeer het opnieuw.",
+      "currency": "Deze provider accepteert uw valuta niet.",
+      "keyMalformed": "Deze sleutel heeft niet het juiste formaat. Kopieer hem volledig.",
+      "keyRefused": "De provider weigert deze sleutel. Controleer of hij actief is en de juiste rechten heeft.",
+      "unavailable": "De provider antwoordt niet. Probeer het zo opnieuw.",
+      "pagesOpen": "Er is nu een klant aan het betalen. Probeer het over een paar minuten opnieuw."
+    }
   },
   "welcome": {
     "hello": "Welkom bij Louez, {name}",

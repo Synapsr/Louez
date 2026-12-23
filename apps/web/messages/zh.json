@@ -5725,10 +5725,10 @@
         "requireAddress": "需要客户地址",
         "requireAddressDescription": "添加结账步骤以收集邮政地址",
         "stripeRequired": {
-          "title": "Stripe 需要配置",
-          "description": "即时支付模式需要Stripe来处理在线支付。",
-          "benefits": "设置仅需几分钟。您将能够接受银行卡付款并通过押金确保预订。",
-          "configureStripe": "配置Stripe",
+          "title": "连接支付服务商",
+          "description": "即时付款需要服务商来收款：我们推荐 Stripe，也可以使用其他服务商。",
+          "benefits": "设置只需几分钟。使用 Stripe 时，您还可以在银行卡上冻结押金。",
+          "configureStripe": "打开付款设置",
           "keepRequest": "保持申请模式"
         },
         "durationRounding": "混合时长取整",
@@ -7114,7 +7114,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "接受在线支付",
-              "description": "启用Stripe让客户用卡支付。您还可以通过电子邮件或短信发送付款链接。",
+              "description": "连接 Stripe 或其他服务商，让客户在线付款。您还可以通过邮件或短信发送付款链接。",
               "action": "配置Stripe"
             },
             "instantPayment": {
@@ -7126,7 +7126,7 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "配置不完整",
-              "description": "已启用即时支付模式但未配置Stripe。客户将无法完成预订。"
+              "description": "已启用即时付款，但尚未连接任何收款服务商。在此期间，客户会发送预订请求，由您接受或拒绝。"
             }
           }
         },
@@ -7138,6 +7138,75 @@
           "link": "付款链接",
           "linkDescription": "您自己的付款页面：PayPal、Wise 或其他。客户看到的按钮会显示网站名称。",
           "linkInvalid": "请输入以 https:// 开头的地址"
+        },
+        "processors": {
+          "title": "其他支付服务商",
+          "titleAlone": "在线支付",
+          "description": "客户在线付款到您在所选服务商的自有账户，款项直接到账。",
+          "notConfigured": "此实例无法保存支付密钥。其管理员需要设置 INTEGRATION_ENCRYPTION_KEY。",
+          "recommended": "推荐",
+          "inUse": "使用中",
+          "testMode": "测试模式",
+          "testModeWarning": "使用测试密钥时，客户并未真正付款，但其预订会被确认。正式营业前，请换成正式密钥。",
+          "stripeNotUsed": "新的付款通过 {name} 进行。您已收到的付款仍在 Stripe。",
+          "useStripe": "使用 Stripe",
+          "connect": "连接",
+          "connectName": "连接 {name}",
+          "use": "使用",
+          "replaceKey": "更换密钥",
+          "disconnect": "断开连接",
+          "openPayments": "在 {name} 查看我的付款",
+          "account": "密钥 {key}",
+          "accountNamed": "{account} · 密钥 {key}",
+          "refused": "{name} 拒绝了您的密钥：客户已无法在线付款。请更换密钥。",
+          "currency": "{name} 不支持您的货币（{currency}）。",
+          "about": {
+            "stripe": "银行卡，使用您自己的 Stripe 账户。",
+            "mollie": "银行卡、iDEAL、Bancontact、PayPal 等，适用于欧洲企业。",
+            "razorpay": "银行卡、UPI 和印度银行，适用于印度、马来西亚和新加坡企业。"
+          },
+          "none": "目前还没有其他服务商适合您的国家和货币。请告诉我们您使用哪一家。",
+          "request": "没有您的服务商？",
+          "requestDescription": "请告诉我们您使用哪一家：我们会阅读每一条请求。",
+          "requestAction": "申请添加服务商",
+          "disconnectTitle": "断开 {name}？",
+          "disconnectDescription": "Louez 会删除您的密钥，客户将无法再通过 {name} 付款。已收到的付款仍保留在预订中。",
+          "dialog": {
+            "title": "连接 {name}",
+            "replaceTitle": "更换 {name} 的密钥",
+            "description": "您的 {name} 账户仍归您所有。Louez 会在其中创建客户的付款。",
+            "createKey": "在 {name} 创建密钥",
+            "openKeyPage": "打开 {name} 的密钥页面",
+            "help": {
+              "stripe": "名称和唯一所需的权限（Checkout Sessions，写入）已填好。创建密钥后复制它。",
+              "mollie": "复制您网站的“Live”API 密钥，或新建一个。Mollie 只显示一次。",
+              "razorpay": "切换到“Live”模式并生成密钥。Razorpay 只显示一次“Key Secret”。"
+            },
+            "website": "在 {name} 登记您的店铺",
+            "websiteDescription": "请将此网址添加到您 {name} 账户的网站列表，否则 {name} 可能会阻止客户付款。",
+            "pasteKey": "在此粘贴密钥",
+            "fields": {
+              "apiKey": "API 密钥",
+              "keyId": "Key ID",
+              "keySecret": "Key Secret"
+            },
+            "fieldInvalid": "这不是 {name} 的密钥。请完整复制。",
+            "safe": "您的密钥已加密，Louez 不会再次显示。",
+            "changes": {
+              "title": "使用 {name} 后的变化",
+              "refunds": "您在 {name} 账户中退款，然后在 Louez 中记录。",
+              "deposits": "Louez 不会在银行卡上冻结押金：请在取货时收取。",
+              "commission": "Louez 佣金会计入月末账单。"
+            },
+            "submit": "连接"
+          },
+          "toasts": {
+            "ready": "{name} 已连接，之后的付款将通过它进行。",
+            "no_payment_method": "密钥已保存。请在 {name} 启用一种付款方式，然后点击“使用”。",
+            "account_not_verified": "密钥已保存。{name} 还需验证您的账户，完成后请点击“使用”。",
+            "chosen": "之后的付款将通过 {name} 进行。",
+            "disconnected": "{name} 已断开连接。"
+          }
         }
       },
       "subscriptionSettings": {
@@ -11778,7 +11847,7 @@
     "unexpected": "出了点问题。请再试一次。",
     "standaloneSingleStore": "此实例托管单个商店",
     "emailLoginUnavailable": "目前无法使用电子邮件登录",
-    "stripeNotConfigured": "无法在线支付：该实例没有配置 Stripe 密钥。预订以申请模式运行。",
+    "stripeNotConfigured": "在线支付不可用：尚未连接服务商。预订以请求模式运行。",
     "emailSendFailed": "发送电子邮件失败。",
     "marketplaceChannelNotFound": "找不到市场渠道",
     "marketplaceSearchIndexingDisabled": "您的商店已对搜索引擎隐藏，因此无法在 reeent 上发布。请先重新允许搜索引擎索引您的商店。",
@@ -11805,7 +11874,7 @@
     "profileFieldInvalid": "“{field}”无效。",
     "agentConnectionNotFound": "此已连接的智能体已不存在。",
     "oauthRequestInvalid": "此连接请求已失效。请在您的智能体中重新发起。",
-    "stripeRequiredForPaymentMode": "在线支付模式需要已连接的 Stripe 账户。请在“设置 > 付款”中连接 Stripe。",
+    "stripeRequiredForPaymentMode": "在线支付需要已连接的服务商（Stripe 或其他）。请在“设置 > 付款”中连接。",
     "locationLimitReached": "每家店铺最多可设置 50 个取货点。请停用一个或重新使用已有的取货点。",
     "depositAttempt": {
       "needsStripe": "Louez 在 Stripe 中找到了此请求的授权，但它与所请求的内容不符（金额、卡片或参考信息已更改）：Louez 未记录它，请求仍保持打开。请在 Stripe 控制台中取消，然后点击“关闭请求”。如果您改为在 Stripe 中扣款，Louez 不会记录这笔金额，请求仍保持打开：请联系 Louez 客服。",
@@ -11834,7 +11903,17 @@
       "unitReturned": "此单件已归还，不能移除或替换。请先取消其归还。",
       "tooManyUnits": "分配的单件多于此明细仍在外的数量。"
     },
-    "nativeAppPurchaseUnavailable": "此操作在应用中不可用。"
+    "nativeAppPurchaseUnavailable": "此操作在应用中不可用。",
+    "paymentProcessor": {
+      "notConfigured": "此实例无法保存支付密钥。其管理员需要设置 INTEGRATION_ENCRYPTION_KEY。",
+      "notConnected": "尚未连接此服务商。",
+      "notReady": "此账户还不能收款。请启用一种付款方式或完成验证，然后重试。",
+      "currency": "此服务商不支持您的货币。",
+      "keyMalformed": "此密钥格式不正确。请完整复制。",
+      "keyRefused": "服务商拒绝了此密钥。请检查它是否有效且权限正确。",
+      "unavailable": "服务商没有响应。请稍后重试。",
+      "pagesOpen": "有客户正在付款。请几分钟后重试。"
+    }
   },
   "welcome": {
     "hello": "欢迎来到 Louez，{name}",
