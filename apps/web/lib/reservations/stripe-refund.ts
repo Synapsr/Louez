@@ -28,7 +28,7 @@ import {
   stores,
 } from "@louez/db";
 
-import { currencyMinorDigits } from "@louez/utils";
+import { currencyMinorFactor } from "@louez/utils";
 
 import { log } from "@/lib/evlog";
 import { toStripeCents } from "@/lib/stripe";
@@ -218,8 +218,6 @@ export type RefundRefusalReason =
     }
   /** A Stripe payment is refunded in its charge's currency, which this one is. */
   | { readonly code: "REFUND_CURRENCY_MISMATCH"; readonly currency: string }
-  /** A three-decimal currency, which Louez's billing does not count. */
-  | { readonly code: "REFUND_CURRENCY_NOT_SUPPORTED"; readonly currency: string }
   | { readonly code: "PAYMENT_DISPUTED" }
   /** The charge is recorded on payment rows of several reservations: refused, never guessed. */
   | { readonly code: "PAYMENT_CHARGE_SHARED"; readonly message: string }
@@ -500,10 +498,6 @@ export async function checkStripeRefund(
   if (input.currency.trim().toUpperCase() !== currency) {
     return refused({ code: "REFUND_CURRENCY_MISMATCH", currency });
   }
-  // Louez and its billing count no three-decimal currency (`currencyMinorDigits`).
-  if (currencyMinorDigits(currency) === null) {
-    return refused({ code: "REFUND_CURRENCY_NOT_SUPPORTED", currency });
-  }
 
   // Read committed, unlocked: the dispute webhook takes no lock of the reservation's, so
   // one may land between two reads of one transaction (an approval binds their ids).
@@ -694,9 +688,6 @@ export async function previewStripeRefund(
     return refused({ code: "PAYMENT_NOT_REFUNDABLE", reason: "charge_changed" });
   }
   const currency = charge.currency.toUpperCase();
-  if (currencyMinorDigits(currency) === null) {
-    return refused({ code: "REFUND_CURRENCY_NOT_SUPPORTED", currency });
-  }
   const disputes = await paymentDisputesOf(database, charge.paymentId);
   if (disputes.some((dispute) => dispute.status === "open")) {
     return refused({ code: "PAYMENT_DISPUTED" });
@@ -738,7 +729,7 @@ async function depositLeftMinor(
     .where(eq(reservations.id, input.reservationId));
   if (reservation?.currency && reservation.currency.toUpperCase() !== currency) return null;
   const { returnable } = await readDepositBalance(tx, { id: input.reservationId, currency });
-  return currencyMinorDigits(currency) === 0 ? Math.floor(returnable / 100) : returnable;
+  return Math.floor((returnable * currencyMinorFactor(currency)) / 100);
 }
 
 /** What a payment can still give back, and the figures it comes from (minor units). */

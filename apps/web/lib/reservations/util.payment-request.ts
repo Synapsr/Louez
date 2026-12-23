@@ -18,7 +18,6 @@ export type PaymentRequestTerms =
       readonly error:
         | "errors.invalidAmount"
         | "errors.amountTooPrecise"
-        | "errors.currencyNotSupportedForPayments"
         | "errors.noAmountDue"
         | "errors.noDepositRequired";
     };
@@ -26,9 +25,8 @@ export type PaymentRequestTerms =
 /**
  * A custom request's amount, judged as the recorded payments judge theirs
  * (`recordedPaymentAmount`): a plain decimal above zero with at most the
- * decimals of the reservation's currency, in a currency the money layer
- * carries; then at least 0.50, the smallest request. 19.999 in euros is
- * refused, never asked of the customer as 20.00.
+ * decimals of the reservation's currency; then at least 0.50, the smallest
+ * request. 19.999 in euros is refused, never asked of the customer as 20.00.
  */
 export function customRequestAmount(
   typed: string | undefined,
@@ -40,12 +38,7 @@ export function customRequestAmount(
   if (!verdict.ok) {
     return {
       ok: false,
-      error:
-        verdict.refusal === "too_precise"
-          ? "errors.amountTooPrecise"
-          : verdict.refusal === "currency_unsupported"
-            ? "errors.currencyNotSupportedForPayments"
-            : "errors.invalidAmount",
+      error: verdict.refusal === "too_precise" ? "errors.amountTooPrecise" : "errors.invalidAmount",
     };
   }
   // Two decimals at most: the number is the text, exactly.

@@ -3887,7 +3887,6 @@
         "invalidAmount": "잘못된 금액",
         "amountExceedsDeposit": "금액이 수령한 보증금을 초과합니다.",
         "amountTooPrecise": "{decimals, plural, =0 {{currency} 금액에는 소수점이 없습니다. 정수로 입력하세요.} other {{currency} 금액은 소수점 이하 최대 #자리입니다.}}",
-        "currencyNotSupported": "{currency} 결제는 기록할 수 없습니다. Louez는 소수점 세 자리 통화를 지원하지 않습니다.",
         "deleteConfirmTitle": "이 결제를 삭제하시겠습니까?",
         "deleteConfirmDescription": "이 작업은 되돌릴 수 없습니다. 결제 내역에서 영구적으로 삭제됩니다.",
         "allPaid": "모든 결제가 완료되었습니다.",
@@ -4021,7 +4020,6 @@
           "errors": {
             "exceedsRefundable": "이 결제에서 아직 환불할 수 있는 금액은 최대 {amount}입니다.",
             "exceedsWithheldBalance": "다른 스토어와 공유하는 이 계정의 Stripe 잔액으로는 이 환불({amount})을 처리할 수 없습니다. 이 유형의 Stripe 계정에서는 플랫폼이 차액을 대신 부담할 수 없습니다. 환불된 것은 없습니다.",
-            "currencyNotSupported": "{currency} 결제는 Louez를 통해 환불할 수 없습니다.",
             "disputed": "이 결제에는 진행 중인 분쟁이 있습니다. 분쟁이 끝나면 환불할 수 있습니다.",
             "notSettled": "Stripe가 아직 이 결제를 정산하지 않았습니다. 그때까지는 환불할 금액이 없습니다.",
             "notRefundable": "이 결제는 온라인으로 환불할 수 없습니다.",
@@ -11667,7 +11665,6 @@
     "amountExceedsDue": "금액이 남은 미지급액을 초과합니다",
     "paymentNotFound": "이 결제는 더 이상 존재하지 않습니다. 페이지를 새로고침하세요.",
     "amountTooPrecise": "이 금액은 통화에서 허용하는 소수 자릿수를 초과합니다.",
-    "currencyNotSupportedForPayments": "이 통화의 결제는 기록할 수 없습니다. Louez는 소수점 세 자리 통화를 지원하지 않습니다.",
     "invalidOrExpiredToken": "이 링크는 유효하지 않거나 만료되었습니다. 새로운 액세스 링크를 요청하세요.",
     "alreadyPaid": "이 예약은 이미 결제되었습니다.",
     "invalidStatus": "이 예약은 더 이상 온라인으로 결제하거나 변경할 수 없습니다. 매장에 문의해 주세요.",

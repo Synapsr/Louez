@@ -1,9 +1,8 @@
 /**
- * The currencies Louez counts in: every country's (countries.ts), but the ones with three
- * decimals (BHD, IQD, JOD, KWD, LYD, OMR, TND), which its amounts cannot hold. A store's
- * prices, deposits and payments are all in its one currency. Whether a payment provider
- * charges in it is the provider's to say; which ones an instance offers is narrower on
- * Louez Cloud (`storeRegions`, store-regions.ts).
+ * The currencies Louez counts in: every country's (countries.ts). A store's prices,
+ * deposits and payments are all in its one currency. Whether a payment provider charges
+ * in it is the provider's to say; which ones an instance offers is narrower on Louez Cloud
+ * (`storeRegions`, store-regions.ts).
  */
 export const SUPPORTED_CURRENCY_CODES = [
   "AED",
@@ -18,6 +17,7 @@ export const SUPPORTED_CURRENCY_CODES = [
   "BAM",
   "BBD",
   "BDT",
+  "BHD",
   "BIF",
   "BMD",
   "BND",
@@ -63,9 +63,11 @@ export const SUPPORTED_CURRENCY_CODES = [
   "IDR",
   "ILS",
   "INR",
+  "IQD",
   "IRR",
   "ISK",
   "JMD",
+  "JOD",
   "JPY",
   "KES",
   "KGS",
@@ -73,12 +75,14 @@ export const SUPPORTED_CURRENCY_CODES = [
   "KMF",
   "KPW",
   "KRW",
+  "KWD",
   "KYD",
   "KZT",
   "LAK",
   "LBP",
   "LKR",
   "LRD",
+  "LYD",
   "MAD",
   "MDL",
   "MGA",
@@ -99,6 +103,7 @@ export const SUPPORTED_CURRENCY_CODES = [
   "NOK",
   "NPR",
   "NZD",
+  "OMR",
   "PAB",
   "PEN",
   "PGK",
@@ -128,6 +133,7 @@ export const SUPPORTED_CURRENCY_CODES = [
   "THB",
   "TJS",
   "TMT",
+  "TND",
   "TOP",
   "TRY",
   "TTD",

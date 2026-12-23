@@ -12,7 +12,7 @@ import {
   subscriptions,
 } from "@louez/db";
 import type { PlanOfferView } from "@louez/api/contracts/billing";
-import { currencyMinorDigits } from "@louez/utils";
+import { currencyMinorFactor } from "@louez/utils";
 
 import { env } from "@/env";
 import { parseAffiliateReferral } from "@/lib/acquisition/klibon";
@@ -95,7 +95,7 @@ function termsKey(policy: EffectivePolicy): string {
 async function offerablePlans(currency: Currency): Promise<PlanOfferCandidate[]> {
   const pricing = await getPlanPricing(currency);
   if (!pricing) return [];
-  const perUnit = 10 ** (currencyMinorDigits(currency) ?? 2);
+  const perUnit = currencyMinorFactor(currency);
   return getPlans().flatMap((plan) => {
     const { slug, features } = plan;
     const amounts = pricing.amounts[slug];

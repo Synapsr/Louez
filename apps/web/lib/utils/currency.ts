@@ -72,6 +72,7 @@ export const SUPPORTED_CURRENCIES: Currency[] = [
   { code: "BAM", symbol: "KM", name: "Bosnia-Herzegovina Convertible Mark", locale: "bs-BA" },
   { code: "BBD", symbol: "BBD", name: "Barbadian Dollar", locale: "en-BB" },
   { code: "BDT", symbol: "৳", name: "Bangladeshi Taka", locale: "bn-BD" },
+  { code: "BHD", symbol: "BHD", name: "Bahraini Dinar", locale: "ar-BH" },
   { code: "BIF", symbol: "BIF", name: "Burundian Franc", locale: "rn-BI" },
   { code: "BMD", symbol: "BMD", name: "Bermudan Dollar", locale: "en-BM" },
   { code: "BND", symbol: "BND", name: "Brunei Dollar", locale: "ms-BN" },
@@ -103,20 +104,24 @@ export const SUPPORTED_CURRENCIES: Currency[] = [
   { code: "HNL", symbol: "L", name: "Honduran Lempira", locale: "es-HN" },
   { code: "HTG", symbol: "HTG", name: "Haitian Gourde", locale: "ht-HT" },
   { code: "IDR", symbol: "Rp", name: "Indonesian Rupiah", locale: "id-ID" },
+  { code: "IQD", symbol: "IQD", name: "Iraqi Dinar", locale: "ar-IQ" },
   { code: "IRR", symbol: "IRR", name: "Iranian Rial", locale: "fa-IR" },
   { code: "ISK", symbol: "ISK", name: "Icelandic Króna", locale: "is-IS" },
   { code: "JMD", symbol: "JMD", name: "Jamaican Dollar", locale: "en-JM" },
+  { code: "JOD", symbol: "JOD", name: "Jordanian Dinar", locale: "ar-JO" },
   { code: "KES", symbol: "KES", name: "Kenyan Shilling", locale: "sw-KE" },
   { code: "KGS", symbol: "⃀", name: "Kyrgyz Som", locale: "ky-KG" },
   { code: "KHR", symbol: "៛", name: "Cambodian Riel", locale: "km-KH" },
   { code: "KMF", symbol: "CF", name: "Comorian Franc", locale: "ar-KM" },
   { code: "KPW", symbol: "KPW", name: "North Korean Won", locale: "ko-KP" },
+  { code: "KWD", symbol: "KWD", name: "Kuwaiti Dinar", locale: "ar-KW" },
   { code: "KYD", symbol: "KYD", name: "Cayman Islands Dollar", locale: "en-KY" },
   { code: "KZT", symbol: "₸", name: "Kazakhstani Tenge", locale: "ru-KZ" },
   { code: "LAK", symbol: "₭", name: "Laotian Kip", locale: "lo-LA" },
   { code: "LBP", symbol: "L£", name: "Lebanese Pound", locale: "ar-LB" },
   { code: "LKR", symbol: "Rs", name: "Sri Lankan Rupee", locale: "si-LK" },
   { code: "LRD", symbol: "LRD", name: "Liberian Dollar", locale: "en-LR" },
+  { code: "LYD", symbol: "LYD", name: "Libyan Dinar", locale: "ar-LY" },
   { code: "MDL", symbol: "MDL", name: "Moldovan Leu", locale: "ro-MD" },
   { code: "MGA", symbol: "Ar", name: "Malagasy Ariary", locale: "mg-MG" },
   { code: "MKD", symbol: "MKD", name: "Macedonian Denar", locale: "mk-MK" },
@@ -132,6 +137,7 @@ export const SUPPORTED_CURRENCIES: Currency[] = [
   { code: "NGN", symbol: "₦", name: "Nigerian Naira", locale: "en-NG" },
   { code: "NIO", symbol: "C$", name: "Nicaraguan Córdoba", locale: "es-NI" },
   { code: "NPR", symbol: "Rs", name: "Nepalese Rupee", locale: "ne-NP" },
+  { code: "OMR", symbol: "OMR", name: "Omani Rial", locale: "ar-OM" },
   { code: "PAB", symbol: "PAB", name: "Panamanian Balboa", locale: "es-PA" },
   { code: "PEN", symbol: "PEN", name: "Peruvian Sol", locale: "es-PE" },
   { code: "PGK", symbol: "PGK", name: "Papua New Guinean Kina", locale: "tpi-PG" },
@@ -154,6 +160,7 @@ export const SUPPORTED_CURRENCIES: Currency[] = [
   { code: "SZL", symbol: "SZL", name: "Swazi Lilangeni", locale: "en-SZ" },
   { code: "TJS", symbol: "TJS", name: "Tajikistani Somoni", locale: "tg-TJ" },
   { code: "TMT", symbol: "TMT", name: "Turkmenistani Manat", locale: "tk-TM" },
+  { code: "TND", symbol: "TND", name: "Tunisian Dinar", locale: "ar-TN" },
   { code: "TOP", symbol: "T$", name: "Tongan Paʻanga", locale: "to-TO" },
   { code: "TRY", symbol: "₺", name: "Turkish Lira", locale: "tr-TR" },
   { code: "TTD", symbol: "TTD", name: "Trinidad & Tobago Dollar", locale: "en-TT" },
@@ -175,8 +182,7 @@ export const SUPPORTED_CURRENCIES: Currency[] = [
   { code: "ZWG", symbol: "ZWG", name: "Zimbabwean Gold", locale: "sn-ZW" },
 ];
 
-// Default currency for each country (ISO 3166-1 alpha-2 -> Currency code): its own, or the
-// one its rentals are most often priced in where Louez cannot count its own.
+// Default currency for each country (ISO 3166-1 alpha-2 -> Currency code)
 export const COUNTRY_DEFAULT_CURRENCY: Record<string, CurrencyCode> = {
   AD: "EUR", // Andorra
   AE: "AED", // United Arab Emirates
@@ -199,7 +205,7 @@ export const COUNTRY_DEFAULT_CURRENCY: Record<string, CurrencyCode> = {
   BE: "EUR", // Belgium
   BF: "XOF", // Burkina Faso
   BG: "EUR", // Bulgaria
-  BH: "USD", // Bahrain (BHD has three decimals)
+  BH: "BHD", // Bahrain
   BI: "BIF", // Burundi
   BJ: "XOF", // Benin
   BM: "BMD", // Bermuda
@@ -277,13 +283,13 @@ export const COUNTRY_DEFAULT_CURRENCY: Record<string, CurrencyCode> = {
   IM: "GBP", // Isle of Man
   IN: "INR", // India
   IO: "USD", // British Indian Ocean Territory
-  IQ: "USD", // Iraq (IQD has three decimals)
+  IQ: "IQD", // Iraq
   IR: "IRR", // Iran
   IS: "ISK", // Iceland
   IT: "EUR", // Italy
   JE: "GBP", // Jersey
   JM: "JMD", // Jamaica
-  JO: "USD", // Jordan (JOD has three decimals)
+  JO: "JOD", // Jordan
   JP: "JPY", // Japan
   KE: "KES", // Kenya
   KG: "KGS", // Kyrgyzstan
@@ -293,7 +299,7 @@ export const COUNTRY_DEFAULT_CURRENCY: Record<string, CurrencyCode> = {
   KN: "XCD", // St. Kitts & Nevis
   KP: "KPW", // North Korea
   KR: "KRW", // South Korea
-  KW: "USD", // Kuwait (KWD has three decimals)
+  KW: "KWD", // Kuwait
   KY: "KYD", // Cayman Islands
   KZ: "KZT", // Kazakhstan
   LA: "LAK", // Laos
@@ -306,7 +312,7 @@ export const COUNTRY_DEFAULT_CURRENCY: Record<string, CurrencyCode> = {
   LT: "EUR", // Lithuania
   LU: "EUR", // Luxembourg
   LV: "EUR", // Latvia
-  LY: "USD", // Libya (LYD has three decimals)
+  LY: "LYD", // Libya
   MA: "MAD", // Morocco
   MC: "EUR", // Monaco
   MD: "MDL", // Moldova
@@ -340,7 +346,7 @@ export const COUNTRY_DEFAULT_CURRENCY: Record<string, CurrencyCode> = {
   NR: "AUD", // Nauru
   NU: "NZD", // Niue
   NZ: "NZD", // New Zealand
-  OM: "USD", // Oman (OMR has three decimals)
+  OM: "OMR", // Oman
   PA: "PAB", // Panama
   PE: "PEN", // Peru
   PF: "XPF", // French Polynesia
@@ -387,7 +393,7 @@ export const COUNTRY_DEFAULT_CURRENCY: Record<string, CurrencyCode> = {
   TK: "NZD", // Tokelau
   TL: "USD", // Timor-Leste
   TM: "TMT", // Turkmenistan
-  TN: "EUR", // Tunisia (TND has three decimals)
+  TN: "TND", // Tunisia
   TO: "TOP", // Tonga
   TR: "TRY", // Türkiye
   TT: "TTD", // Trinidad & Tobago

@@ -3887,7 +3887,6 @@
         "invalidAmount": "Jumlah tidak valid",
         "amountExceedsDeposit": "Jumlah melebihi deposit yang dikumpulkan",
         "amountTooPrecise": "{decimals, plural, =0 {Jumlah dalam {currency} tidak memiliki desimal: masukkan satuan bulat.} other {Jumlah dalam {currency} memiliki paling banyak # desimal.}}",
-        "currencyNotSupported": "Pembayaran dalam {currency} tidak dapat dicatat: Louez tidak mendukung mata uang dengan tiga desimal.",
         "deleteConfirmTitle": "Hapus pembayaran ini?",
         "deleteConfirmDescription": "Tindakan ini tidak dapat diubah. Pembayaran akan dihapus secara permanen dari riwayat.",
         "allPaid": "Semua pembayaran telah dilakukan",
@@ -4021,7 +4020,6 @@
           "errors": {
             "exceedsRefundable": "Paling banyak {amount} masih dapat dikembalikan dari pembayaran ini.",
             "exceedsWithheldBalance": "Saldo Stripe akun ini, yang digunakan bersama toko lain, tidak mencukupi pengembalian dana ini ({amount}). Dengan jenis akun Stripe ini, platform tidak dapat menalangi selisihnya: tidak ada yang dikembalikan.",
-            "currencyNotSupported": "Pembayaran dalam {currency} tidak dapat dikembalikan melalui Louez.",
             "disputed": "Pembayaran ini memiliki sengketa terbuka: dananya bisa dikembalikan setelah sengketa selesai.",
             "notSettled": "Stripe belum menyelesaikan pembayaran ini: belum ada yang bisa dikembalikan sampai saat itu.",
             "notRefundable": "Pembayaran ini tidak dapat dikembalikan secara online.",
@@ -11667,7 +11665,6 @@
     "amountExceedsDue": "Jumlah melebihi sisa yang harus dibayar",
     "paymentNotFound": "Pembayaran ini sudah tidak ada. Muat ulang halaman.",
     "amountTooPrecise": "Jumlah ini memiliki lebih banyak desimal daripada yang diizinkan mata uangnya.",
-    "currencyNotSupportedForPayments": "Pembayaran dalam mata uang ini tidak dapat dicatat: Louez tidak mendukung mata uang dengan tiga desimal.",
     "invalidOrExpiredToken": "Tautan ini tidak valid atau telah kedaluwarsa. Silakan minta tautan akses baru.",
     "alreadyPaid": "Reservasi ini sudah dibayar.",
     "invalidStatus": "Reservasi ini tidak dapat lagi dibayar atau diubah secara online. Silakan hubungi toko.",

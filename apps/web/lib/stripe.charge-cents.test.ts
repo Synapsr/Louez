@@ -20,3 +20,12 @@ test("a rental charge is rounded down to the currency's minor unit, never up", a
   assert.equal(toStripeChargeCents(21.29, "EUR"), 2129);
   assert.equal(toStripeChargeCents(0.29, "USD"), 29);
 });
+
+test("a dinar is charged in thousandths ending with a zero, as Stripe asks, and read back as stored", async () => {
+  const { fromStripeCents, toStripeCents } = await import("./stripe");
+
+  assert.equal(toStripeCents(45.5, "TND"), 45_500);
+  assert.equal(toStripeCents(0.29, "KWD"), 290);
+  assert.equal(toStripeCents(5.126, "KWD"), 5_130);
+  assert.equal(fromStripeCents(45_500, "tnd"), 45.5);
+});

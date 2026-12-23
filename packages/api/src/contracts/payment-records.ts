@@ -181,15 +181,6 @@ export const paymentRecordErrors = {
       i18nKey: "errors.invalidAmount",
       details: { currency, decimals },
     }),
-  /**
-   * A reservation in a three-decimal currency, which Louez's billing does
-   * not carry: no payment nor deposit return is recorded on it.
-   */
-  currencyNotSupported: (currency: string) =>
-    apiError("CONFLICT", "PAYMENT_CURRENCY_NOT_SUPPORTED", {
-      message: `This reservation is in ${currency}, a three-decimal currency Louez's billing does not count: a payment on it cannot be recorded.`,
-      details: { currency },
-    }),
   negativeOutsideAdjustment: () =>
     apiError("BAD_REQUEST", "PAYMENT_NEGATIVE_AMOUNT_NOT_ADJUSTMENT", {
       message: 'Only "adjustment" payments can have a negative amount.',
@@ -253,12 +244,6 @@ export const paymentRecordErrors = {
       message: tooPreciseMessage(currency, decimals),
       i18nKey: "errors.invalidAmount",
       details: { currency, decimals },
-    }),
-  /** A three-decimal currency: Louez's billing does not carry it. */
-  refundCurrencyNotSupported: (currency: string) =>
-    apiError("CONFLICT", "REFUND_CURRENCY_NOT_SUPPORTED", {
-      message: `This payment is in ${currency}, a three-decimal currency Louez's billing does not count: a refund of it cannot be recorded.`,
-      details: { currency },
     }),
   /** A refund's own row: a refund is recorded against the payment it gives back. */
   refundOfRefund: () =>

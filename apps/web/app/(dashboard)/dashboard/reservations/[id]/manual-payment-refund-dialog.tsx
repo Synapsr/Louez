@@ -69,7 +69,7 @@ export const ManualPaymentRefundDialog = ({
   const router = useRouter();
   // As the store writes it ("119,78"), with the currency's decimals.
   const [amount, setAmount] = useState(() =>
-    formatAmountInput(remainingAmount, formatLocale, currencyMinorDigits(currency) ?? 2),
+    formatAmountInput(remainingAmount, formatLocale, currencyMinorDigits(currency)),
   );
   const [method, setMethod] = useState<ManualPaymentMethod>(defaultMethod);
   const [notes, setNotes] = useState("");
@@ -92,10 +92,8 @@ export const ManualPaymentRefundDialog = ({
     if (!verdict.ok) {
       const title =
         verdict.refusal === "too_precise"
-          ? t("payment.amountTooPrecise", { currency, decimals: decimals ?? 0 })
-          : verdict.refusal === "currency_unsupported"
-            ? t("payment.currencyNotSupported", { currency })
-            : t("payment.invalidRefundAmount");
+          ? t("payment.amountTooPrecise", { currency, decimals })
+          : t("payment.invalidRefundAmount");
       toastManager.add({ title, type: "error" });
       return;
     }

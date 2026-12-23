@@ -3887,7 +3887,6 @@
         "invalidAmount": "無効な金額です",
         "amountExceedsDeposit": "徴収されたデポジットを超える金額",
         "amountTooPrecise": "{decimals, plural, =0 {{currency} の金額に小数はありません。整数で入力してください。} other {{currency} の金額は小数点以下 # 桁までです。}}",
-        "currencyNotSupported": "{currency} の支払いは記録できません。Louez は小数点以下 3 桁の通貨に対応していません。",
         "deleteConfirmTitle": "この支払いを削除しますか?",
         "deleteConfirmDescription": "この操作は元に戻せません。支払いは履歴から完全に削除されます。",
         "allPaid": "すべての支払いが完了しました",
@@ -4021,7 +4020,6 @@
           "errors": {
             "exceedsRefundable": "この支払いでまだ返金できるのは最大 {amount} です。",
             "exceedsWithheldBalance": "他のストアと共有しているこのアカウントの Stripe 残高では、この返金（{amount}）をまかなえません。この種類の Stripe アカウントでは、プラットフォームが差額を立て替えることはできません。返金は行われていません。",
-            "currencyNotSupported": "{currency} の支払いは Louez から返金できません。",
             "disputed": "この支払いには異議申し立てがあります。終了後に返金できます。",
             "notSettled": "Stripe でこの支払いはまだ確定していません。確定するまで返金するものはありません。",
             "notRefundable": "この支払いはオンラインで返金できません。",
@@ -11667,7 +11665,6 @@
     "amountExceedsDue": "金額が未払い残高を超えています",
     "paymentNotFound": "この支払いはもう存在しません。ページを再読み込みしてください。",
     "amountTooPrecise": "この金額は通貨で許可される小数桁数を超えています。",
-    "currencyNotSupportedForPayments": "この通貨の支払いは記録できません。Louez は小数点以下 3 桁の通貨に対応していません。",
     "invalidOrExpiredToken": "このリンクは無効であるか、有効期限が切れています。新しいアクセス リンクをリクエストしてください。",
     "alreadyPaid": "この予約はすでに支払われています。",
     "invalidStatus": "この予約はオンラインでのお支払いや変更ができなくなりました。ストアにお問い合わせください。",

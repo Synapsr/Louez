@@ -47,7 +47,12 @@ export const ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
   "XPF",
 ]);
 
-/** The three-decimal currencies, which the billing contract does not carry (fees.md §3). */
+/**
+ * Stripe's three-decimal currencies. Louez counts them to the hundredth, as its rows
+ * hold them (`decimal(10,2)`) and as finely as Stripe charges them: it refuses an amount
+ * whose last thousandth is not zero. The billing contract does not carry them (fees.md
+ * §3), so Louez Cloud does not offer them.
+ */
 export const THREE_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
   "BHD",
   "JOD",
@@ -57,18 +62,25 @@ export const THREE_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The digits of a currency's minor unit as Louez and its billing count it:
- * 0 for a zero-decimal currency, 2 otherwise; null for a three-decimal
- * currency, which neither carries.
+ * The decimals an amount is written with in a currency: 0 for a zero-decimal currency,
+ * 2 otherwise, a three-decimal one included (`THREE_DECIMAL_CURRENCIES`).
  */
-export function currencyMinorDigits(currency: string): 0 | 2 | null {
-  const code = currency.trim().toUpperCase();
-  if (THREE_DECIMAL_CURRENCIES.has(code)) return null;
-  return ZERO_DECIMAL_CURRENCIES.has(code) ? 0 : 2;
+export function currencyMinorDigits(currency: string): 0 | 2 {
+  return ZERO_DECIMAL_CURRENCIES.has(currency.trim().toUpperCase()) ? 0 : 2;
 }
 
 /**
- * An amount rounded down to its currency's minor unit (whole yen, cents):
+ * How many minor units make one unit of a currency, as Stripe counts its amounts: whole
+ * yen, cents, thousandths of a dinar.
+ */
+export function currencyMinorFactor(currency: string): 1 | 100 | 1000 {
+  const code = currency.trim().toUpperCase();
+  if (THREE_DECIMAL_CURRENCIES.has(code)) return 1000;
+  return ZERO_DECIMAL_CURRENCIES.has(code) ? 1 : 100;
+}
+
+/**
+ * An amount rounded down to the decimals of its currency (whole yen, cents):
  * what a charge of it may take, never more (¥100.60 charges ¥100). Counted
  * in hundredths first, so a stored 0.29 stays 0.29.
  */

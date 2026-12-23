@@ -3887,7 +3887,6 @@
         "invalidAmount": "金额无效",
         "amountExceedsDeposit": "金额超过收取押金",
         "amountTooPrecise": "{decimals, plural, =0 {{currency} 金额没有小数，请输入整数。} other {{currency} 金额最多 # 位小数。}}",
-        "currencyNotSupported": "无法记录 {currency} 付款：Louez 不支持三位小数的货币。",
         "deleteConfirmTitle": "删除这笔付款吗？",
         "deleteConfirmDescription": "此操作是不可逆转的。该付款将从历史记录中永久删除。",
         "allPaid": "所有款项均已支付",
@@ -4021,7 +4020,6 @@
           "errors": {
             "exceedsRefundable": "这笔付款最多还能退款 {amount}。",
             "exceedsWithheldBalance": "此账户与其他店铺共用，其 Stripe 余额不足以支付此退款（{amount}）。对于此类 Stripe 账户，平台无法垫付差额：未退还任何款项。",
-            "currencyNotSupported": "{currency} 付款无法通过 Louez 退款。",
             "disputed": "这笔付款有未结束的争议：争议结束后才能退款。",
             "notSettled": "Stripe 尚未结算这笔付款：结算前没有可退款的金额。",
             "notRefundable": "这笔付款无法在线退款。",
@@ -11667,7 +11665,6 @@
     "amountExceedsDue": "金额超过剩余应付金额",
     "paymentNotFound": "该付款已不存在。请刷新页面。",
     "amountTooPrecise": "该金额的小数位数超过了其货币允许的位数。",
-    "currencyNotSupportedForPayments": "无法记录此货币的付款：Louez 不支持三位小数的货币。",
     "invalidOrExpiredToken": "该链接无效或已过期。请请求新的访问链接。",
     "alreadyPaid": "该预订已付款。",
     "invalidStatus": "该预订已无法在线付款或更改。请联系商店。",

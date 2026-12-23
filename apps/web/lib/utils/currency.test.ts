@@ -12,7 +12,7 @@ test("the currency picker offers every currency a store may use, and only those"
   );
 });
 
-test("every country has a default currency Louez can count", () => {
+test("every country has a default currency Louez counts in", () => {
   for (const { code } of SUPPORTED_COUNTRIES) {
     assert.ok(isSupportedCurrency(COUNTRY_DEFAULT_CURRENCY[code] ?? ""), code);
   }

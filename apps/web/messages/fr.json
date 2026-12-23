@@ -3905,7 +3905,6 @@
         "invalidAmount": "Montant invalide",
         "amountExceedsDeposit": "Le montant dépasse la caution encaissée",
         "amountTooPrecise": "{decimals, plural, =0 {Un montant en {currency} n’a pas de décimales : saisissez des unités entières.} other {Un montant en {currency} a au plus # décimales.}}",
-        "currencyNotSupported": "Les paiements en {currency} ne peuvent pas être enregistrés : Louez ne gère pas les devises à trois décimales.",
         "deleteConfirmTitle": "Supprimer ce paiement ?",
         "deleteConfirmDescription": "Cette action est irréversible. Le paiement sera définitivement supprimé de l'historique.",
         "allPaid": "Tous les paiements ont été effectués",
@@ -4039,7 +4038,6 @@
           "errors": {
             "exceedsRefundable": "Au plus {amount} peut encore être remboursé sur ce paiement.",
             "exceedsWithheldBalance": "Le solde Stripe de ce compte, partagé avec d'autres boutiques, ne couvre pas ce remboursement ({amount}). Avec ce type de compte Stripe, la plateforme ne peut pas avancer la différence : rien n'a été remboursé.",
-            "currencyNotSupported": "Les paiements en {currency} ne peuvent pas être remboursés via Louez.",
             "disputed": "Ce paiement fait l’objet d’un litige : il pourra être remboursé une fois le litige clos.",
             "notSettled": "Stripe n’a pas encore réglé ce paiement : il n’y a rien à rembourser tant qu’il ne l’est pas.",
             "notRefundable": "Ce paiement ne peut pas être remboursé en ligne.",
@@ -11667,7 +11665,6 @@
     "amountExceedsDue": "Le montant dépasse ce qui reste dû",
     "paymentNotFound": "Ce paiement n’existe plus. Rechargez la page.",
     "amountTooPrecise": "Ce montant a plus de décimales que sa devise n’en permet.",
-    "currencyNotSupportedForPayments": "Les paiements dans cette devise ne peuvent pas être enregistrés : Louez ne gère pas les devises à trois décimales.",
     "invalidOrExpiredToken": "Ce lien est invalide ou a expiré. Veuillez demander un nouveau lien d'accès.",
     "alreadyPaid": "Cette réservation est déjà payée.",
     "invalidStatus": "Cette réservation ne peut plus être payée ni modifiée en ligne. Contactez la boutique.",

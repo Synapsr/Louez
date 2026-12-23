@@ -79,6 +79,7 @@ export * from "./pricing/product-promotion";
 export {
   beforeTaxRateBps,
   currencyMinorDigits,
+  currencyMinorFactor,
   exactMoneyDecimals,
   normalizeCurrency,
   roundDownToMinorUnit,

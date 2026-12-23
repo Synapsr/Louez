@@ -1,4 +1,4 @@
-import { currencyMinorDigits } from "@louez/utils";
+import { currencyMinorFactor } from "@louez/utils";
 
 import type { VisiblePlanTerms } from "@/lib/billing/plan-terms";
 
@@ -7,7 +7,7 @@ export function offerPrice({ quote, percentOff }: VisiblePlanTerms) {
   if (!quote) return 0;
   const amount = BigInt(quote.amountMinor);
   const discount = (amount * BigInt(percentOff) + BigInt(50)) / BigInt(100);
-  return Number(amount - discount) / 10 ** (currencyMinorDigits(quote.currency) ?? 2);
+  return Number(amount - discount) / currencyMinorFactor(quote.currency);
 }
 
 export function proposalFor(offer: VisiblePlanTerms | null, planSlug: string, yearly: boolean) {

@@ -3841,7 +3841,6 @@
         "invalidAmount": "Nieprawidłowa kwota",
         "amountExceedsDeposit": "Kwota przekracza pobraną kaucję",
         "amountTooPrecise": "{decimals, plural, =0 {Kwota w {currency} nie ma miejsc po przecinku: wpisz pełne jednostki.} other {Kwota w {currency} ma najwyżej # miejsca po przecinku.}}",
-        "currencyNotSupported": "Nie można rejestrować płatności w {currency}: Louez nie obsługuje walut z trzema miejscami po przecinku.",
         "deleteConfirmTitle": "Usunąć tę płatność?",
         "deleteConfirmDescription": "Ta akcja jest nieodwracalna. Płatność zostanie trwale usunięta z historii.",
         "allPaid": "Wszystkie płatności zostały dokonane",
@@ -3975,7 +3974,6 @@
           "errors": {
             "exceedsRefundable": "Z tej płatności można jeszcze zwrócić najwyżej {amount}.",
             "exceedsWithheldBalance": "Saldo Stripe tego konta, współdzielonego z innymi sklepami, nie pokrywa tego zwrotu ({amount}). Przy tym typie konta Stripe platforma nie może pokryć różnicy: nic nie zostało zwrócone.",
-            "currencyNotSupported": "Płatności w {currency} nie można zwrócić przez Louez.",
             "disputed": "Ta płatność ma otwarty spór: można ją zwrócić po jego zakończeniu.",
             "notSettled": "Stripe nie rozliczył jeszcze tej płatności: do tego czasu nie ma czego zwracać.",
             "notRefundable": "Tej płatności nie można zwrócić online.",
@@ -11667,7 +11665,6 @@
     "amountExceedsDue": "Kwota przekracza pozostałą należność",
     "paymentNotFound": "Ta płatność już nie istnieje. Odśwież stronę.",
     "amountTooPrecise": "Ta kwota ma więcej miejsc po przecinku, niż pozwala jej waluta.",
-    "currencyNotSupportedForPayments": "Nie można rejestrować płatności w tej walucie: Louez nie obsługuje walut z trzema miejscami po przecinku.",
     "invalidOrExpiredToken": "Ten link jest nieprawidłowy lub wygasł. Poproś o nowy link dostępu.",
     "alreadyPaid": "Ta rezerwacja jest już opłacona.",
     "invalidStatus": "Tej rezerwacji nie można już opłacić ani zmienić online. Skontaktuj się ze sklepem.",

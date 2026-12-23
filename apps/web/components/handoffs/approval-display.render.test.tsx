@@ -1456,10 +1456,10 @@ describe("a payment recorded through the generic write says what the writer reco
     assert.match(screenOf(booking.presentation)[2] ?? "", /· ¥9,800\.50$/);
   });
 
-  test("an amount past its currency's decimals, or in a three-decimal currency, shows no display: the write refuses it", () => {
+  test("an amount past its currency's decimals shows no display: the write refuses it", () => {
     assert.equal(recorded("rental", "1.49", "cash", "JPY"), null);
     assert.equal(recorded("rental", "0.5", "cash", "JPY"), null);
-    assert.equal(recorded("rental", "1.23", "cash", "KWD"), null);
+    assert.ok(recorded("rental", "1.23", "cash", "KWD"));
     const returned = (amount: string, currency: string) =>
       recordDepositReturnPresentation(
         {
@@ -1473,7 +1473,7 @@ describe("a payment recorded through the generic write says what the writer reco
         30_000,
       );
     assert.equal(returned("0.5", "JPY"), null);
-    assert.equal(returned("1", "KWD"), null);
+    assert.ok(returned("1", "KWD"));
     assert.ok(returned("1", "JPY"));
   });
 

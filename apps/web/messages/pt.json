@@ -3841,7 +3841,6 @@
         "invalidAmount": "Valor inválido",
         "amountExceedsDeposit": "O valor excede a caução coletada",
         "amountTooPrecise": "{decimals, plural, =0 {Um valor em {currency} não tem casas decimais: insira unidades inteiras.} other {Um valor em {currency} tem no máximo # casas decimais.}}",
-        "currencyNotSupported": "Não é possível registrar pagamentos em {currency}: o Louez não suporta moedas com três casas decimais.",
         "deleteConfirmTitle": "Excluir este pagamento?",
         "deleteConfirmDescription": "Esta ação é irreversível. O pagamento será excluído permanentemente do histórico.",
         "allPaid": "Todos os pagamentos foram feitos",
@@ -3975,7 +3974,6 @@
           "errors": {
             "exceedsRefundable": "Ainda pode ser reembolsado no máximo {amount} deste pagamento.",
             "exceedsWithheldBalance": "O saldo Stripe desta conta, compartilhada com outras lojas, não cobre este reembolso ({amount}). Com este tipo de conta Stripe, a plataforma não pode adiantar a diferença: nada foi reembolsado.",
-            "currencyNotSupported": "Os pagamentos em {currency} não podem ser reembolsados através do Louez.",
             "disputed": "Este pagamento tem uma disputa aberta: poderá ser reembolsado quando a disputa terminar.",
             "notSettled": "O Stripe ainda não liquidou este pagamento: não há nada a reembolsar até lá.",
             "notRefundable": "Este pagamento não pode ser reembolsado online.",
@@ -11667,7 +11665,6 @@
     "amountExceedsDue": "O valor é superior ao que ainda está em aberto",
     "paymentNotFound": "Este pagamento já não existe. Recarregue a página.",
     "amountTooPrecise": "Este valor tem mais casas decimais do que sua moeda permite.",
-    "currencyNotSupportedForPayments": "Não é possível registrar pagamentos nesta moeda: o Louez não suporta moedas com três casas decimais.",
     "invalidOrExpiredToken": "Este link é inválido ou expirou. Por favor solicite um novo link de acesso.",
     "alreadyPaid": "Esta reserva já foi paga.",
     "invalidStatus": "Esta reserva não pode mais ser paga nem alterada online. Entre em contato com a loja.",

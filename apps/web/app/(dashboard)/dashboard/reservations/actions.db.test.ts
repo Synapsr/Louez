@@ -548,22 +548,17 @@ describe("dashboard reservation actions (database)", { skip: skipWithoutTestData
       }
     });
 
-    test("a reservation in a three-decimal currency records no payment", async () => {
-      const reservationId = await createReservation({ currency: "KWD" });
-      const unsupported = { error: "errors.currencyNotSupportedForPayments" };
-      assert.deepEqual(
-        await actions.recordPayment(reservationId, { type: "rental", amount: "1", method: "cash" }),
-        unsupported,
-      );
-      assert.deepEqual(
-        await actions.recordDamage(reservationId, { amount: "1", method: "card", notes: "chip" }),
-        unsupported,
-      );
-      assert.deepEqual(
-        await actions.returnDeposit(reservationId, { amount: "1", method: "cash" }),
-        unsupported,
-      );
+    test("in dinars, an amount keeps two decimals, and a third is refused", async () => {
+      const reservationId = await createReservation({ currency: "TND" });
+      const record = (amount: string) =>
+        actions.recordPayment(reservationId, { type: "rental", amount, method: "cash" });
+      assert.deepEqual(await record("7.505"), { error: "errors.amountTooPrecise" });
       assert.equal(await countPayments(reservationId), 0);
+      const [row] = await louezDb.db
+        .select({ amount: louezDb.payments.amount, currency: louezDb.payments.currency })
+        .from(louezDb.payments)
+        .where(eq(louezDb.payments.id, paymentIdOf(await record("7.5"))));
+      assert.deepEqual(row, { amount: "7.50", currency: "TND" });
     });
 
     test("in euros, an amount keeps its two decimals as it always did", async () => {

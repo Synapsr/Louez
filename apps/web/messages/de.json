@@ -3887,7 +3887,6 @@
         "invalidAmount": "Ungültiger Betrag",
         "amountExceedsDeposit": "Betrag übersteigt eingezogene Kaution",
         "amountTooPrecise": "{decimals, plural, =0 {Ein Betrag in {currency} hat keine Nachkommastellen: Geben Sie ganze Einheiten ein.} other {Ein Betrag in {currency} hat höchstens # Nachkommastellen.}}",
-        "currencyNotSupported": "Zahlungen in {currency} können nicht erfasst werden: Louez unterstützt keine Währungen mit drei Nachkommastellen.",
         "deleteConfirmTitle": "Diese Zahlung löschen?",
         "deleteConfirmDescription": "Diese Aktion ist unwiderruflich. Die Zahlung wird dauerhaft aus dem Verlauf gelöscht.",
         "allPaid": "Alle Zahlungen wurden geleistet",
@@ -4021,7 +4020,6 @@
           "errors": {
             "exceedsRefundable": "Auf diese Zahlung können höchstens noch {amount} erstattet werden.",
             "exceedsWithheldBalance": "Das Stripe-Guthaben dieses Kontos, das mit anderen Shops geteilt wird, deckt diese Erstattung ({amount}) nicht. Bei diesem Stripe-Kontotyp kann die Plattform die Differenz nicht vorstrecken: Es wurde nichts erstattet.",
-            "currencyNotSupported": "Zahlungen in {currency} können nicht über Louez erstattet werden.",
             "disputed": "Diese Zahlung wird angefochten: Sie kann erstattet werden, sobald die Anfechtung abgeschlossen ist.",
             "notSettled": "Stripe hat diese Zahlung noch nicht abgewickelt: Bis dahin gibt es nichts zu erstatten.",
             "notRefundable": "Diese Zahlung kann nicht online erstattet werden.",
@@ -11667,7 +11665,6 @@
     "amountExceedsDue": "Der Betrag übersteigt den noch offenen Betrag",
     "paymentNotFound": "Diese Zahlung existiert nicht mehr. Laden Sie die Seite neu.",
     "amountTooPrecise": "Dieser Betrag hat mehr Nachkommastellen, als seine Währung zulässt.",
-    "currencyNotSupportedForPayments": "Zahlungen in dieser Währung können nicht erfasst werden: Louez unterstützt keine Währungen mit drei Nachkommastellen.",
     "invalidOrExpiredToken": "Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen Zugriffslink an.",
     "alreadyPaid": "Diese Reservierung ist bereits bezahlt.",
     "invalidStatus": "Diese Reservierung kann online nicht mehr bezahlt oder geändert werden. Bitte kontaktieren Sie den Shop.",

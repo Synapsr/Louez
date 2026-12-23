@@ -3894,7 +3894,6 @@
         "invalidAmount": "Invalid amount",
         "amountExceedsDeposit": "Amount exceeds collected deposit",
         "amountTooPrecise": "{decimals, plural, =0 {A {currency} amount has no decimals: enter whole units.} other {A {currency} amount has at most # decimals.}}",
-        "currencyNotSupported": "Payments in {currency} cannot be recorded: Louez does not count three-decimal currencies.",
         "deleteConfirmTitle": "Delete this payment?",
         "deleteConfirmDescription": "This action is irreversible. The payment will be permanently deleted from history.",
         "allPaid": "All payments have been made",
@@ -4028,7 +4027,6 @@
           "errors": {
             "exceedsRefundable": "At most {amount} can still be refunded on this payment.",
             "exceedsWithheldBalance": "The Stripe balance of this account, shared with other stores, does not cover this refund ({amount}). With this type of Stripe account, the platform cannot advance the difference: nothing was refunded.",
-            "currencyNotSupported": "Payments in {currency} cannot be refunded through Louez.",
             "disputed": "This payment has an open dispute: it can be refunded once the dispute ends.",
             "notSettled": "Stripe has not settled this payment yet: there is nothing to refund until it has.",
             "notRefundable": "This payment cannot be refunded online.",
@@ -11667,7 +11665,6 @@
     "amountExceedsDue": "The amount is more than what is still due",
     "paymentNotFound": "This payment no longer exists. Reload the page.",
     "amountTooPrecise": "This amount has more decimals than its currency allows.",
-    "currencyNotSupportedForPayments": "Payments in this currency cannot be recorded: Louez does not count three-decimal currencies.",
     "invalidOrExpiredToken": "This link is invalid or has expired. Please request a new access link.",
     "alreadyPaid": "This reservation is already paid.",
     "invalidStatus": "This reservation can no longer be paid or changed online. Please contact the store.",

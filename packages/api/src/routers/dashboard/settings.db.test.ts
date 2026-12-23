@@ -569,22 +569,20 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
 
   test("company: a self-hosted store may be in any country; Louez Cloud keeps its list, and what a store has", async () => {
     const billing = process.env.LOUEZ_BILLING;
-    const elsewhere = { country: "KE", currency: "KES" } as const;
+    const elsewhere = { country: "TN", currency: "TND" } as const;
     try {
       delete process.env.LOUEZ_BILLING;
       const saved = await run("updateCompany", elsewhere, session());
-      assert.equal(saved.company.country, "KE");
-      assert.equal(saved.company.currency, "KES");
-      assert.equal((await storedSettings())?.timezone, "Africa/Nairobi");
-      // Three decimals: Louez cannot count it, wherever it runs.
-      await rejects(run("updateCompany", { currency: "TND" }, session()), "CURRENCY_NOT_SUPPORTED");
+      assert.equal(saved.company.country, "TN");
+      assert.equal(saved.company.currency, "TND");
+      assert.equal((await storedSettings())?.timezone, "Africa/Tunis");
       // No country at all.
       await rejects(run("updateCompany", { country: "ZZ" }, session()), "BAD_REQUEST");
 
       process.env.LOUEZ_BILLING = "cloud";
       // The store's own country and currency sent back unchanged are no new choice.
       const kept = await run("updateCompany", elsewhere, session());
-      assert.equal(kept.company.country, "KE");
+      assert.equal(kept.company.country, "TN");
       const refusal = await rejects(
         run("updateCompany", { country: "TZ" }, session()),
         "COUNTRY_NOT_SUPPORTED",
@@ -608,7 +606,7 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
         ),
         "COUNTRY_NOT_SUPPORTED",
       );
-      assert.equal((await storedSettings())?.country, "KE");
+      assert.equal((await storedSettings())?.country, "TN");
     } finally {
       if (billing === undefined) delete process.env.LOUEZ_BILLING;
       else process.env.LOUEZ_BILLING = billing;

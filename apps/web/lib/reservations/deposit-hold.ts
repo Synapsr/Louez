@@ -1313,7 +1313,6 @@ export type DepositSettlementError =
   | "errors.stripe.noActiveAuthorization"
   | "errors.invalidAmount"
   | "errors.amountTooPrecise"
-  | "errors.currencyNotSupportedForPayments"
   | "errors.reasonRequired"
   | "errors.stripe.captureFailed"
   | "errors.stripe.releaseFailed";
@@ -1397,8 +1396,7 @@ export type DepositCaptureResult =
  * The amount is the text typed (normalised by the dashboard's action,
  * `typedAmount`), judged as every payment the
  * store records by hand (`recordedPaymentAmount`): above zero, with at most the
- * decimals of the reservation's currency, in a currency the money layer
- * carries. It is judged before Stripe is asked anything, and so is the
+ * decimals of the reservation's currency. It is judged before Stripe is asked anything, and so is the
  * ceiling, the deposit, in the currency's minor units. The minor units sent
  * are derived from that text (`currencyMinorOf`), never from a rounded float:
  * 19.999 euros is refused, not captured as 20.00.
@@ -1413,12 +1411,7 @@ export async function captureDepositHold(
   if (!verdict.ok) {
     return {
       ok: false,
-      error:
-        verdict.refusal === "too_precise"
-          ? "errors.amountTooPrecise"
-          : verdict.refusal === "currency_unsupported"
-            ? "errors.currencyNotSupportedForPayments"
-            : "errors.invalidAmount",
+      error: verdict.refusal === "too_precise" ? "errors.amountTooPrecise" : "errors.invalidAmount",
     };
   }
   const amountMinor = currencyMinorOf(verdict.amount, hold.currency);
