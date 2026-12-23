@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { cn } from "@louez/utils";
 
@@ -13,7 +13,7 @@ interface InputPriceProps {
    * Edits in progress stay local — the parent never sees intermediate values.
    */
   onValueCommitted: (value: number) => void;
-  /** Unit hint rendered inside the field (e.g. "€", "€/j") */
+  /** Unit hint rendered inside the field (e.g. "€", "€/day"); a longer one widens its room. */
   suffix: string;
   ariaLabel: string;
   placeholder?: string;
@@ -48,6 +48,14 @@ function InputPrice({
 }: InputPriceProps) {
   const [localValue, setLocalValue] = useState(displayEmpty ? "" : value.toFixed(2));
   const inputRef = useRef<HTMLInputElement>(null);
+  const suffixRef = useRef<HTMLSpanElement>(null);
+  // The field's padding leaves room for a short suffix ("€", "%"); a longer
+  // one ("€/semaine", "€/時間") pushes the figure left so they never overlap.
+  const [suffixWidth, setSuffixWidth] = useState(0);
+
+  useLayoutEffect(() => {
+    setSuffixWidth(suffixRef.current?.offsetWidth ?? 0);
+  }, [suffix]);
 
   useEffect(() => {
     if (document.activeElement !== inputRef.current) {
@@ -109,12 +117,20 @@ function InputPrice({
         aria-label={ariaLabel}
         aria-invalid={ariaInvalid}
         autoFocus={autoFocus}
+        style={
+          suffixWidth > 0
+            ? {
+                paddingRight: `max(0px, calc(${suffixWidth}px + var(--spacing) * 3 + var(--space-xs) - var(--space-xxl) * 4 / 3))`,
+              }
+            : undefined
+        }
         className={cn(
           "h-auto w-28 *:pr-zero  *:min-w-0 pr-[calc(var(--space-xxl)*4/3)] text-right tabular-nums",
           className,
         )}
       />
       <span
+        ref={suffixRef}
         className={cn(
           "absolute top-1/2 right-3",
           "text-body-s",
