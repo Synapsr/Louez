@@ -14,7 +14,7 @@ export interface DepositPaymentLike {
   /** Tell a Stripe refund row (`refundRowCounts`): one still pending at Stripe counts. */
   stripeRefundId?: string | null;
   stripePaymentIntentId?: string | null;
-  stripeCheckoutSessionId?: string | null;
+  checkoutSessionId?: string | null;
   amount: string | number;
   notes?: string | null;
   paidAt?: Date | null;

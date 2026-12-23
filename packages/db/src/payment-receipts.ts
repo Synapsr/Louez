@@ -7,7 +7,7 @@ import { payments } from "./schema";
 interface StripeRefundColumns {
   stripeRefundId: SQLWrapper;
   stripePaymentIntentId: SQLWrapper;
-  stripeCheckoutSessionId: SQLWrapper;
+  checkoutSessionId: SQLWrapper;
 }
 
 /**
@@ -23,7 +23,7 @@ export function isStripeRefundPaymentSql(row: StripeRefundColumns = payments): S
   return sql<boolean>`(
     ${row.stripeRefundId} IS NOT NULL
     AND ${row.stripePaymentIntentId} IS NULL
-    AND ${row.stripeCheckoutSessionId} IS NULL
+    AND ${row.checkoutSessionId} IS NULL
   )`;
 }
 
@@ -58,7 +58,7 @@ export function isStripePaymentSql(): SQL<boolean> {
   return sql<boolean>`(
     ${payments.method} = 'stripe'
     OR ${payments.stripePaymentIntentId} IS NOT NULL
-    OR ${payments.stripeCheckoutSessionId} IS NOT NULL
+    OR ${payments.checkoutSessionId} IS NOT NULL
     OR ${payments.stripeChargeId} IS NOT NULL
     OR ${payments.stripeRefundId} IS NOT NULL
   )`;

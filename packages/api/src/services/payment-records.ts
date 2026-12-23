@@ -463,7 +463,7 @@ function selectStorePayment(executor: Database | Transaction, storeId: string, i
       stripeRefundId: payments.stripeRefundId,
       stripePaymentIntentId: payments.stripePaymentIntentId,
       stripeChargeId: payments.stripeChargeId,
-      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      checkoutSessionId: payments.checkoutSessionId,
       number: reservations.number,
       reservationCurrency: reservations.currency,
       reservationArchivedAt: reservations.archivedAt,

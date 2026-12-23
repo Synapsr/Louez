@@ -178,7 +178,7 @@ test("reservation list payment status subtracts refunds and ignores Stripe refun
           method: "stripe",
           status: "completed",
           stripePaymentIntentId: "pi_1",
-          stripeCheckoutSessionId: null,
+          checkoutSessionId: null,
         },
         {
           id: "payment-2",
@@ -188,7 +188,7 @@ test("reservation list payment status subtracts refunds and ignores Stripe refun
           status: "completed",
           stripeRefundId: "re_1",
           stripePaymentIntentId: null,
-          stripeCheckoutSessionId: null,
+          checkoutSessionId: null,
         },
       ],
     }),

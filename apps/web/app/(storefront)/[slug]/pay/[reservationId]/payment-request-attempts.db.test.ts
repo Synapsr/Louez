@@ -243,7 +243,7 @@ describe(
       const rows = await louezDb.db
         .select({
           id: louezDb.payments.id,
-          session: louezDb.payments.stripeCheckoutSessionId,
+          session: louezDb.payments.checkoutSessionId,
           status: louezDb.payments.status,
           settled: louezDb.payments.sessionSettledAt,
           origin: louezDb.payments.origin,
@@ -296,7 +296,7 @@ describe(
         reservationId,
         amount,
         currency,
-        stripeCheckoutSessionId: sessionId,
+        checkoutSessionId: sessionId,
         stripePaymentIntentId: `pi_${sessionId}`,
         stripeChargeId: `ch_${sessionId}`,
         stripePaymentMethodId: "pm_card",
@@ -595,7 +595,7 @@ describe(
     async function statedAmounts(reservationId: string) {
       const rows = await louezDb.db
         .select({
-          session: louezDb.payments.stripeCheckoutSessionId,
+          session: louezDb.payments.checkoutSessionId,
           amount: louezDb.payments.amount,
           status: louezDb.payments.status,
         })
@@ -681,7 +681,7 @@ describe(
         type: "rental",
         method: "stripe",
         status: "pending",
-        stripeCheckoutSessionId: "cs_stated",
+        checkoutSessionId: "cs_stated",
         stripeAccountId: ACCOUNT,
         origin: "customer_session",
         currency: "JPY",

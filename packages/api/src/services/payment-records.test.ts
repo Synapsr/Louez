@@ -99,7 +99,7 @@ describe("the deposit still returnable", () => {
       currency: "EUR",
       stripeRefundId: null,
       stripePaymentIntentId: "pi_1",
-      stripeCheckoutSessionId: null,
+      checkoutSessionId: null,
     });
     const stripeRefund = (status: string) => ({
       type: "deposit_return",
@@ -110,7 +110,7 @@ describe("the deposit still returnable", () => {
       refundOfPaymentId: "pay_deposit",
       stripeRefundId: "re_1",
       stripePaymentIntentId: null,
-      stripeCheckoutSessionId: null,
+      checkoutSessionId: null,
     });
     for (const status of ["completed", "pending"]) {
       assert.deepEqual(depositBalance([charge("30.00"), stripeRefund(status)], "EUR"), {

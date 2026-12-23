@@ -41,7 +41,7 @@ interface ClaimCompletedCheckoutPaymentParams {
   reservationId: string;
   amount: number;
   currency: string;
-  stripeCheckoutSessionId: string;
+  checkoutSessionId: string;
   stripePaymentIntentId: string | null;
   stripeChargeId: string | null;
   stripePaymentMethodId: string | null;
@@ -113,7 +113,7 @@ export async function claimCompletedCheckoutPayment(
       .where(
         and(
           eq(payments.reservationId, params.reservationId),
-          eq(payments.stripeCheckoutSessionId, params.stripeCheckoutSessionId),
+          eq(payments.checkoutSessionId, params.checkoutSessionId),
         ),
       )
       .limit(1)
@@ -183,7 +183,7 @@ export async function claimCompletedCheckoutPayment(
         type: "rental",
         method: "stripe",
         status: "completed",
-        stripeCheckoutSessionId: params.stripeCheckoutSessionId,
+        checkoutSessionId: params.checkoutSessionId,
         origin: params.origin,
         paymentRequestId: params.paymentRequestId,
         currency: params.currency,

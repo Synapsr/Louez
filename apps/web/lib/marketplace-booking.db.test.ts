@@ -168,7 +168,7 @@ describe(
         type: "rental",
         method: "stripe",
         status: "cancelled",
-        stripeCheckoutSessionId: "cs_mkt_expired",
+        checkoutSessionId: "cs_mkt_expired",
         stripeAccountId: ACCOUNT,
         origin: "customer_session",
         currency: "EUR",
@@ -256,7 +256,7 @@ describe(
       const rows = await louezDb.db
         .select({
           status: louezDb.payments.status,
-          session: louezDb.payments.stripeCheckoutSessionId,
+          session: louezDb.payments.checkoutSessionId,
         })
         .from(louezDb.payments)
         .where(eq(louezDb.payments.reservationId, id));
@@ -395,7 +395,7 @@ describe(
             type: "rental",
             method: "stripe",
             status: "pending",
-            stripeCheckoutSessionId: `cs_mkt_open_${index}`,
+            checkoutSessionId: `cs_mkt_open_${index}`,
             stripeAccountId: ACCOUNT,
             origin: "customer_session",
             currency: "EUR",
@@ -463,7 +463,7 @@ describe(
         type: "rental" as const,
         method: "stripe" as const,
         status: "pending" as const,
-        stripeCheckoutSessionId: `cs_mkt_release_${index}`,
+        checkoutSessionId: `cs_mkt_release_${index}`,
         stripeAccountId,
         origin: "customer_session" as const,
         currency: "EUR",

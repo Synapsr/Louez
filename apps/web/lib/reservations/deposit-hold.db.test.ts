@@ -1303,7 +1303,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
         type: "rental",
         method: "stripe",
         status: "completed",
-        stripeCheckoutSessionId: `cs_saved_${counter}`,
+        checkoutSessionId: `cs_saved_${counter}`,
         stripePaymentIntentId: `pi_saved_${counter}`,
         stripePaymentMethodId: "pm_card",
         stripeAccountId: accountId,

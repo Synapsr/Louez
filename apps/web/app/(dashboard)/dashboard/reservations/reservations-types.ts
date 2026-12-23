@@ -44,7 +44,7 @@ export interface Payment {
   refundOfPaymentId?: string | null;
   stripeRefundId?: string | null;
   stripePaymentIntentId?: string | null;
-  stripeCheckoutSessionId?: string | null;
+  checkoutSessionId?: string | null;
 }
 
 export interface Reservation {

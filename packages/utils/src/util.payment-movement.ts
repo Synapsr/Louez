@@ -6,7 +6,7 @@
 export interface StripeRefundIds {
   stripeRefundId?: string | null;
   stripePaymentIntentId?: string | null;
-  stripeCheckoutSessionId?: string | null;
+  checkoutSessionId?: string | null;
 }
 
 /**
@@ -18,7 +18,7 @@ export interface StripeRefundIds {
 export const isStripeRefundRow = (payment: StripeRefundIds): boolean =>
   Boolean(payment.stripeRefundId) &&
   payment.stripePaymentIntentId === null &&
-  payment.stripeCheckoutSessionId === null;
+  payment.checkoutSessionId === null;
 
 /**
  * Money received: never a row that gives money back, whether a refund linked to

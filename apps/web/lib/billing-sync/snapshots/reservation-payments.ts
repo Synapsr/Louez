@@ -29,7 +29,7 @@ export type PaymentRow = Pick<
   | "currency"
   | "stripePaymentIntentId"
   | "stripeChargeId"
-  | "stripeCheckoutSessionId"
+  | "checkoutSessionId"
   | "stripeRefundId"
   | "refundOfPaymentId"
   | "grossMinor"
@@ -103,7 +103,7 @@ export type RefundLinkRow = Pick<
   | "status"
   | "stripePaymentIntentId"
   | "stripeChargeId"
-  | "stripeCheckoutSessionId"
+  | "checkoutSessionId"
   | "stripeRefundId"
   | "refundOfPaymentId"
 >;
@@ -366,7 +366,7 @@ export function buildPaymentSnapshots(input: PaymentsInput): PaymentSnapshot[] {
             accountId: row.stripeAccountId ?? input.storeStripeAccountId,
             paymentIntentId: row.stripePaymentIntentId,
             chargeId: row.stripeChargeId,
-            checkoutSessionId: row.stripeCheckoutSessionId,
+            checkoutSessionId: row.checkoutSessionId,
           }
         : null,
       appFee: appFee(row, input, checks),

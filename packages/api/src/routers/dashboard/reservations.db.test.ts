@@ -1074,7 +1074,7 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
       type: "rental",
       method: "stripe",
       status: "pending",
-      stripeCheckoutSessionId: `cs_${id}`,
+      checkoutSessionId: `cs_${id}`,
       origin: "customer_session",
       currency: "EUR",
     });

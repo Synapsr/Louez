@@ -183,7 +183,7 @@ export function settledCheckoutsQuery(now: Date, order: SQL = RANDOM_ORDER) {
         // Any rental session's mark, a payment request's included; the
         // reservation must be a storefront checkout.
         eq(payments.type, "rental"),
-        isNotNull(payments.stripeCheckoutSessionId),
+        isNotNull(payments.checkoutSessionId),
         isStorefrontCheckout(),
         gt(payments.sessionSettledAt, reachAfter(now)),
         lt(payments.sessionSettledAt, lookBefore(now)),
@@ -277,7 +277,7 @@ export async function settleAbandonedCheckout(
       type: payments.type,
       status: payments.status,
       origin: payments.origin,
-      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      checkoutSessionId: payments.checkoutSessionId,
       stripeAccountId: payments.stripeAccountId,
       sessionSettledAt: payments.sessionSettledAt,
       createdAt: payments.createdAt,
@@ -287,7 +287,7 @@ export async function settleAbandonedCheckout(
       and(
         eq(payments.reservationId, checkout.id),
         eq(payments.type, "rental"),
-        isNotNull(payments.stripeCheckoutSessionId),
+        isNotNull(payments.checkoutSessionId),
       ),
     );
   const due = lookBefore(now);
@@ -295,7 +295,7 @@ export async function settleAbandonedCheckout(
   // A checkout drawn for its settled sessions is read nowhere: its cancellation
   // is asked for at once, and its guard decides.
   for (const row of checkout.branch === "settled" ? [] : rows) {
-    if (!isUnsettledCheckoutSession(row) || !row.stripeCheckoutSessionId) continue;
+    if (!isUnsettledCheckoutSession(row) || !row.checkoutSessionId) continue;
     // A younger session may still be open: the cancellation below leaves it.
     if (row.createdAt >= due) continue;
     // On the account its row records, the one it was created on; a row that
@@ -308,7 +308,7 @@ export async function settleAbandonedCheckout(
     sessions.push({
       paymentId: row.id,
       status: row.status,
-      sessionId: row.stripeCheckoutSessionId,
+      sessionId: row.checkoutSessionId,
       account,
     });
   }
@@ -347,7 +347,7 @@ export async function settleAbandonedCheckout(
     {
       reason: "checkout_abandoned",
       reservationId: checkout.id,
-      checkoutSessionId: String(newest.stripeCheckoutSessionId),
+      checkoutSessionId: String(newest.checkoutSessionId),
     },
     runReservationEffects,
   );

@@ -320,7 +320,7 @@ const reservationListItemSchema = z.object({
       // Together they tell a Stripe refund row from the charge it refunds.
       stripeRefundId: z.string().nullable(),
       stripePaymentIntentId: z.string().nullable(),
-      stripeCheckoutSessionId: z.string().nullable(),
+      checkoutSessionId: z.string().nullable(),
     }),
   ),
 });
@@ -612,7 +612,7 @@ export const reservationSchema = z.object({
       releaseOwedAt: releaseOwedAtSchema,
       stripeRefundId: z.string().nullable(),
       stripePaymentIntentId: z.string().nullable(),
-      stripeCheckoutSessionId: z.string().nullable(),
+      checkoutSessionId: z.string().nullable(),
       stripeAccountId: z
         .string()
         .nullable()

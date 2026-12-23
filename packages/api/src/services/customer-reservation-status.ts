@@ -320,7 +320,7 @@ async function cancelRequest(
           refundOfPaymentId: payments.refundOfPaymentId,
           stripeRefundId: payments.stripeRefundId,
           stripePaymentIntentId: payments.stripePaymentIntentId,
-          stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+          checkoutSessionId: payments.checkoutSessionId,
         })
         .from(payments)
         .where(eq(payments.reservationId, reservation.id))

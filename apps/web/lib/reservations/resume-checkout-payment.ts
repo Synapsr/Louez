@@ -85,11 +85,11 @@ export const resumeCheckoutPayment = async ({
   // (a partial deposit or the full total) and its session may still be open. A
   // payment request's row is the store's request, not the checkout.
   const checkoutPayment = await db.query.payments.findFirst({
-    columns: { amount: true, status: true, stripeCheckoutSessionId: true, stripeAccountId: true },
+    columns: { amount: true, status: true, checkoutSessionId: true, stripeAccountId: true },
     where: and(eq(payments.reservationId, reservationId), checkoutSessionRowIn(payments)),
     orderBy: desc(payments.createdAt),
   });
-  if (!checkoutPayment?.stripeCheckoutSessionId) {
+  if (!checkoutPayment?.checkoutSessionId) {
     return { ok: false, error: "invalid_status" };
   }
 
@@ -113,10 +113,7 @@ export const resumeCheckoutPayment = async ({
   });
   if (checkoutPayment.status === "pending" && chargeFits && sessionAccount) {
     try {
-      const session = await getCheckoutSession(
-        sessionAccount,
-        checkoutPayment.stripeCheckoutSessionId,
-      );
+      const session = await getCheckoutSession(sessionAccount, checkoutPayment.checkoutSessionId);
       if (session.status === "open" && session.url) {
         return { ok: true, url: session.url };
       }

@@ -319,7 +319,7 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       type: "rental",
       method: "stripe",
       status: "cancelled",
-      stripeCheckoutSessionId: `cs_rt_${pending.slice(-14)}`,
+      checkoutSessionId: `cs_rt_${pending.slice(-14)}`,
       sessionSettledAt: settledAt,
     });
     const got = output(await mcpCall(authorization, "reservations_get", { id: pending }));

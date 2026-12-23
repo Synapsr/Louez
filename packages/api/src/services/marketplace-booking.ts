@@ -840,7 +840,7 @@ export async function checkoutMarketplaceBooking(params: {
             method: true,
             status: true,
             stripeAccountId: true,
-            stripeCheckoutSessionId: true,
+            checkoutSessionId: true,
             type: true,
           },
         },
@@ -858,7 +858,7 @@ export async function checkoutMarketplaceBooking(params: {
         payment.type === "rental" &&
         payment.method === "stripe" &&
         payment.status === "pending" &&
-        payment.stripeCheckoutSessionId,
+        payment.checkoutSessionId,
     );
     if (
       reservation.payments.some(
@@ -874,10 +874,10 @@ export async function checkoutMarketplaceBooking(params: {
     // The open session is read on the account it was created on, even one the store has
     // left, or disconnected from, since: the customer pays it there.
     const sessionAccount = pendingPayment?.stripeAccountId ?? reservation.store.stripeAccountId;
-    if (pendingPayment?.stripeCheckoutSessionId && sessionAccount) {
+    if (pendingPayment?.checkoutSessionId && sessionAccount) {
       const session = await params.adapter.getCheckout(
         sessionAccount,
-        pendingPayment.stripeCheckoutSessionId,
+        pendingPayment.checkoutSessionId,
       );
       if (session.status === "open" && session.url && session.expiresAt > new Date()) {
         await tx
@@ -1323,7 +1323,7 @@ async function hasRentalMoneyInFlight(tx: Transaction, reservationId: string): P
       refundOfPaymentId: payments.refundOfPaymentId,
       stripeRefundId: payments.stripeRefundId,
       stripePaymentIntentId: payments.stripePaymentIntentId,
-      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      checkoutSessionId: payments.checkoutSessionId,
       sessionSettledAt: payments.sessionSettledAt,
     })
     .from(payments)

@@ -942,7 +942,7 @@ export const supersedePendingCheckout = async (
   const openPayments = await tx
     .select({
       id: payments.id,
-      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      checkoutSessionId: payments.checkoutSessionId,
       stripeAccountId: payments.stripeAccountId,
     })
     .from(payments)
@@ -970,8 +970,8 @@ export const supersedePendingCheckout = async (
 
   return {
     sessions: openPayments.flatMap((payment) =>
-      payment.stripeCheckoutSessionId
-        ? [{ sessionId: payment.stripeCheckoutSessionId, stripeAccountId: payment.stripeAccountId }]
+      payment.checkoutSessionId
+        ? [{ sessionId: payment.checkoutSessionId, stripeAccountId: payment.stripeAccountId }]
         : [],
     ),
     effects: change.effects,

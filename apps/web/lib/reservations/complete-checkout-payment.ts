@@ -70,7 +70,7 @@ export type CompleteCheckoutPaymentInput =
       source: "return";
       storeId: string;
       reservationId: string;
-      stripeCheckoutSessionId: string;
+      checkoutSessionId: string;
     }
   | {
       /** `checkout.session.completed`: the webhook already holds the session and PI. */
@@ -310,7 +310,7 @@ const runCheckoutPaymentCompletion = async ({
     reservationId,
     amount: totalAmount,
     currency,
-    stripeCheckoutSessionId: stripeDetails.sessionId,
+    checkoutSessionId: stripeDetails.sessionId,
     stripePaymentIntentId: stripeDetails.paymentIntentId,
     stripeChargeId: stripeDetails.chargeId,
     stripePaymentMethodId: stripeDetails.stripePaymentMethodId,
@@ -553,7 +553,7 @@ export const completeCheckoutPayment = async (
     .where(
       and(
         eq(payments.reservationId, input.reservationId),
-        eq(payments.stripeCheckoutSessionId, input.stripeCheckoutSessionId),
+        eq(payments.checkoutSessionId, input.checkoutSessionId),
         eq(reservations.storeId, store.id),
       ),
     )
@@ -567,7 +567,7 @@ export const completeCheckoutPayment = async (
     return { status: "payment_unavailable" };
   }
 
-  const session = await getCheckoutSession(sessionAccount, input.stripeCheckoutSessionId);
+  const session = await getCheckoutSession(sessionAccount, input.checkoutSessionId);
 
   // The session id comes from the URL: it must be the session created for
   // THIS reservation (`createCheckoutSession` stamps the id in the metadata),

@@ -18,7 +18,7 @@ export interface PaymentRefundState {
   refundOfPaymentId: string | null;
   stripeRefundId?: string | null;
   stripePaymentIntentId?: string | null;
-  stripeCheckoutSessionId?: string | null;
+  checkoutSessionId?: string | null;
 }
 
 const REFUNDABLE_PAYMENT_TYPES = new Set([

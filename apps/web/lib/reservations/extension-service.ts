@@ -369,7 +369,7 @@ export const completeExtensionPayment = async (
       type: "rental",
       method: "stripe",
       status: "completed",
-      stripeCheckoutSessionId: session.id,
+      checkoutSessionId: session.id,
       stripePaymentIntentId: paymentIntentId,
       stripeChargeId: typeof charge === "string" ? charge : charge?.id,
       // Billing facts (contract Q36): the charge, its account and its time.
@@ -419,7 +419,7 @@ export const completeExtensionPayment = async (
         .where(
           and(
             eq(payments.reservationId, reservationId),
-            eq(payments.stripeCheckoutSessionId, session.id),
+            eq(payments.checkoutSessionId, session.id),
           ),
         );
       await writeAttempt(tx, id, reservationId, { ...current, status: "refunded" });

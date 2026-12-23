@@ -134,7 +134,7 @@ interface ActivityTimelinePayment {
   amount: string | number;
   currency?: string | null;
   stripePaymentIntentId?: string | null;
-  stripeCheckoutSessionId?: string | null;
+  checkoutSessionId?: string | null;
   stripeRefundId?: string | null;
   refundOfPaymentId?: string | null;
 }
@@ -349,7 +349,7 @@ export function ActivityTimelineV2({
     if (readPaymentRow(payment).kind !== "receipt") continue;
 
     const paymentIntentId = payment.stripePaymentIntentId || undefined;
-    const checkoutSessionId = payment.stripeCheckoutSessionId || undefined;
+    const checkoutSessionId = payment.checkoutSessionId || undefined;
 
     // We only synthesize when we can correlate to Stripe IDs.
     if (!paymentIntentId && !checkoutSessionId) continue;

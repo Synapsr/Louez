@@ -65,7 +65,7 @@ export const GET = async (
     const cookie = buildCheckoutPaidCookie(slug, {
       storeId: store.id,
       reservationId,
-      stripeCheckoutSessionId: sessionId,
+      checkoutSessionId: sessionId,
     });
     response.cookies.set(cookie.name, cookie.value, cookie.options);
     return response;
@@ -76,7 +76,7 @@ export const GET = async (
       source: "return",
       storeId: store.id,
       reservationId,
-      stripeCheckoutSessionId: sessionId,
+      checkoutSessionId: sessionId,
     });
 
     if (result.status === "not_paid") {

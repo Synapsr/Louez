@@ -24,7 +24,7 @@ function row(overrides: Partial<PaymentRow> & Pick<PaymentRow, "id">): PaymentRo
     currency: "eur",
     stripePaymentIntentId: null,
     stripeChargeId: null,
-    stripeCheckoutSessionId: null,
+    checkoutSessionId: null,
     stripeRefundId: null,
     refundOfPaymentId: null,
     grossMinor: null,
@@ -324,7 +324,7 @@ describe("kinds and shares", () => {
         amount: "0.00",
         status: "pending",
         paidAt: null,
-        stripeCheckoutSessionId: "cs_1",
+        checkoutSessionId: "cs_1",
       }),
     ]);
     assert.equal(payment?.status, "pending");

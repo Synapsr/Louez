@@ -9,7 +9,7 @@ const payment = (overrides: Partial<RefundLinkPayment> & { id: string }): Refund
   stripeChargeId: null,
   stripeRefundId: null,
   stripePaymentIntentId: null,
-  stripeCheckoutSessionId: null,
+  checkoutSessionId: null,
   ...overrides,
 });
 

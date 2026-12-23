@@ -22,7 +22,7 @@ const PAID_PAGE = "https://shop.example.test/checkout/paid";
 const PAID_CLAIM = {
   storeId: "store",
   reservationId: "booking",
-  stripeCheckoutSessionId: "cs_paid",
+  checkoutSessionId: "cs_paid",
 };
 const RESERVATION_PAGE =
   "https://shop.example.test/account/reservations/booking?event=paid&session_id=cs_paid";
@@ -79,7 +79,7 @@ const runReturn = async (
         assert.equal(input.source, "return");
         assert.equal(input.storeId, "store");
         assert.equal(input.reservationId, "booking");
-        assert.equal(input.stripeCheckoutSessionId, "cs_paid");
+        assert.equal(input.checkoutSessionId, "cs_paid");
         if (status === "throws") throw new Error("Stripe unavailable");
         return { status };
       },

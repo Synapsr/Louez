@@ -232,6 +232,6 @@ export function recordPaidCheckoutSession({
     source: "return",
     storeId,
     reservationId,
-    stripeCheckoutSessionId: sessionId,
+    checkoutSessionId: sessionId,
   });
 }

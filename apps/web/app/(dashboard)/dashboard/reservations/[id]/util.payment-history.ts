@@ -13,7 +13,7 @@ export interface PaymentHistoryRow extends DepositHoldRowLike {
   method: string;
   status: string;
   createdAt: Date | string;
-  stripeCheckoutSessionId?: string | null;
+  checkoutSessionId?: string | null;
   /** When Stripe said the row's Checkout Session can no longer be paid; null while unknown. */
   sessionSettledAt?: Date | string | null;
 }
@@ -28,7 +28,7 @@ export const isSettledCheckoutAttempt = (payment: PaymentHistoryRow): boolean =>
   payment.method === "stripe" &&
   payment.type === "rental" &&
   payment.status === "cancelled" &&
-  Boolean(payment.stripeCheckoutSessionId) &&
+  Boolean(payment.checkoutSessionId) &&
   Boolean(payment.sessionSettledAt);
 
 /**

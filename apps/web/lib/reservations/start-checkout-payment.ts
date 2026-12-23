@@ -164,7 +164,7 @@ export const startCheckoutPayment = async ({
         type: "rental",
         method: "stripe",
         status: "pending",
-        stripeCheckoutSessionId: sessionId,
+        checkoutSessionId: sessionId,
         // The account the session was created on: its lifecycle is read on it.
         stripeAccountId: store.stripeAccountId,
         origin: "checkout",

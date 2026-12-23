@@ -495,7 +495,7 @@ type Source = (window: Window, shaper: Shaper) => Promise<Candidate[]>;
 /** Pending requests for the store to answer: not a checkout waiting for its payment, not a marketplace hold. */
 const bookingRequests: Source = async (window, shaper) => {
   // From its creation, or from when its checkout stopped waiting for payment.
-  const checkoutEnded = sql`(SELECT MAX(${payments.updatedAt}) FROM ${payments} WHERE ${payments.reservationId} = ${reservations.id} AND ${payments.type} = 'rental' AND ${payments.method} = 'stripe' AND ${payments.stripeCheckoutSessionId} IS NOT NULL AND ${payments.status} <> 'pending')`;
+  const checkoutEnded = sql`(SELECT MAX(${payments.updatedAt}) FROM ${payments} WHERE ${payments.reservationId} = ${reservations.id} AND ${payments.type} = 'rental' AND ${payments.method} = 'stripe' AND ${payments.checkoutSessionId} IS NOT NULL AND ${payments.status} <> 'pending')`;
   const requestSince =
     sql<Date>`GREATEST(${reservations.createdAt}, COALESCE(${checkoutEnded}, ${reservations.createdAt}))`.mapWith(
       reservations.createdAt,
@@ -521,7 +521,7 @@ const bookingRequests: Source = async (window, shaper) => {
                 eq(payments.type, "rental"),
                 eq(payments.method, "stripe"),
                 eq(payments.status, "pending"),
-                isNotNull(payments.stripeCheckoutSessionId),
+                isNotNull(payments.checkoutSessionId),
               ),
             ),
         ),
@@ -1093,7 +1093,7 @@ const undoneRefunds: Source = async (window, shaper) => {
         // The payment it gives back: by its link, or, for an older refund row with none,
         // the payment of its reservation that holds the same charge, as the writer
         // found it. The legacy row is not relinked.
-        sql`(${payments.refundOfPaymentId} IS NOT NULL OR EXISTS (SELECT 1 FROM ${payments} AS ${sql.identifier(UNDONE_ORIGINAL)} WHERE ${undoneOriginal.reservationId} = ${payments.reservationId} AND ${undoneOriginal.stripeChargeId} = ${payments.stripeChargeId} AND ${undoneOriginal.id} <> ${payments.id} AND ${undoneOriginal.refundOfPaymentId} IS NULL AND (${undoneOriginal.stripePaymentIntentId} IS NOT NULL OR ${undoneOriginal.stripeCheckoutSessionId} IS NOT NULL)))`,
+        sql`(${payments.refundOfPaymentId} IS NOT NULL OR EXISTS (SELECT 1 FROM ${payments} AS ${sql.identifier(UNDONE_ORIGINAL)} WHERE ${undoneOriginal.reservationId} = ${payments.reservationId} AND ${undoneOriginal.stripeChargeId} = ${payments.stripeChargeId} AND ${undoneOriginal.id} <> ${payments.id} AND ${undoneOriginal.refundOfPaymentId} IS NULL AND (${undoneOriginal.stripePaymentIntentId} IS NOT NULL OR ${undoneOriginal.checkoutSessionId} IS NOT NULL)))`,
         inWindow(window, "refund_undone", occurred, payments.id),
       ),
     )

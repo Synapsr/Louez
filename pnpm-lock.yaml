@@ -671,6 +671,28 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
+  packages/payments:
+    dependencies:
+      '@louez/utils':
+        specifier: workspace:*
+        version: link:../utils
+      zod:
+        specifier: ^4.3.5
+        version: 4.3.5
+    devDependencies:
+      '@louez/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^20.19.27
+        version: 20.19.27
+      tsx:
+        specifier: ^4.21.0
+        version: 4.21.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
   packages/pdf:
     dependencies:
       '@louez/types':

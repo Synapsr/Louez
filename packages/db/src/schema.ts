@@ -2496,7 +2496,7 @@ export const payments = mysqlTable(
     // Stripe (if online payment)
     stripePaymentIntentId: varchar("stripe_payment_intent_id", { length: 255 }),
     stripeChargeId: varchar("stripe_charge_id", { length: 255 }),
-    stripeCheckoutSessionId: varchar("stripe_checkout_session_id", {
+    checkoutSessionId: varchar("stripe_checkout_session_id", {
       length: 255,
     }),
     stripeRefundId: varchar("stripe_refund_id", { length: 255 }),
@@ -2575,9 +2575,9 @@ export const payments = mysqlTable(
   },
   (table) => ({
     reservationIdx: index("payments_reservation_idx").on(table.reservationId),
-    stripeCheckoutSessionUnique: unique("payments_reservation_checkout_session_unique").on(
+    checkoutSessionUnique: unique("payments_reservation_checkout_session_unique").on(
       table.reservationId,
-      table.stripeCheckoutSessionId,
+      table.checkoutSessionId,
     ),
     refundOfPaymentIdx: index("payments_refund_of_payment_idx").on(table.refundOfPaymentId),
     paymentIntentIdx: index("payments_payment_intent_idx").on(table.stripePaymentIntentId),

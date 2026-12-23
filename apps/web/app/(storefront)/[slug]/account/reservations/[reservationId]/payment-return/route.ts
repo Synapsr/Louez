@@ -56,7 +56,7 @@ export const GET = async (
       source: "return",
       storeId: store.id,
       reservationId: query.data.reservationId,
-      stripeCheckoutSessionId: sessionId,
+      checkoutSessionId: sessionId,
     });
     recorded = completion.status === "completed";
   } catch (error) {

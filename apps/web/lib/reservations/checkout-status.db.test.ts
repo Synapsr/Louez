@@ -174,7 +174,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
     reservationId: string,
     values: {
       status: "pending" | "completed" | "failed" | "cancelled";
-      stripeCheckoutSessionId?: string;
+      checkoutSessionId?: string;
       stripeAccountId?: string;
       sessionSettledAt?: Date;
     },
@@ -356,7 +356,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
     // Created on the account the store had then.
     const open = await addPayment(id, {
       status: "pending",
-      stripeCheckoutSessionId: "cs_open",
+      checkoutSessionId: "cs_open",
       stripeAccountId: "acct_before_move",
     });
 
@@ -391,7 +391,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
 
   test("a supersede of a checkout no longer pending rolls back instead of overbooking", async () => {
     const id = await createReservation("confirmed");
-    const open = await addPayment(id, { status: "pending", stripeCheckoutSessionId: "cs_kept" });
+    const open = await addPayment(id, { status: "pending", checkoutSessionId: "cs_kept" });
 
     await assert.rejects(
       louezDb.runReservationOnlyChange({ reservationId: id, storeId: STORE }, (tx, lock) =>
@@ -415,7 +415,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
 
   test("a resumed checkout still pending and unpaid is kept for the write", async () => {
     const id = await createReservation("pending");
-    await addPayment(id, { status: "pending", stripeCheckoutSessionId: "cs_open" });
+    await addPayment(id, { status: "pending", checkoutSessionId: "cs_open" });
 
     assert.deepEqual(await lockResumable(id), { id });
   });
@@ -424,7 +424,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
     const confirmed = await createReservation("confirmed");
     // Claimed by the webhook, not confirmed yet.
     const claimed = await createReservation("pending");
-    await addPayment(claimed, { status: "completed", stripeCheckoutSessionId: "cs_paid" });
+    await addPayment(claimed, { status: "completed", checkoutSessionId: "cs_paid" });
 
     assert.equal(await lockResumable(confirmed), null);
     assert.equal(await lockResumable(claimed), null);
@@ -445,7 +445,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
     // The webhook cancels the expired session's payment first, and marks its session settled.
     await addPayment(id, {
       status: "cancelled",
-      stripeCheckoutSessionId: "cs_expired",
+      checkoutSessionId: "cs_expired",
       sessionSettledAt: new Date(),
     });
     const runs: Array<{ effects: readonly ReservationBillingEffect[]; status?: string }> = [];
@@ -481,11 +481,11 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
     const id = await createReservation("pending");
     await addPayment(id, {
       status: "cancelled",
-      stripeCheckoutSessionId: "cs_expired",
+      checkoutSessionId: "cs_expired",
       sessionSettledAt: new Date(),
     });
     // Cancelled by a resume, its session unsettled: Stripe may still take its payment.
-    await addPayment(id, { status: "cancelled", stripeCheckoutSessionId: nextId("cs") });
+    await addPayment(id, { status: "cancelled", checkoutSessionId: nextId("cs") });
     let runs = 0;
 
     const cancelled = await expire(id, async () => {
@@ -500,7 +500,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
   test("an expired checkout with another open or paid payment is left as it is", async () => {
     for (const status of ["pending", "completed"] as const) {
       const id = await createReservation("pending");
-      await addPayment(id, { status, stripeCheckoutSessionId: nextId("cs") });
+      await addPayment(id, { status, checkoutSessionId: nextId("cs") });
       let runs = 0;
 
       const cancelled = await expire(id, async () => {
@@ -1913,7 +1913,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
         reservationId: id,
         amount: 10,
         currency: "EUR",
-        stripeCheckoutSessionId: `cs_${id}`,
+        checkoutSessionId: `cs_${id}`,
         stripePaymentIntentId: `pi_rental_${id}`,
         stripeChargeId: `ch_${id}`,
         stripePaymentMethodId: "pm_test",
@@ -2087,7 +2087,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
         .select({
           status: louezDb.payments.status,
           origin: louezDb.payments.origin,
-          stripeCheckoutSessionId: louezDb.payments.stripeCheckoutSessionId,
+          checkoutSessionId: louezDb.payments.checkoutSessionId,
           stripeAccountId: louezDb.payments.stripeAccountId,
         })
         .from(louezDb.payments)
@@ -2096,7 +2096,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
         {
           status: "pending",
           origin: "checkout",
-          stripeCheckoutSessionId: "cs_checkout_1",
+          checkoutSessionId: "cs_checkout_1",
           stripeAccountId: PAYING_ACCOUNT,
         },
       ]);

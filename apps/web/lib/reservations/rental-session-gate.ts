@@ -135,8 +135,8 @@ async function cancelOpenRentalPayments(
       recordedAccountId: isSessionCreationRow(payment) ? payment.stripeAccountId : null,
       storeAccountId,
     });
-    return payment.stripeCheckoutSessionId && account
-      ? [{ paymentId: payment.id, sessionId: payment.stripeCheckoutSessionId, account }]
+    return payment.checkoutSessionId && account
+      ? [{ paymentId: payment.id, sessionId: payment.checkoutSessionId, account }]
       : [];
   });
 }
@@ -340,7 +340,7 @@ export async function openRentalCheckoutSession<
         type: "rental",
         method: "stripe",
         status: "pending",
-        stripeCheckoutSessionId: session.sessionId,
+        checkoutSessionId: session.sessionId,
         // The account the session was created on: its lifecycle is read on it.
         stripeAccountId,
         origin: attempt.origin,

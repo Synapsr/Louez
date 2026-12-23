@@ -175,7 +175,7 @@ type Candidate = {
   readonly currency: string | null;
   readonly stripePaymentIntentId: string | null;
   readonly stripeChargeId: string | null;
-  readonly stripeCheckoutSessionId: string | null;
+  readonly checkoutSessionId: string | null;
   readonly stripeRefundId: string | null;
   readonly stripeAccountId: string | null;
   readonly grossMinor: number | null;
@@ -222,7 +222,7 @@ const needsCharge = (row: Candidate) =>
 const hasStripeReference = (row: Candidate) =>
   row.stripeChargeId !== null ||
   row.stripePaymentIntentId !== null ||
-  row.stripeCheckoutSessionId !== null;
+  row.checkoutSessionId !== null;
 
 async function loadCandidates(): Promise<Candidate[]> {
   return db
@@ -237,7 +237,7 @@ async function loadCandidates(): Promise<Candidate[]> {
       currency: payments.currency,
       stripePaymentIntentId: payments.stripePaymentIntentId,
       stripeChargeId: payments.stripeChargeId,
-      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      checkoutSessionId: payments.checkoutSessionId,
       stripeRefundId: payments.stripeRefundId,
       stripeAccountId: payments.stripeAccountId,
       grossMinor: payments.grossMinor,
@@ -319,7 +319,7 @@ async function loadContexts(
         amount: payments.amount,
         stripePaymentIntentId: payments.stripePaymentIntentId,
         stripeChargeId: payments.stripeChargeId,
-        stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+        checkoutSessionId: payments.checkoutSessionId,
         stripeRefundId: payments.stripeRefundId,
         refundOfPaymentId: payments.refundOfPaymentId,
       })

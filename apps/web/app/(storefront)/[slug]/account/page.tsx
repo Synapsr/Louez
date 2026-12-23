@@ -83,7 +83,7 @@ export default async function AccountPage({ params }: AccountPageProps) {
           refundOfPaymentId: true,
           stripeRefundId: true,
           stripePaymentIntentId: true,
-          stripeCheckoutSessionId: true,
+          checkoutSessionId: true,
         },
       },
     },

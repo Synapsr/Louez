@@ -28,7 +28,7 @@ const stripeRefund = (amount: string, type = "rental") => ({
   amount,
   stripeRefundId: "re_1",
   stripePaymentIntentId: null,
-  stripeCheckoutSessionId: null,
+  checkoutSessionId: null,
 });
 
 describe("isStripeRefundRow", () => {
@@ -42,10 +42,7 @@ describe("isStripeRefundRow", () => {
       }),
       false,
     );
-    assert.equal(
-      isStripeRefundRow({ ...stripeRefund("70"), stripeCheckoutSessionId: "cs_1" }),
-      false,
-    );
+    assert.equal(isStripeRefundRow({ ...stripeRefund("70"), checkoutSessionId: "cs_1" }), false);
     assert.equal(isStripeRefundRow({}), false);
   });
 
@@ -60,7 +57,7 @@ describe("getReservationPaymentStatus", () => {
     type: "rental",
     status,
     amount: "10",
-    stripeCheckoutSessionId: session,
+    checkoutSessionId: session,
     ...extra,
   });
 
@@ -84,7 +81,7 @@ describe("getReservationPaymentStatus", () => {
       amount: "10",
       stripeRefundId: "re_pending",
       stripePaymentIntentId: null,
-      stripeCheckoutSessionId: null,
+      checkoutSessionId: null,
       refundOfPaymentId: "pay_charge",
     };
     assert.equal(hasRentalPaymentInProgress([pendingRefund]), false);
@@ -100,8 +97,8 @@ describe("getReservationPaymentStatus", () => {
 
   test("only the session the landing names counts: a deposit received earlier never reads as the payment just made", () => {
     const payments = [
-      { type: "rental", status: "completed", amount: "9", stripeCheckoutSessionId: "cs_deposit" },
-      { type: "rental", status: "pending", amount: "21", stripeCheckoutSessionId: "cs_balance" },
+      { type: "rental", status: "completed", amount: "9", checkoutSessionId: "cs_deposit" },
+      { type: "rental", status: "pending", amount: "21", checkoutSessionId: "cs_balance" },
     ];
     // The deposit was received; the balance is still on its way.
     assert.equal(getReservationPaymentStatus(payments, "cs_balance"), "processing");
@@ -509,7 +506,7 @@ describe("a refund that failed", () => {
     status: "completed",
     amount: "100.00",
     stripePaymentIntentId: "pi_1",
-    stripeCheckoutSessionId: null,
+    checkoutSessionId: null,
     stripeRefundId: null,
   };
 
@@ -551,7 +548,7 @@ describe("readPaymentRow: what a row is, the one reading of the card, the histor
     status: "completed",
     amount: "32.00",
     stripePaymentIntentId: "pi_1",
-    stripeCheckoutSessionId: "cs_1",
+    checkoutSessionId: "cs_1",
     stripeRefundId: null,
     refundOfPaymentId: null,
   };
@@ -573,7 +570,7 @@ describe("readPaymentRow: what a row is, the one reading of the card, the histor
         ...charge,
         method: "cash",
         stripePaymentIntentId: null,
-        stripeCheckoutSessionId: null,
+        checkoutSessionId: null,
       }),
       { kind: "receipt" },
     );
@@ -690,7 +687,7 @@ describe("refundedPaymentState: a payment Stripe counts as refunded in full read
     status: "refunded",
     amount: "0.00",
     stripePaymentIntentId: "pi_1",
-    stripeCheckoutSessionId: null,
+    checkoutSessionId: null,
     stripeRefundId: null,
     refundOfPaymentId: null,
   };

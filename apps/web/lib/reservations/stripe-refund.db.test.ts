@@ -1281,7 +1281,7 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
       type: "rental",
       method: "stripe",
       status: "pending",
-      stripeCheckoutSessionId: `cs_open_${reservationId}`,
+      checkoutSessionId: `cs_open_${reservationId}`,
       origin: "customer_session",
       currency: "EUR",
     });
@@ -1610,7 +1610,7 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
         currency: louezDb.payments.currency,
         stripeRefundId: louezDb.payments.stripeRefundId,
         stripePaymentIntentId: louezDb.payments.stripePaymentIntentId,
-        stripeCheckoutSessionId: louezDb.payments.stripeCheckoutSessionId,
+        checkoutSessionId: louezDb.payments.checkoutSessionId,
       })
       .from(louezDb.payments)
       .where(eq(louezDb.payments.reservationId, reservationId));
@@ -2062,7 +2062,7 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
         and(
           eq(louezDb.payments.stripeRefundId, refundId),
           sql`${louezDb.payments.stripePaymentIntentId} IS NULL`,
-          sql`${louezDb.payments.stripeCheckoutSessionId} IS NULL`,
+          sql`${louezDb.payments.checkoutSessionId} IS NULL`,
         ),
       );
 
