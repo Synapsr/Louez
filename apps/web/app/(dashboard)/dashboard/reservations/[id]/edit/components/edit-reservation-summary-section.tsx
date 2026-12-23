@@ -25,6 +25,10 @@ import {
   NewReservationInsuranceControl,
   type NewReservationTulipInsurance,
 } from "../../../new/components/new-reservation-tulip-insurance";
+import {
+  NewReservationSummaryPickupDayUnbilledRow,
+  type PickupDayUnbilledSummaryControl,
+} from "../../../new/components/new-reservation-summary-pickup-day-unbilled-row";
 import { useReservationDurationLabel } from "../../../new/hooks/use-reservation-duration-label";
 import type { TulipInsuranceDisplay } from "../../../new/utils/tulip-line-insurance";
 import type { EditSummaryFigures } from "../hooks/use-edit-reservation-pricing";
@@ -52,6 +56,8 @@ interface EditReservationSummarySectionProps {
   originalDeposit: number;
   originalDeliveryFee: number;
   calculations: ReservationCalculations;
+  /** "Don't bill the pickup day", under the subtotal; null where it is not offered. */
+  pickupDayUnbilled: PickupDayUnbilledSummaryControl | null;
   deliveryFee: number;
   /** The reservation's currency: every amount is shown in it, at its precision. */
   currency: string;
@@ -124,6 +130,7 @@ export const EditReservationSummarySection = ({
   originalDeposit,
   originalDeliveryFee,
   calculations,
+  pickupDayUnbilled,
   deliveryFee,
   currency,
   isLoading,
@@ -225,6 +232,10 @@ export const EditReservationSummarySection = ({
             {money(calculations.linesSubtotal)}
           </Row>
           <div className="h-2" />
+          {/* The pickup day billed or not: it sets the subtotal right above. */}
+          {pickupDayUnbilled && (
+            <NewReservationSummaryPickupDayUnbilledRow {...pickupDayUnbilled} />
+          )}
           {insuranceDisplay.state !== "none" && (
             <Row
               label={

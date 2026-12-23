@@ -81,7 +81,6 @@ import { useReservationDurationLabel } from "../../new/hooks/use-reservation-dur
 import { useTulipLineInsurance } from "../../new/hooks/use-tulip-line-insurance";
 import { insuredQuoteItems, tulipInsuranceDisplay } from "../../new/utils/tulip-line-insurance";
 import type { CustomItemValues } from "../../new/utils/custom-item-form";
-import { ReservationPickupDayUnbilledField } from "../../new/components/reservation-pickup-day-unbilled-field";
 import { EditReservationItemsSection } from "./components/edit-reservation-items-section";
 import { EditReservationSummarySection } from "./components/edit-reservation-summary-section";
 import { EditReservationDeliveryPolicyAlert } from "./components/edit-reservation-delivery-policy-alert";
@@ -1472,17 +1471,7 @@ export function EditReservationForm({
                         )
                       ) : null
                     }
-                  >
-                    {showsPickupDayUnbilled ? (
-                      <ReservationPickupDayUnbilledField
-                        checked={pickupDayUnbilled}
-                        onCheckedChange={setPickupDayUnbilled}
-                        billedWindow={pickupDayUnbilledWindow}
-                        timezone={timezone}
-                        hint={pickupDayUnbilledHint}
-                      />
-                    ) : null}
-                  </ReservationPeriodFields>
+                  />
                 }
                 calculations={calculations}
                 originalTotals={lineOriginalTotals}
@@ -1563,6 +1552,17 @@ export function EditReservationForm({
                 originalDeposit={originalDeposit}
                 originalDeliveryFee={originalDeliveryFee}
                 calculations={calculations}
+                pickupDayUnbilled={
+                  showsPickupDayUnbilled
+                    ? {
+                        checked: pickupDayUnbilled,
+                        onCheckedChange: setPickupDayUnbilled,
+                        billedWindow: pickupDayUnbilledWindow,
+                        timezone,
+                        hint: pickupDayUnbilledHint,
+                      }
+                    : null
+                }
                 deliveryFee={delivery.totalFee}
                 currency={currency}
                 isLoading={isLoading}

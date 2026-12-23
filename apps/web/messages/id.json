@@ -3613,6 +3613,8 @@
         },
         "pickupDayUnbilled": "Jangan tagih hari pengambilan",
         "pickupDayUnbilledBilled": "Ditagih {start} sampai {end} · {days, plural, other {# hari}}",
+        "pickupDayUnbilledActive": "Hari pengambilan tidak ditagih",
+        "pickupDayUnbilledRemove": "Tagih hari pengambilan",
         "pickupDayUnbilledRuleWouldNotBill": "Dengan jam ini, aturan toko Anda tidak akan menagih hari pengambilan",
         "pickupDayUnbilledRuleWouldBill": "Dengan jam ini, aturan toko Anda akan menagih hari pengambilan",
         "summaryEmpty": "Tambahkan produk untuk melihat jumlahnya.",

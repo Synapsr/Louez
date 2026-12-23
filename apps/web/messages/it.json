@@ -3567,6 +3567,8 @@
         },
         "pickupDayUnbilled": "Non fatturare il giorno del ritiro",
         "pickupDayUnbilledBilled": "Fatturato dal {start} al {end} · {days, plural, one {# giorno} other {# giorni}}",
+        "pickupDayUnbilledActive": "Giorno del ritiro non fatturato",
+        "pickupDayUnbilledRemove": "Fattura il giorno del ritiro",
         "pickupDayUnbilledRuleWouldNotBill": "Con questi orari, la regola del tuo negozio non fatturerebbe il giorno del ritiro",
         "pickupDayUnbilledRuleWouldBill": "Con questi orari, la regola del tuo negozio fatturerebbe il giorno del ritiro",
         "summaryEmpty": "Aggiungi prodotti per vedere gli importi.",

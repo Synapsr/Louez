@@ -3613,6 +3613,8 @@
         },
         "pickupDayUnbilled": "픽업 당일 청구 안 함",
         "pickupDayUnbilledBilled": "{start}~{end} 청구 · {days, plural, other {#일}}",
+        "pickupDayUnbilledActive": "픽업 당일 미청구",
+        "pickupDayUnbilledRemove": "픽업 당일 청구",
         "pickupDayUnbilledRuleWouldNotBill": "이 시간대에는 매장 규칙상 픽업 당일이 청구되지 않습니다",
         "pickupDayUnbilledRuleWouldBill": "이 시간대에는 매장 규칙상 픽업 당일이 청구됩니다",
         "summaryEmpty": "상품을 추가하면 금액이 표시됩니다.",

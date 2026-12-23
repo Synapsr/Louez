@@ -3620,6 +3620,8 @@
         },
         "pickupDayUnbilled": "Don't bill the pickup day",
         "pickupDayUnbilledBilled": "Billed {start} to {end} · {days, plural, one {# day} other {# days}}",
+        "pickupDayUnbilledActive": "Pickup day not billed",
+        "pickupDayUnbilledRemove": "Bill the pickup day",
         "pickupDayUnbilledRuleWouldNotBill": "With these times, your store rule would not bill the pickup day",
         "pickupDayUnbilledRuleWouldBill": "With these times, your store rule would bill the pickup day",
         "summaryEmpty": "Add products to see the amounts.",

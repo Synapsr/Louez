@@ -3613,6 +3613,8 @@
         },
         "pickupDayUnbilled": "受け取り日を請求しない",
         "pickupDayUnbilledBilled": "{start}〜{end} を請求 · {days, plural, other {#日}}",
+        "pickupDayUnbilledActive": "受け取り日は請求なし",
+        "pickupDayUnbilledRemove": "受け取り日を請求する",
         "pickupDayUnbilledRuleWouldNotBill": "この時刻では、ストアのルールでは受け取り日は請求されません",
         "pickupDayUnbilledRuleWouldBill": "この時刻では、ストアのルールでは受け取り日も請求されます",
         "summaryEmpty": "商品を追加すると金額が表示されます。",

@@ -3567,6 +3567,8 @@
         },
         "pickupDayUnbilled": "Não cobrar o dia da retirada",
         "pickupDayUnbilledBilled": "Cobrado de {start} a {end} · {days, plural, one {# dia} other {# dias}}",
+        "pickupDayUnbilledActive": "Dia da retirada não cobrado",
+        "pickupDayUnbilledRemove": "Cobrar o dia da retirada",
         "pickupDayUnbilledRuleWouldNotBill": "Com estes horários, a regra da sua loja não cobraria o dia da retirada",
         "pickupDayUnbilledRuleWouldBill": "Com estes horários, a regra da sua loja cobraria o dia da retirada",
         "summaryEmpty": "Adicione produtos para ver os valores.",

@@ -3613,6 +3613,8 @@
         },
         "pickupDayUnbilled": "Не учитывать день выдачи",
         "pickupDayUnbilledBilled": "Оплата с {start} по {end} · {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+        "pickupDayUnbilledActive": "День выдачи не оплачивается",
+        "pickupDayUnbilledRemove": "Учитывать день выдачи",
         "pickupDayUnbilledRuleWouldNotBill": "При этом времени правило вашего магазина не учитывало бы день выдачи",
         "pickupDayUnbilledRuleWouldBill": "При этом времени правило вашего магазина учитывало бы день выдачи",
         "summaryEmpty": "Добавьте товары, чтобы увидеть суммы.",

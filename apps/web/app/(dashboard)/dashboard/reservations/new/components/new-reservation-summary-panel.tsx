@@ -14,6 +14,10 @@ import { AmountActionSlot, AmountRow } from "./new-reservation-summary-amount-ro
 import { NewReservationSummaryDepositRow } from "./new-reservation-summary-deposit-row";
 import { NewReservationSummaryDiscountRow } from "./new-reservation-summary-discount-row";
 import {
+  NewReservationSummaryPickupDayUnbilledRow,
+  type PickupDayUnbilledSummaryControl,
+} from "./new-reservation-summary-pickup-day-unbilled-row";
+import {
   NewReservationInsuranceControl,
   type NewReservationTulipInsurance,
   useTulipInsuranceSummaryRow,
@@ -30,6 +34,8 @@ interface NewReservationSummaryPanelProps {
   /** What is rented, line by line, as the confirmation sheet lists it. */
   itemLines: ReservationRecapItemLine[];
   subtotal: number;
+  /** "Don't bill the pickup day", under the subtotal; null where it changes no price. */
+  pickupDayUnbilled: PickupDayUnbilledSummaryControl | null;
   /** Before tiered rates and packages; equal to the subtotal when nothing was saved. */
   originalSubtotal: number;
   totalSavings: number;
@@ -65,6 +71,7 @@ interface NewReservationSummaryPanelProps {
 export function NewReservationSummaryPanel({
   itemLines,
   subtotal,
+  pickupDayUnbilled,
   originalSubtotal,
   totalSavings,
   tulipInsuranceAmount,
@@ -138,6 +145,10 @@ export function NewReservationSummaryPanel({
           {/* What follows is added to the subtotal or taken from it, down
               to the total. */}
           <div className="h-2" />
+          {/* The pickup day billed or not: it sets the subtotal right above. */}
+          {pickupDayUnbilled && (
+            <NewReservationSummaryPickupDayUnbilledRow {...pickupDayUnbilled} inAmountColumn />
+          )}
           {insuranceRow && (
             <AmountRow label={insuranceRow.label} muted={insuranceRow.muted}>
               {insuranceRow.value}

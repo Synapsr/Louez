@@ -68,7 +68,6 @@ import { ReservationBlock, ReservationFold } from "./components/new-reservation-
 import { NewReservationStepCustomer } from "./components/new-reservation-step-customer";
 import { NewReservationStepDelivery } from "./components/new-reservation-step-delivery";
 import { NewReservationStepProducts } from "./components/new-reservation-step-products";
-import { ReservationPickupDayUnbilledField } from "./components/reservation-pickup-day-unbilled-field";
 import type { NewReservationTulipInsurance } from "./components/new-reservation-tulip-insurance";
 import {
   NewReservationSummaryPanel,
@@ -1641,19 +1640,6 @@ export function NewReservationForm({
                         </AlertDescription>
                       </Alert>
                     )}
-
-                  {pickupDayUnbilledWindow ? (
-                    <form.AppField name="pickupDayUnbilled">
-                      {(field) => (
-                        <ReservationPickupDayUnbilledField
-                          checked={pickupDayUnbilled}
-                          onCheckedChange={(checked) => field.handleChange(checked)}
-                          billedWindow={pickupDayUnbilledWindow}
-                          timezone={timezone}
-                        />
-                      )}
-                    </form.AppField>
-                  ) : null}
                 </ReservationPeriodFields>
               </ReservationBlock>
 
@@ -1773,6 +1759,17 @@ export function NewReservationForm({
               <NewReservationSummaryPanel
                 itemLines={recapItemLines}
                 subtotal={subtotal}
+                pickupDayUnbilled={
+                  pickupDayUnbilledWindow
+                    ? {
+                        checked: pickupDayUnbilled,
+                        onCheckedChange: (checked) =>
+                          form.setFieldValue("pickupDayUnbilled", checked),
+                        billedWindow: pickupDayUnbilledWindow,
+                        timezone,
+                      }
+                    : null
+                }
                 originalSubtotal={originalSubtotal}
                 totalSavings={totalSavings}
                 tulipInsuranceAmount={tulipInsuranceAmount}

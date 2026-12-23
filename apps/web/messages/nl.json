@@ -3567,6 +3567,8 @@
         },
         "pickupDayUnbilled": "Ophaaldag niet factureren",
         "pickupDayUnbilledBilled": "Gefactureerd van {start} tot en met {end} · {days, plural, one {# dag} other {# dagen}}",
+        "pickupDayUnbilledActive": "Ophaaldag niet gefactureerd",
+        "pickupDayUnbilledRemove": "Ophaaldag factureren",
         "pickupDayUnbilledRuleWouldNotBill": "Met deze tijden zou de regel van uw winkel de ophaaldag niet factureren",
         "pickupDayUnbilledRuleWouldBill": "Met deze tijden zou de regel van uw winkel de ophaaldag factureren",
         "summaryEmpty": "Voeg producten toe om de bedragen te zien.",

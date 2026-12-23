@@ -3567,6 +3567,8 @@
         },
         "pickupDayUnbilled": "Nie naliczaj opłaty za dzień odbioru",
         "pickupDayUnbilledBilled": "Rozliczane od {start} do {end} · {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+        "pickupDayUnbilledActive": "Dzień odbioru bez opłaty",
+        "pickupDayUnbilledRemove": "Nalicz opłatę za dzień odbioru",
         "pickupDayUnbilledRuleWouldNotBill": "Przy tych godzinach reguła Twojego sklepu nie naliczyłaby opłaty za dzień odbioru",
         "pickupDayUnbilledRuleWouldBill": "Przy tych godzinach reguła Twojego sklepu naliczyłaby opłatę za dzień odbioru",
         "summaryEmpty": "Dodaj produkty, aby zobaczyć kwoty.",
