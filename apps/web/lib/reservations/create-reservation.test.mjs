@@ -506,13 +506,13 @@ test("every checkout takes the store row for share once, before its products", a
 
 const expireSource = stripTypeScriptTypes(
   source.slice(
-    source.indexOf("/** A superseded checkout's Stripe session"),
+    source.indexOf("/**\n * Best effort: a superseded session"),
     source.indexOf("const writeReservation ="),
   ),
 );
-const { checkoutSessionAccount } = createRequire(import.meta.url)("./checkout-session-account.ts");
+const { openedCheckoutSession } = createRequire(import.meta.url)("./checkout-session-account.ts");
 
-test("a superseded session is expired on the account its payment names, even one the store left; one not expired is logged", async () => {
+test("a superseded session is expired where its payment says it was opened, even one the store left; one not expired is logged", async () => {
   const expireAsked = [];
   const warnings = [];
   let deferred = async () => {};
@@ -520,32 +520,34 @@ test("a superseded session is expired on the account its payment names, even one
     runAfterResponse: (task) => {
       deferred = task;
     },
-    checkoutSessionAccount,
-    getStripe: () => ({
-      checkout: {
-        sessions: {
-          expire: async (sessionId, { stripeAccount }) => {
-            expireAsked.push([sessionId, stripeAccount]);
-            if (sessionId === "cs_over") throw Object.assign(new Error("over"), { code: "gone" });
-          },
-        },
-      },
-    }),
-    describeWebhookError: (error) => ({ error: { code: error.code } }),
+    openedCheckoutSession,
+    readCheckoutSessionState: async (session, { expire }) => {
+      assert.equal(expire, true);
+      expireAsked.push([session.sessionId, session.account ?? session.processor]);
+      return { state: session.sessionId === "cs_over" ? "paid" : "expired" };
+    },
     // Copied into this realm, to compare.
     log: { warn: (entry) => warnings.push(structuredClone(entry)) },
   });
+  const opened = (checkoutSessionId, { stripeAccountId = null, processor = null } = {}) => ({
+    checkoutSessionId,
+    stripeAccountId,
+    processor,
+    origin: "checkout",
+  });
 
   // The store moved from acct_a to acct_b since the sessions were created.
-  expireCheckoutSessions("acct_b", [
-    { sessionId: "cs_on_a", stripeAccountId: "acct_a" },
-    { sessionId: "cs_unnamed", stripeAccountId: null },
-    { sessionId: "cs_over", stripeAccountId: "acct_a" },
+  expireCheckoutSessions({ id: "store", stripeAccountId: "acct_b" }, [
+    opened("cs_on_a", { stripeAccountId: "acct_a" }),
+    opened("cs_unnamed"),
+    opened("tr_mollie", { processor: "mollie" }),
+    opened("cs_over", { stripeAccountId: "acct_a" }),
   ]);
   await deferred();
   assert.deepEqual(expireAsked, [
     ["cs_on_a", "acct_a"],
     ["cs_unnamed", "acct_b"],
+    ["tr_mollie", "mollie"],
     ["cs_over", "acct_a"],
   ]);
   assert.deepEqual(warnings, [
@@ -554,7 +556,8 @@ test("a superseded session is expired on the account its payment names, even one
         event: "superseded_session_not_expired",
         sessionId: "cs_over",
         stripeAccountId: "acct_a",
-        error: { code: "gone" },
+        processor: null,
+        state: "paid",
       },
     },
   ]);
@@ -562,7 +565,7 @@ test("a superseded session is expired on the account its payment names, even one
   // Disconnected since: a row that names no account cannot be reached.
   expireAsked.length = 0;
   warnings.length = 0;
-  expireCheckoutSessions(null, [{ sessionId: "cs_unnamed", stripeAccountId: null }]);
+  expireCheckoutSessions({ id: "store", stripeAccountId: null }, [opened("cs_unnamed")]);
   await deferred();
   assert.deepEqual(expireAsked, []);
   assert.deepEqual(warnings, [
@@ -570,7 +573,9 @@ test("a superseded session is expired on the account its payment names, even one
       checkout: {
         event: "superseded_session_not_expired",
         sessionId: "cs_unnamed",
-        reason: "no_account",
+        stripeAccountId: null,
+        processor: null,
+        state: "no_account",
       },
     },
   ]);
