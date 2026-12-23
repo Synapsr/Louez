@@ -2,13 +2,15 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
+import { PopoverDescription } from "@louez/ui";
+
 import { formatCredits } from "@/components/dashboard/ai-credits/util.ai-credits";
 import {
   aiCreditsSpendParts,
   type AiCreditsSpendByUse,
 } from "@/components/dashboard/ai-credits/util.ai-credits-recap";
+import { HelpPopover } from "@/components/dashboard/help-popover";
 
-import { AiCreditsInfoButton } from "./ai-credits-info-button";
 import { AiCreditsSpendBar, type AiCreditsSpendBarPart } from "./ai-credits-spend-bar";
 
 interface AiCreditsRecapProps {
@@ -44,10 +46,9 @@ export const AiCreditsRecap = ({ credits, spend }: AiCreditsRecapProps) => {
       <div className="flex flex-wrap items-center justify-between gap-x-xl gap-y-xs">
         <div className="flex min-w-0 items-center gap-s">
           <p className="text-body-m font-medium">{t("page.recapTitle")}</p>
-          <AiCreditsInfoButton
-            subject={t("page.recapTitle")}
-            lines={[t("page.recapDescription")]}
-          />
+          <HelpPopover label={t("page.recapTitle")}>
+            <PopoverDescription>{t("page.recapDescription")}</PopoverDescription>
+          </HelpPopover>
         </div>
         {!quiet && (
           <p className="text-muted-foreground flex items-baseline gap-m text-body-m">
