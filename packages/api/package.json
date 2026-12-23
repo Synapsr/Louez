@@ -12,6 +12,7 @@
     "./platform/*": "./src/platform/*.ts",
     "./router": "./src/router.ts",
     "./services": "./src/services/index.ts",
+    "./services/added-time-pricing": "./src/services/added-time-pricing.ts",
     "./services/agent-client-icons": "./src/services/agent-client-icons.ts",
     "./services/ai-visibility": "./src/services/ai-visibility.ts",
     "./services/partner-space": "./src/services/partner-space.ts",
