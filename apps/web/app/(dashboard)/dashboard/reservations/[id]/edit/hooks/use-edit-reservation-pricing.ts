@@ -54,7 +54,8 @@ export function calculateUnitPriceFromTotal(params: {
 /**
  * The pricing discount the line gets, for its label (`-20%`, or `-20% (7+ days)`
  * for a tier-based product, in the dashboard's language). A rate-based product
- * says the percentage saved; a tier-based one the tier that applied.
+ * says the percentage saved; a tier-based one the tier that applied, when the
+ * discount is that tier's: a season's own tiers say their percentage alone.
  */
 function appliedTierDiscount(
   item: EditableItem,
@@ -71,10 +72,12 @@ function appliedTierDiscount(
     .sort((a, b) => b.minDuration - a.minDuration)
     .find((tier) => duration >= tier.minDuration);
 
-  if (!applicableTier || applicableTier.discountPercent <= 0) return percentOnly;
+  if (!applicableTier || Math.round(applicableTier.discountPercent) !== percentOnly.percent) {
+    return percentOnly;
+  }
 
   return {
-    percent: Math.round(applicableTier.discountPercent),
+    ...percentOnly,
     threshold: { minDuration: applicableTier.minDuration, pricingMode: item.pricingMode },
   };
 }

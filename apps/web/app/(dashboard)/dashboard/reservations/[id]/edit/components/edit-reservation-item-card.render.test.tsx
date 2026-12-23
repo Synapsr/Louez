@@ -191,6 +191,8 @@ test("in English, the line says its period in words, as creation says it", async
   );
   assert.ok(popup.textContent?.includes("Unit price / day"));
   assert.equal(suffixOf(popup, "Unit price"), "€/day");
+  // A screen reader hears the period the label shows.
+  assert.ok(popup.querySelector('input[aria-label="Unit price / day, City bike"]'));
 });
 
 test("in Dutch, the line, the unit price's label and its field say days in Dutch", async () => {
@@ -204,6 +206,11 @@ test("in Dutch, the line, the unit price's label and its field say days in Dutch
   );
   assert.ok(popup.textContent?.includes(`${nl.dashboard.reservations.edit.unitPrice} / dag`));
   assert.equal(suffixOf(popup, nl.dashboard.reservations.edit.unitPrice), "€/dag");
+  assert.ok(
+    popup.querySelector(
+      `input[aria-label="${nl.dashboard.reservations.edit.unitPrice} / dag, City bike"]`,
+    ),
+  );
 });
 
 test("no French unit is left on a line in another language", async () => {
@@ -294,6 +301,9 @@ test("a flat price set by hand: the note says the total follows the quantity, no
     en.dashboard.reservations.manualForm.priceOverride.dialogTitle,
   );
   assert.ok(popup.textContent?.includes(en.dashboard.reservations.edit.manualPriceHintFixed));
+  // A flat price has no period, on screen or for a screen reader.
+  assert.ok(popup.querySelector('input[aria-label="Unit price, City bike"]'));
+  assert.equal(suffixOf(popup, "Unit price"), "€");
 });
 
 test("a price from the catalogue says no manual note", async () => {

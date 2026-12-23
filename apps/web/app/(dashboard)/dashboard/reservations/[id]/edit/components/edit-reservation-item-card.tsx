@@ -175,6 +175,10 @@ export function EditReservationItemCard({
     setDiscountValue("");
   };
   const priceFieldLabel = (label: string) => `${label}, ${item.productSnapshot.name}`;
+  // The unit price's label says its period, for a screen reader too.
+  const unitPriceLabel = isFixedPrice
+    ? t("edit.unitPrice")
+    : `${t("edit.unitPrice")} / ${unitLabel}`;
 
   return (
     <ReservationLineCard
@@ -347,9 +351,7 @@ export function EditReservationItemCard({
 
               <div className="grid grid-cols-2 gap-m">
                 <div className="space-y-xs">
-                  <Label className="text-body-s text-muted-foreground">
-                    {isFixedPrice ? t("edit.unitPrice") : `${t("edit.unitPrice")} / ${unitLabel}`}
-                  </Label>
+                  <Label className="text-body-s text-muted-foreground">{unitPriceLabel}</Label>
                   <InputPrice
                     value={displayedUnitPrice}
                     onValueCommitted={(price) =>
@@ -360,7 +362,7 @@ export function EditReservationItemCard({
                         ? currencySymbol
                         : `${currencySymbol}/${perUnit(item.displayPricingMode)}`
                     }
-                    ariaLabel={priceFieldLabel(t("edit.unitPrice"))}
+                    ariaLabel={priceFieldLabel(unitPriceLabel)}
                     className="w-full"
                     wrapperClassName="w-full"
                   />

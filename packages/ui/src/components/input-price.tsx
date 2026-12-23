@@ -50,11 +50,19 @@ function InputPrice({
   const inputRef = useRef<HTMLInputElement>(null);
   const suffixRef = useRef<HTMLSpanElement>(null);
   // The field's padding leaves room for a short suffix ("€", "%"); a longer
-  // one ("€/semaine", "€/時間") pushes the figure left so they never overlap.
+  // one ("€/semaine", "€/時間") moves the figure away so they never overlap.
   const [suffixWidth, setSuffixWidth] = useState(0);
 
+  // Measured again whenever it resizes: a webfont loading late, a new suffix.
   useLayoutEffect(() => {
-    setSuffixWidth(suffixRef.current?.offsetWidth ?? 0);
+    const suffixElement = suffixRef.current;
+    if (!suffixElement) return;
+    const measure = () => setSuffixWidth(suffixElement.offsetWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(suffixElement);
+    return () => observer.disconnect();
   }, [suffix]);
 
   useEffect(() => {
@@ -120,19 +128,19 @@ function InputPrice({
         style={
           suffixWidth > 0
             ? {
-                paddingRight: `max(0px, calc(${suffixWidth}px + var(--spacing) * 3 + var(--space-xs) - var(--space-xxl) * 4 / 3))`,
+                paddingInlineEnd: `max(0px, calc(${suffixWidth}px + var(--spacing) * 3 + var(--space-xs) - var(--space-xxl) * 4 / 3))`,
               }
             : undefined
         }
         className={cn(
-          "h-auto w-28 *:pr-zero  *:min-w-0 pr-[calc(var(--space-xxl)*4/3)] text-right tabular-nums",
+          "h-auto w-28 *:pe-zero *:min-w-0 pe-[calc(var(--space-xxl)*4/3)] text-end tabular-nums",
           className,
         )}
       />
       <span
         ref={suffixRef}
         className={cn(
-          "absolute top-1/2 right-3",
+          "absolute top-1/2 end-3",
           "text-body-s",
           "text-muted-foreground pointer-events-none -translate-y-1/2 select-none",
         )}

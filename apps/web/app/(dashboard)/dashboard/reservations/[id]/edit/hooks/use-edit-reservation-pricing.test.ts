@@ -513,3 +513,31 @@ test("a line below every tier, or priced by hand, says no tier", () => {
     null,
   );
 });
+
+// A season with tiers of its own: 50.00 a day, 10 % from 3 days, while the
+// product's standard tier gives 20 % from 7. Eight days in the season pay
+// 360.00 (10 % off 400.00): the badge says the 10 % paid, never the standard
+// tier's 20 % and its threshold.
+test("a season's tier applied: its percentage alone, not the standard tier's", () => {
+  const inSeason: EditableItem = {
+    ...tieredDayItem,
+    product: {
+      ...tieredDayItem.product!,
+      price: "50.00",
+      seasonalPricings: [
+        {
+          id: "summer",
+          name: "Summer",
+          startDate: "2031-06-01",
+          endDate: "2031-06-30",
+          basePrice: 50,
+          tiers: [{ id: "summer-3", minDuration: 3, discountPercent: 10, displayOrder: 0 }],
+          rates: [],
+        },
+      ],
+    },
+  };
+  const result = calculateEditableItemPrice(inSeason, ...EIGHT_DAYS, "UTC");
+  assert.equal(result.totalPrice, 360);
+  assert.deepEqual(result.tierDiscount, { percent: 10, threshold: null });
+});
