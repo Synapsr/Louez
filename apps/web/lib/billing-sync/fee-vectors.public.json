@@ -1835,11 +1835,7 @@
             "minMinor": 0,
             "maxMinor": null,
             "excludeInsurance": true,
-            "appliesTo": [
-              "rental",
-              "extension",
-              "adjustment"
-            ]
+            "appliesTo": ["rental", "extension", "adjustment"]
           },
           "marketplaceFeeMinor": 150
         },

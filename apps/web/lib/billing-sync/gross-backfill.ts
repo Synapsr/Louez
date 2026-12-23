@@ -560,7 +560,7 @@ function shareOf(context: ReservationContext, grossMinor: number): number | null
       grossMinor,
     });
   } catch {
-    // A stored amount Louez cannot convert, such as a three-decimal currency.
+    // A stored value that is no amount.
     return null;
   }
 }

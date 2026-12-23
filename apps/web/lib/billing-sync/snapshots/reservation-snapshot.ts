@@ -174,7 +174,7 @@ export async function buildReservationSnapshot(
       items,
     });
   } catch (error) {
-    // A stored amount Louez cannot convert, such as a three-decimal currency.
+    // A stored value that is no amount.
     throw new SnapshotDataError(
       `reservation ${reservationId}`,
       `totals: ${error instanceof Error ? error.message : String(error)}`,
