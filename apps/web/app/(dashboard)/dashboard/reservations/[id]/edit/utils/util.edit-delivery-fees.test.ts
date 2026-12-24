@@ -209,3 +209,20 @@ test("with no leg to an address left, nothing is set by hand and nothing is paid
   assert.equal(gone.totalFee, 0);
   assert.equal(gone.isManual, false);
 });
+
+test("the store delivers no more: an amount set by hand stays, and going back asks nothing", () => {
+  const off = { settings: undefined, isRepriced: true };
+  // No leg is sent: the server keeps the stored fee, whatever else changes.
+  assert.equal(resolve(off).totalFee, 30);
+  assert.deepEqual(resolve({ ...off, manualFee: 12 }), {
+    outboundFee: null,
+    returnFee: null,
+    totalFee: 12,
+    isManual: true,
+    automaticFee: 0,
+    isIncluded: false,
+  });
+  // What the reservation stores was set by hand: given back, the rates ask nothing now.
+  const back = resolve({ settings: undefined, stored: { fee: 12, isManual: true } });
+  assert.deepEqual([back.totalFee, back.isManual, back.isIncluded], [0, false, false]);
+});

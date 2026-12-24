@@ -8,6 +8,10 @@ import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "
 import type { DeliverySettings, StoreSettings } from "@louez/types";
 
 import { STORE_KEY } from "./actions-test-stubs";
+import {
+  previewEditTotals,
+  storedPreviewLines,
+} from "./[id]/edit/hooks/use-edit-reservation-pricing";
 
 // The delivery fee the store sets by hand, in the creation (a reservation or a
 // quote) and the edit: it comes before every rate, stays whatever changes, and
@@ -361,6 +365,111 @@ describe("a delivery fee set by hand (database)", { skip: skipWithoutTestDatabas
         .set({ price: "10.00" })
         .where(eq(louezDb.products.id, productId));
     }
+  });
+
+  test("the total the form showed is the one written, or nothing is", async () => {
+    const HT = (defaultRate: number) => ({
+      enabled: true,
+      defaultRate,
+      displayMode: "exclusive" as const,
+    });
+    await useSettings({ tax: HT(20) });
+    const id = await created({
+      customItems: [
+        {
+          name: "Repair",
+          description: "",
+          unitPrice: 30,
+          deposit: 0,
+          quantity: 1,
+          pricingMode: "day",
+          pricingKind: "fixed",
+        },
+      ],
+    });
+    const legs = { outbound: north(10), return: atStore };
+    /** The total the form shows for this fee, its page loaded with this rate. */
+    const shownFor = async (fee: number, rate: number) => {
+      const { items } = await read(id);
+      return previewEditTotals({
+        items: storedPreviewLines(items.map((item) => ({ ...item, product: null }))),
+        insuranceAmount: 0,
+        discountAmount: 0,
+        deliveryFee: fee,
+        deposit: 0,
+        storeTax: HT(rate),
+        recordedTaxDisplayMode: "exclusive",
+      }).total;
+    };
+
+    // The rate changed since the booking: every line keeps the one it recorded.
+    await useSettings({ tax: HT(10) });
+    const shown = await shownFor(5, 10);
+    // 130 + 26, 5 + 0.50.
+    assert.equal(shown, 161.5);
+    await edit(id, { delivery: legs, manualDeliveryFee: 5, expectedTotal: shown });
+    assert.deepEqual(await moneyOf(id), { fee: 5, isManual: true, total: 161.5 });
+
+    // It changes again while the form is open: another total than it showed.
+    for (const [manualDeliveryFee, fee] of [
+      [8, 8],
+      [null, 20],
+    ] as const) {
+      const stale = await shownFor(fee, 10);
+      await useSettings({ tax: HT(5.5) });
+      const refused = await actions.updateReservation(id, {
+        delivery: legs,
+        manualDeliveryFee,
+        expectedTotal: stale,
+      });
+      assert.equal(refused.error, "errors.reservationChangedMeanwhile", `${manualDeliveryFee}`);
+      assert.deepEqual(await moneyOf(id), { fee: 5, isManual: true, total: 161.5 });
+      await useSettings({ tax: HT(10) });
+    }
+  });
+
+  test("a store that delivers no more: the fee of a reservation still delivered changes, alone or with its lines", async () => {
+    const id = await created();
+    await useSettings({ delivery: { ...DELIVERY, enabled: false } });
+    // Its form shows no leg to choose, and sends none.
+    await edit(id, { manualDeliveryFee: 12, expectedTotal: 112 });
+    assert.deepEqual(await moneyOf(id), { fee: 12, isManual: true, total: 112 });
+
+    const [item] = (await read(id)).items;
+    assert.ok(item);
+    const line = (quantity: number) => ({
+      id: item.id,
+      productId,
+      quantity,
+      unitPrice: 10,
+      depositPerUnit: 0,
+      productSnapshot: { name: "Bike" },
+    });
+    await edit(id, { items: [line(2)], manualDeliveryFee: null, expectedTotal: 40 });
+    assert.deepEqual(await moneyOf(id), { fee: 0, isManual: false, total: 40 });
+
+    // It delivers again meanwhile: its rates price the route the reservation keeps.
+    await edit(id, { manualDeliveryFee: 3 });
+    await useSettings();
+    await edit(id, { items: [line(4)], manualDeliveryFee: null, expectedTotal: 100 });
+    assert.deepEqual(await moneyOf(id), { fee: 20, isManual: false, total: 100 });
+    const { outboundMethod, deliveryAddress } = await read(id);
+    assert.deepEqual([outboundMethod, deliveryAddress], ["address", "10 km north"]);
+
+    // A leg no distance was kept for is never priced for free.
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ deliveryDistanceKm: null, deliveryFeeManual: true })
+      .where(eq(louezDb.reservations.id, id));
+    const unmeasured = await actions.updateReservation(id, {
+      items: [line(5)],
+      manualDeliveryFee: null,
+    });
+    assert.equal(unmeasured.error, "errors.deliveryAddressNotChosen");
+    // The store delivers no more: it asks nothing, whatever the distance.
+    await useSettings({ delivery: { ...DELIVERY, enabled: false } });
+    await edit(id, { items: [line(5)], manualDeliveryFee: null, expectedTotal: 100 });
+    assert.deepEqual(await moneyOf(id), { fee: 0, isManual: false, total: 100 });
   });
 
   test("a marketplace booking keeps the price it was booked at, alone or with its dates", async () => {

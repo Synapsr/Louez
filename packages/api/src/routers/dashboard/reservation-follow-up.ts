@@ -706,7 +706,7 @@ const updateDeliveryFee = storeProcedure
       "",
       "A fee set by hand (`deliveryFeeManual: true`) is replaced by no calculation, whatever changes in the reservation, while a leg goes to an address. The customer sees the amount, or that delivery is free, never that it was changed. The lines, the insurance, the discount and the deposit stay as stored; the tax and the totals follow the fee.",
       "",
-      "Refused with `RESERVATION_NOT_DELIVERED` when neither leg goes to an address, `RESERVATION_NOT_EDITABLE` once the reservation is completed, cancelled, rejected or declined, `RESERVATION_ARCHIVED` when it is archived, `RESERVATION_MARKETPLACE_PRICE` for a marketplace booking, `DELIVERY_FEE_INVALID` for more decimals than the currency allows, and `DELIVERY_DISTANCE_UNKNOWN` when the automatic calculation has no distance for a leg.",
+      "Refused with `RESERVATION_NOT_DELIVERED` when neither leg goes to an address, `RESERVATION_NOT_EDITABLE` once the reservation is completed, cancelled, rejected or declined, `RESERVATION_ARCHIVED` when it is archived, `RESERVATION_MARKETPLACE_PRICE` for a marketplace booking, `DELIVERY_FEE_INVALID` for more decimals than the currency allows, and `DELIVERY_DISTANCE_UNKNOWN` when the automatic calculation charges a leg no distance was kept for.",
       "",
       "A fee already as asked answers `changed: false` and writes nothing. `notifyCustomer: true` (`false` by default) queues the customer's “booking modified” e-mail with the change; it is refused with `RESERVATION_CUSTOMER_UNREACHABLE` when the customer has no e-mail address or the instance sends no e-mail. On a key set to ask for confirmations (the default), the change first answers 412 `CONFIRMATION_REQUIRED` with its preview.",
       "",

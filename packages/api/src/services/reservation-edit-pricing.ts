@@ -1,7 +1,5 @@
-import { eq } from "drizzle-orm";
-
-import { stores, type Transaction } from "@louez/db";
-import type { StoreSettings } from "@louez/types";
+import type { Transaction } from "@louez/db";
+import type { AppliedProductPromotion, StoreSettings } from "@louez/types";
 
 import {
   applyRecordedPromotion,
@@ -51,12 +49,22 @@ export interface EditedLine {
   taxExempt: boolean | null;
   /** The tax it is priced with (slice 11): a rate it keeps, or today's settings. */
   tax: EditedLineTax;
-  /** The percentage of the promotion it recorded, applied again to its new price (slice 11). */
-  promotionPercentage: number | null;
+  /**
+   * The promotion in its amount: the one it recorded, or an added line's.
+   * Applied again when it is priced again (slice 11), and it keeps the line
+   * out of the discount, as at the booking.
+   */
+  promotion: AppliedProductPromotion | null;
 }
 
 export interface EditPricingInput {
   storeId: string;
+  /**
+   * The store's settings, read once by the caller under its locks: the same
+   * ones give the tax, the delivery's rates and the unit the caller writes. A
+   * second read could be another commit's.
+   */
+  settings: StoreSettings | null;
   window: { start: Date; end: Date };
   /**
    * The zone the window's days are counted in: the store's for new dates, the
@@ -72,10 +80,9 @@ export interface EditPricingInput {
   totalDeposit: number;
   /**
    * The stored fee, or the fee of the new delivery, from the amount the free
-   * delivery compares (`freeDeliverySubtotal`) and the store's settings read
-   * under the locks.
+   * delivery compares (`freeDeliverySubtotal`).
    */
-  deliveryFee: number | ((rentalSubtotal: number, settings: StoreSettings | null) => number);
+  deliveryFee: number | ((rentalSubtotal: number) => number);
   /** The display mode the reservation recorded, null when it recorded none. */
   recordedTaxDisplayMode: TaxDisplayMode | null;
   /** The reservation's currency: the tax and the totals in its minor unit. */
@@ -97,8 +104,8 @@ export type EditPricing =
     };
 
 /**
- * Prices an edit under the locks. Reads the store's settings and the lines'
- * products in `tx`; `{ ok: false }` when a line priced from its product no
+ * Prices an edit under the locks. Reads the lines' products in `tx`;
+ * `{ ok: false }` when a line priced from its product no
  * longer gets the amount the edit computed (the product, its tiers or its
  * seasons changed meanwhile, or it is gone).
  */
@@ -106,11 +113,7 @@ export async function priceReservationEdit(
   tx: Transaction,
   input: EditPricingInput,
 ): Promise<EditPricing> {
-  const [store] = await tx
-    .select({ settings: stores.settings })
-    .from(stores)
-    .where(eq(stores.id, input.storeId));
-  const settings = store?.settings ?? null;
+  const { settings } = input;
   const catalog = await loadPricingCatalog(tx, {
     storeId: input.storeId,
     productIds: input.lines.flatMap((line) => (line.productId ? [line.productId] : [])),
@@ -131,10 +134,9 @@ export async function priceReservationEdit(
       pickupDayUnbilled: input.pickupDayUnbilled,
     });
     const subtotal =
-      line.promotionPercentage === null
+      line.promotion === null
         ? priced.subtotal
-        : applyRecordedPromotion(priced.subtotal, { percentage: line.promotionPercentage })
-            .subtotal;
+        : applyRecordedPromotion(priced.subtotal, line.promotion).subtotal;
     if (cents(subtotal) !== cents(line.subtotal)) return { ok: false };
   }
 
@@ -147,11 +149,12 @@ export async function priceReservationEdit(
     ),
     // A line not outside the tax by rule: a product or a custom line.
     taxExempt: line.taxExempt ?? false,
+    promotion: line.promotion,
   }));
   const deliveryFee =
     typeof input.deliveryFee === "number"
       ? input.deliveryFee
-      : input.deliveryFee(freeDeliverySubtotal(taxed), settings);
+      : input.deliveryFee(freeDeliverySubtotal(taxed));
   const totals = computeReservationTotals({
     lines: taxed,
     insuranceAmount: input.insuranceAmount,

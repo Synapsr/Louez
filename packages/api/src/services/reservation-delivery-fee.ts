@@ -11,18 +11,21 @@ import {
 } from "@louez/db";
 import {
   automaticDeliveryFee,
+  chargesDelivery,
   getDistanceUnit,
   getRentalOverpaid,
   getRentalPaid,
   getRentalRemaining,
+  getReservationInsuranceItems,
   getReservationInsuranceSelection,
-  isLegacyTulipInsuranceItem,
   isMarketplaceBooking,
   normalizeCurrency,
   resolveDeliveryFee,
   roundToMinorUnit,
   storeTimezone,
+  type DeliveryDistances,
 } from "@louez/utils";
+import type { DeliverySettings } from "@louez/types";
 import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
@@ -39,6 +42,7 @@ import { sha256, stableStringify } from "../platform/hash";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import { enqueueRentalSessionsExpiry } from "./rental-sessions";
 import { validateReservationContract } from "./reservation-contract-validation";
+import { storedLinePrice } from "./edit-line-pricing";
 import { isReservationEditable } from "./reservation-editable";
 import { priceReservationEdit, type EditPricing } from "./reservation-edit-pricing";
 import { reservationItemTaxValues } from "./reservation-totals";
@@ -161,61 +165,71 @@ const refusalOf = (locked: LockedReservation): Error | null => {
   return null;
 };
 
-/** The leg the store's rates cannot price: it goes to an address, and no distance was kept for it. */
-const unmeasuredLegOf = (locked: LockedReservation): "outbound" | "return" | null => {
-  if (locked.outboundMethod === "address" && locked.deliveryDistanceKm === null) return "outbound";
-  if (locked.returnMethod === "address" && locked.returnDistanceKm === null) return "return";
-  return null;
-};
+type StoredRoutes = Pick<
+  LockedReservation,
+  "outboundMethod" | "returnMethod" | "deliveryDistanceKm" | "returnDistanceKm"
+>;
 
 const distanceOf = (method: string, distanceKm: string | null) =>
   method === "address" && distanceKm !== null ? Number(distanceKm) : null;
 
+/** The routes the reservation keeps, which the rates price when no leg moves. */
+export const storedDistancesOf = (stored: StoredRoutes): DeliveryDistances => ({
+  outboundKm: distanceOf(stored.outboundMethod, stored.deliveryDistanceKm),
+  returnKm: distanceOf(stored.returnMethod, stored.returnDistanceKm),
+});
+
+/**
+ * The leg these rates cannot price: it goes to an address, no distance was
+ * kept for it, and it would be free. Rates that ask nothing need none.
+ */
+export const unpricedLegOf = (
+  stored: StoredRoutes,
+  settings: DeliverySettings | null | undefined,
+): "outbound" | "return" | null => {
+  if (!chargesDelivery(settings)) return null;
+  const { outboundKm, returnKm } = storedDistancesOf(stored);
+  if (stored.outboundMethod === "address" && outboundKm === null) return "outbound";
+  if (stored.returnMethod === "address" && returnKm === null) return "return";
+  return null;
+};
+
 /** The reservation's totals with this fee, every line and the insurance as stored. */
 async function priceWithFee(tx: Transaction, locked: LockedReservation, amount: number | null) {
-  const lines = locked.items.filter((item) => !isLegacyTulipInsuranceItem(item));
+  const insuranceItems = getReservationInsuranceItems(locked);
+  const lines = locked.items.filter((item) => !insuranceItems.includes(item));
+  // Read with the reservation, once: what prices the fee is what is written.
+  const { settings } = locked.store;
   const pricing = await priceReservationEdit(tx, {
     storeId: locked.storeId,
+    settings,
     window: { start: locked.startDate, end: locked.endDate },
-    timezone: storeTimezone(locked.pricingTimezone ?? locked.store.settings?.timezone),
+    timezone: storeTimezone(locked.pricingTimezone ?? settings?.timezone),
     pickupDayUnbilled: locked.pickupDayUnbilled,
     lines: lines.map((item) => ({
-      // None is priced again: each keeps its amount, and the rate it recorded.
+      // None is priced again: each keeps its amount, its promotion and the rate it recorded.
+      ...storedLinePrice(item),
       pricedFromProductId: null,
-      promotionPercentage: null,
       productId: item.productId,
       quantity: item.quantity,
-      subtotal: Number(item.totalPrice),
-      unitPrice: Number(item.unitPrice),
       taxExempt: item.taxExempt,
-      tax:
-        item.taxRate === null
-          ? { kind: "not_recorded" }
-          : { kind: "recorded", rate: Number(item.taxRate) },
     })),
     insuranceAmount: getReservationInsuranceSelection(locked).amount,
     discountAmount: Number(locked.discountAmount ?? 0),
     totalDeposit: Number(locked.depositAmount),
-    deliveryFee: (rentalSubtotal, settings) =>
+    deliveryFee: (rentalSubtotal) =>
       resolveDeliveryFee({
         hasAddressLeg: true,
         manualFee: amount,
         automaticFee: () =>
-          automaticDeliveryFee(
-            {
-              outboundKm: distanceOf(locked.outboundMethod, locked.deliveryDistanceKm),
-              returnKm: distanceOf(locked.returnMethod, locked.returnDistanceKm),
-            },
-            settings?.delivery,
-            rentalSubtotal,
-          ),
+          automaticDeliveryFee(storedDistancesOf(locked), settings?.delivery, rentalSubtotal),
       }).fee,
     recordedTaxDisplayMode: locked.taxDisplayMode,
-    currency: normalizeCurrency(locked.currency, locked.store.settings?.currency),
+    currency: normalizeCurrency(locked.currency, settings?.currency),
   });
   // No line is priced from its product, so none can have changed meanwhile.
   if (!pricing.ok) throw reservationErrors.busy(locked.id);
-  return { pricing, lines };
+  return { pricing, lines, insuranceItems };
 }
 
 /** Each line's tax figures, then the reservation's fee and totals. */
@@ -225,16 +239,17 @@ async function writeFee(
   change: {
     pricing: Extract<EditPricing, { ok: true }>;
     lines: LockedReservation["items"];
+    insuranceItems: LockedReservation["items"];
     isManual: boolean;
   },
 ) {
-  const { pricing, lines, isManual } = change;
+  const { pricing, lines, insuranceItems, isManual } = change;
   const writes = [
     ...lines.map((item, index) => ({
       id: item.id,
       values: reservationItemTaxValues(pricing.lines[index]!),
     })),
-    ...locked.items.filter(isLegacyTulipInsuranceItem).map((item) => ({
+    ...insuranceItems.map((item) => ({
       id: item.id,
       values: reservationItemTaxValues({ ...pricing.insurance, taxExempt: true }),
     })),
@@ -372,11 +387,11 @@ export async function changeReservationDeliveryFee<View>(
         return done(Number(locked.totalAmount), { changed: false, customerMessage: null }, []);
       }
 
-      const unmeasured = isManual ? null : unmeasuredLegOf(locked);
-      if (unmeasured) {
-        return { kind: "refused", error: deliveryFeeErrors.distanceUnknown(id, unmeasured) };
+      const unpriced = isManual ? null : unpricedLegOf(locked, locked.store.settings?.delivery);
+      if (unpriced) {
+        return { kind: "refused", error: deliveryFeeErrors.distanceUnknown(id, unpriced) };
       }
-      const { pricing, lines } = await priceWithFee(tx, locked, amount);
+      const { pricing, lines, insuranceItems } = await priceWithFee(tx, locked, amount);
       const { total } = pricing.totals;
       if (expected?.total !== undefined && cents(expected.total) !== cents(total)) {
         return { kind: "refused", error: deliveryFeeErrors.changedMeanwhile(id) };
@@ -402,7 +417,7 @@ export async function changeReservationDeliveryFee<View>(
         if (refusal) return { kind: "confirm", refusal };
       }
 
-      await writeFee(tx, locked, { pricing, lines, isManual });
+      await writeFee(tx, locked, { pricing, lines, insuranceItems, isManual });
       // The fee and the totals are in the billing snapshot.
       await markReservation(tx, { id, storeId });
       await validateReservationContract(tx, id, storeId, "confirmation");

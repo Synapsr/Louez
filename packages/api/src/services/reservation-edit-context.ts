@@ -376,6 +376,8 @@ export async function getDashboardReservationEditContext(params: {
         // The rate a line the edit leaves as it was keeps (slice 11).
         taxRate: item.taxRate,
         isCustomItem: item.isCustomItem,
+        // Tells the insurance's line from one the store typed under its name.
+        taxExempt: item.taxExempt,
         pricingBreakdown: item.pricingBreakdown,
         // Covered by the Tulip contract; null for a line saved before the choice was recorded.
         tulipInsured: item.tulipInsured,

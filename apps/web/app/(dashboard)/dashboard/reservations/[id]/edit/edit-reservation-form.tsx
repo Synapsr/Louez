@@ -33,14 +33,16 @@ import {
   AlertDialogTitle,
 } from "@louez/ui";
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
+import { DeliveryFeeTotalRow } from "@/components/dashboard/delivery-fee-total-row";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
 import {
   calculateDuration,
   formatCurrency,
   getCurrencySymbol,
+  getReservationInsuranceItems,
+  getReservationInsuranceSelection,
   isDeliveryOrderAmountEligible,
-  isLegacyTulipInsuranceItem,
   resolveReservationBilledWindow,
   shouldApplyPickupDayUnbilled,
   storeTimezone,
@@ -83,6 +85,7 @@ import type { ReservationQuickDuration } from "../../new/hooks/use-reservation-f
 import { useReservationDurationLabel } from "../../new/hooks/use-reservation-duration-label";
 import { useTulipLineInsurance } from "../../new/hooks/use-tulip-line-insurance";
 import { insuredQuoteItems, tulipInsuranceDisplay } from "../../new/utils/tulip-line-insurance";
+import { isInsuranceEdited } from "../../util.tulip-line-insurance";
 import type { CustomItemValues } from "../../new/utils/custom-item-form";
 import { EditReservationItemsSection } from "./components/edit-reservation-items-section";
 import { EditReservationSummarySection } from "./components/edit-reservation-summary-section";
@@ -92,6 +95,7 @@ import { useEditReservationAvailability } from "./hooks/use-edit-reservation-ava
 import {
   editSummaryFigures,
   previewEditTotals,
+  storedPreviewLines,
   calculateEditableItemPrice,
   useEditReservationPricing,
 } from "./hooks/use-edit-reservation-pricing";
@@ -295,12 +299,9 @@ export function EditReservationForm({
     },
     [formatLocale, startDate, timezone],
   );
+  const insuranceItems = getReservationInsuranceItems(reservation);
   const editableReservationItems = reservation.items.filter(
-    (item) =>
-      !isLegacyTulipInsuranceItem({
-        isCustomItem: item.isCustomItem,
-        productSnapshot: item.productSnapshot,
-      }),
+    (item) => !insuranceItems.includes(item),
   );
   const initialEditableItems = useMemo(
     () =>
@@ -309,31 +310,7 @@ export function EditReservationForm({
       ),
     [editableReservationItems, reservation.startDate, reservation.endDate],
   );
-  const legacyInsuranceAmount = reservation.items.reduce((sum, item) => {
-    if (
-      !isLegacyTulipInsuranceItem({
-        isCustomItem: item.isCustomItem,
-        productSnapshot: item.productSnapshot,
-      })
-    ) {
-      return sum;
-    }
-
-    const parsed = Number(item.totalPrice);
-    if (!Number.isFinite(parsed) || parsed <= 0) {
-      return sum;
-    }
-
-    return sum + parsed;
-  }, 0);
-  const initialTulipInsuranceAmount = (() => {
-    const parsedInsuranceAmount = Number(reservation.tulipInsuranceAmount ?? "0");
-    if (Number.isFinite(parsedInsuranceAmount) && parsedInsuranceAmount > 0) {
-      return parsedInsuranceAmount;
-    }
-
-    return legacyInsuranceAmount;
-  })();
+  const initialTulipInsuranceAmount = getReservationInsuranceSelection(reservation).amount;
   const [items, setItems] = useState<EditableItem[]>(initialEditableItems);
   const [validationWarningsToConfirm, setValidationWarningsToConfirm] = useState<
     ReservationValidationWarning[]
@@ -413,12 +390,22 @@ export function EditReservationForm({
     (tulipInsuranceMode === "required" ||
       (tulipInsuranceMode === "optional" &&
         (insuredProductIds.length > 0 || keepsStoredInsurance)));
-  // What the form loaded, to tell an insurance changed from one left as it was.
-  const insuranceSignature = [...insuredProductIds].sort().join("|");
-  const [initialInsurance] = useState(() => ({
+  const isInsuranceChanged = isInsuranceEdited({
+    mode: tulipInsuranceMode,
     optIn: effectiveTulipInsuranceOptIn,
-    signature: insuranceSignature,
-  }));
+    storedOptIn: reservation.tulipInsuranceOptIn,
+    lines: editableReservationItems.flatMap(({ productId, tulipInsured }) =>
+      productId === null
+        ? []
+        : [
+            {
+              insurable: isChoosableProduct(productId),
+              insured: isProductInsured(productId),
+              stored: tulipInsured,
+            },
+          ],
+    ),
+  });
   const tulipInsuranceQuoteItems = useMemo(
     () =>
       insuredQuoteItems(
@@ -505,7 +492,7 @@ export function EditReservationForm({
   const currentPeriodMs =
     startDate && endDate ? endDate.getTime() - startDate.getTime() : originalPeriodMs;
   const isPeriodReduced = currentPeriodMs < originalPeriodMs;
-  const fixedTulipInsuranceAmount = effectiveTulipInsuranceOptIn
+  const requotedTulipInsuranceAmount = effectiveTulipInsuranceOptIn
     ? Math.max(
         quotedTulipInsuranceAmount > 0
           ? quotedTulipInsuranceAmount
@@ -519,27 +506,6 @@ export function EditReservationForm({
   const tulipInsuranceQuoteErrorMessage = tulipInsuranceQuoteErrorKey
     ? tErrors(tulipInsuranceQuoteErrorKey.replace("errors.", ""))
     : null;
-  const tulipInsuranceState = tulipInsuranceDisplay({
-    insuredCount: insuredProductIds.length,
-    // The reservation has its customer: the quote is never an estimate.
-    hasCustomer: true,
-    isLoading: isTulipInsuranceQuoteLoading,
-    inclusionEnabled:
-      effectiveTulipInsuranceOptIn && tulipInsuranceQuotePreview?.inclusionEnabled === true,
-    amount: fixedTulipInsuranceAmount,
-  });
-  const tulipInsuranceSummary: NewReservationTulipInsurance | undefined =
-    tulipInsuranceMode === "no_public"
-      ? undefined
-      : {
-          canChoose: lineInsurance.canChoose && !isTulipInsurancePastDateBlocked,
-          insurableCount: lineInsurance.insurableProductIds.length,
-          isInsured: isProductInsured,
-          onToggle: (productId) => lineInsurance.toggle(productId),
-          onSetAll: (insured) => lineInsurance.setAll(insured),
-          display: tulipInsuranceState,
-          quoteErrorMessage: tulipInsuranceQuoteErrorMessage,
-        };
   const insuranceLockedLabel = isTulipInsurancePastDateBlocked
     ? tForm("tulipInsurance.pastStartLocked")
     : undefined;
@@ -555,7 +521,10 @@ export function EditReservationForm({
   const [customItemDialog, setCustomItemDialog] = useState({ open: false, session: 0 });
 
   // Original values for comparison
-  const originalSubtotal = parseFloat(reservation.subtotalAmount);
+  const originalLinesSubtotal = editableReservationItems.reduce(
+    (sum, item) => sum + Number(item.totalPrice),
+    0,
+  );
   const originalDeposit = parseFloat(reservation.depositAmount);
   const originalDeliveryFee = parseFloat(reservation.deliveryFee ?? "0");
   // The rental's length as creation says it ("2 jours, 5 heures"), the one it
@@ -581,7 +550,6 @@ export function EditReservationForm({
     startDate,
     endDate,
     items,
-    fixedChargesTotal: fixedTulipInsuranceAmount,
     storedWindow: {
       start: new Date(reservation.startDate),
       end: new Date(reservation.endDate),
@@ -608,14 +576,14 @@ export function EditReservationForm({
   const currentItemsSignature = useMemo(() => buildItemsChangeSignature(items), [items]);
   const hasItemChanges = currentItemsSignature !== originalItemsSignature;
 
-  // What the edit changes of the rental, its delivery aside: once something
-  // is, or a leg, the server prices the delivery again.
+  // What the edit changes of the rental, its delivery aside, as the server
+  // tells it (`pricingChanged`). The insurer asking another premium for the
+  // same rental changes nothing.
   const isRentalChanged =
     hasScheduleChanges ||
     pickupDayUnbilled !== reservation.pickupDayUnbilled ||
-    calculations.subtotal !== originalSubtotal ||
-    effectiveTulipInsuranceOptIn !== initialInsurance.optIn ||
-    insuranceSignature !== initialInsurance.signature ||
+    calculations.linesSubtotal.toFixed(2) !== originalLinesSubtotal.toFixed(2) ||
+    isInsuranceChanged ||
     hasItemChanges;
 
   // Delivery state
@@ -625,6 +593,34 @@ export function EditReservationForm({
     subtotal: calculations.linesSubtotal,
     isRentalChanged,
   });
+  // Once something is, or a leg, the server prices the reservation again. Until
+  // then every line and the insurance stay as stored, the delivery fee set by
+  // hand or not (`changeReservationDeliveryFee`).
+  const isRepriced = isRentalChanged || delivery.legsChanged;
+  const tulipInsuranceAmount = isRepriced
+    ? requotedTulipInsuranceAmount
+    : initialTulipInsuranceAmount;
+  const tulipInsuranceState = tulipInsuranceDisplay({
+    insuredCount: insuredProductIds.length,
+    // The reservation has its customer: the quote is never an estimate.
+    hasCustomer: true,
+    isLoading: isRepriced && isTulipInsuranceQuoteLoading,
+    inclusionEnabled:
+      effectiveTulipInsuranceOptIn && tulipInsuranceQuotePreview?.inclusionEnabled === true,
+    amount: tulipInsuranceAmount,
+  });
+  const tulipInsuranceSummary: NewReservationTulipInsurance | undefined =
+    tulipInsuranceMode === "no_public"
+      ? undefined
+      : {
+          canChoose: lineInsurance.canChoose && !isTulipInsurancePastDateBlocked,
+          insurableCount: lineInsurance.insurableProductIds.length,
+          isInsured: isProductInsured,
+          onToggle: (productId) => lineInsurance.toggle(productId),
+          onSetAll: (insured) => lineInsurance.setAll(insured),
+          display: tulipInsuranceState,
+          quoteErrorMessage: tulipInsuranceQuoteErrorMessage,
+        };
 
   // Handlers
   const handleQuantityChange = (itemId: string, quantity: number) => {
@@ -1118,8 +1114,8 @@ export function EditReservationForm({
   // The totals the form shows, whose total the edit sends: the server refuses
   // to write another one (slice 11).
   const shownTotals = previewEditTotals({
-    items: calculations.items,
-    insuranceAmount: fixedTulipInsuranceAmount,
+    items: isRepriced ? calculations.items : storedPreviewLines(editableReservationItems),
+    insuranceAmount: tulipInsuranceAmount,
     discountAmount: parseFloat(reservation.discountAmount ?? "0"),
     deliveryFee: delivery.totalFee,
     deposit: calculations.deposit,
@@ -1136,8 +1132,7 @@ export function EditReservationForm({
     currency,
   });
 
-  const hasChanges =
-    isRentalChanged || delivery.legsChanged || delivery.editedManualFee !== undefined;
+  const hasChanges = isRepriced || delivery.editedManualFee !== undefined;
 
   // Changes not saved yet ask before leaving. The back arrow and « Annuler »
   // return through the history when the reservation is where the user came
@@ -1496,6 +1491,21 @@ export function EditReservationForm({
               {!storeDelivery && deliveryPolicyError && (
                 <ReadingSection>
                   <EditReservationDeliveryPolicyAlert message={deliveryPolicyError} />
+                </ReadingSection>
+              )}
+              {/* The store delivers no more, this reservation still does: its fee alone changes. */}
+              {!storeDelivery && delivery.hasDeliveryLegs && (
+                <ReadingSection title={t("edit.delivery.title")}>
+                  <DeliveryFeeTotalRow
+                    fee={delivery.totalFee}
+                    isManual={delivery.isFeeManual}
+                    automaticFee={delivery.automaticFee}
+                    isIncluded={delivery.isDeliveryIncluded}
+                    currency={currency}
+                    onManualFeeChange={
+                      reservation.marketplaceBooking ? undefined : delivery.setManualFee
+                    }
+                  />
                 </ReadingSection>
               )}
               {storeDelivery && (

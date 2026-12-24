@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
 import { after, before, describe, test } from "node:test";
 
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import {
   createTestDatabase,
@@ -229,6 +229,7 @@ describe(
         subtotal: Number(item.totalPrice),
         unitPrice: Number(item.unitPrice),
         taxSettings: taxSettingsOf(item.productId),
+        promotion: item.pricingBreakdown?.promotion ?? null,
       }));
       const expected = totalsEngine.computeReservationTotals({
         lines: taxedLines,
@@ -305,6 +306,57 @@ describe(
         assert.equal(row.taxDisplayMode, "exclusive");
       });
 
+      test("a promoted line takes no share of the discount, kept or priced again", async () => {
+        await useStore({ tax: HT });
+        const { id, taxed, zero } = await booking({ discount: "5.00", deliveryFee: "15.00" });
+        // The two kayaks were booked at 20 % off: 40.00 for 50.00.
+        await louezDb.db
+          .update(louezDb.reservationItems)
+          .set({
+            pricingBreakdown: {
+              basePrice: 12.5,
+              effectivePrice: 10,
+              duration: 2,
+              pricingMode: "day",
+              discountPercent: 20,
+              discountAmount: 10,
+              tierApplied: null,
+              taxRate: null,
+              taxAmount: null,
+              subtotalExclTax: null,
+              subtotalInclTax: null,
+              promotion: { percentage: 20, originalSubtotal: 50, discountAmount: 10 },
+            },
+          })
+          .where(
+            and(
+              eq(louezDb.reservationItems.reservationId, id),
+              eq(louezDb.reservationItems.productId, taxed),
+            ),
+          );
+        const linesWith = async (zeroQuantity: number) =>
+          (await stored(id)).items.map((item) => ({
+            id: item.id,
+            productId: item.productId,
+            quantity: item.productId === zero ? zeroQuantity : item.quantity,
+            unitPrice: Number(item.unitPrice),
+            depositPerUnit: 0,
+            productSnapshot: { name: "Kayak" },
+          }));
+
+        // Only the other line changes: the promoted one is kept, whole.
+        const kept = await actions.updateReservation(id, { items: await linesWith(2) });
+        assert.equal(kept.error, undefined);
+        // 40 + 8, 40 at 0 % less the 5.00, 15 + 3.
+        assert.equal((await assertEngineTotals(id, HT)).row.totalAmount, "101.00");
+
+        // Longer, it is priced again with its promotion: 60.00 less 20 %.
+        const longer = await actions.updateReservation(id, { endDate: nextDay });
+        assert.equal(longer.error, undefined);
+        // 48 + 9.60, 60 at 0 % less the 5.00, 15 + 3.
+        assert.equal((await assertEngineTotals(id, HT)).row.totalAmount, "130.60");
+      });
+
       test("with insurance: an exempt line of its own, outside the tax", async () => {
         await useStore({ tax: HT });
         const { id } = await booking();
@@ -325,6 +377,85 @@ describe(
         assert.deepEqual(
           [insurance?.totalPrice, insurance?.taxRate, insurance?.taxAmount, insurance?.taxExempt],
           ["12.50", null, "0.00", true],
+        );
+      });
+
+      test("insured, its lines sent as the form sends them: one insurance line, not one more", async () => {
+        await useStore({ tax: HT });
+        const { id, taxed } = await booking();
+        const linesOf = async () =>
+          (await stored(id)).items
+            .filter((item) => item.productId !== null)
+            .map((item) => ({
+              id: item.id,
+              productId: item.productId,
+              quantity: item.productId === taxed ? 3 : item.quantity,
+              unitPrice: Number(item.unitPrice),
+              depositPerUnit: 0,
+              productSnapshot: { name: "Kayak" },
+            }));
+        for (const [premium, endDate] of [
+          [12.5, nextDay],
+          [18, new Date(nextDay.getTime() + DAY)],
+        ] as const) {
+          Reflect.set(globalThis, INSURANCE_QUOTE_KEY, premium);
+          try {
+            const result = await actions.updateReservation(id, {
+              endDate,
+              tulipInsuranceOptIn: true,
+              items: await linesOf(),
+            });
+            assert.equal(result.error, undefined);
+          } finally {
+            Reflect.deleteProperty(globalThis, INSURANCE_QUOTE_KEY);
+          }
+          const { items } = await assertEngineTotals(id, HT);
+          assert.deepEqual(
+            items
+              .filter((item) => item.productSnapshot.name === INSURANCE_ITEM_NAME)
+              .map((item) => Number(item.totalPrice)),
+            [premium],
+          );
+        }
+      });
+
+      test("insured, the delivery fee alone: the premium stored stays, at the total the form showed", async () => {
+        await useStore({ tax: HT });
+        const { id } = await booking();
+        Reflect.set(globalThis, INSURANCE_QUOTE_KEY, 12.5);
+        try {
+          await actions.updateReservation(id, { endDate: nextDay, tulipInsuranceOptIn: true });
+          await louezDb.db
+            .update(louezDb.reservations)
+            .set({ outboundMethod: "address", deliveryAddress: "8 rue de Siam, Brest" })
+            .where(eq(louezDb.reservations.id, id));
+          // The insurer asks more today: that is no part of this edit.
+          Reflect.set(globalThis, INSURANCE_QUOTE_KEY, 20);
+          const setFee = (expectedTotal: number) =>
+            actions.updateReservation(id, {
+              tulipInsuranceOptIn: true,
+              manualDeliveryFee: 10,
+              expectedTotal,
+            });
+          // 60 + 12, 30 at 0 %, 12.50 of insurance, 10 + 2; not the 20.00 quoted now.
+          assert.equal((await setFee(134)).error, "errors.reservationChangedMeanwhile");
+          assert.equal((await setFee(126.5)).error, undefined);
+
+          // The store's rate changes while another form is open: refused, insured or not.
+          await useStore({ tax: { ...HT, defaultRate: 10 } });
+          const stale = await actions.updateReservation(id, {
+            tulipInsuranceOptIn: true,
+            manualDeliveryFee: 20,
+            expectedTotal: 138.5,
+          });
+          assert.equal(stale.error, "errors.reservationChangedMeanwhile");
+        } finally {
+          Reflect.deleteProperty(globalThis, INSURANCE_QUOTE_KEY);
+        }
+        const { row } = await stored(id);
+        assert.deepEqual(
+          [row.deliveryFee, row.tulipInsuranceAmount, row.totalAmount],
+          ["10.00", "12.50", "126.50"],
         );
       });
 

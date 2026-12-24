@@ -87,18 +87,20 @@ export interface DeliveryDistances {
   returnKm: number | null;
 }
 
-/**
- * What the store's rates, as they are now, ask for these legs: nothing where
- * it includes its deliveries, or makes none any more.
- */
+/** Whether the store's rates ask anything for a delivery: not where it includes them, or makes none any more. */
+export const chargesDelivery = (
+  settings: DeliverySettings | null | undefined,
+): settings is DeliverySettings => Boolean(settings?.enabled) && settings?.mode !== "included";
+
+/** What the store's rates, as they are now, ask for these legs. */
 export const automaticDeliveryFee = (
   { outboundKm, returnKm }: DeliveryDistances,
   settings: DeliverySettings | null | undefined,
   orderSubtotal: number,
 ): number =>
-  !settings?.enabled || settings.mode === "included"
-    ? 0
-    : calculateTotalDeliveryFee(outboundKm, returnKm, settings, orderSubtotal).totalFee;
+  chargesDelivery(settings)
+    ? calculateTotalDeliveryFee(outboundKm, returnKm, settings, orderSubtotal).totalFee
+    : 0;
 
 /**
  * The fee a reservation pays for its delivery. An amount the store set by hand

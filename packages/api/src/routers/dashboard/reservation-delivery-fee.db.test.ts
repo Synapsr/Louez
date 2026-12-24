@@ -74,6 +74,8 @@ describe("a reservation's delivery fee (database)", { skip: skipWithoutTestDatab
   let service: typeof import("../../services/reservation-delivery-fee");
   let editTokens: typeof import("../../services/util.reservation-edit");
   let router: typeof import("./reservations").dashboardReservationsRouter;
+  /** Runs once the change has read its reservation, before its totals are computed. */
+  let beforePricing: (() => Promise<unknown>) | null = null;
 
   const events: ApiEvent[] = [];
   const dispatched: string[] = [];
@@ -114,6 +116,16 @@ describe("a reservation's delivery fee (database)", { skip: skipWithoutTestDatab
     orpc = await import("@orpc/server");
     orm = await import("drizzle-orm");
     apiKeys = await import("../../services/api-keys");
+    const pricing = await import("../../services/reservation-edit-pricing");
+    const { priceReservationEdit } = pricing;
+    mock.module("../../services/reservation-edit-pricing", {
+      namedExports: {
+        priceReservationEdit: async (...args: Parameters<typeof priceReservationEdit>) => {
+          await beforePricing?.();
+          return priceReservationEdit(...args);
+        },
+      },
+    });
     service = await import("../../services/reservation-delivery-fee");
     editTokens = await import("../../services/util.reservation-edit");
     ({ dashboardReservationsRouter: router } = await import("./reservations"));
@@ -145,6 +157,7 @@ describe("a reservation's delivery fee (database)", { skip: skipWithoutTestDatab
     events.length = 0;
     dispatched.length = 0;
     emailConfigured = true;
+    beforePricing = null;
     for (const table of [
       louezDb.apiEffects,
       louezDb.apiOperations,
@@ -490,6 +503,123 @@ describe("a reservation's delivery fee (database)", { skip: skipWithoutTestDatab
     assert.equal((await read(id)).taxAmount, "13.33");
   });
 
+  test("a promoted line still takes no share of the discount, and every line's tax stays", async () => {
+    await setSettings({ tax: HT });
+    // 80.00 after 20 % off, at 20 %; 50.00 at 5.5 %, the 10.00 discount its own.
+    const id = await book(
+      {
+        subtotalAmount: "130.00",
+        discountAmount: "10.00",
+        subtotalExclTax: "150.00",
+        taxAmount: "24.20",
+        taxRate: "20.00",
+        taxDisplayMode: "exclusive",
+        totalAmount: "174.20",
+      },
+      [
+        {
+          unitPrice: "80.00",
+          totalPrice: "80.00",
+          taxRate: "20.00",
+          taxAmount: "16.00",
+          priceExclTax: "80.00",
+          totalExclTax: "80.00",
+          taxExempt: false,
+          pricingBreakdown: {
+            basePrice: 100,
+            effectivePrice: 80,
+            duration: 1,
+            pricingMode: "day",
+            pricingKind: "duration",
+            discountPercent: 20,
+            discountAmount: 20,
+            tierApplied: null,
+            taxRate: 20,
+            taxAmount: 16,
+            subtotalExclTax: 80,
+            subtotalInclTax: 96,
+            promotion: { percentage: 20, originalSubtotal: 100, discountAmount: 20 },
+          },
+        },
+        {
+          unitPrice: "50.00",
+          totalPrice: "50.00",
+          taxRate: "5.50",
+          taxAmount: "2.20",
+          priceExclTax: "50.00",
+          totalExclTax: "40.00",
+          taxExempt: false,
+        },
+      ],
+    );
+    const before = await read(id);
+    const answer = await setFee(id, "10.00");
+    // 80 + 16, 40 + 2.20, 10 + 2.
+    assert.equal(answer.totalAmount, "150.20");
+    const row = await read(id);
+    assert.equal(row.taxAmount, "20.20");
+    assert.deepEqual(row.items, before.items);
+
+    // Given back to the rates, the booking's own total to the cent.
+    assert.equal((await setFee(id, null)).totalAmount, "174.20");
+    assert.equal((await read(id)).taxAmount, "24.20");
+  });
+
+  test("a line the store named as the insurance is its own sale, insured or not", async () => {
+    await setSettings({ tax: HT });
+    const named = {
+      isCustomItem: true,
+      depositPerUnit: "0.00",
+      productSnapshot: { name: "Garantie casse/vol", description: null, images: [] },
+    };
+    const typed = { ...named, unitPrice: "30.00", totalPrice: "30.00" };
+    const premium = { ...named, unitPrice: "12.00", totalPrice: "12.00", taxExempt: true };
+    for (const [name, values, items, subtotal, total] of [
+      // 100 + 20, 30 + 6, 10 + 2.
+      ["not insured, nothing recorded", {}, [{}, typed], "130.00", "168.00"],
+      ["not insured", {}, [{}, { ...typed, taxExempt: false }], "130.00", "168.00"],
+      // The premium besides: 12, outside the tax.
+      [
+        "insured",
+        { tulipInsuranceOptIn: true, tulipInsuranceAmount: "12.00" },
+        [{}, { ...typed, taxExempt: false }, premium],
+        "142.00",
+        "180.00",
+      ],
+    ] satisfies Array<
+      [string, Partial<ReservationValues>, Array<Partial<ItemValues>>, string, string]
+    >) {
+      const id = await book(
+        { tulipInsuranceOptIn: false, tulipInsuranceAmount: null, ...values },
+        items,
+      );
+      const answer = await setFee(id, "10.00");
+      assert.equal(answer.subtotalAmount, subtotal, name);
+      assert.equal(answer.totalAmount, total, name);
+      assert.deepEqual(
+        (await read(id)).items.slice(1).map((item) => [Number(item.totalPrice), item.taxExempt]),
+        [[30, false], ...(items.length === 3 ? [[12, true]] : [])],
+        name,
+      );
+    }
+  });
+
+  test("the store's settings changing meanwhile: one reading of them prices and is written", async () => {
+    const id = await book({ deliveryFee: "7.00", deliveryFeeManual: true, totalAmount: "107.00" });
+    const { pricePerKm: _, ...terms } = IN_KM;
+    beforePricing = () =>
+      setSettings({
+        tax: HT,
+        delivery: { ...terms, distanceUnit: "mi", pricePerMile: 100 },
+      });
+    const back = await setFee(id, null);
+    // 20 km at 1.50, with no tax: as the reservation was read.
+    assert.deepEqual(
+      [back.deliveryFee, back.distanceUnit, back.totalAmount],
+      ["30.00", "km", "130.00"],
+    );
+  });
+
   test("what remains to pay, or was paid beyond the new total, is reported; open sessions of a lower total are closed", async () => {
     const id = await book();
     await pay(id, "110.00");
@@ -574,6 +704,17 @@ describe("a reservation's delivery fee (database)", { skip: skipWithoutTestDatab
     const refusal = await rejects(setFee(id, null), "DELIVERY_DISTANCE_UNKNOWN");
     assert.equal(refusal?.details?.leg, "outbound");
     assert.equal((await setFee(id, "9.00")).deliveryFee, "9.00", "an amount needs none");
+
+    // Rates that ask nothing need none either.
+    for (const delivery of [
+      { ...IN_KM, enabled: false },
+      { ...IN_KM, mode: "included" },
+    ] satisfies DeliverySettings[]) {
+      await setSettings({ delivery });
+      const free = await book({ deliveryDistanceKm: null, deliveryFeeManual: true });
+      const back = await setFee(free, null);
+      assert.deepEqual([back.deliveryFee, back.totalAmount], ["0.00", "100.00"]);
+    }
   });
 
   test("an amount is a plain decimal its currency can hold", async () => {

@@ -70,9 +70,9 @@ export {
 } from "./reservation-billing";
 
 export {
+  getReservationInsuranceItems,
   getReservationInsuranceSelection,
   hasReservationInsuranceCoverage,
-  isLegacyTulipInsuranceItem,
   isReservationItemInsured,
   isTulipInsuranceCandidateItem,
 } from "./util.reservation-insurance";

@@ -2,6 +2,7 @@ import type { PricingCatalogProduct } from "@louez/api/services/catalogue-line-p
 import type { EditedLineTax, StoredProductLine } from "@louez/api/services/edit-line-pricing";
 import type { DateChangeRequest } from "@louez/validations";
 import type {
+  AppliedProductPromotion,
   BookingAttributeAxis,
   DeliverySettings,
   LegMethod,
@@ -61,6 +62,8 @@ export interface ReservationItem {
   totalPrice: string;
   taxRate: string | null;
   isCustomItem: boolean;
+  /** Outside the tax by rule, as only the insurance's line is; null when it did not record it. */
+  taxExempt?: boolean | null;
   pricingBreakdown: PricingBreakdown | null;
   /** Covered by the Tulip contract; null for a line saved before the choice was recorded. */
   tulipInsured?: boolean | null;
@@ -230,12 +233,12 @@ export interface CalculatedEditableItem extends EditableItem {
   discountPercent: number | null;
   /** The tax it is priced with (slice 11): a rate it keeps, or today's settings. */
   tax: EditedLineTax;
+  /** The promotion in its price: a promoted line takes no share of the discount. */
+  promotion: AppliedProductPromotion | null;
 }
 
 export interface ReservationCalculations {
   items: CalculatedEditableItem[];
-  /** The lines plus the insurance, as the reservation stores its subtotal. */
-  subtotal: number;
   /** The lines alone: the summary's « Sous-total », the insurance on a row of its own. */
   linesSubtotal: number;
   deposit: number;

@@ -128,9 +128,46 @@ export function editedLineWindowChanged(input: {
   );
 }
 
+/** What a line an edit leaves as stored enters the totals with. */
+export interface StoredLinePrice {
+  subtotal: number;
+  unitPrice: number;
+  tax: EditedLineTax;
+  /** The promotion it recorded: a promoted line takes no share of the discount. */
+  promotion: AppliedProductPromotion | null;
+}
+
+/** The promotion a line's breakdown recorded; null for none, or when it recorded nothing. */
+export const promotionOf = (line: {
+  pricingBreakdown: PricingBreakdown | null;
+}): AppliedProductPromotion | null => {
+  const recorded = recordedPromotion(line);
+  return recorded === NOT_RECORDED ? null : recorded;
+};
+
+/**
+ * A line the edit leaves exactly as stored, whatever priced it (its product,
+ * a price typed by hand, a custom line): its amounts, the rate and the
+ * promotion it recorded.
+ */
+export const storedLinePrice = (line: {
+  totalPrice: string | number;
+  unitPrice: string | number;
+  taxRate: string | number | null;
+  pricingBreakdown: PricingBreakdown | null;
+}): StoredLinePrice => ({
+  subtotal: Number(line.totalPrice),
+  unitPrice: Number(line.unitPrice),
+  tax:
+    line.taxRate === null
+      ? { kind: "not_recorded" }
+      : { kind: "recorded", rate: Number(line.taxRate) },
+  promotion: promotionOf(line),
+});
+
 export type EditedProductLinePrice =
   /** Its stored price stands: unit price, total and breakdown as they were; its tax as `tax` says. */
-  | { kind: "kept"; subtotal: number; unitPrice: number; tax: EditedLineTax }
+  | ({ kind: "kept" } & StoredLinePrice)
   /** Priced again, by the rules the edit prices a line with. */
   | { kind: "repriced" };
 
@@ -152,15 +189,7 @@ export function priceEditedProductLine(input: {
 }): EditedProductLinePrice {
   const { stored } = input;
   if (stored && stored.quantity === input.quantity && !input.windowChanged) {
-    return {
-      kind: "kept",
-      subtotal: stored.totalPrice,
-      unitPrice: stored.unitPrice,
-      tax:
-        stored.taxRate === null
-          ? { kind: "not_recorded" }
-          : { kind: "recorded", rate: stored.taxRate },
-    };
+    return { kind: "kept", ...storedLinePrice(stored) };
   }
   return { kind: "repriced" };
 }

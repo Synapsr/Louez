@@ -65,8 +65,8 @@ export interface EditDeliveryFees {
  * The delivery fees the edit shows, as the server writes them. An amount set
  * by hand first, one amount for both legs. Else the stored fee while nothing
  * that prices the reservation is changed (or while the store shows no delivery
- * section, so the edit sends no legs), and today's rates once something is, or
- * once the store gave up the amount it had set. The settings may have changed
+ * to choose, so the edit sends no legs), and today's rates once something is,
+ * or once the store gave up the amount it had set. The settings may have changed
  * since the booking, so the stored fee is never split between two legs by
  * today's rates.
  */
@@ -110,9 +110,9 @@ export const resolveEditDeliveryFees = ({
   }
 
   const isIncluded = settings?.mode === "included";
-  if (settings && (isRepriced || stored.isManual)) {
+  if (stored.isManual || (settings && isRepriced)) {
     const legFees =
-      automaticFee === 0
+      !settings || automaticFee === 0
         ? { outboundFee: 0, returnFee: 0 }
         : calculateTotalDeliveryFee(distances.outboundKm, distances.returnKm, settings, subtotal);
     return {

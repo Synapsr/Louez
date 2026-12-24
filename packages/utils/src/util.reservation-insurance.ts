@@ -42,62 +42,69 @@ function getNormalizedInsuranceItemName(productSnapshot: unknown): string {
   return typeof snapshotName === "string" ? snapshotName.trim().toLowerCase() : "";
 }
 
-/** The line that carries the insurance premium: Louez writes it, no product and no one's price. */
-export function isLegacyTulipInsuranceItem(item: {
+interface InsuranceLine {
   isCustomItem: boolean;
   productSnapshot: unknown;
-}): boolean {
-  if (!item.isCustomItem) {
-    return false;
-  }
-
-  return LEGACY_INSURANCE_LABELS.includes(getNormalizedInsuranceItemName(item.productSnapshot));
+  totalPrice: string;
+  /** Outside the tax by rule, as only the insurance is; null or absent on a line that did not record it. */
+  taxExempt?: boolean | null;
 }
 
-function getLegacyTulipInsuranceAmount(
-  items: Array<{
-    isCustomItem: boolean;
-    productSnapshot: unknown;
-    totalPrice: string;
-  }>,
-): number {
-  let total = 0;
-
-  for (const item of items) {
-    if (!isLegacyTulipInsuranceItem(item)) {
-      continue;
-    }
-
-    const parsedAmount = Number(item.totalPrice);
-    if (Number.isFinite(parsedAmount) && parsedAmount > 0) {
-      total += parsedAmount;
-    }
-  }
-
-  return Math.round(total * 100) / 100;
-}
-
-/** The insurance a reservation stores: its own amount, or its line's on a row older than it. */
-export function getReservationInsuranceSelection(reservation: {
+interface InsuredReservation<Item extends InsuranceLine> {
   tulipInsuranceOptIn: boolean | null;
   tulipInsuranceAmount: string | null;
-  items: Array<{
-    isCustomItem: boolean;
-    productSnapshot: unknown;
-    totalPrice: string;
-  }>;
-}): { optIn: boolean; amount: number } {
-  if (reservation.tulipInsuranceOptIn === null && reservation.tulipInsuranceAmount === null) {
-    const legacyAmount = getLegacyTulipInsuranceAmount(reservation.items);
+  items: readonly Item[];
+}
+
+/** An amount above zero, to the cent; zero for none. */
+const toPremium = (amount: string | null): number =>
+  Math.max(0, Math.round(Number(amount) * 100) || 0) / 100;
+
+/** The row is older than its own insurance columns: only its lines say it. */
+const predatesInsuranceColumns = ({
+  tulipInsuranceOptIn,
+  tulipInsuranceAmount,
+}: Pick<
+  InsuredReservation<InsuranceLine>,
+  "tulipInsuranceOptIn" | "tulipInsuranceAmount"
+>): boolean => tulipInsuranceOptIn === null && tulipInsuranceAmount === null;
+
+/**
+ * The lines that carry the insurance premium: Louez writes them, and the
+ * reservation counts them in its own amount (`getReservationInsuranceSelection`).
+ * The store may type a line of the same name: that one is its own sale. What a
+ * line recorded tells them apart; one that recorded nothing is the insurance's
+ * only on an insured reservation.
+ */
+export const getReservationInsuranceItems = <Item extends InsuranceLine>(
+  reservation: InsuredReservation<Item>,
+): Item[] => {
+  const isInsured =
+    reservation.tulipInsuranceOptIn === true ||
+    toPremium(reservation.tulipInsuranceAmount) > 0 ||
+    predatesInsuranceColumns(reservation);
+  return reservation.items.filter(
+    (item) =>
+      item.isCustomItem &&
+      LEGACY_INSURANCE_LABELS.includes(getNormalizedInsuranceItemName(item.productSnapshot)) &&
+      (item.taxExempt ?? isInsured),
+  );
+};
+
+/** The insurance a reservation stores: its own amount, or its line's on a row older than it. */
+export const getReservationInsuranceSelection = (
+  reservation: InsuredReservation<InsuranceLine>,
+): { optIn: boolean; amount: number } => {
+  if (!predatesInsuranceColumns(reservation)) {
     return {
-      optIn: legacyAmount > 0,
-      amount: legacyAmount,
+      optIn: reservation.tulipInsuranceOptIn === true,
+      amount: toPremium(reservation.tulipInsuranceAmount),
     };
   }
-
-  const parsedAmount = Number(reservation.tulipInsuranceAmount ?? "0");
-  return {
-    optIn: reservation.tulipInsuranceOptIn === true,
-    amount: Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount : 0,
-  };
-}
+  const total = getReservationInsuranceItems(reservation).reduce(
+    (sum, item) => sum + toPremium(item.totalPrice),
+    0,
+  );
+  const amount = Math.round(total * 100) / 100;
+  return { optIn: amount > 0, amount };
+};
