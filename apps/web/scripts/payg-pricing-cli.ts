@@ -3,6 +3,7 @@
 // database by accident.
 import mysql, { type RowDataPacket } from "mysql2/promise";
 
+import { connectionUrl } from "@louez/db/connection-url";
 import type { PayAsYouGoConfig } from "@louez/types";
 
 import { parsePayAsYouGoConfig } from "../lib/pay-as-you-go/config";
@@ -63,7 +64,7 @@ export async function connectTarget(): Promise<mysql.Connection> {
   if (!url) fail("Set MIGRATE_DATABASE_URL to the target database (no .env file is read).");
   console.log("🎯 Target:", maskUrl(url));
 
-  const connection = await mysql.createConnection(url);
+  const connection = await mysql.createConnection(connectionUrl(url));
   const [[info]] = await connection.query<RowDataPacket[]>("SELECT DATABASE() AS d, VERSION() AS v");
   console.log(`🗄️  Database "${info.d}" (MySQL ${info.v})`);
   const [[tables]] = await connection.query<RowDataPacket[]>(

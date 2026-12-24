@@ -17,6 +17,7 @@ import { nanoid } from 'nanoid';
 
 // Import schema
 import * as schema from '@louez/db';
+import { connectionUrl } from '@louez/db/connection-url';
 import type {
   BusinessHours,
   CustomerNotificationSettings,
@@ -627,7 +628,7 @@ async function main(): Promise<void> {
   // Connect to database
   logInfo('Connecting to database...');
 
-  const pool = createPool(process.env.DATABASE_URL!);
+  const pool = createPool(connectionUrl(process.env.DATABASE_URL!));
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = drizzle(pool as any, { schema, mode: 'default' }) as DrizzleDB;
 

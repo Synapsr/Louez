@@ -138,6 +138,12 @@ Keep it so:
 
 `packages/db/src/raw-date-bindings.db.test.ts` runs the overlap predicate with the process in four time zones.
 
+### [DL-15] Every connection goes through `connectionUrl`
+
+A MySQL server that has just started has checked no password yet, and mysql2 refuses that first login without TLS unless `allowPublicKeyRetrieval` is set. The app then works until the database restarts, and cannot come back. Give mysql2 `connectionUrl(databaseUrl)` (`@louez/db/connection-url`), never the bare `DATABASE_URL`: the pool, the migration runner, drizzle-kit, the billing relay and the scripts do.
+
+A suite that logs in once hides the mistake, as the server then remembers the password. `packages/db/src/connection-url.db.test.ts` logs in with accounts the server has never seen.
+
 ---
 
 ## Related
