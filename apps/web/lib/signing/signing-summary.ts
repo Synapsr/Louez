@@ -9,7 +9,7 @@ import type { DocumentSnapshot } from "./document-snapshot";
 export interface SigningCharge {
   /** `adjustment`: what the lines and the other charges leave unexplained. */
   kind: "discount" | "deliveryFee" | "adjustment" | "tax";
-  /** Signed as it adds up: a discount is negative. Never zero. */
+  /** Signed as it adds up: a discount is negative. Zero for a free delivery alone. */
   amount: number;
 }
 
@@ -68,7 +68,13 @@ const chargesOf = (
     { kind: "adjustment", amount: roundToCents(unexplained + discount) },
     { kind: "tax", amount: tax },
   ];
-  return { charges: charges.filter((charge) => charge.amount !== 0), taxRate };
+  return {
+    charges: charges.filter(
+      (charge) =>
+        charge.amount !== 0 || (charge.kind === "deliveryFee" && amounts.isDelivered === true),
+    ),
+    taxRate,
+  };
 };
 
 export function signingSummaryOf(snapshot: DocumentSnapshot): SigningSummary {

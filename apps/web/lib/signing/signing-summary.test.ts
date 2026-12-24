@@ -104,6 +104,14 @@ const summaryOf = (amounts: Partial<Reservation>) => {
 };
 
 describe("the summary of a contract to sign", () => {
+  test("a free delivery is one of its lines, as on its PDF; a pickup has none", () => {
+    const free = { deliveryFee: "0.00", totalAmount: "108.00" };
+    assert.deepEqual(summaryOf({ ...free, outboundMethod: "address" }).charges, [
+      { kind: "deliveryFee", amount: 0 },
+    ]);
+    assert.deepEqual(summaryOf(free).charges, []);
+  });
+
   test("a delivery fee is one of the lines the total adds up from", () => {
     const summary = summaryOf({ deliveryFee: "12.00", totalAmount: "120.00" });
     assert.deepEqual(summary.charges, [{ kind: "deliveryFee", amount: 12 }]);
