@@ -6,6 +6,7 @@ import mysql from "mysql2/promise";
 import { count } from "drizzle-orm";
 import { CreateBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import { initialBillableAt } from "@louez/db";
+import { connectionUrl } from "@louez/db/connection-url";
 import * as schema from "@louez/db/schema";
 import { env } from "@louez/db/env";
 import { buildCombinationKey } from "@louez/utils";
@@ -34,7 +35,7 @@ async function main() {
   ) {
     throw new Error("Refusing to seed a database outside the isolated QA environment");
   }
-  const connection = await mysql.createConnection(env.DATABASE_URL);
+  const connection = await mysql.createConnection(connectionUrl(env.DATABASE_URL));
   const db = drizzle(connection, { schema, mode: "default" });
   const id = (key: string) =>
     createHash("sha256").update(`storefront-qa-v1:${key}`).digest("hex").slice(0, 21);

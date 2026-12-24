@@ -150,8 +150,11 @@ jobs:
             -e MYSQL_DATABASE=louez \
             mysql:8.4
           echo "Waiting for MySQL to accept connections..."
+          # No user on purpose: MySQL answers the ping all the same, and the app's login
+          # stays the first one. After a first login MySQL has checked the password, and
+          # an app that cannot log in on a new or restarted server would pass.
           for _ in $(seq 1 60); do
-            if docker exec louez-db mysqladmin ping -h 127.0.0.1 -uroot -psmoketest --silent 2>/dev/null; then
+            if docker exec louez-db mysqladmin ping -h 127.0.0.1 --silent 2>/dev/null; then
               echo "MySQL is ready"
               exit 0
             fi

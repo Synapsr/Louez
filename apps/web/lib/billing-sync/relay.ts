@@ -10,6 +10,7 @@ import {
   db,
   newStoresCutoff,
 } from "@louez/db";
+import { connectionUrl } from "@louez/db/connection-url";
 import { env as dbEnv } from "@louez/db/env";
 import * as schema from "@louez/db/schema";
 
@@ -447,7 +448,7 @@ type RowSnapshot =
  */
 function openSnapshotDatabase(): { readonly db: Database; close(): Promise<void> } {
   const pool = mysql.createPool({
-    uri: dbEnv.DATABASE_URL,
+    uri: connectionUrl(dbEnv.DATABASE_URL),
     connectionLimit: 1,
     waitForConnections: true,
     enableKeepAlive: true,
