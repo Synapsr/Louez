@@ -4,6 +4,7 @@ export { cn } from "./cn";
 // Formatting utilities
 export {
   formatCurrency,
+  type FormatCurrencyOptions,
   formatCurrencyForSms,
   formatNumber,
   formatPercent,

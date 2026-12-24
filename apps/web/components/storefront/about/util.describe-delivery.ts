@@ -44,7 +44,7 @@ export const describeDelivery = (
   parts.push(
     deliveryPriceLabel(price, {
       t: tCheckout,
-      formatMoney: (amount) => formatCurrency(amount, currency, locale),
+      formatMoney: (amount, options) => formatCurrency(amount, currency, locale, options),
       formatDistance: (distance) => formatDistance(distance, unit, locale),
       unitLabel: formatDistanceUnit(unit, locale),
     }),

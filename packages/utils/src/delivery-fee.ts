@@ -2,12 +2,17 @@ import type { DeliverySettings, DistanceRate, DistanceUnit } from "@louez/types"
 
 import type { CartDeliveryPolicyKind } from "./delivery-availability";
 import { distanceInUnit, getDistanceUnit, getPricePerDistanceUnit } from "./distance";
+import { roundToMinorUnit } from "./pricing/tax";
 
 /** A distance in hundredths of its unit: what it is shown and priced by. */
 const toHundredths = (distance: number): number => Math.round(distance * 100);
 
 /** API prices hold up to four decimals. */
 const PRICE_UNITS = 10_000;
+
+/** The minimum of a leg as it is charged: 1.005 is 1.01, where a float's product reads 1.00. */
+const minimumFeeOf = (settings: Pick<DeliverySettings, "minimumFee">): number =>
+  roundToMinorUnit(settings.minimumFee);
 
 /**
  * The fee of a leg from its distance in the store's unit, as it is shown.
@@ -27,7 +32,7 @@ export function calculateDistanceFee(
   // Hundredths of the unit by ten-thousandths of the currency: divided once, into cents.
   const price = Math.round(getPricePerDistanceUnit(tariff) * PRICE_UNITS);
   const feeCents = Math.round((charged * price) / PRICE_UNITS);
-  return Math.max(feeCents, Math.round(tariff.minimumFee * 100)) / 100;
+  return Math.max(feeCents / 100, minimumFeeOf(tariff));
 }
 
 /**
@@ -197,17 +202,13 @@ export const deliveryPriceBeforeAddress = (
   orderSubtotal: number,
 ): DeliveryPrice => {
   const pricePerUnit = getPricePerDistanceUnit(settings);
+  const minimumFee = minimumFeeOf(settings);
   if (settings.mode === "included") return { kind: "included" };
-  if (
-    isFreeDelivery(orderSubtotal, settings) ||
-    (pricePerUnit === 0 && settings.minimumFee === 0)
-  ) {
+  if (isFreeDelivery(orderSubtotal, settings) || (pricePerUnit === 0 && minimumFee === 0)) {
     return { kind: "free" };
   }
   if (settings.freeDistance) return { kind: "freeDistance", distance: settings.freeDistance };
-  return pricePerUnit === 0
-    ? { kind: "flat", fee: settings.minimumFee }
-    : { kind: "rate", pricePerUnit };
+  return pricePerUnit === 0 ? { kind: "flat", fee: minimumFee } : { kind: "rate", pricePerUnit };
 };
 
 /**

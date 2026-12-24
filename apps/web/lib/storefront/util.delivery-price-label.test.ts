@@ -4,13 +4,13 @@ import { test } from "node:test";
 
 import { createTranslator } from "next-intl";
 
-import { formatDistance } from "@louez/utils";
+import { formatCurrency, formatDistance } from "@louez/utils";
 
 import { locales } from "@/i18n/config";
 
 import { deliveryPriceLabel } from "./util.delivery-price-label";
 
-const labelIn = (locale: string) => {
+const labelIn = (locale: string, currency = "EUR") => {
   const messages = JSON.parse(
     readFileSync(new URL(`../../messages/${locale}.json`, import.meta.url), "utf8"),
   );
@@ -18,7 +18,7 @@ const labelIn = (locale: string) => {
   return (price: Parameters<typeof deliveryPriceLabel>[0], unit: "km" | "mi" = "km") =>
     deliveryPriceLabel(price, {
       t: (key, values) => t(key, values),
-      formatMoney: (amount) => `€${amount.toFixed(2)}`,
+      formatMoney: (amount, options) => formatCurrency(amount, currency, locale, options),
       formatDistance: (distance) => formatDistance(distance, unit, locale),
       unitLabel: unit,
     }).replaceAll(/[\u00a0\u202f]/g, " ");
@@ -33,6 +33,18 @@ test("each price in English, in kilometres and in miles", () => {
   assert.equal(label({ kind: "flat", fee: 12 }), "€12.00");
   assert.equal(label({ kind: "rate", pricePerUnit: 1.5 }), "€1.50/km");
   assert.equal(label({ kind: "rate", pricePerUnit: 2 }, "mi"), "€2.00/mi");
+});
+
+test("a price per unit shows the decimals it has, up to four: never free when it is not", () => {
+  const rate = (pricePerUnit: number) => ({ kind: "rate" as const, pricePerUnit });
+  assert.equal(labelIn("fr")(rate(0.004)), "0,004 €/km");
+  assert.equal(labelIn("en")(rate(0.0001), "mi"), "€0.0001/mi");
+  assert.equal(labelIn("en")(rate(1.255)), "€1.255/km");
+  assert.equal(labelIn("en")(rate(0.5)), "€0.50/km");
+  assert.equal(labelIn("en", "JPY")(rate(0.5)), "¥0.5/km");
+  assert.equal(labelIn("en", "JPY")(rate(150)), "¥150/km");
+  // An amount to pay keeps the currency's own.
+  assert.equal(labelIn("en")({ kind: "flat", fee: 1.01 }), "€1.01");
 });
 
 test("a distance offered agrees in number in French", () => {

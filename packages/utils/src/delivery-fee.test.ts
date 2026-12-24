@@ -281,3 +281,26 @@ test("the price before an address: free when no distance could cost anything, th
   });
   assert.deepEqual(deliveryPriceBeforeAddress(inMiles, 0), { kind: "rate", pricePerUnit: 2 });
 });
+
+test("a minimum of half a cent rounds up, as an amount does", () => {
+  for (const [minimumFee, fee] of [
+    [1.005, 1.01],
+    [2.675, 2.68],
+    [1.0049, 1],
+    [0.004, 0],
+  ] as const) {
+    const charged: DeliverySettings = {
+      ...settings({ minimumFee }),
+      distanceUnit: "km",
+      pricePerKm: 0,
+    };
+    assert.equal(calculateLegFee(20, charged), fee, `${minimumFee}`);
+    assert.deepEqual(
+      deliveryPriceBeforeAddress(charged, 0),
+      fee === 0 ? { kind: "free" } : { kind: "flat", fee },
+      "announced as it is charged",
+    );
+  }
+  // Its rate asks 1.00 for 0.67 km at 1.50.
+  assert.equal(calculateLegFee(0.67, settings({ freeDistance: 0, minimumFee: 1.005 })), 1.01);
+});
