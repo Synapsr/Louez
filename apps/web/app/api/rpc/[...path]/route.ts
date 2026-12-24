@@ -4,6 +4,7 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { ResponseHeadersPlugin } from "@orpc/server/plugins";
 
 import { reportUnexpectedErrors } from "@louez/api/platform/error-reporting";
+import { nameInputIssues } from "@louez/api/platform/input-issues";
 import { logRefusals, logRequestError } from "@louez/api/platform/refusal-log";
 import { appRouter } from "@louez/api/router";
 
@@ -12,7 +13,6 @@ import { requestLog } from "@/lib/api/request-log";
 import { unknownProcedureResponse } from "@/lib/app-version/unknown-procedure";
 import { rpcCsrfHandlerPlugin } from "@/lib/orpc/csrf";
 import { useLogger, withEvlog } from "@/lib/evlog";
-import { generateContract } from "@/lib/pdf/generate";
 import { getConnectedAccountPayoutPage } from "@/lib/stripe/connected-account-finances";
 import { getCurrentStore } from "@/lib/store-context";
 import { SALES_CHANNEL_COOKIE, salesChannelFromCookie } from "@/lib/util.sales-channel";
@@ -71,7 +71,7 @@ const handler = new RPCHandler(appRouter, {
   plugins: [rpcCsrfHandlerPlugin(), new ResponseHeadersPlugin()],
   // An unexpected error reaches error tracking through `ports.reportError`; a
   // refused call is logged by its facts, never its words, and a fault as it is.
-  clientInterceptors: [reportUnexpectedErrors, logRefusals(rpcLog.refusal)],
+  clientInterceptors: [reportUnexpectedErrors, logRefusals(rpcLog.refusal), nameInputIssues],
   interceptors: [onError(logRequestError(rpcLog))],
 });
 
@@ -143,9 +143,6 @@ async function handleRequest(request: Request) {
       },
       dashboardReferralActions: {
         getRewardSummary: getReferralRewardSummary,
-      },
-      regenerateContract: async (reservationId: string) => {
-        await generateContract({ reservationId, regenerate: true });
       },
     },
   });

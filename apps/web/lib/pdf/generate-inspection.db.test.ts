@@ -146,8 +146,9 @@ describe("inspection report (database)", { skip: skipWithoutTestDatabase() }, ()
       [{ key: "store_other/inspections/x.png", displayOrder: 0 }],
     ]);
 
-    const { buffer } = await report.generateInspectionReport({ inspectionId, locale: "fr" });
-    const pdf = Buffer.from(buffer);
+    const rendered = await report.getInspectionReportPdf(inspectionId, "fr");
+    assert.ok(rendered);
+    const pdf = Buffer.from(rendered.buffer);
 
     assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
     // The four shown photos of the first card are read, the fifth only counted;
@@ -172,8 +173,9 @@ describe("inspection report (database)", { skip: skipWithoutTestDatabase() }, ()
       ],
     ]);
 
-    const { buffer } = await report.generateInspectionReport({ inspectionId, locale: "en" });
-    const pdf = Buffer.from(buffer);
+    const rendered = await report.getInspectionReportPdf(inspectionId, "en");
+    assert.ok(rendered);
+    const pdf = Buffer.from(rendered.buffer);
 
     assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
     assert.equal(embeddedImages(pdf), 0);

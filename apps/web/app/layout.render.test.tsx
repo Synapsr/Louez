@@ -79,6 +79,7 @@ const EMBED = { ...STOREFRONT, "x-storefront-path": "/embed", [EMBED_MODE_HEADER
 describe("root layout trackers", async () => {
   const { MarketingTrackers } = await import("@/components/marketing-trackers");
   const { PostHogBootstrap } = await import("@/components/shared/posthog-bootstrap");
+  const { PostHogClientProvider } = await import("@/components/shared/posthog-client-provider");
   const { EvlogProvider } = await import("@/components/evlog-provider");
   const { UmamiAnalytics } = await import("@/components/umami-analytics");
   const { default: Script } = await import("next/script");
@@ -131,6 +132,12 @@ describe("root layout trackers", async () => {
       assert.equal(tree.includes(MarketingTrackers), false);
       assert.equal(tree.includes(PostHogBootstrap), false);
     }
+    // The demos share the dashboard's components, which still call PostHog: it stays silent.
+    for (const tree of [demoStore, browser, landing]) {
+      assert.ok(tree.includes(PostHogClientProvider));
+    }
+    // On a handoff's page the SDK does not even run: its URL holds a secret.
+    assert.equal(handoff.includes(PostHogClientProvider), false);
   });
 });
 

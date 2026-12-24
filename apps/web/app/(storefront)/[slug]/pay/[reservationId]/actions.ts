@@ -6,7 +6,12 @@ import { getLocale } from "next-intl/server";
 import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 
-import { acceptReservationContract } from "@louez/api/services";
+import {
+  acceptReservationContract,
+  CONTRACT_SIGNABLE_STATUSES,
+  getClientIp,
+} from "@louez/api/services";
+import { readContractState } from "@louez/api/services/signed-documents";
 import { db, paymentRequests, reservations, type Transaction } from "@louez/db";
 import { paymentCollectorOf } from "@louez/payments/collector";
 import { normalizeCurrency, validateStripePaymentAmount, getRentalBalance } from "@louez/utils";
@@ -14,6 +19,7 @@ import { normalizeCurrency, validateStripePaymentAmount, getRentalBalance } from
 import { reservationTotalsMinor } from "@/lib/billing-sync/money";
 import { log } from "@/lib/evlog";
 import { openProcessorCheckout } from "@/lib/payments/processor-checkout";
+import { signedDocumentsPort } from "@/lib/signing/signed-documents-port";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import {
   openRentalCheckoutSession,
@@ -76,11 +82,17 @@ const initiateInputSchema = accessInputSchema.extend({
   acceptContract: z.boolean().default(false),
 });
 
-/** Paying for the rental is when a customer who has not signed yet accepts the rental terms. */
-const requiresContractAcceptance = (
-  reservation: { signedAt: Date | null },
+/**
+ * A rental payment asks the customer to sign its terms while the contract can
+ * be signed (the rental ahead or under way), unless they signed them already.
+ */
+const requiresContractAcceptance = async (
+  reservation: { id: string; status: string },
   paymentRequest: { type: "rental" | "custom" },
-): boolean => reservation.signedAt === null && paymentRequest.type === "rental";
+): Promise<boolean> =>
+  paymentRequest.type === "rental" &&
+  CONTRACT_SIGNABLE_STATUSES.some((status) => status === reservation.status) &&
+  (await readContractState(reservation.id))?.status !== "signed";
 
 const describeError = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -243,7 +255,7 @@ export const getPaymentRequestData = async (
       type: paymentRequest.type,
     },
     customer: { firstName: reservation.customer.firstName },
-    requiresContractAcceptance: requiresContractAcceptance(reservation, paymentRequest),
+    requiresContractAcceptance: await requiresContractAcceptance(reservation, paymentRequest),
   };
 };
 
@@ -266,17 +278,36 @@ export const initiatePayment = async (
     return { ok: false, error: "invalid_token" };
   }
   // The customer signs by accepting the rental terms here, with the date and their IP
-  // address, before paying. The contract picks the signature up when it is next generated.
-  if (requiresContractAcceptance(reservation, paymentRequest)) {
+  // address, before paying: recorded with the contract's PDF, as its next version.
+  if (await requiresContractAcceptance(reservation, paymentRequest)) {
     if (!parsed.data.acceptContract) {
       return { ok: false, error: "contract_not_accepted" };
     }
-    await acceptReservationContract({
+    const accepted = await acceptReservationContract({
       reservationId: reservation.id,
       storeId: store.id,
-      headers: await headers(),
+      ip: getClientIp(await headers()),
       method: "payment_page",
+      documents: signedDocumentsPort,
+    }).catch((error: unknown) => {
+      log.error("reservation", `contract not signed: ${describeError(error)}`);
+      return null;
     });
+    if (!accepted) return { ok: false, error: "session_creation_failed" };
+    // Nothing is paid on terms the customer has not accepted.
+    if (!accepted.ok) {
+      switch (accepted.reason) {
+        // Signed meanwhile, from another page: the terms are accepted.
+        case "already_signed":
+          break;
+        // Changed while the customer read it: they read it again, and accept it again.
+        case "stale":
+          return { ok: false, error: "contract_not_accepted" };
+        // Closed meanwhile: the request is no longer the one to pay.
+        case "not_signable":
+          return { ok: false, error: "no_longer_current" };
+      }
+    }
   }
 
   const currency = paymentRequest.currency;

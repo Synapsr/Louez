@@ -2911,8 +2911,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · raport PDF",
+          "signedReport": "{inspection} · wersja {version}, podpisana {date}",
+          "signReport": "{inspection} · do podpisu",
           "title": "Dokumenty",
           "signed": "Podpisano {date}",
+          "signedVersionMissing": "{signed} · podpisana wersja nie została zachowana",
           "signedWith": "Podpisano {date} · {method}",
           "invoices": "Faktury i korekty ({count})",
           "paidNothingInvoiced": "Zapłacono {amount}, nic nie zafakturowano",
@@ -3052,7 +3055,6 @@
       "paymentType": "Typ",
       "paymentMethod": "Metoda",
       "paymentAmount": "Kwota",
-      "paymentStatusLabel": "Status",
       "paymentPaid": "Opłacone",
       "paymentRental": "Wynajem",
       "paymentDeposit": "Kaucja",
@@ -3276,27 +3278,20 @@
         "download": "Pobierz",
         "signedBadge": "Umowa podpisana",
         "unsignedBadge": "Umowa niepodpisana",
+        "outdatedBadge": "Zmieniono po podpisaniu",
         "signedOn": "Dnia {date}",
+        "signedVersion": "Wersja {version}, podpisana {date}",
         "unsignedTooltip": "Klient nie zaakceptował jeszcze umowy. Może ją podpisać przez link z e-maila lub na miejscu przy odbiorze.",
         "methods": {
           "checkout": "Zaakceptowana przy rezerwacji online",
           "payment_page": "Podpisana na stronie płatności",
           "account": "Podpisana w koncie klienta",
-          "in_store": "Podpisana na miejscu"
+          "in_store": "Podpisana na miejscu",
+          "signing_link": "Podpisano przez link do podpisu"
         },
         "signInStore": "Podpisz na miejscu",
         "sendSignatureLink": "Wyślij do podpisu",
-        "signatureLinkSent": "Link do podpisu wysłany do klienta",
-        "signDialog": {
-          "title": "Podpisanie umowy na miejscu",
-          "description": "Pozwól klientowi przeczytać umowę i podpisać ją na tym urządzeniu. Jego podpis i imię i nazwisko pojawią się na umowie.",
-          "viewContract": "Otwórz umowę",
-          "signerName": "Imię i nazwisko podpisującego",
-          "acceptance": "Klient zapoznał się z umową i warunkami wynajmu i je akceptuje.",
-          "confirm": "Zatwierdź podpis",
-          "success": "Umowa podpisana",
-          "alreadySigned": "Ta umowa jest już podpisana."
-        }
+        "signatureLinkSent": "Link do podpisu wysłany do klienta"
       },
       "notes": {
         "title": "Notatki wewnętrzne",
@@ -3640,6 +3635,7 @@
         "inspection_return_completed": "Protokół zwrotu zakończony",
         "inspection_damage_detected": "W protokole stwierdzono szkody",
         "inspection_signed": "Protokół podpisany przez klienta",
+        "inspection_reopened": "Protokół ponownie otwarty do poprawy",
         "contractUnsigned": "Bez podpisanej umowy",
         "inspectionSkipped": "Bez protokołu",
         "signedBy": "Podpisane przez: {name}",
@@ -3692,7 +3688,8 @@
             "no_email": "Klient nie ma adresu e-mail",
             "email_not_configured": "Wysyłka e-maili nie jest skonfigurowana"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} podpisana · PDF nie został zachowany"
       },
       "archive": {
         "open": "Zarchiwizowane rezerwacje",
@@ -4156,6 +4153,30 @@
       },
       "displayCards": "Widok kart",
       "displayTable": "Widok tabeli",
+      "table": {
+        "columns": {
+          "number": "Numer",
+          "customer": "Klient",
+          "status": "Status",
+          "startDate": "Początek",
+          "endDate": "Koniec",
+          "amount": "Suma",
+          "paymentStatus": "Płatność",
+          "items": "Przedmioty"
+        },
+        "view": "Widok",
+        "columnsTitle": "Kolumny",
+        "helpLabel": "O kolumnach",
+        "help": "Twoje kolumny są zapisywane w tej przeglądarce. Domyślny układ firmy to punkt wyjścia każdego członka. Przeciągnij kolumnę za uchwyt, aby ją przesunąć.",
+        "moveColumn": "Przesuń {column}",
+        "moveHint": "Przeciągnij lub naciśnij ↑ / ↓, aby przesunąć kolumnę.",
+        "moved": "{column}: pozycja {position} z {count}",
+        "reset": "Resetuj",
+        "resetLabel": "Przywróć domyślny układ firmy",
+        "saveDefault": "Ustaw domyślny",
+        "saveDefaultLabel": "Zapisz jako domyślny układ firmy",
+        "savedDefault": "Zapisano jako domyślny układ firmy"
+      },
       "emptyState": {
         "title": "Twoja pierwsza rezerwacja już wkrótce",
         "description": "Online lub przy ladzie: każdy wynajem trafi tutaj, razem z płatnością i kaucją.",
@@ -6739,7 +6760,13 @@
           "photos": "{count, plural, one {# zdjęcie} few {# zdjęcia} other {# zdjęć}}",
           "items": "{count, plural, one {# przedmiot} few {# przedmioty} other {# przedmiotów}}",
           "changesDetected": "{count, plural, one {# zmiana} few {# zmiany} other {# zmian}}",
-          "downloadPdf": "Pobierz PDF"
+          "downloadPdf": "Pobierz PDF",
+          "sign": "Daj do podpisu",
+          "edit": "Edytuj",
+          "editSigned": {
+            "title": "Edytować podpisany protokół?",
+            "description": "Podpisana wersja nadal jest do pobrania. Klient podpisze poprawioną wersję."
+          }
         },
         "wizard": {
           "title": "Protokół - {type}",
@@ -6768,14 +6795,7 @@
           "damageDetected": "Wykryto uszkodzenie",
           "globalNotes": "Ogólne uwagi",
           "globalNotesPlaceholder": "Dodaj ogólne uwagi o inspekcji...",
-          "signingAs": "Podpis {name}",
-          "signHere": "Podpisz tutaj",
-          "clearSignature": "Wyczyść",
-          "signatureConfirmation": "Potwierdzam, że sprawdziłem stan sprzętu i akceptuję warunki",
           "signatureComplete": "Podpis zweryfikowany",
-          "customerSignature": "Podpis klienta",
-          "signatureTitle": "Podpis",
-          "signatureDescription": "Klient musi podpisać, aby zatwierdzić protokół",
           "back": "Wstecz",
           "previous": "Poprzedni",
           "complete": "Zakończ",
@@ -9431,6 +9451,30 @@
     "legalLinks": {
       "privacy": "Polityka prywatności",
       "terms": "Regulamin"
+    },
+    "signingLink": {
+      "title": {
+        "contract": "Daj umowę do podpisu",
+        "departure_inspection": "Daj protokół wydania do podpisu",
+        "return_inspection": "Daj protokół zwrotu do podpisu"
+      },
+      "helpLabel": "Jak to działa",
+      "help": "Najlepiej: klient skanuje kod QR telefonem albo otwierasz link na niezalogowanym tablecie. Możesz też otworzyć go na tym urządzeniu i podać je klientowi: strona pokazuje tylko ten dokument, nigdy Twojej sesji. Link działa raz i wygasa po 15 minutach.",
+      "qrAlt": "Kod QR linku do podpisu",
+      "expiresIn": "Wygasa za {time}",
+      "linkLabel": "Link do podpisu",
+      "copy": "Kopiuj link",
+      "copied": "Skopiowano link",
+      "open": "Otwórz na tym urządzeniu",
+      "revoke": "Unieważnij",
+      "revoked": "Link unieważniony",
+      "signed": "Podpisane przez klienta",
+      "closed": {
+        "expired": "Ten link wygasł.",
+        "revoked": "Ten link został unieważniony."
+      },
+      "renew": "Nowy link",
+      "retry": "Spróbuj ponownie"
     }
   },
   "storefront": {
@@ -11552,9 +11596,11 @@
       "customerText": "Potwierdzam, że zapoznałem się z ogólnymi warunkami najmu i akceptuję je bez zastrzeżeń.",
       "dateLabel": "Data:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Podpisana wersja nie została zachowana: dokument odtworzony na podstawie bieżącej rezerwacji.",
       "atBooking": "Podpisano przy rezerwacji",
       "atBookingText": "Ogólne warunki wynajmu zaakceptowane podczas rezerwacji online, co jest równoznaczne z podpisaniem niniejszej umowy.",
       "inStore": "Podpisana na miejscu",
+      "onLink": "Podpisano elektronicznie",
       "signerLabel": "Podpisujący:",
       "signedOnLabel": "Podpisano:",
       "validatedOnLabel": "Zatwierdzono:"
@@ -11939,7 +11985,15 @@
       "keyRefused": "Operator odrzuca ten klucz. Sprawdź, czy jest aktywny i ma właściwe uprawnienia.",
       "unavailable": "Operator nie odpowiada. Spróbuj ponownie za chwilę.",
       "pagesOpen": "Klient właśnie płaci. Spróbuj ponownie za kilka minut."
-    }
+    },
+    "documentStale": "Dokument zmienił się, gdy był otwarty. Odśwież go, aby podpisać najnowszą wersję.",
+    "signingLinkNotFound": "Ten link do podpisu nie istnieje.",
+    "signingLinkUsed": "Ten link do podpisu został już użyty.",
+    "signingLinkClosed": "Ten link do podpisu jest już nieważny.",
+    "contractAlreadySigned": "Ta umowa jest już podpisana.",
+    "inspectionAlreadySigned": "Ten protokół jest już podpisany.",
+    "inspectionNotSignable": "Ten protokół można podpisać dopiero po zakończeniu inspekcji.",
+    "documentNotFound": "Nie znaleziono dokumentu."
   },
   "welcome": {
     "hello": "Witaj w Louez, {name}",
@@ -12561,6 +12615,65 @@
           }
         }
       }
+    }
+  },
+  "signing": {
+    "metaTitle": "Podpisz dokument",
+    "language": "Język",
+    "documents": {
+      "contract": "Umowa najmu",
+      "departure_inspection": "Protokół wydania",
+      "return_inspection": "Protokół zwrotu"
+    },
+    "reservation": "Rezerwacja nr {number}",
+    "helpLabel": "Pomoc",
+    "help": "Przeczytaj dokument, wpisz swoje imię i nazwisko, podpisz się w ramce i potwierdź. Po podpisaniu dokumentu nie można już zmienić.",
+    "period": "Okres",
+    "discount": "Rabat",
+    "deliveryFee": "Koszt dostawy",
+    "adjustment": "Korekta",
+    "tax": "VAT ({rate}%)",
+    "taxNoRate": "VAT",
+    "total": "Razem",
+    "deposit": "Kaucja",
+    "conditions": {
+      "excellent": "Doskonały",
+      "good": "Dobry",
+      "fair": "Dostateczny",
+      "damaged": "Uszkodzony"
+    },
+    "damage": "Uszkodzenia",
+    "damageFound": "Stwierdzono uszkodzenia",
+    "noDamage": "Brak",
+    "readDocument": "Przeczytaj cały dokument",
+    "signerName": "Imię i nazwisko",
+    "signHere": "Podpisz tutaj",
+    "clear": "Wyczyść",
+    "accept": {
+      "contract": "Przeczytałem(-am) umowę i warunki najmu i je akceptuję.",
+      "inspection": "Potwierdzam stan opisany w tym protokole."
+    },
+    "submit": "Podpisz",
+    "failed": "Nie udało się zapisać podpisu. Spróbuj ponownie.",
+    "signed": {
+      "title": "Dziękujemy!",
+      "description": "Dokument jest podpisany. Możesz oddać urządzenie."
+    },
+    "used": {
+      "title": "Już podpisano",
+      "description": "Ten dokument został już podpisany za pomocą tego linku."
+    },
+    "closed": {
+      "title": "Link jest nieważny",
+      "description": "Ten link wygasł lub został wycofany. Poproś sklep o nowy."
+    },
+    "stale": {
+      "title": "Dokument się zmienił",
+      "description": "Został zmieniony po utworzeniu tego linku. Poproś sklep o nowy link."
+    },
+    "unavailable": {
+      "title": "Dokument niedostępny",
+      "description": "Nie można go teraz wyświetlić. Poproś sklep o nowy link."
     }
   },
   "partnerSpace": {

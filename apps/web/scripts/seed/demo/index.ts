@@ -51,6 +51,7 @@ import {
   buildFrozenPayAsYouGoConfig,
 } from '../../../lib/pay-as-you-go/pricing-lock-core';
 import { resolveProductImages } from './images';
+import { recordSeededSignedTerms } from '../signed-terms';
 import {
   CUSTOMER_NOTES,
   DEMO_BUSINESS_CUSTOMERS,
@@ -2580,6 +2581,7 @@ async function main(): Promise<void> {
     await insertAll(db, schema.reservations, reservationRows);
     await insertAll(db, schema.reservationItems, itemRows);
     await insertAll(db, schema.reservationItemUnits, itemUnitRows);
+    await recordSeededSignedTerms(db, storeId);
     await insertAll(db, schema.reservationActivity, activityRows);
     await insertAll(db, schema.payments, paymentRows);
     await insertAll(db, schema.paymentRequests, paymentRequestRows);

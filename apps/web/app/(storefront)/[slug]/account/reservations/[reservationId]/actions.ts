@@ -3,6 +3,7 @@
 import { changeCustomerReservationStatus } from "@louez/api/services/customer-reservation-status";
 
 import { ApiServiceError, signReservationAsCustomer } from "@louez/api/services";
+import { readContractState } from "@louez/api/services/signed-documents";
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -39,7 +40,7 @@ import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import { log } from "@/lib/evlog";
 import { cancelTulipContractForReservation } from "@/lib/integrations/tulip/contracts";
 import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
-import { generateContract } from "@/lib/pdf/generate";
+import { signedDocumentsPort } from "@/lib/signing/signed-documents-port";
 import { canSignContract } from "@/lib/reservations/util.reservation-actions";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 
@@ -107,7 +108,9 @@ export async function signContract(storeSlug: string, reservationId: string) {
   });
   if (!reservation) return { error: "reservationNotFound" };
 
-  if (!canSignContract(reservation.status, reservation.signedAt !== null)) {
+  // Signed already, unless its terms changed since: a new version is to sign.
+  const contract = await readContractState(parsed.data.reservationId);
+  if (!canSignContract(reservation.status, contract?.status === "signed")) {
     return { error: "contractNotSignable" };
   }
 
@@ -117,20 +120,15 @@ export async function signContract(storeSlug: string, reservationId: string) {
       storeId: store.id,
       customerId: session.customerId,
       headers: await headers(),
-      regenerateContract: async (id) => {
-        await generateContract({ reservationId: id, regenerate: true });
-      },
+      documents: signedDocumentsPort,
     });
   } catch (error) {
     // Cancelled or closed meanwhile.
     if (error instanceof ApiServiceError && error.key === "errors.contractNotSignable") {
       return { error: "contractNotSignable" };
     }
-    // Signed meanwhile (a second tab), or signed but the PDF failed: the signature holds,
-    // and the contract is rebuilt on its next download.
-    const signed =
-      error instanceof ApiServiceError &&
-      ["errors.contractAlreadySigned", "errors.contractGenerationFailed"].includes(error.key);
+    // Signed meanwhile (a second tab): that signature holds.
+    const signed = error instanceof ApiServiceError && error.key === "errors.contractAlreadySigned";
     if (!signed) {
       log.error("reservation", `customer signature failed: ${describeError(error)}`);
       return { error: "generic" };

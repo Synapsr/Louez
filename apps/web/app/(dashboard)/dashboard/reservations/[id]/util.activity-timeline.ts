@@ -117,6 +117,7 @@ const ICON_TONE_BY_TYPE: Partial<Record<string, ActivityIconTone>> = {
   deposit_authorized: "warning",
   partial_return_cancelled: "warning",
   preparation_cleared: "warning",
+  inspection_reopened: "warning",
   restored: "info",
   returned: "info",
   partial_return: "info",

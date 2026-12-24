@@ -10,11 +10,14 @@ import { describe, mock, test } from "node:test";
 // it is. Where it runs (alone on the account, under the reservation's lock, before
 // anything is asked or an approval consumed): apps/web/lib/api/stripe-refunds-procedure.db.test.ts.
 
-// @louez/utils is a CommonJS workspace package: its named exports are not
-// statically visible to the ESM loader, so hand them over through require.
+// @louez/types and @louez/utils are CommonJS workspace packages: their named
+// exports are not statically visible to the ESM loader, so hand them over
+// through require.
 const require = createRequire(import.meta.url);
-const utils: Record<string, unknown> = require("@louez/utils");
-mock.module("@louez/utils", { namedExports: utils });
+for (const name of ["@louez/types", "@louez/utils"]) {
+  const namedExports: Record<string, unknown> = require(name);
+  mock.module(name, { namedExports });
+}
 
 const { balanceRefusal, coverableBalance, readCoverableBalance } = await import("./stripe-refunds");
 

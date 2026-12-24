@@ -60,6 +60,7 @@ import {
   type StatusChangeSnapshot,
 } from "./reservation-effects";
 import { readMissingInspection } from "./reservation-inspection";
+import { readContractState } from "./signed-documents";
 import { validateReservationContract } from "./reservation-contract-validation";
 import { recordTestReservationEvent, testReservationAnalytics } from "./test-reservations";
 import {
@@ -272,7 +273,6 @@ async function readLockedReservation(tx: Transaction, reservationId: string, sto
       subtotalExclTax: reservations.subtotalExclTax,
       taxAmount: reservations.taxAmount,
       locale: reservations.locale,
-      signedAt: reservations.signedAt,
       isTest: reservations.isTest,
       details: {
         discountAmount: reservations.discountAmount,
@@ -665,7 +665,10 @@ export async function changeStoreReservationStatus(
           return { kind: "refused", error: refusalError(locked, to) };
         }
         const catchUp = isCatchUpRequest(caller, request, locked.endDate);
-        const pickedUpUnsigned = to === "ongoing" && !locked.signedAt;
+        // A contract changed since it was signed is unsigned again: the new
+        // terms are not the ones the customer accepted.
+        const pickedUpUnsigned =
+          to === "ongoing" && (await readContractState(id, tx))?.status !== "signed";
         if (
           pickedUpUnsigned &&
           !catchUp &&

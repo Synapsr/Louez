@@ -10,6 +10,7 @@ import {
   PenLine,
   Clock,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { cn } from "@louez/utils";
 import { Button, MediaLightbox } from "@louez/ui";
@@ -22,7 +23,9 @@ import { useFormatLocale } from "@/hooks/use-format-locale";
 import { useStoreTimezone } from "@/contexts/store-context";
 import type { ConditionRating, InspectionStatus, InspectionType } from "@louez/types";
 import { useBackTo } from "@/hooks/use-back-to";
+import { SigningLinkDialog } from "@/components/dashboard/signing-link-dialog";
 import { InspectionDraftFinish } from "./inspection-draft-finish";
+import { InspectionReopen } from "./inspection-reopen";
 
 interface InspectionPhoto {
   id: string;
@@ -55,7 +58,7 @@ interface InspectionViewProps {
   reservationId: string;
   reservationNumber: string;
   customerName: string;
-  /** The store requires the customer's signature: finishing a draft asks for it. */
+  /** The store requires the customer's signature: a finished draft goes to it. */
   requireSignature: boolean;
   readOnly?: boolean;
 }
@@ -91,6 +94,7 @@ export function InspectionView({
 }: InspectionViewProps) {
   // Back through the history when the reservation is where the user came from.
   const goBack = useBackTo(`/dashboard/reservations/${reservationId}`);
+  const router = useRouter();
   const t = useTranslations("dashboard.settings.inspection");
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
@@ -101,6 +105,8 @@ export function InspectionView({
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [aspectRatios, setAspectRatios] = useState<Record<string, number>>({});
   const thumbnailsRef = useRef(new Map<string, HTMLElement>());
+  // The finished report, handed to the customer to sign.
+  const [signingOpen, setSigningOpen] = useState(false);
 
   const resolveViewerSource = useCallback(
     (_index: number, photo: InspectionPhoto) => thumbnailsRef.current.get(photo.id) ?? null,
@@ -151,6 +157,19 @@ export function InspectionView({
           <Kbd className="h-6 px-s font-data text-body-s tabular-nums">#{reservationNumber}</Kbd>
           <span className="min-w-0 truncate text-body-m text-muted-foreground">{customerName}</span>
         </div>
+        {inspection.status !== "draft" && !readOnly && (
+          <InspectionReopen
+            reservationId={reservationId}
+            type={inspection.type}
+            signed={inspection.status === "signed"}
+          />
+        )}
+        {inspection.status === "completed" && !readOnly && (
+          <Button className="shrink-0" onClick={() => setSigningOpen(true)}>
+            <PenLine data-slot="icon" />
+            {t("card.sign")}
+          </Button>
+        )}
         <Button
           variant="outline"
           className="shrink-0"
@@ -163,6 +182,18 @@ export function InspectionView({
           {t("card.downloadPdf")}
         </Button>
       </header>
+
+      {!readOnly && (
+        <SigningLinkDialog
+          open={signingOpen}
+          onOpenChange={setSigningOpen}
+          reservationId={reservationId}
+          documentType={
+            inspection.type === "departure" ? "departure_inspection" : "return_inspection"
+          }
+          onSigned={() => router.refresh()}
+        />
+      )}
 
       <div className="mt-xl space-y-xxl">
         {/* Status Card */}
@@ -217,8 +248,7 @@ export function InspectionView({
                 .filter(Boolean)
                 .join("; ") || null
             }
-            requireSignature={requireSignature}
-            customerName={customerName}
+            onCompleted={() => requireSignature && setSigningOpen(true)}
           />
         )}
 

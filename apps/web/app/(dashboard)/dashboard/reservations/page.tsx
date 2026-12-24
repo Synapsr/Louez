@@ -3,6 +3,8 @@ import { Suspense } from "react";
 
 import { getLocale } from "next-intl/server";
 
+import { normalizeReservationListSettings } from "@louez/validations";
+
 import { DevStatesMenu } from "@/components/dashboard/shared/dev-states-menu";
 import {
   DEV_STATE_PARAM,
@@ -12,7 +14,7 @@ import {
 import type { Locale } from "@/i18n/config";
 import { serverApi } from "@/lib/api/server-api";
 import { getStoreLimits } from "@/lib/plan-limits";
-import { getCurrentStore } from "@/lib/store-context";
+import { getCurrentStore, getCurrentUserId } from "@/lib/store-context";
 
 import { parseReservationView } from "./calendar/calendar-query";
 import { getCalendarProducts, getStoreHasReservations } from "./calendar/data";
@@ -44,8 +46,8 @@ function firstParam(value: string | string[] | undefined) {
 }
 
 export default async function ReservationsPage({ searchParams }: ReservationsPageProps) {
-  const store = await getCurrentStore();
-  if (!store) return null;
+  const [store, userId] = await Promise.all([getCurrentStore(), getCurrentUserId()]);
+  if (!store || !userId) return null;
 
   const params = await searchParams;
   const viewParam = firstParam(params.view);
@@ -111,6 +113,8 @@ export default async function ReservationsPage({ searchParams }: ReservationsPag
           devState === "empty" ? false : devState === "real" ? storeHasReservations : true
         }
         storeId={store.id}
+        userId={userId}
+        tableDefault={normalizeReservationListSettings(store.settings?.reservationList)}
         limits={devState === "limit" ? RESERVATIONS_DEV_LIMIT : limits.reservationsThisMonth}
         currency={currency}
         timezone={timezone}

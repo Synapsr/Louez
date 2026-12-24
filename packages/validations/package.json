@@ -16,14 +16,14 @@
     "@louez/types": "workspace:*",
     "@louez/utils": "workspace:*",
     "@louez/voice": "workspace:*",
-    "@t3-oss/env-core": "^0.13.10",
-    "libphonenumber-js": "^1.13.3",
-    "zod": "^4.3.5"
+    "@t3-oss/env-core": "^0.13.11",
+    "libphonenumber-js": "^1.13.19",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@louez/config": "workspace:*",
     "@types/node": "^20.19.27",
-    "tsx": "^4.21.0",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   }
 }

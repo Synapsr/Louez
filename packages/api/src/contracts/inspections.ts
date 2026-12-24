@@ -2,13 +2,15 @@ import {
   completeInspectionSchema,
   createInspectionSchema,
   inspectionSettingsSchema,
-  signInspectionSchema,
 } from "@louez/validations";
 import { z } from "zod";
 
 import { apiError } from "../platform/errors";
 
-/** A reservation's departure and return inspections, as the dashboard writes them. */
+/**
+ * A reservation's departure and return inspections, as the dashboard writes
+ * them; the customer signs a completed one on a signing link (contracts/signing.ts).
+ */
 
 const inspectionId = z.string().min(1).max(64);
 
@@ -36,9 +38,14 @@ export const completeInspectionOutput = z.object({
   repairDowntimeSuggestion: repairDowntimeSuggestionSchema.nullable(),
 });
 
-/** The customer's signature, drawn on the store's device: an image as a data URL. */
-export const signInspectionInput = signInspectionSchema.extend({ inspectionId });
-export const signInspectionOutput = z.object({ ok: z.literal(true) });
+/** A completed or signed inspection, opened again as a draft to correct. */
+export const reopenInspectionInput = z.object({
+  id: z.string().min(1).max(64).describe("The reservation."),
+  inspectionType: z
+    .enum(["departure", "return"])
+    .describe("Its departure inspection, or its return inspection."),
+});
+export const reopenInspectionOutput = z.object({ ok: z.literal(true) });
 
 export const updateInspectionSettingsInput = inspectionSettingsSchema;
 export const updateInspectionSettingsOutput = z.object({ ok: z.literal(true) });
@@ -49,6 +56,13 @@ export const inspectionErrors = {
       message: `This store has no inspection ${id}.`,
       i18nKey: "errors.inspectionNotFound",
       details: { id },
+    }),
+  /** The reservation has no inspection of that type yet. */
+  missing: (reservationId: string, inspectionType: "departure" | "return") =>
+    apiError("NOT_FOUND", "INSPECTION_NOT_FOUND", {
+      message: `This reservation has no ${inspectionType} inspection.`,
+      i18nKey: "errors.inspectionNotFound",
+      details: { reservationId, inspectionType },
     }),
   /** One departure and one return per reservation. */
   alreadyExists: (id: string) =>
@@ -68,12 +82,6 @@ export const inspectionErrors = {
     apiError("CONFLICT", "INSPECTION_ALREADY_COMPLETED", {
       message: "This inspection is already completed.",
       i18nKey: "errors.inspectionAlreadyCompleted",
-      details: { id },
-    }),
-  alreadySigned: (id: string) =>
-    apiError("CONFLICT", "INSPECTION_ALREADY_SIGNED", {
-      message: "This inspection is already signed.",
-      i18nKey: "errors.inspectionAlreadySigned",
       details: { id },
     }),
 };

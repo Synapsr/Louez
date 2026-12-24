@@ -1,0 +1,58 @@
+{
+  "documentType": {
+    "departure": "Acta de estado – Salida",
+    "return": "Acta de estado – Devolución"
+  },
+  "documentNumber": "N.º {number}",
+  "reservationNumber": "Reserva n.º {number}",
+  "sections": {
+    "inspectionDetails": "Detalles de la inspección",
+    "equipment": "Equipo inspeccionado",
+    "signature": "Firma",
+    "notes": "Notas generales"
+  },
+  "parties": {
+    "store": "Arrendador",
+    "customer": "Cliente"
+  },
+  "period": {
+    "date": "Fecha",
+    "time": "Hora",
+    "performedBy": "Realizado por"
+  },
+  "condition": {
+    "excellent": "Excelente",
+    "good": "Bueno",
+    "fair": "Aceptable",
+    "damaged": "Dañado",
+    "label": "Estado"
+  },
+  "table": {
+    "equipment": "Equipo",
+    "condition": "Estado",
+    "photos": "Fotos",
+    "notes": "Notas",
+    "photoUnavailable": "Foto no disponible"
+  },
+  "signature": {
+    "customerSignature": "Firma del cliente",
+    "signedAt": "Firmado el",
+    "ipAddress": "Dirección IP",
+    "notSigned": "Sin firmar",
+    "signer": "Firmante",
+    "signedVersionMissing": "Versión firmada no conservada: informe reproducido a partir de la inspección actual."
+  },
+  "footer": {
+    "poweredBy": "Generado por Louez.io",
+    "generatedOn": "Generado el",
+    "page": "Página",
+    "of": "de"
+  },
+  "summary": {
+    "totalItems": "artículos",
+    "withIssues": "con incidencias",
+    "photos": "fotos",
+    "damageDetected": "Daños detectados",
+    "noDamage": "Sin daños"
+  }
+}

@@ -1,6 +1,5 @@
-import posthog from "posthog-js";
-
 import { forgetGleapIdentity } from "@/lib/gleap-identity";
+import { posthog } from "@/lib/posthog-client";
 
 import { forgetAccountStorage } from "./account-storage";
 
@@ -19,7 +18,7 @@ export function clearAccountBrowserState(): void {
   try {
     posthog.reset();
   } catch {
-    // Analytics never started here.
+    // Analytics failed to forget.
   }
   try {
     forgetGleapIdentity();

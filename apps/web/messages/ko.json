@@ -2957,8 +2957,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · PDF 보고서",
+          "signedReport": "{inspection} · 버전 {version}, {date} 서명",
+          "signReport": "{inspection} · 서명 받기",
           "title": "문서",
           "signed": "{date} 서명됨",
+          "signedVersionMissing": "{signed} · 서명된 버전 미보관",
           "signedWith": "{date} 서명됨 · {method}",
           "invoices": "인보이스 및 크레딧 노트({count})",
           "paidNothingInvoiced": "{amount} 결제됨, 아직 청구 안 됨",
@@ -3098,7 +3101,6 @@
       "paymentType": "유형",
       "paymentMethod": "방법",
       "paymentAmount": "금액",
-      "paymentStatusLabel": "상태",
       "paymentPaid": "결제 완료",
       "paymentRental": "렌탈",
       "paymentDeposit": "보증금",
@@ -3322,27 +3324,20 @@
         "download": "다운로드",
         "signedBadge": "계약 서명 완료",
         "unsignedBadge": "계약 미서명",
+        "outdatedBadge": "서명 후 변경됨",
         "signedOn": "{date}",
+        "signedVersion": "버전 {version}, {date} 서명",
         "unsignedTooltip": "고객이 아직 계약에 동의하지 않았습니다. 이메일 링크로 또는 수령 시 매장에서 서명할 수 있습니다.",
         "methods": {
           "checkout": "온라인 예약 시 동의",
           "payment_page": "결제 페이지에서 서명",
           "account": "고객 계정에서 서명",
-          "in_store": "매장에서 서명"
+          "in_store": "매장에서 서명",
+          "signing_link": "서명 링크로 서명됨"
         },
         "signInStore": "매장에서 서명 받기",
         "sendSignatureLink": "서명 요청 보내기",
-        "signatureLinkSent": "서명 링크를 고객에게 보냈습니다",
-        "signDialog": {
-          "title": "매장에서 계약 서명",
-          "description": "고객이 계약서를 읽고 이 기기에서 서명하도록 하세요. 서명과 이름이 계약서에 표시됩니다.",
-          "viewContract": "계약서 열기",
-          "signerName": "서명자 이름",
-          "acceptance": "고객이 계약서와 대여 약관을 읽고 동의합니다.",
-          "confirm": "서명 확인",
-          "success": "계약이 서명되었습니다",
-          "alreadySigned": "이미 서명된 계약입니다."
-        }
+        "signatureLinkSent": "서명 링크를 고객에게 보냈습니다"
       },
       "notes": {
         "title": "내부 메모",
@@ -3686,6 +3681,7 @@
         "inspection_return_completed": "반납 시 점검 완료",
         "inspection_damage_detected": "점검 중 손상 발견",
         "inspection_signed": "고객이 점검 보고서에 서명함",
+        "inspection_reopened": "수정을 위해 점검 보고서를 다시 엶",
         "contractUnsigned": "계약 미서명",
         "inspectionSkipped": "점검 없음",
         "signedBy": "서명자: {name}",
@@ -3738,7 +3734,8 @@
             "no_email": "고객의 이메일 주소가 없습니다",
             "email_not_configured": "이메일 발송이 설정되지 않았습니다"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} 서명됨 · PDF 미보관"
       },
       "archive": {
         "open": "보관된 예약",
@@ -4202,6 +4199,30 @@
       },
       "displayCards": "카드 보기",
       "displayTable": "테이블 보기",
+      "table": {
+        "columns": {
+          "number": "번호",
+          "customer": "고객",
+          "status": "상태",
+          "startDate": "시작",
+          "endDate": "종료",
+          "amount": "합계",
+          "paymentStatus": "결제",
+          "items": "품목"
+        },
+        "view": "보기",
+        "columnsTitle": "열",
+        "helpLabel": "열 정보",
+        "help": "열 설정은 이 브라우저에 저장됩니다. 회사 기본값은 모든 멤버의 시작 설정입니다. 핸들을 끌어 열을 이동합니다.",
+        "moveColumn": "{column} 이동",
+        "moveHint": "끌거나 ↑ / ↓ 키를 눌러 열을 이동합니다.",
+        "moved": "{column}: {count}개 중 {position}번째",
+        "reset": "초기화",
+        "resetLabel": "회사 기본값으로 재설정",
+        "saveDefault": "기본값 저장",
+        "saveDefaultLabel": "회사 기본값으로 저장",
+        "savedDefault": "회사 기본값으로 저장되었습니다"
+      },
       "emptyState": {
         "title": "첫 예약이 곧 도착합니다",
         "description": "온라인이든 매장이든, 모든 대여가 결제와 보증금과 함께 여기에 표시됩니다.",
@@ -6877,7 +6898,13 @@
           "photos": "{count,plural,one{# 사진} other{# 사진}}",
           "items": "{count,plural,one{# 아이템} other{# 아이템}}",
           "changesDetected": "{count,plural,one{# 변화} other{# 변화}}",
-          "downloadPdf": "PDF 다운로드"
+          "downloadPdf": "PDF 다운로드",
+          "sign": "서명 받기",
+          "edit": "수정",
+          "editSigned": {
+            "title": "서명된 점검 보고서를 수정할까요?",
+            "description": "서명된 버전은 계속 다운로드할 수 있습니다. 고객이 수정된 버전에 서명합니다."
+          }
         },
         "wizard": {
           "title": "점검 - {type}",
@@ -6906,14 +6933,7 @@
           "damageDetected": "손상 감지됨",
           "globalNotes": "일반 사항",
           "globalNotesPlaceholder": "점검에 대한 일반 참고 사항을 추가합니다...",
-          "signingAs": "{name}로 서명",
-          "signHere": "여기에 서명하세요",
-          "clearSignature": "지우기",
-          "signatureConfirmation": "장비 상태를 확인했음을 확인하고 약관에 동의합니다.",
           "signatureComplete": "서명이 확인되었습니다.",
-          "customerSignature": "고객 서명",
-          "signatureTitle": "서명",
-          "signatureDescription": "점검을 확정하려면 고객이 서명해야 합니다.",
           "back": "뒤로",
           "previous": "이전",
           "complete": "완료",
@@ -9431,6 +9451,30 @@
     "legalLinks": {
       "privacy": "개인정보 처리방침",
       "terms": "서비스 약관"
+    },
+    "signingLink": {
+      "title": {
+        "contract": "계약서 서명 받기",
+        "departure_inspection": "출고 보고서 서명 받기",
+        "return_inspection": "반납 보고서 서명 받기"
+      },
+      "helpLabel": "이용 방법",
+      "help": "고객이 자신의 휴대폰으로 QR 코드를 스캔하거나, 로그인하지 않은 태블릿에서 링크를 여는 것이 가장 좋습니다. 이 기기에서 열어 고객에게 건넬 수도 있습니다. 페이지에는 이 문서만 표시되며 귀하의 세션은 절대 표시되지 않습니다. 링크는 한 번만 사용할 수 있으며 15분 후 만료됩니다.",
+      "qrAlt": "서명 링크 QR 코드",
+      "expiresIn": "{time} 후 만료",
+      "linkLabel": "서명 링크",
+      "copy": "링크 복사",
+      "copied": "링크가 복사되었습니다",
+      "open": "이 기기에서 열기",
+      "revoke": "취소",
+      "revoked": "링크가 취소되었습니다",
+      "signed": "고객이 서명했습니다",
+      "closed": {
+        "expired": "이 링크는 만료되었습니다.",
+        "revoked": "이 링크는 취소되었습니다."
+      },
+      "renew": "새 링크",
+      "retry": "다시 시도"
     }
   },
   "storefront": {
@@ -11552,9 +11596,11 @@
       "customerText": "나는 예약 없이 일반 임대 이용 약관을 읽고 동의했음을 인정합니다.",
       "dateLabel": "날짜:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "서명된 버전이 보관되지 않음: 현재 예약 내용으로 재현한 문서입니다.",
       "atBooking": "예약 시 서명 완료",
       "atBookingText": "온라인 예약 시 대여 약관에 동의하면 이 계약에 서명한 것으로 간주됩니다.",
       "inStore": "매장에서 서명",
+      "onLink": "전자 서명됨",
       "signerLabel": "서명자:",
       "signedOnLabel": "서명 일시:",
       "validatedOnLabel": "승인 일시:"
@@ -11939,7 +11985,15 @@
       "keyRefused": "결제 대행사가 이 키를 거부했습니다. 키가 활성 상태이고 권한이 올바른지 확인하세요.",
       "unavailable": "결제 대행사가 응답하지 않습니다. 잠시 후 다시 시도하세요.",
       "pagesOpen": "고객이 지금 결제 중입니다. 몇 분 후에 다시 시도하세요."
-    }
+    },
+    "documentStale": "문서가 열려 있는 동안 변경되었습니다. 새로고침하여 최신 버전에 서명하세요.",
+    "signingLinkNotFound": "존재하지 않는 서명 링크입니다.",
+    "signingLinkUsed": "이미 사용된 서명 링크입니다.",
+    "signingLinkClosed": "더 이상 유효하지 않은 서명 링크입니다.",
+    "contractAlreadySigned": "이 계약서는 이미 서명되었습니다.",
+    "inspectionAlreadySigned": "이 보고서는 이미 서명되었습니다.",
+    "inspectionNotSignable": "점검이 완료된 후에만 이 보고서에 서명할 수 있습니다.",
+    "documentNotFound": "문서를 찾을 수 없습니다."
   },
   "welcome": {
     "hello": "Louez에 오신 것을 환영합니다, {name}님",
@@ -12561,6 +12615,65 @@
           }
         }
       }
+    }
+  },
+  "signing": {
+    "metaTitle": "문서 서명",
+    "language": "언어",
+    "documents": {
+      "contract": "렌탈 계약서",
+      "departure_inspection": "출고 점검 보고서",
+      "return_inspection": "반납 점검 보고서"
+    },
+    "reservation": "예약 #{number}",
+    "helpLabel": "도움말",
+    "help": "문서를 읽고 이름을 입력한 뒤 상자 안에 서명하고 확인하세요. 서명 후에는 문서를 더 이상 변경할 수 없습니다.",
+    "period": "기간",
+    "discount": "할인",
+    "deliveryFee": "배송비",
+    "adjustment": "조정",
+    "tax": "부가가치세({rate}%)",
+    "taxNoRate": "부가가치세",
+    "total": "합계",
+    "deposit": "보증금",
+    "conditions": {
+      "excellent": "매우 좋음",
+      "good": "좋음",
+      "fair": "보통",
+      "damaged": "손상됨"
+    },
+    "damage": "손상",
+    "damageFound": "손상 발견",
+    "noDamage": "없음",
+    "readDocument": "문서 전체 읽기",
+    "signerName": "성명",
+    "signHere": "여기에 서명",
+    "clear": "지우기",
+    "accept": {
+      "contract": "계약서와 렌탈 약관을 읽었으며 이에 동의합니다.",
+      "inspection": "이 보고서에 기재된 상태를 확인합니다."
+    },
+    "submit": "서명",
+    "failed": "서명을 저장하지 못했습니다. 다시 시도해 주세요.",
+    "signed": {
+      "title": "감사합니다!",
+      "description": "문서 서명이 완료되었습니다. 기기를 돌려주셔도 됩니다."
+    },
+    "used": {
+      "title": "이미 서명됨",
+      "description": "이 문서는 이 링크로 이미 서명되었습니다."
+    },
+    "closed": {
+      "title": "링크가 유효하지 않음",
+      "description": "이 링크는 만료되었거나 철회되었습니다. 매장에 새 링크를 요청하세요."
+    },
+    "stale": {
+      "title": "문서가 변경되었습니다",
+      "description": "이 링크가 만들어진 뒤 변경되었습니다. 매장에 새 링크를 요청하세요."
+    },
+    "unavailable": {
+      "title": "문서를 표시할 수 없음",
+      "description": "지금은 표시할 수 없습니다. 매장에 새 링크를 요청하세요."
     }
   },
   "partnerSpace": {

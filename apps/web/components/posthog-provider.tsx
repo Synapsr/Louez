@@ -1,13 +1,12 @@
 "use client";
 
-import posthog from "posthog-js";
-import { PostHogProvider as PHProvider, usePostHog } from "posthog-js/react";
+import { usePostHog } from "posthog-js/react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, Suspense } from "react";
 import { DEMO_SIGNUP_COOKIE, demoSignupProperties } from "@/lib/demo/browser-attribution";
 import { readCookie } from "@/lib/acquisition/attribution-values";
 import { usePublicEnv } from "@/components/shared/public-env-provider";
-import { notifyPostHogIdentityChange } from "@/lib/posthog-client";
+import { notifyPostHogIdentityChange, posthog } from "@/lib/posthog-client";
 
 type SalesChannel = "marketplace";
 
@@ -86,14 +85,12 @@ interface PostHogProviderProps {
 /**
  * PostHog analytics provider for client-side tracking.
  *
- * Wraps the application to enable:
- * - Automatic page view tracking on route changes
- * - Access to PostHog hooks (usePostHog, useFeatureFlag, etc.)
- * - Session recording and analytics
+ * Counts the page views on route changes and identifies the signed-in user.
  *
- * The root PostHogBootstrap initializes the SDK from validated runtime
- * configuration before route-level analytics effects run. This provider adds
- * the React context and user-aware tracking for configured deployments.
+ * The root layout initializes the SDK from validated runtime configuration
+ * (PostHogBootstrap) before route-level analytics effects run, and gives
+ * `usePostHog` its client (PostHogClientProvider). This provider adds the
+ * user-aware tracking for configured deployments.
  */
 export function PostHogProvider({ children, channel, user }: PostHogProviderProps) {
   const { NEXT_PUBLIC_POSTHOG_KEY: posthogKey } = usePublicEnv();
@@ -116,12 +113,12 @@ export function PostHogProvider({ children, channel, user }: PostHogProviderProp
   }
 
   return (
-    <PHProvider client={posthog}>
+    <>
       <Suspense fallback={null}>
         <PostHogPageView channel={channel} />
       </Suspense>
       {user && <PostHogIdentify user={user} />}
       {children}
-    </PHProvider>
+    </>
   );
 }

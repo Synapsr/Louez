@@ -15,6 +15,7 @@ import {
   PAYG_LADDER_V1,
   buildFrozenPayAsYouGoConfig,
 } from "../../lib/pay-as-you-go/pricing-lock-core";
+import { recordSeededSignedTerms } from "../seed/signed-terms";
 import { qaCases, qaStores } from "./scenarios";
 import { renderReport } from "./report";
 
@@ -669,6 +670,7 @@ async function main() {
               productSnapshot: { name: "Vélo ville", description: "", images: [] },
             });
           }
+          await recordSeededSignedTerms(tx, storeId);
         }
       });
       const report = {

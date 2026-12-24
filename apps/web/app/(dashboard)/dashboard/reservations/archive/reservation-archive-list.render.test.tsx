@@ -58,6 +58,7 @@ const archived = (values: Partial<ArchivedReservation>): ArchivedReservation => 
     links: { dashboard: "https://app.louez.test/dashboard/customers/cus_archived" },
   },
   rentalPaid: "70.00",
+  paymentStatus: "paid",
   currency: "EUR",
   items: [],
   payments: [],
@@ -122,6 +123,8 @@ test("each archived reservation shows its status, customer, dates, amounts and a
       customer: null,
       totalAmount: "120.00",
       rentalPaid: "0.00",
+      // A cancelled reservation shows no payment status.
+      paymentStatus: null,
       links: { dashboard: "https://app.louez.test/dashboard/reservations/res_archived_00000002" },
     }),
   ];

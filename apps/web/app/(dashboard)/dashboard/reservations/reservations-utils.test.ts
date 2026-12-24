@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { getRentalPaid } from "@louez/utils";
 
 import type { Reservation } from "./reservations-types";
-import { getPaymentStatus, getTodayOperation } from "./reservations-utils";
+import { getDepositReading, getPaymentStatus, getTodayOperation } from "./reservations-utils";
 
 const createReservation = (overrides: Partial<Reservation>): Reservation => ({
   id: "reservation-1",
@@ -59,7 +59,7 @@ test("reservation list payment status ignores uncollected deposit", () => {
   );
 
   assert.equal(status.status, "paid");
-  assert.equal(status.totalPaid, 31);
+  assert.equal(status.rentalPaid, 31);
   assert.equal(status.totalDue, 31);
 });
 
@@ -82,8 +82,7 @@ test("reservation list payment status ignores deposit collections", () => {
   );
 
   assert.equal(status.status, "unpaid");
-  assert.equal(status.totalPaid, 0);
-  assert.equal(status.depositCollected, 200);
+  assert.equal(status.rentalPaid, 0);
 });
 
 test("reservation list payment status keeps partial for rental payments only", () => {
@@ -112,7 +111,7 @@ test("reservation list payment status keeps partial for rental payments only", (
   );
 
   assert.equal(status.status, "partial");
-  assert.equal(status.totalPaid, 40);
+  assert.equal(status.rentalPaid, 40);
   assert.equal(status.totalDue, 100);
 });
 
@@ -164,7 +163,7 @@ test("reservation list payment status subtracts refunds and ignores Stripe refun
       ],
     }),
   );
-  assert.equal(manualRefund.totalPaid, 70);
+  assert.equal(manualRefund.rentalPaid, 70);
   assert.equal(manualRefund.status, "partial");
 
   // Stripe brings the charge down to its net amount and adds a positive refund row.
@@ -193,8 +192,45 @@ test("reservation list payment status subtracts refunds and ignores Stripe refun
       ],
     }),
   );
-  assert.equal(stripeRefund.totalPaid, 70);
+  assert.equal(stripeRefund.rentalPaid, 70);
   assert.equal(stripeRefund.status, "partial");
+});
+
+test("reservation list payment status: a request shows it, a quote or a closed reservation none", () => {
+  const paid = { rentalPaid: "100.00" };
+  assert.equal(getPaymentStatus(createReservation({ ...paid, status: "pending" })).status, "paid");
+  assert.equal(getPaymentStatus(createReservation({ status: null })).status, "unpaid");
+  for (const status of ["quote", "cancelled", "rejected", "declined"] as const) {
+    const reading = getPaymentStatus(createReservation({ ...paid, status }));
+    assert.equal(reading.status, null);
+    // What was paid still reads, for the badge's detail.
+    assert.equal(reading.rentalPaid, 100);
+  }
+});
+
+test("a list row reads its deposit apart from its rental, a request as a booking", () => {
+  const deposit = { depositAmount: "200.00" };
+  assert.equal(getDepositReading(createReservation(deposit)).badge, "depositToCollect");
+  assert.equal(
+    getDepositReading(createReservation({ ...deposit, status: "pending" })).badge,
+    "depositToCollect",
+  );
+  assert.equal(getDepositReading(createReservation({ ...deposit, status: "quote" })).badge, null);
+
+  const held = getDepositReading(
+    createReservation({
+      ...deposit,
+      status: "completed",
+      payments: [
+        { id: "payment-1", amount: "200.00", type: "deposit", method: "card", status: "completed" },
+      ],
+    }),
+  );
+  assert.equal(held.badge, "depositToReturn");
+  assert.equal(held.depositCollected, 200);
+  assert.equal(held.depositStillToReturn, 200);
+  // The rental, unpaid, is the payment column's: the deposit reads on its own.
+  assert.equal(getDepositReading(createReservation({})).badge, null);
 });
 
 test("today list: a departure and a return of the day, on the store clock", () => {

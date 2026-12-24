@@ -62,8 +62,10 @@ export interface InspectionTranslations {
   signature: {
     customerSignature: string;
     signedAt: string;
+    signer: string;
     ipAddress: string;
     notSigned: string;
+    signedVersionMissing: string;
   };
   footer: {
     poweredBy: string;
@@ -121,6 +123,10 @@ interface Inspection {
   signedAt?: Date | null;
   signatureIp?: string | null;
   customerSignature?: string | null;
+  /** The name the customer signed under, on a signing link. */
+  signerName?: string | null;
+  /** A signature recorded before Louez kept signed PDFs: this is not the copy signed. */
+  signedVersionMissing?: boolean;
   items: InspectionItem[];
 }
 
@@ -325,6 +331,11 @@ export function InspectionReportDocument({
                 <Image src={inspection.customerSignature} style={styles.signatureImage} />
               </View>
               <View style={styles.signatureDetails}>
+                {inspection.signerName && (
+                  <Text style={styles.signatureDetailText}>
+                    {t.signature.signer}: {inspection.signerName}
+                  </Text>
+                )}
                 {inspection.signedAt && (
                   <Text style={styles.signatureDetailText}>
                     {t.signature.signedAt}: {formatDateTimePrecise(inspection.signedAt)}
@@ -334,6 +345,9 @@ export function InspectionReportDocument({
                   <Text style={styles.signatureDetailText}>
                     {t.signature.ipAddress}: {inspection.signatureIp}
                   </Text>
+                )}
+                {inspection.signedVersionMissing && (
+                  <Text style={styles.signatureDetailText}>{t.signature.signedVersionMissing}</Text>
                 )}
               </View>
             </View>
