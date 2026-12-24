@@ -36,6 +36,8 @@ const HT: TaxSettings = { enabled: true, defaultRate: 20, displayMode: "exclusiv
 // The insurer, as the action sees it: connected with a quote of the amount a
 // test puts under this key, and not connected while it holds none.
 const INSURANCE_QUOTE_KEY = "__louezEditTotalsInsuranceQuote";
+/** The reservations whose contract an edit asked the insurer to bring in line. */
+const INSURER_SYNCS_KEY = "__louezEditTotalsInsurerSyncs";
 const quoted = `globalThis[${JSON.stringify(INSURANCE_QUOTE_KEY)}]`;
 const INSURER_STUBS: Record<string, string> = {
   "@/lib/integrations/tulip/state": `export async function resolveTulipIntegrationForStore() {
@@ -47,7 +49,9 @@ const INSURER_STUBS: Record<string, string> = {
   }
   export async function getTulipCoverageSummary() { return { insuredProductCount: 0, uninsuredProductCount: 0, insuredProductIds: [] }; }
   export async function createTulipContractForReservation() {}
-  export async function syncTulipContractForReservation() {}\n`,
+  export async function syncTulipContractForReservation({ reservationId }) {
+    (globalThis[${JSON.stringify(INSURER_SYNCS_KEY)}] ??= []).push(reservationId);
+  }\n`,
 };
 const INSURER_SCHEME = "louez-edit-totals-insurer:";
 Reflect.get(
@@ -457,6 +461,54 @@ describe(
           [row.deliveryFee, row.tulipInsuranceAmount, row.totalAmount],
           ["10.00", "12.50", "126.50"],
         );
+      });
+
+      test("insured, the delivery fee alone never reaches the insurer, whatever its contract covers now", async () => {
+        await useStore({ tax: HT });
+        const { id } = await booking();
+        const syncs = (): string[] => Reflect.get(globalThis, INSURER_SYNCS_KEY) ?? [];
+        Reflect.set(globalThis, INSURER_SYNCS_KEY, []);
+        Reflect.set(globalThis, INSURANCE_QUOTE_KEY, 12.5);
+        try {
+          await actions.updateReservation(id, { endDate: nextDay, tulipInsuranceOptIn: true });
+          assert.deepEqual(syncs(), [id], "an edit of the rental brings the contract in line");
+          await louezDb.db
+            .update(louezDb.reservations)
+            .set({
+              outboundMethod: "address",
+              deliveryAddress: "8 rue de Siam, Brest",
+              tulipContractId: "contract_kept",
+              tulipContractStatus: "created",
+            })
+            .where(eq(louezDb.reservations.id, id));
+          Reflect.set(globalThis, INSURER_SYNCS_KEY, []);
+
+          for (const manualDeliveryFee of [10, 0]) {
+            const result = await actions.updateReservation(id, {
+              tulipInsuranceOptIn: true,
+              manualDeliveryFee,
+            });
+            assert.equal(result.error, undefined);
+            assert.equal(result.warnings, undefined, "nothing the insurer would say");
+          }
+          assert.deepEqual(syncs(), []);
+          const { row } = await stored(id);
+          assert.deepEqual(
+            [row.tulipContractId, row.tulipContractStatus, row.tulipInsuranceAmount],
+            ["contract_kept", "created", "12.50"],
+          );
+
+          // Changed with the dates, it is an edit of the rental again.
+          await actions.updateReservation(id, {
+            endDate: new Date(nextDay.getTime() + DAY),
+            tulipInsuranceOptIn: true,
+            manualDeliveryFee: 5,
+          });
+          assert.deepEqual(syncs(), [id]);
+        } finally {
+          Reflect.deleteProperty(globalThis, INSURANCE_QUOTE_KEY);
+          Reflect.deleteProperty(globalThis, INSURER_SYNCS_KEY);
+        }
       });
 
       test("taxes off: nothing changes but the facts recorded", async () => {

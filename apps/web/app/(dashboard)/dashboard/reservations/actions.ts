@@ -3494,7 +3494,9 @@ export async function updateReservation(
         total: data.expectedTotal,
       },
     });
-    return "error" in written ? written : finishReservationEdit(edited, written);
+    return "error" in written
+      ? written
+      : finishReservationEdit({ ...edited, tulipWarnings: null }, written);
   }
 
   // The transaction holds no outside effect, so a lost deadlock runs it again.
@@ -4410,7 +4412,9 @@ export async function updateReservation(
 
 /**
  * What follows an edit once it is written: its effects, the insurer, the pages
- * to read again, the customer's message and the event. Answers the form.
+ * to read again, the customer's message and the event. Answers the form. The
+ * delivery fee changed alone leaves the insurer out, as it does from the API
+ * (`changeReservationDeliveryFee`): what the contract covers did not change.
  */
 async function finishReservationEdit(
   {
@@ -4432,7 +4436,8 @@ async function finishReservationEdit(
     period: { startDate: Date; endDate: Date };
     previousTotal: number;
     validationWarnings: ReturnType<typeof evaluateReservationRules>;
-    tulipWarnings: Array<{ key: string; params?: Record<string, string | number> }>;
+    /** What the insurer's quote warned of; null when the edit leaves the insurer out. */
+    tulipWarnings: Array<{ key: string; params?: Record<string, string | number> }> | null;
   },
   transactionResult: {
     reservationStatus: ReservationStatus;
@@ -4447,7 +4452,7 @@ async function finishReservationEdit(
 
   const currentReservationStatus = transactionResult.reservationStatus;
 
-  if (reservationStatusConsumesStock(currentReservationStatus)) {
+  if (tulipWarnings && reservationStatusConsumesStock(currentReservationStatus)) {
     try {
       await syncTulipContractForReservation({ reservationId });
     } catch (error) {
@@ -4474,7 +4479,7 @@ async function finishReservationEdit(
       key: warning.key,
       params: warning.params,
     })),
-    ...tulipWarnings,
+    ...(tulipWarnings ?? []),
     // Repriced, a total stored without its tax now carries it: the store is told.
     ...(transactionResult.taxAdded
       ? [
