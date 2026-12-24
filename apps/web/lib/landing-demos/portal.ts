@@ -145,7 +145,7 @@ export const createDemoPortalDetail = (
         }
       : depositKind === "released"
         ? { kind: depositKind, amount: reservation.deposit }
-        : { kind: depositKind, amount: reservation.deposit, online: true };
+        : { kind: depositKind, amount: reservation.deposit, online: "hold" as const };
   return {
     number: reservation.number,
     status: reservation.status,

@@ -2888,7 +2888,6 @@
           "bookingClosed": "Reservierung abgeschlossen",
           "connectStripe": "Zuerst Stripe verbinden",
           "connectProcessor": "Verbinden Sie zuerst einen Zahlungsanbieter",
-          "connectStripeHold": "Stripe verbinden, um eine Karte vorzuautorisieren",
           "connectStripeLink": "Verbinden Sie einen Zahlungsanbieter, um einen Link zu senden",
           "holdLive": "Eine Vorautorisierung ist bereits aktiv",
           "noCard": "Keine Karte hinterlegt",
@@ -3898,6 +3897,9 @@
         "refundRecorded": "Rückerstattung erfasst",
         "deleted": "Zahlung gelöscht",
         "depositReturned": "Kaution zurückgegeben",
+        "depositReturnPending": "Erstattung bei {name} angefordert. Sie erscheint hier, sobald sie erfolgt ist.",
+        "returnOnlineHint": "{name} erstattet dem Kunden auf das verwendete Zahlungsmittel.",
+        "returnByHandHint": "Diese Kaution wurde über {name} bezahlt: Erstatten Sie sie zuerst <link>in Ihrem Konto</link> und vermerken Sie sie dann hier.",
         "damageRecorded": "Schäden erfasst",
         "invalidAmount": "Ungültiger Betrag",
         "amountExceedsDeposit": "Betrag übersteigt eingezogene Kaution",
@@ -3931,7 +3933,8 @@
           "check": "Scheck",
           "stripe": "Stripe",
           "other": "Andere",
-          "online": "Online-Zahlung"
+          "online": "Online-Zahlung",
+          "onProcessor": "Erstattung über {name}"
         },
         "status": {
           "pending": "Ausstehend",
@@ -4071,7 +4074,8 @@
           },
           "deposit": {
             "name": "Kaution (Kartenautorisierung)",
-            "description": "Kartenautorisierung für Kaution anfordern"
+            "description": "Kartenautorisierung für Kaution anfordern",
+            "payDescription": "Den Kunden bitten, die Kaution online zu bezahlen"
           },
           "custom": {
             "name": "Individueller Betrag",
@@ -7064,7 +7068,7 @@
             "description": "Sie behalten Ihr {name}-Konto. Louez öffnet dort die Zahlungen Ihrer Kunden.",
             "createKey": "Erstellen Sie einen Schlüssel bei {name}",
             "findKey": "Sie finden ihn dort unter „{path}“. Nehmen Sie den Live-Schlüssel, nicht den Testschlüssel.",
-            "prefilled": "Der Name und die einzige nötige Berechtigung (Checkout Sessions, Schreiben) sind schon ausgefüllt. Erstellen Sie den Schlüssel und kopieren Sie ihn.",
+            "prefilled": "Der Name und die nötigen Berechtigungen (Checkout Sessions und PaymentIntents: Schreiben, Charges: Lesen) sind schon ausgefüllt. Erstellen Sie den Schlüssel und kopieren Sie ihn.",
             "openKeyPage": "Schlüsselseite von {name} öffnen",
             "website": "Melden Sie Ihren Shop bei {name} an",
             "websiteDescription": "Fügen Sie diese Adresse zu den Websites Ihres {name}-Kontos hinzu. Sonst kann {name} die Zahlungen Ihrer Kunden blockieren.",
@@ -7074,7 +7078,11 @@
             "changes": {
               "title": "Was sich mit {name} ändert",
               "refunds": "Sie erstatten über Ihr {name}-Konto und vermerken die Erstattung dann in Louez.",
-              "deposits": "Louez hält keine Kaution auf der Karte zurück: Sie nehmen sie bei der Abholung entgegen.",
+              "deposit": {
+                "hold": "Die Kaution wird auf der Karte des Kunden reserviert, ohne etwas abzubuchen. Sie geben sie in Louez frei oder behalten sie ein.",
+                "refund": "Der Kunde bezahlt die Kaution online. Sie geben sie in Louez zurück; {name} kann seine Gebühren behalten.",
+                "by_hand": "Der Kunde bezahlt die Kaution online. Sie geben sie über Ihr {name}-Konto zurück und vermerken es dann in Louez."
+              },
               "commission": "Die Louez-Provision steht auf Ihrer Rechnung am Monatsende."
             }
           },
@@ -8940,7 +8948,7 @@
       },
       "refundUndone": {
         "title": "Erstattung fehlgeschlagen",
-        "summary": "Die Erstattung von {amount} für Buchung #{number} ist nicht durchgegangen: der Kunde wurde nicht erstattet. Prüfe sie in Stripe und erstatte bei Bedarf erneut.",
+        "summary": "Die Erstattung von {amount} für Buchung #{number} ist nicht durchgegangen: der Kunde wurde nicht erstattet. Prüfe sie in {processor} und erstatte bei Bedarf erneut.",
         "summaryListed": "Die Angaben von Stripe zur Erstattung von {amount} für Buchung #{number} widersprechen sich. Prüfe in Stripe, ob der Kunde erstattet wurde, und erstatte bei Bedarf erneut.",
         "creditNote": "Die Gutschrift {creditNote} bleibt bestehen: korrigiere sie in deiner Buchhaltung."
       },
@@ -10164,6 +10172,7 @@
       "payDeposit": "Anzahlung von {amount} bezahlen",
       "depositLabel": "Kaution (Autorisierung)",
       "depositAuthorizationInfo": "Ihre Karte wird gespeichert. Eine Autorisierung wird bei Abholung durchgeführt. Es wird kein Betrag berechnet, wenn alles in gutem Zustand zurückgegeben wird.",
+      "depositHoldInfo": "Vor der Abholung wird eine Reservierung von {amount} auf Ihrer Karte angefordert. Der Betrag wird nur reserviert und nie abgebucht, wenn alles in gutem Zustand zurückkommt.",
       "success": {
         "confirmedTitle": "Zahlung bestätigt!",
         "confirmedDescription": "Ihre Zahlung wurde akzeptiert. Sie erhalten eine Bestätigungs-E-Mail.",
@@ -10361,6 +10370,7 @@
     },
     "authorizeDeposit": {
       "title": "Kautionsautorisierung",
+      "payTitle": "Kaution bezahlen",
       "subtitle": "Reservierung #{number}",
       "description": "Der Vermieter fordert eine Kautionsautorisierung von {amount} an.",
       "howItWorks": "So funktioniert es",
@@ -10371,9 +10381,11 @@
       "depositAmount": "Kautionsbetrag",
       "cardDetails": "Kartendetails",
       "authorizeButton": "{amount} autorisieren",
+      "continueTo": "Weiter zu {name}",
       "authorizing": "Autorisierung läuft...",
       "securePayment": "Sichere Zahlung mit Stripe",
       "infoBox": "Dieser Betrag wird nicht abgebucht. Er wird vorübergehend auf Ihrer Karte reserviert und freigegeben, wenn Sie die Ausrüstung in gutem Zustand zurückgeben.",
+      "payInfo": "Dieser Betrag wird jetzt abgebucht und auf dasselbe Zahlungsmittel erstattet, sobald Sie das Material in gutem Zustand zurückgeben.",
       "processing": "Verarbeitung...",
       "redirecting": "Weiterleitung...",
       "paymentInitError": "Zahlung konnte nicht initialisiert werden. Bitte versuchen Sie es später erneut.",
@@ -10551,7 +10563,9 @@
         "heldUntil": "Reserviert bis {date}.",
         "restReleased": "Der Rest ({amount}) wurde freigegeben und wird nicht abgebucht.",
         "authorize": "Kaution online autorisieren",
-        "authorizeHelp": "Gesichert durch Stripe. Der Betrag wird auf Ihrer Karte reserviert, nicht abgebucht.",
+        "authorizeHelp": "Gesichert durch {processor}. Der Betrag wird auf Ihrer Karte reserviert, nicht abgebucht.",
+        "pay": "Kaution online bezahlen",
+        "payHelp": "Über {processor}. Der Betrag wird abgebucht und nach der Rückgabe des Materials erstattet.",
         "authorizeError": "Die Kautionsautorisierung konnte nicht geöffnet werden. Versuchen Sie es erneut oder kontaktieren Sie den Vermieter.",
         "states": {
           "to_provide": {
@@ -10563,6 +10577,11 @@
             "badge": "Zu autorisieren",
             "title": "Kartenreservierung folgt",
             "description": "Vor der Abholung wird eine Reservierung von {amount} auf Ihrer Karte angefordert. Der Betrag wird nur reserviert, nie ohne Grund abgebucht."
+          },
+          "to_pay_online": {
+            "badge": "Zu bezahlen",
+            "title": "Kaution online zu bezahlen",
+            "description": "Eine Kaution von {amount} ist vor der Abholung online zu bezahlen. Sie wird erstattet, wenn das Material in gutem Zustand zurückkommt."
           },
           "card_saved": {
             "badge": "Karte gespeichert",
@@ -10844,6 +10863,10 @@
         "deposit_authorized": {
           "title": "Kaution autorisiert",
           "description": "Ihre Kautionsautorisierung wurde erfasst."
+        },
+        "deposit_paid": {
+          "title": "Kaution bezahlt",
+          "description": "Ihre Kaution ist eingegangen. Sie erhalten sie bei der Rückgabe des Materials zurück."
         },
         "requested": {
           "title": "Anfrage gesendet",
@@ -11770,6 +11793,7 @@
     "reasonRequired": "Bitte geben Sie einen Grund an",
     "invalidAmount": "Ungültiger Betrag",
     "amountExceedsDeposit": "Betrag übersteigt eingezogene Kaution",
+    "depositRefundRefused": "Ihr Zahlungsanbieter hat die Erstattung abgelehnt. Prüfen Sie dort Ihr Guthaben und versuchen Sie es erneut.",
     "amountExceedsDue": "Der Betrag übersteigt den noch offenen Betrag",
     "paymentNotFound": "Diese Zahlung existiert nicht mehr. Laden Sie die Seite neu.",
     "amountTooPrecise": "Dieser Betrag hat mehr Nachkommastellen, als seine Währung zulässt.",
@@ -11936,7 +11960,7 @@
       "keyMalformed": "Dieser Schlüssel hat nicht das richtige Format. Kopieren Sie ihn vollständig.",
       "keyRefused": "Der Anbieter lehnt diesen Schlüssel ab. Prüfen Sie, ob er aktiv ist und die richtigen Berechtigungen hat.",
       "unavailable": "Der Anbieter antwortet nicht. Versuchen Sie es gleich noch einmal.",
-      "pagesOpen": "Ein Kunde zahlt gerade. Versuchen Sie es in einigen Minuten erneut."
+      "pagesOpen": "Bei diesem Zahlungsanbieter läuft noch eine Zahlung oder Kaution. Geben Sie die Kautionen zurück und versuchen Sie es in einigen Minuten erneut."
     }
   },
   "welcome": {

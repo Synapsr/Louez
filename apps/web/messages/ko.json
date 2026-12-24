@@ -2888,7 +2888,6 @@
           "bookingClosed": "예약 종료됨",
           "connectStripe": "먼저 Stripe를 연결하세요",
           "connectProcessor": "먼저 결제 대행사를 연결하세요",
-          "connectStripeHold": "카드 승인 보류를 하려면 Stripe를 연결하세요",
           "connectStripeLink": "링크를 보내려면 결제 대행사를 연결하세요",
           "holdLive": "승인 보류가 이미 유효합니다",
           "noCard": "저장된 카드 없음",
@@ -3898,6 +3897,9 @@
         "refundRecorded": "환불 기록됨",
         "deleted": "결제가 삭제되었습니다.",
         "depositReturned": "보증금 반환 완료",
+        "depositReturnPending": "{name}에 환불을 요청했습니다. 완료되면 여기에 표시됩니다.",
+        "returnOnlineHint": "{name}이(가) 고객이 사용한 결제 수단으로 환불합니다.",
+        "returnByHandHint": "이 보증금은 {name}에서 결제되었습니다. 먼저 <link>계정에서</link> 환불한 다음 여기에 기록하세요.",
         "damageRecorded": "기록된 피해",
         "invalidAmount": "잘못된 금액",
         "amountExceedsDeposit": "금액이 수령한 보증금을 초과합니다.",
@@ -3931,7 +3933,8 @@
           "check": "확인",
           "stripe": "Stripe",
           "other": "기타",
-          "online": "온라인 결제"
+          "online": "온라인 결제",
+          "onProcessor": "{name}에서 환불"
         },
         "status": {
           "pending": "보류 중",
@@ -4071,7 +4074,8 @@
           },
           "deposit": {
             "name": "보증금(카드승인)",
-            "description": "보증금 카드 승인 요청"
+            "description": "보증금 카드 승인 요청",
+            "payDescription": "고객에게 온라인으로 보증금 결제 요청"
           },
           "custom": {
             "name": "맞춤 금액",
@@ -7202,7 +7206,7 @@
             "description": "{name} 계정은 그대로 유지됩니다. Louez가 그 계정에서 고객의 결제를 엽니다.",
             "createKey": "{name}에서 키 만들기",
             "findKey": "해당 사이트의 ‘{path}’에 있습니다. 테스트 키가 아닌 실제 키를 사용하세요.",
-            "prefilled": "이름과 필요한 유일한 권한(Checkout Sessions, 쓰기)이 이미 입력되어 있습니다. 키를 만든 다음 복사하세요.",
+            "prefilled": "이름과 필요한 권한(Checkout Sessions와 PaymentIntents는 쓰기, Charges는 읽기)이 이미 입력되어 있습니다. 키를 만든 다음 복사하세요.",
             "openKeyPage": "{name} 키 페이지 열기",
             "website": "{name}에 스토어 등록",
             "websiteDescription": "이 주소를 {name} 계정의 웹사이트에 추가하세요. 그렇지 않으면 {name}에서 고객 결제를 차단할 수 있습니다.",
@@ -7212,7 +7216,11 @@
             "changes": {
               "title": "{name} 사용 시 달라지는 점",
               "refunds": "{name} 계정에서 환불한 다음 Louez에 기록합니다.",
-              "deposits": "Louez는 카드에 보증금을 잡아 두지 않습니다. 인수할 때 받으세요.",
+              "deposit": {
+                "hold": "보증금은 청구 없이 고객 카드에 보류됩니다. Louez에서 해제하거나 청구합니다.",
+                "refund": "고객이 보증금을 온라인으로 결제합니다. Louez에서 돌려주며, {name} 수수료는 돌아오지 않을 수 있습니다.",
+                "by_hand": "고객이 보증금을 온라인으로 결제합니다. {name} 계정에서 돌려준 다음 Louez에 기록합니다."
+              },
               "commission": "Louez 수수료는 월말 청구서에 포함됩니다."
             }
           },
@@ -8940,7 +8948,7 @@
       },
       "refundUndone": {
         "title": "환불 실패",
-        "summary": "예약 #{number}의 {amount} 환불이 처리되지 않았습니다. 고객은 환불받지 못했습니다. Stripe에서 확인하고 필요하면 다시 환불하세요.",
+        "summary": "예약 #{number}의 {amount} 환불이 처리되지 않았습니다. 고객은 환불받지 못했습니다. {processor}에서 확인하고 필요하면 다시 환불하세요.",
         "summaryListed": "예약 #{number}의 {amount} 환불에 대한 Stripe의 보고가 서로 맞지 않습니다. 고객이 환불받았는지 Stripe에서 확인하고 필요하면 다시 환불하세요.",
         "creditNote": "신용 메모 {creditNote}는 발행된 상태로 남아 있습니다. 회계에서 수정하세요."
       },
@@ -10164,6 +10172,7 @@
       "payDeposit": "선금 {amount} 결제",
       "depositLabel": "보증금(승인)",
       "depositAuthorizationInfo": "귀하의 카드가 저장됩니다. 수령 시 승인 보류가 적용됩니다. 모든 것이 양호한 상태로 반환되면 금액이 청구되지 않습니다.",
+      "depositHoldInfo": "수령 전에 카드에 {amount} 보류가 요청됩니다. 금액은 보류만 되며, 모두 양호한 상태로 반납되면 청구되지 않습니다.",
       "success": {
         "confirmedTitle": "결제가 확인되었습니다!",
         "confirmedDescription": "귀하의 결제가 승인되었습니다. 확인 이메일을 받게 됩니다.",
@@ -10361,6 +10370,7 @@
     },
     "authorizeDeposit": {
       "title": "보증금 승인",
+      "payTitle": "보증금 결제",
       "subtitle": "예약 #{number}",
       "description": "대여 업체에서 {amount} 보증금 승인을 요청했습니다.",
       "howItWorks": "작동 원리",
@@ -10371,9 +10381,11 @@
       "depositAmount": "보증금 금액",
       "cardDetails": "카드 세부정보",
       "authorizeButton": "{amount} 승인",
+      "continueTo": "{name}(으)로 계속",
       "authorizing": "승인 중...",
       "securePayment": "Stripe를 통한 안전한 결제",
       "infoBox": "이 금액은 청구되지 않습니다. 카드에 일시적으로 보류되며, 장비를 양호한 상태로 반납하시면 해제됩니다.",
+      "payInfo": "이 금액은 지금 청구되며, 장비를 양호한 상태로 반납하면 같은 결제 수단으로 환불됩니다.",
       "processing": "처리 중...",
       "redirecting": "리디렉션 중...",
       "paymentInitError": "결제를 초기화할 수 없습니다. 나중에 다시 시도해 주세요.",
@@ -10540,7 +10552,9 @@
         "heldUntil": "{date}까지 보류됩니다.",
         "restReleased": "나머지({amount})는 해제되었으며 청구되지 않습니다.",
         "authorize": "온라인으로 보증금 승인",
-        "authorizeHelp": "Stripe로 보호됩니다. 금액은 청구되지 않고 카드에 보류만 됩니다.",
+        "authorizeHelp": "{processor}로 보호됩니다. 금액은 청구되지 않고 카드에 보류만 됩니다.",
+        "pay": "온라인으로 보증금 결제",
+        "payHelp": "{processor}을(를) 통해 결제합니다. 금액이 청구된 후 장비를 반납하면 환불됩니다.",
         "authorizeError": "보증금 승인 페이지를 열 수 없습니다. 다시 시도하거나 매장에 문의하세요.",
         "states": {
           "to_provide": {
@@ -10552,6 +10566,11 @@
             "badge": "승인 필요",
             "title": "카드 승인 보류 예정",
             "description": "픽업 전에 카드에 {amount} 보류가 요청됩니다. 금액은 보류만 되며, 이유 없이 청구되지 않습니다."
+          },
+          "to_pay_online": {
+            "badge": "결제 필요",
+            "title": "온라인으로 결제할 보증금",
+            "description": "수령 전에 {amount} 보증금을 온라인으로 결제해야 합니다. 장비가 양호한 상태로 반납되면 환불됩니다."
           },
           "card_saved": {
             "badge": "카드가 저장되었습니다",
@@ -10844,6 +10863,10 @@
         "deposit_authorized": {
           "title": "보증금 사전 승인 완료",
           "description": "보증금 승인이 기록되었습니다."
+        },
+        "deposit_paid": {
+          "title": "보증금 결제 완료",
+          "description": "보증금을 받았습니다. 장비를 반납하면 돌려드립니다."
         },
         "requested": {
           "title": "요청이 전송되었습니다.",
@@ -11770,6 +11793,7 @@
     "reasonRequired": "이유를 입력하세요.",
     "invalidAmount": "잘못된 금액",
     "amountExceedsDeposit": "금액이 수령한 보증금을 초과합니다.",
+    "depositRefundRefused": "결제 서비스가 환불을 거부했습니다. 해당 서비스의 잔액을 확인한 후 다시 시도하세요.",
     "amountExceedsDue": "금액이 남은 미지급액을 초과합니다",
     "paymentNotFound": "이 결제는 더 이상 존재하지 않습니다. 페이지를 새로고침하세요.",
     "amountTooPrecise": "이 금액은 통화에서 허용하는 소수 자릿수를 초과합니다.",
@@ -11936,7 +11960,7 @@
       "keyMalformed": "키 형식이 올바르지 않습니다. 전체를 복사하세요.",
       "keyRefused": "결제 대행사가 이 키를 거부했습니다. 키가 활성 상태이고 권한이 올바른지 확인하세요.",
       "unavailable": "결제 대행사가 응답하지 않습니다. 잠시 후 다시 시도하세요.",
-      "pagesOpen": "고객이 지금 결제 중입니다. 몇 분 후에 다시 시도하세요."
+      "pagesOpen": "이 결제 서비스에 아직 진행 중인 결제나 보증금이 있습니다. 보증금을 돌려준 후 몇 분 뒤에 다시 시도하세요."
     }
   },
   "welcome": {

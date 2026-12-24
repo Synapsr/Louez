@@ -128,17 +128,14 @@ test("online authorisation opens seven days before pickup on confirmed rentals",
   const base = {
     view: view("pending"),
     status: "confirmed",
-    stripeActive: true,
+    online: true,
     now,
   };
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(6) }), true);
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(8) }), false);
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(-1), status: "ongoing" }), true);
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(1), status: "pending" }), false);
-  assert.equal(
-    canAuthorizeDepositOnline({ ...base, startDate: day(1), stripeActive: false }),
-    false,
-  );
+  assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(1), online: false }), false);
   assert.equal(
     canAuthorizeDepositOnline({ ...base, startDate: day(1), view: view("authorized", [], day(3)) }),
     false,

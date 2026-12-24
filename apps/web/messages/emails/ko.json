@@ -398,7 +398,7 @@
     "step4": "파손시 일부 또는 전부가 청구될 수 있습니다.",
     "authorizeNow": "보증금 승인",
     "linkFallback": "또는 다음 링크를 브라우저에 복사하세요.",
-    "securePayment": "이 승인은 Stripe에 의해 보호됩니다. 해당 금액은 즉시 청구되지 않습니다."
+    "securePayment": "이 승인은 {processor}에 의해 보호됩니다. 해당 금액은 즉시 청구되지 않습니다."
   },
   "rewardUnlocked": {
     "subject": "무료 예약을 받으셨습니다 🎉",

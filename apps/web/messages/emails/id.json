@@ -398,7 +398,7 @@
     "step4": "Jika terjadi kerusakan, sebagian atau seluruhnya dapat dikenakan biaya",
     "authorizeNow": "Otorisasi setoran",
     "linkFallback": "Atau salin tautan ini ke browser Anda:",
-    "securePayment": "Otorisasi ini diamankan oleh Stripe. Jumlah tersebut tidak akan langsung dibebankan."
+    "securePayment": "Otorisasi ini diamankan oleh {processor}. Jumlah tersebut tidak akan langsung dibebankan."
   },
   "rewardUnlocked": {
     "subject": "Anda mendapatkan reservasi gratis 🎉",

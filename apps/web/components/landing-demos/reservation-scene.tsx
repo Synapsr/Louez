@@ -69,6 +69,7 @@ export const ReservationScene = ({
           smsConfigured={false}
           stripeConfigured={true}
           onlinePayments={true}
+          onlineDeposit="hold"
           inspectionSettings={{ enabled: false, mode: "optional" }}
           showStoreLocations={true}
           departureInspection={null}

@@ -76,6 +76,7 @@ const RELEASE = [
   "0137_store_credit_grants",
   "0138_reservation_pickup_day_unbilled",
   "0139_payment_processors",
+  "0140_processor_deposits",
 ];
 
 interface Journal {

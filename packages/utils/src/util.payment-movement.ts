@@ -34,15 +34,30 @@ export const isPaymentReceipt = (
 ): boolean => !row.refundOfPaymentId && !isStripeRefundRow(row);
 
 /**
+ * A refund Louez asked of the store's own processor: a row linked to the payment it gives
+ * back, whose method is that processor's.
+ */
+const isProcessorRefundRow = (row: RefundCountRow): boolean =>
+  Boolean(row.refundOfPaymentId) && row.method === "online";
+
+type RefundCountRow = StripeRefundIds & {
+  status: string;
+  refundOfPaymentId?: string | null;
+  method?: string;
+};
+
+/**
  * Whether a refund row counts the money it gives back, as the totals and Stripe
  * count it: `completed`, or a Stripe refund Stripe still states pending, which
- * Stripe already counts on its charge (the charge row is netted by it). A
+ * Stripe already counts on its charge (the charge row is netted by it), or one
+ * asked of the store's own processor and not refused, so it is never asked twice. A
  * pending row is a refund on its way all the same: the archive waits for it.
  * `packages/db/src/payment-receipts.ts` (`refundRowCountsSql`) applies the same
  * rule in SQL: change one, change the other.
  */
-export const refundRowCounts = (row: StripeRefundIds & { status: string }): boolean =>
-  row.status === "completed" || (row.status === "pending" && isStripeRefundRow(row));
+export const refundRowCounts = (row: RefundCountRow): boolean =>
+  row.status === "completed" ||
+  (row.status === "pending" && (isStripeRefundRow(row) || isProcessorRefundRow(row)));
 
 /** A payment row as `getSettledPaymentAmount` reads it. */
 export interface SettledPaymentRow extends StripeRefundIds {
@@ -78,8 +93,8 @@ const toAmount = (value: string | number): number => {
 };
 
 /**
- * Completed money of one type, refunds of that type subtracted. A refund is
- * a row pointing at the row it gives back (`refundOfPaymentId`), so its own
+ * Completed money of one type, refunds of that type subtracted (`refundRowCounts`). A
+ * refund is a row pointing at the row it gives back (`refundOfPaymentId`), so its own
  * `type` is not what it refunds. A Stripe refund row counts for nothing: the
  * webhook already brought the charge it refunds down to its net amount.
  *
@@ -95,8 +110,10 @@ export const getSettledPaymentAmount = (
 ): number => {
   const byId = new Map(payments.flatMap((payment) => (payment.id ? [[payment.id, payment]] : [])));
   return payments.reduce((sum, payment) => {
-    if (payment.status !== "completed") return sum;
     if (isStripeRefundRow(payment)) return sum;
+    if (payment.refundOfPaymentId ? !refundRowCounts(payment) : payment.status !== "completed") {
+      return sum;
+    }
     const amount = toAmount(payment.amount);
     if (payment.refundOfPaymentId) {
       const original = byId.get(payment.refundOfPaymentId);

@@ -283,7 +283,6 @@ export const buildCounterModel = (input: CounterInput, format: CounterFormat): C
   const inspectionRequired = input.inspectionMode === "required";
   const depositSecured =
     deposit.amount <= 0 || deposit.collected >= deposit.amount || deposit.hasLiveHold;
-  const noStripeHold = input.stripeConfigured ? undefined : t("counter.disabled.connectStripeHold");
   // The link goes by e-mail, by SMS or copied: a customer without an address still gets it.
   const noLink = input.onlinePayments ? undefined : t("counter.disabled.connectStripeLink");
 
@@ -514,7 +513,7 @@ export const buildCounterModel = (input: CounterInput, format: CounterFormat): C
                 : {
                     action: "request-deposit" as const,
                     actionLabel: t("counter.action.requestDeposit"),
-                    disabledReason: noStripeHold ?? noLink,
+                    disabledReason: noLink,
                   }),
             }
           : {

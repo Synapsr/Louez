@@ -146,7 +146,7 @@ const render = async (payments: Payment[], { status = "completed" }: { status?: 
               depositAuthorizationExpiresAt={null}
               stripePaymentMethodId={null}
               customer={{ firstName: "Ada", lastName: "Lovelace", email: "ada@section.test" }}
-              stripeConfigured={false}
+              onlineDeposit={null}
               onlinePayments={false}
               defaultPaymentMethod="cash"
               paymentModalOpen={false}

@@ -19,6 +19,7 @@ const TONE: Record<BannerKey, "success" | "info"> = {
   paid: "success",
   payment_received: "success",
   deposit_authorized: "success",
+  deposit_paid: "success",
   processing: "info",
 };
 
@@ -26,6 +27,7 @@ const ICON: Record<BannerKey, typeof CheckCircle2Icon> = {
   paid: CheckCircle2Icon,
   payment_received: CheckCircle2Icon,
   deposit_authorized: ShieldCheckIcon,
+  deposit_paid: ShieldCheckIcon,
   processing: ClockIcon,
 };
 

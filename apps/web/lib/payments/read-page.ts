@@ -12,8 +12,8 @@ export interface ReadPageOptions {
   /** Close it first, when the processor lets it. */
   close?: boolean;
   /**
-   * Take what the customer agreed to, for a processor that waits for Louez to ask: only
-   * for a page whose booking still waits for its money.
+   * Take what the customer agreed to, or block it on a deposit's page, for a processor that
+   * waits for Louez to ask: only for a page whose booking still waits for it.
    */
   take?: boolean;
 }
@@ -37,7 +37,8 @@ export async function readPage(
 ): Promise<PageState> {
   let read = await processor.readCheckout(credentials, checkoutId);
   if (read.state === "agreed" && take && !close && processor.takePayment) {
-    await processor.takePayment(credentials, checkoutId).catch(ignoreRefusal);
+    const { hold } = read;
+    await processor.takePayment(credentials, checkoutId, { hold }).catch(ignoreRefusal);
     read = await processor.readCheckout(credentials, checkoutId);
   }
   if (close && read.state === "open") {

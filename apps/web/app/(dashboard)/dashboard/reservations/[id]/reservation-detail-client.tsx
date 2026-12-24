@@ -85,6 +85,7 @@ import {
   isMoneyCollectedInStatus,
   refundStatusByRow,
 } from "@/lib/reservations/util.payment-status";
+import type { OnlineDepositWay } from "@/lib/reservations/util.customer-deposit";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 
 import type { ReservationReturn } from "@louez/api/contracts/reservations";
@@ -184,6 +185,8 @@ interface ReservationDetailClientProps {
   stripeConfigured: boolean;
   /** Something opens an online payment now: a link can be sent (`canTakeOnlinePayments`). */
   onlinePayments: boolean;
+  /** How the customer leaves a deposit from a link (`onlineDepositWay`). */
+  onlineDeposit: OnlineDepositWay | null;
   inspectionSettings: { enabled: boolean; mode: InspectionMode };
   contractSignatureMode?: ContractSignatureMode;
   /** The store marks confirmed reservations prepared (`reservationPreparationEnabled`). */
@@ -301,6 +304,7 @@ function ReservationDetailView({
   storeTimezone,
   stripeConfigured,
   onlinePayments,
+  onlineDeposit,
   inspectionSettings,
   contractSignatureMode = DEFAULT_CONTRACT_SIGNATURE_MODE,
   preparationEnabled = false,
@@ -1579,8 +1583,8 @@ function ReservationDetailView({
           email: customer?.email ?? "",
           phone: customer?.phone,
         }}
-        stripeConfigured={stripeConfigured}
         onlinePayments={onlinePayments}
+        onlineDeposit={onlineDeposit}
         defaultPaymentMethod={defaultPaymentMethod}
         paymentAction={paymentAction}
         onPaymentActionClosed={handlePaymentActionClosed}

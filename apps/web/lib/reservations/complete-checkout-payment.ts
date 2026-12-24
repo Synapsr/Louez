@@ -309,8 +309,7 @@ const runCheckoutPaymentCompletion = async ({
 
   // v3 fee keys were written on the PaymentIntent only; v4 is on both.
   const feeFacts =
-    readFeeMetadata(details.paymentIntentMetadata) ??
-    readFeeMetadata(details.sessionMetadata);
+    readFeeMetadata(details.paymentIntentMetadata) ?? readFeeMetadata(details.sessionMetadata);
   const grossMinor = details.amountTotalCents;
   const insuranceShareMinor =
     feeFacts?.insuranceShareMinor ??
@@ -560,6 +559,8 @@ const completeProcessorCheckout = async ({
     // A page the customer can still pay on is not paid; one they cannot is being settled.
     return { status: checkout.url ? "not_paid" : "processing" };
   }
+  // Only a deposit's page blocks an amount: a rental's is paid.
+  if (checkout.state === "held") return { status: "processing" };
 
   const reservation = await loadReservationForCompletion(reservationId);
   if (!reservation || reservation.storeId !== storeId) return { status: "not_found" };

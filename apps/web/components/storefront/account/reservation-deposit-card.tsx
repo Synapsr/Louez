@@ -20,13 +20,17 @@ import {
 import { IconTile, type IconTileProps } from "@louez/ui/components/icon-tile";
 
 import { AccountCard } from "@/components/storefront/account/account-card";
-import { AuthorizeDepositButton } from "@/components/storefront/account/authorize-deposit-button";
+import {
+  AuthorizeDepositButton,
+  type AuthorizeDepositButtonProps,
+} from "@/components/storefront/account/authorize-deposit-button";
 import { Price } from "@/components/storefront/ui/price";
 import { useFormatMoney } from "@/hooks/use-format-money";
+import { depositStateKey, type OnlineDepositWay } from "@/lib/reservations/util.customer-deposit";
 
 /** Dates already formatted in the store timezone. */
 export type ReservationDepositView =
-  | { kind: "to_provide"; amount: number; online: boolean }
+  | { kind: "to_provide"; amount: number; online: OnlineDepositWay | null }
   | { kind: "card_saved"; amount: number }
   | { kind: "held"; amount: number; expiresLabel: string | null }
   | { kind: "hold_expired"; amount: number }
@@ -52,8 +56,8 @@ export type ReservationDepositView =
 
 interface ReservationDepositCardProps {
   deposit: ReservationDepositView;
-  /** Set when the customer can place the card hold now. */
-  authorize: { storeSlug: string; reservationId: string } | null;
+  /** Set when the customer can leave the deposit online now. */
+  authorize: AuthorizeDepositButtonProps | null;
 }
 
 type Tone = "neutral" | "info" | "success" | "warning" | "failed";
@@ -100,8 +104,8 @@ const ICON: Record<ReservationDepositView["kind"], typeof ShieldIcon> = {
 
 /**
  * Where the deposit stands, in the customer's words: what is blocked, taken
- * or given back, when, and why. The card hold can be placed from here once
- * pickup is close enough for the hold to still be live.
+ * or given back, when, and why. It can be left from here once pickup is close
+ * enough for a card hold to still be live.
  */
 export const ReservationDepositCard = ({ deposit, authorize }: ReservationDepositCardProps) => {
   const t = useTranslations("storefront.account.depositCard");
@@ -112,12 +116,7 @@ export const ReservationDepositCard = ({ deposit, authorize }: ReservationDeposi
   const Icon = ICON[deposit.kind];
   const amount = formatMoney(deposit.amount);
 
-  const stateKey =
-    deposit.kind === "to_provide" && deposit.online
-      ? "to_provide_online"
-      : deposit.kind === "returned" && deposit.partial
-        ? "partially_returned"
-        : deposit.kind;
+  const stateKey = depositStateKey(deposit);
 
   const description = (() => {
     switch (deposit.kind) {
@@ -216,12 +215,7 @@ export const ReservationDepositCard = ({ deposit, authorize }: ReservationDeposi
         </div>
       ) : null}
 
-      {authorize ? (
-        <AuthorizeDepositButton
-          storeSlug={authorize.storeSlug}
-          reservationId={authorize.reservationId}
-        />
-      ) : null}
+      {authorize ? <AuthorizeDepositButton {...authorize} /> : null}
     </AccountCard>
   );
 };

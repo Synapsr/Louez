@@ -55,6 +55,8 @@ import {
   type InboxItemType,
   type ListInboxInput,
 } from "../contracts/inbox";
+import { isProcessorKey, PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
+
 import type { ResourceLinks } from "../contracts/links";
 import { databaseNow } from "../platform/database-clock";
 import { creditNoteStillOwedSql } from "../platform/effects";
@@ -1061,7 +1063,9 @@ const creditNote = alias(invoices, CREDIT_NOTE);
  * The store checks it in Stripe and refunds again if needed. A credit note issued for
  * it stands (invoicing has no document that cancels one): the store corrects it by
  * hand. A refund Stripe listed as moving money after reporting it failed stays failed
- * in Louez, and the store checks in Stripe whether the customer was refunded.
+ * in Louez, and the store checks in Stripe whether the customer was refunded. A deposit's
+ * refund that failed on the store's own processor (apps/web lib/payments/deposit-refund.ts)
+ * is told the same way.
  */
 const undoneRefunds: Source = async (window, shaper) => {
   const creditNoteNumber = sql<
@@ -1075,7 +1079,10 @@ const undoneRefunds: Source = async (window, shaper) => {
       listedAfterFailure,
       refundPaymentId: payments.id,
       occurredAt: occurred,
-      refundId: payments.stripeRefundId,
+      refundId: sql<
+        string | null
+      >`COALESCE(${payments.stripeRefundId}, ${payments.processorPaymentId})`,
+      processor: payments.processor,
       amount: payments.amount,
       currency: payments.currency,
       creditNoteNumber,
@@ -1089,7 +1096,8 @@ const undoneRefunds: Source = async (window, shaper) => {
         // Test reservations stay out of the inbox.
         excludeTestReservations(),
         eq(payments.status, "failed"),
-        isStripeRefundPaymentSql(),
+        // Stripe's, or a deposit's on the store's own processor, which names its payment.
+        or(isStripeRefundPaymentSql(), eq(payments.method, "online")),
         // The payment it gives back: by its link, or, for an older refund row with none,
         // the payment of its reservation that holds the same charge, as the writer
         // found it. The legacy row is not relinked.
@@ -1105,6 +1113,9 @@ const undoneRefunds: Source = async (window, shaper) => {
     const currency = row.currency ?? shaper.currency;
     const shown = money(row.amount, currency);
     const listed = Number(row.listedAfterFailure) === 1;
+    const processor = isProcessorKey(row.processor)
+      ? PROCESSOR_MANIFESTS[row.processor].name
+      : "Stripe";
     const refund = `the refund${row.refundId ? ` ${row.refundId}` : ""}${shown ? ` of ${shown}` : ""} on ${about.name}`;
     return candidate("refund_undone", row.refundPaymentId, {
       severity: "warning",
@@ -1112,7 +1123,7 @@ const undoneRefunds: Source = async (window, shaper) => {
       summary: [
         listed
           ? `Stripe reported ${refund} failed, then listed it as moving money: Louez keeps it failed. Check in Stripe whether the customer was refunded, and refund again if needed.`
-          : `Stripe reported ${refund} failed: the customer was not refunded, and Louez counts the refund for nothing. Check it in Stripe and refund again if needed.`,
+          : `${processor} reported ${refund} failed: the customer was not refunded, and Louez counts the refund for nothing. Check it in ${processor} and refund again if needed.`,
         row.creditNoteNumber
           ? `The credit note ${row.creditNoteNumber} issued for it stands: correct it by hand in your accounting.`
           : null,
@@ -1125,6 +1136,7 @@ const undoneRefunds: Source = async (window, shaper) => {
         reservationNumber: row.number,
         refundPaymentId: row.refundPaymentId,
         refundId: row.refundId,
+        processor,
         amount: row.amount,
         currency,
         creditNoteNumber: row.creditNoteNumber,

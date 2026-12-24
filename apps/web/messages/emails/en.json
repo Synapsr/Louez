@@ -398,7 +398,7 @@
     "step4": "In case of damage, part or all may be charged",
     "authorizeNow": "Authorize deposit",
     "linkFallback": "Or copy this link into your browser:",
-    "securePayment": "This authorization is secured by Stripe. The amount will not be charged immediately."
+    "securePayment": "This authorization is secured by {processor}. The amount will not be charged immediately."
   },
   "rewardUnlocked": {
     "subject": "You've earned free reservations 🎉",

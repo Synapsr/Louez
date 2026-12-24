@@ -2636,6 +2636,8 @@ export const payments = mysqlTable(
     ),
     refundOfPaymentIdx: index("payments_refund_of_payment_idx").on(table.refundOfPaymentId),
     paymentIntentIdx: index("payments_payment_intent_idx").on(table.stripePaymentIntentId),
+    // The pass over the store processors' own pages, holds and refunds: few rows name one.
+    processorStatusIdx: index("payments_processor_status_idx").on(table.processor, table.status),
     // The pass over abandoned checkouts: the rows not settled, by their age.
     sessionSettledCreatedIdx: index("payments_session_settled_created_idx").on(
       table.sessionSettledAt,

@@ -2888,7 +2888,6 @@
           "bookingClosed": "Reserva cerrada",
           "connectStripe": "Conecta Stripe primero",
           "connectProcessor": "Conecte primero un procesador de pago",
-          "connectStripeHold": "Conecta Stripe para retener una tarjeta",
           "connectStripeLink": "Conecte un procesador de pago para enviar un enlace",
           "holdLive": "Ya hay una retención activa",
           "noCard": "No hay tarjeta guardada",
@@ -3898,6 +3897,9 @@
         "refundRecorded": "Reembolso registrado",
         "deleted": "Pago eliminado",
         "depositReturned": "Depósito devuelto",
+        "depositReturnPending": "Reembolso solicitado a {name}. Aparecerá aquí cuando esté hecho.",
+        "returnOnlineHint": "{name} reembolsa al cliente en el medio de pago que utilizó.",
+        "returnByHandHint": "Esta fianza se pagó en {name}: reembólsela primero <link>en su cuenta</link> y luego anótela aquí.",
         "damageRecorded": "Daños registrados",
         "invalidAmount": "Monto inválido",
         "amountExceedsDeposit": "El monto excede el depósito cobrado",
@@ -3931,7 +3933,8 @@
           "check": "Cheque",
           "stripe": "Stripe",
           "other": "Otro",
-          "online": "Pago en línea"
+          "online": "Pago en línea",
+          "onProcessor": "Reembolso por {name}"
         },
         "status": {
           "pending": "Pendiente",
@@ -4071,7 +4074,8 @@
           },
           "deposit": {
             "name": "Depósito (autorización de tarjeta)",
-            "description": "Solicitar autorización de tarjeta para el depósito"
+            "description": "Solicitar autorización de tarjeta para el depósito",
+            "payDescription": "Pedir al cliente que pague la fianza en línea"
           },
           "custom": {
             "name": "Monto personalizado",
@@ -7064,7 +7068,7 @@
             "description": "Conserva su cuenta de {name}. Louez abre ahí los pagos de sus clientes.",
             "createKey": "Cree una clave en {name}",
             "findKey": "La encontrará en su sitio, en «{path}». Use la clave real, no la de prueba.",
-            "prefilled": "El nombre y el único permiso necesario (Checkout Sessions, escritura) ya están rellenados. Cree la clave y cópiela.",
+            "prefilled": "El nombre y los permisos necesarios (Checkout Sessions y PaymentIntents, escritura; Charges, lectura) ya están rellenados. Cree la clave y cópiela.",
             "openKeyPage": "Abrir la página de claves de {name}",
             "website": "Declare su tienda en {name}",
             "websiteDescription": "Añada esta dirección a los sitios de su cuenta de {name}. Si no, {name} puede bloquear los pagos de sus clientes.",
@@ -7074,7 +7078,11 @@
             "changes": {
               "title": "Qué cambia con {name}",
               "refunds": "Usted reembolsa desde su cuenta de {name} y luego anota el reembolso en Louez.",
-              "deposits": "Louez no bloquea la fianza en la tarjeta: la toma usted en la recogida.",
+              "deposit": {
+                "hold": "La fianza se bloquea en la tarjeta del cliente, sin cobrar nada. Usted la libera o la cobra desde Louez.",
+                "refund": "El cliente paga la fianza en línea. Usted la devuelve desde Louez; {name} puede quedarse con sus comisiones.",
+                "by_hand": "El cliente paga la fianza en línea. Usted la devuelve desde su cuenta de {name} y luego lo anota en Louez."
+              },
               "commission": "La comisión de Louez llega en su factura de fin de mes."
             }
           },
@@ -8940,7 +8948,7 @@
       },
       "refundUndone": {
         "title": "Reembolso fallido",
-        "summary": "El reembolso de {amount} de la reserva #{number} no se realizó: el cliente no fue reembolsado. Compruébalo en Stripe y vuelve a reembolsar si hace falta.",
+        "summary": "El reembolso de {amount} de la reserva #{number} no se realizó: el cliente no fue reembolsado. Compruébalo en {processor} y vuelve a reembolsar si hace falta.",
         "summaryListed": "La información de Stripe sobre el reembolso de {amount} de la reserva #{number} es contradictoria. Comprueba en Stripe si el cliente fue reembolsado y vuelve a reembolsar si hace falta.",
         "creditNote": "La nota de crédito {creditNote} sigue emitida: corrígela en tu contabilidad."
       },
@@ -10164,6 +10172,7 @@
       "payDeposit": "Pagar depósito de {amount}",
       "depositLabel": "Depósito (autorización)",
       "depositAuthorizationInfo": "Su tarjeta será guardada. Se realizará una autorización al retirar el equipo. No se cobrará ningún importe si todo se devuelve en buen estado.",
+      "depositHoldInfo": "Antes de la recogida se solicitará un bloqueo de {amount} en su tarjeta. El importe solo se bloquea y nunca se cobra si todo vuelve en buen estado.",
       "success": {
         "confirmedTitle": "¡Pago confirmado!",
         "confirmedDescription": "Su pago ha sido aceptado. Recibirá un correo de confirmación.",
@@ -10361,6 +10370,7 @@
     },
     "authorizeDeposit": {
       "title": "Autorización de depósito",
+      "payTitle": "Pagar la fianza",
       "subtitle": "Reserva #{number}",
       "description": "El arrendador solicita una autorización de depósito de {amount}.",
       "howItWorks": "Cómo funciona",
@@ -10371,9 +10381,11 @@
       "depositAmount": "Monto del depósito",
       "cardDetails": "Datos de la tarjeta",
       "authorizeButton": "Autorizar {amount}",
+      "continueTo": "Continuar a {name}",
       "authorizing": "Autorizando...",
       "securePayment": "Pago seguro con Stripe",
       "infoBox": "Este monto no será cobrado. Se retendrá temporalmente en su tarjeta y se liberará cuando devuelva el equipo en buen estado.",
+      "payInfo": "Este importe se cobra ahora y se reembolsa en el mismo medio de pago cuando devuelva el material en buen estado.",
       "processing": "Procesando...",
       "redirecting": "Redirigiendo...",
       "paymentInitError": "No se pudo inicializar el pago. Por favor, inténtelo más tarde.",
@@ -10551,7 +10563,9 @@
         "heldUntil": "Importe bloqueado hasta el {date}.",
         "restReleased": "El resto ({amount}) se ha liberado y no se cobra.",
         "authorize": "Autorizar la fianza en línea",
-        "authorizeHelp": "Protegido por Stripe. El importe se bloquea en su tarjeta, no se cobra.",
+        "authorizeHelp": "Protegido por {processor}. El importe se bloquea en su tarjeta, no se cobra.",
+        "pay": "Pagar la fianza en línea",
+        "payHelp": "A través de {processor}. El importe se cobra y se reembolsa tras la devolución del material.",
         "authorizeError": "No se pudo abrir la autorización de la fianza. Inténtelo de nuevo o contacte con el arrendador.",
         "states": {
           "to_provide": {
@@ -10563,6 +10577,11 @@
             "badge": "Por autorizar",
             "title": "Bloqueo en tarjeta pendiente",
             "description": "Antes de la recogida se solicitará un bloqueo de {amount} en su tarjeta. El importe solo se bloquea, nunca se cobra sin motivo."
+          },
+          "to_pay_online": {
+            "badge": "Por pagar",
+            "title": "Fianza por pagar en línea",
+            "description": "Debe pagar en línea una fianza de {amount} antes de la recogida. Se le reembolsa si el material vuelve en buen estado."
           },
           "card_saved": {
             "badge": "Tarjeta guardada",
@@ -10844,6 +10863,10 @@
         "deposit_authorized": {
           "title": "Fianza autorizada",
           "description": "La autorización de tu fianza se ha registrado."
+        },
+        "deposit_paid": {
+          "title": "Fianza pagada",
+          "description": "Hemos recibido su fianza. Se le devuelve al entregar el material."
         },
         "requested": {
           "title": "Solicitud enviada",
@@ -11770,6 +11793,7 @@
     "reasonRequired": "Por favor indique un motivo",
     "invalidAmount": "Importe inválido",
     "amountExceedsDeposit": "El monto excede el depósito cobrado",
+    "depositRefundRefused": "Su procesador de pagos ha rechazado el reembolso. Compruebe su saldo allí y vuelva a intentarlo.",
     "amountExceedsDue": "El importe supera lo que queda pendiente",
     "paymentNotFound": "Este pago ya no existe. Vuelve a cargar la página.",
     "amountTooPrecise": "Este importe tiene más decimales de los que permite su moneda.",
@@ -11936,7 +11960,7 @@
       "keyMalformed": "Esta clave no tiene el formato correcto. Cópiela entera.",
       "keyRefused": "El procesador rechaza esta clave. Compruebe que está activa y tiene los permisos correctos.",
       "unavailable": "El procesador no responde. Vuelva a intentarlo en un momento.",
-      "pagesOpen": "Un cliente está pagando ahora mismo. Vuelva a intentarlo en unos minutos."
+      "pagesOpen": "Todavía hay un pago o una fianza en curso con este procesador. Devuelva las fianzas y vuelva a intentarlo en unos minutos."
     }
   },
   "welcome": {

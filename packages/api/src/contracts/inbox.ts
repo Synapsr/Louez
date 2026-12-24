@@ -31,7 +31,7 @@ export const INBOX_ITEM_TYPES = [
   "deposit_return_overdue",
   /** A refund of an online payment Stripe has not confirmed a day after it was asked. */
   "refund_unconfirmed",
-  /** A Stripe refund that failed: the customer was not refunded; a credit note issued for it is named. */
+  /** An online refund that failed: the customer was not refunded; a credit note issued for it is named. */
   "refund_undone",
   /** A refund's credit note the outbox gave up on: tried again once a day. */
   "credit_note_not_issued",

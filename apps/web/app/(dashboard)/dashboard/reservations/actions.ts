@@ -216,6 +216,13 @@ import {
   createDepositAuthorizationLink,
   requestDepositAuthorizationAfterLeftAccountFailure,
 } from "@/lib/reservations/deposit-authorization-request";
+import {
+  captureProcessorHold,
+  readProcessorHold,
+  releaseProcessorHold,
+} from "@/lib/payments/deposit-hold";
+import { giveDepositBack } from "@/lib/payments/deposit-refund";
+import { getEmailTranslations } from "@/lib/email/i18n";
 import { depositHoldDeps } from "@/lib/reservations/deposit-hold-live";
 import { resolveReservationLocationSnapshot } from "@louez/api/services/location-snapshots";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
@@ -274,7 +281,13 @@ import {
   resolveUnitAssignmentScope,
   unitMatchesAssignmentScope,
 } from "@louez/api/services/unit-availability";
-import { canTakeOnlinePayments, usesStripeConnect } from "@louez/payments/collector";
+import {
+  canTakeOnlinePayments,
+  isDepositHeld,
+  onlineDepositOf,
+  paymentCollectorOf,
+} from "@louez/payments/collector";
+import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 
 function getActionErrorKey(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.startsWith("errors.")) {
@@ -4706,8 +4719,24 @@ export async function deletePayment(paymentId: string) {
 
 interface ReturnDepositData {
   amount: TypedAmount;
-  method: PaymentMethod;
+  /** `online` asks the store's own processor, where the deposit was paid. */
+  method: PaymentMethod | "online";
   notes?: string;
+}
+
+async function captureDepositReturned(
+  store: { id: string; userId: string },
+  reservationId: string,
+  method: ReturnDepositData["method"],
+  amount: number,
+): Promise<void> {
+  await captureReservationActionSucceeded({
+    distinctId: store.userId,
+    storeId: store.id,
+    reservationId,
+    action: reservationAnalyticsActions.returnDeposit,
+    properties: { payment_method: method, amount_cents: toAnalyticsAmountCents(amount) },
+  });
 }
 
 export async function returnDeposit(reservationId: string, data: ReturnDepositData) {
@@ -4720,6 +4749,27 @@ export async function returnDeposit(reservationId: string, data: ReturnDepositDa
   // else, a number or an array sent to the action directly, is no amount.
   const typed = typedAmount(data.amount);
   if (typed === null) return { error: "errors.invalidAmount" };
+
+  if (data.method === "online") {
+    try {
+      const refund = await giveDepositBack({
+        storeId: store.id,
+        storeSettings: store.settings,
+        reservationId,
+        amount: typed,
+        notes: data.notes?.trim() || null,
+        userId: await getActorUserId(),
+      });
+      revalidatePath("/dashboard/reservations");
+      revalidatePath(`/dashboard/reservations/${reservationId}`);
+      if (refund.state === "failed") return { error: "errors.depositRefundRefused" };
+      await captureDepositReturned(store, reservationId, data.method, Number(refund.amount));
+      return { success: true, paymentId: refund.paymentId, pending: refund.state === "pending" };
+    } catch (error) {
+      return { error: paymentErrorKey(error) };
+    }
+  }
+  const { method } = data;
 
   // The one writer of a deposit return, the agents' too: under the
   // reservation's lock, the balance counted there in hundredths. The person
@@ -4741,7 +4791,7 @@ export async function returnDeposit(reservationId: string, data: ReturnDepositDa
       {
         reservationId,
         amount: typed,
-        method: data.method,
+        method,
         notes: data.notes || undefined,
       },
     );
@@ -4756,21 +4806,12 @@ export async function returnDeposit(reservationId: string, data: ReturnDepositDa
     paymentId,
     type: "deposit_return",
     amount,
-    method: data.method,
+    method,
   });
 
   revalidatePath("/dashboard/reservations");
   revalidatePath(`/dashboard/reservations/${reservationId}`);
-  await captureReservationActionSucceeded({
-    distinctId: store.userId,
-    storeId: store.id,
-    reservationId,
-    action: reservationAnalyticsActions.returnDeposit,
-    properties: {
-      payment_method: data.method,
-      amount_cents: toAnalyticsAmountCents(amount),
-    },
-  });
+  await captureDepositReturned(store, reservationId, method, amount);
   return { success: true, paymentId };
 }
 
@@ -4992,8 +5033,9 @@ export async function createDepositHold(reservationId: string): Promise<CreateDe
 
 /**
  * Capture deposit from authorization hold (for damage/loss). The capture is asked and
- * recorded on the hold the reservation references, on the connected account that holds
- * it: see lib/reservations/deposit-hold.ts.
+ * recorded on the hold the reservation references, where it is held: on a connected Stripe
+ * account (lib/reservations/deposit-hold.ts) or the store's own processor
+ * (lib/payments/deposit-hold.ts).
  */
 export async function captureDepositHold(
   reservationId: string,
@@ -5009,18 +5051,26 @@ export async function captureDepositHold(
   const typed = typedAmount(data.amount);
   if (typed === null) return { error: "errors.invalidAmount" };
 
-  const result = await captureReferencedDepositHold(
-    {
-      reservationId,
-      storeId: store.id,
-      fallbackAccountId: store.stripeAccountId,
-      storeSettings: store.settings,
-      actorUserId: await getActorUserId(),
-      amount: typed,
-      reason: data.reason,
-    },
-    depositHoldDeps,
-  );
+  const actorUserId = await getActorUserId();
+  const processorHold = await readProcessorHold({ storeId: store.id, reservationId });
+  const result = processorHold
+    ? await captureProcessorHold(processorHold, {
+        amount: typed,
+        reason: data.reason,
+        userId: actorUserId,
+      })
+    : await captureReferencedDepositHold(
+        {
+          reservationId,
+          storeId: store.id,
+          fallbackAccountId: store.stripeAccountId,
+          storeSettings: store.settings,
+          actorUserId,
+          amount: typed,
+          reason: data.reason,
+        },
+        depositHoldDeps,
+      );
   if (!result.ok) {
     return { error: result.error };
   }
@@ -5042,8 +5092,8 @@ export async function captureDepositHold(
 }
 
 /**
- * Release deposit authorization (no damage). Recorded on the hold that was cancelled:
- * see lib/reservations/deposit-hold.ts.
+ * Release deposit authorization (no damage). Recorded on the hold that was cancelled,
+ * where it is held, as `captureDepositHold`.
  */
 export async function releaseDepositHold(reservationId: string) {
   const store = await getStoreForUser();
@@ -5052,16 +5102,20 @@ export async function releaseDepositHold(reservationId: string) {
   }
   if (!isRecordId(reservationId)) return { error: "errors.reservationNotFound" };
 
-  const result = await releaseReferencedDepositHold(
-    {
-      reservationId,
-      storeId: store.id,
-      fallbackAccountId: store.stripeAccountId,
-      storeSettings: store.settings,
-      actorUserId: await getActorUserId(),
-    },
-    depositHoldDeps,
-  );
+  const actorUserId = await getActorUserId();
+  const processorHold = await readProcessorHold({ storeId: store.id, reservationId });
+  const result = processorHold
+    ? await releaseProcessorHold(processorHold, { userId: actorUserId })
+    : await releaseReferencedDepositHold(
+        {
+          reservationId,
+          storeId: store.id,
+          fallbackAccountId: store.stripeAccountId,
+          storeSettings: store.settings,
+          actorUserId,
+        },
+        depositHoldDeps,
+      );
   if (!result.ok) {
     return { error: result.error };
   }
@@ -5552,9 +5606,12 @@ export async function requestPayment(
     if (typedCustom === null) return { error: "errors.invalidAmount" };
 
     // Something must be able to open the payment the customer is sent.
-    if (!canTakeOnlinePayments(store) || (data.type === "deposit" && !usesStripeConnect(store))) {
+    const onlineDeposit = onlineDepositOf(store);
+    if (!canTakeOnlinePayments(store)) {
       return { error: "errors.stripeNotConfigured" };
     }
+    // A deposit the customer pays is asked as a payment; one their card holds, as that.
+    const asksHold = data.type === "deposit" && isDepositHeld(onlineDeposit);
 
     // Get reservation with customer and payments
     const reservation = await db.query.reservations.findFirst({
@@ -5596,7 +5653,12 @@ export async function requestPayment(
     if (!terms.ok) {
       return { error: terms.error };
     }
-    const { amount, description, currency } = terms;
+    const { amount, currency } = terms;
+    const description =
+      data.type === "deposit" ? getEmailTranslations(locale).common.deposit : terms.description;
+    const collector = paymentCollectorOf(store);
+    const processorName =
+      collector?.kind === "processor" ? PROCESSOR_MANIFESTS[collector.processor].name : undefined;
 
     // Build URLs
     const baseUrl = getStorefrontUrl(store.slug);
@@ -5657,7 +5719,7 @@ export async function requestPayment(
       notificationResults.email = false;
     } else if (data.channels.email) {
       try {
-        if (data.type === "deposit") {
+        if (asksHold) {
           await sendDepositAuthorizationRequestEmail({
             to: reservation.customer.email,
             store: {
@@ -5682,6 +5744,7 @@ export async function requestPayment(
             },
             depositAmount: amount,
             authorizationUrl: paymentUrl,
+            processorName,
             customMessage: data.customMessage,
             locale,
           });
@@ -5727,7 +5790,7 @@ export async function requestPayment(
         // The sender answers a missing provider, the quota or a refused number
         // with `success: false`, without throwing.
         let smsResult: { success: boolean };
-        if (data.type === "deposit") {
+        if (asksHold) {
           smsResult = await sendDepositAuthorizationRequestSms({
             store: {
               id: store.id,

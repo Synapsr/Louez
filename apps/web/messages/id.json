@@ -2888,7 +2888,6 @@
           "bookingClosed": "Reservasi ditutup",
           "connectStripe": "Hubungkan Stripe terlebih dahulu",
           "connectProcessor": "Hubungkan pemroses pembayaran dulu",
-          "connectStripeHold": "Hubungkan Stripe untuk otorisasi kartu",
           "connectStripeLink": "Hubungkan pemroses pembayaran untuk mengirim tautan",
           "holdLive": "Otorisasi kartu sudah aktif",
           "noCard": "Tidak ada kartu tersimpan",
@@ -3898,6 +3897,9 @@
         "refundRecorded": "Pengembalian dana dicatat",
         "deleted": "Pembayaran dihapus",
         "depositReturned": "Uang jaminan sudah dikembalikan",
+        "depositReturnPending": "Pengembalian dana diminta ke {name}. Akan muncul di sini setelah selesai.",
+        "returnOnlineHint": "{name} mengembalikan dana ke metode pembayaran yang dipakai pelanggan.",
+        "returnByHandHint": "Deposit ini dibayar di {name}: kembalikan dulu <link>di akun Anda</link>, lalu catat di sini.",
         "damageRecorded": "Kerusakan dicatat",
         "invalidAmount": "Jumlah tidak valid",
         "amountExceedsDeposit": "Jumlah melebihi deposit yang dikumpulkan",
@@ -3931,7 +3933,8 @@
           "check": "Periksa",
           "stripe": "Stripe",
           "other": "Lainnya",
-          "online": "Pembayaran online"
+          "online": "Pembayaran online",
+          "onProcessor": "Pengembalian dana lewat {name}"
         },
         "status": {
           "pending": "Tertunda",
@@ -4071,7 +4074,8 @@
           },
           "deposit": {
             "name": "Deposit (otorisasi kartu)",
-            "description": "Minta otorisasi kartu untuk deposit"
+            "description": "Minta otorisasi kartu untuk deposit",
+            "payDescription": "Minta pelanggan membayar deposit secara online"
           },
           "custom": {
             "name": "Jumlah khusus",
@@ -7202,7 +7206,7 @@
             "description": "Akun {name} tetap milik Anda. Louez membuka pembayaran pelanggan Anda di sana.",
             "createKey": "Buat kunci di {name}",
             "findKey": "Kuncinya ada di situs mereka, di “{path}”. Gunakan kunci live, bukan kunci uji coba.",
-            "prefilled": "Nama dan satu-satunya izin yang diperlukan (Checkout Sessions, tulis) sudah terisi. Buat kuncinya, lalu salin.",
+            "prefilled": "Nama dan izin yang diperlukan (Checkout Sessions dan PaymentIntents: tulis, Charges: baca) sudah terisi. Buat kuncinya, lalu salin.",
             "openKeyPage": "Buka halaman kunci {name}",
             "website": "Daftarkan toko Anda di {name}",
             "websiteDescription": "Tambahkan alamat ini ke situs web akun {name} Anda. Jika tidak, {name} bisa memblokir pembayaran pelanggan.",
@@ -7212,7 +7216,11 @@
             "changes": {
               "title": "Yang berubah dengan {name}",
               "refunds": "Anda mengembalikan dana dari akun {name}, lalu mencatatnya di Louez.",
-              "deposits": "Louez tidak menahan deposit di kartu: Anda mengambilnya saat penyerahan.",
+              "deposit": {
+                "hold": "Deposit ditahan di kartu pelanggan tanpa penagihan. Anda melepas atau mengambilnya dari Louez.",
+                "refund": "Pelanggan membayar deposit secara online. Anda mengembalikannya dari Louez; {name} bisa tetap mengambil biayanya.",
+                "by_hand": "Pelanggan membayar deposit secara online. Anda mengembalikannya dari akun {name}, lalu mencatatnya di Louez."
+              },
               "commission": "Komisi Louez masuk di tagihan akhir bulan Anda."
             }
           },
@@ -8940,7 +8948,7 @@
       },
       "refundUndone": {
         "title": "Pengembalian dana gagal",
-        "summary": "Pengembalian dana {amount} untuk pemesanan #{number} tidak berhasil: pelanggan belum menerima dana. Periksa di Stripe dan kembalikan lagi jika perlu.",
+        "summary": "Pengembalian dana {amount} untuk pemesanan #{number} tidak berhasil: pelanggan belum menerima dana. Periksa di {processor} dan kembalikan lagi jika perlu.",
         "summaryListed": "Laporan Stripe tentang pengembalian dana {amount} untuk pemesanan #{number} saling bertentangan. Periksa di Stripe apakah pelanggan sudah menerima dana, dan kembalikan lagi jika perlu.",
         "creditNote": "Nota kredit {creditNote} tetap berlaku: koreksi di pembukuan Anda."
       },
@@ -10164,6 +10172,7 @@
       "payDeposit": "Bayar deposit sebesar {amount}",
       "depositLabel": "Setoran (otorisasi)",
       "depositAuthorizationInfo": "Kartu Anda akan disimpan. Penangguhan otorisasi akan dilakukan saat Anda mengambil. Tidak ada biaya yang akan dikenakan jika semuanya dikembalikan dalam kondisi baik.",
+      "depositHoldInfo": "Penahanan {amount} akan diminta pada kartu Anda sebelum pengambilan. Jumlahnya hanya ditahan, tidak pernah ditagih jika semuanya kembali dalam kondisi baik.",
       "success": {
         "confirmedTitle": "Pembayaran Dikonfirmasi!",
         "confirmedDescription": "Pembayaran Anda telah diterima. Anda akan menerima email konfirmasi.",
@@ -10361,6 +10370,7 @@
     },
     "authorizeDeposit": {
       "title": "Otorisasi setoran",
+      "payTitle": "Bayar deposit",
       "subtitle": "Reservasi #{number}",
       "description": "Penyedia persewaan meminta otorisasi deposit sebesar {amount}.",
       "howItWorks": "Bagaimana cara kerjanya",
@@ -10371,9 +10381,11 @@
       "depositAmount": "Jumlah setoran",
       "cardDetails": "Detail kartu",
       "authorizeButton": "Otorisasi {amount}",
+      "continueTo": "Lanjutkan ke {name}",
       "authorizing": "Mengotorisasi...",
       "securePayment": "Pembayaran aman dengan Stripe",
       "infoBox": "Jumlah ini tidak akan dikenakan biaya. Peralatan tersebut akan disimpan sementara di kartu Anda dan dilepaskan saat Anda mengembalikan peralatan dalam kondisi baik.",
+      "payInfo": "Jumlah ini ditagih sekarang, lalu dikembalikan ke metode pembayaran yang sama saat Anda mengembalikan peralatan dalam kondisi baik.",
       "processing": "Memproses...",
       "redirecting": "Mengarahkan...",
       "paymentInitError": "Tidak dapat menginisialisasi pembayaran. Silakan coba lagi nanti.",
@@ -10540,7 +10552,9 @@
         "heldUntil": "Ditahan hingga {date}.",
         "restReleased": "Sisanya ({amount}) telah dilepas dan tidak dikenakan biaya.",
         "authorize": "Otorisasi deposit secara online",
-        "authorizeHelp": "Diamankan oleh Stripe. Jumlah tersebut disimpan di kartu Anda, tidak dikenakan biaya.",
+        "authorizeHelp": "Diamankan oleh {processor}. Jumlah tersebut disimpan di kartu Anda, tidak dikenakan biaya.",
+        "pay": "Bayar deposit secara online",
+        "payHelp": "Melalui {processor}. Jumlahnya ditagih, lalu dikembalikan setelah peralatan kembali.",
         "authorizeError": "Otorisasi deposit tidak dapat dibuka. Coba lagi atau hubungi toko.",
         "states": {
           "to_provide": {
@@ -10552,6 +10566,11 @@
             "badge": "Untuk mengizinkan",
             "title": "Penahanan kartu akan datang",
             "description": "Penahanan {amount} akan diminta pada kartu Anda sebelum pengambilan. Jumlah tersebut hanya ditahan, tidak pernah dibebankan tanpa alasan."
+          },
+          "to_pay_online": {
+            "badge": "Harus dibayar",
+            "title": "Deposit yang dibayar online",
+            "description": "Deposit {amount} harus dibayar online sebelum pengambilan. Deposit dikembalikan jika peralatan kembali dalam kondisi baik."
           },
           "card_saved": {
             "badge": "Kartu disimpan",
@@ -10844,6 +10863,10 @@
         "deposit_authorized": {
           "title": "Uang jaminan telah diotorisasi",
           "description": "Otorisasi deposit Anda telah dicatat."
+        },
+        "deposit_paid": {
+          "title": "Deposit dibayar",
+          "description": "Deposit Anda sudah diterima. Deposit dikembalikan saat Anda mengembalikan peralatan."
         },
         "requested": {
           "title": "Permintaan terkirim",
@@ -11770,6 +11793,7 @@
     "reasonRequired": "Harap berikan alasannya",
     "invalidAmount": "Jumlah tidak valid",
     "amountExceedsDeposit": "Jumlah melebihi deposit yang dikumpulkan",
+    "depositRefundRefused": "Pemroses pembayaran Anda menolak pengembalian dana. Periksa saldo Anda di sana, lalu coba lagi.",
     "amountExceedsDue": "Jumlah melebihi sisa yang harus dibayar",
     "paymentNotFound": "Pembayaran ini sudah tidak ada. Muat ulang halaman.",
     "amountTooPrecise": "Jumlah ini memiliki lebih banyak desimal daripada yang diizinkan mata uangnya.",
@@ -11936,7 +11960,7 @@
       "keyMalformed": "Format kunci ini tidak benar. Salin seluruhnya.",
       "keyRefused": "Pemroses menolak kunci ini. Pastikan kuncinya aktif dan memiliki izin yang benar.",
       "unavailable": "Pemroses tidak merespons. Coba lagi sebentar lagi.",
-      "pagesOpen": "Seorang pelanggan sedang membayar. Coba lagi dalam beberapa menit."
+      "pagesOpen": "Masih ada pembayaran atau deposit yang berjalan di pemroses ini. Kembalikan depositnya, lalu coba lagi dalam beberapa menit."
     }
   },
   "welcome": {

@@ -12,7 +12,7 @@ import { nanoid } from "nanoid";
 
 import { db, reservations, stores, verificationCodes } from "@louez/db";
 import { STORE_NOT_ACCEPTING_RESERVATIONS_ERROR } from "@louez/types";
-import { usesStripeConnect } from "@louez/payments/collector";
+import { onlineDepositOf } from "@louez/payments/collector";
 
 import { runReservationEffects } from "@/lib/billing/reservation-effects";
 import { logReservationGateRefusal } from "@/lib/billing/reservation-gate";
@@ -451,8 +451,8 @@ const DEPOSIT_AUTHORIZATION_LINK_TTL_MS = 60 * 60 * 1000;
 /**
  * Mints a one-hour access token and returns the deposit authorisation page
  * URL for the customer's own reservation, under the same window the page
- * applies: card payments on, reservation confirmed or under way, no live
- * hold, pickup within the hold's lifetime.
+ * applies: deposits taken online, reservation confirmed or under way, no live
+ * hold, pickup within a hold's lifetime.
  */
 export async function createDepositAuthorizationLink(
   storeSlug: string,
@@ -485,6 +485,7 @@ export async function createDepositAuthorizationLink(
           type: true,
           status: true,
           method: true,
+          refundOfPaymentId: true,
           amount: true,
           notes: true,
           paidAt: true,
@@ -499,7 +500,7 @@ export async function createDepositAuthorizationLink(
     view: getCustomerDepositView(reservation),
     status: reservation.status,
     startDate: reservation.startDate,
-    stripeActive: usesStripeConnect(store),
+    online: onlineDepositOf(store) !== null,
   });
   if (!allowed) return { error: "depositAuthorizationUnavailable" as const };
 

@@ -391,7 +391,7 @@
     "step4": "W przypadku uszkodzeń część lub całość może zostać pobrana",
     "authorizeNow": "Autoryzuj kaucję",
     "linkFallback": "Lub skopiuj ten link do przeglądarki:",
-    "securePayment": "Ta autoryzacja jest zabezpieczona przez Stripe. Kwota nie zostanie natychmiast pobrana."
+    "securePayment": "Ta autoryzacja jest zabezpieczona przez {processor}. Kwota nie zostanie natychmiast pobrana."
   },
   "quoteSent": {
     "subject": "Wycena #{number}",

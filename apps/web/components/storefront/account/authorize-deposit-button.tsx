@@ -9,20 +9,26 @@ import { useTranslations } from "next-intl";
 import { Button } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 
+import type { OnlineDepositWay } from "@/lib/reservations/util.customer-deposit";
 import { createDepositAuthorizationLink } from "@/app/(storefront)/[slug]/account/reservations/[reservationId]/actions";
 
-interface AuthorizeDepositButtonProps {
+export interface AuthorizeDepositButtonProps {
   storeSlug: string;
   reservationId: string;
+  way: OnlineDepositWay;
+  /** Who blocks or takes the deposit, by its name. */
+  processorName: string;
 }
 
 /**
- * Mints a short-lived link to the deposit authorisation page and follows
- * it. The page itself owns the card form, so this stays a plain redirect.
+ * Mints a short-lived link to the store's deposit page and follows it. The page
+ * itself owns the card form, or leads to the processor's: this stays a plain redirect.
  */
 export const AuthorizeDepositButton = ({
   storeSlug,
   reservationId,
+  way,
+  processorName,
 }: AuthorizeDepositButtonProps) => {
   const t = useTranslations("storefront.account.depositCard");
   const [failed, setFailed] = useState(false);
@@ -47,9 +53,11 @@ export const AuthorizeDepositButton = ({
         onClick={() => authorize.mutate()}
       >
         <ShieldCheckIcon data-slot="icon" />
-        {t("authorize")}
+        {way === "hold" ? t("authorize") : t("pay")}
       </Button>
-      <p className="text-center text-body-s text-muted-foreground">{t("authorizeHelp")}</p>
+      <p className="text-center text-body-s text-muted-foreground">
+        {t(way === "hold" ? "authorizeHelp" : "payHelp", { processor: processorName })}
+      </p>
       {failed ? <FieldError role="alert">{t("authorizeError")}</FieldError> : null}
     </div>
   );

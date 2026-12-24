@@ -2888,7 +2888,6 @@
           "bookingClosed": "预订已结束",
           "connectStripe": "请先连接 Stripe",
           "connectProcessor": "请先连接支付服务商",
-          "connectStripeHold": "连接 Stripe 后才能预授权",
           "connectStripeLink": "连接支付服务商后即可发送付款链接",
           "holdLive": "已有有效的预授权",
           "noCard": "没有已保存的卡",
@@ -3898,6 +3897,9 @@
         "refundRecorded": "已记录退款",
         "deleted": "付款已删除",
         "depositReturned": "押金已退还",
+        "depositReturnPending": "已向 {name} 申请退款。完成后会显示在这里。",
+        "returnOnlineHint": "{name} 会将款项退回客户使用的付款方式。",
+        "returnByHandHint": "此押金在 {name} 上支付：请先<link>在您的账户中</link>退款，再在此处记录。",
         "damageRecorded": "损坏记录",
         "invalidAmount": "金额无效",
         "amountExceedsDeposit": "金额超过收取押金",
@@ -3931,7 +3933,8 @@
           "check": "检查",
           "stripe": "Stripe",
           "other": "其他",
-          "online": "在线支付"
+          "online": "在线支付",
+          "onProcessor": "通过 {name} 退款"
         },
         "status": {
           "pending": "待定",
@@ -4071,7 +4074,8 @@
           },
           "deposit": {
             "name": "押金（卡授权）",
-            "description": "请求银行卡押金预授权"
+            "description": "请求银行卡押金预授权",
+            "payDescription": "请客户在线支付押金"
           },
           "custom": {
             "name": "定制金额",
@@ -7202,7 +7206,7 @@
             "description": "您的 {name} 账户仍归您所有。Louez 会在其中创建客户的付款。",
             "createKey": "在 {name} 创建密钥",
             "findKey": "您可以在其网站的“{path}”中找到。请使用正式密钥，而不是测试密钥。",
-            "prefilled": "名称和唯一所需的权限（Checkout Sessions，写入）已填好。创建密钥后复制它。",
+            "prefilled": "名称和所需权限（Checkout Sessions 和 PaymentIntents 为写入，Charges 为读取）已填好。创建密钥后复制它。",
             "openKeyPage": "打开 {name} 的密钥页面",
             "website": "在 {name} 登记您的店铺",
             "websiteDescription": "请将此网址添加到您 {name} 账户的网站列表，否则 {name} 可能会阻止客户付款。",
@@ -7212,7 +7216,11 @@
             "changes": {
               "title": "使用 {name} 后的变化",
               "refunds": "您在 {name} 账户中退款，然后在 Louez 中记录。",
-              "deposits": "Louez 不会在银行卡上冻结押金：请在取货时收取。",
+              "deposit": {
+                "hold": "押金冻结在客户的卡上，不会扣款。您可在 Louez 中解冻或扣取。",
+                "refund": "客户在线支付押金。您可在 Louez 中退还；{name} 可能不退手续费。",
+                "by_hand": "客户在线支付押金。您在 {name} 账户中退还，然后在 Louez 中记录。"
+              },
               "commission": "Louez 佣金会计入月末账单。"
             }
           },
@@ -8940,7 +8948,7 @@
       },
       "refundUndone": {
         "title": "退款失败",
-        "summary": "预订 #{number} 的 {amount} 退款未成功：客户未收到退款。请在 Stripe 中核实，必要时重新退款。",
+        "summary": "预订 #{number} 的 {amount} 退款未成功：客户未收到退款。请在 {processor} 中核实，必要时重新退款。",
         "summaryListed": "Stripe 关于预订 #{number} 的 {amount} 退款的报告相互矛盾。请在 Stripe 中核实客户是否已收到退款，必要时重新退款。",
         "creditNote": "红字发票 {creditNote} 仍然有效：请在您的账务中更正。"
       },
@@ -10164,6 +10172,7 @@
       "payDeposit": "支付预付款 {amount}",
       "depositLabel": "押金（授权）",
       "depositAuthorizationInfo": "您的银行卡将被保存。取货时将进行押金预授权冻结。如果所有物品完好归还，则不会扣款。",
+      "depositHoldInfo": "取货前，我们会要求在您的卡上冻结 {amount}。金额仅被冻结，设备完好归还则不会扣款。",
       "success": {
         "confirmedTitle": "付款已确认！",
         "confirmedDescription": "您的付款已被接受。您将收到一封确认电子邮件。",
@@ -10361,6 +10370,7 @@
     },
     "authorizeDeposit": {
       "title": "押金授权",
+      "payTitle": "支付押金",
       "subtitle": "预订#{number}",
       "description": "租赁商正在请求 {amount} 的押金预授权。",
       "howItWorks": "它是如何运作的",
@@ -10371,9 +10381,11 @@
       "depositAmount": "押金金额",
       "cardDetails": "卡详情",
       "authorizeButton": "授权{amount}",
+      "continueTo": "前往 {name}",
       "authorizing": "授权...",
       "securePayment": "通过 Stripe 安全支付",
       "infoBox": "不会收取此金额。它会暂时保存在您的卡上，并在您完好无损地归还设备时释放。",
+      "payInfo": "该金额会立即扣款，设备完好归还后将退回到同一付款方式。",
       "processing": "处理中...",
       "redirecting": "正在重定向...",
       "paymentInitError": "无法初始化付款。请稍后重试。",
@@ -10540,7 +10552,9 @@
         "heldUntil": "一直保持到{date}。",
         "restReleased": "其余（{amount}）已释放，不收费。",
         "authorize": "在线授权押金",
-        "authorizeHelp": "由 Stripe 保护。金额保留在您的卡上，不收取费用。",
+        "authorizeHelp": "由 {processor} 保护。金额保留在您的卡上，不收取费用。",
+        "pay": "在线支付押金",
+        "payHelp": "通过 {processor} 支付。金额会先扣款，归还设备后退款。",
         "authorizeError": "无法开通押金授权。请重试或联系商店。",
         "states": {
           "to_provide": {
@@ -10552,6 +10566,11 @@
             "badge": "授权",
             "title": "持卡来",
             "description": "取货前，我们会要求您的卡上保留 {amount}。金额只保留，绝不无故扣费。"
+          },
+          "to_pay_online": {
+            "badge": "待支付",
+            "title": "需在线支付押金",
+            "description": "取货前需在线支付 {amount} 押金。设备完好归还后将退款。"
           },
           "card_saved": {
             "badge": "卡已保存",
@@ -10844,6 +10863,10 @@
         "deposit_authorized": {
           "title": "押金预授权成功",
           "description": "您的押金授权已被记录。"
+        },
+        "deposit_paid": {
+          "title": "押金已支付",
+          "description": "已收到您的押金。归还设备后会退还给您。"
         },
         "requested": {
           "title": "申请已发送",
@@ -11770,6 +11793,7 @@
     "reasonRequired": "请给出理由",
     "invalidAmount": "金额无效",
     "amountExceedsDeposit": "金额超过收取押金",
+    "depositRefundRefused": "支付服务商拒绝了退款。请检查您在该平台的余额，然后重试。",
     "amountExceedsDue": "金额超过剩余应付金额",
     "paymentNotFound": "该付款已不存在。请刷新页面。",
     "amountTooPrecise": "该金额的小数位数超过了其货币允许的位数。",
@@ -11936,7 +11960,7 @@
       "keyMalformed": "此密钥格式不正确。请完整复制。",
       "keyRefused": "服务商拒绝了此密钥。请检查它是否有效且权限正确。",
       "unavailable": "服务商没有响应。请稍后重试。",
-      "pagesOpen": "有客户正在付款。请几分钟后重试。"
+      "pagesOpen": "该支付服务商仍有进行中的付款或押金。请先退还押金，几分钟后再试。"
     }
   },
   "welcome": {

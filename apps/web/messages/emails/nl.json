@@ -398,7 +398,7 @@
     "step4": "Bij schade kan een deel of het geheel worden afgeschreven",
     "authorizeNow": "Borg autoriseren",
     "linkFallback": "Of kopieer deze link naar uw browser:",
-    "securePayment": "Deze autorisatie wordt beveiligd door Stripe. Het bedrag wordt niet direct afgeschreven."
+    "securePayment": "Deze autorisatie wordt beveiligd door {processor}. Het bedrag wordt niet direct afgeschreven."
   },
   "rewardUnlocked": {
     "subject": "Je hebt gratis reserveringen verdiend 🎉",

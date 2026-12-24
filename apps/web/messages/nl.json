@@ -2842,7 +2842,6 @@
           "bookingClosed": "Reservering afgesloten",
           "connectStripe": "Koppel eerst Stripe",
           "connectProcessor": "Verbind eerst een betaalprovider",
-          "connectStripeHold": "Koppel Stripe om een bedrag op een kaart te reserveren",
           "connectStripeLink": "Verbind een betaalprovider om een link te sturen",
           "holdLive": "Er is al een reservering op de kaart actief",
           "noCard": "Geen kaart opgeslagen",
@@ -3852,6 +3851,9 @@
         "refundRecorded": "Terugbetaling geregistreerd",
         "deleted": "Betaling verwijderd",
         "depositReturned": "Borg geretourneerd",
+        "depositReturnPending": "Terugbetaling aangevraagd bij {name}. Ze verschijnt hier zodra ze is uitgevoerd.",
+        "returnOnlineHint": "{name} betaalt de klant terug via de gebruikte betaalmethode.",
+        "returnByHandHint": "Deze borg is betaald via {name}: betaal hem eerst terug <link>in uw account</link> en noteer het daarna hier.",
         "damageRecorded": "Schade geregistreerd",
         "invalidAmount": "Ongeldig bedrag",
         "amountExceedsDeposit": "Bedrag overschrijdt geïnde borg",
@@ -3885,7 +3887,8 @@
           "check": "Cheque",
           "stripe": "Stripe",
           "other": "Anders",
-          "online": "Online betaling"
+          "online": "Online betaling",
+          "onProcessor": "Terugbetaling via {name}"
         },
         "status": {
           "pending": "In behandeling",
@@ -4025,7 +4028,8 @@
           },
           "deposit": {
             "name": "Borg (kaartautorisatie)",
-            "description": "Vraag kaartautorisatie voor borg aan"
+            "description": "Vraag kaartautorisatie voor borg aan",
+            "payDescription": "De klant vragen de borg online te betalen"
           },
           "custom": {
             "name": "Aangepast bedrag",
@@ -7064,7 +7068,7 @@
             "description": "U houdt uw {name}-account. Louez opent daar de betalingen van uw klanten.",
             "createKey": "Maak een sleutel aan bij {name}",
             "findKey": "U vindt hem op hun site onder ‘{path}’. Neem de live-sleutel, niet de testsleutel.",
-            "prefilled": "De naam en het enige benodigde recht (Checkout Sessions, schrijven) zijn al ingevuld. Maak de sleutel aan en kopieer hem.",
+            "prefilled": "De naam en de benodigde rechten (Checkout Sessions en PaymentIntents: schrijven, Charges: lezen) zijn al ingevuld. Maak de sleutel aan en kopieer hem.",
             "openKeyPage": "Sleutelpagina van {name} openen",
             "website": "Meld uw winkel aan bij {name}",
             "websiteDescription": "Voeg dit adres toe aan de websites van uw {name}-account. Anders kan {name} de betalingen van uw klanten blokkeren.",
@@ -7074,7 +7078,11 @@
             "changes": {
               "title": "Wat er verandert met {name}",
               "refunds": "U betaalt terug vanuit uw {name}-account en noteert de terugbetaling daarna in Louez.",
-              "deposits": "Louez blokkeert geen borg op de kaart: u neemt die bij het ophalen.",
+              "deposit": {
+                "hold": "De borg wordt op de kaart van de klant gereserveerd, zonder iets af te schrijven. U geeft hem vrij of houdt hem in vanuit Louez.",
+                "refund": "De klant betaalt de borg online. U geeft hem terug vanuit Louez; {name} kan zijn kosten houden.",
+                "by_hand": "De klant betaalt de borg online. U geeft hem terug vanuit uw {name}-account en noteert dat daarna in Louez."
+              },
               "commission": "De Louez-commissie staat op uw factuur aan het einde van de maand."
             }
           },
@@ -8940,7 +8948,7 @@
       },
       "refundUndone": {
         "title": "Terugbetaling mislukt",
-        "summary": "De terugbetaling van {amount} voor reservering #{number} is niet gelukt: de klant is niet terugbetaald. Controleer die in Stripe en betaal zo nodig opnieuw terug.",
+        "summary": "De terugbetaling van {amount} voor reservering #{number} is niet gelukt: de klant is niet terugbetaald. Controleer die in {processor} en betaal zo nodig opnieuw terug.",
         "summaryListed": "De meldingen van Stripe over de terugbetaling van {amount} voor reservering #{number} spreken elkaar tegen. Controleer in Stripe of de klant is terugbetaald en betaal zo nodig opnieuw terug.",
         "creditNote": "Creditnota {creditNote} blijft staan: corrigeer die in je boekhouding."
       },
@@ -10164,6 +10172,7 @@
       "payDeposit": "Betaal aanbetaling van {amount}",
       "depositLabel": "Borg (autorisatie)",
       "depositAuthorizationInfo": "Uw kaart wordt opgeslagen. Bij afhaling wordt een autorisatie uitgevoerd. Er wordt geen bedrag in rekening gebracht als alles in goede staat wordt teruggebracht.",
+      "depositHoldInfo": "Vóór het ophalen wordt een reservering van {amount} op uw kaart gevraagd. Het bedrag wordt alleen gereserveerd en nooit afgeschreven als alles in goede staat terugkomt.",
       "success": {
         "confirmedTitle": "Betaling bevestigd!",
         "confirmedDescription": "Uw betaling is geaccepteerd. U ontvangt een bevestigingsmail.",
@@ -10361,6 +10370,7 @@
     },
     "authorizeDeposit": {
       "title": "Borgautorisatie",
+      "payTitle": "Borg betalen",
       "subtitle": "Reservering #{number}",
       "description": "De verhuurder vraagt een borgautorisatie van {amount}.",
       "howItWorks": "Hoe het werkt",
@@ -10371,9 +10381,11 @@
       "depositAmount": "Borgbedrag",
       "cardDetails": "Kaartgegevens",
       "authorizeButton": "{amount} autoriseren",
+      "continueTo": "Doorgaan naar {name}",
       "authorizing": "Autoriseren...",
       "securePayment": "Veilige betaling met Stripe",
       "infoBox": "Dit bedrag wordt niet afgeschreven. Het wordt tijdelijk gereserveerd op uw kaart en vrijgegeven wanneer u het materiaal in goede staat terugbrengt.",
+      "payInfo": "Dit bedrag wordt nu afgeschreven en daarna op dezelfde betaalmethode terugbetaald zodra u het materiaal in goede staat inlevert.",
       "processing": "Verwerken...",
       "redirecting": "Doorverwijzen...",
       "paymentInitError": "Betaling kon niet worden geïnitialiseerd. Probeer het later opnieuw.",
@@ -10551,7 +10563,9 @@
         "heldUntil": "Bedrag gereserveerd tot {date}.",
         "restReleased": "De rest ({amount}) is vrijgegeven en wordt niet afgeschreven.",
         "authorize": "Borg online autoriseren",
-        "authorizeHelp": "Beveiligd door Stripe. Het bedrag wordt op uw kaart gereserveerd, niet afgeschreven.",
+        "authorizeHelp": "Beveiligd door {processor}. Het bedrag wordt op uw kaart gereserveerd, niet afgeschreven.",
+        "pay": "Borg online betalen",
+        "payHelp": "Via {processor}. Het bedrag wordt afgeschreven en na het inleveren van het materiaal terugbetaald.",
         "authorizeError": "De borgautorisatie kon niet worden geopend. Probeer het opnieuw of neem contact op met de verhuurder.",
         "states": {
           "to_provide": {
@@ -10563,6 +10577,11 @@
             "badge": "Te autoriseren",
             "title": "Kaartreservering volgt",
             "description": "Vóór het ophalen wordt een reservering van {amount} op uw kaart gevraagd. Het bedrag wordt alleen gereserveerd, nooit zonder reden afgeschreven."
+          },
+          "to_pay_online": {
+            "badge": "Te betalen",
+            "title": "Borg online te betalen",
+            "description": "Vóór het ophalen moet u online een borg van {amount} betalen. U krijgt die terug als het materiaal in goede staat terugkomt."
           },
           "card_saved": {
             "badge": "Kaart opgeslagen",
@@ -10844,6 +10863,10 @@
         "deposit_authorized": {
           "title": "Borg geautoriseerd",
           "description": "De autorisatie van je borg is geregistreerd."
+        },
+        "deposit_paid": {
+          "title": "Borg betaald",
+          "description": "Uw borg is ontvangen. U krijgt hem terug bij het inleveren van het materiaal."
         },
         "requested": {
           "title": "Aanvraag verstuurd",
@@ -11770,6 +11793,7 @@
     "reasonRequired": "Geef een reden op",
     "invalidAmount": "Ongeldig bedrag",
     "amountExceedsDeposit": "Bedrag overschrijdt geïnde borg",
+    "depositRefundRefused": "Uw betalingsverwerker heeft de terugbetaling geweigerd. Controleer uw saldo daar en probeer het opnieuw.",
     "amountExceedsDue": "Het bedrag is hoger dan wat nog openstaat",
     "paymentNotFound": "Deze betaling bestaat niet meer. Laad de pagina opnieuw.",
     "amountTooPrecise": "Dit bedrag heeft meer decimalen dan de valuta toestaat.",
@@ -11936,7 +11960,7 @@
       "keyMalformed": "Deze sleutel heeft niet het juiste formaat. Kopieer hem volledig.",
       "keyRefused": "De provider weigert deze sleutel. Controleer of hij actief is en de juiste rechten heeft.",
       "unavailable": "De provider antwoordt niet. Probeer het zo opnieuw.",
-      "pagesOpen": "Er is nu een klant aan het betalen. Probeer het over een paar minuten opnieuw."
+      "pagesOpen": "Er loopt nog een betaling of borg bij deze betalingsverwerker. Geef de borgen terug en probeer het over een paar minuten opnieuw."
     }
   },
   "welcome": {

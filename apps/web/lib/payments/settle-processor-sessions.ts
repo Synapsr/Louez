@@ -24,6 +24,8 @@ import {
   recordPaidCheckoutSession,
 } from "@/lib/reservations/checkout-session-settlement";
 
+import { closeProcessorDeposits, settleNotifiedDeposit } from "./settle-processor-deposits";
+
 /**
  * The payment pages opened on a store's own processor. Some processors tell Louez when a
  * page changes (`/api/webhooks/payments`), some never do, and a customer who closes the
@@ -115,12 +117,15 @@ async function settleProcessorSession(
   return "closed";
 }
 
-/** What a processor's event names: a page of one connection. Null when Louez opened none. */
+/**
+ * What a processor's event names: a page of one connection, a rental's or a deposit's. Null
+ * when Louez opened none, or waits for nothing there.
+ */
 export async function settleNotifiedSession(
   connectionId: string,
   checkoutId: string,
   now = new Date(),
-): Promise<ProcessorSessionOutcome | null> {
+): Promise<ProcessorSessionOutcome | "settled" | "waiting" | null> {
   const [connection] = await db
     .select({
       storeId: storePaymentConnections.storeId,
@@ -140,7 +145,8 @@ export async function settleNotifiedSession(
       ),
     )
     .limit(1);
-  return row ? settleProcessorSession(row, { now }) : null;
+  if (row) return settleProcessorSession(row, { now });
+  return settleNotifiedDeposit(connection.storeId, connection.processor, checkoutId);
 }
 
 /** The cron's pass: at most 25 pages a run, drawn at random, none taken after 15 seconds. */
@@ -182,8 +188,8 @@ export async function settleProcessorSessions({
 
 /**
  * Before a store's key goes: every page it may still be paid on is closed, and what is
- * left is counted. While one stays, the key must stay too, or a payment made there would
- * never be seen.
+ * left is counted, deposits included. While one stays, the key must stay too, or a payment
+ * made there would never be seen, nor a deposit given back.
  */
 export async function closeProcessorSessions(
   storeId: string,
@@ -198,7 +204,7 @@ export async function closeProcessorSessions(
       gt(payments.createdAt, reachAfter(now)),
     ),
   );
-  let stillOpen = 0;
+  let stillOpen = await closeProcessorDeposits(storeId, processor);
   for (const row of rows) {
     if ((await settleProcessorSession(row, { now, close: true })) === "open") stillOpen += 1;
   }

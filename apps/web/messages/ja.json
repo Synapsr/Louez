@@ -2888,7 +2888,6 @@
           "bookingClosed": "予約は終了しています",
           "connectStripe": "先にStripeを接続してください",
           "connectProcessor": "先に決済サービスを接続してください",
-          "connectStripeHold": "カードを仮押さえするにはStripeを接続してください",
           "connectStripeLink": "リンクを送るには決済サービスを接続してください",
           "holdLive": "仮押さえはすでに有効です",
           "noCard": "保存済みカードがありません",
@@ -3898,6 +3897,9 @@
         "refundRecorded": "払い戻しが記録されました",
         "deleted": "支払いが削除されました",
         "depositReturned": "保証金返金済み",
+        "depositReturnPending": "{name} に返金を依頼しました。完了するとここに表示されます。",
+        "returnOnlineHint": "{name} が、お客様の使った支払い方法に返金します。",
+        "returnByHandHint": "このデポジットは {name} で支払われました。まず<link>アカウント</link>で返金し、その後ここに記録してください。",
         "damageRecorded": "記録された損害",
         "invalidAmount": "無効な金額です",
         "amountExceedsDeposit": "徴収されたデポジットを超える金額",
@@ -3931,7 +3933,8 @@
           "check": "チェックする",
           "stripe": "Stripe",
           "other": "その他",
-          "online": "オンライン決済"
+          "online": "オンライン決済",
+          "onProcessor": "{name} で返金"
         },
         "status": {
           "pending": "保留中",
@@ -4071,7 +4074,8 @@
           },
           "deposit": {
             "name": "デポジット（カード認証）",
-            "description": "デポジットのカード仮押さえを依頼する"
+            "description": "デポジットのカード仮押さえを依頼する",
+            "payDescription": "お客様にデポジットのオンライン支払いを依頼する"
           },
           "custom": {
             "name": "カスタム金額",
@@ -7202,7 +7206,7 @@
             "description": "{name} のアカウントはそのままお使いいただけます。Louez がそこでお客様の支払いを開きます。",
             "createKey": "{name} でキーを作成",
             "findKey": "サイト内の「{path}」にあります。テスト用ではなく、本番用のキーを使ってください。",
-            "prefilled": "名前と、必要な唯一の権限（Checkout Sessions、書き込み）は入力済みです。キーを作成してコピーしてください。",
+            "prefilled": "名前と必要な権限（Checkout Sessions と PaymentIntents は書き込み、Charges は読み取り）は入力済みです。キーを作成してコピーしてください。",
             "openKeyPage": "{name} のキーのページを開く",
             "website": "{name} にショップを登録",
             "websiteDescription": "このアドレスを {name} アカウントのウェブサイトに追加してください。追加しないと、{name} がお客様の支払いを止めることがあります。",
@@ -7212,7 +7216,11 @@
             "changes": {
               "title": "{name} で変わること",
               "refunds": "返金は {name} のアカウントで行い、その後 Louez に記録します。",
-              "deposits": "Louez はカードでデポジットを確保しません。受け渡し時にお預かりください。",
+              "deposit": {
+                "hold": "デポジットはお客様のカードで仮押さえされ、請求はされません。Louez から解放または請求できます。",
+                "refund": "お客様がデポジットをオンラインで支払います。Louez から返金できますが、{name} の手数料は戻らない場合があります。",
+                "by_hand": "お客様がデポジットをオンラインで支払います。{name} のアカウントで返金し、その後 Louez に記録します。"
+              },
               "commission": "Louez の手数料は月末の請求書に入ります。"
             }
           },
@@ -8940,7 +8948,7 @@
       },
       "refundUndone": {
         "title": "返金に失敗",
-        "summary": "予約 #{number} の {amount} の返金は完了しませんでした。お客様には返金されていません。Stripe で確認し、必要なら再度返金してください。",
+        "summary": "予約 #{number} の {amount} の返金は完了しませんでした。お客様には返金されていません。{processor} で確認し、必要なら再度返金してください。",
         "summaryListed": "予約 #{number} の {amount} の返金について、Stripe の報告が食い違っています。お客様に返金されたか Stripe で確認し、必要なら再度返金してください。",
         "creditNote": "クレジットノート {creditNote} は発行されたままです。会計で修正してください。"
       },
@@ -10164,6 +10172,7 @@
       "payDeposit": "前払い金 {amount} を支払う",
       "depositLabel": "デポジット（認可）",
       "depositAuthorizationInfo": "カードが保存されます。受け取り時にデポジットの仮押さえが行われます。すべて良好な状態で返却された場合、料金は請求されません。",
+      "depositHoldInfo": "受け取り前に、カードで {amount} の仮押さえが求められます。金額は仮押さえされるだけで、すべて良好な状態で返却されれば請求されません。",
       "success": {
         "confirmedTitle": "支払いが確認されました！",
         "confirmedDescription": "お支払いは受理されました。確認メールが届きます。",
@@ -10361,6 +10370,7 @@
     },
     "authorizeDeposit": {
       "title": "デポジットの承認",
+      "payTitle": "デポジットを支払う",
       "subtitle": "予約番号 #{number}",
       "description": "レンタル事業者から {amount} のデポジットの承認を求められています。",
       "howItWorks": "仕組み",
@@ -10371,9 +10381,11 @@
       "depositAmount": "デポジット金額",
       "cardDetails": "カード詳細",
       "authorizeButton": "{amount}を承認する",
+      "continueTo": "{name} に進む",
       "authorizing": "承認中...",
       "securePayment": "Stripe による安全な支払い",
       "infoBox": "この金額は請求されません。カードで一時的に仮押さえされ、機器を良好な状態で返却すると解除されます。",
+      "payInfo": "この金額は今すぐ請求され、機器を良好な状態で返却すると、同じ支払い方法に返金されます。",
       "processing": "処理中...",
       "redirecting": "リダイレクト中...",
       "paymentInitError": "支払いを初期化できません。後でもう一度試してください。",
@@ -10540,7 +10552,9 @@
         "heldUntil": "{date}まで仮押さえされます。",
         "restReleased": "残り（{amount}）は解除され、請求されていません。",
         "authorize": "オンラインでデポジットを承認する",
-        "authorizeHelp": "Stripe で保護されています。金額はカードで仮押さえされるだけで、請求はされません。",
+        "authorizeHelp": "{processor} で保護されています。金額はカードで仮押さえされるだけで、請求はされません。",
+        "pay": "デポジットをオンラインで支払う",
+        "payHelp": "{processor} 経由です。金額は請求され、機器の返却後に返金されます。",
         "authorizeError": "デポジットの承認ページを開けませんでした。もう一度お試しいただくか、ストアにお問い合わせください。",
         "states": {
           "to_provide": {
@@ -10552,6 +10566,11 @@
             "badge": "要承認",
             "title": "カードの仮押さえ予定",
             "description": "受け取り前に、カードで {amount} の仮押さえが求められます。金額は仮押さえされるだけで、理由なく請求されることはありません。"
+          },
+          "to_pay_online": {
+            "badge": "お支払い待ち",
+            "title": "オンラインで支払うデポジット",
+            "description": "受け取り前に {amount} のデポジットをオンラインでお支払いください。機器が良好な状態で返却されると返金されます。"
           },
           "card_saved": {
             "badge": "カードが保存されました",
@@ -10844,6 +10863,10 @@
         "deposit_authorized": {
           "title": "保証金の仮押さえ完了",
           "description": "デポジットの承認が記録されました。"
+        },
+        "deposit_paid": {
+          "title": "デポジットのお支払い完了",
+          "description": "デポジットを受領しました。機器の返却時にお返しします。"
         },
         "requested": {
           "title": "リクエストを送信しました",
@@ -11770,6 +11793,7 @@
     "reasonRequired": "理由を教えてください",
     "invalidAmount": "無効な金額です",
     "amountExceedsDeposit": "徴収されたデポジットを超える金額",
+    "depositRefundRefused": "決済サービスが返金を拒否しました。残高を確認して、もう一度お試しください。",
     "amountExceedsDue": "金額が未払い残高を超えています",
     "paymentNotFound": "この支払いはもう存在しません。ページを再読み込みしてください。",
     "amountTooPrecise": "この金額は通貨で許可される小数桁数を超えています。",
@@ -11936,7 +11960,7 @@
       "keyMalformed": "キーの形式が正しくありません。全体をコピーしてください。",
       "keyRefused": "決済サービスがこのキーを拒否しました。有効であること、権限が正しいことを確認してください。",
       "unavailable": "決済サービスが応答しません。しばらくしてからもう一度お試しください。",
-      "pagesOpen": "お客様が支払い中です。数分後にもう一度お試しください。"
+      "pagesOpen": "この決済サービスで、支払いまたはデポジットがまだ進行中です。デポジットを返金し、数分後にもう一度お試しください。"
     }
   },
   "welcome": {

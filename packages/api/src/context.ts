@@ -420,10 +420,17 @@ export interface BaseContext {
       data: {
         /** As typed: the action judges this text. */
         amount: string;
-        method: "cash" | "card" | "transfer" | "check" | "other";
+        /** `online` asks the processor the deposit was paid on. */
+        method: "cash" | "card" | "transfer" | "check" | "other" | "online";
         notes?: string;
       },
-    ) => Promise<{ success?: boolean; paymentId?: string; error?: string }>;
+    ) => Promise<{
+      success?: boolean;
+      paymentId?: string;
+      /** The processor took the refund and has yet to make it. */
+      pending?: boolean;
+      error?: string;
+    }>;
     recordDamage?: (
       reservationId: string,
       data: {

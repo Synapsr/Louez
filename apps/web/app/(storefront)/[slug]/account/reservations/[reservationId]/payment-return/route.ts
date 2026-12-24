@@ -4,6 +4,8 @@ import { z } from "zod";
 
 import { env } from "@/env";
 import { log } from "@/lib/evlog";
+import type { ReservationOutcomeEvent } from "@/lib/customer-auth/util.account-redirect";
+import { type DepositPageOutcome, settleReturnedDeposit } from "@/lib/payments/deposit-page";
 import { checkoutSessionOfPayment } from "@/lib/reservations/checkout-session-of-payment";
 import { completeCheckoutPayment } from "@/lib/reservations/complete-checkout-payment";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
@@ -15,6 +17,13 @@ const returnSchema = z.object({
   sessionId: z.string().trim().min(1).max(255).nullable(),
   paymentId: z.string().trim().min(1).max(64).nullable(),
 });
+
+const DEPOSIT_EVENTS: Record<DepositPageOutcome, ReservationOutcomeEvent | null> = {
+  held: "deposit_authorized",
+  paid: "deposit_paid",
+  closed: null,
+  open: null,
+};
 
 const describeError = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -31,7 +40,8 @@ const describeError = (error: unknown): string =>
  * reservation of this store, that Stripe reports paid. The customer then lands on
  * the reservation, with the paid event and the session only once its payment is
  * recorded: an unpaid, expired or foreign session, or a return Louez could not
- * finish, lands there without it, so no banner claims a payment.
+ * finish, lands there without it, so no banner claims a payment. A deposit left on the
+ * store's own processor comes back here too, with its own events.
  */
 export const GET = async (
   request: NextRequest,
@@ -53,9 +63,25 @@ export const GET = async (
   }
 
   const reservationPath = `/account/reservations/${query.data.reservationId}`;
+  const { paymentId } = query.data;
+  if (paymentId) {
+    const deposit = await settleReturnedDeposit(store.id, reservationId, paymentId).catch(
+      (error: unknown) => {
+        // The pass records it; the landing claims nothing meanwhile.
+        log.error("payment-return", `deposit not settled: ${describeError(error)}`);
+        return "open" as const;
+      },
+    );
+    if (deposit) {
+      const event = DEPOSIT_EVENTS[deposit];
+      return NextResponse.redirect(
+        getStorefrontUrl(store.slug, event ? `${reservationPath}?event=${event}` : reservationPath),
+      );
+    }
+  }
   const sessionId =
     query.data.sessionId ??
-    (await checkoutSessionOfPayment(store.id, query.data.reservationId, query.data.paymentId));
+    (await checkoutSessionOfPayment(store.id, query.data.reservationId, paymentId));
   if (!sessionId) return NextResponse.redirect(getStorefrontUrl(store.slug, reservationPath));
   let recorded = false;
   try {
