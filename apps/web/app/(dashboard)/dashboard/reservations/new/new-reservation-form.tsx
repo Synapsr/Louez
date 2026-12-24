@@ -42,6 +42,7 @@ import { isInsufficientCapacityResult } from "@/lib/reservations/util.insufficie
 import { invalidateManualCreationQuotes, invalidateReservationList } from "@/lib/orpc/invalidation";
 import { trackOpenReplayEvent } from "@/lib/openreplay/client";
 import { openReplayEvents } from "@/lib/openreplay/events";
+import { apiErrorDetails } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { partnersMutations } from "@/lib/queries/partners.queries";
 import { reservationsQueries } from "@/lib/queries/reservations.queries";
@@ -95,6 +96,7 @@ import type {
   SelectedProduct,
   StepFieldName,
 } from "./types";
+import { readErrorParams } from "../util.error-params";
 import { buildRecapDeliveryLeg, buildRecapItemLines } from "./utils/recap-lines";
 import { creationTotals } from "./utils/creation-totals";
 import type { CustomItemValues } from "./utils/custom-item-form";
@@ -274,7 +276,10 @@ export function NewReservationForm({
   const getActionErrorMessage = (error: unknown) => {
     if (error instanceof Error) {
       if (error.message.startsWith("errors.")) {
-        return tErrors(error.message.replace("errors.", ""));
+        return tErrors(
+          error.message.replace("errors.", ""),
+          readErrorParams(apiErrorDetails(error)),
+        );
       }
       return error.message;
     }

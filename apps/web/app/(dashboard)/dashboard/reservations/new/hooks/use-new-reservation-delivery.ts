@@ -3,7 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import type { DeliverySettings, LegMethod } from "@louez/types";
-import { getDeliveryAvailability, resolveCartDeliveryPolicy } from "@louez/utils";
+import { getDeliveryAvailability, getDistanceUnit, resolveCartDeliveryPolicy } from "@louez/utils";
+import { useFormatDistance } from "@/hooks/use-format-distance";
 import type { DeliveryCartProduct } from "@/lib/reservations/util.delivery-policy";
 import {
   calculateTotalDeliveryFee,
@@ -42,6 +43,7 @@ export function useNewReservationDelivery({
   products,
 }: UseNewReservationDeliveryParams) {
   const t = useTranslations("dashboard.reservations.manualForm");
+  const { formatDistance } = useFormatDistance(getDistanceUnit(deliverySettings));
   const queryClient = useQueryClient();
 
   // The same reading as the checkout and the server: the store's settings,
@@ -233,11 +235,13 @@ export function useNewReservationDelivery({
 
       const validation = validateDelivery(distance, deliverySettings);
       if (!validation.valid) {
-        setError(t("deliveryTooFar", { maxKm: deliverySettings.maximumDistance ?? 0 }));
+        setError(
+          t("deliveryTooFar", { distance: formatDistance(deliverySettings.maximumDistance ?? 0) }),
+        );
         setTooFar(validation.errorKey === "errors.deliveryTooFar");
       }
     },
-    [deliverySettings, queryClient, storeLatitude, storeLongitude, t],
+    [deliverySettings, formatDistance, queryClient, storeLatitude, storeLongitude, t],
   );
 
   /** Measures the delivery legs again, for a creation refused as changed meanwhile. */

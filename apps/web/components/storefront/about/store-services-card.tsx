@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import type { DeliverySettings, StoreSettings } from "@louez/types";
 import { CalendarCheckIcon, CheckCircleIcon, MapPinIcon, TruckIcon } from "@louez/ui/icons";
-import { formatCurrency } from "@louez/utils";
+import { formatCurrency, formatDistance, getDistanceUnit } from "@louez/utils";
 
 import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
@@ -36,7 +36,13 @@ const describeDelivery = (
         ? t("deliveryRequired")
         : t("deliveryOptional"),
   ];
-  if (delivery.maximumDistance) parts.push(t("deliveryRadius", { km: delivery.maximumDistance }));
+  if (delivery.maximumDistance) {
+    parts.push(
+      t("deliveryRadius", {
+        distance: formatDistance(delivery.maximumDistance, getDistanceUnit(delivery), locale),
+      }),
+    );
+  }
   if (delivery.mode !== "included") {
     if (delivery.freeDeliveryThreshold) {
       parts.push(

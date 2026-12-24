@@ -10,7 +10,7 @@ import {
   users,
   type Transaction,
 } from "@louez/db";
-import { generateReferralCode, isValidReferralCode } from "@louez/utils";
+import { generateReferralCode, getDefaultDistanceUnit, isValidReferralCode } from "@louez/utils";
 import { defaultBusinessHours, isReservedSlug, storeInfoSchema } from "@louez/validations";
 import { and, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 
@@ -29,6 +29,7 @@ import { stableStringify } from "../platform/hash";
 import type { NewStorePort, NewStoreTerms } from "../platform/ports";
 import { setupActorOf, storeCreatedBy } from "../platform/setup-analytics";
 import { resolveReferralAttribution, type ReferralAttribution } from "./referral-attribution";
+import { defaultDeliverySettings } from "./settings";
 import { chooseStoreTimezone, keepReservationPrices } from "./store-timezone";
 
 /**
@@ -228,6 +229,7 @@ function defaultSettings(input: { country: string; timezone?: string; currency: 
     timezone: chooseStoreTimezone({ country: input.country, asked: input.timezone }),
     ...(input.timezone ? { timezoneConfirmed: true } : {}),
     currency: input.currency,
+    delivery: defaultDeliverySettings(getDefaultDistanceUnit(input.country)),
   };
 }
 

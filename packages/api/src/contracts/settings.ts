@@ -1,4 +1,9 @@
-import { CONTRACT_SIGNATURE_MODES, DURATION_ROUNDING_MODES } from "@louez/types";
+import {
+  CONTRACT_SIGNATURE_MODES,
+  DISTANCE_UNITS,
+  DURATION_ROUNDING_MODES,
+  type DistanceUnit,
+} from "@louez/types";
 import {
   cancellationPolicySchema,
   closurePeriodSchema,
@@ -10,6 +15,7 @@ import {
   pickupDayUnbilledRuleSchema,
 } from "@louez/validations";
 import {
+  DISTANCE_TERMS_LIMITS,
   RICH_TEXT_MAX_DEPTH,
   SUPPORTED_COUNTRIES,
   SUPPORTED_CURRENCY_CODES,
@@ -180,8 +186,15 @@ export const deliveryView = z.object({
   mode: z.enum(["optional", "required", "included"]),
   multiLocationEnabled: z.boolean(),
   perProductDeliveryModeEnabled: z.boolean(),
-  pricePerKm: z.string(),
+  /** The unit of `pricePerDistanceUnit` and `maximumDistance`. */
+  distanceUnit: z.enum(DISTANCE_UNITS),
+  pricePerDistanceUnit: z.string(),
+  /** Null when the store counts in miles. */
+  pricePerKm: z.string().nullable(),
   minimumFee: z.string(),
+  /** Null: no limit. */
+  maximumDistance: z.number().nullable(),
+  /** Null without a limit, and when the store counts in miles. */
   maximumDistanceKm: z.number().nullable(),
   freeDeliveryThreshold: z.string().nullable(),
   minimumOrderAmountForDelivery: z.string().nullable(),
@@ -586,7 +599,15 @@ export const updateBusinessHoursOutput = z.object({
   links: resourceLinksSchema,
 });
 
-export const updateDeliveryInput = z.object({
+const maximumDistanceField = z
+  .number()
+  .min(DISTANCE_TERMS_LIMITS.maximumDistance.min)
+  .max(DISTANCE_TERMS_LIMITS.maximumDistance.max)
+  .nullable();
+const distancePriceField = moneyField(DISTANCE_TERMS_LIMITS.pricePerDistanceUnit.max);
+
+/** Strict: a value sent under a name it does not have is refused, never left out in silence. */
+export const updateDeliveryInput = z.strictObject({
   enabled: z
     .boolean()
     .optional()
@@ -609,17 +630,27 @@ export const updateDeliveryInput = z.object({
     .describe(
       "Let each product set its own pickup or delivery (its deliveryMode), while delivery is on. Off: every product follows these settings, and the modes products keep apply again once it is on.",
     ),
-  pricePerKm: moneyField(100).optional().describe("Fee per kilometre, in the store's currency."),
+  distanceUnit: z
+    .enum(DISTANCE_UNITS)
+    .optional()
+    .describe(
+      "Unit the store counts its delivery distances in: km or mi. Another unit needs pricePerDistanceUnit, and maximumDistance when the store has one: nothing is converted.",
+    ),
+  pricePerDistanceUnit: distancePriceField
+    .optional()
+    .describe("Fee per kilometre or per mile (distanceUnit), in the store's currency."),
+  pricePerKm: distancePriceField
+    .optional()
+    .describe("Same as pricePerDistanceUnit, for a store in km only."),
   minimumFee: moneyField(1000)
     .optional()
     .describe("Lowest fee for each leg, whatever the distance."),
-  maximumDistanceKm: z
-    .number()
-    .min(1)
-    .max(500)
-    .nullable()
+  maximumDistance: maximumDistanceField
     .optional()
-    .describe("Farthest delivery, in kilometres; null for no limit."),
+    .describe("Farthest delivery, in the store's distanceUnit; null for no limit."),
+  maximumDistanceKm: maximumDistanceField
+    .optional()
+    .describe("Same as maximumDistance, for a store in km only."),
   freeDeliveryThreshold: moneyField(100_000)
     .nullable()
     .optional()
@@ -699,6 +730,18 @@ export const settingsErrors = {
       message:
         "Delivery is measured from the store, which has no coordinates yet. Set its latitude and longitude with settings_update_store_info first.",
       i18nKey: "errors.storeCoordinatesNotConfigured",
+    }),
+  distanceUnitMismatch: (distanceUnit: DistanceUnit, fields: readonly string[]) =>
+    apiError("BAD_REQUEST", "DISTANCE_UNIT_MISMATCH", {
+      message: `This store counts its distances in ${distanceUnit}, so it takes no ${fields.join(" or ")}. Send pricePerDistanceUnit and maximumDistance, in ${distanceUnit}, instead.`,
+      i18nKey: "errors.invalidData",
+      details: { distanceUnit, fields: [...fields] },
+    }),
+  distanceTermsRequired: (distanceUnit: DistanceUnit) =>
+    apiError("BAD_REQUEST", "DISTANCE_TERMS_REQUIRED", {
+      message: `Louez converts no price or distance on its own. Send pricePerDistanceUnit, and maximumDistance (null for no limit), in ${distanceUnit} along with distanceUnit.`,
+      i18nKey: "errors.invalidData",
+      details: { distanceUnit },
     }),
   stripeRequired: () =>
     apiError("PRECONDITION_FAILED", "STRIPE_REQUIRED", {

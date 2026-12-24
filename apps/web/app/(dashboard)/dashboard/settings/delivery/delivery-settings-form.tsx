@@ -29,25 +29,44 @@ import {
   DrawerTitle,
 } from "@louez/ui";
 import { Label } from "@louez/ui";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 import { Slider } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 import { AddressInput } from "@/components/ui/address-input";
 import { DeliveryTestMap } from "@/components/dashboard/delivery-test-map";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
-import { calculateHaversineDistance } from "@/lib/utils/geo";
+import { calculateDistanceFee, calculateHaversineDistance } from "@/lib/utils/geo";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
-import { formatCurrency } from "@louez/utils";
-import type { StoreSettings, DeliverySettings } from "@louez/types";
+import {
+  convertDistanceTerms,
+  DISTANCE_TERMS_LIMITS,
+  distanceInUnit,
+  formatCurrency,
+  formatDistanceUnit,
+  getDistanceUnit,
+  getPricePerDistanceUnit,
+  toDistanceRate,
+  type DistanceTerms,
+} from "@louez/utils";
+import {
+  DISTANCE_UNITS,
+  type DeliverySettings,
+  type DistanceUnit,
+  type StoreSettings,
+} from "@louez/types";
 import { useAppForm } from "@/hooks/form/form";
 import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import { getFieldError } from "@/hooks/form/form-context";
 import { RootError } from "@/components/form/root-error";
+import { useFormatDistance } from "@/hooks/use-format-distance";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 const DELIVERY_MODES = ["optional", "required", "included"] as const;
+const { pricePerDistanceUnit: PRICE_LIMITS, maximumDistance: DISTANCE_LIMITS } =
+  DISTANCE_TERMS_LIMITS;
 
 const createDeliverySettingsSchema = (
   t: (key: string, params?: Record<string, string | number | Date>) => string,
@@ -57,18 +76,19 @@ const createDeliverySettingsSchema = (
     multiLocationEnabled: z.boolean(),
     perProductDeliveryModeEnabled: z.boolean(),
     mode: z.enum(DELIVERY_MODES),
-    pricePerKm: z
+    distanceUnit: z.enum(DISTANCE_UNITS),
+    pricePerDistanceUnit: z
       .number()
       .min(0, t("minValue", { min: 0 }))
-      .max(100, t("maxValue", { max: 100 })),
+      .max(PRICE_LIMITS.max, t("maxValue", { max: PRICE_LIMITS.max })),
     minimumFee: z
       .number()
       .min(0, t("minValue", { min: 0 }))
       .max(1000, t("maxValue", { max: 1000 })),
     maximumDistance: z
       .number()
-      .min(1, t("minValue", { min: 1 }))
-      .max(500, t("maxValue", { max: 500 }))
+      .min(DISTANCE_LIMITS.min, t("minValue", { min: DISTANCE_LIMITS.min }))
+      .max(DISTANCE_LIMITS.max, t("maxValue", { max: DISTANCE_LIMITS.max }))
       .nullable(),
     freeDeliveryThreshold: z
       .number()
@@ -102,6 +122,11 @@ interface StoreLocation {
   longitude: string | null;
   isActive: boolean;
 }
+
+const isSameTerms = (a: DistanceTerms, b: DistanceTerms) =>
+  a.distanceUnit === b.distanceUnit &&
+  a.pricePerDistanceUnit === b.pricePerDistanceUnit &&
+  a.maximumDistance === b.maximumDistance;
 
 interface DeliverySettingsFormProps {
   store: Store;
@@ -148,7 +173,7 @@ export const DeliverySettingsForm = ({
   const currentDelivery: DeliverySettings = store.settings?.delivery || {
     enabled: false,
     mode: "optional",
-    pricePerKm: 1.5,
+    ...toDistanceRate("km", 1.5),
     minimumFee: 10,
     maximumDistance: null,
     freeDeliveryThreshold: null,
@@ -162,7 +187,8 @@ export const DeliverySettingsForm = ({
       multiLocationEnabled: currentDelivery.multiLocationEnabled ?? false,
       perProductDeliveryModeEnabled: currentDelivery.perProductDeliveryModeEnabled ?? false,
       mode: currentDelivery.mode || "optional",
-      pricePerKm: currentDelivery.pricePerKm,
+      distanceUnit: getDistanceUnit(currentDelivery),
+      pricePerDistanceUnit: getPricePerDistanceUnit(currentDelivery),
       minimumFee: currentDelivery.minimumFee,
       maximumDistance: currentDelivery.maximumDistance,
       freeDeliveryThreshold: currentDelivery.freeDeliveryThreshold,
@@ -186,9 +212,10 @@ export const DeliverySettingsForm = ({
             ? { perProductDeliveryModeEnabled: value.perProductDeliveryModeEnabled }
             : {}),
           mode: value.mode,
-          pricePerKm: String(value.pricePerKm),
+          distanceUnit: value.distanceUnit,
+          pricePerDistanceUnit: String(value.pricePerDistanceUnit),
           minimumFee: String(value.minimumFee),
-          maximumDistanceKm: value.maximumDistance,
+          maximumDistance: value.maximumDistance,
           freeDeliveryThreshold:
             value.freeDeliveryThreshold === null ? null : String(value.freeDeliveryThreshold),
           minimumOrderAmountForDelivery:
@@ -224,7 +251,9 @@ export const DeliverySettingsForm = ({
   const turnsOffProductModes =
     Boolean(currentDelivery.perProductDeliveryModeEnabled) && !perProductDeliveryModeEnabled;
   const mode = useStore(form.store, (s) => s.values.mode);
-  const pricePerKm = useStore(form.store, (s) => s.values.pricePerKm);
+  const distanceUnit = useStore(form.store, (s) => s.values.distanceUnit);
+  const { unitLabel, formatDistance, formatMeasuredKm } = useFormatDistance(distanceUnit);
+  const pricePerDistanceUnit = useStore(form.store, (s) => s.values.pricePerDistanceUnit);
   const minimumFee = useStore(form.store, (s) => s.values.minimumFee);
   const maximumDistance = useStore(form.store, (s) => s.values.maximumDistance);
   const freeDeliveryThreshold = useStore(form.store, (s) => s.values.freeDeliveryThreshold);
@@ -243,7 +272,7 @@ export const DeliverySettingsForm = ({
   const [testAddress, setTestAddress] = useState("");
   const [testLatitude, setTestLatitude] = useState<number | null>(null);
   const [testLongitude, setTestLongitude] = useState<number | null>(null);
-  const [testDistance, setTestDistance] = useState<number | null>(null);
+  const [testDistanceKm, setTestDistanceKm] = useState<number | null>(null);
   const [locationFormOpen, setLocationFormOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState<StoreLocation | null>(null);
   const [locationName, setLocationName] = useState("");
@@ -255,8 +284,13 @@ export const DeliverySettingsForm = ({
   const storeLatitude = store.latitude ? parseFloat(store.latitude) : null;
   const storeLongitude = store.longitude ? parseFloat(store.longitude) : null;
 
-  // Calculate simulated delivery fee (per leg)
+  // The fee of a leg, decided in the order the checkout decides it: the
+  // distance, the smallest order, free delivery, then the rate.
   const getSimulatedFee = () => {
+    if (maximumDistance !== null && simDistance > maximumDistance) {
+      return { fee: 0, isFree: false, reason: "tooFar" as const };
+    }
+
     if (
       mode === "optional" &&
       minimumOrderAmountForDelivery &&
@@ -270,14 +304,10 @@ export const DeliverySettingsForm = ({
       return { fee: 0, isFree: true, reason: "threshold" as const };
     }
 
-    // Check if distance exceeds maximum
-    if (maximumDistance && simDistance > maximumDistance) {
-      return { fee: 0, isFree: false, reason: "tooFar" as const };
-    }
-
-    // Calculate per-leg fee
-    const calculatedFee = simDistance * pricePerKm;
-    const fee = Math.max(calculatedFee, minimumFee);
+    const fee = calculateDistanceFee(simDistance, {
+      ...toDistanceRate(distanceUnit, pricePerDistanceUnit),
+      minimumFee,
+    });
 
     return { fee, isFree: false, reason: "calculated" as const };
   };
@@ -294,20 +324,45 @@ export const DeliverySettingsForm = ({
     setTestLatitude(latitude);
     setTestLongitude(longitude);
 
-    if (latitude && longitude && storeLatitude && storeLongitude) {
+    if (
+      latitude !== null &&
+      longitude !== null &&
+      storeLatitude !== null &&
+      storeLongitude !== null
+    ) {
       const distance = calculateHaversineDistance(
         storeLatitude,
         storeLongitude,
         latitude,
         longitude,
       );
-      const rounded = Math.round(distance * 10) / 10;
-      setTestDistance(rounded);
+      setTestDistanceKm(distance);
       // The simulator takes the measured distance at once.
-      setSimDistance(Math.max(1, Math.round(rounded)));
+      setSimDistance(distanceInUnit(distance, distanceUnit));
     } else {
-      setTestDistance(null);
+      setTestDistanceKm(null);
     }
+  };
+
+  // Another unit converts the price and the maximum distance on screen, for
+  // the store to adjust before it saves. Going back without touching them
+  // gives back what it had typed, not a figure rounded twice.
+  const [lastSwitch, setLastSwitch] = useState<{
+    typed: DistanceTerms;
+    converted: DistanceTerms;
+  } | null>(null);
+  const handleDistanceUnitChange = (unit: DistanceUnit) => {
+    if (unit === distanceUnit) return;
+    const typed: DistanceTerms = { distanceUnit, pricePerDistanceUnit, maximumDistance };
+    const converted =
+      lastSwitch && isSameTerms(lastSwitch.converted, typed)
+        ? lastSwitch.typed
+        : convertDistanceTerms(typed, unit);
+    setLastSwitch({ typed, converted });
+    form.setFieldValue("distanceUnit", converted.distanceUnit);
+    form.setFieldValue("pricePerDistanceUnit", converted.pricePerDistanceUnit);
+    form.setFieldValue("maximumDistance", converted.maximumDistance);
+    if (testDistanceKm !== null) setSimDistance(distanceInUnit(testDistanceKm, unit));
   };
 
   const openLocationForm = (location?: StoreLocation) => {
@@ -395,7 +450,7 @@ export const DeliverySettingsForm = ({
         )}
         <p className="text-muted-foreground text-body-s tabular-nums">
           {simResult.reason === "tooFar" && maximumDistance
-            ? t("simulator.tooFar", { max: maximumDistance })
+            ? t("simulator.tooFar", { distance: formatDistance(maximumDistance) })
             : simResult.reason === "minimumOrder" && minimumOrderAmountForDelivery
               ? t("simulator.minimumOrderNotMet", {
                   amount: formatCurrency(minimumOrderAmountForDelivery, currency, formatLocale),
@@ -404,7 +459,7 @@ export const DeliverySettingsForm = ({
                 ? t("simulator.freeDeliveryApplied")
                 : simResult.fee === minimumFee
                   ? t("simulator.minimumApplied")
-                  : `${simDistance} km × ${formatCurrency(pricePerKm, currency, formatLocale)}/km`}
+                  : `${formatDistance(simDistance)} × ${formatCurrency(pricePerDistanceUnit, currency, formatLocale)}/${unitLabel}`}
         </p>
       </div>
 
@@ -413,14 +468,16 @@ export const DeliverySettingsForm = ({
           <Label id={`${fieldId}-sim-distance`} className="text-body-s">
             {t("simulator.distance")}
           </Label>
-          <span className="text-body-s font-medium tabular-nums">{simDistance} km</span>
+          <span className="text-body-s font-medium tabular-nums">
+            {formatDistance(simDistance)}
+          </span>
         </div>
         <Slider
           data-demo-target="delivery-distance"
           aria-labelledby={`${fieldId}-sim-distance`}
           value={[simDistance]}
           onValueChange={(value) => setSimDistance(Array.isArray(value) ? value[0] : value)}
-          min={1}
+          min={0}
           max={maximumDistance || 100}
           step={1}
           className="w-full"
@@ -493,16 +550,40 @@ export const DeliverySettingsForm = ({
             testLatitude={testLatitude}
             testLongitude={testLongitude}
           />
-          {testDistance !== null && (
+          {testDistanceKm !== null && (
             <p className="text-muted-foreground flex items-center gap-s text-body-s">
               <MapPinIcon className="size-4 shrink-0" aria-hidden="true" />
               {t("simulator.calculatedDistance")}:{" "}
-              <span className="text-foreground font-medium tabular-nums">{testDistance} km</span>
+              <span className="text-foreground font-medium tabular-nums">
+                {formatMeasuredKm(testDistanceKm)}
+              </span>
             </p>
           )}
         </div>
       )}
     </div>
+  );
+
+  // Beside the switch that needs it: delivery, or pickup points alone, whose
+  // distance the customer reads too.
+  const distanceUnitRow = (
+    <SettingsRow
+      label={t("distanceUnit")}
+      labelId={`${fieldId}-distance-unit`}
+      control={
+        <SegmentedControl
+          aria-labelledby={`${fieldId}-distance-unit`}
+          value={distanceUnit}
+          onValueChange={handleDistanceUnitChange}
+        >
+          {DISTANCE_UNITS.map((unit) => (
+            <SegmentedControlItem key={unit} value={unit}>
+              {formatDistanceUnit(unit, formatLocale)}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      }
+    />
   );
 
   return (
@@ -620,6 +701,8 @@ export const DeliverySettingsForm = ({
               )}
             </form.AppField>
           )}
+
+          {isEnabled && distanceUnitRow}
         </SettingsSection>
 
         {isEnabled && (
@@ -642,21 +725,20 @@ export const DeliverySettingsForm = ({
                   )
                 }
               >
-                <form.Field name="pricePerKm">
+                <form.Field name="pricePerDistanceUnit">
                   {(field) => (
                     <SettingsRow
-                      label={t("pricePerKm")}
-                      description={t("pricePerKmDescription")}
+                      label={t("pricePerDistanceUnit", { unit: distanceUnit })}
                       htmlFor={field.name}
                       control={
                         <DecimalInput
                           id={field.name}
-                          demoTarget="delivery-price-per-km"
+                          demoTarget="delivery-price-per-unit"
                           value={field.state.value}
                           onChange={(value) => field.handleChange(value ?? 0)}
                           onBlur={field.handleBlur}
                           invalid={field.state.meta.errors.length > 0}
-                          suffix={`${currency}/km`}
+                          suffix={`${currency}/${unitLabel}`}
                         />
                       }
                     >
@@ -703,7 +785,7 @@ export const DeliverySettingsForm = ({
                         onChange={field.handleChange}
                         onBlur={field.handleBlur}
                         invalid={field.state.meta.errors.length > 0}
-                        suffix="km"
+                        suffix={unitLabel}
                         nullable
                       />
                     }
@@ -807,6 +889,8 @@ export const DeliverySettingsForm = ({
               />
             )}
           </form.AppField>
+
+          {multiLocationEnabled && !isEnabled && distanceUnitRow}
 
           {multiLocationEnabled && (
             <SettingsRow
@@ -962,7 +1046,7 @@ interface DecimalInputProps {
   onChange: (value: number | null) => void;
   onBlur?: () => void;
   invalid?: boolean;
-  /** The unit after the figure: "€", "€/km", "km". */
+  /** The unit after the figure: "EUR", "EUR/km", "mi". */
   suffix: string;
   /** Empty is "no limit" (null) instead of 0. */
   nullable?: boolean;

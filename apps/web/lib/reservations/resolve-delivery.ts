@@ -1,6 +1,6 @@
 import { getRouteDistance } from "@louez/api/services";
-import type { DeliverySettings, StoreSettings } from "@louez/types";
-import { getDeliveryAvailability } from "@louez/utils";
+import type { DeliverySettings, DistanceUnit, StoreSettings } from "@louez/types";
+import { getDeliveryAvailability, getDistanceUnit } from "@louez/utils";
 import type { CreateReservationDeliveryLegInput } from "@louez/validations";
 
 import { resolveReservationLocationSnapshot } from "@louez/api/services/location-snapshots";
@@ -11,11 +11,7 @@ import {
   validateDelivery,
 } from "@/lib/utils/geo";
 
-import {
-  failReservation,
-  type ReservationErrorParams,
-  type ReservationFailure,
-} from "@louez/api/services/reservation-failure";
+import { failReservation, type ReservationFailure } from "@louez/api/services/reservation-failure";
 
 import {
   checkDeliveryPolicy,
@@ -69,6 +65,8 @@ export interface ResolvedDelivery {
   origin: { latitude: number; longitude: number } | null;
   outboundDistanceKm: number | null;
   returnDistanceKm: number | null;
+  /** The unit the store's tariff read both distances in. */
+  distanceUnit: DistanceUnit;
   pickupLocation: LocationSnapshot | null;
   returnLocation: LocationSnapshot | null;
 }
@@ -88,22 +86,11 @@ const getAddressLegCoordinates = (
   leg: CreateReservationDeliveryLegInput | undefined,
 ): AddressLegCoordinates | null => {
   if (leg?.method !== "address") return null;
-  if (!leg.latitude || !leg.longitude) return { ok: false, reason: "missing" };
+  if (leg.latitude == null || leg.longitude == null) return { ok: false, reason: "missing" };
   if (!isCoordinateInRange(leg.latitude, leg.longitude)) {
     return { ok: false, reason: "out_of_range" };
   }
   return { ok: true, latitude: leg.latitude, longitude: leg.longitude };
-};
-
-const toErrorParams = (
-  params: Record<string, unknown> | undefined,
-): ReservationErrorParams | undefined => {
-  if (!params) return undefined;
-  const entries = Object.entries(params).filter(
-    (entry): entry is [string, string | number] =>
-      typeof entry[1] === "string" || typeof entry[1] === "number",
-  );
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 };
 
 /** A measured address leg beyond the store's radius, refused as checkout says it; null within it. */
@@ -115,11 +102,8 @@ const refuseLegDistance = (
   const validation = validateDelivery(distanceKm, settings);
   if (validation.valid) return null;
   return leg === "outbound"
-    ? failReservation(
-        validation.errorKey || "errors.deliveryTooFar",
-        toErrorParams(validation.errorParams),
-      )
-    : failReservation("errors.returnAddressTooFar", toErrorParams(validation.errorParams));
+    ? failReservation(validation.errorKey || "errors.deliveryTooFar", validation.errorParams)
+    : failReservation("errors.returnAddressTooFar", validation.errorParams);
 };
 
 /** The fee of the measured legs: none when the store includes delivery, else its tariff's. */
@@ -281,6 +265,7 @@ export const resolveDelivery = async ({
       origin,
       outboundDistanceKm,
       returnDistanceKm,
+      distanceUnit: getDistanceUnit(settings),
       pickupLocation,
       returnLocation,
     },
@@ -313,7 +298,8 @@ export const validateDeliveryMinimumOrder = (
  * reads it, with nothing measured again: the products' policy and the minimum
  * order, then, for address legs, the routes measured before the lock, from
  * the same coordinates, within the store's radius now, at the fee its tariff
- * gives now. A store moved or a tariff changed since asks to confirm again.
+ * gives now. A store moved, a tariff or its unit changed since asks to
+ * confirm again.
  */
 export const confirmDelivery = ({
   store,
@@ -328,7 +314,7 @@ export const confirmDelivery = ({
   delivery: DeliveryLegMethods;
   resolved: Pick<
     ResolvedDelivery,
-    "hasAnyDelivery" | "fee" | "origin" | "outboundDistanceKm" | "returnDistanceKm"
+    "hasAnyDelivery" | "fee" | "origin" | "outboundDistanceKm" | "returnDistanceKm" | "distanceUnit"
   >;
   /** The rental subtotal the fee was computed from (free delivery above a threshold). */
   subtotal: number;
@@ -348,7 +334,8 @@ export const confirmDelivery = ({
   if (
     resolved.origin === null ||
     Number(store.latitude) !== resolved.origin.latitude ||
-    Number(store.longitude) !== resolved.origin.longitude
+    Number(store.longitude) !== resolved.origin.longitude ||
+    getDistanceUnit(settings) !== resolved.distanceUnit
   ) {
     return failReservation("errors.deliveryTermsChanged");
   }

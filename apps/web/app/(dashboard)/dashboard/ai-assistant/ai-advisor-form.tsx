@@ -17,7 +17,7 @@ import {
   AI_ADVISOR_WELCOME_MESSAGE_MAX_LENGTH,
   defaultAiAdvisorSettings,
 } from "@louez/validations";
-import type { AiAdvisorSettings } from "@louez/types";
+import type { AiAdvisorSettings, DistanceUnit } from "@louez/types";
 import { cn } from "@louez/utils";
 
 import { AdvisorCharCount } from "./advisor-char-count";
@@ -38,6 +38,7 @@ import { apiErrorKey, apiErrorText } from "@/lib/orpc/errors";
 import { aiMutations } from "@/lib/queries/ai.queries";
 import type { StoreThemeInput } from "@/lib/theme/util.store-theme";
 import { useAppForm } from "@/hooks/form/form";
+import { useFormatDistance } from "@/hooks/use-format-distance";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 
 const createAiAdvisorSettingsSchema = (
@@ -77,6 +78,8 @@ interface AiAdvisorFormProps {
   /** The storefront's colours, for the advisor tried in the side panel. */
   storeTheme: StoreThemeInput;
   storefrontUrl: string;
+  /** The unit the store counts its distances in. */
+  distanceUnit: DistanceUnit;
   hasFeatureAccess: boolean;
   aiConfigured: boolean;
   /** Whether /dashboard/ai-credits exists (AI credits on), for the balance links. */
@@ -87,12 +90,14 @@ export const AiAdvisorForm = ({
   store,
   storeTheme,
   storefrontUrl,
+  distanceUnit,
   hasFeatureAccess,
   aiConfigured,
   creditsPageAvailable,
 }: AiAdvisorFormProps) => {
   const router = useRouter();
   const t = useTranslations("dashboard.settings.aiAdvisor");
+  const { formatDistance } = useFormatDistance(distanceUnit);
   const tValidation = useTranslations("validation");
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
@@ -286,7 +291,7 @@ export const AiAdvisorForm = ({
                 <form.AppField name="storeContext">
                   {(field) => (
                     <field.Textarea
-                      placeholder={t("storeContextPlaceholder")}
+                      placeholder={t("storeContextPlaceholder", { distance: formatDistance(10) })}
                       rows={8}
                       className="[&_textarea]:min-h-40"
                       maxLength={AI_ADVISOR_STORE_CONTEXT_MAX_LENGTH}
