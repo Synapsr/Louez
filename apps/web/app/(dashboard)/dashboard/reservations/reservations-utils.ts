@@ -1,6 +1,17 @@
-import { getRentalRemaining, getReservationRentalAmount, toStoreDate } from "@louez/utils";
+import {
+  getDepositStillToReturn,
+  getDepositTotals,
+  getReservationDepositBadge,
+  hasLiveDepositAuthorization,
+} from "@/lib/reservations/util.payment-status";
+import {
+  getRentalPaymentStatus,
+  getReservationRentalAmount,
+  toStoreDate,
+  type RentalPaymentStatus,
+} from "@louez/utils";
 
-import type { PaymentStatusType, Reservation, ReservationStatus } from "./reservations-types";
+import type { Reservation, ReservationStatus } from "./reservations-types";
 
 export const STATUS_CONFIG: Record<
   ReservationStatus,
@@ -54,32 +65,47 @@ export const STATUS_CLASSES: Record<ReservationStatus, { text: string; backgroun
   },
 };
 
+/**
+ * What a reservation's rental costs and what settles it, as the server read
+ * it (`rentalPaid`), and where its payment stands, deposits left out
+ * (`getRentalPaymentStatus`): the list's payment column, its sort and the
+ * API's `paymentStatus` read it alike. No status for a quote or a closed
+ * reservation.
+ */
 export function getPaymentStatus(reservation: Reservation): {
-  status: PaymentStatusType;
+  status: RentalPaymentStatus | null;
   rentalPaid: number;
-  depositCollected: number;
   totalDue: number;
-  totalPaid: number;
 } {
   // The rental costs its stored total, which never contains the deposit.
   const totalDue = getReservationRentalAmount(reservation);
   // The server's reading: the list's payments carry no currency.
   const rentalPaid = Number(reservation.rentalPaid);
+  const status = getRentalPaymentStatus(reservation, rentalPaid, reservation.currency);
+  return { status, rentalPaid, totalDue };
+}
 
-  const depositCollected = reservation.payments
-    .filter((p) => p.type === "deposit" && p.status === "completed")
-    .reduce((sum, p) => sum + parseFloat(p.amount), 0);
-
-  const totalPaid = rentalPaid;
-
-  let status: PaymentStatusType = "unpaid";
-  if (getRentalRemaining(reservation, rentalPaid, reservation.currency) === 0) {
-    status = "paid";
-  } else if (totalPaid > 0) {
-    status = "partial";
-  }
-
-  return { status, rentalPaid, depositCollected, totalDue, totalPaid };
+/**
+ * A reservation's deposit as its list row reads it: due, collected, given
+ * back and still to give back, and what the store has to do with it
+ * (`getReservationDepositBadge`). A request reads it as a booking would, so
+ * a deposit still to collect shows.
+ */
+export function getDepositReading(reservation: Reservation) {
+  const totals = getDepositTotals(reservation.payments);
+  const reading = {
+    depositAmount: Number(reservation.depositAmount),
+    depositCollected: totals.collected,
+    depositReturned: totals.returned,
+    depositStillToReturn: getDepositStillToReturn(reservation.payments),
+    depositAuthorized: hasLiveDepositAuthorization(reservation),
+  };
+  const status = reservation.status ?? "pending";
+  const badge = getReservationDepositBadge({
+    ...reading,
+    status: status === "pending" ? "confirmed" : status,
+  });
+  return { ...reading, badge };
 }
 
 export type TodayOperation = "departure" | "return";

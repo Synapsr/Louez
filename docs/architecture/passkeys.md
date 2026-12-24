@@ -29,7 +29,7 @@ The relying-party ID is the hostname of `AUTH_URL`, without a port. It deliberat
 
 ## Security boundaries
 
-The official Better Auth passkey plugin owns challenge generation, signed challenge cookies, single-use challenge consumption, signature verification, counters, and session creation. The plugin is pinned to `1.7.18`, like Better Auth, and uses the existing database-backed rate limiter.
+The official Better Auth passkey plugin owns challenge generation, signed challenge cookies, single-use challenge consumption, signature verification, counters, and session creation. The plugin is pinned to `1.7.31`, like Better Auth, and uses the existing database-backed rate limiter.
 
 `packages/auth/src/passkey.ts` additionally enforces:
 

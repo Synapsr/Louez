@@ -444,14 +444,18 @@ export async function listReservationProductItems(
  * has item-scope fields to show. The caller checks that the viewer may see
  * the reservation.
  */
-export async function listReservationItemDetails(params: {
-  storeId: string;
-  reservationId: string;
-  audience: ReservationItemDetailsAudience;
-}): Promise<ReservationItemDetailsView[]> {
+export async function listReservationItemDetails(
+  params: {
+    storeId: string;
+    reservationId: string;
+    audience: ReservationItemDetailsAudience;
+  },
+  executor: Executor = db,
+): Promise<ReservationItemDetailsView[]> {
   const itemsWithCategoriesPromise = listReservationProductItems(
     params.storeId,
     params.reservationId,
+    executor,
   ).then(async (items) => ({
     items,
     categoryIds:
@@ -459,14 +463,15 @@ export async function listReservationItemDetails(params: {
         ? await getProductCategoryIds(
             params.storeId,
             items.flatMap((item) => (item.productId ? [item.productId] : [])),
+            executor,
           )
         : new Map<string, string[]>(),
   }));
 
   const [{ items, categoryIds }, rawDefinitions, details] = await Promise.all([
     itemsWithCategoriesPromise,
-    listCustomerFieldDefinitions(params.storeId, { activeOnly: true, scope: "item" }),
-    getReservationItemDetails(params.storeId, params.reservationId),
+    listCustomerFieldDefinitions(params.storeId, { activeOnly: true, scope: "item" }, executor),
+    getReservationItemDetails(params.storeId, params.reservationId, executor),
   ]);
   if (items.length === 0) return [];
 

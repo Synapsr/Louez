@@ -21,6 +21,7 @@ import {
   RESERVATION_SORT_DIRECTIONS,
   RESERVATION_SORTS,
   type ListReservationsInput,
+  type ReservationSort,
 } from "@louez/api/contracts/reservations";
 
 /** A page or a page size: a whole number from 1, cut down to what the list takes. */
@@ -91,4 +92,24 @@ export function toReservationListInput(state: ReservationListState): ListReserva
     page: state.page,
     limit: state.pageSize,
   };
+}
+
+/** The list's sort in the URL as a table reads it: the start date, latest first, by default. */
+export const toTableSorting = (
+  state: Pick<ReservationListState, "sort" | "sortDirection">,
+): Array<{ id: ReservationSort; desc: boolean }> => [
+  { id: state.sort ?? "startDate", desc: (state.sortDirection ?? "desc") === "desc" },
+];
+
+/**
+ * The list's sort for the sorting a table asks for: its first column, when
+ * the list sorts by it; null otherwise.
+ */
+export function toListSort(
+  sorting: ReadonlyArray<{ id: string; desc: boolean }>,
+): { sort: ReservationSort; sortDirection: "asc" | "desc" } | null {
+  const [first] = sorting;
+  const sort = RESERVATION_SORTS.find((candidate) => candidate === first?.id);
+  if (!first || !sort) return null;
+  return { sort, sortDirection: first.desc ? "desc" : "asc" };
 }

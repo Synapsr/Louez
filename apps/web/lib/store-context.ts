@@ -371,6 +371,12 @@ export async function getCurrentStore(): Promise<StoreWithFullData | null> {
   return loadCurrentStore(session.user.id, session.user.email, activeStoreId);
 }
 
+/** The signed-in user's id, or null: what keys the choices they keep on their browser. */
+export async function getCurrentUserId(): Promise<string | null> {
+  const session = await getRequestSession();
+  return session?.user?.id ?? null;
+}
+
 /**
  * Get the current store ID (lightweight version for actions)
  * Note: This does NOT set cookies - defaults to first store if no cookie

@@ -1,6 +1,7 @@
 import { CONFIRMATION_HEADER } from "@louez/api/platform/confirmation";
 import type { ExposedProcedure } from "@louez/api/platform/exposure";
 import { reportUnexpectedErrors } from "@louez/api/platform/error-reporting";
+import { nameInputIssues } from "@louez/api/platform/input-issues";
 import { logRefusals } from "@louez/api/platform/refusal-log";
 import { apiError } from "@louez/api/platform/errors";
 import { platformErrors } from "@louez/api/platform/errors";
@@ -142,6 +143,7 @@ async function callProcedure(
       interceptors: [
         reportUnexpectedErrors,
         logRefusals((event) => ctx.ports.log?.refusal?.(event)),
+        nameInputIssues,
       ],
     });
     // How an agent sees it (a page of a long list), after a run or a replay alike.

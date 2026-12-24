@@ -65,7 +65,10 @@ describe("test reservations (database)", { skip: skipWithoutTestDatabase() }, ()
     return id;
   }
 
-  /** A reservation with one line, a payment, an activity row, an inspection with a photo. */
+  /**
+   * A reservation with one line, a payment, an activity row, an inspection with a
+   * photo, and a signed contract with its signing link and drawn signature.
+   */
   async function reservation(
     storeId: string,
     customerId: string,
@@ -126,18 +129,56 @@ describe("test reservations (database)", { skip: skipWithoutTestDatabase() }, ()
       photoUrl: "https://example.com/photo.jpg",
       thumbnailKey: `${storeId}/inspections/${id}-thumb.jpg`,
     });
+    await louezDb.db.insert(louezDb.documents).values({
+      id: nextId("doc"),
+      reservationId: id,
+      type: "contract",
+      number: id,
+      fileUrl: "data:application/pdf;base64,JVBERi0=",
+      fileName: `contract-${id}-v1.pdf`,
+      version: 1,
+      signedAt: new Date("2031-05-09T09:00:00.000Z"),
+      signerName: "Ada Lovelace",
+      signatureMethod: "signing_link",
+    });
+    await louezDb.db.insert(louezDb.signingLinks).values({
+      id: nextId("sl"),
+      storeId,
+      reservationId: id,
+      documentType: "contract",
+      secretHash: "0".repeat(64),
+      contentHash: "0".repeat(64),
+      locale: "fr",
+      documentVersion: 1,
+      expiresAt: new Date("2031-05-09T09:15:00.000Z"),
+    });
+    await louezDb.db.insert(louezDb.reservationContractSignatures).values({
+      reservationId: id,
+      signerName: "Ada Lovelace",
+      image: "data:image/png;base64,iVBORw0=",
+    });
     return { id, itemId, inspectionId };
   }
 
-  const count = async (
-    table: "reservations" | "reservationItems" | "payments" | "inspections",
-    id: string,
-  ) => {
+  const COUNTED_TABLES = [
+    "reservations",
+    "reservationItems",
+    "payments",
+    "inspections",
+    "documents",
+    "signingLinks",
+    "reservationContractSignatures",
+  ] as const;
+
+  const count = async (table: (typeof COUNTED_TABLES)[number], id: string) => {
     const column = {
       reservations: louezDb.reservations.id,
       reservationItems: louezDb.reservationItems.reservationId,
       payments: louezDb.payments.reservationId,
       inspections: louezDb.inspections.reservationId,
+      documents: louezDb.documents.reservationId,
+      signingLinks: louezDb.signingLinks.reservationId,
+      reservationContractSignatures: louezDb.reservationContractSignatures.reservationId,
     }[table];
     const rows = await louezDb.db.select({ id: column }).from(louezDb[table]).where(eq(column, id));
     return rows.length;
@@ -162,7 +203,7 @@ describe("test reservations (database)", { skip: skipWithoutTestDatabase() }, ()
     });
 
     assert.equal(result.deleted, true);
-    for (const table of ["reservations", "reservationItems", "payments", "inspections"] as const) {
+    for (const table of COUNTED_TABLES) {
       assert.equal(await count(table, testRow.id), 0, table);
       assert.equal(await count(table, realRow.id), 1, table);
     }

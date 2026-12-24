@@ -2956,8 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · PDF 报告",
+          "signedReport": "{inspection} · 第 {version} 版，签署于 {date}",
+          "signReport": "{inspection} · 请客户签署",
           "title": "文件",
           "signed": "{date} 已签署",
+          "signedVersionMissing": "{signed} · 未保留签署版本",
           "signedWith": "{date} 已签署 · {method}",
           "invoices": "发票和贷记单（{count}）",
           "paidNothingInvoiced": "已付 {amount}，尚未开票",
@@ -3097,7 +3100,6 @@
       "paymentType": "类型",
       "paymentMethod": "方法",
       "paymentAmount": "金额",
-      "paymentStatusLabel": "状态",
       "paymentPaid": "已付款",
       "paymentRental": "出租",
       "paymentDeposit": "押金",
@@ -3321,27 +3323,20 @@
         "download": "下载",
         "signedBadge": "合同已签署",
         "unsignedBadge": "合同未签署",
+        "outdatedBadge": "签署后已修改",
         "signedOn": "{date}",
+        "signedVersion": "第 {version} 版，签署于 {date}",
         "unsignedTooltip": "客户尚未接受合同。客户可通过邮件中的链接签署，或在取货时现场签署。",
         "methods": {
           "checkout": "在线预订时已接受",
           "payment_page": "在支付页面签署",
           "account": "在客户账户中签署",
-          "in_store": "现场签署"
+          "in_store": "现场签署",
+          "signing_link": "通过签署链接签署"
         },
         "signInStore": "请客户现场签署",
         "sendSignatureLink": "发送签署链接",
-        "signatureLinkSent": "签署链接已发送给客户",
-        "signDialog": {
-          "title": "现场签署合同",
-          "description": "请客户阅读合同并在此设备上签名。签名和姓名将显示在合同上。",
-          "viewContract": "打开合同",
-          "signerName": "签署人姓名",
-          "acceptance": "客户已阅读合同和租赁条款并同意。",
-          "confirm": "确认签名",
-          "success": "合同已签署",
-          "alreadySigned": "该合同已签署。"
-        }
+        "signatureLinkSent": "签署链接已发送给客户"
       },
       "notes": {
         "title": "内部注释",
@@ -3685,6 +3680,7 @@
         "inspection_return_completed": "归还检查已完成",
         "inspection_damage_detected": "检查中发现损坏",
         "inspection_signed": "客户已签署检查报告",
+        "inspection_reopened": "检查报告已重新打开以便修改",
         "contractUnsigned": "合同未签署",
         "inspectionSkipped": "未检查",
         "signedBy": "签署人：{name}",
@@ -3737,7 +3733,8 @@
             "no_email": "客户没有电子邮件地址",
             "email_not_configured": "未配置电子邮件发送"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} 已签署 · 未保留 PDF"
       },
       "archive": {
         "open": "已归档的预订",
@@ -4207,6 +4204,30 @@
       },
       "displayCards": "卡片视图",
       "displayTable": "表格视图",
+      "table": {
+        "columns": {
+          "number": "编号",
+          "customer": "客户",
+          "status": "状态",
+          "startDate": "开始",
+          "endDate": "结束",
+          "amount": "总计",
+          "paymentStatus": "付款",
+          "items": "项目"
+        },
+        "view": "视图",
+        "columnsTitle": "列",
+        "helpLabel": "关于列",
+        "help": "您的列设置保存在此浏览器中。公司默认设置是每位成员的初始设置。拖动列的手柄即可移动该列。",
+        "moveColumn": "移动{column}",
+        "moveHint": "拖动，或按 ↑ / ↓ 键移动该列。",
+        "moved": "{column}：第 {position} 列，共 {count} 列",
+        "reset": "重置",
+        "resetLabel": "重置为公司默认设置",
+        "saveDefault": "设为默认",
+        "saveDefaultLabel": "保存为公司默认设置",
+        "savedDefault": "已保存为公司默认设置"
+      },
       "emptyState": {
         "title": "您的第一笔预订即将到来",
         "description": "无论是线上还是柜台，每一笔租赁都会连同付款和押金显示在这里。",
@@ -6882,7 +6903,13 @@
           "photos": "{count,plural,one{# 照片} other{# 照片}}",
           "items": "{count,plural,one{# 项目} other{# 项目}}",
           "changesDetected": "{count,plural,one{# 改变} other{# 变化}}",
-          "downloadPdf": "下载PDF"
+          "downloadPdf": "下载PDF",
+          "sign": "请客户签署",
+          "edit": "编辑",
+          "editSigned": {
+            "title": "编辑已签署的检查报告？",
+            "description": "已签署的版本仍可下载。客户将签署更正后的版本。"
+          }
         },
         "wizard": {
           "title": "检查 - {type}",
@@ -6911,14 +6938,7 @@
           "damageDetected": "检测到损坏",
           "globalNotes": "一般注意事项",
           "globalNotesPlaceholder": "添加有关检查的一般注释...",
-          "signingAs": "签名为 {name}",
-          "signHere": "在此签名",
-          "clearSignature": "清除",
-          "signatureConfirmation": "我确认已检查设备状况并接受条款",
           "signatureComplete": "签名已验证",
-          "customerSignature": "客户签名",
-          "signatureTitle": "签名",
-          "signatureDescription": "客户必须签字以确认检查结果",
           "back": "返回",
           "previous": "上一页",
           "complete": "完成",
@@ -9440,6 +9460,30 @@
     "legalLinks": {
       "privacy": "隐私政策",
       "terms": "服务条款"
+    },
+    "signingLink": {
+      "title": {
+        "contract": "请客户签署合同",
+        "departure_inspection": "请客户签署出发报告",
+        "return_inspection": "请客户签署归还报告"
+      },
+      "helpLabel": "使用说明",
+      "help": "建议让客户用自己的手机扫描二维码，或在未登录的平板上打开链接。您也可以在此设备上打开后交给客户：页面只显示此文件，绝不显示您的会话。链接仅可使用一次，15 分钟后过期。",
+      "qrAlt": "签署链接二维码",
+      "expiresIn": "{time} 后过期",
+      "linkLabel": "签署链接",
+      "copy": "复制链接",
+      "copied": "链接已复制",
+      "open": "在此设备上打开",
+      "revoke": "撤销",
+      "revoked": "链接已撤销",
+      "signed": "客户已签署",
+      "closed": {
+        "expired": "此链接已过期。",
+        "revoked": "此链接已被撤销。"
+      },
+      "renew": "新链接",
+      "retry": "重试"
     }
   },
   "storefront": {
@@ -11576,9 +11620,11 @@
       "customerText": "我承认我已毫无保留地阅读并同意一般租赁条款和条件。",
       "dateLabel": "日期：",
       "ipLabel": "IP:",
+      "signedVersionMissing": "未保留签署版本：文件根据当前预订重新生成。",
       "atBooking": "预订时已签署",
       "atBookingText": "在线预订时接受租赁条款，即视为签署本合同。",
       "inStore": "现场签署",
+      "onLink": "电子签署",
       "signerLabel": "签署人：",
       "signedOnLabel": "签署时间：",
       "validatedOnLabel": "确认时间："
@@ -11964,7 +12010,15 @@
       "keyRefused": "服务商拒绝了此密钥。请检查它是否有效且权限正确。",
       "unavailable": "服务商没有响应。请稍后重试。",
       "pagesOpen": "该支付服务商仍有进行中的付款或押金。请先退还押金，几分钟后再试。"
-    }
+    },
+    "documentStale": "文件在打开期间已变更。请重新加载以签署最新版本。",
+    "signingLinkNotFound": "此签署链接不存在。",
+    "signingLinkUsed": "此签署链接已被使用。",
+    "signingLinkClosed": "此签署链接已失效。",
+    "contractAlreadySigned": "此合同已签署。",
+    "inspectionAlreadySigned": "此报告已签署。",
+    "inspectionNotSignable": "检查完成后才能签署此报告。",
+    "documentNotFound": "未找到文件。"
   },
   "welcome": {
     "hello": "欢迎来到 Louez，{name}",
@@ -12586,6 +12640,65 @@
           }
         }
       }
+    }
+  },
+  "signing": {
+    "metaTitle": "签署文件",
+    "language": "语言",
+    "documents": {
+      "contract": "租赁合同",
+      "departure_inspection": "出发检查报告",
+      "return_inspection": "归还检查报告"
+    },
+    "reservation": "预订 #{number}",
+    "helpLabel": "帮助",
+    "help": "阅读文件，填写您的姓名，在框内签名，然后确认。签署后文件将无法再修改。",
+    "period": "租期",
+    "discount": "折扣",
+    "deliveryFee": "送货费",
+    "adjustment": "调整",
+    "tax": "增值税 ({rate}%)",
+    "taxNoRate": "增值税",
+    "total": "总计",
+    "deposit": "押金",
+    "conditions": {
+      "excellent": "极佳",
+      "good": "良好",
+      "fair": "一般",
+      "damaged": "已损坏"
+    },
+    "damage": "损坏",
+    "damageFound": "发现损坏",
+    "noDamage": "无",
+    "readDocument": "阅读完整文件",
+    "signerName": "您的全名",
+    "signHere": "在此签名",
+    "clear": "清除",
+    "accept": {
+      "contract": "我已阅读合同及租赁条款，并予以接受。",
+      "inspection": "我确认本报告所述的状况。"
+    },
+    "submit": "签署",
+    "failed": "签名未能保存，请重试。",
+    "signed": {
+      "title": "谢谢！",
+      "description": "您的文件已签署。您可以归还设备了。"
+    },
+    "used": {
+      "title": "已签署",
+      "description": "此文件已通过该链接签署。"
+    },
+    "closed": {
+      "title": "链接已失效",
+      "description": "此链接已过期或已被撤回。请向店铺索取新链接。"
+    },
+    "stale": {
+      "title": "文件已变更",
+      "description": "此链接创建后文件已被修改。请向店铺索取新链接。"
+    },
+    "unavailable": {
+      "title": "文件不可用",
+      "description": "目前无法显示。请向店铺索取新链接。"
     }
   },
   "partnerSpace": {

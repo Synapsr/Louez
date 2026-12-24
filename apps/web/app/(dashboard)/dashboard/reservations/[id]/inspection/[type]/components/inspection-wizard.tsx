@@ -16,6 +16,7 @@ import { Kbd } from "@louez/ui/components/kbd";
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn } from "@louez/utils";
 
+import { SigningLinkDialog } from "@/components/dashboard/signing-link-dialog";
 import { invalidateReservationDetail } from "@/lib/orpc/invalidation";
 import { inspectionsMutations } from "@/lib/queries/inspections.queries";
 import { ProductImage } from "@/components/product/product-image";
@@ -26,7 +27,6 @@ import { ReadingSection } from "../../../reservation-reading-sections";
 import { QuickConditionSelector, quickToFullCondition } from "./condition-selector";
 import { type CapturedPhoto, PhotoCapture } from "./photo-capture";
 import { RepairDowntimeSuggestionDialog } from "./repair-downtime-suggestion-dialog";
-import { SignaturePad } from "./signature-pad";
 import { reservationLinesByUnit } from "./util.repair-downtime";
 import { InspectionView } from "./inspection-view";
 
@@ -187,9 +187,10 @@ function ItemRow({ index, item, inspection, maxPhotos, readOnly, onChange }: Ite
 
 /**
  * The whole inspection on one page: every item with its state, photos and
- * note, then the general notes and, when the store asks for it, the customer's
- * signature. Nothing hides behind a step, and anything can still be changed
- * until it is completed.
+ * note, then the general notes. Nothing hides behind a step, and anything can
+ * still be changed until it is completed. When the store asks for the
+ * customer's signature, the finished report is then handed to them through a
+ * signing link.
  */
 export function InspectionWizard({
   reservationId,
@@ -207,7 +208,6 @@ export function InspectionWizard({
   const queryClient = useQueryClient();
   const { mutateAsync: createInspection } = useMutation(inspectionsMutations.create());
   const { mutateAsync: completeInspection } = useMutation(inspectionsMutations.complete());
-  const { mutateAsync: signInspection } = useMutation(inspectionsMutations.sign());
   const t = useTranslations("dashboard.settings.inspection");
   const tReservations = useTranslations("dashboard.reservations");
 
@@ -226,7 +226,11 @@ export function InspectionWizard({
     return map;
   });
   const [globalNotes, setGlobalNotes] = useState("");
-  const [signature, setSignature] = useState<string | null>(null);
+  // The finished report handed to the customer to sign, then what follows it.
+  const [signing, setSigning] = useState<{
+    open: boolean;
+    suggestion: RepairDowntimeSuggestion | null;
+  }>({ open: false, suggestion: null });
   const [completedAt, setCompletedAt] = useState<Date | null>(null);
   // Saved on the server: nothing is at stake any more (the repair dialog's links leave freely).
   const [saved, setSaved] = useState(false);
@@ -239,14 +243,13 @@ export function InspectionWizard({
     onError: () => toastManager.add({ title: tReservations("numberCopyError"), type: "error" }),
   });
 
-  // A photo taken, a state other than OK, a note or the signature: leaving
-  // the inspection before it is saved asks first. Saved, nothing is at stake.
+  // A photo taken, a state other than OK or a note: leaving the inspection
+  // before it is saved asks first. Saved, nothing is at stake.
   const hasEnteredSomething =
     !readOnly &&
     completedAt === null &&
     !saved &&
-    (signature !== null ||
-      globalNotes.trim() !== "" ||
+    (globalNotes.trim() !== "" ||
       Array.from(inspections.values()).some(
         (inspection) =>
           inspection.photos.length > 0 ||
@@ -267,7 +270,7 @@ export function InspectionWizard({
     return counts;
   }, [inspections]);
 
-  // The summary before signing: the items found worn or damaged, and the photos taken.
+  // The summary before completing: the items found worn or damaged, and the photos taken.
   const issues = items.flatMap((item) => {
     const inspection = inspections.get(item.id);
     return inspection && inspection.condition !== "ok" ? [{ item, inspection }] : [];
@@ -276,8 +279,6 @@ export function InspectionWizard({
     (sum, inspection) => sum + inspection.photos.length,
     0,
   );
-
-  const canComplete = !requireSignature || !!signature;
 
   const handleInspectionChange = useCallback(
     (itemId: string, data: Partial<ItemInspection>) => {
@@ -310,6 +311,15 @@ export function InspectionWizard({
     onComplete?.();
     if (!readOnly) backToReservation();
   }, [onComplete, backToReservation, readOnly]);
+
+  // After the report: the units to take out of service, if any, then the reservation.
+  const continueAfterReport = useCallback(
+    (suggestion: RepairDowntimeSuggestion | null) => {
+      if (suggestion) setRepairDowntimeSuggestion(suggestion);
+      else finishInspectionFlow();
+    },
+    [finishInspectionFlow],
+  );
 
   const handleSubmit = useCallback(async () => {
     if (readOnly) {
@@ -357,10 +367,6 @@ export function InspectionWizard({
         estimatedDamageCost: null,
       });
 
-      if (requireSignature && signature) {
-        await signInspection({ inspectionId, customerSignature: signature });
-      }
-
       setSaved(true);
       toastManager.add({
         title: t("wizard.inspectionComplete"),
@@ -368,12 +374,11 @@ export function InspectionWizard({
       });
       await invalidateReservationDetail(queryClient, reservationId);
 
-      if (suggestion) {
-        setRepairDowntimeSuggestion(suggestion);
+      if (requireSignature) {
+        setSigning({ open: true, suggestion: suggestion ?? null });
         return;
       }
-
-      finishInspectionFlow();
+      continueAfterReport(suggestion ?? null);
     } catch (error) {
       console.error("Inspection error:", error);
       toastManager.add({ title: t("wizard.inspectionError"), type: "error" });
@@ -388,16 +393,14 @@ export function InspectionWizard({
     type,
     globalNotes,
     requireSignature,
-    signature,
     t,
     queryClient,
-    finishInspectionFlow,
+    continueAfterReport,
     readOnly,
     onComplete,
     router,
     createInspection,
     completeInspection,
-    signInspection,
   ]);
 
   const reservationLinesOfUnit = useMemo(() => reservationLinesByUnit(items), [items]);
@@ -413,13 +416,13 @@ export function InspectionWizard({
         inspection={{
           id: `preview-${reservationId}-${type}`,
           type,
-          status: signature ? "signed" : "completed",
+          status: "completed",
           hasDamage: tally.damage > 0,
           notes: globalNotes || null,
           performedByName: null,
           createdAt: completedAt,
-          signedAt: signature ? completedAt : null,
-          customerSignature: signature,
+          signedAt: null,
+          customerSignature: null,
           items: items.map((item) => {
             const inspection = inspections.get(item.id);
             return {
@@ -441,12 +444,7 @@ export function InspectionWizard({
   }
 
   const completeButton = (demoTarget?: string) => (
-    <Button
-      data-demo-target={demoTarget}
-      onClick={handleSubmit}
-      isPending={isSubmitting}
-      disabled={!canComplete}
-    >
+    <Button data-demo-target={demoTarget} onClick={handleSubmit} isPending={isSubmitting}>
       <FileCheck data-slot="icon" />
       {t("wizard.complete")}
     </Button>
@@ -591,15 +589,6 @@ export function InspectionWizard({
           </div>
         </ReadingSection>
 
-        {requireSignature ? (
-          <ReadingSection title={t("wizard.signatureTitle")}>
-            <p className="text-muted-foreground -mt-s mb-l text-body-s">
-              {t("wizard.signatureDescription")}
-            </p>
-            <SignaturePad value={signature} onChange={setSignature} signerName={customerName} />
-          </ReadingSection>
-        ) : null}
-
         {/* The end of the page: what was found, and the button that saves it. */}
         <div className="flex flex-wrap items-center justify-between gap-l edge-t-s border-border pt-xl">
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-m text-body-s">
@@ -618,6 +607,19 @@ export function InspectionWizard({
           {completeButton("inspection-complete")}
         </div>
       </div>
+
+      {!readOnly && requireSignature && (
+        <SigningLinkDialog
+          open={signing.open}
+          onOpenChange={(open) => {
+            if (open) return;
+            setSigning((current) => ({ ...current, open: false }));
+            continueAfterReport(signing.suggestion);
+          }}
+          reservationId={reservationId}
+          documentType={type === "departure" ? "departure_inspection" : "return_inspection"}
+        />
+      )}
 
       {!readOnly && (
         <RepairDowntimeSuggestionDialog

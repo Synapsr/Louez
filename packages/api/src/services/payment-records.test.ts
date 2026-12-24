@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { describe, mock, test } from "node:test";
 
-// @louez/utils is a CommonJS workspace package: its named exports are not
-// statically visible to the ESM loader, so hand them over through require.
+// @louez/types and @louez/utils are CommonJS workspace packages: their named
+// exports are not statically visible to the ESM loader, so hand them over
+// through require.
 const require = createRequire(import.meta.url);
-const utils: Record<string, unknown> = require("@louez/utils");
-
-mock.module("@louez/utils", { namedExports: utils });
+for (const name of ["@louez/types", "@louez/utils"]) {
+  const namedExports: Record<string, unknown> = require(name);
+  mock.module(name, { namedExports });
+}
 
 const {
   depositBalance,

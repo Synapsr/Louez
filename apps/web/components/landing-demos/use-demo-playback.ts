@@ -1,14 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FeatureDemoScene } from "@/lib/landing-demos/policy";
-import {
-  emitDemoCue,
-  hoverElement,
-  pressElement,
-  strokeOn,
-  strokePoint,
-  typeInto,
-} from "./demo-gestures";
+import { emitDemoCue, hoverElement, pressElement, typeInto } from "./demo-gestures";
 import { FEATURE_DEMOS } from "./feature-demos";
 
 export interface DemoCue {
@@ -22,14 +15,15 @@ export interface DemoCue {
   scroll?: { x: number; y: number; duration: number };
   /** Types into a field, a letter at a time. */
   type?: { text: string; duration: number };
-  /** Draws a signature-like stroke on a canvas. */
-  draw?: { duration: number };
   /** Tells the scene to move on (`useDemoCue`), where no control of the product does. */
   emit?: string;
 }
-type Gesture =
-  | { kind: "type"; element: HTMLElement; text: string; startAt: number; endAt: number }
-  | { kind: "draw"; element: HTMLElement; startAt: number; endAt: number; started: boolean };
+interface Gesture {
+  element: HTMLElement;
+  text: string;
+  startAt: number;
+  endAt: number;
+}
 export const DEMO_DURATION = 4600;
 export const DEMO_CUES = {
   storefront: [
@@ -150,23 +144,7 @@ export const useDemoPlayback = ({
           1,
           (clock.current.elapsed - gesture.startAt) / Math.max(1, gesture.endAt - gesture.startAt),
         );
-        if (gesture.kind === "type") {
-          typeInto(
-            gesture.element,
-            gesture.text.slice(0, Math.ceil(gesture.text.length * fraction)),
-          );
-        } else {
-          const point = strokePoint(gesture.element, fraction);
-          strokeOn(gesture.element, gesture.started ? "move" : "start", point);
-          gesture.started = true;
-          if (fraction >= 1) strokeOn(gesture.element, "end", point);
-          if (cursor) {
-            for (const animation of cursor.getAnimations()) {
-              if (animation.id === "demo-cursor-move") animation.cancel();
-            }
-            cursor.style.transform = `translate(${point.x}px, ${point.y}px)`;
-          }
-        }
+        typeInto(gesture.element, gesture.text.slice(0, Math.ceil(gesture.text.length * fraction)));
         if (fraction >= 1) gestureRef.current = null;
       }
       previous = now;
@@ -198,7 +176,7 @@ export const useDemoPlayback = ({
             if (animation.id === "demo-cursor-move") animation.cancel();
           }
           const movement = cursor.animate([{ transform: current }, { transform: destination }], {
-            duration: cue.click || cue.press || cue.type || cue.draw ? 0 : 560,
+            duration: cue.click || cue.press || cue.type ? 0 : 560,
             easing: "cubic-bezier(.22,1,.36,1)",
             fill: "forwards",
           });
@@ -211,19 +189,10 @@ export const useDemoPlayback = ({
           }
           if (cue.type)
             gestureRef.current = {
-              kind: "type",
               element: target,
               text: cue.type.text,
               startAt: clock.current.elapsed,
               endAt: clock.current.elapsed + cue.type.duration,
-            };
-          if (cue.draw)
-            gestureRef.current = {
-              kind: "draw",
-              element: target,
-              startAt: clock.current.elapsed,
-              endAt: clock.current.elapsed + cue.draw.duration,
-              started: false,
             };
           if (cue.scroll)
             scrollRef.current = {

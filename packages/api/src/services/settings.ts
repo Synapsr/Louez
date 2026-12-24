@@ -31,10 +31,15 @@ import {
   WEEK_DAYS,
   type DistanceTerms,
 } from "@louez/utils";
-import { DEFAULT_CANCELLATION_POLICY, defaultBusinessHours } from "@louez/validations";
+import {
+  DEFAULT_CANCELLATION_POLICY,
+  completeReservationListColumns,
+  defaultBusinessHours,
+  normalizeReservationListSettings,
+} from "@louez/validations";
 import { canTakeOnlinePayments, paymentCollectorOf } from "@louez/payments/collector";
 import type { ProcessorKey } from "@louez/payments/manifests";
-import { and, asc, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import {
@@ -47,6 +52,7 @@ import {
   type UpdateLegalInput,
   type UpdateLocationInput,
   type UpdatePaymentInstructionsInput,
+  type UpdateReservationListInput,
   type UpdateReservationRulesInput,
   type UpdateStoreInfoInput,
   type UpdateTaxesInput,
@@ -245,6 +251,10 @@ export const toReservationRulesView = (settings: StoreSettings) => ({
 });
 type ReservationRules = ReturnType<typeof toReservationRulesView>;
 
+/** The reservations table's default columns, every one of them, as the store keeps them. */
+export const toReservationListView = (settings: StoreSettings) =>
+  normalizeReservationListSettings(settings.reservationList);
+
 const normalizeWeeklySchedule = (
   raw: Partial<BusinessHours["schedule"]> | undefined,
 ): BusinessHours["schedule"] => {
@@ -414,6 +424,7 @@ export async function getSettings(storeId: string, options: { includeLegalTexts?
     company: toCompanyView(settings),
     legal: toLegalSummaryView(row, options.includeLegalTexts === true),
     reservationRules: toReservationRulesView(settings),
+    reservationList: toReservationListView(settings),
     businessHours: toBusinessHoursView(settings),
     delivery: toDeliveryView(settings),
     locations: locations.map(toLocationView),
@@ -1060,6 +1071,33 @@ export async function setLocationActive(
     };
   });
   return toLocationView(location);
+}
+
+// --- Reservation list -------------------------------------------------------
+
+/**
+ * The columns the dashboard's reservations table shows by default, and their
+ * order, for everyone in the store. No customer sees it: no confirmation, no
+ * billing mark. Under the store's lock, only `settings.reservationList` is
+ * written (`JSON_SET`): every other key stays exactly as stored.
+ */
+export async function updateReservationList(
+  actor: SettingsActor,
+  input: UpdateReservationListInput,
+) {
+  const reservationList = { columns: completeReservationListColumns(input.columns) };
+  await writeUnderLock(actor, "reservationList", undefined, async (_row, tx) => ({
+    write: async () => {
+      await tx
+        .update(stores)
+        .set({
+          settings: sql`JSON_SET(COALESCE(${stores.settings}, JSON_OBJECT()), '$.reservationList', CAST(${JSON.stringify(reservationList)} AS JSON))`,
+          updatedAt: new Date(),
+        })
+        .where(eq(stores.id, actor.storeId));
+    },
+  }));
+  return normalizeReservationListSettings(reservationList);
 }
 
 // --- Taxes ------------------------------------------------------------------

@@ -228,6 +228,60 @@ describe("proxy billing gate", () => {
     assert.equal(forged.status, 400);
   });
 
+  test("a signing link's page gets no session of the device, on any host, in the language it asks", async () => {
+    const token = `${"a".repeat(21)}${"s".repeat(43)}`;
+    for (const [path, host, method] of [
+      [`/sign/${token}?lang=ja`, "localhost:3000", "GET"],
+      [`/sign/${token}/document?lang=ja`, "localhost:3000", "GET"],
+      [`/sign/${token}/submit?lang=ja`, "localhost:3000", "POST"],
+      [`/sign/${token}?lang=ja`, "shop.localhost:3000", "GET"],
+    ] as const) {
+      // A tablet signed in to the dashboard: its cookie and credential stay out.
+      const response = await proxy(
+        new NextRequest(new URL(path, `http://${host}`), {
+          method,
+          headers: {
+            host,
+            cookie: "better-auth.session_token=member; louez_active_store=s1",
+            authorization: "Bearer member-key",
+          },
+        }),
+      );
+      // Never refused nor sent to the dashboard for the session it had.
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get("location"), null, path);
+      assert.equal(response.headers.get("x-middleware-next"), "1", path);
+      const overridden = response.headers.get("x-middleware-override-headers")?.split(",") ?? [];
+      assert.ok(!overridden.includes("cookie"), path);
+      assert.ok(!overridden.includes("authorization"), path);
+      assert.equal(response.headers.get("x-middleware-request-cookie"), null, path);
+      assert.equal(response.headers.get("x-middleware-request-x-louez-signing-locale"), "ja", path);
+      assert.equal(
+        response.headers.get("x-middleware-request-x-louez-handoff"),
+        "1",
+        "no analytics",
+      );
+      assert.equal(response.headers.get("referrer-policy"), "no-referrer", path);
+      assert.equal(response.headers.get("cache-control"), "no-store", path);
+      assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/, path);
+      assert.equal(response.headers.get("x-middleware-rewrite"), null, "never a storefront");
+      assert.doesNotMatch(
+        /frame-src ([^;]*)/.exec(response.headers.get("content-security-policy") ?? "")?.[1] ?? "",
+        /blob:/,
+        "the PDF is never a blob frame",
+      );
+    }
+    const unknownLanguage = await visit(`/sign/${token}?lang=xx`);
+    assert.equal(unknownLanguage.headers.get("x-middleware-request-x-louez-signing-locale"), null);
+    // The language marker comes from the proxy only.
+    const forged = await proxy(
+      new NextRequest(new URL(`/sign/${token}`, "http://localhost:3000"), {
+        headers: { host: "localhost:3000", "x-louez-signing-locale": "ja" },
+      }),
+    );
+    assert.equal(forged.status, 400);
+  });
+
   test("only the handoff page itself may send its form to the provider", async () => {
     const token = `${"a".repeat(21)}${"s".repeat(43)}`;
     const formAction = async (path: string, host?: string) =>
