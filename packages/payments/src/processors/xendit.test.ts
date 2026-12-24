@@ -32,6 +32,21 @@ const paymentRequest = (status: string) => ({
   },
 });
 const begun = { latest_payment_request_id: PAYMENT_REQUEST };
+const HOLD = "py-1402feb0-bb79-47ae-9d1e-e69394d3949c";
+const heldPayment = (status: string, taken?: number) => ({
+  body: {
+    payment_id: HOLD,
+    status,
+    currency: "PHP",
+    request_amount: 125,
+    capture_method: "MANUAL",
+    created: new Date().toISOString(),
+    captures: taken ? [{ capture_id: "cap-1", capture_amount: taken }] : [],
+  },
+});
+const READ_HOLD = `GET /v3/payments/${HOLD}`;
+const TAKE = `POST /v3/payments/${HOLD}/capture`;
+const RELEASE = `POST /v3/payments/${HOLD}/cancel`;
 
 const OPEN = "POST /sessions";
 const READ = "GET /sessions/ps-661f87c614802d6c402cd82d";
@@ -59,6 +74,23 @@ describeProcessor({
   ],
   unknown: { [READ]: session("SOMETHING_NEW") },
   close: { calls: { [READ]: session("ACTIVE"), [CLOSE]: session("CANCELED") }, closes: CLOSE },
+  hold: {
+    holdId: HOLD,
+    create: { calls: { [OPEN]: session("ACTIVE", { capture_method: "MANUAL" }) }, asks: OPEN },
+    held: {
+      [READ]: session("COMPLETED", { capture_method: "MANUAL", payment_id: HOLD }),
+      [READ_HOLD]: heldPayment("AUTHORIZED"),
+    },
+    live: { [READ_HOLD]: heldPayment("AUTHORIZED") },
+    captured: { [READ_HOLD]: heldPayment("SUCCEEDED", 30) },
+    capturedMinor: 3_000,
+    released: ["CANCELED", "EXPIRED", "FAILED"].map((status) => ({
+      [READ_HOLD]: heldPayment(status),
+    })),
+    unknown: { [READ_HOLD]: heldPayment("SOMETHING_NEW") },
+    capture: { calls: { [TAKE]: heldPayment("SUCCEEDED", 30) }, asks: TAKE },
+    release: { calls: { [RELEASE]: heldPayment("CANCELED") }, asks: RELEASE },
+  },
 });
 
 describe("Xendit", () => {
@@ -88,6 +120,20 @@ describe("Xendit", () => {
       state: "paid",
       payment: { id: "py-late", amountMinor: 12_500, currency: "PHP", paidAt: null },
     });
+  });
+
+  test("a deposit asks for a card, and one agreed to late is held, never paid", async () => {
+    const sent = fakeApi({ [OPEN]: session("ACTIVE") });
+    await xendit.createCheckout({ secretKey }, { ...checkoutInput("PHP"), hold: true });
+    const body = JSON.parse(sent[0]?.body ?? "{}");
+    assert.equal(body.capture_method, "MANUAL");
+    assert.deepEqual(body.allowed_payment_channels, ["CARDS"]);
+    const late = await read({
+      [READ]: session("EXPIRED", { capture_method: "MANUAL", ...begun }),
+      [READ_REQUEST]: { body: { ...paymentRequest("SUCCEEDED").body, latest_payment_id: HOLD } },
+      [READ_HOLD]: heldPayment("AUTHORIZED"),
+    });
+    assert.equal(late.state, "held");
   });
 
   test("closing also cancels the payment begun, even on a page that ended by itself", async () => {

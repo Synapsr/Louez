@@ -4,6 +4,7 @@ export const tapManifest: ProcessorManifest<"tap"> = {
   key: "tap",
   name: "Tap Payments",
   means: ["card", { brand: "KNET" }, { brand: "mada" }, { brand: "Benefit" }],
+  deposit: "hold",
   credentials: [
     {
       name: "secretKey",

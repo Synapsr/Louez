@@ -4,6 +4,7 @@ export const razorpayManifest: ProcessorManifest<"razorpay"> = {
   key: "razorpay",
   name: "Razorpay",
   means: [{ brand: "UPI" }, "card", { brand: "Netbanking" }],
+  deposit: "refund",
   credentials: [
     {
       name: "keyId",

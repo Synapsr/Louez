@@ -1,15 +1,21 @@
 import type { ProcessorManifest } from "../manifest";
 
 /**
- * The permission a restricted Stripe key needs. Stripe's own prefilled form reads it
- * from the address, which its documentation does not describe: the page also names it.
+ * The permissions a restricted Stripe key needs: its page, the deposit it blocks, and the
+ * card's own date for that deposit. Stripe's prefilled form reads them from the address,
+ * which its documentation does not describe: the page also shows them.
  */
-export const STRIPE_KEY_PERMISSION = "rak_checkout_session_write";
+export const STRIPE_KEY_PERMISSIONS = [
+  "rak_checkout_session_write",
+  "rak_payment_intent_write",
+  "rak_charge_read",
+] as const;
 
 export const stripeManifest: ProcessorManifest<"stripe"> = {
   key: "stripe",
   name: "Stripe",
   means: ["card", { brand: "Apple Pay" }, { brand: "Google Pay" }],
+  deposit: "hold",
   credentials: [
     {
       name: "apiKey",
@@ -20,10 +26,10 @@ export const stripeManifest: ProcessorManifest<"stripe"> = {
     },
   ],
   keyUrl: (keyName) =>
-    `https://dashboard.stripe.com/apikeys/create?${new URLSearchParams({
-      name: keyName,
-      "permissions[0]": STRIPE_KEY_PERMISSION,
-    })}`,
+    `https://dashboard.stripe.com/apikeys/create?${new URLSearchParams([
+      ["name", keyName],
+      ...STRIPE_KEY_PERMISSIONS.map((permission, index) => [`permissions[${index}]`, permission]),
+    ])}`,
   keyPath: "Developers → API keys → Create restricted key",
   paymentsUrl: "https://dashboard.stripe.com/payments",
   // docs.stripe.com/currencies: what an account of a country in `countries` can charge.

@@ -10,6 +10,14 @@
  */
 export type PaymentMean = "card" | "bank" | "mobile_money" | { readonly brand: string };
 
+/**
+ * What a customer's deposit is on a processor:
+ * - `hold`: blocked on their card, with nothing debited;
+ * - `refund`: paid, then given back from Louez;
+ * - `by_hand`: paid, then given back on the processor's own site, which offers no call for it.
+ */
+export type DepositKind = "hold" | "refund" | "by_hand";
+
 export interface CredentialField {
   readonly name: string;
   /** What the processor's own page calls it: the store looks for that word there. */
@@ -27,6 +35,7 @@ export interface ProcessorManifest<Key extends string = string> {
   readonly name: string;
   /** What its page takes, the best known first. */
   readonly means: readonly PaymentMean[];
+  readonly deposit: DepositKind;
   readonly credentials: readonly CredentialField[];
   /** The store's page at the processor where a key is created, prefilled when it can be. */
   readonly keyUrl: (keyName: string) => string;

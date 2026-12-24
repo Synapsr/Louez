@@ -4,6 +4,7 @@ export const mollieManifest: ProcessorManifest<"mollie"> = {
   key: "mollie",
   name: "Mollie",
   means: ["card", { brand: "iDEAL" }, { brand: "Bancontact" }, { brand: "PayPal" }],
+  deposit: "hold",
   credentials: [
     {
       name: "apiKey",

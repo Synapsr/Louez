@@ -34,9 +34,11 @@ const LOCALES: Readonly<Record<string, string>> = {
   zh: "zh-CN",
 };
 
+const money = z.object({ currency_code: z.string(), value: z.string() });
 const orderAnswer = z.object({
   id: z.string().min(1),
   status: z.string(),
+  intent: z.string().nullish(),
   links: z.array(z.object({ rel: z.string(), href: z.url() })).nullish(),
   purchase_units: z
     .array(
@@ -48,8 +50,18 @@ const orderAnswer = z.object({
                 z.object({
                   id: z.string().min(1),
                   status: z.string(),
-                  amount: z.object({ currency_code: z.string(), value: z.string() }),
+                  amount: money,
                   create_time: z.string().nullish(),
+                }),
+              )
+              .nullish(),
+            authorizations: z
+              .array(
+                z.object({
+                  id: z.string().min(1),
+                  status: z.string(),
+                  amount: money,
+                  expiration_time: z.string().nullish(),
                 }),
               )
               .nullish(),
@@ -108,7 +120,7 @@ async function call<Answer>(
       {
         processor: "paypal",
         method,
-        url: `${api}/v2/checkout/orders${path}`,
+        url: `${api}/v2${path}`,
         authorization: `Bearer ${token}`,
         ...(requestId ? { headers: { "PayPal-Request-Id": requestId } } : {}),
         ...(json === undefined ? {} : { body: { json } }),
@@ -125,15 +137,28 @@ async function call<Answer>(
   }
 }
 
-const readOrder = (session: Session, orderId: string) =>
-  call(session, "GET", `/${encodeURIComponent(orderId)}`, orderAnswer);
+const ORDERS = "/checkout/orders";
+const orderPath = (orderId: string) => `${ORDERS}/${encodeURIComponent(orderId)}`;
+const holdPath = (holdId: string) => `/payments/authorizations/${encodeURIComponent(holdId)}`;
 
-const capturesOf = (order: Order) =>
-  (order.purchase_units ?? []).flatMap(({ payments }) => payments?.captures ?? []);
+const readOrder = (session: Session, orderId: string) =>
+  call(session, "GET", orderPath(orderId), orderAnswer);
+
+const paymentsOf = (order: Order) =>
+  (order.purchase_units ?? []).flatMap(({ payments }) => (payments ? [payments] : []));
+const capturesOf = (order: Order) => paymentsOf(order).flatMap(({ captures }) => captures ?? []);
+/** The deposit an order blocks: one at the most. */
+const authorizationOf = (order: Order) =>
+  paymentsOf(order).flatMap(({ authorizations }) => authorizations ?? [])[0];
+
+const isPast = (date: string | null | undefined) => Boolean(date && Date.parse(date) < Date.now());
 
 /** A capture that took the money. Refunded since, it was still taken. */
 const TAKEN: ReadonlySet<string> = new Set(["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"]);
 const NOT_TAKEN: ReadonlySet<string> = new Set(["DECLINED", "FAILED"]);
+
+/** PayPal keeps a hold 29 days, and only promises the money for the first three. */
+const HOLD_DAYS = 29;
 
 const pageOf = ({ links }: Order): string | null =>
   links?.find(({ rel }) => rel === "payer-action" || rel === "approve")?.href ?? null;
@@ -156,10 +181,10 @@ export const paypal: PaymentProcessor = {
   async createCheckout(credentials, input) {
     const session = await signIn(credentials);
     const locale = LOCALES[input.locale];
-    const order = await call(session, "POST", "", orderAnswer, {
+    const order = await call(session, "POST", ORDERS, orderAnswer, {
       requestId: input.reference,
       json: {
-        intent: "CAPTURE",
+        intent: input.hold ? "AUTHORIZE" : "CAPTURE",
         purchase_units: [
           {
             custom_id: input.reference,
@@ -208,9 +233,24 @@ export const paypal: PaymentProcessor = {
       };
     }
     if (captures.some(({ status }) => !NOT_TAKEN.has(status))) return { state: "open", url: null };
+    const authorization = authorizationOf(order);
+    if (authorization) {
+      const { id, status, amount, expiration_time: end } = authorization;
+      if (status === "DENIED" || status === "VOIDED") return { state: "closed" };
+      if (status !== "CREATED") return { state: "open", url: null };
+      return {
+        state: "held",
+        hold: {
+          id,
+          amountMinor: fromDecimal(amount.value, amount.currency_code),
+          currency: amount.currency_code.toUpperCase(),
+          expiresAt: end ? new Date(end) : new Date(Date.now() + HOLD_DAYS * 86_400_000),
+        },
+      };
+    }
     switch (order.status) {
       case "APPROVED":
-        return { state: "agreed" };
+        return { state: "agreed", hold: order.intent === "AUTHORIZE" };
       case "VOIDED":
         return { state: "closed" };
       case "COMPLETED":
@@ -225,17 +265,52 @@ export const paypal: PaymentProcessor = {
     throw new ProcessorError("refused", "paypal: only a capture pays an order, none closes it");
   },
 
-  async takePayment(credentials, checkoutId) {
+  async takePayment(credentials, checkoutId, { hold }) {
     const session = await signIn(credentials);
-    const path = `/${encodeURIComponent(checkoutId)}/capture`;
+    const path = `${orderPath(checkoutId)}/${hold ? "authorize" : "capture"}`;
     try {
       // PayPal takes one capture per order, however often it is asked. No PayPal-Request-Id:
       // the same one would bring back a first decline once the customer agreed to another card.
       await call(session, "POST", path, z.unknown(), { json: {} });
     } catch (error) {
       if (!(error instanceof ProcessorError) || error.kind !== "refused") throw error;
-      const captures = capturesOf(await readOrder(session, checkoutId));
-      if (!captures.some(({ status }) => !NOT_TAKEN.has(status))) throw error;
+      const order = await readOrder(session, checkoutId);
+      const taken = capturesOf(order).some(({ status }) => !NOT_TAKEN.has(status));
+      if (!taken && authorizationOf(order)?.status !== "CREATED") throw error;
     }
+  },
+
+  holds: {
+    async read(credentials, { checkoutId }) {
+      const order = await readOrder(await signIn(credentials), checkoutId);
+      const taken = capturesOf(order).filter(({ status }) => !NOT_TAKEN.has(status));
+      if (taken.length > 0) {
+        const amountMinor = taken.reduce(
+          (sum, { amount }) => sum + fromDecimal(amount.value, amount.currency_code),
+          0,
+        );
+        return { state: "captured", amountMinor };
+      }
+      const hold = authorizationOf(order);
+      if (!hold) throw new ProcessorError("unavailable", "paypal: an order lost its hold");
+      const over = hold.status === "VOIDED" || hold.status === "DENIED";
+      return { state: over || isPast(hold.expiration_time) ? "released" : "held" };
+    },
+
+    async capture(credentials, { holdId, currency }, amountMinor) {
+      await call(await signIn(credentials), "POST", `${holdPath(holdId)}/capture`, z.unknown(), {
+        json: {
+          amount: { currency_code: currency, value: valueOf(amountMinor, currency) },
+          // Nothing more is taken: PayPal releases the rest.
+          final_capture: true,
+        },
+      });
+    },
+
+    async release(credentials, { holdId }) {
+      await call(await signIn(credentials), "POST", `${holdPath(holdId)}/void`, z.unknown(), {
+        json: {},
+      });
+    },
   },
 };

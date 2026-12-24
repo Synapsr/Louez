@@ -4,6 +4,7 @@ export const konnectManifest: ProcessorManifest<"konnect"> = {
   key: "konnect",
   name: "Konnect",
   means: ["card", { brand: "e-DINAR" }],
+  deposit: "by_hand",
   credentials: [
     {
       name: "apiKey",
