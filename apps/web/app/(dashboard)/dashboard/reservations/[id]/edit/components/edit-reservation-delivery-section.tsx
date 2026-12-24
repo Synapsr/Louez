@@ -131,7 +131,7 @@ function DeliveryLegCard({
             </RadioCardTitle>
             {isIncluded ? (
               <RadioCardDescription className="text-success">{t("included")}</RadioCardDescription>
-            ) : leg.fee > 0 ? (
+            ) : leg.fee ? (
               <RadioCardDescription>
                 {formatCurrency(leg.fee, currency, formatLocale)}
               </RadioCardDescription>
@@ -240,7 +240,7 @@ function DeliveryLegCard({
                 <Badge variant="success" size="xs">
                   {t("included")}
                 </Badge>
-              ) : leg.fee > 0 ? (
+              ) : leg.fee === null ? null : leg.fee > 0 ? (
                 <span>
                   {t("fee")}: {formatCurrency(leg.fee, currency, formatLocale)}
                 </span>
@@ -258,8 +258,8 @@ function DeliveryLegCard({
 }
 
 interface EditReservationDeliverySectionProps {
-  outbound: DeliveryLegState & { fee: number };
-  inbound: DeliveryLegState & { fee: number };
+  outbound: DeliveryLegState;
+  inbound: DeliveryLegState;
   totalFee: number;
   isDeliveryIncluded: boolean;
   deliveryMinimumWarning: string | null;

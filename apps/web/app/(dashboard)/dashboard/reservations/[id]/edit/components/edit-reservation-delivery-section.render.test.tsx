@@ -106,6 +106,7 @@ const renderSection = (
   storeDelivery: StoreDeliveryInfo | null = STORE_DELIVERY,
   deliveryPolicyError: string | null = null,
   answers?: Record<string, unknown>,
+  isRentalChanged = false,
 ) => {
   const { queryClient, requests } = controlledNetwork(answers);
   const delivery = { current: null as ReturnType<typeof useEditReservationDelivery> | null };
@@ -115,6 +116,7 @@ const renderSection = (
       storeDelivery,
       initialDelivery,
       subtotal: 100,
+      isRentalChanged,
     });
     delivery.current = state;
     // The form shows the section only for a store with delivery or several locations.
@@ -364,4 +366,93 @@ test("a store in miles reads the leg and its maximum in miles", async () => {
   );
   await settle();
   assert.match(tooFar.legError() ?? "", /5 mi/);
+});
+
+// The store offers a distance since the booking: what is shown is what is stored.
+const OFFERING: StoreDeliveryInfo = {
+  ...STORE_DELIVERY,
+  settings: { ...DELIVERY, freeDistance: 15, minimumFee: 10 },
+};
+const deliveryCopy = messages.dashboard.reservations.edit.delivery;
+
+test("opened, a reservation shows the fee it stores, not today's tariff", async () => {
+  const stored = deliveredTo({
+    address: "24 Rue du Moulin",
+    latitude: "47.2969000",
+    longitude: "-1.4901000",
+  });
+  const section = renderSection(stored, OFFERING);
+  unmount = section.unmount;
+  await settle();
+
+  assert.equal(section.delivery.current?.legsChanged, false, "nothing to save");
+  assert.equal(section.delivery.current?.totalFee, 18);
+  assert.ok(section.container.textContent?.includes("€18.00"));
+  assert.ok(!section.container.textContent?.includes(deliveryCopy.free));
+  section.unmount();
+
+  // The dates or a line changed: today's tariff offers the 12 km.
+  const repriced = renderSection(stored, OFFERING, null, undefined, true);
+  unmount = repriced.unmount;
+  await settle();
+  assert.equal(repriced.delivery.current?.totalFee, 0);
+  assert.ok(repriced.container.textContent?.includes(deliveryCopy.free));
+});
+
+test("a stored fee shared by two legs is shown once, as their total", async () => {
+  const roundTrip: ReservationDelivery = {
+    ...deliveredTo({
+      address: "24 Rue du Moulin",
+      latitude: "47.2969000",
+      longitude: "-1.4901000",
+    }),
+    deliveryFee: "57.00",
+    returnMethod: "address",
+    returnAddress: "3 Rue Jean Jaurès, 44400 Rezé",
+    returnLatitude: "47.1833000",
+    returnLongitude: "-1.5500000",
+    returnDistanceKm: "30.00",
+  };
+  const section = renderSection(roundTrip, OFFERING);
+  unmount = section.unmount;
+  await settle();
+  const text = section.container.textContent ?? "";
+  assert.equal(text.split("€57.00").length - 1, 1);
+  assert.ok(!text.includes(deliveryCopy.free), text);
+  section.unmount();
+
+  // Booked at what today's tariff gives (12 km offered, 30 km for the 15
+  // beyond): still one fee for both, until the edit changes something.
+  const sameTotal = { ...roundTrip, deliveryFee: "22.50" };
+  const kept = renderSection(sameTotal, OFFERING);
+  unmount = kept.unmount;
+  await settle();
+  assert.equal(kept.delivery.current?.outbound.fee, null);
+  assert.equal(kept.delivery.current?.inbound.fee, null);
+  assert.equal(kept.delivery.current?.totalFee, 22.5);
+  assert.ok(!kept.container.textContent?.includes(deliveryCopy.free));
+  kept.unmount();
+
+  const repriced = renderSection(sameTotal, OFFERING, null, undefined, true);
+  unmount = repriced.unmount;
+  await settle();
+  assert.equal(repriced.delivery.current?.outbound.fee, 0);
+  assert.equal(repriced.delivery.current?.inbound.fee, 22.5);
+  assert.ok(repriced.container.textContent?.includes(deliveryCopy.free));
+});
+
+test("a leg shows the distance it is charged by, past the one offered", async () => {
+  const section = renderSection(
+    {
+      ...deliveredTo({ address: "Rezé", latitude: "47.1833000", longitude: "-1.5500000" }),
+      deliveryDistanceKm: "10.04",
+      deliveryFee: "15.00",
+    },
+    { ...STORE_DELIVERY, settings: { ...DELIVERY, freeDistance: 10, minimumFee: 15 } },
+  );
+  unmount = section.unmount;
+  await settle();
+  const text = section.container.textContent ?? "";
+  assert.ok(text.includes(`${deliveryCopy.distance}: 10.04 km`), text);
+  assert.ok(text.includes("€15.00"), text);
 });

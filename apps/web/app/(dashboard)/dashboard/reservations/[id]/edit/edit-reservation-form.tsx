@@ -105,10 +105,6 @@ import {
   withUnitPriceCommitted,
 } from "./utils/editable-items";
 
-function parseCoordinate(value: string | null): number | null {
-  return value ? parseFloat(value) : null;
-}
-
 function isSameStoreDay(
   dateA: Date,
   dateB: Date,
@@ -605,11 +601,29 @@ export function EditReservationForm({
     turnoverBufferMinutes: storeSettings?.turnoverBufferMinutes ?? 0,
   });
 
+  const originalItemsSignature = useMemo(
+    () => buildItemsChangeSignature(initialEditableItems),
+    [initialEditableItems],
+  );
+  const currentItemsSignature = useMemo(() => buildItemsChangeSignature(items), [items]);
+  const hasItemChanges = currentItemsSignature !== originalItemsSignature;
+
+  // What the edit changes of the rental, its delivery aside: once something
+  // is, or a leg, the server prices the delivery again.
+  const isRentalChanged =
+    hasScheduleChanges ||
+    pickupDayUnbilled !== reservation.pickupDayUnbilled ||
+    calculations.subtotal !== originalSubtotal ||
+    effectiveTulipInsuranceOptIn !== initialInsurance.optIn ||
+    insuranceSignature !== initialInsurance.signature ||
+    hasItemChanges;
+
   // Delivery state
   const delivery = useEditReservationDelivery({
     storeDelivery,
     initialDelivery: reservation.delivery,
     subtotal: calculations.linesSubtotal,
+    isRentalChanged,
   });
 
   // Handlers
@@ -1060,21 +1074,6 @@ export function EditReservationForm({
     }
   };
 
-  const hasDeliveryAddressChanges =
-    ((delivery.outbound.method === "address" ||
-      reservation.delivery.outboundMethod === "address") &&
-      (delivery.outbound.address.address !== (reservation.delivery.deliveryAddress ?? "") ||
-        delivery.outbound.address.latitude !==
-          parseCoordinate(reservation.delivery.deliveryLatitude) ||
-        delivery.outbound.address.longitude !==
-          parseCoordinate(reservation.delivery.deliveryLongitude))) ||
-    ((delivery.inbound.method === "address" || reservation.delivery.returnMethod === "address") &&
-      (delivery.inbound.address.address !== (reservation.delivery.returnAddress ?? "") ||
-        delivery.inbound.address.latitude !==
-          parseCoordinate(reservation.delivery.returnLatitude) ||
-        delivery.inbound.address.longitude !==
-          parseCoordinate(reservation.delivery.returnLongitude)));
-
   // What the lines' products allow, once the edit changes its legs or its
   // products: also in a store that shows no delivery section.
   const editDeliveryPolicy = readEditDeliveryPolicy({
@@ -1115,19 +1114,6 @@ export function EditReservationForm({
         })
       : null;
 
-  const hasDeliveryLocationChanges =
-    ((delivery.outbound.method === "store" || reservation.delivery.outboundMethod === "store") &&
-      delivery.outbound.locationId !== reservation.delivery.pickupLocationId) ||
-    ((delivery.inbound.method === "store" || reservation.delivery.returnMethod === "store") &&
-      delivery.inbound.locationId !== reservation.delivery.returnLocationId);
-
-  const originalItemsSignature = useMemo(
-    () => buildItemsChangeSignature(initialEditableItems),
-    [initialEditableItems],
-  );
-  const currentItemsSignature = useMemo(() => buildItemsChangeSignature(items), [items]);
-  const hasItemChanges = currentItemsSignature !== originalItemsSignature;
-
   // The totals the form shows, whose total the edit sends: the server refuses
   // to write another one (slice 11).
   const shownTotals = previewEditTotals({
@@ -1149,18 +1135,7 @@ export function EditReservationForm({
     currency,
   });
 
-  const hasChanges =
-    hasScheduleChanges ||
-    pickupDayUnbilled !== reservation.pickupDayUnbilled ||
-    calculations.subtotal !== originalSubtotal ||
-    effectiveTulipInsuranceOptIn !== initialInsurance.optIn ||
-    insuranceSignature !== initialInsurance.signature ||
-    hasItemChanges ||
-    delivery.totalFee !== originalDeliveryFee ||
-    delivery.outbound.method !== reservation.delivery.outboundMethod ||
-    delivery.inbound.method !== reservation.delivery.returnMethod ||
-    hasDeliveryLocationChanges ||
-    hasDeliveryAddressChanges;
+  const hasChanges = isRentalChanged || delivery.legsChanged;
 
   // Changes not saved yet ask before leaving. The back arrow and « Annuler »
   // return through the history when the reservation is where the user came

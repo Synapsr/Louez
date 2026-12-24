@@ -909,6 +909,67 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
     }
   });
 
+  test("a distance offered since the booking: the stored fee stays until the edit changes the rental or a leg", async () => {
+    // Both places are a few kilometres from the store.
+    const offering = { currency: "eur", delivery: { ...DELIVERY, freeDistance: 30 } };
+    const session = Reflect.get(globalThis, STORE_KEY) as Record<string, unknown>;
+    const useSettings = async (settings: unknown) => {
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ settings: settings as never })
+        .where(eq(louezDb.stores.id, STORE));
+      Reflect.set(globalThis, STORE_KEY, { ...session, settings });
+    };
+    const line = (itemId: string, quantity: number) => ({
+      id: itemId,
+      productId,
+      quantity,
+      unitPrice: 10,
+      depositPerUnit: 0,
+      productSnapshot: { name: "Bike" },
+    });
+    await useSettings(offering);
+    try {
+      const book = () => reservation({ outbound: at(CARQUEFOU), deliveryFee: 30, country: "FR" });
+      const same = { outbound: sent(at(CARQUEFOU)), return: sent(atStore) };
+
+      const kept = await book();
+      const before = await rowOf(kept.id);
+      const unchanged = await actions.updateReservation(kept.id, {
+        startDate: START,
+        endDate: TWO_DAYS,
+        items: [line(kept.itemId, 5)],
+        delivery: same,
+        // The total the form shows.
+        expectedTotal: 130,
+      });
+      assert.equal(unchanged.error, undefined, JSON.stringify(unchanged));
+      const after = await rowOf(kept.id);
+      assert.equal(after.row?.deliveryFee, "30.00");
+      assert.equal(after.row?.totalAmount, before.row?.totalAmount);
+
+      for (const [change, input, rental] of [
+        ["the dates", { startDate: START, endDate: THREE_DAYS, delivery: same }, 150],
+        ["the address", { delivery: { ...same, outbound: sent(at(REZE)) } }, 100],
+        ["a quantity", { items: 4, delivery: same }, 80],
+      ] as const) {
+        const booking = await book();
+        const { items, ...rest } = { items: undefined, ...input };
+        const result = await actions.updateReservation(booking.id, {
+          ...rest,
+          ...(items ? { items: [line(booking.itemId, items)] } : {}),
+          expectedTotal: rental,
+        });
+        assert.equal(result.error, undefined, `${change}: ${JSON.stringify(result)}`);
+        const { row } = await rowOf(booking.id);
+        assert.equal(row?.deliveryFee, "0.00", `${change}: today's tariff`);
+        assert.equal(Number(row?.totalAmount), rental, change);
+      }
+    } finally {
+      await useSettings(session.settings);
+    }
+  });
+
   test("located legs crossing below the free-delivery amount are priced by the tariff", async () => {
     const booking = await reservation({
       outbound: at(CARQUEFOU),
