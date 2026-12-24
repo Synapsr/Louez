@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import { useRouter } from "next/navigation";
 
 import { Button, Card, CardContent, toastManager } from "@louez/ui";
@@ -13,8 +11,6 @@ import { useTranslations } from "next-intl";
 import { invalidateReservationDetail } from "@/lib/orpc/invalidation";
 import { inspectionsMutations } from "@/lib/queries/inspections.queries";
 
-import { SignaturePad } from "./signature-pad";
-
 interface InspectionDraftFinishProps {
   inspectionId: string;
   reservationId: string;
@@ -22,15 +18,13 @@ interface InspectionDraftFinishProps {
   /** Damage the draft records, on itself or on one of its items. */
   hasDamage: boolean;
   damageDescription: string | null;
-  /** The store requires the customer's signature on an inspection, as the wizard asks it. */
-  requireSignature: boolean;
-  customerName: string;
+  /** Once the inspection is completed. */
+  onCompleted?: () => void;
 }
 
 /**
  * An inspection started and never finished counts for nothing, a store that
- * requires inspections included: the team finishes it here, as it stands,
- * with the customer's signature when the store requires one.
+ * requires inspections included: the team finishes it here, as it stands.
  */
 export const InspectionDraftFinish = ({
   inspectionId,
@@ -38,20 +32,14 @@ export const InspectionDraftFinish = ({
   notes,
   hasDamage,
   damageDescription,
-  requireSignature,
-  customerName,
+  onCompleted,
 }: InspectionDraftFinishProps) => {
   const t = useTranslations("dashboard.settings.inspection");
   const router = useRouter();
   const queryClient = useQueryClient();
   const complete = useMutation(inspectionsMutations.complete());
-  const sign = useMutation(inspectionsMutations.sign());
-  const [signature, setSignature] = useState<string | null>(null);
-  const [isPending, setIsPending] = useState(false);
 
   const finish = async () => {
-    if (requireSignature && !signature) return;
-    setIsPending(true);
     try {
       await complete.mutateAsync({
         inspectionId,
@@ -60,16 +48,12 @@ export const InspectionDraftFinish = ({
         damageDescription,
         estimatedDamageCost: null,
       });
-      if (requireSignature && signature) {
-        await sign.mutateAsync({ inspectionId, customerSignature: signature });
-      }
       toastManager.add({ title: t("wizard.inspectionComplete"), type: "success" });
       await invalidateReservationDetail(queryClient, reservationId);
       router.refresh();
+      onCompleted?.();
     } catch {
       toastManager.add({ title: t("wizard.inspectionError"), type: "error" });
-    } finally {
-      setIsPending(false);
     }
   };
 
@@ -87,23 +71,7 @@ export const InspectionDraftFinish = ({
             <p className="text-body-m text-muted-foreground">{t("draft.description")}</p>
           </div>
         </div>
-        {requireSignature && (
-          <div className="space-y-m">
-            <div>
-              <p className="text-body-m font-medium">{t("wizard.signatureTitle")}</p>
-              <p className="text-body-s text-muted-foreground">
-                {t("wizard.signatureDescription")}
-              </p>
-            </div>
-            <SignaturePad value={signature} onChange={setSignature} signerName={customerName} />
-          </div>
-        )}
-        <Button
-          className="w-full"
-          disabled={requireSignature && !signature}
-          isPending={isPending}
-          onClick={() => void finish()}
-        >
+        <Button className="w-full" isPending={complete.isPending} onClick={() => void finish()}>
           {t("draft.finish")}
         </Button>
       </CardContent>

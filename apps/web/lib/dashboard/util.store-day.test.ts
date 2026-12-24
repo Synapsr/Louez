@@ -7,6 +7,7 @@ import {
   getStoreDayOffset,
   getStoreDayStart,
   getStoreWeekStart,
+  isSameStoreYear,
   resolveStoreTimezone,
 } from "./util.store-day";
 
@@ -131,4 +132,11 @@ test("a store's week starts on its own Monday, not the server's", () => {
     getStoreWeekStart(new Date("2026-12-06T23:30:00.000Z"), "UTC").toISOString(),
     "2026-11-30T00:00:00.000Z",
   );
+});
+
+test("the year a moment falls in is the store's: New Year's Eve in UTC is already next year in Tokyo", () => {
+  const eve = new Date("2026-12-31T20:00:00.000Z");
+  const now = new Date("2026-12-23T10:00:00.000Z");
+  assert.equal(isSameStoreYear(eve, now, "UTC"), true);
+  assert.equal(isSameStoreYear(eve, now, "Asia/Tokyo"), false);
 });

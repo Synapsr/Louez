@@ -8,6 +8,8 @@ import { z } from "zod";
 export const storeInstant = z.union([
   z.iso.date(),
   z.iso.datetime({ local: true, offset: true }),
+  // With an offset, zod asks for the seconds unless told the precision: `2027-03-01T18:00-08:00`.
+  z.iso.datetime({ precision: -1, offset: true }),
   z.date(),
 ]);
 

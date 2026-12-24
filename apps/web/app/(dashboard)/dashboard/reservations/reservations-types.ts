@@ -86,8 +86,3 @@ export interface ReservationCounts {
   cancelled: number;
   quote: number;
 }
-
-export type PaymentStatusType = "paid" | "partial" | "unpaid";
-
-export type SortField = "startDate" | "amount" | "status" | "number";
-export type SortDirection = "asc" | "desc";

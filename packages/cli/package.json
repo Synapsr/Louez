@@ -35,7 +35,7 @@
   "devDependencies": {
     "@louez/api": "workspace:*",
     "@types/node": "^22.10.0",
-    "tsx": "^4.21.0",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {

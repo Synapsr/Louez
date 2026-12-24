@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { getRentalBalance, rentalChargeRefusal } from "./util.rental-amount";
+import {
+  getRentalBalance,
+  getRentalPaymentStatus,
+  rentalChargeRefusal,
+} from "./util.rental-amount";
 
 // Where the customer stands on the rental: what settles it, and what is still
 // owed, in the reservation's currency. The account, its pay button and the
@@ -154,5 +158,41 @@ describe("rentalChargeRefusal", () => {
       rentalChargeRefusal({ paid: 0, due: 100 }, { amount: 100.6, fixed: true }, "JPY"),
       null,
     );
+  });
+});
+
+describe("getRentalPaymentStatus", () => {
+  const status = (
+    totalAmount: string,
+    rentalPaid: number,
+    reservationStatus: string | null = "confirmed",
+    currency = "EUR",
+  ) => getRentalPaymentStatus({ status: reservationStatus, totalAmount }, rentalPaid, currency);
+
+  test("paid once nothing remains, partial while part is paid, unpaid otherwise", () => {
+    assert.equal(status("70.00", 0), "unpaid");
+    assert.equal(status("70.00", 0.01), "partial");
+    assert.equal(status("70.00", 69.99), "partial");
+    assert.equal(status("70.00", 70), "paid");
+    assert.equal(status("70.00", 90), "paid", "overpaid is paid");
+    // A total of zero, a discount that covers the rental, owes nothing.
+    assert.equal(status("0.00", 0), "paid");
+  });
+
+  test("a leftover below the currency's minor unit is settled", () => {
+    assert.equal(status("100.60", 100, "confirmed", "JPY"), "paid");
+    assert.equal(status("100.60", 99, "confirmed", "JPY"), "partial");
+    assert.equal(status("100.60", 100, "confirmed", "EUR"), "partial");
+  });
+
+  test("a request reads as a booking; a quote and a reservation called off show none", () => {
+    assert.equal(status("70.00", 0, "pending"), "unpaid");
+    assert.equal(status("70.00", 0, null), "unpaid", "no status reads as a request");
+    for (const closed of ["quote", "cancelled", "rejected", "declined"]) {
+      assert.equal(status("70.00", 70, closed), null, closed);
+    }
+    for (const open of ["confirmed", "ongoing", "completed"]) {
+      assert.equal(status("70.00", 70, open), "paid", open);
+    }
   });
 });

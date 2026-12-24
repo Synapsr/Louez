@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 
 import { db, documents, reservations } from "@louez/db";
 
@@ -6,7 +6,8 @@ import { storedPdfBuffer } from "./util.stored-pdf";
 
 /**
  * The contract an archived reservation keeps: its stored document and PDF, as
- * they were stored. Whoever downloads it (the dashboard, the customer's account,
+ * they were stored: the newest version the customer signed, or else its
+ * working copy. Whoever downloads it (the dashboard, the customer's account,
  * the marketplace), it is served as it is and never rendered again
  * (`generateContract` returns it too). Null when the reservation is not
  * archived or has no stored contract: one without is rendered once, as usual.
@@ -24,6 +25,8 @@ export async function readArchivedContract(reservationId: string) {
         isNotNull(reservations.archivedAt),
       ),
     )
+    // A signed version first, the newest; the working copy (no version) last.
+    .orderBy(desc(documents.version))
     .limit(1);
   if (!row) return null;
   const document = await db.query.documents.findFirst({ where: eq(documents.id, row.id) });

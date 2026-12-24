@@ -84,12 +84,9 @@ export function sanitizeProperties(
 /** PostHog's last step before an event leaves: its addresses, person properties included. */
 export const analyticsUrlPrivacy =
   (rule: AnalyticsUrlRule): BeforeSendFn =>
-  (event) => {
-    if (!event) return event;
-    return {
-      ...event,
-      properties: sanitizeProperties(event.properties, rule),
-      ...(event.$set ? { $set: sanitizeProperties(event.$set, rule) } : {}),
-      ...(event.$set_once ? { $set_once: sanitizeProperties(event.$set_once, rule) } : {}),
-    };
-  };
+  (event) => ({
+    ...event,
+    properties: sanitizeProperties(event.properties, rule),
+    ...(event.$set ? { $set: sanitizeProperties(event.$set, rule) } : {}),
+    ...(event.$set_once ? { $set_once: sanitizeProperties(event.$set_once, rule) } : {}),
+  });

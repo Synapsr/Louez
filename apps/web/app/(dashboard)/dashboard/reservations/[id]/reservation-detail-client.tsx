@@ -575,6 +575,9 @@ function ReservationDetailView({
           else router.push(backHref);
         });
 
+  // Signed, and for the terms as they stand: a contract changed since asks again.
+  const contractSigned = reservation.contract.status === "signed";
+
   // ── Transitions and links ────────────────────────────────────────────────
   const transitions = useReservationTransitions({
     readOnly,
@@ -595,7 +598,7 @@ function ReservationDetailView({
     inspectionMode: inspectionSettings.mode,
     hasDepartureInspection: hasDeparture,
     hasReturnInspection: hasReturn,
-    contractSigned: Boolean(reservation.signedAt),
+    contractSigned,
     contractSignatureMode,
     catchUp: isReservationCatchUp(endDate, now),
     preparation,
@@ -657,7 +660,7 @@ function ReservationDetailView({
       updatedAt: toDate(reservation.updatedAt) ?? now,
       customerNotes: reservation.customerNotes?.trim() || null,
       activity: reservation.activity ?? [],
-      contractSigned: Boolean(reservation.signedAt),
+      contractSigned,
       contractSignatureMode,
       preparationEnabled,
       prepared: Boolean(reservation.preparedAt),
@@ -1022,7 +1025,7 @@ function ReservationDetailView({
           label: t("contract.signInStore"),
           disabledReason:
             readOnlyReason ??
-            (reservation.signedAt
+            (contractSigned
               ? t("counter.disabled.alreadySigned")
               : signable
                 ? undefined
@@ -1035,7 +1038,7 @@ function ReservationDetailView({
           label: t("contract.sendSignatureLink"),
           disabledReason:
             readOnlyReason ??
-            (reservation.signedAt
+            (contractSigned
               ? t("counter.disabled.alreadySigned")
               : (noEmail ?? (signable ? undefined : t("counter.disabled.bookingClosed")))),
           onSelect: () => void transitions.sendSignatureLink(),

@@ -12,25 +12,24 @@ import {
   reservationItemUnits,
   reservations,
   shareStoreRow,
+  signingLinks,
   type Transaction,
 } from "@louez/db";
 import type { InspectionSettings, StoreSettings } from "@louez/types";
-import type {
-  CompleteInspectionInput,
-  CreateInspectionInput,
-  SignInspectionInput,
-} from "@louez/validations";
-import { and, eq } from "drizzle-orm";
+import type { CompleteInspectionInput, CreateInspectionInput } from "@louez/validations";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import { inspectionErrors, type RepairDowntimeSuggestion } from "../contracts/inspections";
 import { reservationErrors } from "../contracts/reservations";
 import type { ApiEvent, ApiEventStore, ApiPorts, StoragePort } from "../platform/ports";
+import { currentInspectionReport, latestSignedDocument } from "./signed-documents";
 import { recordTestReservationEvent, testReservationAnalytics } from "./test-reservations";
 
 /**
  * A reservation's departure and return inspections: drafted with their items
- * and photos, completed, then signed by the customer.
+ * and photos, completed, then signed by the customer on a signing link
+ * (services/signing-links.ts).
  */
 
 /** Who inspects, and what the app lends. */
@@ -338,38 +337,110 @@ export async function completeInspection(
   return { repairDowntimeSuggestion: damagedUnits.length > 0 ? { units: damagedUnits } : null };
 }
 
-export async function signInspection(
+/**
+ * Opens a working revision of a completed or signed inspection: a draft
+ * again, without the customer's signature, its signing links closed. Its
+ * signed versions stay as they were, downloadable; signing the revision keeps
+ * the next one. A signature from before Louez kept signed reports, of which
+ * no PDF was stored, is set aside on the inspection (`legacySignature`: its
+ * image, date and address) with the version number it was, and the history
+ * says its PDF was not kept: the revision is signed as the version after it.
+ * A draft is left as it is.
+ */
+export async function reopenInspection(
   caller: InspectionCaller,
-  inspectionId: string,
-  { customerSignature }: SignInspectionInput,
-): Promise<void> {
+  target: { reservationId: string; type: "departure" | "return" },
+): Promise<{ ok: true }> {
   const { store } = caller;
-  const inspection = await findInspection(store.id, inspectionId);
-  if (inspection.status === "signed") throw inspectionErrors.alreadySigned(inspectionId);
+  const [inspection] = await db
+    .select({ id: inspections.id, status: inspections.status })
+    .from(inspections)
+    .where(
+      and(
+        eq(inspections.storeId, store.id),
+        eq(inspections.reservationId, target.reservationId),
+        eq(inspections.type, target.type),
+      ),
+    )
+    .limit(1);
+  if (!inspection) throw inspectionErrors.missing(target.reservationId, target.type);
+  if (inspection.status === "draft") return { ok: true };
+  const inspectionId = inspection.id;
+  const reservationId = target.reservationId;
 
-  const now = new Date();
   const written = await db.transaction(async (tx) => {
-    if (!(await lockStoreReservation(tx, store.id, inspection.reservationId))) return false;
+    if (!(await lockStoreReservation(tx, store.id, reservationId))) return false;
+    // Read again under the reservation's lock: a signature recorded meanwhile is seen.
+    const [current] = await tx
+      .select({
+        status: inspections.status,
+        signedAt: inspections.signedAt,
+        signatureIp: inspections.signatureIp,
+        customerSignature: inspections.customerSignature,
+        legacySignature: inspections.legacySignature,
+      })
+      .from(inspections)
+      .where(and(eq(inspections.id, inspectionId), eq(inspections.storeId, store.id)))
+      .for("update");
+    if (!current) return false;
+    if (current.status === "draft") return true;
+
+    const documentType = `${target.type}_inspection` as const;
+    const unkept =
+      current.status === "signed" &&
+      current.signedAt &&
+      current.customerSignature &&
+      !(await currentInspectionReport({ id: inspectionId, ...current }, tx))
+        ? {
+            version:
+              Math.max(
+                (await latestSignedDocument(tx, reservationId, documentType))?.version ?? 0,
+                current.legacySignature?.version ?? 0,
+              ) + 1,
+            signedAt: current.signedAt.toISOString(),
+            signatureIp: current.signatureIp,
+            image: current.customerSignature,
+          }
+        : null;
+
+    const now = new Date();
     await tx
       .update(inspections)
-      .set({ status: "signed", customerSignature, signedAt: now, updatedAt: now })
+      .set({
+        status: "draft",
+        customerSignature: null,
+        signedAt: null,
+        signatureIp: null,
+        ...(unkept ? { legacySignature: unkept } : {}),
+        updatedAt: now,
+      })
       .where(and(eq(inspections.id, inspectionId), eq(inspections.storeId, store.id)));
-
+    await tx
+      .update(signingLinks)
+      .set({ revokedAt: now })
+      .where(
+        and(
+          eq(signingLinks.inspectionId, inspectionId),
+          isNull(signingLinks.usedAt),
+          isNull(signingLinks.revokedAt),
+          gt(signingLinks.expiresAt, now),
+        ),
+      );
     await tx.insert(reservationActivity).values({
-      reservationId: inspection.reservationId,
-      activityType: "inspection_signed",
+      reservationId,
+      activityType: "inspection_reopened",
       userId: caller.userId,
+      metadata: {
+        inspectionId,
+        documentType,
+        ...(unkept ? { unkeptVersion: unkept.version, unkeptSignedAt: unkept.signedAt } : {}),
+      },
+      createdAt: now,
     });
     return true;
   });
-  if (!written) throw inspectionErrors.notFound(inspectionId);
-
-  emit(caller, {
-    reservationId: inspection.reservationId,
-    inspectionType: inspection.type,
-    step: "signed",
-    facts: {},
-  });
+  if (!written) throw inspectionErrors.missing(reservationId, target.type);
+  return { ok: true };
 }
 
 /** The settings a store without any is taken to have. */

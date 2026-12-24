@@ -42,8 +42,9 @@ mock.module("@louez/auth", {
   },
 });
 
-// An inspection from the dashboard's wizard: drafted, completed, then signed,
-// by any member of the store, and never one of another store's.
+// An inspection from the dashboard's wizard: drafted then completed, by any
+// member of the store, and never one of another store's. The customer signs
+// it on a signing link (reservation-signing.db.test.ts).
 
 const OWNER = "ins_owner_user_000001";
 const MEMBER = "ins_member_user_00001";
@@ -52,7 +53,6 @@ const OTHER_STORE = "ins_store_b_000000001";
 const PRODUCT = "ins_product_000000001";
 const UNIT = "ins_unit_000000000001";
 const CUSTOMER = "ins_customer_00000001";
-const SIGNATURE = `data:image/png;base64,${"a".repeat(200)}`;
 
 describe("inspection procedures (database)", { skip: skipWithoutTestDatabase() }, () => {
   let database: TestDatabase;
@@ -196,7 +196,7 @@ describe("inspection procedures (database)", { skip: skipWithoutTestDatabase() }
   const inspectionOf = async (id: string) =>
     (await louezDb.db.select().from(louezDb.inspections).where(eq(louezDb.inspections.id, id)))[0];
 
-  test("a member drafts, completes and signs a return, and is told of the damaged unit", async () => {
+  test("a member drafts and completes a return, and is told of the damaged unit", async () => {
     const ids = await reservation();
     const { inspectionId } = await client(MEMBER).create(draft(ids));
     const drafted = await inspectionOf(inspectionId);
@@ -233,15 +233,6 @@ describe("inspection procedures (database)", { skip: skipWithoutTestDatabase() }
     assert.equal((await inspectionOf(inspectionId))?.status, "completed");
     assert.equal(await codeOf(client(MEMBER).complete(outcome)), "INSPECTION_ALREADY_COMPLETED");
 
-    await client(MEMBER).sign({ inspectionId, customerSignature: SIGNATURE });
-    const signed = await inspectionOf(inspectionId);
-    assert.equal(signed?.status, "signed");
-    assert.equal(signed.customerSignature, SIGNATURE);
-    assert.equal(
-      await codeOf(client(MEMBER).sign({ inspectionId, customerSignature: SIGNATURE })),
-      "INSPECTION_ALREADY_SIGNED",
-    );
-
     const activity = await louezDb.db
       .select({
         type: louezDb.reservationActivity.activityType,
@@ -254,7 +245,6 @@ describe("inspection procedures (database)", { skip: skipWithoutTestDatabase() }
       "inspection_damage_detected",
       "inspection_return_completed",
       "inspection_return_started",
-      "inspection_signed",
     ]);
   });
 
@@ -270,27 +260,17 @@ describe("inspection procedures (database)", { skip: skipWithoutTestDatabase() }
       await codeOf(other.complete({ inspectionId, hasDamage: false })),
       "INSPECTION_NOT_FOUND",
     );
-    assert.equal(
-      await codeOf(other.sign({ inspectionId, customerSignature: SIGNATURE })),
-      "INSPECTION_NOT_FOUND",
-    );
     assert.equal((await inspectionOf(inspectionId))?.status, "draft");
     assert.deepEqual(events, []);
   });
 
-  test("a line of another reservation, or a signature too large, writes nothing", async () => {
+  test("a line of another reservation writes nothing", async () => {
     const ids = await reservation();
     const { reservationItemId } = await reservation();
     assert.equal(
       await codeOf(client(OWNER).create(draft({ ...ids, reservationItemId }))),
       "INSPECTION_ITEM_INVALID",
     );
-    const { inspectionId } = await client(OWNER).create(draft(ids));
-    assert.equal(
-      await codeOf(client(OWNER).sign({ inspectionId, customerSignature: "a".repeat(500_001) })),
-      "BAD_REQUEST",
-    );
-    assert.equal((await inspectionOf(inspectionId))?.status, "draft");
   });
 
   test("a test reservation's inspection sends its own event and suggests no downtime", async () => {

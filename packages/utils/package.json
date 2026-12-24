@@ -20,16 +20,16 @@
   "dependencies": {
     "@louez/types": "workspace:*",
     "clsx": "^2.1.1",
-    "date-fns": "^4.1.0",
+    "date-fns": "^4.4.0",
     "htmlparser2": "12.0.0",
-    "sanitize-html": "2.18.1",
-    "tailwind-merge": "^3.4.0"
+    "sanitize-html": "2.19.0",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@louez/config": "workspace:*",
     "@types/node": "^20.19.27",
     "@types/sanitize-html": "2.16.2",
-    "tsx": "^4.21.0",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   }
 }

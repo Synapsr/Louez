@@ -1,0 +1,58 @@
+{
+  "documentType": {
+    "departure": "Relatório de vistoria – Saída",
+    "return": "Relatório de vistoria – Devolução"
+  },
+  "documentNumber": "N.º {number}",
+  "reservationNumber": "Reserva n.º {number}",
+  "sections": {
+    "inspectionDetails": "Detalhes da vistoria",
+    "equipment": "Equipamento vistoriado",
+    "signature": "Assinatura",
+    "notes": "Notas gerais"
+  },
+  "parties": {
+    "store": "Locador",
+    "customer": "Cliente"
+  },
+  "period": {
+    "date": "Data",
+    "time": "Hora",
+    "performedBy": "Realizada por"
+  },
+  "condition": {
+    "excellent": "Excelente",
+    "good": "Bom",
+    "fair": "Razoável",
+    "damaged": "Danificado",
+    "label": "Estado"
+  },
+  "table": {
+    "equipment": "Equipamento",
+    "condition": "Estado",
+    "photos": "Fotos",
+    "notes": "Notas",
+    "photoUnavailable": "Foto indisponível"
+  },
+  "signature": {
+    "customerSignature": "Assinatura do cliente",
+    "signedAt": "Assinado em",
+    "ipAddress": "Endereço IP",
+    "notSigned": "Não assinado",
+    "signer": "Signatário",
+    "signedVersionMissing": "Versão assinada não conservada: relatório reproduzido a partir da vistoria atual."
+  },
+  "footer": {
+    "poweredBy": "Gerado por Louez.io",
+    "generatedOn": "Gerado em",
+    "page": "Página",
+    "of": "de"
+  },
+  "summary": {
+    "totalItems": "itens",
+    "withIssues": "com problemas",
+    "photos": "fotos",
+    "damageDetected": "Danos detetados",
+    "noDamage": "Sem danos"
+  }
+}

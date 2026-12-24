@@ -135,6 +135,14 @@ export const createDemoReservationDetail = (
       // Booked on the storefront, so the customer accepted the contract at checkout.
       signedAt: new Date(date.getTime() - 240_000),
       signatureMethod: "checkout" as const,
+      contract: {
+        status: "signed" as const,
+        version: 1,
+        signedDocumentVersion: 1,
+        signerName: null,
+        initiatedBy: null,
+      },
+      signedDocuments: [],
       totalAmount: items.subtotalAmount,
       customer: { ...getDemoCustomer(index), phone: null },
       payments,

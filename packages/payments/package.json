@@ -15,12 +15,12 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "zod": "^4.3.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@louez/config": "workspace:*",
     "@types/node": "^20.19.27",
-    "tsx": "^4.21.0",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   }
 }

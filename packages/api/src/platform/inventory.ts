@@ -119,6 +119,7 @@ const ROUTE = {
   superPdpStart: `${API}/integrations/superpdp/oauth/start/route.ts`,
   purchaseInvoice: `${API}/purchase-invoices/[receivedInvoiceId]/route.ts`,
   contract: `${API}/reservations/[id]/contract/route.ts`,
+  signedDocument: `${API}/reservations/[id]/signed-documents/[documentId]/route.ts`,
   invoice: `${API}/reservations/[id]/invoices/[invoiceId]/route.ts`,
   voicePreview: `${API}/voice/preview/route.ts`,
   voiceRecording: `${API}/voice/recording/[conversationId]/route.ts`,
@@ -676,10 +677,34 @@ export const capabilities = [
     plan: { lot: "2e" },
   },
   {
-    id: "reservations.signContractInStore",
-    sources: [procedure("reservations", "signInStore")],
+    // The customer signs on the link's page: the store creates, follows and revokes the link.
+    id: "reservations.createSigningLink",
+    sources: [procedure("reservations", "createSigningLink")],
+    kind: "write",
+    plan: { handoff: "customer-link", lot: "2e" },
+    migrated: true,
+  },
+  {
+    id: "reservations.getSigningLink",
+    sources: [procedure("reservations", "getSigningLink")],
+    kind: "read",
+    plan: { lot: "2e" },
+    migrated: true,
+  },
+  {
+    id: "reservations.revokeSigningLink",
+    sources: [procedure("reservations", "revokeSigningLink")],
     kind: "write",
     plan: { lot: "2e" },
+    migrated: true,
+  },
+  {
+    // A version the customer signed, as it was signed; the route serves its PDF to a member.
+    id: "reservations.getSignedDocument",
+    sources: [procedure("reservations", "getSignedDocument"), route(ROUTE.signedDocument, "GET")],
+    kind: "read",
+    plan: { lot: "2e" },
+    migrated: true,
   },
   {
     id: "reservations.generateInvoice",
@@ -718,11 +743,11 @@ export const capabilities = [
     plan: { lot: "2e" },
   },
   {
-    // The customer's signature: only the customer gives it, through a link.
-    id: "inspections.sign",
-    sources: [procedure("inspections", "sign")],
+    id: "inspections.reopen",
+    sources: [procedure("inspections", "reopen")],
     kind: "write",
-    plan: { handoff: "customer-link", lot: "2e" },
+    plan: { lot: "2e" },
+    migrated: true,
   },
   {
     id: "inspections.getReport",
@@ -1301,6 +1326,13 @@ export const capabilities = [
     sources: [procedure("settings", "updatePaymentInstructions")],
     kind: "write",
     sensitive: "money",
+    plan: { lot: "6" },
+    migrated: true,
+  },
+  {
+    id: "settings.updateReservationList",
+    sources: [procedure("settings", "updateReservationList")],
+    kind: "write",
     plan: { lot: "6" },
     migrated: true,
   },

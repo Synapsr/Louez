@@ -1,0 +1,58 @@
+{
+  "documentType": {
+    "departure": "Verbale di stato – Consegna",
+    "return": "Verbale di stato – Restituzione"
+  },
+  "documentNumber": "N. {number}",
+  "reservationNumber": "Prenotazione n. {number}",
+  "sections": {
+    "inspectionDetails": "Dettagli dell'ispezione",
+    "equipment": "Attrezzatura ispezionata",
+    "signature": "Firma",
+    "notes": "Note generali"
+  },
+  "parties": {
+    "store": "Noleggiatore",
+    "customer": "Cliente"
+  },
+  "period": {
+    "date": "Data",
+    "time": "Ora",
+    "performedBy": "Eseguito da"
+  },
+  "condition": {
+    "excellent": "Eccellente",
+    "good": "Buono",
+    "fair": "Discreto",
+    "damaged": "Danneggiato",
+    "label": "Stato"
+  },
+  "table": {
+    "equipment": "Attrezzatura",
+    "condition": "Stato",
+    "photos": "Foto",
+    "notes": "Note",
+    "photoUnavailable": "Foto non disponibile"
+  },
+  "signature": {
+    "customerSignature": "Firma del cliente",
+    "signedAt": "Firmato il",
+    "ipAddress": "Indirizzo IP",
+    "notSigned": "Non firmato",
+    "signer": "Firmatario",
+    "signedVersionMissing": "Versione firmata non conservata: verbale riprodotto dallo stato attuale."
+  },
+  "footer": {
+    "poweredBy": "Generato da Louez.io",
+    "generatedOn": "Generato il",
+    "page": "Pagina",
+    "of": "di"
+  },
+  "summary": {
+    "totalItems": "articoli",
+    "withIssues": "con problemi",
+    "photos": "foto",
+    "damageDetected": "Danni rilevati",
+    "noDamage": "Nessun danno"
+  }
+}

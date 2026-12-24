@@ -9,6 +9,7 @@ import {
   getDepositStillToReturn,
   getDepositTotals,
   getRentalPaid,
+  getReservationDepositBadge,
   getReservationMoneyBadge,
   getReservationPaymentStatus,
   hasLiveDepositAuthorization,
@@ -443,6 +444,49 @@ describe("getReservationMoneyBadge", () => {
       }),
       "depositToReturn",
     );
+  });
+});
+
+describe("getReservationDepositBadge", () => {
+  const deposit = {
+    depositAmount: 950,
+    depositCollected: 0,
+    depositReturned: 0,
+    depositStillToReturn: 0,
+  };
+
+  test("reads the deposit whatever the rental owes: to collect, held, to return, returned", () => {
+    assert.equal(
+      getReservationDepositBadge({ ...deposit, status: "confirmed" }),
+      "depositToCollect",
+    );
+    const held = { ...deposit, depositCollected: 950, depositStillToReturn: 950 };
+    assert.equal(getReservationDepositBadge({ ...held, status: "ongoing" }), null);
+    assert.equal(getReservationDepositBadge({ ...held, status: "completed" }), "depositToReturn");
+    assert.equal(
+      getReservationDepositBadge({
+        ...held,
+        status: "completed",
+        depositReturned: 950,
+        depositStillToReturn: 0,
+      }),
+      "depositReturned",
+    );
+  });
+
+  test("a hold on the card stands for the deposit; once the items are back, none is asked", () => {
+    assert.equal(
+      getReservationDepositBadge({ ...deposit, status: "confirmed", depositAuthorized: true }),
+      null,
+    );
+    assert.equal(getReservationDepositBadge({ ...deposit, status: "completed" }), null);
+  });
+
+  test("nothing without a deposit, or in a status that collects no money", () => {
+    assert.equal(getReservationDepositBadge({ ...deposit, depositAmount: 0 }), null);
+    for (const status of ["pending", "quote", "cancelled", "rejected", "declined"]) {
+      assert.equal(getReservationDepositBadge({ ...deposit, status }), null);
+    }
   });
 });
 

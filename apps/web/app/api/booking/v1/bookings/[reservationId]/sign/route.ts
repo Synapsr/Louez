@@ -8,7 +8,7 @@ import type { NextRequest } from "next/server";
 
 import { bookingJson, bookingServiceError, readBookingPost } from "@/lib/booking-api-route";
 import { useLogger, withEvlog } from "@/lib/evlog";
-import { generateContract } from "@/lib/pdf/generate";
+import { signedDocumentsPort } from "@/lib/signing/signed-documents-port";
 
 const handlePost = async (
   request: NextRequest,
@@ -23,10 +23,8 @@ const handlePost = async (
       return bookingJson({ error: "errors.invalidData" }, 400);
     }
 
+    // Signed already, unless its terms changed since: the service refuses it.
     const reservation = await getMarketplaceReservationContext(params.data.reservationId);
-    if (reservation.signedAt) {
-      return bookingJson({ error: "already_signed" }, 409);
-    }
     if (!reservation.contractAvailable) {
       return bookingJson({ error: "contract_not_available" }, 409);
     }
@@ -44,9 +42,7 @@ const handlePost = async (
       storeId: reservation.storeId,
       customerId: reservation.customerId,
       headers: signatureHeaders,
-      regenerateContract: async (reservationId: string) => {
-        await generateContract({ reservationId, regenerate: true });
-      },
+      documents: signedDocumentsPort,
     });
 
     return bookingJson({ success: result.success, signedAt: result.signedAt });

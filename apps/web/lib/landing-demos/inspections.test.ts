@@ -122,14 +122,14 @@ test("inspection scripts approach real controls before acting and finish gesture
       assert.ok(cue.at > previousAt && cue.at < demo.duration);
       assert.ok(cue.selector.startsWith("[data-"));
       assert.ok(!cue.selector.includes("aria-label"));
-      if (cue.click || cue.press || cue.scroll || cue.draw || cue.type || cue.emit || cue.hover) {
+      if (cue.click || cue.press || cue.scroll || cue.type || cue.emit || cue.hover) {
         const approach = demo.cues[index - 1];
         assert.ok(approach);
         assert.equal(approach.selector, cue.selector);
-        assert.ok(!approach.click && !approach.press && !approach.scroll && !approach.draw);
+        assert.ok(!approach.click && !approach.press && !approach.scroll);
         assert.ok(cue.at - approach.at >= 700 && cue.at - approach.at <= 900);
       }
-      const gestureDuration = cue.draw?.duration ?? cue.type?.duration ?? cue.scroll?.duration ?? 0;
+      const gestureDuration = cue.type?.duration ?? cue.scroll?.duration ?? 0;
       assert.ok(cue.at + gestureDuration < demo.duration);
       if (gestureDuration)
         assert.ok(cue.at + gestureDuration < (demo.cues[index + 1]?.at ?? demo.duration));
@@ -138,5 +138,4 @@ test("inspection scripts approach real controls before acting and finish gesture
   }
   assert.equal(wizardDemo.format, "phone");
   assert.equal(itemsDemo.format, "phone");
-  assert.ok(wizardDemo.cues.some((cue) => cue.draw));
 });

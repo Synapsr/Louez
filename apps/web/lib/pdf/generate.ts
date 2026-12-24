@@ -1,34 +1,36 @@
 import { validateReservationContract } from "@louez/api/services";
-import { reservationBilledPeriod } from "@louez/api/services/billed-period";
+import type {
+  RenderedSignedDocument,
+  SignedDocumentTarget,
+} from "@louez/api/platform/ports/signed-documents";
+import { ensureDocumentNumber } from "@louez/api/services/document-numbers";
+import { readContractState } from "@louez/api/services/signed-documents";
 import {
-  getCustomerFieldValues,
-  listCustomerFieldDefinitions,
-} from "@louez/api/services/customer-fields";
-import { listReservationItemDetails } from "@louez/api/services/customer-fields-online";
-import { yearlyNumbers } from "@louez/api/services/yearly-number";
+  db,
+  documents,
+  reservationContractSignatures,
+  reservations,
+  type ContractSignatureMethod,
+} from "@louez/db";
 import { renderToBuffer } from "@react-pdf/renderer";
-import { ContractDocument, SupportedLocale } from "./contract";
-import { db } from "@louez/db";
-import { documents, reservationContractSignatures, reservations, stores } from "@louez/db";
-import { eq, and } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { readStoreLogoForPdf } from "./image-utils";
-import { getContractCustomerFieldLines } from "./util.contract-customer-fields";
-import { getContractItemDetailLines } from "./util.contract-item-details";
-import { getReservationInsuredProductIds } from "@/lib/reservations/get-insured-product-ids";
-import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
-import { getCustomerPaymentRows } from "@/lib/reservations/util.payment-status";
-import { isReservationItemInsured, resolveReservationBilling } from "@louez/utils";
 
+import { isLocale } from "@/lib/i18n/format-locale";
+import { snapshotFingerprint } from "@/lib/signing/document-snapshot";
+import { formatStoreDate } from "@/lib/utils/store-date";
+
+import { ContractDocument, SupportedLocale } from "./contract";
+import { readContractContent, type ContractContent } from "./contract-content";
 import {
   formatContractPickupDayUnbilled,
   getContractTestWatermark,
   getContractTranslations,
 } from "./contract-i18n";
-import { isLocale } from "@/lib/i18n/format-locale";
-import { formatStoreDate } from "@/lib/utils/store-date";
+import { readStoreLogoForPdf } from "./image-utils";
 import { readArchivedContract } from "./stored-contract";
-import { storedPdfBuffer } from "./util.stored-pdf";
+import { getContractCustomerFieldLines } from "./util.contract-customer-fields";
+import { getContractItemDetailLines } from "./util.contract-item-details";
 
 interface GenerateContractOptions {
   reservationId: string;
@@ -36,39 +38,221 @@ interface GenerateContractOptions {
   locale?: SupportedLocale;
 }
 
-function toNonEmptyString(value: string | null | undefined): string | null {
-  if (!value) {
-    return null;
-  }
+type ContractDocumentRow = typeof documents.$inferSelect;
 
-  return value.trim().length > 0 ? value : null;
+/** The customer's signature as a contract prints it. */
+interface ContractSignatureFacts {
+  signedAt: Date;
+  signatureMethod: ContractSignatureMethod;
+  signatureIp: string | null;
+  /** The signature drawn on a device, with the signer's name. */
+  drawnSignature: { signerName: string; image: string } | null;
+  /** When the contract became final, printed beside a signature at booking. */
+  validatedAt: Date | null;
+  /**
+   * Recorded before Louez kept signed PDFs: the contract printed from the
+   * reservation as it stands is marked as not the copy the customer signed.
+   */
+  signedVersionMissing: boolean;
 }
 
+const contractLocaleOf = (reservation: { locale: string | null }): SupportedLocale =>
+  reservation.locale && isLocale(reservation.locale) ? reservation.locale : "fr";
+
+const contractFileName = (locale: SupportedLocale, reservationNumber: string) =>
+  locale === "fr" ? `contrat-${reservationNumber}.pdf` : `contract-${reservationNumber}.pdf`;
+
+const pdfDataUrl = (buffer: Buffer) => `data:application/pdf;base64,${buffer.toString("base64")}`;
+
+/**
+ * The reservation's contract as generated, apart from its signed versions:
+ * always the same working copy (the first by id), should downloads at the same
+ * moment have stored two.
+ */
+const workingContractRow = (reservationId: string) =>
+  db.query.documents.findFirst({
+    where: and(
+      eq(documents.reservationId, reservationId),
+      eq(documents.type, "contract"),
+      isNull(documents.version),
+    ),
+    orderBy: asc(documents.id),
+  });
+
+const documentRow = (id: string) => db.query.documents.findFirst({ where: eq(documents.id, id) });
+
+/** The contract's content, numbered first when it is not yet. */
+async function numberedContractContent(reservationId: string): Promise<ContractContent | null> {
+  await ensureDocumentNumber({ type: "contract", reservationId });
+  return readContractContent(db, reservationId);
+}
+
+/**
+ * A signature the reservation carries without its signed PDF, recorded
+ * before Louez kept them: printed with what is known of it.
+ */
+async function unarchivedSignatureOf(reservation: {
+  id: string;
+  signedAt: Date | null;
+  signatureMethod: ContractSignatureMethod | null;
+  signatureIp: string | null;
+  contractValidatedAt: Date | null;
+}): Promise<ContractSignatureFacts | null> {
+  if (!reservation.signedAt || !reservation.signatureMethod) return null;
+  const drawn = await db.query.reservationContractSignatures.findFirst({
+    where: eq(reservationContractSignatures.reservationId, reservation.id),
+    columns: { signerName: true, image: true },
+  });
+  return {
+    signedAt: reservation.signedAt,
+    signatureMethod: reservation.signatureMethod,
+    signatureIp: reservation.signatureIp,
+    drawnSignature: drawn ?? null,
+    validatedAt: reservation.contractValidatedAt,
+    signedVersionMissing: true,
+  };
+}
+
+/** Renders the contract from its content, with the signature given, or none. */
+async function renderContractPdf(
+  content: ContractContent,
+  { locale, signature }: { locale: SupportedLocale; signature: ContractSignatureFacts | null },
+): Promise<Buffer> {
+  const translations = getContractTranslations(locale);
+  const pdfLogoUrl = await readStoreLogoForPdf(content.store);
+
+  // A calendar day has no timezone: noon UTC never slips to the day before.
+  const formatFieldDate = (isoDate: string) =>
+    formatStoreDate(new Date(`${isoDate}T12:00:00Z`), "UTC", "MEDIUM_DATE", locale);
+  // Stored as "80.5": the contract reads "80,5" in French.
+  const numberFormat = new Intl.NumberFormat(locale);
+  const formatFieldNumber = (value: number) => numberFormat.format(value);
+  const customFieldLines = getContractCustomerFieldLines(
+    content.customerFields.definitions,
+    content.customerFields.values,
+    {
+      customerType: content.customerFields.customerType,
+      formatDate: formatFieldDate,
+      formatNumber: formatFieldNumber,
+    },
+  );
+  const itemDetailLines = getContractItemDetailLines(content.itemDetails, {
+    formatDate: formatFieldDate,
+    formatNumber: formatFieldNumber,
+  });
+
+  return renderToBuffer(
+    ContractDocument({
+      reservation: {
+        ...content.reservation,
+        signedAt: signature?.signedAt ?? null,
+        contractValidatedAt: signature?.validatedAt ?? null,
+        signatureMethod: signature?.signatureMethod ?? null,
+        signatureIp: signature?.signatureIp ?? null,
+        drawnSignature: signature?.drawnSignature ?? null,
+        signedVersionMissing: signature?.signedVersionMissing ?? false,
+        customer: { ...content.customer, customFieldLines },
+        pickupDayUnbilledNote: content.billedPeriod
+          ? formatContractPickupDayUnbilled(locale, content.billedPeriod)
+          : null,
+        items: content.items.map((item) => ({
+          productSnapshot: item.productSnapshot,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          totalPrice: item.totalPrice,
+          assignedUnitIdentifiers: item.assignedUnitIdentifiers,
+          insured: item.insured,
+          detailLines: itemDetailLines.get(item.id) ?? [],
+        })),
+        payments: content.payments,
+      },
+      store: {
+        name: content.store.name,
+        slug: content.store.slug,
+        logoUrl: pdfLogoUrl,
+        address: content.store.address,
+        phone: content.store.phone,
+        email: content.store.email,
+        siret: null, // SIRET can be added to store settings in future
+        tvaNumber: content.store.tvaNumber,
+        primaryColor: content.store.primaryColor,
+        billingAddress: content.store.billingAddress,
+      },
+      // Dated from the reservation's creation, whatever the render.
+      document: { number: content.number, generatedAt: content.reservation.createdAt },
+      locale,
+      translations,
+      currency: content.currency,
+      timezone: content.timezone ?? undefined,
+      fullCgvHtml: content.cgvHtml,
+      watermark: content.isTest ? getContractTestWatermark(locale) : null,
+    }),
+  );
+}
+
+/**
+ * The contract as it stands, with the signature given, in the language given:
+ * the PDF a signature keeps as the contract's next version, and the
+ * fingerprint of what it printed.
+ */
+export async function renderContractToSign(
+  target: Extract<SignedDocumentTarget, { type: "contract" }>,
+  {
+    locale,
+    signature,
+  }: {
+    locale: SupportedLocale;
+    signature: Omit<ContractSignatureFacts, "validatedAt" | "signedVersionMissing"> | null;
+  },
+): Promise<(RenderedSignedDocument & { buffer: Buffer }) | null> {
+  const content = await numberedContractContent(target.reservationId);
+  if (!content) return null;
+  const buffer = await renderContractPdf(content, {
+    locale,
+    signature: signature && { ...signature, validatedAt: null, signedVersionMissing: false },
+  });
+  return {
+    buffer,
+    contentHash: snapshotFingerprint({ type: "contract", content }),
+    number: content.number,
+    fileName: contractFileName(locale, content.reservation.number),
+    fileUrl: pdfDataUrl(buffer),
+    locale,
+  };
+}
+
+/**
+ * The reservation's contract: as the customer signed it when they signed its
+ * current terms, never rendered again; otherwise rendered from the
+ * reservation as it stands and stored as its working copy: without any
+ * earlier signature, or with a signature recorded before Louez kept signed
+ * PDFs, marked as not the copy signed. An archived reservation's stored
+ * contract is returned as it is.
+ */
 export async function generateContract({
   reservationId,
   regenerate = false,
   locale: requestedLocale,
-}: GenerateContractOptions) {
+}: GenerateContractOptions): Promise<ContractDocumentRow | undefined> {
   // The stored contract is dated from this read, not from the end of the render: a signature
   // recorded while it renders is newer, so the next download renders it again.
   const readAt = new Date();
 
-  // Get reservation with all relations including payments and assigned units
   const reservation = await db.query.reservations.findFirst({
     where: eq(reservations.id, reservationId),
-    with: {
-      items: {
-        with: {
-          assignedUnits: true,
-          // What tells whether a line is billed by calendar days.
-          product: { columns: { pricingKind: true, pricingMode: true, basePeriodMinutes: true } },
-        },
-      },
-      customer: true,
-      payments: true,
+    columns: {
+      id: true,
+      storeId: true,
+      number: true,
+      locale: true,
+      archivedAt: true,
+      signedAt: true,
+      signatureMethod: true,
+      signatureIp: true,
+      contractValidatedAt: true,
     },
+    with: { payments: { columns: { type: true, status: true, amount: true } } },
   });
-
   if (!reservation) {
     throw new Error("Reservation not found");
   }
@@ -80,9 +264,7 @@ export async function generateContract({
     if (archived) return archived.document;
   }
 
-  const locale =
-    requestedLocale ??
-    (reservation.locale && isLocale(reservation.locale) ? reservation.locale : "fr");
+  const locale = requestedLocale ?? contractLocaleOf(reservation);
 
   const automaticallyValidatedAt = !reservation.contractValidatedAt
     ? await db.transaction((tx) =>
@@ -117,267 +299,64 @@ export async function generateContract({
     }
   }
 
-  const drawnSignature =
-    reservation.signatureMethod === "in_store"
-      ? ((await db.query.reservationContractSignatures.findFirst({
-          where: eq(reservationContractSignatures.reservationId, reservation.id),
-          columns: { signerName: true, image: true },
-        })) ?? null)
-      : null;
-
-  // Get store
-  const store = await db.query.stores.findFirst({
-    where: eq(stores.id, reservation.storeId),
-  });
-
-  if (!store) {
-    throw new Error("Store not found");
+  // A signed contract is the PDF the customer signed.
+  const state = await readContractState(reservationId);
+  if (state?.status === "signed" && state.signedDocument) {
+    return documentRow(state.signedDocument.id);
   }
 
-  // Check if contract already exists
-  const existingContract = await db.query.documents.findFirst({
-    where: and(eq(documents.reservationId, reservationId), eq(documents.type, "contract")),
-  });
+  const existingContract = await workingContractRow(reservationId);
 
-  if (
-    existingContract &&
-    !regenerate &&
-    !automaticallyValidatedAt &&
-    (!reservation.signedAt || existingContract.generatedAt >= reservation.signedAt)
-  ) {
+  // Never signed: the stored copy holds while nothing asks for a new one.
+  if (existingContract && !regenerate && !automaticallyValidatedAt && !reservation.signedAt) {
     return existingContract;
   }
 
-  // A contract rendered again keeps its number.
-  const documentNumber =
-    existingContract?.number ?? (await generateDocumentNumber(store.id, store.settings?.timezone));
+  const content = await numberedContractContent(reservationId);
+  if (!content) throw new Error("Reservation not found");
+  // Signed before Louez kept signed PDFs: printed with that signature, marked as such.
+  // Signed before its terms changed: rendered again, without the earlier signature.
+  const signature = state?.status === "signed" ? await unarchivedSignatureOf(reservation) : null;
+  const pdfBuffer = await renderContractPdf(content, { locale, signature });
 
-  // Use reservation creation date as document date (for consistency across regenerations)
-  const documentData = {
-    number: documentNumber,
-    generatedAt: reservation.createdAt,
-  };
-
-  // Get translations for the locale
-  const translations = getContractTranslations(locale);
-
-  const pdfLogoUrl = await readStoreLogoForPdf(store);
-
-  const shouldIncludeFullCgv = store.includeCgvInContract;
+  const fileUrl = pdfDataUrl(pdfBuffer);
+  const fileName = contractFileName(locale, reservation.number);
+  // A final contract keeps the rental terms it is first stored with.
   const isFinalContract = Boolean(reservation.signedAt || reservation.contractValidatedAt);
-  const storeCgvRaw = store.cgv ?? "";
-  const storeCgv = toNonEmptyString(storeCgvRaw);
-  const hasExistingCgvSnapshot =
-    existingContract?.cgvSnapshot !== null && existingContract?.cgvSnapshot !== undefined;
-  const existingCgvSnapshotRaw = hasExistingCgvSnapshot
-    ? (existingContract?.cgvSnapshot ?? "")
-    : "";
+  const cgvSnapshot =
+    isFinalContract && !existingContract?.cgvSnapshot && content.cgvHtml !== null
+      ? content.cgvHtml
+      : undefined;
 
-  let fullCgvHtml: string | null = null;
-  let cgvSnapshotToPersist: string | undefined = undefined;
-
-  // Validated or signed contracts keep their snapshot whatever the current store setting.
-  if (isFinalContract && (shouldIncludeFullCgv || hasExistingCgvSnapshot)) {
-    const resolvedSnapshotRaw = hasExistingCgvSnapshot ? existingCgvSnapshotRaw : storeCgvRaw;
-    fullCgvHtml = toNonEmptyString(resolvedSnapshotRaw);
-
-    // Older final contracts get their snapshot on their first regeneration.
-    if (!hasExistingCgvSnapshot) {
-      cgvSnapshotToPersist = resolvedSnapshotRaw;
-    }
-  } else if (shouldIncludeFullCgv) {
-    fullCgvHtml = storeCgv;
-  }
-
-  const insuredProductIds = await getReservationInsuredProductIds(reservation);
-
-  // Read at generation time: the stored PDF keeps these values even if the
-  // customer record, the rented units' details or the field definitions
-  // change afterwards.
-  const [customerFieldDefinitions, customerFieldValues, itemDetails] = await Promise.all([
-    listCustomerFieldDefinitions(reservation.storeId, { activeOnly: true, scope: "customer" }),
-    getCustomerFieldValues(reservation.storeId, reservation.customer.id),
-    listReservationItemDetails({
-      storeId: reservation.storeId,
-      reservationId: reservation.id,
-      audience: "team",
-    }),
-  ]);
-  // A calendar day has no timezone: noon UTC never slips to the day before.
-  const formatFieldDate = (isoDate: string) =>
-    formatStoreDate(new Date(`${isoDate}T12:00:00Z`), "UTC", "MEDIUM_DATE", locale);
-  // Stored as "80.5": the contract reads "80,5" in French.
-  const numberFormat = new Intl.NumberFormat(locale);
-  const formatFieldNumber = (value: number) => numberFormat.format(value);
-  const customFieldLines = getContractCustomerFieldLines(
-    customerFieldDefinitions,
-    customerFieldValues,
-    {
-      customerType: reservation.customer.customerType,
-      formatDate: formatFieldDate,
-      formatNumber: formatFieldNumber,
-    },
-  );
-  const itemDetailLines = getContractItemDetailLines(itemDetails, {
-    formatDate: formatFieldDate,
-    formatNumber: formatFieldNumber,
-  });
-
-  // The days billed when the reservation does not bill its pickup day.
-  const billedPeriod = reservationBilledPeriod(reservation, store.settings?.timezone);
-
-  // Generate PDF buffer
-  const pdfBuffer = await renderToBuffer(
-    ContractDocument({
-      reservation: {
-        number: reservation.number,
-        startDate: reservation.startDate,
-        endDate: reservation.endDate,
-        subtotalAmount: reservation.subtotalAmount,
-        depositAmount: reservation.depositAmount,
-        totalAmount: reservation.totalAmount,
-        deliveryFee: reservation.deliveryFee,
-        discountAmount: reservation.discountAmount,
-        subtotalExclTax: reservation.subtotalExclTax,
-        taxAmount: reservation.taxAmount,
-        taxRate: reservation.taxRate,
-        taxDisplayMode: reservation.taxDisplayMode,
-        signedAt: reservation.signedAt,
-        contractValidatedAt: reservation.contractValidatedAt,
-        signatureMethod: reservation.signatureMethod,
-        signatureIp: reservation.signatureIp,
-        drawnSignature,
-        createdAt: reservation.createdAt,
-        customer: {
-          ...reservation.customer,
-          ...resolveReservationBilling(reservation, reservation.customer),
-          customFieldLines,
-        },
-        outboundMethod: reservation.outboundMethod,
-        returnMethod: reservation.returnMethod,
-        deliveryAddress: reservation.deliveryAddress,
-        deliveryCity: reservation.deliveryCity,
-        deliveryPostalCode: reservation.deliveryPostalCode,
-        returnAddress: reservation.returnAddress,
-        returnCity: reservation.returnCity,
-        returnPostalCode: reservation.returnPostalCode,
-        pickupLocationSnapshot: reservation.pickupLocationSnapshot,
-        returnLocationSnapshot: reservation.returnLocationSnapshot,
-        pickupDayUnbilledNote: billedPeriod
-          ? formatContractPickupDayUnbilled(locale, billedPeriod)
-          : null,
-        items: reservation.items.map((item) => ({
-          productSnapshot: item.productSnapshot as { name: string; description?: string | null },
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          totalPrice: item.totalPrice,
-          assignedUnitIdentifiers:
-            item.assignedUnits?.map((au) => au.identifierSnapshot).filter(Boolean) || [],
-          insured: isReservationItemInsured(item, insuredProductIds),
-          detailLines: itemDetailLines.get(item.id) ?? [],
-        })),
-        // Of the deposit holds, the contract states the one on the customer's card, held
-        // or captured: an attempt, a refusal, a second authorization and a released
-        // hold are no payment of the contract.
-        payments: getCustomerPaymentRows(reservation.payments, reservation.depositPaymentIntentId)
-          .filter((payment) => !(payment.type === "deposit_hold" && payment.status === "cancelled"))
-          .map((payment) => ({
-            id: payment.id,
-            amount: payment.amount,
-            type: payment.type as "rental" | "deposit" | "deposit_return" | "damage",
-            method: payment.method,
-            status: payment.status as "pending" | "completed" | "failed" | "refunded",
-            paidAt: payment.paidAt,
-            createdAt: payment.createdAt,
-          })),
-      },
-      store: {
-        name: store.name,
-        slug: store.slug,
-        logoUrl: pdfLogoUrl,
-        address: store.address,
-        phone: store.phone,
-        email: store.email,
-        siret: null, // SIRET can be added to store settings in future
-        tvaNumber: store.settings?.tax?.taxNumber || null,
-        primaryColor: store.theme?.primaryColor || "#0066FF",
-        billingAddress: store.settings?.billingAddress || null,
-      },
-      document: documentData,
-      locale,
-      translations,
-      currency: reservationCurrency(reservation.currency, store.settings),
-      timezone: store.settings?.timezone || undefined,
-      fullCgvHtml,
-      // A test reservation's contract binds no one (packages/db test-reservations.ts).
-      watermark: reservation.isTest ? getContractTestWatermark(locale) : null,
-    }),
-  );
-
-  // For now, store in database as base64 (in production, upload to R2/S3)
-  const base64Content = pdfBuffer.toString("base64");
-  const fileName =
-    locale === "fr" ? `contrat-${reservation.number}.pdf` : `contract-${reservation.number}.pdf`;
-
-  // A reservation has one contract: a stale or regenerated one is updated in place.
+  // A reservation has one working copy: a stale or regenerated one is updated in place.
   if (existingContract) {
-    const updateData: {
-      fileUrl: string;
-      fileName: string;
-      generatedAt: Date;
-      cgvSnapshot?: string | null;
-    } = {
-      fileUrl: `data:application/pdf;base64,${base64Content}`,
-      fileName,
-      generatedAt: readAt,
-    };
+    await db
+      .update(documents)
+      .set({
+        number: content.number,
+        fileUrl,
+        fileName,
+        locale,
+        generatedAt: readAt,
+        ...(cgvSnapshot !== undefined ? { cgvSnapshot } : {}),
+      })
+      .where(eq(documents.id, existingContract.id));
 
-    if (cgvSnapshotToPersist !== undefined) {
-      updateData.cgvSnapshot = cgvSnapshotToPersist;
-    }
-
-    await db.update(documents).set(updateData).where(eq(documents.id, existingContract.id));
-
-    return await db.query.documents.findFirst({
-      where: eq(documents.id, existingContract.id),
-    });
+    return documentRow(existingContract.id);
   }
 
-  // Create new document record
   const documentId = nanoid();
   await db.insert(documents).values({
     id: documentId,
     reservationId: reservation.id,
     type: "contract",
-    number: documentNumber,
+    number: content.number,
     fileName,
-    fileUrl: `data:application/pdf;base64,${base64Content}`,
-    cgvSnapshot: isFinalContract && shouldIncludeFullCgv ? storeCgvRaw : null,
+    fileUrl,
+    locale,
+    cgvSnapshot: cgvSnapshot ?? null,
     generatedAt: readAt,
   });
 
-  return await db.query.documents.findFirst({
-    where: eq(documents.id, documentId),
-  });
-}
-
-async function generateDocumentNumber(
-  storeId: string,
-  timezone: string | undefined,
-): Promise<string> {
-  const numbers = yearlyNumbers(documents.number, timezone);
-  const [last] = await db
-    .select({ sequence: numbers.highest })
-    .from(documents)
-    .innerJoin(reservations, eq(reservations.id, documents.reservationId))
-    .where(and(eq(reservations.storeId, storeId), numbers.given));
-  return numbers.after(last?.sequence);
-}
-
-export async function getContractPdfBuffer(reservationId: string): Promise<Buffer | null> {
-  const contract = await db.query.documents.findFirst({
-    where: and(eq(documents.reservationId, reservationId), eq(documents.type, "contract")),
-  });
-
-  return contract ? storedPdfBuffer(contract) : null;
+  return documentRow(documentId);
 }

@@ -180,6 +180,12 @@ describe("OpenAPI document", () => {
         "GET /reservations": "reservations_list",
         "GET /reservations/{id}": "reservations_get",
         "GET /reservations/{id}/preparation-sheet": "reservations_get_preparation_sheet",
+        "POST /reservations/{id}/signing-links": "reservations_create_signing_link",
+        "GET /reservations/{id}/signing-links/{linkId}": "reservations_get_signing_link",
+        "DELETE /reservations/{id}/signing-links/{linkId}": "reservations_revoke_signing_link",
+        "GET /reservations/{id}/signed-documents/{documentId}": "reservations_get_signed_document",
+        "POST /reservations/{id}/inspections/{inspectionType}/reopen":
+          "reservations_reopen_inspection",
         "GET /reservations/counters": "reservations_poll",
         "GET /reservations/calendar": "reservations_list_calendar_period",
         "GET /reservations/planning": "reservations_get_planning_timeline",
@@ -226,6 +232,7 @@ describe("OpenAPI document", () => {
         "PATCH /settings/legal": "settings_update_legal",
         "PATCH /settings/reservation-rules": "settings_update_reservation_rules",
         "PATCH /settings/payment-instructions": "settings_update_payment_instructions",
+        "PATCH /settings/reservation-list": "settings_update_reservation_list",
         "PATCH /settings/business-hours": "settings_update_business_hours",
         "PATCH /settings/delivery": "settings_update_delivery",
         "POST /settings/locations": "settings_create_location",
@@ -737,16 +744,19 @@ describe("the public reference", () => {
       [[]],
     );
 
-    // An input the operation does not accept: issues with their path, no code.
+    // An input the operation does not accept: issues with their path, no `data.code`.
     const invalid = await post(JSON.stringify({ name: 5 }));
     assert.equal(invalid?.status, 400);
     const invalidBody = (await invalid?.json()) as {
       code: string;
-      data: { code?: string; issues: Array<{ path: unknown[]; message: string }> };
+      data: { code?: string; issues: Array<{ code: string; path: unknown[]; message: string }> };
     };
     assert.equal(invalidBody.code, "BAD_REQUEST");
     assert.equal(invalidBody.data.code, undefined);
-    assert.ok(invalidBody.data.issues.some((issue) => issue.path[0] === "name"));
+    const nameIssue = invalidBody.data.issues.find((issue) => issue.path[0] === "name");
+    assert.equal(nameIssue?.code, "invalid_type");
+    // What the document says of an issue, nothing more of what the schema raised.
+    assert.deepEqual(Object.keys(nameIssue).sort(), ["code", "message", "path"]);
 
     // The whole input at fault: an empty path. JSON that is not an object is
     // never read as one.
@@ -836,7 +846,20 @@ describe("the public reference", () => {
     const document = await fetchDocument();
     const { Error: schema } = document.components.schemas;
     assert.deepEqual(schema.required, ["defined", "code", "status", "message"]);
-    assert.ok(schema.properties?.data);
+    const { data } = schema.properties as {
+      data: {
+        properties: {
+          issues: {
+            items: { required: string[]; properties: { code: { description?: string } } };
+          };
+        };
+      };
+    };
+    // An issue's code is optional, in the schema and in the guide alike.
+    const issue = data.properties.issues.items;
+    assert.deepEqual(issue.required, ["path", "message"]);
+    assert.match(issue.properties.code.description ?? "", /`invalid_type`; absent when/);
+    assert.match(document.info.description, /It also has a `code`, such as `invalid_type`, when/);
     for (const [name, response] of Object.entries(document.components.responses)) {
       assert.equal(
         response.content["application/json"].schema.$ref,
@@ -910,6 +933,7 @@ describe("the public reference", () => {
     "DELETE /products/downtimes/{downtimeId}",
     "DELETE /products/seasonal-pricings/{id}",
     "DELETE /products/{id}",
+    "DELETE /reservations/{id}/signing-links/{linkId}",
     "DELETE /team/members/{id}",
     "DELETE /variants/values/{id}",
     "DELETE /variants/{id}",
@@ -918,6 +942,7 @@ describe("the public reference", () => {
     "POST /products/units/{unitId}/reinstate",
     "POST /reservations/{id}/archive",
     "POST /reservations/{id}/cancel",
+    "POST /reservations/{id}/inspections/{inspectionType}/reopen",
     "POST /reservations/{id}/restore",
     "POST /team/invitations/{id}/cancel",
     "POST /variants/{id}/withdraw",
@@ -951,9 +976,15 @@ describe("the public reference", () => {
     );
     assert.equal(bodiless.length, BODILESS.length);
     const json = { "content-type": "application/json" };
-    for (const { route, procedure } of bodiless) {
+    for (const { route, procedure, inputJsonSchema } of bodiless) {
       const { method = "POST", path = "" } = procedure["~orpc"].route;
-      const url = path.replace(/\{\w+\}/g, "in-the-path");
+      // A parameter that takes only some values is given its first one.
+      const fields = (inputJsonSchema as { properties?: Record<string, { enum?: string[] }> })
+        .properties;
+      const url = path.replace(
+        /\{(\w+)\}/g,
+        (_, name: string) => fields?.[name]?.enum?.[0] ?? "in-the-path",
+      );
       // A body with anything in it is refused before the operation: without
       // a key, a body that reached it would answer 401.
       for (const [label, headers, body] of [
@@ -1572,7 +1603,7 @@ describe("the content types an operation takes", () => {
         path,
       );
     }
-    assert.equal(none, 15);
+    assert.equal(none, 17);
   });
 
   test("an operation with a file field reads a multipart form and JSON, and nothing else", async () => {

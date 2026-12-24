@@ -197,19 +197,6 @@ export const completeInspectionSchema = z.object({
 export type CompleteInspectionInput = z.infer<typeof completeInspectionSchema>;
 
 // ============================================================================
-// Sign Inspection
-// ============================================================================
-
-/**
- * Schema for customer signature
- */
-export const signInspectionSchema = z.object({
-  customerSignature: z.string().min(100).max(500000), // Base64 signature image
-});
-
-export type SignInspectionInput = z.infer<typeof signInspectionSchema>;
-
-// ============================================================================
 // Damage Recording
 // ============================================================================
 

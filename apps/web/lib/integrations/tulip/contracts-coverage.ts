@@ -1,6 +1,6 @@
 import { inArray } from 'drizzle-orm';
 
-import { db, productsTulip } from '@louez/db';
+import { db, productsTulip, type Transaction } from '@louez/db';
 
 import type {
   ResolvedTulipItemInput,
@@ -9,14 +9,18 @@ import type {
   TulipItemInput,
 } from './contracts-types';
 
+/** A read of the database, or of a write's transaction. */
+type MappingReader = typeof db | Transaction;
+
 async function getTulipMappingMap(
   productIds: string[],
+  executor: MappingReader,
 ): Promise<Map<string, { tulipProductId: string }>> {
   if (productIds.length === 0) {
     return new Map();
   }
 
-  const mappings = await db.query.productsTulip.findMany({
+  const mappings = await executor.query.productsTulip.findMany({
     where: inArray(productsTulip.productId, productIds),
     columns: {
       productId: true,
@@ -50,6 +54,7 @@ function getCoverageSummary(
 
 export async function resolveTulipCoverage(
   items: TulipItemInput[],
+  executor: MappingReader = db,
 ): Promise<TulipCoverageResolution> {
   if (items.length === 0) {
     return {
@@ -61,7 +66,7 @@ export async function resolveTulipCoverage(
   }
 
   const productIds = [...new Set(items.map((item) => item.productId))];
-  const mappingMap = await getTulipMappingMap(productIds);
+  const mappingMap = await getTulipMappingMap(productIds, executor);
 
   const insuredItems: ResolvedTulipItemInput[] = [];
   for (const item of items) {
@@ -85,8 +90,9 @@ export async function resolveTulipCoverage(
 
 export async function getTulipCoverageSummary(
   items: TulipItemInput[],
+  executor: MappingReader = db,
 ): Promise<TulipCoverageSummary> {
-  const coverage = await resolveTulipCoverage(items);
+  const coverage = await resolveTulipCoverage(items, executor);
   return {
     insuredProductCount: coverage.insuredProductCount,
     uninsuredProductCount: coverage.uninsuredProductCount,

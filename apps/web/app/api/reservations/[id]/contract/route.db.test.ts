@@ -8,8 +8,8 @@ import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "
 
 // The contract download of an archived reservation: the PDF stored for it goes
 // out byte for byte, never rendered again, and its stored row is left as it
-// was. The session, the analytics and the rendering are stubs; the database is
-// real.
+// was. Any other copy goes out in its own language, said only when known. The
+// session, the analytics and the rendering are stubs; the database is real.
 
 const STORE = "store_arch_contract";
 const CUSTOMER = "cus_arch_contract";
@@ -18,11 +18,16 @@ const GENERATED_AT = new Date("2030-06-01T08:00:00.000Z");
 
 // What the route calls besides the database: the session's store and the
 // analytics, stubbed; and the contract's rendering, which an archived
-// reservation's stored contract must never reach: it throws.
+// reservation's stored contract must never reach: it throws, unless a test
+// gives the copy it returns.
+const GENERATED_KEY = "__louezContractRouteCopy";
 const STUBS: Record<string, string> = {
   "@/lib/pdf/generate": [
-    'export async function generateContract() { throw new Error("rendered again"); }',
-    'export async function getContractPdfBuffer() { throw new Error("read again"); }',
+    "export async function generateContract() {",
+    `  const copy = globalThis[${JSON.stringify(GENERATED_KEY)}];`,
+    '  if (!copy) throw new Error("rendered again");',
+    "  return copy;",
+    "}",
     "",
   ].join("\n"),
   "@/lib/store-context": `export async function getCurrentStore() { return { id: ${JSON.stringify(STORE)}, userId: "user_arch_contract" }; }\n`,
@@ -137,6 +142,30 @@ describe(
       );
       assert.deepEqual(Buffer.from(await response.arrayBuffer()), STORED_PDF);
       assert.deepEqual(await storedRow(id), before, "the stored contract is not rendered again");
+    });
+
+    test("a copy goes out in its own language, whatever was asked, and in none when not known", async () => {
+      const id = await reservationWithContract(null);
+      const copy = (locale: string | null) => ({
+        fileName: "vertrag-2030-0001.pdf",
+        fileUrl: `data:application/pdf;base64,${STORED_PDF.toString("base64")}`,
+        locale,
+      });
+      try {
+        // Signed in German, asked in English: the PDF signed, said German.
+        Reflect.set(globalThis, GENERATED_KEY, copy("de"));
+        const signed = await download(id);
+        assert.equal(signed.status, 200);
+        assert.equal(signed.headers.get("content-language"), "de");
+
+        // Stored before Louez recorded a copy's language: nothing is claimed.
+        Reflect.set(globalThis, GENERATED_KEY, copy(null));
+        const unknown = await download(id);
+        assert.equal(unknown.status, 200);
+        assert.equal(unknown.headers.get("content-language"), null);
+      } finally {
+        Reflect.deleteProperty(globalThis, GENERATED_KEY);
+      }
     });
 
     test("another store's reservation is not found", async () => {

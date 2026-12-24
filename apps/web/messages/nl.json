@@ -2913,8 +2913,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · pdf-rapport",
+          "signedReport": "{inspection} · versie {version}, ondertekend op {date}",
+          "signReport": "{inspection} · laten ondertekenen",
           "title": "Documenten",
           "signed": "Getekend {date}",
+          "signedVersionMissing": "{signed} · ondertekende versie niet bewaard",
           "signedWith": "Getekend {date} · {method}",
           "invoices": "Facturen en creditnota's ({count})",
           "paidNothingInvoiced": "{amount} betaald, nog niets gefactureerd",
@@ -3059,7 +3062,6 @@
       "paymentType": "Type",
       "paymentMethod": "Methode",
       "paymentAmount": "Bedrag",
-      "paymentStatusLabel": "Status",
       "paymentPaid": "Betaald",
       "paymentRental": "Verhuur",
       "paymentDeposit": "Borg",
@@ -3283,27 +3285,20 @@
         "download": "Downloaden",
         "signedBadge": "Contract ondertekend",
         "unsignedBadge": "Contract niet ondertekend",
+        "outdatedBadge": "Gewijzigd sinds ondertekening",
         "signedOn": "Op {date}",
+        "signedVersion": "Versie {version}, ondertekend op {date}",
         "unsignedTooltip": "De klant heeft het contract nog niet geaccepteerd. Hij kan het ondertekenen via de link in zijn e-mail of in de winkel bij het ophalen.",
         "methods": {
           "checkout": "Geaccepteerd bij de online boeking",
           "payment_page": "Ondertekend op de betaalpagina",
           "account": "Ondertekend via het klantaccount",
-          "in_store": "Ter plaatse ondertekend"
+          "in_store": "Ter plaatse ondertekend",
+          "signing_link": "Ondertekend via een ondertekeningslink"
         },
         "signInStore": "Ter plaatse laten ondertekenen",
         "sendSignatureLink": "Ter ondertekening sturen",
-        "signatureLinkSent": "Ondertekeningslink naar de klant gestuurd",
-        "signDialog": {
-          "title": "Contract ter plaatse ondertekenen",
-          "description": "Laat de klant het contract lezen en op dit apparaat ondertekenen. Zijn handtekening en naam komen op het contract.",
-          "viewContract": "Contract openen",
-          "signerName": "Naam van de ondertekenaar",
-          "acceptance": "De klant heeft het contract en de huurvoorwaarden gelezen en gaat ermee akkoord.",
-          "confirm": "Handtekening bevestigen",
-          "success": "Contract ondertekend",
-          "alreadySigned": "Dit contract is al ondertekend."
-        }
+        "signatureLinkSent": "Ondertekeningslink naar de klant gestuurd"
       },
       "notes": {
         "title": "Interne notities",
@@ -3647,6 +3642,7 @@
         "inspection_return_completed": "Terugbrengverslag voltooid",
         "inspection_damage_detected": "Schade vastgesteld in het verslag",
         "inspection_signed": "Verslag ondertekend door de klant",
+        "inspection_reopened": "Verslag heropend om te corrigeren",
         "contractUnsigned": "Zonder ondertekend contract",
         "inspectionSkipped": "Zonder verslag",
         "signedBy": "Ondertekend door {name}",
@@ -3699,7 +3695,8 @@
             "no_email": "De klant heeft geen e-mailadres",
             "email_not_configured": "E-mail verzenden is niet ingesteld"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} ondertekend · pdf niet bewaard"
       },
       "archive": {
         "open": "Gearchiveerde reserveringen",
@@ -4171,6 +4168,30 @@
       },
       "displayCards": "Kaartweergave",
       "displayTable": "Tabelweergave",
+      "table": {
+        "columns": {
+          "number": "Nummer",
+          "customer": "Klant",
+          "status": "Status",
+          "startDate": "Begin",
+          "endDate": "Einde",
+          "amount": "Totaal",
+          "paymentStatus": "Betaling",
+          "items": "Artikelen"
+        },
+        "view": "Weergave",
+        "columnsTitle": "Kolommen",
+        "helpLabel": "Over de kolommen",
+        "help": "Je kolommen worden in deze browser bewaard. De bedrijfsstandaard is het vertrekpunt van elk lid. Sleep een kolom aan zijn greep om hem te verplaatsen.",
+        "moveColumn": "{column} verplaatsen",
+        "moveHint": "Sleep, of druk op ↑ / ↓, om de kolom te verplaatsen.",
+        "moved": "{column}: positie {position} van {count}",
+        "reset": "Herstellen",
+        "resetLabel": "Terugzetten naar bedrijfsstandaard",
+        "saveDefault": "Als standaard",
+        "saveDefaultLabel": "Opslaan als bedrijfsstandaard",
+        "savedDefault": "Opgeslagen als bedrijfsstandaard"
+      },
       "emptyState": {
         "title": "Je eerste reservering komt eraan",
         "description": "Online of aan de balie: elke verhuur komt hier terecht, met betaling en borg.",
@@ -6754,7 +6775,13 @@
           "photos": "{count, plural, one {# foto} other {# foto's}}",
           "items": "{count, plural, one {# artikel} other {# artikelen}}",
           "changesDetected": "{count, plural, one {# wijziging} other {# wijzigingen}}",
-          "downloadPdf": "PDF downloaden"
+          "downloadPdf": "PDF downloaden",
+          "sign": "Laten ondertekenen",
+          "edit": "Bewerken",
+          "editSigned": {
+            "title": "Ondertekende inspectie bewerken?",
+            "description": "De ondertekende versie blijft downloadbaar. De klant ondertekent de gecorrigeerde versie."
+          }
         },
         "wizard": {
           "title": "Opnameverslag - {type}",
@@ -6783,14 +6810,7 @@
           "damageDetected": "Schade gedetecteerd",
           "globalNotes": "Algemene opmerkingen",
           "globalNotesPlaceholder": "Voeg algemene opmerkingen toe over de inspectie...",
-          "signingAs": "Handtekening van {name}",
-          "signHere": "Teken hier",
-          "clearSignature": "Wissen",
-          "signatureConfirmation": "Ik bevestig de staat van de apparatuur te hebben gecontroleerd en accepteer de voorwaarden",
           "signatureComplete": "Handtekening gevalideerd",
-          "customerSignature": "Klanthandtekening",
-          "signatureTitle": "Handtekening",
-          "signatureDescription": "De klant moet ondertekenen om het verslag te valideren",
           "back": "Terug",
           "previous": "Vorige",
           "complete": "Voltooien",
@@ -9472,6 +9492,30 @@
     "legalLinks": {
       "privacy": "Privacybeleid",
       "terms": "Gebruiksvoorwaarden"
+    },
+    "signingLink": {
+      "title": {
+        "contract": "Overeenkomst laten ondertekenen",
+        "departure_inspection": "Vertrekrapport laten ondertekenen",
+        "return_inspection": "Retourrapport laten ondertekenen"
+      },
+      "helpLabel": "Zo werkt het",
+      "help": "Het beste: de klant scant de QR-code met zijn telefoon, of u opent de link op een tablet waarop niemand is ingelogd. U kunt hem ook op dit apparaat openen en het aan de klant geven: de pagina toont alleen dit document, nooit uw sessie. De link werkt één keer en verloopt na 15 minuten.",
+      "qrAlt": "QR-code van de ondertekeningslink",
+      "expiresIn": "Verloopt over {time}",
+      "linkLabel": "Ondertekeningslink",
+      "copy": "Link kopiëren",
+      "copied": "Link gekopieerd",
+      "open": "Openen op dit apparaat",
+      "revoke": "Intrekken",
+      "revoked": "Link ingetrokken",
+      "signed": "Ondertekend door de klant",
+      "closed": {
+        "expired": "Deze link is verlopen.",
+        "revoked": "Deze link is ingetrokken."
+      },
+      "renew": "Nieuwe link",
+      "retry": "Opnieuw proberen"
     }
   },
   "storefront": {
@@ -11637,9 +11681,11 @@
       "customerText": "Ik erken dat ik de algemene huurvoorwaarden heb gelezen en ga zonder voorbehoud akkoord.",
       "dateLabel": "Datum:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Ondertekende versie niet bewaard: document weergegeven op basis van de huidige reservering.",
       "atBooking": "Ondertekend bij reservering",
       "atBookingText": "Algemene huurvoorwaarden geaccepteerd bij de online reservering, wat geldt als ondertekening van deze overeenkomst.",
       "inStore": "Ter plaatse ondertekend",
+      "onLink": "Elektronisch ondertekend",
       "signerLabel": "Ondertekenaar:",
       "signedOnLabel": "Ondertekend op:",
       "validatedOnLabel": "Bevestigd op:"
@@ -12028,7 +12074,15 @@
     },
     "proofRequired": "Voeg een foto of document toe dat de schade toont.",
     "proofInvalid": "Kies een afbeelding of PDF van hoogstens 8 MB.",
-    "depositRefusedByProcessor": "De borgdienst heeft geweigerd en er is niets veranderd. Kijk op de site of er een controle op u wacht en probeer het opnieuw."
+    "depositRefusedByProcessor": "De borgdienst heeft geweigerd en er is niets veranderd. Kijk op de site of er een controle op u wacht en probeer het opnieuw.",
+    "documentStale": "Het document is gewijzigd terwijl het open stond. Laad het opnieuw om de nieuwste versie te ondertekenen.",
+    "signingLinkNotFound": "Deze ondertekeningslink bestaat niet.",
+    "signingLinkUsed": "Deze ondertekeningslink is al gebruikt.",
+    "signingLinkClosed": "Deze ondertekeningslink is niet meer geldig.",
+    "contractAlreadySigned": "Deze overeenkomst is al ondertekend.",
+    "inspectionAlreadySigned": "Dit rapport is al ondertekend.",
+    "inspectionNotSignable": "Dit rapport kan pas worden ondertekend als de inspectie is afgerond.",
+    "documentNotFound": "Document niet gevonden."
   },
   "welcome": {
     "hello": "Welkom bij Louez, {name}",
@@ -12650,6 +12704,65 @@
           }
         }
       }
+    }
+  },
+  "signing": {
+    "metaTitle": "Document ondertekenen",
+    "language": "Taal",
+    "documents": {
+      "contract": "Huurovereenkomst",
+      "departure_inspection": "Inspectierapport bij vertrek",
+      "return_inspection": "Inspectierapport bij retour"
+    },
+    "reservation": "Boeking nr. {number}",
+    "helpLabel": "Hulp",
+    "help": "Lees het document, vul uw naam in, onderteken in het vak en bevestig. Na ondertekening kan het document niet meer worden gewijzigd.",
+    "period": "Periode",
+    "discount": "Korting",
+    "deliveryFee": "Bezorgkosten",
+    "adjustment": "Aanpassing",
+    "tax": "BTW ({rate}%)",
+    "taxNoRate": "BTW",
+    "total": "Totaal",
+    "deposit": "Borg",
+    "conditions": {
+      "excellent": "Uitstekend",
+      "good": "Goed",
+      "fair": "Redelijk",
+      "damaged": "Beschadigd"
+    },
+    "damage": "Schade",
+    "damageFound": "Schade vastgesteld",
+    "noDamage": "Geen",
+    "readDocument": "Volledig document lezen",
+    "signerName": "Uw volledige naam",
+    "signHere": "Hier ondertekenen",
+    "clear": "Wissen",
+    "accept": {
+      "contract": "Ik heb de overeenkomst en de huurvoorwaarden gelezen en ga ermee akkoord.",
+      "inspection": "Ik bevestig de staat die in dit rapport is beschreven."
+    },
+    "submit": "Ondertekenen",
+    "failed": "De handtekening kon niet worden opgeslagen. Probeer het opnieuw.",
+    "signed": {
+      "title": "Bedankt!",
+      "description": "Uw document is ondertekend. U kunt het apparaat teruggeven."
+    },
+    "used": {
+      "title": "Al ondertekend",
+      "description": "Dit document is al met deze link ondertekend."
+    },
+    "closed": {
+      "title": "Link niet meer geldig",
+      "description": "Deze link is verlopen of ingetrokken. Vraag de winkel om een nieuwe."
+    },
+    "stale": {
+      "title": "Het document is gewijzigd",
+      "description": "Het is gewijzigd nadat deze link is gemaakt. Vraag de winkel om een nieuwe link."
+    },
+    "unavailable": {
+      "title": "Document niet beschikbaar",
+      "description": "Het kan nu niet worden getoond. Vraag de winkel om een nieuwe link."
     }
   },
   "partnerSpace": {

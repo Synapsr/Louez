@@ -1,4 +1,4 @@
-import posthog, { type PostHogConfig } from "posthog-js";
+import sdk, { type PostHog, type PostHogConfig } from "posthog-js";
 
 import { readNativeAnalyticsProperties } from "@/lib/native/analytics";
 import { analyticsUrlPrivacy } from "@/lib/posthog-privacy";
@@ -13,6 +13,27 @@ type AcquisitionBootstrap = {
   isIdentifiedID: false;
   sessionID?: string;
 };
+
+/** What the SDK answers with an error in the console as long as it has not started. */
+const IGNORED_BEFORE_START: ReadonlySet<PropertyKey> = new Set([
+  "capture",
+  "identify",
+  "reset",
+] satisfies (keyof PostHog)[]);
+
+/**
+ * The browser's PostHog client, for all of the app's code: `usePostHog` returns it too
+ * (components/shared/posthog-client-provider.tsx). The SDK never starts on an instance without a
+ * project key, nor in a demo (docs/analytics/browser-trackers.md): there, what the code sends is
+ * ignored without a word.
+ */
+export const posthog: PostHog = new Proxy(sdk, {
+  get: (client, key) => {
+    if (!client.__loaded && IGNORED_BEFORE_START.has(key)) return () => undefined;
+    const value: unknown = Reflect.get(client, key);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
 
 export const isPostHogDevelopment = () => process.env.NODE_ENV === "development";
 

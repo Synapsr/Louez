@@ -80,7 +80,6 @@ test("contract cue loops give every action a preceding move and time to read", (
         assert.equal(previous.press, undefined);
         assert.equal(previous.scroll, undefined);
       }
-      assert.equal(cue.draw, undefined);
     }
   }
 });

@@ -161,7 +161,6 @@ describe(
         assert.equal(contract?.id, before.document?.id);
       }
       assert.deepEqual(await rowsOf(archived), before, "nothing is written");
-      assert.deepEqual(await generate.getContractPdfBuffer(archived), STORED_PDF);
     });
   },
 );

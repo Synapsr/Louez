@@ -24,6 +24,9 @@ export const reservationsQueries = {
   /** The counters the dashboard polls: pending requests, the newest one. */
   poll: () => orpc.dashboard.reservations.poll.queryOptions({ input: {} }),
   pollKey: () => orpc.dashboard.reservations.poll.key(),
+  /** A signing link the customer has not used yet, or what became of it. */
+  signingLink: (id: string, linkId: string) =>
+    orpc.dashboard.reservations.getSigningLink.queryOptions({ input: { id, linkId } }),
 };
 
 /** What the dashboard does on a reservation beside its status, dates and payments. */
@@ -35,4 +38,6 @@ export const reservationsMutations = {
   generateInvoice: () => orpc.dashboard.reservations.generateInvoice.mutationOptions(),
   recheckInvoiceTransmission: () =>
     orpc.dashboard.reservations.recheckInvoiceTransmission.mutationOptions(),
+  createSigningLink: () => orpc.dashboard.reservations.createSigningLink.mutationOptions(),
+  revokeSigningLink: () => orpc.dashboard.reservations.revokeSigningLink.mutationOptions(),
 };

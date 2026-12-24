@@ -1,10 +1,12 @@
 import { CONTRACT_SIGNATURE_METHODS, reservations } from "@louez/db/schema";
+import { RENTAL_PAYMENT_STATUSES } from "@louez/utils";
 import { z } from "zod";
 
 import { answerPageInput } from "../platform/answer-pages";
 import { apiError } from "../platform/errors";
 import { depositReturnFollowUpSchema } from "./deposit-returns";
 import { resourceLinksSchema } from "./links";
+import { contractStateSchema, signedDocumentSchema } from "./signing";
 import {
   ARCHIVE_BLOCKER_TEXTS,
   RESERVATION_ARCHIVE_BLOCKERS,
@@ -147,10 +149,37 @@ export const RESERVATION_LIST_STATUSES = [
   "quote",
 ] as const;
 
-export const RESERVATION_SORTS = ["startDate", "amount", "status", "number"] as const;
+/**
+ * The list's sorts, the dashboard table's sortable columns. Each reads its
+ * value in one column or expression, then the id, so the order is total.
+ */
+export const RESERVATION_SORTS = [
+  "number",
+  "customer",
+  "status",
+  "startDate",
+  "endDate",
+  "amount",
+  "paymentStatus",
+] as const;
+export type ReservationSort = (typeof RESERVATION_SORTS)[number];
 export const RESERVATION_SORT_DIRECTIONS = ["asc", "desc"] as const;
 export const RESERVATION_LIST_PERIODS = ["today", "week", "month", "overdue"] as const;
 export const RESERVATION_LIST_OPERATIONS = ["departure", "return"] as const;
+
+/**
+ * The characters of the longest key a cursor of the list holds: a customer's
+ * name for the customer sort (first and last, 255 each in the schema, a space
+ * between) and the last row's id (21).
+ */
+const RESERVATION_CURSOR_KEY_MAX = 255 + 1 + 255 + 21;
+/**
+ * The longest `nextCursor` the list gives: JSON writes a character in 6 bytes
+ * at most (a control character, `\u001f`), the rest of the cursor (its field
+ * names, sort and direction) in under 64, and base64url writes 3 bytes in 4
+ * characters.
+ */
+export const RESERVATION_CURSOR_MAX = Math.ceil((6 * RESERVATION_CURSOR_KEY_MAX + 64) / 3) * 4;
 
 export const listReservationsInput = z.object({
   status: z
@@ -202,11 +231,13 @@ export const listReservationsInput = z.object({
   sort: z
     .enum(RESERVATION_SORTS)
     .optional()
-    .describe("startDate (default), amount (the total), status or number."),
+    .describe(
+      "number; customer (first then last name, a reservation without one first ascending; needs read access to customers); status (in the order of the status list: pending, confirmed, ongoing, completed, cancelled, rejected, quote, declined); startDate (default); endDate; amount (the total); paymentStatus (the rental's, as each item's paymentStatus gives it: descending, unpaid, then partial, then paid, then the quotes and the cancelled, rejected or declined reservations, which have none). Ties are broken by id, so pages never skip nor repeat a reservation.",
+    ),
   sortDirection: z.enum(RESERVATION_SORT_DIRECTIONS).optional().describe("Default desc."),
   cursor: z
     .string()
-    .max(512)
+    .max(RESERVATION_CURSOR_MAX)
     .optional()
     .describe(
       "The nextCursor of the previous page, with the same filters and sort. Leave it out for the first page.",
@@ -318,6 +349,12 @@ const reservationListItemSchema = z.object({
   customer: customerSummarySchema.nullable(),
   /** What was paid toward the rental, refunds taken off. */
   rentalPaid: moneySchema,
+  paymentStatus: z
+    .enum(RENTAL_PAYMENT_STATUSES)
+    .nullable()
+    .describe(
+      "Where the rental's payment stands, deposits left out: paid when nothing more can be asked for it (rentalPaid against totalAmount), partial when part of it is paid, unpaid otherwise. Null for a quote and a cancelled, rejected or declined reservation, which ask for no payment.",
+    ),
   /** The reservation's currency, its amounts'. */
   currency: z.string(),
   items: z.array(
@@ -472,6 +509,15 @@ export const reservationSchema = z.object({
    */
   archiveBlockers: z.array(z.enum(RESERVATION_ARCHIVE_BLOCKERS)),
   ...contractSignatureShape,
+  /** Where its contract stands: signed, unsigned, or signed before its terms changed. */
+  contract: contractStateSchema,
+  /**
+   * The versions of its contract and inspection reports the customer signed,
+   * newest first per document: each kept as it was signed
+   * (`GET /reservations/{id}/signed-documents/{documentId}`). Without
+   * customers read, without the signer's name.
+   */
+  signedDocuments: z.array(signedDocumentSchema),
   preparedAt: preparedAtSchema,
   preparedBy: preparedBySchema,
   preparationToken: z
