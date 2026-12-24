@@ -264,6 +264,7 @@ import {
   type RecordedAmountVerdict,
 } from "@louez/api/services/payment-amount";
 import { recordDepositReturn, recordPaymentRefund } from "@louez/api/services/payment-records";
+import { nextDashboardReservationNumber } from "@louez/api/services/reservation-number";
 import { buildUnitEvent } from "@louez/api/services/unit-mutations";
 import {
   resolveUnitAssignmentScope,
@@ -504,21 +505,6 @@ async function logReservationActivity(
     activityType,
     metadata,
   });
-}
-
-async function generateReservationNumber(storeId: string): Promise<string> {
-  const year = new Date().getFullYear();
-
-  // Get count of reservations this year
-  const result = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(reservations)
-    .where(and(eq(reservations.storeId, storeId), sql`YEAR(${reservations.createdAt}) = ${year}`));
-
-  const count = result[0]?.count || 0;
-  const nextNumber = count + 1;
-
-  return `${year}-${String(nextNumber).padStart(4, "0")}`;
 }
 
 /**
@@ -1079,9 +1065,6 @@ export async function createManualReservation(data: CreateReservationData) {
     }
   }
 
-  // Generate reservation number
-  const reservationNumber = await generateReservationNumber(store.id);
-
   if (
     data.depositOverride != null &&
     Number.isFinite(data.depositOverride) &&
@@ -1343,6 +1326,8 @@ export async function createManualReservation(data: CreateReservationData) {
         bookedCustomerId = booked.id;
       }
 
+      // Read and written under the store row's lock: two creations never draw the same.
+      const reservationNumber = await nextDashboardReservationNumber(tx, store.id);
       const reservationValues = {
         id: reservationId,
         storeId: store.id,
@@ -1512,6 +1497,7 @@ export async function createManualReservation(data: CreateReservationData) {
       return {
         ok: true as const,
         effects,
+        reservationNumber,
         totalAmount: totals.total,
         subtotalAmount: totals.subtotal,
         discountAmount: discountUnderLocks,
@@ -1536,8 +1522,8 @@ export async function createManualReservation(data: CreateReservationData) {
       shortfalls: reservationWriteResult.shortfalls,
     };
   }
-  // The total the tax engine gave, as written.
-  const { totalAmount } = reservationWriteResult;
+  // The total the tax engine gave, and the number, as written.
+  const { totalAmount, reservationNumber } = reservationWriteResult;
 
   // Right after commit: a reservation created as confirmed records its
   // pay-as-you-go fee. A quote records it when it is accepted.

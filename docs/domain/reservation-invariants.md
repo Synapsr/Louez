@@ -128,7 +128,8 @@ _Held._
 _Held_ for every edit, with one rule (`isReservationEditable`, `packages/api/src/services/reservation-editable.ts`): only `pending`, `quote`, `confirmed` and `ongoing` are changed, read before the lock and again under it. The dashboard's edit (`updateReservation`) answers `errors.reservationStatusChanged` and its edit page does not open another status; the date change of the API and agents (`changeReservationDates`) answers `RESERVATION_NOT_EDITABLE`. `update-reservation.db.test.ts` and `reservation-dates.db.test.ts` cover each other status and a completion or a cancellation that lands while the change waits.
 
 **T4. A reservation's number is unique in its store.**
-_Open._ The dashboard numbers with a count of the year's reservations plus one, read with no lock; the online store draws a number and checks it before the insert, a race its own comment admits (`packages/api/src/services/reservation-number.ts`). The table has no unique index on store and number.
+_Partial._ The dashboard's creation draws its number (`{yyyy}-NNNN`) in its transaction, under the store row's lock, after the count of the year's reservations or the highest number given this year, whichever is higher (`nextDashboardReservationNumber`, `packages/api/src/services/reservation-number.ts`): two of its creations never share one, and a deleted test reservation gives none back (`create-manual-reservation.db.test.ts`). The API's creation draws its own (`R{yymm}-NNNN`) under the same lock.
+Still open: the online store draws a number of that second form and checks it before the insert, with no lock, a race its own comment admits. The table has no unique index on store and number.
 
 **T5. A reservation's window is a real interval of the store's time.** The end is after the start, and a local date and time the customer or the store typed is one that exists in the store's time zone.
 _Partial._ The extension checks the time zone round trip, nonexistent local times included. `updateReservation` refuses an end that is not after the start (`update-reservation.db.test.ts`). The forms built on the date picker, the dashboard's edit included, do not check the round trip yet, and move a time the clocks skip forward.
@@ -225,7 +226,7 @@ What `createStoreReservation` holds, each with its database test in `packages/ap
 - **S5.** A booking created confirmed takes its consumables (`consumeReservationStock`).
 - **M1, M2, M3.** Its totals are the tax engine's for its lines (`computeReservationTotals`), its currency is written on it at creation, and its lines keep the checkout's pricing facts: `reservation-create-parity.db.test.ts` compares them with the checkout's, cart against cart.
 - **T1.** It inserts through `insertReservation`, and `scripts/reservation-writes.test.mjs` reads it as any writer.
-- **T4.** Its number is drawn and checked in its transaction, under the store row's lock: two of its creations never share one. Against the checkout and the dashboard's creation, which take no such lock, T4 stays open.
+- **T4.** Its number is drawn and checked in its transaction, under the store row's lock: two of its creations never share one. The dashboard's creation takes the same lock and numbers in another form. Against the checkout, which takes no such lock, T4 stays open.
 - **T5.** Its window must end after it starts; ISO instants with an offset always exist.
 - **C1, C2.** The store row, then the products by id (`lockReservationProducts`), then the customer, then its own rows and the outbox; it prices and checks on what it reads under them. A customer's deletion takes the store row then the customer, and counts their reservations under that lock.
 - **C3, E1.** Its messages are outbox rows of its transaction; nothing else leaves before the commit.
