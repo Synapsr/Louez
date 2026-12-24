@@ -133,6 +133,7 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
   let checkout: typeof import("@/lib/reservations/create-reservation");
   let inbox: typeof import("@louez/api/services/inbox");
   let extension: typeof import("@/lib/reservations/extension-quote");
+  let testReservations: typeof import("@louez/api/services/test-reservations");
   let counter = 0;
   const savedMarketplaceSecret = process.env.MARKETPLACE_CATALOG_SECRET;
 
@@ -182,6 +183,7 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
     // names by hand. Loaded last, as the mocks change how later modules load.
     await import("@louez/mcp/testing/cjs-named-exports");
     inbox = await import("@louez/api/services/inbox");
+    testReservations = await import("@louez/api/services/test-reservations");
 
     await louezDb.db
       .insert(louezDb.stores)
@@ -2646,6 +2648,74 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
         "errors.insufficientCapacity",
         "written",
       ]);
+    });
+  });
+
+  describe("the number it is given (T4)", () => {
+    const year = new Date().getFullYear();
+
+    async function numberOf(result: { reservationId?: string; error?: string }) {
+      const { reservationId } = await writtenBy(result);
+      const [row] = await louezDb.db
+        .select({ number: louezDb.reservations.number })
+        .from(louezDb.reservations)
+        .where(eq(louezDb.reservations.id, reservationId));
+      assert.ok(row);
+      return row.number;
+    }
+
+    const sequenceOf = (number: string) => {
+      const [, sequence] = new RegExp(`^${year}-(\\d{4,})$`).exec(number) ?? [];
+      assert.ok(sequence, `${number} is ${year}-NNNN`);
+      return Number(sequence);
+    };
+
+    test("follows the one before it", async () => {
+      const bikes = await product("Bike", 2);
+      const first = await numberOf(await create([{ productId: bikes, quantity: 1 }]));
+      const second = await numberOf(await create([{ productId: bikes, quantity: 1 }]));
+
+      assert.equal(sequenceOf(second), sequenceOf(first) + 1);
+    });
+
+    test("counts the year's bookings numbered by the online store", async () => {
+      const bikes = await product("Bike", 3);
+      const first = await numberOf(await create([{ productId: bikes, quantity: 1 }]));
+      await booked(bikes, 1);
+      const next = await numberOf(await create([{ productId: bikes, quantity: 1 }]));
+
+      assert.equal(sequenceOf(next), sequenceOf(first) + 2);
+    });
+
+    test("is not given again once the store deletes its test reservation", async () => {
+      const bikes = await product("Bike", 3);
+      const testReservationId = await booked(bikes, 1);
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ isTest: true })
+        .where(eq(louezDb.reservations.id, testReservationId));
+      const before = await numberOf(await create([{ productId: bikes, quantity: 1 }]));
+
+      await testReservations.deleteTestReservation({
+        storeId: STORE,
+        reservationId: testReservationId,
+        analytics: { distinctId: "owner_creations", trigger: "manual" },
+      });
+      const next = await numberOf(await create([{ productId: bikes, quantity: 1 }]));
+
+      assert.equal(sequenceOf(next), sequenceOf(before) + 1);
+    });
+
+    test("differs between two creations at once", async () => {
+      const bikes = await product("Bike", 2);
+      const one = () => create([{ productId: bikes, quantity: 1 }]);
+
+      const results = await raceOnLockedRow(database, { table: "products", id: bikes }, [one, one]);
+      const [low, high] = (await Promise.all(results.map(numberOf)))
+        .map(sequenceOf)
+        .sort((a, b) => a - b);
+
+      assert.equal(high, low! + 1);
     });
   });
 

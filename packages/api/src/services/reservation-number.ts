@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import { db, reservations, type Transaction } from "@louez/db";
@@ -41,4 +41,40 @@ export async function generateUniqueReservationNumber(
   // If all retries failed, use timestamp + nanoid for guaranteed uniqueness
   const fallbackRandom = nanoid(6).toUpperCase();
   return `${prefix}${fallbackRandom}`;
+}
+
+/**
+ * The next number of a booking typed in the dashboard, `{yyyy}-NNNN`. It
+ * follows the count of the store's reservations of the year, or the highest
+ * number already given this year when that is higher: the count goes down when
+ * a test reservation is deleted, and would give a number again.
+ *
+ * The caller holds the store row's lock (`lockStoreRow`) in `tx`, before its
+ * first plain read, and inserts the reservation in it: the next creation reads
+ * this one's number.
+ */
+export async function nextDashboardReservationNumber(
+  tx: Transaction,
+  storeId: string,
+): Promise<string> {
+  const year = new Date().getFullYear();
+  const prefix = `${year}-`;
+  const inStore = eq(reservations.storeId, storeId);
+
+  const [counted] = await tx
+    .select({ count: sql<number>`COUNT(*)`.mapWith(Number) })
+    .from(reservations)
+    .where(and(inStore, sql`YEAR(${reservations.createdAt}) = ${year}`));
+  const [given] = await tx
+    .select({
+      highest:
+        sql<number>`COALESCE(MAX(CAST(SUBSTRING(${reservations.number}, ${prefix.length + 1}) AS UNSIGNED)), 0)`.mapWith(
+          Number,
+        ),
+    })
+    .from(reservations)
+    .where(and(inStore, like(reservations.number, `${prefix}%`)));
+
+  const next = Math.max(counted?.count ?? 0, given?.highest ?? 0) + 1;
+  return `${prefix}${String(next).padStart(4, "0")}`;
 }
