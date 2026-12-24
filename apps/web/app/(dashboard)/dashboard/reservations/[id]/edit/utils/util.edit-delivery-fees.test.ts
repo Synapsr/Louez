@@ -45,15 +45,23 @@ const resolve = (overrides: Partial<Parameters<typeof resolveEditDeliveryFees>[0
   resolveEditDeliveryFees({
     settings: SETTINGS,
     legs: { outbound: at(20), inbound: atStore },
-    storedFee: 30,
+    stored: { fee: 30, isManual: false },
+    manualFee: null,
     subtotal: 100,
     isRepriced: false,
     ...overrides,
   });
 
+/** The fees shown, beside what the store's rates would ask. */
+const shown = (overrides?: Parameters<typeof resolve>[0]) => {
+  const { automaticFee: _, isManual, ...fees } = resolve(overrides);
+  assert.equal(isManual, false);
+  return fees;
+};
+
 test("nothing changed: the stored fee, though the store offers a distance since", () => {
-  assert.deepEqual(resolve(), { outboundFee: 30, returnFee: 0, totalFee: 30, isIncluded: false });
-  assert.deepEqual(resolve({ legs: { outbound: atStore, inbound: at(20) } }), {
+  assert.deepEqual(shown(), { outboundFee: 30, returnFee: 0, totalFee: 30, isIncluded: false });
+  assert.deepEqual(shown({ legs: { outbound: atStore, inbound: at(20) } }), {
     outboundFee: 0,
     returnFee: 30,
     totalFee: 30,
@@ -63,7 +71,7 @@ test("nothing changed: the stored fee, though the store offers a distance since"
 
 test("something changed: today's tariff", () => {
   assert.equal(resolve({ isRepriced: true }).totalFee, 15);
-  const free = resolve({ isRepriced: true, legs: { outbound: at(8), inbound: at(30) } });
+  const free = shown({ isRepriced: true, legs: { outbound: at(8), inbound: at(30) } });
   assert.deepEqual(free, { outboundFee: 0, returnFee: 30, totalFee: 30, isIncluded: false });
 });
 
@@ -71,7 +79,7 @@ test("two delivered legs share one stored fee: never split, even when today's ta
   const legs = { outbound: at(8), inbound: at(30) };
   // Today's tariff gives 0 + 30: the reservation may have been booked at 15 + 15.
   for (const storedFee of [57, 30]) {
-    assert.deepEqual(resolve({ legs, storedFee }), {
+    assert.deepEqual(shown({ legs, stored: { fee: storedFee, isManual: false } }), {
       outboundFee: null,
       returnFee: null,
       totalFee: storedFee,
@@ -79,7 +87,7 @@ test("two delivered legs share one stored fee: never split, even when today's ta
     });
   }
   // Nothing paid: both are free.
-  assert.deepEqual(resolve({ legs, storedFee: 0 }), {
+  assert.deepEqual(shown({ legs, stored: { fee: 0, isManual: false } }), {
     outboundFee: 0,
     returnFee: 0,
     totalFee: 0,
@@ -89,13 +97,13 @@ test("two delivered legs share one stored fee: never split, even when today's ta
 
 test("a store that includes delivery since keeps the fee of the reservation until it is changed", () => {
   const settings: DeliverySettings = { ...SETTINGS, mode: "included" };
-  assert.deepEqual(resolve({ settings }), {
+  assert.deepEqual(shown({ settings }), {
     outboundFee: 30,
     returnFee: 0,
     totalFee: 30,
     isIncluded: false,
   });
-  assert.deepEqual(resolve({ settings, isRepriced: true }), {
+  assert.deepEqual(shown({ settings, isRepriced: true }), {
     outboundFee: 0,
     returnFee: 0,
     totalFee: 0,
@@ -128,6 +136,7 @@ test("the legs are changed by their method, their location or their place", () =
     deliveryLatitude: "48.3900000",
     deliveryLongitude: "-4.4800000",
     deliveryDistanceKm: "20.00",
+    deliveryFeeManual: false,
     deliveryFee: "30.00",
     returnAddress: null,
     returnCity: null,
@@ -146,4 +155,57 @@ test("the legs are changed by their method, their location or their place", () =
   assert.equal(changed(at(20), { ...atStore, locationId: "loc" }), true);
   assert.equal(changed({ ...at(20), address: { ...PLACE, latitude: 48.4 } }), true);
   assert.equal(changed({ ...at(20), address: { ...PLACE, address: "9 rue de Siam" } }), true);
+});
+
+test("an amount set by hand comes before every rate, and stays whatever changes", () => {
+  const typed = { stored: { fee: 30, isManual: true }, manualFee: 30 };
+  for (const overrides of [
+    {},
+    { isRepriced: true },
+    { legs: { outbound: at(200), inbound: at(80) }, isRepriced: true },
+    { settings: { ...SETTINGS, freeDeliveryThreshold: 0 }, isRepriced: true },
+    { settings: { ...SETTINGS, mode: "included" as const }, isRepriced: true },
+  ]) {
+    const { automaticFee: _, ...fees } = resolve({ ...typed, ...overrides });
+    // One amount for both legs: neither has its own.
+    assert.deepEqual(fees, {
+      outboundFee: null,
+      returnFee: null,
+      totalFee: 30,
+      isManual: true,
+      isIncluded: false,
+    });
+  }
+  // What the rates would ask follows the edit all along.
+  assert.equal(resolve(typed).automaticFee, 15);
+  assert.equal(
+    resolve({ ...typed, legs: { outbound: at(30), inbound: atStore } }).automaticFee,
+    30,
+  );
+  assert.equal(resolve({ ...typed, subtotal: 100, settings: undefined }).automaticFee, 0);
+});
+
+test("0 set by hand offers the delivery the rates would charge", () => {
+  const offered = resolve({ manualFee: 0 });
+  assert.equal(offered.totalFee, 0);
+  assert.equal(offered.isManual, true);
+  assert.equal(offered.automaticFee, 15);
+});
+
+test("given back to the rates, it is worked out again though nothing else changed", () => {
+  const back = resolve({ stored: { fee: 0, isManual: true }, manualFee: null });
+  assert.equal(back.totalFee, 15);
+  assert.equal(back.outboundFee, 15);
+  assert.equal(back.isManual, false);
+});
+
+test("with no leg to an address left, nothing is set by hand and nothing is paid", () => {
+  const gone = resolve({
+    stored: { fee: 30, isManual: true },
+    manualFee: 30,
+    legs: { outbound: atStore, inbound: atStore },
+    isRepriced: true,
+  });
+  assert.equal(gone.totalFee, 0);
+  assert.equal(gone.isManual, false);
 });

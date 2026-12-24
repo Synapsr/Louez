@@ -76,6 +76,49 @@ export function calculateTotalDeliveryFee(
   };
 }
 
+/** What each leg measures, in kilometres: null for one at the store. */
+export interface DeliveryDistances {
+  outboundKm: number | null;
+  returnKm: number | null;
+}
+
+/**
+ * What the store's rates, as they are now, ask for these legs: nothing where
+ * it includes its deliveries, or makes none any more.
+ */
+export const automaticDeliveryFee = (
+  { outboundKm, returnKm }: DeliveryDistances,
+  settings: DeliverySettings | null | undefined,
+  orderSubtotal: number,
+): number =>
+  !settings?.enabled || settings.mode === "included"
+    ? 0
+    : calculateTotalDeliveryFee(outboundKm, returnKm, settings, orderSubtotal).totalFee;
+
+/**
+ * The fee a reservation pays for its delivery. An amount the store set by hand
+ * (`reservations.delivery_fee_manual`) comes before its rates, its free
+ * distance and its free delivery amount, and stays whatever changes around it.
+ * It goes with the delivery alone: once no leg goes to an address, nothing is
+ * paid and nothing is set by hand. The one rule of the creation, the edit, the
+ * quote, the API and the forms that show them.
+ */
+export const resolveDeliveryFee = ({
+  hasAddressLeg,
+  manualFee,
+  automaticFee,
+}: {
+  hasAddressLeg: boolean;
+  /** Null: the store left the fee to its rates. */
+  manualFee: number | null;
+  automaticFee: () => number;
+}): { fee: number; isManual: boolean } => {
+  if (!hasAddressLeg) return { fee: 0, isManual: false };
+  return manualFee === null
+    ? { fee: automaticFee(), isManual: false }
+    : { fee: manualFee, isManual: true };
+};
+
 /**
  * Validate if delivery is possible for given distance, compared in the store's unit
  * @param distanceKm - Measured distance in kilometers

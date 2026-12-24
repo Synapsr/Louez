@@ -3316,7 +3316,6 @@
           "fee": "Fee",
           "free": "Free",
           "included": "Included",
-          "totalFee": "Total delivery fee",
           "tooFar": "Address exceeds maximum distance ({distance})",
           "outboundAddressNotChosen": "Choose the delivery address from the list, or place it on the map.",
           "returnAddressNotChosen": "Choose the collection address from the list, or place it on the map.",
@@ -3548,6 +3547,13 @@
           "modePercent": "Discount %",
           "discount": "Discount"
         },
+        "deliveryFeeOverride": {
+          "title": "Edit delivery fee",
+          "newAmount": "New amount",
+          "offer": "Make it free",
+          "edited": "Edited",
+          "automatic": "Automatic: {amount}"
+        },
         "warnings": {
           "advanceNotice": "Start date is before the advance notice period",
           "advanceNoticeDetails": "The usual advance notice is {duration}. You can still proceed.",
@@ -3626,11 +3632,7 @@
         "beyondRange": {
           "accept": "Deliver anyway",
           "accepted": "Delivery past your maximum distance, accepted.",
-          "undo": "Undo",
-          "feeLabel": "Delivery fee",
-          "tariff": "Your rates: {amount} for {distance}",
-          "applyTariff": "Apply",
-          "offer": "Offer"
+          "undo": "Undo"
         },
         "deliveryMinimumBadge": "Min. {amount}"
       },
@@ -3665,6 +3667,8 @@
         "deposit_failed": "Authorization failed",
         "access_link_sent": "Access link sent",
         "modified": "Reservation modified",
+        "deliveryFee": "Delivery fee: {previous} → {updated}",
+        "deliveryFeeAutomatic": "Delivery fee: automatic calculation",
         "quote_accepted": "Quote accepted",
         "quote_declined": "Quote declined",
         "overbooked": "Overbooked",
@@ -10438,6 +10442,7 @@
       "subtotalExclTax": "Subtotal excl. tax",
       "discount": "Discount",
       "deliveryFee": "Delivery fee",
+      "free": "Free",
       "totalExclTax": "Total excl. tax",
       "taxLine": "VAT ({rate}%)",
       "taxLineNoRate": "VAT",
@@ -11475,6 +11480,7 @@
       "tax": "VAT ({rate}%)",
       "taxNoRate": "VAT",
       "deliveryFee": "Delivery fee",
+      "free": "Free",
       "totalHT": "Total (excl. VAT)",
       "totalTTC": "Total (incl. VAT)",
       "total": "Total",
@@ -11662,6 +11668,9 @@
     "editTaxAdded": "The total now includes the tax: {previousTotal} before, {newTotal} now.",
     "editProductGonePriceUnknown": "The product of a line has been deleted, so its price cannot be computed for other dates. Type its price by hand, then change the dates.",
     "pickupDayUnbilledMarketplace": "This reservation was booked through the marketplace, which always bills the pickup day.",
+    "deliveryFeeNotDelivered": "Neither trip of this reservation goes to an address: it has no delivery fee.",
+    "deliveryFeeReservationClosed": "The delivery fee of a completed, cancelled or rejected reservation can no longer be changed.",
+    "deliveryFeeMarketplace": "This reservation was booked through the marketplace, which set its price.",
     "endDateBeforeStart": "End date must be after the start date",
     "negativeAmountOnlyForAdjustment": "Negative amounts are only allowed for adjustments",
     "productRequired": "Product required",
@@ -12532,6 +12541,7 @@
     "period": "Period",
     "discount": "Discount",
     "deliveryFee": "Delivery fee",
+    "free": "Free",
     "adjustment": "Adjustment",
     "tax": "VAT ({rate}%)",
     "taxNoRate": "VAT",

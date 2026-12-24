@@ -27,7 +27,8 @@ export interface ReservationRecapDeliveryLeg {
   method: LegMethod;
   /** Store name for a pickup, formatted address for a delivery, `null` when unresolved. */
   label: string | null;
-  fee: number;
+  /** Null when both legs share an amount set by hand. */
+  fee: number | null;
 }
 
 interface BuildRecapItemLinesParams {
@@ -117,7 +118,7 @@ interface BuildRecapDeliveryLegParams {
   method: LegMethod;
   locationId: string | null;
   address: DeliveryAddress;
-  fee: number;
+  fee: number | null;
   locations: ReservationLocationOption[];
 }
 

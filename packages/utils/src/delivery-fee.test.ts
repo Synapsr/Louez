@@ -4,11 +4,13 @@ import { test } from "node:test";
 import type { DeliverySettings } from "@louez/types";
 
 import {
+  automaticDeliveryFee,
   calculateDistanceFee,
   calculateLegFee,
   calculateTotalDeliveryFee,
   isDeliveryOrderAmountEligible,
   isFreeDelivery,
+  resolveDeliveryFee,
   validateDelivery,
 } from "./delivery-fee";
 import { distanceInUnit, distanceToKm, getDistanceUnit, toMeasuredKm } from "./distance";
@@ -219,4 +221,32 @@ test("a free distance in miles is counted in the miles the customer reads", () =
     returnFee: 40,
     totalFee: 40,
   });
+});
+
+test("what the rates ask: both legs, nothing where delivery is included, off or unknown", () => {
+  const legs = { outboundKm: 20, returnKm: 30 };
+  assert.equal(automaticDeliveryFee(legs, OFFERED, 100), 45);
+  assert.equal(automaticDeliveryFee({ outboundKm: null, returnKm: 30 }, OFFERED, 100), 30);
+  assert.equal(automaticDeliveryFee(legs, { ...OFFERED, mode: "included" }, 100), 0);
+  assert.equal(automaticDeliveryFee(legs, { ...OFFERED, enabled: false }, 100), 0);
+  assert.equal(automaticDeliveryFee(legs, undefined, 100), 0);
+  assert.equal(automaticDeliveryFee(legs, settings({ freeDeliveryThreshold: 100 }), 100), 0);
+});
+
+test("an amount set by hand comes before the rates, and goes with the last leg to an address", () => {
+  const automaticFee = () => 45;
+  assert.deepEqual(resolveDeliveryFee({ hasAddressLeg: true, manualFee: null, automaticFee }), {
+    fee: 45,
+    isManual: false,
+  });
+  for (const manualFee of [0, 12.5]) {
+    assert.deepEqual(resolveDeliveryFee({ hasAddressLeg: true, manualFee, automaticFee }), {
+      fee: manualFee,
+      isManual: true,
+    });
+    assert.deepEqual(resolveDeliveryFee({ hasAddressLeg: false, manualFee, automaticFee }), {
+      fee: 0,
+      isManual: false,
+    });
+  }
 });

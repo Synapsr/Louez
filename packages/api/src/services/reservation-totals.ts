@@ -146,6 +146,18 @@ export interface ReservationItemTaxFields {
   totalExclTax: number | null;
 }
 
+/** A line's tax figures as its row stores them. */
+export const reservationItemTaxValues = (
+  tax: ReservationItemTaxFields & { taxExempt: boolean },
+) => ({
+  taxRate: tax.taxRate?.toFixed(2) ?? null,
+  taxAmount: tax.taxAmount?.toFixed(2) ?? null,
+  priceExclTax: tax.priceExclTax?.toFixed(2) ?? null,
+  totalExclTax: tax.totalExclTax?.toFixed(2) ?? null,
+  taxExempt: tax.taxExempt,
+});
+export type ReservationItemTaxValues = ReturnType<typeof reservationItemTaxValues>;
+
 /** Per-item tax columns of `reservation_items`, null when taxes are off. */
 export const getReservationItemTaxFields = (
   totals: ReservationTotals,

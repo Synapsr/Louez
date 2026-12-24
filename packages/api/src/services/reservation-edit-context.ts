@@ -356,6 +356,7 @@ export async function getDashboardReservationEditContext(params: {
         deliveryLongitude: reservation.deliveryLongitude,
         deliveryDistanceKm: reservation.deliveryDistanceKm,
         deliveryFee: reservation.deliveryFee,
+        deliveryFeeManual: reservation.deliveryFeeManual,
         returnAddress: reservation.returnAddress,
         returnCity: reservation.returnCity,
         returnPostalCode: reservation.returnPostalCode,

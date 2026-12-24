@@ -7,7 +7,6 @@ import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "
 import type { DeliverySettings } from "@louez/types";
 import { calculateTotalDeliveryFee, distanceInUnit } from "@louez/utils";
 
-
 import { STORE_KEY } from "./actions-test-stubs";
 
 // The delivery legs of a reservation the store edits. The edit saves no
@@ -430,13 +429,19 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
       assert.equal(row?.deliveryFee, before.row?.deliveryFee);
     });
 
-    const create = (outbound: StoredLeg, back: StoredLeg = atStore, beyondRangeFee?: number) =>
+    /** `acceptedFee`: past the maximum distance all the same, at this amount. */
+    const create = (outbound: StoredLeg, back: StoredLeg = atStore, acceptedFee?: number) =>
       actions.createManualReservation({
         customerId: CUSTOMER,
         startDate: START,
         endDate: TWO_DAYS,
         items: [{ productId, quantity: 1 }],
-        delivery: { outbound: sent(outbound), return: sent(back), beyondRangeFee },
+        delivery: {
+          outbound: sent(outbound),
+          return: sent(back),
+          beyondRangeAccepted: acceptedFee !== undefined,
+        },
+        manualDeliveryFee: acceptedFee,
         sendConfirmationEmail: false,
       });
     const bookings = async () => {

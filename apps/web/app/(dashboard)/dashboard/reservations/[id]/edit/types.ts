@@ -96,6 +96,8 @@ export interface ReservationDelivery {
   deliveryLongitude: string | null;
   deliveryDistanceKm: string | null;
   deliveryFee: string | null;
+  /** The store set the fee by hand. */
+  deliveryFeeManual: boolean;
   returnAddress: string | null;
   returnCity: string | null;
   returnPostalCode: string | null;

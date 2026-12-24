@@ -108,6 +108,10 @@ const DECLARED: Record<string, readonly string[]> = {
   "packages/api/src/routers/dashboard/reservation-follow-up.ts#dateChangeConfirmation": [
     "dateChangeConsequences(preview)",
   ],
+  // A delivery fee: a change always, a message when one goes.
+  "packages/api/src/routers/dashboard/reservation-follow-up.ts#deliveryFeeConfirmation": [
+    'preview.messages.length > 0 ? ["change", "customer_message"] : ["change"]',
+  ],
   // A return: a change always, a message when the receipt goes.
   "packages/api/src/routers/dashboard/reservation-returns.ts#recordConfirmation": [
     "recordConsequences(preview)",
@@ -155,6 +159,7 @@ const RAISES: Record<string, number> = {
   "packages/api/src/services/products.ts#deleteProduct": 1,
   "packages/api/src/services/reservation-create.ts#createStoreReservation": 1,
   "packages/api/src/services/reservation-dates.ts#changeReservationDates": 1,
+  "packages/api/src/services/reservation-delivery-fee.ts#changeReservationDeliveryFee": 1,
   "packages/api/src/services/reservation-returns.ts#recordReservationReturn": 1,
   "packages/api/src/services/reservation-returns.ts#cancelReservationReturn": 1,
   "packages/api/src/services/reservation-status.ts#changeStoreReservationStatus": 1,

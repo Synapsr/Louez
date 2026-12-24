@@ -1,0 +1,1 @@
+ALTER TABLE `reservations` ADD `delivery_fee_manual` boolean DEFAULT false NOT NULL;

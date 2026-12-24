@@ -3316,7 +3316,6 @@
           "fee": "Frais",
           "free": "Gratuit",
           "included": "Inclus",
-          "totalFee": "Frais de livraison totaux",
           "tooFar": "L'adresse dépasse la distance maximale ({distance})",
           "outboundAddressNotChosen": "Choisissez l’adresse de livraison dans la liste ou placez-la sur la carte.",
           "returnAddressNotChosen": "Choisissez l’adresse de récupération dans la liste ou placez-la sur la carte.",
@@ -3559,6 +3558,13 @@
           "modePercent": "Remise %",
           "discount": "Remise"
         },
+        "deliveryFeeOverride": {
+          "title": "Modifier les frais de livraison",
+          "newAmount": "Nouveau montant",
+          "offer": "Offrir",
+          "edited": "Modifié",
+          "automatic": "Calcul automatique : {amount}"
+        },
         "warnings": {
           "advanceNotice": "Date de début avant le délai de préavis",
           "advanceNoticeDetails": "Le préavis habituel est de {duration}. Vous pouvez continuer malgré tout.",
@@ -3637,11 +3643,7 @@
         "beyondRange": {
           "accept": "Livrer quand même",
           "accepted": "Livraison au-delà de votre distance maximale, acceptée.",
-          "undo": "Annuler",
-          "feeLabel": "Frais de livraison",
-          "tariff": "Votre barème : {amount} pour {distance}",
-          "applyTariff": "Appliquer",
-          "offer": "Offrir"
+          "undo": "Annuler"
         },
         "deliveryMinimumBadge": "Min. {amount}"
       },
@@ -3676,6 +3678,8 @@
         "deposit_failed": "Échec de l'empreinte",
         "access_link_sent": "Lien d'accès envoyé",
         "modified": "Réservation modifiée",
+        "deliveryFee": "Frais de livraison : {previous} → {updated}",
+        "deliveryFeeAutomatic": "Frais de livraison : calcul automatique",
         "quote_accepted": "Devis accepté",
         "quote_declined": "Devis refusé",
         "overbooked": "Sur-réservée",
@@ -10438,6 +10442,7 @@
       "subtotalExclTax": "Sous-total HT",
       "discount": "Remise",
       "deliveryFee": "Frais de livraison",
+      "free": "Gratuit",
       "totalExclTax": "Total HT",
       "taxLine": "TVA ({rate}%)",
       "taxLineNoRate": "TVA",
@@ -11475,6 +11480,7 @@
       "tax": "TVA ({rate}%)",
       "taxNoRate": "TVA",
       "deliveryFee": "Frais de livraison",
+      "free": "Gratuit",
       "totalHT": "Total HT",
       "totalTTC": "Total TTC",
       "total": "Total",
@@ -11662,6 +11668,9 @@
     "editTaxAdded": "Le total inclut désormais la taxe : {previousTotal} avant, {newTotal} maintenant.",
     "editProductGonePriceUnknown": "Le produit d'une ligne a été supprimé : son prix ne peut pas être calculé pour d'autres dates. Saisissez son prix à la main, puis changez les dates.",
     "pickupDayUnbilledMarketplace": "Cette réservation a été faite via la marketplace, qui facture toujours le jour du retrait.",
+    "deliveryFeeNotDelivered": "Aucun trajet de cette réservation ne va à une adresse : elle n'a pas de frais de livraison.",
+    "deliveryFeeReservationClosed": "Les frais de livraison d'une réservation terminée, annulée ou refusée ne peuvent plus être modifiés.",
+    "deliveryFeeMarketplace": "Cette réservation a été faite via la marketplace, qui en a fixé le prix.",
     "endDateBeforeStart": "La date de fin doit être après la date de début",
     "negativeAmountOnlyForAdjustment": "Les montants négatifs sont réservés aux ajustements",
     "productRequired": "Produit requis",
@@ -12532,6 +12541,7 @@
     "period": "Période",
     "discount": "Remise",
     "deliveryFee": "Frais de livraison",
+    "free": "Gratuit",
     "adjustment": "Ajustement",
     "tax": "TVA ({rate}%)",
     "taxNoRate": "TVA",

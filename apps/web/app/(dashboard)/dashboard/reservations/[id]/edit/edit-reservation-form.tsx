@@ -40,6 +40,7 @@ import {
   formatCurrency,
   getCurrencySymbol,
   isDeliveryOrderAmountEligible,
+  isLegacyTulipInsuranceItem,
   resolveReservationBilledWindow,
   shouldApplyPickupDayUnbilled,
   storeTimezone,
@@ -51,7 +52,6 @@ import { useStoreDurationRounding, useStoreTimezone } from "@/contexts/store-con
 import { evaluateReservationRules, type ReservationValidationWarning } from "@louez/utils";
 import { getDetailedDuration } from "@/lib/utils/duration";
 import { formatStoreDate } from "@/lib/utils/store-date";
-import { isLegacyTulipInsuranceItem } from "@/lib/integrations/tulip/contracts-insurance";
 import type { CustomerNoticePreview } from "@/lib/email/util.customer-notice-preview";
 import { orpc } from "@/lib/orpc/react";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
@@ -848,6 +848,7 @@ export function EditReservationForm({
           })),
           expectedTotal: shownTotal,
           loadedEditToken: reservation.editToken,
+          manualDeliveryFee: delivery.editedManualFee,
         },
       });
 
@@ -1135,7 +1136,8 @@ export function EditReservationForm({
     currency,
   });
 
-  const hasChanges = isRentalChanged || delivery.legsChanged;
+  const hasChanges =
+    isRentalChanged || delivery.legsChanged || delivery.editedManualFee !== undefined;
 
   // Changes not saved yet ask before leaving. The back arrow and « Annuler »
   // return through the history when the reservation is where the user came
@@ -1501,6 +1503,11 @@ export function EditReservationForm({
                   outbound={delivery.outbound}
                   inbound={delivery.inbound}
                   totalFee={delivery.totalFee}
+                  isFeeManual={delivery.isFeeManual}
+                  automaticFee={delivery.automaticFee}
+                  onManualFeeChange={
+                    reservation.marketplaceBooking ? undefined : delivery.setManualFee
+                  }
                   isDeliveryIncluded={delivery.isDeliveryIncluded}
                   deliveryMinimumWarning={deliveryMinimumWarning}
                   deliveryPolicyError={deliveryPolicyError}

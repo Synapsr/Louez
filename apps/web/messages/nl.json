@@ -3263,7 +3263,6 @@
           "fee": "Tarief",
           "free": "Gratis",
           "included": "Inbegrepen",
-          "totalFee": "Totale bezorgkosten",
           "tooFar": "Adres overschrijdt maximale afstand ({distance})",
           "outboundAddressNotChosen": "Kies het afleveradres uit de lijst of plaats het op de kaart.",
           "returnAddressNotChosen": "Kies het ophaaladres uit de lijst of plaats het op de kaart.",
@@ -3492,6 +3491,13 @@
           "modePercent": "Korting %",
           "discount": "Korting"
         },
+        "deliveryFeeOverride": {
+          "title": "Bezorgkosten bewerken",
+          "newAmount": "Nieuw bedrag",
+          "offer": "Gratis maken",
+          "edited": "Gewijzigd",
+          "automatic": "Automatische berekening: {amount}"
+        },
         "warnings": {
           "advanceNotice": "Startdatum is vóór de vooraanmeldingsperiode",
           "advanceNoticeDetails": "De gebruikelijke vooraanmelding is {duration}. U kunt toch doorgaan.",
@@ -3573,11 +3579,7 @@
         "beyondRange": {
           "accept": "Toch bezorgen",
           "accepted": "Bezorging voorbij je maximale afstand, geaccepteerd.",
-          "undo": "Ongedaan maken",
-          "feeLabel": "Bezorgkosten",
-          "tariff": "Je tarief: {amount} voor {distance}",
-          "applyTariff": "Toepassen",
-          "offer": "Aanbieden"
+          "undo": "Ongedaan maken"
         },
         "deliveryMinimumBadge": "Min. {amount}"
       },
@@ -3612,6 +3614,8 @@
         "deposit_failed": "Autorisatie mislukt",
         "access_link_sent": "Toegangslink verzonden",
         "modified": "Reservering gewijzigd",
+        "deliveryFee": "Bezorgkosten: {previous} → {updated}",
+        "deliveryFeeAutomatic": "Bezorgkosten: automatische berekening",
         "quote_accepted": "Offerte geaccepteerd",
         "quote_declined": "Offerte afgewezen",
         "overbooked": "Overboekt",
@@ -10438,6 +10442,7 @@
       "subtotalExclTax": "Subtotaal excl. BTW",
       "discount": "Korting",
       "deliveryFee": "Bezorgkosten",
+      "free": "Gratis",
       "totalExclTax": "Totaal excl. BTW",
       "taxLine": "BTW ({rate}%)",
       "taxLineNoRate": "BTW",
@@ -11475,6 +11480,7 @@
       "tax": "BTW ({rate}%)",
       "taxNoRate": "BTW",
       "deliveryFee": "Bezorgkosten",
+      "free": "Gratis",
       "totalHT": "Totaal (excl. BTW)",
       "totalTTC": "Totaal (incl. BTW)",
       "total": "Totaal",
@@ -11662,6 +11668,9 @@
     "editTaxAdded": "Het totaal is nu inclusief belasting: eerst {previousTotal}, nu {newTotal}.",
     "editProductGonePriceUnknown": "Het product van een regel is verwijderd, dus de prijs kan niet worden berekend voor andere data. Vul de prijs handmatig in en wijzig daarna de data.",
     "pickupDayUnbilledMarketplace": "Deze reservering is via de marktplaats geboekt, die de ophaaldag altijd factureert.",
+    "deliveryFeeNotDelivered": "Geen enkele rit van deze reservering gaat naar een adres: er zijn geen bezorgkosten.",
+    "deliveryFeeReservationClosed": "De bezorgkosten van een voltooide, geannuleerde of afgewezen reservering kunnen niet meer worden gewijzigd.",
+    "deliveryFeeMarketplace": "Deze reservering is via de marktplaats geboekt, die de prijs heeft bepaald.",
     "endDateBeforeStart": "Einddatum moet na de startdatum liggen",
     "negativeAmountOnlyForAdjustment": "Negatieve bedragen zijn alleen toegestaan voor aanpassingen",
     "productRequired": "Product vereist",
@@ -12532,6 +12541,7 @@
     "period": "Periode",
     "discount": "Korting",
     "deliveryFee": "Bezorgkosten",
+    "free": "Gratis",
     "adjustment": "Aanpassing",
     "tax": "BTW ({rate}%)",
     "taxNoRate": "BTW",

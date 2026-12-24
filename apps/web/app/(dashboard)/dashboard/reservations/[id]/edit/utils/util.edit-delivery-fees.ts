@@ -1,6 +1,5 @@
 import type { DeliverySettings } from "@louez/types";
-import { calculateTotalDeliveryFee } from "@louez/utils";
-
+import { automaticDeliveryFee, calculateTotalDeliveryFee, resolveDeliveryFee } from "@louez/utils";
 
 import type { EditedDeliveryLeg } from "../hooks/use-edit-reservation-delivery";
 import type { ReservationDelivery } from "../types";
@@ -51,57 +50,88 @@ export const haveDeliveryLegsChanged = (
   });
 
 export interface EditDeliveryFees {
-  /** Null: the reservation stores one fee for both legs, never what each one cost. */
+  /** Null: only the fee of both legs together is known, stored or set by hand. */
   outboundFee: number | null;
   returnFee: number | null;
   totalFee: number;
+  /** The store set the total by hand. */
+  isManual: boolean;
+  /** What the store's rates ask for the legs as edited, whatever the fee is. */
+  automaticFee: number;
   isIncluded: boolean;
 }
 
 /**
- * The delivery fees the edit shows, as the server writes them: the stored fee
- * while nothing that prices the reservation is changed (or while the store
- * shows no delivery section, so the edit sends no legs), today's tariff once
- * something is. The settings may have changed since the booking, so the stored
- * fee is never split between two legs by today's tariff.
+ * The delivery fees the edit shows, as the server writes them. An amount set
+ * by hand first, one amount for both legs. Else the stored fee while nothing
+ * that prices the reservation is changed (or while the store shows no delivery
+ * section, so the edit sends no legs), and today's rates once something is, or
+ * once the store gave up the amount it had set. The settings may have changed
+ * since the booking, so the stored fee is never split between two legs by
+ * today's rates.
  */
 export const resolveEditDeliveryFees = ({
   settings,
   legs,
-  storedFee,
+  stored,
+  manualFee,
   subtotal,
   isRepriced,
 }: {
   settings: DeliverySettings | undefined;
   legs: EditedLegs;
-  storedFee: number;
+  stored: { fee: number; isManual: boolean };
+  /** The amount set by hand as the edit has it; null leaves the fee to the store's rates. */
+  manualFee: number | null;
   subtotal: number;
   isRepriced: boolean;
 }): EditDeliveryFees => {
-  const isIncluded = settings?.mode === "included";
-  if (settings && isRepriced) {
-    if (!settings.enabled || isIncluded) {
-      return { outboundFee: 0, returnFee: 0, totalFee: 0, isIncluded };
-    }
-    const distanceOf = (leg: EditedDeliveryLeg) => (leg.method === "address" ? leg.distance : null);
+  const isOutboundDelivered = legs.outbound.method === "address";
+  const isReturnDelivered = legs.inbound.method === "address";
+  const distances = {
+    outboundKm: isOutboundDelivered ? legs.outbound.distance : null,
+    returnKm: isReturnDelivered ? legs.inbound.distance : null,
+  };
+  const automaticFee = automaticDeliveryFee(distances, settings, subtotal);
+  const { fee, isManual } = resolveDeliveryFee({
+    hasAddressLeg: isOutboundDelivered || isReturnDelivered,
+    manualFee,
+    automaticFee: () => automaticFee,
+  });
+  if (isManual) {
     return {
-      ...calculateTotalDeliveryFee(
-        distanceOf(legs.outbound),
-        distanceOf(legs.inbound),
-        settings,
-        subtotal,
-      ),
+      outboundFee: null,
+      returnFee: null,
+      totalFee: fee,
+      isManual,
+      automaticFee,
+      isIncluded: false,
+    };
+  }
+
+  const isIncluded = settings?.mode === "included";
+  if (settings && (isRepriced || stored.isManual)) {
+    const legFees =
+      automaticFee === 0
+        ? { outboundFee: 0, returnFee: 0 }
+        : calculateTotalDeliveryFee(distances.outboundKm, distances.returnKm, settings, subtotal);
+    return {
+      outboundFee: legFees.outboundFee,
+      returnFee: legFees.returnFee,
+      totalFee: automaticFee,
+      isManual,
+      automaticFee,
       isIncluded,
     };
   }
 
-  const isOutboundDelivered = legs.outbound.method === "address";
-  const isReturnDelivered = legs.inbound.method === "address";
-  const sharesFee = isOutboundDelivered && isReturnDelivered && storedFee > 0;
+  const sharesFee = isOutboundDelivered && isReturnDelivered && stored.fee > 0;
   return {
-    outboundFee: sharesFee ? null : isOutboundDelivered ? storedFee : 0,
-    returnFee: sharesFee ? null : isReturnDelivered ? storedFee : 0,
-    totalFee: storedFee,
-    isIncluded: isIncluded && storedFee === 0,
+    outboundFee: sharesFee ? null : isOutboundDelivered ? stored.fee : 0,
+    returnFee: sharesFee ? null : isReturnDelivered ? stored.fee : 0,
+    totalFee: stored.fee,
+    isManual,
+    automaticFee,
+    isIncluded: isIncluded && stored.fee === 0,
   };
 };

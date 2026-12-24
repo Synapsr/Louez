@@ -4,6 +4,7 @@ import { controlledRpc } from "@/lib/testing/fake-fetch";
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
+import { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -122,12 +123,9 @@ const renderStep = ({
         returnTooFar={state.returnTooFar}
         beyondRangeAccepted={state.beyondRangeAccepted}
         onBeyondRangeAcceptedChange={state.setBeyondRangeAccepted}
-        outboundTariff={state.outboundTariff}
-        returnTariff={state.returnTariff}
-        manualOutboundFee={state.manualOutboundFee}
-        onManualOutboundFeeChange={state.setManualOutboundFee}
-        manualReturnFee={state.manualReturnFee}
-        onManualReturnFeeChange={state.setManualReturnFee}
+        isFeeManual={state.isFeeManual}
+        automaticFee={state.automaticFee}
+        onManualFeeChange={state.setManualFee}
       />
     );
   };
@@ -185,7 +183,6 @@ test("a delivery address typed and left without a pick prices nothing and asks f
   assert.deepEqual(step.distances(), []);
   assert.equal(step.input.value, "24 rue du moulin carquefou");
   assert.equal(step.delivery.current?.outboundAddress.latitude, null);
-  assert.equal(step.delivery.current?.canContinue, false);
   assert.equal(step.showsFee(), false);
   assert.equal(step.hint(), CHOOSE_HINT);
 });
@@ -343,6 +340,18 @@ const buttonNamed = (name: string) =>
     (button) => button.textContent?.trim() === name,
   ) as unknown as HTMLElement;
 
+/** Opens the total's popover, and presses one of its buttons. */
+const pressInFeePopover = async (name: string) => {
+  const pencil = document.querySelector<HTMLElement>(
+    `button[aria-label="${copy.deliveryFeeOverride.title}"]`,
+  );
+  assert.ok(pencil, "the total can be set by hand");
+  pointerClick(pencil);
+  await settle();
+  pointerClick(buttonNamed(name));
+  await settle();
+};
+
 test("a leg past the maximum distance, accepted, costs the rates over its real distance, or nothing once offered", async () => {
   const step = renderStep({ settings: NEARBY_ONLY });
   unmount = step.unmount;
@@ -351,32 +360,59 @@ test("a leg past the maximum distance, accepted, costs the rates over its real d
   // 12 km past a 5 km reach: refused until the owner accepts, priced at nothing meanwhile.
   assert.equal(step.delivery.current?.outboundTooFar, true);
   assert.equal(step.delivery.current?.outboundFee, 0);
-  assert.equal(step.delivery.current?.beyondRangeFee, undefined);
+  assert.equal(step.delivery.current?.canContinue, false);
 
   pointerClick(buttonNamed(copy.beyondRange.accept));
   await settle();
 
   // The rates over the 12 km measured: 12 × 1.50 = 18.
-  assert.equal(step.delivery.current?.outboundTariff, 18);
   assert.equal(step.delivery.current?.outboundFee, 18);
   assert.equal(step.delivery.current?.totalFee, 18);
-  assert.equal(step.delivery.current?.beyondRangeFee, 18, "the whole fee goes with the creation");
-  assert.ok(
-    step.container.textContent?.includes(
-      `Your rates: ${formatCurrency(18, "EUR", "en-US")} for 12 km`,
-    ),
-  );
+  assert.equal(step.delivery.current?.isFeeManual, false);
 
-  pointerClick(buttonNamed(copy.beyondRange.offer));
+  await pressInFeePopover(copy.deliveryFeeOverride.offer);
+  assert.equal(step.delivery.current?.totalFee, 0);
+  assert.equal(step.delivery.current?.isFeeManual, true);
+  assert.equal(step.delivery.current?.automaticFee, 18);
+  assert.equal(step.delivery.current?.beyondRangeAccepted, true);
+
+  await pressInFeePopover(copy.priceOverride.resetAuto);
+  assert.equal(step.delivery.current?.totalFee, 18);
+  assert.equal(step.delivery.current?.isFeeManual, false);
+});
+
+test("set by hand, the total stays whatever changes, the legs show their distance alone, and it goes with the last address", async () => {
+  const step = renderStep();
+  unmount = step.unmount;
+  await pickCarquefou(step);
+  assert.ok(step.container.textContent?.includes(copy.deliveryFee));
+  assert.equal(step.delivery.current?.totalFee, 18);
+
+  act(() => step.delivery.current?.setManualFee(30));
   await settle();
+  const text = () => step.container.textContent ?? "";
+  assert.ok(text().includes("12 km"), text());
+  assert.equal(text().split("€").length - 1, 1, `one amount, the total: ${text()}`);
+  assert.ok(text().includes(`€30.00`), text());
+  assert.ok(text().includes(copy.deliveryFeeOverride.edited));
 
-  assert.equal(step.delivery.current?.outboundFee, 0);
-  assert.equal(step.delivery.current?.beyondRangeFee, 0);
-  assert.ok(buttonNamed(copy.beyondRange.applyTariff), "the rates can be applied again");
-
-  pointerClick(buttonNamed(copy.beyondRange.applyTariff));
+  // A second leg, priced by the rates: the total stands, and the rates' amount follows.
+  act(() => step.delivery.current?.handleReturnMethodChange("address"));
+  act(() => step.delivery.current?.handleReturnAddressChange("3 Rue Jean Jaurès", 47.18, -1.55));
   await settle();
-  assert.equal(step.delivery.current?.outboundFee, 18);
+  assert.equal(step.delivery.current?.totalFee, 30);
+  assert.equal(step.delivery.current?.automaticFee, 36);
+
+  // Nothing delivered any more: nothing set by hand, even once delivered again.
+  act(() => step.delivery.current?.handleOutboundMethodChange("store"));
+  act(() => step.delivery.current?.handleReturnMethodChange("store"));
+  await settle();
+  assert.equal(step.delivery.current?.totalFee, 0);
+  assert.equal(step.delivery.current?.isFeeManual, false);
+  act(() => step.delivery.current?.handleOutboundMethodChange("address"));
+  act(() => step.delivery.current?.handleOutboundAddressChange("Carquefou", 47.2969, -1.4901));
+  await settle();
+  assert.equal(step.delivery.current?.totalFee, 18);
 });
 
 test("a store in miles prices the leg over the miles it shows", async () => {
@@ -393,11 +429,9 @@ test("a store in miles prices the leg over the miles it shows", async () => {
 
   // 12 km read as 7.46 miles: 7.46 × 2.00 = 14.92.
   assert.equal(step.delivery.current?.outboundFee, 14.92);
-  assert.ok(
-    step.container.textContent?.includes(
-      `Your rates: ${formatCurrency(14.92, "EUR", "en-US")} for 7.46 mi`,
-    ),
-  );
+  const text = step.container.textContent ?? "";
+  assert.ok(text.includes("7.46 mi"), text);
+  assert.ok(text.includes(formatCurrency(14.92, "EUR", "en-US")), text);
 });
 
 test("below the order minimum, the delivery card says so before it is chosen", async () => {

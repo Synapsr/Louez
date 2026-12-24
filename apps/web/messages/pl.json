@@ -3263,7 +3263,6 @@
           "fee": "Opłata",
           "free": "Bezpłatnie",
           "included": "W cenie",
-          "totalFee": "Całkowity koszt dostawy",
           "tooFar": "Adres przekracza maksymalną odległość ({distance})",
           "outboundAddressNotChosen": "Wybierz adres dostawy z listy lub zaznacz go na mapie.",
           "returnAddressNotChosen": "Wybierz adres odbioru z listy lub zaznacz go na mapie.",
@@ -3492,6 +3491,13 @@
           "modePercent": "Rabat %",
           "discount": "Rabat"
         },
+        "deliveryFeeOverride": {
+          "title": "Edytuj koszt dostawy",
+          "newAmount": "Nowa kwota",
+          "offer": "Podaruj",
+          "edited": "Zmieniony",
+          "automatic": "Obliczenie automatyczne: {amount}"
+        },
         "warnings": {
           "advanceNotice": "Data rozpoczęcia jest przed okresem wyprzedzenia",
           "advanceNoticeDetails": "Zwykłe wyprzedzenie wynosi {duration}. Możesz kontynuować mimo to.",
@@ -3573,11 +3579,7 @@
         "beyondRange": {
           "accept": "Dostarcz mimo to",
           "accepted": "Dostawa poza maksymalną odległością zaakceptowana.",
-          "undo": "Cofnij",
-          "feeLabel": "Opłata za dostawę",
-          "tariff": "Twój cennik: {amount} za {distance}",
-          "applyTariff": "Zastosuj",
-          "offer": "Podaruj"
+          "undo": "Cofnij"
         },
         "deliveryMinimumBadge": "Min. {amount}"
       },
@@ -3612,6 +3614,8 @@
         "deposit_failed": "Autoryzacja nieudana",
         "access_link_sent": "Link dostępu wysłany",
         "modified": "Rezerwacja zmodyfikowana",
+        "deliveryFee": "Koszt dostawy: {previous} → {updated}",
+        "deliveryFeeAutomatic": "Koszt dostawy: obliczenie automatyczne",
         "quote_accepted": "Oferta zaakceptowana",
         "quote_declined": "Oferta odrzucona",
         "overbooked": "Nadmiarowa",
@@ -10438,6 +10442,7 @@
       "subtotalExclTax": "Suma netto",
       "discount": "Rabat",
       "deliveryFee": "Koszt dostawy",
+      "free": "Gratis",
       "totalExclTax": "Razem netto",
       "taxLine": "VAT ({rate}%)",
       "taxLineNoRate": "VAT",
@@ -11475,6 +11480,7 @@
       "tax": "VAT ({rate}%)",
       "taxNoRate": "VAT",
       "deliveryFee": "Koszt dostawy",
+      "free": "Gratis",
       "totalHT": "Razem netto",
       "totalTTC": "Suma brutto",
       "total": "Razem",
@@ -11662,6 +11668,9 @@
     "editTaxAdded": "Suma zawiera teraz podatek: wcześniej {previousTotal}, teraz {newTotal}.",
     "editProductGonePriceUnknown": "Produkt pozycji został usunięty, więc jej ceny nie da się obliczyć dla innych dat. Wpisz cenę ręcznie, a potem zmień daty.",
     "pickupDayUnbilledMarketplace": "Ta rezerwacja została złożona przez marketplace, który zawsze nalicza opłatę za dzień odbioru.",
+    "deliveryFeeNotDelivered": "Żaden kurs tej rezerwacji nie prowadzi pod adres: nie ma ona kosztu dostawy.",
+    "deliveryFeeReservationClosed": "Kosztu dostawy zakończonej, anulowanej lub odrzuconej rezerwacji nie można już zmienić.",
+    "deliveryFeeMarketplace": "Ta rezerwacja została złożona przez marketplace, który ustalił jej cenę.",
     "endDateBeforeStart": "Data zakończenia musi być późniejsza niż data rozpoczęcia",
     "negativeAmountOnlyForAdjustment": "Ujemne kwoty są dozwolone tylko dla korekt",
     "productRequired": "Produkt wymagany",
@@ -12532,6 +12541,7 @@
     "period": "Okres",
     "discount": "Rabat",
     "deliveryFee": "Koszt dostawy",
+    "free": "Gratis",
     "adjustment": "Korekta",
     "tax": "VAT ({rate}%)",
     "taxNoRate": "VAT",

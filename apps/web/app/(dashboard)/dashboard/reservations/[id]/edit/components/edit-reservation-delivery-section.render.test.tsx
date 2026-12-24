@@ -86,6 +86,7 @@ const deliveredTo = (outbound: {
   deliveryLongitude: outbound.longitude,
   deliveryDistanceKm: outbound.latitude ? "12.00" : null,
   deliveryFee: "18.00",
+  deliveryFeeManual: false,
   returnAddress: null,
   returnCity: null,
   returnPostalCode: null,
@@ -126,6 +127,9 @@ const renderSection = (
         outbound={state.outbound}
         inbound={state.inbound}
         totalFee={state.totalFee}
+        isFeeManual={state.isFeeManual}
+        automaticFee={state.automaticFee}
+        onManualFeeChange={state.setManualFee}
         isDeliveryIncluded={state.isDeliveryIncluded}
         deliveryMinimumWarning={null}
         deliveryPolicyError={deliveryPolicyError}
@@ -455,4 +459,78 @@ test("a leg shows the distance it is charged by, past the one offered", async ()
   const text = section.container.textContent ?? "";
   assert.ok(text.includes(`${deliveryCopy.distance}: 10.04 km`), text);
   assert.ok(text.includes("€15.00"), text);
+});
+
+// The amount set by hand.
+const RATES: StoreDeliveryInfo = {
+  ...STORE_DELIVERY,
+  settings: { ...DELIVERY, minimumFee: 10 },
+};
+const located = deliveredTo({
+  address: "24 Rue du Moulin",
+  latitude: "47.2969000",
+  longitude: "-1.4901000",
+});
+const rowCopy = messages.dashboard.reservations.manualForm;
+
+test("a fee set by hand opens as such: the total, its badge, and the leg's distance alone", async () => {
+  const section = renderSection(
+    { ...located, deliveryFee: "30.00", deliveryFeeManual: true },
+    RATES,
+  );
+  unmount = section.unmount;
+  await settle();
+  const text = section.container.textContent ?? "";
+  assert.equal(section.delivery.current?.legsChanged, false);
+  assert.equal(section.delivery.current?.editedManualFee, undefined, "nothing to save");
+  assert.equal(text.split("€30.00").length - 1, 1, text);
+  assert.ok(text.includes("12 km"), text);
+  assert.ok(text.includes(rowCopy.deliveryFeeOverride.edited), text);
+  // 12 km at the store's 1.50.
+  assert.equal(section.delivery.current?.automaticFee, 18);
+
+  // Another address: the amount stays, what the rates ask is worked out again.
+  await act(async () => {
+    section.delivery.current?.setInboundMethod("address");
+  });
+  await act(async () => {
+    section.delivery.current?.setInboundAddress({
+      address: "Rezé",
+      city: "",
+      postalCode: "",
+      country: "FR",
+      latitude: 47.1833,
+      longitude: -1.55,
+    });
+  });
+  await settle();
+  assert.equal(section.delivery.current?.totalFee, 30);
+  assert.equal(section.delivery.current?.automaticFee, 36);
+  assert.equal(section.delivery.current?.editedManualFee, undefined);
+});
+
+test("set, offered or given back to the rates, it is what the edit sends", async () => {
+  const automatic = renderSection(located, RATES);
+  unmount = automatic.unmount;
+  await settle();
+  act(() => automatic.delivery.current?.setManualFee(0));
+  assert.equal(automatic.delivery.current?.editedManualFee, 0);
+  assert.equal(automatic.delivery.current?.totalFee, 0);
+  assert.ok(automatic.container.textContent?.includes(rowCopy.free));
+  // Given back before it is saved: the reservation is as it was stored.
+  act(() => automatic.delivery.current?.setManualFee(null));
+  assert.equal(automatic.delivery.current?.editedManualFee, undefined);
+  assert.equal(automatic.delivery.current?.totalFee, 18);
+  automatic.unmount();
+
+  const manual = renderSection({ ...located, deliveryFee: "0.00", deliveryFeeManual: true }, RATES);
+  unmount = manual.unmount;
+  await settle();
+  act(() => manual.delivery.current?.setManualFee(null));
+  assert.equal(manual.delivery.current?.editedManualFee, null);
+  assert.equal(manual.delivery.current?.totalFee, 18);
+  // Its last address goes: nothing to send, the server lifts it with the delivery.
+  act(() => manual.delivery.current?.setOutboundMethod("store"));
+  assert.equal(manual.delivery.current?.editedManualFee, undefined);
+  assert.equal(manual.delivery.current?.totalFee, 0);
 });

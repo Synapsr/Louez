@@ -326,6 +326,17 @@ const pickupDayUnbilledShape = {
     ),
 };
 
+const deliveryFeeShape = {
+  deliveryFee: moneySchema
+    .nullable()
+    .describe('What the reservation pays for its delivery, both legs together; "0.00" when free.'),
+  deliveryFeeManual: z
+    .boolean()
+    .describe(
+      "true: the store set deliveryFee by hand, and no calculation replaces it while a leg goes to an address. false: the store's rates gave it.",
+    ),
+};
+
 const reservationListItemSchema = z.object({
   id: z.string(),
   number: z.string(),
@@ -338,6 +349,7 @@ const reservationListItemSchema = z.object({
   subtotalAmount: moneySchema,
   depositAmount: moneySchema,
   totalAmount: moneySchema,
+  ...deliveryFeeShape,
   /** The deposit hold, read with its expiry: a live one stands for the deposit. */
   depositStatus: depositStatusSchema,
   depositAuthorizationExpiresAt: z.date().nullable(),
@@ -543,7 +555,7 @@ export const reservationSchema = z.object({
    */
   taxDisplayMode: z.enum(["inclusive", "exclusive"]).nullable(),
   discountAmount: moneySchema.nullable(),
-  deliveryFee: moneySchema.nullable(),
+  ...deliveryFeeShape,
   promoCodeSnapshot: z
     .object({ code: z.string(), type: z.enum(["percentage", "fixed"]), value: z.number() })
     .nullable(),
@@ -1702,8 +1714,8 @@ export const reservationErrors = {
     apiError("CONFLICT", "RESERVATION_CUSTOMER_UNREACHABLE", {
       message:
         reason === "no_email"
-          ? "Not changed: the customer has no e-mail address, so the “booking modified” message cannot reach them. Call again with notifyCustomer: false to change the dates without a message."
-          : "Not changed: this Louez instance sends no e-mail, so the “booking modified” message cannot go out. Call again with notifyCustomer: false to change the dates without a message.",
+          ? "Not changed: the customer has no e-mail address, so the “booking modified” message cannot reach them. Call again with notifyCustomer: false to make the change without a message."
+          : "Not changed: this Louez instance sends no e-mail, so the “booking modified” message cannot go out. Call again with notifyCustomer: false to make the change without a message.",
       i18nKey: "errors.invalidData",
       details: { id, reason },
     }),

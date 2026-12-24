@@ -295,6 +295,7 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       "reservations_revoke_signing_link",
       "reservations_set_prepared",
       "reservations_update",
+      "reservations_update_delivery_fee",
       "reservations_update_notes",
       "reservations_update_status",
       "search_global",
@@ -1269,6 +1270,110 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       authorization: reader,
     });
     assert.equal(readerRest.status, 403);
+  });
+
+  test("reservations_update_delivery_fee and PATCH /reservations/{id}/delivery-fee: one input, one answer, the same codes", async () => {
+    const authorization = await key();
+    const headers = { authorization };
+    const booked = async (values: { outboundMethod?: string } = {}) => {
+      const id = `rt_res_${String(++counter).padStart(14, "0")}`;
+      await louezDb.db.insert(louezDb.reservations).values({
+        id,
+        storeId: STORE,
+        customerId: CUSTOMER,
+        number: id,
+        status: "quote",
+        startDate: new Date("2031-09-01T09:00:00Z"),
+        endDate: new Date("2031-09-03T09:00:00Z"),
+        subtotalAmount: "20.00",
+        depositAmount: "0.00",
+        totalAmount: "35.00",
+        deliveryFee: "15.00",
+        currency: "EUR",
+        outboundMethod: "address",
+        deliveryAddress: "8 rue de Siam",
+        deliveryDistanceKm: "10.000",
+        ...values,
+      });
+      await louezDb.db.insert(louezDb.reservationItems).values({
+        id: id.replace("res", "itm"),
+        reservationId: id,
+        quantity: 1,
+        unitPrice: "20.00",
+        depositPerUnit: "0.00",
+        totalPrice: "20.00",
+        productSnapshot: { name: "Kayak", description: null, images: [] },
+      });
+      return id;
+    };
+    const [viaMcp, viaRest] = [await booked(), await booked()];
+
+    // Confirmed first, on both: the same preview, then the same answer.
+    const offer = { amount: "0.00" };
+    const asked = await mcpCall(authorization, "reservations_update_delivery_fee", {
+      id: viaMcp,
+      ...offer,
+    });
+    const byTool = output(
+      await mcpCall(authorization, "reservations_update_delivery_fee", {
+        id: viaMcp,
+        ...offer,
+        confirmationToken: tokenOf(asked),
+      }),
+    );
+    const path = `/reservations/${viaRest}/delivery-fee`;
+    const first = await openApi("PATCH", path, offer, headers);
+    assert.equal(first.status, 412);
+    const { data } = (await first.json()) as {
+      data: { details: { confirmationToken: string } };
+    };
+    const second = await openApi("PATCH", path, offer, {
+      ...headers,
+      "louez-confirmation": data.details.confirmationToken,
+    });
+    assert.equal(second.status, 200, await second.clone().text());
+    for (const answer of [byTool, (await second.json()) as Json]) {
+      assert.equal(answer.changed, true);
+      assert.equal(answer.deliveryFee, "0.00");
+      assert.equal(answer.deliveryFeeManual, true);
+      assert.equal(answer.totalAmount, "20.00");
+      assert.equal(answer.previousDeliveryFee, "15.00");
+      assert.equal(answer.previousDeliveryFeeManual, false);
+      assert.equal(answer.difference, "-15.00");
+      assert.equal(answer.balanceDue, "20.00");
+      assert.equal(answer.customerMessage, null);
+    }
+
+    // Read back on both, alone and in the list.
+    const detail = output(await mcpCall(authorization, "reservations_get", { id: viaRest }));
+    assert.deepEqual([detail.deliveryFee, detail.deliveryFeeManual], ["0.00", true]);
+    const page = (await (
+      await openApi("GET", `/reservations?search=${viaMcp}`, null, headers)
+    ).json()) as { items: Json[] };
+    assert.deepEqual(
+      page.items.map((item) => [item.deliveryFee, item.deliveryFeeManual]),
+      [["0.00", true]],
+    );
+
+    // A refusal answers the same code on both, before any confirmation.
+    const pickedUp = await booked({ outboundMethod: "store" });
+    const toolRefusal = await mcpCall(authorization, "reservations_update_delivery_fee", {
+      id: pickedUp,
+      ...offer,
+    });
+    assert.equal(toolError(toolRefusal)?.code, "RESERVATION_NOT_DELIVERED");
+    const restRefusal = await openApi(
+      "PATCH",
+      `/reservations/${pickedUp}/delivery-fee`,
+      offer,
+      headers,
+    );
+    assert.equal(restRefusal.status, 409);
+    assert.match(await restRefusal.text(), /RESERVATION_NOT_DELIVERED/);
+    // No amount, or a field it does not know: refused, never guessed.
+    for (const body of [{}, { ...offer, distance: 3 }]) {
+      assert.equal((await openApi("PATCH", path, body, headers)).status, 400);
+    }
   });
 
   test("an agent and an integration archive, list, read and restore a closed reservation, refused as the dashboard is", async () => {

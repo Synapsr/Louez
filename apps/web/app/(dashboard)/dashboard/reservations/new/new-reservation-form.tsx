@@ -457,9 +457,10 @@ export function NewReservationForm({
                     method: "store" as const,
                     locationId: delivery.returnLocationId,
                   },
-            // Past the maximum distance, accepted by the owner: the fee they set.
-            beyondRangeFee: delivery.beyondRangeFee,
+            // Past the maximum distance, accepted by the owner.
+            beyondRangeAccepted: delivery.beyondRangeAccepted,
           },
+          manualDeliveryFee: delivery.isFeeManual ? delivery.totalFee : undefined,
           internalNotes: value.internalNotes || undefined,
           discountAmount:
             globalDiscountAmount > 0 ? Math.round(globalDiscountAmount * 100) / 100 : undefined,
@@ -1723,12 +1724,9 @@ export function NewReservationForm({
                       returnTooFar={delivery.returnTooFar}
                       beyondRangeAccepted={delivery.beyondRangeAccepted}
                       onBeyondRangeAcceptedChange={delivery.setBeyondRangeAccepted}
-                      outboundTariff={delivery.outboundTariff}
-                      returnTariff={delivery.returnTariff}
-                      manualOutboundFee={delivery.manualOutboundFee}
-                      onManualOutboundFeeChange={delivery.setManualOutboundFee}
-                      manualReturnFee={delivery.manualReturnFee}
-                      onManualReturnFeeChange={delivery.setManualReturnFee}
+                      isFeeManual={delivery.isFeeManual}
+                      automaticFee={delivery.automaticFee}
+                      onManualFeeChange={delivery.setManualFee}
                     />
                   </div>
                 )}

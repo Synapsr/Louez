@@ -3263,7 +3263,6 @@
           "fee": "Taxa",
           "free": "Grátis",
           "included": "Incluído",
-          "totalFee": "Taxa total de entrega",
           "tooFar": "O endereço excede a distância máxima ({distance})",
           "outboundAddressNotChosen": "Escolha o endereço de entrega na lista ou coloque-o no mapa.",
           "returnAddressNotChosen": "Escolha o endereço de coleta na lista ou coloque-o no mapa.",
@@ -3492,6 +3491,13 @@
           "modePercent": "Desconto %",
           "discount": "Desconto"
         },
+        "deliveryFeeOverride": {
+          "title": "Editar a taxa de entrega",
+          "newAmount": "Novo valor",
+          "offer": "Oferecer",
+          "edited": "Alterada",
+          "automatic": "Cálculo automático: {amount}"
+        },
         "warnings": {
           "advanceNotice": "A data de início é anterior ao período de aviso prévio",
           "advanceNoticeDetails": "O aviso prévio habitual é de {duration}. Pode continuar mesmo assim.",
@@ -3573,11 +3579,7 @@
         "beyondRange": {
           "accept": "Entregar mesmo assim",
           "accepted": "Entrega além da sua distância máxima, aceita.",
-          "undo": "Anular",
-          "feeLabel": "Taxa de entrega",
-          "tariff": "Sua tabela: {amount} para {distance}",
-          "applyTariff": "Aplicar",
-          "offer": "Oferecer"
+          "undo": "Anular"
         },
         "deliveryMinimumBadge": "Mín. {amount}"
       },
@@ -3612,6 +3614,8 @@
         "deposit_failed": "Autorização falhou",
         "access_link_sent": "Link de acesso enviado",
         "modified": "Reserva modificada",
+        "deliveryFee": "Taxa de entrega: {previous} → {updated}",
+        "deliveryFeeAutomatic": "Taxa de entrega: cálculo automático",
         "quote_accepted": "Orçamento aceito",
         "quote_declined": "Orçamento recusado",
         "overbooked": "Sobrerreservada",
@@ -10438,6 +10442,7 @@
       "subtotalExclTax": "Subtotal sem IVA",
       "discount": "Desconto",
       "deliveryFee": "Taxa de entrega",
+      "free": "Grátis",
       "totalExclTax": "Total sem IVA",
       "taxLine": "IVA ({rate}%)",
       "taxLineNoRate": "IVA",
@@ -11475,6 +11480,7 @@
       "tax": "IVA ({rate}%)",
       "taxNoRate": "IVA",
       "deliveryFee": "Taxa de entrega",
+      "free": "Grátis",
       "totalHT": "Total (sem IVA)",
       "totalTTC": "Total (com IVA)",
       "total": "Total",
@@ -11662,6 +11668,9 @@
     "editTaxAdded": "O total inclui agora o imposto: {previousTotal} antes, {newTotal} agora.",
     "editProductGonePriceUnknown": "O produto de uma linha foi excluído, por isso o preço não pode ser calculado para outras datas. Escreva o preço à mão e depois altere as datas.",
     "pickupDayUnbilledMarketplace": "Esta reserva foi feita pelo marketplace, que cobra sempre o dia da retirada.",
+    "deliveryFeeNotDelivered": "Nenhum trajeto desta reserva vai a um endereço: ela não tem taxa de entrega.",
+    "deliveryFeeReservationClosed": "A taxa de entrega de uma reserva concluída, cancelada ou rejeitada não pode mais ser alterada.",
+    "deliveryFeeMarketplace": "Esta reserva foi feita pelo marketplace, que definiu o seu preço.",
     "endDateBeforeStart": "A data de fim deve ser posterior à data de início",
     "negativeAmountOnlyForAdjustment": "Valores negativos são permitidos apenas para ajustes",
     "productRequired": "Produto obrigatório",
@@ -12532,6 +12541,7 @@
     "period": "Período",
     "discount": "Desconto",
     "deliveryFee": "Taxa de entrega",
+    "free": "Grátis",
     "adjustment": "Ajuste",
     "tax": "IVA ({rate}%)",
     "taxNoRate": "IVA",

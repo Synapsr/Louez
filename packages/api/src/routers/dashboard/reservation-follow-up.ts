@@ -37,6 +37,10 @@ import {
   type PlanningEntry,
 } from "../../contracts/reservations";
 import {
+  updateReservationDeliveryFeeInput,
+  updateReservationDeliveryFeeOutput,
+} from "../../contracts/reservation-delivery-fee";
+import {
   getPreparationSheetInput,
   preparationSheetOutput,
 } from "../../contracts/reservation-preparation-sheet";
@@ -60,6 +64,10 @@ import {
   type ArchiveCaller,
 } from "../../services/reservation-archive";
 import { changeReservationDates, type DateChangePreview } from "../../services/reservation-dates";
+import {
+  changeReservationDeliveryFee,
+  type DeliveryFeePreview,
+} from "../../services/reservation-delivery-fee";
 import { setReservationPrepared } from "../../services/reservation-preparation";
 import { getPreparationSheet } from "../../services/reservation-preparation-sheet";
 import {
@@ -220,6 +228,33 @@ function dateChangeConsequences(preview: DateChangePreview): Consequences {
       : []),
   ];
 }
+
+/**
+ * The confirmation of a delivery fee, bound to what its preview shows (the fee
+ * and the totals before and after, what remains to pay, the message), to the
+ * reservation as the change read it and to where the message goes. A change
+ * the store can put back, and a message to the customer when one goes. Never
+ * money: the difference is reported, not charged or refunded.
+ */
+const deliveryFeeConfirmation = (
+  context: ProductContext,
+  path: readonly string[],
+  input: unknown,
+) =>
+  confirmUnderLock(
+    context,
+    path,
+    input,
+    (preview: DeliveryFeePreview) => {
+      const { summary: _summary, recipientsHash, fingerprint, ...details } = preview;
+      return {
+        state: { ...details, recipientsHash, fingerprint },
+        details,
+        consequences: preview.messages.length > 0 ? ["change", "customer_message"] : ["change"],
+      };
+    },
+    RESERVATIONS_WRITE,
+  );
 
 /**
  * The links an answer's records get: each reservation its dashboard page,
@@ -648,6 +683,68 @@ const update = storeProcedure
     return { ...withLinks(linker(context), reservation), ...facts };
   });
 
+const updateDeliveryFee = storeProcedure
+  .meta({
+    capability: "reservations.updateDeliveryFee",
+    scope: RESERVATIONS_WRITE,
+    sensitive: "send",
+    mcp: {
+      name: "reservations_update_delivery_fee",
+      title: "Update Reservation Delivery Fee",
+      description: `Set a reservation's delivery fee by hand (amount: a decimal string for both legs together, "0.00" to offer the delivery), or go back to the automatic calculation (amount: null: the store's current rates, free distance and free delivery amount over the distances the reservation keeps). A fee set by hand (deliveryFeeManual: true) is replaced by no calculation, whatever changes in the reservation, while a leg goes to an address; the customer sees the amount, or that delivery is free, never that it was changed. Everything else stays as stored: the lines, the insurance, the discount and the deposit; the tax and the totals follow. For a pending, quote, confirmed or ongoing reservation with a leg to an address: RESERVATION_NOT_DELIVERED without one, RESERVATION_NOT_EDITABLE once it is completed, cancelled, rejected or declined, RESERVATION_ARCHIVED, RESERVATION_MARKETPLACE_PRICE for a marketplace booking. A fee already as asked answers changed: false and does nothing. notifyCustomer: true (default false) sends the customer the “booking modified” e-mail. The first call answers CONFIRMATION_REQUIRED with a preview (the fee, the total and the balance before and after, the message) when the connection asks for confirmations. Nothing is charged or refunded: balanceDue is what remains to pay, overpaid what was paid beyond the new total. Returns the reservation as reservations_get does, with previousDeliveryFee, previousDeliveryFeeManual, previousTotal, difference, balanceDue, overpaid and its \`links\`, its dashboard page to give the user.`,
+      bundle: "daily",
+      effect: "overwrite",
+      reach: "customer",
+      annotations: { idempotentHint: true },
+    },
+  })
+  .route({
+    method: "PATCH",
+    path: "/reservations/{id}/delivery-fee",
+    description: [
+      "Sets a reservation's delivery fee by hand, or goes back to the automatic calculation. `amount` is the fee for both legs together, a decimal string in the reservation's currency, on the same basis (tax included or not) as its other prices: `\"0.00\"` offers the delivery. `null` works the fee out again from the store's current rates, free distance and free delivery amount, over the distances the reservation keeps.",
+      "",
+      "A fee set by hand (`deliveryFeeManual: true`) is replaced by no calculation, whatever changes in the reservation, while a leg goes to an address. The customer sees the amount, or that delivery is free, never that it was changed. The lines, the insurance, the discount and the deposit stay as stored; the tax and the totals follow the fee.",
+      "",
+      "Refused with `RESERVATION_NOT_DELIVERED` when neither leg goes to an address, `RESERVATION_NOT_EDITABLE` once the reservation is completed, cancelled, rejected or declined, `RESERVATION_ARCHIVED` when it is archived, `RESERVATION_MARKETPLACE_PRICE` for a marketplace booking, `DELIVERY_FEE_INVALID` for more decimals than the currency allows, and `DELIVERY_DISTANCE_UNKNOWN` when the automatic calculation has no distance for a leg.",
+      "",
+      "A fee already as asked answers `changed: false` and writes nothing. `notifyCustomer: true` (`false` by default) queues the customer's “booking modified” e-mail with the change; it is refused with `RESERVATION_CUSTOMER_UNREACHABLE` when the customer has no e-mail address or the instance sends no e-mail. On a key set to ask for confirmations (the default), the change first answers 412 `CONFIRMATION_REQUIRED` with its preview.",
+      "",
+      "Nothing is charged or refunded. Returns the reservation as `GET /reservations/{id}` does, with `previousDeliveryFee`, `previousDeliveryFeeManual`, `previousTotal`, `difference`, `balanceDue` (what remains to pay for the rental) and `overpaid` (what was paid beyond its total) in the reservation's currency, `customerMessage`, `changed` and `links.dashboard`.",
+    ].join("\n"),
+  })
+  .input(updateReservationDeliveryFeeInput)
+  .output(updateReservationDeliveryFeeOutput)
+  .handler(async ({ context, input, path }) => {
+    await refuseHiddenTestReservation(context, input.id);
+    // The reservation as the change's own transaction read it after its write.
+    const {
+      view,
+      status: _status,
+      total: _total,
+      ...facts
+    } = await changeReservationDeliveryFee(
+      {
+        storeId: context.actor.storeId,
+        userId: context.actor.credential.userId,
+        transport: context.actor.transport,
+        customers: mayRead(context, "customers"),
+        store: statusCaller(context).store,
+        ports: context.ports,
+      },
+      {
+        id: input.id,
+        amount: input.amount === null ? null : Number(input.amount),
+        notifyCustomer: input.notifyCustomer,
+      },
+      {
+        view: (tx) => getReservation(reader(context), input.id, tx),
+        confirm: deliveryFeeConfirmation(context, path, input),
+      },
+    );
+    return { ...withLinks(linker(context), view), ...facts };
+  });
+
 const cancel = storeProcedure
   .meta({
     capability: "reservations.cancel",
@@ -903,6 +1000,7 @@ export {
   poll,
   setPrepared,
   update,
+  updateDeliveryFee,
   restore,
   updateNotes,
   updateStatus,

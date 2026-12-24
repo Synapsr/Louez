@@ -53,15 +53,6 @@ export interface DeliveryLegState extends EditedDeliveryLeg {
   fee: number | null
 }
 
-export interface EditDeliveryState {
-  outbound: DeliveryLegState
-  inbound: DeliveryLegState
-  totalFee: number
-  hasDeliveryLegs: boolean
-  isCalculating: boolean
-  isDeliveryIncluded: boolean
-}
-
 function buildInitialLegState(
   method: LegMethod,
   locationId: string | null,
@@ -106,6 +97,9 @@ export function useEditReservationDelivery({
 }: UseEditReservationDeliveryParams) {
   const queryClient = useQueryClient()
   const initialDeliveryFee = parseFloat(initialDelivery.deliveryFee ?? '0')
+  const initialManualFee = initialDelivery.deliveryFeeManual ? initialDeliveryFee : null
+  // The amount set by hand for both legs; null leaves the fee to the store's rates.
+  const [manualFee, setManualFee] = useState(initialManualFee)
   const outboundRequestIdRef = useRef(0)
   const inboundRequestIdRef = useRef(0)
 
@@ -146,7 +140,8 @@ export function useEditReservationDelivery({
       resolveEditDeliveryFees({
         settings: storeDelivery?.settings,
         legs: { outbound, inbound },
-        storedFee: initialDeliveryFee,
+        stored: { fee: initialDeliveryFee, isManual: initialManualFee !== null },
+        manualFee,
         subtotal,
         isRepriced: isRentalChanged || legsChanged,
       }),
@@ -155,6 +150,8 @@ export function useEditReservationDelivery({
       outbound,
       inbound,
       initialDeliveryFee,
+      initialManualFee,
+      manualFee,
       subtotal,
       isRentalChanged,
       legsChanged,
@@ -326,6 +323,11 @@ export function useEditReservationDelivery({
     outbound: { ...outbound, error: outboundError, fee: fees.outboundFee },
     inbound: { ...inbound, error: inboundError, fee: fees.returnFee },
     totalFee: fees.totalFee,
+    isFeeManual: fees.isManual,
+    automaticFee: fees.automaticFee,
+    /** What the edit sends of it: absent while the store left it as it was, or delivers nothing. */
+    editedManualFee: hasDeliveryLegs && manualFee !== initialManualFee ? manualFee : undefined,
+    setManualFee,
     legsChanged,
     hasDeliveryLegs,
     hasErrors,

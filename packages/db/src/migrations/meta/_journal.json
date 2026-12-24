@@ -1037,6 +1037,13 @@
       "when": 1798109997189,
       "tag": "0142_signed_documents_and_signing_links",
       "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "5",
+      "when": 1798126924162,
+      "tag": "0143_reservation_delivery_fee_manual",
+      "breakpoints": true
     }
   ]
 }

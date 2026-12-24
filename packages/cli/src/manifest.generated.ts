@@ -2717,6 +2717,45 @@ export const manifest: Manifest = {
       "confirmation": true
     },
     {
+      "id": "reservations_update_delivery_fee",
+      "group": "reservations",
+      "action": "update-delivery-fee",
+      "method": "PATCH",
+      "path": "/reservations/{id}/delivery-fee",
+      "summary": "Update Reservation Delivery Fee",
+      "description": "Sets a reservation's delivery fee by hand, or goes back to the automatic calculation. `amount` is the fee for both legs together, a decimal string in the reservation's currency, on the same basis (tax included or not) as its other prices: `\"0.00\"` offers the delivery. `null` works the fee out again from the store's current rates, free distance and free delivery amount, over the distances the reservation keeps.\n\nA fee set by hand (`deliveryFeeManual: true`) is replaced by no calculation, whatever changes in the reservation, while a leg goes to an address. The customer sees the amount, or that delivery is free, never that it was changed. The lines, the insurance, the discount and the deposit stay as stored; the tax and the totals follow the fee.\n\nRefused with `RESERVATION_NOT_DELIVERED` when neither leg goes to an address, `RESERVATION_NOT_EDITABLE` once the reservation is completed, cancelled, rejected or declined, `RESERVATION_ARCHIVED` when it is archived, `RESERVATION_MARKETPLACE_PRICE` for a marketplace booking, `DELIVERY_FEE_INVALID` for more decimals than the currency allows, and `DELIVERY_DISTANCE_UNKNOWN` when the automatic calculation has no distance for a leg.\n\nA fee already as asked answers `changed: false` and writes nothing. `notifyCustomer: true` (`false` by default) queues the customer's “booking modified” e-mail with the change; it is refused with `RESERVATION_CUSTOMER_UNREACHABLE` when the customer has no e-mail address or the instance sends no e-mail. On a key set to ask for confirmations (the default), the change first answers 412 `CONFIRMATION_REQUIRED` with its preview.\n\nNothing is charged or refunded. Returns the reservation as `GET /reservations/{id}` does, with `previousDeliveryFee`, `previousDeliveryFeeManual`, `previousTotal`, `difference`, `balanceDue` (what remains to pay for the rental) and `overpaid` (what was paid beyond its total) in the reservation's currency, `customerMessage`, `changed` and `links.dashboard`.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true
+        }
+      ],
+      "query": [],
+      "body": {
+        "required": true,
+        "fields": [
+          {
+            "name": "amount",
+            "flag": "amount",
+            "kind": "string",
+            "nullable": true,
+            "required": true,
+            "description": "The delivery fee for both legs, set by hand, as a decimal string in the reservation's currency, on the same basis (tax included or not) as its other prices: \"0.00\" offers the delivery. null goes back to the automatic calculation: the store's current rates over the distances the reservation keeps."
+          },
+          {
+            "name": "notifyCustomer",
+            "flag": "notify-customer",
+            "kind": "boolean",
+            "description": "true: the customer gets the “booking modified” e-mail, at the address the preview names. Refused with RESERVATION_CUSTOMER_UNREACHABLE when the customer has no e-mail address or this instance sends no e-mail. false (default): no message."
+          }
+        ]
+      },
+      "idempotent": true,
+      "confirmation": true
+    },
+    {
       "id": "reservations_cancel",
       "group": "reservations",
       "action": "cancel",

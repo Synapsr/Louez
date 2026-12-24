@@ -3309,7 +3309,6 @@
           "fee": "费用",
           "free": "免费",
           "included": "包含",
-          "totalFee": "总运费",
           "tooFar": "地址超出最大距离（{distance}）",
           "outboundAddressNotChosen": "请从列表中选择配送地址，或在地图上标出。",
           "returnAddressNotChosen": "请从列表中选择取回地址，或在地图上标出。",
@@ -3538,6 +3537,13 @@
           "modePercent": "折扣%",
           "discount": "折扣"
         },
+        "deliveryFeeOverride": {
+          "title": "修改送货费",
+          "newAmount": "新金额",
+          "offer": "免费赠送",
+          "edited": "已修改",
+          "automatic": "自动计算：{amount}"
+        },
         "warnings": {
           "advanceNotice": "开始日期早于提前通知期",
           "advanceNoticeDetails": "通常的提前通知是{duration}。您仍然可以继续。",
@@ -3619,11 +3625,7 @@
         "beyondRange": {
           "accept": "仍然配送",
           "accepted": "已接受超出最大配送距离的配送。",
-          "undo": "撤销",
-          "feeLabel": "配送费",
-          "tariff": "你的费率：{distance} {amount}",
-          "applyTariff": "应用",
-          "offer": "免费赠送"
+          "undo": "撤销"
         },
         "deliveryMinimumBadge": "最低 {amount}"
       },
@@ -3658,6 +3660,8 @@
         "deposit_failed": "授权失败",
         "access_link_sent": "访问链接已发送",
         "modified": "预订已修改",
+        "deliveryFee": "送货费：{previous} → {updated}",
+        "deliveryFeeAutomatic": "送货费：自动计算",
         "quote_accepted": "接受报价",
         "quote_declined": "报价被拒绝",
         "overbooked": "超额预订",
@@ -10438,6 +10442,7 @@
       "subtotalExclTax": "小计（不含税）",
       "discount": "折扣",
       "deliveryFee": "配送费",
+      "free": "免费",
       "totalExclTax": "不含税总计",
       "taxLine": "增值税 ({rate}%)",
       "taxLineNoRate": "增值税",
@@ -11475,6 +11480,7 @@
       "tax": "增值税 ({rate}%)",
       "taxNoRate": "增值税",
       "deliveryFee": "送货费",
+      "free": "免费",
       "totalHT": "总计（不含增值税）",
       "totalTTC": "总计（含增值税）",
       "total": "总计",
@@ -11662,6 +11668,9 @@
     "editTaxAdded": "总额现已包含税费：之前 {previousTotal}，现在 {newTotal}。",
     "editProductGonePriceUnknown": "某行的商品已被删除，因此无法计算其他日期的价格。请先手动输入其价格，再更改日期。",
     "pickupDayUnbilledMarketplace": "此预订通过市场平台完成，取货当天始终计费。",
+    "deliveryFeeNotDelivered": "此预订没有前往地址的行程，因此没有送货费。",
+    "deliveryFeeReservationClosed": "已完成、已取消或已拒绝的预订不能再修改送货费。",
+    "deliveryFeeMarketplace": "此预订通过市场平台完成，价格由平台确定。",
     "endDateBeforeStart": "结束日期必须晚于开始日期",
     "negativeAmountOnlyForAdjustment": "负数仅允许用于调整",
     "productRequired": "所需产品",
@@ -12532,6 +12541,7 @@
     "period": "租期",
     "discount": "折扣",
     "deliveryFee": "送货费",
+    "free": "免费",
     "adjustment": "调整",
     "tax": "增值税 ({rate}%)",
     "taxNoRate": "增值税",
