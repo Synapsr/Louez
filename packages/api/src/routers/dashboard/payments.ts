@@ -521,7 +521,7 @@ const deletePaymentProcedure = storeProcedure
     mcp: {
       name: "delete_payment",
       title: "Delete Payment",
-      description: `Delete a payment of a reservation: it leaves the reservation's balance and the billing figures. A Stripe payment is refused: refund it with refund_payment instead. ${approvalAsked("a preview of the payment")} ${LINKS_NOTE}`,
+      description: `Delete a payment of a reservation: it leaves the reservation's balance and the billing figures. A Stripe payment is refused: refund it with refund_payment instead. So is a payment an invoice bills, or a refund with its credit note (PAYMENT_INVOICED): record_refund corrects it, with a credit note. ${approvalAsked("a preview of the payment")} ${LINKS_NOTE}`,
       bundle: "daily",
       effect: "delete",
     },
@@ -529,7 +529,7 @@ const deletePaymentProcedure = storeProcedure
   .route({
     method: "DELETE",
     path: "/payments/{paymentId}",
-    description: `Deletes a payment recorded on a reservation: it leaves the reservation's balance and the billing figures. A payment made through Stripe is refused: refund it with \`POST /payments/{paymentId}/refunds\` instead. ${restApprovalAsked("a preview of the payment")} ${REST_LINKS_NOTE}`,
+    description: `Deletes a payment recorded on a reservation: it leaves the reservation's balance and the billing figures. A payment made through Stripe is refused: refund it with \`POST /payments/{paymentId}/refunds\` instead. So is a payment an invoice bills, or a refund with its credit note (\`PAYMENT_INVOICED\`): a refund recorded by hand corrects it, with a credit note. ${restApprovalAsked("a preview of the payment")} ${REST_LINKS_NOTE}`,
   })
   .input(deletePaymentInput)
   .output(deletePaymentOutput)

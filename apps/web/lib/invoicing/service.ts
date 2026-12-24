@@ -14,6 +14,8 @@ import { isStripeRefundRow, resolveReservationBilling } from "@louez/utils";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
+import { readLateFeeRatesToInvoice } from "@louez/api/services/late-fee-invoices";
+
 import { log } from "@/lib/evlog";
 import { getLocaleFromCountry } from "@/lib/email/i18n";
 import { InvoiceDocument } from "@/lib/pdf/invoice";
@@ -24,11 +26,7 @@ import { formatStoreDate } from "@/lib/utils/store-date";
 import { buildCreditNoteSnapshots, buildInvoiceSnapshots } from "./core";
 import { getPaymentInvoiceGenerationEligibility } from "./eligibility";
 import { isElectronicInvoicingEnabled } from "./feature";
-import {
-  readLateFeeRatesToInvoice,
-  readPaymentsToInvoice,
-  readRefundCredits,
-} from "./revenue-payments";
+import { readPaymentsToInvoice, readRefundCredits } from "./revenue-payments";
 import { claimInvoiceNumber } from "./sequence";
 import { tryTransmitInvoiceNow } from "./superpdp-transmission";
 import { REVENUE_PAYMENT_TYPES } from "./util.revenue-payments";
@@ -88,6 +86,17 @@ export async function generateInvoiceForPayment(
   paymentId: string,
 ): Promise<InvoiceGenerationResult> {
   return db.transaction(async (tx) => {
+    // The reservation's lock, then the payment's row: the order of every writer of them.
+    const [found] = await tx
+      .select({ reservationId: payments.reservationId })
+      .from(payments)
+      .where(eq(payments.id, paymentId));
+    if (!found) return skipped("payment_not_found");
+    await tx
+      .select({ id: reservations.id })
+      .from(reservations)
+      .where(eq(reservations.id, found.reservationId))
+      .for("update");
     await tx
       .select({ id: payments.id })
       .from(payments)
@@ -207,11 +216,6 @@ export async function generateInvoiceForPayment(
       return skipped("invoicing_disabled");
     }
 
-    await tx
-      .select({ id: reservations.id })
-      .from(reservations)
-      .where(eq(reservations.id, payment.reservation.id))
-      .for("update");
     // A late fee kept from a capture is billed by one of their two invoices.
     const toInvoice = (await readPaymentsToInvoice(tx, payment.reservation.id)).find(
       (row) => row.id === payment.id,

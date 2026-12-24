@@ -12008,6 +12008,7 @@
       "reasonRequired": "Są tu opłaty za spóźnienie. Sprawdź kwotę albo anuluj je, podając powód.",
       "belowPaid": "Klient zapłacił już więcej w opłatach za spóźnienie. Najpierw zwróć tę płatność.",
       "exceedsDue": "Ta kwota przekracza należne jeszcze opłaty za spóźnienie.",
+      "captureInProgress": "Trwa pobieranie z tej blokady na karcie. Spróbuj ponownie za kilka minut.",
       "exceedsDeposit": "Ta kwota przekracza to, co zostało z kaucji, którą masz.",
       "depositKeepsFee": "Z tej kaucji zatrzymano opłaty za spóźnienie. Najpierw usuń tę płatność.",
       "keptFromDeposit": "Te opłaty za spóźnienie zatrzymano z kaucji. Usuń płatność zamiast ją zwracać."

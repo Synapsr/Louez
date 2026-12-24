@@ -1,19 +1,10 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
-import {
-  type Database,
-  invoicePayments,
-  invoices,
-  payments,
-  reservationLateFees,
-  type Transaction,
-} from "@louez/db";
-import { isStripeRefundRow } from "@louez/utils";
+import { readInvoicedLateFees } from "@louez/api/services/late-fee-invoices";
+import { type Database, invoicePayments, invoices, payments, type Transaction } from "@louez/db";
 
 import { fromStripeCents } from "@/lib/stripe";
 
-import type { LateFeeRate } from "./core";
-import { type InvoicedLateFee, lateFeeRatesToInvoice } from "./util.late-fee-rates";
 import { amountToInvoice, type RefundCredit, refundCredits } from "./util.revenue-payments";
 
 type Reader = Pick<Database | Transaction, "select">;
@@ -53,110 +44,6 @@ export async function readPaymentsToInvoice(
     const amount = amountToInvoice(row, rows, invoiced);
     return amount > 0 ? [{ id: row.id, amount: (amount / 100).toFixed(2) }] : [];
   });
-}
-
-/** The late fee payments of a reservation that have an invoice, oldest first, and what was credited on each. */
-async function readInvoicedLateFees(executor: Reader, reservationId: string) {
-  const rows = await executor
-    .select({
-      paymentId: payments.id,
-      status: payments.status,
-      amount: payments.amount,
-      invoiceId: invoices.id,
-      lines: invoices.lines,
-      total: invoices.totalInclTax,
-    })
-    .from(invoicePayments)
-    .innerJoin(payments, eq(payments.id, invoicePayments.paymentId))
-    .innerJoin(invoices, eq(invoices.id, invoicePayments.invoiceId))
-    .where(
-      and(
-        eq(payments.reservationId, reservationId),
-        eq(payments.type, "late_fee"),
-        eq(invoices.type, "invoice"),
-      ),
-    )
-    .orderBy(asc(payments.createdAt), asc(payments.id));
-  if (rows.length === 0) return [];
-  const notes = await executor
-    .select({
-      precedingInvoiceId: invoices.precedingInvoiceId,
-      lines: invoices.lines,
-      total: invoices.totalInclTax,
-    })
-    .from(invoices)
-    .where(
-      and(
-        eq(invoices.type, "credit_note"),
-        inArray(
-          invoices.precedingInvoiceId,
-          rows.map((row) => row.invoiceId),
-        ),
-      ),
-    );
-  return rows.map((row) => {
-    const own = notes.filter((note) => note.precedingInvoiceId === row.invoiceId);
-    return {
-      ...row,
-      invoiced: hundredths(row.total),
-      creditedLines: own.flatMap((note) => note.lines),
-      credited: own.reduce((sum, note) => sum + hundredths(note.total), 0),
-    };
-  });
-}
-
-/**
- * The tax rates a late fee payment of the reservation is invoiced at, by what
- * each still has to invoice (`lateFeeRatesToInvoice`): read under the
- * reservation's lock, which every invoice of its payments takes.
- */
-export async function readLateFeeRatesToInvoice(
-  executor: Reader,
-  reservationId: string,
-): Promise<LateFeeRate[]> {
-  const [owed, invoiced, refunds] = await Promise.all([
-    executor
-      .select({ taxRate: reservationLateFees.taxRate, amount: reservationLateFees.amount })
-      .from(reservationLateFees)
-      .where(
-        and(
-          eq(reservationLateFees.reservationId, reservationId),
-          isNull(reservationLateFees.cancelledAt),
-        ),
-      ),
-    readInvoicedLateFees(executor, reservationId),
-    executor
-      .select({
-        amount: payments.amount,
-        status: payments.status,
-        refundOfPaymentId: payments.refundOfPaymentId,
-        stripeRefundId: payments.stripeRefundId,
-        stripePaymentIntentId: payments.stripePaymentIntentId,
-        stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
-      })
-      .from(payments)
-      .where(eq(payments.reservationId, reservationId)),
-  ]);
-  return lateFeeRatesToInvoice(
-    owed,
-    invoiced.map((row): InvoicedLateFee => {
-      // A Stripe refund already came off the payment's amount; one given by hand did not.
-      const byHand = refunds
-        .filter(
-          (refund) =>
-            refund.refundOfPaymentId === row.paymentId &&
-            refund.status === "completed" &&
-            !isStripeRefundRow(refund),
-        )
-        .reduce((sum, refund) => sum + hundredths(refund.amount), 0);
-      const kept = row.status === "completed" ? hundredths(row.amount) - byHand : 0;
-      return {
-        lines: row.lines,
-        credited: row.creditedLines,
-        toCredit: Math.max(0, row.invoiced - row.credited - kept),
-      };
-    }),
-  );
 }
 
 /**

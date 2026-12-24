@@ -12008,6 +12008,7 @@
       "reasonRequired": "Er zijn kosten voor te laat terugbrengen. Controleer het bedrag of laat ze vervallen met een reden.",
       "belowPaid": "De klant heeft al meer dan dit betaald aan kosten voor te laat. Betaal dat eerst terug.",
       "exceedsDue": "Dit bedrag is hoger dan de kosten voor te laat die nog openstaan.",
+      "captureInProgress": "Er loopt al een afschrijving op deze kaartreservering. Probeer het over enkele minuten opnieuw.",
       "exceedsDeposit": "Dit bedrag is hoger dan wat er over is van de borg die u hebt.",
       "depositKeepsFee": "Van deze borg zijn kosten voor te laat ingehouden. Verwijder eerst die betaling.",
       "keptFromDeposit": "Deze kosten voor te laat zijn van de borg ingehouden. Verwijder de betaling in plaats van die terug te betalen."

@@ -735,6 +735,85 @@ describe("late fees (database)", { skip: skipWithoutTestDatabase() }, () => {
     assert.equal((await client().archive({ id })).changed, true);
   });
 
+  // --- Lines that never come back in part ---------------------------------------------
+
+  /** A line typed by hand on the reservation, rented with the rest: 40.00 for the two days. */
+  const customLine = async (reservationId: string, startDate: Date) => {
+    const id = nextId("lf_cst");
+    await louezDb.db.insert(louezDb.reservationItems).values({
+      id,
+      reservationId,
+      productId: null,
+      isCustomItem: true,
+      quantity: 1,
+      unitPrice: "40.00",
+      depositPerUnit: "0.00",
+      totalPrice: "40.00",
+      productSnapshot: { name: "Tent", description: null, images: [] },
+      createdAt: startDate,
+    });
+    return id;
+  };
+
+  test("a line typed by hand is charged with the last returnable one, partial return or not, and once", async () => {
+    // A day late: 20.00 for each bike, and 20.00 for the tent.
+    const { id, items } = await rental(RENTAL_RATE, DAY - HOUR, [{ quantity: 2 }]);
+    const tent = await customLine(id, new Date());
+    const whole = (await client().get({ id })).lateFee?.estimated?.amount;
+
+    const first = await returnPart(id, items[0]!, 1);
+    const shown = await client().previewLateFee({
+      id,
+      lines: [{ reservationItemId: items[0]!, quantity: 1 }],
+    });
+    const last = await returnPart(id, items[0]!, 1);
+    assert.equal(shown.computed, last.lateFee?.computed, "the dialog shows it too");
+    const rows = await fees(id);
+    const ofTent = rows.filter((fee) => fee.reservationItemId === tent);
+    assert.equal(ofTent.length, 1);
+    assert.equal(ofTent[0]?.returnId, last.recorded[0]?.id);
+    assert.ok(Number(ofTent[0]?.amount) > 0);
+    const total = Number(first.lateFee?.amount) + Number(last.lateFee?.amount);
+    assert.equal(total.toFixed(2), whole, "as if all came back at once");
+
+    // Closed later on: it came back with the last bike.
+    await due(id, 3 * DAY);
+    assert.equal((await client().get({ id })).lateFee?.estimated, null);
+    const closed = await returnAll(id);
+    assert.equal(closed.lateFee?.amount, "0.00");
+    assert.equal((await client().get({ id })).lateFee?.applied, total.toFixed(2));
+  });
+
+  test("undoing any return puts that line out again: its next last return charges it for the whole time, once", async () => {
+    const { id, items } = await rental(RENTAL_RATE, DAY - HOUR, [{ quantity: 1 }, { quantity: 1 }]);
+    const tent = await customLine(id, new Date());
+    const first = await returnPart(id, items[0]!, 1);
+    await returnPart(id, items[1]!, 1);
+    const ofTent = async () =>
+      (await fees(id)).filter((fee) => fee.reservationItemId === tent && fee.cancelledAt === null);
+    assert.equal((await ofTent()).length, 1);
+
+    // The first bike went back out: the tent did too, though the last return stands.
+    await client().cancelReturn({ id, returnId: first.recorded[0]!.id });
+    assert.deepEqual(await ofTent(), []);
+
+    await due(id, 2 * DAY);
+    await returnPart(id, items[0]!, 1);
+    const [again] = await ofTent();
+    assert.equal(again?.amount, "40.00");
+    assert.equal((await returnAll(id)).lateFee?.amount, "0.00");
+    assert.equal((await ofTent()).length, 1);
+  });
+
+  test("on time with the last returnable one, that line is on time, whenever the reservation is closed", async () => {
+    const { id, items } = await rental(RENTAL_RATE, -HOUR, [{ quantity: 1 }]);
+    await customLine(id, new Date());
+    await returnPart(id, items[0]!, 1);
+    await due(id, 5 * HOUR);
+    await returnAll(id);
+    assert.deepEqual(await fees(id), []);
+  });
+
   // --- The dialog, keys and agents ---------------------------------------------------------
 
   test("the dialog reads what the return being filled in would charge, and writes nothing", async () => {

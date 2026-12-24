@@ -237,6 +237,13 @@ export const paymentRecordErrors = {
       message:
         "Cannot delete a Stripe payment. Refund it instead, from the reservation's payment history in Louez or with refund_payment.",
     }),
+  /** An invoice bills it: deleted, the same money would be billed again. */
+  invoicedNotDeletable: () =>
+    apiError("CONFLICT", "PAYMENT_INVOICED", {
+      message:
+        "Not deleted: this payment is invoiced, or is a refund with its credit note. Record a refund of the payment instead: its credit note corrects the invoice.",
+      i18nKey: "errors.paymentInvoiced",
+    }),
   /** A deposit a late fee is kept from: without it, nothing was received for that fee. */
   depositKeepsLateFee: () =>
     apiError("CONFLICT", "PAYMENT_KEEPS_LATE_FEE", {
@@ -314,7 +321,7 @@ export const paymentRecordErrors = {
     apiError("CONFLICT", "REFUND_PAYMENT_NOT_RECEIVED", {
       message: "This payment records no money received: there is nothing to refund.",
     }),
-  /** A late fee kept from the deposit: the money is the deposit's. */
+  /** A late fee kept from the deposit and not invoiced: the money is the deposit's. */
   refundKeptFromDeposit: () =>
     apiError("CONFLICT", "REFUND_PAYMENT_NOT_RECEIVED", {
       message:

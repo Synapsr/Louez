@@ -77,7 +77,8 @@ export {
   isTulipInsuranceCandidateItem,
 } from "./util.reservation-insurance";
 
-// A whole amount shared out exactly
+// A whole amount shared out exactly, and an invoice's lines brought to another total
+export { scaleInvoiceLines } from "./util.invoice-lines";
 export { shareOut } from "./util.share-out";
 
 // Late fees: the rule a booking keeps, and what its customer still owes for them

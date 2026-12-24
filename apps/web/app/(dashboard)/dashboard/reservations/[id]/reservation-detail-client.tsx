@@ -134,7 +134,12 @@ import { acceptStockDecision } from "./util.accept-stock";
 import { withoutRepeatedPayments } from "./util.activity-timeline";
 import { hasInspectableLines } from "./util.inspectable-lines";
 import { getMobileReservationQuickActions } from "./util.mobile-reservation-quick-actions";
-import { canReturnInPart, lineName } from "./util.partial-returns";
+import {
+  canReturnInPart,
+  lineName,
+  lineReturnState,
+  type LineReturnState,
+} from "./util.partial-returns";
 import {
   paymentActionRequest,
   type ManualPaymentMethod,
@@ -1668,6 +1673,12 @@ function ReservationDetailView({
             returnToCancel.entry,
             items.flatMap((item: { returns?: ReservationReturn[] }) => item.returns ?? []),
             lateFee?.fees ?? [],
+            new Set(
+              items
+                .map(lineReturnState)
+                .filter((line: LineReturnState) => line.returnable)
+                .map((line: LineReturnState) => line.id),
+            ),
           )}
           onClose={() => setReturnToCancel(null)}
         />

@@ -12008,6 +12008,7 @@
       "reasonRequired": "Ci sono costi per ritardo. Controlla l'importo o annullali indicando un motivo.",
       "belowPaid": "Il cliente ha già pagato più di così in costi per ritardo. Rimborsa prima il pagamento.",
       "exceedsDue": "Questo importo supera i costi per ritardo ancora dovuti.",
+      "captureInProgress": "È in corso un addebito da questo blocco sulla carta. Riprova tra qualche minuto.",
       "exceedsDeposit": "Questo importo supera ciò che resta del deposito che hai.",
       "depositKeepsFee": "Da questo deposito sono stati trattenuti costi per ritardo. Elimina prima quel pagamento.",
       "keptFromDeposit": "Questi costi per ritardo sono stati trattenuti dal deposito. Elimina il pagamento invece di rimborsarlo."

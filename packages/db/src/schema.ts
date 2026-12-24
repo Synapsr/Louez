@@ -2591,6 +2591,11 @@ export const payments = mysqlTable(
     // collect any other way, until when. Null once the capture is recorded or refused.
     lateFeeReserved: decimal("late_fee_reserved", { precision: 10, scale: 2 }),
     lateFeeReservedUntil: timestamp("late_fee_reserved_until", { mode: "date" }),
+    // What that capture takes in all, and the request that makes it: a random value of
+    // its own, null once it ended without knowing whether Stripe captured. Only the same
+    // capture may then take the reservation up; no other touches a hold being captured.
+    lateFeeCaptureTotal: decimal("late_fee_capture_total", { precision: 10, scale: 2 }),
+    lateFeeCaptureAttempt: varchar("late_fee_capture_attempt", { length: 21 }),
     stripePaymentMethodId: varchar("stripe_payment_method_id", { length: 255 }),
 
     // Billing facts (billing contract Q3, Q5, Q7, Q36). Written when the payment is

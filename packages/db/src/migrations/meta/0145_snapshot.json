@@ -9036,6 +9036,20 @@
           "notNull": false,
           "autoincrement": false
         },
+        "late_fee_capture_total": {
+          "name": "late_fee_capture_total",
+          "type": "decimal(10,2)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "late_fee_capture_attempt": {
+          "name": "late_fee_capture_attempt",
+          "type": "varchar(21)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "stripe_payment_method_id": {
           "name": "stripe_payment_method_id",
           "type": "varchar(255)",

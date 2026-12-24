@@ -12,6 +12,7 @@ import {
 import { priceAddedTime, type AddedTimeRental } from "./added-time-pricing";
 import type { PricingCatalog } from "./catalogue-line-pricing";
 import { currencyFit, fromHundredths, hundredthsOf, type CurrencyFit } from "./payment-amount";
+import { shareLateFeeByRate } from "./late-fee-rates";
 import { linePricingKind, taxSettingsForRepricing, type TaxDisplayMode } from "./pricing-facts";
 import { computeReservationTotals, getItemTaxLineId, type TaxedLine } from "./reservation-totals";
 
@@ -328,16 +329,21 @@ export function lateFeeAmountRefusal(
     : null;
 }
 
-/** `amount` shared out over rows by what the rule gave each. */
+/**
+ * `amount` shared out over rows by what the rule gave each, no tax rate under
+ * what its invoices already bill (`shareLateFeeByRate`).
+ */
 export const shareLateFee = (
   amount: string,
-  rows: ReadonlyArray<{ computedAmount: string }>,
+  rows: ReadonlyArray<{ computedAmount: string; taxRate: string | null }>,
   currency: string,
+  billed: ReadonlyMap<string, number> = new Map(),
 ): string[] =>
-  shareOutIn(
+  shareLateFeeByRate(
     hundredthsOf(amount),
-    rows.map((row) => hundredthsOf(row.computedAmount)),
-    currency,
+    rows.map((row) => ({ taxRate: row.taxRate, computed: hundredthsOf(row.computedAmount) })),
+    billed,
+    100 / minorUnitsPerUnit(currency),
   ).map(fromHundredths);
 
 /** What a return charges, from its quote and what the store asked. */

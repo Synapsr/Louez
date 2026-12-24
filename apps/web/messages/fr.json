@@ -12008,6 +12008,7 @@
       "reasonRequired": "Il y a des frais de retard. Vérifiez le montant, ou annulez-les avec un motif.",
       "belowPaid": "Le client a déjà payé plus que cela en frais de retard. Remboursez d'abord ce paiement.",
       "exceedsDue": "Ce montant dépasse les frais de retard encore dus.",
+      "captureInProgress": "Un prélèvement sur cette empreinte est en cours. Réessayez dans quelques minutes.",
       "exceedsDeposit": "Ce montant dépasse ce qu'il reste de la caution que vous détenez.",
       "depositKeepsFee": "Des frais de retard ont été gardés sur cette caution. Supprimez d'abord ce paiement de frais de retard.",
       "keptFromDeposit": "Ces frais de retard ont été gardés sur la caution. Supprimez le paiement au lieu de le rembourser."

@@ -12008,6 +12008,7 @@
       "reasonRequired": "There are late fees here. Check the amount, or cancel them with a reason.",
       "belowPaid": "The customer already paid more than that in late fees. Refund the payment first.",
       "exceedsDue": "This amount is more than the late fees still owed.",
+      "captureInProgress": "A capture of this card hold is under way. Try again in a few minutes.",
       "exceedsDeposit": "This amount is more than what is left of the deposit you hold.",
       "depositKeepsFee": "Late fees were kept from this deposit. Delete that late fee payment first.",
       "keptFromDeposit": "These late fees were kept from the deposit. Delete the payment instead of refunding it."

@@ -15,6 +15,8 @@ const {
   depositReturnDeadlineOf,
   depositReturnDueAt,
   depositReturnFollowUp,
+  depositSources,
+  takeFromDeposit,
 } = await import("./deposit-returns");
 const { depositBalance, depositReturnAmount } = await import("./payment-amount");
 
@@ -441,5 +443,48 @@ describe("the store's deadline", () => {
     }
     assert.equal(depositReturnDeadlineDays(null), null);
     assert.equal(depositReturnDeadlineOf(undefined), null);
+  });
+});
+
+describe("what each deposit payment still holds for a late fee", () => {
+  const sources = (rows: Row[], asked?: Map<string, number>) =>
+    depositSources(rows, "EUR", asked).map(({ available }) => available);
+
+  test("its own late fees, refunds and damages come off each, the money received by hand first", () => {
+    const small = row("deposit", "30.00");
+    const large = row("deposit", "50.00");
+    const capture = stripe("deposit_capture", "80.00", { keptAmount: "25.00" });
+    const fee = row("late_fee", "20.00", { retainedFromPaymentId: large.id });
+    const back = row("deposit_return", "5.00", { refundOfPaymentId: small.id });
+    const rows = [capture, small, large, fee, back];
+    assert.deepEqual(sources(rows), [3_000, 2_500, 5_500]);
+    // A Stripe refund of the capture asked and not made yet.
+    assert.deepEqual(sources(rows, new Map([[capture.id, 1_000]])), [3_000, 2_500, 4_500]);
+    // Another currency, a hold and a payment refunded whole hold nothing.
+    assert.deepEqual(
+      sources([
+        hold("300.00", "authorized"),
+        stripe("deposit_capture", "0.00", { status: "refunded" }),
+        stripe("deposit", "90.00", { currency: "USD" }),
+      ]),
+      [],
+    );
+  });
+
+  test("an amount is taken whole from one that holds it, else from several, none above what it holds", () => {
+    const held = [
+      { paymentId: "a", available: 5_000 },
+      { paymentId: "b", available: 3_000 },
+    ];
+    assert.deepEqual(takeFromDeposit(3_000, held), [{ paymentId: "a", amount: 3_000 }]);
+    assert.deepEqual(takeFromDeposit(6_000, held), [
+      { paymentId: "a", amount: 5_000 },
+      { paymentId: "b", amount: 1_000 },
+    ]);
+    assert.deepEqual(takeFromDeposit(2_000, [held[1]!, held[0]!]), [
+      { paymentId: "b", amount: 2_000 },
+    ]);
+    assert.equal(takeFromDeposit(8_001, held), null);
+    assert.equal(takeFromDeposit(1, []), null);
   });
 });

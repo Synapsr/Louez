@@ -11,6 +11,7 @@ export const PAYMENT_REFUSAL_KEYS: ReadonlySet<string> = new Set([
   "errors.invalidAmount",
   "errors.lateFee.exceedsDeposit",
   "errors.lateFee.exceedsDue",
+  "errors.lateFee.captureInProgress",
   "errors.negativeAmountOnlyForAdjustment",
   "errors.paymentNotFound",
   "errors.reservationArchived",

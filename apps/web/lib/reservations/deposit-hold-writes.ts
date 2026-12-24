@@ -278,9 +278,7 @@ async function writeHoldRow(
         claimedUntil: write.status === "pending" ? undefined : null,
         claimToken: write.status === "pending" ? undefined : null,
         // The hold is over: a capture of it takes no late fee any more, or has taken it.
-        ...(write.status === "pending" || write.status === "authorized"
-          ? {}
-          : { lateFeeReserved: null, lateFeeReservedUntil: null }),
+        ...(write.status === "pending" || write.status === "authorized" ? {} : NOT_CAPTURED),
         // Holds recorded before the billing facts existed get them with their capture.
         ...(write.status === "completed"
           ? {
@@ -494,27 +492,92 @@ export async function lockReservationRow(tx: Transaction, reservationId: string)
   return row !== undefined;
 }
 
+/** The reservation of a capture's late fees on its hold, and the attempt that owns it. */
+export type LateFeeCaptureClaim = {
+  readonly storeId: string;
+  readonly reservationId: string;
+  readonly holdPaymentId: string;
+  /** The random value this attempt wrote: no other attempt writes the same. */
+  readonly attempt: string;
+  /** What the capture takes for late fees, as stored. */
+  readonly amount: string;
+  /** How long the reservation lasts from each time it is written. */
+  readonly seconds: number;
+};
+
 export type LateFeeCaptureReservation =
   | { readonly status: "reservation_not_found" }
   /** No row says the hold is live: nothing to reserve on. */
   | { readonly status: "hold_not_found" }
-  /** More than is still owed for them, less what another capture already takes. */
+  /** Another capture of this hold is under way, or ended without an answer. */
+  | { readonly status: "busy" }
+  /** More than is still owed for them. */
   | { readonly status: "exceeds_due" }
   | {
       readonly status: "reserved";
-      readonly holdPaymentId: string;
-      readonly until: Date;
+      readonly claim: LateFeeCaptureClaim;
       /** The outbox rows that expire the sessions its payment link left. */
       readonly effectIds: readonly string[];
     };
+
+/** Whole seconds, as the column holds it. */
+const reservedUntil = (seconds: number) =>
+  new Date((Math.floor(Date.now() / 1000) + seconds) * 1000);
+
+const holdBeingCaptured = {
+  id: payments.id,
+  status: payments.status,
+  reserved: payments.lateFeeReserved,
+  until: payments.lateFeeReservedUntil,
+  total: payments.lateFeeCaptureTotal,
+  attempt: payments.lateFeeCaptureAttempt,
+};
+
+/**
+ * The hold's row, locked after its reservation's, with whether a capture that takes late
+ * fees has it: while it does, no other capture of the hold is sent to Stripe.
+ */
+async function lockHoldBeingCaptured(
+  tx: Transaction,
+  ref: { readonly reservationId: string; readonly paymentIntentId: string },
+) {
+  const [hold] = await tx
+    .select(holdBeingCaptured)
+    .from(payments)
+    .where(
+      and(
+        eq(payments.reservationId, ref.reservationId),
+        eq(payments.type, "deposit_hold"),
+        eq(payments.stripePaymentIntentId, ref.paymentIntentId),
+      ),
+    )
+    .for("update");
+  if (!hold || hold.status !== "authorized") return null;
+  return { ...hold, live: hold.until !== null && hold.until.getTime() > Date.now() };
+}
+
+/** Whether a capture that takes late fees has the hold: any other one waits for it. */
+export async function isHoldBeingCaptured(
+  database: Database,
+  ref: { readonly reservationId: string; readonly paymentIntentId: string },
+): Promise<boolean> {
+  return database.transaction(async (tx) => {
+    if (!(await lockReservationRow(tx, ref.reservationId))) return false;
+    return (await lockHoldBeingCaptured(tx, ref))?.live ?? false;
+  });
+}
 
 /**
  * Reserves the late fees a capture is about to take, on its hold, under the
  * reservation's lock: Stripe is asked outside it, and until the capture is recorded or
  * refused no one else collects them (`getLateFeeBalance`), a payment by hand, the
- * deposit held or a payment link, whose open ones are closed here. The same capture sent
- * again, after an answer that was lost, takes its own reservation back. It lapses at
- * `until`, should this process stop: the webhook records the capture meanwhile.
+ * deposit held or a payment link, whose open ones are closed here.
+ *
+ * The reservation belongs to the attempt that wrote it. While that attempt runs, any
+ * other one on this hold is `busy`, the same amounts included. Once it ended without
+ * knowing whether Stripe captured (`leaveLateFeeCapture`), only the same capture, the
+ * same total and the same late fees, takes it up: Stripe answers it by its key. It
+ * lapses by itself, should this process stop: the webhook records the capture meanwhile.
  */
 export async function reserveLateFeeCapture(
   database: Database,
@@ -522,68 +585,112 @@ export async function reserveLateFeeCapture(
     readonly reservationId: string;
     readonly storeId: string;
     readonly paymentIntentId: string;
-    /** As stored, `decimal(10,2)`. */
+    /** What the capture takes for late fees, and in all, as stored (`decimal(10,2)`). */
     readonly amount: string;
+    readonly total: string;
     readonly seconds: number;
   },
 ): Promise<LateFeeCaptureReservation> {
-  const { reservationId, storeId, amount } = input;
+  const { reservationId, storeId, amount, total, seconds } = input;
   return database.transaction(async (tx) => {
     if (!(await lockReservationRow(tx, reservationId))) return { status: "reservation_not_found" };
-    const reservation = await readLateFeeReservation(tx, storeId, reservationId);
-    if (!reservation) return { status: "reservation_not_found" };
-    const [hold] = await tx
-      .select({
-        id: payments.id,
-        reserved: payments.lateFeeReserved,
-        until: payments.lateFeeReservedUntil,
-      })
-      .from(payments)
-      .where(
-        and(
-          eq(payments.reservationId, reservationId),
-          eq(payments.type, "deposit_hold"),
-          eq(payments.status, "authorized"),
-          eq(payments.stripePaymentIntentId, input.paymentIntentId),
-        ),
-      )
-      .for("update");
+    const hold = await lockHoldBeingCaptured(tx, input);
     if (!hold) return { status: "hold_not_found" };
-    // Whole seconds, as the column holds it: it is compared when it is given back.
-    const now = Math.floor(Date.now() / 1000) * 1000;
-    const own = hold.until && hold.until.getTime() > now && hold.reserved === amount ? amount : 0;
-    const { due } = getLateFeeBalance(reservation, reservation.currency);
-    if (Math.round(Number(amount) * 100) > Math.round((due + Number(own)) * 100)) {
-      return { status: "exceeds_due" };
-    }
-    const until = new Date(now + input.seconds * 1000);
+    const resumed =
+      hold.live && hold.attempt === null && hold.reserved === amount && hold.total === total;
+    if (hold.live && !resumed) return { status: "busy" };
+    if (!(await owesLateFees(tx, input, hold.id))) return { status: "exceeds_due" };
+    const attempt = nanoid();
     await tx
       .update(payments)
-      .set({ lateFeeReserved: amount, lateFeeReservedUntil: until })
+      .set({
+        lateFeeReserved: amount,
+        lateFeeReservedUntil: reservedUntil(seconds),
+        lateFeeCaptureTotal: total,
+        lateFeeCaptureAttempt: attempt,
+      })
       .where(eq(payments.id, hold.id));
     return {
       status: "reserved",
-      holdPaymentId: hold.id,
-      until,
+      claim: { storeId, reservationId, holdPaymentId: hold.id, attempt, amount, seconds },
       effectIds: await closeLateFeeRequests(tx, storeId, reservationId),
     };
   });
 }
 
-/** Gives back what `reserveLateFeeCapture` reserved, when nothing was captured. */
+/**
+ * Whether `amount` of late fees is still owed to the capture of `holdPaymentId`: what
+ * that hold itself reserves is this capture's own, what any other one does is not.
+ */
+async function owesLateFees(
+  tx: Transaction,
+  ref: { readonly storeId: string; readonly reservationId: string; readonly amount: string },
+  holdPaymentId: string,
+): Promise<boolean> {
+  const reservation = await readLateFeeReservation(tx, ref.storeId, ref.reservationId);
+  if (!reservation) return false;
+  const payments = reservation.payments.filter((row) => row.id !== holdPaymentId);
+  const { due } = getLateFeeBalance({ ...reservation, payments }, reservation.currency);
+  return Math.round(Number(ref.amount) * 100) <= Math.round(due * 100);
+}
+
+/**
+ * The last check before Stripe is asked for the capture, under the reservation's lock,
+ * once the sessions of the late fees are settled: this attempt still owns the
+ * reservation, renewed here, and the fees are still owed. A session paid while the
+ * reservation was being made may have been recorded by its webhook since, and leaves
+ * nothing to settle: it is seen here.
+ */
+export async function confirmLateFeeCapture(
+  database: Database,
+  claim: LateFeeCaptureClaim,
+): Promise<"confirmed" | "exceeds_due" | "lost"> {
+  return database.transaction(async (tx) => {
+    if (!(await lockReservationRow(tx, claim.reservationId))) return "lost";
+    const [hold] = await tx
+      .select(holdBeingCaptured)
+      .from(payments)
+      .where(eq(payments.id, claim.holdPaymentId))
+      .for("update");
+    if (hold?.status !== "authorized" || hold.attempt !== claim.attempt) return "lost";
+    if (!(await owesLateFees(tx, claim, hold.id))) return "exceeds_due";
+    await tx
+      .update(payments)
+      .set({ lateFeeReservedUntil: reservedUntil(claim.seconds) })
+      .where(eq(payments.id, hold.id));
+    return "confirmed";
+  });
+}
+
+/** The hold's row while the attempt still owns its reservation. */
+const ownedBy = (claim: LateFeeCaptureClaim) =>
+  and(eq(payments.id, claim.holdPaymentId), eq(payments.lateFeeCaptureAttempt, claim.attempt));
+
+/** No capture has the hold. */
+const NOT_CAPTURED = {
+  lateFeeReserved: null,
+  lateFeeReservedUntil: null,
+  lateFeeCaptureTotal: null,
+  lateFeeCaptureAttempt: null,
+} as const;
+
+/** Gives back what the attempt reserved, when nothing was captured. */
 export async function releaseLateFeeCapture(
   database: Database,
-  reserved: { readonly holdPaymentId: string; readonly until: Date },
+  claim: LateFeeCaptureClaim,
 ): Promise<void> {
-  await database
-    .update(payments)
-    .set({ lateFeeReserved: null, lateFeeReservedUntil: null })
-    .where(
-      and(
-        eq(payments.id, reserved.holdPaymentId),
-        eq(payments.lateFeeReservedUntil, reserved.until),
-      ),
-    );
+  await database.update(payments).set(NOT_CAPTURED).where(ownedBy(claim));
+}
+
+/**
+ * Ends the attempt without knowing whether Stripe captured: the late fees stay reserved,
+ * and only the same capture may take them up (`reserveLateFeeCapture`).
+ */
+export async function leaveLateFeeCapture(
+  database: Database,
+  claim: LateFeeCaptureClaim,
+): Promise<void> {
+  await database.update(payments).set({ lateFeeCaptureAttempt: null }).where(ownedBy(claim));
 }
 
 export type SettledDepositIntent =

@@ -531,6 +531,8 @@ export const SCHEMA_NAMES = {
     "last_sync_at",
     "last_synced_at",
     "last_used_at",
+    "late_fee_capture_attempt",
+    "late_fee_capture_total",
     "late_fee_reserved",
     "late_fee_reserved_until",
     "late_fee_rule",

@@ -161,14 +161,18 @@ export function lateFeeStanding(lateFee: LateFee | null): LateFeeStanding | null
 }
 
 /**
- * Whether undoing a partial return undoes a late fee owed: its own, by line.
- * An amount per day covers the whole action, and stays owed while another of
- * its returns stands.
+ * Whether undoing a partial return undoes a late fee owed, as the server does
+ * (packages/api services/late-fee-records.ts, `undoneLateFees`): its own, by
+ * line, and those of the lines that never come back in part, which came with the
+ * last return. An amount per day covers the whole action, and stays owed while
+ * another of its returns stands.
  */
 export function undoesLateFee(
   undone: Pick<ReservationReturn, "id" | "actionKey">,
   returns: readonly Pick<ReservationReturn, "id" | "actionKey" | "cancelledAt">[],
   fees: LateFee["fees"],
+  /** The lines that come back in part (`lineReturnState`). */
+  returnableLineIds: ReadonlySet<string>,
 ): boolean {
   const actionStands = returns.some(
     (entry) =>
@@ -176,8 +180,9 @@ export function undoesLateFee(
   );
   return fees.some(
     (fee) =>
-      fee.returnId === undone.id &&
       Number(fee.amount) > 0 &&
-      (fee.reservationItemId !== null || !actionStands),
+      (fee.reservationItemId === null
+        ? fee.returnId === undone.id && !actionStands
+        : fee.returnId === undone.id || !returnableLineIds.has(fee.reservationItemId)),
   );
 }

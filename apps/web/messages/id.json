@@ -12008,6 +12008,7 @@
       "reasonRequired": "Ada denda keterlambatan di sini. Periksa jumlahnya, atau batalkan dengan alasan.",
       "belowPaid": "Pelanggan sudah membayar denda keterlambatan lebih dari itu. Kembalikan dulu pembayarannya.",
       "exceedsDue": "Jumlah ini melebihi denda keterlambatan yang masih terutang.",
+      "captureInProgress": "Penagihan atas penahanan dana ini sedang berlangsung. Coba lagi dalam beberapa menit.",
       "exceedsDeposit": "Jumlah ini melebihi sisa uang jaminan yang Anda pegang.",
       "depositKeepsFee": "Denda keterlambatan dipotong dari uang jaminan ini. Hapus dulu pembayaran denda itu.",
       "keptFromDeposit": "Denda keterlambatan ini dipotong dari uang jaminan. Hapus pembayarannya, bukan mengembalikannya."

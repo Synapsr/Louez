@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 
 import {
   closeSessionsAfterRefundUndone,
-  hasLateFeeKeptFrom,
+  paymentDeletionRefusal,
   paymentTypeOf,
 } from "@louez/api/services/payment-records";
 import {
@@ -196,7 +196,7 @@ export async function insertManualRefund(tx: Transaction, input: ManualRefundInp
  * the customer owes less, and the open Checkout Sessions of what it refunded are
  * expired (`closeSessionsAfterRefundUndone`). Returns the outbox rows to dispatch, or why
  * nothing was deleted: an archived reservation keeps its payments, as the archive
- * never hides money owed, and a deposit a late fee is kept from stays while it is.
+ * never hides money owed, and `paymentDeletionRefusal` says which others stay.
  */
 export async function deleteRecordedPayment(
   input: ReservationRef & { readonly paymentId: string },
@@ -211,8 +211,11 @@ export async function deleteRecordedPayment(
           and(eq(reservations.id, input.reservationId), eq(reservations.storeId, input.storeId)),
         );
       if (reservation?.archivedAt) return { error: "errors.reservationArchived" };
-      if (await hasLateFeeKeptFrom(tx, input.paymentId)) {
-        return { error: "errors.lateFee.depositKeepsFee" };
+      const kept = await paymentDeletionRefusal(tx, input.paymentId);
+      if (kept) {
+        return {
+          error: kept === "invoiced" ? "errors.paymentInvoiced" : "errors.lateFee.depositKeepsFee",
+        };
       }
       const [deleted] = await tx
         .select({ refundOfPaymentId: payments.refundOfPaymentId })

@@ -101,6 +101,16 @@ test("getLateFeesKeptFromDeposit counts what came off the deposit, not what was 
   const apart = { id: "apart", type: "late_fee", status: "completed", amount: "15.00" };
   assert.equal(getLateFeesKeptFromDeposit([kept, apart], "EUR"), 30);
   assert.equal(getLateFeesKeptFromDeposit([apart], "EUR"), 0);
+  // Refunded by hand, apart from the deposit: the deposit gives back no more for it.
+  const refund = {
+    id: "refund",
+    type: "rental",
+    status: "completed",
+    amount: "30.00",
+    refundOfPaymentId: "kept",
+  };
+  assert.equal(getLateFeesKeptFromDeposit([kept, refund], "EUR"), 30);
+  assert.equal(getLateFeesKeptFromDeposit([{ ...kept, status: "refunded" }], "EUR"), 0);
 });
 
 test("what a capture under way takes is no longer due, until it lapses", () => {

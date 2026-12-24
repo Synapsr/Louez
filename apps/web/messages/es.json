@@ -12008,6 +12008,7 @@
       "reasonRequired": "Hay recargos por retraso. Compruebe el importe o anúlelos con un motivo.",
       "belowPaid": "El cliente ya pagó más que eso en recargos por retraso. Reembolse primero el pago.",
       "exceedsDue": "Este importe supera los recargos por retraso pendientes.",
+      "captureInProgress": "Hay un cobro en curso sobre esta retención. Inténtelo de nuevo en unos minutos.",
       "exceedsDeposit": "Este importe supera lo que queda del depósito que tiene.",
       "depositKeepsFee": "Se retuvieron recargos por retraso de este depósito. Elimine primero ese pago.",
       "keptFromDeposit": "Estos recargos por retraso se retuvieron del depósito. Elimine el pago en lugar de reembolsarlo."

@@ -159,27 +159,35 @@ describe("the late fee of a partial return undone", () => {
   const first = { id: "ret_1", actionKey: "action", cancelledAt: null };
   const second = { id: "ret_2", actionKey: "action", cancelledAt: null };
   const elsewhere = { id: "ret_3", actionKey: "other", cancelledAt: null };
+  /** The lines that come back in part. */
+  const LINES: ReadonlySet<string> = new Set(["line"]);
+
+  test("the fee of a line that came with the last return goes with any of them", () => {
+    const fees = [entry({ returnId: "ret_3", reservationItemId: "custom" })];
+    assert.equal(undoesLateFee(first, [first, elsewhere], fees, LINES), true);
+    assert.equal(undoesLateFee(elsewhere, [first, elsewhere], fees, LINES), true);
+  });
 
   test("a line's own fee goes with its return", () => {
     const fees = [entry({ returnId: "ret_1", reservationItemId: "line" })];
-    assert.equal(undoesLateFee(first, [first, second], fees), true);
-    assert.equal(undoesLateFee(second, [first, second], fees), false);
+    assert.equal(undoesLateFee(first, [first, second], fees, LINES), true);
+    assert.equal(undoesLateFee(second, [first, second], fees, LINES), false);
   });
 
   test("an amount per day stays while another return of its action stands", () => {
     const fees = [entry({ returnId: "ret_1", reservationItemId: null })];
-    assert.equal(undoesLateFee(first, [first, second, elsewhere], fees), false);
+    assert.equal(undoesLateFee(first, [first, second, elsewhere], fees, LINES), false);
     assert.equal(
-      undoesLateFee(first, [first, { ...second, cancelledAt: new Date() }, elsewhere], fees),
+      undoesLateFee(first, [first, { ...second, cancelledAt: new Date() }, elsewhere], fees, LINES),
       true,
     );
   });
 
   test("nothing owed, nothing said", () => {
     assert.equal(
-      undoesLateFee(first, [first], [entry({ returnId: "ret_1", amount: "0.00" })]),
+      undoesLateFee(first, [first], [entry({ returnId: "ret_1", amount: "0.00" })], LINES),
       false,
     );
-    assert.equal(undoesLateFee(first, [first], []), false);
+    assert.equal(undoesLateFee(first, [first], [], LINES), false);
   });
 });

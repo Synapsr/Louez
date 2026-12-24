@@ -30,10 +30,13 @@ import {
 import {
   type AttemptClaim,
   type AttemptClosure,
-  type LateFeeCaptureReservation,
+  type LateFeeCaptureClaim,
   type UnmatchedIntent,
   closeAbsentAttempt,
+  confirmLateFeeCapture,
   holdsClaim,
+  isHoldBeingCaptured,
+  leaveLateFeeCapture,
   lockReservationRow,
   readUnmatchedIntents,
   recordUnmatchedIntent,
@@ -1332,6 +1335,7 @@ export type DepositSettlementError =
   | "errors.currencyNotSupportedForPayments"
   | "errors.reasonRequired"
   | "errors.lateFee.exceedsDue"
+  | "errors.lateFee.captureInProgress"
   | "errors.stripe.captureFailed"
   | "errors.stripe.releaseFailed";
 
@@ -1392,6 +1396,21 @@ async function loadReferencedHold(database: Database, input: DepositSettlementIn
   };
 }
 
+/** Why a capture that takes late fees is not sent, by what its reservation found. */
+const CAPTURE_REFUSALS = {
+  reservation_not_found: "errors.reservationNotFound",
+  hold_not_found: "errors.stripe.noActiveAuthorization",
+  busy: "errors.lateFee.captureInProgress",
+  exceeds_due: "errors.lateFee.exceedsDue",
+} as const satisfies Record<string, DepositSettlementError>;
+
+/** The same, by its last check before Stripe; null to go on. */
+const LATE_FEE_CONFIRMATIONS = {
+  confirmed: null,
+  exceeds_due: "errors.lateFee.exceedsDue",
+  lost: "errors.lateFee.captureInProgress",
+} as const satisfies Record<string, DepositSettlementError | null>;
+
 /**
  * Whether a capture that failed provably took nothing: Stripe refused it, and the
  * PaymentIntent is not captured, as it is when an earlier request won or its answer was
@@ -1443,12 +1462,14 @@ export type DepositCaptureResult =
  *
  * Stripe captures a hold once, so what the store takes for late fees goes with the
  * rest: `lateFeeAmount`, a part of `amount`, at most what is still owed for them. That
- * part is reserved first (`reserveLateFeeCapture`), and the open sessions of their
- * payment link are expired at Stripe before it is asked for the capture: one the
- * customer has just paid is recorded, and nothing is captured. The reservation is given
- * back when Stripe says it captured nothing; while its answer is unknown it stays, until
- * the webhook records the capture or it lapses. The capture and the late fee it pays are
- * recorded together, and a capture for late fees alone needs no reason.
+ * part is reserved first (`reserveLateFeeCapture`), by this attempt alone, and the open
+ * sessions of their payment link are expired at Stripe. What is owed is then read again
+ * under the lock (`confirmLateFeeCapture`): a session the customer paid meanwhile,
+ * recorded here or by its webhook, leaves nothing to capture. The reservation is given
+ * back when Stripe says it captured nothing; while its answer is unknown it stays, for
+ * the same capture sent again, until the webhook records it or it lapses. The capture and
+ * the late fee it pays are recorded together, and a capture for late fees alone needs no
+ * reason.
  */
 export async function captureDepositHold(
   input: DepositSettlementInput & {
@@ -1488,7 +1509,8 @@ export async function captureDepositHold(
   const reason = input.reason.trim();
   if (!reason && lateFeeMinor < amountMinor) return { ok: false, error: "errors.reasonRequired" };
 
-  let reserved: Extract<LateFeeCaptureReservation, { status: "reserved" }> | null = null;
+  let claim: LateFeeCaptureClaim | null = null;
+  let closedSessions: readonly string[] = [];
   let asked = false;
   try {
     const held = await deps.stripe.readIntent(hold.accountId, hold.paymentIntentId);
@@ -1502,36 +1524,37 @@ export async function captureDepositHold(
     // Never above what the hold authorized, in its minor units.
     if (amountMinor > held.amountMinor) return { ok: false, error: "errors.invalidAmount" };
 
-    if (lateFeeAmount !== null) {
+    if (lateFeeAmount === null) {
+      const captured = await isHoldBeingCaptured(deps.database, {
+        reservationId: input.reservationId,
+        paymentIntentId: hold.paymentIntentId,
+      });
+      if (captured) return { ok: false, error: "errors.lateFee.captureInProgress" };
+    } else {
       const taken = await reserveLateFeeCapture(deps.database, {
         reservationId: input.reservationId,
         storeId: input.storeId,
         paymentIntentId: hold.paymentIntentId,
         amount: lateFeeAmount,
+        total: verdict.amount,
         seconds: LATE_FEE_CAPTURE_SECONDS,
       });
-      if (taken.status === "exceeds_due") return { ok: false, error: "errors.lateFee.exceedsDue" };
-      if (taken.status !== "reserved") {
-        return {
-          ok: false,
-          error:
-            taken.status === "hold_not_found"
-              ? "errors.stripe.noActiveAuthorization"
-              : "errors.reservationNotFound",
-        };
-      }
-      reserved = taken;
+      if (taken.status !== "reserved") return { ok: false, error: CAPTURE_REFUSALS[taken.status] };
+      ({ claim, effectIds: closedSessions } = taken);
       const sessions = await deps.settleLateFeeSessions({
         storeId: input.storeId,
         reservationId: input.reservationId,
       });
-      if (sessions !== "clear") {
-        await releaseLateFeeCapture(deps.database, taken);
-        deps.dispatchEffects(taken.effectIds);
-        return {
-          ok: false,
-          error: sessions === "paid" ? "errors.lateFee.exceedsDue" : "errors.stripe.captureFailed",
-        };
+      const refusal =
+        sessions === "unknown"
+          ? "errors.stripe.captureFailed"
+          : sessions === "paid"
+            ? "errors.lateFee.exceedsDue"
+            : LATE_FEE_CONFIRMATIONS[await confirmLateFeeCapture(deps.database, claim)];
+      if (refusal) {
+        await releaseLateFeeCapture(deps.database, claim);
+        deps.dispatchEffects(closedSessions);
+        return { ok: false, error: refusal };
       }
     }
 
@@ -1564,7 +1587,7 @@ export async function captureDepositHold(
       );
       return { ok: false, error: "errors.stripe.captureFailed" };
     }
-    deps.dispatchEffects([...(reserved?.effectIds ?? []), ...settled.effectIds]);
+    deps.dispatchEffects([...closedSessions, ...settled.effectIds]);
     return {
       ok: true,
       capturePaymentId: settled.capturePaymentId,
@@ -1576,11 +1599,10 @@ export async function captureDepositHold(
       "deposit-hold",
       `capture of ${hold.paymentIntentId} on reservation ${input.reservationId} failed: ${describeError(error)}`,
     );
-    if (reserved) {
-      if (!asked || (await capturedNothing(deps.stripe, hold, error))) {
-        await releaseLateFeeCapture(deps.database, reserved);
-      }
-      deps.dispatchEffects(reserved.effectIds);
+    if (claim) {
+      const nothing = !asked || (await capturedNothing(deps.stripe, hold, error));
+      await (nothing ? releaseLateFeeCapture : leaveLateFeeCapture)(deps.database, claim);
+      deps.dispatchEffects(closedSessions);
     }
     return { ok: false, error: "errors.stripe.captureFailed" };
   }

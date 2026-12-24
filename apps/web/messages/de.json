@@ -12008,6 +12008,7 @@
       "reasonRequired": "Hier fallen Verspätungsgebühren an. Prüfen Sie den Betrag oder erlassen Sie sie mit einem Grund.",
       "belowPaid": "Der Kunde hat bereits mehr als das an Verspätungsgebühren bezahlt. Erstatten Sie zuerst die Zahlung.",
       "exceedsDue": "Dieser Betrag ist höher als die noch offenen Verspätungsgebühren.",
+      "captureInProgress": "Von dieser Vormerkung wird gerade abgebucht. Versuchen Sie es in einigen Minuten erneut.",
       "exceedsDeposit": "Dieser Betrag ist höher als der Rest der Kaution, die Sie halten.",
       "depositKeepsFee": "Von dieser Kaution wurden Verspätungsgebühren einbehalten. Löschen Sie zuerst diese Zahlung.",
       "keptFromDeposit": "Diese Verspätungsgebühren wurden von der Kaution einbehalten. Löschen Sie die Zahlung, statt sie zu erstatten."

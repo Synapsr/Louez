@@ -104,7 +104,6 @@ import {
   customers,
   findBusyUnitIds,
   getBlockingReservationStatuses,
-  invoicePayments,
   paymentRequests,
   payments,
   productSeasonalPricing,
@@ -4681,14 +4680,13 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
   const amount = Number(verdict.amount);
   const currency = reservationCurrency(reservation.currency, store.settings);
 
-  const paymentId = nanoid();
   // Under the reservation's lock, first: what remains to collect is read there, so
   // two payments recorded at once never both pass against one balance. A rental
   // payment lowers what the customer owes, and the rental's sessions open then are
   // expired; none is installed meanwhile.
   const written = await runReservationOnlyChange(
     { reservationId, storeId: store.id },
-    async (tx): Promise<{ error: string } | { effectIds: string[] }> => {
+    async (tx): Promise<{ error: string } | { paymentIds: string[]; effectIds: string[] }> => {
       const [locked] = await tx
         .select({
           totalAmount: reservations.totalAmount,
@@ -4732,40 +4730,50 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
           : null;
       if (lateFee && !lateFee.ok) return { error: paymentErrorKey(lateFee.error) };
 
-      await insertRecordedPayment(tx, {
-        id: paymentId,
-        reservationId,
-        storeId: store.id,
-        storeSettings: store.settings,
-        amount: verdict.amount,
-        type: data.type,
-        method: data.method,
-        origin: "manual",
-        paidAt: data.paidAt || new Date(),
-        notes: data.notes || null,
-        retainedFromPaymentId: lateFee?.retainedFromPaymentId ?? null,
-      });
-      if (data.type === "late_fee") {
-        return { effectIds: await closeLateFeeRequests(tx, store.id, reservationId) };
+      // One row, or one for each deposit payment a late fee is kept from.
+      const paidAt = data.paidAt || new Date();
+      const paymentIds: string[] = [];
+      for (const part of lateFee?.parts ?? [
+        { amount: verdict.amount, retainedFromPaymentId: null },
+      ]) {
+        const id = nanoid();
+        await insertRecordedPayment(tx, {
+          id,
+          reservationId,
+          storeId: store.id,
+          storeSettings: store.settings,
+          amount: part.amount,
+          type: data.type,
+          method: data.method,
+          origin: "manual",
+          paidAt,
+          notes: data.notes || null,
+          retainedFromPaymentId: part.retainedFromPaymentId,
+        });
+        paymentIds.push(id);
       }
-      if (data.type !== "rental" || amount <= 0) return { effectIds: [] };
+      if (data.type === "late_fee") {
+        return { paymentIds, effectIds: await closeLateFeeRequests(tx, store.id, reservationId) };
+      }
+      if (data.type !== "rental" || amount <= 0) return { paymentIds, effectIds: [] };
       await validateReservationContract(tx, reservationId, store.id, "payment");
-      return { effectIds: await enqueueRentalSessionsExpiry(tx, store.id, reservationId) };
+      const effectIds = await enqueueRentalSessionsExpiry(tx, store.id, reservationId);
+      return { paymentIds, effectIds };
     },
   );
   if ("error" in written) return { error: written.error };
   dispatchApiEffects(written.effectIds);
+  // Named by its first row in the history and the answer.
+  const [paymentId = ""] = written.paymentIds;
 
   let invoiceNumber: string | undefined;
   if (["rental", "damage", "adjustment", "late_fee"].includes(data.type) && amount > 0) {
-    const invoiceGeneration = await tryGenerateInvoiceForPayment(
-      paymentId,
-      "dashboard_record_payment",
-    );
-    if (invoiceGeneration.status === "generated") {
-      invoiceNumber = invoiceGeneration.number;
+    for (const id of written.paymentIds) {
+      const invoiceGeneration = await tryGenerateInvoiceForPayment(id, "dashboard_record_payment");
+      if (invoiceGeneration.status !== "generated") continue;
+      invoiceNumber ??= invoiceGeneration.number;
       if (invoiceGeneration.kind === "initial") {
-        await trySendInitialInvoicePaymentConfirmation(paymentId);
+        await trySendInitialInvoicePaymentConfirmation(id);
       }
     }
   }
@@ -4885,15 +4893,6 @@ export async function deletePayment(paymentId: string) {
 
   if (!payment || payment.reservation.storeId !== store.id) {
     return { error: "errors.paymentNotFound" };
-  }
-
-  const [invoiceLink] = await db
-    .select({ id: invoicePayments.id })
-    .from(invoicePayments)
-    .where(eq(invoicePayments.paymentId, paymentId))
-    .limit(1);
-  if (invoiceLink) {
-    return { error: "errors.paymentInvoiced" };
   }
 
   // Cannot delete Stripe payments

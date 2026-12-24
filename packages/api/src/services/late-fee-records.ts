@@ -14,7 +14,7 @@ import {
   normalizeCurrency,
   storePromotionTimezone,
 } from "@louez/utils";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import {
@@ -40,6 +40,8 @@ import {
   type LateFeeRefusal,
   type LateFeeRequest,
 } from "./late-fee";
+import { readLateFeesBilled } from "./late-fee-invoices";
+import { billedAboveOwed } from "./late-fee-rates";
 import { fromHundredths, hundredthsOf } from "./payment-amount";
 import { loadPricingCatalog } from "./pricing-catalog";
 import { enqueueCheckoutSessionsExpiry } from "./rental-sessions";
@@ -145,8 +147,19 @@ export async function readLateFeeReservation(
 
 type Item = LateFeeReservation["items"][number];
 
-const isReturnable = (item: Item) =>
-  !item.isCustomItem && item.productId !== null && item.product?.stockKind === "returnable";
+/** A line that comes back in part: a returnable product's. */
+export const isReturnableLine = (item: {
+  isCustomItem: boolean;
+  productId: string | null;
+  product: { stockKind: string } | null;
+}) => !item.isCustomItem && item.productId !== null && item.product?.stockKind === "returnable";
+
+/**
+ * A line that never comes back in part (a custom or an untracked item): it comes back
+ * with the last returnable one. A consumable and the insurance never come back.
+ */
+const comesWithTheLast = (item: Item) =>
+  !isReturnableLine(item) && item.product?.stockKind !== "consumable" && item.taxExempt !== true;
 
 const lineOf = (item: Item, returning: number): LateFeeLine => ({
   id: item.id,
@@ -162,23 +175,26 @@ const lineOf = (item: Item, returning: number): LateFeeLine => ({
 });
 
 /**
- * What the return of everything still out brings back: what each returnable
- * line has out, and the lines that never come back in part (a custom or an
- * untracked item) with it. Those came back with the last returnable item when
- * none is out any more. A consumable and the insurance never come back.
+ * What a return brings back: `returning`, how many of each line, or everything
+ * still out without it. The lines that never come back in part come with the
+ * return that leaves nothing returnable out (`comesWithTheLast`), whether it is a
+ * partial one or the return of the reservation, and are charged with it, once:
+ * nothing is left for a later one. Undoing any return puts them out again
+ * (`undoneLateFees`).
  */
-function outstandingLines(items: readonly Item[]): LateFeeLine[] {
-  const returnable = items.filter(isReturnable);
-  const out = returnable.flatMap((item) => {
-    const { quantity } = outstandingOf(item);
-    return quantity > 0 ? [lineOf(item, quantity)] : [];
+function linesComingBack(
+  items: readonly Item[],
+  returning?: ReadonlyMap<string, number>,
+): LateFeeLine[] {
+  const returnable = items.filter(isReturnableLine).map((item) => {
+    const out = outstandingOf(item).quantity;
+    return { item, out, back: returning ? Math.min(returning.get(item.id) ?? 0, out) : out };
   });
-  if (returnable.length > 0 && out.length === 0) return [];
-  const others = items.filter(
-    (item) =>
-      !isReturnable(item) && item.product?.stockKind !== "consumable" && item.taxExempt !== true,
-  );
-  return [...out, ...others.map((item) => lineOf(item, item.quantity))];
+  const lines = returnable.flatMap(({ item, back }) => (back > 0 ? [lineOf(item, back)] : []));
+  // They came back with the last returnable item, when one already did.
+  if (returnable.length > 0 && lines.length === 0) return [];
+  if (returnable.some(({ out, back }) => back < out)) return lines;
+  return [...lines, ...items.filter(comesWithTheLast).map((item) => lineOf(item, item.quantity))];
 }
 
 /**
@@ -198,12 +214,7 @@ export async function quoteReturnLateFee(
   const settings = reservation.store.settings;
   // Its days are counted in the time zone it was priced in, whatever the store's is now.
   const timezone = reservation.pricingTimezone ?? settings?.timezone;
-  const lines = returning
-    ? reservation.items.flatMap((item) => {
-        const quantity = Math.min(returning.get(item.id) ?? 0, item.quantity);
-        return quantity > 0 ? [lineOf(item, quantity)] : [];
-      })
-    : outstandingLines(reservation.items);
+  const lines = linesComingBack(reservation.items, returning);
   // The catalogue prices a late return only: nothing is read for one in time.
   const catalog = await loadPricingCatalog(executor, {
     storeId,
@@ -344,8 +355,9 @@ const activityActor = (transport: Transport) =>
 /**
  * Writes a return's fee in the return's own transaction: a row per late line,
  * or one for the whole return, and a history line when something is owed or
- * was cancelled. `returnIds`: the partial return each line comes back with;
- * without it, the return closes the reservation.
+ * was cancelled. `returnIds`: the partial return each line comes back with, the
+ * action's first for a line that comes with the last one; without it, the return
+ * closes the reservation.
  */
 export async function writeReturnLateFee(
   tx: Transaction,
@@ -421,12 +433,72 @@ export async function closeLateFeeRequests(
   return enqueueCheckoutSessionsExpiry(tx, storeId, reservationId, "late_fee");
 }
 
+/** A standing fee, as undoing a return reads it. */
+type StandingLateFee = Pick<
+  typeof reservationLateFees.$inferSelect,
+  "id" | "returnId" | "reservationItemId" | "amount" | "taxRate" | "cancelledAt"
+>;
+
+/** What undoing a partial return does to the fees: those that count for nothing any more, and those it hands over. */
+export interface UndoneLateFees {
+  cancelled: StandingLateFee[];
+  handedOver: StandingLateFee[];
+}
+
 /**
- * Undoes the fee of a partial return undone, in its transaction: its rows
- * count for nothing any more, and what comes back later is charged for the
- * whole time it was out. With an amount per day, the action's one row passes
- * to another of its returns that still stands. What was paid stays recorded,
- * and counts for the next fee. Returns what no longer is owed, and the outbox
+ * The fees undoing a partial return undoes. Its own lines', and those of the
+ * lines that came with the last return (`linesComingBack`): something is out
+ * again, and so are they. With an amount per day, the action's one fee passes to
+ * another of its returns that still stands, `standingReturnId`, if any.
+ */
+export function undoneLateFees(
+  fees: readonly StandingLateFee[],
+  undone: {
+    returnId: string;
+    standingReturnId: string | null;
+    returnableLineIds: ReadonlySet<string>;
+  },
+): UndoneLateFees {
+  const standing = fees.filter((fee) => fee.cancelledAt === null);
+  const perDay = standing.filter(
+    (fee) => fee.returnId === undone.returnId && fee.reservationItemId === null,
+  );
+  const byLine = standing.filter(
+    (fee) =>
+      fee.reservationItemId !== null &&
+      (fee.returnId === undone.returnId || !undone.returnableLineIds.has(fee.reservationItemId)),
+  );
+  return undone.standingReturnId
+    ? { cancelled: byLine, handedOver: perDay }
+    : { cancelled: [...byLine, ...perDay], handedOver: [] };
+}
+
+/**
+ * Refuses to undo a return whose late fee an invoice bills, more than would be left
+ * owed: only a credit note corrects it, so its payment is refunded first.
+ */
+export async function refuseInvoicedLateFees(
+  tx: Transaction,
+  reservation: { id: string; currency: string },
+  fees: readonly StandingLateFee[],
+  undone: UndoneLateFees,
+): Promise<void> {
+  if (undone.cancelled.length === 0) return;
+  const billed = await readLateFeesBilled(tx, reservation.id);
+  const standing = fees.filter((fee) => fee.cancelledAt === null);
+  const left = standing.filter((fee) => !undone.cancelled.includes(fee));
+  if (!billedAboveOwed(standing, left, billed)) return;
+  const paid = [...billed.values()].reduce((sum, amount) => sum + amount, 0);
+  throw lateFeeErrors.belowPaid({
+    paid: fromHundredths(paid),
+    currency: reservation.currency,
+  });
+}
+
+/**
+ * Undoes the fees of a partial return undone (`undoneLateFees`), in its
+ * transaction: what comes back later is charged for the whole time it was out.
+ * What was paid stays recorded, and counts for the next fee. Returns the outbox
  * rows to dispatch.
  */
 export async function cancelReturnLateFee(
@@ -434,30 +506,25 @@ export async function cancelReturnLateFee(
   input: {
     storeId: string;
     reservationId: string;
-    returnId: string;
-    /** Another return of the same action that still stands, if any. */
+    undone: UndoneLateFees;
     standingReturnId: string | null;
     cancelledAt: Date;
   },
 ): Promise<string[]> {
-  const ofReturn = and(
-    eq(reservationLateFees.reservationId, input.reservationId),
-    eq(reservationLateFees.returnId, input.returnId),
-    isNull(reservationLateFees.cancelledAt),
-  );
-  if (input.standingReturnId) {
+  const { undone, cancelledAt } = input;
+  const idsOf = (fees: readonly StandingLateFee[]) => fees.map((fee) => fee.id);
+  if (undone.handedOver.length > 0) {
     await tx
       .update(reservationLateFees)
-      .set({ returnId: input.standingReturnId, updatedAt: input.cancelledAt })
-      .where(and(ofReturn, isNull(reservationLateFees.reservationItemId)));
+      .set({ returnId: input.standingReturnId, updatedAt: cancelledAt })
+      .where(inArray(reservationLateFees.id, idsOf(undone.handedOver)));
   }
-  const [cancelled] = await tx
+  if (undone.cancelled.length === 0) return [];
+  await tx
     .update(reservationLateFees)
-    .set({ cancelledAt: input.cancelledAt, updatedAt: input.cancelledAt })
-    .where(ofReturn);
-  return cancelled.affectedRows > 0
-    ? closeLateFeeRequests(tx, input.storeId, input.reservationId)
-    : [];
+    .set({ cancelledAt, updatedAt: cancelledAt })
+    .where(inArray(reservationLateFees.id, idsOf(undone.cancelled)));
+  return closeLateFeeRequests(tx, input.storeId, input.reservationId);
 }
 
 // --- After the return ----------------------------------------------------------
@@ -496,9 +563,10 @@ const totalOf = (fees: ReadonlyArray<{ amount: string }>) =>
 /**
  * Sets what a reservation owes for its late returns, or cancels it, after
  * they were recorded: the new total is shared over its fees by what the rule
- * gave each. Refused for a reservation whose returns had none, archived or
- * cancelled, above the rule's cap, below what the customer already paid or a
- * capture under way takes, and for nothing without saying why.
+ * gave each, no tax rate under what an invoice already bills there. Refused for
+ * a reservation whose returns had none, archived or cancelled, above the rule's
+ * cap, below what the customer already paid or a capture under way takes, and
+ * for nothing without saying why.
  */
 export async function updateLateFee(
   caller: LateFeeCaller,
@@ -579,7 +647,7 @@ export async function updateLateFee(
       }
 
       const now = new Date(Math.floor(Date.now() / 1000) * 1000);
-      const shares = shareLateFee(asked, fees, currency);
+      const shares = shareLateFee(asked, fees, currency, await readLateFeesBilled(tx, id));
       for (const [index, fee] of fees.entries()) {
         await tx
           .update(reservationLateFees)

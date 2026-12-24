@@ -14,6 +14,7 @@ import {
   type Transaction,
 } from "@louez/db";
 import { withCustomerNotificationDefaults } from "@louez/types";
+import { normalizeCurrency } from "@louez/utils";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import type { z } from "zod";
@@ -45,8 +46,11 @@ import {
   cancelReturnLateFee,
   decideReturnLateFee,
   describeLateFee,
+  isReturnableLine,
   lateFeeChargeOf,
   lateFeeConfirmationOf,
+  refuseInvoicedLateFees,
+  undoneLateFees,
   writeReturnLateFee,
   type LateFeeConfirmation,
 } from "./late-fee-records";
@@ -210,6 +214,7 @@ async function readLocked(executor: Transaction | typeof db, id: string, storeId
       endDate: true,
       depositAmount: true,
       locale: true,
+      currency: true,
       customerId: true,
       isTest: true,
     },
@@ -219,7 +224,14 @@ async function readLocked(executor: Transaction | typeof db, id: string, storeId
       activity: { columns: { metadata: true } },
       customer: { columns: { firstName: true, lastName: true, email: true } },
       lateFees: {
-        columns: { returnId: true, reservationItemId: true, amount: true, cancelledAt: true },
+        columns: {
+          id: true,
+          returnId: true,
+          reservationItemId: true,
+          amount: true,
+          taxRate: true,
+          cancelledAt: true,
+        },
       },
       items: {
         columns: {
@@ -241,10 +253,6 @@ async function readLocked(executor: Transaction | typeof db, id: string, storeId
 }
 type LockedReservation = NonNullable<Awaited<ReturnType<typeof readLocked>>>;
 type LockedItem = LockedReservation["items"][number];
-
-/** A line that comes back in part: a returnable product's. */
-const isReturnable = (item: LockedItem) =>
-  !item.isCustomItem && item.productId !== null && item.product?.stockKind === "returnable";
 
 const nameOf = (item: LockedItem) => item.productSnapshot?.name || "Item";
 
@@ -271,7 +279,7 @@ function lineStateOf(item: LockedItem, status: string): ReservationReturnLine {
     quantity: item.quantity,
     returned,
     outstanding: closed ? 0 : Math.max(0, item.quantity - returned),
-    returnable: isReturnable(item),
+    returnable: isReturnableLine(item),
     units: item.assignedUnits.flatMap((unit) =>
       unit.productUnitId
         ? [
@@ -336,7 +344,7 @@ function planReturn(locked: LockedReservation, request: RecordReturnRequest): Pl
       throw reservationReturnErrors.invalid("line_repeated", { reservationItemId: item.id });
     }
     seenLines.add(item.id);
-    if (!isReturnable(item)) throw reservationReturnErrors.notReturnable(item.id);
+    if (!isReturnableLine(item)) throw reservationReturnErrors.notReturnable(item.id);
 
     const bulk = line.quantity ?? 0;
     const unitIds = line.unitIds ?? [];
@@ -975,8 +983,7 @@ export async function cancelReservationReturn(
       }
       const bookedOver = stock?.bookedOver ?? [];
       const pastBuffer = stock?.pastBuffer ?? [];
-      // The late fee of the return: with an amount per day, one for the whole
-      // action, which stands while another of its returns does.
+      // The late fees that go with the return.
       const standingReturnId =
         locked.items
           .flatMap((candidate) => candidate.returns)
@@ -986,15 +993,27 @@ export async function cancelReservationReturn(
               candidate.actionKey === entry.actionKey &&
               candidate.cancelledAt === null,
           )?.id ?? null;
+      const undoneFees = undoneLateFees(locked.lateFees, {
+        returnId,
+        standingReturnId,
+        returnableLineIds: new Set(
+          locked.items.filter(isReturnableLine).map((candidate) => candidate.id),
+        ),
+      });
+      await refuseInvoicedLateFees(
+        tx,
+        {
+          id,
+          currency: normalizeCurrency(
+            locked.currency,
+            normalizeCurrency(locked.store.settings?.currency),
+          ),
+        },
+        locked.lateFees,
+        undoneFees,
+      );
       const lateFee = fromHundredths(
-        locked.lateFees
-          .filter(
-            (fee) =>
-              fee.returnId === returnId &&
-              fee.cancelledAt === null &&
-              (fee.reservationItemId !== null || standingReturnId === null),
-          )
-          .reduce((sum, fee) => sum + hundredthsOf(fee.amount), 0),
+        undoneFees.cancelled.reduce((sum, fee) => sum + hundredthsOf(fee.amount), 0),
       );
       const returned = toReservationReturn(entry);
       const name = customerName(locked);
@@ -1082,7 +1101,7 @@ export async function cancelReservationReturn(
       const effectIds = await cancelReturnLateFee(tx, {
         storeId,
         reservationId: id,
-        returnId,
+        undone: undoneFees,
         standingReturnId,
         cancelledAt: now,
       });

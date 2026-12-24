@@ -96,22 +96,24 @@ export function getLateFeeBalance(
 }
 
 /**
- * The late fees kept from the deposit instead of paid apart, less their
- * refunds: money already received as the deposit, or as the capture of its
- * hold, and no longer to give back. The rows must hold `retainedFromPaymentId`.
+ * The late fees kept from the deposit instead of paid apart: money already
+ * received as the deposit, or as the capture of its hold, and no longer to give
+ * back with it. One refunded by hand since stays kept: the customer got that
+ * money apart from the deposit. The rows must hold `retainedFromPaymentId`.
  */
 export const getLateFeesKeptFromDeposit = (
   payments: readonly SettledPaymentRow[],
   currency?: string,
 ): number =>
-  Math.max(
-    0,
-    getSettledPaymentAmount(
-      payments.filter((row) => row.type !== "late_fee" || row.retainedFromPaymentId),
-      "late_fee",
-      currency,
-    ),
-  );
+  payments
+    .filter(
+      (row) =>
+        row.type === "late_fee" &&
+        row.retainedFromPaymentId &&
+        row.status === "completed" &&
+        (!currency || isPaymentInCurrency(row, currency)),
+    )
+    .reduce((sum, row) => sum + toHundredths(row.amount), 0) / 100;
 
 /**
  * What the store keeps of the deposit for damages, in the reservation's

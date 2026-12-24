@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
+import { createRequire } from "node:module";
 import { after, before, describe, test } from "node:test";
 
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 
@@ -43,6 +44,7 @@ describe("the invoices of late fees (database)", { skip: skipWithoutTestDatabase
   let database: TestDatabase;
   let louezDb: typeof import("@louez/db");
   let service: typeof import("./service");
+  let records: typeof import("@louez/api/services/late-fee-records");
   let counter = 0;
   const nextId = (prefix: string) => `${prefix}_${++counter}`;
 
@@ -50,6 +52,8 @@ describe("the invoices of late fees (database)", { skip: skipWithoutTestDatabase
     database = await createTestDatabase("late_fee_invoices");
     louezDb = await import("@louez/db");
     service = await import("./service");
+    // Required, as the app's own modules load it (packages/api is ES modules).
+    records = createRequire(import.meta.url)("@louez/api/services/late-fee-records");
     await louezDb.db.insert(louezDb.stores).values({
       id: STORE,
       userId: "owner",
@@ -234,6 +238,29 @@ describe("the invoices of late fees (database)", { skip: skipWithoutTestDatabase
       computedAmount: amount,
       amount,
     });
+  /** The store sets the reservation's late fees to a new total, as the dashboard and the API do. */
+  const lower = (id: string, amount: string) =>
+    records.updateLateFee(
+      {
+        storeId: STORE,
+        userId: null,
+        transport: "rpc",
+        store: { id: STORE, name: "Late invoices", slug: "late-invoices" } as never,
+        ports: { afterCommit: () => {}, dispatchEffects: () => {} },
+      },
+      { id, lateFee: { amount } },
+    );
+  const firstLateFeePayment = async (reservationId: string) => {
+    const p = louezDb.payments;
+    const [row] = await louezDb.db
+      .select({ id: p.id })
+      .from(p)
+      .where(and(eq(p.reservationId, reservationId), eq(p.type, "late_fee")))
+      .orderBy(asc(p.paidAt))
+      .limit(1);
+    assert.ok(row);
+    return row.id;
+  };
   const linesOf = async (reservationId: string) =>
     (await invoicesOf(reservationId)).map((invoice) => [
       invoice.type,
@@ -259,6 +286,52 @@ describe("the invoices of late fees (database)", { skip: skipWithoutTestDatabase
       ["invoice", "5.5 %: 3.00", "20 %: 1.50"],
       ["invoice", "5.5 %: 3.00", "20 %: 1.51"],
     ]);
+  });
+
+  test("fees lowered once part of them is invoiced keep what each rate was billed", async () => {
+    const id = await lateReservation([["10.00", "20.00"]]);
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ lateFeeRule: { method: "rental_rate", amount: null, graceMinutes: 0, cap: null } })
+      .where(eq(louezDb.reservations.id, id));
+    await service.generateInvoiceForPayment(await pay(id, { type: "late_fee", amount: "10.00" }));
+    await lateAgain(id, "10.00", "5.50");
+
+    // From 20.00 to 12.00: 10.00 are billed at 20 % already.
+    await lower(id, "12.00");
+    const owed = await louezDb.db
+      .select({
+        taxRate: louezDb.reservationLateFees.taxRate,
+        amount: louezDb.reservationLateFees.amount,
+      })
+      .from(louezDb.reservationLateFees)
+      .where(eq(louezDb.reservationLateFees.reservationId, id));
+    assert.deepEqual(owed.map((fee) => `${Number(fee.taxRate)} %: ${fee.amount}`).sort(), [
+      "20 %: 10.00",
+      "5.5 %: 2.00",
+    ]);
+    await service.generateInvoiceForPayment(await pay(id, { type: "late_fee", amount: "2.00" }));
+    assert.deepEqual(await linesOf(id), [
+      ["invoice", "20 %: 10.00"],
+      ["invoice", "5.5 %: 2.00"],
+    ]);
+
+    // The first refunded, with its credit note: that rate may go down.
+    const first = await firstLateFeePayment(id);
+    const refund = await pay(id, { type: "rental", amount: "10.00", refundOfPaymentId: first });
+    await service.generateCreditNoteForRefund(
+      { originalPaymentId: first, refundPaymentId: refund },
+      "10.00",
+    );
+    await lower(id, "4.00");
+    const after = await louezDb.db
+      .select({ amount: louezDb.reservationLateFees.amount })
+      .from(louezDb.reservationLateFees)
+      .where(eq(louezDb.reservationLateFees.reservationId, id));
+    assert.deepEqual(
+      after.map((fee) => fee.amount),
+      ["2.00", "2.00"],
+    );
   });
 
   test("two late fee payments invoiced at once share what is left, each fee billed once", async () => {

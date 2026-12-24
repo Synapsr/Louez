@@ -10,4 +10,6 @@ ALTER TABLE `payments` ADD `retained_from_payment_id` varchar(21);--> statement-
 ALTER TABLE `payments` ADD `kept_amount` decimal(10,2);--> statement-breakpoint
 ALTER TABLE `payments` ADD `late_fee_reserved` decimal(10,2);--> statement-breakpoint
 ALTER TABLE `payments` ADD `late_fee_reserved_until` timestamp;--> statement-breakpoint
+ALTER TABLE `payments` ADD `late_fee_capture_total` decimal(10,2);--> statement-breakpoint
+ALTER TABLE `payments` ADD `late_fee_capture_attempt` varchar(21);--> statement-breakpoint
 ALTER TABLE `reservations` ADD `late_fee_rule` json;

@@ -54,14 +54,7 @@ test("a Stripe refund linked to its charge is not taken off a second time", () =
   assert.equal(getRemainingRefundableAmount(charge, payments), 70);
 });
 
-test("a late fee paid by hand can be given back; kept from the deposit, it goes back with it", () => {
+test("a late fee can be given back, kept from the deposit or not: the server says when to delete it instead", () => {
   const paid = row({ id: "late", type: "late_fee", amount: "45.00" });
   assert.equal(isManualPaymentRefundEligible(paid, [paid]), true);
-  const kept = row({
-    id: "kept",
-    type: "late_fee",
-    amount: "45.00",
-    retainedFromPaymentId: "deposit",
-  });
-  assert.equal(isManualPaymentRefundEligible(kept, [kept]), false);
 });

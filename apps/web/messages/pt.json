@@ -12008,6 +12008,7 @@
       "reasonRequired": "Há taxas de atraso. Confira o valor ou cancele-as com um motivo.",
       "belowPaid": "O cliente já pagou mais do que isso em taxas de atraso. Reembolse primeiro o pagamento.",
       "exceedsDue": "Este valor ultrapassa as taxas de atraso ainda devidas.",
+      "captureInProgress": "Há uma cobrança em andamento nesta retenção no cartão. Tente novamente em alguns minutos.",
       "exceedsDeposit": "Este valor ultrapassa o que resta da caução que você tem.",
       "depositKeepsFee": "Taxas de atraso foram retidas desta caução. Exclua primeiro esse pagamento.",
       "keptFromDeposit": "Estas taxas de atraso foram retidas da caução. Exclua o pagamento em vez de reembolsá-lo."
