@@ -1,8 +1,8 @@
 import "@/lib/testing/install-dom";
 
 import assert from "node:assert/strict";
-import { afterEach, before, mock, test } from "node:test";
-import { act, useState, type ReactNode } from "react";
+import { afterEach, test } from "node:test";
+import { act, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -12,41 +12,16 @@ import { DEFAULT_RESERVATION_LIST_SETTINGS } from "@louez/validations";
 
 import { StoreProvider } from "@/contexts/store-context";
 import { mount, pressKey } from "@/lib/testing/dom";
+import { dragLine } from "@/lib/testing/sortable-drag";
 import messages from "@/messages/en.json";
 
+import { ReservationTableViewMenu } from "./reservation-table-view-menu";
 import { setColumnVisible, toColumnOrder } from "./util.reservation-table-layout";
 
 // « View » lists the shown columns with a grip, then the hidden ones without;
-// a column moves by its grip, dragged (dnd-kit, its drop played here) or with
-// ↑ / ↓, and its new place is announced. The reset and the save as the store's
+// a column moves by its grip, dragged (a real dnd-kit drag) or with ↑ / ↓,
+// and its new place is announced. The reset and the save as the store's
 // default share one line, each with its whole action in its title.
-
-type DragEnd = (event: {
-  canceled: boolean;
-  operation: { source: { initialIndex: number; index: number } };
-}) => void;
-let dropColumn: DragEnd | null = null;
-
-mock.module("@dnd-kit/react", {
-  namedExports: {
-    PointerSensor: class {},
-    DragDropProvider: ({ onDragEnd, children }: { onDragEnd: DragEnd; children: ReactNode }) => {
-      dropColumn = onDragEnd;
-      return children;
-    },
-  },
-});
-mock.module("@dnd-kit/react/sortable", {
-  namedExports: {
-    isSortable: () => true,
-    useSortable: () => ({ ref: () => {}, handleRef: () => {}, isDragging: false }),
-  },
-});
-
-let ReservationTableViewMenu: typeof import("./reservation-table-view-menu").ReservationTableViewMenu;
-before(async () => {
-  ({ ReservationTableViewMenu } = await import("./reservation-table-view-menu"));
-});
 
 // Shown: number, customer, status, startDate, endDate, paymentStatus (amount and items hidden)
 const START = setColumnVisible(DEFAULT_RESERVATION_LIST_SETTINGS, "amount", false);
@@ -90,7 +65,6 @@ const open = (role: MemberRole = "owner") => {
 afterEach(() => {
   unmount?.();
   unmount = null;
-  dropColumn = null;
   changes = [];
   document.body.innerHTML = "";
 });
@@ -162,14 +136,18 @@ test("↑ / ↓ on a grip moves its column among the shown ones, announced, the 
   assert.equal(changes.length, 1, "the last shown column goes no lower than the hidden ones");
 });
 
-test("a column dropped by its grip lands where it was dropped; a cancelled drag moves nothing", () => {
+test("a column dropped by its grip lands where it was dropped; a cancelled drag moves nothing", async () => {
   open();
-  assert.ok(dropColumn, "the list is a drop zone");
-  const drop = dropColumn;
-  act(() => drop({ canceled: true, operation: { source: { initialIndex: 0, index: 3 } } }));
+  const start = lines().map((line) => line.id);
+  await dragLine(grip("number"), { over: 3, end: "cancel" });
   assert.equal(changes.length, 0);
+  assert.deepEqual(
+    lines().map((line) => line.id),
+    start,
+  );
 
-  act(() => drop({ canceled: false, operation: { source: { initialIndex: 0, index: 3 } } }));
+  await dragLine(grip("number"), { over: 3, end: "drop" });
+  assert.equal(changes.length, 1);
   assert.deepEqual(toColumnOrder(lastChange()).slice(0, 4), [
     "customer",
     "status",
