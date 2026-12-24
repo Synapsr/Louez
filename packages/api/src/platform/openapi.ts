@@ -434,7 +434,7 @@ Send an API key in the \`Authorization\` header: \`Bearer lz_…\`. Keys are cre
 Send JSON bodies with \`Content-Type: application/json\`. A body is read only as JSON, or in another content type an operation's request body lists; any other, or a body without \`Content-Type\`, answers 415 \`UNSUPPORTED_MEDIA_TYPE\` before the operation runs. A \`GET\` reads its input from its path and its query string. Any other operation without a request body takes its whole input from its path: it reads no body, and one with anything in it answers 415 with an empty \`details.contentTypes\`; an empty body, or the JSON object \`{}\`, is accepted. A path parameter names the record an operation acts on: a body field (on a GET, a query parameter) with the same name may repeat it, but another value answers 400 \`PATH_PARAMETER_CONFLICT\` before the operation runs. An error answers with its HTTP status and, but for one case below, a JSON body of the \`Error\` schema: \`code\` (the HTTP-level code, such as \`FORBIDDEN\`), \`status\`, \`message\` (plain English, for a developer or a model: do not parse it) and, most of the time, \`data\`.
 
 - A refusal by Louez has \`data.code\`, a code to branch on rather than the message, such as \`PERMISSION_DENIED\`, and \`data.retryable\`, whether the same call can succeed later unchanged; \`data.details\`, when present, holds the facts behind it.
-- An input the operation does not accept answers 400 \`BAD_REQUEST\` with \`data.issues\` and no \`data.code\`. Each issue has a \`message\` and a \`path\`: the field at fault, such as \`["items", 0, "price"]\`, or \`[]\` when the issue is with the input as a whole.
+- An input the operation does not accept answers 400 \`BAD_REQUEST\` with \`data.issues\` and no \`data.code\`. Each issue has a \`message\` and a \`path\`: the field at fault, such as \`["items", 0, "price"]\`, or \`[]\` when the issue is with the input as a whole. It also has a \`code\`, such as \`invalid_type\`, when the validation gives one.
 - A body sent as \`application/json\` that cannot be parsed answers 400 \`BAD_REQUEST\` without \`data\`; an empty body is read as an input with nothing in it.
 - An unexpected failure answers 500 \`INTERNAL_SERVER_ERROR\`, often without \`data\`.
 - A path that matches no operation answers 404 with the body \`{"message":"Not found"}\`, the one case not in the \`Error\` shape.
@@ -524,7 +524,11 @@ const ERROR_SCHEMA: OpenAPI.SchemaObject = {
           items: {
             type: "object",
             properties: {
-              code: { type: "string" },
+              code: {
+                type: "string",
+                description:
+                  "The kind of issue, such as `invalid_type`; absent when the validation gives none.",
+              },
               path: {
                 type: "array",
                 items: { type: ["string", "integer"] },

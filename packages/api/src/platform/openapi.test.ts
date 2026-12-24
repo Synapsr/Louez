@@ -845,7 +845,20 @@ describe("the public reference", () => {
     const document = await fetchDocument();
     const { Error: schema } = document.components.schemas;
     assert.deepEqual(schema.required, ["defined", "code", "status", "message"]);
-    assert.ok(schema.properties?.data);
+    const { data } = schema.properties as {
+      data: {
+        properties: {
+          issues: {
+            items: { required: string[]; properties: { code: { description?: string } } };
+          };
+        };
+      };
+    };
+    // An issue's code is optional, in the schema and in the guide alike.
+    const issue = data.properties.issues.items;
+    assert.deepEqual(issue.required, ["path", "message"]);
+    assert.match(issue.properties.code.description ?? "", /`invalid_type`; absent when/);
+    assert.match(document.info.description, /It also has a `code`, such as `invalid_type`, when/);
     for (const [name, response] of Object.entries(document.components.responses)) {
       assert.equal(
         response.content["application/json"].schema.$ref,
