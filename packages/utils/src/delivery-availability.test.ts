@@ -13,7 +13,9 @@ import {
 } from "./delivery-availability";
 
 /** A store that delivers on demand and lets its products set their own mode. */
-const settings = (overrides: Partial<DeliverySettings> = {}): DeliverySettings => ({
+const settings = (
+  overrides: Partial<Omit<DeliverySettings, "distanceUnit">> = {},
+): DeliverySettings => ({
   enabled: true,
   perProductDeliveryModeEnabled: true,
   mode: "optional",

@@ -1,5 +1,11 @@
-import type { DeliverySettings } from '@louez/types'
-import type { CartDeliveryPolicyKind } from '@louez/utils'
+import type { DeliverySettings, DistanceRate, DistanceUnit } from '@louez/types'
+import {
+  distanceInUnit,
+  getDistanceUnit,
+  getPricePerDistanceUnit,
+  toMeasuredKm,
+  type CartDeliveryPolicyKind,
+} from '@louez/utils'
 
 /**
  * Convert degrees to radians
@@ -9,7 +15,8 @@ function toRadians(degrees: number): number {
 }
 
 /**
- * Calculate distance between two points using Haversine formula
+ * Calculate distance between two points using Haversine formula, to the metre
+ * as the server measures a route: both price an address alike.
  * @param lat1 - Latitude of point 1
  * @param lon1 - Longitude of point 1
  * @param lat2 - Latitude of point 2
@@ -36,7 +43,7 @@ export function calculateHaversineDistance(
 
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 
-  return R * c
+  return toMeasuredKm(R * c)
 }
 
 // ---------------------------------------------------------------------------
@@ -44,10 +51,23 @@ export function calculateHaversineDistance(
 // ---------------------------------------------------------------------------
 
 /**
+ * The fee of a leg from its distance in the store's unit, as it is shown:
+ * the store's rate over it, the minimum fee at least, to the cent.
+ */
+export function calculateDistanceFee(
+  distance: number,
+  tariff: DistanceRate & Pick<DeliverySettings, 'minimumFee'>
+): number {
+  const fee = distance * getPricePerDistanceUnit(tariff)
+  return Math.round(Math.max(fee, tariff.minimumFee) * 100) / 100
+}
+
+/**
  * Calculate fee for a single delivery leg (outbound or return).
- * Minimum fee is applied per leg.
+ * Minimum fee is applied per leg. The store's rate is read in its own unit,
+ * over the distance shown in that unit.
  *
- * @param distanceKm - Distance in kilometers for this leg
+ * @param distanceKm - Measured distance in kilometers for this leg
  * @param settings - Delivery settings from store
  * @returns Fee for this leg in store currency
  */
@@ -55,8 +75,7 @@ export function calculateLegFee(
   distanceKm: number,
   settings: DeliverySettings
 ): number {
-  const fee = distanceKm * settings.pricePerKm
-  return Math.round(Math.max(fee, settings.minimumFee) * 100) / 100
+  return calculateDistanceFee(distanceInUnit(distanceKm, getDistanceUnit(settings)), settings)
 }
 
 /**
@@ -101,27 +120,32 @@ export function calculateTotalDeliveryFee(
 // ---------------------------------------------------------------------------
 
 /**
- * Validate if delivery is possible for given distance
- * @param distanceKm - Distance in kilometers
+ * Validate if delivery is possible for given distance, compared in the store's unit
+ * @param distanceKm - Measured distance in kilometers
  * @param settings - Delivery settings from store
  * @returns Validation result with i18n error key if invalid
  */
 export function validateDelivery(
   distanceKm: number,
   settings: DeliverySettings
-): { valid: boolean; errorKey?: string; errorParams?: Record<string, unknown> } {
+): {
+  valid: boolean
+  errorKey?: string
+  errorParams?: { maxDistance: number; unit: DistanceUnit }
+} {
   if (!settings.enabled) {
     return { valid: false, errorKey: 'errors.deliveryNotEnabled' }
   }
 
+  const unit = getDistanceUnit(settings)
   if (
     settings.maximumDistance !== null &&
-    distanceKm > settings.maximumDistance
+    distanceInUnit(distanceKm, unit) > settings.maximumDistance
   ) {
     return {
       valid: false,
       errorKey: 'errors.deliveryTooFar',
-      errorParams: { maxDistance: settings.maximumDistance },
+      errorParams: { maxDistance: settings.maximumDistance, unit },
     }
   }
 

@@ -2267,10 +2267,8 @@ export const reservations = mysqlTable(
       precision: 10,
       scale: 7,
     }),
-    deliveryDistanceKm: decimal("delivery_distance_km", {
-      precision: 8,
-      scale: 2,
-    }),
+    // Measured to the metre, like the return leg's.
+    deliveryDistanceKm: decimal("delivery_distance_km", { precision: 9, scale: 3 }),
     deliveryFee: decimal("delivery_fee", { precision: 10, scale: 2 }).default("0"),
 
     // Return leg address (when returnMethod = 'address')
@@ -2280,7 +2278,10 @@ export const reservations = mysqlTable(
     returnCountry: varchar("return_country", { length: 2 }),
     returnLatitude: decimal("return_latitude", { precision: 10, scale: 7 }),
     returnLongitude: decimal("return_longitude", { precision: 10, scale: 7 }),
-    returnDistanceKm: decimal("return_distance_km", { precision: 8, scale: 2 }),
+    returnDistanceKm: decimal("return_distance_km", { precision: 9, scale: 3 }),
+    // The unit both distances were priced in. The columns above stay in km,
+    // whatever the unit: `distanceInUnit` gives back the distance priced.
+    deliveryDistanceUnit: mysqlEnum("delivery_distance_unit", ["km", "mi"]).notNull().default("km"),
 
     // Store pickup/return location snapshots. Null id means the store primary location.
     pickupLocationId: varchar("pickup_location_id", { length: 21 }),

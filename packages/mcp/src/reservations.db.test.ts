@@ -302,6 +302,25 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
     );
   });
 
+  test("a delivery's distance comes with its unit, on MCP and OpenAPI", async () => {
+    const authorization = await key();
+    const id = await reservation("confirmed");
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ deliveryDistanceKm: "16.58", deliveryDistanceUnit: "mi" })
+      .where(orm.eq(louezDb.reservations.id, id));
+    const fromMcp = output(await mcpCall(authorization, "reservations_get", { id }));
+    const fromRest = (await (
+      await openApi("GET", `/reservations/${id}`, null, { authorization })
+    ).json()) as Json;
+    for (const got of [fromMcp, fromRest]) {
+      assert.equal(got.distanceUnit, "mi");
+      assert.equal(got.deliveryDistance, "10.30");
+      assert.equal(got.deliveryDistanceKm, null);
+      assert.equal(got.returnDistance, null);
+    }
+  });
+
   test("an agent lists, reads, polls, follows and updates the reservations", async () => {
     const authorization = await key();
     const pending = await reservation("pending");

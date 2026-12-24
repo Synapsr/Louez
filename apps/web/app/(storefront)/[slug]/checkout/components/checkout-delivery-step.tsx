@@ -7,8 +7,10 @@ import { useTranslations } from "next-intl";
 
 import type { DeliverySettings } from "@louez/types";
 import { Button, StepContent } from "@louez/ui";
+import { distanceToKm, getDistanceUnit, getPricePerDistanceUnit } from "@louez/utils";
 
 import { withForm } from "@/hooks/form/form";
+import { useFormatDistance } from "@/hooks/use-format-distance";
 import { useFormatMoney } from "@/hooks/use-format-money";
 import { useMyLocation } from "@/hooks/use-my-location";
 import { SectionHeader } from "@/components/storefront/ui/section-header";
@@ -70,6 +72,8 @@ export const CheckoutDeliveryStep = withForm({
   }) => {
     const t = useTranslations("storefront.checkout");
     const formatMoney = useFormatMoney();
+    const distanceUnit = getDistanceUnit(deliverySettings);
+    const { unitLabel, formatDistance, formatMeasuredKm } = useFormatDistance(distanceUnit);
     const { position, isLocating, permission, locate } = useMyLocation();
 
     // The map belongs to whichever leg is being edited. Both panels stay
@@ -133,7 +137,7 @@ export const CheckoutDeliveryStep = withForm({
       delivery.outboundMethod === "address" || delivery.returnMethod === "address";
     const isDeliveryFree =
       delivery.isDeliveryIncluded || isFreeDelivery(subtotal, deliverySettings);
-    const pricePerKm = formatMoney(deliverySettings.pricePerKm);
+    const pricePerUnit = `${formatMoney(getPricePerDistanceUnit(deliverySettings))}/${unitLabel}`;
     const deliveryPrice = delivery.isDeliveryIncluded
       ? t("included")
       : !delivery.isDeliveryAmountEligible && deliverySettings.minimumOrderAmountForDelivery != null
@@ -142,7 +146,7 @@ export const CheckoutDeliveryStep = withForm({
           })
         : isDeliveryFree
           ? t("free")
-          : t("pricePerKm", { price: pricePerKm });
+          : pricePerUnit;
 
     const returnScope: ReturnScope = delivery.isReturnSameAsPickup
       ? "same"
@@ -192,7 +196,7 @@ export const CheckoutDeliveryStep = withForm({
           ? t("free")
           : formatMoney(fee);
 
-      return `${t("distanceKm", { distance: distance.toFixed(1) })} · ${price}`;
+      return `${formatMeasuredKm(distance)} · ${price}`;
     };
 
     const renderMapPanel = (leg: Leg) => {
@@ -217,7 +221,10 @@ export const CheckoutDeliveryStep = withForm({
         originLabel: storeLabel,
         customerPosition: position,
         customerLabel: t("yourPosition"),
-        maximumDistance: deliverySettings.maximumDistance,
+        maximumDistanceKm:
+          deliverySettings.maximumDistance === null
+            ? null
+            : distanceToKm(deliverySettings.maximumDistance, distanceUnit),
       });
 
       return (
@@ -250,8 +257,14 @@ export const CheckoutDeliveryStep = withForm({
       isAddressDeliveryAvailable: delivery.isDeliveryAmountEligible,
       deliveryPrice,
       isDeliveryFree,
-      maximumDistance: deliverySettings.maximumDistance,
-      pricePerKm,
+      distanceUnit,
+      deliveryArea:
+        deliverySettings.maximumDistance === null
+          ? null
+          : t("deliveryAreaSummary", {
+              distance: formatDistance(deliverySettings.maximumDistance),
+              price: pricePerUnit,
+            }),
     };
 
     return (

@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, Button, Tooltip, TooltipContent, TooltipTrigger
 import {
   cn,
   formatLocationAddress,
-  formatNumber,
+  formatDistance,
   isBusinessBilling,
   resolveReservationBilling,
 } from "@louez/utils";
@@ -300,7 +300,7 @@ interface LegPlace {
   /** Where the maps go and what is copied; null when the place has no address. */
   maps: { address: string; query: string } | null;
   /** A delivery's distance from the store, formatted; null for a shop or when unknown. */
-  km: string | null;
+  distance: string | null;
 }
 
 /** The place opens its maps: underlined while it can, plain bold when read-only. */
@@ -341,15 +341,17 @@ export const WhenSentence = ({
     address: string | null,
     postalCode: string | null,
     city: string | null,
-    km: string | null,
+    distance: string | null,
   ): LegPlace => {
     const line = [address, [postalCode, city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-    const distance = km ? parseFloat(km) : NaN;
     return {
       kind: "address",
       name: line || null,
       maps: line ? { address: line, query: line } : null,
-      km: Number.isFinite(distance) ? formatNumber(distance, 1, formatLocale) : null,
+      distance:
+        distance && r.distanceUnit
+          ? formatDistance(Number(distance), r.distanceUnit, formatLocale)
+          : null,
     };
   };
   const inStore = (snapshot: LocationSnapshotLike | null | undefined): LegPlace => {
@@ -363,13 +365,13 @@ export const WhenSentence = ({
       kind: "store",
       name,
       maps: address ? { address, query: [name, address].filter(Boolean).join(", ") } : null,
-      km: null,
+      distance: null,
     };
   };
 
   const outbound =
     r.outboundMethod === "address" || (!r.outboundMethod && r.deliveryAddress)
-      ? delivery(r.deliveryAddress, r.deliveryPostalCode, r.deliveryCity, r.deliveryDistanceKm)
+      ? delivery(r.deliveryAddress, r.deliveryPostalCode, r.deliveryCity, r.deliveryDistance)
       : inStore(r.pickupLocationSnapshot ?? r.returnLocationSnapshot);
   const back =
     r.returnMethod === "address" || (!r.returnMethod && r.returnAddress)
@@ -377,7 +379,7 @@ export const WhenSentence = ({
           r.returnAddress ?? r.deliveryAddress,
           r.returnPostalCode ?? r.deliveryPostalCode,
           r.returnCity ?? r.deliveryCity,
-          r.returnDistanceKm,
+          r.returnDistance,
         )
       : inStore(r.returnLocationSnapshot ?? r.pickupLocationSnapshot);
 
@@ -415,9 +417,11 @@ export const WhenSentence = ({
     </span>
   );
   // A delivery's distance, after its address and kept with its last word.
-  const kmTag = (place: LegPlace) => () =>
-    place.km ? (
-      <span className="whitespace-nowrap">{t("counter.when.km", { distance: place.km })}</span>
+  const distanceTag = (place: LegPlace) => () =>
+    place.distance ? (
+      <span className="whitespace-nowrap">
+        {t("counter.when.distance", { distance: place.distance })}
+      </span>
     ) : null;
   const placeTag = (place: LegPlace, leg: "pickup" | "return") => (chunks: ReactNode) =>
     place.maps ? (
@@ -440,7 +444,7 @@ export const WhenSentence = ({
     mode: `${kind(outbound)}${calledOff ? "Cancelled" : pickedUp ? "Done" : ""}${unnamed(outbound)}`,
     name: outbound.name ?? "",
     place: placeTag(outbound, "pickup"),
-    km: kmTag(outbound),
+    distance: distanceTag(outbound),
     at: at(outDate, false),
   });
 
@@ -450,7 +454,7 @@ export const WhenSentence = ({
     mode: `${kind(back)}${same ? "Same" : unnamed(back)}`,
     name: back.name ?? "",
     place: placeTag(back, "return"),
-    km: kmTag(back),
+    distance: distanceTag(back),
     at: at(backDate, sameDay),
   });
 

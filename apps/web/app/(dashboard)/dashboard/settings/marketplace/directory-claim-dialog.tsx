@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 
+import type { DistanceUnit } from "@louez/types";
 import {
   Button,
   Dialog,
@@ -21,6 +22,7 @@ import {
 import { LinkIcon, MapPinIcon } from "@louez/ui/icons";
 import { LinkFillIcon, LocationFillIcon } from "@louez/ui/icons/fill";
 
+import { useFormatDistance } from "@/hooks/use-format-distance";
 import type { MarketplaceMatchCandidate } from "@/lib/marketplace-match";
 import { apiErrorText } from "@/lib/orpc/errors";
 import { marketplaceMutations } from "@/lib/queries/marketplace.queries";
@@ -29,6 +31,8 @@ interface DirectoryClaimDialogProps {
   candidates: MarketplaceMatchCandidate[];
   /** Directory listing the owner already confirmed as theirs, if any. */
   claimedBusinessId: string | null;
+  /** The unit the store counts its distances in. */
+  distanceUnit: DistanceUnit;
 }
 
 /**
@@ -40,9 +44,11 @@ interface DirectoryClaimDialogProps {
 export const DirectoryClaimDialog = ({
   candidates,
   claimedBusinessId,
+  distanceUnit,
 }: DirectoryClaimDialogProps) => {
   const t = useTranslations("dashboard.settings.salesChannels.claim");
   const format = useFormatter();
+  const { formatMeasuredKm } = useFormatDistance(distanceUnit);
   const router = useRouter();
   const tErrors = useTranslations("errors");
   const confirmClaim = useMutation(marketplaceMutations.confirmClaim());
@@ -95,11 +101,10 @@ export const DirectoryClaimDialog = ({
 
   const formatDistance = (distanceM: number | null) => {
     if (distanceM === null) return null;
-    return distanceM < 1000
-      ? t("distanceMeters", { distance: format.number(Math.round(distanceM)) })
-      : t("distanceKilometers", {
-          distance: format.number(distanceM / 1000, { maximumFractionDigits: 1 }),
-        });
+    // Listings are around the corner: a store in kilometres reads metres first.
+    return distanceUnit === "km" && distanceM < 1000
+      ? format.number(distanceM, { style: "unit", unit: "meter", maximumFractionDigits: 0 })
+      : formatMeasuredKm(distanceM / 1000);
   };
 
   return (

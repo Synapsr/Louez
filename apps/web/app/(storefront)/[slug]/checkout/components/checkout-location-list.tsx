@@ -10,13 +10,17 @@ import {
   RadioCardGroup,
   RadioCardTitle,
 } from "@louez/ui/components/radio-card";
+import type { DistanceUnit } from "@louez/types";
 import { cn } from "@louez/utils";
+
+import { useFormatDistance } from "@/hooks/use-format-distance";
 
 import type { CheckoutLocation } from "../util.checkout-locations";
 import { fromLocationKey, toLocationKey } from "../util.checkout-locations";
 
 interface CheckoutLocationListProps {
   leg: "outbound" | "return";
+  distanceUnit: DistanceUnit;
   locations: CheckoutLocation[];
   selectedLocationId: string | null;
   onLocationChange: (locationId: string | null) => void;
@@ -28,11 +32,13 @@ interface CheckoutLocationListProps {
  */
 export const CheckoutLocationList = ({
   leg,
+  distanceUnit,
   locations,
   selectedLocationId,
   onLocationChange,
 }: CheckoutLocationListProps) => {
   const t = useTranslations("storefront.checkout");
+  const { formatMeasuredKm } = useFormatDistance(distanceUnit);
   const selectedKey = toLocationKey(selectedLocationId);
 
   return (
@@ -78,7 +84,7 @@ export const CheckoutLocationList = ({
 
             {location.distanceKm !== null ? (
               <RadioCardAside className="text-body-s font-regular text-muted-foreground">
-                {t("distanceKm", { distance: location.distanceKm.toFixed(1) })}
+                {formatMeasuredKm(location.distanceKm, 1)}
               </RadioCardAside>
             ) : null}
           </RadioCard>

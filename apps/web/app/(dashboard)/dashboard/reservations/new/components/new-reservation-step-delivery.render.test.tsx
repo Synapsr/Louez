@@ -362,7 +362,7 @@ test("a leg past the maximum distance, accepted, costs the rates over its real d
   assert.equal(step.delivery.current?.beyondRangeFee, 18, "the whole fee goes with the creation");
   assert.ok(
     step.container.textContent?.includes(
-      `Your rates: ${formatCurrency(18, "EUR", "en-US")} for 12.0 km`,
+      `Your rates: ${formatCurrency(18, "EUR", "en-US")} for 12 km`,
     ),
   );
 
@@ -376,6 +376,27 @@ test("a leg past the maximum distance, accepted, costs the rates over its real d
   pointerClick(buttonNamed(copy.beyondRange.applyTariff));
   await settle();
   assert.equal(step.delivery.current?.outboundFee, 18);
+});
+
+test("a store in miles prices the leg over the miles it shows", async () => {
+  const { pricePerKm: _, ...terms } = NEARBY_ONLY;
+  const step = renderStep({
+    settings: { ...terms, distanceUnit: "mi", pricePerMile: 2, minimumFee: 0 },
+  });
+  unmount = step.unmount;
+  await pickCarquefou(step);
+  assert.ok(step.container.textContent?.includes("5 mi"), "the maximum, in miles");
+
+  pointerClick(buttonNamed(copy.beyondRange.accept));
+  await settle();
+
+  // 12 km read as 7.46 miles: 7.46 × 2.00 = 14.92.
+  assert.equal(step.delivery.current?.outboundFee, 14.92);
+  assert.ok(
+    step.container.textContent?.includes(
+      `Your rates: ${formatCurrency(14.92, "EUR", "en-US")} for 7.46 mi`,
+    ),
+  );
 });
 
 test("below the order minimum, the delivery card says so before it is chosen", async () => {

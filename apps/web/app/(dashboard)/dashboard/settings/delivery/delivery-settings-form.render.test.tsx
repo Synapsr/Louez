@@ -13,7 +13,7 @@ import { toastManager } from "@louez/ui";
 
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
-import { mount, settle, typeInto } from "@/lib/testing/dom";
+import { blur, mount, settle, typeInto } from "@/lib/testing/dom";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
 
@@ -95,6 +95,14 @@ const render = async (delivery: DeliverySettings) => {
   unmount = view.unmount;
   await settle();
 
+  const field = (id: string) => {
+    const input = view.container.querySelector<HTMLInputElement>(`#${id}`);
+    assert.ok(input, `the ${id} field is shown`);
+    return input;
+  };
+  const unitItems = () => [
+    ...view.container.querySelectorAll<HTMLElement>('[data-slot="segmented-control-item"]'),
+  ];
   // A switch is labelled by its field's label.
   const switchOf = (id: string) =>
     view.container.querySelector<HTMLElement>(`[role="switch"][aria-labelledby="${id}-label"]`);
@@ -106,10 +114,32 @@ const render = async (delivery: DeliverySettings) => {
       await settle();
     },
     perProductSwitch: () => switchOf("perProductDeliveryModeEnabled"),
-    typePricePerKm: async (text: string) => {
-      const input = view.container.querySelector<HTMLInputElement>("#pricePerKm");
-      assert.ok(input, "the price per kilometre is shown");
-      typeInto(input, text);
+    typePrice: async (text: string) => {
+      typeInto(field("pricePerDistanceUnit"), text);
+      blur(field("pricePerDistanceUnit"));
+      await settle();
+    },
+    /** Opens the simulator's panel, on a distance of 10 and an order of 100; resolves with its text. */
+    simulate: async () => {
+      const open = [...view.container.querySelectorAll("button")].find(
+        (button) => button.textContent === copy.simulator.open,
+      );
+      assert.ok(open, "the simulator is offered");
+      act(() => open.click());
+      await settle();
+      return document.body.textContent ?? "";
+    },
+    price: () => field("pricePerDistanceUnit").value,
+    maximumDistance: () => field("maximumDistance").value,
+    unit: () =>
+      unitItems().find((item) => item.querySelector('[role="radio"][aria-checked="true"]'))
+        ?.textContent,
+    chooseUnit: async (unit: "km" | "mi") => {
+      const radio = unitItems()
+        .find((item) => item.textContent === unit)
+        ?.querySelector<HTMLElement>('[role="radio"]');
+      assert.ok(radio, `${unit} is offered`);
+      act(() => radio.click());
       await settle();
     },
     toggle: async (id: string) => {
@@ -153,9 +183,9 @@ test("offered once delivery is on, off by default, and sent once switched", asyn
 
 test("a save of another field leaves it out: the store keeps what it holds then", async () => {
   const form = await render({ ...DELIVERY, perProductDeliveryModeEnabled: true });
-  await form.typePricePerKm("2.5");
+  await form.typePrice("2.5");
   const sent = await form.save();
-  assert.equal(sent.pricePerKm, "2.5");
+  assert.equal(sent.pricePerDistanceUnit, "2.5");
   assert.ok(!("perProductDeliveryModeEnabled" in sent), JSON.stringify(sent));
 });
 
@@ -166,10 +196,10 @@ test("a page refreshed with another member's choice, before or while a fee is ed
       // Another member switched it meanwhile; a pickup point saved here refreshes the page.
       const refresh = () => form.refresh({ ...DELIVERY, perProductDeliveryModeEnabled: !loaded });
       if (order === "refreshed first") await refresh();
-      await form.typePricePerKm("2.5");
+      await form.typePrice("2.5");
       if (order === "edited first") await refresh();
       const sent = await form.save();
-      assert.equal(sent.pricePerKm, "2.5", order);
+      assert.equal(sent.pricePerDistanceUnit, "2.5", order);
       assert.ok(!("perProductDeliveryModeEnabled" in sent), `${order}: ${JSON.stringify(sent)}`);
       unmount();
     }
@@ -199,4 +229,72 @@ test("turned off, it says the modes products keep no longer apply", async () => 
   assert.ok(form.text().includes(copy.perProductDeliveryModeKeptNote));
   const sent = await form.save();
   assert.equal(sent.perProductDeliveryModeEnabled, false);
+});
+
+// The unit: the price and the maximum are converted on screen, for the store
+// to adjust, and saved as they read.
+
+test("another unit converts the price and the maximum on screen, and saves what the store left there", async () => {
+  const form = await render({ ...DELIVERY, maximumDistance: 30 });
+  assert.equal(form.unit(), "km");
+  assert.ok(form.text().includes("Price per kilometer"));
+
+  await form.chooseUnit("mi");
+  assert.equal(form.unit(), "mi");
+  assert.equal(form.price(), "2.41");
+  assert.equal(form.maximumDistance(), "18.64");
+  assert.ok(form.text().includes("Price per mile"));
+  assert.ok(!/\bkm\b/.test(form.text().replace("kmmi", "")), form.text());
+
+  await form.typePrice("2.5");
+  const sent = await form.save();
+  assert.equal(sent.distanceUnit, "mi");
+  assert.equal(sent.pricePerDistanceUnit, "2.5");
+  assert.equal(sent.maximumDistance, 18.64);
+  assert.ok(!("pricePerKm" in sent) && !("maximumDistanceKm" in sent), JSON.stringify(sent));
+});
+
+test("a radius of a kilometre is saved in miles as the shorter figure it is", async () => {
+  const form = await render({ ...DELIVERY, maximumDistance: 1 });
+  await form.chooseUnit("mi");
+  assert.equal(form.maximumDistance(), "0.62");
+  assert.equal((await form.save()).maximumDistance, 0.62);
+});
+
+test("the simulator refuses a distance past the maximum, though the order would be delivered for free", async () => {
+  const within = await render({ ...DELIVERY, maximumDistance: 10, freeDeliveryThreshold: 50 });
+  assert.ok((await within.simulate()).includes(copy.simulator.freeDeliveryApplied));
+  unmount();
+  const past = await render({ ...DELIVERY, maximumDistance: 5, freeDeliveryThreshold: 50 });
+  const text = await past.simulate();
+  assert.ok(text.includes(copy.simulator.notAvailable), text);
+  assert.ok(!text.includes(copy.simulator.freeDeliveryApplied), text);
+});
+
+test("back to the first unit without a change, the store finds what it had typed", async () => {
+  const form = await render({ ...DELIVERY, maximumDistance: 25 });
+  await form.chooseUnit("mi");
+  assert.equal(form.maximumDistance(), "15.53");
+  await form.chooseUnit("km");
+  assert.equal(form.price(), "1.5");
+  assert.equal(form.maximumDistance(), "25");
+
+  // A price adjusted in miles is the one converted back.
+  await form.chooseUnit("mi");
+  await form.typePrice("2");
+  await form.chooseUnit("km");
+  assert.equal(form.price(), "1.24");
+});
+
+test("a store in miles opens with its own figures, never a price per kilometre", async () => {
+  const { pricePerKm: _, ...terms } = DELIVERY;
+  const form = await render({
+    ...terms,
+    distanceUnit: "mi",
+    pricePerMile: 2,
+    maximumDistance: 10,
+  });
+  assert.equal(form.unit(), "mi");
+  assert.equal(form.price(), "2");
+  assert.equal(form.maximumDistance(), "10");
 });

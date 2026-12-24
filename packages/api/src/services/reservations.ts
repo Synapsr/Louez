@@ -16,6 +16,7 @@ import {
   type ReservationStatus,
 } from "@louez/db";
 import {
+  distanceInUnit,
   getRentalPaid,
   hasReservationInsuranceCoverage,
   isTulipInsuranceCandidateItem,
@@ -659,6 +660,27 @@ async function readNextMissingInspection(
   );
 }
 
+/** Each leg's distance in the unit it was priced in: a field named after the km holds no mile. */
+function toDistanceView(
+  row: Pick<
+    typeof reservations.$inferSelect,
+    "deliveryDistanceKm" | "returnDistanceKm" | "deliveryDistanceUnit"
+  >,
+) {
+  const unit = row.deliveryDistanceUnit;
+  const inUnit = (distanceKm: string | null) =>
+    distanceKm === null ? null : distanceInUnit(Number(distanceKm), unit).toFixed(2);
+  const deliveryDistance = inUnit(row.deliveryDistanceKm);
+  const returnDistance = inUnit(row.returnDistanceKm);
+  return {
+    distanceUnit: deliveryDistance === null && returnDistance === null ? null : unit,
+    deliveryDistance,
+    returnDistance,
+    deliveryDistanceKm: unit === "km" ? deliveryDistance : null,
+    returnDistanceKm: unit === "km" ? returnDistance : null,
+  };
+}
+
 /** One reservation with everything its dashboard page shows. */
 /**
  * `executor`: the transaction a write reads its own answer in, after its
@@ -812,7 +834,12 @@ export async function getReservation(
     readNextMissingInspection(executor, reader.storeId, row),
   ]);
 
-  const { preparedByUser, detailsRevision: _detailsRevision, ...stored } = row;
+  const {
+    preparedByUser,
+    detailsRevision: _detailsRevision,
+    deliveryDistanceUnit: _deliveryDistanceUnit,
+    ...stored
+  } = row;
 
   // A returned rental's deposit, against the store's deadline.
   const depositReturn =
@@ -828,6 +855,7 @@ export async function getReservation(
 
   const reservation: Reservation = {
     ...stored,
+    ...toDistanceView(row),
     archiveBlockers,
     preparedBy: row.preparedBy ? { id: row.preparedBy, name: preparedByUser?.name ?? null } : null,
     preparationToken: preparationToken(row),

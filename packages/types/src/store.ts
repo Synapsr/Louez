@@ -196,7 +196,25 @@ export type ProductDeliveryMode = (typeof PRODUCT_DELIVERY_MODES)[number];
  */
 export type LegMethod = "store" | "address";
 
-export interface DeliverySettings {
+/** The units a store counts its delivery distances in. */
+export const DISTANCE_UNITS = ["km", "mi"] as const;
+export type DistanceUnit = (typeof DISTANCE_UNITS)[number];
+
+/** The store's rate per unit of distance, as typed, never converted: its field names its unit. */
+export type DistanceRate =
+  | {
+      /** Absent on a store that never chose one: kilometres. */
+      distanceUnit?: "km";
+      /** Price per kilometre, in the store's currency */
+      pricePerKm: number;
+    }
+  | {
+      distanceUnit: "mi";
+      /** Price per mile, in the store's currency */
+      pricePerMile: number;
+    };
+
+interface DeliverySettingsBase {
   /** Whether delivery is enabled for this store */
   enabled: boolean;
   /** Whether customers can choose configured pickup/return locations */
@@ -209,17 +227,17 @@ export interface DeliverySettings {
   perProductDeliveryModeEnabled?: boolean;
   /** How delivery is offered to customers */
   mode: DeliveryMode;
-  /** Price per kilometer in store currency */
-  pricePerKm: number;
   /** Minimum delivery fee per leg, regardless of distance */
   minimumFee: number;
-  /** Maximum delivery distance in km, null = unlimited */
+  /** Maximum delivery distance in the store's distance unit, null = unlimited */
   maximumDistance: number | null;
   /** Order subtotal above which delivery is free, null = no free delivery */
   freeDeliveryThreshold: number | null;
   /** Minimum order subtotal required to offer address delivery, null = always available */
   minimumOrderAmountForDelivery?: number | null;
 }
+
+export type DeliverySettings = DeliverySettingsBase & DistanceRate;
 
 export interface ReservationLocationSnapshot {
   type: "primary" | "additional";
