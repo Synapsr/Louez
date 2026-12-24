@@ -7,6 +7,7 @@ import { Badge } from "@louez/ui";
 import { ClockIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
+import { useStoreTimezone } from "@/contexts/store-context";
 import type {
   ConnectedAccountPayout,
   ConnectedAccountPayoutStatus,
@@ -35,10 +36,13 @@ interface PayoutDateLabel {
   date: string;
 }
 
+/**
+ * Stripe gives an arrival as a calendar day, at midnight UTC, and a creation as
+ * an instant, which falls on a day of the store's.
+ */
 const formatPayoutDate = (
-  status: ConnectedAccountPayoutStatus,
-  createdAt: number,
-  arrivalAt: number,
+  { status, createdAt, arrivalAt }: ConnectedAccountPayout,
+  timezone: string | undefined,
   locale: string,
 ): PayoutDateLabel => {
   const usesArrivalDate = status === "paid" || status === "pending" || status === "in_transit";
@@ -46,6 +50,7 @@ const formatPayoutDate = (
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: usesArrivalDate ? "UTC" : timezone,
   }).format(new Date(usesArrivalDate ? arrivalAt : createdAt));
 
   if (status === "paid") {
@@ -61,17 +66,13 @@ const formatPayoutDate = (
 
 export const StripePayoutList = ({ className, payouts }: StripePayoutListProps) => {
   const locale = useLocale();
+  const timezone = useStoreTimezone();
   const t = useTranslations("dashboard.settings.payments.finances");
 
   return (
     <ul className={cn("divide-border/70 divide-y edge-y-s", className)}>
       {payouts.map((payout) => {
-        const payoutDate = formatPayoutDate(
-          payout.status,
-          payout.createdAt,
-          payout.arrivalAt,
-          locale,
-        );
+        const payoutDate = formatPayoutDate(payout, timezone, locale);
 
         return (
           <li key={payout.id} className="flex items-center justify-between gap-l py-l">

@@ -49,9 +49,16 @@ import { raiseConfirmation, type ConfirmationRefusal } from "../platform/confirm
  * sees the downtime.
  */
 
-type DeclareDowntimeInput = z.infer<typeof declareDowntimeInput>;
-type UpdateDowntimeInput = z.infer<typeof updateDowntimeInput>;
-type CloseDowntimeInput = z.infer<typeof closeDowntimeInput>;
+/** What the contract takes, its dates read as instants. */
+type DeclareDowntimeInput = Omit<z.infer<typeof declareDowntimeInput>, "startsAt" | "endsAt"> & {
+  startsAt: Date;
+  endsAt: Date | null;
+};
+type UpdateDowntimeInput = Omit<z.infer<typeof updateDowntimeInput>, "startsAt" | "endsAt"> & {
+  startsAt?: Date;
+  endsAt?: Date | null;
+};
+type CloseDowntimeInput = Omit<z.infer<typeof closeDowntimeInput>, "endsAt"> & { endsAt?: Date };
 type RetireUnitInput = z.infer<typeof retireUnitInput>;
 type UpdateUnitDetailsInput = z.infer<typeof updateUnitDetailsInput>;
 
@@ -261,7 +268,7 @@ export async function declareDowntime(
   options: { confirm?: ConfirmStep<UnitAvailabilityPreview> } = {},
 ) {
   const { storeId } = actor;
-  const endsAt = input.endsAt ?? null;
+  const { endsAt } = input;
   if (endsAt && input.startsAt >= endsAt) throw productUnitErrors.downtimeDates();
   const note = normalizeNullableText(input.note);
   const ref = await findUnit(storeId, input.unitId);

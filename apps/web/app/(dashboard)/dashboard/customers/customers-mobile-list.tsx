@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 
-import { format } from "date-fns";
 import { Building2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -18,10 +17,11 @@ import {
 } from "@louez/ui/components/list";
 
 import { isPlaceholderCustomerEmail } from "@/components/dashboard/util.advisor-conversation";
+import { useStoreTimezone } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-
 import { useFormatMoney } from "@/hooks/use-format-money";
 import { formatPhoneForDisplay } from "@/lib/sms/phone";
+import { formatStoreDate } from "@/lib/utils/store-date";
 
 import { CustomerListFieldsLine } from "./customer-list-fields-line";
 import { CustomerRowMenu, type CustomerLinkProps } from "./customer-row-menu";
@@ -53,7 +53,8 @@ export const CustomersMobileList = ({
   const tReservations = useTranslations("dashboard.reservations");
   const t = useTranslations("dashboard.customers");
   const formatMoney = useFormatMoney();
-  const { dateFns: dateLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
+  const { intl: formatLocale } = useFormatLocale();
 
   return (
     <Card className="overflow-hidden">
@@ -69,7 +70,7 @@ export const CustomersMobileList = ({
           const hasEmail = !isPlaceholderCustomerEmail(customer.email);
           const wideEmail = details.length > 0 && hasEmail ? customer.email : null;
           const lastReservation = customer.lastReservation
-            ? `${t("lastReservation")} ${format(new Date(customer.lastReservation), "dd MMM yyyy", { locale: dateLocale })}`
+            ? `${t("lastReservation")} ${formatStoreDate(customer.lastReservation, timezone, "SHORT_DATE", formatLocale)}`
             : null;
 
           return (

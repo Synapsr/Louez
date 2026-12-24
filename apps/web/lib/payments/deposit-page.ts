@@ -1,6 +1,5 @@
 import "server-only";
 
-import { formatInTimeZone } from "date-fns-tz";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
@@ -16,6 +15,7 @@ import {
 import { collectableMinor, isDepositHeld } from "@louez/payments/collector";
 import { PROCESSOR_MANIFESTS, type ProcessorKey } from "@louez/payments/manifests";
 import type { StoreSettings } from "@louez/types";
+import { toStoreDate } from "@louez/utils";
 
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 
@@ -112,9 +112,11 @@ async function readDue(
     and(eq(payments.reservationId, reservation.id), pageStillOpen),
     { executor: tx },
   );
-  const day = (date: Date) =>
-    formatInTimeZone(date, store.settings?.timezone || "UTC", "yyyy-MM-dd");
-  const rental = { from: day(row.startDate), to: day(row.endDate) };
+  const timezone = store.settings?.timezone;
+  const rental = {
+    from: toStoreDate(row.startDate, timezone),
+    to: toStoreDate(row.endDate, timezone),
+  };
   return { due: true, amountMinor, currency, rental, pages };
 }
 

@@ -1,8 +1,8 @@
-import { formatInTimeZone } from "date-fns-tz";
+import { toStoreDate } from "@louez/utils";
 
 /** The reservations calendar opened on one day of the store's calendar. */
 export const getCalendarDayHref = (date: Date, timezone: string): string =>
-  `/dashboard/reservations?view=calendar&date=${formatInTimeZone(date, timezone, "yyyy-MM-dd")}`;
+  `/dashboard/reservations?view=calendar&date=${toStoreDate(date, timezone)}`;
 
 export const TODAY_CALENDAR_HREF = "/dashboard/reservations?view=calendar&date=today";
 

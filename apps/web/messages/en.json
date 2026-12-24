@@ -98,6 +98,10 @@
       "searchCountry": "Search for a country...",
       "noResults": "No country found"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "City or time zone",
+      "noResults": "No time zone found"
+    },
     "addressInput": {
       "placeholder": "Search for an address...",
       "coordinatesSaved": "Coordinates saved",
@@ -1562,7 +1566,8 @@
         "copy": "Copy link",
         "copied": "Link copied",
         "share": "Share"
-      }
+      },
+      "timezoneConfirmation": "Is this your store's local time?"
     },
     "products": {
       "title": "Products",
@@ -4801,10 +4806,15 @@
       "store": "Store",
       "company": "Company",
       "companySettings": {
-        "description": "Country, currency and billing address of your business",
+        "description": "Country, time zone, currency and billing address of your business",
         "localization": {
-          "countryDescription": "Time zone: {timezone}. Your opening hours and reservations follow this time. A new country also selects its currency.",
           "currencyDescription": "The currency of all your prices, used to display them and bill your customers. Changing currency does not convert your prices."
+        },
+        "timezoneChange": {
+          "title": "Change the time zone?",
+          "openingHours": "Your opening hours stay the same, in local time.",
+          "reservations": "{count, plural, one {Your upcoming reservation keeps its actual moment and shows} other {Your {count} upcoming reservations keep their actual moment and show}} in the new time zone.",
+          "prices": "The prices of existing reservations do not change."
         }
       },
       "reservationRules": "Booking rules",
@@ -5578,7 +5588,7 @@
         "addressPlaceholder": "Search for an address...",
         "addressDescription": "Select an address to display a map on your store",
         "country": "Country",
-        "countryTimezone": "Timezone",
+        "countryTimezone": "Time zone",
         "currency": "Currency",
         "currencyLegacy": "{code} (no longer offered)",
         "locale": "Fallback language",
@@ -11309,6 +11319,7 @@
       "locationSection": "Location and contact",
       "country": "Country",
       "countryPlaceholder": "Select a country",
+      "timezone": "Time zone",
       "currency": "Currency",
       "currencyPlaceholder": "Select a currency",
       "address": "Address",
@@ -11940,6 +11951,7 @@
     "conversationNotFound": "Conversation not found",
     "featureNotAvailable": "This feature is not available on your plan",
     "telephonyNotConfigured": "Telephony is not configured by the operator.",
+    "timezoneNotInCountry": "This time zone is not one of the store's country",
     "insufficientAiCredits": "Insufficient AI credits — recharge to activate your number",
     "numberAlreadyBound": "A number is already active. Release it first.",
     "provisioningFailed": "Could not provision this number. Try another one.",

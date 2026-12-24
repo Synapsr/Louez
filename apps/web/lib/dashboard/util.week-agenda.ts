@@ -1,4 +1,4 @@
-import { addStoreDays, storeDayKey } from "./util.store-day";
+import { addStoreDays, toStoreDate } from "@louez/utils";
 
 /** Reservations that make a day's hand-overs and returns: everything not dropped. */
 const ACTIVE_STATUSES = new Set(["confirmed", "ongoing", "completed"]);
@@ -24,9 +24,9 @@ export const splitDay = <Reservation extends DatedReservation>(
   );
   return {
     departures: active.filter(
-      (reservation) => storeDayKey(reservation.startDate, timezone) === dayKey,
+      (reservation) => toStoreDate(reservation.startDate, timezone) === dayKey,
     ),
-    returns: active.filter((reservation) => storeDayKey(reservation.endDate, timezone) === dayKey),
+    returns: active.filter((reservation) => toStoreDate(reservation.endDate, timezone) === dayKey),
   };
 };
 
@@ -51,7 +51,7 @@ export const findNextActivity = <Reservation extends DatedReservation>(
   for (const reservation of reservations) {
     if (!ACTIVE_STATUSES.has(reservation.status ?? "")) continue;
     for (const at of [reservation.startDate, reservation.endDate]) {
-      const key = storeDayKey(at, timezone);
+      const key = toStoreDate(at, timezone);
       if (key <= afterKey || key > untilKey) continue;
       if (!first || key < first.key) first = { key, at };
     }

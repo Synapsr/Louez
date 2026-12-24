@@ -95,11 +95,8 @@ export const WHATS_NEW_PAGE_PATH = "/dashboard/whats-new";
 export const getWhatsNewDetailHref = (announcementId: string) =>
   `${WHATS_NEW_PAGE_PATH}/${announcementId}`;
 
-/** Local midnight, so a "YYYY-MM-DD" date never shifts a day in negative UTC offsets. */
-export const parseWhatsNewDate = (date: string) => {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
+/** A "YYYY-MM-DD" date has no time zone: midnight UTC, to format in UTC. */
+export const parseWhatsNewDate = (date: string) => new Date(`${date}T00:00:00Z`);
 
 /** The Paris rollout determines both the welcome cutoff and the announcement date. */
 export const V3_RELEASE = {

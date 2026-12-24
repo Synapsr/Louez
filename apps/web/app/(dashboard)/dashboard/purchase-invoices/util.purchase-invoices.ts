@@ -117,12 +117,9 @@ export const getReceivedInvoiceActionAvailability = (
 export const isPdpReceptionActive = (enrollment: SuperPdpEnrollment | null): boolean =>
   enrollment !== null && enrollment.enabled && enrollment.status !== "disabled";
 
-/**
- * `issue_date` is a calendar date with no time zone. Anchoring it at midday UTC
- * keeps it on the right day once a formatter applies the viewer's zone.
- */
+/** `issue_date` is a calendar date with no time zone: midnight UTC, to format in UTC. */
 export const parseReceivedInvoiceIssueDate = (issueDate: string): Date =>
-  new Date(`${issueDate}T12:00:00Z`);
+  new Date(`${issueDate}T00:00:00Z`);
 
 /** `?page=` is user input: anything that is not a positive integer is page 1. */
 export const parsePurchaseInvoicesPage = (rawPage: string | undefined): number => {

@@ -98,6 +98,10 @@
       "searchCountry": "国を検索...",
       "noResults": "国が見つかりませんでした"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "都市またはタイムゾーン",
+      "noResults": "タイムゾーンが見つかりませんでした"
+    },
     "addressInput": {
       "placeholder": "住所を検索してください...",
       "coordinatesSaved": "座標が保存されました",
@@ -1562,7 +1566,8 @@
         "copy": "リンクをコピー",
         "copied": "リンクをコピーしました",
         "share": "共有"
-      }
+      },
+      "timezoneConfirmation": "これは店舗の現地時間ですか？"
     },
     "products": {
       "title": "商品",
@@ -4800,10 +4805,15 @@
       "store": "ストア",
       "company": "会社名",
       "companySettings": {
-        "description": "ビジネスの国、通貨、請求先住所",
+        "description": "ビジネスの国、タイムゾーン、通貨、請求先住所",
         "localization": {
-          "countryDescription": "タイムゾーン：{timezone}。営業時間と予約はこの時刻に従います。国を変更すると、その国の通貨も選択されます。",
           "currencyDescription": "すべての料金に使われる通貨で、価格の表示と顧客への請求に使用されます。通貨を変更しても価格は換算されません。"
+        },
+        "timezoneChange": {
+          "title": "タイムゾーンを変更しますか？",
+          "openingHours": "営業時間は現地時間のまま変わりません。",
+          "reservations": "{count, plural, other {今後の予約 {count} 件}}は実際の日時のまま、新しいタイムゾーンで表示されます。",
+          "prices": "既存の予約の料金は変わりません。"
         }
       },
       "reservationRules": "予約ルール",
@@ -11309,6 +11319,7 @@
       "locationSection": "所在地と連絡先",
       "country": "国",
       "countryPlaceholder": "国を選択してください",
+      "timezone": "タイムゾーン",
       "currency": "通貨",
       "currencyPlaceholder": "通貨を選択してください",
       "address": "住所",
@@ -11940,6 +11951,7 @@
     "conversationNotFound": "会話が見つかりません",
     "featureNotAvailable": "この機能はご利用のプランでは利用できません",
     "telephonyNotConfigured": "テレフォニーはオペレーターによって設定されません。",
+    "timezoneNotInCountry": "このタイムゾーンは店舗の国のものではありません",
     "insufficientAiCredits": "AI クレジットが不十分です - 番号を有効にするために再チャージしてください",
     "numberAlreadyBound": "番号はすでにアクティブです。まずは解放してください。",
     "provisioningFailed": "この番号をプロビジョニングできませんでした。別のものを試してください。",

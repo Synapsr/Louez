@@ -25,7 +25,9 @@ import {
 } from "@louez/ui/icons";
 
 import { productsQueries } from "@/lib/queries/products.queries";
-import { formatDateTime, formatRelativeTime } from "@/lib/utils";
+import { useStoreTimezone } from "@/contexts/store-context";
+import { formatRelativeTime } from "@/lib/utils";
+import { formatWrittenDate } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import type { ProductInventoryUnit } from "../../queries";
@@ -61,6 +63,7 @@ export const UnitHistorySheet = ({ open, unit, onOpenChange }: UnitHistorySheetP
   const tCommon = useTranslations("common");
   const locale = useLocale();
   const { intl: formatLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
   const unitId = unit?.id ?? "";
   const historyQuery = useQuery({
     ...productsQueries.unitHistory(unitId),
@@ -140,9 +143,9 @@ export const UnitHistorySheet = ({ open, unit, onOpenChange }: UnitHistorySheetP
                               </Badge>
                             </div>
                             <p className="text-muted-foreground">
-                              {formatDateTime(downtime.startsAt, formatLocale)} →{" "}
+                              {formatWrittenDate(downtime.startsAt, timezone, "dateTime", formatLocale)} →{" "}
                               {downtime.endsAt
-                                ? formatDateTime(downtime.endsAt, formatLocale)
+                                ? formatWrittenDate(downtime.endsAt, timezone, "dateTime", formatLocale)
                                 : tDowntime("openEnded")}
                             </p>
                             {downtime.note ? (
@@ -196,7 +199,7 @@ export const UnitHistorySheet = ({ open, unit, onOpenChange }: UnitHistorySheetP
                         </p>
                         <p className="text-muted-foreground text-body-s">
                           <ClockSolidIcon className="mr-xs inline size-3" />
-                          {formatDateTime(entry.createdAt, formatLocale)}
+                          {formatWrittenDate(entry.createdAt, timezone, "dateTime", formatLocale)}
                         </p>
                         {reservationId ? (
                           <Link

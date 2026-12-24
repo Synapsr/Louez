@@ -123,7 +123,7 @@ export const WhatsNewPageContent = () => {
           {groups.map((group, groupIndex) => (
             <section key={group.key}>
               <h2 className="text-muted-foreground px-xs text-body-m font-heavy first-letter:uppercase">
-                {format.dateTime(group.date, { month: "long", year: "numeric" })}
+                {format.dateTime(group.date, { month: "long", year: "numeric", timeZone: "UTC" })}
               </h2>
               {/* The month's entries as compact leads, one per line, the demo
                   on alternate sides. */}

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { getStoreDay } from "@/lib/dashboard/util.store-day";
+
 import { activityDay, conversationTitleOf, isDefaultChatTitle } from "./util.chat-activity";
 
 test("the server's English placeholders are default titles", () => {
@@ -27,10 +29,13 @@ test("the title is the first question, cut at 100 characters, as the server stor
   );
 });
 
-test("activity falls on today, yesterday or earlier", () => {
-  const now = new Date(2026, 10, 19, 16, 12);
-  assert.equal(activityDay(new Date(2026, 10, 19, 0, 0), now), "today");
-  assert.equal(activityDay(new Date(2026, 10, 18, 23, 59), now), "yesterday");
-  assert.equal(activityDay(new Date(2026, 10, 18, 0, 0), now), "yesterday");
-  assert.equal(activityDay(new Date(2026, 10, 17, 23, 59), now), "earlier");
+test("activity falls on a day of the store's: today, yesterday, the week before, older", () => {
+  // 16:12 in Los Angeles, already the 20th in Paris.
+  const today = getStoreDay(new Date("2026-11-20T00:12:00Z"), "America/Los_Angeles");
+  assert.equal(activityDay(new Date("2026-11-19T08:00:00Z"), today), "today");
+  assert.equal(activityDay(new Date("2026-11-19T07:59:00Z"), today), "yesterday");
+  assert.equal(activityDay(new Date("2026-11-18T08:00:00Z"), today), "yesterday");
+  assert.equal(activityDay(new Date("2026-11-18T07:59:00Z"), today), "week");
+  assert.equal(activityDay(new Date("2026-11-12T08:00:00Z"), today), "week");
+  assert.equal(activityDay(new Date("2026-11-12T07:59:00Z"), today), "older");
 });

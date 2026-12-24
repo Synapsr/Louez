@@ -121,6 +121,7 @@ export const PurchaseInvoicesTable = ({ invoices }: PurchaseInvoicesTableProps) 
                     day: "2-digit",
                     month: "short",
                     year: "numeric",
+                    timeZone: "UTC",
                   })}
                 </TableCell>
                 <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">

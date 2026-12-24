@@ -529,6 +529,120 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     assert.equal(address.company.billingAddress.sameAsStore, true);
   });
 
+  test("company: the time zone is one of the country's or of its territories, for a session and a key", async () => {
+    const reunion = await run("updateCompany", { timezone: "Indian/Reunion" }, session());
+    assert.equal(reunion.company.timezone, "Indian/Reunion");
+    assert.equal(reunion.company.country, "FR");
+    assert.equal((await storedSettings())?.timezoneConfirmed, true);
+
+    for (const context of [session(), (await apiKey())()]) {
+      const refusal = await rejects(
+        run("updateCompany", { timezone: "America/Los_Angeles" }, context),
+        "TIMEZONE_NOT_IN_COUNTRY",
+      );
+      const details = refusal.data.details as { country: string; timezones: string[] };
+      assert.equal(details.country, "FR");
+      assert.ok(details.timezones.includes("Pacific/Tahiti"));
+    }
+    // A name no zone has, and the zone of the country the store leaves.
+    await rejects(
+      run("updateCompany", { timezone: "Mars/Olympus" }, session()),
+      "TIMEZONE_NOT_IN_COUNTRY",
+    );
+    await rejects(
+      run("updateCompany", { country: "US", timezone: "Europe/Paris" }, session()),
+      "TIMEZONE_NOT_IN_COUNTRY",
+    );
+    assert.equal((await storedSettings())?.timezone, "Indian/Reunion");
+
+    // A former name of a zone is stored under its current one.
+    await run("updateCompany", { country: "VN", timezone: "Asia/Saigon" }, session());
+    assert.equal((await storedSettings())?.timezone, "Asia/Ho_Chi_Minh");
+  });
+
+  test("company: a new country keeps the time zone it has too, else takes its main one, to confirm", async () => {
+    await run("updateCompany", { timezone: "Indian/Reunion" }, session());
+    // As a client that saves the whole form without the zone.
+    await run("updateCompany", { country: "FR", currency: "EUR" }, session());
+    assert.equal((await storedSettings())?.timezone, "Indian/Reunion");
+    assert.equal((await storedSettings())?.timezoneConfirmed, true);
+
+    const moved = await run("updateCompany", { country: "US" }, session());
+    assert.equal(moved.company.timezone, "America/New_York");
+    assert.equal(
+      (await storedSettings())?.timezoneConfirmed,
+      undefined,
+      "nobody chose that one yet",
+    );
+    await run("updateCompany", { timezone: "America/New_York" }, session());
+    assert.equal((await storedSettings())?.timezoneConfirmed, true, "sent back, it is chosen");
+  });
+
+  test("company: an agent confirms a new time zone, told what stays; the prices keep their zone", async () => {
+    await reservation("st_res_past");
+    const soon = new Date(Date.now() + 86_400_000);
+    await reservation("st_res_soon");
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ status: "confirmed", startDate: soon, endDate: new Date(soon.getTime() + 3_600_000) })
+      .where(orm.eq(louezDb.reservations.id, "st_res_soon"));
+    await reservation("st_res_other", OTHER_STORE);
+    const key = await apiKey();
+    const input = { country: "US", timezone: "America/Los_Angeles" };
+
+    const refusal = await rejects(run("updateCompany", input, key()), "CONFIRMATION_REQUIRED");
+    const preview = refusal.data.details?.preview as {
+      summary: string;
+      details: { changes: Record<string, { from: unknown; to: unknown }> };
+    };
+    assert.deepEqual(preview.details.changes.timezone, {
+      from: "Europe/Paris",
+      to: "America/Los_Angeles",
+    });
+    assert.match(preview.summary, /Opening hours stay the same on the store's clock/);
+    assert.match(preview.summary, /upcoming reservations \(1\) keep their real moment/);
+    assert.match(preview.summary, /price/);
+    assert.equal((await storedSettings())?.timezone, "Europe/Paris");
+
+    await run("updateCompany", input, key({ "louez-confirmation": tokenOf(refusal) }));
+
+    assert.equal((await storedSettings())?.timezone, "America/Los_Angeles");
+    const zones = await louezDb.db
+      .select({
+        id: louezDb.reservations.id,
+        pricingTimezone: louezDb.reservations.pricingTimezone,
+        startDate: louezDb.reservations.startDate,
+      })
+      .from(louezDb.reservations);
+    assert.deepEqual(new Map(zones.map((row) => [row.id, row.pricingTimezone])), new Map([
+      ["st_res_past", "Europe/Paris"],
+      ["st_res_soon", "Europe/Paris"],
+      ["st_res_other", null],
+    ]));
+    assert.equal(
+      zones.find((row) => row.id === "st_res_past")?.startDate.toISOString(),
+      "2026-06-01T09:00:00.000Z",
+      "its moment does not move",
+    );
+    // The store alone is marked: no reservation's money moved.
+    assert.deepEqual(await marks(), [{ type: "store", id: STORE }]);
+  });
+
+  test("company: a store with no country says which with its time zone", async () => {
+    const { country: _country, ...settings } = SETTINGS;
+    await louezDb.db
+      .update(louezDb.stores)
+      .set({ settings })
+      .where(orm.eq(louezDb.stores.id, STORE));
+    await rejects(run("updateCompany", { timezone: "Europe/Paris" }, session()), "SETTINGS_INVALID");
+    const saved = await run(
+      "updateCompany",
+      { country: "FR", timezone: "Indian/Mayotte" },
+      session(),
+    );
+    assert.equal(saved.company.timezone, "Indian/Mayotte");
+  });
+
   test("company: a store set up in a currency Louez no longer takes keeps it while it saves the rest", async () => {
     await louezDb.db
       .update(louezDb.stores)

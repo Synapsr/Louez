@@ -31,6 +31,7 @@ import {
   formatCurrency,
   resolveReservationBilledWindow,
   shouldApplyPickupDayUnbilled,
+  toStoreTime,
 } from "@louez/utils";
 
 import { NewReservationPartnerCard } from "@/components/dashboard/partners/new-reservation-partner-card";
@@ -174,16 +175,16 @@ export function NewReservationForm({
 
   const [endDatePickerOpen, setEndDatePickerOpen] = useState(false);
 
-  // Default time for new date selections: current time rounded up to next 30min slot
+  // Default time for new date selections: the store's time rounded up to the next 30min slot
   const defaultTimeSlot = useMemo(() => {
-    const now = new Date();
-    const totalMinutes = now.getHours() * 60 + now.getMinutes();
+    const [hours, minutes] = toStoreTime(new Date(), timezone).split(":").map(Number);
+    const totalMinutes = hours * 60 + minutes;
     const rounded = Math.ceil(totalMinutes / 30) * 30;
     const h = Math.floor(rounded / 60);
     const m = rounded % 60;
     if (h >= 24) return "23:30";
     return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
-  }, []);
+  }, [timezone]);
 
   const [createdCustomers, setCreatedCustomers] = useState<Customer[]>([]);
   // A new customer typed in the page: created by its own button, or by the

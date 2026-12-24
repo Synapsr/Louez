@@ -2635,6 +2635,7 @@ async function main(): Promise<void> {
 
     for (let cursor = startOfDay(analyticsStart); cursor <= now; cursor = nextDay(cursor)) {
       const dayKey = toDateOnly(cursor);
+      const trafficDay = new Date(`${dayKey}T00:00:00Z`);
       const monthWeight = MONTH_WEIGHTS[cursor.getMonth()];
       const isWeekend = cursor.getDay() === 0 || cursor.getDay() === 6;
       const traffic = Math.round(
@@ -2653,7 +2654,7 @@ async function main(): Promise<void> {
       dailyStatsRows.push({
         id: id(),
         storeId,
-        date: startOfDay(cursor),
+        date: trafficDay,
         pageViews: traffic,
         uniqueVisitors,
         productViews,
@@ -2666,7 +2667,7 @@ async function main(): Promise<void> {
         tabletVisitors: tablet,
         desktopVisitors: Math.max(0, uniqueVisitors - mobile - tablet),
         createdAt: startOfDay(cursor),
-        updatedAt: startOfDay(cursor),
+        updatedAt: now,
       });
 
       // Per-product traffic for the top of the catalog only — that is what the
@@ -2681,11 +2682,11 @@ async function main(): Promise<void> {
           id: id(),
           storeId,
           productId: product.id,
-          date: startOfDay(cursor),
+          date: trafficDay,
           views,
           cartAdditions: Math.round(views * 0.2),
           createdAt: startOfDay(cursor),
-          updatedAt: startOfDay(cursor),
+          updatedAt: now,
         });
       }
 

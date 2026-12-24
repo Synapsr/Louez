@@ -59,9 +59,10 @@ export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps
 
   const empty = list.partners.length === 0;
   const [year, month] = list.month.split("-").map(Number);
-  const monthLabel = format.dateTime(new Date(year, month - 1, 1), {
+  const monthLabel = format.dateTime(new Date(Date.UTC(year, month - 1, 1)), {
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   });
   const remaining = list.partners.reduce(
     (sum, partner) => sum + Math.max(0, partner.totals.remaining),

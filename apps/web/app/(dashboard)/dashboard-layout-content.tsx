@@ -24,6 +24,7 @@ import { auth } from "@/lib/auth";
 import { isNativeAppRequest } from "@/lib/native/app-context.server";
 import { redirectIfPasswordChangeRequired } from "@/lib/password-change";
 import { isDemoStoreRow } from "@louez/db/demo-stores";
+import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { getCurrentStore } from "@/lib/store-context";
 import { getCurrentPlanSlug } from "@/lib/stripe/subscriptions";
 
@@ -41,6 +42,8 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
   const store = await getCurrentStore();
   const planSlug = store ? await getCurrentPlanSlug(store.id) : null;
   const messages = await getMessages();
+  // Every date the dashboard formats is read on the store's clock, not the browser's.
+  const timeZone = store ? resolveStoreTimezone(store.settings?.timezone) : undefined;
   // Words for the UI library's own icon buttons (the × of dialogs, chips).
   const tCommon = await getTranslations("common");
   const uiLabels = { close: tCommon("close"), remove: tCommon("remove") };
@@ -49,7 +52,7 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
   // replay, CRM, support widget or push service worker, only the theme.
   if (isDemoStoreRow(store)) {
     return (
-      <NextIntlClientProvider messages={messages}>
+      <NextIntlClientProvider messages={messages} timeZone={timeZone}>
         <UiLabelsProvider labels={uiLabels}>
           <DialogCielProvider>
             <ThemeProvider
@@ -113,7 +116,7 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
   const inNativeApp = await isNativeAppRequest();
 
   return (
-    <NextIntlClientProvider messages={messages}>
+    <NextIntlClientProvider messages={messages} timeZone={timeZone}>
       <UiLabelsProvider labels={uiLabels}>
         <PostHogProvider
           user={

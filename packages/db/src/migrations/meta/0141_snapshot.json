@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "cc586831-28e0-419a-90b1-4a6ce250c2ae",
-  "prevId": "d9ba3820-ed58-4c34-aaec-bf82f909f2d1",
+  "id": "7126b554-e659-4645-bb3a-f2b34218d9bc",
+  "prevId": "7e2fe2bd-e82f-4cb4-9259-ceb95252099e",
   "tables": {
     "account_departure_reason_counters": {
       "name": "account_departure_reason_counters",
@@ -9059,14 +9059,6 @@
           ],
           "isUnique": false
         },
-        "payments_processor_status_idx": {
-          "name": "payments_processor_status_idx",
-          "columns": [
-            "processor",
-            "payment_status"
-          ],
-          "isUnique": false
-        },
         "payments_session_settled_created_idx": {
           "name": "payments_session_settled_created_idx",
           "columns": [
@@ -12535,6 +12527,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "pricing_timezone": {
+          "name": "pricing_timezone",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "customer_notes": {
           "name": "customer_notes",
           "type": "text",
@@ -15843,13 +15842,6 @@
         },
         "payment_processor": {
           "name": "payment_processor",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "deposit_processor": {
-          "name": "deposit_processor",
           "type": "varchar(32)",
           "primaryKey": false,
           "notNull": false,

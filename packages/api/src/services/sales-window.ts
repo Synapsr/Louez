@@ -1,5 +1,10 @@
-import { addDays, addMonths, startOfDay, startOfMonth, subDays, subMonths } from "date-fns";
-import { fromZonedTime, toZonedTime } from "date-fns-tz";
+import {
+  shiftStoreMonths,
+  storeDayFrom,
+  storeDayOf,
+  storeDayStart,
+  storeMonthStart,
+} from "@louez/utils";
 
 import {
   ANALYTICS_PERIODS,
@@ -61,29 +66,29 @@ export function resolveTimezone(timezone: string | null | undefined): string {
 }
 
 /**
- * One bucket per day or calendar month from `localStart`, each cut at `end`.
+ * One bucket per day or calendar month from the store's `firstDay`, each cut at `end`.
  * A rolling window keeps the current bucket even when it is still empty (at
  * midnight); a closed range does not add one past its end.
  */
 function windowFrom(
-  localStart: Date,
+  firstDay: number,
   end: Date,
   granularity: SalesWindow["granularity"],
   timezone: string,
   rolling: boolean,
 ): SalesWindow {
-  const start = fromZonedTime(localStart, timezone);
+  const start = storeDayStart(firstDay, timezone);
   const buckets: SalesWindow["buckets"] = [];
-  let cursor = localStart;
+  let day = firstDay;
   for (;;) {
-    const cursorStart = fromZonedTime(cursor, timezone);
-    if (rolling ? cursorStart > end : cursorStart >= end) break;
-    const next = granularity === "month" ? startOfMonth(addMonths(cursor, 1)) : addDays(cursor, 1);
+    const bucketStart = storeDayStart(day, timezone);
+    if (rolling ? bucketStart > end : bucketStart >= end) break;
+    const next = granularity === "month" ? storeMonthStart(day, 1) : day + 1;
     buckets.push({
-      start: cursorStart,
-      end: new Date(Math.min(fromZonedTime(next, timezone).getTime(), end.getTime())),
+      start: bucketStart,
+      end: new Date(Math.min(storeDayStart(next, timezone).getTime(), end.getTime())),
     });
-    cursor = next;
+    day = next;
   }
   return {
     start,
@@ -100,12 +105,12 @@ function windowFrom(
 export function getSalesWindow(period: AnalyticsPeriod, now: Date, timezone = "UTC"): SalesWindow {
   const zone = resolveTimezone(timezone);
   const config = getPeriodConfig(period);
-  const localNow = toZonedTime(now, zone);
-  const localStart =
+  const today = storeDayOf(now, zone);
+  const firstDay =
     config.granularity === "month"
-      ? startOfMonth(subMonths(localNow, config.months - 1))
-      : startOfDay(subDays(localNow, config.days - 1));
-  return windowFrom(localStart, now, config.granularity, zone, true);
+      ? storeMonthStart(today, 1 - config.months)
+      : today - (config.days - 1);
+  return windowFrom(firstDay, now, config.granularity, zone, true);
 }
 
 /**
@@ -120,14 +125,14 @@ export function getSalesWindowForDates(
   timezone = "UTC",
 ): SalesWindow {
   const zone = resolveTimezone(timezone);
-  const localStart = new Date(`${from}T00:00:00`);
-  const localEnd = addDays(new Date(`${to}T00:00:00`), 1);
-  const start = fromZonedTime(localStart, zone);
+  const firstDay = storeDayFrom(from);
+  const nextDay = storeDayFrom(to) + 1;
+  const start = storeDayStart(firstDay, zone);
   const end = new Date(
-    Math.max(start.getTime(), Math.min(fromZonedTime(localEnd, zone).getTime(), now.getTime())),
+    Math.max(start.getTime(), Math.min(storeDayStart(nextDay, zone).getTime(), now.getTime())),
   );
-  const days = Math.round((localEnd.getTime() - localStart.getTime()) / 86_400_000);
-  return windowFrom(localStart, end, days > DAILY_RANGE_MAX_DAYS ? "month" : "day", zone, false);
+  const granularity = nextDay - firstDay > DAILY_RANGE_MAX_DAYS ? "month" : "day";
+  return windowFrom(firstDay, end, granularity, zone, false);
 }
 
 /** The store's today and months, for the dashboard's home. */
@@ -141,25 +146,22 @@ export interface StoreCalendar {
 
 export function getStoreCalendar(now: Date, timezone: string | null | undefined): StoreCalendar {
   const zone = resolveTimezone(timezone);
-  const localNow = toZonedTime(now, zone);
-  const localToday = startOfDay(localNow);
+  const today = storeDayOf(now, zone);
   return {
     timezone: zone,
-    todayStart: fromZonedTime(localToday, zone),
-    tomorrowStart: fromZonedTime(addDays(localToday, 1), zone),
-    monthStart: fromZonedTime(startOfMonth(localNow), zone),
-    lastMonthStart: fromZonedTime(startOfMonth(subMonths(localNow, 1)), zone),
+    todayStart: storeDayStart(today, zone),
+    tomorrowStart: storeDayStart(today + 1, zone),
+    monthStart: storeDayStart(storeMonthStart(today), zone),
+    lastMonthStart: storeDayStart(storeMonthStart(today, -1), zone),
   };
 }
 
 /**
  * The same moment one month earlier, on the store's clock: where a month-to-date
- * comparison stops. date-fns clamps the 31st to the last day of a shorter month.
+ * comparison stops.
  */
-export function sameMomentLastMonth(now: Date, timezone: string | null | undefined): Date {
-  const zone = resolveTimezone(timezone);
-  return fromZonedTime(subMonths(toZonedTime(now, zone), 1), zone);
-}
+export const sameMomentLastMonth = (now: Date, timezone: string | null | undefined): Date =>
+  shiftStoreMonths(now, -1, resolveTimezone(timezone));
 
 export const roundSalesAmount = (amount: number): number => Math.round(amount * 100) / 100;
 

@@ -1,15 +1,22 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { afterEach, mock, test } from "node:test";
 
-import { formatDateTime } from "@/lib/utils/duration";
+import { getMinStartDate } from "./duration";
 
-test("formats the rental summary in the caller locale", () => {
-  assert.deepEqual(
-    formatDateTime(new Date("2026-08-27T09:00:00.000Z"), {
-      includeYear: true,
-      locale: "de-DE",
-      timezone: "UTC",
-    }),
-    { date: "Do., 27. Aug. 2026", time: "09:00" },
-  );
+afterEach(() => mock.timers.reset());
+
+const at = (now: string) => mock.timers.enable({ apis: ["Date"], now: new Date(now) });
+
+test("the first day a visitor may pick is the store's, whatever the visitor's own", () => {
+  // 21:00 in Los Angeles, already the next day in Paris and in UTC.
+  at("2030-06-04T04:00:00Z");
+  assert.deepEqual(getMinStartDate(0, "America/Los_Angeles"), new Date(2030, 5, 3));
+  assert.deepEqual(getMinStartDate(0, "Europe/Paris"), new Date(2030, 5, 4));
+  assert.deepEqual(getMinStartDate(0, "Pacific/Auckland"), new Date(2030, 5, 4));
+});
+
+test("an advance notice crosses to the next day at the store's midnight", () => {
+  at("2030-06-04T04:00:00Z");
+  assert.deepEqual(getMinStartDate(2 * 60, "America/Los_Angeles"), new Date(2030, 5, 3));
+  assert.deepEqual(getMinStartDate(4 * 60, "America/Los_Angeles"), new Date(2030, 5, 4));
 });

@@ -4,6 +4,7 @@ import { getLocale } from "next-intl/server";
 import { z } from "zod";
 
 import { consumeRateLimit } from "@louez/api/platform/rate-limit";
+import { storeTimezone } from "@louez/utils";
 import { AI_ADVISOR_MESSAGE_MAX_LENGTH, aiAdvisorSettingsSchema } from "@louez/validations";
 
 import { checkAdvisorCredits } from "@/lib/ai/advisor/credits";
@@ -171,6 +172,7 @@ export async function POST(req: Request) {
     productGuidance,
     locale,
     currency: store.settings?.currency ?? "EUR",
+    timezone: storeTimezone(store.settings?.timezone),
   });
 
   // No cart here: the client-side add_to_cart tool is left out.

@@ -176,7 +176,7 @@ export const CustomersFilters = ({
   };
 
   const formatDay = (day: string) =>
-    format.dateTime(new Date(`${day}T00:00:00`), { dateStyle: "medium" });
+    format.dateTime(new Date(`${day}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
 
   const activeFilters = [
     moreFilters.createdFrom && {

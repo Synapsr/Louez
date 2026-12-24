@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-import { toZonedTime } from "date-fns-tz";
+import { toCalendarDay } from "@louez/utils";
 
 import type { FeatureSceneProps } from "@/components/landing-demos/feature-demo.types";
 import { useDemoLocale } from "@/components/landing-demos/use-demo-locale";
@@ -62,7 +62,7 @@ export const StorefrontHomeScene = ({ period: initialPeriod }: FeatureSceneProps
       value={{
         autoFocus: false,
         modal: false,
-        dateReference: toZonedTime(initialPeriod.start, DEMO_RULES.timezone),
+        dateReference: toCalendarDay(initialPeriod.start, DEMO_RULES.timezone),
       }}
     >
       <div

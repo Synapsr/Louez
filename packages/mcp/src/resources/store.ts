@@ -28,6 +28,7 @@ export function registerStoreResources(server: McpServer, ctx: McpRequestContext
         `Phone: ${store.phone ?? '—'}\n` +
         `Address: ${store.address ?? '—'}\n` +
         `Members: ${store.members.length}\n` +
+        `Time zone: ${ctx.timezone}\n` +
         `Reservation mode: ${store.settings?.reservationMode ?? '—'}\n` +
         `Stripe connected: ${store.stripeOnboardingComplete ? 'yes' : 'no'}\n` +
         `Created: ${store.createdAt.toISOString()}`

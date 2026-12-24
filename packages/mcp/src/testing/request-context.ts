@@ -21,6 +21,7 @@ export function testRequestContext(input: {
   storeId: string;
   userId: string;
   storeName?: string;
+  timezone?: string;
   role?: MemberRole;
   apiKeyId?: string;
   permissions: Partial<ApiKeyPermissions>;
@@ -54,6 +55,7 @@ export function testRequestContext(input: {
     storeId: input.storeId,
     userId: input.userId,
     storeName: input.storeName ?? "Test store",
+    timezone: input.timezone ?? "UTC",
     storeOnline: true,
     headers: new Headers(),
     ports: {

@@ -57,6 +57,11 @@ export interface EditedLine {
 export interface EditPricingInput {
   storeId: string;
   window: { start: Date; end: Date };
+  /**
+   * The zone the window's days are counted in: the store's for new dates, the
+   * one the reservation was priced in otherwise.
+   */
+  timezone: string;
   /** Unbilled evening pickup as the edit leaves it: the reservation's, or the store's new choice. */
   pickupDayUnbilled: boolean;
   lines: readonly EditedLine[];
@@ -104,7 +109,7 @@ export async function priceReservationEdit(
   const catalog = await loadPricingCatalog(tx, {
     storeId: input.storeId,
     productIds: input.lines.flatMap((line) => (line.productId ? [line.productId] : [])),
-    timezone: settings?.timezone,
+    timezone: input.timezone,
     durationRounding: settings?.durationRounding,
     includeInactive: true,
   });

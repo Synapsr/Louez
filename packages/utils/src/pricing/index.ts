@@ -57,6 +57,20 @@ export {
   formatTaxLabel,
 } from "./tax";
 
+// The store's calendar: the time zone its days are read in, and its days as counts
+export {
+  storeDayFrom,
+  storeDayKey,
+  storeDayOf,
+  storeDayStart,
+  storeInstantAt,
+  storeMonthStart,
+  storeOffsetAt,
+  storeTimezone,
+  storeWeekday,
+  storeWeekStart,
+} from "./store-days";
+
 // Unbilled evening pickup
 export {
   type BilledWindow,

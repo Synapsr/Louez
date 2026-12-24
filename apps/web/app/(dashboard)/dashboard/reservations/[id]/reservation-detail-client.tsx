@@ -1778,7 +1778,6 @@ function ItemsBlock({
         reservation={reservation}
         startDate={startDate}
         endDate={endDate}
-        storeTimezone={storeTimezone}
         durationDays={Math.floor(durationHoursTotal / 24)}
         durationHours={durationHoursTotal % 24}
         currency={currency}

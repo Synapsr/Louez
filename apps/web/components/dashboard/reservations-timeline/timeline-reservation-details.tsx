@@ -3,9 +3,11 @@
 import { useTranslations } from "next-intl";
 
 import { DeliveryTruckIcon, ExternalLinkIcon, ReturnTruckIcon } from "@louez/ui/icons";
-import { cn, formatCurrency, formatDateShort, formatTime } from "@louez/utils";
+import { cn, formatCurrency } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
+import { useStoreTimezone } from "@/contexts/store-context";
+import { formatWrittenDate, formatStoreTime } from "@/lib/utils/store-date";
 
 import { getTimelineRentalAmount, type TimelineReservation } from "./timeline-utils";
 
@@ -35,6 +37,7 @@ export const TimelineReservationDetails = ({
   locale,
 }: TimelineReservationDetailsProps) => {
   const t = useTranslations("dashboard.reservations");
+  const timezone = useStoreTimezone();
   const hasDelivery = Boolean(
     reservation.outboundDeliveryAddress || reservation.returnDeliveryAddress,
   );
@@ -189,15 +192,19 @@ export const TimelineReservationDetails = ({
         <div className="flex items-center justify-between gap-l">
           <span className={cn("text-muted-foreground", ON_TOOLTIP_MUTED)}>{t("periodStart")}</span>
           <span>
-            {formatDateShort(reservation.startDate, locale)}{" "}
-            <span className="tabular-nums">{formatTime(reservation.startDate, locale)}</span>
+            {formatWrittenDate(reservation.startDate, timezone, "shortDay", locale)}{" "}
+            <span className="tabular-nums">
+              {formatStoreTime(reservation.startDate, timezone, locale)}
+            </span>
           </span>
         </div>
         <div className="flex items-center justify-between gap-l">
           <span className={cn("text-muted-foreground", ON_TOOLTIP_MUTED)}>{t("periodEnd")}</span>
           <span>
-            {formatDateShort(reservation.endDate, locale)}{" "}
-            <span className="tabular-nums">{formatTime(reservation.endDate, locale)}</span>
+            {formatWrittenDate(reservation.endDate, timezone, "shortDay", locale)}{" "}
+            <span className="tabular-nums">
+              {formatStoreTime(reservation.endDate, timezone, locale)}
+            </span>
           </span>
         </div>
         <div className="flex items-center justify-between gap-l pt-xxs font-medium">

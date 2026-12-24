@@ -1,27 +1,28 @@
 import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
+import { toStoreDate } from "@louez/utils";
+
 import { db, reservations, type Transaction } from "@louez/db";
 
+const MAX_ATTEMPTS = 5;
+
 /**
- * Storefront reservation number `R{yy}{mm}-NNNN`, checked against the store
- * before use with a nanoid fallback. Extracted unchanged from the checkout
- * action: the check-then-insert race is known and left for a later unique
- * index (see the redesign decisions). `executor` is where the check reads:
- * the database by default; a transaction for a writer that checks under
- * its own lock (services/reservation-create.ts).
+ * Storefront reservation number `R{yy}{mm}-NNNN`, of the month on the store's
+ * clock, checked against the store before use with a nanoid fallback. The
+ * check-then-insert race is known and left for a later unique index (see the
+ * redesign decisions). `executor` is where the check reads: the database by
+ * default; a transaction for a writer that checks under its own lock
+ * (services/reservation-create.ts).
  */
 export async function generateUniqueReservationNumber(
-  storeId: string,
-  maxRetries = 5,
+  { storeId, timezone }: { storeId: string; timezone: string | null | undefined },
   executor: Pick<typeof db, "query"> | Transaction = db,
 ): Promise<string> {
-  const date = new Date();
-  const year = date.getFullYear().toString().slice(-2);
-  const month = (date.getMonth() + 1).toString().padStart(2, "0");
-  const prefix = `R${year}${month}-`;
+  const [year, month] = toStoreDate(new Date(), timezone).split("-");
+  const prefix = `R${year.slice(-2)}${month}-`;
 
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     // Use crypto for better randomness
     const randomBytes = new Uint32Array(1);
     crypto.getRandomValues(randomBytes);

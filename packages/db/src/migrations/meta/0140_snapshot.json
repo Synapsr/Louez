@@ -1,8 +1,8 @@
 {
+  "id": "7e2fe2bd-e82f-4cb4-9259-ceb95252099e",
+  "prevId": "881a0c39-6c3d-4b30-8aa5-a2e27a7e04f1",
   "version": "5",
   "dialect": "mysql",
-  "id": "d9ba3820-ed58-4c34-aaec-bf82f909f2d1",
-  "prevId": "224b4b1c-eec2-49e9-8166-69647bf85b9e",
   "tables": {
     "account_departure_reason_counters": {
       "name": "account_departure_reason_counters",
@@ -1074,28 +1074,28 @@
         "api_agent_grant_stores_grant_id_api_agent_grants_id_fk": {
           "name": "api_agent_grant_stores_grant_id_api_agent_grants_id_fk",
           "tableFrom": "api_agent_grant_stores",
-          "tableTo": "api_agent_grants",
           "columnsFrom": [
             "grant_id"
           ],
+          "tableTo": "api_agent_grants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "api_agent_grant_stores_store_id_stores_id_fk": {
           "name": "api_agent_grant_stores_store_id_stores_id_fk",
           "tableFrom": "api_agent_grant_stores",
-          "tableTo": "stores",
           "columnsFrom": [
             "store_id"
           ],
+          "tableTo": "stores",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -1178,8 +1178,8 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "onUpdate": true,
-          "default": "(now())"
+          "default": "(now())",
+          "onUpdate": true
         }
       },
       "indexes": {},
@@ -1187,28 +1187,28 @@
         "api_agent_grants_user_id_users_id_fk": {
           "name": "api_agent_grants_user_id_users_id_fk",
           "tableFrom": "api_agent_grants",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "api_agent_grants_client_id_oauth_clients_client_id_fk": {
           "name": "api_agent_grants_client_id_oauth_clients_client_id_fk",
           "tableFrom": "api_agent_grants",
-          "tableTo": "oauth_clients",
           "columnsFrom": [
             "client_id"
           ],
+          "tableTo": "oauth_clients",
           "columnsTo": [
             "client_id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2276,8 +2276,8 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "onUpdate": true,
-          "default": "(now())"
+          "default": "(now())",
+          "onUpdate": true
         }
       },
       "indexes": {
@@ -4290,15 +4290,15 @@
         "google_ads_conversions_user_id_users_id_fk": {
           "name": "google_ads_conversions_user_id_users_id_fk",
           "tableFrom": "google_ads_conversions",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -6239,15 +6239,15 @@
         "native_push_deliveries_effect_id_api_effects_id_fk": {
           "name": "native_push_deliveries_effect_id_api_effects_id_fk",
           "tableFrom": "native_push_deliveries",
-          "tableTo": "api_effects",
           "columnsFrom": [
             "effect_id"
           ],
+          "tableTo": "api_effects",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -6308,15 +6308,15 @@
         "native_push_tickets_device_id_native_push_tokens_id_fk": {
           "name": "native_push_tickets_device_id_native_push_tokens_id_fk",
           "tableFrom": "native_push_tickets",
-          "tableTo": "native_push_tokens",
           "columnsFrom": [
             "device_id"
           ],
+          "tableTo": "native_push_tokens",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -6433,8 +6433,8 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "onUpdate": true,
-          "default": "(now())"
+          "default": "(now())",
+          "onUpdate": true
         }
       },
       "indexes": {
@@ -6450,28 +6450,28 @@
         "native_push_tokens_user_id_users_id_fk": {
           "name": "native_push_tokens_user_id_users_id_fk",
           "tableFrom": "native_push_tokens",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "native_push_tokens_session_id_sessions_id_fk": {
           "name": "native_push_tokens_session_id_sessions_id_fk",
           "tableFrom": "native_push_tokens",
-          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
+          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -6649,67 +6649,67 @@
         "oauth_access_tokens_client_id_oauth_clients_client_id_fk": {
           "name": "oauth_access_tokens_client_id_oauth_clients_client_id_fk",
           "tableFrom": "oauth_access_tokens",
-          "tableTo": "oauth_clients",
           "columnsFrom": [
             "client_id"
           ],
+          "tableTo": "oauth_clients",
           "columnsTo": [
             "client_id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "oauth_access_tokens_session_id_sessions_id_fk": {
           "name": "oauth_access_tokens_session_id_sessions_id_fk",
           "tableFrom": "oauth_access_tokens",
-          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
+          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "oauth_access_tokens_user_id_users_id_fk": {
           "name": "oauth_access_tokens_user_id_users_id_fk",
           "tableFrom": "oauth_access_tokens",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "oauth_access_tokens_reference_id_api_agent_grants_id_fk": {
           "name": "oauth_access_tokens_reference_id_api_agent_grants_id_fk",
           "tableFrom": "oauth_access_tokens",
-          "tableTo": "api_agent_grants",
           "columnsFrom": [
             "reference_id"
           ],
+          "tableTo": "api_agent_grants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "oauth_access_tokens_refresh_id_oauth_refresh_tokens_id_fk": {
           "name": "oauth_access_tokens_refresh_id_oauth_refresh_tokens_id_fk",
           "tableFrom": "oauth_access_tokens",
-          "tableTo": "oauth_refresh_tokens",
           "columnsFrom": [
             "refresh_id"
           ],
+          "tableTo": "oauth_refresh_tokens",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -6813,28 +6813,28 @@
         "oauth_client_resources_client_id_oauth_clients_client_id_fk": {
           "name": "oauth_client_resources_client_id_oauth_clients_client_id_fk",
           "tableFrom": "oauth_client_resources",
-          "tableTo": "oauth_clients",
           "columnsFrom": [
             "client_id"
           ],
+          "tableTo": "oauth_clients",
           "columnsTo": [
             "client_id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "oauth_client_resources_resource_id_oauth_resources_identifier_fk": {
           "name": "oauth_client_resources_resource_id_oauth_resources_identifier_fk",
           "tableFrom": "oauth_client_resources",
-          "tableTo": "oauth_resources",
           "columnsFrom": [
             "resource_id"
           ],
+          "tableTo": "oauth_resources",
           "columnsTo": [
             "identifier"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -7127,15 +7127,15 @@
         "oauth_clients_user_id_users_id_fk": {
           "name": "oauth_clients_user_id_users_id_fk",
           "tableFrom": "oauth_clients",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -7243,41 +7243,41 @@
         "oauth_consents_client_id_oauth_clients_client_id_fk": {
           "name": "oauth_consents_client_id_oauth_clients_client_id_fk",
           "tableFrom": "oauth_consents",
-          "tableTo": "oauth_clients",
           "columnsFrom": [
             "client_id"
           ],
+          "tableTo": "oauth_clients",
           "columnsTo": [
             "client_id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "oauth_consents_user_id_users_id_fk": {
           "name": "oauth_consents_user_id_users_id_fk",
           "tableFrom": "oauth_consents",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "oauth_consents_reference_id_api_agent_grants_id_fk": {
           "name": "oauth_consents_reference_id_api_agent_grants_id_fk",
           "tableFrom": "oauth_consents",
-          "tableTo": "api_agent_grants",
           "columnsFrom": [
             "reference_id"
           ],
+          "tableTo": "api_agent_grants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -7455,54 +7455,54 @@
         "oauth_refresh_tokens_client_id_oauth_clients_client_id_fk": {
           "name": "oauth_refresh_tokens_client_id_oauth_clients_client_id_fk",
           "tableFrom": "oauth_refresh_tokens",
-          "tableTo": "oauth_clients",
           "columnsFrom": [
             "client_id"
           ],
+          "tableTo": "oauth_clients",
           "columnsTo": [
             "client_id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "oauth_refresh_tokens_session_id_sessions_id_fk": {
           "name": "oauth_refresh_tokens_session_id_sessions_id_fk",
           "tableFrom": "oauth_refresh_tokens",
-          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
+          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "oauth_refresh_tokens_user_id_users_id_fk": {
           "name": "oauth_refresh_tokens_user_id_users_id_fk",
           "tableFrom": "oauth_refresh_tokens",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "oauth_refresh_tokens_reference_id_api_agent_grants_id_fk": {
           "name": "oauth_refresh_tokens_reference_id_api_agent_grants_id_fk",
           "tableFrom": "oauth_refresh_tokens",
-          "tableTo": "api_agent_grants",
           "columnsFrom": [
             "reference_id"
           ],
+          "tableTo": "api_agent_grants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -8070,8 +8070,8 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "onUpdate": true,
-          "default": "(now())"
+          "default": "(now())",
+          "onUpdate": true
         }
       },
       "indexes": {
@@ -8087,15 +8087,15 @@
         "passkey_user_id_users_id_fk": {
           "name": "passkey_user_id_users_id_fk",
           "tableFrom": "passkey",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -8789,7 +8789,7 @@
         },
         "payment_method": {
           "name": "payment_method",
-          "type": "enum('stripe','cash','card','transfer','check','other','online')",
+          "type": "enum('stripe','cash','card','transfer','check','other')",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -8802,27 +8802,6 @@
           "autoincrement": false,
           "default": "'pending'"
         },
-        "processor": {
-          "name": "processor",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "processor_payment_id": {
-          "name": "processor_payment_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "stripe_checkout_session_id": {
-          "name": "stripe_checkout_session_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "stripe_payment_intent_id": {
           "name": "stripe_payment_intent_id",
           "type": "varchar(255)",
@@ -8832,6 +8811,13 @@
         },
         "stripe_charge_id": {
           "name": "stripe_charge_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "stripe_checkout_session_id": {
+          "name": "stripe_checkout_session_id",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": false,
@@ -9056,14 +9042,6 @@
           "name": "payments_payment_intent_idx",
           "columns": [
             "stripe_payment_intent_id"
-          ],
-          "isUnique": false
-        },
-        "payments_processor_status_idx": {
-          "name": "payments_processor_status_idx",
-          "columns": [
-            "processor",
-            "payment_status"
           ],
           "isUnique": false
         },
@@ -9359,28 +9337,28 @@
         "product_accessories_product_id_products_id_fk": {
           "name": "product_accessories_product_id_products_id_fk",
           "tableFrom": "product_accessories",
-          "tableTo": "products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "product_accessories_accessory_id_products_id_fk": {
           "name": "product_accessories_accessory_id_products_id_fk",
           "tableFrom": "product_accessories",
-          "tableTo": "products",
           "columnsFrom": [
             "accessory_id"
           ],
+          "tableTo": "products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -9998,15 +9976,15 @@
         "product_unit_downtimes_product_unit_id_product_units_id_fk": {
           "name": "product_unit_downtimes_product_unit_id_product_units_id_fk",
           "tableFrom": "product_unit_downtimes",
-          "tableTo": "product_units",
           "columnsFrom": [
             "product_unit_id"
           ],
+          "tableTo": "product_units",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -10095,15 +10073,15 @@
         "product_unit_events_product_unit_id_product_units_id_fk": {
           "name": "product_unit_events_product_unit_id_product_units_id_fk",
           "tableFrom": "product_unit_events",
-          "tableTo": "product_units",
           "columnsFrom": [
             "product_unit_id"
           ],
+          "tableTo": "product_units",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {
@@ -10573,15 +10551,15 @@
         "products_tulip_product_id_products_id_fk": {
           "name": "products_tulip_product_id_products_id_fk",
           "tableFrom": "products_tulip",
-          "tableTo": "products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -10776,15 +10754,15 @@
         "push_deliveries_effect_id_api_effects_id_fk": {
           "name": "push_deliveries_effect_id_api_effects_id_fk",
           "tableFrom": "push_deliveries",
-          "tableTo": "api_effects",
           "columnsFrom": [
             "effect_id"
           ],
+          "tableTo": "api_effects",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -11741,15 +11719,15 @@
         "rid_reservation_item_fk": {
           "name": "rid_reservation_item_fk",
           "tableFrom": "reservation_item_details",
-          "tableTo": "reservation_items",
           "columnsFrom": [
             "reservation_item_id"
           ],
+          "tableTo": "reservation_items",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -11823,41 +11801,41 @@
         "riru_return_fk": {
           "name": "riru_return_fk",
           "tableFrom": "reservation_item_return_units",
-          "tableTo": "reservation_item_returns",
           "columnsFrom": [
             "return_id"
           ],
+          "tableTo": "reservation_item_returns",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "riru_product_unit_fk": {
           "name": "riru_product_unit_fk",
           "tableFrom": "reservation_item_return_units",
-          "tableTo": "product_units",
           "columnsFrom": [
             "product_unit_id"
           ],
+          "tableTo": "product_units",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "riru_downtime_fk": {
           "name": "riru_downtime_fk",
           "tableFrom": "reservation_item_return_units",
-          "tableTo": "product_unit_downtimes",
           "columnsFrom": [
             "downtime_id"
           ],
+          "tableTo": "product_unit_downtimes",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {
@@ -11981,15 +11959,15 @@
         "rir_reservation_item_fk": {
           "name": "rir_reservation_item_fk",
           "tableFrom": "reservation_item_returns",
-          "tableTo": "reservation_items",
           "columnsFrom": [
             "reservation_item_id"
           ],
+          "tableTo": "reservation_items",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -12071,28 +12049,28 @@
         "riu_reservation_item_fk": {
           "name": "riu_reservation_item_fk",
           "tableFrom": "reservation_item_units",
-          "tableTo": "reservation_items",
           "columnsFrom": [
             "reservation_item_id"
           ],
+          "tableTo": "reservation_items",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "riu_product_unit_fk": {
           "name": "riu_product_unit_fk",
           "tableFrom": "reservation_item_units",
-          "tableTo": "product_units",
           "columnsFrom": [
             "product_unit_id"
           ],
+          "tableTo": "product_units",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {
@@ -12535,6 +12513,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "pricing_timezone": {
+          "name": "pricing_timezone",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "customer_notes": {
           "name": "customer_notes",
           "type": "text",
@@ -12766,8 +12751,8 @@
           "notNull": false,
           "autoincrement": false,
           "generated": {
-            "as": "(case when `is_test` then `store_id` else null end)",
-            "type": "virtual"
+            "type": "virtual",
+            "as": "(case when `is_test` then `store_id` else null end)"
           }
         },
         "archived_at": {
@@ -13613,15 +13598,15 @@
         "store_credit_grants_store_id_stores_id_fk": {
           "name": "store_credit_grants_store_id_stores_id_fk",
           "tableFrom": "store_credit_grants",
-          "tableTo": "stores",
           "columnsFrom": [
             "store_id"
           ],
+          "tableTo": "stores",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -13674,15 +13659,15 @@
         "store_extra_features_store_id_stores_id_fk": {
           "name": "store_extra_features_store_id_stores_id_fk",
           "tableFrom": "store_extra_features",
-          "tableTo": "stores",
           "columnsFrom": [
             "store_id"
           ],
+          "tableTo": "stores",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -14247,15 +14232,15 @@
         "store_locations_store_id_stores_id_fk": {
           "name": "store_locations_store_id_stores_id_fk",
           "tableFrom": "store_locations",
-          "tableTo": "stores",
           "columnsFrom": [
             "store_id"
           ],
+          "tableTo": "stores",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -14818,132 +14803,6 @@
       },
       "checkConstraint": {}
     },
-    "store_payment_connections": {
-      "name": "store_payment_connections",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "store_id": {
-          "name": "store_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "processor": {
-          "name": "processor",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "mode": {
-          "name": "mode",
-          "type": "enum('live','test')",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "account_name": {
-          "name": "account_name",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "key_hint": {
-          "name": "key_hint",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "credentials_encrypted": {
-          "name": "credentials_encrypted",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "key_version": {
-          "name": "key_version",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "refused_at": {
-          "name": "refused_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "connected_by_user_id": {
-          "name": "connected_by_user_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "onUpdate": true,
-          "default": "(now())"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "store_payment_connections_store_id_stores_id_fk": {
-          "name": "store_payment_connections_store_id_stores_id_fk",
-          "tableFrom": "store_payment_connections",
-          "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "store_payment_connections_id": {
-          "name": "store_payment_connections_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "store_payment_connections_store_processor_unique": {
-          "name": "store_payment_connections_store_processor_unique",
-          "columns": [
-            "store_id",
-            "processor"
-          ]
-        }
-      },
-      "checkConstraint": {}
-    },
     "store_phone_numbers": {
       "name": "store_phone_numbers",
       "columns": {
@@ -15146,15 +15005,15 @@
         "store_plan_terms_store_id_stores_id_fk": {
           "name": "store_plan_terms_store_id_stores_id_fk",
           "tableFrom": "store_plan_terms",
-          "tableTo": "stores",
           "columnsFrom": [
             "store_id"
           ],
+          "tableTo": "stores",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -15227,8 +15086,8 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "onUpdate": true,
-          "default": "(now())"
+          "default": "(now())",
+          "onUpdate": true
         }
       },
       "indexes": {
@@ -15252,15 +15111,15 @@
         "store_stripe_accounts_store_id_stores_id_fk": {
           "name": "store_stripe_accounts_store_id_stores_id_fk",
           "tableFrom": "store_stripe_accounts",
-          "tableTo": "stores",
           "columnsFrom": [
             "store_id"
           ],
+          "tableTo": "stores",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -15837,13 +15696,6 @@
         "stripe_connect_completed_at": {
           "name": "stripe_connect_completed_at",
           "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "payment_processor": {
-          "name": "payment_processor",
-          "type": "varchar(32)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -17058,9 +16910,9 @@
   },
   "views": {},
   "_meta": {
+    "columns": {},
     "schemas": {},
-    "tables": {},
-    "columns": {}
+    "tables": {}
   },
   "internal": {
     "tables": {},

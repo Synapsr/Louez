@@ -1271,7 +1271,7 @@ export const capabilities = [
     migrated: true,
   },
   {
-    // Sensitive when the country or the currency changes.
+    // Sensitive when the country, the time zone or the currency changes.
     id: "settings.updateCompany",
     sources: [procedure("settings", "updateCompany")],
     kind: "write",
@@ -2328,6 +2328,13 @@ export const capabilities = [
   {
     id: "stores.checkSlugAvailability",
     sources: [procedure("stores", "checkSlugAvailability")],
+    kind: "read",
+    plan: { lot: "8" },
+    migrated: true,
+  },
+  {
+    id: "stores.listTimezones",
+    sources: [procedure("stores", "listTimezones")],
     kind: "read",
     plan: { lot: "8" },
     migrated: true,

@@ -100,7 +100,10 @@ export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadPro
             {t(category.labelKey)}
           </Badge>
           <time className="text-muted-foreground text-body-s" dateTime={announcement.date}>
-            {format.dateTime(parseWhatsNewDate(announcement.date), { dateStyle: "medium" })}
+            {format.dateTime(parseWhatsNewDate(announcement.date), {
+              dateStyle: "medium",
+              timeZone: "UTC",
+            })}
           </time>
         </div>
         <h2 className="text-foreground text-body-xl font-heavy text-balance sm:text-body-xxl">

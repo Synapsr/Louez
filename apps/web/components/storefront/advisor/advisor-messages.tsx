@@ -6,6 +6,7 @@ import type { UIMessage } from "@ai-sdk/react";
 
 import { cn } from "@louez/utils";
 
+import { useStoreTimezone } from "@/contexts/store-context";
 import { isVerificationKickoff } from "@/lib/ai/advisor/kickoff";
 
 import { AdvisorAssistantAvatar } from "./advisor-assistant-avatar";
@@ -32,13 +33,15 @@ export const AdvisorMessages = ({
   hideWelcome = false,
   answerFooter,
 }: AdvisorMessagesProps) => {
+  const timezone = useStoreTimezone();
+
   // The hidden verification kickoff is a real user turn (persisted + sent to
   // the model) but must never render as a customer message on any surface.
   // A message with nothing to show yet (a tool still running) is skipped, so
   // no lone avatar stands in for the typing indicator.
   const visibleMessages = messages
     .filter((message) => !isVerificationKickoff(message))
-    .map((message) => ({ message, views: getAdvisorPartViews(message) }))
+    .map((message) => ({ message, views: getAdvisorPartViews(message, timezone) }))
     .filter(({ views }) => views.length > 0);
 
   return (

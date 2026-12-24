@@ -7,13 +7,14 @@ import {
   excludeTestReservations,
   reservations,
 } from "@louez/db";
+import { addStoreDays } from "@louez/utils";
 
 import { getReceiptsByBucket, type SalesStore } from "@louez/api/services/sales-analytics";
 import { roundSalesAmount } from "@louez/api/services/sales-window";
 import { getStoreMetrics, type StoreMetrics } from "@louez/api/services/store-metrics";
 
 import { bucketIndexSql, runningTotal } from "./util.bucket-sql";
-import { addStoreDays, getStoreDayOffset, type StoreDay } from "./util.store-day";
+import { getStoreDayOffset, type StoreDay } from "./util.store-day";
 
 /**
  * The home's figures: those of `getStoreMetrics` (packages/api), which

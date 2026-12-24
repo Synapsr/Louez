@@ -98,6 +98,10 @@
       "searchCountry": "搜索一个国家...",
       "noResults": "没有找到国家"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "城市或时区",
+      "noResults": "没有找到时区"
+    },
     "addressInput": {
       "placeholder": "搜索地址...",
       "coordinatesSaved": "坐标已保存",
@@ -1562,7 +1566,8 @@
         "copy": "复制链接",
         "copied": "链接已复制",
         "share": "分享"
-      }
+      },
+      "timezoneConfirmation": "这是您店铺的当地时间吗？"
     },
     "products": {
       "title": "设备",
@@ -4800,10 +4805,15 @@
       "store": "商店",
       "company": "公司简介",
       "companySettings": {
-        "description": "您公司的国家/地区、货币和帐单地址",
+        "description": "您公司的国家/地区、时区、货币和帐单地址",
         "localization": {
-          "countryDescription": "时区：{timezone}。您的营业时间和预订均按此时间计算。选择新的国家/地区时也会选择其货币。",
           "currencyDescription": "您所有价格使用的货币，用于显示价格和向客户计费。更换货币不会换算您的价格。"
+        },
+        "timezoneChange": {
+          "title": "更改时区？",
+          "openingHours": "您的营业时间保持不变，按当地时间计算。",
+          "reservations": "{count, plural, other {您即将到来的 {count} 个预订}}保持实际时刻不变，并按新时区显示。",
+          "prices": "现有预订的价格不会改变。"
         }
       },
       "reservationRules": "预订规则",
@@ -11309,6 +11319,7 @@
       "locationSection": "地点及联系方式",
       "country": "国家",
       "countryPlaceholder": "选择一个国家",
+      "timezone": "时区",
       "currency": "货币",
       "currencyPlaceholder": "选择货币",
       "address": "地址",
@@ -11940,6 +11951,7 @@
     "conversationNotFound": "找不到对话",
     "featureNotAvailable": "您的计划不提供此功能",
     "telephonyNotConfigured": "电话不是由运营商配置的。",
+    "timezoneNotInCountry": "该时区不属于店铺所在国家/地区",
     "insufficientAiCredits": "AI积分不足——充值激活号码",
     "numberAlreadyBound": "已有号码处于活动状态。先释放吧",
     "provisioningFailed": "无法提供此号码。尝试另一个。",

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db, excludeTestReservations, reservations, customers } from "@louez/db";
 import { dashboardStats } from "@louez/api/services/analytics";
+import { toStoreDate } from "@louez/utils";
 import { and, eq, gte, lt } from "drizzle-orm";
 import type { McpServer } from "@modelcontextprotocol/server";
 
@@ -8,7 +9,7 @@ import type { McpRequestContext } from "../auth/context";
 import { requirePermission } from "../auth/context";
 import { analyticsStore, otherCurrenciesLine } from "../resources/dashboard";
 import { paymentStatusLine } from "../tools/payments";
-import { formatCurrency, formatDate, formatStatus } from "../utils/formatting";
+import { formatCurrency, formatStatus } from "../utils/formatting";
 
 export function registerPromptTemplates(server: McpServer, ctx: McpRequestContext) {
   server.registerPrompt(
@@ -167,7 +168,7 @@ export function registerPromptTemplates(server: McpServer, ctx: McpRequestContex
       const data =
         `Reservation #${reservation.number}\n` +
         `Status: ${formatStatus(reservation.status)}\n` +
-        `Period: ${formatDate(reservation.startDate)} → ${formatDate(reservation.endDate)}\n` +
+        `Period: ${toStoreDate(reservation.startDate, ctx.timezone)} → ${toStoreDate(reservation.endDate, ctx.timezone)}\n` +
         `Source: ${reservation.source}\n\n` +
         `Customer: ${c?.firstName} ${c?.lastName} (${c?.email})\n` +
         (c?.phone ? `Phone: ${c.phone}\n` : "") +

@@ -5,11 +5,12 @@ import {
   listCustomerFieldDefinitions,
 } from "@louez/api/services/customer-fields";
 import { listReservationItemDetails } from "@louez/api/services/customer-fields-online";
+import { yearlyNumbers } from "@louez/api/services/yearly-number";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { ContractDocument, SupportedLocale } from "./contract";
 import { db } from "@louez/db";
 import { documents, reservationContractSignatures, reservations, stores } from "@louez/db";
-import { eq, and, sql, desc } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { readStoreLogoForPdf } from "./image-utils";
 import { getContractCustomerFieldLines } from "./util.contract-customer-fields";
@@ -147,8 +148,9 @@ export async function generateContract({
     return existingContract;
   }
 
-  // Generate document number
-  const documentNumber = await generateDocumentNumber(store.id);
+  // A contract rendered again keeps its number.
+  const documentNumber =
+    existingContract?.number ?? (await generateDocumentNumber(store.id, store.settings?.timezone));
 
   // Use reservation creation date as document date (for consistency across regenerations)
   const documentData = {
@@ -262,7 +264,7 @@ export async function generateContract({
         pickupLocationSnapshot: reservation.pickupLocationSnapshot,
         returnLocationSnapshot: reservation.returnLocationSnapshot,
         pickupDayUnbilledNote: billedPeriod
-          ? formatContractPickupDayUnbilled(locale, billedPeriod, store.settings?.timezone)
+          ? formatContractPickupDayUnbilled(locale, billedPeriod)
           : null,
         items: reservation.items.map((item) => ({
           productSnapshot: item.productSnapshot as { name: string; description?: string | null },
@@ -359,42 +361,17 @@ export async function generateContract({
   });
 }
 
-async function generateDocumentNumber(storeId: string): Promise<string> {
-  const year = new Date().getFullYear();
-
-  // Get all documents for reservations belonging to this store
-  const storeReservations = await db.query.reservations.findMany({
-    where: eq(reservations.storeId, storeId),
-    columns: { id: true },
-  });
-
-  const reservationIds = storeReservations.map((r) => r.id);
-
-  if (reservationIds.length === 0) {
-    return `${year}-0001`;
-  }
-
-  // Get last document for these reservations this year
-  const lastDoc = await db.query.documents.findFirst({
-    where: and(
-      sql`${documents.reservationId} IN (${sql.join(
-        reservationIds.map((id) => sql`${id}`),
-        sql`, `,
-      )})`,
-      sql`YEAR(${documents.createdAt}) = ${year}`,
-    ),
-    orderBy: [desc(documents.createdAt)],
-  });
-
-  let sequence = 1;
-  if (lastDoc && lastDoc.number) {
-    const parts = lastDoc.number.split("-");
-    if (parts.length === 2) {
-      sequence = parseInt(parts[1], 10) + 1;
-    }
-  }
-
-  return `${year}-${sequence.toString().padStart(4, "0")}`;
+async function generateDocumentNumber(
+  storeId: string,
+  timezone: string | undefined,
+): Promise<string> {
+  const numbers = yearlyNumbers(documents.number, timezone);
+  const [last] = await db
+    .select({ sequence: numbers.highest })
+    .from(documents)
+    .innerJoin(reservations, eq(reservations.id, documents.reservationId))
+    .where(and(eq(reservations.storeId, storeId), numbers.given));
+  return numbers.after(last?.sequence);
 }
 
 export async function getContractPdfBuffer(reservationId: string): Promise<Buffer | null> {

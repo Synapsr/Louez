@@ -67,9 +67,14 @@ export default async function PartnerSpacePage({
   const money = (amount: number) => formatCurrency(amount, space.currency, formatLocale);
   const monthLabel = (value: string) => {
     const [year, index] = value.split("-").map(Number);
-    return format.dateTime(new Date(year, index - 1, 15), { month: "long", year: "numeric" });
+    return format.dateTime(new Date(Date.UTC(year, index - 1, 1)), {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
   };
-  const day = (date: Date) => format.dateTime(date, { day: "numeric", month: "long" });
+  const day = (date: Date) =>
+    format.dateTime(date, { day: "numeric", month: "long", timeZone: space.store.timezone });
   const rule =
     space.partner.rule.type === "percent"
       ? t("rule.percent", { value: String(space.partner.rule.value) })

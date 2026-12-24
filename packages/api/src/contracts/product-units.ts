@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { answerPageInput } from "../platform/answer-pages";
 import { apiError } from "../platform/errors";
+import { storeInstant, STORE_INSTANT_NOTE } from "./store-instant";
 
 /**
  * The contract of a product's units: their history, their downtimes and
@@ -117,9 +118,8 @@ export type UnitConflictOutput = z.infer<typeof unitConflictSchema>;
 export const declareDowntimeInput = z.object({
   unitId: idSchema,
   reason: downtimeReasonSchema,
-  startsAt: z.coerce.date().describe("When the unit goes out, ISO 8601 with a time zone."),
-  endsAt: z.coerce
-    .date()
+  startsAt: storeInstant.describe(`When the unit goes out. ${STORE_INSTANT_NOTE}`),
+  endsAt: storeInstant
     .nullable()
     .optional()
     .describe("When it is back, after startsAt. Null or left out: until closed."),
@@ -136,8 +136,8 @@ export const declareDowntimeOutput = z.object({
 export const updateDowntimeInput = z.object({
   downtimeId: idSchema,
   reason: downtimeReasonSchema.optional(),
-  startsAt: z.coerce.date().optional(),
-  endsAt: z.coerce.date().nullable().optional(),
+  startsAt: storeInstant.optional(),
+  endsAt: storeInstant.nullable().optional(),
   note: noteSchema,
   excludeReservationItemIds: excludeReservationItemIdsSchema,
 });
@@ -145,8 +145,7 @@ export const updateDowntimeOutput = declareDowntimeOutput;
 
 export const closeDowntimeInput = z.object({
   downtimeId: idSchema,
-  endsAt: z.coerce
-    .date()
+  endsAt: storeInstant
     .optional()
     .describe(
       "When the unit is back: after the downtime's start, and not after its current end. Default: now.",

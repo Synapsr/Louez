@@ -9,6 +9,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { Price } from "@/components/storefront/ui/price";
+import { useStoreTimezone } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { CheckoutOrderSummary } from "./checkout-order-summary";
@@ -26,15 +27,17 @@ type CheckoutSummaryBarProps = Omit<
 export const CheckoutSummaryBar = (props: CheckoutSummaryBarProps) => {
   const t = useTranslations("storefront.checkout");
   const { intl: formatLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
   const [open, setOpen] = useState(false);
   const { totals, globalStartDate, globalEndDate } = props;
 
   const dates =
     globalStartDate && globalEndDate
-      ? new Intl.DateTimeFormat(formatLocale, { day: "numeric", month: "short" }).formatRange(
-          new Date(globalStartDate),
-          new Date(globalEndDate),
-        )
+      ? new Intl.DateTimeFormat(formatLocale, {
+          day: "numeric",
+          month: "short",
+          timeZone: timezone,
+        }).formatRange(new Date(globalStartDate), new Date(globalEndDate))
       : null;
 
   return (

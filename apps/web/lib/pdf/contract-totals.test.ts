@@ -48,7 +48,7 @@ const textOf = (node: ReactNode): string => {
 
 const date = new Date("2026-09-08T09:00:00Z");
 
-const contract = async () => {
+const contract = async (timezone = "Europe/Paris") => {
   const { ContractDocument } = await import("./contract");
   return ContractDocument({
     store: { slug: "test", name: "Test location", address: "1 quai du Port, 29200 Brest" },
@@ -85,7 +85,7 @@ const contract = async () => {
     document: { number: "TEST", generatedAt: date },
     translations: fr.contract,
     locale: "fr",
-    timezone: "Europe/Paris",
+    timezone,
   });
 };
 
@@ -106,6 +106,14 @@ test("a delivered contract's totals read in the order they add up", async () => 
     position = next;
   }
   assert.doesNotMatch(text, /Sous-total HT/);
+});
+
+test("the contract's times are read on the store's clock", async () => {
+  // 09:00 UTC on 8 September: 11:00 in Paris, 02:00 in Los Angeles.
+  assert.match(textOf(await contract()), /11:00/);
+  const losAngeles = textOf(await contract("America/Los_Angeles"));
+  assert.match(losAngeles, /02:00/);
+  assert.doesNotMatch(losAngeles, /09:00|11:00/);
 });
 
 test("the delivered contract renders as a PDF", async () => {
