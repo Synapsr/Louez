@@ -150,7 +150,7 @@ import {
   depositAuthorizationRequestOf,
   depositHoldStripeCauseOf,
 } from "./util.deposit-authorization-request";
-import { onlineRentalTile, paymentHistoryRows } from "./util.payment-history";
+import { onlineRentalTile, paymentHistoryRows, paymentHistoryType } from "./util.payment-history";
 import {
   type ReservationPayment,
   type StripePaymentDispute,
@@ -1189,7 +1189,8 @@ export function UnifiedPaymentSection({
     if (paymentAction) openRequestedAction(paymentAction);
   }, [paymentActionKey]);
 
-  const getTypeLabel = (type: string) => t(`payment.types.${paymentTypeKey(type)}`);
+  const getTypeLabel = (payment: Payment) =>
+    t(`payment.types.${paymentTypeKey(paymentHistoryType(payment, payments))}`);
 
   const recordButton = (kind: "rental" | "deposit", amount: number) => {
     const label = kind === "rental" ? t("payment.recordRental") : t("payment.recordDeposit");
@@ -1734,7 +1735,7 @@ export function UnifiedPaymentSection({
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-s">
-                            <span className="font-medium">{getTypeLabel(payment.type)}</span>
+                            <span className="font-medium">{getTypeLabel(payment)}</span>
                             {payment.method === "stripe" && (
                               <Badge variant="submitted" size="xs">
                                 Stripe
@@ -1881,7 +1882,7 @@ export function UnifiedPaymentSection({
                                       touch
                                       variant="ghost"
                                       className="shrink-0 text-muted-foreground"
-                                      aria-label={`${tCommon("actions")} · ${getTypeLabel(payment.type)} ${money(payment.amount)}`}
+                                      aria-label={`${tCommon("actions")} · ${getTypeLabel(payment)} ${money(payment.amount)}`}
                                       data-attr="reservation-detail.payment-row-actions"
                                     />
                                   }
@@ -2428,8 +2429,8 @@ export function UnifiedPaymentSection({
               {/* Which payment, as its row reads it: kind, method, amount. */}
               {paymentToDelete && (
                 <span className="mb-xs block font-medium text-foreground tabular-nums">
-                  {getTypeLabel(paymentToDelete.type)} ·{" "}
-                  {t(`payment.methods.${paymentToDelete.method}`)} · {money(paymentToDelete.amount)}
+                  {getTypeLabel(paymentToDelete)} · {t(`payment.methods.${paymentToDelete.method}`)}{" "}
+                  · {money(paymentToDelete.amount)}
                 </span>
               )}
               {t("payment.deleteConfirmDescription")}

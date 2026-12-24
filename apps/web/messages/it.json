@@ -8443,7 +8443,6 @@
         "offHelp": "Disattivato per impostazione predefinita. Disattivarlo nasconde il monitoraggio e i suoi avvisi; nessun pagamento né cronologia viene eliminato."
       },
       "lateFees": {
-        "description": "Quanto costa una restituzione in ritardo, in aggiunta al noleggio. Decidi tu a ogni restituzione.",
         "helpRentalRate": "Alla tariffa del noleggio, ogni articolo in ritardo costa quanto sarebbe costato prolungarlo fino alla restituzione.",
         "helpDailyAmount": "Con un importo al giorno, l'intera prenotazione costa quell'importo per ogni giorno iniziato.",
         "helpDecide": "Vedi l'importo prima di registrare la restituzione e puoi modificarlo o annullarlo. Nulla viene incassato da solo.",

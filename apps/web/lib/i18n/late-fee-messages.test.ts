@@ -74,6 +74,9 @@ const expected = [
   ...KEYS,
 ];
 
+/** Words a language shares with English. */
+const SAME_AS_ENGLISH = new Set(["nl dashboard.settings.lateFees.cap"]);
+
 /** The names a message takes: `{amount}`, `{days, plural, …}`, `<v>`. */
 const variablesOf = (message: string) =>
   [
@@ -95,7 +98,9 @@ for (const locale of locales) {
       assert.ok(typeof message === "string" && message.trim(), `${locale} lacks ${path}`);
       assert.ok(typeof english === "string", `en lacks ${path}`);
       assert.deepEqual(variablesOf(message), variablesOf(english), `${locale} ${path}`);
-      if (locale !== "en") assert.notEqual(message, english, `${locale} ${path} is in English`);
+      if (locale !== "en" && !SAME_AS_ENGLISH.has(`${locale} ${path}`)) {
+        assert.notEqual(message, english, `${locale} ${path} is in English`);
+      }
     }
     for (const block of BLOCKS) {
       const tree = at(catalogs[locale], block);

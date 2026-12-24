@@ -282,10 +282,18 @@ test("the fees are cancelled with a reason, and restored", async () => {
   assert.equal(amountField()?.value, "45");
 });
 
-test("due seven days ago or more, the fee waits to be added", async () => {
+test("due seven days ago or more, the fee waits to be added, and the help says why", async () => {
   preview.suggestedOnly = true;
   const confirmed = await openReturn();
-  assert.ok(text().includes(words.lateFee.suggested));
+  assert.ok(button("Add €45.00"));
+  assert.ok(!text().includes(words.lateFee.suggested));
+  const help = document.querySelector<HTMLButtonElement>(
+    `[aria-label="${messages.common.lateFee.helpLabel}"]`,
+  );
+  assert.ok(help);
+  await act(async () => help.click());
+  await settle();
+  assert.ok(text().includes(words.lateFee.suggestedHelp));
   await press(words.smartActions.confirmReturn);
   await press("Add €45.00");
   await press(words.smartActions.confirmReturn);
@@ -791,7 +799,7 @@ test("a proposal seven days late is added from the payments; a cancelled fee say
       fees: [{ ...fee, amount: "0.00", waivedAt: new Date(), waiveReason: "schedule_error" }],
     }),
   });
-  assert.match(block()?.textContent ?? "", /Cancelled: Wrong time/);
+  assert.match(block()?.textContent ?? "", /Waived: Wrong time/);
 });
 
 test("the payment link asks for the late fees, and opens on them", async () => {
@@ -835,4 +843,26 @@ test("an invoiced payment is refunded, with its credit note, and no longer delet
   await settle();
   assert.ok(text().includes(labels.stripeRefund.summary.creditNote));
   assert.deepEqual(sent("deletePayment"), []);
+});
+
+test("the refund of a late fee is listed as one, not as the rental's", async () => {
+  await openPayments({
+    payments: [
+      payment({ amount: "80.00" }),
+      payment({ id: "pay_late_fee_00000002", type: "late_fee", amount: "20.00" }),
+      payment({
+        id: "pay_late_fee_00000003",
+        amount: "20.00",
+        refundOfPaymentId: "pay_late_fee_00000002",
+      }),
+    ],
+  });
+  const rows = [
+    ...(document.getElementById("reservation-payment-history")?.children[0]?.children ?? []),
+  ]
+    .map((row) => row.textContent ?? "")
+    .filter((row) => row.includes("€20.00"));
+  assert.equal(rows.length, 2);
+  for (const row of rows) assert.match(row, /^Late fees/);
+  assert.equal(rows.filter((row) => row.includes(words.payment.refundBadge)).length, 1);
 });

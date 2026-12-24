@@ -8443,7 +8443,6 @@
         "offHelp": "Desactivado por defecto. Desactivarlo oculta el seguimiento y sus avisos; no se elimina ningún pago ni historial."
       },
       "lateFees": {
-        "description": "Lo que cuesta una devolución con retraso, además del alquiler. Usted decide en cada devolución.",
         "helpRentalRate": "A la tarifa del alquiler, cada artículo con retraso cuesta lo que habría costado prolongarlo hasta la devolución.",
         "helpDailyAmount": "Con un importe al día, toda la reserva cuesta ese importe por día empezado.",
         "helpDecide": "Usted ve el importe antes de registrar la devolución y puede cambiarlo o anularlo. No se cobra nada por sí solo.",

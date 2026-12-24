@@ -8443,7 +8443,6 @@
         "offHelp": "Standaard uit. Uitzetten verbergt de opvolging en de meldingen; er wordt geen betaling of geschiedenis verwijderd."
       },
       "lateFees": {
-        "description": "Wat te laat terugbrengen kost, boven op de huur. U beslist bij elke teruggave.",
         "helpRentalRate": "Tegen het huurtarief kost elk artikel dat te laat is, wat verlengen tot de teruggave zou hebben gekost.",
         "helpDailyAmount": "Met een bedrag per dag kost de hele reservering dat bedrag per begonnen dag.",
         "helpDecide": "U ziet het bedrag voordat u de retour registreert en kunt het wijzigen of laten vervallen. Er wordt niets vanzelf geïnd.",

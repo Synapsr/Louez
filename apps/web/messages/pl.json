@@ -8443,7 +8443,6 @@
         "offHelp": "Domyślnie wyłączone. Wyłączenie ukrywa śledzenie i jego alerty; żadna płatność ani historia nie zostaje usunięta."
       },
       "lateFees": {
-        "description": "Ile kosztuje zwrot po terminie, oprócz wynajmu. Decydujesz przy każdym zwrocie.",
         "helpRentalRate": "Według stawki wynajmu każdy spóźniony przedmiot kosztuje tyle, ile kosztowałoby jego przedłużenie do chwili zwrotu.",
         "helpDailyAmount": "Przy kwocie za dzień cała rezerwacja kosztuje tę kwotę za każdy rozpoczęty dzień.",
         "helpDecide": "Widzisz kwotę przed zapisaniem zwrotu i możesz ją zmienić lub anulować. Nic nie jest pobierane samo.",

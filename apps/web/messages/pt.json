@@ -8443,7 +8443,6 @@
         "offHelp": "Desativado por padrão. Desativá-lo oculta o acompanhamento e seus alertas; nenhum pagamento nem histórico é excluído."
       },
       "lateFees": {
-        "description": "Quanto custa uma devolução com atraso, além do aluguel. Você decide a cada devolução.",
         "helpRentalRate": "Pela tarifa do aluguel, cada item atrasado custa o que teria custado prolongá-lo até a devolução.",
         "helpDailyAmount": "Com um valor por dia, a reserva inteira custa esse valor por dia iniciado.",
         "helpDecide": "Você vê o valor antes de registrar a devolução e pode alterá-lo ou cancelá-lo. Nada é cobrado sozinho.",

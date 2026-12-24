@@ -3761,7 +3761,7 @@
         "signedPdfNotKept": "V{version} signed · PDF not kept",
         "late_fee_applied": "Late fees added",
         "late_fee_adjusted": "Late fees changed",
-        "late_fee_waived": "Late fees cancelled"
+        "late_fee_waived": "Late fees waived"
       },
       "archive": {
         "open": "Archived reservations",
@@ -4308,12 +4308,12 @@
         "suggestedHelp": "It was due back seven days ago or more: the amount is only proposed. Add it if you want to charge it.",
         "ruleHelp": "This is the rule the reservation was created with. Nothing is collected without you.",
         "estimateLabel": "Late fees right now: {amount}, see the details",
-        "estimateHelp": "What the return would cost now. It grows with the delay, and you can change or cancel it when you record the return.",
+        "estimateHelp": "What the return would cost now. It grows with the delay, and you can change or waive it when you record the return.",
         "estimateSuggestedHelp": "What the return would cost now. It was due back seven days ago or more: nothing is charged unless you add it.",
-        "waive": "Cancel the fees",
+        "waive": "Waive fees",
         "waiveBlocked": "Payment received",
-        "waived": "Cancelled",
-        "waivedFor": "Cancelled: {reason}",
+        "waived": "Waived",
+        "waivedFor": "Waived: {reason}",
         "waiveReasons": {
           "goodwill": "Goodwill gesture",
           "agreed_return": "Agreed return",
@@ -4321,11 +4321,11 @@
           "other": "Other…"
         },
         "reason": "Reason",
-        "reasonPlaceholder": "Why you cancel the fees",
+        "reasonPlaceholder": "Why you waive the fees",
         "restore": "Restore",
         "add": "Add {amount}",
-        "aboveCap": "{amount} at most: the cap your customer was told.",
-        "zeroNeedsReason": "To charge nothing, cancel the fees with a reason.",
+        "aboveCap": "{amount} at most: the maximum your customer was told.",
+        "zeroNeedsReason": "To charge nothing, waive the fees with a reason.",
         "belowPaid": "The customer already paid {amount}. Refund that payment first.",
         "atLeastPaid": "{amount} at least: the customer already paid it.",
         "undoPaid": "The customer already paid {amount} in late fees, more than would be left. Refund that payment first.",
@@ -4343,12 +4343,12 @@
         "toPay": "Late fees to pay",
         "keptFromDeposit": "From the deposit",
         "captureOther": "Damages or other amount",
-        "waiveTitle": "Cancel the late fees?",
+        "waiveTitle": "Waive the late fees?",
         "waiveDescription": "The customer owes nothing for the late return. They are not notified.",
         "editTitle": "Change the late fees",
         "editDescription": "What the customer owes on top of the rental. Nothing is collected, and they are not notified.",
         "amount": "Amount",
-        "waivedToast": "Late fees cancelled",
+        "waivedToast": "Late fees waived",
         "updatedToast": "Late fees updated"
       }
     },
@@ -8443,10 +8443,9 @@
         "offHelp": "Off by default. Turning it off hides the follow-up and its alerts; no payment or history is deleted."
       },
       "lateFees": {
-        "description": "What a late return costs, on top of the rental. You decide on each return.",
         "helpRentalRate": "At the rental rate, each late item costs what extending it until it is back would have cost.",
         "helpDailyAmount": "With an amount per day, the whole reservation costs that amount per day started.",
-        "helpDecide": "You see the amount before you record the return, and can change or cancel it. Nothing is collected on its own.",
+        "helpDecide": "You see the amount before you record the return, and can change or waive it. Nothing is collected on its own.",
         "exampleRentalRate": "Example: a bike at {price} a day, back one day late, costs {price} more.",
         "exampleDaily": "Example: due back Monday at 18:00 and returned Tuesday at 21:00, at {price} a day: {days, plural, one {# day started} other {# days started}}, so {amount}.",
         "helpExisting": "It applies to new reservations. Those already created keep the rule they were booked with, and marketplace reservations never have late fees.",
@@ -8459,7 +8458,7 @@
         "amount": "Amount per day",
         "amountRequired": "Enter an amount per day.",
         "grace": "Grace period",
-        "cap": "Cap",
+        "cap": "Maximum",
         "noCap": "None"
       }
     },
@@ -12015,8 +12014,8 @@
     "documentNotFound": "Document not found.",
     "lateFee": {
       "notApplicable": "There are no late fees to change on this reservation.",
-      "aboveCap": "This amount is above the cap on late fees your customer was told.",
-      "reasonRequired": "There are late fees here. Check the amount, or cancel them with a reason.",
+      "aboveCap": "This amount is above the maximum late fees your customer was told.",
+      "reasonRequired": "There are late fees here. Check the amount, or waive them with a reason.",
       "belowPaid": "The customer already paid more late fees than would be left. Refund that payment first.",
       "exceedsDue": "This amount is more than the late fees still owed.",
       "captureInProgress": "A capture of this card hold is under way. Try again in a few minutes.",

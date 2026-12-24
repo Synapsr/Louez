@@ -85,7 +85,6 @@ export const LateFeesCard = ({ value, onChange, amountInvalid }: LateFeesCardPro
             </PopoverDescription>
           </HelpPopover>
         }
-        description={t("description")}
         control={
           <SegmentedControl
             aria-labelledby="late-fees-title"

@@ -8443,7 +8443,6 @@
         "offHelp": "Standardmäßig aus. Ausschalten blendet die Nachverfolgung und ihre Hinweise aus; keine Zahlung und kein Verlauf wird gelöscht."
       },
       "lateFees": {
-        "description": "Was eine verspätete Rückgabe zusätzlich zur Miete kostet. Sie entscheiden bei jeder Rückgabe.",
         "helpRentalRate": "Zum Mietpreis kostet jeder verspätete Artikel so viel, wie seine Verlängerung bis zur Rückgabe gekostet hätte.",
         "helpDailyAmount": "Mit einem Betrag pro Tag kostet die ganze Reservierung diesen Betrag pro angefangenem Tag.",
         "helpDecide": "Sie sehen den Betrag, bevor Sie die Rückgabe erfassen, und können ihn ändern oder erlassen. Nichts wird von selbst eingezogen.",

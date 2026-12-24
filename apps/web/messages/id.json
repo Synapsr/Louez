@@ -8443,7 +8443,6 @@
         "offHelp": "Nonaktif secara default. Menonaktifkannya menyembunyikan pemantauan dan pengingatnya; tidak ada pembayaran atau riwayat yang dihapus."
       },
       "lateFees": {
-        "description": "Biaya pengembalian terlambat, di luar sewa. Anda yang memutuskan setiap kali barang kembali.",
         "helpRentalRate": "Sesuai tarif sewa, setiap barang yang terlambat dikenakan biaya sebesar biaya perpanjangannya hingga dikembalikan.",
         "helpDailyAmount": "Dengan jumlah per hari, seluruh reservasi dikenakan jumlah itu per hari yang dimulai.",
         "helpDecide": "Anda melihat jumlahnya sebelum mencatat pengembalian, dan bisa mengubah atau membatalkannya. Tidak ada yang ditagih dengan sendirinya.",

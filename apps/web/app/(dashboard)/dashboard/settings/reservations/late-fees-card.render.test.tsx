@@ -101,9 +101,12 @@ test('the "?" explains the choice with an example of its own figures', async () 
     `button[aria-label="${messages.common.lateFee.helpLabel}"]`,
   );
   assert.ok(help);
+  // Nothing of it stays on the card.
+  assert.ok(!document.body.textContent?.includes(words.helpDecide));
   await act(async () => help.click());
   await settle();
   assert.match(document.body.textContent ?? "", /at €15\.00 a day: 2 days started, so €20\.00/);
+  assert.ok(document.body.textContent?.includes(words.helpDecide));
 });
 
 test("a daily amount left empty says so under its field", async () => {

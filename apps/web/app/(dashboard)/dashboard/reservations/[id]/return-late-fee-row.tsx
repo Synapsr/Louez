@@ -25,7 +25,8 @@ interface ReturnLateFeeRowProps {
 
 /**
  * The late fee of a return being recorded: how late, the amount the return
- * records, corrected in place, and its cancellation with a reason. Nothing
+ * records, corrected in place, and its cancellation with a reason. Due seven
+ * days ago or more, only the button that adds it: why is in the "?". Nothing
  * for a return on time.
  */
 export const ReturnLateFeeRow = ({ field, currency, disabled = false }: ReturnLateFeeRowProps) => {
@@ -116,9 +117,7 @@ export const ReturnLateFeeRow = ({ field, currency, disabled = false }: ReturnLa
         <FieldError className="text-end text-body-s">{t("zeroNeedsReason")}</FieldError>
       ) : null}
 
-      {fee.state === "suggested" ? (
-        <p className="text-body-s text-muted-foreground">{t("suggested")}</p>
-      ) : fee.state === "charged" ? (
+      {fee.state === "suggested" ? null : fee.state === "charged" ? (
         fee.computed > 0 || fee.amount > 0 ? (
           <div className="flex justify-end">
             <LateFeeWaiveMenu

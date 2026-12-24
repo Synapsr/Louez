@@ -8443,7 +8443,6 @@
         "offHelp": "Désactivé par défaut. Le désactiver masque le suivi et ses alertes ; aucun paiement ni historique n'est supprimé."
       },
       "lateFees": {
-        "description": "Ce que coûte un retour en retard, en plus de la location. Vous décidez à chaque retour.",
         "helpRentalRate": "Au tarif de location, chaque article en retard coûte ce qu'aurait coûté sa prolongation jusqu'au retour.",
         "helpDailyAmount": "Avec un montant par jour, toute la réservation coûte ce montant par jour commencé.",
         "helpDecide": "Vous voyez le montant avant d'enregistrer le retour, et pouvez le modifier ou l'annuler. Rien n'est encaissé tout seul.",
