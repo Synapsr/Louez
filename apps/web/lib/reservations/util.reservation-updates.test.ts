@@ -77,6 +77,14 @@ test("money movements carry their amount", () => {
   });
 });
 
+test("money the store only asked for is never said received", () => {
+  const asked = { type: "deposit", amount: 300, isPaymentRequest: true };
+  assert.deepEqual(
+    getReservationUpdates([row("1", "payment_added", "2026-09-01T10:00:00Z", asked)]),
+    [],
+  );
+});
+
 test("a dashboard capture stores the amount under `amount`", () => {
   const [captured] = getReservationUpdates([
     row("1", "deposit_captured", "2026-09-04T10:00:00Z", { amount: 25, reason: "Nettoyage" }),
