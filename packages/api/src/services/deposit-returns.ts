@@ -15,9 +15,8 @@ import {
   getSettledPaymentAmount,
   isPaymentInCurrency,
   isStripeRefundRow,
+  shiftStoreDays,
 } from "@louez/utils";
-import { addDays } from "date-fns";
-import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import { and, eq, exists, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 
@@ -239,10 +238,7 @@ export const depositReturnDueAt = (
   returnedAt: Date,
   deadlineDays: number,
   timezone: string | null | undefined,
-) => {
-  const zone = zoneOf(timezone);
-  return fromZonedTime(addDays(toZonedTime(returnedAt, zone), deadlineDays), zone);
-};
+) => shiftStoreDays(returnedAt, deadlineDays, zoneOf(timezone));
 
 /**
  * The follow-up of a returned reservation's deposit at `now`; null when its

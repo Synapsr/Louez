@@ -103,15 +103,13 @@ async function main(): Promise<number> {
   const connection = await cli.connectTarget();
   await connection.end();
 
-  const [louez, payments, reservationEffects, validations, countries, { and, eq }] =
-    await Promise.all([
-      import("@louez/db"),
-      import("../lib/reservations/dashboard-payment-writes"),
-      import("../lib/billing/reservation-effects"),
-      import("@louez/validations"),
-      import("@louez/utils/countries"),
-      import("drizzle-orm"),
-    ]);
+  const [louez, payments, reservationEffects, validations, { and, eq }] = await Promise.all([
+    import("@louez/db"),
+    import("../lib/reservations/dashboard-payment-writes"),
+    import("../lib/billing/reservation-effects"),
+    import("@louez/validations"),
+    import("drizzle-orm"),
+  ]);
   const { db } = louez;
   const changed = shell.changes();
   if (changed.length > 0) {
@@ -135,7 +133,7 @@ async function main(): Promise<number> {
     turnoverBufferMinutes: 0,
     businessHours: validations.defaultBusinessHours,
     country: "FR",
-    timezone: countries.getTimezoneForCountry("FR"),
+    timezone: "Europe/Paris",
     currency: "EUR",
   };
 

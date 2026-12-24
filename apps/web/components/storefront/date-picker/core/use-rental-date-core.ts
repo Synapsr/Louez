@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { addDays, isSameDay as isSameCalendarDay, startOfDay } from "date-fns";
-import { toZonedTime } from "date-fns-tz";
 
 import type { BusinessHours, PricingMode } from "@louez/types";
 
@@ -12,6 +11,8 @@ import {
   getAvailableTimeSlots,
   getNextAvailableDate,
   isDateAvailable,
+  toCalendarDay,
+  toStoreTime,
 } from "@louez/utils";
 import { getMinStartDateTime } from "@louez/utils";
 
@@ -46,8 +47,7 @@ export const applyTimeToDate = (date: Date, time: string): Date => {
   return next;
 };
 
-export const getTimeFromDate = (date?: Date): string | undefined => {
-  if (!date) return undefined;
+const getTimeFromDate = (date: Date): string => {
   const hours = date.getHours().toString().padStart(2, "0");
   const minutes = date.getMinutes().toString().padStart(2, "0");
   return `${hours}:${minutes}`;
@@ -133,8 +133,10 @@ export const splitStoreDateTime = (
   if (!value) return undefined;
   const instant = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(instant.getTime())) return undefined;
-  const wallClock = timezone ? toZonedTime(instant, timezone) : instant;
-  return { day: startOfDay(wallClock), time: getTimeFromDate(wallClock) ?? DEFAULT_START_TIME };
+  return {
+    day: toCalendarDay(instant, timezone),
+    time: timezone ? toStoreTime(instant, timezone) : getTimeFromDate(instant),
+  };
 };
 
 interface SlotContext {
@@ -327,11 +329,11 @@ export const useRentalDateCore = (options: RentalDateCoreOptions): RentalDateCor
   );
 
   const minDate = useMemo(() => {
-    const noticeFloor = getMinStartDate(advanceNoticeMinutes);
+    const noticeFloor = getMinStartDate(advanceNoticeMinutes, timezone);
     if (!minDateFloor) return noticeFloor;
     const floor = startOfDay(minDateFloor);
     return floor > noticeFloor ? floor : noticeFloor;
-  }, [advanceNoticeMinutes, minDateFloor]);
+  }, [advanceNoticeMinutes, minDateFloor, timezone]);
 
   const { startDate, endDate, startTime, endTime } = draft;
 

@@ -514,6 +514,74 @@ describe(
       assert.equal(after.hint, undefined);
     });
 
+    test("a store is created in the time zone asked, one of its country's or of its territories", async () => {
+      const settingsOf = async (id: string) =>
+        (
+          await louezDb.db.query.stores.findFirst({
+            where: orm.eq(louezDb.stores.id, id),
+            columns: { settings: true },
+          })
+        )?.settings;
+
+      const angeles = await create(session(), {
+        slug: "la-surf",
+        country: "US",
+        currency: "USD",
+        timezone: "America/Los_Angeles",
+      });
+      assert.equal(angeles.timezone, "America/Los_Angeles");
+      assert.equal((await settingsOf(angeles.id))?.timezone, "America/Los_Angeles");
+      assert.equal((await settingsOf(angeles.id))?.timezoneConfirmed, true);
+
+      // Left out: the main one of the country, for its owner to confirm.
+      const main = await create(session(), { slug: "us-surf", country: "US", currency: "USD" });
+      assert.equal(main.timezone, "America/New_York");
+      assert.equal((await settingsOf(main.id))?.timezoneConfirmed, undefined);
+
+      await grant();
+      // Refused before any preview.
+      const refusal = await rejects(
+        create(await agent(), { timezone: "America/Los_Angeles" }),
+        "TIMEZONE_NOT_IN_COUNTRY",
+      );
+      assert.deepEqual(refusal.data.details?.country, "FR");
+      const reunion = await confirmed({ slug: "reunion-surf", timezone: "Indian/Reunion" });
+      assert.equal(reunion.timezone, "Indian/Reunion");
+    });
+
+    test("lists a country's time zones, its territories included, for a session, an agent and a key", async () => {
+      await grant();
+      type Zones = {
+        mainTimezone: string;
+        timezones: Array<{ timezone: string; territory: string | null; utcOffset: string }>;
+      };
+      const list = (context: object, country: string) =>
+        call<Zones>(stores.listTimezones, { country }, context, "listTimezones");
+
+      for (const context of [session(), await agent()]) {
+        const france = await list(context, "FR");
+        assert.equal(france.mainTimezone, "Europe/Paris");
+        assert.deepEqual(france.timezones[0], {
+          timezone: "Europe/Paris",
+          territory: null,
+          utcOffset: france.timezones[0]?.utcOffset,
+        });
+        assert.deepEqual(
+          france.timezones.find((zone) => zone.territory === "RE"),
+          { timezone: "Indian/Reunion", territory: "RE", utcOffset: "+04:00" },
+        );
+      }
+      const us = await list(session(), "US");
+      assert.ok(us.timezones.some((zone) => zone.timezone === "America/Los_Angeles"));
+      assert.ok(us.timezones.some((zone) => zone.territory === "PR"));
+      for (const country of ["us", "ZZ", ""]) {
+        await assert.rejects(
+          list(session(), country),
+          (error: unknown) => (error as { code?: string }).code === "BAD_REQUEST",
+        );
+      }
+    });
+
     test("a tampered or replayed token fails; a web address taken after the preview is a clean error", async () => {
       await grant();
       await rejects(
@@ -873,6 +941,32 @@ describe(
         setupStoreId: created.id,
         status: "succeeded",
       });
+    });
+
+    test("the store step sets the time zone, refuses another country's, and keeps the one chosen", async () => {
+      const created = await create(session(), { country: "US", currency: "USD" });
+      const us = { country: "US", currency: "USD" };
+      const zone = async () => {
+        const row = await louezDb.db.query.stores.findFirst({
+          where: orm.eq(louezDb.stores.id, created.id),
+          columns: { settings: true },
+        });
+        return [row?.settings?.timezone, Boolean(row?.settings?.timezoneConfirmed)];
+      };
+      assert.deepEqual(await zone(), ["America/New_York", false]);
+
+      await rejects(
+        saveInfo(session(), { ...us, timezone: "Europe/Paris" }),
+        "TIMEZONE_NOT_IN_COUNTRY",
+      );
+      await saveInfo(session(), { ...us, timezone: "America/Los_Angeles" });
+      assert.deepEqual(await zone(), ["America/Los_Angeles", true]);
+      // A client that does not send one keeps it.
+      await saveInfo(session(), us);
+      assert.deepEqual(await zone(), ["America/Los_Angeles", true]);
+      // Another country: its main one, not chosen yet.
+      await saveInfo(session(), {});
+      assert.deepEqual(await zone(), ["Europe/Paris", false]);
     });
 
     test("a store created hidden from search engines says so in its preview, and the store step keeps it hidden", async () => {

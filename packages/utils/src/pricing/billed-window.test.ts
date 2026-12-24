@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { fromZonedTime } from "date-fns-tz";
-
 import type { DurationRoundingMode } from "@louez/types";
 
 import {
@@ -15,11 +13,12 @@ import {
   type BilledWindowProduct,
 } from "./billed-window";
 import { calculateSeasonalAwarePrice } from "./seasonal";
+import { toStoreInstant } from "../util.store-instant";
 
 const PARIS = "Europe/Paris";
 const RULE = { enabled: true, cutoffTime: "16:00" };
 /** A Paris wall-clock time. */
-const paris = (local: string) => fromZonedTime(local, PARIS);
+const paris = (local: string) => toStoreInstant(local, PARIS);
 
 // Friday 2026-06-05 to Sunday 2026-06-07; DST starts in Paris on Sunday 2026-03-29.
 const FRI = "2026-06-05";
@@ -363,7 +362,7 @@ describe("a midnight that daylight saving skips", () => {
   // America/Santiago moves to summer time at 00:00 on Sunday 2026-09-06:
   // that day starts at 01:00, 04:00 UTC.
   const SANTIAGO = "America/Santiago";
-  const santiago = (local: string) => fromZonedTime(local, SANTIAGO);
+  const santiago = (local: string) => toStoreInstant(local, SANTIAGO);
   const product: Product = { ...daily("exact"), timezone: SANTIAGO };
   const highSundaySeptember = [
     { ...highSunday[0], startDate: "2026-09-06", endDate: "2026-09-06", basePrice: 40 },

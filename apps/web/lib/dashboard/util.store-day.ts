@@ -1,5 +1,11 @@
-import { addDays, differenceInCalendarDays, startOfDay, startOfMonth, startOfWeek } from "date-fns";
-import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
+import {
+  addStoreDays,
+  storeDayOf,
+  storeDayStart,
+  storeMonthStart,
+  storeWeekStart,
+  toStoreTime,
+} from "@louez/utils";
 
 /** Same fallback as the rest of the store's date logic (exports, sales, extensions). */
 const FALLBACK_TIMEZONE = "UTC";
@@ -38,43 +44,29 @@ const getTimeOfDay = (hour: number): TimeOfDay => {
 
 export const getStoreDay = (now: Date, timezone: string | null | undefined): StoreDay => {
   const resolved = resolveStoreTimezone(timezone);
-  const local = toZonedTime(now, resolved);
-  const localToday = startOfDay(local);
-  const localMonth = startOfMonth(local);
+  const today = storeDayOf(now, resolved);
 
   return {
     timezone: resolved,
     now,
-    todayStart: fromZonedTime(localToday, resolved),
-    tomorrowStart: fromZonedTime(addDays(localToday, 1), resolved),
-    monthStart: fromZonedTime(localMonth, resolved),
-    timeOfDay: getTimeOfDay(local.getHours()),
+    todayStart: storeDayStart(today, resolved),
+    tomorrowStart: storeDayStart(today + 1, resolved),
+    monthStart: storeDayStart(storeMonthStart(today), resolved),
+    timeOfDay: getTimeOfDay(Number(toStoreTime(now, resolved).slice(0, 2))),
   };
 };
 
-/** Midnight of the day `offset` days after the store's today. */
+/** The first instant of the day `offset` days after the store's today. */
 export const getStoreDayStart = (day: StoreDay, offset: number): Date =>
-  fromZonedTime(addDays(startOfDay(toZonedTime(day.now, day.timezone)), offset), day.timezone);
+  addStoreDays(day.now, offset, day.timezone);
 
 /** Calendar days from the store's today to `date`: 0 today, 1 tomorrow, -1 yesterday. */
 export const getStoreDayOffset = (day: StoreDay, date: Date): number =>
-  differenceInCalendarDays(toZonedTime(date, day.timezone), toZonedTime(day.now, day.timezone));
-
-/** Midnight of the day `days` after the one `date` falls on, on the store's clock. */
-export const addStoreDays = (date: Date, days: number, timezone: string): Date =>
-  fromZonedTime(addDays(startOfDay(toZonedTime(date, timezone)), days), timezone);
-
-/** The same time of day `days` calendar days after `date`, on the store's clock. */
-export const shiftStoreDays = (date: Date, days: number, timezone: string): Date =>
-  fromZonedTime(addDays(toZonedTime(date, timezone), days), timezone);
+  storeDayOf(date, day.timezone) - storeDayOf(day.now, day.timezone);
 
 /**
- * Midnight of the Monday opening the store's week that holds `date`: weeks
- * run Monday to Sunday, as in the planning and the reservations' week filter.
+ * The first instant of the Monday opening the store's week that holds `date`:
+ * weeks run Monday to Sunday, as in the planning and the reservations' week filter.
  */
 export const getStoreWeekStart = (date: Date, timezone: string): Date =>
-  fromZonedTime(startOfWeek(toZonedTime(date, timezone), { weekStartsOn: 1 }), timezone);
-
-/** "2026-11-10": the store-calendar day a moment falls on, as a stable key. */
-export const storeDayKey = (date: Date, timezone: string): string =>
-  formatInTimeZone(date, timezone, "yyyy-MM-dd");
+  storeDayStart(storeWeekStart(storeDayOf(date, timezone)), timezone);

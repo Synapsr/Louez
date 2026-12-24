@@ -98,6 +98,10 @@
       "searchCountry": "Buscar un país...",
       "noResults": "No se encontró ningún país"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "Ciudad o zona horaria",
+      "noResults": "No se encontró ninguna zona horaria"
+    },
     "addressInput": {
       "placeholder": "Buscar una dirección...",
       "coordinatesSaved": "Coordenadas guardadas",
@@ -1562,7 +1566,8 @@
         "copy": "Copiar el enlace",
         "copied": "Enlace copiado",
         "share": "Compartir"
-      }
+      },
+      "timezoneConfirmation": "¿Es esta la hora local de su tienda?"
     },
     "products": {
       "title": "Productos",
@@ -4786,10 +4791,15 @@
       "store": "Tienda",
       "company": "Empresa",
       "companySettings": {
-        "description": "País, moneda y dirección de facturación de su empresa",
+        "description": "País, zona horaria, moneda y dirección de facturación de su empresa",
         "localization": {
-          "countryDescription": "Zona horaria: {timezone}. Sus horarios de apertura y sus reservas siguen esta hora. Un nuevo país selecciona también su moneda.",
           "currencyDescription": "La moneda de todas sus tarifas, usada para mostrar sus precios y facturar a sus clientes. Cambiar de moneda no convierte sus precios."
+        },
+        "timezoneChange": {
+          "title": "¿Cambiar la zona horaria?",
+          "openingHours": "Sus horarios de apertura siguen siendo los mismos, en hora local.",
+          "reservations": "{count, plural, one {Su próxima reserva conserva su momento real y se muestra} other {Sus {count} próximas reservas conservan su momento real y se muestran}} en la nueva zona horaria.",
+          "prices": "Los precios de las reservas existentes no cambian."
         }
       },
       "reservationRules": "Reglas de reserva",
@@ -11226,6 +11236,7 @@
       "locationSection": "Ubicación y contacto",
       "country": "País",
       "countryPlaceholder": "Seleccione un país",
+      "timezone": "Zona horaria",
       "currency": "Moneda",
       "currencyPlaceholder": "Seleccione una moneda",
       "address": "Dirección",
@@ -11856,6 +11867,7 @@
     "conversationNotFound": "Conversación no encontrada",
     "featureNotAvailable": "Esta función no está disponible en su plan",
     "telephonyNotConfigured": "El operador no ha configurado la telefonía.",
+    "timezoneNotInCountry": "Esta zona horaria no corresponde al país de la tienda",
     "insufficientAiCredits": "Créditos de IA insuficientes — recarga para activar tu número",
     "numberAlreadyBound": "Ya hay un número activo. Libéralo primero.",
     "provisioningFailed": "No se pudo aprovisionar este número. Prueba con otro.",

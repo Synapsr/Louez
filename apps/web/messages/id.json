@@ -98,6 +98,10 @@
       "searchCountry": "Telusuri negara...",
       "noResults": "Tidak ada negara yang ditemukan"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "Kota atau zona waktu",
+      "noResults": "Tidak ada zona waktu yang ditemukan"
+    },
     "addressInput": {
       "placeholder": "Cari alamat...",
       "coordinatesSaved": "Koordinat disimpan",
@@ -1562,7 +1566,8 @@
         "copy": "Salin tautan",
         "copied": "Tautan disalin",
         "share": "Bagikan"
-      }
+      },
+      "timezoneConfirmation": "Apakah ini waktu setempat toko Anda?"
     },
     "products": {
       "title": "Produk",
@@ -4785,10 +4790,15 @@
       "store": "Toko",
       "company": "Perusahaan",
       "companySettings": {
-        "description": "Negara, mata uang, dan alamat penagihan bisnis Anda",
+        "description": "Negara, zona waktu, mata uang, dan alamat penagihan bisnis Anda",
         "localization": {
-          "countryDescription": "Zona waktu: {timezone}. Jam buka dan reservasi Anda mengikuti waktu ini. Negara baru juga memilih mata uangnya.",
           "currencyDescription": "Mata uang untuk semua tarif Anda, digunakan untuk menampilkan harga dan menagih pelanggan. Mengganti mata uang tidak mengonversi harga Anda."
+        },
+        "timezoneChange": {
+          "title": "Ubah zona waktu?",
+          "openingHours": "Jam buka Anda tetap sama, dalam waktu setempat.",
+          "reservations": "{count, plural, other {{count} reservasi Anda yang akan datang tetap pada momen sebenarnya dan ditampilkan}} dalam zona waktu baru.",
+          "prices": "Harga reservasi yang sudah ada tidak berubah."
         }
       },
       "reservationRules": "Aturan pemesanan",
@@ -11226,6 +11236,7 @@
       "locationSection": "Lokasi dan kontak",
       "country": "Negara",
       "countryPlaceholder": "Pilih negara",
+      "timezone": "Zona waktu",
       "currency": "Mata uang",
       "currencyPlaceholder": "Pilih mata uang",
       "address": "Alamat",
@@ -11856,6 +11867,7 @@
     "conversationNotFound": "Percakapan tidak ditemukan",
     "featureNotAvailable": "Fitur ini tidak tersedia pada paket Anda",
     "telephonyNotConfigured": "Telepon tidak dikonfigurasi oleh operator.",
+    "timezoneNotInCountry": "Zona waktu ini bukan milik negara toko",
     "insufficientAiCredits": "Kredit AI tidak mencukupi — isi ulang untuk mengaktifkan nomor Anda",
     "numberAlreadyBound": "Ada nomor yang sudah aktif. Lepaskan dulu.",
     "provisioningFailed": "Tidak dapat menyediakan nomor ini. Coba yang lain.",

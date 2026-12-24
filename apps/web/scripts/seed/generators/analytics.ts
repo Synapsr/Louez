@@ -4,6 +4,8 @@
  * Generates page views, storefront events, daily stats, and product stats.
  */
 
+import { format } from "date-fns";
+
 import type { StoreConfig } from "../config";
 import type { GeneratedProduct } from "./products";
 import type { GeneratedReservation } from "./reservations";
@@ -351,6 +353,8 @@ export function generateAnalytics(
   for (let dayOffset = 0; dayOffset < totalDays; dayOffset++) {
     const dayDate = startOfDay(addDays(startDate, dayOffset));
     if (dayDate > now) break;
+    // The rollups key a day by its calendar date, at midnight UTC.
+    const dateKey = format(dayDate, "yyyy-MM-dd");
 
     // Number of sessions varies by day (more on weekends)
     const dayOfWeek = dayDate.getDay();
@@ -411,7 +415,6 @@ export function generateAnalytics(
           // Update product stats
           const productId = (event.metadata as { productId?: string })?.productId;
           if (productId) {
-            const dateKey = dayDate.toISOString().split("T")[0];
             if (!productStatsMap.has(productId)) {
               productStatsMap.set(productId, new Map());
             }
@@ -427,7 +430,6 @@ export function generateAnalytics(
 
           const productId = (event.metadata as { productId?: string })?.productId;
           if (productId) {
-            const dateKey = dayDate.toISOString().split("T")[0];
             const productMap = productStatsMap.get(productId);
             if (productMap?.has(dateKey)) {
               productMap.get(dateKey)!.cartAdditions++;
@@ -452,7 +454,7 @@ export function generateAnalytics(
     dailyStats.push({
       id: generateId(),
       storeId,
-      date: dayDate,
+      date: new Date(`${dateKey}T00:00:00Z`),
       pageViews: dayPageViews,
       uniqueVisitors: uniqueSessions.size,
       productViews: dayProductViews,

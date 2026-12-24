@@ -4,11 +4,12 @@ import { RefreshCw } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Button, Skeleton } from "@louez/ui";
+import { addStoreDays, toStoreDate } from "@louez/utils";
 
 import { useStore } from "@/contexts/store-context";
 import { buildDayAgenda } from "@/lib/dashboard/util.day-agenda";
 import { getCalendarDayHref } from "@/lib/dashboard/util.home-links";
-import { addStoreDays, resolveStoreTimezone, storeDayKey } from "@/lib/dashboard/util.store-day";
+import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { findNextActivity, splitDay } from "@/lib/dashboard/util.week-agenda";
 
 import { DayAgenda } from "./day-agenda";
@@ -82,12 +83,12 @@ export const OtherDay = ({
     );
   }
 
-  const split = splitDay(reservations, storeDayKey(date, timeZone), timeZone);
+  const split = splitDay(reservations, toStoreDate(date, timeZone), timeZone);
   const agenda = buildDayAgenda({ ...split, now });
 
   if (agenda.entries.length === 0) {
-    const dayKey = storeDayKey(date, timeZone);
-    const horizonKey = storeDayKey(
+    const dayKey = toStoreDate(date, timeZone);
+    const horizonKey = toStoreDate(
       addStoreDays(date, NEXT_ACTIVITY_HORIZON_DAYS, timeZone),
       timeZone,
     );
@@ -95,7 +96,7 @@ export const OtherDay = ({
     // next activity still holds if it falls after this day.
     const nextActivity =
       findNextActivity(reservations, dayKey, horizonKey, timeZone) ??
-      (knownNextActivity && storeDayKey(knownNextActivity.date, timeZone) > horizonKey
+      (knownNextActivity && toStoreDate(knownNextActivity.date, timeZone) > horizonKey
         ? knownNextActivity
         : null);
     return (

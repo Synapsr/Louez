@@ -51,7 +51,13 @@ import { SettingsSection } from "@/components/dashboard/settings-section";
 import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
 import { RootError } from "@/components/form/root-error";
 
-import { DAY_KEYS, WEEK_DAYS, buildStoreDate, generateTimeSlots } from "@louez/utils";
+import {
+  DAY_KEYS,
+  WEEK_DAYS,
+  buildStoreDate,
+  generateTimeSlots,
+  toCalendarDay,
+} from "@louez/utils";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
 import { useAppForm } from "@/hooks/form/form";
@@ -646,11 +652,7 @@ function ClosurePeriodDialog({
               referenceDate={getClosureDateValue(startDate, startTime)}
               disabledDates={(date) => {
                 const start = getClosureDateValue(startDate, startTime);
-                if (!start) return false;
-
-                const startDay = new Date(start);
-                startDay.setHours(0, 0, 0, 0);
-                return date < startDay;
+                return start ? date < toCalendarDay(start, timezone) : false;
               }}
               timezone={timezone}
             />

@@ -202,6 +202,7 @@ export async function processVoiceNumberRenewals(
               e164: binding.e164,
               credits: rentalCredits,
               deadline: binding.nextRenewalAt,
+              timezone: settings?.timezone,
               locale,
             })
               .then(() => true)
@@ -269,6 +270,7 @@ export async function processVoiceNumberRenewals(
             e164: binding.e164,
             credits: rentalCredits,
             deadline: new Date(now.getTime() + RELEASE_AFTER_MS),
+            timezone: settings?.timezone,
             locale,
           }).catch(() => {});
         }
@@ -315,6 +317,7 @@ export async function processVoiceNumberRenewals(
             e164: binding.e164,
             credits: rentalCredits,
             deadline: new Date(binding.renewalFailedAt.getTime() + RELEASE_AFTER_MS),
+            timezone: settings?.timezone,
             locale,
           })
             .then(() => true)

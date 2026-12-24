@@ -1,3 +1,5 @@
+import { toStoreDate } from "@louez/utils";
+
 import type { AIChatContext } from "./tools";
 
 export function buildSystemPrompt(ctx: AIChatContext, locale: string): string {
@@ -48,5 +50,5 @@ You can help with:
 - **Categories**: List, create, update, and delete product categories
 - **Settings**: View and update store information
 
-Today's date is ${new Date().toISOString().split("T")[0]}.`;
+Today's date is ${toStoreDate(new Date(), ctx.timezone)}. The store's clock is ${ctx.timezone}: tools return dates in UTC, so say every date and time on the store's clock.`;
 }

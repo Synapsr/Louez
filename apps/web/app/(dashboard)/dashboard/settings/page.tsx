@@ -1,9 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { instanceStoreRegions } from "@louez/api/services/store-regions";
+import { countUpcomingReservations } from "@louez/api/services/store-timezone";
+import { db } from "@louez/db";
 
+import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { getCurrentStore } from "@/lib/store-context";
 
 import { CompanySettingsForm } from "./company-settings-form";
@@ -19,7 +21,10 @@ export default async function CompanySettingsPage() {
     redirect("/onboarding");
   }
 
-  const t = await getTranslations("dashboard.settings");
+  const [t, upcomingReservationCount] = await Promise.all([
+    getTranslations("dashboard.settings"),
+    countUpcomingReservations(db, store.id),
+  ]);
 
   return (
     <SettingsPageShell title={t("company")} description={t("companySettings.description")}>
@@ -27,6 +32,7 @@ export default async function CompanySettingsPage() {
         settings={store.settings}
         storeAddress={store.address}
         regions={instanceStoreRegions()}
+        upcomingReservationCount={upcomingReservationCount}
       />
     </SettingsPageShell>
   );

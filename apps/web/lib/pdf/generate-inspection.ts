@@ -15,9 +15,10 @@ import {
   customers,
   users,
 } from "@louez/db";
-import { asc, eq, and, sql } from "drizzle-orm";
+import { asc, eq, and, gte, sql } from "drizzle-orm";
 import { readStoreLogoForPdf, readStoredImageForPdf } from "./image-utils";
 import type { ConditionRating } from "@louez/types";
+import { toStoreDate, toStoreInstant } from "@louez/utils";
 
 interface GenerateInspectionReportOptions {
   inspectionId: string;
@@ -123,7 +124,7 @@ export async function generateInspectionReport({
   }
 
   // Generate document number
-  const documentNumber = await generateInspectionDocumentNumber(store.id);
+  const documentNumber = await generateInspectionDocumentNumber(store.id, store.settings?.timezone);
 
   // Get translations for the locale
   const translations = getInspectionTranslations(locale);
@@ -181,8 +182,11 @@ export async function generateInspectionReport({
   };
 }
 
-async function generateInspectionDocumentNumber(storeId: string): Promise<string> {
-  const year = new Date().getFullYear();
+async function generateInspectionDocumentNumber(
+  storeId: string,
+  timezone: string | undefined,
+): Promise<string> {
+  const [year] = toStoreDate(new Date(), timezone).split("-");
   const prefix = "EDL"; // État Des Lieux
 
   // Count existing inspections for this store this year
@@ -207,7 +211,7 @@ async function generateInspectionDocumentNumber(storeId: string): Promise<string
           reservationIds.map((id) => sql`${id}`),
           sql`, `,
         )})`,
-        sql`YEAR(${inspections.createdAt}) = ${year}`,
+        gte(inspections.createdAt, toStoreInstant(`${year}-01-01`, timezone)),
       ),
     );
 

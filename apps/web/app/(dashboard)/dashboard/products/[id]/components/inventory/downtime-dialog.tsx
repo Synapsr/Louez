@@ -28,6 +28,7 @@ import {
 } from "@louez/ui";
 
 import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
+import { useStoreTimezone } from "@/contexts/store-context";
 import { invalidateProductInventory } from "@/lib/orpc/invalidation";
 import { orpc } from "@/lib/orpc/react";
 
@@ -52,6 +53,7 @@ export const DowntimeDialog = ({ open, unit, onOpenChange }: DowntimeDialogProps
   const t = useTranslations("dashboard.inventory.downtimeDialog");
   const tReasons = useTranslations("dashboard.inventory.downtimeReasons");
   const tErrors = useTranslations("errors");
+  const timezone = useStoreTimezone();
   const router = useRouter();
   const queryClient = useQueryClient();
   const declareMutation = useMutation(orpc.dashboard.products.declareDowntime.mutationOptions());
@@ -177,6 +179,7 @@ export const DowntimeDialog = ({ open, unit, onOpenChange }: DowntimeDialogProps
                 label={t("startsAt")}
                 value={startsAt}
                 onChange={setStartsAt}
+                timezone={timezone}
                 timeStep={30}
               />
               {/* Always typeable: an end date given turns « sans fin prévue »
@@ -191,6 +194,7 @@ export const DowntimeDialog = ({ open, unit, onOpenChange }: DowntimeDialogProps
                   setEndsAt(next);
                   if (next) setOpenEnded(false);
                 }}
+                timezone={timezone}
                 timeStep={30}
                 referenceDate={startsAt}
               />

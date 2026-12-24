@@ -21,15 +21,12 @@ test("Louez Cloud keeps its own list", () => {
   assert.ok(!codes.includes("RU"));
 });
 
-test("every country is listed once, with a time zone the runtime knows", () => {
+test("every country is listed once, by its code", () => {
   assert.equal(
     new Set(SUPPORTED_COUNTRIES.map(({ code }) => code)).size,
     SUPPORTED_COUNTRIES.length,
   );
-  for (const { code, timezone } of SUPPORTED_COUNTRIES) {
-    assert.match(code, /^[A-Z]{2}$/);
-    assert.doesNotThrow(() => new Intl.DateTimeFormat("en", { timeZone: timezone }), code);
-  }
+  for (const { code } of SUPPORTED_COUNTRIES) assert.match(code, /^[A-Z]{2}$/);
 });
 
 test("the territories whose companies are registered in France are France", () => {

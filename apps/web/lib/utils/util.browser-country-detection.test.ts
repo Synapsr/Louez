@@ -3,7 +3,7 @@ import { afterEach, test } from "node:test";
 
 import { storeRegions } from "@louez/utils/store-regions";
 
-import { detectCountryFromBrowser } from "./util.browser-country-detection";
+import { detectCountryFromBrowser, getBrowserTimezone } from "./util.browser-country-detection";
 
 const everywhere = storeRegions({ cloud: false }).countries;
 const cloud = storeRegions({ cloud: true }).countries;
@@ -27,6 +27,30 @@ afterEach(() => {
 test("a visitor's country is found by time zone, wherever the instance takes stores", () => {
   browser(["ru-RU", "ru"], "Europe/Moscow");
   assert.equal(detectCountryFromBrowser(everywhere).country, "RU");
+});
+
+test("every zone of a country says it, not only its main one", () => {
+  browser(["fr"], "America/Los_Angeles");
+  assert.equal(getBrowserTimezone(), "America/Los_Angeles");
+  const { country, source, timezone } = detectCountryFromBrowser(cloud);
+  assert.deepEqual(
+    { country, source, timezone },
+    { country: "US", source: "timezone", timezone: "America/Los_Angeles" },
+  );
+});
+
+test("an overseas territory says its country, unless the instance offers it on its own", () => {
+  for (const [timezone, onCloud, onItsOwn] of [
+    ["Indian/Reunion", "FR", "FR"],
+    ["America/Martinique", "FR", "FR"],
+    ["Pacific/Tahiti", "FR", "PF"],
+    ["Pacific/Guam", "US", "GU"],
+    ["Europe/Paris", "FR", "FR"],
+  ] as const) {
+    browser(["en"], timezone);
+    assert.equal(detectCountryFromBrowser(cloud).country, onCloud, timezone);
+    assert.equal(detectCountryFromBrowser(everywhere).country, onItsOwn, timezone);
+  }
 });
 
 test("a country the instance does not offer is never selected", () => {

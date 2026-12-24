@@ -122,6 +122,7 @@ export const EXPOSED_PROCEDURES: readonly string[] = [
   "dashboard.account.getProfile",
   "dashboard.stores.list",
   "dashboard.stores.checkSlugAvailability",
+  "dashboard.stores.listTimezones",
   "dashboard.stores.create",
   "dashboard.stores.getLaunchChecklist",
   "dashboard.stores.completeOnboarding",

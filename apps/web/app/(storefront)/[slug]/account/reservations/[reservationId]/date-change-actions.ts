@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { and, desc, eq } from "drizzle-orm";
-import { fromZonedTime, formatInTimeZone } from "date-fns-tz";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { db, reservations, reservationActivity, stores } from "@louez/db";
+import { toStoreDateTime, toStoreInstant } from "@louez/utils";
 import { getCustomerSession } from "@/lib/customer-auth/session";
 import {
   canRequestDateChange,
@@ -33,10 +33,10 @@ export const requestReturnDateChange = async (input: z.infer<typeof inputSchema>
   const session = await getCustomerSession(store.id);
   if (!session) return { error: "unauthorized" };
   const timezone = store.settings?.timezone ?? "UTC";
-  const endDate = fromZonedTime(data.endDate, timezone);
+  const endDate = toStoreInstant(data.endDate, timezone);
   if (
     !Number.isFinite(endDate.getTime()) ||
-    formatInTimeZone(endDate, timezone, "yyyy-MM-dd'T'HH:mm") !== data.endDate
+    toStoreDateTime(endDate, timezone) !== data.endDate.replace("T", " ")
   )
     return { error: "invalidData" };
   try {

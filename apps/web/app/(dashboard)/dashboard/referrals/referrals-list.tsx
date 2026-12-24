@@ -5,7 +5,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Avatar, AvatarFallback, AvatarImage } from "@louez/ui";
 import { SparklesSolidIcon, StarSolidIcon, ZapSolidIcon } from "@louez/ui/icons";
 import { useTranslations } from "next-intl";
-import { formatDate } from "@louez/utils";
+import { useStoreTimezone } from "@/contexts/store-context";
+import { formatWrittenDate } from "@/lib/utils/store-date";
 import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { SettingsSection } from "@/components/dashboard/settings-section";
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -76,6 +77,7 @@ function RewardBadge({ rewarded }: { rewarded: boolean }) {
 
 export function ReferralsList({ referrals }: ReferralsListProps) {
   const { intl: formatLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
   const t = useTranslations("dashboard.referrals.list");
 
   return (
@@ -123,7 +125,7 @@ export function ReferralsList({ referrals }: ReferralsListProps) {
                     </div>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {formatDate(referral.joinedAt, undefined, formatLocale)}
+                    {formatWrittenDate(referral.joinedAt, timezone, "day", formatLocale)}
                   </TableCell>
                   <TableCell>
                     <PlanBadge plan={referral.planSlug} />

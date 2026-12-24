@@ -86,9 +86,7 @@ function formatClosures(businessHours: BusinessHours | null, today: string): str
   if (!businessHours?.enabled || !businessHours.closurePeriods?.length) {
     return null;
   }
-  const from = new Date(today);
-  const reference = Number.isNaN(from.getTime()) ? new Date() : from;
-  const upcoming = getUpcomingClosures(businessHours.closurePeriods, reference);
+  const upcoming = getUpcomingClosures(businessHours.closurePeriods, today);
   if (upcoming.length === 0) return null;
   return upcoming
     .slice(0, 5)

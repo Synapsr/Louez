@@ -15,6 +15,7 @@ import { FormImageUpload } from '@/components/form/form-image-upload'
 import { FormPhoneInput } from '@/components/form/form-phone-input'
 import { FormCountrySelect } from '@/components/form/form-country-select'
 import { FormCurrencySelect } from '@/components/form/form-currency-select'
+import { FormTimezoneSelect } from '@/components/form/form-timezone-select'
 import { SubscribeButton } from '@/components/form/subscribe-button'
 import { FormForm } from '@/components/form/form-form'
 import { FormRadioGroup } from '@/components/form/form-radio-group'
@@ -33,6 +34,7 @@ export const { useAppForm, withForm } = createFormHook({
     PhoneInput: FormPhoneInput,
     CountrySelect: FormCountrySelect,
     CurrencySelect: FormCurrencySelect,
+    TimezoneSelect: FormTimezoneSelect,
     Duration: FormDuration,
     PriceDuration: FormPriceDuration,
     ReservationDatePicker: FormReservationDatePicker,

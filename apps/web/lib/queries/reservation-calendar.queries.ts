@@ -1,3 +1,5 @@
+import { toCalendarDay } from "@louez/utils";
+
 import { orpc } from "@/lib/orpc/react";
 
 import {
@@ -7,8 +9,8 @@ import {
   TIMELINE_STALE_TIME,
 } from "./util.timeline-chunks";
 
-const chunk = (index: number) => {
-  const { start, end } = chunkRange(index);
+const chunk = (index: number, timezone: string | undefined) => {
+  const { start, end } = chunkRange(index, timezone);
 
   // The session's current store; switching stores reloads the page and its cache.
   return orpc.dashboard.reservations.listCalendarPeriod.queryOptions({
@@ -20,11 +22,12 @@ const chunk = (index: number) => {
 
 export const reservationCalendarQueries = {
   initialWindow: initialTimelineWindow,
-  forWindow: (windowStart: Date, daysCount: number) =>
-    getChunkIndices(windowStart, daysCount).map((index) => chunk(index)),
-  initial: (anchorDate = new Date()) => {
-    const window = initialTimelineWindow(anchorDate);
-    return reservationCalendarQueries.forWindow(window.start, window.daysCount);
+  /** `windowStart` is a calendar day; the chunks run from midnight to midnight at the store. */
+  forWindow: (windowStart: Date, daysCount: number, timezone: string | undefined) =>
+    getChunkIndices(windowStart, daysCount).map((index) => chunk(index, timezone)),
+  initial: (timezone: string | undefined) => {
+    const window = initialTimelineWindow(toCalendarDay(new Date(), timezone));
+    return reservationCalendarQueries.forWindow(window.start, window.daysCount, timezone);
   },
   key: () => orpc.dashboard.reservations.listCalendarPeriod.key(),
 };

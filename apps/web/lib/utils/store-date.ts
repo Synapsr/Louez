@@ -2,8 +2,9 @@
  * Centralized timezone-aware date formatting for Louez.
  *
  * All date+time formatting across the app should go through this module.
- * It wraps date-fns-tz's formatInTimeZone to ensure dates are always
- * displayed in the store's timezone, not the server/browser timezone.
+ * It reads dates on the store's clock, never the server's or the browser's:
+ * a TZDate answers in its own zone, so a daylight saving change of the runtime
+ * cannot move the time shown.
  *
  * Usage:
  *   import { formatStoreDate, DATE_FORMATS } from '@/lib/utils/store-date'
@@ -13,7 +14,8 @@
 
 // eslint-disable-next-line no-restricted-imports
 import { format } from "date-fns";
-import { formatInTimeZone } from "date-fns-tz";
+import { TZDate } from "@date-fns/tz";
+import { clockTimeOptions } from "@/lib/i18n/clock-time";
 import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 
 const DEFAULT_TIMEZONE = "UTC";
@@ -194,17 +196,39 @@ export function formatStoreDate(
 
   if (tz) {
     try {
-      return formatInTimeZone(d, tz, pattern, { locale: dateFnsLocale });
+      return format(new TZDate(d, tz), pattern, { locale: dateFnsLocale });
     } catch {
       // Invalid timezone string — fall back to UTC
-      return formatInTimeZone(d, DEFAULT_TIMEZONE, pattern, {
-        locale: dateFnsLocale,
-      });
+      return format(new TZDate(d, DEFAULT_TIMEZONE), pattern, { locale: dateFnsLocale });
     }
   }
 
   // No timezone provided — use local format (server or browser TZ)
   return format(d, pattern, { locale: dateFnsLocale });
+}
+
+/**
+ * Dates spelled the way each language does, which no pattern gives:
+ * "27. August 2026", "27 de agosto de 2026", "27 août 2026".
+ */
+const WRITTEN_DATE_STYLES = {
+  day: { day: "numeric", month: "long", year: "numeric" },
+  shortDay: { day: "numeric", month: "short" },
+  dateTime: { day: "numeric", month: "long", year: "numeric" },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+/** A date as its language writes it, on the store's clock. A date-only text is read in UTC. */
+export function formatWrittenDate(
+  date: Date | string,
+  timezone: string | undefined,
+  style: keyof typeof WRITTEN_DATE_STYLES,
+  locale: string,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    ...WRITTEN_DATE_STYLES[style],
+    ...(style === "dateTime" ? clockTimeOptions(locale) : {}),
+    timeZone: timezone,
+  }).format(new Date(date));
 }
 
 /**

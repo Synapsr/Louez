@@ -14,6 +14,7 @@ import { z } from "zod";
 import { answerPageInput } from "../platform/answer-pages";
 import { apiError } from "../platform/errors";
 import { resourceLinksSchema } from "./links";
+import { storeInstant, STORE_INSTANT_NOTE } from "./store-instant";
 
 /**
  * The products contract: what callers send and get back on every transport,
@@ -582,10 +583,10 @@ export const productActivityOutput = z.object({
 
 export const productTimelineInput = z.object({
   id: idSchema,
-  from: z.coerce.date().describe("Start of the window, ISO 8601 with a time zone."),
-  to: z.coerce
-    .date()
-    .describe(`End of the window, ISO 8601, at most ${PRODUCT_TIMELINE_MAX_DAYS} days after from.`),
+  from: storeInstant.describe(`Start of the window. ${STORE_INSTANT_NOTE}`),
+  to: storeInstant.describe(
+    `End of the window, at most ${PRODUCT_TIMELINE_MAX_DAYS} days after from, written the same way.`,
+  ),
   /** Pages `reservations`; the downtimes come whole with every page. */
   ...answerPageInput,
 });

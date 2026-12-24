@@ -1,3 +1,5 @@
+import { buildStoreDate } from "@louez/utils";
+
 export const CHUNK_DAYS = 28;
 export const TIMELINE_STALE_TIME = 30_000;
 
@@ -37,14 +39,19 @@ export function getChunkIndices(windowStart: Date, daysCount: number): number[] 
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }
 
-/** Chunk boundaries are a pure function of the index (local time), so a given
- * chunk always serializes to the same query input, hence the same query key. */
-export function chunkRange(index: number): { start: Date; end: Date } {
-  const start = addDays(CHUNK_EPOCH, index * CHUNK_DAYS);
-  const end = addDays(start, CHUNK_DAYS - 1);
-  end.setHours(23, 59, 59, 999);
+/** Chunk boundaries are a pure function of the index and the store's clock, so a
+ * given chunk always serializes to the same query input, hence the same query key. */
+export function chunkRange(
+  index: number,
+  timezone: string | undefined,
+): { start: Date; end: Date } {
+  const firstDay = addDays(CHUNK_EPOCH, index * CHUNK_DAYS);
+  const nextChunk = buildStoreDate(addDays(firstDay, CHUNK_DAYS), "00:00", timezone);
 
-  return { start, end };
+  return {
+    start: buildStoreDate(firstDay, "00:00", timezone),
+    end: new Date(nextChunk.getTime() - 1),
+  };
 }
 
 export function initialTimelineWindow(anchorDate: Date): { start: Date; daysCount: number } {

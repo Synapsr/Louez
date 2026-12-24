@@ -1,12 +1,12 @@
 import { z } from 'zod'
 import { reservationLinks } from '@louez/api/platform/links'
 import { db, excludeTestReservations, payments, reservations } from '@louez/db'
-import { depositHoldRowKind, describeDepositHoldRow } from '@louez/utils'
+import { depositHoldRowKind, describeDepositHoldRow, toStoreDateTime } from '@louez/utils'
 import { and, eq } from 'drizzle-orm'
 import type { McpServer } from '@modelcontextprotocol/server'
 
 import { hasPermission, type McpRequestContext } from '../auth/context'
-import { formatCurrency, formatDateTime } from '../utils/formatting'
+import { formatCurrency } from '../utils/formatting'
 import { toolError, toolResult } from '../utils/errors'
 import { legacyTool } from '../utils/legacy-tool'
 import { linksLine } from '../utils/links'
@@ -75,7 +75,7 @@ export function registerPaymentTools(server: McpServer, ctx: McpRequestContext) 
         (p) =>
           `- **${p.type}** — ${formatCurrency(p.amount)}\n` +
           `  Method: ${p.method} | Status: ${paymentStatusLine(p)}\n` +
-          `  ${p.paidAt ? `Paid: ${formatDateTime(p.paidAt)}` : `Created: ${formatDateTime(p.createdAt)}`}` +
+          `  ${p.paidAt ? `Paid: ${toStoreDateTime(p.paidAt, ctx.timezone)}` : `Created: ${toStoreDateTime(p.createdAt, ctx.timezone)}`}` +
           (p.notes ? `\n  Note: ${p.notes}` : '')
       )
 

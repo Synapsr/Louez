@@ -11,6 +11,7 @@ import { saveReservationItemDetails } from "@louez/api/services/customer-fields-
 import { saveCustomerProfileValues } from "@louez/api/services/customer-profile-fields";
 import {
   storePickupDayUnbilled,
+  toLineInstants,
   type PricingCatalog,
 } from "@louez/api/services/catalogue-line-pricing";
 import { loadPricingCatalog } from "@louez/api/services/pricing-catalog";
@@ -55,6 +56,7 @@ import {
   advisorValidationCovers,
   isMarketplaceBooking,
   normalizeCurrency,
+  storeTimezone,
   validateStripePaymentAmount,
   type LineChoice,
 } from "@louez/utils";
@@ -366,12 +368,16 @@ const prepareReservation = async (
     return failReservation("errors.invalidData");
   }
 
-  const window = getRentalWindow(input.items);
+  const items = toLineInstants(input.items, settings?.timezone);
+  if (!items) {
+    return failReservation("errors.invalidData");
+  }
+  const window = getRentalWindow(items);
 
   const advisor = await resolveAdvisorConversation({
     store,
     conversationId: input.advisorConversationId,
-    lines: input.items,
+    lines: items,
     window,
   });
   if (!advisor.ok) return advisor;
@@ -379,7 +385,7 @@ const prepareReservation = async (
   const windowCheck = validateRentalWindow({ window, settings });
   if (!windowCheck.ok) return windowCheck;
 
-  const productIds = [...new Set(input.items.map((item) => item.productId))];
+  const productIds = [...new Set(items.map((item) => item.productId))];
   const catalog = await loadPricingCatalog(db, {
     storeId: store.id,
     productIds,
@@ -406,7 +412,7 @@ const prepareReservation = async (
       ),
     );
   const accessoryCheck = validateRequiredAccessoryLines({
-    lines: input.items,
+    lines: items,
     requiredAccessories,
   });
   if (!accessoryCheck.valid) {
@@ -422,17 +428,17 @@ const prepareReservation = async (
   const durationCheck = validateRentalDuration({ window, settings, hasDurationProduct });
   if (!durationCheck.ok) return durationCheck;
 
-  const stockCheck = await preflightStock(db, catalog, input.items);
+  const stockCheck = await preflightStock(db, catalog, items);
   if (!stockCheck.ok) return stockCheck;
 
   // Whether the pickup day is billed is the store's rule, never the
   // customer's; a marketplace booking, made by the marketplace or through the
   // storefront it links to, bills its pickup day.
   const pickupDayUnbilled =
-    !isMarketplaceBooking(input) && storePickupDayUnbilled(input.items, settings);
+    !isMarketplaceBooking(input) && storePickupDayUnbilled(items, settings);
   const priced = priceCart({
     catalog,
-    lines: input.items.map((item) => ({ ...item, pickupDayUnbilled })),
+    lines: items.map((item) => ({ ...item, pickupDayUnbilled })),
   });
   if (!priced.ok) {
     return failReservation("errors.productNotFound");
@@ -446,7 +452,7 @@ const prepareReservation = async (
       ? await prepareCheckoutCustomerFields({
           storeId: store.id,
           customer: input.customer,
-          items: input.items,
+          items,
           customerFields: input.customerFields,
           itemDetails: input.itemDetails,
           profileFields: input.profileFields,
@@ -485,7 +491,7 @@ const prepareReservation = async (
       source: input.source,
       storeId: store.id,
       cart,
-      lines: input.items,
+      lines: items,
       clientAmounts: input.clientAmounts,
       deliveryFee: delivery.fee,
     });
@@ -496,7 +502,7 @@ const prepareReservation = async (
     insurance = await resolveTulipInsurance({
       storeId: store.id,
       customer: input.customer,
-      items: input.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+      items: items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
       startDate: window.start,
       endDate: window.end,
       tulipInsuranceOptIn: input.tulipInsuranceOptIn,
@@ -743,6 +749,8 @@ const buildReservationValues = (
     startDate: window.start,
     endDate: window.end,
     pickupDayUnbilled: prepared.pickupDayUnbilled,
+    // The zone its days were priced in: a store that changes its own changes no price.
+    pricingTimezone: storeTimezone(store.settings?.timezone),
     subtotalAmount: totals.subtotal.toFixed(2),
     depositAmount: totals.deposit.toFixed(2),
     totalAmount: totals.total.toFixed(2),
@@ -1224,7 +1232,10 @@ const writeReservation = async (
     }
 
     const reservationId = request.reservationId ?? nanoid();
-    const reservationNumber = await generateUniqueReservationNumber(store.id);
+    const reservationNumber = await generateUniqueReservationNumber({
+      storeId: store.id,
+      timezone: store.settings?.timezone,
+    });
 
     const inserted = await insertReservation(tx, {
       locale: request.locale ?? null,

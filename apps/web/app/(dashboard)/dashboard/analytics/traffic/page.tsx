@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
 
+import { getStoreDay, type StoreDay } from "@/lib/dashboard/util.store-day";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { getCurrentStore } from "@/lib/store-context";
 
@@ -31,7 +32,13 @@ interface TrafficAnalyticsPageProps {
   searchParams: Promise<{ period?: string }>;
 }
 
-async function TrafficStatsSection({ storeId, period }: { storeId: string; period: Period }) {
+interface TrafficSectionProps {
+  storeId: string;
+  period: Period;
+  today: StoreDay;
+}
+
+async function TrafficStatsSection({ storeId, period, today }: TrafficSectionProps) {
   const t = await getTranslations("dashboard.analytics");
   const { intl } = await getRequestFormatLocale();
   const formatCount = createAnalyticsNumberFormat(intl);
@@ -42,12 +49,12 @@ async function TrafficStatsSection({ storeId, period }: { storeId: string; perio
   });
 
   // Try aggregated stats first, fallback to raw events
-  let stats = await getTrafficStats(storeId, period);
+  let stats = await getTrafficStats(storeId, period, today);
 
   // If no aggregated data, try raw events
   // Note: MySQL returns strings for aggregated values, so use Number() for comparison
   if (Number(stats.visitors) === 0 && Number(stats.productViews) === 0) {
-    stats = await getRawEventStats(storeId, period);
+    stats = await getRawEventStats(storeId, period, today);
   }
 
   // Visitors, the rate and orders are the curve's tabs.
@@ -90,18 +97,18 @@ async function TrafficStatsSection({ storeId, period }: { storeId: string; perio
   );
 }
 
-async function TrendChartSection({ storeId, period }: { storeId: string; period: Period }) {
-  const { dateFns } = await getRequestFormatLocale();
-  const data = await getTrendData(storeId, period, dateFns);
+async function TrendChartSection({ storeId, period, today }: TrafficSectionProps) {
+  const { intl } = await getRequestFormatLocale();
+  const data = await getTrendData(storeId, period, today, intl);
   return <TrendChart data={data} />;
 }
 
-async function FunnelSection({ storeId, period }: { storeId: string; period: Period }) {
+async function FunnelSection({ storeId, period, today }: TrafficSectionProps) {
   const t = await getTranslations("dashboard.analytics");
-  let stats = await getTrafficStats(storeId, period);
+  let stats = await getTrafficStats(storeId, period, today);
 
   if (stats.visitors === 0) {
-    stats = await getRawEventStats(storeId, period);
+    stats = await getRawEventStats(storeId, period, today);
   }
 
   // Translate funnel labels
@@ -115,18 +122,18 @@ async function FunnelSection({ storeId, period }: { storeId: string; period: Per
   return <FunnelChart steps={funnel} />;
 }
 
-async function DeviceSection({ storeId, period }: { storeId: string; period: Period }) {
-  let stats = await getTrafficStats(storeId, period);
+async function DeviceSection({ storeId, period, today }: TrafficSectionProps) {
+  let stats = await getTrafficStats(storeId, period, today);
 
   if (stats.visitors === 0) {
-    stats = await getRawEventStats(storeId, period);
+    stats = await getRawEventStats(storeId, period, today);
   }
 
   return <DeviceBreakdown data={stats.devices} />;
 }
 
-async function TopProductsByViewsSection({ storeId, period }: { storeId: string; period: Period }) {
-  const products = await getTopProductsByViews(storeId, period);
+async function TopProductsByViewsSection({ storeId, period, today }: TrafficSectionProps) {
+  const products = await getTopProductsByViews(storeId, period, today);
   return <TopProductsAnalytics products={products} />;
 }
 
@@ -139,31 +146,33 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
     redirect("/onboarding");
   }
 
+  const today = getStoreDay(new Date(), store.settings?.timezone);
+
   return (
     <TrafficAnalyticsContent
       metrics={
         <Suspense fallback={<MetricStripSkeleton />}>
-          <TrafficStatsSection storeId={store.id} period={period} />
+          <TrafficStatsSection storeId={store.id} period={period} today={today} />
         </Suspense>
       }
       trendChart={
         <Suspense fallback={<TrendChartSkeleton />}>
-          <TrendChartSection storeId={store.id} period={period} />
+          <TrendChartSection storeId={store.id} period={period} today={today} />
         </Suspense>
       }
       funnel={
         <Suspense fallback={<FunnelSkeleton />}>
-          <FunnelSection storeId={store.id} period={period} />
+          <FunnelSection storeId={store.id} period={period} today={today} />
         </Suspense>
       }
       topProducts={
         <Suspense fallback={<TopProductsSkeleton />}>
-          <TopProductsByViewsSection storeId={store.id} period={period} />
+          <TopProductsByViewsSection storeId={store.id} period={period} today={today} />
         </Suspense>
       }
       devices={
         <Suspense fallback={<DevicesSkeleton />}>
-          <DeviceSection storeId={store.id} period={period} />
+          <DeviceSection storeId={store.id} period={period} today={today} />
         </Suspense>
       }
     />

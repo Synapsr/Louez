@@ -5,17 +5,18 @@ import {
   customers,
   subscriptions,
 } from '@louez/db'
-import { eq, and, gte, lte, sql, count, inArray } from 'drizzle-orm'
-import { subDays, startOfDay, format } from 'date-fns'
-import { formatInTimeZone } from 'date-fns-tz'
+import { eq, and, gte, lt, or, sql, count, inArray } from 'drizzle-orm'
+import { format } from 'date-fns'
 import { getRevenueTimeSeries, salesStore } from '@louez/api/services/sales-analytics'
 import { getSalesWindow } from '@louez/api/services/sales-window'
+import { toStoreDate } from '@louez/utils'
 import type { Locale as DateFnsLocale } from 'date-fns'
 
 import { isBillingEnabled } from '@/lib/billing/mode'
 import { getPlan, getDefaultPlan } from '@/lib/plans'
 import { getStoreUsage } from '@/lib/plan-limits'
 import { sharedCurrencyOf } from '@/lib/dashboard/util.multi-store-currency'
+import { getStoreDay, getStoreDayStart } from '@/lib/dashboard/util.store-day'
 
 // ============================================================================
 // Types
@@ -94,6 +95,44 @@ export function getPeriodConfig(period: Period) {
   }
 }
 
+/**
+ * What was created in the period, and in the one just before, each store's days
+ * cut at its own midnight.
+ */
+function createdInPeriod(
+  storeList: { id: string; settings: { timezone?: string } | null }[],
+  period: Period,
+  now: Date
+) {
+  const { days } = getPeriodConfig(period)
+  const starts = storeList.map((store) => {
+    const today = getStoreDay(now, store.settings?.timezone)
+    return {
+      storeId: store.id,
+      start: getStoreDayStart(today, -days),
+      previousStart: getStoreDayStart(today, -2 * days),
+    }
+  })
+  return {
+    current: (table: typeof reservations | typeof customers) =>
+      or(
+        ...starts.map(({ storeId, start }) =>
+          and(eq(table.storeId, storeId), gte(table.createdAt, start))
+        )
+      ) ?? sql`false`,
+    previous: (table: typeof reservations | typeof customers) =>
+      or(
+        ...starts.map(({ storeId, start, previousStart }) =>
+          and(
+            eq(table.storeId, storeId),
+            gte(table.createdAt, previousStart),
+            lt(table.createdAt, start)
+          )
+        )
+      ) ?? sql`false`,
+  }
+}
+
 // ============================================================================
 // Data Fetching Functions
 // ============================================================================
@@ -106,7 +145,8 @@ export function getPeriodConfig(period: Period) {
  */
 export async function getMultiStoreMetrics(
   storeIds: string[],
-  period: Period
+  period: Period,
+  now: Date = new Date()
 ): Promise<MultiStoreMetrics> {
   if (storeIds.length === 0) {
     return {
@@ -122,19 +162,19 @@ export async function getMultiStoreMetrics(
     }
   }
 
-  const { days } = getPeriodConfig(period)
-  const now = new Date()
-  const startDate = startOfDay(subDays(now, days))
-  const prevStartDate = startOfDay(subDays(startDate, days))
-  const prevEndDate = startOfDay(startDate)
-
   try {
+    // Each store's currency, to tell whether the total has one, and its clock.
+    const storeSettings = await db
+      .select({ id: stores.id, settings: stores.settings })
+      .from(stores)
+      .where(inArray(stores.id, storeIds))
+    const created = createdInPeriod(storeSettings, period, now)
+
     const [
       currentPeriodStats,
       previousPeriodStats,
       customerStats,
       pendingStats,
-      storeSettings,
     ] = await Promise.all([
       // Current period revenue and reservations
       db
@@ -145,8 +185,7 @@ export async function getMultiStoreMetrics(
         .from(reservations)
         .where(
           and(
-            inArray(reservations.storeId, storeIds),
-            gte(reservations.createdAt, startDate),
+            created.current(reservations),
             eq(reservations.status, 'completed'),
             // Test reservations are left out of the figures.
             excludeTestReservations()
@@ -161,9 +200,7 @@ export async function getMultiStoreMetrics(
         .from(reservations)
         .where(
           and(
-            inArray(reservations.storeId, storeIds),
-            gte(reservations.createdAt, prevStartDate),
-            lte(reservations.createdAt, prevEndDate),
+            created.previous(reservations),
             eq(reservations.status, 'completed'),
             // Test reservations are left out of the figures.
             excludeTestReservations()
@@ -174,7 +211,7 @@ export async function getMultiStoreMetrics(
       db
         .select({
           total: count(),
-          newThisPeriod: sql<number>`SUM(CASE WHEN ${customers.createdAt} >= ${startDate} THEN 1 ELSE 0 END)`,
+          newThisPeriod: sql<number>`SUM(CASE WHEN ${created.current(customers)} THEN 1 ELSE 0 END)`,
         })
         .from(customers)
         // Test customers are left out of the figures.
@@ -192,12 +229,6 @@ export async function getMultiStoreMetrics(
             excludeTestReservations()
           )
         ),
-
-      // Each store's currency, to tell whether the total has one
-      db
-        .select({ id: stores.id, settings: stores.settings })
-        .from(stores)
-        .where(inArray(stores.id, storeIds)),
     ])
 
     const currentRevenue = parseFloat(currentPeriodStats[0]?.revenue || '0')
@@ -242,17 +273,12 @@ export async function getMultiStoreMetrics(
  */
 export async function getStorePerformance(
   storeIds: string[],
-  period: Period
+  period: Period,
+  now: Date = new Date()
 ): Promise<StorePerformance[]> {
   if (storeIds.length === 0) {
     return []
   }
-
-  const { days } = getPeriodConfig(period)
-  const now = new Date()
-  const startDate = startOfDay(subDays(now, days))
-  const prevStartDate = startOfDay(subDays(startDate, days))
-  const prevEndDate = startOfDay(startDate)
 
   try {
     // Get store info with subscriptions
@@ -268,6 +294,7 @@ export async function getStorePerformance(
       .from(stores)
       .leftJoin(subscriptions, eq(stores.id, subscriptions.storeId))
       .where(inArray(stores.id, storeIds))
+    const created = createdInPeriod(storeInfo, period, now)
 
     // Get current period stats by store
     const currentStats = await db
@@ -280,8 +307,7 @@ export async function getStorePerformance(
       .from(reservations)
       .where(
         and(
-          inArray(reservations.storeId, storeIds),
-          gte(reservations.createdAt, startDate),
+          created.current(reservations),
           // Test reservations are left out of the figures.
           excludeTestReservations()
         )
@@ -297,9 +323,7 @@ export async function getStorePerformance(
       .from(reservations)
       .where(
         and(
-          inArray(reservations.storeId, storeIds),
-          gte(reservations.createdAt, prevStartDate),
-          lte(reservations.createdAt, prevEndDate),
+          created.previous(reservations),
           eq(reservations.status, 'completed'),
           // Test reservations are left out of the figures.
           excludeTestReservations()
@@ -512,7 +536,8 @@ export async function getMultiStoreRevenueTrend(
         const sales = salesStore(store)
         const window = getSalesWindow(period, now, store.settings?.timezone || 'UTC')
         const buckets = await getRevenueTimeSeries(sales, window)
-        const keyFormat = window.granularity === 'month' ? 'yyyy-MM' : 'yyyy-MM-dd'
+        // 'yyyy-MM' or 'yyyy-MM-dd'
+        const keyLength = window.granularity === 'month' ? 7 : 10
         return {
           name: store.name,
           currency: sales.currency,
@@ -520,7 +545,7 @@ export async function getMultiStoreRevenueTrend(
           // The store's own calendar day or month each bucket covers.
           revenueByKey: new Map(
             buckets.map((bucket) => [
-              formatInTimeZone(bucket.start, window.timezone, keyFormat),
+              toStoreDate(bucket.start, window.timezone).slice(0, keyLength),
               bucket.revenue,
             ])
           ),

@@ -261,8 +261,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [lines]);
 
   const resolveInput = useMemo(
-    () => buildCartResolveInput(lines, period ?? getDefaultCartPeriod()),
-    [lines, period],
+    () => buildCartResolveInput(lines, period ?? getDefaultCartPeriod(timezone)),
+    [lines, period, timezone],
   );
   const debouncedInput = useDebounce(resolveInput, RESOLVE_DEBOUNCE_MS);
 
@@ -354,9 +354,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const requestedPeriod = resolveRequestedPeriod(item, options);
     const { startDate: _start, endDate: _end, ...lineInput } = item;
 
-    setPeriodState((current) => requestedPeriod ?? current ?? getDefaultCartPeriod());
+    setPeriodState((current) => requestedPeriod ?? current ?? getDefaultCartPeriod(timezone));
     setLines((current) => addCartLine(current, lineInput));
-  }, []);
+  }, [timezone]);
 
   const removeItemByLineId = useCallback((lineId: string) => {
     const result = removeCartLine(linesRef.current, lineId);

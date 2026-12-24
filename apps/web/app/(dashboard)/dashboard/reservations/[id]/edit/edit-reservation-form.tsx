@@ -41,6 +41,7 @@ import {
   getCurrencySymbol,
   resolveReservationBilledWindow,
   shouldApplyPickupDayUnbilled,
+  storeTimezone,
 } from "@louez/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { useBackTo } from "@/hooks/use-back-to";
@@ -268,6 +269,13 @@ export function EditReservationForm({
   const [isLoading, setIsLoading] = useState(false);
   const [startDate, setStartDate] = useState<Date | undefined>(new Date(reservation.startDate));
   const [endDate, setEndDate] = useState<Date | undefined>(new Date(reservation.endDate));
+  const hasScheduleChanges =
+    (startDate?.getTime() ?? 0) !== new Date(reservation.startDate).getTime() ||
+    (endDate?.getTime() ?? 0) !== new Date(reservation.endDate).getTime();
+  // New dates are priced on the store's clock, the stored ones on the one they were.
+  const pricingTimezone = hasScheduleChanges
+    ? storeTimezone(timezone)
+    : reservation.pricingTimezone;
   // The reservation's own: a change of dates or of the store's rule never sets it.
   const [pickupDayUnbilled, setPickupDayUnbilled] = useState(reservation.pickupDayUnbilled);
   const endMinTime =
@@ -583,6 +591,7 @@ export function EditReservationForm({
       pickupDayUnbilled: reservation.pickupDayUnbilled,
     },
     pickupDayUnbilled,
+    timezone: pricingTimezone,
     currency,
     pricedAt,
   });
@@ -1137,8 +1146,7 @@ export function EditReservationForm({
   });
 
   const hasChanges =
-    (startDate?.getTime() ?? 0) !== new Date(reservation.startDate).getTime() ||
-    (endDate?.getTime() ?? 0) !== new Date(reservation.endDate).getTime() ||
+    hasScheduleChanges ||
     pickupDayUnbilled !== reservation.pickupDayUnbilled ||
     calculations.subtotal !== originalSubtotal ||
     effectiveTulipInsuranceOptIn !== initialInsurance.optIn ||
@@ -1160,10 +1168,6 @@ export function EditReservationForm({
     onError: () => toastManager.add({ title: t("numberCopyError"), type: "error" }),
   });
 
-  const hasScheduleChanges =
-    (startDate?.getTime() ?? 0) !== new Date(reservation.startDate).getTime() ||
-    (endDate?.getTime() ?? 0) !== new Date(reservation.endDate).getTime();
-
   // "Don't bill the pickup day", offered where it changes a price (a return
   // on a later day, a line priced per day or longer), or while it is on.
   const pickupDayUnbilledWindow =
@@ -1171,7 +1175,7 @@ export function EditReservationForm({
       ? resolveReservationBilledWindow({
           start: startDate,
           end: endDate,
-          timezone,
+          timezone: pricingTimezone,
           pickupDayUnbilled: true,
           // Each line as the form prices it: a custom line or a price typed by hand included.
           products: items.map((item) => ({
@@ -1231,7 +1235,7 @@ export function EditReservationForm({
         draftItemFromProduct(product, `price-${product.id}`),
         startDate,
         endDate,
-        timezone,
+        pricingTimezone,
         true,
         currency,
         pricedAt,
@@ -1249,8 +1253,8 @@ export function EditReservationForm({
     formatLocale,
     pickupDayUnbilled,
     pricedAt,
+    pricingTimezone,
     startDate,
-    timezone,
   ]);
 
   // What each line had before its savings, struck above its price as at
@@ -1558,7 +1562,7 @@ export function EditReservationForm({
                         checked: pickupDayUnbilled,
                         onCheckedChange: setPickupDayUnbilled,
                         billedWindow: pickupDayUnbilledWindow,
-                        timezone,
+                        timezone: pricingTimezone,
                         hint: pickupDayUnbilledHint,
                       }
                     : null

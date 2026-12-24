@@ -4,23 +4,20 @@ import { useState } from "react";
 
 import { useQueries } from "@tanstack/react-query";
 
-import { differenceInCalendarDays } from "date-fns";
-import { toZonedTime } from "date-fns-tz";
-
 import Link from "next/link";
 
 import { ArrowDownRight, ArrowUpRight, CalendarDays, Undo2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Badge, Button } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { addStoreDays, cn, storeDayOf, toCalendarDay, toStoreDate } from "@louez/utils";
 
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import { useStore } from "@/contexts/store-context";
 import { buildDayAgenda } from "@/lib/dashboard/util.day-agenda";
 import { getCalendarDayHref } from "@/lib/dashboard/util.home-links";
 import { getOverdueSummary } from "@/lib/dashboard/util.overdue-summary";
-import { addStoreDays, resolveStoreTimezone, storeDayKey } from "@/lib/dashboard/util.store-day";
+import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { splitDay } from "@/lib/dashboard/util.week-agenda";
 import { reservationCalendarQueries } from "@/lib/queries/reservation-calendar.queries";
 
@@ -108,19 +105,23 @@ export const TodayCard = ({
   const timeZone = resolveStoreTimezone(timezone);
   const isNew = storeState === "virgin" || storeState === "building";
 
-  const todayKey = storeDayKey(today, timeZone);
+  const todayKey = toStoreDate(today, timeZone);
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedDate, setSelectedDate] = useState(today);
   // The week's previews need its reservations: loaded once the pointer comes.
   const [wantsPreview, setWantsPreview] = useState(false);
-  const selectedKey = storeDayKey(selectedDate, timeZone);
+  const selectedKey = toStoreDate(selectedDate, timeZone);
   const isOtherDay = selectedKey !== todayKey;
   const weekStart = addStoreDays(today, weekOffset * WEEK_DAYS, timeZone);
   // Other weeks, and this one's previews, read the reservations calendar's own
   // 28-day chunks — sharing their cache — only once the owner reaches for them.
   const weekQueries = useQueries({
     queries: reservationCalendarQueries
-      .forWindow(weekStart, WEEK_DAYS + NEXT_ACTIVITY_HORIZON_DAYS)
+      .forWindow(
+        toCalendarDay(weekStart, timeZone),
+        WEEK_DAYS + NEXT_ACTIVITY_HORIZON_DAYS,
+        timeZone,
+      )
       .map((query) => ({ ...query, enabled: weekOffset !== 0 || isOtherDay || wantsPreview })),
   });
   const otherWeek = {
@@ -140,12 +141,12 @@ export const TodayCard = ({
       ? week
       : Array.from({ length: WEEK_DAYS }, (_, index) => {
           const date = addStoreDays(weekStart, index, timeZone);
-          const split = splitDay(otherWeek.reservations, storeDayKey(date, timeZone), timeZone);
+          const split = splitDay(otherWeek.reservations, toStoreDate(date, timeZone), timeZone);
           return { date, departures: split.departures.length, returns: split.returns.length };
         });
 
   const getAgenda = (date: Date) => {
-    const key = storeDayKey(date, timeZone);
+    const key = toStoreDate(date, timeZone);
     if (key === todayKey) return agenda;
     if (otherWeek.isLoading || otherWeek.isError) return null;
     return buildDayAgenda({ ...splitDay(otherWeek.reservations, key, timeZone), now });
@@ -159,10 +160,7 @@ export const TodayCard = ({
   const backToToday = () => goToWeek(0);
   // Any day, however far: its week comes into view and the day is picked.
   const goToDay = (date: Date) => {
-    const offset = differenceInCalendarDays(
-      toZonedTime(date, timeZone),
-      toZonedTime(today, timeZone),
-    );
+    const offset = storeDayOf(date, timeZone) - storeDayOf(today, timeZone);
     setWeekOffset(Math.floor(offset / WEEK_DAYS));
     setSelectedDate(addStoreDays(date, 0, timeZone));
   };

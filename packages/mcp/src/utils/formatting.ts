@@ -11,24 +11,6 @@ export function formatCurrency(amount: string | number): string {
 }
 
 /**
- * Format a date for display (ISO YYYY-MM-DD).
- */
-export function formatDate(date: Date | string | null): string {
-  if (!date) return '—'
-  const d = typeof date === 'string' ? new Date(date) : date
-  return d.toISOString().slice(0, 10)
-}
-
-/**
- * Format a date with time (YYYY-MM-DD HH:MM).
- */
-export function formatDateTime(date: Date | string | null): string {
-  if (!date) return '—'
-  const d = typeof date === 'string' ? new Date(date) : date
-  return `${d.toISOString().slice(0, 10)} ${d.toTimeString().slice(0, 5)}`
-}
-
-/**
  * Format a reservation status for display.
  * Returns the English status with first letter capitalized.
  */

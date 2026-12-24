@@ -458,4 +458,109 @@ describe("settings tools (database)", { skip: skipWithoutTestDatabase() }, () =>
     );
     assert.equal(hours.status, 200);
   });
+
+  test("an agent moves the store to Los Angeles: dates without an offset are read there", async () => {
+    const authorization = await key({
+      ...readOnly,
+      settings: "write",
+      products: "write",
+    });
+    type Zones = {
+      mainTimezone: string;
+      timezones: Array<{ timezone: string; territory: string }>;
+    };
+
+    // The zones to choose from: the country's own, then its territories'.
+    const american = output(
+      await mcpCall(authorization, "stores_list_timezones", { country: "US" }),
+    ) as unknown as Zones;
+    assert.equal(american.mainTimezone, "America/New_York");
+    assert.ok(american.timezones.some((zone) => zone.timezone === "America/Los_Angeles"));
+    const french = await openApi("GET", "/stores/timezones?country=FR", null, { authorization });
+    assert.equal(french.status, 200, await french.clone().text());
+    const { mainTimezone, timezones } = (await french.json()) as Zones;
+    assert.equal(mainTimezone, "Europe/Paris");
+    assert.equal(timezones.find((zone) => zone.territory === "RE")?.timezone, "Indian/Reunion");
+
+    // Another country's zone: one code, on both transports.
+    const foreign = { country: "US", timezone: "Europe/Paris" };
+    assert.equal(
+      toolError(await mcpCall(authorization, "settings_update_company", foreign))?.code,
+      "TIMEZONE_NOT_IN_COUNTRY",
+    );
+    const refused = await openApi("PATCH", "/settings/company", foreign, { authorization });
+    assert.equal(refused.status, 400);
+    assert.match(await refused.text(), /TIMEZONE_NOT_IN_COUNTRY/);
+
+    const move = { country: "US", timezone: "America/Los_Angeles" };
+    const asked = await mcpCall(authorization, "settings_update_company", move);
+    const moved = output(
+      await mcpCall(authorization, "settings_update_company", {
+        ...move,
+        confirmationToken: tokenOf(asked),
+      }),
+    );
+    assert.equal((moved.company as Json).timezone, "America/Los_Angeles");
+    const read = await openApi("GET", "/settings", null, { authorization });
+    assert.equal(
+      ((await read.json()) as { company: Json }).company.timezone,
+      "America/Los_Angeles",
+    );
+
+    // Out for repair from 9:00 on the store's clock.
+    const product = output(
+      await mcpCall(authorization, "products_create", {
+        name: "Longboard",
+        price: "40",
+        trackUnits: true,
+        units: [{ identifier: "LB-1" }],
+      }),
+    );
+    const [unit] = product.units as Json[];
+    const declared = output(
+      await mcpCall(authorization, "products_declare_downtime", {
+        unitId: unit?.id,
+        reason: "repair",
+        startsAt: "2030-06-02T09:00:00",
+      }),
+    );
+    const downtime = await louezDb.db.query.productUnitDowntimes.findFirst({
+      where: (row, { eq }) => eq(row.id, String(declared.downtimeId)),
+    });
+    assert.equal(downtime?.startsAt.toISOString(), "2030-06-02T16:00:00.000Z");
+
+    // The calendar of June 2 and 3, midnight to midnight in Los Angeles.
+    const rental = (id: string, start: string, end: string) => ({
+      id,
+      storeId: STORE,
+      customerId: "customer",
+      number: id.slice(0, 5),
+      status: "confirmed" as const,
+      startDate: new Date(start),
+      endDate: new Date(end),
+      subtotalAmount: "40.00",
+      depositAmount: "0.00",
+      totalAmount: "40.00",
+    });
+    await louezDb.db.insert(louezDb.reservations).values([
+      // Back on June 1 at 23:00 there, already June 2 in UTC.
+      rental("sx_01_before_00000001", "2030-06-01T17:00:00Z", "2030-06-02T06:00:00Z"),
+      // Out on June 3 at 18:00 there, already June 4 in UTC.
+      rental("sx_02_evening_0000001", "2030-06-04T01:00:00Z", "2030-06-05T01:00:00Z"),
+    ]);
+    const window = { from: "2030-06-02", to: "2030-06-04" };
+    const ids = (body: Json) => (body.items as Json[]).map((item) => item.id);
+    assert.deepEqual(
+      ids(output(await mcpCall(authorization, "reservations_list_calendar_period", window))),
+      ["sx_02_evening_0000001"],
+    );
+    const calendar = await openApi(
+      "GET",
+      `/reservations/calendar?from=${window.from}&to=${window.to}`,
+      null,
+      { authorization },
+    );
+    assert.equal(calendar.status, 200, await calendar.clone().text());
+    assert.deepEqual(ids((await calendar.json()) as Json), ["sx_02_evening_0000001"]);
+  });
 });

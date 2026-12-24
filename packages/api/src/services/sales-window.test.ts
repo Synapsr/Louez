@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { createRequire } from "node:module";
+import { mock, test } from "node:test";
 
-import { sameMomentLastMonth } from "./sales-window";
+// @louez/utils is a CommonJS workspace package: its named exports are not
+// statically visible to the ESM loader, so hand them over through require.
+const utils: Record<string, unknown> = createRequire(import.meta.url)("@louez/utils");
+mock.module("@louez/utils", { namedExports: utils });
+
+const { sameMomentLastMonth } = await import("./sales-window");
 
 test("the month-to-date comparison stops at the same moment one month earlier", () => {
   assert.equal(

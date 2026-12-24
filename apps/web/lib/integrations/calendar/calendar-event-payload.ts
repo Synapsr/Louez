@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 
 import { db, reservations } from '@louez/db';
+import { storeTimezone } from '@louez/utils';
 
 import type { GoogleCalendarEventInput } from '@/lib/integrations/providers/google-calendar/google-calendar-client';
 
@@ -91,6 +92,7 @@ export async function buildReservationCalendarEventPayload(params: {
     description,
     startDate: new Date(reservation.startDate),
     endDate: new Date(reservation.endDate),
+    timezone: storeTimezone(reservation.store.settings?.timezone),
     status:
       reservation.status === 'pending' || reservation.status === 'quote'
         ? 'tentative'

@@ -1,4 +1,5 @@
 import { currentApiOperation } from "@louez/db";
+import { toStoreInstant } from "@louez/utils";
 
 import {
   createProductInput,
@@ -765,10 +766,14 @@ const getReservationTimeline = storeProcedure
     // It shows reservations (numbers, dates, amounts) and their customers:
     // the connection must read those too, not only products.
     requireReservationsAndCustomers(context);
-    const { id, from, to } = input;
+    const timezone = context.store.settings?.timezone;
     const timeline = await getProductReservationTimeline(
       context.actor.storeId,
-      { id, from, to },
+      {
+        id: input.id,
+        from: toStoreInstant(input.from, timezone),
+        to: toStoreInstant(input.to, timezone),
+      },
       { testReservations: canSeeTestReservations(context.actor) },
     );
     // By start date, then id: a total order, whatever order the grouping left.
