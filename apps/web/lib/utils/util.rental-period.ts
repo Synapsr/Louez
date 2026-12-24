@@ -1,11 +1,10 @@
 import { addDays, startOfDay } from "date-fns";
-import { formatInTimeZone } from "date-fns-tz";
 
 import type { BusinessHours, PricingMode } from "@louez/types";
 
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
 
-import { getNextAvailableDate } from "@louez/utils";
+import { getNextAvailableDate, toCalendarDay, toStoreDate } from "@louez/utils";
 import { getMinStartDate } from "@/lib/utils/duration";
 import { getMinRentalMinutes } from "@louez/utils";
 import { evaluateReservationRules } from "@louez/utils";
@@ -40,7 +39,7 @@ export const allowsSameDayRental = (pricingMode: PricingMode, minRentalMinutes: 
   pricingMode === "hour" || minRentalMinutes < DAY_MINUTES;
 
 const toStoreDayKey = (date: Date, timezone?: string): string =>
-  timezone ? formatInTimeZone(date, timezone, "yyyy-MM-dd") : startOfDay(date).toISOString();
+  timezone ? toStoreDate(date, timezone) : startOfDay(date).toISOString();
 
 /** Two instants fall on the same calendar day of the store. */
 export const isSameStoreDay = (start: Date, end: Date, timezone?: string): boolean =>
@@ -133,8 +132,9 @@ export const buildRentalQuickPresets = (
   rules: RentalPeriodRules,
   now: Date = new Date(),
 ): RentalQuickPreset[] => {
-  const earliest = getMinStartDate(rules.advanceNoticeMinutes ?? 0);
-  const firstDay = earliest > startOfDay(now) ? earliest : addDays(startOfDay(now), 1);
+  const earliest = getMinStartDate(rules.advanceNoticeMinutes ?? 0, rules.timezone);
+  const today = toCalendarDay(now, rules.timezone);
+  const firstDay = earliest > today ? earliest : addDays(today, 1);
   const start = nextOpenDay(firstDay, rules);
   if (!start) return [];
 

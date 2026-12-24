@@ -7,10 +7,11 @@ import { useQuery } from "@tanstack/react-query";
 import { MessageSquare, PenSquare, Plus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
-import type { ChatSummary } from "@louez/api/contracts/ai";
 import { Button, Skeleton } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { useStoreTimezone } from "@/contexts/store-context";
+import { getStoreDay } from "@/lib/dashboard/util.store-day";
 import { clockTimeOptions } from "@/lib/i18n/clock-time";
 import { aiQueries } from "@/lib/queries/ai.queries";
 
@@ -36,39 +37,8 @@ interface ChatHistoryProps {
   className?: string;
 }
 
-/** Group conversations by relative date: today, yesterday, previous 7 days, older. */
-const groupByDate = (
-  chats: ChatSummary[],
-  labels: { today: string; yesterday: string; week: string; older: string },
-) => {
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const yesterdayStart = new Date(todayStart.getTime() - 86_400_000);
-  const weekStart = new Date(todayStart.getTime() - 7 * 86_400_000);
-
-  const groups: { label: string; items: ChatSummary[] }[] = [];
-  const buckets = new Map<string, ChatSummary[]>();
-
-  for (const chat of chats) {
-    const t = new Date(chat.updatedAt).getTime();
-    let label: string;
-    if (t >= todayStart.getTime()) label = labels.today;
-    else if (t >= yesterdayStart.getTime()) label = labels.yesterday;
-    else if (t >= weekStart.getTime()) label = labels.week;
-    else label = labels.older;
-
-    if (!buckets.has(label)) buckets.set(label, []);
-    buckets.get(label)!.push(chat);
-  }
-
-  // Maintain order: today → yesterday → week → older
-  for (const label of [labels.today, labels.yesterday, labels.week, labels.older]) {
-    const items = buckets.get(label);
-    if (items?.length) groups.push({ label, items });
-  }
-
-  return groups;
-};
+/** The groups a conversation falls in by its last activity, latest first. */
+const ACTIVITY_DAYS = ["today", "yesterday", "week", "older"] as const;
 
 export const ChatHistory = ({
   ref,
@@ -89,19 +59,19 @@ export const ChatHistory = ({
   // Expose refresh to parent
   useImperativeHandle(ref, () => ({ refresh: () => void refetch() }), [refetch]);
 
-  const now = new Date();
+  const today = getStoreDay(new Date(), useStoreTimezone());
   // The last activity: the time on recent days, the date further back.
-  const activityLabel = (updatedAt: Date) =>
-    activityDay(new Date(updatedAt), now) === "earlier"
-      ? format.dateTime(updatedAt, { day: "numeric", month: "short" })
-      : format.dateTime(updatedAt, clockTimeOptions(locale));
+  const activityLabel = (updatedAt: Date) => {
+    const day = activityDay(new Date(updatedAt), today);
+    return day === "today" || day === "yesterday"
+      ? format.dateTime(updatedAt, clockTimeOptions(locale))
+      : format.dateTime(updatedAt, { day: "numeric", month: "short" });
+  };
 
-  const groups = groupByDate(chats, {
-    today: t("history.today"),
-    yesterday: t("history.yesterday"),
-    week: t("history.week"),
-    older: t("history.older"),
-  });
+  const groups = ACTIVITY_DAYS.map((day) => ({
+    label: t(`history.${day}`),
+    items: chats.filter((chat) => activityDay(new Date(chat.updatedAt), today) === day),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <div

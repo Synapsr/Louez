@@ -1,7 +1,12 @@
-import { addMonths, format } from "date-fns";
-import { fromZonedTime, toZonedTime } from "date-fns-tz";
-
-import { roundToMinorUnit } from "@louez/utils";
+import {
+  roundToMinorUnit,
+  storeDayFrom,
+  storeDayKey,
+  storeDayOf,
+  storeDayStart,
+  storeMonthStart,
+  toStoreDate,
+} from "@louez/utils";
 
 import type {
   PartnerBooking,
@@ -81,24 +86,24 @@ export function commissionState(status: string, endDate: Date, now: Date): Partn
 
 /** The month (`YYYY-MM`) an instant falls in, in the store's timezone. */
 export function monthOf(instant: Date, timezone: string): string {
-  return format(toZonedTime(instant, timezone), "yyyy-MM");
+  return toStoreDate(instant, timezone).slice(0, 7);
 }
 
 /** The instants a month covers in the store's timezone: `[start, end)`. */
 export function monthRange(month: string, timezone: string): { start: Date; end: Date } {
-  const [year, monthIndex] = month.split("-").map(Number);
-  const localStart = new Date(year, monthIndex - 1, 1);
+  const firstDay = storeDayFrom(`${month}-01`);
   return {
-    start: fromZonedTime(localStart, timezone),
-    end: fromZonedTime(addMonths(localStart, 1), timezone),
+    start: storeDayStart(firstDay, timezone),
+    end: storeDayStart(storeMonthStart(firstDay, 1), timezone),
   };
 }
 
 /** The current month and the `count − 1` before it, most recent first. */
 export function recentMonths(now: Date, timezone: string, count: number): string[] {
-  const local = toZonedTime(now, timezone);
-  const current = new Date(local.getFullYear(), local.getMonth(), 1);
-  return Array.from({ length: count }, (_, index) => format(addMonths(current, -index), "yyyy-MM"));
+  const today = storeDayOf(now, timezone);
+  return Array.from({ length: count }, (_, index) =>
+    storeDayKey(storeMonthStart(today, -index)).slice(0, 7),
+  );
 }
 
 /** A month's totals over its bookings, what was paid and the link's visits. */

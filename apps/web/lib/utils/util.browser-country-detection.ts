@@ -1,4 +1,5 @@
 import { SUPPORTED_COUNTRIES, getCountryByCode } from "@louez/utils/countries";
+import { resolveCountryTimezone } from "@louez/utils/country-timezone";
 
 export const ONBOARDING_FALLBACK_COUNTRY = "FR";
 
@@ -52,7 +53,7 @@ function getBrowserLocaleCandidates(): string[] {
   );
 }
 
-function getBrowserTimezone(): string | null {
+export function getBrowserTimezone(): string | null {
   if (typeof Intl === "undefined") return null;
 
   try {
@@ -65,7 +66,7 @@ function getBrowserTimezone(): string | null {
 function getCountryFromTimezone(timezone: string | null): string | null {
   if (!timezone) return null;
 
-  return SUPPORTED_COUNTRIES.find((country) => country.timezone === timezone)?.code ?? null;
+  return SUPPORTED_COUNTRIES.find(({ code }) => resolveCountryTimezone(code, timezone))?.code ?? null;
 }
 
 export function detectCountryFromBrowser(): BrowserCountryDetection {

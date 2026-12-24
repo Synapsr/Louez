@@ -3,12 +3,12 @@
 import { z } from "zod";
 import { useState } from "react";
 import { startOfDay } from "date-fns";
-import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
+import { toStoreDateTime, toStoreInstant } from "@louez/utils";
 import { AccountCard } from "@/components/storefront/account/account-card";
 import { useAppForm } from "@/hooks/form/form";
 import { requestReturnDateChange } from "@/app/(storefront)/[slug]/account/reservations/[reservationId]/date-change-actions";
@@ -117,7 +117,7 @@ export const ReturnDateRequestCard = ({
     onError: () => setError("unexpected"),
   });
   const defaultValues: { endDate: Date | undefined } = {
-    endDate: fromZonedTime(initialEndDate, timezone),
+    endDate: toStoreInstant(initialEndDate, timezone),
   };
   const form = useAppForm({
     defaultValues,
@@ -128,7 +128,7 @@ export const ReturnDateRequestCard = ({
       if (!value.endDate) return;
       await mutation
         .mutateAsync({
-          endDate: formatInTimeZone(value.endDate, timezone, "yyyy-MM-dd'T'HH:mm"),
+          endDate: toStoreDateTime(value.endDate, timezone).replace(" ", "T"),
         })
         .catch(() => undefined);
     },

@@ -30,16 +30,15 @@ export const getContractTranslations = (locale: Locale): ContractTranslations =>
  */
 export const formatContractPickupDayUnbilled = (
   locale: Locale,
-  billedPeriod: { start: Date; end: Date; days: number },
-  timezone: string | null | undefined,
+  billedPeriod: { start: Date; end: Date; days: number; timezone: string },
 ): string =>
   createTranslator({ locale, messages: messages[locale], namespace: "contract.period" })(
     "pickupDayUnbilled",
     {
-      start: formatStoreDate(billedPeriod.start, timezone, "WEEKDAY_DATE", locale),
+      start: formatStoreDate(billedPeriod.start, billedPeriod.timezone, "WEEKDAY_DATE", locale),
       end: formatStoreDate(
         new Date(billedPeriod.end.getTime() - 1),
-        timezone,
+        billedPeriod.timezone,
         "WEEKDAY_DATE",
         locale,
       ),

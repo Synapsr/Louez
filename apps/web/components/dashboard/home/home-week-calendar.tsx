@@ -7,10 +7,11 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, TooltipProvider } from "@louez/ui";
+import { toStoreDate } from "@louez/utils";
 
 import { useStore } from "@/contexts/store-context";
 import type { DayAgenda } from "@/lib/dashboard/util.day-agenda";
-import { resolveStoreTimezone, storeDayKey } from "@/lib/dashboard/util.store-day";
+import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 
 import type { HomeCalendarDay, HomeReservation } from "./home-types";
 import { WeekDayButton } from "./week-day-button";
@@ -112,7 +113,7 @@ export const HomeWeekCalendar = ({
     else if (info.offset.x >= SWIPE_DISTANCE || info.velocity.x >= SWIPE_VELOCITY) turn(-1);
   };
 
-  const weekKey = days[0] ? storeDayKey(days[0].date, timeZone) : "";
+  const weekKey = days[0] ? toStoreDate(days[0].date, timeZone) : "";
   // The week slides the way it went — arrows, swipe, or a jump to a far day.
   const [shown, setShown] = useState<{ key: string; direction: Direction }>({
     key: weekKey,
@@ -175,7 +176,7 @@ export const HomeWeekCalendar = ({
               className="grid grid-cols-7 gap-xs select-none"
             >
               {days.map((day) => {
-                const key = storeDayKey(day.date, timeZone);
+                const key = toStoreDate(day.date, timeZone);
                 return (
                   <WeekDayButton
                     key={key}

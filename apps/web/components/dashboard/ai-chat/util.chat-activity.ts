@@ -1,3 +1,5 @@
+import { getStoreDayOffset, type StoreDay } from "@/lib/dashboard/util.store-day";
+
 /**
  * How the chat names a conversation and when it was last active. Pure: the
  * history rail, the page's title line and the modal's header share it.
@@ -32,12 +34,10 @@ export function conversationTitleOf(
   return isDefaultChatTitle(title) ? null : title;
 }
 
-/** Which day a moment falls on, from `now`, in the browser's time zone. */
-export function activityDay(at: Date, now: Date): "today" | "yesterday" | "earlier" {
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const yesterdayStart = new Date(todayStart);
-  yesterdayStart.setDate(todayStart.getDate() - 1);
-  if (at.getTime() >= todayStart.getTime()) return "today";
-  if (at.getTime() >= yesterdayStart.getTime()) return "yesterday";
-  return "earlier";
+/** Which day of the store's a moment falls on, from its today. */
+export function activityDay(at: Date, today: StoreDay): "today" | "yesterday" | "week" | "older" {
+  const offset = getStoreDayOffset(today, at);
+  if (offset >= 0) return "today";
+  if (offset === -1) return "yesterday";
+  return offset >= -7 ? "week" : "older";
 }

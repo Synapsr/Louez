@@ -1,5 +1,4 @@
-import { storeDayKey } from "@/lib/dashboard/util.store-day";
-import { getRentalRemaining, getReservationRentalAmount } from "@louez/utils";
+import { getRentalRemaining, getReservationRentalAmount, toStoreDate } from "@louez/utils";
 
 import type { PaymentStatusType, Reservation, ReservationStatus } from "./reservations-types";
 
@@ -106,9 +105,9 @@ export function getTodayOperation(
 ): TodayOperation | null {
   const status = reservation.status ?? "pending";
   if (!OPERATION_STATUSES.includes(status)) return null;
-  const today = storeDayKey(now, timezone);
-  const departsToday = storeDayKey(reservation.startDate, timezone) === today;
-  const returnsToday = storeDayKey(reservation.endDate, timezone) === today;
+  const today = toStoreDate(now, timezone);
+  const departsToday = toStoreDate(reservation.startDate, timezone) === today;
+  const returnsToday = toStoreDate(reservation.endDate, timezone) === today;
   const isOut = status === "ongoing" || status === "completed";
   if (returnsToday && (isOut || !departsToday)) return "return";
   if (departsToday) return "departure";

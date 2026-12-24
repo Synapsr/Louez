@@ -19,6 +19,7 @@ import {
   updateOnboardingInfoInput,
   updateOnboardingInfoOutput,
 } from "../../contracts/stores";
+import { listTimezonesInput, listTimezonesOutput } from "../../contracts/timezones";
 import type { BaseContext } from "../../context";
 import { ACCOUNT_SCOPE, activeStoreIdOf, connectionStores } from "../../platform/actor";
 import { requireConfirmation } from "../../platform/confirmation";
@@ -36,6 +37,7 @@ import {
   resolvePendingReferral,
   saveOnboardingStoreInfo,
 } from "../../services/store-creation";
+import { chooseStoreTimezone, listTimezones } from "../../services/store-timezone";
 import { confirmUnderLock, mayRead } from "./product-context";
 import { settingsActor } from "./settings-context";
 
@@ -132,6 +134,30 @@ const checkSlugAvailability = accountProcedure
   .output(checkSlugAvailabilityOutput)
   .handler(({ input }) => checkStoreSlug(input));
 
+/** The time zones a store may run on in a country, for a new store and for the settings. */
+const listTimezonesProcedure = accountProcedure
+  .meta({
+    capability: "stores.listTimezones",
+    account: true,
+    mcp: {
+      name: "stores_list_timezones",
+      title: "List Time Zones",
+      description:
+        "List the time zones a store may run on in a country, its overseas territories included, with their offset from UTC now. Pass one as `timezone` to stores_create or settings_update_company. Most countries have a single one; when there are several, ask the user where the store is rather than guess.",
+      bundle: "daily",
+      annotations: { idempotentHint: true },
+    },
+  })
+  .route({
+    method: "GET",
+    path: "/stores/timezones",
+    description:
+      "Lists the time zones a store may run on in a country (`country`, an ISO 3166-1 alpha-2 code): the country's own, `mainTimezone` first, then those of its overseas territories, whose ISO code is in `territory`. Zones that always tell the same time come once. Each has its IANA name (`timezone`) and its offset from UTC now (`utcOffset`). `PATCH /settings/company` takes one as `timezone`.",
+  })
+  .input(listTimezonesInput)
+  .output(listTimezonesOutput)
+  .handler(({ input }) => listTimezones(input.country));
+
 /** What an agent can do once the store exists: only tools that exist today. */
 const NEXT_STEPS = [
   "Pass the store's id as storeId to the other tools.",
@@ -153,7 +179,7 @@ const create = accountProcedure
     mcp: {
       name: "stores_create",
       title: "Create Store",
-      description: `Create a new rental store owned by the user, offline until they launch it. The store starts a billing relationship with Louez, so the first call answers CONFIRMATION_REQUIRED with a preview (name, address, the future public URL, country, currency and the pricing that applies). With an idempotency key, a retry never creates a second store. Available to an assistant connected over MCP with "Read and edit" rights on all of the user's stores; an API key is bound to its store and is answered 403 CONNECTION_BOUND_TO_STORES. ${STORE_CREATION_DAILY_LIMIT} stores per account a day at most. Returns the store's id (storeId for the other tools), its dashboard link and the next steps.`,
+      description: `Create a new rental store owned by the user, offline until they launch it. The store starts a billing relationship with Louez, so the first call answers CONFIRMATION_REQUIRED with a preview (name, address, the future public URL, country, time zone, currency and the pricing that applies). In a country with several time zones (stores_list_timezones), pass the store's timezone: left out, it gets the country's main one. With an idempotency key, a retry never creates a second store. Available to an assistant connected over MCP with "Read and edit" rights on all of the user's stores; an API key is bound to its store and is answered 403 CONNECTION_BOUND_TO_STORES. ${STORE_CREATION_DAILY_LIMIT} stores per account a day at most. Returns the store's id (storeId for the other tools), its dashboard link and the next steps.`,
       bundle: "daily",
       effect: "additive",
       annotations: { idempotentHint: true },
@@ -185,6 +211,7 @@ const create = accountProcedure
       affiliateReferral: attribution.affiliateReferral,
     });
 
+    const timezone = chooseStoreTimezone({ country: input.country, asked: input.timezone });
     await assertInstanceTakesAStore(ports.newStores.singleStore());
     await assertUnderCreationLimit(actor);
     await assertSlugFree(input.slug);
@@ -214,6 +241,7 @@ const create = accountProcedure
           futureStorefrontUrl,
           allowSearchIndexing,
           country: input.country,
+          timezone,
           currency: input.currency,
           owner: credential.email,
           pricing,
@@ -444,6 +472,7 @@ const completeOnboarding = storeProcedure
 export const dashboardStoresRouter = {
   list,
   checkSlugAvailability,
+  listTimezones: listTimezonesProcedure,
   create,
   updateOnboardingInfo,
   getLaunchChecklist: getLaunchChecklistProcedure,

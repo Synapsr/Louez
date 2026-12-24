@@ -11,13 +11,17 @@ import {
   createStoreInfoSchema,
   isValidImageUrlClient,
 } from "@louez/validations";
+import { suggestCountryTimezone } from "@louez/utils/country-timezone";
 
 import { reportAffiliateSignup } from "@/lib/acquisition/klibon-browser";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { getDefaultCurrencyForCountry } from "@/lib/utils/currency";
 import { createLoginUrl } from "@/lib/utils/util.url";
-import { detectCountryFromBrowser } from "@/lib/utils/util.browser-country-detection";
+import {
+  detectCountryFromBrowser,
+  getBrowserTimezone,
+} from "@/lib/utils/util.browser-country-detection";
 
 import { useAppForm } from "@/hooks/form/form";
 
@@ -86,6 +90,7 @@ export const useStoreStep = ({
       name: "",
       slug: "",
       country: initialCountry,
+      timezone: suggestCountryTimezone(initialCountry, null),
       currency: String(getDefaultCurrencyForCountry(initialCountry)),
       address: "",
       latitude: null as number | null,
@@ -125,7 +130,7 @@ export const useStoreStep = ({
   const draftQuery = useOnboardingDraft({ enabled: editingStoreId !== null });
 
   const hasHydratedDraft = useRef(false);
-  const hasAppliedBrowserDefaults = useRef(!shouldDetectBrowserCountry);
+  const hasAppliedBrowserDefaults = useRef(false);
   const formValues = useStore(form.store, (s) => s.values);
   const { updatePreview } = useOnboardingPreview();
 
@@ -182,6 +187,10 @@ export const useStoreStep = ({
     form.setFieldValue("phone", draft.phone || "");
     if (draft.country) {
       form.setFieldValue("country", draft.country);
+      form.setFieldValue(
+        "timezone",
+        draft.timezone ?? suggestCountryTimezone(draft.country, getBrowserTimezone()),
+      );
     }
     if (draft.currency) {
       form.setFieldValue("currency", draft.currency);
@@ -202,17 +211,21 @@ export const useStoreStep = ({
   useEffect(() => {
     if (hasAppliedBrowserDefaults.current) return;
 
-    const detection = detectCountryFromBrowser();
-    const detectedCurrency = getDefaultCurrencyForCountry(detection.country);
-
-    form.setFieldValue("country", detection.country);
-    form.setFieldValue("currency", detectedCurrency);
+    const detectedCountry = shouldDetectBrowserCountry
+      ? detectCountryFromBrowser().country
+      : initialCountry;
+    if (shouldDetectBrowserCountry) {
+      form.setFieldValue("country", detectedCountry);
+      form.setFieldValue("currency", getDefaultCurrencyForCountry(detectedCountry));
+    }
+    form.setFieldValue("timezone", suggestCountryTimezone(detectedCountry, getBrowserTimezone()));
 
     hasAppliedBrowserDefaults.current = true;
-  }, [form]);
+  }, [form, initialCountry, shouldDetectBrowserCountry]);
 
   const handleCountrySelection = (newCountry: string) => {
     form.setFieldValue("currency", getDefaultCurrencyForCountry(newCountry));
+    form.setFieldValue("timezone", suggestCountryTimezone(newCountry, getBrowserTimezone()));
   };
 
   return {

@@ -161,6 +161,8 @@ type SettingsRowProps = {
    * - `stack`: the control always under the text, full width (choices, lists).
    */
   layout?: "inline" | "auto" | "stack";
+  /** With `auto`, more room for a control whose value is long (a time zone). */
+  wideControl?: boolean;
   /** Content shown under the row, aligned with its text (a hint, sub-settings). */
   children?: ReactNode;
   className?: string;
@@ -173,6 +175,7 @@ export const SettingsRow = ({
   labelId,
   control,
   layout = "auto",
+  wideControl = false,
   children,
   className,
 }: SettingsRowProps) => (
@@ -208,6 +211,7 @@ export const SettingsRow = ({
             "min-w-0",
             layout === "inline" && "shrink-0",
             layout === "auto" && "w-full @md/section:w-64 @md/section:shrink-0",
+            layout === "auto" && wideControl && "@lg/section:w-80",
           )}
         >
           {control}

@@ -75,7 +75,11 @@ export const WhatsNewHomeTile = ({
           <AccentSparklesIcon aria-hidden className="size-3.5" />
           {t(WHATS_NEW_CATEGORIES[latest.category].labelKey)} ·{" "}
           <time dateTime={latest.date}>
-            {format.dateTime(parseWhatsNewDate(latest.date), { day: "numeric", month: "long" })}
+            {format.dateTime(parseWhatsNewDate(latest.date), {
+              day: "numeric",
+              month: "long",
+              timeZone: "UTC",
+            })}
           </time>
         </p>
         <p className="mt-l text-body-xl font-medium text-pretty">{t(latest.titleKey)}</p>

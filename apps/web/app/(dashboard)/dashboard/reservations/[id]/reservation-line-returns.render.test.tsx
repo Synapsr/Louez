@@ -77,7 +77,6 @@ const render = (canCancel: boolean) =>
           reservation={reservation}
           startDate={new Date("2030-06-01T08:00:00Z")}
           endDate={new Date("2030-06-04T16:00:00Z")}
-          storeTimezone="Europe/Paris"
           durationDays={3}
           durationHours={8}
           currency="EUR"

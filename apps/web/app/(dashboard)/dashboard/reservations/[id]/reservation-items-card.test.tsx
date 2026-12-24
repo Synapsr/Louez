@@ -23,7 +23,6 @@ const render = (reservation: ReservationItemsDisplay, rental = 115) =>
           reservation={reservation}
           startDate={new Date("2026-09-22T07:00:00Z")}
           endDate={new Date("2026-09-22T16:00:00Z")}
-          storeTimezone="Europe/Paris"
           durationDays={0}
           durationHours={9}
           currency="EUR"

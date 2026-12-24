@@ -1,7 +1,7 @@
 import { asSchema, type ToolSet } from "ai";
 import { and, eq } from "drizzle-orm";
 import { db, storeLocations } from "@louez/db";
-import { getDeliveryAvailability } from "@louez/utils";
+import { getDeliveryAvailability, toStoreDate } from "@louez/utils";
 import type { SessionConfig } from "@louez/voice/protocol";
 import { buildProductGuidance, buildStoreCatalog } from "@/lib/ai/product-guidance";
 import {
@@ -70,9 +70,7 @@ export async function createLiveConfig(
     collectedFacts: null,
     storeContext,
     productGuidance,
-    today: new Intl.DateTimeFormat("en-CA", {
-      timeZone: store.settings?.timezone || "Europe/Paris",
-    }).format(new Date()),
+    today: toStoreDate(new Date(), store.settings?.timezone),
   });
   const tools = await Promise.all(
     Object.entries(toolsForCall(store, conversationId, callerPhone)).map(async ([name, tool]) => {

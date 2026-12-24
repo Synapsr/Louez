@@ -1,18 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { toZonedTime } from "date-fns-tz";
 import { CalendarIcon, Clock } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
-import { cn } from "@louez/utils";
+import { buildStoreDate, cn, toCalendarDay } from "@louez/utils";
 import { Button } from "@louez/ui";
 import { Calendar } from "@louez/ui";
 import { Popover, PopoverContent, PopoverTrigger } from "@louez/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 import { Label } from "@louez/ui";
-import { buildStoreDate } from "@louez/utils";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
 interface DateTimePickerProps {
@@ -108,18 +106,6 @@ function DateTimePicker({
 
   const actualPlaceholder = placeholder || t("select");
 
-  const getDateInPickerTimezone = React.useCallback(
-    (value: Date) => {
-      if (!resolvedTimezone) return value;
-      try {
-        return toZonedTime(value, resolvedTimezone);
-      } catch {
-        return value;
-      }
-    },
-    [resolvedTimezone],
-  );
-
   const getTimeFromDate = React.useCallback(
     (value: Date) => {
       return formatStoreDate(value, resolvedTimezone, "TIME_ONLY", locale);
@@ -128,8 +114,8 @@ function DateTimePicker({
   );
 
   const pickerDate = React.useMemo(
-    () => (date ? getDateInPickerTimezone(date) : undefined),
-    [date, getDateInPickerTimezone],
+    () => (date ? toCalendarDay(date, resolvedTimezone) : undefined),
+    [date, resolvedTimezone],
   );
 
   const currentTime = date ? getTimeFromDate(date) : timeOptions[0]?.value || "08:00";
@@ -175,9 +161,10 @@ function DateTimePicker({
     if (!date || time === null) return;
 
     const [hours, minutes] = time.split(":").map(Number);
-    const pickerDateForTime = getDateInPickerTimezone(date);
     const normalizedTime = `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
-    setDate(buildStoreDate(pickerDateForTime, normalizedTime, resolvedTimezone));
+    setDate(
+      buildStoreDate(toCalendarDay(date, resolvedTimezone), normalizedTime, resolvedTimezone),
+    );
 
     if (autoCloseOnTimeSelect) {
       setIsOpen(false);

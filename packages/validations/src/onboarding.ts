@@ -220,6 +220,7 @@ export const createStoreInfoSchema = (
       .regex(/^[a-z0-9-]+$/, t("slug"))
       .refine((val) => !isReservedSlug(val), t("slugReserved")),
     country: z.string().length(2),
+    timezone: z.string().min(1),
     currency: z.enum(SUPPORTED_CURRENCY_CODES),
     address: z.string().or(z.literal("")),
     latitude: z.number().nullable(),
@@ -285,6 +286,7 @@ export const storeInfoSchema = z.object({
     .regex(/^[a-z0-9-]+$/, "validation.slug")
     .refine((val) => !isReservedSlug(val), "validation.slugReserved"),
   country: z.string().length(2),
+  timezone: z.string().min(1).optional(),
   currency: z.enum(SUPPORTED_CURRENCY_CODES),
   address: z.string().optional().or(z.literal("")),
   latitude: z.number().nullable().optional(),

@@ -10,7 +10,7 @@ import {
   users,
   type Transaction,
 } from "@louez/db";
-import { generateReferralCode, getTimezoneForCountry, isValidReferralCode } from "@louez/utils";
+import { generateReferralCode, isValidReferralCode } from "@louez/utils";
 import { defaultBusinessHours, isReservedSlug, storeInfoSchema } from "@louez/validations";
 import { and, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 
@@ -29,6 +29,7 @@ import { stableStringify } from "../platform/hash";
 import type { NewStorePort, NewStoreTerms } from "../platform/ports";
 import { setupActorOf, storeCreatedBy } from "../platform/setup-analytics";
 import { resolveReferralAttribution, type ReferralAttribution } from "./referral-attribution";
+import { chooseStoreTimezone, keepReservationPrices } from "./store-timezone";
 
 /**
  * A new store, the same for the onboarding and for an agent: its default
@@ -215,7 +216,7 @@ export function describeNewStoreTerms(terms: NewStoreTerms): NewStoreTermsView {
 // --- Creation ---------------------------------------------------------------
 
 /** The settings a new store starts with, as the onboarding always set them. */
-function defaultSettings(input: { country: string; currency: string }) {
+function defaultSettings(input: { country: string; timezone?: string; currency: string }) {
   return {
     reservationMode: "payment" as const,
     minRentalMinutes: 60,
@@ -224,7 +225,8 @@ function defaultSettings(input: { country: string; currency: string }) {
     turnoverBufferMinutes: 0,
     businessHours: defaultBusinessHours,
     country: input.country,
-    timezone: getTimezoneForCountry(input.country),
+    timezone: chooseStoreTimezone({ country: input.country, asked: input.timezone }),
+    ...(input.timezone ? { timezoneConfirmed: true } : {}),
     currency: input.currency,
   };
 }
@@ -309,11 +311,11 @@ export interface CreatedStore {
 /**
  * Creates a store owned by the actor's user, in one transaction:
  *
- * - the store, with the onboarding's default settings, its country's time
- *   zone, a referral code of its own, the referral attribution, the
- *   user's sign-up origin (the cookie's, recorded on the user when unset)
- *   and whether search engines may index it (unless the caller says
- *   otherwise, they may);
+ * - the store, with the onboarding's default settings, the time zone asked
+ *   or its country's main one, a referral code of its own, the referral
+ *   attribution, the user's sign-up origin (the cookie's, recorded on the user
+ *   when unset) and whether search engines may index it (unless the caller
+ *   says otherwise, they may);
  * - the owner's membership;
  * - the billing marks of the store and its legacy snapshot, and the
  *   subscription row the billing code writes (`subscribe`), with the terms
@@ -581,11 +583,11 @@ export interface SavedOnboardingStore {
  * The onboarding's store step on a store that exists already: an incomplete
  * store of the user (one an agent created included), or the one being
  * edited. Under the store row's lock, in one transaction: the name, the web
- * address, the contact and the place, the country and the currency, the
- * onboarding's default rules where the store has none (settings set since,
- * by the user or an agent, are kept); for an incomplete store not referred
- * yet, the referral attribution and, when Louez's own billing bills it, the
- * referred reward (`rewardReferredStore`); in the outbox, the analytics
+ * address, the contact and the place, the country, its time zone and the
+ * currency, the onboarding's default rules where the store has none (settings
+ * set since, by the user or an agent, are kept); for an incomplete store not
+ * referred yet, the referral attribution and, when Louez's own billing bills
+ * it, the referred reward (`rewardReferredStore`); in the outbox, the analytics
  * events (referral attribution, referred reward, store info saved).
  */
 export async function saveOnboardingStoreInfo(input: {
@@ -625,6 +627,14 @@ export async function saveOnboardingStoreInfo(input: {
   let saved: { result: string[] | undefined } | null;
   try {
     saved = await mergeStoreRow(db, storeId, async ({ settings: current }, tx) => {
+      const timezone = chooseStoreTimezone({
+        country: store.country,
+        asked: store.timezone,
+        current: current?.timezone,
+      });
+      if (timezone !== current?.timezone) {
+        await keepReservationPrices(tx, storeId, current?.timezone);
+      }
       // The slug, settings and referral columns are in the store's billing snapshot.
       await markStore(tx, storeId);
       const rewarded = referral.attribution ? await input.rewardReferredStore(tx, storeId) : false;
@@ -712,7 +722,10 @@ export async function saveOnboardingStoreInfo(input: {
                 ? current.businessHours
                 : defaultBusinessHours,
             country: store.country,
-            timezone: getTimezoneForCountry(store.country),
+            timezone,
+            timezoneConfirmed:
+              store.timezone !== undefined ||
+              (current?.timezoneConfirmed && timezone === current.timezone),
             currency: store.currency,
           },
         },

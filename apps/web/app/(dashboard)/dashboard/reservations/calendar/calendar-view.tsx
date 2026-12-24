@@ -17,7 +17,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Alert, AlertDescription, Button } from "@louez/ui";
 import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
-import { cn } from "@louez/utils";
+import { buildStoreDate, cn, toCalendarDay } from "@louez/utils";
 
 import {
   getTimelineStatus,
@@ -37,6 +37,7 @@ import {
   stackReservations,
   timelineRangesOverlap,
 } from "@/components/dashboard/reservations-timeline/timeline-utils";
+import { useStoreTimezone } from "@/contexts/store-context";
 import { reservationCalendarQueries } from "@/lib/queries/reservation-calendar.queries";
 
 import { type CalendarRange, matchesTodayOperation } from "./calendar-query";
@@ -72,8 +73,8 @@ const BAR_HEIGHT = 30;
 const MIN_LANES = 5;
 
 /** Prefilled times for drag-created reservations */
-const DRAG_CREATE_START_HOUR = 9;
-const DRAG_CREATE_END_HOUR = 18;
+const DRAG_CREATE_START_TIME = "09:00";
+const DRAG_CREATE_END_TIME = "18:00";
 /** Prevent a click or tiny pointer jitter from starting a reservation */
 const DRAG_START_THRESHOLD_PX = 4;
 
@@ -150,6 +151,7 @@ export function ReservationsCalendarView({
   const locale = useLocale();
   const router = useRouter();
   const [dateParam] = useTimelineDateParam();
+  const timezone = useStoreTimezone();
 
   // ---------------------------------------------------------------------------
   // URL-persisted view state (zoom + status/product filters) — shareable links
@@ -166,7 +168,7 @@ export function ReservationsCalendarView({
   // ---------------------------------------------------------------------------
 
   // Anchor on the `date` param when present (deep links, `returnTo` round-trips)
-  const anchorDateRef = useRef(dateParam ?? initialDate ?? new Date());
+  const anchorDateRef = useRef(dateParam ?? toCalendarDay(initialDate ?? new Date(), timezone));
   const initialWindowRef = useRef(reservationCalendarQueries.initialWindow(anchorDateRef.current));
 
   const [windowStart, setWindowStart] = useState(initialWindowRef.current.start);
@@ -194,8 +196,8 @@ export function ReservationsCalendarView({
   // ---------------------------------------------------------------------------
 
   const chunkQueries = useMemo(
-    () => reservationCalendarQueries.forWindow(windowStart, daysCount),
-    [windowStart, daysCount],
+    () => reservationCalendarQueries.forWindow(windowStart, daysCount, timezone),
+    [windowStart, daysCount, timezone],
   );
 
   const {
@@ -239,7 +241,7 @@ export function ReservationsCalendarView({
   const timelineEntries = useMemo((): TimelineReservation[] => {
     return reservations
       .filter((reservation) => {
-        if (!matchesTodayOperation(reservation, todayOperation)) {
+        if (!matchesTodayOperation(reservation, todayOperation, timezone)) {
           return false;
         }
         if (hiddenStatuses.has(getTimelineStatus(reservation.status))) {
@@ -318,11 +320,11 @@ export function ReservationsCalendarView({
               : null,
         };
       });
-  }, [reservations, hiddenStatuses, selectedProductIds, todayOperation]);
+  }, [reservations, hiddenStatuses, selectedProductIds, todayOperation, timezone]);
 
   const { placed, laneCount } = useMemo(
-    () => stackReservations({ reservations: timelineEntries, windowStart }),
-    [timelineEntries, windowStart],
+    () => stackReservations({ reservations: timelineEntries, windowStart, timezone }),
+    [timelineEntries, windowStart, timezone],
   );
   const lanes = Math.max(laneCount, MIN_LANES);
 
@@ -336,7 +338,7 @@ export function ReservationsCalendarView({
     [windowStart, daysCount],
   );
 
-  const todayIndex = diffInDays(windowStart, new Date());
+  const todayIndex = diffInDays(windowStart, toCalendarDay(new Date(), timezone));
 
   const monthFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }),
@@ -622,7 +624,7 @@ export function ReservationsCalendarView({
     setDaysCount(initialWindow.daysCount);
   };
 
-  const goToToday = () => goToDate(new Date(), "auto");
+  const goToToday = () => goToDate(toCalendarDay(new Date(), timezone), "auto");
 
   const { persistVisibleDate, returnTo } = useTimelineDateAnchor({
     view: "calendar",
@@ -697,10 +699,16 @@ export function ReservationsCalendarView({
     setDragSelection(null);
     if (!selection) return;
 
-    const start = addDays(windowStart, selection.startIndex);
-    start.setHours(DRAG_CREATE_START_HOUR, 0, 0, 0);
-    const end = addDays(windowStart, selection.endIndex);
-    end.setHours(DRAG_CREATE_END_HOUR, 0, 0, 0);
+    const start = buildStoreDate(
+      addDays(windowStart, selection.startIndex),
+      DRAG_CREATE_START_TIME,
+      timezone,
+    );
+    const end = buildStoreDate(
+      addDays(windowStart, selection.endIndex),
+      DRAG_CREATE_END_TIME,
+      timezone,
+    );
 
     const params = new URLSearchParams({
       source: lockedProductId ? "product_timeline" : "calendar_timeline",

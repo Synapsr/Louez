@@ -4,9 +4,9 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { cn, toStoreDate } from "@louez/utils";
 
-import { getStoreDay, getStoreDayOffset, storeDayKey } from "@/lib/dashboard/util.store-day";
+import { getStoreDay, getStoreDayOffset } from "@/lib/dashboard/util.store-day";
 import { getDetailedDuration } from "@/lib/utils/duration";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
@@ -57,7 +57,7 @@ export function ReservationCardDates({
 
   const startDay = dayLabel(startDate);
   const endDay = dayLabel(endDate);
-  const sameDay = storeDayKey(startDate, timezone) === storeDayKey(endDate, timezone);
+  const sameDay = toStoreDate(startDate, timezone) === toStoreDate(endDate, timezone);
 
   const span = getDetailedDuration(startDate, endDate);
   const duration =

@@ -11,6 +11,7 @@ import {
   products,
   stores,
 } from '@louez/db'
+import { storeTimezone, toStoreDateTime } from '@louez/utils'
 import {
   AI_ADVISOR_MESSAGE_MAX_LENGTH,
   advisorCartSnapshotSchema,
@@ -98,6 +99,7 @@ async function resolveLocale(acceptLanguage: string | null): Promise<string> {
 async function buildCartSummary(
   storeId: string,
   cart: AdvisorCartSnapshot | undefined,
+  timezone: string,
 ): Promise<string | null> {
   if (!cart || cart.items.length === 0) return null
 
@@ -125,7 +127,9 @@ async function buildCartSummary(
   if (lines.length === 0) return null
 
   if (cart.startDate && cart.endDate) {
-    lines.push(`Rental period: ${cart.startDate} → ${cart.endDate}`)
+    const start = toStoreDateTime(new Date(cart.startDate), timezone)
+    const end = toStoreDateTime(new Date(cart.endDate), timezone)
+    lines.push(`Rental period: ${start} → ${end}`)
   }
 
   return lines.join('\n')
@@ -241,6 +245,7 @@ export async function POST(req: Request) {
     }
   }
 
+  const timezone = storeTimezone(store.settings?.timezone)
   const [existingConversation, cartSummary, productGuidance, locale] =
     await Promise.all([
       conversationId
@@ -252,7 +257,7 @@ export async function POST(req: Request) {
             columns: { id: true },
           })
         : Promise.resolve(undefined),
-      buildCartSummary(store.id, cart),
+      buildCartSummary(store.id, cart, timezone),
       buildProductGuidance(store.id),
       resolveLocale(req.headers.get('accept-language')),
     ])
@@ -309,6 +314,7 @@ export async function POST(req: Request) {
     productGuidance,
     locale,
     currency: store.settings?.currency ?? 'EUR',
+    timezone,
   })
 
   const result = streamText({

@@ -1,5 +1,4 @@
 import { addDays, format, parseISO } from "date-fns";
-import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 
 import type { BusinessHours, TimeRange } from "@louez/types";
 
@@ -8,6 +7,9 @@ import {
   getDaySchedule,
   isInClosurePeriod,
   subtractClosures,
+  toStoreDate,
+  toStoreInstant,
+  toStoreTime,
 } from "@louez/utils";
 
 export type StoreClosedReason = "closed_today" | "closure_period" | "outside_hours" | "break";
@@ -32,8 +34,8 @@ export interface StoreStatus {
 
 const LOOKAHEAD_DAYS = 14;
 
-const toStoreTime = (date: Date, timezone?: string): string =>
-  timezone ? formatInTimeZone(date, timezone, "HH:mm") : format(date, "HH:mm");
+const readTime = (date: Date, timezone?: string): string =>
+  timezone ? toStoreTime(date, timezone) : format(date, "HH:mm");
 
 /** The range containing `time`; closing time is exclusive, a store closing at 18:00 is closed at 18:00. */
 const findCurrentRange = (time: string, ranges: TimeRange[]): TimeRange | null =>
@@ -43,12 +45,12 @@ const findNextRangeToday = (time: string, ranges: TimeRange[]): TimeRange | null
   ranges.find((range) => range.openTime > time) ?? null;
 
 const toStoreDayKey = (date: Date, timezone?: string): string =>
-  timezone ? formatInTimeZone(date, timezone, "yyyy-MM-dd") : format(date, "yyyy-MM-dd");
+  timezone ? toStoreDate(date, timezone) : format(date, "yyyy-MM-dd");
 
 /** Noon of a store calendar day `offset` days after `dayKey`: away from midnight, whatever DST does. */
 const storeNoonAfter = (dayKey: string, offset: number, timezone?: string): Date => {
   const key = format(addDays(parseISO(dayKey), offset), "yyyy-MM-dd");
-  return timezone ? fromZonedTime(`${key}T12:00:00`, timezone) : parseISO(`${key}T12:00:00`);
+  return timezone ? toStoreInstant(`${key}T12:00:00`, timezone) : parseISO(`${key}T12:00:00`);
 };
 
 /** The day's opening ranges with its closures (whole days, hours of a day) cut out. */
@@ -67,7 +69,7 @@ const findNextOpening = (
   businessHours: BusinessHours,
   timezone?: string,
 ): StoreNextOpening | null => {
-  const currentTime = toStoreTime(now, timezone);
+  const currentTime = readTime(now, timezone);
   const today = toStoreDayKey(now, timezone);
 
   for (let offset = 0; offset < LOOKAHEAD_DAYS; offset++) {
@@ -126,7 +128,7 @@ const computeStoreStatus = (
   }
 
   const schedule = getDaySchedule(now, businessHours, timezone);
-  const currentTime = toStoreTime(now, timezone);
+  const currentTime = readTime(now, timezone);
 
   if (!schedule.isOpen || schedule.ranges.length === 0) {
     return {

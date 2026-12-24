@@ -98,6 +98,10 @@
       "searchCountry": "Szukaj kraju...",
       "noResults": "Nie znaleziono kraju"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "Miasto lub strefa czasowa",
+      "noResults": "Nie znaleziono strefy czasowej"
+    },
     "addressInput": {
       "placeholder": "Wyszukaj adres...",
       "coordinatesSaved": "Współrzędne zapisane",
@@ -1516,7 +1520,8 @@
         "copy": "Kopiuj link",
         "copied": "Link skopiowany",
         "share": "Udostępnij"
-      }
+      },
+      "timezoneConfirmation": "Czy to czas lokalny Twojego sklepu?"
     },
     "products": {
       "title": "Produkty",
@@ -4783,10 +4788,15 @@
       "store": "Sklep",
       "company": "Firma",
       "companySettings": {
-        "description": "Kraj, waluta i adres rozliczeniowy Twojej firmy",
+        "description": "Kraj, strefa czasowa, waluta i adres rozliczeniowy Twojej firmy",
         "localization": {
-          "countryDescription": "Strefa czasowa: {timezone}. Godziny otwarcia i rezerwacje są liczone według tego czasu. Nowy kraj wybiera też swoją walutę.",
           "currencyDescription": "Waluta wszystkich Twoich cen, używana do ich wyświetlania i rozliczania klientów. Zmiana waluty nie przelicza cen."
+        },
+        "timezoneChange": {
+          "title": "Zmienić strefę czasową?",
+          "openingHours": "Godziny otwarcia pozostają takie same, w czasie lokalnym.",
+          "reservations": "{count, plural, one {Twoja nadchodząca rezerwacja zachowuje swój rzeczywisty moment i będzie wyświetlana} few {Twoje {count} nadchodzące rezerwacje zachowują swój rzeczywisty moment i będą wyświetlane} many {Twoich {count} nadchodzących rezerwacji zachowuje swój rzeczywisty moment i będzie wyświetlanych} other {Twoje nadchodzące rezerwacje ({count}) zachowują swój rzeczywisty moment i będą wyświetlane}} w nowej strefie czasowej.",
+          "prices": "Ceny istniejących rezerwacji się nie zmieniają."
         }
       },
       "reservationRules": "Zasady rezerwacji",
@@ -11141,6 +11151,7 @@
       "locationSection": "Lokalizacja i kontakt",
       "country": "Kraj",
       "countryPlaceholder": "Wybierz kraj",
+      "timezone": "Strefa czasowa",
       "currency": "Waluta",
       "currencyPlaceholder": "Wybierz walutę",
       "address": "Adres",
@@ -11771,6 +11782,7 @@
     "conversationNotFound": "Nie znaleziono rozmowy",
     "featureNotAvailable": "Ta funkcja nie jest dostępna w Twoim planie",
     "telephonyNotConfigured": "Telefonia nie jest skonfigurowana przez operatora.",
+    "timezoneNotInCountry": "Ta strefa czasowa nie należy do kraju sklepu",
     "insufficientAiCredits": "Za mało kredytów AI — doładuj konto, aby aktywować numer",
     "numberAlreadyBound": "Numer jest już aktywny. Najpierw go zwolnij.",
     "provisioningFailed": "Nie udało się udostępnić tego numeru. Spróbuj innego.",

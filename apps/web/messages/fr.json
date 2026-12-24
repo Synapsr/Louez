@@ -98,6 +98,10 @@
       "searchCountry": "Rechercher un pays...",
       "noResults": "Aucun pays trouvé"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "Ville ou fuseau horaire",
+      "noResults": "Aucun fuseau horaire trouvé"
+    },
     "addressInput": {
       "placeholder": "Rechercher une adresse...",
       "coordinatesSaved": "Coordonnées enregistrées",
@@ -1562,7 +1566,8 @@
         "copy": "Copier le lien",
         "copied": "Lien copié",
         "share": "Partager"
-      }
+      },
+      "timezoneConfirmation": "Est-ce bien l'heure de votre boutique ?"
     },
     "products": {
       "title": "Produits",
@@ -4783,10 +4788,15 @@
       "store": "Boutique",
       "company": "Entreprise",
       "companySettings": {
-        "description": "Pays, devise et adresse de facturation de votre entreprise",
+        "description": "Pays, fuseau horaire, devise et adresse de facturation de votre entreprise",
         "localization": {
-          "countryDescription": "Fuseau horaire : {timezone}. Vos horaires d'ouverture et vos réservations suivent cette heure. Un nouveau pays sélectionne aussi sa devise.",
           "currencyDescription": "Celle de tous vos tarifs : elle sert à afficher vos prix et à facturer vos clients. Changer de devise ne convertit pas vos prix."
+        },
+        "timezoneChange": {
+          "title": "Changer le fuseau horaire ?",
+          "openingHours": "Vos horaires d'ouverture restent les mêmes, à l'heure locale.",
+          "reservations": "{count, plural, one {Votre réservation à venir garde son moment réel et s'affiche} other {Vos {count} réservations à venir gardent leur moment réel et s'affichent}} dans le nouveau fuseau.",
+          "prices": "Les prix des réservations existantes ne changent pas."
         }
       },
       "reservationRules": "Règles de réservation",
@@ -11141,6 +11151,7 @@
       "locationSection": "Localisation et contact",
       "country": "Pays",
       "countryPlaceholder": "Sélectionnez un pays",
+      "timezone": "Fuseau horaire",
       "currency": "Devise",
       "currencyPlaceholder": "Sélectionnez une devise",
       "address": "Adresse",
@@ -11771,6 +11782,7 @@
     "conversationNotFound": "Conversation introuvable",
     "featureNotAvailable": "Cette fonctionnalité n'est pas disponible avec votre forfait",
     "telephonyNotConfigured": "La téléphonie n'est pas configurée par l'opérateur.",
+    "timezoneNotInCountry": "Ce fuseau horaire n'est pas celui du pays de la boutique",
     "insufficientAiCredits": "Crédits IA insuffisants — rechargez pour activer votre numéro",
     "numberAlreadyBound": "Un numéro est déjà actif. Libérez-le d'abord.",
     "provisioningFailed": "Impossible de provisionner ce numéro. Essayez-en un autre.",

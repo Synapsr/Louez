@@ -27,6 +27,8 @@ export const loadPricingCatalog = async (
     storeId: string;
     productIds: string[];
     timezone?: string;
+    /** The store's own zone, for the promotions, when `timezone` is the one a reservation was priced in. */
+    promotionTimezone?: string;
     durationRounding?: DurationRoundingMode;
     /** Also the store's products that are not active: an edit reprices a line whose product was archived since. */
     includeInactive?: boolean;
@@ -88,6 +90,7 @@ export const loadPricingCatalog = async (
       product.id,
       {
         ...(params.timezone ? { timezone: params.timezone } : {}),
+        ...(params.promotionTimezone ? { promotionTimezone: params.promotionTimezone } : {}),
         ...(params.durationRounding ? { durationRounding: params.durationRounding } : {}),
         ...toPricingCatalogProduct(
           product,

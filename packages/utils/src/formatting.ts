@@ -110,21 +110,6 @@ export function formatPercent(value: number, locale: string = DEFAULT_FORMAT_LOC
   }).format(value / 100);
 }
 
-// Date formatting
-export function formatDate(
-  date: Date | string,
-  options?: Intl.DateTimeFormatOptions,
-  locale: string = DEFAULT_FORMAT_LOCALE,
-): string {
-  const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    ...options,
-  }).format(d);
-}
-
 export function toDatePickerValue(value: Date | string | null | undefined): Date | undefined {
   if (!value) {
     return undefined;
@@ -136,63 +121,6 @@ export function toDatePickerValue(value: Date | string | null | undefined): Date
   }
 
   return date;
-}
-
-// Short date formatting (e.g., "15 jan.")
-export function formatDateShort(
-  date: Date | string,
-  locale: string = DEFAULT_FORMAT_LOCALE,
-): string {
-  const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-  }).format(d);
-}
-
-// Date with time formatting
-export function formatDateTime(
-  date: Date | string,
-  locale: string = DEFAULT_FORMAT_LOCALE,
-): string {
-  const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(d);
-}
-
-// Time only formatting
-export function formatTime(date: Date | string, locale: string = DEFAULT_FORMAT_LOCALE): string {
-  const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat(locale, {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(d);
-}
-
-// Date range formatting (e.g., "15 - 18 janvier 2025")
-export function formatDateRange(
-  startDate: Date | string,
-  endDate: Date | string,
-  locale: string = DEFAULT_FORMAT_LOCALE,
-): string {
-  const start = typeof startDate === "string" ? new Date(startDate) : startDate;
-  const end = typeof endDate === "string" ? new Date(endDate) : endDate;
-
-  const sameMonth = start.getMonth() === end.getMonth();
-  const sameYear = start.getFullYear() === end.getFullYear();
-
-  if (sameMonth && sameYear) {
-    return `${start.getDate()} - ${formatDate(end, undefined, locale)}`;
-  } else if (sameYear) {
-    return `${formatDateShort(start, locale)} - ${formatDate(end, undefined, locale)}`;
-  } else {
-    return `${formatDate(start, undefined, locale)} - ${formatDate(end, undefined, locale)}`;
-  }
 }
 
 // Relative time formatting (e.g., "il y a 2 jours", "dans 3 heures")

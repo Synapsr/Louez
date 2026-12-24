@@ -1,6 +1,7 @@
 import { db, excludeTestReservations, reservations, stores } from "@louez/db";
 import { dashboardStats, revenueReport } from "@louez/api/services/analytics";
 import { pendingReservationSql } from "@louez/api/services/store-metrics";
+import { toStoreDate } from "@louez/utils";
 import { and, eq } from "drizzle-orm";
 import type { McpServer } from "@modelcontextprotocol/server";
 
@@ -118,7 +119,7 @@ export function registerDashboardResources(server: McpServer, ctx: McpRequestCon
       const lines = rows.map(
         (r) =>
           `#${r.number} — ${r.customer?.firstName} ${r.customer?.lastName} (${r.customer?.email})\n` +
-          `  ${r.startDate.toISOString().slice(0, 10)} → ${r.endDate.toISOString().slice(0, 10)} — ${formatCurrency(r.totalAmount)}`,
+          `  ${toStoreDate(r.startDate, ctx.timezone)} → ${toStoreDate(r.endDate, ctx.timezone)} — ${formatCurrency(r.totalAmount)}`,
       );
 
       return {

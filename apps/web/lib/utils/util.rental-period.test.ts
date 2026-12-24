@@ -141,6 +141,15 @@ test("quick presets skip closed days", () => {
   assert.equal(byKey.oneWeek.endDay.getDay(), 3);
 });
 
+test("quick presets start from the store's day, not the visitor's", () => {
+  // Tuesday 21:00 in Los Angeles, already Wednesday in Paris.
+  const now = new Date("2030-03-06T05:00:00Z");
+  const oneWeek = (timezone: string) =>
+    buildRentalQuickPresets({ ...dayRules, timezone }, now).find(({ key }) => key === "oneWeek");
+  assert.deepEqual(oneWeek("America/Los_Angeles")?.startDay, new Date(2030, 2, 6));
+  assert.deepEqual(oneWeek(TIMEZONE)?.startDay, new Date(2030, 2, 7));
+});
+
 test("parseRentalPeriod needs two valid instants", () => {
   assert.equal(parseRentalPeriod(null, "2030-03-04T09:00:00.000Z"), null);
   assert.equal(parseRentalPeriod("nope", "2030-03-04T09:00:00.000Z"), null);

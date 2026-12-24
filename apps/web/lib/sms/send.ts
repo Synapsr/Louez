@@ -541,16 +541,19 @@ function getSmsTemplate(locale: EmailLocale = "en") {
 }
 
 /**
- * Format date for SMS based on locale
+ * Format a date for an SMS: the day it falls on for the store, whatever the
+ * server's time zone.
  */
 function formatSmsDate(
   date: Date,
+  store: Store,
   locale: EmailLocale,
   options?: Intl.DateTimeFormatOptions,
 ): string {
   return date.toLocaleDateString(getConfiguredFormatLocale(locale).intl, {
     day: "2-digit",
     month: "2-digit",
+    timeZone: store.settings?.timezone,
     ...options,
   });
 }
@@ -582,6 +585,7 @@ interface Store {
   name: string;
   settings?: {
     country?: string;
+    timezone?: string;
   } | null;
 }
 
@@ -664,8 +668,8 @@ function reservationSmsVariables(
     storeName: store.name,
     name: customer.firstName,
     number: reservation.number,
-    startDate: formatSmsDate(reservation.startDate, locale),
-    endDate: formatSmsDate(reservation.endDate, locale),
+    startDate: formatSmsDate(reservation.startDate, store, locale),
+    endDate: formatSmsDate(reservation.endDate, store, locale),
   };
 }
 
@@ -831,8 +835,8 @@ export function sendReservationConfirmationSms(
     templates.reservation_confirmation({
       storeName: store.name,
       number: reservation.number,
-      startDate: formatSmsDate(reservation.startDate, locale),
-      endDate: formatSmsDate(reservation.endDate, locale),
+      startDate: formatSmsDate(reservation.startDate, store, locale),
+      endDate: formatSmsDate(reservation.endDate, store, locale),
     }),
   );
 }
@@ -849,7 +853,7 @@ export function sendReminderPickupSms(
       storeName: store.name,
       number: reservation.number,
       // With the weekday, for a reminder.
-      date: formatSmsDate(reservation.startDate, locale, { weekday: "short" }),
+      date: formatSmsDate(reservation.startDate, store, locale, { weekday: "short" }),
     }),
   );
 }
@@ -865,7 +869,7 @@ export function sendReminderReturnSms(
     templates.reminder_return({
       storeName: store.name,
       number: reservation.number,
-      date: formatSmsDate(reservation.endDate, locale, { weekday: "short" }),
+      date: formatSmsDate(reservation.endDate, store, locale, { weekday: "short" }),
     }),
   );
 }

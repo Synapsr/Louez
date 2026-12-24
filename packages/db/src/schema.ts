@@ -2243,6 +2243,12 @@ export const reservations = mysqlTable(
     // The reservation's currency, frozen at creation (billing contract Q4). Null for
     // rows created before it existed; readers fall back to the store's currency.
     currency: varchar("currency", { length: 3 }),
+    // The time zone its days are counted in, for its price and its billed
+    // period: the store's when it was booked, or when its dates last changed.
+    // A store that changes its time zone never changes a price. Null for rows
+    // created before 0139 while the store kept its zone; readers fall back to
+    // the store's (packages/api services/store-timezone.ts).
+    pricingTimezone: varchar("pricing_timezone", { length: 64 }),
 
     // Notes
     customerNotes: text("customer_notes"),
@@ -4497,7 +4503,7 @@ export const dailyStats = mysqlTable(
   {
     id: id(),
     storeId: varchar("store_id", { length: 21 }).notNull(),
-    date: timestamp("date", { mode: "date" }).notNull(), // Day at 00:00:00
+    date: timestamp("date", { mode: "date" }).notNull(), // The store's calendar day, at 00:00 UTC
     pageViews: int("page_views").default(0).notNull(),
     uniqueVisitors: int("unique_visitors").default(0).notNull(),
     productViews: int("product_views").default(0).notNull(),
@@ -4531,7 +4537,7 @@ export const productStats = mysqlTable(
     id: id(),
     storeId: varchar("store_id", { length: 21 }).notNull(),
     productId: varchar("product_id", { length: 21 }).notNull(),
-    date: timestamp("date", { mode: "date" }).notNull(),
+    date: timestamp("date", { mode: "date" }).notNull(), // As in dailyStats
     views: int("views").default(0).notNull(),
     cartAdditions: int("cart_additions").default(0).notNull(),
     reservations: int("reservations").default(0).notNull(),

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { toStoreInstant } from "@louez/utils";
+
 import type { AddCartItemInput } from "@/contexts/cart-context";
 import type { RequiredAccessoryCartInput } from "@/lib/utils/cart-required-accessories";
 import type { CartResolutionLine } from "@/lib/utils/util.cart-lines";
@@ -32,20 +34,24 @@ export type AdvisorAddToCartParseResult =
 
 /**
  * Validates the model's tool input. Models sometimes emit datetimes without
- * a timezone offset: both dates are re-serialised as strict ISO so the
- * cart endpoint never sees an ambiguous value.
+ * a timezone offset: they are the store's hours, whatever clock the
+ * customer's browser runs on, and both dates are re-serialised as strict ISO
+ * so the cart endpoint never sees an ambiguous value.
  */
-export const parseAdvisorAddToCartInput = (rawInput: unknown): AdvisorAddToCartParseResult => {
+export const parseAdvisorAddToCartInput = (
+  rawInput: unknown,
+  timezone: string | undefined,
+): AdvisorAddToCartParseResult => {
   const parsed = advisorAddToCartInputSchema.safeParse(rawInput);
 
   if (!parsed.success) {
     return { ok: false, reason: "invalid_input" };
   }
 
-  const startMs = Date.parse(parsed.data.startDate);
-  const endMs = Date.parse(parsed.data.endDate);
+  const start = toStoreInstant(parsed.data.startDate, timezone);
+  const end = toStoreInstant(parsed.data.endDate, timezone);
 
-  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) {
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
     return { ok: false, reason: "invalid_dates" };
   }
 
@@ -54,8 +60,8 @@ export const parseAdvisorAddToCartInput = (rawInput: unknown): AdvisorAddToCartP
     request: {
       productId: parsed.data.productId,
       quantity: parsed.data.quantity,
-      startDate: new Date(startMs).toISOString(),
-      endDate: new Date(endMs).toISOString(),
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
     },
   };
 };

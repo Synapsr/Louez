@@ -21,7 +21,6 @@ import {
   beforeTaxRateBps,
   getMaxRentalMinutes,
   getMinRentalMinutes,
-  getTimezoneForCountry,
   normalizeCurrency,
   hasRichTextContent,
   isSupportedCurrency,
@@ -45,12 +44,18 @@ import {
   type UpdateStoreInfoInput,
   type UpdateTaxesInput,
 } from "../contracts/settings";
+import { timezoneErrors } from "../contracts/timezones";
 import { platformErrors } from "../platform/errors";
 import type { ApiEvent, ApiEventStore, SettingsSection } from "../platform/ports";
 import { depositReturnDeadlineDays } from "./deposit-returns";
 import { toAppearanceView } from "./online-store";
 import type { ConfirmStep } from "./products";
 import { agentTextToStoredHtml } from "./rich-text";
+import {
+  chooseStoreTimezone,
+  countUpcomingReservations,
+  keepReservationPrices,
+} from "./store-timezone";
 import { raiseConfirmation, type ConfirmationRefusal } from "../platform/confirmation";
 
 /**
@@ -518,10 +523,11 @@ export async function updateStoreInfo(actor: SettingsActor, input: UpdateStoreIn
 // --- Company ----------------------------------------------------------------
 
 /**
- * Country (and so the time zone), currency and billing address. All three
- * are in the store's billing snapshot, so the store is marked; a new
- * currency also reaches the reservations with no frozen currency of their
- * own, so it marks them all (louez-billing contract Q4). A new country or
+ * Country, time zone, currency and billing address. All four are in the
+ * store's billing snapshot, so the store is marked; a new currency also
+ * reaches the reservations with no frozen currency of their own, so it marks
+ * them all (louez-billing contract Q4). A new time zone changes no price: the
+ * reservations keep the one they were priced in. A new country, time zone or
  * currency changes what customers see and pay: confirmed with a preview.
  */
 export async function updateCompany(
@@ -541,9 +547,17 @@ export async function updateCompany(
       throw settingsErrors.currencyNotSupported(input.currency);
     }
     const next: StoreSettings = { ...current };
-    if (input.country !== undefined) {
-      next.country = input.country;
-      next.timezone = getTimezoneForCountry(input.country);
+    if (input.country !== undefined) next.country = input.country;
+    if (input.country !== undefined || input.timezone !== undefined) {
+      if (!next.country) throw timezoneErrors.countryRequired();
+      next.timezone = chooseStoreTimezone({
+        country: next.country,
+        asked: input.timezone,
+        current: current.timezone,
+      });
+      // Sent, even unchanged, the zone is the store's choice; a default one stays to confirm.
+      if (input.timezone !== undefined) next.timezoneConfirmed = true;
+      else if (next.timezone !== current.timezone) delete next.timezoneConfirmed;
     }
     if (input.currency !== undefined) next.currency = input.currency;
     if (input.billingAddress !== undefined) {
@@ -563,12 +577,19 @@ export async function updateCompany(
       { country: next.country, timezone: next.timezone, currency: next.currency },
       ["country", "timezone", "currency"],
     );
+    const notes = [
+      changes.currency &&
+        "Prices, deposits and payments of new reservations use the new currency.",
+      changes.timezone &&
+        `Opening hours stay the same on the store's clock, the upcoming reservations (${await countUpcomingReservations(tx, actor.storeId)}) keep their real moment and show in the new time zone, and no existing price changes.`,
+    ].filter(Boolean);
     return {
       preview: {
-        summary: `Change the store's ${describeChanges(changes)}. Prices, deposits and payments of new reservations use the new currency; dates and opening hours follow the new time zone.`,
+        summary: [`Change the store's ${describeChanges(changes)}.`, ...notes].join(" "),
         changes,
       },
       write: async () => {
+        if (changes.timezone) await keepReservationPrices(tx, actor.storeId, current.timezone);
         await updateSettingsColumn(tx, actor.storeId, next);
         await markStore(tx, actor.storeId);
         if (normalizeCurrency(next.currency) !== normalizeCurrency(current.currency)) {

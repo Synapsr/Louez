@@ -9,6 +9,8 @@ import {
   isAdvisorReplyPending,
 } from "./util.advisor-message-parts";
 
+const TIMEZONE = "Europe/Paris";
+
 const product = {
   id: "p1",
   name: "Escarpins en satin noir",
@@ -51,6 +53,7 @@ const cartAdded: UIMessage["parts"][number] = {
 test("moves cards that precede any text after the first text", () => {
   const views = getAdvisorPartViews(
     message("assistant", [{ type: "step-start" }, recommendation, text("Voici deux modèles.")]),
+    TIMEZONE,
   );
 
   assert.deepEqual(
@@ -62,6 +65,7 @@ test("moves cards that precede any text after the first text", () => {
 test("keeps the order when the text already comes first", () => {
   const views = getAdvisorPartViews(
     message("assistant", [text("Voici deux modèles."), recommendation, text("Lequel ?")]),
+    TIMEZONE,
   );
 
   assert.deepEqual(
@@ -71,7 +75,7 @@ test("keeps the order when the text already comes first", () => {
 });
 
 test("shows the cards alone while the text has not arrived", () => {
-  const views = getAdvisorPartViews(message("assistant", [recommendation, text("")]));
+  const views = getAdvisorPartViews(message("assistant", [recommendation, text("")]), TIMEZONE);
 
   assert.deepEqual(
     views.map((view) => view.kind),
@@ -80,7 +84,11 @@ test("shows the cards alone while the text has not arrived", () => {
 });
 
 test("reads a successful add_to_cart output with its period", () => {
-  const addition = getCartAddition(cartInput, { success: true, productName: "Escarpins" });
+  const addition = getCartAddition(
+    cartInput,
+    { success: true, productName: "Escarpins" },
+    TIMEZONE,
+  );
 
   assert.deepEqual(addition, {
     productId: "p1",
@@ -91,14 +99,15 @@ test("reads a successful add_to_cart output with its period", () => {
 });
 
 test("ignores a failed or malformed add_to_cart", () => {
-  assert.equal(getCartAddition(cartInput, { success: false, reason: "unavailable" }), null);
-  assert.equal(getCartAddition({ productId: "p1" }, { success: true, productName: "X" }), null);
-  assert.equal(getCartAddition(cartInput, null), null);
+  assert.equal(getCartAddition(cartInput, { success: false, reason: "unavailable" }, TIMEZONE), null);
+  assert.equal(getCartAddition({ productId: "p1" }, { success: true, productName: "X" }, TIMEZONE), null);
+  assert.equal(getCartAddition(cartInput, null, TIMEZONE), null);
 });
 
 test("renders the cart line after the sentence that announces it", () => {
   const views = getAdvisorPartViews(
     message("assistant", [cartAdded, { type: "step-start" }, text("C'est fait !")]),
+    TIMEZONE,
   );
 
   assert.deepEqual(

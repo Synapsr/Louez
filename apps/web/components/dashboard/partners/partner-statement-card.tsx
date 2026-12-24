@@ -97,7 +97,11 @@ export const PartnerStatementCard = ({
 
   const monthLabel = (month: string) => {
     const [year, index] = month.split("-").map(Number);
-    return format.dateTime(new Date(year, index - 1, 1), { month: "long", year: "numeric" });
+    return format.dateTime(new Date(Date.UTC(year, index - 1, 1)), {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
   };
 
   const onError = (error: unknown) => {

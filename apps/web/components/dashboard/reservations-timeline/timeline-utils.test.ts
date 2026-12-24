@@ -156,6 +156,7 @@ test("overlapping reservations land on different lanes", () => {
     lanes: makeLanes(2),
     placedDowntimes: [],
     windowStart: WINDOW_START,
+    timezone: undefined,
   });
 
   assert.equal(placed.length, 2);
@@ -181,6 +182,7 @@ test("non-overlapping reservations reuse the first lane", () => {
     lanes: makeLanes(2),
     placedDowntimes: [],
     windowStart: WINDOW_START,
+    timezone: undefined,
   });
 
   assert.deepEqual(
@@ -195,6 +197,7 @@ test("explicit unit assignments win over greedy packing", () => {
     lanes: makeLanes(3, true),
     placedDowntimes: [],
     windowStart: WINDOW_START,
+    timezone: undefined,
   });
 
   assert.equal(placed.length, 1);
@@ -207,6 +210,7 @@ test("quantity > 1 spreads across lanes", () => {
     lanes: makeLanes(3),
     placedDowntimes: [],
     windowStart: WINDOW_START,
+    timezone: undefined,
   });
 
   assert.equal(placed.length, 2);
@@ -219,6 +223,7 @@ test("overbooking is force placed and flagged as conflict", () => {
     lanes: makeLanes(1),
     placedDowntimes: [],
     windowStart: WINDOW_START,
+    timezone: undefined,
   });
 
   assert.equal(placed.length, 2);
@@ -238,6 +243,7 @@ test("greedy packing avoids lanes blocked by a downtime", () => {
     downtimes: [downtime],
     lanes,
     windowStart: WINDOW_START,
+    timezone: undefined,
     daysCount: 28,
   });
 
@@ -246,6 +252,7 @@ test("greedy packing avoids lanes blocked by a downtime", () => {
     lanes,
     placedDowntimes,
     windowStart: WINDOW_START,
+    timezone: undefined,
   });
 
   assert.equal(placed[0].laneIndex, 1);
@@ -264,6 +271,7 @@ test("open-ended downtimes clip to the window end", () => {
     ],
     lanes: makeLanes(1, true),
     windowStart: WINDOW_START,
+    timezone: undefined,
     daysCount: 14,
   });
 
@@ -286,6 +294,7 @@ test("daily availability subtracts blocking reservations and downtimes", () => {
     ],
     lanes,
     windowStart: WINDOW_START,
+    timezone: undefined,
     daysCount: 7,
   });
 
@@ -306,6 +315,7 @@ test("daily availability subtracts blocking reservations and downtimes", () => {
     placedDowntimes,
     totalUnits: 3,
     windowStart: WINDOW_START,
+    timezone: undefined,
     daysCount: 7,
   });
 
@@ -336,6 +346,7 @@ test("stacking uses as few rows as concurrent overlaps require", () => {
       }),
     ],
     windowStart: WINDOW_START,
+    timezone: undefined,
   });
 
   // Quantity never multiplies rows: 2 overlapping reservations → 2 rows,
@@ -349,9 +360,57 @@ test("stacking an empty list still yields one row", () => {
   const { laneCount, placed } = stackReservations({
     reservations: [],
     windowStart: WINDOW_START,
+    timezone: undefined,
   });
   assert.equal(laneCount, 1);
   assert.equal(placed.length, 0);
+});
+
+test("bars and free units fall on the store's days, not the browser's", () => {
+  // Two evenings at 18:00 in Los Angeles: the 8th and the 10th in Paris and in UTC.
+  const reservation = makeReservation({
+    id: "a",
+    startDate: new Date("2026-07-08T01:00:00Z"),
+    endDate: new Date("2026-07-10T01:00:00Z"),
+  });
+  const lanes = makeLanes(1, true);
+  const calendar = { windowStart: WINDOW_START, timezone: "America/Los_Angeles" };
+
+  const [bar] = placeReservations({
+    reservations: [reservation],
+    lanes,
+    placedDowntimes: [],
+    ...calendar,
+  });
+  assert.deepEqual([bar.startIndex, bar.endIndex], [1, 3]);
+  const [stacked] = stackReservations({ reservations: [reservation], ...calendar }).placed;
+  assert.deepEqual([stacked.startIndex, stacked.endIndex], [1, 3]);
+  assert.deepEqual(
+    computeDailyAvailability({
+      reservations: [reservation],
+      placedDowntimes: [],
+      totalUnits: 1,
+      daysCount: 5,
+      ...calendar,
+    }),
+    [1, 0, 0, 0, 1],
+  );
+
+  const [downtime] = placeDowntimes({
+    downtimes: [
+      {
+        id: "d1",
+        unitId: "unit-0",
+        reason: "repair",
+        startsAt: new Date("2026-07-08T01:00:00Z"),
+        endsAt: new Date("2026-07-10T01:00:00Z"),
+      },
+    ],
+    lanes,
+    daysCount: 7,
+    ...calendar,
+  });
+  assert.deepEqual([downtime.startIndex, downtime.endIndex], [1, 3]);
 });
 
 test("month segments cover the whole window without gaps", () => {

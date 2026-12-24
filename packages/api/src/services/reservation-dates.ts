@@ -22,6 +22,8 @@ import {
   getRentalPaid,
   isMarketplaceBooking,
   isPooledCombinationKey,
+  storePromotionTimezone,
+  storeTimezone,
 } from "@louez/utils";
 import { and, eq, inArray } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -613,12 +615,25 @@ export async function changeReservationDates(
         return dashboard("extension_checkout_open");
       }
       const settings = locked.store.settings;
-      const catalog = await loadPricingCatalog(tx, {
-        storeId,
-        productIds: locked.items.flatMap((item) => (item.productId ? [item.productId] : [])),
-        timezone: settings?.timezone,
-        durationRounding: settings?.durationRounding,
-      });
+      const loadCatalog = (timezone: string) =>
+        loadPricingCatalog(tx, {
+          storeId,
+          productIds: locked.items.flatMap((item) => (item.productId ? [item.productId] : [])),
+          timezone,
+          promotionTimezone: storePromotionTimezone(settings?.timezone),
+          durationRounding: settings?.durationRounding,
+        });
+      // The stored dates are priced in the zone they were, which the store may
+      // have left since; new dates in the store's own. The pickup day alone
+      // moves no date, so it keeps the zone.
+      const storedTimezone = storeTimezone(locked.pricingTimezone ?? settings?.timezone);
+      const datesMove =
+        window.start.getTime() !== previous.start.getTime() ||
+        window.end.getTime() !== previous.end.getTime();
+      const pricingTimezone = datesMove ? storeTimezone(settings?.timezone) : storedTimezone;
+      const storedCatalog = await loadCatalog(storedTimezone);
+      const catalog =
+        pricingTimezone === storedTimezone ? storedCatalog : await loadCatalog(pricingTimezone);
       if (locked.items.some((item) => !item.productId || !catalog.has(item.productId))) {
         return dashboard("product_unavailable");
       }
@@ -627,7 +642,7 @@ export async function changeReservationDates(
       // The pricing guard: today's rules over the stored window, the pickup
       // day billed as stored, give the stored prices back.
       const storedCart = priceWindow(
-        catalog,
+        storedCatalog,
         locked.items,
         { ...previous, pickupDayUnbilled: locked.pickupDayUnbilled },
         now,
@@ -646,11 +661,7 @@ export async function changeReservationDates(
       // Only the store's choice changes it: new dates keep the pickup day as stored.
       const pickupDayUnbilled = request.pickupDayUnbilled ?? locked.pickupDayUnbilled;
       // The same dates, billed the same: nothing to do, nothing written, nothing sent.
-      if (
-        window.start.getTime() === previous.start.getTime() &&
-        window.end.getTime() === previous.end.getTime() &&
-        pickupDayUnbilled === locked.pickupDayUnbilled
-      ) {
+      if (!datesMove && pickupDayUnbilled === locked.pickupDayUnbilled) {
         return {
           kind: "unchanged",
           // The answer is this transaction's read, never one made after it.
@@ -771,6 +782,7 @@ export async function changeReservationDates(
           startDate: window.start,
           endDate: window.end,
           pickupDayUnbilled,
+          pricingTimezone,
           subtotalAmount: money(totals.subtotal),
           totalAmount: money(totals.total),
           subtotalExclTax: nullableMoney(totals.subtotalExclTax),

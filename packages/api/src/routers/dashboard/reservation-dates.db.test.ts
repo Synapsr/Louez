@@ -102,6 +102,7 @@ describe(
      */
     let beforeReadAfterCommit: (() => Promise<unknown>) | null = null;
     let handoffsRouter: typeof import("./handoffs").dashboardHandoffsRouter;
+    let settingsRouter: typeof import("./settings").dashboardSettingsRouter;
 
     const events: ApiEvent[] = [];
     const dispatched: string[] = [];
@@ -168,6 +169,7 @@ describe(
       ({ dashboardReservationsRouter: router } = await import("./reservations"));
       dates = await import("../../services/reservation-dates");
       ({ dashboardHandoffsRouter: handoffsRouter } = await import("./handoffs"));
+      ({ dashboardSettingsRouter: settingsRouter } = await import("./settings"));
 
       await louezDb.db.insert(louezDb.users).values({ id: OWNER, email: "owner@rd.test" });
       await louezDb.db.insert(louezDb.stores).values([
@@ -396,17 +398,20 @@ describe(
       return row?.settings ?? null;
     }
 
-    /** What the checkout's engine gives for these lines over a window, its pickup day billed or not. */
+    /**
+     * What the checkout's engine gives for these lines over a window, its pickup
+     * day billed or not, in the store's time zone unless another is given.
+     */
     async function engine(
       lines: ReadonlyArray<{ productId: string; quantity: number }>,
-      window: { start: Date; end: Date; pickupDayUnbilled?: boolean },
+      window: { start: Date; end: Date; pickupDayUnbilled?: boolean; timezone?: string },
       now = new Date(),
     ) {
       const settings = await storeSettings();
       const catalog = await catalogs.loadPricingCatalog(louezDb.db, {
         storeId: STORE,
         productIds: lines.map((line) => line.productId),
-        timezone: settings?.timezone,
+        timezone: window.timezone ?? settings?.timezone,
       });
       const priced = pricing.priceCart({
         catalog,
@@ -651,7 +656,7 @@ describe(
     async function assertPricedByEngine(
       id: string,
       lines: Line[],
-      window: { start: Date; end: Date; pickupDayUnbilled?: boolean },
+      window: Parameters<typeof engine>[1],
     ) {
       const expected = await engine(
         lines.map((line) => ({ productId: line.productId, quantity: line.quantity ?? 1 })),
@@ -1805,6 +1810,7 @@ describe(
           start: new Date("2030-07-05T22:00:00.000Z"),
           end: new Date("2030-07-08T22:00:00.000Z"),
           days: 3,
+          timezone: "Europe/Paris",
         });
       });
 
@@ -1831,6 +1837,166 @@ describe(
           session(),
         );
         assert.equal(unchanged.changed, false);
+      });
+    });
+
+    describe("a store that changes its time zone", () => {
+      const PARIS = "Europe/Paris";
+      const LOS_ANGELES = "America/Los_Angeles";
+      // Friday 17:00 to Monday 08:00 in Paris: Saturday, Sunday and Monday billed.
+      // On a clock in Los Angeles it ends on Sunday at 23:00: a day less.
+      const FRIDAY = new Date("2030-07-05T15:00:00.000Z");
+      const MONDAY = new Date("2030-07-08T06:00:00.000Z");
+      const WEEKEND = { start: FRIDAY, end: MONDAY, pickupDayUnbilled: true };
+      const BILLED_IN_PARIS = {
+        start: new Date("2030-07-05T22:00:00.000Z"),
+        end: new Date("2030-07-08T22:00:00.000Z"),
+        days: 3,
+        timezone: PARIS,
+      };
+
+      const moveStoreTo = (country: string, timezone: string) =>
+        orpc.call(
+          settingsRouter.updateCompany,
+          { country, timezone },
+          { context: session(), path: ["dashboard", "settings", "updateCompany"] },
+        );
+
+      /** A rental over that weekend at 20.00 a day, booked in Paris by a store now in Los Angeles. */
+      async function bookedInParis(edit: { pricingTimezone: string | null }) {
+        await setSettings({ country: "FR", timezone: PARIS });
+        const kayak = await product({ quantity: 5, price: "20.00" });
+        const lines = [{ productId: kayak, quantity: 1 }];
+        const { id } = await book(lines, { ...WEEKEND, edit });
+        const before = {
+          row: await reservationRow(id),
+          items: await itemRows(id),
+          read: await client(session()).get({ id }),
+        };
+        await moveStoreTo("US", LOS_ANGELES);
+        return { id, lines, before };
+      }
+
+      for (const [booking, pricingTimezone] of [
+        ["that recorded its time zone", PARIS],
+        ["made before reservations recorded one", null],
+      ] as const) {
+        test(`keeps the price and billed period of a booking ${booking}`, async () => {
+          const { id, lines, before } = await bookedInParis({ pricingTimezone });
+          assert.equal(before.row.totalAmount, "60.00");
+          assert.deepEqual(before.read.billedPeriod, BILLED_IN_PARIS);
+          // Counted in Los Angeles, the same moments would cost a day less.
+          assert.equal((await engine(lines, WEEKEND)).totalAmount, "40.00");
+
+          const row = await reservationRow(id);
+          assert.deepEqual(row, {
+            ...before.row,
+            pricingTimezone: PARIS,
+            updatedAt: row.updatedAt,
+          });
+          assert.deepEqual(await itemRows(id), before.items);
+          const read = await client(session()).get({ id });
+          assert.deepEqual(read.billedPeriod, BILLED_IN_PARIS);
+          assert.equal(read.startDate.getTime(), FRIDAY.getTime());
+          assert.equal(read.endDate.getTime(), MONDAY.getTime());
+
+          // The same dates again are no change, and no price the store cannot explain.
+          const same = await update(move(id, MONDAY), session());
+          assert.equal(same.changed, false);
+          assert.equal((await reservationRow(id)).totalAmount, "60.00");
+        });
+      }
+
+      test("prices new dates in the store's new zone, and says so", async () => {
+        const { id, lines } = await bookedInParis({ pricingTimezone: PARIS });
+        const tuesday = day(MONDAY, 1);
+
+        const answer = await update(move(id, tuesday), session());
+
+        assert.equal(answer.changed, true);
+        assert.equal(answer.previousTotal, "60.00");
+        await assertPricedByEngine(id, lines, { ...WEEKEND, end: tuesday });
+        const row = await reservationRow(id);
+        assert.equal(row.pricingTimezone, LOS_ANGELES);
+        // Saturday to Monday, from midnight to midnight in Los Angeles.
+        const read = await client(session()).get({ id });
+        assert.deepEqual(read.billedPeriod, {
+          start: new Date("2030-07-06T07:00:00.000Z"),
+          end: new Date("2030-07-09T07:00:00.000Z"),
+          days: 3,
+          timezone: LOS_ANGELES,
+        });
+      });
+
+      test("keeps counting in the zone of the price while no date moves", async () => {
+        const { id, lines } = await bookedInParis({ pricingTimezone: null });
+
+        await update({ id, pickupDayUnbilled: false, notifyCustomer: false }, session());
+        await assertPricedByEngine(id, lines, {
+          start: FRIDAY,
+          end: MONDAY,
+          timezone: PARIS,
+        });
+        await update({ id, pickupDayUnbilled: true, notifyCustomer: false }, session());
+
+        const row = await reservationRow(id);
+        assert.deepEqual([row.totalAmount, row.pricingTimezone], ["60.00", PARIS]);
+        assert.deepEqual((await client(session()).get({ id })).billedPeriod, BILLED_IN_PARIS);
+      });
+
+      test("keeps the price a season gave: the season starts at midnight where the store was", async () => {
+        await setSettings({ country: "FR", timezone: PARIS });
+        const kayak = await product({ quantity: 5, price: "20.00" });
+        // From Monday 8 July: the rental's last hours in Paris, none of it in Los Angeles.
+        await louezDb.db.insert(louezDb.productSeasonalPricing).values({
+          productId: kayak,
+          name: "High season",
+          startDate: "2030-07-08",
+          endDate: "2030-08-31",
+          price: "50.00",
+        });
+        const lines = [{ productId: kayak, quantity: 1 }];
+        const { id } = await book(lines, { ...WEEKEND, edit: { pricingTimezone: PARIS } });
+        const { totalAmount } = await reservationRow(id);
+
+        await moveStoreTo("US", LOS_ANGELES);
+
+        assert.notEqual((await engine(lines, WEEKEND)).totalAmount, totalAmount);
+        await update({ id, pickupDayUnbilled: false, notifyCustomer: false }, session());
+        await update({ id, pickupDayUnbilled: true, notifyCustomer: false }, session());
+        assert.equal((await reservationRow(id)).totalAmount, totalAmount);
+      });
+
+      test("a promotion follows the store's day, not the day where the booking was priced", async () => {
+        // Kiritimati is 25 hours ahead: its day is always over before the store's.
+        const NIUE = "Pacific/Niue";
+        const { toStoreDate } = await import("@louez/utils");
+        await setSettings({ timezone: NIUE });
+        const kayak = await product({
+          quantity: 5,
+          price: "20.00",
+          promotion: { percentage: 25, startsOn: null, endsOn: toStoreDate(new Date(), NIUE) },
+        });
+        const { id } = await book([{ productId: kayak, quantity: 1 }], {
+          start: FRIDAY,
+          end: day(FRIDAY, 2),
+          edit: { pricingTimezone: "Pacific/Kiritimati" },
+        });
+        assert.equal((await reservationRow(id)).totalAmount, "30.00");
+
+        const answer = await update(move(id, day(FRIDAY, 3)), session());
+
+        assert.equal(answer.changed, true);
+        assert.equal((await reservationRow(id)).totalAmount, "45.00");
+      });
+
+      test("moves back and forth without a price following it", async () => {
+        const { id } = await bookedInParis({ pricingTimezone: null });
+        await moveStoreTo("FR", "America/Guadeloupe");
+        await moveStoreTo("FR", PARIS);
+
+        const row = await reservationRow(id);
+        assert.deepEqual([row.totalAmount, row.pricingTimezone], ["60.00", PARIS]);
       });
     });
   },

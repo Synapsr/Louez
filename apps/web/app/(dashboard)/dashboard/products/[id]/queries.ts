@@ -1,4 +1,4 @@
-import { endOfDay, subDays } from "date-fns";
+import { subDays } from "date-fns";
 
 import { and, asc, countDistinct, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 
@@ -28,17 +28,11 @@ import {
   getUnitTimelineSchema,
 } from "@louez/validations";
 
-import { getRentalPaid } from "@louez/utils";
+import { addStoreDays, getRentalPaid, shiftStoreDays } from "@louez/utils";
 
 import type { Reservation } from "@/app/(dashboard)/dashboard/reservations/reservations-types";
 import { bucketIndexSql, runningTotal, sumPerBucket } from "@/lib/dashboard/util.bucket-sql";
-import {
-  addStoreDays,
-  getStoreDay,
-  getStoreDayStart,
-  getStoreWeekStart,
-  shiftStoreDays,
-} from "@/lib/dashboard/util.store-day";
+import { getStoreDay, getStoreDayStart, getStoreWeekStart } from "@/lib/dashboard/util.store-day";
 import { getCurrentStore } from "@/lib/store-context";
 import { getUnitConflictFlags, unitConflictWindows } from "@louez/api/services/unit-conflicts";
 
@@ -563,7 +557,7 @@ export async function getProductInventoryDetail(params: {
   const busyUnitIds = await findBusyUnitIds(db, {
     unitIds,
     start: now,
-    end: endOfDay(now),
+    end: getStoreDay(now, store?.settings?.timezone).tomorrowStart,
     blockingStatuses,
     turnoverBufferMinutes,
   });
