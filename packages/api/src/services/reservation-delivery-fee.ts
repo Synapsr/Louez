@@ -46,7 +46,7 @@ import { storedLinePrice } from "./edit-line-pricing";
 import { isPromoCodeDiscount } from "./pricing-facts";
 import { isReservationEditable } from "./reservation-editable";
 import { priceReservationEdit, type EditPricing } from "./reservation-edit-pricing";
-import { reservationItemTaxValues } from "./reservation-totals";
+import { freeDeliverySubtotal, reservationItemTaxValues } from "./reservation-totals";
 import { fingerprintReservationEdit, reservationEditToken } from "./util.reservation-edit";
 
 /**
@@ -182,23 +182,34 @@ export const storedDistancesOf = (stored: StoredRoutes): DeliveryDistances => ({
 
 /**
  * The leg these rates cannot price: it goes to an address, no distance was
- * kept for it, and it would be free. Rates that ask nothing need none.
+ * kept for it, and it would be free. Rates that ask nothing for this rental
+ * (`freeDeliverySubtotal`) need none.
  */
 export const unpricedLegOf = (
   stored: StoredRoutes,
   settings: DeliverySettings | null | undefined,
+  rentalSubtotal: number,
 ): "outbound" | "return" | null => {
-  if (!chargesDelivery(settings)) return null;
+  if (!chargesDelivery(settings, rentalSubtotal)) return null;
   const { outboundKm, returnKm } = storedDistancesOf(stored);
   if (stored.outboundMethod === "address" && outboundKm === null) return "outbound";
   if (stored.returnMethod === "address" && returnKm === null) return "return";
   return null;
 };
 
-/** The reservation's totals with this fee, every line and the insurance as stored. */
-async function priceWithFee(tx: Transaction, locked: LockedReservation, amount: number | null) {
+/** The rental's own lines, and the ones that carry its insurance. */
+const linesOf = (locked: LockedReservation) => {
   const insuranceItems = getReservationInsuranceItems(locked);
-  const lines = locked.items.filter((item) => !insuranceItems.includes(item));
+  return { lines: locked.items.filter((item) => !insuranceItems.includes(item)), insuranceItems };
+};
+
+/** The reservation's totals with this fee, every line and the insurance as stored. */
+async function priceWithFee(
+  tx: Transaction,
+  locked: LockedReservation,
+  lines: LockedReservation["items"],
+  amount: number | null,
+) {
   // Read with the reservation, once: what prices the fee is what is written.
   const { settings } = locked.store;
   const pricing = await priceReservationEdit(tx, {
@@ -232,7 +243,7 @@ async function priceWithFee(tx: Transaction, locked: LockedReservation, amount: 
   });
   // No line is priced from its product, so none can have changed meanwhile.
   if (!pricing.ok) throw reservationErrors.busy(locked.id);
-  return { pricing, lines, insuranceItems };
+  return pricing;
 }
 
 /** Each line's tax figures, then the reservation's fee and totals. */
@@ -390,11 +401,18 @@ export async function changeReservationDeliveryFee<View>(
         return done(Number(locked.totalAmount), { changed: false, customerMessage: null }, []);
       }
 
-      const unpriced = isManual ? null : unpricedLegOf(locked, locked.store.settings?.delivery);
+      const { lines, insuranceItems } = linesOf(locked);
+      const unpriced = isManual
+        ? null
+        : unpricedLegOf(
+            locked,
+            locked.store.settings?.delivery,
+            freeDeliverySubtotal(lines.map(storedLinePrice)),
+          );
       if (unpriced) {
         return { kind: "refused", error: deliveryFeeErrors.distanceUnknown(id, unpriced) };
       }
-      const { pricing, lines, insuranceItems } = await priceWithFee(tx, locked, amount);
+      const pricing = await priceWithFee(tx, locked, lines, amount);
       const { total } = pricing.totals;
       if (expected?.total !== undefined && cents(expected.total) !== cents(total)) {
         return { kind: "refused", error: deliveryFeeErrors.changedMeanwhile(id) };

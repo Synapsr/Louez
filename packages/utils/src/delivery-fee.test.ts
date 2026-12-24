@@ -7,6 +7,7 @@ import {
   automaticDeliveryFee,
   calculateDistanceFee,
   calculateLegFee,
+  chargesDelivery,
   calculateTotalDeliveryFee,
   deliveryPriceBeforeAddress,
   isDeliveryOrderAmountEligible,
@@ -232,6 +233,31 @@ test("what the rates ask: both legs, nothing where delivery is included, off or 
   assert.equal(automaticDeliveryFee(legs, { ...OFFERED, enabled: false }, 100), 0);
   assert.equal(automaticDeliveryFee(legs, undefined, 100), 0);
   assert.equal(automaticDeliveryFee(legs, settings({ freeDeliveryThreshold: 100 }), 100), 0);
+});
+
+test("rates that could ask nothing, however far: off, included, free of everything or by the order", () => {
+  for (const [name, rates, charges] of [
+    ["the store's rates", settings(), true],
+    ["no settings", undefined, false],
+    ["off", settings({ enabled: false }), false],
+    ["included", settings({ mode: "included" }), false],
+    ["required", settings({ mode: "required" }), true],
+    ["no price, no minimum", { ...inKm, pricePerKm: 0 }, false],
+    ["no price per mile, no minimum", { ...inMiles, pricePerMile: 0 }, false],
+    ["no price, a minimum", { ...inKm, pricePerKm: 0, minimumFee: 15 }, true],
+    ["a price, no minimum", { ...inKm, pricePerKm: 0.0001 }, true],
+    ["a minimum under half a cent", { ...inKm, pricePerKm: 0, minimumFee: 0.004 }, false],
+    ["the free amount reached", settings({ freeDeliveryThreshold: 100 }), false],
+    ["free from 0", settings({ freeDeliveryThreshold: 0 }), false],
+    ["the free amount missed by a cent", settings({ freeDeliveryThreshold: 100.01 }), true],
+    ["a first distance offered", OFFERED, true],
+  ] satisfies Array<[string, DeliverySettings | undefined, boolean]>) {
+    assert.equal(chargesDelivery(rates, 100), charges, name);
+    // Where they could ask nothing, they ask nothing over a long route either.
+    if (!charges) {
+      assert.equal(automaticDeliveryFee({ outboundKm: 900, returnKm: 900 }, rates, 100), 0, name);
+    }
+  }
 });
 
 test("an amount set by hand comes before the rates, and goes with the last leg to an address", () => {

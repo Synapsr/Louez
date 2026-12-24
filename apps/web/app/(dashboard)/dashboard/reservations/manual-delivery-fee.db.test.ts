@@ -529,6 +529,49 @@ describe("a delivery fee set by hand (database)", { skip: skipWithoutTestDatabas
     assert.deepEqual(await moneyOf(id), { fee: 0, isManual: false, total: 100 });
   });
 
+  test("no distance kept: rates free at any distance take the fee back, alone or with the lines", async () => {
+    const id = await created();
+    const [item] = (await read(id)).items;
+    assert.ok(item);
+    const line = (quantity: number) => ({
+      id: item.id,
+      productId,
+      quantity,
+      unitPrice: 10,
+      depositPerUnit: 0,
+      productSnapshot: { name: "Bike" },
+    });
+    const setByHand = () =>
+      louezDb.db
+        .update(louezDb.reservations)
+        .set({ deliveryDistanceKm: null, deliveryFee: "12.00", deliveryFeeManual: true })
+        .where(eq(louezDb.reservations.id, id));
+
+    for (const delivery of [
+      { ...DELIVERY, pricePerKm: 0 },
+      { ...DELIVERY, freeDeliveryThreshold: 80 },
+    ] satisfies DeliverySettings[]) {
+      await useSettings({ delivery });
+      await setByHand();
+      await edit(id, { manualDeliveryFee: null });
+      assert.equal((await moneyOf(id)).isManual, false);
+      // Two days at 10.00: the lines as the edit leaves them reach the 80.00.
+      await setByHand();
+      await edit(id, { items: [line(4)], manualDeliveryFee: null, expectedTotal: 80 });
+      assert.deepEqual(await moneyOf(id), { fee: 0, isManual: false, total: 80 });
+      await edit(id, { items: [line(5)] });
+    }
+
+    // They fall below it in the same edit: the route has to be known.
+    await setByHand();
+    const below = await actions.updateReservation(id, {
+      items: [line(3)],
+      manualDeliveryFee: null,
+    });
+    assert.equal(below.error, "errors.deliveryAddressNotChosen");
+    assert.equal((await moneyOf(id)).isManual, true);
+  });
+
   test("a marketplace booking keeps the price it was booked at, alone or with its dates", async () => {
     const id = await created();
     await louezDb.db

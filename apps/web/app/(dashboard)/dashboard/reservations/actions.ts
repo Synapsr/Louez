@@ -3698,7 +3698,11 @@ export async function updateReservation(
         if (refusedDistance) return refusedDistance;
         const unpricedLeg =
           pricingChanged && pricesStoredRoutes
-            ? unpricedLegOf(reservation, lockedStore?.settings?.delivery)
+            ? unpricedLegOf(
+                reservation,
+                lockedStore?.settings?.delivery,
+                freeDeliverySubtotal(editedLines),
+              )
             : null;
         if (unpricedLeg) {
           return {

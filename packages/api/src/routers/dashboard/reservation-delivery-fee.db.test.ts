@@ -760,6 +760,52 @@ describe("a reservation's delivery fee (database)", { skip: skipWithoutTestDatab
     }
   });
 
+  test("with no distance kept, rates free at any distance take the fee back; any other still needs one", async () => {
+    const { pricePerKm: _, ...terms } = IN_KM;
+    // The insurance is no part of the 100.00 the free amount compares.
+    const insured = {
+      tulipInsuranceOptIn: true,
+      tulipInsuranceAmount: "10.00",
+      subtotalAmount: "110.00",
+      totalAmount: "140.00",
+    };
+    const premium = {
+      isCustomItem: true,
+      unitPrice: "10.00",
+      totalPrice: "10.00",
+      depositPerUnit: "0.00",
+      taxExempt: true,
+      productSnapshot: { name: "Garantie casse/vol", description: null, images: [] },
+    };
+    for (const [name, delivery, isFree] of [
+      ["no price and no minimum", { ...IN_KM, pricePerKm: 0 }, true],
+      ["no price per mile and no minimum", { ...terms, distanceUnit: "mi", pricePerMile: 0 }, true],
+      ["the free amount reached", { ...IN_KM, freeDeliveryThreshold: 100 }, true],
+      ["free from 0", { ...IN_KM, minimumFee: 15, freeDeliveryThreshold: 0 }, true],
+      ["the free amount missed by a cent", { ...IN_KM, freeDeliveryThreshold: 100.01 }, false],
+      ["no price, a minimum per trip", { ...IN_KM, pricePerKm: 0, minimumFee: 15 }, false],
+      ["a first distance offered", { ...IN_KM, freeDistance: 50 }, false],
+      ["the smallest price", { ...IN_KM, pricePerKm: 0.0001 }, false],
+    ] satisfies Array<[string, DeliverySettings, boolean]>) {
+      await setSettings({ delivery });
+      const id = await book({ deliveryDistanceKm: null, deliveryFeeManual: true, ...insured }, [
+        {},
+        premium,
+      ]);
+      if (!isFree) {
+        await rejects(setFee(id, null), "DELIVERY_DISTANCE_UNKNOWN");
+        assert.equal((await read(id)).deliveryFeeManual, true, name);
+        continue;
+      }
+      const back = await setFee(id, null);
+      assert.deepEqual(
+        [back.changed, back.deliveryFee, back.deliveryFeeManual, back.totalAmount],
+        [true, "0.00", false, "110.00"],
+        name,
+      );
+    }
+  });
+
   test("an amount is a plain decimal its currency can hold", async () => {
     const id = await book();
     for (const amount of ["-1", "1.234", "1,50", "abc", "", "1000000.01"]) {

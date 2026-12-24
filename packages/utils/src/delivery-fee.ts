@@ -87,10 +87,20 @@ export interface DeliveryDistances {
   returnKm: number | null;
 }
 
-/** Whether the store's rates ask anything for a delivery: not where it includes them, or makes none any more. */
+/**
+ * Whether the store's rates could ask something for this order's delivery: not
+ * where it makes none any more, nor where it is included or free however far
+ * the address is (`deliveryPriceBeforeAddress`). Only then does the fee need
+ * the distance.
+ */
 export const chargesDelivery = (
   settings: DeliverySettings | null | undefined,
-): settings is DeliverySettings => Boolean(settings?.enabled) && settings?.mode !== "included";
+  orderSubtotal: number,
+): settings is DeliverySettings => {
+  if (!settings?.enabled) return false;
+  const { kind } = deliveryPriceBeforeAddress(settings, orderSubtotal);
+  return kind !== "included" && kind !== "free";
+};
 
 /** What the store's rates, as they are now, ask for these legs. */
 export const automaticDeliveryFee = (
@@ -98,7 +108,7 @@ export const automaticDeliveryFee = (
   settings: DeliverySettings | null | undefined,
   orderSubtotal: number,
 ): number =>
-  chargesDelivery(settings)
+  chargesDelivery(settings, orderSubtotal)
     ? calculateTotalDeliveryFee(outboundKm, returnKm, settings, orderSubtotal).totalFee
     : 0;
 
