@@ -295,6 +295,28 @@ describe(
 
     // --- Creation -----------------------------------------------------------------
 
+    test("a store counts its deliveries in miles in the US and the UK, in kilometres elsewhere", async () => {
+      for (const [country, currency, unit] of [
+        ["US", "USD", "mi"],
+        ["GB", "GBP", "mi"],
+        ["FR", "EUR", "km"],
+        ["CA", "CAD", "km"],
+      ] as const) {
+        const created = await create(session(), {
+          country,
+          currency,
+          slug: `distance-${country.toLowerCase()}`,
+        });
+        const [row] = await louezDb.db
+          .select({ settings: louezDb.stores.settings })
+          .from(louezDb.stores)
+          .where(orm.eq(louezDb.stores.id, created.id));
+        const delivery = row?.settings?.delivery;
+        assert.equal(delivery?.enabled, false, country);
+        assert.equal(delivery?.distanceUnit, unit, country);
+      }
+    });
+
     test("a session creates the store as the onboarding did: settings, owner, billing, credits, analytics", async () => {
       const created = await create(session());
 

@@ -25,7 +25,7 @@ interface BuildLegMapInput {
   originLabel: string;
   customerPosition: MyLocation | null;
   customerLabel: string;
-  maximumDistance: number | null;
+  maximumDistanceKm: number | null;
 }
 
 export interface LegMapView {
@@ -56,7 +56,7 @@ export const buildLegMapView = ({
   originLabel,
   customerPosition,
   customerLabel,
-  maximumDistance,
+  maximumDistanceKm,
 }: BuildLegMapInput): LegMapView => {
   const isDelivery = method === "address";
   const pins: FulfillmentMapPin[] = [];
@@ -111,8 +111,8 @@ export const buildLegMapView = ({
     pins,
     selectedId: isDelivery ? null : selectedKey,
     radius:
-      isDelivery && origin && maximumDistance !== null
-        ? { latitude: origin.latitude, longitude: origin.longitude, km: maximumDistance }
+      isDelivery && origin && maximumDistanceKm !== null
+        ? { latitude: origin.latitude, longitude: origin.longitude, km: maximumDistanceKm }
         : null,
     link:
       isDelivery && origin && hasCoordinates(address)

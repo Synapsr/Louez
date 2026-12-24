@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { distanceInUnit } from "@louez/utils";
 import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
 import { createDemoPeriod } from "@/lib/landing-demos/fixtures";
 import { locales } from "@/i18n/config";
@@ -94,7 +95,8 @@ test("local distance uses kilometers and product fees charge each selected deliv
     CHECKOUT_DEMO_DELIVERY,
     cart.summary.subtotal,
   );
-  assert.equal(outbound.outboundFee, Math.round(distance * 1.5 * 100) / 100);
+  // The fee of the distance shown, to the hundredth.
+  assert.equal(outbound.outboundFee, Math.round(distanceInUnit(distance, "km") * 1.5 * 100) / 100);
   assert.equal(outbound.returnFee, 0);
   assert.equal(both.returnFee, outbound.outboundFee);
   assert.equal(both.totalFee, Math.round(outbound.totalFee * 2 * 100) / 100);

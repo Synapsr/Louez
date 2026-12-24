@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
 
+import { getDistanceUnit } from "@louez/utils";
+
 import { isAIChatConfigured } from "@/lib/ai/provider";
 import { getStorePlan } from "@/lib/plan-limits";
 import { areAiCreditsEnabled } from "@/lib/plans";
@@ -53,6 +55,7 @@ export default async function AiAdvisorPage({
           store={{ id: store.id, aiAdvisorSettings: store.aiAdvisorSettings }}
           storeTheme={{ mode: theme.mode, primaryColor: theme.primaryColor }}
           storefrontUrl={getStorefrontUrl(store.slug)}
+          distanceUnit={getDistanceUnit(store.settings?.delivery)}
           hasFeatureAccess={plan.features.aiAdvisor}
           aiConfigured={isAIChatConfigured()}
           creditsPageAvailable={areAiCreditsEnabled()}

@@ -44,6 +44,7 @@ export const PENDING_CHECKOUT_RESERVATION_KEYS = [
   "returnLatitude",
   "returnLongitude",
   "returnDistanceKm",
+  "deliveryDistanceUnit",
   "pickupLocationId",
   "returnLocationId",
   "pickupLocationSnapshot",

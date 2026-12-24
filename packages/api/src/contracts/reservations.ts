@@ -1,4 +1,4 @@
-import { CONTRACT_SIGNATURE_METHODS } from "@louez/db/schema";
+import { CONTRACT_SIGNATURE_METHODS, reservations } from "@louez/db/schema";
 import { z } from "zod";
 
 import { answerPageInput } from "../platform/answer-pages";
@@ -524,11 +524,19 @@ export const reservationSchema = z.object({
   deliveryCity: z.string().nullable(),
   deliveryPostalCode: z.string().nullable(),
   deliveryCountry: z.string().nullable(),
+  /** The unit both legs were priced in; null when neither has a distance. */
+  distanceUnit: z.enum(reservations.deliveryDistanceUnit.enumValues).nullable(),
+  /** From the store to the customer, in `distanceUnit`. */
+  deliveryDistance: moneySchema.nullable(),
+  /** Null when the leg was priced in miles. */
   deliveryDistanceKm: moneySchema.nullable(),
   returnAddress: z.string().nullable(),
   returnCity: z.string().nullable(),
   returnPostalCode: z.string().nullable(),
   returnCountry: z.string().nullable(),
+  /** From the customer back to the store, in `distanceUnit`. */
+  returnDistance: moneySchema.nullable(),
+  /** Null when the leg was priced in miles. */
   returnDistanceKm: moneySchema.nullable(),
   pickupLocationSnapshot: locationSnapshotSchema.nullable(),
   returnLocationSnapshot: locationSnapshotSchema.nullable(),

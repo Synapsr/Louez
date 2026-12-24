@@ -211,6 +211,7 @@ describe(
         origin: { latitude: 47.212, longitude: -1.65 },
         outboundDistanceKm: 20,
         returnDistanceKm: 20,
+        distanceUnit: "km" as const,
         fee: calculateTotalDeliveryFee(20, 20, onDemand, 500).totalFee,
       };
       const recheck = (
@@ -253,7 +254,7 @@ describe(
       await setStore({ ...onDemand, maximumDistance: 5 });
       assert.deepEqual(await errorOf([delivered]), {
         error: "errors.deliveryTooFar",
-        params: { maxDistance: 5 },
+        params: { maxDistance: 5, unit: "km" },
       });
 
       // The store moved: the routes were measured from elsewhere.
@@ -282,6 +283,7 @@ describe(
         origin: null,
         outboundDistanceKm: null,
         returnDistanceKm: null,
+        distanceUnit: "km" as const,
         fee: 0,
       };
       const setDelivery = (delivery: DeliverySettings) =>
