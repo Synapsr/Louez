@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { DeliverySettings, LegMethod } from "@louez/types";
 import {
   calculateTotalDeliveryFee,
+  deliveryPriceBeforeAddress,
   getDeliveryAvailability,
   getDistanceUnit,
   isDeliveryOrderAmountEligible,
@@ -140,6 +141,12 @@ export const useCheckoutDelivery = ({
           subtotal,
         )
       : { outboundFee: 0, returnFee: 0, totalFee: 0 };
+
+  // What an address costs while none is known (`deliveryPriceBeforeAddress`).
+  const deliveryPrice = useMemo(
+    () => (deliverySettings ? deliveryPriceBeforeAddress(deliverySettings, subtotal) : null),
+    [deliverySettings, subtotal],
+  );
 
   // An order that must be delivered is delivered and collected: both legs go to an address.
   useEffect(() => {
@@ -377,6 +384,13 @@ export const useCheckoutDelivery = ({
     !outboundIsCalculating &&
     !returnIsCalculating;
 
+  // A delivery free at any distance needs no address to be known as such.
+  const isFeeKnown =
+    canContinue ||
+    ((deliveryPrice?.kind === "free" || deliveryPrice?.kind === "included") &&
+      !outboundError &&
+      !returnError);
+
   return useMemo(
     () => ({
       // What the cart's products allow
@@ -419,12 +433,16 @@ export const useCheckoutDelivery = ({
       handleReturnAddressChange,
 
       // Totals
+      deliveryPrice,
+      isFeeKnown,
       totalFee,
       canContinue,
       isCalculating: outboundIsCalculating || returnIsCalculating,
     }),
     [
       canContinue,
+      deliveryPrice,
+      isFeeKnown,
       handleOutboundAddressChange,
       handleOutboundMethodChange,
       handlePickupLocationChange,

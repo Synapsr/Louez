@@ -8,6 +8,7 @@ import {
   calculateDistanceFee,
   calculateLegFee,
   calculateTotalDeliveryFee,
+  deliveryPriceBeforeAddress,
   isDeliveryOrderAmountEligible,
   isFreeDelivery,
   resolveDeliveryFee,
@@ -249,4 +250,34 @@ test("an amount set by hand comes before the rates, and goes with the last leg t
       isManual: false,
     });
   }
+});
+
+test("the price before an address: free when no distance could cost anything, then the distance offered, then the rate", () => {
+  const price = (overrides: TariffOverrides, order = 100) =>
+    deliveryPriceBeforeAddress(settings(overrides), order);
+  assert.deepEqual(price({}), { kind: "rate", pricePerUnit: 1.5 });
+  assert.deepEqual(price({ freeDistance: 10 }), { kind: "freeDistance", distance: 10 });
+  assert.deepEqual(price({ freeDistance: 0 }), { kind: "rate", pricePerUnit: 1.5 });
+  // The amount it is free from: reached, not yet, or nothing at all.
+  assert.deepEqual(price({ freeDeliveryThreshold: 100, freeDistance: 10 }), { kind: "free" });
+  assert.deepEqual(price({ freeDeliveryThreshold: 100, freeDistance: 10 }, 99.99), {
+    kind: "freeDistance",
+    distance: 10,
+  });
+  assert.deepEqual(price({ freeDeliveryThreshold: 0 }, 0), { kind: "free" });
+  // Included comes before all of it.
+  assert.deepEqual(price({ mode: "included", freeDeliveryThreshold: 0 }), { kind: "included" });
+
+  const noRate = { ...settings(), pricePerKm: 0 };
+  assert.deepEqual(deliveryPriceBeforeAddress(noRate, 0), { kind: "flat", fee: 15 });
+  assert.deepEqual(deliveryPriceBeforeAddress({ ...noRate, minimumFee: 0 }, 0), { kind: "free" });
+  assert.deepEqual(deliveryPriceBeforeAddress({ ...noRate, freeDistance: 10 }, 0), {
+    kind: "freeDistance",
+    distance: 10,
+  });
+  assert.deepEqual(deliveryPriceBeforeAddress({ ...inMiles, freeDistance: 6 }, 0), {
+    kind: "freeDistance",
+    distance: 6,
+  });
+  assert.deepEqual(deliveryPriceBeforeAddress(inMiles, 0), { kind: "rate", pricePerUnit: 2 });
 });

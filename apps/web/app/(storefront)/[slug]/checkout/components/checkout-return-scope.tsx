@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { RadioGroup } from "@louez/ui";
 
-import { CheckoutMethodOption } from "./checkout-method-option";
+import { CheckoutMethodOption, type CheckoutOptionPrice } from "./checkout-method-option";
 
 /** The three outcomes the return leg can have. */
 export type ReturnScope = "same" | "location" | "address";
@@ -16,10 +16,9 @@ interface CheckoutReturnScopeProps {
   isAddressDeliveryAvailable: boolean;
   /** False for a delivery-only store, which takes nothing back at a location. */
   isLocationReturnAvailable: boolean;
-  /** Price shown on the address option, e.g. a per-km rate or "Free". */
-  deliveryPrice: string;
-  isDeliveryFree: boolean;
-  isPickupAtAddress: boolean;
+  /** Giving it back where it was picked up: free at the store, a leg like the first at an address. */
+  samePlacePrice: CheckoutOptionPrice;
+  addressPrice: CheckoutOptionPrice;
   /** Where "same place" resolves to, spelled out under the choice. */
   sameAsPickupSummary: string | null;
 }
@@ -37,9 +36,8 @@ export const CheckoutReturnScope = ({
   isAddressDeliveryEnabled,
   isAddressDeliveryAvailable,
   isLocationReturnAvailable,
-  deliveryPrice,
-  isDeliveryFree,
-  isPickupAtAddress,
+  samePlacePrice,
+  addressPrice,
   sameAsPickupSummary,
 }: CheckoutReturnScopeProps) => {
   const t = useTranslations("storefront.checkout");
@@ -58,8 +56,8 @@ export const CheckoutReturnScope = ({
         <CheckoutMethodOption
           value="same"
           label={t("returnSamePlace")}
-          price={isPickupAtAddress ? deliveryPrice : t("free")}
-          isFree={!isPickupAtAddress || isDeliveryFree}
+          price={samePlacePrice.label}
+          isFree={samePlacePrice.isFree}
           isSelected={scope === "same"}
         />
         {isLocationReturnAvailable ? (
@@ -75,8 +73,8 @@ export const CheckoutReturnScope = ({
           <CheckoutMethodOption
             value="address"
             label={t("returnMyAddress")}
-            price={deliveryPrice}
-            isFree={isDeliveryFree}
+            price={addressPrice.label}
+            isFree={addressPrice.isFree}
             isSelected={scope === "address"}
             isDisabled={!isAddressDeliveryAvailable}
           />

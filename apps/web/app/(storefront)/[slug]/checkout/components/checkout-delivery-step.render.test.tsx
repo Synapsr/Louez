@@ -172,7 +172,6 @@ const renderStep = ({
               form={form}
               deliverySettings={settings}
               delivery={state}
-              subtotal={100}
               storeName="Atelier"
               storeLatitude={STORE.latitude}
               storeLongitude={STORE.longitude}
@@ -620,4 +619,142 @@ test("a distance offered in miles is counted and shown in miles", async () => {
     past.container.textContent?.includes("6.01 mi · €0.02"),
     past.container.textContent ?? "",
   );
+});
+
+// What each option says it costs, before its address is known and after.
+
+/** Delivery the customer may choose, or not. */
+const CHOSEN = { ...DELIVERY, mode: "optional" } satisfies DeliverySettings;
+
+/** The price in each option's pill, by the option's words. */
+const pills = (container: HTMLElement) =>
+  Object.fromEntries(
+    [...container.querySelectorAll<HTMLElement>("[data-checkout-method]")].map((option) => {
+      const price = option.lastElementChild?.textContent ?? "";
+      return [option.textContent?.slice(0, -price.length).trim(), price];
+    }),
+  );
+const checkoutCopy = messages.storefront.checkout;
+const OUTBOUND = checkoutCopy.deliverToAddress;
+const SAME = checkoutCopy.returnSamePlace;
+const BACK = checkoutCopy.returnMyAddress;
+const deliverTo = async (step: ReturnType<typeof renderStep>, latitude = 47.25) => {
+  act(() => step.delivery.current?.handleOutboundMethodChange("address"));
+  await settle();
+  act(() => step.delivery.current?.handleOutboundAddressChange("8 rue de Siam", latitude, -1.5));
+  await settle();
+};
+
+test("before an address, each option says the rate, the distance offered, or that delivery is free", async () => {
+  const { pricePerKm: _rate, ...terms } = CHOSEN;
+  for (const [settings, price] of [
+    [CHOSEN, "€1.50/km"],
+    [{ ...terms, distanceUnit: "mi", pricePerMile: 2 }, "€2.00/mi"],
+    [{ ...CHOSEN, freeDistance: 10 }, "First 10 km free"],
+    [{ ...terms, distanceUnit: "mi", pricePerMile: 2, freeDistance: 6 }, "First 6 mi free"],
+    // The order, 100.00, reached the amount it is free from; or it is free from nothing.
+    [{ ...CHOSEN, freeDistance: 10, freeDeliveryThreshold: 100 }, checkoutCopy.free],
+    [{ ...CHOSEN, freeDeliveryThreshold: 0 }, checkoutCopy.free],
+    [{ ...CHOSEN, freeDeliveryThreshold: 100.01 }, "€1.50/km"],
+    // Neither a price nor a minimum; then a minimum alone, the same at any distance.
+    [{ ...CHOSEN, pricePerKm: 0, minimumFee: 0 }, checkoutCopy.free],
+    [{ ...CHOSEN, pricePerKm: 0, minimumFee: 12 }, "€12.00"],
+  ] satisfies Array<[DeliverySettings, string]>) {
+    const step = renderStep({ settings });
+    unmount = step.unmount;
+    await settle();
+    const before = pills(step.container);
+    assert.equal(before[OUTBOUND], price);
+    assert.equal(before[BACK], price);
+    assert.equal(before[SAME], checkoutCopy.free, "given back at the store");
+
+    // Delivered, no address given yet: the same words, in the area's line too.
+    act(() => step.delivery.current?.handleOutboundMethodChange("address"));
+    await settle();
+    const chosen = pills(step.container);
+    assert.equal(chosen[OUTBOUND], price);
+    assert.equal(chosen[SAME], price);
+    assert.ok(step.container.textContent?.includes(`delivery area · ${price}`), price);
+    step.unmount();
+  }
+});
+
+test("free at any distance, the total says so before any address; otherwise it waits for one", async () => {
+  for (const [settings, total] of [
+    [{ ...CHOSEN, freeDeliveryThreshold: 0 }, checkoutCopy.free],
+    [{ ...CHOSEN, freeDistance: 10 }, "—"],
+    [CHOSEN, "—"],
+  ] satisfies Array<[DeliverySettings, string]>) {
+    const step = renderStep({ settings });
+    unmount = step.unmount;
+    act(() => step.delivery.current?.handleOutboundMethodChange("address"));
+    await settle();
+    const text = step.container.textContent ?? "";
+    assert.ok(text.includes(`${checkoutCopy.totalDeliveryFee}${total}`), text);
+    assert.equal(step.canContinue(), false, "an address is still needed");
+    step.unmount();
+  }
+});
+
+test("once its address is known, an option costs what the map says of its trip", async () => {
+  const [near, far] = [47.25, 47.45];
+  const step = renderStep({
+    settings: { ...CHOSEN, freeDistance: 10, minimumFee: 15 },
+    distanceKm: (latitude) => (latitude === near ? 8 : 30),
+  });
+  unmount = step.unmount;
+  await deliverTo(step, near);
+  assert.ok(step.container.textContent?.includes("8 km · Free"));
+  let shown = pills(step.container);
+  assert.equal(shown[OUTBOUND], checkoutCopy.free);
+  assert.equal(shown[SAME], checkoutCopy.free, "as long as the way there");
+  assert.equal(shown[BACK], "First 10 km free", "another address, not known yet");
+
+  act(() => step.delivery.current?.handleOutboundAddressChange("2 route du Port", far, -1.5));
+  await settle();
+  shown = pills(step.container);
+  assert.equal(shown[OUTBOUND], "€30.00");
+  assert.equal(shown[SAME], "€30.00");
+
+  // Collected elsewhere: that option alone follows its own address.
+  act(() => step.delivery.current?.handleReturnSameAsPickupChange(false));
+  act(() => step.delivery.current?.handleReturnMethodChange("address"));
+  await settle();
+  act(() => step.delivery.current?.handleReturnAddressChange("8 rue de Siam", near, -1.5));
+  await settle();
+  shown = pills(step.container);
+  assert.equal(shown[OUTBOUND], "€30.00");
+  assert.equal(shown[SAME], "€30.00");
+  assert.equal(shown[BACK], checkoutCopy.free);
+});
+
+test("while an address is measured again, no option keeps the price of the one before", async () => {
+  const step = renderStep({
+    settings: { ...CHOSEN, freeDistance: 10, minimumFee: 15, maximumDistance: 20 },
+    distanceKm: (latitude) => (latitude === 47.25 ? 12 : 90),
+  });
+  unmount = step.unmount;
+  await deliverTo(step);
+  assert.equal(pills(step.container)[OUTBOUND], "€15.00");
+  act(() => step.delivery.current?.handleOutboundAddressChange("Far away", 48.2, -1.5));
+  assert.equal(pills(step.container)[OUTBOUND], "First 10 km free");
+  assert.ok(!step.container.textContent?.includes("12 km · "));
+  // Beyond the store's reach: there is no price for it.
+  await settle();
+  assert.equal(pills(step.container)[OUTBOUND], "First 10 km free");
+});
+
+test("included comes first, and a minimum order is still asked before any price", async () => {
+  const included = renderStep({ settings: { ...CHOSEN, mode: "included", freeDistance: 10 } });
+  unmount = included.unmount;
+  await settle();
+  assert.ok(included.container.textContent?.includes(`delivery area · ${checkoutCopy.included}`));
+  included.unmount();
+
+  const below = renderStep({
+    settings: { ...CHOSEN, freeDeliveryThreshold: 0, minimumOrderAmountForDelivery: 500 },
+  });
+  unmount = below.unmount;
+  await settle();
+  assert.match(pills(below.container)[OUTBOUND] ?? "", /€500/);
 });

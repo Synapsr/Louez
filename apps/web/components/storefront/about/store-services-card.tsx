@@ -31,8 +31,9 @@ export const StoreServicesCard = async ({
   stripeChargesEnabled,
   demoVertical,
 }: StoreServicesCardProps) => {
-  const [t, { intl: formatLocale }] = await Promise.all([
+  const [t, tCheckout, { intl: formatLocale }] = await Promise.all([
     getTranslations("storefront.about"),
+    getTranslations("storefront.checkout"),
     getRequestFormatLocale(),
   ]);
   const mode = getEffectiveReservationMode({
@@ -54,7 +55,7 @@ export const StoreServicesCard = async ({
     rows.push({
       key: "delivery",
       icon: TruckIcon,
-      text: describeDelivery(delivery, t, currency, formatLocale),
+      text: describeDelivery(delivery, { t, tCheckout, currency, locale: formatLocale }),
     });
   }
 

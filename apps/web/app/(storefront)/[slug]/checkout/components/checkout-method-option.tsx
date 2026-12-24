@@ -4,6 +4,12 @@ import { Radio } from "@louez/ui";
 import { radioCardVariants } from "@louez/ui/components/radio-card";
 import { cn } from "@louez/utils";
 
+/** What an option costs, as its pill says it: an amount, a rate, a distance offered, "Free". */
+export interface CheckoutOptionPrice {
+  label: string;
+  isFree: boolean;
+}
+
 interface CheckoutMethodOptionProps {
   /** Radio value inside the enclosing `RadioGroup`. */
   value: string;

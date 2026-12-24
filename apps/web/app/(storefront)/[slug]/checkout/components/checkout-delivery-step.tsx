@@ -7,12 +7,7 @@ import { useTranslations } from "next-intl";
 
 import type { DeliverySettings } from "@louez/types";
 import { Button, StepContent } from "@louez/ui";
-import {
-  distanceToKm,
-  getDistanceUnit,
-  getPricePerDistanceUnit,
-  isFreeDelivery,
-} from "@louez/utils";
+import { distanceToKm, getDistanceUnit } from "@louez/utils";
 
 import { withForm } from "@/hooks/form/form";
 import { useFormatDistance } from "@/hooks/use-format-distance";
@@ -20,6 +15,7 @@ import { useFormatMoney } from "@/hooks/use-format-money";
 import { useMyLocation } from "@/hooks/use-my-location";
 import { SectionHeader } from "@/components/storefront/ui/section-header";
 import type { AddressInputSource } from "@/components/ui/address-input";
+import { deliveryPriceLabel } from "@/lib/storefront/util.delivery-price-label";
 
 import type { useCheckoutDelivery } from "../hooks/use-checkout-delivery";
 import { buildLegMapView } from "../util.checkout-fulfillment-map";
@@ -37,7 +33,6 @@ type Leg = "outbound" | "return";
 interface CheckoutDeliveryStepProps {
   deliverySettings: DeliverySettings;
   delivery: CheckoutDeliveryState;
-  subtotal: number;
   storeAddress?: string | null;
   storeName?: string;
   storeLatitude?: number | null;
@@ -60,7 +55,6 @@ export const CheckoutDeliveryStep = withForm({
   render: ({
     deliverySettings,
     delivery,
-    subtotal,
     storeAddress,
     storeName,
     storeLatitude,
@@ -139,18 +133,18 @@ export const CheckoutDeliveryStep = withForm({
     const isSplit = !delivery.isReturnSameAsPickup;
     const hasAnyDelivery =
       delivery.outboundMethod === "address" || delivery.returnMethod === "address";
-    const isDeliveryFree =
-      delivery.isDeliveryIncluded || isFreeDelivery(subtotal, deliverySettings);
-    const pricePerUnit = `${formatMoney(getPricePerDistanceUnit(deliverySettings))}/${unitLabel}`;
-    const deliveryPrice = delivery.isDeliveryIncluded
-      ? t("included")
-      : !delivery.isDeliveryAmountEligible && deliverySettings.minimumOrderAmountForDelivery != null
-        ? t("deliveryAvailableFrom", {
-            amount: formatMoney(deliverySettings.minimumOrderAmountForDelivery),
+    const priceBeforeAddress = {
+      label: delivery.deliveryPrice
+        ? deliveryPriceLabel(delivery.deliveryPrice, {
+            t,
+            formatMoney,
+            formatDistance,
+            unitLabel,
           })
-        : isDeliveryFree
-          ? t("free")
-          : pricePerUnit;
+        : "",
+      isFree:
+        delivery.deliveryPrice?.kind === "included" || delivery.deliveryPrice?.kind === "free",
+    };
 
     const returnScope: ReturnScope = delivery.isReturnSameAsPickup
       ? "same"
@@ -184,23 +178,55 @@ export const CheckoutDeliveryStep = withForm({
           ? t("returnSameLocationSummary", { place: pickupLocationName })
           : null;
 
-    /** Distance and price for a delivery leg, once both are known. */
+    /** A leg's distance and price, once its address is known. */
+    const measuredLeg = (leg: Leg) => {
+      const { method, distance, fee, error, isCalculating } =
+        leg === "outbound"
+          ? {
+              method: delivery.outboundMethod,
+              distance: delivery.outboundDistance,
+              fee: delivery.outboundFee,
+              error: delivery.outboundError,
+              isCalculating: delivery.outboundIsCalculating,
+            }
+          : {
+              method: delivery.returnMethod,
+              distance: delivery.returnDistance,
+              fee: delivery.returnFee,
+              error: delivery.returnError,
+              isCalculating: delivery.returnIsCalculating,
+            };
+      if (method !== "address" || distance === null || error || isCalculating) return null;
+      return {
+        distance,
+        label: delivery.isDeliveryIncluded
+          ? t("included")
+          : fee === 0
+            ? t("free")
+            : formatMoney(fee),
+        isFree: fee === 0,
+      };
+    };
+
     const legSummary = (leg: Leg) => {
-      const isOutbound = leg === "outbound";
-      const method = isOutbound ? delivery.outboundMethod : delivery.returnMethod;
-      const distance = isOutbound ? delivery.outboundDistance : delivery.returnDistance;
-      const fee = isOutbound ? delivery.outboundFee : delivery.returnFee;
-      const error = isOutbound ? delivery.outboundError : delivery.returnError;
+      const measured = measuredLeg(leg);
+      return measured && `${formatMeasuredKm(measured.distance)} · ${measured.label}`;
+    };
 
-      if (method !== "address" || distance === null || error) return null;
-
-      const price = delivery.isDeliveryIncluded
-        ? t("included")
-        : fee === 0
-          ? t("free")
-          : formatMoney(fee);
-
-      return `${formatMeasuredKm(distance)} · ${price}`;
+    /** What an address option costs: its own price once known, what is said before otherwise. */
+    const addressPrice = (leg: Leg | null) => {
+      if (
+        !delivery.isDeliveryAmountEligible &&
+        deliverySettings.minimumOrderAmountForDelivery != null
+      ) {
+        return {
+          label: t("deliveryAvailableFrom", {
+            amount: formatMoney(deliverySettings.minimumOrderAmountForDelivery),
+          }),
+          isFree: false,
+        };
+      }
+      return (leg && measuredLeg(leg)) ?? priceBeforeAddress;
     };
 
     const renderMapPanel = (leg: Leg) => {
@@ -259,15 +285,13 @@ export const CheckoutDeliveryStep = withForm({
       onLocate: locate,
       isAddressDeliveryEnabled: delivery.isAddressDeliveryEnabled,
       isAddressDeliveryAvailable: delivery.isDeliveryAmountEligible,
-      deliveryPrice,
-      isDeliveryFree,
       distanceUnit,
       deliveryArea:
         deliverySettings.maximumDistance === null
           ? null
           : t("deliveryAreaSummary", {
               distance: formatDistance(deliverySettings.maximumDistance),
-              price: pricePerUnit,
+              price: priceBeforeAddress.label,
             }),
     };
 
@@ -301,6 +325,7 @@ export const CheckoutDeliveryStep = withForm({
             <CheckoutFulfillmentLeg
               {...sharedLegProps}
               leg="outbound"
+              addressPrice={addressPrice("outbound")}
               showMethodChoice={!delivery.isDeliveryForced}
               method={delivery.outboundMethod}
               onMethodChange={(method) => {
@@ -331,9 +356,13 @@ export const CheckoutDeliveryStep = withForm({
               isAddressDeliveryEnabled={delivery.isAddressDeliveryEnabled}
               isAddressDeliveryAvailable={delivery.isDeliveryAmountEligible}
               isLocationReturnAvailable={!delivery.isDeliveryForced}
-              deliveryPrice={deliveryPrice}
-              isDeliveryFree={isDeliveryFree}
-              isPickupAtAddress={delivery.outboundMethod === "address"}
+              // The way back from the same place is as long as the way there.
+              samePlacePrice={
+                delivery.outboundMethod === "address"
+                  ? addressPrice("outbound")
+                  : { label: t("free"), isFree: true }
+              }
+              addressPrice={addressPrice(returnScope === "address" ? "return" : null)}
               sameAsPickupSummary={sameAsPickupSummary}
             />
 
@@ -341,6 +370,7 @@ export const CheckoutDeliveryStep = withForm({
               <CheckoutFulfillmentLeg
                 {...sharedLegProps}
                 leg="return"
+                addressPrice={addressPrice("return")}
                 showMethodChoice={false}
                 method={delivery.returnMethod}
                 onMethodChange={delivery.handleReturnMethodChange}
@@ -360,10 +390,10 @@ export const CheckoutDeliveryStep = withForm({
               <span>{t("totalDeliveryFee")}</span>
               <span
                 className={
-                  delivery.canContinue && delivery.totalFee === 0 ? "text-success" : "tabular-nums"
+                  delivery.isFeeKnown && delivery.totalFee === 0 ? "text-success" : "tabular-nums"
                 }
               >
-                {!delivery.canContinue
+                {!delivery.isFeeKnown
                   ? "—"
                   : delivery.totalFee === 0
                     ? t("free")

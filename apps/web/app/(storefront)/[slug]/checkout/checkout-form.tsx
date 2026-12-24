@@ -475,7 +475,7 @@ export const CheckoutForm = ({
     totals,
     hasDeliveryLegs: delivery.outboundMethod === "address" || delivery.returnMethod === "address",
     deliveryFee: delivery.totalFee,
-    deliveryFeeReady: delivery.canContinue,
+    deliveryFeeReady: delivery.isFeeKnown,
     tulipInsurance,
     tulipQuote,
     tulipInsuranceOptIn: values.tulipInsuranceOptIn,
@@ -591,7 +591,6 @@ export const CheckoutForm = ({
               form={form}
               deliverySettings={deliverySettings}
               delivery={delivery}
-              subtotal={subtotal}
               storeAddress={storeAddress}
               storeName={storeName}
               storeLatitude={storeLatitude}

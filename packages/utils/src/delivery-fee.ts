@@ -171,6 +171,45 @@ export function isFreeDelivery(orderSubtotal: number, settings: DeliverySettings
   );
 }
 
+/** What a leg to an address costs, as far as it is known before the address is. */
+export type DeliveryPrice =
+  /** The store includes its deliveries. */
+  | { kind: "included" }
+  /** Free, however far the address is. */
+  | { kind: "free" }
+  /** Free up to this distance, in the store's unit. */
+  | { kind: "freeDistance"; distance: number }
+  /** The same amount, however far the address is. */
+  | { kind: "flat"; fee: number }
+  /** The store's price per kilometre or per mile. */
+  | { kind: "rate"; pricePerUnit: number };
+
+/**
+ * The price of a leg announced before its address is known: the one rule of
+ * every place that says it (the checkout, the store's about page, the demos).
+ * Free when no distance could cost anything: the order reached the free
+ * delivery amount, or the store charges neither a distance nor a minimum.
+ * Otherwise the distance it offers, else its price per unit, which only a
+ * minimum fee replaces when there is none.
+ */
+export const deliveryPriceBeforeAddress = (
+  settings: DeliverySettings,
+  orderSubtotal: number,
+): DeliveryPrice => {
+  const pricePerUnit = getPricePerDistanceUnit(settings);
+  if (settings.mode === "included") return { kind: "included" };
+  if (
+    isFreeDelivery(orderSubtotal, settings) ||
+    (pricePerUnit === 0 && settings.minimumFee === 0)
+  ) {
+    return { kind: "free" };
+  }
+  if (settings.freeDistance) return { kind: "freeDistance", distance: settings.freeDistance };
+  return pricePerUnit === 0
+    ? { kind: "flat", fee: settings.minimumFee }
+    : { kind: "rate", pricePerUnit };
+};
+
 /**
  * Whether an order meets the minimum for delivery. Only a delivery the
  * customer chooses has one: the cart's policy is optional
