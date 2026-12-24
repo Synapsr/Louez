@@ -37,9 +37,9 @@ interface ProcessorStepsProps {
 }
 
 /**
- * What the store does in order: create the key on the processor's own page, opened where it
- * is made and prefilled when the processor allows it, declare its shop there when it must,
- * then paste the key here.
+ * What the store does in order: declare its shop to the processor when it must (Mollie makes
+ * no key before), create the key on the processor's own page, opened where it is made and
+ * prefilled when the processor allows it, then paste it here.
  */
 export const ProcessorSteps = ({
   processor: { key, name, connection },
@@ -91,20 +91,6 @@ export const ProcessorSteps = ({
   });
 
   const steps = [
-    {
-      title: t("setup.createKey", { name }),
-      description:
-        key === "stripe" ? t("setup.prefilled") : t("setup.findKey", { path: manifest.keyPath }),
-      content: (
-        <Button
-          variant="outline"
-          render={<a href={manifest.keyUrl("Louez")} target="_blank" rel="noopener noreferrer" />}
-        >
-          <ExternalLinkIcon data-slot="icon" />
-          {t("setup.openKeyPage", { name })}
-        </Button>
-      ),
-    },
     ...(manifest.checksWebsite
       ? [
           {
@@ -119,6 +105,20 @@ export const ProcessorSteps = ({
           },
         ]
       : []),
+    {
+      title: t("setup.createKey", { name }),
+      description:
+        key === "stripe" ? t("setup.prefilled") : t("setup.findKey", { path: manifest.keyPath }),
+      content: (
+        <Button
+          variant="outline"
+          render={<a href={manifest.keyUrl("Louez")} target="_blank" rel="noopener noreferrer" />}
+        >
+          <ExternalLinkIcon data-slot="icon" />
+          {t("setup.openKeyPage", { name })}
+        </Button>
+      ),
+    },
     {
       title: t("setup.pasteKey"),
       description: t("setup.safe"),

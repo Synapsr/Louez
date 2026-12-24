@@ -129,27 +129,28 @@ describe("Mollie", () => {
   });
 
   test("says what the account still lacks", async () => {
-    const profile = (mode: string, status: string) => ({
-      body: { name: "Ar Mor Location", mode, status },
+    // As Mollie answers: the profile is `live` for its test key too.
+    const profile = (status: string) => ({
+      body: { name: "Ar Mor Location", mode: "live", status },
     });
-    const check = async (answer: object, ...ids: string[]) => {
-      fakeApi({ "GET /v2/profiles/me": answer, "GET /v2/methods": methods(...ids) });
-      const account = await mollie.checkAccount({ apiKey }, "EUR");
+    const check = async (key: string, status: string, ...ids: string[]) => {
+      fakeApi({ "GET /v2/profiles/me": profile(status), "GET /v2/methods": methods(...ids) });
+      const account = await mollie.checkAccount({ apiKey: key }, "EUR");
       mock.restoreAll();
       return account;
     };
-    assert.deepEqual(await check(profile("live", "verified"), "ideal"), {
+    const testKey = apiKey.replace("live_", "test_");
+    assert.deepEqual(await check(apiKey, "verified", "ideal"), {
       mode: "live",
       name: "Ar Mor Location",
       pending: null,
     });
-    assert.equal(
-      (await check(profile("live", "unverified"), "ideal")).pending,
-      "account_not_verified",
-    );
-    assert.equal(
-      (await check(profile("test", "unverified"), "banktransfer")).pending,
-      "no_payment_method",
-    );
+    assert.equal((await check(apiKey, "unverified", "ideal")).pending, "account_not_verified");
+    assert.deepEqual(await check(testKey, "unverified", "creditcard"), {
+      mode: "test",
+      name: "Ar Mor Location",
+      pending: null,
+    });
+    assert.equal((await check(testKey, "unverified", "banktransfer")).pending, "no_payment_method");
   });
 });

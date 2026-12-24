@@ -103,18 +103,18 @@ const press = async (label: string) => {
   await settle();
 };
 
-test("the steps, in order: its key page, the shop to declare there, the key", async () => {
+test("the steps, in order: the shop to declare there, its key page, the key", async () => {
   await render();
   const steps = [...document.querySelectorAll("ol > li")].map((step) => step.textContent ?? "");
   assert.equal(steps.length, 3);
-  assert.ok(steps[0]?.includes("Developers → API keys"));
+  assert.ok(steps[0]?.includes("https://shop.louez.test"));
+  assert.ok(steps[1]?.includes("Developers → API keys"));
   const link = button(named(words.setup.openKeyPage));
   assert.equal(
     link?.getAttribute("href"),
     "https://my.mollie.com/dashboard/developers/api-access-tokens",
   );
   assert.equal(link?.getAttribute("rel"), "noopener noreferrer");
-  assert.ok(steps[1]?.includes("https://shop.louez.test"));
   assert.ok(steps[2]?.includes("Live API key"));
   assert.ok(field("apiKey")?.hasAttribute("data-openreplay-obscured"));
   assert.ok(text().includes(words.setup.changes.commission));

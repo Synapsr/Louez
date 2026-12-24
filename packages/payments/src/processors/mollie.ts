@@ -71,11 +71,7 @@ const paymentAnswer = z.object({
     .partial()
     .nullish(),
 });
-const profileAnswer = z.object({
-  name: z.string().nullish(),
-  mode: z.enum(["live", "test"]),
-  status: z.string().nullish(),
-});
+const profileAnswer = z.object({ name: z.string().nullish(), status: z.string().nullish() });
 const methodsAnswer = z.object({
   _embedded: z.object({ methods: z.array(z.object({ id: z.string() })) }),
 });
@@ -138,11 +134,13 @@ export const mollie: PaymentProcessor = {
       call(apiKey, "GET", "/profiles/me", profileAnswer),
       instantMethods(apiKey, currency, fromDecimal(100, currency)),
     ]);
+    // The profile's own `mode` tells how it was made, the same for its live and test keys.
+    const mode = apiKey?.startsWith("test_") ? "test" : "live";
     return {
-      mode: profile.mode,
+      mode,
       name: profile.name ?? null,
       pending:
-        profile.mode === "live" && profile.status && profile.status !== "verified"
+        mode === "live" && profile.status && profile.status !== "verified"
           ? "account_not_verified"
           : methods.length === 0
             ? "no_payment_method"
