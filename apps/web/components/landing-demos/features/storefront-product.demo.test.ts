@@ -14,7 +14,7 @@ for (const [name, config] of Object.entries({ product, pricing, quickAdd, extras
       assert.ok(cue.at > previous && cue.at < config.duration);
       assert.match(cue.selector, /\[data-/);
       assert.doesNotMatch(cue.selector, /aria-label|:has-text|text=/);
-      if (cue.click || cue.press || cue.scroll || cue.hover || cue.type || cue.draw || cue.emit) {
+      if (cue.click || cue.press || cue.scroll || cue.hover || cue.type || cue.emit) {
         const move = config.cues[index - 1];
         assert.ok(move);
         assert.equal(move.selector, cue.selector);

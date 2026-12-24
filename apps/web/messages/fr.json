@@ -2956,8 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · rapport PDF",
+          "signedReport": "{inspection} · version {version}, signée le {date}",
+          "signReport": "{inspection} · faire signer",
           "title": "Documents",
           "signed": "Signé {date}",
+          "signedVersionMissing": "{signed} · version signée non conservée",
           "signedWith": "Signé {date} · {method}",
           "invoices": "Factures et avoirs ({count})",
           "paidNothingInvoiced": "{amount} payés, rien de facturé",
@@ -3339,27 +3342,20 @@
         "download": "Télécharger",
         "signedBadge": "Contrat signé",
         "unsignedBadge": "Contrat non signé",
+        "outdatedBadge": "Modifié depuis la signature",
         "signedOn": "Le {date}",
+        "signedVersion": "Version {version}, signée le {date}",
         "unsignedTooltip": "Le client n'a pas encore accepté le contrat. Il peut le signer depuis le lien reçu par email, ou sur place au retrait.",
         "methods": {
           "checkout": "Accepté à la réservation en ligne",
           "payment_page": "Signé sur la page de paiement",
           "account": "Signé depuis l'espace client",
-          "in_store": "Signé sur place"
+          "in_store": "Signé sur place",
+          "signing_link": "Signé via un lien de signature"
         },
         "signInStore": "Faire signer sur place",
         "sendSignatureLink": "Envoyer pour signature",
-        "signatureLinkSent": "Lien de signature envoyé au client",
-        "signDialog": {
-          "title": "Signature du contrat sur place",
-          "description": "Laissez le client relire le contrat puis signer sur cet appareil. Sa signature et son nom figureront sur le contrat.",
-          "viewContract": "Ouvrir le contrat",
-          "signerName": "Nom du signataire",
-          "acceptance": "Le client a pris connaissance du contrat et des conditions générales de location et les accepte.",
-          "confirm": "Valider la signature",
-          "success": "Contrat signé",
-          "alreadySigned": "Ce contrat est déjà signé."
-        }
+        "signatureLinkSent": "Lien de signature envoyé au client"
       },
       "notes": {
         "title": "Notes internes",
@@ -3703,6 +3699,7 @@
         "inspection_return_completed": "État des lieux de retour terminé",
         "inspection_damage_detected": "Dommages constatés à l'état des lieux",
         "inspection_signed": "État des lieux signé par le client",
+        "inspection_reopened": "État des lieux rouvert pour correction",
         "contractUnsigned": "Sans contrat signé",
         "inspectionSkipped": "Sans état des lieux",
         "signedBy": "Signé par {name}",
@@ -3755,7 +3752,8 @@
             "no_email": "Le client n'a pas d'adresse e-mail",
             "email_not_configured": "L'envoi d'e-mails n'est pas configuré"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} signée · PDF non conservé"
       },
       "archive": {
         "open": "Réservations archivées",
@@ -6875,7 +6873,13 @@
           "photos": "{count, plural, one {# photo} other {# photos}}",
           "items": "{count, plural, one {# équipement} other {# équipements}}",
           "changesDetected": "{count, plural, one {# modification} other {# modifications}}",
-          "downloadPdf": "Télécharger le PDF"
+          "downloadPdf": "Télécharger le PDF",
+          "sign": "Faire signer",
+          "edit": "Modifier",
+          "editSigned": {
+            "title": "Modifier l'état des lieux signé ?",
+            "description": "La version signée reste téléchargeable. Le client signera la version corrigée."
+          }
         },
         "wizard": {
           "title": "État des lieux - {type}",
@@ -6904,14 +6908,7 @@
           "damageDetected": "Dommage détecté",
           "globalNotes": "Notes générales",
           "globalNotesPlaceholder": "Ajoutez des notes générales sur l'inspection...",
-          "signingAs": "Signature de {name}",
-          "signHere": "Signez ici",
-          "clearSignature": "Effacer",
-          "signatureConfirmation": "Je confirme avoir vérifié l'état du matériel et accepte les conditions",
           "signatureComplete": "Signature validée",
-          "customerSignature": "Signature du client",
-          "signatureTitle": "Signature",
-          "signatureDescription": "Le client doit signer pour valider l'état des lieux",
           "back": "Retour",
           "previous": "Précédent",
           "complete": "Terminer",
@@ -9353,6 +9350,30 @@
     "legalLinks": {
       "privacy": "Politique de confidentialité",
       "terms": "Conditions d'utilisation"
+    },
+    "signingLink": {
+      "title": {
+        "contract": "Faire signer le contrat",
+        "departure_inspection": "Faire signer l'état des lieux de départ",
+        "return_inspection": "Faire signer l'état des lieux de retour"
+      },
+      "helpLabel": "Comment ça marche",
+      "help": "Idéalement, le client scanne le QR code avec son téléphone, ou vous ouvrez le lien sur une tablette non connectée. Vous pouvez aussi l'ouvrir sur cet appareil et le lui tendre : la page n'affiche que ce document, jamais votre session. Le lien sert une fois et expire après 15 minutes.",
+      "qrAlt": "QR code du lien de signature",
+      "expiresIn": "Expire dans {time}",
+      "linkLabel": "Lien de signature",
+      "copy": "Copier le lien",
+      "copied": "Lien copié",
+      "open": "Ouvrir sur cet appareil",
+      "revoke": "Révoquer",
+      "revoked": "Lien révoqué",
+      "signed": "Signé par le client",
+      "closed": {
+        "expired": "Ce lien a expiré.",
+        "revoked": "Ce lien a été révoqué."
+      },
+      "renew": "Nouveau lien",
+      "retry": "Réessayer"
     }
   },
   "storefront": {
@@ -11466,9 +11487,11 @@
       "customerText": "Je reconnais avoir pris connaissance des conditions générales de location et les accepte sans réserve.",
       "dateLabel": "Date :",
       "ipLabel": "IP :",
+      "signedVersionMissing": "Version signée non conservée : document reproduit d'après la réservation actuelle.",
       "atBooking": "Signé à la réservation",
       "atBookingText": "Conditions générales de location acceptées lors de la réservation en ligne, ce qui vaut signature du présent contrat.",
       "inStore": "Signé sur place",
+      "onLink": "Signé électroniquement",
       "signerLabel": "Signataire :",
       "signedOnLabel": "Signé le :",
       "validatedOnLabel": "Validé le :"
@@ -11844,7 +11867,15 @@
       "unitReturned": "Cette unité a déjà été rendue et ne peut être ni retirée ni remplacée. Annulez d'abord son retour.",
       "tooManyUnits": "Plus d'unités sont affectées que la quantité encore sortie sur cette ligne."
     },
-    "nativeAppPurchaseUnavailable": "Cette action n’est pas disponible dans l’application."
+    "nativeAppPurchaseUnavailable": "Cette action n’est pas disponible dans l’application.",
+    "documentStale": "Le document a changé pendant qu'il était ouvert. Rechargez-le pour signer la dernière version.",
+    "signingLinkNotFound": "Ce lien de signature n'existe pas.",
+    "signingLinkUsed": "Ce lien de signature a déjà été utilisé.",
+    "signingLinkClosed": "Ce lien de signature n'est plus valide.",
+    "contractAlreadySigned": "Ce contrat est déjà signé.",
+    "inspectionAlreadySigned": "Ce rapport est déjà signé.",
+    "inspectionNotSignable": "Ce rapport ne peut être signé qu'une fois l'état des lieux terminé.",
+    "documentNotFound": "Document introuvable."
   },
   "welcome": {
     "hello": "Bienvenue sur Louez, {name}",
@@ -12459,6 +12490,65 @@
           }
         }
       }
+    }
+  },
+  "signing": {
+    "metaTitle": "Signature du document",
+    "language": "Langue",
+    "documents": {
+      "contract": "Contrat de location",
+      "departure_inspection": "État des lieux de départ",
+      "return_inspection": "État des lieux de retour"
+    },
+    "reservation": "Réservation n° {number}",
+    "helpLabel": "Aide",
+    "help": "Lisez le document, écrivez votre nom, signez dans le cadre puis validez. Une fois signé, le document ne peut plus être modifié.",
+    "period": "Période",
+    "discount": "Remise",
+    "deliveryFee": "Frais de livraison",
+    "adjustment": "Ajustement",
+    "tax": "TVA ({rate}%)",
+    "taxNoRate": "TVA",
+    "total": "Total",
+    "deposit": "Caution",
+    "conditions": {
+      "excellent": "Excellent",
+      "good": "Bon",
+      "fair": "Correct",
+      "damaged": "Endommagé"
+    },
+    "damage": "Dommages",
+    "damageFound": "Dommages constatés",
+    "noDamage": "Aucun",
+    "readDocument": "Lire le document complet",
+    "signerName": "Vos nom et prénom",
+    "signHere": "Signez ici",
+    "clear": "Effacer",
+    "accept": {
+      "contract": "J'ai lu le contrat et les conditions générales de location, et je les accepte.",
+      "inspection": "Je confirme l'état décrit dans ce rapport."
+    },
+    "submit": "Signer",
+    "failed": "La signature n'a pas pu être enregistrée. Réessayez.",
+    "signed": {
+      "title": "Merci !",
+      "description": "Votre document est signé. Vous pouvez rendre l'appareil."
+    },
+    "used": {
+      "title": "Déjà signé",
+      "description": "Ce document a déjà été signé avec ce lien."
+    },
+    "closed": {
+      "title": "Lien expiré",
+      "description": "Ce lien a expiré ou a été retiré. Demandez-en un nouveau au magasin."
+    },
+    "stale": {
+      "title": "Le document a changé",
+      "description": "Il a été modifié après la création de ce lien. Demandez un nouveau lien au magasin."
+    },
+    "unavailable": {
+      "title": "Document indisponible",
+      "description": "Il ne peut pas être affiché pour le moment. Demandez un nouveau lien au magasin."
     }
   },
   "partnerSpace": {

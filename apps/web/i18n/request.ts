@@ -2,6 +2,7 @@ import { getRequestConfig } from "next-intl/server";
 import { cookies, headers } from "next/headers";
 
 import { DEMO_LOCALE_HEADER } from "@/lib/landing-demos/policy";
+import { SIGNING_LOCALE_HEADER } from "@/lib/signing/signing-privacy";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 
 import {
@@ -29,12 +30,14 @@ async function getStoreDefaultLocale(headerStore: Headers): Promise<Locale | nul
 /**
  * The proxy gives /login and /signup either the site's language or "browser",
  * so neither path consults or changes a previous visitor's preference. A demo
- * only overrides that preference for a valid link. Elsewhere the cookie wins,
+ * only overrides that preference for a valid link, and a signing link's page
+ * speaks the language the customer chose there. Elsewhere the cookie wins,
  * followed by the browser, the storefront's language and the app default.
  */
 export default getRequestConfig(async () => {
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
   const preference =
+    headerStore.get(SIGNING_LOCALE_HEADER) ??
     headerStore.get(AUTH_LOCALE_HEADER) ??
     headerStore.get(DEMO_LOCALE_HEADER) ??
     cookieStore.get("NEXT_LOCALE")?.value;

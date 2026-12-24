@@ -1,0 +1,58 @@
+{
+  "documentType": {
+    "departure": "Übergabeprotokoll – Abholung",
+    "return": "Übergabeprotokoll – Rückgabe"
+  },
+  "documentNumber": "Nr. {number}",
+  "reservationNumber": "Reservierung Nr. {number}",
+  "sections": {
+    "inspectionDetails": "Protokolldetails",
+    "equipment": "Geprüfte Ausrüstung",
+    "signature": "Unterschrift",
+    "notes": "Allgemeine Anmerkungen"
+  },
+  "parties": {
+    "store": "Vermieter",
+    "customer": "Kunde"
+  },
+  "period": {
+    "date": "Datum",
+    "time": "Uhrzeit",
+    "performedBy": "Durchgeführt von"
+  },
+  "condition": {
+    "excellent": "Ausgezeichnet",
+    "good": "Gut",
+    "fair": "Akzeptabel",
+    "damaged": "Beschädigt",
+    "label": "Zustand"
+  },
+  "table": {
+    "equipment": "Ausrüstung",
+    "condition": "Zustand",
+    "photos": "Fotos",
+    "notes": "Anmerkungen",
+    "photoUnavailable": "Foto nicht verfügbar"
+  },
+  "signature": {
+    "customerSignature": "Unterschrift des Kunden",
+    "signedAt": "Unterschrieben am",
+    "ipAddress": "IP-Adresse",
+    "notSigned": "Nicht unterschrieben",
+    "signer": "Unterzeichner",
+    "signedVersionMissing": "Unterschriebene Version nicht aufbewahrt: Protokoll nach dem aktuellen Stand wiedergegeben."
+  },
+  "footer": {
+    "poweredBy": "Erstellt mit Louez.io",
+    "generatedOn": "Erstellt am",
+    "page": "Seite",
+    "of": "von"
+  },
+  "summary": {
+    "totalItems": "Artikel",
+    "withIssues": "mit Mängeln",
+    "photos": "Fotos",
+    "damageDetected": "Schaden festgestellt",
+    "noDamage": "Kein Schaden"
+  }
+}

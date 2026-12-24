@@ -38,7 +38,9 @@
     "customerSignature": "Подпись клиента",
     "signedAt": "Подписано в",
     "ipAddress": "IP-адрес",
-    "notSigned": "Не подписано"
+    "notSigned": "Не подписано",
+    "signer": "Подписант",
+    "signedVersionMissing": "Подписанная версия не сохранена: акт воспроизведён по текущему осмотру."
   },
   "footer": {
     "poweredBy": "При поддержке Louez.io",

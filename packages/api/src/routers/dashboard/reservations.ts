@@ -30,8 +30,6 @@ import {
   dashboardReservationSendReservationEmailInputSchema,
   dashboardReservationUpdateBillingInputSchema,
   dashboardReservationUpdateReservationInputSchema,
-  dashboardReservationSignInStoreInputSchema,
-  reservationSignOutputSchema,
   digitsOnly,
   isPlausibleVatNumber,
   isValidCompanyNumber,
@@ -42,6 +40,12 @@ import { locationSnapshotSchema } from "../../contracts/reservations";
 import { dashboardProcedure, requirePermission } from "../../procedures";
 import { resolveDepositAttempt } from "./deposit-attempts";
 import {
+  createSigningLink,
+  getSignedDocument,
+  getSigningLink,
+  revokeSigningLink,
+} from "./reservation-signing";
+import {
   checkAvailability,
   generateAccessUrl,
   generateInvoice,
@@ -49,7 +53,7 @@ import {
   recheckInvoiceTransmission,
   rejectReturnDateChange,
 } from "./reservation-actions";
-import { getDashboardReservationEditContext, signReservationInStore } from "../../services";
+import { getDashboardReservationEditContext } from "../../services";
 import { previewConfirmationStock as readConfirmationStockPreview } from "../../services/reservation-inventory";
 import { toORPCError } from "../../utils/orpc-error";
 import {
@@ -783,26 +787,6 @@ const requestPayment = requirePermission("write")
     }
   });
 
-// The customer signs on the renter's device, usually at pickup.
-const signInStore = requirePermission("write")
-  .input(dashboardReservationSignInStoreInputSchema)
-  .output(reservationSignOutputSchema)
-  .handler(async ({ context, input }) => {
-    try {
-      return await signReservationInStore({
-        reservationId: input.reservationId,
-        storeId: context.store.id,
-        userId: context.session.user.id,
-        signerName: input.signerName,
-        image: input.signature,
-        headers: context.headers,
-        regenerateContract: context.regenerateContract,
-      });
-    } catch (error) {
-      throw toORPCError(error);
-    }
-  });
-
 export const dashboardReservationsRouter = {
   // Follow-up (reservation-follow-up.ts): on every transport.
   list,
@@ -861,5 +845,9 @@ export const dashboardReservationsRouter = {
   sendAccessLink,
   sendAccessLinkBySms,
   requestPayment,
-  signInStore,
+  // Signing links and signed documents (reservation-signing.ts): on every transport.
+  createSigningLink,
+  getSigningLink,
+  revokeSigningLink,
+  getSignedDocument,
 };

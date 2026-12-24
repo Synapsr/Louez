@@ -4,6 +4,7 @@ import { after, before, describe, mock, test } from "node:test";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 import { createMemoryStorage } from "@louez/api/platform/memory-storage";
+import type { SignedDocumentsPort } from "@louez/api/platform/ports/signed-documents";
 import { createTestNewStores } from "@louez/api/platform/test-new-stores";
 import { createTestUrls, TEST_APP_URL } from "@louez/api/platform/test-urls";
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
@@ -67,6 +68,14 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
     storage: createMemoryStorage(),
     urls: createTestUrls(),
     afterCommit: () => {},
+    signedDocuments: {
+      // The app's documents, reduced here to the contract's terms.
+      fingerprint: async (tx, target) => {
+        const { readContractTermsHash } = await import("@louez/api/services/contract-terms");
+        return readContractTermsHash(target.reservationId, tx);
+      },
+      render: async () => null,
+    } satisfies SignedDocumentsPort,
   };
 
   before(async () => {
@@ -268,9 +277,12 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       "reservations_cancel",
       "reservations_cancel_return",
       "reservations_create",
+      "reservations_create_signing_link",
       "reservations_get",
       "reservations_get_planning_timeline",
       "reservations_get_preparation_sheet",
+      "reservations_get_signed_document",
+      "reservations_get_signing_link",
       "reservations_list",
       "reservations_list_archive_years",
       "reservations_list_calendar_period",
@@ -280,6 +292,7 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       "reservations_poll",
       "reservations_record_return",
       "reservations_restore",
+      "reservations_revoke_signing_link",
       "reservations_set_prepared",
       "reservations_update",
       "reservations_update_notes",
@@ -916,6 +929,221 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       "PERMISSION_DENIED",
     );
   });
+  test("a signing link for the customer, made, followed and revoked by an agent and the API, who never sign", async () => {
+    const created = await apiKeys.createApiKey({
+      db: louezDb.db,
+      storeId: STORE,
+      userId: OWNER,
+      name: "Signing agent",
+      permissions: { ...readOnly, reservations: "write" },
+    });
+    // Its confirmations off: each call runs at once.
+    await louezDb.db
+      .update(louezDb.apiKeys)
+      .set({ confirmSensitive: false })
+      .where(orm.eq(louezDb.apiKeys.id, created.id));
+    const authorization = `Bearer ${created.key}`;
+    const headers = { authorization };
+    const id = await reservation("confirmed");
+
+    const viaTool = output(
+      await mcpCall(authorization, "reservations_create_signing_link", {
+        id,
+        documentType: "contract",
+      }),
+    );
+    assert.equal(viaTool.status, "active");
+    assert.equal(viaTool.documentVersion, 1);
+    assert.deepEqual(viaTool.createdBy, { id: OWNER, name: null }, "the key's owner made it");
+    assert.match(String(viaTool.url), new RegExp(`^${TEST_APP_URL}/sign/[A-Za-z0-9_-]{64}$`));
+
+    const viaRest = await openApi(
+      "POST",
+      `/reservations/${id}/signing-links`,
+      { documentType: "contract", locale: "en" },
+      headers,
+    );
+    assert.equal(viaRest.status, 200, await viaRest.clone().text());
+    const link = (await viaRest.json()) as Json;
+    assert.equal(link.locale, "en");
+    assert.deepEqual(Object.keys(link).sort(), Object.keys(viaTool).sort(), "one answer");
+
+    // The newer link closed the agent's.
+    const earlier = output(
+      await mcpCall(authorization, "reservations_get_signing_link", { id, linkId: viaTool.id }),
+    );
+    assert.equal(earlier.status, "revoked");
+    assert.equal("url" in earlier, false, "the secret is given once");
+    const followed = await openApi(
+      "GET",
+      `/reservations/${id}/signing-links/${link.id}`,
+      null,
+      headers,
+    );
+    assert.equal(((await followed.json()) as Json).status, "active");
+
+    // The customer signs on the link's page.
+    const links = await import("@louez/api/services/signing-links");
+    const token = String(link.url).slice(`${TEST_APP_URL}/sign/`.length);
+    const opened = await links.openSigningLink(token);
+    assert.ok(opened);
+    await links.signWithLink(
+      token,
+      {
+        signerName: "Ada Lovelace",
+        image: "data:image/png;base64,iVBORw0KGgo=",
+        ip: null,
+        signedAt: new Date(Math.floor(Date.now() / 1000) * 1000),
+      },
+      {
+        contentHash: opened.contentHash,
+        number: "2031-0001",
+        fileName: "contract.pdf",
+        fileUrl: `data:application/pdf;base64,${Buffer.from("%PDF signed").toString("base64")}`,
+        locale: "en",
+      },
+      ports.signedDocuments,
+    );
+
+    const read = output(await mcpCall(authorization, "reservations_get", { id }));
+    const contract = read.contract as Json;
+    assert.equal(contract.status, "signed");
+    assert.equal(contract.signerName, "Ada Lovelace");
+    const [signed] = read.signedDocuments as Json[];
+    assert.ok(signed);
+    assert.equal(signed.signatureMethod, "signing_link");
+    assert.equal(signed.signingLinkId, link.id);
+
+    // The PDF as it was signed: its bytes to the API, its link to an agent.
+    const toAgent = output(
+      await mcpCall(authorization, "reservations_get_signed_document", {
+        id,
+        documentId: signed.id,
+      }),
+    );
+    assert.equal(toAgent.contentBase64, null);
+    assert.ok(String(toAgent.downloadUrl).includes(`/signed-documents/${signed.id}`));
+    const toApi = await openApi(
+      "GET",
+      `/reservations/${id}/signed-documents/${signed.id}`,
+      null,
+      headers,
+    );
+    assert.equal(
+      ((await toApi.json()) as Json).contentBase64,
+      Buffer.from("%PDF signed").toString("base64"),
+    );
+
+    // Signed: no new link, and the used one is not revoked.
+    const again = await mcpCall(authorization, "reservations_create_signing_link", {
+      id,
+      documentType: "contract",
+    });
+    assert.equal(toolError(again)?.code, "CONTRACT_ALREADY_SIGNED");
+    const kept = await openApi(
+      "DELETE",
+      `/reservations/${id}/signing-links/${link.id}`,
+      null,
+      headers,
+    );
+    assert.equal(kept.status, 200, await kept.clone().text());
+    assert.equal(((await kept.json()) as Json).status, "used");
+
+    // The page shows the customer: a key that may not read them makes no link.
+    const blind = await key({ ...readOnly, reservations: "write", customers: "none" });
+    const refused = await mcpCall(blind, "reservations_create_signing_link", {
+      id: await reservation("confirmed"),
+      documentType: "contract",
+    });
+    assert.equal(toolError(refused)?.code, "PERMISSION_DENIED");
+  });
+
+  test("an agent and the API reopen an inspection to correct it, its signing link closed", async () => {
+    const authorization = await key();
+    const id = await reservation("ongoing");
+    const inspectionId = `rt_inspection_${counter}`;
+    await louezDb.db.insert(louezDb.inspections).values({
+      id: inspectionId,
+      storeId: STORE,
+      reservationId: id,
+      type: "departure",
+      status: "completed",
+    });
+    const statusOfReport = async () =>
+      (
+        await louezDb.db.query.inspections.findFirst({
+          where: orm.eq(louezDb.inspections.id, inspectionId),
+          columns: { status: true },
+        })
+      )?.status;
+    const linkFor = async () =>
+      output(
+        await mcpCall(authorization, "reservations_create_signing_link", {
+          id,
+          documentType: "departure_inspection",
+        }),
+      );
+    const linkStatus = async (linkId: unknown) =>
+      output(await mcpCall(authorization, "reservations_get_signing_link", { id, linkId })).status;
+
+    const toAgent = await linkFor();
+    output(
+      await mcpCall(authorization, "reservations_reopen_inspection", {
+        id,
+        inspectionType: "departure",
+      }),
+    );
+    assert.equal(await statusOfReport(), "draft");
+    assert.equal(await linkStatus(toAgent.id), "revoked");
+
+    // Completed again: reopened through the API, its new link closed the same way.
+    await louezDb.db
+      .update(louezDb.inspections)
+      .set({ status: "completed" })
+      .where(orm.eq(louezDb.inspections.id, inspectionId));
+    const toApi = await linkFor();
+    const reopened = await openApi(
+      "POST",
+      `/reservations/${id}/inspections/departure/reopen`,
+      null,
+      { authorization },
+    );
+    assert.equal(reopened.status, 200, await reopened.clone().text());
+    assert.deepEqual(await reopened.json(), { ok: true });
+    assert.equal(await statusOfReport(), "draft");
+    assert.equal(await linkStatus(toApi.id), "revoked");
+
+    // No return inspection: refused alike.
+    const missing = await openApi("POST", `/reservations/${id}/inspections/return/reopen`, null, {
+      authorization,
+    });
+    assert.equal(missing.status, 404);
+    assert.equal(
+      ((await missing.json()) as { data?: { code?: string } }).data?.code,
+      "INSPECTION_NOT_FOUND",
+    );
+    assert.equal(
+      toolError(
+        await mcpCall(authorization, "reservations_reopen_inspection", {
+          id,
+          inspectionType: "return",
+        }),
+      )?.code,
+      "INSPECTION_NOT_FOUND",
+    );
+
+    // A key that only reads reservations sees no such tool, and the API refuses it.
+    const reader = await key(readOnly);
+    assert.ok(!(await mcpTools(reader)).includes("reservations_reopen_inspection"));
+    const refused = await openApi(
+      "POST",
+      `/reservations/${id}/inspections/departure/reopen`,
+      null,
+      { authorization: reader },
+    );
+    assert.equal(refused.status, 403);
+  });
+
   test("reservations_update and POST /reservations/{id}: one input, one answer, the same codes", async () => {
     const created = await apiKeys.createApiKey({
       db: louezDb.db,

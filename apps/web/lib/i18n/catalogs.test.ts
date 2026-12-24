@@ -96,6 +96,36 @@ for (const locale of [...addedLocales, ...emailOnlyLocales]) {
   });
 }
 
+for (const locale of locales) {
+  test(`${locale}: the signing page's keys and ICU arguments match the English source`, () => {
+    const signingOf = (catalog: string) => {
+      const { signing } = readCatalog("", catalog);
+      assert.ok(signing !== null && typeof signing === "object");
+      return flatten(signing);
+    };
+    const source = signingOf("en");
+    const translated = signingOf(locale);
+    assert.deepEqual(Object.keys(translated).sort(), Object.keys(source).sort());
+    for (const [key, value] of Object.entries(source)) {
+      assert.ok(translated[key].trim(), `${locale} signing.${key} is empty`);
+      assert.deepEqual(signature(parse(translated[key])), signature(parse(value)), key);
+    }
+  });
+
+  test(`${locale}: the signing page names the total's charges as the contract does`, () => {
+    const read = (namespace: string) => {
+      const catalog = readCatalog("", locale)[namespace];
+      assert.ok(catalog !== null && typeof catalog === "object");
+      return flatten(catalog);
+    };
+    const signing = read("signing");
+    const contract = read("contract");
+    for (const key of ["discount", "deliveryFee", "tax", "taxNoRate"]) {
+      assert.equal(signing[key], contract[`totals.${key}`], key);
+    }
+  });
+}
+
 test("unsupported booking languages are rejected", () => {
   assert.equal(reservationLocaleSchema.safeParse("xx").success, false);
 });

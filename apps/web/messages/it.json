@@ -2910,8 +2910,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · rapporto PDF",
+          "signedReport": "{inspection} · versione {version}, firmata il {date}",
+          "signReport": "{inspection} · fai firmare",
           "title": "Documenti",
           "signed": "Firmato {date}",
+          "signedVersionMissing": "{signed} · versione firmata non conservata",
           "signedWith": "Firmato {date} · {method}",
           "invoices": "Fatture e note di credito ({count})",
           "paidNothingInvoiced": "{amount} pagati, niente fatturato",
@@ -3275,27 +3278,20 @@
         "download": "Scarica",
         "signedBadge": "Contratto firmato",
         "unsignedBadge": "Contratto non firmato",
+        "outdatedBadge": "Modificato dopo la firma",
         "signedOn": "Il {date}",
+        "signedVersion": "Versione {version}, firmata il {date}",
         "unsignedTooltip": "Il cliente non ha ancora accettato il contratto. Può firmarlo dal link ricevuto via email o in negozio al ritiro.",
         "methods": {
           "checkout": "Accettato alla prenotazione online",
           "payment_page": "Firmato nella pagina di pagamento",
           "account": "Firmato dall'area cliente",
-          "in_store": "Firmato in negozio"
+          "in_store": "Firmato in negozio",
+          "signing_link": "Firmato tramite link di firma"
         },
         "signInStore": "Fai firmare in negozio",
         "sendSignatureLink": "Invia per la firma",
-        "signatureLinkSent": "Link di firma inviato al cliente",
-        "signDialog": {
-          "title": "Firma del contratto in negozio",
-          "description": "Lascia che il cliente legga il contratto e firmi su questo dispositivo. La sua firma e il suo nome compariranno sul contratto.",
-          "viewContract": "Apri il contratto",
-          "signerName": "Nome del firmatario",
-          "acceptance": "Il cliente ha letto il contratto e le condizioni di noleggio e le accetta.",
-          "confirm": "Conferma la firma",
-          "success": "Contratto firmato",
-          "alreadySigned": "Questo contratto è già firmato."
-        }
+        "signatureLinkSent": "Link di firma inviato al cliente"
       },
       "notes": {
         "title": "Note interne",
@@ -3639,6 +3635,7 @@
         "inspection_return_completed": "Verbale di riconsegna completato",
         "inspection_damage_detected": "Danni rilevati nel verbale",
         "inspection_signed": "Verbale firmato dal cliente",
+        "inspection_reopened": "Verbale riaperto per la correzione",
         "contractUnsigned": "Senza contratto firmato",
         "inspectionSkipped": "Senza verbale",
         "signedBy": "Firmato da {name}",
@@ -3691,7 +3688,8 @@
             "no_email": "Il cliente non ha un indirizzo e-mail",
             "email_not_configured": "L'invio di e-mail non è configurato"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} firmata · PDF non conservato"
       },
       "archive": {
         "open": "Prenotazioni archiviate",
@@ -6736,7 +6734,13 @@
           "photos": "{count, plural, one {# foto} other {# foto}}",
           "items": "{count, plural, one {# articolo} other {# articoli}}",
           "changesDetected": "{count, plural, one {# modifica} other {# modifiche}}",
-          "downloadPdf": "Scarica PDF"
+          "downloadPdf": "Scarica PDF",
+          "sign": "Fai firmare",
+          "edit": "Modifica",
+          "editSigned": {
+            "title": "Modificare il verbale firmato?",
+            "description": "La versione firmata resta scaricabile. Il cliente firmerà la versione corretta."
+          }
         },
         "wizard": {
           "title": "Verbale di consegna - {type}",
@@ -6765,14 +6769,7 @@
           "damageDetected": "Danno rilevato",
           "globalNotes": "Note generali",
           "globalNotesPlaceholder": "Aggiungi note generali sull'ispezione...",
-          "signingAs": "Firma di {name}",
-          "signHere": "Firma qui",
-          "clearSignature": "Cancella",
-          "signatureConfirmation": "Confermo di aver verificato lo stato dell'attrezzatura e accetto le condizioni",
           "signatureComplete": "Firma convalidata",
-          "customerSignature": "Firma del cliente",
-          "signatureTitle": "Firma",
-          "signatureDescription": "Il cliente deve firmare per convalidare il verbale",
           "back": "Indietro",
           "previous": "Precedente",
           "complete": "Completa",
@@ -9353,6 +9350,30 @@
     "legalLinks": {
       "privacy": "Informativa sulla privacy",
       "terms": "Termini di servizio"
+    },
+    "signingLink": {
+      "title": {
+        "contract": "Fai firmare il contratto",
+        "departure_inspection": "Fai firmare il verbale di consegna",
+        "return_inspection": "Fai firmare il verbale di riconsegna"
+      },
+      "helpLabel": "Come funziona",
+      "help": "L'ideale: il cliente scansiona il codice QR con il suo telefono, oppure apri il link su un tablet non connesso. Puoi anche aprirlo su questo dispositivo e passarglielo: la pagina mostra solo questo documento, mai la tua sessione. Il link vale una sola volta e scade dopo 15 minuti.",
+      "qrAlt": "Codice QR del link di firma",
+      "expiresIn": "Scade tra {time}",
+      "linkLabel": "Link di firma",
+      "copy": "Copia il link",
+      "copied": "Link copiato",
+      "open": "Apri su questo dispositivo",
+      "revoke": "Revoca",
+      "revoked": "Link revocato",
+      "signed": "Firmato dal cliente",
+      "closed": {
+        "expired": "Questo link è scaduto.",
+        "revoked": "Questo link è stato revocato."
+      },
+      "renew": "Nuovo link",
+      "retry": "Riprova"
     }
   },
   "storefront": {
@@ -11466,9 +11487,11 @@
       "customerText": "Riconosco di aver letto e accetto i termini e le condizioni generali di noleggio senza riserve.",
       "dateLabel": "Data:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Versione firmata non conservata: documento riprodotto dalla prenotazione attuale.",
       "atBooking": "Firmato alla prenotazione",
       "atBookingText": "Condizioni generali di noleggio accettate al momento della prenotazione online, il che vale come firma del presente contratto.",
       "inStore": "Firmato in negozio",
+      "onLink": "Firmato elettronicamente",
       "signerLabel": "Firmatario:",
       "signedOnLabel": "Firmato il:",
       "validatedOnLabel": "Convalidato il:"
@@ -11844,7 +11867,15 @@
       "unitReturned": "Questa unità è già stata restituita e non può essere rimossa né sostituita. Annulla prima la sua restituzione.",
       "tooManyUnits": "Sono assegnate più unità della quantità ancora fuori su questa riga."
     },
-    "nativeAppPurchaseUnavailable": "Questa azione non è disponibile nell’app."
+    "nativeAppPurchaseUnavailable": "Questa azione non è disponibile nell’app.",
+    "documentStale": "Il documento è cambiato mentre era aperto. Ricaricalo per firmare l'ultima versione.",
+    "signingLinkNotFound": "Questo link di firma non esiste.",
+    "signingLinkUsed": "Questo link di firma è già stato usato.",
+    "signingLinkClosed": "Questo link di firma non è più valido.",
+    "contractAlreadySigned": "Questo contratto è già firmato.",
+    "inspectionAlreadySigned": "Questo verbale è già firmato.",
+    "inspectionNotSignable": "Questo verbale può essere firmato solo a ispezione conclusa.",
+    "documentNotFound": "Documento non trovato."
   },
   "welcome": {
     "hello": "Benvenuto su Louez, {name}",
@@ -12459,6 +12490,65 @@
           }
         }
       }
+    }
+  },
+  "signing": {
+    "metaTitle": "Firma del documento",
+    "language": "Lingua",
+    "documents": {
+      "contract": "Contratto di noleggio",
+      "departure_inspection": "Verbale di consegna",
+      "return_inspection": "Verbale di riconsegna"
+    },
+    "reservation": "Prenotazione n. {number}",
+    "helpLabel": "Aiuto",
+    "help": "Leggi il documento, scrivi il tuo nome, firma nel riquadro e conferma. Una volta firmato, il documento non può più essere modificato.",
+    "period": "Periodo",
+    "discount": "Sconto",
+    "deliveryFee": "Spese di consegna",
+    "adjustment": "Rettifica",
+    "tax": "IVA ({rate}%)",
+    "taxNoRate": "IVA",
+    "total": "Totale",
+    "deposit": "Cauzione",
+    "conditions": {
+      "excellent": "Ottimo",
+      "good": "Buono",
+      "fair": "Discreto",
+      "damaged": "Danneggiato"
+    },
+    "damage": "Danni",
+    "damageFound": "Danni rilevati",
+    "noDamage": "Nessuno",
+    "readDocument": "Leggi il documento completo",
+    "signerName": "Il tuo nome completo",
+    "signHere": "Firma qui",
+    "clear": "Cancella",
+    "accept": {
+      "contract": "Ho letto il contratto e le condizioni di noleggio e li accetto.",
+      "inspection": "Confermo lo stato descritto in questo verbale."
+    },
+    "submit": "Firma",
+    "failed": "Impossibile salvare la firma. Riprova.",
+    "signed": {
+      "title": "Grazie!",
+      "description": "Il documento è firmato. Puoi restituire il dispositivo."
+    },
+    "used": {
+      "title": "Già firmato",
+      "description": "Questo documento è già stato firmato con questo link."
+    },
+    "closed": {
+      "title": "Link non più valido",
+      "description": "Questo link è scaduto o è stato ritirato. Chiedine uno nuovo al negozio."
+    },
+    "stale": {
+      "title": "Il documento è cambiato",
+      "description": "È stato modificato dopo la creazione di questo link. Chiedi un nuovo link al negozio."
+    },
+    "unavailable": {
+      "title": "Documento non disponibile",
+      "description": "Al momento non può essere visualizzato. Chiedi un nuovo link al negozio."
     }
   },
   "partnerSpace": {

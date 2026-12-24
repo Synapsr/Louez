@@ -29,6 +29,7 @@ import { reservationsQueries } from "@/lib/queries/reservations.queries";
 import { getDepositTotals, getRentalPaid } from "@/lib/reservations/util.payment-status";
 import { getReservationRentalAmount, isReservationCatchUp } from "@louez/utils";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
+import { SigningLinkDialog } from "@/components/dashboard/signing-link-dialog";
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
 import { isContractSignatureRequiredRefusal } from "@/lib/reservations/contract-signature-refusal";
 import { readInspectionRequiredRefusal } from "@/lib/reservations/inspection-required-refusal";
@@ -54,7 +55,6 @@ import {
 import { getReservationStatusAnalyticsAction } from "@/lib/product-analytics/reservation-analytics";
 import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 
-import { ContractInStoreSignDialog } from "./[id]/contract-in-store-sign-dialog";
 import { InspectionPromptDialog } from "./[id]/inspection-prompt-dialog";
 import { PickupConfirmDialog } from "./[id]/pickup-confirm-dialog";
 import { RejectRequestDialog } from "./[id]/reject-request-dialog";
@@ -69,7 +69,6 @@ import type { Reservation, ReservationStatus, ReservationsPage } from "./reserva
  */
 interface ReservationMoneyState {
   reservation: Reservation;
-  customerName: string;
   rentalAmount: number;
   rentalPaid: number;
   depositAmount: number;
@@ -139,7 +138,6 @@ const readReservationMoneyState = async (
     reservation,
     missingInspection: detail.missingInspection,
     catchUp,
-    customerName: `${detail.customer?.firstName ?? ""} ${detail.customer?.lastName ?? ""}`.trim(),
     rentalAmount,
     rentalPaid,
     depositAmount,
@@ -153,7 +151,7 @@ const readReservationMoneyState = async (
       depositAmount,
       depositCollected: collected,
       hasActiveAuthorization,
-      contractSigned: Boolean(detail.signedAt),
+      contractSigned: detail.contract.status === "signed",
       contractSignatureMode,
       catchUp,
     }),
@@ -746,11 +744,11 @@ export function ReservationConfirmDialogs({
       />
 
       {pickup && (
-        <ContractInStoreSignDialog
+        <SigningLinkDialog
           open={signDialogOpen}
           onOpenChange={handleSignDialogChange}
           reservationId={pickup.reservation.id}
-          customerName={pickup.customerName}
+          documentType="contract"
         />
       )}
 

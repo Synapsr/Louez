@@ -38,7 +38,9 @@
     "customerSignature": "客户签名",
     "signedAt": "签署于",
     "ipAddress": "IP地址",
-    "notSigned": "未签名"
+    "notSigned": "未签名",
+    "signer": "签署人",
+    "signedVersionMissing": "未保留签署版本：报告根据当前检查重新生成。"
   },
   "footer": {
     "poweredBy": "技术支持 Louez.io",

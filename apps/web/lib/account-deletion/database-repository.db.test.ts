@@ -457,6 +457,91 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
     assert.deepEqual([...context.externalResources.stripeAccountIds], ["acct_purge_paid_alone"]);
   });
 
+  test("a deleted store's signed contracts, signing links and drawn signatures go, another store's stay", async () => {
+    const userId = "user_purge_signed";
+    const storeId = "store_purge_signed";
+    const keptStoreId = "store_purge_sig_kept";
+    const reservationId = "res_purge_sig";
+    const keptReservationId = "res_purge_sig_kept";
+    await louezDb.db.insert(louezDb.users).values({ id: userId, email: "signed@example.test" });
+    await louezDb.db.insert(louezDb.stores).values([
+      { id: storeId, userId, name: storeId, slug: "store-purge-signed" },
+      { id: keptStoreId, userId: OTHER_USER, name: keptStoreId, slug: "store-purge-sig-kept" },
+    ]);
+    await louezDb.db.insert(louezDb.storeMembers).values({ storeId, userId, role: "owner" });
+    const reservation = (id: string, store: string) => ({
+      id,
+      storeId: store,
+      customerId: "cus_purge_signed",
+      number: id,
+      status: "confirmed" as const,
+      startDate: new Date("2026-03-01T09:00:00Z"),
+      endDate: new Date("2026-03-03T09:00:00Z"),
+      subtotalAmount: "20.00",
+      depositAmount: "0.00",
+      totalAmount: "20.00",
+    });
+    await louezDb.db
+      .insert(louezDb.reservations)
+      .values([reservation(reservationId, storeId), reservation(keptReservationId, keptStoreId)]);
+    const signed = (id: string) => ({
+      id: `d_${id}`,
+      reservationId: id,
+      type: "contract" as const,
+      number: id,
+      fileUrl: "data:application/pdf;base64,JVBERi0=",
+      fileName: `contract-${id}-v1.pdf`,
+      version: 1,
+      signedAt: new Date("2026-02-28T10:00:00Z"),
+      signerName: "Ada Lovelace",
+      signatureMethod: "in_store" as const,
+    });
+    await louezDb.db
+      .insert(louezDb.documents)
+      .values([signed(reservationId), signed(keptReservationId)]);
+    const link = (id: string, store: string) => ({
+      id: `l_${id}`,
+      storeId: store,
+      reservationId: id,
+      documentType: "contract" as const,
+      secretHash: "0".repeat(64),
+      contentHash: "0".repeat(64),
+      locale: "fr",
+      documentVersion: 1,
+      expiresAt: new Date("2026-02-28T10:15:00Z"),
+    });
+    await louezDb.db
+      .insert(louezDb.signingLinks)
+      .values([link(reservationId, storeId), link(keptReservationId, keptStoreId)]);
+    await louezDb.db.insert(louezDb.reservationContractSignatures).values([
+      { reservationId, signerName: "Ada Lovelace", image: "data:image/png;base64,iVBORw0=" },
+      {
+        reservationId: keptReservationId,
+        signerName: "Ada Lovelace",
+        image: "data:image/png;base64,iVBORw0=",
+      },
+    ]);
+
+    const context = await repository.accountDeletionRepository.getContext(userId);
+    assert.ok(context, "the user exists");
+    await repository.accountDeletionRepository.purgeOwnedData(context, {
+      beforePurge: async () => undefined,
+    });
+
+    const both = [reservationId, keptReservationId];
+    const left = async (table: "documents" | "signingLinks" | "reservationContractSignatures") => {
+      const column = louezDb[table].reservationId;
+      const rows = await louezDb.db
+        .select({ reservationId: column })
+        .from(louezDb[table])
+        .where(inArray(column, both));
+      return rows.map((row) => row.reservationId);
+    };
+    assert.deepEqual(await left("documents"), [keptReservationId]);
+    assert.deepEqual(await left("signingLinks"), [keptReservationId]);
+    assert.deepEqual(await left("reservationContractSignatures"), [keptReservationId]);
+  });
+
   test("a store update that marks after writing does not deadlock with the purge", async () => {
     await louezDb.db
       .insert(louezDb.users)

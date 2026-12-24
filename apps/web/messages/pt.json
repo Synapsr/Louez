@@ -2910,8 +2910,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · relatório PDF",
+          "signedReport": "{inspection} · versão {version}, assinada em {date}",
+          "signReport": "{inspection} · mandar assinar",
           "title": "Documentos",
           "signed": "Assinado {date}",
+          "signedVersionMissing": "{signed} · versão assinada não conservada",
           "signedWith": "Assinado {date} · {method}",
           "invoices": "Faturas e notas de crédito ({count})",
           "paidNothingInvoiced": "{amount} pagos, nada faturado ainda",
@@ -3275,27 +3278,20 @@
         "download": "Baixar",
         "signedBadge": "Contrato assinado",
         "unsignedBadge": "Contrato não assinado",
+        "outdatedBadge": "Alterado desde a assinatura",
         "signedOn": "Em {date}",
+        "signedVersion": "Versão {version}, assinada a {date}",
         "unsignedTooltip": "O cliente ainda não aceitou o contrato. Ele pode assiná-lo pelo link do e-mail ou na loja, na retirada.",
         "methods": {
           "checkout": "Aceito na reserva online",
           "payment_page": "Assinado na página de pagamento",
           "account": "Assinado na área de cliente",
-          "in_store": "Assinado na loja"
+          "in_store": "Assinado na loja",
+          "signing_link": "Assinado através de uma ligação de assinatura"
         },
         "signInStore": "Assinar na loja",
         "sendSignatureLink": "Enviar para assinatura",
-        "signatureLinkSent": "Link de assinatura enviado ao cliente",
-        "signDialog": {
-          "title": "Assinatura do contrato na loja",
-          "description": "Deixe o cliente ler o contrato e assinar neste dispositivo. A assinatura e o nome dele aparecerão no contrato.",
-          "viewContract": "Abrir o contrato",
-          "signerName": "Nome do signatário",
-          "acceptance": "O cliente leu o contrato e as condições de aluguel e as aceita.",
-          "confirm": "Validar a assinatura",
-          "success": "Contrato assinado",
-          "alreadySigned": "Este contrato já está assinado."
-        }
+        "signatureLinkSent": "Link de assinatura enviado ao cliente"
       },
       "notes": {
         "title": "Notas internas",
@@ -3639,6 +3635,7 @@
         "inspection_return_completed": "Vistoria de devolução concluída",
         "inspection_damage_detected": "Danos constatados na vistoria",
         "inspection_signed": "Vistoria assinada pelo cliente",
+        "inspection_reopened": "Vistoria reaberta para correção",
         "contractUnsigned": "Sem contrato assinado",
         "inspectionSkipped": "Sem vistoria",
         "signedBy": "Assinado por {name}",
@@ -3691,7 +3688,8 @@
             "no_email": "O cliente não tem endereço de e-mail",
             "email_not_configured": "O envio de e-mails não está configurado"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} assinada · PDF não conservado"
       },
       "archive": {
         "open": "Reservas arquivadas",
@@ -6736,7 +6734,13 @@
           "photos": "{count, plural, one {# foto} other {# fotos}}",
           "items": "{count, plural, one {# item} other {# itens}}",
           "changesDetected": "{count, plural, one {# alteração} other {# alterações}}",
-          "downloadPdf": "Baixar PDF"
+          "downloadPdf": "Baixar PDF",
+          "sign": "Mandar assinar",
+          "edit": "Editar",
+          "editSigned": {
+            "title": "Editar a vistoria assinada?",
+            "description": "A versão assinada continua disponível para download. O cliente assinará a versão corrigida."
+          }
         },
         "wizard": {
           "title": "Vistoria - {type}",
@@ -6765,14 +6769,7 @@
           "damageDetected": "Dano detectado",
           "globalNotes": "Observações gerais",
           "globalNotesPlaceholder": "Adicione observações gerais sobre a inspeção...",
-          "signingAs": "Assinatura de {name}",
-          "signHere": "Assine aqui",
-          "clearSignature": "Limpar",
-          "signatureConfirmation": "Confirmo ter verificado o estado do equipamento e aceito as condições",
           "signatureComplete": "Assinatura validada",
-          "customerSignature": "Assinatura do cliente",
-          "signatureTitle": "Assinatura",
-          "signatureDescription": "O cliente deve assinar para validar a vistoria",
           "back": "Voltar",
           "previous": "Anterior",
           "complete": "Concluir",
@@ -9353,6 +9350,30 @@
     "legalLinks": {
       "privacy": "Política de privacidade",
       "terms": "Termos de serviço"
+    },
+    "signingLink": {
+      "title": {
+        "contract": "Mandar assinar o contrato",
+        "departure_inspection": "Mandar assinar o relatório de saída",
+        "return_inspection": "Mandar assinar o relatório de devolução"
+      },
+      "helpLabel": "Como funciona",
+      "help": "O ideal: o cliente lê o código QR com o telemóvel, ou abre a ligação num tablet sem sessão iniciada. Também pode abri-la neste dispositivo e entregá-lo ao cliente: a página mostra apenas este documento, nunca a sua sessão. A ligação funciona uma vez e expira ao fim de 15 minutos.",
+      "qrAlt": "Código QR da ligação de assinatura",
+      "expiresIn": "Expira em {time}",
+      "linkLabel": "Ligação de assinatura",
+      "copy": "Copiar a ligação",
+      "copied": "Ligação copiada",
+      "open": "Abrir neste dispositivo",
+      "revoke": "Revogar",
+      "revoked": "Ligação revogada",
+      "signed": "Assinado pelo cliente",
+      "closed": {
+        "expired": "Esta ligação expirou.",
+        "revoked": "Esta ligação foi revogada."
+      },
+      "renew": "Nova ligação",
+      "retry": "Tentar novamente"
     }
   },
   "storefront": {
@@ -11466,9 +11487,11 @@
       "customerText": "Reconheço que li e concordo com os termos e condições gerais de aluguel sem reservas.",
       "dateLabel": "Data:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Versão assinada não conservada: documento reproduzido a partir da reserva atual.",
       "atBooking": "Assinado na reserva",
       "atBookingText": "Condições gerais de aluguel aceitas na reserva online, o que vale como assinatura do presente contrato.",
       "inStore": "Assinado na loja",
+      "onLink": "Assinado eletronicamente",
       "signerLabel": "Signatário:",
       "signedOnLabel": "Assinado em:",
       "validatedOnLabel": "Validado em:"
@@ -11844,7 +11867,15 @@
       "unitReturned": "Esta unidade já foi devolvida e não pode ser removida nem substituída. Anule primeiro sua devolução.",
       "tooManyUnits": "Há mais unidades atribuídas do que a quantidade ainda fora nesta linha."
     },
-    "nativeAppPurchaseUnavailable": "Esta ação não está disponível no aplicativo."
+    "nativeAppPurchaseUnavailable": "Esta ação não está disponível no aplicativo.",
+    "documentStale": "O documento foi alterado enquanto estava aberto. Recarregue-o para assinar a versão mais recente.",
+    "signingLinkNotFound": "Esta ligação de assinatura não existe.",
+    "signingLinkUsed": "Esta ligação de assinatura já foi utilizada.",
+    "signingLinkClosed": "Esta ligação de assinatura já não é válida.",
+    "contractAlreadySigned": "Este contrato já está assinado.",
+    "inspectionAlreadySigned": "Este relatório já está assinado.",
+    "inspectionNotSignable": "Este relatório só pode ser assinado depois de concluída a inspeção.",
+    "documentNotFound": "Documento não encontrado."
   },
   "welcome": {
     "hello": "Bem-vindo à Louez, {name}",
@@ -12459,6 +12490,65 @@
           }
         }
       }
+    }
+  },
+  "signing": {
+    "metaTitle": "Assinar o documento",
+    "language": "Idioma",
+    "documents": {
+      "contract": "Contrato de aluguer",
+      "departure_inspection": "Relatório de inspeção de saída",
+      "return_inspection": "Relatório de inspeção de devolução"
+    },
+    "reservation": "Reserva n.º {number}",
+    "helpLabel": "Ajuda",
+    "help": "Leia o documento, escreva o seu nome, assine no quadro e confirme. Depois de assinado, o documento já não pode ser alterado.",
+    "period": "Período",
+    "discount": "Desconto",
+    "deliveryFee": "Taxa de entrega",
+    "adjustment": "Ajuste",
+    "tax": "IVA ({rate}%)",
+    "taxNoRate": "IVA",
+    "total": "Total",
+    "deposit": "Caução",
+    "conditions": {
+      "excellent": "Excelente",
+      "good": "Bom",
+      "fair": "Razoável",
+      "damaged": "Danificado"
+    },
+    "damage": "Danos",
+    "damageFound": "Danos detetados",
+    "noDamage": "Nenhum",
+    "readDocument": "Ler o documento completo",
+    "signerName": "O seu nome completo",
+    "signHere": "Assine aqui",
+    "clear": "Limpar",
+    "accept": {
+      "contract": "Li o contrato e as condições de aluguer e aceito-os.",
+      "inspection": "Confirmo o estado descrito neste relatório."
+    },
+    "submit": "Assinar",
+    "failed": "Não foi possível guardar a assinatura. Tente novamente.",
+    "signed": {
+      "title": "Obrigado!",
+      "description": "O seu documento está assinado. Pode devolver o dispositivo."
+    },
+    "used": {
+      "title": "Já assinado",
+      "description": "Este documento já foi assinado com esta ligação."
+    },
+    "closed": {
+      "title": "Ligação inválida",
+      "description": "Esta ligação expirou ou foi retirada. Peça uma nova à loja."
+    },
+    "stale": {
+      "title": "O documento foi alterado",
+      "description": "Foi alterado depois de esta ligação ser criada. Peça uma nova ligação à loja."
+    },
+    "unavailable": {
+      "title": "Documento indisponível",
+      "description": "Não pode ser apresentado neste momento. Peça uma nova ligação à loja."
     }
   },
   "partnerSpace": {

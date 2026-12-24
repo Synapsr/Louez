@@ -42,10 +42,7 @@ test("feature page scenes act at least once, in order, within a loop short enoug
     const duration = getDemoDuration(scene);
     assert.ok(duration >= 3000 && duration <= 15000);
     assert.ok(
-      cues.some(
-        (cue) =>
-          cue.click || cue.press || cue.hover || cue.scroll || cue.type || cue.draw || cue.emit,
-      ),
+      cues.some((cue) => cue.click || cue.press || cue.hover || cue.scroll || cue.type || cue.emit),
     );
     assert.ok(
       cues.every((cue, index) => cue.at < duration && (index === 0 || cue.at > cues[index - 1].at)),
