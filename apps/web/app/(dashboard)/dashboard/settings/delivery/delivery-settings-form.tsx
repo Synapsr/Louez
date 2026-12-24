@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { z } from "zod";
 import Link from "next/link";
@@ -16,10 +16,6 @@ import { Input } from "@louez/ui";
 import { Alert, AlertDescription } from "@louez/ui";
 import { Badge } from "@louez/ui";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
   Drawer,
   DrawerDescription,
   DrawerFooter,
@@ -33,6 +29,7 @@ import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/seg
 import { Slider } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 import { AddressInput } from "@/components/ui/address-input";
+import { DecimalInput } from "@/components/dashboard/decimal-input";
 import { DeliveryTestMap } from "@/components/dashboard/delivery-test-map";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { calculateDistanceFee, calculateHaversineDistance } from "@/lib/utils/geo";
@@ -1037,73 +1034,5 @@ export const DeliverySettingsForm = ({
         )}
       </form.Form>
     </form.AppForm>
-  );
-};
-
-interface DecimalInputProps {
-  id: string;
-  value: number | null;
-  onChange: (value: number | null) => void;
-  onBlur?: () => void;
-  invalid?: boolean;
-  /** The unit after the figure: "EUR", "EUR/km", "mi". */
-  suffix: string;
-  /** Empty is "no limit" (null) instead of 0. */
-  nullable?: boolean;
-  demoTarget?: string;
-}
-
-/**
- * A figure with its unit, without the browser's up/down arrows: digits and
- * one decimal separator (a comma or a point), at most two decimals, kept as
- * typed until the field is left, then shown in the reader's own format.
- */
-const DecimalInput = ({
-  id,
-  value,
-  onChange,
-  onBlur,
-  invalid,
-  suffix,
-  nullable = false,
-  demoTarget,
-}: DecimalInputProps) => {
-  const locale = useLocale();
-  const [draft, setDraft] = useState<string | null>(null);
-  const shown =
-    value === null
-      ? ""
-      : new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: false }).format(
-          value,
-        );
-
-  return (
-    <InputGroup>
-      <InputGroupInput
-        id={id}
-        data-demo-target={demoTarget}
-        inputMode="decimal"
-        autoComplete="off"
-        className="tabular-nums"
-        placeholder={nullable ? "–" : undefined}
-        value={draft ?? shown}
-        onChange={(event) => {
-          const typed = event.target.value.replace(/[^\d.,]/g, "");
-          const draftValue = typed.match(/^\d{0,6}(?:[.,]\d{0,2})?/)?.[0] ?? "";
-          setDraft(draftValue);
-          const parsed = Number.parseFloat(draftValue.replace(",", "."));
-          if (Number.isNaN(parsed)) onChange(nullable ? null : 0);
-          else onChange(parsed);
-        }}
-        onBlur={() => {
-          setDraft(null);
-          onBlur?.();
-        }}
-        aria-invalid={invalid}
-      />
-      <InputGroupAddon align="inline-end">
-        <InputGroupText>{suffix}</InputGroupText>
-      </InputGroupAddon>
-    </InputGroup>
   );
 };
