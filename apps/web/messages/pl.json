@@ -7070,6 +7070,7 @@
           "openPayments": "Zobacz moje płatności w {name}",
           "account": "Klucz {key}",
           "refused": "{name} odrzuca Twój klucz: klienci nie mogą już płacić online. Zmień go.",
+          "pageRefused": "{name} odrzucił ostatnią prośbę klienta. Sprawdź swoje konto {name}: może brakować metody płatności lub weryfikacji.",
           "currency": "{name} nie przyjmuje płatności w Twojej walucie ({currency}).",
           "means": {
             "card": "Karta",
@@ -10439,6 +10440,7 @@
         "alreadyAuthorized": "Kaucja jest już autoryzowana",
         "invalidToken": "Nieprawidłowy lub wygasły link dostępu. Poproś o nowy.",
         "stripeNotConfigured": "Płatności online nie są dostępne dla tego sklepu.",
+        "refusedByProcessor": "Kaucji nie można teraz zostawić online. Skontaktuj się ze sklepem.",
         "noDepositRequired": "Kaucja nie jest wymagana dla tej rezerwacji.",
         "generic": "Wystąpił błąd. Spróbuj ponownie.",
         "cardDeclined": "Karta odrzucona. Sprawdź dane lub spróbuj inną kartę.",

@@ -27,6 +27,7 @@ const connection = {
   accountName: null,
   keyHint: "live_…1234",
   refused: false,
+  pageRefused: false,
 };
 const sorted = (
   processors: StoreProcessor[],

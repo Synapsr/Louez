@@ -29,6 +29,8 @@ export const paymentProcessorView = z.object({
       keyHint: z.string(),
       /** The processor refused the key: no payment can be opened or read with it. */
       refused: z.boolean(),
+      /** It takes the key, and refused the last page a customer asked for. */
+      pageRefused: z.boolean(),
     })
     .nullable(),
 });

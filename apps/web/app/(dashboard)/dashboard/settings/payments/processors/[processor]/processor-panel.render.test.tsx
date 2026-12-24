@@ -43,6 +43,7 @@ const CONNECTION = {
   accountName: "Ar Mor",
   keyHint: "live_…lXsM",
   refused: false,
+  pageRefused: false,
 };
 
 let unmount = () => {};

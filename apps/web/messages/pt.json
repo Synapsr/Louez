@@ -7070,6 +7070,7 @@
           "openPayments": "Ver meus pagamentos no {name}",
           "account": "Chave {key}",
           "refused": "O {name} recusa sua chave: seus clientes não podem mais pagar online. Troque-a.",
+          "pageRefused": "O {name} recusou o último pedido de um cliente. Verifique sua conta {name}: pode faltar um meio de pagamento ou uma verificação.",
           "currency": "O {name} não recebe na sua moeda ({currency}).",
           "means": {
             "card": "Cartão",
@@ -10439,6 +10440,7 @@
         "alreadyAuthorized": "A caução já está autorizada",
         "invalidToken": "Link de acesso inválido ou expirado. Solicite um novo.",
         "stripeNotConfigured": "Os pagamentos online não estão disponíveis para esta loja.",
+        "refusedByProcessor": "No momento, não é possível deixar a caução online. Contate a loja.",
         "noDepositRequired": "Nenhuma caução é necessária para esta reserva.",
         "generic": "Ocorreu um erro. Por favor, tente novamente.",
         "cardDeclined": "Cartão recusado. Verifique seus dados ou tente outro cartão.",

@@ -7209,6 +7209,7 @@
           "openPayments": "See my payments on {name}",
           "account": "Key {key}",
           "refused": "{name} refuses your key: your customers can no longer pay online. Replace it.",
+          "pageRefused": "{name} refused the last request from a customer. Check your {name} account: a payment method or a verification may be missing.",
           "currency": "{name} does not take payments in your currency ({currency}).",
           "means": {
             "card": "Card",
@@ -10439,6 +10440,7 @@
         "alreadyAuthorized": "Deposit is already authorized",
         "invalidToken": "Invalid or expired access link. Please request a new one.",
         "stripeNotConfigured": "Online payments are not available for this store.",
+        "refusedByProcessor": "The deposit can't be left online right now. Please contact the store.",
         "noDepositRequired": "No deposit is required for this reservation.",
         "generic": "An error occurred. Please try again.",
         "cardDeclined": "Card declined. Check your information or try another card.",

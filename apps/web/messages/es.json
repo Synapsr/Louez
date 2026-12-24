@@ -7070,6 +7070,7 @@
           "openPayments": "Ver mis pagos en {name}",
           "account": "Clave {key}",
           "refused": "{name} rechaza su clave: sus clientes ya no pueden pagar en línea. Cámbiela.",
+          "pageRefused": "{name} ha rechazado la última solicitud de un cliente. Revise su cuenta de {name}: puede que falte un medio de pago o una verificación.",
           "currency": "{name} no cobra en su moneda ({currency}).",
           "means": {
             "card": "Tarjeta",
@@ -10439,6 +10440,7 @@
         "alreadyAuthorized": "El depósito ya está autorizado",
         "invalidToken": "Enlace de acceso inválido o expirado. Por favor solicite uno nuevo.",
         "stripeNotConfigured": "Los pagos en línea no están disponibles para esta tienda.",
+        "refusedByProcessor": "La fianza no se puede dejar en línea en este momento. Ponte en contacto con la tienda.",
         "noDepositRequired": "No se requiere depósito para esta reserva.",
         "generic": "Ocurrió un error. Por favor intente de nuevo.",
         "cardDeclined": "Tarjeta rechazada. Verifique sus datos o intente con otra tarjeta.",

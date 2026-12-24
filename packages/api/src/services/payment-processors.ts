@@ -80,6 +80,7 @@ export async function listPaymentProcessors(
         accountName: storePaymentConnections.accountName,
         keyHint: storePaymentConnections.keyHint,
         refusedAt: storePaymentConnections.refusedAt,
+        pageRefusedAt: storePaymentConnections.pageRefusedAt,
       })
       .from(storePaymentConnections)
       .where(eq(storePaymentConnections.storeId, caller.store.id)),
@@ -103,6 +104,7 @@ export async function listPaymentProcessors(
               accountName: connection.accountName,
               keyHint: connection.keyHint,
               refused: connection.refusedAt !== null,
+              pageRefused: connection.pageRefusedAt !== null,
             }
           : null,
       },
@@ -176,6 +178,7 @@ export async function connectPaymentProcessor(
     keyHint: credentialHint(manifest, credentials),
     ...caller.port.encryptCredentials(credentials),
     refusedAt: null,
+    pageRefusedAt: null,
     connectedByUserId: caller.userId,
   };
   await db.transaction(async (tx) => {

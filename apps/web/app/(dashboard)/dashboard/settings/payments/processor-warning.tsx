@@ -25,6 +25,8 @@ export const ProcessorWarning = ({
     ? t(forDeposits ? "deposits.refused" : "refused", { name })
     : !chargesCurrency
       ? t("currency", { name, currency })
+      : connection?.pageRefused
+        ? t("pageRefused", { name })
       : connection?.mode === "test" && inUse
         ? t(forDeposits ? "deposits.testModeWarning" : "testModeWarning")
         : null;

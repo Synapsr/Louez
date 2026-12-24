@@ -192,6 +192,7 @@ test("one in use comes first and says a test key takes no money; Stripe says wha
     accountName: "Ar Mor",
     keyHint: "test_…lXsM",
     refused: false,
+    pageRefused: false,
   };
   await render(
     ACCOUNT,
@@ -219,6 +220,7 @@ test("the deposits go with the payments, or elsewhere, where a test key guarante
     accountName: "Ar Mor",
     keyHint: "…f0gH",
     refused: false,
+    pageRefused: false,
   };
   const swikly = { ...MOLLIE, key: "swikly" as const, name: "Swikly", connection };
   await render(
@@ -228,6 +230,15 @@ test("the deposits go with the payments, or elsewhere, where a test key guarante
   );
   assert.ok(text().includes(words.processors.deposits.testModeWarning));
   assert.ok(link("/dashboard/settings/payments/processors/swikly?for=deposits"));
+
+  unmount?.();
+  const refusing = { ...swikly, connection: { ...connection, pageRefused: true } };
+  await render(
+    ACCOUNT,
+    true,
+    processorsOf({ chosenForDeposits: "swikly", processors: [MOLLIE, refusing] }),
+  );
+  assert.ok(text().includes(words.processors.pageRefused.replaceAll("{name}", "Swikly")));
 });
 
 test("an instance with no Stripe of its own offers Stripe by key among the others", async () => {

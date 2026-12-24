@@ -7208,6 +7208,7 @@
           "openPayments": "{name}에서 내 결제 보기",
           "account": "키 {key}",
           "refused": "{name}에서 키를 거부했습니다. 고객이 온라인으로 결제할 수 없습니다. 키를 바꾸세요.",
+          "pageRefused": "{name}에서 고객의 최근 요청을 거부했습니다. {name} 계정을 확인하세요. 결제 수단이나 인증이 필요할 수 있습니다.",
           "currency": "{name}은(는) 사용 중인 통화({currency})를 지원하지 않습니다.",
           "means": {
             "card": "카드",
@@ -10439,6 +10440,7 @@
         "alreadyAuthorized": "보증금이 이미 승인되었습니다.",
         "invalidToken": "유효하지 않거나 만료된 액세스 링크입니다. 새로운 것을 요청하세요.",
         "stripeNotConfigured": "이 매장에서는 온라인 결제가 불가능합니다.",
+        "refusedByProcessor": "지금은 보증금을 온라인으로 맡길 수 없습니다. 매장에 문의하세요.",
         "noDepositRequired": "이 예약에는 보증금이 필요하지 않습니다.",
         "generic": "오류가 발생했습니다. 다시 시도해 주세요.",
         "cardDeclined": "카드가 거부되었습니다. 정보를 확인하거나 다른 카드를 사용해 보세요.",

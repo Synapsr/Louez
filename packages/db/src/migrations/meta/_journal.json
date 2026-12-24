@@ -1051,6 +1051,13 @@
       "when": 1798112796789,
       "tag": "0144_deposit_processor",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "5",
+      "when": 1798129026805,
+      "tag": "0145_processor_page_refused",
+      "breakpoints": true
     }
   ]
 }

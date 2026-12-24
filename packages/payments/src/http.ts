@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 import { ProcessorError, type ProofFile } from "./contract";
 
@@ -28,11 +28,22 @@ function encodeBody(body: NonNullable<ProcessorRequest["body"]>): string | FormD
 
 /** The statuses that speak of the key, not of the request. */
 const UNAUTHORIZED = new Set([401, 403]);
+/** A processor's own name for a failure, such as `ERR_PARAMS`: one word, never a sentence. */
+const failureAnswer = z.object({ code: z.string().regex(/^[A-Z][A-Z0-9_]{2,63}$/) });
+
+function failureCode(text: string): string {
+  try {
+    const failure = failureAnswer.safeParse(JSON.parse(text));
+    return failure.success ? ` ${failure.data.code}` : "";
+  } catch {
+    return "";
+  }
+}
 
 /**
  * One call to a processor, sent once, with no redirect followed: a key never leaves for
- * another host. A failure throws a `ProcessorError` that names the call and the status,
- * never the key, the body or the answer.
+ * another host. A failure throws a `ProcessorError` that names the call, the status and the
+ * processor's code for it, never the key, the body or the rest of the answer.
  */
 export async function callProcessor<Answer>(
   request: ProcessorRequest,
@@ -71,7 +82,7 @@ export async function callProcessor<Answer>(
       : response.status === 429 || response.status >= 500
         ? "unavailable"
         : "refused";
-    throw new ProcessorError(kind, `${call}: ${response.status}`);
+    throw new ProcessorError(kind, `${call}: ${response.status}${failureCode(text)}`);
   }
   if (text.length > MAX_ANSWER_BYTES) {
     throw new ProcessorError("unavailable", `${call}: answer too long`);

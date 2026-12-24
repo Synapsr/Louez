@@ -34,6 +34,7 @@ Decided by Téo and Loan, 2026-12-23. Deposits on a processor of their own: Téo
 - An `imprint` promises less than a `hold`: the card may refuse when the store charges it. The settings and the customer's page say that nothing is blocked. What the store keeps is asked with a reason and a proof, and may come in several times or in part: the capture stays `pending` until the processor says what it got (invariant M11).
 - Disconnecting a processor clears both choices when they name it.
 - A test key takes no real money while its payments confirm bookings: the settings say so as long as one is in use.
+- A good key does not mean an account in order: a processor may refuse to open a page, as Swikly does once its free requests are used. The customer is sent to the Store, and the settings say so until a page opens again.
 - A Store cannot disconnect a processor while a customer may still pay on one of its pages, or while a deposit is held or on its way back there: without the key, neither would be seen again.
 - Changing `INTEGRATION_ENCRYPTION_KEY` makes every stored key unreadable: the settings then ask for a new one.
 - This amends [ADR 0004](0004-effective-reservation-mode-degrades-without-stripe.md): Payment Mode needs a processor, not Stripe.

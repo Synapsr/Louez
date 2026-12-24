@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { readDepositBalance } from "@louez/api/services/deposit-returns";
 import { db, reservations, verificationCodes } from "@louez/db";
+import { ProcessorError } from "@louez/payments";
 import { depositCollectorOf, onlineDepositOf } from "@louez/payments/collector";
 import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 
@@ -39,6 +40,7 @@ export type DepositAuthorizationError =
   | "deposit_already_authorized"
   | "no_deposit_required"
   | "payment_intent_creation_failed"
+  | "refused_by_processor"
   | "not_authorized"
   | "confirmation_failed";
 
@@ -242,7 +244,9 @@ export const openDepositCheckout = async (
     return opened.ok ? opened : { ok: false, error: PAGE_REFUSALS[opened.refusal] };
   } catch (error) {
     log.error("authorize-deposit", `deposit page failed: ${describeError(error)}`);
-    return { ok: false, error: "payment_intent_creation_failed" };
+    // Asked again, it would refuse again: the customer is sent to the store.
+    const refused = error instanceof ProcessorError && error.kind === "refused";
+    return { ok: false, error: refused ? "refused_by_processor" : "payment_intent_creation_failed" };
   }
 };
 

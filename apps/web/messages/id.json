@@ -7208,6 +7208,7 @@
           "openPayments": "Lihat pembayaran saya di {name}",
           "account": "Kunci {key}",
           "refused": "{name} menolak kunci Anda: pelanggan tidak bisa lagi membayar online. Ganti kuncinya.",
+          "pageRefused": "{name} menolak permintaan terakhir dari pelanggan. Periksa akun {name} Anda: mungkin metode pembayaran atau verifikasi belum lengkap.",
           "currency": "{name} tidak menerima mata uang Anda ({currency}).",
           "means": {
             "card": "Kartu",
@@ -10439,6 +10440,7 @@
         "alreadyAuthorized": "Setoran sudah diotorisasi",
         "invalidToken": "Tautan akses tidak valid atau kedaluwarsa. Silakan minta yang baru.",
         "stripeNotConfigured": "Pembayaran online tidak tersedia untuk toko ini.",
+        "refusedByProcessor": "Deposit belum dapat ditaruh online saat ini. Silakan hubungi toko.",
         "noDepositRequired": "Tidak diperlukan deposit untuk reservasi ini.",
         "generic": "Terjadi kesalahan. Silakan coba lagi.",
         "cardDeclined": "Kartu ditolak. Periksa informasi Anda atau coba kartu lain.",

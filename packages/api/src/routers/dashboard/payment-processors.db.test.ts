@@ -239,6 +239,7 @@ describe(
         accountName: "Ar Mor Location",
         keyHint: "live_…lXsM",
         refused: false,
+        pageRefused: false,
       });
       assert.ok(!JSON.stringify(listed).includes(KEY));
       const recorded = await louezDb.db.select().from(louezDb.apiOperations);

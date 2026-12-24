@@ -199,6 +199,7 @@ describe(
       if (resource === "files") return Response.json({ file: { id: `file_${swikly.size}` } });
       const json = body ? JSON.parse(body) : {};
       if (method === "POST" && !id) {
+        if (mood === "refuses") return Response.json({ code: "ERR_ACC_QUOTA" }, { status: 400 });
         const created = `request_${swikly.size + 1}`;
         const { amount, startDate, endDate } = json.deposit;
         swikly.set(created, {
@@ -756,6 +757,26 @@ describe(
         assert.ok(released.ok);
         assert.equal(request.status, "Released");
         assert.equal((await depositOf(id)).status, "released");
+      });
+
+      test("a page the service refuses is noted for the store, until it opens one", async () => {
+        const id = await insertReservation(PROMISING, "confirmed");
+        const refusedAt = async () => {
+          const [row] = await louezDb.db
+            .select()
+            .from(louezDb.storePaymentConnections)
+            .where(eq(louezDb.storePaymentConnections.id, CONNECTIONS[PROMISING]));
+          // The key itself is good.
+          assert.equal(row?.refusedAt, null);
+          return row.pageRefusedAt;
+        };
+        mood = "refuses";
+        await assert.rejects(ask(PROMISING, id), /400 ERR_ACC_QUOTA/);
+        assert.ok(await refusedAt());
+        assert.deepEqual(await rowsOf(id), []);
+        mood = "obeys";
+        assert.ok((await ask(PROMISING, id)).ok);
+        assert.equal(await refusedAt(), null);
       });
 
       test("nothing is asked without a proof", async () => {

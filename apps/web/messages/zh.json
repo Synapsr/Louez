@@ -7208,6 +7208,7 @@
           "openPayments": "在 {name} 查看我的付款",
           "account": "密钥 {key}",
           "refused": "{name} 拒绝了您的密钥：客户已无法在线付款。请更换密钥。",
+          "pageRefused": "{name} 拒绝了客户最近的一次请求。请检查您的 {name} 账户：可能缺少付款方式或验证。",
           "currency": "{name} 不支持您的货币（{currency}）。",
           "means": {
             "card": "银行卡",
@@ -10439,6 +10440,7 @@
         "alreadyAuthorized": "押金已被授权",
         "invalidToken": "访问链接无效或过期。请索取一份新的。",
         "stripeNotConfigured": "该商店不支持在线支付。",
+        "refusedByProcessor": "目前无法在线留下押金。请联系店铺。",
         "noDepositRequired": "此预订无需支付押金。",
         "generic": "发生错误。请再试一次。",
         "cardDeclined": "卡被拒绝。检查您的信息或尝试使用其他卡。",

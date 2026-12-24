@@ -7070,6 +7070,7 @@
           "openPayments": "Mijn betalingen bij {name} bekijken",
           "account": "Sleutel {key}",
           "refused": "{name} weigert uw sleutel: uw klanten kunnen niet meer online betalen. Vervang hem.",
+          "pageRefused": "{name} heeft de laatste aanvraag van een klant geweigerd. Controleer uw {name}-account: misschien ontbreekt er een betaalmiddel of een verificatie.",
           "currency": "{name} accepteert uw valuta niet ({currency}).",
           "means": {
             "card": "Kaart",
@@ -10439,6 +10440,7 @@
         "alreadyAuthorized": "Borg is al geautoriseerd",
         "invalidToken": "Ongeldige of verlopen toegangslink. Vraag een nieuwe aan.",
         "stripeNotConfigured": "Online betalingen zijn niet beschikbaar voor deze winkel.",
+        "refusedByProcessor": "De borg kan nu niet online worden achtergelaten. Neem contact op met de winkel.",
         "noDepositRequired": "Geen borg vereist voor deze reservering.",
         "generic": "Er is een fout opgetreden. Probeer het opnieuw.",
         "cardDeclined": "Kaart geweigerd. Controleer uw gegevens of probeer een andere kaart.",

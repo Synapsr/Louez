@@ -3,6 +3,7 @@ import { afterEach, describe, mock, test } from "node:test";
 
 import { checkoutInput, describeProcessor, proof } from "../testing/contract-suite";
 import { fakeApi } from "../testing/fake-api";
+import { ProcessorError } from "../contract";
 import { swikly } from "./swikly";
 
 const accountId = "a84f6ed1-a668-86e7-9697-01a2a78ecf94";
@@ -143,6 +144,22 @@ describe("Swikly", () => {
       assert.equal(sent.length, 1);
       mock.restoreAll();
     }
+  });
+
+  test("an account with no request left is a refusal, and the log says which", async () => {
+    // As the sandbox answered on 24 December 2026.
+    const body = {
+      code: "ERR_ACC_FREE_QUOTA_REACHED",
+      message: "You have already used all your free authorized requests.",
+    };
+    fakeApi({ ...create, [OPEN]: { status: 400, body } });
+    await assert.rejects(
+      swikly.createCheckout(credentials, { ...checkoutInput("EUR"), hold: true }),
+      (error) =>
+        error instanceof ProcessorError &&
+        error.kind === "refused" &&
+        error.message === `swikly ${OPEN}: 400 ERR_ACC_FREE_QUOTA_REACHED`,
+    );
   });
 
   test("the proof goes first, and the claim names it", async () => {

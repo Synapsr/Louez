@@ -34,7 +34,7 @@ Run `pnpm --filter @louez/payments test`, then a real payment, a cancelled one a
 - `closed` means it can **never** be paid. When in doubt, answer `open`: Louez asks again. Calling a page over too early gives the booking away while the customer pays.
 - Offer only the methods that answer while the customer waits. A bank transfer that takes days would hold the stock.
 - Amounts are in minor units: `toDecimal` and `fromDecimal` (`amounts.ts`) write and read them. A currency the processor only charges in whole units goes in `wholeUnits`. Say what was **paid**, not what was asked.
-- Throw a `ProcessorError`: `unauthorized` only when the key is the problem, since the store is then told to replace it.
+- Throw a `ProcessorError`: `unauthorized` only when the key is the problem, since the store is then told to replace it. `refused` when it understood and said no: a page refused is noted, and the settings send the store to its account there (`pageRefused`).
 - Take nothing for Louez: the commission is on the month-end invoice.
 
 ## Where the rest lives

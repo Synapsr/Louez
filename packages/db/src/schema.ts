@@ -1213,6 +1213,8 @@ export const storePaymentConnections = mysqlTable(
     keyVersion: int("key_version").notNull(),
     // When the processor last refused the key; null while it takes it.
     refusedAt: timestamp("refused_at", { mode: "date" }),
+    // When it last refused to open a page while taking the key; null once it opens one.
+    pageRefusedAt: timestamp("page_refused_at", { mode: "date" }),
     connectedByUserId: varchar("connected_by_user_id", { length: 21 }),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().onUpdateNow().notNull(),

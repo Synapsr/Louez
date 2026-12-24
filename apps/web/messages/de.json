@@ -7070,6 +7070,7 @@
           "openPayments": "Meine Zahlungen bei {name} ansehen",
           "account": "Schlüssel {key}",
           "refused": "{name} lehnt Ihren Schlüssel ab: Ihre Kunden können nicht mehr online zahlen. Ersetzen Sie ihn.",
+          "pageRefused": "{name} hat die letzte Anfrage eines Kunden abgelehnt. Prüfen Sie Ihr {name}-Konto: Vielleicht fehlt ein Zahlungsmittel oder eine Überprüfung.",
           "currency": "{name} nimmt keine Zahlungen in Ihrer Währung ({currency}) an.",
           "means": {
             "card": "Karte",
@@ -10439,6 +10440,7 @@
         "alreadyAuthorized": "Kaution ist bereits autorisiert",
         "invalidToken": "Ungültiger oder abgelaufener Zugangslink. Bitte fordern Sie einen neuen an.",
         "stripeNotConfigured": "Online-Zahlungen sind für diesen Shop nicht verfügbar.",
+        "refusedByProcessor": "Die Kaution kann derzeit nicht online hinterlegt werden. Bitte kontaktieren Sie den Shop.",
         "noDepositRequired": "Für diese Reservierung ist keine Kaution erforderlich.",
         "generic": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
         "cardDeclined": "Karte abgelehnt. Überprüfen Sie Ihre Daten oder versuchen Sie eine andere Karte.",

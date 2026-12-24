@@ -592,6 +592,7 @@ export const SCHEMA_NAMES = {
     "owner_decided_at",
     "owner_phone",
     "p256dh",
+    "page_refused_at",
     "page_type",
     "page_views",
     "paid_at",

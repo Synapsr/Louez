@@ -36,6 +36,7 @@ const ERROR_PRESENTATION: Record<
   deposit_already_authorized: { tone: "success", key: "errors.alreadyAuthorized" },
   no_deposit_required: { tone: "info", key: "errors.noDepositRequired" },
   payment_intent_creation_failed: { tone: "destructive", key: "paymentInitError" },
+  refused_by_processor: { tone: "destructive", key: "errors.refusedByProcessor" },
   not_authorized: { tone: "destructive", key: "errors.notAuthorized" },
   confirmation_failed: { tone: "destructive", key: "confirmationError" },
 };
