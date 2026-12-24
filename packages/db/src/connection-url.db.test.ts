@@ -34,6 +34,7 @@ describe("first login on a MySQL server (database)", { skip: skipWithoutTestData
     const url = new URL(database.url);
     url.username = user;
     url.password = password;
+    url.search = ""; // Plain TCP, whatever TEST_DATABASE_URL asks for.
     return url.toString();
   }
 
