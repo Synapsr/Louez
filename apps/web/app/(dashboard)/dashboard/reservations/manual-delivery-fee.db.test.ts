@@ -399,6 +399,8 @@ describe("a delivery fee set by hand (database)", { skip: skipWithoutTestDatabas
         deposit: 0,
         storeTax: HT(rate),
         recordedTaxDisplayMode: "exclusive",
+        recordedTaxRate: 20,
+        isPromoCodeDiscount: false,
       }).total;
     };
 
@@ -426,6 +428,61 @@ describe("a delivery fee set by hand (database)", { skip: skipWithoutTestDatabas
       assert.deepEqual(await moneyOf(id), { fee: 5, isManual: true, total: 161.5 });
       await useSettings({ tax: HT(10) });
     }
+  });
+
+  test("the discount the store typed stays whole on a promoted line: created, set at the same fee, offered", async () => {
+    const tax = { enabled: true, defaultRate: 20, displayMode: "exclusive" as const };
+    await useSettings({ tax });
+    const promoted = "prd_manual_fee_promo1";
+    await louezDb.db.insert(louezDb.products).values({
+      id: promoted,
+      storeId: STORE,
+      name: "Tandem",
+      price: "50.00",
+      pricingMode: "day",
+      quantity: 10,
+      promotion: { percentage: 20, startsOn: null, endsOn: null },
+    });
+    // Two days at 50.00, 20 % off: 80.00, less the store's 15.00; 5 km delivered for 10.00.
+    const id = await created({
+      items: [{ productId: promoted, quantity: 1 }],
+      discountAmount: 15,
+      delivery: { outbound: north(5), return: atStore },
+    });
+    const figures = async () => {
+      const { subtotalExclTax, taxAmount, totalAmount } = await read(id);
+      return [subtotalExclTax, taxAmount, totalAmount].map(Number);
+    };
+    assert.deepEqual(await figures(), [75, 15, 90]);
+
+    /** The total the form shows for this fee, from what the reservation stores. */
+    const shownFor = async (deliveryFee: number) => {
+      const row = await read(id);
+      return previewEditTotals({
+        items: storedPreviewLines(row.items.map((item) => ({ ...item, product: null }))),
+        insuranceAmount: 0,
+        discountAmount: Number(row.discountAmount),
+        isPromoCodeDiscount: false,
+        deliveryFee,
+        deposit: 0,
+        storeTax: tax,
+        recordedTaxDisplayMode: row.taxDisplayMode,
+        recordedTaxRate: Number(row.taxRate),
+      }).total;
+    };
+    const delivery = { outbound: north(5), return: atStore };
+    await edit(id, { delivery, manualDeliveryFee: 10, expectedTotal: await shownFor(10) });
+    assert.deepEqual(await figures(), [75, 15, 90], "the same fee moves nothing");
+    await edit(id, { delivery, manualDeliveryFee: 0, expectedTotal: await shownFor(0) });
+    assert.deepEqual(
+      await figures(),
+      [65, 13, 78],
+      "offered, it takes its 10.00 and their tax off",
+    );
+
+    // With something else changed too, the same discount: three days, 120.00.
+    await edit(id, { startDate: START, endDate: day(3), delivery });
+    assert.deepEqual(await figures(), [105, 21, 126]);
   });
 
   test("a store that delivers no more: the fee of a reservation still delivered changes, alone or with its lines", async () => {

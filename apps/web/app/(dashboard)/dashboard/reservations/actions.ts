@@ -18,6 +18,7 @@ import {
 
 import {
   ACTIVE_RETURNS,
+  isPromoCodeDiscount,
   isReservationEditable,
   linePricingKind,
   outstandingOf,
@@ -3523,6 +3524,8 @@ export async function updateReservation(
             deliveryFee: reservations.deliveryFee,
             deliveryFeeManual: reservations.deliveryFeeManual,
             discountAmount: reservations.discountAmount,
+            promoCodeId: reservations.promoCodeId,
+            promoCodeSnapshot: reservations.promoCodeSnapshot,
             tulipInsuranceOptIn: reservations.tulipInsuranceOptIn,
             tulipInsuranceAmount: reservations.tulipInsuranceAmount,
             outboundMethod: reservations.outboundMethod,
@@ -3545,6 +3548,7 @@ export async function updateReservation(
             customerId: reservations.customerId,
             billingSnapshot: reservations.billingSnapshot,
             taxDisplayMode: reservations.taxDisplayMode,
+            taxRate: reservations.taxRate,
             taxAmount: reservations.taxAmount,
           })
           .from(reservations)
@@ -3723,6 +3727,7 @@ export async function updateReservation(
             })),
             insuranceAmount: nextTulipInsuranceAmount ?? 0,
             discountAmount: existingDiscount,
+            isPromoCodeDiscount: isPromoCodeDiscount(lockedReservation),
             totalDeposit: newDepositAmount,
             deliveryFee: setsDeliveryFee
               ? (rentalSubtotal) =>
@@ -3738,6 +3743,8 @@ export async function updateReservation(
                   }).fee
               : storedDelivery.fee,
             recordedTaxDisplayMode: recordedMode === NOT_RECORDED ? null : recordedMode,
+            recordedTaxRate:
+              lockedReservation.taxRate === null ? null : Number(lockedReservation.taxRate),
             currency: reservationCurrency(reservation.currency, store.settings),
           });
           // A product's prices changed while the store was editing.

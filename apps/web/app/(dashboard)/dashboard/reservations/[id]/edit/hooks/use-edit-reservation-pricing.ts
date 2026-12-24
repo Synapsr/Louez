@@ -5,6 +5,7 @@ import {
   editedLineBilledAs,
   editedLineTaxSettings,
   editedLineWindowChanged,
+  editTaxation,
   priceEditedProductLine,
   priceProductGoneLine,
   promotionOf,
@@ -14,7 +15,7 @@ import {
   type EditedLineTax,
 } from "@louez/api/services/edit-line-pricing";
 import { priceCatalogLine } from "@louez/api/services/catalogue-line-pricing";
-import { taxSettingsForRepricing, type TaxDisplayMode } from "@louez/api/services/pricing-facts";
+import type { TaxDisplayMode } from "@louez/api/services/pricing-facts";
 import { computeReservationTotals } from "@louez/api/services/reservation-totals";
 import type {
   AppliedProductPromotion,
@@ -163,7 +164,7 @@ export function calculateEditableItemPrice(
   duration: number;
   displayDuration: number;
   tax: EditedLineTax;
-  /** The promotion in its price, as the server records it: the line takes no share of the discount. */
+  /** The promotion in its price, as the server records it. */
   promotion: AppliedProductPromotion | null;
 } {
   const resolvePricingModeFromMinutes = (
@@ -424,25 +425,36 @@ export function previewEditTotals(params: {
   items: readonly PreviewedLine[];
   insuranceAmount: number;
   discountAmount: number;
+  /** The discount is a promo code's: a promoted line takes no share of it. */
+  isPromoCodeDiscount: boolean;
   deliveryFee: number;
   deposit: number;
   storeTax: TaxSettings | undefined;
   recordedTaxDisplayMode: TaxDisplayMode | null;
+  /** The store's rate the reservation recorded, null when it carried no tax. */
+  recordedTaxRate: number | null;
   /** The reservation's currency, as the server totals it. */
   currency?: string;
 }): EditPreviewTotals {
+  const lines = params.items.map((item) => ({ ...item, tax: item.tax ?? TAX_OF_TODAY }));
+  const taxation = editTaxation({
+    storeTax: params.storeTax,
+    recordedDisplayMode: params.recordedTaxDisplayMode,
+    recordedRate: params.recordedTaxRate,
+    lines,
+  });
   const totals = computeReservationTotals({
-    lines: params.items.map((item) => ({
-      subtotal: roundCurrency(item.totalPrice),
-      unitPrice: roundCurrency(item.effectiveUnitPrice),
-      taxSettings: editedLineTaxSettings(item.tax ?? TAX_OF_TODAY, item.product?.taxSettings),
-      promotion: item.promotion,
+    lines: lines.map((line) => ({
+      subtotal: roundCurrency(line.totalPrice),
+      unitPrice: roundCurrency(line.effectiveUnitPrice),
+      taxSettings: editedLineTaxSettings(line.tax, line.product?.taxSettings, taxation),
+      promotion: params.isPromoCodeDiscount ? line.promotion : null,
     })),
     insuranceAmount: params.insuranceAmount,
     discountAmount: params.discountAmount,
     deliveryFee: params.deliveryFee,
     totalDeposit: params.deposit,
-    taxSettings: taxSettingsForRepricing(params.storeTax, params.recordedTaxDisplayMode),
+    taxSettings: taxation.settings,
     currency: params.currency,
   });
   return {

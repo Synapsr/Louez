@@ -28,6 +28,7 @@ import {
   type SeasonalPricingRow,
   type SeasonalPricingTierRow,
 } from "./catalogue-line-pricing";
+import { isPromoCodeDiscount } from "./pricing-facts";
 import { isReservationEditable } from "./reservation-editable";
 import { ACTIVE_RETURNS, splitByReturns } from "./returned-stock";
 import { reservationEditToken } from "./util.reservation-edit";
@@ -336,7 +337,10 @@ export async function getDashboardReservationEditContext(params: {
       ),
       deliveryFee: reservation.deliveryFee,
       discountAmount: reservation.discountAmount,
+      isPromoCodeDiscount: isPromoCodeDiscount(reservation),
       taxDisplayMode: reservation.taxDisplayMode,
+      // Its delivery's rate, kept when the store turned its taxes off since.
+      taxRate: reservation.taxRate,
       // The reservation as the form loads it: the edit applies to it or is refused.
       editToken: reservationEditToken(reservation, reservation.items),
       tulipInsuranceOptIn: reservation.tulipInsuranceOptIn,

@@ -1117,10 +1117,12 @@ export function EditReservationForm({
     items: isRepriced ? calculations.items : storedPreviewLines(editableReservationItems),
     insuranceAmount: tulipInsuranceAmount,
     discountAmount: parseFloat(reservation.discountAmount ?? "0"),
+    isPromoCodeDiscount: reservation.isPromoCodeDiscount,
     deliveryFee: delivery.totalFee,
     deposit: calculations.deposit,
     storeTax: storeSettings?.tax,
     recordedTaxDisplayMode: reservation.taxDisplayMode ?? null,
+    recordedTaxRate: reservation.taxRate === null ? null : Number(reservation.taxRate),
     currency,
   });
   const shownTotal = shownTotals.total;

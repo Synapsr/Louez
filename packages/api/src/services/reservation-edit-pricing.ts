@@ -4,11 +4,12 @@ import type { AppliedProductPromotion, StoreSettings } from "@louez/types";
 import {
   applyRecordedPromotion,
   editedLineTaxSettings,
+  editTaxation,
   type EditedLineTax,
 } from "./edit-line-pricing";
 import { priceRegularCatalogLine } from "./catalogue-line-pricing";
 import { loadPricingCatalog } from "./pricing-catalog";
-import { taxDisplayModeOf, taxSettingsForRepricing, type TaxDisplayMode } from "./pricing-facts";
+import { taxDisplayModeOf, type TaxDisplayMode } from "./pricing-facts";
 import {
   computeReservationTotals,
   freeDeliverySubtotal,
@@ -51,8 +52,7 @@ export interface EditedLine {
   tax: EditedLineTax;
   /**
    * The promotion in its amount: the one it recorded, or an added line's.
-   * Applied again when it is priced again (slice 11), and it keeps the line
-   * out of the discount, as at the booking.
+   * Applied again when it is priced again (slice 11).
    */
   promotion: AppliedProductPromotion | null;
 }
@@ -77,6 +77,8 @@ export interface EditPricingInput {
   /** The insurance premium, exempt from tax; 0 for none. */
   insuranceAmount: number;
   discountAmount: number;
+  /** The discount is a promo code's (`isPromoCodeDiscount`): a promoted line takes no share of it, as at the booking. */
+  isPromoCodeDiscount: boolean;
   totalDeposit: number;
   /**
    * The stored fee, or the fee of the new delivery, from the amount the free
@@ -85,6 +87,8 @@ export interface EditPricingInput {
   deliveryFee: number | ((rentalSubtotal: number) => number);
   /** The display mode the reservation recorded, null when it recorded none. */
   recordedTaxDisplayMode: TaxDisplayMode | null;
+  /** The store's rate the reservation recorded, null when it carried no tax. */
+  recordedTaxRate: number | null;
   /** The reservation's currency: the tax and the totals in its minor unit. */
   currency: string;
 }
@@ -140,16 +144,23 @@ export async function priceReservationEdit(
     if (cents(subtotal) !== cents(line.subtotal)) return { ok: false };
   }
 
+  const taxation = editTaxation({
+    storeTax: settings?.tax,
+    recordedDisplayMode: input.recordedTaxDisplayMode,
+    recordedRate: input.recordedTaxRate,
+    lines: input.lines,
+  });
   const taxed: TaxedLine[] = input.lines.map((line) => ({
     subtotal: line.subtotal,
     unitPrice: line.unitPrice,
     taxSettings: editedLineTaxSettings(
       line.tax,
       line.productId ? catalog.get(line.productId)?.taxSettings : null,
+      taxation,
     ),
     // A line not outside the tax by rule: a product or a custom line.
     taxExempt: line.taxExempt ?? false,
-    promotion: line.promotion,
+    promotion: input.isPromoCodeDiscount ? line.promotion : null,
   }));
   const deliveryFee =
     typeof input.deliveryFee === "number"
@@ -161,7 +172,7 @@ export async function priceReservationEdit(
     discountAmount: input.discountAmount,
     deliveryFee,
     totalDeposit: input.totalDeposit,
-    taxSettings: taxSettingsForRepricing(settings?.tax, input.recordedTaxDisplayMode),
+    taxSettings: taxation.settings,
     currency: input.currency,
   });
   const insuranceTax = totals.taxEnabled
@@ -172,7 +183,7 @@ export async function priceReservationEdit(
     ok: true,
     totals,
     deliveryFee,
-    taxDisplayMode: input.recordedTaxDisplayMode ?? taxDisplayModeOf(settings?.tax),
+    taxDisplayMode: input.recordedTaxDisplayMode ?? taxDisplayModeOf(taxation.settings),
     lines: taxed.map((line, index) => ({
       ...getReservationItemTaxFields(totals, line, index),
       taxExempt: line.taxExempt ?? false,

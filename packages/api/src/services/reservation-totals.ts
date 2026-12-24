@@ -24,7 +24,7 @@ export interface TaxedLine {
   unitPrice: number;
   /** The product's own rate, or null for the store's. */
   taxSettings: ProductTaxSettings | null;
-  /** A promoted line takes no share of the discount. */
+  /** Given for a promo code's discount, of which a promoted line takes no share (`isPromoCodeDiscount`). */
   promotion?: AppliedProductPromotion | null;
   /** Outside the tax by rule: no tax, whatever the rates. */
   taxExempt?: boolean;

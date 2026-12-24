@@ -43,6 +43,7 @@ import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import { enqueueRentalSessionsExpiry } from "./rental-sessions";
 import { validateReservationContract } from "./reservation-contract-validation";
 import { storedLinePrice } from "./edit-line-pricing";
+import { isPromoCodeDiscount } from "./pricing-facts";
 import { isReservationEditable } from "./reservation-editable";
 import { priceReservationEdit, type EditPricing } from "./reservation-edit-pricing";
 import { reservationItemTaxValues } from "./reservation-totals";
@@ -216,6 +217,7 @@ async function priceWithFee(tx: Transaction, locked: LockedReservation, amount: 
     })),
     insuranceAmount: getReservationInsuranceSelection(locked).amount,
     discountAmount: Number(locked.discountAmount ?? 0),
+    isPromoCodeDiscount: isPromoCodeDiscount(locked),
     totalDeposit: Number(locked.depositAmount),
     deliveryFee: (rentalSubtotal) =>
       resolveDeliveryFee({
@@ -225,6 +227,7 @@ async function priceWithFee(tx: Transaction, locked: LockedReservation, amount: 
           automaticDeliveryFee(storedDistancesOf(locked), settings?.delivery, rentalSubtotal),
       }).fee,
     recordedTaxDisplayMode: locked.taxDisplayMode,
+    recordedTaxRate: locked.taxRate === null ? null : Number(locked.taxRate),
     currency: normalizeCurrency(locked.currency, settings?.currency),
   });
   // No line is priced from its product, so none can have changed meanwhile.

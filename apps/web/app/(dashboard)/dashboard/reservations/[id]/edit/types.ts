@@ -129,7 +129,11 @@ export interface Reservation {
   rentalPaid: number;
   deliveryFee: string | null;
   discountAmount: string | null;
+  /** The discount is a promo code's: a promoted line takes no share of it. */
+  isPromoCodeDiscount: boolean;
   taxDisplayMode?: "inclusive" | "exclusive" | null;
+  /** The store's rate it was totalled with; null when it carried no tax. */
+  taxRate: string | null;
   /** The reservation as the form loaded it: sent back, the edit applies to it or is refused. */
   editToken: string;
   tulipInsuranceOptIn: boolean | null;
@@ -233,7 +237,7 @@ export interface CalculatedEditableItem extends EditableItem {
   discountPercent: number | null;
   /** The tax it is priced with (slice 11): a rate it keeps, or today's settings. */
   tax: EditedLineTax;
-  /** The promotion in its price: a promoted line takes no share of the discount. */
+  /** The promotion in its price: the line takes no share of a promo code's discount. */
   promotion: AppliedProductPromotion | null;
 }
 

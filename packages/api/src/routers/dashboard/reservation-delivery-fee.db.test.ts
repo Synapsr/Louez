@@ -503,11 +503,13 @@ describe("a reservation's delivery fee (database)", { skip: skipWithoutTestDatab
     assert.equal((await read(id)).taxAmount, "13.33");
   });
 
-  test("a promoted line still takes no share of the discount, and every line's tax stays", async () => {
+  test("a promo code's discount still leaves out the promoted line, and every line's tax stays", async () => {
     await setSettings({ tax: HT });
-    // 80.00 after 20 % off, at 20 %; 50.00 at 5.5 %, the 10.00 discount its own.
+    // 80.00 after 20 % off, at 20 %; 50.00 at 5.5 %, the code's 10.00 its own.
     const id = await book(
       {
+        promoCodeId: "promo_autumn",
+        promoCodeSnapshot: { code: "AUTUMN", type: "fixed", value: 10 },
         subtotalAmount: "130.00",
         discountAmount: "10.00",
         subtotalExclTax: "150.00",
@@ -563,6 +565,47 @@ describe("a reservation's delivery fee (database)", { skip: skipWithoutTestDatab
     // Given back to the rates, the booking's own total to the cent.
     assert.equal((await setFee(id, null)).totalAmount, "174.20");
     assert.equal((await read(id)).taxAmount, "24.20");
+  });
+
+  test("a store that charges no tax any more: the reservation keeps the tax it was booked with", async () => {
+    for (const [name, mode, booked, offered, lowered] of [
+      // 100 + 20, 10 + 2; then the line alone; then 5 + 1 of delivery.
+      ["before tax", HT, "132.00", "120.00", "126.00"],
+      ["with tax", TTC, "110.00", "100.00", "105.00"],
+    ] as const) {
+      const isBeforeTax = mode === HT;
+      const line = isBeforeTax
+        ? { taxAmount: "20.00", priceExclTax: "100.00", totalExclTax: "100.00" }
+        : { taxAmount: "16.67", priceExclTax: "83.33", totalExclTax: "83.33" };
+      const id = await book(
+        {
+          deliveryFee: "10.00",
+          totalAmount: booked,
+          subtotalExclTax: isBeforeTax ? "110.00" : "91.66",
+          taxAmount: isBeforeTax ? "22.00" : "18.34",
+          taxRate: "20.00",
+          taxDisplayMode: mode.displayMode,
+        },
+        [{ taxRate: "20.00", taxExempt: false, ...line }],
+      );
+      const before = await read(id);
+      await setSettings({ tax: { ...mode, enabled: false } });
+
+      assert.equal((await setFee(id, "0.00")).totalAmount, offered, name);
+      const free = await read(id);
+      assert.deepEqual(free.items, before.items, `${name}: the line's tax columns stay`);
+      assert.deepEqual(
+        [Number(free.taxAmount), Number(free.taxRate), free.taxDisplayMode],
+        [Number(line.taxAmount), 20, mode.displayMode],
+        name,
+      );
+      assert.equal((await setFee(id, "5.00")).totalAmount, lowered, name);
+    }
+
+    // Booked with no tax, it takes none.
+    const untaxed = await book();
+    assert.equal((await setFee(untaxed, "0.00")).totalAmount, "100.00");
+    assert.equal((await read(untaxed)).taxAmount, null);
   });
 
   test("a line the store named as the insurance is its own sale, insured or not", async () => {

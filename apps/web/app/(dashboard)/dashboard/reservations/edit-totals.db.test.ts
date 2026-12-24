@@ -233,7 +233,7 @@ describe(
         subtotal: Number(item.totalPrice),
         unitPrice: Number(item.unitPrice),
         taxSettings: taxSettingsOf(item.productId),
-        promotion: item.pricingBreakdown?.promotion ?? null,
+        promotion: row.promoCodeId ? (item.pricingBreakdown?.promotion ?? null) : null,
       }));
       const expected = totalsEngine.computeReservationTotals({
         lines: taxedLines,
@@ -310,9 +310,16 @@ describe(
         assert.equal(row.taxDisplayMode, "exclusive");
       });
 
-      test("a promoted line takes no share of the discount, kept or priced again", async () => {
+      test("a promoted line takes no share of a promo code's discount, kept or priced again", async () => {
         await useStore({ tax: HT });
         const { id, taxed, zero } = await booking({ discount: "5.00", deliveryFee: "15.00" });
+        await louezDb.db
+          .update(louezDb.reservations)
+          .set({
+            promoCodeId: "promo_autumn",
+            promoCodeSnapshot: { code: "AUTUMN", type: "fixed", value: 5 },
+          })
+          .where(eq(louezDb.reservations.id, id));
         // The two kayaks were booked at 20 % off: 40.00 for 50.00.
         await louezDb.db
           .update(louezDb.reservationItems)
@@ -509,6 +516,43 @@ describe(
           Reflect.deleteProperty(globalThis, INSURANCE_QUOTE_KEY);
           Reflect.deleteProperty(globalThis, INSURER_SYNCS_KEY);
         }
+      });
+
+      test("taxes turned off since: a line kept keeps its tax, one priced again has none", async () => {
+        await useStore({ tax: HT });
+        const { id, zero } = await booking({ deliveryFee: "15.00" });
+        await actions.updateReservation(id, { endDate: nextDay });
+        // 60 + 12, 30 at 0 %, 15 + 3.
+        assert.equal((await stored(id)).row.totalAmount, "120.00");
+
+        await useStore({ tax: { ...HT, enabled: false } });
+        const lines = (await stored(id)).items.map((item) => ({
+          id: item.id,
+          productId: item.productId,
+          quantity: item.productId === zero ? 2 : item.quantity,
+          unitPrice: Number(item.unitPrice),
+          depositPerUnit: 0,
+          productSnapshot: { name: "Kayak" },
+        }));
+        const result = await actions.updateReservation(id, { items: lines });
+        assert.equal(result.error, undefined);
+        const { row, items } = await stored(id);
+        // 60 + 12 as booked, 60 with none, 15 + 3 as booked.
+        assert.deepEqual(
+          [row.totalAmount, row.taxAmount, row.taxRate, row.taxDisplayMode],
+          ["150.00", "15.00", "20.00", "exclusive"],
+        );
+        assert.deepEqual(
+          items.map((item) => [
+            Number(item.totalPrice),
+            Number(item.taxRate),
+            Number(item.taxAmount),
+          ]),
+          [
+            [60, 20, 12],
+            [60, 0, 0],
+          ],
+        );
       });
 
       test("taxes off: nothing changes but the facts recorded", async () => {
