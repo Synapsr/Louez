@@ -261,7 +261,7 @@ The number of calendar days after a Reservation is marked returned within which 
 _Avoid_: refund deadline, deposit expiry (that is a card hold's)
 
 **Deposit left to return**:
-What a Store still owes a Customer of the deposit it collected, read from the reservation's payments: the deposit received by hand or captured from a card hold, less what was given back or refunded and the damages the Store takes from it. A card hold that was never captured is never part of it: it is released, not returned. French UI: "Reste à rendre".
+What a Store still owes a Customer of the deposit it collected, read from the reservation's payments: the deposit received by hand, paid online on the store's own processor or captured from a card hold, less what was given back or refunded and the damages the Store takes from it. A card hold that was never captured is never part of it: it is released, not returned. French UI: "Reste à rendre".
 _Avoid_: deposit balance (it reads as the card hold too)
 
 ## Relationships
