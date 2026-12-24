@@ -1,7 +1,8 @@
 "use client";
 
 import Gleap from "gleap";
-import posthog from "posthog-js";
+
+import { posthog } from "@/lib/posthog-client";
 
 const stopOpenReplay = () => {
   const tracker = Reflect.get(window, "__louezOpenReplayTracker");

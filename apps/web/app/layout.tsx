@@ -17,10 +17,12 @@ import { MarketingTrackers } from "@/components/marketing-trackers";
 import { NativeAppProvider } from "@/components/native/native-app-provider";
 import { NativeShellBridge } from "@/components/native/native-shell-bridge";
 import { PostHogBootstrap } from "@/components/shared/posthog-bootstrap";
+import { PostHogClientProvider } from "@/components/shared/posthog-client-provider";
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
 
 import { getPublicEnv } from "@/env";
 import { getInstanceConfig } from "@/lib/deployment";
+import { loadsClientAnalytics } from "@/lib/handoffs/handoff-privacy";
 import { getRootTitleMetadata } from "@/lib/instance-branding";
 import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { ORPCProvider } from "@/lib/orpc/provider";
@@ -147,6 +149,18 @@ export default async function RootLayout({
       </ToastProvider>
     </ORPCProvider>
   );
+  const page = isPublicDemo ? (
+    children
+  ) : (
+    <>
+      {tracking.productAnalytics && <PostHogBootstrap />}
+      <InstanceProvider config={instanceConfig}>
+        <NuqsAdapter>
+          {tracking.productAnalytics ? <EvlogProvider>{app}</EvlogProvider> : app}
+        </NuqsAdapter>
+      </InstanceProvider>
+    </>
+  );
 
   return (
     <>
@@ -172,17 +186,10 @@ export default async function RootLayout({
         <body className="font-body antialiased">
           <NativeAppProvider value={nativeApp}>
             <PublicEnvProvider config={publicEnv}>
-              {isPublicDemo ? (
-                children
+              {loadsClientAnalytics(requestHeaders) ? (
+                <PostHogClientProvider>{page}</PostHogClientProvider>
               ) : (
-                <>
-                  {tracking.productAnalytics && <PostHogBootstrap />}
-                  <InstanceProvider config={instanceConfig}>
-                    <NuqsAdapter>
-                      {tracking.productAnalytics ? <EvlogProvider>{app}</EvlogProvider> : app}
-                    </NuqsAdapter>
-                  </InstanceProvider>
-                </>
+                page
               )}
             </PublicEnvProvider>
           </NativeAppProvider>
