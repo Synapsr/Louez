@@ -3928,7 +3928,8 @@
           "damage": "Schäden",
           "depositHold": "Autorisierung",
           "depositCapture": "Kaution eingezogen",
-          "adjustment": "Anpassung"
+          "adjustment": "Anpassung",
+          "depositImprint": "Karte hinterlegt"
         },
         "type": "Zahlungsart",
         "recordAdjustmentDescription": "Preisanpassung erfassen (positiv oder negativ)",
@@ -7121,7 +7122,8 @@
             "testModeWarning": "Mit einem Testschlüssel ist keine Kaution wirklich gesichert. Ersetzen Sie ihn vor der Eröffnung durch Ihren Live-Schlüssel.",
             "disconnectDescription": "Louez löscht Ihren Schlüssel. Ihre nächsten Kautionen laufen wieder wie Ihre Zahlungen.",
             "ready": "{name} ist verbunden. Ihre nächsten Kautionen laufen darüber.",
-            "chosen": "Für Ihre nächsten Kautionen gespeichert."
+            "chosen": "Für Ihre nächsten Kautionen gespeichert.",
+            "open": "Meine Kautionen bei {name} ansehen"
           }
         }
       },
@@ -10740,7 +10742,8 @@
           "completed": "Einbehalten",
           "failed": "Abgelehnt",
           "cancelled": "Freigegeben",
-          "refunded": "Erstattet"
+          "refunded": "Erstattet",
+          "guaranteed": "Gesichert"
         },
         "title": "Zahlungsverlauf",
         "noPayments": "Keine Zahlungen verzeichnet",
@@ -10752,7 +10755,8 @@
           "damage": "Schäden",
           "adjustment": "Anpassung",
           "deposit_hold": "Autorisierung",
-          "deposit_capture": "Kaution eingezogen"
+          "deposit_capture": "Kaution eingezogen",
+          "deposit_imprint": "Karte hinterlegt"
         },
         "methods": {
           "stripe": "Online-Karte",
@@ -12019,7 +12023,8 @@
       "pagesOpen": "Bei diesem Zahlungsanbieter läuft noch eine Zahlung oder Kaution. Geben Sie die Kautionen zurück und versuchen Sie es in einigen Minuten erneut."
     },
     "proofRequired": "Fügen Sie ein Foto oder ein Dokument hinzu, das den Schaden zeigt.",
-    "proofInvalid": "Wählen Sie ein Bild oder ein PDF mit höchstens 8 MB."
+    "proofInvalid": "Wählen Sie ein Bild oder ein PDF mit höchstens 8 MB.",
+    "depositRefusedByProcessor": "Der Kautionsdienst hat abgelehnt, es hat sich nichts geändert. Prüfen Sie auf seiner Website, ob eine Überprüfung aussteht, und versuchen Sie es erneut."
   },
   "welcome": {
     "hello": "Willkommen bei Louez, {name}",

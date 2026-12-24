@@ -3928,7 +3928,8 @@
           "damage": "손해",
           "depositHold": "승인 보류",
           "depositCapture": "보증금 청구",
-          "adjustment": "조정"
+          "adjustment": "조정",
+          "depositImprint": "카드 등록됨"
         },
         "type": "결제 유형",
         "recordAdjustmentDescription": "가격 조정 기록(긍정적 또는 부정적)",
@@ -7259,7 +7260,8 @@
             "testModeWarning": "테스트 키로는 보증금이 실제로 보증되지 않습니다. 영업 전에 실제 키로 교체하세요.",
             "disconnectDescription": "Louez가 키를 삭제합니다. 다음 보증금은 다시 결제와 같은 방식으로 처리됩니다.",
             "ready": "{name}가 연결되었습니다. 다음 보증금은 여기를 통해 처리됩니다.",
-            "chosen": "다음 보증금부터 적용됩니다."
+            "chosen": "다음 보증금부터 적용됩니다.",
+            "open": "{name}에서 내 보증금 보기"
           }
         }
       },
@@ -10729,7 +10731,8 @@
           "completed": "청구됨",
           "failed": "거절됨",
           "cancelled": "해제됨",
-          "refunded": "환불됨"
+          "refunded": "환불됨",
+          "guaranteed": "보증됨"
         },
         "title": "결제 내역",
         "noPayments": "결제 기록이 없습니다.",
@@ -10741,7 +10744,8 @@
           "damage": "손해",
           "adjustment": "조정",
           "deposit_hold": "사전 승인 금액 보류",
-          "deposit_capture": "보증금 결제 완료"
+          "deposit_capture": "보증금 결제 완료",
+          "deposit_imprint": "카드 등록됨"
         },
         "methods": {
           "stripe": "온라인 카드",
@@ -12019,7 +12023,8 @@
       "pagesOpen": "이 결제 서비스에 아직 진행 중인 결제나 보증금이 있습니다. 보증금을 돌려준 후 몇 분 뒤에 다시 시도하세요."
     },
     "proofRequired": "손상을 보여 주는 사진이나 문서를 추가하세요.",
-    "proofInvalid": "8MB 이하의 이미지 또는 PDF를 선택하세요."
+    "proofInvalid": "8MB 이하의 이미지 또는 PDF를 선택하세요.",
+    "depositRefusedByProcessor": "보증금 서비스가 거부했으며 변경된 내용은 없습니다. 해당 사이트에서 대기 중인 확인 절차가 있는지 보고 다시 시도하세요."
   },
   "welcome": {
     "hello": "Louez에 오신 것을 환영합니다, {name}님",

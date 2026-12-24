@@ -3882,7 +3882,8 @@
           "damage": "Uszkodzenia",
           "depositHold": "Autoryzacja",
           "depositCapture": "Kaucja pobrana",
-          "adjustment": "Korekta"
+          "adjustment": "Korekta",
+          "depositImprint": "Karta zarejestrowana"
         },
         "type": "Typ płatności",
         "recordAdjustmentDescription": "Zarejestruj korektę ceny (dodatnią lub ujemną)",
@@ -7121,7 +7122,8 @@
             "testModeWarning": "Z kluczem testowym żadna kaucja nie jest naprawdę zabezpieczona. Przed otwarciem wymień go na klucz produkcyjny.",
             "disconnectDescription": "Louez usuwa Twój klucz. Kolejne kaucje znów będą obsługiwane razem z płatnościami.",
             "ready": "{name} jest połączony. Kolejne kaucje przejdą przez niego.",
-            "chosen": "Zapisano dla kolejnych kaucji."
+            "chosen": "Zapisano dla kolejnych kaucji.",
+            "open": "Zobacz moje kaucje w {name}"
           }
         }
       },
@@ -10729,7 +10731,8 @@
           "completed": "Potrącona",
           "failed": "Odrzucona",
           "cancelled": "Zwolniona",
-          "refunded": "Zwrócona"
+          "refunded": "Zwrócona",
+          "guaranteed": "Zabezpieczona"
         },
         "title": "Historia płatności",
         "noPayments": "Brak zarejestrowanych płatności",
@@ -10741,7 +10744,8 @@
           "damage": "Uszkodzenia",
           "adjustment": "Korekta",
           "deposit_hold": "Autoryzacja",
-          "deposit_capture": "Kaucja pobrana"
+          "deposit_capture": "Kaucja pobrana",
+          "deposit_imprint": "Karta zarejestrowana"
         },
         "methods": {
           "stripe": "Karta online",
@@ -12019,7 +12023,8 @@
       "pagesOpen": "U tego operatora trwa jeszcze płatność lub kaucja. Zwróć kaucje i spróbuj ponownie za kilka minut."
     },
     "proofRequired": "Dodaj zdjęcie lub dokument pokazujący szkodę.",
-    "proofInvalid": "Wybierz obraz lub plik PDF o rozmiarze do 8 MB."
+    "proofInvalid": "Wybierz obraz lub plik PDF o rozmiarze do 8 MB.",
+    "depositRefusedByProcessor": "Usługa kaucji odmówiła i nic się nie zmieniło. Sprawdź na jej stronie, czy nie czeka weryfikacja, i spróbuj ponownie."
   },
   "welcome": {
     "hello": "Witaj w Louez, {name}",

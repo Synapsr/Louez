@@ -97,6 +97,7 @@ import {
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { orpc } from "@/lib/orpc/react";
+import { apiErrorText } from "@/lib/orpc/errors";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { paymentRefusalKey } from "@/lib/reservations/util.payment-refusal";
 import { isDepositImprint, type OnlineDepositWay } from "@/lib/reservations/util.customer-deposit";
@@ -972,7 +973,7 @@ export function UnifiedPaymentSection({
         startedAt,
         error,
       });
-      toastManager.add({ title: tErrors(paymentRefusalKey(error) ?? "generic"), type: "error" });
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
     } finally {
       setIsLoading(false);
     }
@@ -997,7 +998,7 @@ export function UnifiedPaymentSection({
         startedAt,
         error,
       });
-      toastManager.add({ title: tErrors(paymentRefusalKey(error) ?? "generic"), type: "error" });
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
     } finally {
       setIsLoading(false);
     }
@@ -1140,7 +1141,7 @@ export function UnifiedPaymentSection({
     if (paymentAction) openRequestedAction(paymentAction);
   }, [paymentActionKey]);
 
-  const getTypeLabel = (type: string) => t(`payment.types.${paymentTypeKey(type)}`);
+  const getTypeLabel = (payment: Payment) => t(`payment.types.${paymentTypeKey(payment)}`);
 
   /** One figure of the panel's totals: the label at the start, the amount at the end, one action after it. */
   const totalRow = (
@@ -1681,7 +1682,7 @@ export function UnifiedPaymentSection({
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-s">
-                            <span className="font-medium">{getTypeLabel(payment.type)}</span>
+                            <span className="font-medium">{getTypeLabel(payment)}</span>
                             {payment.method === "stripe" && (
                               <Badge variant="submitted" size="xs">
                                 Stripe
@@ -1826,7 +1827,7 @@ export function UnifiedPaymentSection({
                                       touch
                                       variant="ghost"
                                       className="shrink-0 text-muted-foreground"
-                                      aria-label={`${tCommon("actions")} · ${getTypeLabel(payment.type)} ${money(payment.amount)}`}
+                                      aria-label={`${tCommon("actions")} · ${getTypeLabel(payment)} ${money(payment.amount)}`}
                                       data-attr="reservation-detail.payment-row-actions"
                                     />
                                   }
@@ -2381,7 +2382,7 @@ export function UnifiedPaymentSection({
               {/* Which payment, as its row reads it: kind, method, amount. */}
               {paymentToDelete && (
                 <span className="mb-xs block font-medium text-foreground tabular-nums">
-                  {getTypeLabel(paymentToDelete.type)} ·{" "}
+                  {getTypeLabel(paymentToDelete)} ·{" "}
                   {t(`payment.methods.${paymentToDelete.method}`)} · {money(paymentToDelete.amount)}
                 </span>
               )}

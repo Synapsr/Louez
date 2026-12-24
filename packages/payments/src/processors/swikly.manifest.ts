@@ -9,18 +9,18 @@ export const swiklyManifest: ProcessorManifest<"swikly"> = {
   asksProof: true,
   credentials: [
     {
-      name: "accountId",
-      label: "Account ID",
-      secret: false,
-      placeholder: "",
-      pattern: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,
-    },
-    {
       name: "apiKey",
       label: "API Token",
       secret: true,
       placeholder: "api-…",
       pattern: /^api-[\w-]{20,}$/,
+    },
+    {
+      name: "accountId",
+      label: "Account ID",
+      secret: false,
+      placeholder: "",
+      pattern: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,
     },
   ],
   keyUrl: () => "https://app.v2.swikly.com/en/applications-integrations/developer/",

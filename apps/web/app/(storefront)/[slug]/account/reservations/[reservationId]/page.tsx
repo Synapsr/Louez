@@ -52,6 +52,7 @@ import {
   canAuthorizeDepositOnline,
   depositStateKey,
   getCustomerDepositView,
+  isDepositImprint,
   onlineDepositWay,
 } from "@/lib/reservations/util.customer-deposit";
 import {
@@ -587,6 +588,7 @@ export default async function ReservationDetailPage({
             method: payment.method,
             status: payment.status,
             amount: Number.parseFloat(payment.amount),
+            imprint: isDepositImprint([payment]),
             dateLabel: formatDate(payment.paidAt ?? payment.createdAt, "SHORT_DATE"),
             note: ["deposit_capture", "damage"].includes(payment.type) ? payment.notes : null,
             reading: readPaymentRow(payment, refundStatuses),

@@ -3882,7 +3882,8 @@
           "damage": "Danos",
           "depositHold": "Autorização",
           "depositCapture": "Caução capturada",
-          "adjustment": "Ajuste"
+          "adjustment": "Ajuste",
+          "depositImprint": "Cartão registrado"
         },
         "type": "Tipo de pagamento",
         "recordAdjustmentDescription": "Registrar um ajuste de preço (positivo ou negativo)",
@@ -7121,7 +7122,8 @@
             "testModeWarning": "Com uma chave de teste, nenhuma caução é realmente garantida. Substitua-a pela chave real antes de abrir.",
             "disconnectDescription": "O Louez apaga sua chave. Suas próximas cauções voltam a seguir seus pagamentos.",
             "ready": "{name} está conectado. Suas próximas cauções passam por ele.",
-            "chosen": "Salvo para suas próximas cauções."
+            "chosen": "Salvo para suas próximas cauções.",
+            "open": "Ver minhas cauções no {name}"
           }
         }
       },
@@ -10729,7 +10731,8 @@
           "completed": "Retida",
           "failed": "Recusada",
           "cancelled": "Liberada",
-          "refunded": "Reembolsada"
+          "refunded": "Reembolsada",
+          "guaranteed": "Garantida"
         },
         "title": "Histórico de pagamentos",
         "noPayments": "Nenhum pagamento registrado",
@@ -10741,7 +10744,8 @@
           "damage": "Danos",
           "adjustment": "Ajuste",
           "deposit_hold": "Autorização",
-          "deposit_capture": "Caução capturada"
+          "deposit_capture": "Caução capturada",
+          "deposit_imprint": "Cartão registrado"
         },
         "methods": {
           "stripe": "Cartão online",
@@ -12019,7 +12023,8 @@
       "pagesOpen": "Ainda há um pagamento ou uma caução em andamento com este processador. Devolva as cauções e tente de novo em alguns minutos."
     },
     "proofRequired": "Adicione uma foto ou um documento que mostre os danos.",
-    "proofInvalid": "Escolha uma imagem ou um PDF de até 8 MB."
+    "proofInvalid": "Escolha uma imagem ou um PDF de até 8 MB.",
+    "depositRefusedByProcessor": "O serviço de caução recusou e nada mudou. Veja no site dele se há uma verificação pendente e tente novamente."
   },
   "welcome": {
     "hello": "Bem-vindo à Louez, {name}",

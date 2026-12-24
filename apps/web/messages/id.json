@@ -3928,7 +3928,8 @@
           "damage": "Kerusakan",
           "depositHold": "Penangguhan otorisasi",
           "depositCapture": "Setoran ditangkap",
-          "adjustment": "Penyesuaian"
+          "adjustment": "Penyesuaian",
+          "depositImprint": "Kartu terdaftar"
         },
         "type": "Jenis pembayaran",
         "recordAdjustmentDescription": "Catat penyesuaian harga (positif atau negatif)",
@@ -7259,7 +7260,8 @@
             "testModeWarning": "Dengan kunci uji, tidak ada deposit yang benar-benar terjamin. Ganti dengan kunci asli sebelum Anda buka.",
             "disconnectDescription": "Louez menghapus kunci Anda. Deposit berikutnya kembali mengikuti pembayaran Anda.",
             "ready": "{name} terhubung. Deposit berikutnya akan melaluinya.",
-            "chosen": "Disimpan untuk deposit berikutnya."
+            "chosen": "Disimpan untuk deposit berikutnya.",
+            "open": "Lihat deposit saya di {name}"
           }
         }
       },
@@ -10729,7 +10731,8 @@
           "completed": "Dikenakan biaya",
           "failed": "Ditolak",
           "cancelled": "Dirilis",
-          "refunded": "Dikembalikan"
+          "refunded": "Dikembalikan",
+          "guaranteed": "Terjamin"
         },
         "title": "Riwayat pembayaran",
         "noPayments": "Tidak ada pembayaran yang dicatat",
@@ -10741,7 +10744,8 @@
           "damage": "Kerusakan",
           "adjustment": "Penyesuaian",
           "deposit_hold": "Penahanan dana",
-          "deposit_capture": "Deposit ditagih"
+          "deposit_capture": "Deposit ditagih",
+          "deposit_imprint": "Kartu terdaftar"
         },
         "methods": {
           "stripe": "Kartu daring",
@@ -12019,7 +12023,8 @@
       "pagesOpen": "Masih ada pembayaran atau deposit yang berjalan di pemroses ini. Kembalikan depositnya, lalu coba lagi dalam beberapa menit."
     },
     "proofRequired": "Tambahkan foto atau dokumen yang menunjukkan kerusakan.",
-    "proofInvalid": "Pilih gambar atau PDF maksimal 8 MB."
+    "proofInvalid": "Pilih gambar atau PDF maksimal 8 MB.",
+    "depositRefusedByProcessor": "Layanan deposit menolak, dan tidak ada yang berubah. Periksa di situsnya apakah ada verifikasi yang menunggu Anda, lalu coba lagi."
   },
   "welcome": {
     "hello": "Selamat datang di Louez, {name}",

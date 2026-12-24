@@ -3935,7 +3935,8 @@
           "damage": "Damages",
           "depositHold": "Authorization hold",
           "depositCapture": "Deposit captured",
-          "adjustment": "Adjustment"
+          "adjustment": "Adjustment",
+          "depositImprint": "Card imprint"
         },
         "type": "Payment type",
         "recordAdjustmentDescription": "Record a price adjustment (positive or negative)",
@@ -7260,7 +7261,8 @@
             "testModeWarning": "With a test key, no deposit is really guaranteed. Replace it with your live key before you open.",
             "disconnectDescription": "Louez deletes your key. Your next deposits go with your payments again.",
             "ready": "{name} is connected. Your next deposits go through it.",
-            "chosen": "Saved for your next deposits."
+            "chosen": "Saved for your next deposits.",
+            "open": "See my deposits on {name}"
           }
         }
       },
@@ -10729,7 +10731,8 @@
           "completed": "Charged",
           "failed": "Declined",
           "cancelled": "Released",
-          "refunded": "Refunded"
+          "refunded": "Refunded",
+          "guaranteed": "Guaranteed"
         },
         "title": "Payment history",
         "noPayments": "No payments recorded",
@@ -10741,7 +10744,8 @@
           "damage": "Damages",
           "adjustment": "Adjustment",
           "deposit_hold": "Authorization hold",
-          "deposit_capture": "Deposit captured"
+          "deposit_capture": "Deposit captured",
+          "deposit_imprint": "Card imprint"
         },
         "methods": {
           "stripe": "Online card",
@@ -12019,7 +12023,8 @@
       "pagesOpen": "A payment or a deposit is still in progress with this processor. Give the deposits back, then try again in a few minutes."
     },
     "proofRequired": "Add a photo or a document that shows the damage.",
-    "proofInvalid": "Choose an image or a PDF of 8 MB at most."
+    "proofInvalid": "Choose an image or a PDF of 8 MB at most.",
+    "depositRefusedByProcessor": "The deposit service refused, and nothing changed. See on its site whether a check is waiting for you, then try again."
   },
   "welcome": {
     "hello": "Welcome to Louez, {name}",

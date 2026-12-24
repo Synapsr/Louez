@@ -3928,7 +3928,8 @@
           "damage": "Daños",
           "depositHold": "Autorización",
           "depositCapture": "Depósito capturado",
-          "adjustment": "Ajuste"
+          "adjustment": "Ajuste",
+          "depositImprint": "Tarjeta registrada"
         },
         "type": "Tipo de pago",
         "recordAdjustmentDescription": "Registrar un ajuste de precio (positivo o negativo)",
@@ -7121,7 +7122,8 @@
             "testModeWarning": "Con una clave de prueba, ninguna fianza está realmente garantizada. Reemplácela por su clave real antes de abrir.",
             "disconnectDescription": "Louez elimina su clave. Sus próximas fianzas vuelven a seguir sus pagos.",
             "ready": "{name} está conectado. Sus próximas fianzas pasan por él.",
-            "chosen": "Guardado para sus próximas fianzas."
+            "chosen": "Guardado para sus próximas fianzas.",
+            "open": "Ver mis fianzas en {name}"
           }
         }
       },
@@ -10740,7 +10742,8 @@
           "completed": "Retenida",
           "failed": "Rechazada",
           "cancelled": "Liberada",
-          "refunded": "Reembolsada"
+          "refunded": "Reembolsada",
+          "guaranteed": "Garantizada"
         },
         "title": "Historial de pagos",
         "noPayments": "Sin pagos registrados",
@@ -10752,7 +10755,8 @@
           "damage": "Daños",
           "adjustment": "Ajuste",
           "deposit_hold": "Autorización",
-          "deposit_capture": "Depósito capturado"
+          "deposit_capture": "Depósito capturado",
+          "deposit_imprint": "Tarjeta registrada"
         },
         "methods": {
           "stripe": "Tarjeta en línea",
@@ -12019,7 +12023,8 @@
       "pagesOpen": "Todavía hay un pago o una fianza en curso con este procesador. Devuelva las fianzas y vuelva a intentarlo en unos minutos."
     },
     "proofRequired": "Añada una foto o un documento que muestre los daños.",
-    "proofInvalid": "Elija una imagen o un PDF de 8 MB como máximo."
+    "proofInvalid": "Elija una imagen o un PDF de 8 MB como máximo.",
+    "depositRefusedByProcessor": "El servicio de fianzas lo ha rechazado y nada ha cambiado. Compruebe en su sitio si tiene una verificación pendiente y vuelva a intentarlo."
   },
   "welcome": {
     "hello": "Bienvenido a Louez, {name}",

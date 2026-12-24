@@ -3928,7 +3928,8 @@
           "damage": "損害賠償",
           "depositHold": "仮押さえ",
           "depositCapture": "デポジットの請求",
-          "adjustment": "調整"
+          "adjustment": "調整",
+          "depositImprint": "カード登録済み"
         },
         "type": "支払いタイプ",
         "recordAdjustmentDescription": "価格調整を記録します（プラスまたはマイナス）",
@@ -7259,7 +7260,8 @@
             "testModeWarning": "テストキーでは、デポジットは実際には保証されません。開店前に本番キーに交換してください。",
             "disconnectDescription": "Louezはキーを削除します。次回以降のデポジットはお支払いと同じ方法に戻ります。",
             "ready": "{name}に接続しました。次回以降のデポジットはこちらを通ります。",
-            "chosen": "次回以降のデポジットに適用されます。"
+            "chosen": "次回以降のデポジットに適用されます。",
+            "open": "{name} でデポジットを見る"
           }
         }
       },
@@ -10729,7 +10731,8 @@
           "completed": "請求済み",
           "failed": "拒否されました",
           "cancelled": "解除済み",
-          "refunded": "返金されました"
+          "refunded": "返金されました",
+          "guaranteed": "保証済み"
         },
         "title": "支払い履歴",
         "noPayments": "支払いは記録されていません",
@@ -10741,7 +10744,8 @@
           "damage": "損害賠償",
           "adjustment": "調整",
           "deposit_hold": "与信枠の確保",
-          "deposit_capture": "保証金を決済済み"
+          "deposit_capture": "保証金を決済済み",
+          "deposit_imprint": "カード登録済み"
         },
         "methods": {
           "stripe": "オンラインカード",
@@ -12019,7 +12023,8 @@
       "pagesOpen": "この決済サービスで、支払いまたはデポジットがまだ進行中です。デポジットを返金し、数分後にもう一度お試しください。"
     },
     "proofRequired": "破損がわかる写真または書類を追加してください。",
-    "proofInvalid": "8MB以下の画像またはPDFを選択してください。"
+    "proofInvalid": "8MB以下の画像またはPDFを選択してください。",
+    "depositRefusedByProcessor": "デポジットサービスに拒否され、変更はありません。サービスのサイトで未完了の確認がないか確かめてから、もう一度お試しください。"
   },
   "welcome": {
     "hello": "Louez へようこそ、{name}さん",

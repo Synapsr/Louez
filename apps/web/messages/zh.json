@@ -3928,7 +3928,8 @@
           "damage": "损害赔偿",
           "depositHold": "授权保留",
           "depositCapture": "押金已扣除",
-          "adjustment": "调整"
+          "adjustment": "调整",
+          "depositImprint": "已登记银行卡"
         },
         "type": "支付方式",
         "recordAdjustmentDescription": "记录价格调整（正数或负数）",
@@ -7259,7 +7260,8 @@
             "testModeWarning": "使用测试密钥时，押金并未真正获得担保。开业前请更换为正式密钥。",
             "disconnectDescription": "Louez 将删除您的密钥。之后的押金将重新与收款方式一致。",
             "ready": "{name} 已连接。之后的押金将通过它处理。",
-            "chosen": "已保存，将用于之后的押金。"
+            "chosen": "已保存，将用于之后的押金。",
+            "open": "在 {name} 查看我的押金"
           }
         }
       },
@@ -10729,7 +10731,8 @@
           "completed": "带电",
           "failed": "拒绝",
           "cancelled": "已发布",
-          "refunded": "已退款"
+          "refunded": "已退款",
+          "guaranteed": "已担保"
         },
         "title": "付款记录",
         "noPayments": "没有付款记录",
@@ -10741,7 +10744,8 @@
           "damage": "损害赔偿",
           "adjustment": "调整",
           "deposit_hold": "预授权冻结",
-          "deposit_capture": "押金已扣款"
+          "deposit_capture": "押金已扣款",
+          "deposit_imprint": "已登记银行卡"
         },
         "methods": {
           "stripe": "网上办卡",
@@ -12019,7 +12023,8 @@
       "pagesOpen": "该支付服务商仍有进行中的付款或押金。请先退还押金，几分钟后再试。"
     },
     "proofRequired": "请添加能显示损坏情况的照片或文件。",
-    "proofInvalid": "请选择不超过 8 MB 的图片或 PDF。"
+    "proofInvalid": "请选择不超过 8 MB 的图片或 PDF。",
+    "depositRefusedByProcessor": "押金服务已拒绝，未作任何更改。请到其网站查看是否有待完成的验证，然后重试。"
   },
   "welcome": {
     "hello": "欢迎来到 Louez，{name}",

@@ -3882,7 +3882,8 @@
           "damage": "Schade",
           "depositHold": "Autorisatie",
           "depositCapture": "Borg geïnd",
-          "adjustment": "Aanpassing"
+          "adjustment": "Aanpassing",
+          "depositImprint": "Kaart geregistreerd"
         },
         "type": "Betalingstype",
         "recordAdjustmentDescription": "Prijsaanpassing registreren (positief of negatief)",
@@ -7121,7 +7122,8 @@
             "testModeWarning": "Met een testsleutel is geen enkele borg echt gegarandeerd. Vervang hem door uw echte sleutel voordat u opent.",
             "disconnectDescription": "Louez verwijdert uw sleutel. Uw volgende borgen volgen weer uw betalingen.",
             "ready": "{name} is verbonden. Uw volgende borgen gaan erlangs.",
-            "chosen": "Opgeslagen voor uw volgende borgen."
+            "chosen": "Opgeslagen voor uw volgende borgen.",
+            "open": "Mijn borgen bij {name} bekijken"
           }
         }
       },
@@ -10740,7 +10742,8 @@
           "completed": "Ingehouden",
           "failed": "Geweigerd",
           "cancelled": "Vrijgegeven",
-          "refunded": "Terugbetaald"
+          "refunded": "Terugbetaald",
+          "guaranteed": "Gegarandeerd"
         },
         "title": "Betalingsgeschiedenis",
         "noPayments": "Geen betalingen geregistreerd",
@@ -10752,7 +10755,8 @@
           "damage": "Schade",
           "adjustment": "Aanpassing",
           "deposit_hold": "Autorisatie",
-          "deposit_capture": "Borg geïnd"
+          "deposit_capture": "Borg geïnd",
+          "deposit_imprint": "Kaart geregistreerd"
         },
         "methods": {
           "stripe": "Online kaart",
@@ -12019,7 +12023,8 @@
       "pagesOpen": "Er loopt nog een betaling of borg bij deze betalingsverwerker. Geef de borgen terug en probeer het over een paar minuten opnieuw."
     },
     "proofRequired": "Voeg een foto of document toe dat de schade toont.",
-    "proofInvalid": "Kies een afbeelding of PDF van hoogstens 8 MB."
+    "proofInvalid": "Kies een afbeelding of PDF van hoogstens 8 MB.",
+    "depositRefusedByProcessor": "De borgdienst heeft geweigerd en er is niets veranderd. Kijk op de site of er een controle op u wacht en probeer het opnieuw."
   },
   "welcome": {
     "hello": "Welkom bij Louez, {name}",

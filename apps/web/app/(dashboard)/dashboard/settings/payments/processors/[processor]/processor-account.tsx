@@ -105,7 +105,7 @@ export const ProcessorAccount = ({
               }
             >
               <ExternalLinkIcon data-slot="icon" />
-              {t("openPayments", { name })}
+              {t(PROCESSOR_MANIFESTS[key].depositOnly ? "deposits.open" : "openPayments", { name })}
             </Button>
             <Button variant="outline" onClick={onReplaceKey}>
               <KeyIcon data-slot="icon" />

@@ -193,7 +193,8 @@ export const swikly: PaymentProcessor = {
           id: deposit.id,
           amountMinor: deposit.amount,
           currency: partsOf(checkoutId).currency,
-          expiresAt: new Date(`${deposit.expirationDate}T23:59:59Z`),
+          // The end of that day in most of Europe: never the next one anywhere there.
+          expiresAt: new Date(`${deposit.expirationDate}T21:59:59Z`),
         },
       };
     }

@@ -531,10 +531,12 @@ describe(
 
       test("refused, or with no answer, nothing is taken and the hold stays", async () => {
         const { id } = await held();
-        for (const silence of ["refuses", "says_nothing"] as const) {
-          mood = silence;
-          const failed = await capture(id, "80.00");
-          assert.deepEqual(failed, { ok: false, error: "errors.stripe.captureFailed" });
+        for (const [answer, error] of [
+          ["refuses", "errors.depositRefusedByProcessor"],
+          ["says_nothing", "errors.stripe.captureFailed"],
+        ] as const) {
+          mood = answer;
+          assert.deepEqual(await capture(id, "80.00"), { ok: false, error });
         }
         assert.equal((await depositOf(id)).status, "authorized");
         mood = "obeys";
@@ -749,7 +751,7 @@ describe(
         assert.deepEqual(request.days, ["2031-06-10", "2031-06-12"]);
         const { status, until } = await depositOf(id);
         assert.equal(status, "authorized");
-        assert.equal(until?.toISOString(), "2031-07-02T23:59:59.000Z");
+        assert.equal(until?.toISOString(), "2031-07-02T21:59:59.000Z");
         const released = await holds.releaseProcessorHold(await promiseOf(id), { userId: "u" });
         assert.ok(released.ok);
         assert.equal(request.status, "Released");

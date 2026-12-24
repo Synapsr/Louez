@@ -5,7 +5,13 @@ import { nanoid } from "nanoid";
 
 import { currencyMinorOf, recordedPaymentAmount } from "@louez/api/services/payment-amount";
 import { db, payments, reservations } from "@louez/db";
-import type { HoldClaim, HoldState, ProcessorHolds, ProofFile } from "@louez/payments";
+import {
+  type HoldClaim,
+  type HoldState,
+  ProcessorError,
+  type ProcessorHolds,
+  type ProofFile,
+} from "@louez/payments";
 import { chargeableMinor, PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 
 import { log } from "@/lib/evlog";
@@ -264,6 +270,12 @@ const logFailure = (row: DepositRow, call: HoldCall | "read", error: unknown) =>
     },
   });
 
+/** The processor said no, and still shows the hold: the reason is on its site. */
+const refusalOf = (error: unknown) =>
+  error instanceof ProcessorError && error.kind === "refused"
+    ? ("errors.depositRefusedByProcessor" as const)
+    : null;
+
 /**
  * Takes part or all of a hold, for damage or loss. The amount is the text typed, judged as
  * every payment the store records; the processor releases the rest.
@@ -317,7 +329,7 @@ export async function captureProcessorHold(
     return { ok: true, capturePaymentId, amountCapturedMinor: taken };
   } catch (error) {
     logFailure(row, "capture", error);
-    return { ok: false, error: "errors.stripe.captureFailed" };
+    return { ok: false, error: refusalOf(error) ?? "errors.stripe.captureFailed" };
   }
 }
 
@@ -337,7 +349,7 @@ export async function releaseProcessorHold(
     return { ok: true, amount: Number(row.amount) };
   } catch (error) {
     logFailure(row, "release", error);
-    return { ok: false, error: "errors.stripe.releaseFailed" };
+    return { ok: false, error: refusalOf(error) ?? "errors.stripe.releaseFailed" };
   }
 }
 

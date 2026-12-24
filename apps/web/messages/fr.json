@@ -3946,7 +3946,8 @@
           "damage": "Dommages",
           "depositHold": "Empreinte bancaire",
           "depositCapture": "Caution prélevée",
-          "adjustment": "Ajustement"
+          "adjustment": "Ajustement",
+          "depositImprint": "Empreinte de carte"
         },
         "type": "Type de paiement",
         "recordAdjustmentDescription": "Enregistrez un ajustement de prix (positif ou négatif)",
@@ -7260,7 +7261,8 @@
             "testModeWarning": "Avec une clé de test, aucune caution n'est vraiment garantie. Remplacez-la par votre vraie clé avant d'ouvrir.",
             "disconnectDescription": "Louez supprime votre clé. Vos prochaines cautions suivent de nouveau vos paiements.",
             "ready": "{name} est connecté. Vos prochaines cautions passent par lui.",
-            "chosen": "Enregistré pour vos prochaines cautions."
+            "chosen": "Enregistré pour vos prochaines cautions.",
+            "open": "Voir mes cautions sur {name}"
           }
         }
       },
@@ -10729,7 +10731,8 @@
           "completed": "Prélevée",
           "failed": "Refusée",
           "cancelled": "Libérée",
-          "refunded": "Remboursée"
+          "refunded": "Remboursée",
+          "guaranteed": "Garantie"
         },
         "title": "Historique des paiements",
         "noPayments": "Aucun paiement enregistré",
@@ -10741,7 +10744,8 @@
           "damage": "Dommages",
           "adjustment": "Ajustement",
           "deposit_hold": "Empreinte bancaire",
-          "deposit_capture": "Caution prélevée"
+          "deposit_capture": "Caution prélevée",
+          "deposit_imprint": "Empreinte de carte"
         },
         "methods": {
           "stripe": "Carte en ligne",
@@ -12019,7 +12023,8 @@
       "pagesOpen": "Un paiement ou une caution est encore en cours chez ce processeur. Rendez les cautions, puis réessayez dans quelques minutes."
     },
     "proofRequired": "Ajoutez une photo ou un document qui montre les dégâts.",
-    "proofInvalid": "Choisissez une image ou un PDF de 8 Mo au plus."
+    "proofInvalid": "Choisissez une image ou un PDF de 8 Mo au plus.",
+    "depositRefusedByProcessor": "Le service de caution a refusé, et rien n'a changé. Regardez sur son site si une vérification vous attend, puis réessayez."
   },
   "welcome": {
     "hello": "Bienvenue sur Louez, {name}",
