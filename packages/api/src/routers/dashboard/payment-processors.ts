@@ -1,4 +1,5 @@
 import {
+  chooseDepositProcessorInput,
   choosePaymentProcessorInput,
   connectPaymentProcessorInput,
   connectPaymentProcessorOutput,
@@ -9,6 +10,7 @@ import {
 } from "../../contracts/payment-processors";
 import type { ProcedureScope } from "../../platform/permissions";
 import {
+  chooseDepositProcessor,
   choosePaymentProcessor,
   connectPaymentProcessor,
   disconnectPaymentProcessor,
@@ -53,6 +55,14 @@ const choose = sessionStoreProcedure("payments.chooseProcessor", SCOPE)
     return { success: true as const };
   });
 
+const chooseForDeposits = sessionStoreProcedure("payments.chooseDepositProcessor", SCOPE)
+  .input(chooseDepositProcessorInput)
+  .output(paymentProcessorActionOutput)
+  .handler(async ({ context, input }) => {
+    await chooseDepositProcessor(callerOf(context), input.processor);
+    return { success: true as const };
+  });
+
 const disconnect = sessionStoreProcedure("payments.disconnectProcessor", SCOPE)
   .input(disconnectPaymentProcessorInput)
   .output(paymentProcessorActionOutput)
@@ -61,4 +71,10 @@ const disconnect = sessionStoreProcedure("payments.disconnectProcessor", SCOPE)
     return { success: true as const };
   });
 
-export const dashboardPaymentProcessorsRouter = { list, connect, choose, disconnect };
+export const dashboardPaymentProcessorsRouter = {
+  list,
+  connect,
+  choose,
+  chooseForDeposits,
+  disconnect,
+};

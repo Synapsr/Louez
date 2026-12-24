@@ -142,9 +142,10 @@ export const createDemoPortalDetail = (
           kind: depositKind,
           amount: reservation.deposit,
           expiresLabel: date(new Date(reservation.end.getTime() + 86_400_000), "SHORT_DATE"),
+          imprint: false,
         }
       : depositKind === "released"
-        ? { kind: depositKind, amount: reservation.deposit }
+        ? { kind: depositKind, amount: reservation.deposit, imprint: false }
         : { kind: depositKind, amount: reservation.deposit, online: "hold" as const };
   return {
     number: reservation.number,

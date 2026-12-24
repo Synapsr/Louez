@@ -2878,7 +2878,10 @@
           "refundFailed": "Terugbetaling mislukt",
           "otherWays": "Andere betaalmethoden",
           "otherAmount": "Ander bedrag…",
-          "requestLink": "Betaallink aanvragen"
+          "requestLink": "Betaallink aanvragen",
+          "cardImprint": "Kaart geregistreerd",
+          "imprintExpires": "Kaart geregistreerd · verloopt {relative}",
+          "collecting": "Wordt afgeschreven"
         },
         "when": {
           "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
@@ -2958,7 +2961,8 @@
           "authorized": "Reservering actief",
           "captured": "Afgeschreven",
           "released": "Vrijgegeven",
-          "failed": "Mislukt"
+          "failed": "Mislukt",
+          "imprint": "Geregistreerde kaart actief"
         },
         "pendingTitle": "Kaart niet opgeslagen",
         "pendingDescription": "De betaling is ontvangen maar de kaart kon niet worden opgeslagen voor de borg. U moet de borg handmatig innen of de klant vragen een kaart op te geven.",
@@ -3005,7 +3009,11 @@
           "title": "Vraag de klant de borg te autoriseren",
           "description": "De kaart kon niet worden geblokkeerd op het Stripe-account waarop ze was opgeslagen en er is geen e-mail verstuurd. Stuur deze link naar de klant zodat die de borg opnieuw kan autoriseren. De link is 7 dagen geldig.",
           "copied": "Gekopieerd"
-        }
+        },
+        "imprintDescription": "De kaart van de klant garandeert de borg: er is niets geblokkeerd. Om een deel te houden, belast {processor} de kaart; dat kan enkele dagen duren en mislukken.",
+        "collectingDescription": "{processor} schrijft {amount} af van de kaart van de klant. Dat kan enkele dagen duren, en de kaart betaalt mogelijk niet alles.",
+        "proof": "Foto of document",
+        "proofHint": "{processor} vraagt een bewijs voordat de kaart wordt belast: een foto van de schade, een offerte of een factuur. Afbeelding of PDF, hoogstens 8 MB."
       },
       "depositReturn": {
         "title": "Teruggave van de borg",
@@ -4030,7 +4038,8 @@
             "name": "Borg (kaartautorisatie)",
             "description": "Vraag kaartautorisatie voor borg aan",
             "payDescription": "De klant vragen de borg online te betalen",
-            "timing": "Een kaart wordt hoogstens 7 dagen geblokkeerd. Stuur dit verzoek vanaf {date} om de huur beter te dekken."
+            "timing": "Een kaart wordt hoogstens 7 dagen geblokkeerd. Stuur dit verzoek vanaf {date} om de huur beter te dekken.",
+            "imprintDescription": "De klant vragen zijn kaart voor de borg te registreren"
           },
           "custom": {
             "name": "Aangepast bedrag",
@@ -7082,10 +7091,13 @@
               "deposit": {
                 "hold": "De borg wordt op de kaart van de klant gereserveerd, zonder iets af te schrijven. U geeft hem vrij of houdt hem in vanuit Louez.",
                 "refund": "De klant betaalt de borg online. U geeft hem terug vanuit Louez; {name} kan zijn kosten houden.",
-                "by_hand": "De klant betaalt de borg online. U geeft hem terug vanuit uw {name}-account en noteert dat daarna in Louez."
+                "by_hand": "De klant betaalt de borg online. U geeft hem terug vanuit uw {name}-account en noteert dat daarna in Louez.",
+                "imprint": "De kaart van de klant garandeert de borg: er wordt niets geblokkeerd of afgeschreven. U geeft de borg vrij in Louez, of houdt een deel met een foto of offerte. Dat geld komt na enkele dagen, en de kaart kan weigeren."
               },
-              "commission": "De Louez-commissie staat op uw factuur aan het einde van de maand."
-            }
+              "commission": "De Louez-commissie staat op uw factuur aan het einde van de maand.",
+              "checks": "Rond de controles af die {name} op zijn site vraagt. Tot dan kunt u borgen aannemen, maar er niets van houden."
+            },
+            "depositOnly": "Uw klanten laten hun borg achter op uw {name}-account, hoe u ook betaald wordt."
           },
           "toasts": {
             "ready": "{name} is verbonden. Uw volgende betalingen lopen hierlangs.",
@@ -7093,6 +7105,23 @@
             "account_not_verified": "Sleutel opgeslagen. {name} moet uw account nog controleren: klik daarna op ‘Gebruiken’.",
             "chosen": "Uw volgende betalingen lopen via {name}.",
             "disconnected": "{name} is ontkoppeld."
+          },
+          "deposits": {
+            "title": "Borgen",
+            "label": "Borg innen via",
+            "asPayments": "Zoals uw betalingen ({name})",
+            "atPickup": "Bij het ophalen, handmatig",
+            "atPickupDescription": "Uw klanten laten de borg achter bij het ophalen.",
+            "other": "Een andere dienst gebruiken",
+            "listTitle": "Borg elders innen",
+            "listDescription": "Uw betalingen veranderen niet. Alleen borgen gaan via de gekozen dienst.",
+            "inUse": "Int uw borgen",
+            "use": "Gebruiken voor borgen",
+            "refused": "{name} weigert uw sleutel: uw klanten kunnen daar geen borg meer achterlaten. Vervang hem.",
+            "testModeWarning": "Met een testsleutel is geen enkele borg echt gegarandeerd. Vervang hem door uw echte sleutel voordat u opent.",
+            "disconnectDescription": "Louez verwijdert uw sleutel. Uw volgende borgen volgen weer uw betalingen.",
+            "ready": "{name} is verbonden. Uw volgende borgen gaan erlangs.",
+            "chosen": "Opgeslagen voor uw volgende borgen."
           }
         }
       },
@@ -9762,7 +9791,8 @@
         "proratedPrice": "Prijs naar verhouding berekend",
         "pickupDayUnbilled": "Ophalen vanaf {time}: ophaaldag niet gefactureerd.",
         "depositNotCharged": "Reservering op de kaart, niet afgeschreven",
-        "includedWithRental": "Inbegrepen bij deze huur"
+        "includedWithRental": "Inbegrepen bij deze huur",
+        "depositImprint": "Kaart geregistreerd, niets geblokkeerd of afgeschreven"
       },
       "askForQuote": "Offerte aanvragen",
       "acceptedPaymentMethods": "Geaccepteerde betaalmethoden",
@@ -10299,7 +10329,8 @@
         "rateLimited": "Te veel pogingen: probeer het over een paar minuten opnieuw. U kunt meteen reserveren."
       },
       "googleRating": "{rating}/5 op Google",
-      "googleRatingWithCount": "{rating}/5 op Google · {count} beoordelingen"
+      "googleRatingWithCount": "{rating}/5 op Google · {count} beoordelingen",
+      "depositImprintInfo": "Uw kaart wordt vóór het ophalen geregistreerd voor een borg van {amount}. Er wordt niets geblokkeerd, en niets afgeschreven als alles in goede staat terugkomt."
     },
     "confirmation": {
       "title": "Reservering bevestigd!",
@@ -10412,7 +10443,8 @@
         "insufficientFunds": "Onvoldoende saldo. Het bedrag kon niet worden gereserveerd.",
         "invalidCard": "Ongeldige kaart. Controleer de ingevoerde gegevens."
       },
-      "backToStore": "Terug naar winkel"
+      "backToStore": "Terug naar winkel",
+      "imprintInfo": "Er wordt nu niets geblokkeerd of afgeschreven. {processor} registreert uw kaart en de verhuurder kan die alleen belasten, tot dit bedrag, als het materiaal beschadigd is of niet terugkomt."
     },
     "account": {
       "communications": {
@@ -10628,8 +10660,30 @@
             "badge": "Deels terugbetaald",
             "title": "Borg deels terugbetaald",
             "description": "{returned} van uw borg van {amount} is op {date} aan u terugbetaald."
+          },
+          "to_provide_imprint": {
+            "badge": "Te autoriseren",
+            "title": "Kaart te registreren",
+            "description": "Uw kaart wordt vóór het ophalen geregistreerd voor een borg van {amount}. Er wordt niets geblokkeerd, en niets afgeschreven als alles in goede staat terugkomt."
+          },
+          "imprint": {
+            "badge": "Gegarandeerd",
+            "title": "Borg gegarandeerd door uw kaart",
+            "description": "Uw kaart garandeert de borg van {amount}. Er wordt niets geblokkeerd, en niets afgeschreven als het materiaal in goede staat terugkomt."
+          },
+          "imprint_released": {
+            "badge": "Vrijgegeven",
+            "title": "Borg vrijgegeven",
+            "description": "Uw kaart garandeert de borg van {amount} niet meer. Er is niets afgeschreven."
+          },
+          "collecting": {
+            "badge": "Wordt afgeschreven",
+            "title": "Borg wordt afgeschreven",
+            "description": "De verhuurder heeft {captured} van uw borg van {amount} gevraagd. Uw kaart wordt de komende dagen belast."
           }
-        }
+        },
+        "imprintHelp": "Via {processor}. Uw kaart wordt geregistreerd: er wordt niets geblokkeerd of afgeschreven.",
+        "imprintUntil": "Geldig tot {date}."
       },
       "updates": {
         "title": "Geschiedenis",
@@ -10664,7 +10718,8 @@
         "inspection_return_completed": "Staat van oplevering bij inleveren opgemaakt",
         "inspection_damage_detected": "Schade vastgesteld bij de inspectie",
         "inspection_signed": "Staat van oplevering ondertekend",
-        "stripe_refund_count": "{amount} aan terugbetalingen door Stripe geteld op deze betaling"
+        "stripe_refund_count": "{amount} aan terugbetalingen door Stripe geteld op deze betaling",
+        "deposit_imprint_amount": "Kaart geregistreerd voor de borg van {amount}"
       },
       "inspections": {
         "title": "Staten van oplevering",
@@ -11962,7 +12017,9 @@
       "keyRefused": "De provider weigert deze sleutel. Controleer of hij actief is en de juiste rechten heeft.",
       "unavailable": "De provider antwoordt niet. Probeer het zo opnieuw.",
       "pagesOpen": "Er loopt nog een betaling of borg bij deze betalingsverwerker. Geef de borgen terug en probeer het over een paar minuten opnieuw."
-    }
+    },
+    "proofRequired": "Voeg een foto of document toe dat de schade toont.",
+    "proofInvalid": "Kies een afbeelding of PDF van hoogstens 8 MB."
   },
   "welcome": {
     "hello": "Welkom bij Louez, {name}",

@@ -398,7 +398,9 @@
     "step4": "破損の場合は一部または全額をご請求させていただく場合がございます",
     "authorizeNow": "デポジットを承認する",
     "linkFallback": "または、このリンクをブラウザにコピーします。",
-    "securePayment": "この承認は {processor} によって保護されます。金額はすぐには請求されません。"
+    "securePayment": "この承認は {processor} によって保護されます。金額はすぐには請求されません。",
+    "step1Imprint": "デポジット用にカードを登録します",
+    "step2Imprint": "仮押さえや請求はありません"
   },
   "rewardUnlocked": {
     "subject": "無料予約を獲得しました 🎉",

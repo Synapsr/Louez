@@ -1314,6 +1314,7 @@ export type DepositSettlementError =
   | "errors.invalidAmount"
   | "errors.amountTooPrecise"
   | "errors.reasonRequired"
+  | "errors.proofRequired"
   | "errors.stripe.captureFailed"
   | "errors.stripe.releaseFailed";
 

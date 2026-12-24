@@ -933,6 +933,11 @@ export const stores = mysqlTable(
     // The processor that opens the store's new payments (`ProcessorKey`, @louez/payments),
     // through its row of `store_payment_connections`. Null: Stripe Connect, above.
     paymentProcessor: varchar("payment_processor", { length: 32 }),
+    /**
+     * The one that takes its deposits, when it is another: a processor it connected, or a
+     * service for deposits alone. Null for the one of its payments.
+     */
+    depositProcessor: varchar("deposit_processor", { length: 32 }),
 
     // Email settings
     emailSettings: json("email_settings").$type<EmailSettings>().default({

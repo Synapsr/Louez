@@ -391,7 +391,9 @@
     "step4": "W przypadku uszkodzeń część lub całość może zostać pobrana",
     "authorizeNow": "Autoryzuj kaucję",
     "linkFallback": "Lub skopiuj ten link do przeglądarki:",
-    "securePayment": "Ta autoryzacja jest zabezpieczona przez {processor}. Kwota nie zostanie natychmiast pobrana."
+    "securePayment": "Ta autoryzacja jest zabezpieczona przez {processor}. Kwota nie zostanie natychmiast pobrana.",
+    "step1Imprint": "Twoja karta zostaje zarejestrowana na poczet kaucji",
+    "step2Imprint": "Nic nie jest blokowane ani pobierane"
   },
   "quoteSent": {
     "subject": "Wycena #{number}",

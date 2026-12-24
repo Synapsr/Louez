@@ -398,7 +398,9 @@
     "step4": "Bij schade kan een deel of het geheel worden afgeschreven",
     "authorizeNow": "Borg autoriseren",
     "linkFallback": "Of kopieer deze link naar uw browser:",
-    "securePayment": "Deze autorisatie wordt beveiligd door {processor}. Het bedrag wordt niet direct afgeschreven."
+    "securePayment": "Deze autorisatie wordt beveiligd door {processor}. Het bedrag wordt niet direct afgeschreven.",
+    "step1Imprint": "Uw kaart wordt geregistreerd voor de borg",
+    "step2Imprint": "Er wordt niets geblokkeerd of afgeschreven"
   },
   "rewardUnlocked": {
     "subject": "Je hebt gratis reserveringen verdiend 🎉",

@@ -299,7 +299,8 @@ const runCheckoutPaymentCompletion = async ({
   const depositAmount = Number(reservation.depositAmount) || 0;
   const depositStatus: PaidConfirmationDepositStatus =
     depositAmount > 0
-      ? details.stripeCustomerId && details.stripePaymentMethodId
+      ? // A store that takes its deposits elsewhere asks for this one there.
+        details.stripeCustomerId && details.stripePaymentMethodId && !store.depositProcessor
         ? "card_saved"
         : "pending"
       : "none";

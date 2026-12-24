@@ -2878,7 +2878,10 @@
           "refundFailed": "Reembolso falhou",
           "otherWays": "Outras formas de pagamento",
           "otherAmount": "Outro valor…",
-          "requestLink": "Pedir um link de pagamento"
+          "requestLink": "Pedir um link de pagamento",
+          "cardImprint": "Cartão registrado",
+          "imprintExpires": "Cartão registrado · expira {relative}",
+          "collecting": "Cobrança em curso"
         },
         "when": {
           "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
@@ -2958,7 +2961,8 @@
           "authorized": "Retenção ativa",
           "captured": "Capturado",
           "released": "Liberado",
-          "failed": "Falhou"
+          "failed": "Falhou",
+          "imprint": "Cartão registrado ativo"
         },
         "pendingTitle": "Cartão não salvo",
         "pendingDescription": "O pagamento foi recebido mas o cartão não pôde ser salvo para a caução. Precisará cobrar a caução manualmente ou pedir ao cliente para fornecer um cartão.",
@@ -3005,7 +3009,11 @@
           "title": "Pedir ao cliente que autorize a caução",
           "description": "Não foi possível bloquear o cartão na conta Stripe onde foi salvo e nenhum e-mail foi enviado. Envie este link ao cliente para que autorize novamente a caução. É válido durante 7 dias.",
           "copied": "Copiado"
-        }
+        },
+        "imprintDescription": "O cartão do cliente garante a caução: nada está bloqueado. Para ficar com uma parte, o {processor} cobra o cartão, o que pode levar vários dias e falhar.",
+        "collectingDescription": "O {processor} está cobrando {amount} no cartão do cliente. Pode levar vários dias, e o cartão pode não pagar tudo.",
+        "proof": "Foto ou documento",
+        "proofHint": "O {processor} pede um comprovante antes de cobrar o cartão: uma foto dos danos, um orçamento ou uma nota. Imagem ou PDF, até 8 MB."
       },
       "depositReturn": {
         "title": "Devolução da caução",
@@ -4030,7 +4038,8 @@
             "name": "Caução (autorização de cartão)",
             "description": "Solicitar autorização de cartão para caução",
             "payDescription": "Pedir ao cliente que pague a caução online",
-            "timing": "Um cartão fica bloqueado por 7 dias, no máximo. Para cobrir melhor o aluguel, envie esta solicitação a partir de {date}."
+            "timing": "Um cartão fica bloqueado por 7 dias, no máximo. Para cobrir melhor o aluguel, envie esta solicitação a partir de {date}.",
+            "imprintDescription": "Pedir ao cliente que registre o cartão para a caução"
           },
           "custom": {
             "name": "Valor personalizado",
@@ -7082,10 +7091,13 @@
               "deposit": {
                 "hold": "A caução é bloqueada no cartão do cliente, sem cobrar nada. Você a libera ou a cobra pelo Louez.",
                 "refund": "O cliente paga a caução online. Você a devolve pelo Louez; {name} pode ficar com as taxas.",
-                "by_hand": "O cliente paga a caução online. Você a devolve pela sua conta {name} e depois anota no Louez."
+                "by_hand": "O cliente paga a caução online. Você a devolve pela sua conta {name} e depois anota no Louez.",
+                "imprint": "O cartão do cliente garante a caução: nada é bloqueado nem cobrado. Você a libera pelo Louez, ou fica com uma parte com uma foto ou um orçamento. Esse dinheiro chega após alguns dias, e o cartão pode recusar."
               },
-              "commission": "A comissão do Louez vem na sua fatura de fim de mês."
-            }
+              "commission": "A comissão do Louez vem na sua fatura de fim de mês.",
+              "checks": "Conclua as verificações que o {name} pede no site dele. Até lá, você pode receber cauções, mas não ficar com parte delas."
+            },
+            "depositOnly": "Seus clientes deixam as cauções na sua conta {name}, seja qual for sua forma de receber."
           },
           "toasts": {
             "ready": "{name} está conectado. Seus próximos pagamentos passam por ele.",
@@ -7093,6 +7105,23 @@
             "account_not_verified": "Chave salva. O {name} ainda precisa verificar sua conta: depois, clique em “Usar”.",
             "chosen": "Seus próximos pagamentos passam pelo {name}.",
             "disconnected": "{name} foi desconectado."
+          },
+          "deposits": {
+            "title": "Cauções",
+            "label": "Receber as cauções com",
+            "asPayments": "Como seus pagamentos ({name})",
+            "atPickup": "Na retirada, manualmente",
+            "atPickupDescription": "Seus clientes deixam a caução ao retirar o material.",
+            "other": "Usar outro serviço",
+            "listTitle": "Receber as cauções em outro serviço",
+            "listDescription": "Seus pagamentos não mudam. Só as cauções passam pelo serviço escolhido.",
+            "inUse": "Recebe suas cauções",
+            "use": "Usar para as cauções",
+            "refused": "O {name} recusa sua chave: seus clientes não podem mais deixar a caução lá. Substitua-a.",
+            "testModeWarning": "Com uma chave de teste, nenhuma caução é realmente garantida. Substitua-a pela chave real antes de abrir.",
+            "disconnectDescription": "O Louez apaga sua chave. Suas próximas cauções voltam a seguir seus pagamentos.",
+            "ready": "{name} está conectado. Suas próximas cauções passam por ele.",
+            "chosen": "Salvo para suas próximas cauções."
           }
         }
       },
@@ -9762,7 +9791,8 @@
         "proratedPrice": "Preço calculado proporcionalmente",
         "pickupDayUnbilled": "Retirada a partir das {time}: o dia da retirada não é cobrado.",
         "depositNotCharged": "Pré-autorização no cartão, sem débito",
-        "includedWithRental": "Incluído neste aluguel"
+        "includedWithRental": "Incluído neste aluguel",
+        "depositImprint": "Cartão registrado, nada bloqueado nem cobrado"
       },
       "askForQuote": "Pedir um orçamento",
       "acceptedPaymentMethods": "Métodos de pagamento aceitos",
@@ -10299,7 +10329,8 @@
         "rateLimited": "Muitas tentativas: tente novamente dentro de alguns minutos. Pode reservar já."
       },
       "googleRating": "{rating}/5 no Google",
-      "googleRatingWithCount": "{rating}/5 no Google · {count} avaliações"
+      "googleRatingWithCount": "{rating}/5 no Google · {count} avaliações",
+      "depositImprintInfo": "Seu cartão será registrado antes da retirada para uma caução de {amount}. Nada é bloqueado, nem cobrado se tudo voltar em bom estado."
     },
     "confirmation": {
       "title": "Reserva confirmada!",
@@ -10412,7 +10443,8 @@
         "insufficientFunds": "Saldo insuficiente. O valor não pôde ser bloqueado.",
         "invalidCard": "Cartão inválido. Verifique os dados inseridos."
       },
-      "backToStore": "Voltar à loja"
+      "backToStore": "Voltar à loja",
+      "imprintInfo": "Nada é bloqueado nem cobrado agora. {processor} registra seu cartão, e a loja só pode cobrá-lo, até este valor, se o material for danificado ou não for devolvido."
     },
     "account": {
       "communications": {
@@ -10617,8 +10649,30 @@
             "badge": "Devolvida em parte",
             "title": "Caução devolvida em parte",
             "description": "{returned} da sua caução de {amount} foram devolvidos a você em {date}."
+          },
+          "to_provide_imprint": {
+            "badge": "A autorizar",
+            "title": "Cartão a registrar",
+            "description": "Seu cartão será registrado antes da retirada para uma caução de {amount}. Nada é bloqueado, nem cobrado se tudo voltar em bom estado."
+          },
+          "imprint": {
+            "badge": "Garantida",
+            "title": "Caução garantida pelo seu cartão",
+            "description": "Seu cartão garante a caução de {amount}. Nada é bloqueado, nem cobrado se o material voltar em bom estado."
+          },
+          "imprint_released": {
+            "badge": "Liberada",
+            "title": "Caução liberada",
+            "description": "Seu cartão não garante mais a caução de {amount}. Nada foi cobrado."
+          },
+          "collecting": {
+            "badge": "Cobrança em curso",
+            "title": "Caução em cobrança",
+            "description": "A loja pediu {captured} da sua caução de {amount}. Seu cartão será cobrado nos próximos dias."
           }
-        }
+        },
+        "imprintHelp": "Pelo {processor}. Seu cartão é registrado: nada é bloqueado nem cobrado.",
+        "imprintUntil": "Válida até {date}."
       },
       "updates": {
         "title": "Histórico",
@@ -10653,7 +10707,8 @@
         "inspection_return_completed": "Vistoria de devolução realizada",
         "inspection_damage_detected": "Danos constatados na vistoria",
         "inspection_signed": "Vistoria assinada",
-        "stripe_refund_count": "{amount} de reembolso contabilizado pelo Stripe neste pagamento"
+        "stripe_refund_count": "{amount} de reembolso contabilizado pelo Stripe neste pagamento",
+        "deposit_imprint_amount": "Cartão registrado para a caução de {amount}"
       },
       "inspections": {
         "title": "Vistorias",
@@ -11962,7 +12017,9 @@
       "keyRefused": "O processador recusa esta chave. Verifique se ela está ativa e tem as permissões certas.",
       "unavailable": "O processador não responde. Tente de novo em instantes.",
       "pagesOpen": "Ainda há um pagamento ou uma caução em andamento com este processador. Devolva as cauções e tente de novo em alguns minutos."
-    }
+    },
+    "proofRequired": "Adicione uma foto ou um documento que mostre os danos.",
+    "proofInvalid": "Escolha uma imagem ou um PDF de até 8 MB."
   },
   "welcome": {
     "hello": "Bem-vindo à Louez, {name}",

@@ -71,6 +71,7 @@ const RAZORPAY: PaymentProcessorsView["processors"][number] = {
 };
 const processorsOf = (patch: Partial<PaymentProcessorsView> = {}): PaymentProcessorsView => ({
   chosen: "stripe_connect",
+  chosenForDeposits: null,
   currency: "EUR",
   canConnect: true,
   processors: [MOLLIE, RAZORPAY],
@@ -181,7 +182,8 @@ test("three processors at most stand beside Stripe, the list holds the others", 
   assert.equal(link("/dashboard/settings/payments/processors/square"), null);
   assert.ok(!text().includes("Razorpay"));
   assert.ok(link("/dashboard/settings/payments/processors"));
-  assert.equal(document.querySelector("input"), null);
+  // The keys are typed on the processor's own page: the only field here is the list's hidden one.
+  assert.equal(document.querySelectorAll('input:not([aria-hidden="true"])').length, 0);
 });
 
 test("one in use comes first and says a test key takes no money; Stripe says what it holds", async () => {

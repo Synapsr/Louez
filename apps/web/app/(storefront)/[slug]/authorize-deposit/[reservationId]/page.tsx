@@ -5,7 +5,6 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { isDepositHeld } from "@louez/payments/collector";
 import { Button } from "@louez/ui";
 
 import { OutcomeHeader } from "@/components/storefront/ui/outcome-header";
@@ -118,15 +117,14 @@ const AuthorizeDepositPage = async ({ params, searchParams }: AuthorizeDepositPa
     );
   }
 
-  const { store, reservation, currency, deposit, processorName } = data;
-  const held = isDepositHeld(deposit);
+  const { store, reservation, currency, way, processorName } = data;
 
   return (
     <StorefrontSection width="narrow">
       <SectionHeader
         level="h1"
         align="center"
-        title={held ? t("title") : t("payTitle")}
+        title={way === "pay" ? t("payTitle") : t("title")}
         description={t("subtitle", { number: reservation.number })}
       />
       <div className="corner-xl bg-card p-xl shadow-card sm:p-xxl">
@@ -136,7 +134,7 @@ const AuthorizeDepositPage = async ({ params, searchParams }: AuthorizeDepositPa
             reservationId={reservation.id}
             token={token ?? ""}
             depositAmount={reservation.depositAmount}
-            held={held}
+            way={way}
             processorName={processorName}
           />
         ) : (

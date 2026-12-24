@@ -2878,7 +2878,10 @@
           "refundFailed": "Zwrot nieudany",
           "otherWays": "Inne metody płatności",
           "otherAmount": "Inna kwota…",
-          "requestLink": "Poproś o link do płatności"
+          "requestLink": "Poproś o link do płatności",
+          "cardImprint": "Karta zarejestrowana",
+          "imprintExpires": "Karta zarejestrowana · wygasa {relative}",
+          "collecting": "W trakcie pobierania"
         },
         "when": {
           "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
@@ -2958,7 +2961,8 @@
           "authorized": "Blokada aktywna",
           "captured": "Pobrana",
           "released": "Zwolniona",
-          "failed": "Niepowodzenie"
+          "failed": "Niepowodzenie",
+          "imprint": "Zarejestrowana karta aktywna"
         },
         "pendingTitle": "Karta niezapisana",
         "pendingDescription": "Płatność została otrzymana, ale karta nie mogła zostać zapisana dla kaucji. Będziesz musiał pobrać kaucję ręcznie lub poprosić klienta o podanie karty.",
@@ -3005,7 +3009,11 @@
           "title": "Poproś klienta o autoryzację kaucji",
           "description": "Nie udało się zablokować środków na karcie na koncie Stripe, na którym została zapisana, i nie wysłano żadnego e-maila. Wyślij ten link klientowi, aby ponownie autoryzował kaucję. Jest ważny przez 7 dni.",
           "copied": "Skopiowano"
-        }
+        },
+        "imprintDescription": "Karta klienta zabezpiecza kaucję: nic nie jest zablokowane. Aby zatrzymać jej część, {processor} obciąża kartę, co może potrwać kilka dni i się nie udać.",
+        "collectingDescription": "{processor} obciąża kartę klienta kwotą {amount}. Może to potrwać kilka dni, a karta może nie pokryć całości.",
+        "proof": "Zdjęcie lub dokument",
+        "proofHint": "{processor} wymaga dowodu przed obciążeniem karty: zdjęcia szkody, wyceny lub faktury. Obraz lub PDF, maks. 8 MB."
       },
       "depositReturn": {
         "title": "Zwrot kaucji",
@@ -4030,7 +4038,8 @@
             "name": "Kaucja (autoryzacja karty)",
             "description": "Poproś o autoryzację karty dla kaucji",
             "payDescription": "Poproś klienta o zapłacenie kaucji online",
-            "timing": "Karta jest blokowana na maksymalnie 7 dni. Aby lepiej objąć wynajem, wyślij tę prośbę od {date}."
+            "timing": "Karta jest blokowana na maksymalnie 7 dni. Aby lepiej objąć wynajem, wyślij tę prośbę od {date}.",
+            "imprintDescription": "Poproś klienta o zarejestrowanie karty na poczet kaucji"
           },
           "custom": {
             "name": "Kwota niestandardowa",
@@ -7082,10 +7091,13 @@
               "deposit": {
                 "hold": "Kaucja jest blokowana na karcie klienta, bez pobierania pieniędzy. Zwalniasz ją lub pobierasz w Louez.",
                 "refund": "Klient płaci kaucję online. Zwracasz ją w Louez; {name} może zatrzymać swoje opłaty.",
-                "by_hand": "Klient płaci kaucję online. Zwracasz ją ze swojego konta {name}, a potem zapisujesz to w Louez."
+                "by_hand": "Klient płaci kaucję online. Zwracasz ją ze swojego konta {name}, a potem zapisujesz to w Louez.",
+                "imprint": "Karta klienta zabezpiecza kaucję: nic nie jest blokowane ani pobierane. Zwalniasz ją w Louez albo zatrzymujesz część, dodając zdjęcie lub wycenę. Pieniądze przychodzą po kilku dniach, a karta może odmówić."
               },
-              "commission": "Prowizja Louez trafia na fakturę na koniec miesiąca."
-            }
+              "commission": "Prowizja Louez trafia na fakturę na koniec miesiąca.",
+              "checks": "Dokończ weryfikację wymaganą przez {name} na jego stronie. Do tego czasu możesz przyjmować kaucje, ale nie zatrzymywać ich części."
+            },
+            "depositOnly": "Klienci zostawiają kaucje na Twoim koncie {name}, niezależnie od sposobu przyjmowania płatności."
           },
           "toasts": {
             "ready": "{name} jest połączony. Kolejne płatności przechodzą przez niego.",
@@ -7093,6 +7105,23 @@
             "account_not_verified": "Klucz zapisany. {name} musi jeszcze zweryfikować Twoje konto: potem kliknij „Użyj”.",
             "chosen": "Kolejne płatności przechodzą przez {name}.",
             "disconnected": "{name} jest rozłączony."
+          },
+          "deposits": {
+            "title": "Kaucje",
+            "label": "Przyjmuj kaucje przez",
+            "asPayments": "Tak jak płatności ({name})",
+            "atPickup": "Przy odbiorze, ręcznie",
+            "atPickupDescription": "Klienci zostawiają kaucję przy odbiorze sprzętu.",
+            "other": "Użyj innej usługi",
+            "listTitle": "Przyjmuj kaucje gdzie indziej",
+            "listDescription": "Twoje płatności się nie zmieniają. Tylko kaucje przechodzą przez wybraną usługę.",
+            "inUse": "Przyjmuje Twoje kaucje",
+            "use": "Użyj do kaucji",
+            "refused": "{name} odrzuca Twój klucz: klienci nie mogą już zostawić tam kaucji. Wymień go.",
+            "testModeWarning": "Z kluczem testowym żadna kaucja nie jest naprawdę zabezpieczona. Przed otwarciem wymień go na klucz produkcyjny.",
+            "disconnectDescription": "Louez usuwa Twój klucz. Kolejne kaucje znów będą obsługiwane razem z płatnościami.",
+            "ready": "{name} jest połączony. Kolejne kaucje przejdą przez niego.",
+            "chosen": "Zapisano dla kolejnych kaucji."
           }
         }
       },
@@ -9762,7 +9791,8 @@
         "proratedPrice": "Cena obliczona proporcjonalnie",
         "pickupDayUnbilled": "Odbiór od {time}: dzień odbioru bez opłaty.",
         "depositNotCharged": "Blokada na karcie, bez obciążenia",
-        "includedWithRental": "W cenie tego wynajmu"
+        "includedWithRental": "W cenie tego wynajmu",
+        "depositImprint": "Karta zarejestrowana, nic nie zablokowano ani nie pobrano"
       },
       "askForQuote": "Poproś o wycenę",
       "acceptedPaymentMethods": "Akceptowane metody płatności",
@@ -10299,7 +10329,8 @@
         "rateLimited": "Zbyt wiele prób: spróbuj ponownie za kilka minut. Możesz zarezerwować od razu."
       },
       "googleRating": "{rating}/5 w Google",
-      "googleRatingWithCount": "{rating}/5 w Google · {count} opinii"
+      "googleRatingWithCount": "{rating}/5 w Google · {count} opinii",
+      "depositImprintInfo": "Twoja karta zostanie zarejestrowana przed odbiorem na poczet kaucji {amount}. Nic nie jest blokowane ani pobierane, jeśli wszystko wróci w dobrym stanie."
     },
     "confirmation": {
       "title": "Rezerwacja potwierdzona!",
@@ -10412,7 +10443,8 @@
         "insufficientFunds": "Niewystarczające środki. Kwota nie mogła zostać zablokowana.",
         "invalidCard": "Nieprawidłowa karta. Sprawdź wprowadzone dane."
       },
-      "backToStore": "Powrót do sklepu"
+      "backToStore": "Powrót do sklepu",
+      "imprintInfo": "Teraz nic nie jest blokowane ani pobierane. {processor} rejestruje Twoją kartę, a sklep może ją obciążyć, do tej kwoty, tylko jeśli sprzęt zostanie uszkodzony lub niezwrócony."
     },
     "account": {
       "communications": {
@@ -10617,8 +10649,30 @@
             "badge": "Zwrócona częściowo",
             "title": "Kaucja zwrócona częściowo",
             "description": "Z Twojej kaucji {amount} zwrócono {returned} dnia {date}."
+          },
+          "to_provide_imprint": {
+            "badge": "Do autoryzacji",
+            "title": "Karta do zarejestrowania",
+            "description": "Twoja karta zostanie zarejestrowana przed odbiorem na poczet kaucji {amount}. Nic nie jest blokowane ani pobierane, jeśli wszystko wróci w dobrym stanie."
+          },
+          "imprint": {
+            "badge": "Zabezpieczona",
+            "title": "Kaucja zabezpieczona Twoją kartą",
+            "description": "Twoja karta zabezpiecza kaucję {amount}. Nic nie jest blokowane ani pobierane, jeśli sprzęt wróci w dobrym stanie."
+          },
+          "imprint_released": {
+            "badge": "Zwolniona",
+            "title": "Kaucja zwolniona",
+            "description": "Twoja karta nie zabezpiecza już kaucji {amount}. Nic nie pobrano."
+          },
+          "collecting": {
+            "badge": "W trakcie pobierania",
+            "title": "Kaucja w trakcie pobierania",
+            "description": "Sklep zażądał {captured} z Twojej kaucji {amount}. Karta zostanie obciążona w najbliższych dniach."
           }
-        }
+        },
+        "imprintHelp": "Przez {processor}. Twoja karta zostaje zarejestrowana: nic nie jest blokowane ani pobierane.",
+        "imprintUntil": "Ważna do {date}."
       },
       "updates": {
         "title": "Historia",
@@ -10653,7 +10707,8 @@
         "inspection_return_completed": "Sporządzono protokół zwrotu",
         "inspection_damage_detected": "W protokole stwierdzono szkody",
         "inspection_signed": "Protokół podpisany",
-        "stripe_refund_count": "{amount} zwrotu naliczonego przez Stripe dla tej płatności"
+        "stripe_refund_count": "{amount} zwrotu naliczonego przez Stripe dla tej płatności",
+        "deposit_imprint_amount": "Karta zarejestrowana na poczet kaucji {amount}"
       },
       "inspections": {
         "title": "Protokoły stanu",
@@ -11962,7 +12017,9 @@
       "keyRefused": "Operator odrzuca ten klucz. Sprawdź, czy jest aktywny i ma właściwe uprawnienia.",
       "unavailable": "Operator nie odpowiada. Spróbuj ponownie za chwilę.",
       "pagesOpen": "U tego operatora trwa jeszcze płatność lub kaucja. Zwróć kaucje i spróbuj ponownie za kilka minut."
-    }
+    },
+    "proofRequired": "Dodaj zdjęcie lub dokument pokazujący szkodę.",
+    "proofInvalid": "Wybierz obraz lub plik PDF o rozmiarze do 8 MB."
   },
   "welcome": {
     "hello": "Witaj w Louez, {name}",

@@ -43,7 +43,9 @@ export const CheckoutDeposit = ({
               ? t("depositAuthorizationInfo")
               : onlineDeposit === "hold"
                 ? t("depositHoldInfo", { amount: formatMoney(amount) })
-                : `${t("depositInfo", { amount: formatMoney(amount) })} ${tCart("depositNote")}`}
+                : onlineDeposit === "imprint"
+                  ? t("depositImprintInfo", { amount: formatMoney(amount) })
+                  : `${t("depositInfo", { amount: formatMoney(amount) })} ${tCart("depositNote")}`}
           </TooltipPopup>
         </Tooltip>
       </span>

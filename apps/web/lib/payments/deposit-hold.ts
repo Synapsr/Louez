@@ -5,10 +5,11 @@ import { nanoid } from "nanoid";
 
 import { currencyMinorOf, recordedPaymentAmount } from "@louez/api/services/payment-amount";
 import { db, payments, reservations } from "@louez/db";
-import type { HoldState, ProcessorHolds } from "@louez/payments";
+import type { HoldClaim, HoldState, ProcessorHolds, ProofFile } from "@louez/payments";
 import { chargeableMinor, PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 
 import { log } from "@/lib/evlog";
+import { tryGenerateInvoiceForPayment } from "@/lib/invoicing/service";
 import type { DepositCaptureResult, DepositReleaseResult } from "@/lib/reservations/deposit-hold";
 
 import {
@@ -22,9 +23,10 @@ import {
 import { askProcessor } from "./processor-checkout";
 
 /**
- * A deposit blocked on the customer's card by the store's own processor: taken for damage,
+ * A deposit the customer's card answers for at the store's own processor: taken for damage,
  * released, or found over. The processor is asked once, then read: what it says is what is
- * written, whoever heard it first.
+ * written, whoever heard it first. One that charges the card later (`imprint`) says what it
+ * got once it is done: until then, what the store keeps is a `pending` capture.
  */
 
 /** How long one request may keep a hold to itself: every call it makes, at its longest. */
@@ -85,11 +87,18 @@ const lineOf = (row: DepositRow) => ({
   processor: row.processor,
 });
 
+interface Taking {
+  reason?: string | null;
+  userId?: string | null;
+  /** Asked for, and not charged yet: `settleDepositCapture` writes what came of it. */
+  collecting?: boolean;
+}
+
 /** The processor took part or all of it. Returns the capture's row, once. */
 const recordTaken = (
   row: DepositRow,
   amountMinor: number,
-  { reason = null, userId = null }: { reason?: string | null; userId?: string | null } = {},
+  { reason = null, userId = null, collecting = false }: Taking = {},
 ): Promise<string | null | undefined> =>
   writeUnderLock(row, async (locked) => {
     const { tx, now } = locked;
@@ -114,7 +123,7 @@ const recordTaken = (
       amount,
       type: "deposit_capture",
       method: "online",
-      status: "completed",
+      status: collecting ? "pending" : "completed",
       processor: row.processor,
       processorPaymentId: row.processorPaymentId,
       currency,
@@ -122,7 +131,7 @@ const recordTaken = (
       insuranceShareMinor: 0,
       origin: "deposit",
       notes: reason,
-      paidAt: now,
+      paidAt: collecting ? null : now,
       createdAt: now,
       updatedAt: now,
     });
@@ -197,6 +206,7 @@ async function actOnHold(
   row: DepositRow,
   call: HoldCall,
   amountMinor = 0,
+  claim: HoldClaim = { reason: "", proof: null },
 ): Promise<{ state: HoldState; accepted: boolean }> {
   let accepted = false;
   const state = await askHold(row, async (holds, [credentials, hold]) => {
@@ -212,7 +222,7 @@ async function actOnHold(
     let refusal: unknown;
     try {
       await (call === "capture"
-        ? holds.capture(credentials, hold, amountMinor)
+        ? holds.capture(credentials, hold, amountMinor, claim)
         : holds.release(credentials, hold));
       accepted = true;
     } catch (error) {
@@ -232,6 +242,16 @@ async function actOnHold(
 const takenOf = (row: DepositRow, { amountMinor }: { amountMinor: number | null }): number =>
   amountMinor ?? currencyMinorOf(row.capturedAmount ?? row.amount, currencyOf(row));
 
+/** Taken without Louez being told: on the processor's own site, or by a lost answer. */
+const recordFound = (
+  row: DepositRow,
+  state: Extract<HoldState, { state: "captured" | "collecting" }>,
+) => {
+  const collecting = state.state === "collecting";
+  const taken = takenOf(row, collecting ? { amountMinor: null } : state);
+  return recordTaken(row, taken, { collecting });
+};
+
 const logFailure = (row: DepositRow, call: HoldCall | "read", error: unknown) =>
   log.error({
     payments: {
@@ -250,7 +270,7 @@ const logFailure = (row: DepositRow, call: HoldCall | "read", error: unknown) =>
  */
 export async function captureProcessorHold(
   row: DepositRow,
-  input: { amount: string; reason: string; userId: string | null },
+  input: { amount: string; reason: string; proof: ProofFile | null; userId: string | null },
 ): Promise<DepositCaptureResult> {
   const currency = currencyOf(row);
   const verdict = recordedPaymentAmount(input.amount, "damage", currency);
@@ -269,9 +289,15 @@ export async function captureProcessorHold(
   }
   const reason = input.reason.trim();
   if (!reason) return { ok: false, error: "errors.reasonRequired" };
+  const { proof } = input;
+  if (PROCESSOR_MANIFESTS[row.processor].asksProof && !proof) {
+    return { ok: false, error: "errors.proofRequired" };
+  }
 
   try {
-    const acted = await whileClaimed(row, () => actOnHold(row, "capture", asked));
+    const acted = await whileClaimed(row, () =>
+      actOnHold(row, "capture", asked, { reason, proof }),
+    );
     if (!acted) return { ok: false, error: "errors.stripe.captureFailed" };
     const { state, accepted } = acted;
     if (state.state === "released") {
@@ -284,8 +310,11 @@ export async function captureProcessorHold(
       state.state === "captured" && (state.amountMinor !== null || !last)
         ? takenOf(row, state)
         : asked;
-    const capturePaymentId = await recordTaken(row, taken, { reason, userId: input.userId });
-    return { ok: true, capturePaymentId: capturePaymentId ?? null, amountCapturedMinor: taken };
+    const collecting = state.state === "collecting";
+    const id = await recordTaken(row, taken, { reason, userId: input.userId, collecting });
+    // Nothing is invoiced before the card was charged.
+    const capturePaymentId = collecting ? null : (id ?? null);
+    return { ok: true, capturePaymentId, amountCapturedMinor: taken };
   } catch (error) {
     logFailure(row, "capture", error);
     return { ok: false, error: "errors.stripe.captureFailed" };
@@ -300,8 +329,8 @@ export async function releaseProcessorHold(
   try {
     const acted = await whileClaimed(row, () => actOnHold(row, "release"));
     if (!acted) return { ok: false, error: "errors.stripe.releaseFailed" };
-    if (acted.state.state === "captured") {
-      await recordTaken(row, takenOf(row, acted.state));
+    if (acted.state.state === "captured" || acted.state.state === "collecting") {
+      await recordFound(row, acted.state);
       return { ok: false, error: "errors.stripe.releaseFailed" };
     }
     await recordReleased(row, { accepted: acted.state.state === "held", userId });
@@ -323,7 +352,7 @@ export async function settleDepositHold(row: DepositRow): Promise<boolean> {
       ? await actOnHold(row, "release")
       : { state: await askHold(row, (holds, call) => holds.read(...call)) };
     if (state.state === "released") await recordReleased(row);
-    if (state.state === "captured") await recordTaken(row, takenOf(row, state));
+    if (state.state === "captured" || state.state === "collecting") await recordFound(row, state);
     return state.state !== "held";
   });
   // Looked at: the pass takes the others first.
@@ -331,4 +360,63 @@ export async function settleDepositHold(row: DepositRow): Promise<boolean> {
     await db.update(payments).set({ updatedAt: new Date() }).where(eq(payments.id, row.id));
   }
   return settled ?? false;
+}
+
+/**
+ * What the processor got of a deposit it charges later, once it is done: the capture is
+ * `completed` with that amount, which may be less than what was asked, or `failed` when the
+ * card gave nothing. Returns whether it is over.
+ */
+export async function settleDepositCapture(capture: DepositRow): Promise<boolean> {
+  const [hold] = await readDepositRows(
+    and(
+      eq(payments.reservationId, capture.reservationId),
+      eq(payments.type, "deposit_hold"),
+      eq(payments.processor, capture.processor),
+      eq(payments.processorPaymentId, capture.processorPaymentId ?? ""),
+    ),
+  );
+  const state = hold && (await askHold(hold, (holds, call) => holds.read(...call)));
+  const over = state?.state === "captured" || state?.state === "released";
+  if (!over) {
+    await db.update(payments).set({ updatedAt: new Date() }).where(eq(payments.id, capture.id));
+    return false;
+  }
+  const taken = state.state === "captured" ? (state.amountMinor ?? capture.grossMinor ?? 0) : 0;
+  const currency = currencyOf(capture);
+  const amount = storedAmount(taken, currency);
+  const written = await writeUnderLock(capture, async ({ tx, now, log: line }) => {
+    const [{ affectedRows }] = await tx
+      .update(payments)
+      .set({
+        // A failed one keeps what was asked, to be read as such.
+        ...(taken > 0 ? { amount, grossMinor: taken, paidAt: now } : {}),
+        status: taken > 0 ? "completed" : "failed",
+        updatedAt: now,
+      })
+      .where(and(eq(payments.id, capture.id), eq(payments.status, "pending")));
+    if (affectedRows === 0) return false;
+    await tx
+      .update(payments)
+      .set({ capturedAmount: amount, updatedAt: now })
+      .where(eq(payments.id, hold.id));
+    if (taken === 0) {
+      // Nothing was kept, and nothing is left to keep.
+      await tx
+        .update(reservations)
+        .set({ depositStatus: "released", updatedAt: now })
+        .where(eq(reservations.id, capture.reservationId));
+    }
+    await line(taken > 0 ? "payment_received" : "deposit_released", {
+      ...lineOf(capture),
+      type: "deposit_capture",
+      amount: taken > 0 ? Number(amount) : Number(capture.amount),
+      asked: Number(capture.amount),
+    });
+    return true;
+  });
+  if (written && taken > 0) {
+    await tryGenerateInvoiceForPayment(capture.id, "processor_deposit_collected");
+  }
+  return true;
 }

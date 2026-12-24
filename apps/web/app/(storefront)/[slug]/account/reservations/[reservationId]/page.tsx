@@ -66,7 +66,7 @@ import { getRentalBalance, isReservationItemInsured } from "@louez/utils";
 import {
   canTakeOnlinePayments,
   onlineDepositOf,
-  paymentCollectorOf,
+  depositCollectorOf,
 } from "@louez/payments/collector";
 import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 import { getReservationActions } from "@/lib/reservations/util.reservation-actions";
@@ -272,7 +272,7 @@ export default async function ReservationDetailPage({
   });
   const event = parseReservationOutcomeEvent(query.event);
   const depositWay = onlineDepositWay(reservation.isTest ? null : onlineDepositOf(store));
-  const collector = paymentCollectorOf(store);
+  const collector = depositCollectorOf(store);
 
   const depositView = getCustomerDepositView(reservation);
   const deposit: ReservationDepositView | null = (() => {
@@ -288,6 +288,7 @@ export default async function ReservationDetailPage({
           expiresLabel: depositView.expiresAt
             ? formatDate(depositView.expiresAt, "SHORT_DATE")
             : null,
+          imprint: depositView.imprint,
         };
       case "captured":
         return {
@@ -299,6 +300,7 @@ export default async function ReservationDetailPage({
           capturedLabel: depositView.capturedAt
             ? formatDate(depositView.capturedAt, "SHORT_DATE")
             : null,
+          collecting: depositView.collecting,
         };
       case "collected":
         return {
@@ -328,7 +330,7 @@ export default async function ReservationDetailPage({
     view: depositView,
     status: reservation.status,
     startDate: reservation.startDate,
-    online: depositWay !== null,
+    way: depositWay,
   })
     ? {
         storeSlug: slug,

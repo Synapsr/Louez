@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
-import { db, lockStoreRow, storePaymentConnections, stores } from "@louez/db";
+import { db, lockStoreRow, storePaymentConnections, stores, type Transaction } from "@louez/db";
 import {
   credentialHint,
   isProcessorKey,
@@ -11,6 +11,7 @@ import {
   type ProcessorKey,
   readCredentials,
 } from "@louez/payments";
+import { takesPayments } from "@louez/payments/collector";
 
 import {
   type PaymentProcessorsView,
@@ -22,9 +23,10 @@ import type { PaymentProcessorsPort } from "../platform/ports/payment-processors
 
 /**
  * The processors a store opens its payments with, connected with its own key. One is in
- * use at a time (`stores.payment_processor`, null for Stripe Connect); the others stay
- * connected, so the pages already opened there are still read. A key is written encrypted
- * and never read back by anyone: the settings show its last characters.
+ * use at a time (`stores.payment_processor`, null for Stripe Connect), and another may take
+ * its deposits (`stores.deposit_processor`); the others stay connected, so the pages already
+ * opened there are still read. A key is written encrypted and never read back by anyone:
+ * the settings show its last characters.
  */
 export interface PaymentProcessorCaller {
   store: ApiEventStore & {
@@ -45,7 +47,7 @@ const currencyOf = ({ store }: PaymentProcessorCaller): string =>
 const changed = (
   { ports, store, userId }: PaymentProcessorCaller,
   processor: string,
-  action: "connected" | "chosen" | "disconnected",
+  action: "connected" | "chosen" | "chosen_for_deposits" | "disconnected",
 ) =>
   ports.afterCommit({
     type: "store.paymentProcessorChanged",
@@ -65,7 +67,10 @@ export async function listPaymentProcessors(
 ): Promise<PaymentProcessorsView> {
   const [[row], connections] = await Promise.all([
     db
-      .select({ paymentProcessor: stores.paymentProcessor })
+      .select({
+        paymentProcessor: stores.paymentProcessor,
+        depositProcessor: stores.depositProcessor,
+      })
       .from(stores)
       .where(eq(stores.id, caller.store.id)),
     db
@@ -104,8 +109,10 @@ export async function listPaymentProcessors(
     ];
   });
   const chosen = row?.paymentProcessor;
+  const chosenForDeposits = row?.depositProcessor;
   return {
     chosen: isProcessorKey(chosen) ? chosen : "stripe_connect",
+    chosenForDeposits: isProcessorKey(chosenForDeposits) ? chosenForDeposits : null,
     currency,
     canConnect: caller.port.canKeepKeys(),
     processors,
@@ -130,12 +137,17 @@ async function readAccount(
 
 /**
  * Connects a processor with the store's key, or replaces its key. The key is tried at the
- * processor first. It opens the store's payments at once, unless the account there cannot
- * take one yet: the key is then kept, and the store is told what is left to do.
+ * processor first. It takes the store's payments, or its deposits (`use`), at once, unless
+ * the account there cannot take one yet: the key is then kept, and the store is told what
+ * is left to do.
  */
 export async function connectPaymentProcessor(
   caller: PaymentProcessorCaller,
-  input: { processor: ProcessorKey; credentials: Record<string, string> },
+  input: {
+    processor: ProcessorKey;
+    credentials: Record<string, string>;
+    use: "payments" | "deposits";
+  },
 ): Promise<{
   status: "ready" | "no_payment_method" | "account_not_verified";
   mode: "live" | "test";
@@ -157,6 +169,7 @@ export async function connectPaymentProcessor(
   await caller.port.closeOpenPages(caller.store.id, processor);
 
   const ready = account.pending === null;
+  const forDeposits = input.use === "deposits" || manifest.depositOnly === true;
   const values = {
     mode: account.mode,
     accountName: account.name,
@@ -174,12 +187,43 @@ export async function connectPaymentProcessor(
     if (ready) {
       await tx
         .update(stores)
-        .set({ paymentProcessor: processor, updatedAt: new Date() })
+        // An undefined column is left as it is.
+        .set({
+          paymentProcessor: forDeposits ? undefined : processor,
+          depositProcessor: forDeposits ? processor : undefined,
+          updatedAt: new Date(),
+        })
         .where(eq(stores.id, caller.store.id));
     }
   });
   changed(caller, processor, "connected");
   return { status: account.pending ?? "ready", mode: account.mode };
+}
+
+/** Asks the processor again now: what was left to do there may be done, or undone, since. */
+async function checkReady(caller: PaymentProcessorCaller, processor: ProcessorKey): Promise<void> {
+  const currency = currencyOf(caller);
+  const { manifest } = PAYMENT_PROCESSORS[processor];
+  if (!manifest.currencies.has(currency)) {
+    throw paymentProcessorErrors.currencyUnsupported(manifest.name, currency);
+  }
+  const credentials = await caller.port.readCredentials(caller.store.id, processor);
+  if (!credentials) throw paymentProcessorErrors.notConnected();
+  const account = await readAccount(processor, credentials, currency);
+  if (account.pending !== null) throw paymentProcessorErrors.notReady();
+}
+
+/** The key just passed: a refusal noted before no longer holds. */
+async function keepConnection(
+  tx: Transaction,
+  storeId: string,
+  processor: ProcessorKey,
+): Promise<void> {
+  const [kept] = await tx
+    .update(storePaymentConnections)
+    .set({ refusedAt: null })
+    .where(connectionOf(storeId, processor));
+  if (kept.affectedRows === 0) throw paymentProcessorErrors.notConnected();
 }
 
 /**
@@ -191,16 +235,8 @@ export async function choosePaymentProcessor(
   processor: ProcessorKey | "stripe_connect",
 ): Promise<void> {
   if (processor !== "stripe_connect") {
-    const currency = currencyOf(caller);
-    const { manifest } = PAYMENT_PROCESSORS[processor];
-    if (!manifest.currencies.has(currency)) {
-      throw paymentProcessorErrors.currencyUnsupported(manifest.name, currency);
-    }
-    // Asked again now: what was left to do there may be done, or undone, since.
-    const credentials = await caller.port.readCredentials(caller.store.id, processor);
-    if (!credentials) throw paymentProcessorErrors.notConnected();
-    const account = await readAccount(processor, credentials, currency);
-    if (account.pending !== null) throw paymentProcessorErrors.notReady();
+    if (!takesPayments(processor)) throw paymentProcessorErrors.notOffered();
+    await checkReady(caller, processor);
   }
   await db.transaction(async (tx) => {
     if (!(await lockStoreRow(tx, caller.store.id))) throw platformErrors.noStore();
@@ -211,12 +247,7 @@ export async function choosePaymentProcessor(
         .where(eq(stores.id, caller.store.id));
       if (!row?.accountId || !row.chargeable) throw paymentProcessorErrors.notConnected();
     } else {
-      // The key just passed: a refusal noted before no longer holds.
-      const [kept] = await tx
-        .update(storePaymentConnections)
-        .set({ refusedAt: null })
-        .where(connectionOf(caller.store.id, processor));
-      if (kept.affectedRows === 0) throw paymentProcessorErrors.notConnected();
+      await keepConnection(tx, caller.store.id, processor);
     }
     await tx
       .update(stores)
@@ -229,6 +260,26 @@ export async function choosePaymentProcessor(
   changed(caller, processor, "chosen");
 }
 
+/**
+ * Takes the store's next deposits with `processor`, one it connected, or with the one of its
+ * payments (null). The deposits already left are followed where they are.
+ */
+export async function chooseDepositProcessor(
+  caller: PaymentProcessorCaller,
+  processor: ProcessorKey | null,
+): Promise<void> {
+  if (processor) await checkReady(caller, processor);
+  await db.transaction(async (tx) => {
+    if (!(await lockStoreRow(tx, caller.store.id))) throw platformErrors.noStore();
+    if (processor) await keepConnection(tx, caller.store.id, processor);
+    await tx
+      .update(stores)
+      .set({ depositProcessor: processor, updatedAt: new Date() })
+      .where(eq(stores.id, caller.store.id));
+  });
+  changed(caller, processor ?? "as_payments", "chosen_for_deposits");
+}
+
 const connectionOf = (storeId: string, processor: ProcessorKey) =>
   and(
     eq(storePaymentConnections.storeId, storeId),
@@ -239,7 +290,7 @@ const connectionOf = (storeId: string, processor: ProcessorKey) =>
  * Deletes the store's key. Refused while a customer may still pay on a page opened with
  * it, unless the processor already refuses that key: Louez could not read the page anyway.
  * In use, it leaves the store with Stripe Connect when that takes payments, else with
- * booking requests.
+ * booking requests; its deposits go back to the one of its payments.
  */
 export async function disconnectPaymentProcessor(
   caller: PaymentProcessorCaller,
@@ -259,6 +310,10 @@ export async function disconnectPaymentProcessor(
       .update(stores)
       .set({ paymentProcessor: null, updatedAt: new Date() })
       .where(and(eq(stores.id, caller.store.id), eq(stores.paymentProcessor, processor)));
+    await tx
+      .update(stores)
+      .set({ depositProcessor: null, updatedAt: new Date() })
+      .where(and(eq(stores.id, caller.store.id), eq(stores.depositProcessor, processor)));
   });
   changed(caller, processor, "disconnected");
 }

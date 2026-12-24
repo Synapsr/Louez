@@ -932,7 +932,7 @@ export type ApiEvent =
       store: ApiEventStore;
       userId: string;
       processor: string;
-      action: "connected" | "chosen" | "disconnected";
+      action: "connected" | "chosen" | "chosen_for_deposits" | "disconnected";
     }
   /** A member's step of that move: the same pages, and the analytics event. */
   | {

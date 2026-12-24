@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, mock, test } from "node:test";
 
 import { ProcessorError } from "../contract";
-import { checkoutInput, describeProcessor } from "../testing/contract-suite";
+import { checkoutInput, claim, describeProcessor } from "../testing/contract-suite";
 import { fakeApi } from "../testing/fake-api";
 import { paypal } from "./paypal";
 
@@ -229,7 +229,7 @@ describe("PayPal", () => {
   test("a capture takes its amount and ends the hold", async () => {
     const sent = fakeApi({ ...signedIn, [TAKE]: { status: 201, body: {} } });
     const hold = { checkoutId: ORDER, holdId: HOLD, currency: "EUR" };
-    await paypal.holds?.capture(credentials, hold, 3_000);
+    await paypal.holds?.capture(credentials, hold, 3_000, claim);
     assert.deepEqual(JSON.parse(sent.at(-1)?.body ?? "{}"), {
       amount: amount("30.00"),
       final_capture: true,

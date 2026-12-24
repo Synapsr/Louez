@@ -38,6 +38,8 @@ export const listPaymentProcessorsInput = z.object({});
 export const listPaymentProcessorsOutput = z.object({
   /** What the store chose to open its payments with; `stripe_connect` while it chose nothing else. */
   chosen: z.enum(["stripe_connect", ...PROCESSOR_KEYS]),
+  /** What it chose to take its deposits with; null for the one of its payments. */
+  chosenForDeposits: processorKey.nullable(),
   currency: z.string(),
   /** Whether this Louez can keep a key: it needs its own encryption key. */
   canConnect: z.boolean(),
@@ -49,8 +51,10 @@ export const connectPaymentProcessorInput = z.object({
   processor: processorKey,
   /** The fields the processor's manifest names. */
   credentials: z.record(z.string().max(40), z.string().max(500)),
+  /** What it is connected for. A service for deposits alone never takes payments. */
+  use: z.enum(["payments", "deposits"]).default("payments"),
 });
-/** `ready`: it opens the store's payments from now. `pending`: something is left to do there. */
+/** `ready`: it takes the store's payments, or its deposits, from now. `pending`: something is left to do there. */
 export const connectPaymentProcessorOutput = z.object({
   status: z.enum(["ready", "no_payment_method", "account_not_verified"]),
   mode: z.enum(["live", "test"]),
@@ -58,6 +62,10 @@ export const connectPaymentProcessorOutput = z.object({
 
 export const choosePaymentProcessorInput = z.object({
   processor: z.enum(["stripe_connect", ...PROCESSOR_KEYS]),
+});
+export const chooseDepositProcessorInput = z.object({
+  /** Null: the one of its payments. */
+  processor: processorKey.nullable(),
 });
 export const disconnectPaymentProcessorInput = z.object({ processor: processorKey });
 export const paymentProcessorActionOutput = z.object({ success: z.literal(true) });

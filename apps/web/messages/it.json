@@ -2878,7 +2878,10 @@
           "refundFailed": "Rimborso non riuscito",
           "otherWays": "Altri metodi di pagamento",
           "otherAmount": "Altro importo…",
-          "requestLink": "Chiedi un link di pagamento"
+          "requestLink": "Chiedi un link di pagamento",
+          "cardImprint": "Carta registrata",
+          "imprintExpires": "Carta registrata · scade {relative}",
+          "collecting": "Addebito in corso"
         },
         "when": {
           "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
@@ -2958,7 +2961,8 @@
           "authorized": "Blocco attivo",
           "captured": "Acquisito",
           "released": "Rilasciato",
-          "failed": "Fallito"
+          "failed": "Fallito",
+          "imprint": "Carta registrata attiva"
         },
         "pendingTitle": "Carta non salvata",
         "pendingDescription": "Il pagamento è stato ricevuto ma la carta non è stata salvata per la cauzione. Dovrai riscuotere la cauzione manualmente o chiedere al cliente di fornire una carta.",
@@ -3005,7 +3009,11 @@
           "title": "Chiedi al cliente di autorizzare il deposito cauzionale",
           "description": "Non è stato possibile bloccare la carta sull'account Stripe in cui era stata salvata e non è stata inviata alcuna e-mail. Invia questo link al cliente perché autorizzi di nuovo il deposito cauzionale. È valido per 7 giorni.",
           "copied": "Copiato"
-        }
+        },
+        "imprintDescription": "La carta del cliente garantisce la cauzione: nulla è bloccato. Per trattenerne una parte, {processor} addebita la carta: può richiedere vari giorni e non riuscire.",
+        "collectingDescription": "{processor} sta addebitando {amount} sulla carta del cliente. Può richiedere vari giorni e la carta potrebbe non pagare tutto.",
+        "proof": "Foto o documento",
+        "proofHint": "{processor} chiede un giustificativo prima di addebitare la carta: una foto dei danni, un preventivo o una fattura. Immagine o PDF, massimo 8 MB."
       },
       "depositReturn": {
         "title": "Restituzione della cauzione",
@@ -4030,7 +4038,8 @@
             "name": "Cauzione (autorizzazione carta)",
             "description": "Richiedi autorizzazione carta per la cauzione",
             "payDescription": "Chiedi al cliente di pagare la cauzione online",
-            "timing": "Una carta resta bloccata per 7 giorni al massimo. Per coprire meglio il noleggio, invia questa richiesta a partire dal {date}."
+            "timing": "Una carta resta bloccata per 7 giorni al massimo. Per coprire meglio il noleggio, invia questa richiesta a partire dal {date}.",
+            "imprintDescription": "Chiedi al cliente di registrare la carta per la cauzione"
           },
           "custom": {
             "name": "Importo personalizzato",
@@ -7082,10 +7091,13 @@
               "deposit": {
                 "hold": "La cauzione viene bloccata sulla carta del cliente, senza addebitare nulla. La liberi o la trattieni da Louez.",
                 "refund": "Il cliente paga la cauzione online. La restituisci da Louez; {name} può trattenere le sue commissioni.",
-                "by_hand": "Il cliente paga la cauzione online. La restituisci dal tuo account {name}, poi lo annoti in Louez."
+                "by_hand": "Il cliente paga la cauzione online. La restituisci dal tuo account {name}, poi lo annoti in Louez.",
+                "imprint": "La carta del cliente garantisce la cauzione: nulla viene bloccato né addebitato. La libera da Louez, o ne trattiene una parte con una foto o un preventivo. Il denaro arriva dopo qualche giorno e la carta può rifiutare."
               },
-              "commission": "La commissione Louez arriva nella fattura di fine mese."
-            }
+              "commission": "La commissione Louez arriva nella fattura di fine mese.",
+              "checks": "Completi le verifiche richieste da {name} sul suo sito. Fino ad allora può prendere cauzioni, ma non trattenerne una parte."
+            },
+            "depositOnly": "I suoi clienti lasciano le cauzioni sul suo conto {name}, qualunque sia il modo in cui incassa."
           },
           "toasts": {
             "ready": "{name} è collegato. I tuoi prossimi pagamenti passano da lì.",
@@ -7093,6 +7105,23 @@
             "account_not_verified": "Chiave salvata. {name} deve ancora verificare il tuo account: poi clicca su «Usa».",
             "chosen": "I tuoi prossimi pagamenti passano da {name}.",
             "disconnected": "{name} è disconnesso."
+          },
+          "deposits": {
+            "title": "Cauzioni",
+            "label": "Prendere le cauzioni con",
+            "asPayments": "Come i suoi pagamenti ({name})",
+            "atPickup": "Al ritiro, a mano",
+            "atPickupDescription": "I suoi clienti lasciano la cauzione al ritiro del materiale.",
+            "other": "Usa un altro servizio",
+            "listTitle": "Prendere le cauzioni altrove",
+            "listDescription": "I suoi pagamenti non cambiano. Solo le cauzioni passano per il servizio scelto.",
+            "inUse": "Prende le sue cauzioni",
+            "use": "Usa per le cauzioni",
+            "refused": "{name} rifiuta la sua chiave: i clienti non possono più lasciarvi la cauzione. La sostituisca.",
+            "testModeWarning": "Con una chiave di prova nessuna cauzione è davvero garantita. La sostituisca con quella reale prima di aprire.",
+            "disconnectDescription": "Louez elimina la sua chiave. Le prossime cauzioni seguono di nuovo i suoi pagamenti.",
+            "ready": "{name} è collegato. Le prossime cauzioni passano da lì.",
+            "chosen": "Salvato per le prossime cauzioni."
           }
         }
       },
@@ -9762,7 +9791,8 @@
         "proratedPrice": "Prezzo calcolato proporzionalmente",
         "pickupDayUnbilled": "Ritiro dalle {time}: il giorno del ritiro non è fatturato.",
         "depositNotCharged": "Preautorizzazione, non addebitata",
-        "includedWithRental": "Incluso con questo noleggio"
+        "includedWithRental": "Incluso con questo noleggio",
+        "depositImprint": "Carta registrata, nulla bloccato né addebitato"
       },
       "askForQuote": "Richiedi un preventivo",
       "acceptedPaymentMethods": "Metodi di pagamento accettati",
@@ -10299,7 +10329,8 @@
         "rateLimited": "Troppi tentativi: riprova tra qualche minuto. Puoi prenotare subito."
       },
       "googleRating": "{rating}/5 su Google",
-      "googleRatingWithCount": "{rating}/5 su Google · {count} recensioni"
+      "googleRatingWithCount": "{rating}/5 su Google · {count} recensioni",
+      "depositImprintInfo": "La sua carta sarà registrata prima del ritiro per una cauzione di {amount}. Non viene bloccato nulla, né addebitato se tutto torna in buono stato."
     },
     "confirmation": {
       "title": "Prenotazione confermata!",
@@ -10412,7 +10443,8 @@
         "insufficientFunds": "Fondi insufficienti. L'importo non può essere bloccato.",
         "invalidCard": "Carta non valida. Verifica i dati inseriti."
       },
-      "backToStore": "Torna al negozio"
+      "backToStore": "Torna al negozio",
+      "imprintInfo": "Ora non viene bloccato né addebitato nulla. {processor} registra la sua carta e il negozio può addebitarla, fino a questo importo, solo se il materiale è danneggiato o non viene restituito."
     },
     "account": {
       "communications": {
@@ -10617,8 +10649,30 @@
             "badge": "Restituita in parte",
             "title": "Cauzione restituita in parte",
             "description": "{returned} della tua cauzione di {amount} ti sono stati restituiti il {date}."
+          },
+          "to_provide_imprint": {
+            "badge": "Da autorizzare",
+            "title": "Carta da registrare",
+            "description": "La sua carta sarà registrata prima del ritiro per una cauzione di {amount}. Non viene bloccato nulla, né addebitato se tutto torna in buono stato."
+          },
+          "imprint": {
+            "badge": "Garantita",
+            "title": "Cauzione garantita dalla sua carta",
+            "description": "La sua carta garantisce la cauzione di {amount}. Nulla viene bloccato, né addebitato se il materiale torna in buono stato."
+          },
+          "imprint_released": {
+            "badge": "Liberata",
+            "title": "Cauzione liberata",
+            "description": "La sua carta non garantisce più la cauzione di {amount}. Non è stato addebitato nulla."
+          },
+          "collecting": {
+            "badge": "Addebito in corso",
+            "title": "Cauzione in corso di addebito",
+            "description": "Il negozio ha chiesto {captured} della sua cauzione di {amount}. La sua carta sarà addebitata nei prossimi giorni."
           }
-        }
+        },
+        "imprintHelp": "Tramite {processor}. La sua carta viene registrata: nulla viene bloccato né addebitato.",
+        "imprintUntil": "Valida fino al {date}."
       },
       "updates": {
         "title": "Cronologia",
@@ -10653,7 +10707,8 @@
         "inspection_return_completed": "Verbale di riconsegna compilato",
         "inspection_damage_detected": "Danni rilevati nel verbale",
         "inspection_signed": "Verbale firmato",
-        "stripe_refund_count": "{amount} di rimborso conteggiato da Stripe su questo pagamento"
+        "stripe_refund_count": "{amount} di rimborso conteggiato da Stripe su questo pagamento",
+        "deposit_imprint_amount": "Carta registrata per la cauzione di {amount}"
       },
       "inspections": {
         "title": "Verbali di stato",
@@ -11962,7 +12017,9 @@
       "keyRefused": "Il processore rifiuta questa chiave. Verifica che sia attiva e abbia i permessi giusti.",
       "unavailable": "Il processore non risponde. Riprova tra poco.",
       "pagesOpen": "C’è ancora un pagamento o una cauzione in corso con questo processore. Restituisci le cauzioni, poi riprova tra qualche minuto."
-    }
+    },
+    "proofRequired": "Aggiunga una foto o un documento che mostri i danni.",
+    "proofInvalid": "Scelga un'immagine o un PDF di massimo 8 MB."
   },
   "welcome": {
     "hello": "Benvenuto su Louez, {name}",

@@ -9,6 +9,7 @@ import {
   DescriptionTerm,
 } from "@louez/ui/components/description-list";
 import type { SeasonalPricingConfig } from "@louez/utils";
+import { isDepositHeld } from "@louez/payments/collector";
 
 import { useTranslations } from "next-intl";
 
@@ -16,7 +17,7 @@ import { useStorePickupDayUnbilledRule } from "@/contexts/store-context";
 import { Price } from "@/components/storefront/ui/price";
 import { BillingDetail } from "@/components/storefront/product/billing-detail";
 import { SeasonSwatch } from "@/components/storefront/ui/season-swatch";
-import { useCardDeposits } from "@/contexts/store-context";
+import { useOnlineDeposit } from "@/contexts/store-context";
 import {
   getSeasonToneMap,
   getSeasonalPriceShares,
@@ -41,7 +42,7 @@ export const PriceSummary = ({ price, seasons, durationLabel }: PriceSummaryProp
   const t = useTranslations("storefront.product");
   const ts = useTranslations("storefront.seasonalPricing");
   const tCart = useTranslations("storefront.cart");
-  const cardDeposits = useCardDeposits();
+  const onlineDeposit = useOnlineDeposit();
   const pickupDayUnbilledRule = useStorePickupDayUnbilledRule();
 
   if (!price.isPriced) {
@@ -134,7 +135,11 @@ export const PriceSummary = ({ price, seasons, durationLabel }: PriceSummaryProp
                   <CircleHelp aria-hidden="true" className="size-3.5" />
                 </TooltipTrigger>
                 <TooltipPopup className="max-w-64">
-                  {cardDeposits ? t("booking.depositNotCharged") : tCart("depositNote")}
+                  {onlineDeposit === "imprint"
+                    ? t("booking.depositImprint")
+                    : isDepositHeld(onlineDeposit)
+                      ? t("booking.depositNotCharged")
+                      : tCart("depositNote")}
                 </TooltipPopup>
               </Tooltip>
             </DescriptionTerm>

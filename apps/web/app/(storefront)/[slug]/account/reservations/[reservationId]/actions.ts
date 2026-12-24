@@ -33,6 +33,7 @@ import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { createReservationPaymentSessionForCustomer } from "@/lib/reservations/payment-session";
 import {
   canAuthorizeDepositOnline,
+  onlineDepositWay,
   getCustomerDepositView,
 } from "@/lib/reservations/util.customer-deposit";
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
@@ -490,6 +491,7 @@ export async function createDepositAuthorizationLink(
           notes: true,
           paidAt: true,
           createdAt: true,
+          processor: true,
         },
       },
     },
@@ -500,7 +502,7 @@ export async function createDepositAuthorizationLink(
     view: getCustomerDepositView(reservation),
     status: reservation.status,
     startDate: reservation.startDate,
-    online: onlineDepositOf(store) !== null,
+    way: onlineDepositWay(onlineDepositOf(store)),
   });
   if (!allowed) return { error: "depositAuthorizationUnavailable" as const };
 

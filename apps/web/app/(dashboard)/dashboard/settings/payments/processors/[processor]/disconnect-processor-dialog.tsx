@@ -22,16 +22,18 @@ import { UnlinkIcon } from "@louez/ui/icons";
 import { apiErrorText } from "@/lib/orpc/errors";
 import { paymentProcessorsMutations } from "@/lib/queries/payment-processors.queries";
 
-import type { StoreProcessor } from "../../util.payment-processors";
+import type { ProcessorUse, StoreProcessor } from "../../util.payment-processors";
 
 interface DisconnectProcessorDialogProps {
   processor: StoreProcessor;
+  use: ProcessorUse;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export const DisconnectProcessorDialog = ({
   processor: { key, name },
+  use,
   open,
   onOpenChange,
 }: DisconnectProcessorDialogProps) => {
@@ -56,7 +58,11 @@ export const DisconnectProcessorDialog = ({
             <UnlinkIcon />
           </AlertDialogIcon>
           <AlertDialogTitle>{t("disconnectTitle", { name })}</AlertDialogTitle>
-          <AlertDialogDescription>{t("disconnectDescription", { name })}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {use === "deposits"
+              ? t("deposits.disconnectDescription")
+              : t("disconnectDescription", { name })}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter variant="stacked">
           <AlertDialogClose render={<Button variant="ghost" size="lg" />}>

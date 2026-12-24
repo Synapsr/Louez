@@ -887,6 +887,7 @@ export function transformDataset(
         row.stripe_onboarding_complete = false
         row.stripe_charges_enabled = false
         row.payment_processor = null
+        row.deposit_processor = null
         row.stripe_coupon_id = null
         row.discord_webhook_url = null
         const emailSettings = parseJsonObject(row.email_settings) ?? {}

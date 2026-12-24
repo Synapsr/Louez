@@ -7,11 +7,18 @@ import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 import { CatalogTile } from "@/components/dashboard/catalog-tile";
 
 import { useMeansLabel } from "./use-means-label";
-import { processorHref, processorLogo, type StoreProcessor } from "./util.payment-processors";
+import {
+  processorHref,
+  processorLogo,
+  type ProcessorUse,
+  type StoreProcessor,
+} from "./util.payment-processors";
 
 interface ProcessorTileProps {
   processor: StoreProcessor;
   inUse?: boolean;
+  /** What the store looks for one for. */
+  use?: ProcessorUse;
   /** Says which ones Louez has not taken a real payment with yet. */
   showStage?: boolean;
 }
@@ -20,6 +27,7 @@ interface ProcessorTileProps {
 export const ProcessorTile = ({
   processor,
   inUse = false,
+  use = "payments",
   showStage = false,
 }: ProcessorTileProps) => {
   const t = useTranslations("dashboard.settings.payments.processors");
@@ -28,7 +36,7 @@ export const ProcessorTile = ({
 
   return (
     <CatalogTile
-      href={processorHref(key)}
+      href={processorHref(key, use)}
       logo={processorLogo(key)}
       logoFill
       name={name}
@@ -38,7 +46,13 @@ export const ProcessorTile = ({
           ? { label: t("beta"), variant: "secondary" }
           : undefined
       }
-      status={inUse ? { label: t("inUse") } : connection ? { label: t("connected") } : undefined}
+      status={
+        inUse
+          ? { label: t(use === "deposits" ? "deposits.inUse" : "inUse") }
+          : connection
+            ? { label: t("connected") }
+            : undefined
+      }
     />
   );
 };

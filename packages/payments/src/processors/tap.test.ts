@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, mock, test } from "node:test";
 
 import { ProcessorError } from "../contract";
-import { checkoutInput, describeProcessor } from "../testing/contract-suite";
+import { checkoutInput, claim, describeProcessor } from "../testing/contract-suite";
 import { fakeApi } from "../testing/fake-api";
 import { tap } from "./tap";
 
@@ -116,7 +116,7 @@ describe("Tap", () => {
   test("a capture is a charge on the hold, whose refusal is said", async () => {
     const reference = { checkoutId: HOLD, holdId: HOLD, currency: "KWD" };
     const sent = fakeApi({ [READ_HOLD]: hold("AUTHORIZED"), [OPEN]: charge("CAPTURED") });
-    await tap.holds?.capture({ secretKey }, reference, 3_000);
+    await tap.holds?.capture({ secretKey }, reference, 3_000, claim);
     const body = JSON.parse(sent[1]?.body ?? "{}");
     assert.equal(body.amount, 3);
     assert.deepEqual(body.source, { id: HOLD });
@@ -124,7 +124,7 @@ describe("Tap", () => {
     mock.restoreAll();
     fakeApi({ [READ_HOLD]: hold("AUTHORIZED"), [OPEN]: charge("DECLINED") });
     await assert.rejects(
-      async () => tap.holds?.capture({ secretKey }, reference, 3_000),
+      async () => tap.holds?.capture({ secretKey }, reference, 3_000, claim),
       (error) => error instanceof ProcessorError && error.kind === "refused",
     );
   });

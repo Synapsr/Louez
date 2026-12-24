@@ -2924,7 +2924,10 @@
           "refundFailed": "Remboursement échoué",
           "otherWays": "Autres moyens de paiement",
           "otherAmount": "Autre montant…",
-          "requestLink": "Demander un lien de paiement"
+          "requestLink": "Demander un lien de paiement",
+          "cardImprint": "Empreinte de carte",
+          "imprintExpires": "Empreinte de carte · expire {relative}",
+          "collecting": "Débit en cours"
         },
         "when": {
           "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
@@ -3004,7 +3007,8 @@
           "authorized": "Empreinte active",
           "captured": "Prélevée",
           "released": "Libérée",
-          "failed": "Échec"
+          "failed": "Échec",
+          "imprint": "Empreinte de carte active"
         },
         "pendingTitle": "Carte non enregistrée",
         "pendingDescription": "Le paiement a été effectué mais la carte n'a pas pu être sauvegardée pour la caution. Vous devrez collecter la caution manuellement ou demander au client de fournir une carte.",
@@ -3051,7 +3055,11 @@
           "title": "Demander au client d'autoriser la caution",
           "description": "La carte n'a pas pu être bloquée sur le compte Stripe où elle avait été enregistrée, et aucun e-mail n'a été envoyé. Envoyez ce lien au client pour qu'il autorise à nouveau la caution. Il est valable 7 jours.",
           "copied": "Copié"
-        }
+        },
+        "imprintDescription": "La carte du client garantit la caution : rien n'est bloqué. Pour en garder une partie, {processor} débite la carte, ce qui peut prendre plusieurs jours et échouer.",
+        "collectingDescription": "{processor} est en train de débiter {amount} sur la carte du client. Cela peut prendre plusieurs jours, et la carte peut ne pas tout payer.",
+        "proof": "Photo ou document",
+        "proofHint": "{processor} demande un justificatif avant de débiter la carte : une photo des dégâts, un devis ou une facture. Image ou PDF, 8 Mo au plus."
       },
       "depositReturn": {
         "title": "Restitution de la caution",
@@ -4094,7 +4102,8 @@
             "name": "Caution (empreinte bancaire)",
             "description": "Demander une empreinte bancaire pour la caution",
             "payDescription": "Demander au client de régler la caution en ligne",
-            "timing": "Une carte est bloquée 7 jours au plus. Pour mieux couvrir la location, envoyez cette demande à partir du {date}."
+            "timing": "Une carte est bloquée 7 jours au plus. Pour mieux couvrir la location, envoyez cette demande à partir du {date}.",
+            "imprintDescription": "Demander au client d'enregistrer sa carte pour la caution"
           },
           "custom": {
             "name": "Montant personnalisé",
@@ -7221,10 +7230,13 @@
               "deposit": {
                 "hold": "La caution est bloquée sur la carte du client, sans rien débiter. Vous la libérez ou la prélevez depuis Louez.",
                 "refund": "Le client paie la caution en ligne. Vous la rendez depuis Louez ; {name} peut garder ses frais.",
-                "by_hand": "Le client paie la caution en ligne. Vous la rendez depuis votre compte {name}, puis vous le notez dans Louez."
+                "by_hand": "Le client paie la caution en ligne. Vous la rendez depuis votre compte {name}, puis vous le notez dans Louez.",
+                "imprint": "La carte du client garantit la caution : rien n'est bloqué ni débité. Vous la libérez depuis Louez, ou en gardez une partie avec une photo ou un devis. Cet argent arrive après quelques jours, et la carte peut refuser."
               },
-              "commission": "La commission Louez arrive sur votre facture de fin de mois."
-            }
+              "commission": "La commission Louez arrive sur votre facture de fin de mois.",
+              "checks": "Terminez les vérifications demandées par {name} sur son site. D'ici là, vous pouvez prendre des cautions, mais pas en garder une partie."
+            },
+            "depositOnly": "Vos clients laissent leurs cautions sur votre compte {name}, quel que soit votre moyen d'encaisser."
           },
           "toasts": {
             "ready": "{name} est connecté. Vos prochains paiements passent par lui.",
@@ -7232,6 +7244,23 @@
             "account_not_verified": "Clé enregistrée. {name} doit encore vérifier votre compte : ensuite, cliquez sur « Utiliser ».",
             "chosen": "Vos prochains paiements passent par {name}.",
             "disconnected": "{name} est déconnecté."
+          },
+          "deposits": {
+            "title": "Cautions",
+            "label": "Prendre les cautions avec",
+            "asPayments": "Comme vos paiements ({name})",
+            "atPickup": "Au retrait, à la main",
+            "atPickupDescription": "Vos clients laissent leur caution quand ils viennent chercher le matériel.",
+            "other": "Utiliser un autre service",
+            "listTitle": "Prendre vos cautions ailleurs",
+            "listDescription": "Vos paiements ne changent pas. Seules les cautions passent par le service choisi.",
+            "inUse": "Prend vos cautions",
+            "use": "Utiliser pour les cautions",
+            "refused": "{name} refuse votre clé : vos clients ne peuvent plus y laisser leur caution. Remplacez-la.",
+            "testModeWarning": "Avec une clé de test, aucune caution n'est vraiment garantie. Remplacez-la par votre vraie clé avant d'ouvrir.",
+            "disconnectDescription": "Louez supprime votre clé. Vos prochaines cautions suivent de nouveau vos paiements.",
+            "ready": "{name} est connecté. Vos prochaines cautions passent par lui.",
+            "chosen": "Enregistré pour vos prochaines cautions."
           }
         }
       },
@@ -9762,7 +9791,8 @@
         "proratedPrice": "Tarif calculé au prorata",
         "pickupDayUnbilled": "Retrait à partir de {time} : le jour du retrait n'est pas facturé.",
         "depositNotCharged": "Empreinte bancaire, non débitée",
-        "includedWithRental": "Inclus avec cette location"
+        "includedWithRental": "Inclus avec cette location",
+        "depositImprint": "Carte enregistrée, rien de bloqué ni débité"
       },
       "askForQuote": "Demander un devis",
       "acceptedPaymentMethods": "Moyens de paiement acceptés",
@@ -10299,7 +10329,8 @@
         "rateLimited": "Trop d'essais : réessayez dans quelques minutes. Vous pouvez réserver sans attendre."
       },
       "googleRating": "{rating}/5 sur Google",
-      "googleRatingWithCount": "{rating}/5 sur Google · {count} avis"
+      "googleRatingWithCount": "{rating}/5 sur Google · {count} avis",
+      "depositImprintInfo": "Votre carte sera enregistrée avant le retrait pour une caution de {amount}. Rien n'est bloqué, ni débité si tout revient en bon état."
     },
     "confirmation": {
       "title": "Réservation confirmée !",
@@ -10412,7 +10443,8 @@
         "insufficientFunds": "Fonds insuffisants. Le montant n'a pas pu être bloqué.",
         "invalidCard": "Carte invalide. Veuillez vérifier les informations saisies."
       },
-      "backToStore": "Retour à la boutique"
+      "backToStore": "Retour à la boutique",
+      "imprintInfo": "Rien n'est bloqué ni débité maintenant. {processor} enregistre votre carte, et le loueur ne peut la débiter, dans la limite de ce montant, que si le matériel est abîmé ou n'est pas rendu."
     },
     "account": {
       "communications": {
@@ -10617,8 +10649,30 @@
             "badge": "Restituée en partie",
             "title": "Caution restituée en partie",
             "description": "{returned} vous ont été restitués sur votre caution de {amount}, le {date}."
+          },
+          "to_provide_imprint": {
+            "badge": "À autoriser",
+            "title": "Carte à enregistrer",
+            "description": "Votre carte sera enregistrée avant le retrait pour une caution de {amount}. Rien n'est bloqué, ni débité si tout revient en bon état."
+          },
+          "imprint": {
+            "badge": "Garantie",
+            "title": "Caution garantie par votre carte",
+            "description": "Votre carte garantit la caution de {amount}. Rien n'est bloqué, ni débité si le matériel revient en bon état."
+          },
+          "imprint_released": {
+            "badge": "Libérée",
+            "title": "Caution libérée",
+            "description": "Votre carte ne garantit plus la caution de {amount}. Rien n'a été débité."
+          },
+          "collecting": {
+            "badge": "Débit en cours",
+            "title": "Caution en cours de débit",
+            "description": "Le loueur a demandé {captured} sur votre caution de {amount}. Votre carte sera débitée dans les prochains jours."
           }
-        }
+        },
+        "imprintHelp": "Par {processor}. Votre carte est enregistrée : rien n'est bloqué ni débité.",
+        "imprintUntil": "Valable jusqu'au {date}."
       },
       "updates": {
         "title": "Historique",
@@ -10653,7 +10707,8 @@
         "inspection_return_completed": "État des lieux de retour réalisé",
         "inspection_damage_detected": "Dommages constatés à l’état des lieux",
         "inspection_signed": "État des lieux signé",
-        "stripe_refund_count": "{amount} de remboursement compté par Stripe sur ce paiement"
+        "stripe_refund_count": "{amount} de remboursement compté par Stripe sur ce paiement",
+        "deposit_imprint_amount": "Carte enregistrée pour la caution de {amount}"
       },
       "inspections": {
         "title": "États des lieux",
@@ -11962,7 +12017,9 @@
       "keyRefused": "Le processeur refuse cette clé. Vérifiez qu’elle est active et qu’elle a les bons droits.",
       "unavailable": "Le processeur ne répond pas. Réessayez dans un instant.",
       "pagesOpen": "Un paiement ou une caution est encore en cours chez ce processeur. Rendez les cautions, puis réessayez dans quelques minutes."
-    }
+    },
+    "proofRequired": "Ajoutez une photo ou un document qui montre les dégâts.",
+    "proofInvalid": "Choisissez une image ou un PDF de 8 Mo au plus."
   },
   "welcome": {
     "hello": "Bienvenue sur Louez, {name}",

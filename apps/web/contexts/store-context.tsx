@@ -207,7 +207,7 @@ export const useOnlineDeposit = (): OnlineDeposit | null => {
   return context?.onlineDeposit === undefined ? "saved_card" : context.onlineDeposit;
 };
 
-/** Whether deposits are held on the customer's card, never charged: what may be promised. */
+/** Whether deposits stay on the customer's card, never charged: what may be promised. */
 export const useCardDeposits = (): boolean => isDepositHeld(useOnlineDeposit());
 
 /**

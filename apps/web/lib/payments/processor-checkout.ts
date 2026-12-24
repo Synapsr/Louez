@@ -34,13 +34,15 @@ interface OpenProcessorCheckoutInput {
   amountMinor: number;
   currency: string;
   description: string;
-  customer: { email: string; name: string };
+  customer: { email: string; name: string; phone?: string | null };
   /** The return completes the payment `payment` names, added here. */
   returnUrl: string;
   cancelUrl: string;
   locale: string | undefined;
-  /** Blocks the amount on the customer's card instead of taking it: a deposit. */
+  /** Keeps the amount on the customer's card instead of taking it: a deposit. */
   hold?: boolean;
+  /** The days that deposit covers. */
+  rental?: { from: string; to: string };
 }
 
 /** Louez's own address for this connection's events, when a processor can reach it. */
@@ -99,6 +101,7 @@ export async function openProcessorCheckout(
       locale: input.locale ?? "en",
       expiresAt,
       hold: input.hold,
+      rental: input.rental,
     }),
   );
   return { sessionId: opened.checkoutId, url: opened.url, expiresAt };

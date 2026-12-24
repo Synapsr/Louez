@@ -16,12 +16,14 @@ import { apiErrorText } from "@/lib/orpc/errors";
 import { paymentProcessorsMutations } from "@/lib/queries/payment-processors.queries";
 
 import { ProcessorWarning } from "../../processor-warning";
-import type { StoreProcessor } from "../../util.payment-processors";
+import type { ProcessorUse, StoreProcessor } from "../../util.payment-processors";
 import { DisconnectProcessorDialog } from "./disconnect-processor-dialog";
 
 interface ProcessorAccountProps {
   processor: StoreProcessor;
   connection: NonNullable<StoreProcessor["connection"]>;
+  use: ProcessorUse;
+  /** It takes what it is connected for now. */
   inUse: boolean;
   currency: string;
   onReplaceKey: () => void;
@@ -31,6 +33,7 @@ interface ProcessorAccountProps {
 export const ProcessorAccount = ({
   processor,
   connection,
+  use,
   inUse,
   currency,
   onReplaceKey,
@@ -40,11 +43,21 @@ export const ProcessorAccount = ({
   const router = useRouter();
   const [isDisconnectOpen, setIsDisconnectOpen] = useState(false);
   const { key, name, chargesCurrency } = processor;
+  const forDeposits = use === "deposits";
 
   const choose = useMutation({
     ...paymentProcessorsMutations.choose(),
     onSuccess: () => {
       toastManager.add({ title: t("toasts.chosen", { name }), type: "success" });
+      router.refresh();
+    },
+    onError: (error) => toastManager.add({ title: apiErrorText(error, tErrors), type: "error" }),
+  });
+
+  const chooseForDeposits = useMutation({
+    ...paymentProcessorsMutations.chooseForDeposits(),
+    onSuccess: () => {
+      toastManager.add({ title: t("deposits.chosen"), type: "success" });
       router.refresh();
     },
     onError: (error) => toastManager.add({ title: apiErrorText(error, tErrors), type: "error" }),
@@ -58,7 +71,7 @@ export const ProcessorAccount = ({
           <span className="flex flex-wrap items-center gap-m" data-openreplay-obscured>
             {connection.accountName ?? t("account", { key: connection.keyHint })}
             <Badge variant={inUse ? "progress" : "secondary"}>
-              {inUse ? t("inUse") : t("connected")}
+              {!inUse ? t("connected") : forDeposits ? t("deposits.inUse") : t("inUse")}
             </Badge>
             {connection.mode === "test" && <Badge variant="expired">{t("testMode")}</Badge>}
           </span>
@@ -73,10 +86,12 @@ export const ProcessorAccount = ({
             {!inUse && (
               <Button
                 disabled={!chargesCurrency}
-                isPending={choose.isPending}
-                onClick={() => choose.mutate({ processor: key })}
+                isPending={choose.isPending || chooseForDeposits.isPending}
+                onClick={() =>
+                  (forDeposits ? chooseForDeposits : choose).mutate({ processor: key })
+                }
               >
-                {t("use")}
+                {t(forDeposits ? "deposits.use" : "use")}
               </Button>
             )}
             <Button
@@ -103,10 +118,11 @@ export const ProcessorAccount = ({
           </div>
         }
       >
-        <ProcessorWarning processor={processor} currency={currency} inUse={inUse} />
+        <ProcessorWarning processor={processor} currency={currency} use={use} inUse={inUse} />
       </SettingsRow>
       <DisconnectProcessorDialog
         processor={processor}
+        use={use}
         open={isDisconnectOpen}
         onOpenChange={setIsDisconnectOpen}
       />

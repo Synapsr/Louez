@@ -393,7 +393,9 @@
     "step4": "En cas de dommage, tout ou partie peut être prélevé",
     "authorizeNow": "Autoriser la caution",
     "linkFallback": "Ou copiez ce lien dans votre navigateur :",
-    "securePayment": "Cette autorisation est sécurisée par {processor}. Le montant ne sera pas prélevé immédiatement."
+    "securePayment": "Cette autorisation est sécurisée par {processor}. Le montant ne sera pas prélevé immédiatement.",
+    "step1Imprint": "Votre carte est enregistrée pour la caution",
+    "step2Imprint": "Rien n'est bloqué ni débité"
   },
   "baseLayout": {
     "sentBy": "Cet email a été envoyé par {storeName}",

@@ -292,9 +292,18 @@ const useDepositWords = (): { value: string; detail: string; tone?: Tone; detail
     return {
       value: money(deposit.amount),
       detail: deposit.holdExpiresAt
-        ? t("counter.money.holdExpires", { relative: format.relative(deposit.holdExpiresAt) })
-        : t("counter.money.cardHold"),
+        ? t(deposit.imprint ? "counter.money.imprintExpires" : "counter.money.holdExpires", {
+            relative: format.relative(deposit.holdExpiresAt),
+          })
+        : t(deposit.imprint ? "counter.money.cardImprint" : "counter.money.cardHold"),
       tone: "success",
+    };
+  }
+  if (deposit.collecting) {
+    return {
+      value: money(deposit.amount),
+      detail: t("counter.money.collecting"),
+      tone: "warning",
     };
   }
   if (deposit.stillToReturn > 0) {
