@@ -75,8 +75,11 @@ mock.module("@/lib/discord/platform-notifications", {
   namedExports: { notifyBillingAlert: async () => {} },
 });
 
-// Under module mocks, @louez/utils is loaded through require for the API's services.
-mock.module("@louez/utils", { namedExports: createRequire(import.meta.url)("@louez/utils") });
+// Under module mocks, @louez/types and @louez/utils are loaded through require
+// for the API's services.
+for (const name of ["@louez/types", "@louez/utils"]) {
+  mock.module(name, { namedExports: createRequire(import.meta.url)(name) });
+}
 
 closeNetworkForSuite();
 withoutProviderSettings();

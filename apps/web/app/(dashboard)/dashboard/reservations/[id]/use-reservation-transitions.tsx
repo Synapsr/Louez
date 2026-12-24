@@ -25,6 +25,7 @@ import {
 
 import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-dialog";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
+import { SigningLinkDialog } from "@/components/dashboard/signing-link-dialog";
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
@@ -51,7 +52,6 @@ import {
 } from "@/lib/reservations/status-stock-refusal";
 import { readUnitConflictRefusal } from "@/lib/reservations/unit-conflict-refusal";
 
-import { ContractInStoreSignDialog } from "./contract-in-store-sign-dialog";
 import { InspectionPromptDialog } from "./inspection-prompt-dialog";
 import { PickupConfirmDialog } from "./pickup-confirm-dialog";
 import { RejectRequestDialog } from "./reject-request-dialog";
@@ -118,7 +118,7 @@ export interface ReservationTransitionsInput {
  * Every status change of the reservation page, with the dialogs they open:
  * accept (and its refusals: billing gate, contract, inspection, stock, units),
  * reject, cancel, pickup (inspection prompt, then the warnings), return (and
- * with damage), the contract signed in store or by a link, the preparation
+ * with damage), the contract signed in store or sent for signature, the preparation
  * mark, the invoice. The counter, the Actions menu, the phone bar and the
  * shortcuts call the same handlers; `dialogs` mounts once on the page.
  */
@@ -659,11 +659,11 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
         readOnly={readOnly}
       />
 
-      <ContractInStoreSignDialog
+      <SigningLinkDialog
         open={signDialog.open}
         onOpenChange={handleSignDialogChange}
         reservationId={reservationId}
-        customerName={customerName}
+        documentType="contract"
       />
 
       <ReservationGateDialog open={gateDialogOpen} onOpenChange={setGateDialogOpen} />

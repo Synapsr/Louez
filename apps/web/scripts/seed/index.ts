@@ -46,6 +46,7 @@ import { generatePayments } from './generators/payments';
 import { generateProducts } from './generators/products';
 import { generateReservations } from './generators/reservations';
 import { generateTeam } from './generators/team';
+import { recordSeededSignedTerms } from './signed-terms';
 import {
   colors,
   generateIcsToken,
@@ -510,6 +511,7 @@ async function seedStore(
       .insert(schema.reservationActivity)
       .values(reservationsData.reservationActivity);
   }
+  await recordSeededSignedTerms(db, storeId);
 
   logSuccess(
     `Reservations created: ${reservationsData.reservations.length} reservations, ` +

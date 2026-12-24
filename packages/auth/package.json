@@ -27,24 +27,24 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@better-auth/cimd": "1.7.18",
-    "@better-auth/core": "1.7.18",
-    "@better-auth/mcp": "1.7.18",
-    "@better-auth/oauth-provider": "1.7.18",
-    "@better-auth/passkey": "1.7.18",
+    "@better-auth/cimd": "1.7.31",
+    "@better-auth/core": "1.7.31",
+    "@better-auth/mcp": "1.7.31",
+    "@better-auth/oauth-provider": "1.7.31",
+    "@better-auth/passkey": "1.7.31",
     "@louez/db": "workspace:*",
     "@louez/email": "workspace:*",
-    "@react-email/render": "^2.0.1",
-    "@t3-oss/env-core": "^0.13.10",
-    "better-auth": "1.7.18",
-    "jose": "^6.2.3",
+    "@react-email/render": "^2.3.2",
+    "@t3-oss/env-core": "^0.13.11",
+    "better-auth": "1.7.31",
+    "jose": "^6.3.1",
     "nanoid": "^5.1.16",
-    "zod": "^4.3.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@louez/config": "workspace:*",
-    "next": "16.4.6",
-    "tsx": "^4.21.0",
+    "next": "16.5.3",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

@@ -50,6 +50,7 @@ export const RESERVED_SLUGS = [
   "multi-store",
   "online-store",
   "partner",
+  "sign",
   "styles",
 
   // Brand protection

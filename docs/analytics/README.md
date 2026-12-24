@@ -11,8 +11,12 @@ date, et une boutique déjà passée par l'étape avant cette date n'a pas l'év
 
 ## Règles communes
 
-- **Sans `NEXT_PUBLIC_POSTHOG_KEY`** (auto-hébergement), rien ne part et rien ne plante. En
-  développement local, le navigateur n'envoie rien (`opt_out_capturing`).
+- **Sans `NEXT_PUBLIC_POSTHOG_KEY`** (auto-hébergement), rien ne part, rien ne plante et rien ne
+  s'écrit dans la console. En développement local, le navigateur n'envoie rien
+  (`opt_out_capturing`).
+- **Dans le navigateur**, un composant prend PostHog de `usePostHog`, un module de
+  `apps/web/lib/posthog-client.ts`, jamais du paquet `posthog-js` : ce client ignore les appels là
+  où PostHog n'a pas démarré (sans clé, démo).
 - **Côté serveur**, l'événement est compté sur le loueur (`users.id`, pour une boutique celui
   de son propriétaire), sauf ceux du client final d'une boutique, comptés sur `customers.id`.
   Un événement qui porte un `store_id` porte aussi le groupe `store` ([lifecycle.md](lifecycle.md)).

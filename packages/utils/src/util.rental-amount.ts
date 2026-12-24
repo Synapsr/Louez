@@ -39,6 +39,45 @@ export function getRentalRemaining(
 }
 
 /**
+ * Where a rental's payment stands, deposits left out: `paid` when nothing can
+ * still be asked for it (`getRentalRemaining`), `partial` when part of it is
+ * paid, `unpaid` otherwise. In the order the reservation list sorts them,
+ * ascending; `rentalPaymentRank` (packages/api services/reservations.ts)
+ * applies the same rule in SQL: change one, change the other.
+ */
+export const RENTAL_PAYMENT_STATUSES = ["paid", "partial", "unpaid"] as const;
+export type RentalPaymentStatus = (typeof RENTAL_PAYMENT_STATUSES)[number];
+
+/**
+ * The reservation statuses whose rental payment the list shows: a request and a
+ * booking under way or done. A quote asks for nothing yet, and a cancelled,
+ * rejected or declined reservation for nothing more.
+ */
+export const RENTAL_PAYMENT_STATUS_SHOWN_IN = [
+  "pending",
+  "confirmed",
+  "ongoing",
+  "completed",
+] as const;
+
+/**
+ * The rental's payment status of a reservation (`RENTAL_PAYMENT_STATUSES`),
+ * from what settles it (`getRentalPaid`, in its `currency`); null in a status
+ * that shows none (`RENTAL_PAYMENT_STATUS_SHOWN_IN`). The one reading of the
+ * reservation list's payment column, its sort and its API field.
+ */
+export function getRentalPaymentStatus(
+  reservation: { readonly status: string | null; readonly totalAmount: string | number | null },
+  rentalPaid: number,
+  currency: string,
+): RentalPaymentStatus | null {
+  const status = reservation.status ?? "pending";
+  if (!RENTAL_PAYMENT_STATUS_SHOWN_IN.some((shown) => shown === status)) return null;
+  if (getRentalRemaining(reservation, rentalPaid, currency) === 0) return "paid";
+  return toHundredths(rentalPaid) > 0 ? "partial" : "unpaid";
+}
+
+/**
  * Where the customer stands on the rental, in the reservation's currency:
  * `paid`, what settles it (`getRentalPaid`), and `due`, what can still be
  * asked of them (`getRentalRemaining`). The rental is settled when `due` is

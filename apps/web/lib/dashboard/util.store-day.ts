@@ -4,6 +4,7 @@ import {
   storeDayStart,
   storeMonthStart,
   storeWeekStart,
+  toStoreDate,
   toStoreTime,
 } from "@louez/utils";
 
@@ -70,3 +71,7 @@ export const getStoreDayOffset = (day: StoreDay, date: Date): number =>
  */
 export const getStoreWeekStart = (date: Date, timezone: string): Date =>
   storeDayStart(storeWeekStart(storeDayOf(date, timezone)), timezone);
+
+/** Whether two moments fall in the same year on the store's clock. */
+export const isSameStoreYear = (a: Date, b: Date, timezone: string): boolean =>
+  toStoreDate(a, timezone).slice(0, 4) === toStoreDate(b, timezone).slice(0, 4);

@@ -2956,8 +2956,11 @@
         },
         "documents": {
           "inspectionReport": "{inspection} · PDF-Bericht",
+          "signedReport": "{inspection} · Version {version}, unterschrieben am {date}",
+          "signReport": "{inspection} · unterschreiben lassen",
           "title": "Dokumente",
           "signed": "Unterschrieben {date}",
+          "signedVersionMissing": "{signed} · unterschriebene Version nicht aufbewahrt",
           "signedWith": "Unterschrieben {date} · {method}",
           "invoices": "Rechnungen und Gutschriften ({count})",
           "paidNothingInvoiced": "{amount} bezahlt, noch nichts abgerechnet",
@@ -3097,7 +3100,6 @@
       "paymentType": "Typ",
       "paymentMethod": "Methode",
       "paymentAmount": "Betrag",
-      "paymentStatusLabel": "Status",
       "paymentPaid": "Bezahlt",
       "paymentRental": "Miete",
       "paymentDeposit": "Kaution",
@@ -3321,27 +3323,20 @@
         "download": "Herunterladen",
         "signedBadge": "Vertrag unterschrieben",
         "unsignedBadge": "Vertrag nicht unterschrieben",
+        "outdatedBadge": "Seit der Unterschrift geändert",
         "signedOn": "Am {date}",
+        "signedVersion": "Version {version}, unterschrieben am {date}",
         "unsignedTooltip": "Der Kunde hat den Vertrag noch nicht angenommen. Er kann ihn über den Link in seiner E-Mail oder bei der Abholung vor Ort unterschreiben.",
         "methods": {
           "checkout": "Bei der Online-Buchung akzeptiert",
           "payment_page": "Auf der Zahlungsseite unterschrieben",
           "account": "Im Kundenkonto unterschrieben",
-          "in_store": "Vor Ort unterschrieben"
+          "in_store": "Vor Ort unterschrieben",
+          "signing_link": "Über einen Unterschriftslink unterschrieben"
         },
         "signInStore": "Vor Ort unterschreiben lassen",
         "sendSignatureLink": "Zur Unterschrift senden",
-        "signatureLinkSent": "Unterschriftslink an den Kunden gesendet",
-        "signDialog": {
-          "title": "Vertrag vor Ort unterschreiben",
-          "description": "Lassen Sie den Kunden den Vertrag lesen und auf diesem Gerät unterschreiben. Unterschrift und Name erscheinen auf dem Vertrag.",
-          "viewContract": "Vertrag öffnen",
-          "signerName": "Name des Unterzeichners",
-          "acceptance": "Der Kunde hat den Vertrag und die Mietbedingungen gelesen und akzeptiert sie.",
-          "confirm": "Unterschrift bestätigen",
-          "success": "Vertrag unterschrieben",
-          "alreadySigned": "Dieser Vertrag ist bereits unterschrieben."
-        }
+        "signatureLinkSent": "Unterschriftslink an den Kunden gesendet"
       },
       "notes": {
         "title": "Interne Notizen",
@@ -3685,6 +3680,7 @@
         "inspection_return_completed": "Rückgabeprotokoll abgeschlossen",
         "inspection_damage_detected": "Schaden im Protokoll festgestellt",
         "inspection_signed": "Protokoll vom Kunden unterschrieben",
+        "inspection_reopened": "Protokoll zur Korrektur wieder geöffnet",
         "contractUnsigned": "Ohne unterschriebenen Vertrag",
         "inspectionSkipped": "Ohne Protokoll",
         "signedBy": "Unterschrieben von {name}",
@@ -3737,7 +3733,8 @@
             "no_email": "Der Kunde hat keine E-Mail-Adresse",
             "email_not_configured": "Der E-Mail-Versand ist nicht eingerichtet"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} unterschrieben · PDF nicht aufbewahrt"
       },
       "archive": {
         "open": "Archivierte Reservierungen",
@@ -4198,6 +4195,30 @@
       },
       "displayCards": "Kartenansicht",
       "displayTable": "Tabellenansicht",
+      "table": {
+        "columns": {
+          "number": "Nummer",
+          "customer": "Kunde",
+          "status": "Status",
+          "startDate": "Beginn",
+          "endDate": "Ende",
+          "amount": "Gesamt",
+          "paymentStatus": "Zahlung",
+          "items": "Artikel"
+        },
+        "view": "Ansicht",
+        "columnsTitle": "Spalten",
+        "helpLabel": "Über die Spalten",
+        "help": "Ihre Spalten werden in diesem Browser gespeichert. Der Unternehmensstandard ist der Ausgangspunkt jedes Mitglieds. Ziehen Sie eine Spalte an ihrem Griff, um sie zu verschieben.",
+        "moveColumn": "{column} verschieben",
+        "moveHint": "Ziehen oder ↑ / ↓ drücken, um die Spalte zu verschieben.",
+        "moved": "{column}: Position {position} von {count}",
+        "reset": "Zurücksetzen",
+        "resetLabel": "Auf Unternehmensstandard zurücksetzen",
+        "saveDefault": "Als Standard",
+        "saveDefaultLabel": "Als Unternehmensstandard speichern",
+        "savedDefault": "Als Unternehmensstandard gespeichert"
+      },
       "emptyState": {
         "title": "Ihre erste Buchung ist unterwegs",
         "description": "Online oder an der Theke: Jede Vermietung landet hier, mit Zahlung und Kaution.",
@@ -6734,7 +6755,13 @@
           "photos": "{count, plural, one {# Foto} other {# Fotos}}",
           "items": "{count, plural, one {# Artikel} other {# Artikel}}",
           "changesDetected": "{count, plural, one {# Änderung} other {# Änderungen}}",
-          "downloadPdf": "PDF herunterladen"
+          "downloadPdf": "PDF herunterladen",
+          "sign": "Unterschreiben lassen",
+          "edit": "Bearbeiten",
+          "editSigned": {
+            "title": "Unterschriebenes Protokoll bearbeiten?",
+            "description": "Die unterschriebene Version bleibt herunterladbar. Der Kunde unterschreibt die korrigierte Version."
+          }
         },
         "wizard": {
           "title": "Übergabeprotokoll - {type}",
@@ -6763,14 +6790,7 @@
           "damageDetected": "Schaden erkannt",
           "globalNotes": "Allgemeine Anmerkungen",
           "globalNotesPlaceholder": "Allgemeine Anmerkungen zum Protokoll hinzufügen...",
-          "signingAs": "Unterschrift von {name}",
-          "signHere": "Hier unterschreiben",
-          "clearSignature": "Löschen",
-          "signatureConfirmation": "Ich bestätige, dass ich den Zustand der Ausrüstung überprüft habe und die Bedingungen akzeptiere",
           "signatureComplete": "Unterschrift bestätigt",
-          "customerSignature": "Kundenunterschrift",
-          "signatureTitle": "Unterschrift",
-          "signatureDescription": "Der Kunde muss unterschreiben, um das Protokoll zu bestätigen",
           "back": "Zurück",
           "previous": "Zurück",
           "complete": "Abschließen",
@@ -9360,6 +9380,30 @@
     "legalLinks": {
       "privacy": "Datenschutzerklärung",
       "terms": "Nutzungsbedingungen"
+    },
+    "signingLink": {
+      "title": {
+        "contract": "Vertrag unterschreiben lassen",
+        "departure_inspection": "Übergabeprotokoll unterschreiben lassen",
+        "return_inspection": "Rückgabeprotokoll unterschreiben lassen"
+      },
+      "helpLabel": "So funktioniert es",
+      "help": "Am besten scannt der Kunde den QR-Code mit seinem Handy, oder Sie öffnen den Link auf einem nicht angemeldeten Tablet. Sie können ihn auch auf diesem Gerät öffnen und es ihm reichen: Die Seite zeigt nur dieses Dokument, nie Ihre Sitzung. Der Link funktioniert einmal und läuft nach 15 Minuten ab.",
+      "qrAlt": "QR-Code des Unterschriftslinks",
+      "expiresIn": "Läuft ab in {time}",
+      "linkLabel": "Unterschriftslink",
+      "copy": "Link kopieren",
+      "copied": "Link kopiert",
+      "open": "Auf diesem Gerät öffnen",
+      "revoke": "Widerrufen",
+      "revoked": "Link widerrufen",
+      "signed": "Vom Kunden unterschrieben",
+      "closed": {
+        "expired": "Dieser Link ist abgelaufen.",
+        "revoked": "Dieser Link wurde widerrufen."
+      },
+      "renew": "Neuer Link",
+      "retry": "Erneut versuchen"
     }
   },
   "storefront": {
@@ -11479,9 +11523,11 @@
       "customerText": "Ich bestätige, dass ich die allgemeinen Mietbedingungen gelesen habe und ohne Vorbehalt akzeptiere.",
       "dateLabel": "Datum:",
       "ipLabel": "IP:",
+      "signedVersionMissing": "Unterschriebene Version nicht aufbewahrt: Dokument nach der aktuellen Buchung wiedergegeben.",
       "atBooking": "Bei der Buchung unterschrieben",
       "atBookingText": "Allgemeine Mietbedingungen bei der Online-Buchung akzeptiert, was als Unterzeichnung dieses Vertrags gilt.",
       "inStore": "Vor Ort unterschrieben",
+      "onLink": "Elektronisch unterschrieben",
       "signerLabel": "Unterzeichner:",
       "signedOnLabel": "Unterschrieben:",
       "validatedOnLabel": "Bestätigt:"
@@ -11856,7 +11902,15 @@
       "unitReturned": "Diese Einheit wurde bereits zurückgegeben und kann weder entfernt noch ersetzt werden. Stornieren Sie zuerst ihre Rückgabe.",
       "tooManyUnits": "Es sind mehr Einheiten zugewiesen, als auf dieser Position noch draußen sind."
     },
-    "nativeAppPurchaseUnavailable": "Diese Aktion ist in der App nicht verfügbar."
+    "nativeAppPurchaseUnavailable": "Diese Aktion ist in der App nicht verfügbar.",
+    "documentStale": "Das Dokument wurde geändert, während es geöffnet war. Laden Sie es neu, um die aktuelle Version zu unterschreiben.",
+    "signingLinkNotFound": "Dieser Unterschriftslink existiert nicht.",
+    "signingLinkUsed": "Dieser Unterschriftslink wurde bereits verwendet.",
+    "signingLinkClosed": "Dieser Unterschriftslink ist nicht mehr gültig.",
+    "contractAlreadySigned": "Dieser Vertrag ist bereits unterschrieben.",
+    "inspectionAlreadySigned": "Dieses Protokoll ist bereits unterschrieben.",
+    "inspectionNotSignable": "Dieses Protokoll kann erst nach Abschluss der Prüfung unterschrieben werden.",
+    "documentNotFound": "Dokument nicht gefunden."
   },
   "welcome": {
     "hello": "Willkommen bei Louez, {name}",
@@ -12477,6 +12531,65 @@
           }
         }
       }
+    }
+  },
+  "signing": {
+    "metaTitle": "Dokument unterschreiben",
+    "language": "Sprache",
+    "documents": {
+      "contract": "Mietvertrag",
+      "departure_inspection": "Übergabeprotokoll",
+      "return_inspection": "Rückgabeprotokoll"
+    },
+    "reservation": "Buchung Nr. {number}",
+    "helpLabel": "Hilfe",
+    "help": "Lesen Sie das Dokument, geben Sie Ihren Namen ein, unterschreiben Sie im Feld und bestätigen Sie. Nach der Unterschrift kann das Dokument nicht mehr geändert werden.",
+    "period": "Zeitraum",
+    "discount": "Rabatt",
+    "deliveryFee": "Liefergebühr",
+    "adjustment": "Anpassung",
+    "tax": "MwSt ({rate}%)",
+    "taxNoRate": "MwSt",
+    "total": "Gesamt",
+    "deposit": "Kaution",
+    "conditions": {
+      "excellent": "Ausgezeichnet",
+      "good": "Gut",
+      "fair": "Ausreichend",
+      "damaged": "Beschädigt"
+    },
+    "damage": "Schäden",
+    "damageFound": "Schäden festgestellt",
+    "noDamage": "Keine",
+    "readDocument": "Vollständiges Dokument lesen",
+    "signerName": "Ihr vollständiger Name",
+    "signHere": "Hier unterschreiben",
+    "clear": "Löschen",
+    "accept": {
+      "contract": "Ich habe den Vertrag und die Mietbedingungen gelesen und akzeptiere sie.",
+      "inspection": "Ich bestätige den in diesem Protokoll beschriebenen Zustand."
+    },
+    "submit": "Unterschreiben",
+    "failed": "Die Unterschrift konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+    "signed": {
+      "title": "Vielen Dank!",
+      "description": "Ihr Dokument ist unterschrieben. Sie können das Gerät zurückgeben."
+    },
+    "used": {
+      "title": "Bereits unterschrieben",
+      "description": "Dieses Dokument wurde mit diesem Link bereits unterschrieben."
+    },
+    "closed": {
+      "title": "Link nicht mehr gültig",
+      "description": "Dieser Link ist abgelaufen oder wurde zurückgezogen. Bitten Sie das Geschäft um einen neuen."
+    },
+    "stale": {
+      "title": "Das Dokument wurde geändert",
+      "description": "Es wurde geändert, nachdem dieser Link erstellt wurde. Bitten Sie das Geschäft um einen neuen Link."
+    },
+    "unavailable": {
+      "title": "Dokument nicht verfügbar",
+      "description": "Es kann gerade nicht angezeigt werden. Bitten Sie das Geschäft um einen neuen Link."
     }
   },
   "partnerSpace": {

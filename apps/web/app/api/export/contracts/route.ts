@@ -61,6 +61,7 @@ const handleGet = async (request: Request) => {
     });
 
     const stream = createContractArchiveStream({
+      storeId: store.id,
       reservations: exportReservations,
       locale: params.locale,
       onContractError: (error, reservation) => {

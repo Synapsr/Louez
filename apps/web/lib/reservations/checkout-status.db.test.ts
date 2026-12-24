@@ -640,6 +640,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
     const effects: unknown[] = [];
     const store = { id: STORE, slug: "checkout-status", settings: { currency: "EUR" } };
     const checkout = runInNewContext(`${compiled}; createReservation`, {
+      signAtCheckout: async () => {},
       // Not a demo store (lib/demo): the ordinary checkout.
       isDemoStore: async () => false,
       db: {},
@@ -1133,6 +1134,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
         const runs: Runs = [];
         const store = { id: STORE, slug: "checkout-status", settings: { currency: "EUR" } };
         const checkout = runInNewContext(`${compiled}; createReservation`, {
+          signAtCheckout: async () => {},
           // Not a demo store (lib/demo): the ordinary checkout.
           isDemoStore: async () => false,
           db: {},

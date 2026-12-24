@@ -1,5 +1,6 @@
 import { listReservationItemDetails } from "@louez/api/services/customer-fields-online";
 import { listReservationOnlineRefunds } from "@louez/api/services/reservation-refunds";
+import { readContractState } from "@louez/api/services/signed-documents";
 import { canCustomerEditReservationDetails, toAccountCustomerField } from "@louez/validations";
 
 import { ReservationPageView } from "@/components/storefront/account/reservation-page-view";
@@ -256,10 +257,12 @@ export default async function ReservationDetailPage({
   const paymentStatus = getReservationPaymentStatus(reservation.payments, query.session_id);
   // A test reservation is never paid or held online (lib/test-reservations): no
   // payment and no deposit button.
+  // Signed already, unless its terms changed since: the new version is to sign.
+  const contract = await readContractState(reservation.id);
   const actions = getReservationActions({
     status: reservation.status,
     rentalDue: rentalBalance.due,
-    isSigned: reservation.signedAt !== null,
+    isSigned: contract?.status === "signed",
     stripeAccountId: reservation.isTest ? null : store.stripeAccountId,
     stripeChargesEnabled: store.stripeChargesEnabled,
   });

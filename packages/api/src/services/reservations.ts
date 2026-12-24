@@ -1,8 +1,10 @@
 import {
   customers,
   db,
+  documents,
   excludeTestCustomers,
   excludeTestReservations,
+  isStripeRefundPaymentSql,
   payments,
   products,
   productsTulip,
@@ -16,12 +18,17 @@ import {
   type ReservationStatus,
 } from "@louez/db";
 import {
+  RENTAL_PAYMENT_STATUSES,
+  RENTAL_PAYMENT_STATUS_SHOWN_IN,
+  ZERO_DECIMAL_CURRENCIES,
   distanceInUnit,
   getRentalPaid,
+  getRentalPaymentStatus,
   hasReservationInsuranceCoverage,
   isTulipInsuranceCandidateItem,
   toStoreDate,
   toStoreInstant,
+  type RentalPaymentStatus,
 } from "@louez/utils";
 import {
   and,
@@ -44,7 +51,9 @@ import {
   or,
   sql,
   type SQL,
+  type SQLWrapper,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/mysql-core";
 import type { z } from "zod";
 
 import {
@@ -60,6 +69,7 @@ import {
   type ReservationCounts,
   type ReservationListItem,
   type ReservationPoll,
+  type ReservationSort,
   type globalSearchSchema,
   type listOverdueInput,
   type listUpcomingInput,
@@ -85,6 +95,12 @@ import {
   listReservationPaymentDisputes,
 } from "./reservation-refunds";
 import { resolveTimezone } from "./sales-window";
+import {
+  listSignedDocuments,
+  readContractState,
+  type ContractState,
+  type SignedDocumentRecord,
+} from "./signed-documents";
 import { overdueDepartureSql, overdueReturnSql } from "./store-metrics";
 import {
   storePeriodBounds,
@@ -207,6 +223,7 @@ const PAYMENT_FREE_ACTIVITY_KEYS: Readonly<Record<string, readonly string[]>> = 
   inspection_return_completed: ["inspectionId"],
   inspection_damage_detected: ["inspectionId"],
   inspection_signed: ["inspectionId"],
+  inspection_reopened: ["inspectionId", "documentType", "unkeptVersion", "unkeptSignedAt"],
   archived: ["actor", "status"],
   restored: ["actor", "status"],
   prepared: ["actor"],
@@ -228,24 +245,109 @@ const customerName = (row: { firstName: string | null; lastName: string | null }
 
 // --- List --------------------------------------------------------------------
 
-type SortKey = NonNullable<ListReservationsInput["sort"]>;
+type SortKey = ReservationSort;
 
 /** A status sorts by its place in the enum, as MySQL orders an ENUM. */
-const statusPosition = sql<number>`(${reservations.status} + 0)`;
+const statusPosition = sql<number>`(${reservations.status} + 0)`.mapWith(Number);
 
-/** The column a sort reads. */
-const sortColumn = (sort: SortKey) => {
-  switch (sort) {
-    case "amount":
-      return reservations.totalAmount;
-    case "status":
-      return statusPosition;
-    case "number":
-      return reservations.number;
-    case "startDate":
-      return reservations.startDate;
-  }
+/** The customer as the list names them, first then last name; empty without a customer. */
+const customerSortName = sql<string>`COALESCE(CONCAT(${customers.firstName}, ' ', ${customers.lastName}), '')`;
+
+/**
+ * What settles each rental of the store, as `getRentalPaid` (@louez/utils)
+ * reads it: the completed rental payments in the reservation's currency (a
+ * Stripe payment in another one counts for nothing), less the completed
+ * refunds linked to a completed rental payment of the same reservation in
+ * that currency; a Stripe refund row counts for nothing, its charge being
+ * already netted. Below zero, nothing is paid (`rentalPaymentRank`).
+ * `getUpcomingRevenue` (sales-analytics.ts) holds the same rule: change one,
+ * change the others.
+ */
+function rentalPaidByReservation(reader: Pick<ReservationReader, "storeId" | "currency">) {
+  const original = alias(payments, "list_original_payment");
+  const currency = sql`UPPER(COALESCE(${reservations.currency}, ${reader.currency}))`;
+  const inCurrency = (row: { method: SQLWrapper; currency: SQLWrapper }) =>
+    sql`(${row.method} <> 'stripe' OR COALESCE(${row.currency}, '') = '' OR UPPER(${row.currency}) = ${currency})`;
+  return db
+    .select({
+      reservationId: payments.reservationId,
+      amount: sql<string>`SUM(CASE
+        WHEN ${isStripeRefundPaymentSql()} THEN 0
+        WHEN ${payments.refundOfPaymentId} IS NULL THEN CASE
+          WHEN ${payments.type} = 'rental' AND ${inCurrency(payments)} THEN ${payments.amount}
+          ELSE 0 END
+        WHEN ${original.type} = 'rental' AND ${original.status} = 'completed'
+          AND ${inCurrency(original)} THEN -${payments.amount}
+        ELSE 0 END)`.as("rental_paid"),
+    })
+    .from(payments)
+    .innerJoin(reservations, eq(payments.reservationId, reservations.id))
+    .leftJoin(
+      original,
+      and(
+        eq(payments.refundOfPaymentId, original.id),
+        eq(payments.reservationId, original.reservationId),
+      ),
+    )
+    .where(and(eq(reservations.storeId, reader.storeId), eq(payments.status, "completed")))
+    .groupBy(payments.reservationId)
+    .as("list_rental_paid");
+}
+
+type RentalPaidRows = ReturnType<typeof rentalPaidByReservation>;
+
+const ZERO_DECIMAL_CODES = sql.join(
+  [...ZERO_DECIMAL_CURRENCIES].map((code) => sql`${code}`),
+  sql`, `,
+);
+
+/**
+ * A reservation's rental payment status (`getRentalPaymentStatus` in
+ * @louez/utils) as a number the list sorts by: 0 in a status that shows none,
+ * then 1 paid, 2 partial, 3 unpaid (`RENTAL_PAYMENT_STATUSES`). Paid when
+ * nothing remains in whole hundredths, rounded down to the currency's minor
+ * unit (`getRentalRemaining`); partial when anything is paid.
+ */
+function rentalPaymentRank(paid: RentalPaidRows, reader: Pick<ReservationReader, "currency">) {
+  const currency = sql`UPPER(TRIM(COALESCE(${reservations.currency}, ${reader.currency})))`;
+  const paidHundredths = sql`ROUND(GREATEST(0, COALESCE(${paid.amount}, 0)) * 100)`;
+  const owedHundredths = sql`GREATEST(0, GREATEST(0, ROUND(${reservations.totalAmount} * 100)) - ${paidHundredths})`;
+  const ranks = Object.fromEntries(
+    RENTAL_PAYMENT_STATUSES.map((status, index) => [status, index + 1]),
+  ) as Record<RentalPaymentStatus, number>;
+  return sql<number>`(CASE
+    WHEN ${notInArray(reservations.status, [...RENTAL_PAYMENT_STATUS_SHOWN_IN])} THEN 0
+    WHEN (CASE WHEN ${currency} IN (${ZERO_DECIMAL_CODES}) THEN ${owedHundredths} < 100
+      ELSE ${owedHundredths} = 0 END) THEN ${ranks.paid}
+    WHEN ${paidHundredths} > 0 THEN ${ranks.partial}
+    ELSE ${ranks.unpaid} END)`.mapWith(Number);
+}
+
+/** The expression a sort reads, and whether its value is a date, a text or a number. */
+type SortExpression = {
+  value: SQLWrapper | typeof reservations.startDate;
+  kind: "date" | "text" | "number";
 };
+
+function sortExpression(sort: SortKey, paid: RentalPaidRows | null, reader: ReservationReader) {
+  switch (sort) {
+    case "number":
+      return { value: reservations.number, kind: "text" } satisfies SortExpression;
+    case "customer":
+      return { value: customerSortName, kind: "text" } satisfies SortExpression;
+    case "status":
+      return { value: statusPosition, kind: "number" } satisfies SortExpression;
+    case "startDate":
+      return { value: reservations.startDate, kind: "date" } satisfies SortExpression;
+    case "endDate":
+      return { value: reservations.endDate, kind: "date" } satisfies SortExpression;
+    case "amount":
+      return { value: reservations.totalAmount, kind: "text" } satisfies SortExpression;
+    case "paymentStatus":
+      if (!paid) throw new Error("The payment status sort reads the rentals paid");
+      return { value: rentalPaymentRank(paid, reader), kind: "number" } satisfies SortExpression;
+  }
+}
 
 interface ListCursor {
   sort: SortKey;
@@ -257,7 +359,13 @@ interface ListCursor {
 const encodeCursor = (cursor: ListCursor) =>
   Buffer.from(JSON.stringify(cursor)).toString("base64url");
 
-function decodeCursor(raw: string, sort: SortKey, direction: "asc" | "desc"): ListCursor {
+/** A cursor this list gave for this sort and direction, its value of the sort's kind; else INVALID_CURSOR. */
+function decodeCursor(
+  raw: string,
+  sort: SortKey,
+  direction: "asc" | "desc",
+  kind: SortExpression["kind"],
+): ListCursor {
   let parsed: unknown;
   try {
     parsed = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
@@ -265,68 +373,36 @@ function decodeCursor(raw: string, sort: SortKey, direction: "asc" | "desc"): Li
     throw reservationErrors.invalidCursor();
   }
   const cursor = parsed as Partial<ListCursor> | null;
+  const value = cursor?.value;
+  const valueFits =
+    kind === "number"
+      ? Number.isSafeInteger(value)
+      : typeof value === "string" && (kind === "text" || !Number.isNaN(new Date(value).getTime()));
   if (
     !cursor ||
     cursor.sort !== sort ||
     cursor.direction !== direction ||
     typeof cursor.id !== "string" ||
-    (typeof cursor.value !== "string" && typeof cursor.value !== "number")
+    !valueFits
   ) {
     throw reservationErrors.invalidCursor();
   }
-  return { sort, direction, value: cursor.value, id: cursor.id };
+  return { sort, direction, value: value as string | number, id: cursor.id };
 }
 
 /** The rows after a cursor, in the sort's order: past its value, or at it with a later id. */
-function afterCursor(cursor: ListCursor): SQL {
+function afterCursor(cursor: ListCursor, expression: SortExpression): SQL {
   const beyond = cursor.direction === "desc" ? lt : gt;
-  const keyset = (past: SQL | undefined, same: SQL | undefined) =>
-    or(past, and(same, beyond(reservations.id, cursor.id))) as SQL;
-  const value = cursor.value;
-  switch (cursor.sort) {
-    case "startDate": {
-      const date = new Date(String(value));
-      return keyset(beyond(reservations.startDate, date), eq(reservations.startDate, date));
-    }
-    case "amount":
-      return keyset(
-        beyond(reservations.totalAmount, String(value)),
-        eq(reservations.totalAmount, String(value)),
-      );
-    case "number":
-      return keyset(
-        beyond(reservations.number, String(value)),
-        eq(reservations.number, String(value)),
-      );
-    case "status": {
-      const index = Number(value);
-      return keyset(beyond(statusPosition, index), eq(statusPosition, index));
-    }
-  }
+  const value = expression.kind === "date" ? new Date(String(cursor.value)) : cursor.value;
+  return or(
+    beyond(expression.value, value),
+    and(eq(expression.value, value), beyond(reservations.id, cursor.id)),
+  ) as SQL;
 }
 
-/** The cursor value of a row, as the sort column holds it. */
-function sortValueOf(
-  sort: SortKey,
-  row: { startDate: Date; totalAmount: string; status: string; number: string },
-): string | number {
-  switch (sort) {
-    case "amount":
-      return row.totalAmount;
-    case "status":
-      return reservationStatusIndex(row.status);
-    case "number":
-      return row.number;
-    case "startDate":
-      return row.startDate.toISOString();
-  }
-}
-
-/** 1-based, as `status + 0` reads an ENUM in MySQL. */
-const reservationStatusIndex = (status: string) =>
-  reservations.status.enumValues.indexOf(
-    status as (typeof reservations.status.enumValues)[number],
-  ) + 1;
+/** A row's value of the sort, as its cursor holds it: a date as ISO 8601. */
+const cursorValueOf = (value: unknown): string | number =>
+  value instanceof Date ? value.toISOString() : typeof value === "number" ? value : String(value);
 
 /** Reservations per dashboard tab, in or out of the archive as the list reads, every filter left out. */
 export async function countReservationsByTab(
@@ -368,6 +444,12 @@ export async function listReservations(reader: ReservationReader, input: ListRes
   // The filter would tell how a reservation was paid.
   if (input.paymentMethod && !reader.payments) {
     throw platformErrors.permissionDenied("payments:read");
+  }
+  // The order would tell the customers' names. Where a rental's payment
+  // stands is the list's own `rentalPaid` and `paymentStatus`, shown without
+  // payments read: its sort needs nothing more.
+  if (sort === "customer" && !reader.customers) {
+    throw platformErrors.permissionDenied("customers:read");
   }
   const conditions: SQL[] = [readerStore(reader)];
   const inArchive = archiveScope(archived);
@@ -444,25 +526,28 @@ export async function listReservations(reader: ReservationReader, input: ListRes
   }
   const filters = and(...conditions);
 
-  const column = sortColumn(sort);
+  const paid = sort === "paymentStatus" ? rentalPaidByReservation(reader) : null;
+  const expression = sortExpression(sort, paid, reader);
   const pageConditions = [...conditions];
-  if (input.cursor) pageConditions.push(afterCursor(decodeCursor(input.cursor, sort, direction)));
+  if (input.cursor) {
+    pageConditions.push(
+      afterCursor(decodeCursor(input.cursor, sort, direction, expression.kind), expression),
+    );
+  }
   const order = direction === "desc" ? desc : asc;
   const offset = input.cursor || !input.page ? 0 : (input.page - 1) * limit;
 
+  let pageQuery = db
+    .select({ id: reservations.id, sortValue: expression.value })
+    .from(reservations)
+    .leftJoin(customers, eq(reservations.customerId, customers.id))
+    .$dynamic();
+  if (paid) pageQuery = pageQuery.leftJoin(paid, eq(paid.reservationId, reservations.id));
+
   const [pageRows, [total], counts] = await Promise.all([
-    db
-      .select({
-        id: reservations.id,
-        startDate: reservations.startDate,
-        totalAmount: reservations.totalAmount,
-        status: reservations.status,
-        number: reservations.number,
-      })
-      .from(reservations)
-      .leftJoin(customers, eq(reservations.customerId, customers.id))
+    pageQuery
       .where(and(...pageConditions))
-      .orderBy(order(column), order(reservations.id))
+      .orderBy(order(expression.value), order(reservations.id))
       .limit(limit + 1)
       .offset(offset),
     db
@@ -557,14 +642,17 @@ export async function listReservations(reader: ReservationReader, input: ListRes
   const items: ReservationListItem[] = page.flatMap(({ id }) => {
     const found = byId.get(id);
     if (!found) return [];
-    const { currency, pricingTimezone: _pricingTimezone, ...row } = found;
+    const { currency: frozenCurrency, pricingTimezone: _pricingTimezone, ...row } = found;
+    const currency = frozenCurrency ?? reader.currency;
+    const rentalPaid = rentalPaidOf(row.payments, currency);
     return [
       {
         ...row,
         customer: reader.customers ? row.customer : null,
         billedPeriod: reservationBilledPeriod(found, reader.timezone),
-        rentalPaid: rentalPaidOf(row.payments, currency ?? reader.currency),
-        currency: currency ?? reader.currency,
+        rentalPaid,
+        paymentStatus: getRentalPaymentStatus(row, Number(rentalPaid), currency),
+        currency,
         payments: reader.payments
           ? row.payments.map(({ currency: _currency, ...payment }) => payment)
           : [],
@@ -582,7 +670,7 @@ export async function listReservations(reader: ReservationReader, input: ListRes
     items,
     nextCursor:
       pageRows.length > limit && last
-        ? encodeCursor({ sort, direction, value: sortValueOf(sort, last), id: last.id })
+        ? encodeCursor({ sort, direction, value: cursorValueOf(last.sortValue), id: last.id })
         : null,
     totalCount: total?.count ?? 0,
     counts,
@@ -697,6 +785,8 @@ export async function getReservation(
     columns: {
       storeId: false,
       signatureIp: false,
+      signedTermsHash: false,
+      legacySignedTerms: false,
       depositPaymentIntentId: false,
       stripeCustomerId: false,
       billableAt: false,
@@ -776,8 +866,11 @@ export async function getReservation(
           sessionSettledAt: true,
         },
       },
+      // The documents as generated: a signed version is in `signedDocuments`.
       documents: {
         columns: { id: true, type: true, number: true, fileName: true, generatedAt: true },
+        where: isNull(documents.version),
+        orderBy: (document, { asc }) => [asc(document.id)],
       },
       activity: {
         columns: {
@@ -797,7 +890,15 @@ export async function getReservation(
 
   const productIds = row.items.filter(isTulipInsuranceCandidateItem).map((item) => item.productId);
   const currency = row.currency ?? reader.currency;
-  const [insured, refunds, disputes, archiveBlockers, missingInspection] = await Promise.all([
+  const [
+    insured,
+    refunds,
+    disputes,
+    archiveBlockers,
+    missingInspection,
+    contractState,
+    signedDocuments,
+  ] = await Promise.all([
     hasReservationInsuranceCoverage(row) && productIds.length > 0
       ? executor
           .selectDistinct({ productId: productsTulip.productId })
@@ -832,7 +933,10 @@ export async function getReservation(
       { payments: row.payments, activity: row.activity },
     ),
     readNextMissingInspection(executor, reader.storeId, row),
+    readContractState(row.id, executor),
+    listSignedDocuments(row.id, executor),
   ]);
+  if (!contractState) throw reservationErrors.notFound(id);
 
   const {
     preparedByUser,
@@ -860,6 +964,8 @@ export async function getReservation(
     preparedBy: row.preparedBy ? { id: row.preparedBy, name: preparedByUser?.name ?? null } : null,
     preparationToken: preparationToken(row),
     missingInspection,
+    contract: contractView(contractState),
+    signedDocuments: signedDocuments.map(signedDocumentView),
     refunds,
     disputes,
     depositReturn,
@@ -880,6 +986,23 @@ export async function getReservation(
   };
   const visible = reader.payments ? reservation : withoutPayments(reservation);
   return reader.customers ? visible : withoutCustomer(visible);
+}
+
+/** The contract's state as a reservation gives it. */
+function contractView(state: ContractState): Reservation["contract"] {
+  const signed = state.signedDocument;
+  return {
+    status: state.status,
+    version: state.version,
+    signedDocumentVersion: signed?.version ?? null,
+    signedVersionMissing: state.status !== "unsigned" && !signed,
+    signerName: signed?.signerName ?? null,
+    initiatedBy: signed?.initiatedBy ?? null,
+  };
+}
+
+function signedDocumentView({ type, ...record }: SignedDocumentRecord) {
+  return { ...record, documentType: type };
 }
 
 /** The reservation without its payment rows, Stripe ids and the payment details of its history. */
@@ -922,6 +1045,11 @@ function withoutCustomer(reservation: Reservation): Reservation {
     returnCity: null,
     returnPostalCode: null,
     returnCountry: null,
+    contract: { ...reservation.contract, signerName: null },
+    signedDocuments: reservation.signedDocuments.map((document) => ({
+      ...document,
+      signerName: null,
+    })),
     // Activity texts and details name emails, phones and what the customer asked.
     activity: reservation.activity.map((entry) => ({
       ...entry,

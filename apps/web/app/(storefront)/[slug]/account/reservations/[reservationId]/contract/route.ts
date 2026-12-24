@@ -1,7 +1,7 @@
 import { isLocale } from "@/lib/i18n/format-locale";
 import { NextResponse } from "next/server";
 
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { db, documents, reservations } from "@louez/db";
@@ -10,7 +10,8 @@ import { getCustomerSession } from "@/lib/customer-auth/session";
 import { buildLoginPath } from "@/lib/customer-auth/util.account-redirect";
 import { log } from "@/lib/evlog";
 import type { SupportedLocale } from "@/lib/pdf/contract";
-import { generateContract, getContractPdfBuffer } from "@/lib/pdf/generate";
+import { generateContract } from "@/lib/pdf/generate";
+import { storedPdfBuffer } from "@/lib/pdf/util.stored-pdf";
 import { readArchivedContract } from "@/lib/pdf/stored-contract";
 import { getReservationActions } from "@/lib/reservations/util.reservation-actions";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
@@ -122,34 +123,43 @@ export async function GET(
       ? reservation.locale
       : getPreferredLocale(request.headers.get("Accept-Language"));
 
+  // The working copy holds while it is current; a signed contract is the PDF signed.
   const stored = await db.query.documents.findFirst({
-    columns: { id: true, fileName: true, generatedAt: true },
-    where: and(eq(documents.reservationId, reservationId), eq(documents.type, "contract")),
+    columns: { id: true, generatedAt: true },
+    where: and(
+      eq(documents.reservationId, reservationId),
+      eq(documents.type, "contract"),
+      isNull(documents.version),
+    ),
+    orderBy: asc(documents.id),
   });
 
-  let fileName = stored?.fileName ?? "contrat.pdf";
-  if (!isStoredContractCurrent(stored, reservation, forcedLocale)) {
-    try {
-      const contract = await generateContract({ reservationId, regenerate: true, locale });
-      if (!contract) return new NextResponse("Failed to generate contract", { status: 500 });
-      fileName = contract.fileName;
-    } catch (error) {
-      log.error(
-        "reservation",
-        `contract generation failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
-      return new NextResponse("Failed to generate contract", { status: 500 });
-    }
+  let contract: Awaited<ReturnType<typeof generateContract>>;
+  try {
+    contract = await generateContract({
+      reservationId,
+      regenerate: !isStoredContractCurrent(stored, reservation, forcedLocale),
+      locale,
+    });
+  } catch (error) {
+    log.error(
+      "reservation",
+      `contract generation failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return new NextResponse("Failed to generate contract", { status: 500 });
   }
+  if (!contract) return new NextResponse("Failed to generate contract", { status: 500 });
 
-  const pdfBuffer = await getContractPdfBuffer(reservationId);
+  const pdfBuffer = storedPdfBuffer(contract);
   if (!pdfBuffer) return new NextResponse("Contract file not found", { status: 404 });
+  const { fileName } = contract;
 
   return new NextResponse(new Uint8Array(pdfBuffer), {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${fileName}"`,
-      "Content-Language": locale,
+      // The language of the copy served: a signed version's own, none when not known.
+      ...(contract.locale ? { "Content-Language": contract.locale } : {}),
     },
   });
 }

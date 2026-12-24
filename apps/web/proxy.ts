@@ -5,6 +5,7 @@ import {
   preferredLocaleFromAcceptLanguage,
 } from "@/i18n/config";
 import { HANDOFF_ROUTE_HEADER, isHandoffPath } from "@/lib/handoffs/handoff-privacy";
+import { SIGNING_LOCALE_HEADER, isSigningPath } from "@/lib/signing/signing-privacy";
 import { DEMO_LOCALE_HEADER, DEMO_ROUTE_HEADER, isDemoPath } from "@/lib/landing-demos/policy";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
@@ -93,6 +94,7 @@ function isEmbedPath(pathname: string, storefrontRewrite = false): boolean {
       "files",
       "handoffs",
       "partner",
+      "sign",
       "account",
       "account-deleted",
       "privacy",
@@ -578,7 +580,8 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
     request.headers.has(AUTH_LOCALE_HEADER) ||
     request.headers.has(DEMO_ROUTE_HEADER) ||
     request.headers.has(DEMO_LOCALE_HEADER) ||
-    request.headers.has(HANDOFF_ROUTE_HEADER)
+    request.headers.has(HANDOFF_ROUTE_HEADER) ||
+    request.headers.has(SIGNING_LOCALE_HEADER)
   )
     return new NextResponse(null, { status: 400 });
   if (isDemoPath(pathname)) {
@@ -610,6 +613,27 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return withNativeAppMarker(request, response);
+  }
+
+  // A signing link's page, on whatever host it is opened: the customer's, even on
+  // a device signed in to the store. It gets no cookie and no credential, so no
+  // member's session; no analytics, no referrer, no cache and no indexing, as its
+  // URL holds the link's secret; and it sets no cookie.
+  if (isSigningPath(pathname)) {
+    const requestHeaders = routingHeaders(request);
+    for (const name of ["cookie", "authorization"]) requestHeaders.delete(name);
+    requestHeaders.set(HANDOFF_ROUTE_HEADER, "1");
+    const lang = request.nextUrl.searchParams.get("lang");
+    if (isLocale(lang)) requestHeaders.set(SIGNING_LOCALE_HEADER, lang);
+    const response = withRuntimeSecurityHeaders(
+      NextResponse.next({ request: { headers: requestHeaders } }),
+      pathname,
+      getRuntimePublicEnv(),
+    );
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return response;
   }
 
   // -----------------------------------------------------------------------------

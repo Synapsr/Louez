@@ -1,6 +1,5 @@
 "use client";
 
-import posthog from "posthog-js";
 import { useEffect } from "react";
 
 import { usePublicEnv } from "@/components/shared/public-env-provider";
@@ -16,7 +15,7 @@ import {
   startTabTracker,
   type OpenReplayPrivacyProfile,
 } from "@/lib/openreplay/tab-tracker";
-import { onPostHogIdentityChange } from "@/lib/posthog-client";
+import { onPostHogIdentityChange, posthog } from "@/lib/posthog-client";
 import type { PublicEnv } from "@/lib/validators/validator.public-env";
 
 type OpenReplayTracker = InstanceType<Awaited<typeof import("@openreplay/tracker")>["default"]>;

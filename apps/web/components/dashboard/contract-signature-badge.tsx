@@ -25,6 +25,8 @@ export const showsContractSignature = (
 interface ContractSignatureBadgeProps {
   signedAt?: Date | string | null;
   signatureMethod?: ContractSignatureMethod | null;
+  /** The icon alone, its words on hover and for screen readers: for a tight row. */
+  iconOnly?: boolean;
   className?: string;
 }
 
@@ -32,12 +34,14 @@ interface ContractSignatureBadgeProps {
 export const ContractSignatureBadge = ({
   signedAt,
   signatureMethod,
+  iconOnly = false,
   className,
 }: ContractSignatureBadgeProps) => {
   const t = useTranslations("dashboard.reservations.contract");
   const { intl: formatLocale } = useFormatLocale();
   const timezone = useStoreTimezone();
   const Icon = signedAt ? FileCheck2 : FileClock;
+  const label = signedAt ? t("signedBadge") : t("unsignedBadge");
 
   return (
     <Tooltip>
@@ -45,15 +49,17 @@ export const ContractSignatureBadge = ({
         render={
           <Badge
             variant={signedAt ? "tertiary" : "warning"}
-            className={cn("gap-xs text-body-s", className)}
+            size={iconOnly ? "sm" : undefined}
+            className={cn(!iconOnly && "gap-xs text-body-s", className)}
           />
         }
       >
         <Icon className="h-3 w-3" />
-        {signedAt ? t("signedBadge") : t("unsignedBadge")}
+        {iconOnly ? <span className="sr-only">{label}</span> : label}
       </TooltipTrigger>
       <TooltipContent>
         <div className="text-body-s">
+          {iconOnly && <p className="font-medium">{label}</p>}
           {signedAt ? (
             <>
               {signatureMethod && <p>{t(`methods.${signatureMethod}`)}</p>}

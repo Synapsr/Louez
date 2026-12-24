@@ -70,11 +70,11 @@
     "pricing:parity-top-products": "pnpm --filter=@louez/db run pricing:parity-top-products"
   },
   "devDependencies": {
-    "@babel/parser": "7.28.5",
+    "@babel/parser": "7.29.21",
     "@louez/config": "workspace:*",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "turbo": "^2.8.17",
+    "turbo": "^2.11.17",
     "typescript": "catalog:"
   },
   "engines": {

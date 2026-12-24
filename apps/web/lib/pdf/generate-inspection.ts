@@ -1,241 +1,221 @@
-import { getInspectionTranslations } from "./inspection-i18n";
+import type {
+  RenderedSignedDocument,
+  SignedDocumentTarget,
+} from "@louez/api/platform/ports/signed-documents";
+import { ensureDocumentNumber } from "@louez/api/services/document-numbers";
+import { currentInspectionReport } from "@louez/api/services/signed-documents";
+import { db, inspections } from "@louez/db";
 import { renderToBuffer } from "@react-pdf/renderer";
+import { eq } from "drizzle-orm";
+
+import { snapshotFingerprint } from "@/lib/signing/document-snapshot";
+
+import { readStoreLogoForPdf, readStoredImageForPdf } from "./image-utils";
+import { readInspectionContent, type InspectionContent } from "./inspection-content";
+import { getInspectionTranslations } from "./inspection-i18n";
 import {
   INSPECTION_REPORT_PHOTOS_PER_ITEM,
   InspectionReportDocument,
   SupportedLocale,
 } from "./inspection-report";
-import { db } from "@louez/db";
-import {
-  inspections,
-  inspectionItems,
-  inspectionPhotos,
-  reservations,
-  stores,
-  customers,
-  users,
-} from "@louez/db";
-import { asc, eq, and, gte, sql } from "drizzle-orm";
-import { readStoreLogoForPdf, readStoredImageForPdf } from "./image-utils";
-import type { ConditionRating } from "@louez/types";
-import { toStoreDate, toStoreInstant } from "@louez/utils";
+import { storedPdfBuffer } from "./util.stored-pdf";
 
-interface GenerateInspectionReportOptions {
-  inspectionId: string;
-  regenerate?: boolean;
-  locale?: SupportedLocale;
+/**
+ * A photo the report shows could not be read from storage: a report to sign
+ * is not rendered without it, as the customer would sign less than the page
+ * holds.
+ */
+export class ReportPhotoUnreadable extends Error {
+  constructor(readonly photoId: string) {
+    super(`inspection photo ${photoId} could not be read`);
+  }
 }
 
-export async function generateInspectionReport({
-  inspectionId,
-  regenerate: _regenerate = false,
-  locale = "fr",
-}: GenerateInspectionReportOptions) {
-  // Get inspection with items
-  const inspection = await db.query.inspections.findFirst({
-    where: eq(inspections.id, inspectionId),
-  });
+/** The customer's signature as a report prints it. */
+interface InspectionSignatureFacts {
+  signedAt: Date;
+  signatureIp: string | null;
+  /** The drawn signature, a PNG data URL. */
+  image: string;
+  /** The name the customer signed under; none for a report signed before signing links. */
+  signerName: string | null;
+  /**
+   * Recorded before Louez kept signed PDFs: the report printed from the
+   * inspection as it stands is marked as not the copy the customer signed.
+   */
+  signedVersionMissing: boolean;
+}
 
-  if (!inspection) {
-    throw new Error("Inspection not found");
-  }
+const inspectionFileName = (
+  locale: SupportedLocale,
+  type: "departure" | "return",
+  reservationNumber: string,
+) =>
+  locale === "fr"
+    ? `etat-des-lieux-${type === "departure" ? "depart" : "retour"}-${reservationNumber}.pdf`
+    : `inspection-${type}-${reservationNumber}.pdf`;
 
-  // Get reservation
-  const reservation = await db.query.reservations.findFirst({
-    where: eq(reservations.id, inspection.reservationId),
-  });
+const pdfDataUrl = (buffer: Buffer) => `data:application/pdf;base64,${buffer.toString("base64")}`;
 
-  if (!reservation) {
-    throw new Error("Reservation not found");
-  }
+/** The report's content, numbered first when it is not yet. */
+async function numberedInspectionContent(
+  target: Extract<SignedDocumentTarget, { inspectionId: string }>,
+): Promise<InspectionContent | null> {
+  await ensureDocumentNumber(target);
+  const content = await readInspectionContent(db, target.inspectionId);
+  return content?.reservationId === target.reservationId ? content : null;
+}
 
-  // Get store
-  const store = await db.query.stores.findFirst({
-    where: eq(stores.id, reservation.storeId),
-  });
-
-  if (!store) {
-    throw new Error("Store not found");
-  }
-
-  // Get customer
-  const customer = await db.query.customers.findFirst({
-    where: eq(customers.id, reservation.customerId),
-  });
-
-  const customerName = customer ? `${customer.firstName} ${customer.lastName}` : "Client";
-
-  // Get performer name if available
-  let performedByName: string | null = null;
-  if (inspection.performedById) {
-    const performer = await db.query.users.findFirst({
-      where: eq(users.id, inspection.performedById),
-    });
-    performedByName = performer?.name || null;
-  }
-
-  // Get inspection items with photos
-  const items = await db
-    .select({
-      id: inspectionItems.id,
-      productSnapshot: inspectionItems.productSnapshot,
-      overallCondition: inspectionItems.overallCondition,
-      notes: inspectionItems.notes,
-    })
-    .from(inspectionItems)
-    .where(eq(inspectionItems.inspectionId, inspectionId));
+/**
+ * Renders the report from its content, with the signature given, or none.
+ * `toSign`: every photo it shows is read, or it throws ReportPhotoUnreadable;
+ * otherwise one that cannot be read is left out.
+ */
+async function renderInspectionPdf(
+  content: InspectionContent,
+  {
+    locale,
+    signature,
+    toSign,
+  }: { locale: SupportedLocale; signature: InspectionSignatureFacts | null; toSign: boolean },
+): Promise<Buffer> {
+  const { store } = content;
 
   // Each item's photos in their order, of which only the shown ones are read
   // from storage, by key: one item after the other, so at most one item's
   // photos load at once.
-  const itemsWithPhotos = [];
-  for (const item of items) {
-    const photos = await db
-      .select({
-        photoKey: inspectionPhotos.photoKey,
-        caption: inspectionPhotos.caption,
-      })
-      .from(inspectionPhotos)
-      .where(eq(inspectionPhotos.inspectionItemId, item.id))
-      .orderBy(asc(inspectionPhotos.displayOrder), asc(inspectionPhotos.createdAt));
-
+  const items = [];
+  for (const item of content.items) {
     const shownPhotos = await Promise.all(
-      photos.slice(0, INSPECTION_REPORT_PHOTOS_PER_ITEM).map(async (photo) => ({
-        src: await readStoredImageForPdf(photo.photoKey, `${store.id}/inspections`, "photo"),
-        caption: photo.caption,
-      })),
+      item.photos.slice(0, INSPECTION_REPORT_PHOTOS_PER_ITEM).map(async (photo) => {
+        const src = await readStoredImageForPdf(photo.photoKey, `${store.id}/inspections`, "photo");
+        if (!src && toSign) throw new ReportPhotoUnreadable(photo.id);
+        return { src, caption: photo.caption };
+      }),
     );
-
-    const productSnapshot = item.productSnapshot as {
-      name?: string;
-      unitIdentifier?: string | null;
-    } | null;
-    const productName = productSnapshot?.unitIdentifier
-      ? `${productSnapshot.name || "Équipement"} — ${productSnapshot.unitIdentifier}`
-      : productSnapshot?.name || "Équipement";
-
-    itemsWithPhotos.push({
-      productName,
-      condition: item.overallCondition as ConditionRating,
+    items.push({
+      productName: item.productName,
+      condition: item.condition,
       notes: item.notes,
       photos: shownPhotos,
-      photoCount: photos.length,
+      photoCount: item.photos.length,
     });
   }
 
-  // Generate document number
-  const documentNumber = await generateInspectionDocumentNumber(store.id, store.settings?.timezone);
-
-  // Get translations for the locale
-  const translations = getInspectionTranslations(locale);
-
-  const pdfLogoUrl = await readStoreLogoForPdf(store);
-
-  // Generate PDF buffer
-  const pdfBuffer = await renderToBuffer(
+  return renderToBuffer(
     InspectionReportDocument({
       inspection: {
-        id: inspection.id,
-        type: inspection.type as "departure" | "return",
-        status: inspection.status as "draft" | "completed" | "signed",
-        reservationNumber: reservation.number,
-        customerName,
-        hasDamage: inspection.hasDamage,
-        notes: inspection.notes,
-        performedByName,
-        createdAt: inspection.createdAt,
-        signedAt: inspection.signedAt,
-        signatureIp: inspection.signatureIp,
-        customerSignature: inspection.customerSignature,
-        items: itemsWithPhotos,
+        ...content.inspection,
+        status: signature ? "signed" : content.inspection.status,
+        signedAt: signature?.signedAt ?? null,
+        signatureIp: signature?.signatureIp ?? null,
+        customerSignature: signature?.image ?? null,
+        signerName: signature?.signerName ?? null,
+        signedVersionMissing: signature?.signedVersionMissing ?? false,
+        items,
       },
       store: {
         name: store.name,
-        logoUrl: pdfLogoUrl,
+        logoUrl: await readStoreLogoForPdf(store),
         address: store.address,
         phone: store.phone,
         email: store.email,
-        primaryColor: store.theme?.primaryColor || "#0066FF",
+        primaryColor: store.primaryColor,
       },
-      document: {
-        number: documentNumber,
-        generatedAt: new Date(),
-      },
+      document: { number: content.number, generatedAt: signature?.signedAt ?? new Date() },
       locale,
-      translations,
-      timezone: store.settings?.timezone || undefined,
+      translations: getInspectionTranslations(locale),
+      timezone: content.timezone ?? undefined,
     }),
   );
+}
 
-  // Generate filename
-  const typeLabel =
-    locale === "fr" ? (inspection.type === "departure" ? "depart" : "retour") : inspection.type;
-  const fileName =
-    locale === "fr"
-      ? `etat-des-lieux-${typeLabel}-${reservation.number}.pdf`
-      : `inspection-${typeLabel}-${reservation.number}.pdf`;
+/**
+ * The inspection's report: once signed, the PDF the customer signed, never
+ * rendered again, in the language it was signed in (null when not recorded);
+ * until then, rendered from the inspection as it stands, in the language
+ * asked. A report signed before Louez kept signed PDFs prints its signature on
+ * the report as it stands, marked as not the copy signed.
+ */
+export async function getInspectionReportPdf(
+  inspectionId: string,
+  locale: SupportedLocale,
+): Promise<{ buffer: Buffer; fileName: string; locale: string | null } | null> {
+  const inspection = await db.query.inspections.findFirst({
+    where: eq(inspections.id, inspectionId),
+    columns: {
+      id: true,
+      reservationId: true,
+      type: true,
+      status: true,
+      signedAt: true,
+      signatureIp: true,
+      customerSignature: true,
+    },
+  });
+  if (!inspection) return null;
+  const signed = await currentInspectionReport(inspection);
+  if (signed) {
+    const buffer = storedPdfBuffer(signed);
+    return buffer ? { buffer, fileName: signed.fileName, locale: signed.locale } : null;
+  }
 
+  const content = await numberedInspectionContent({
+    type: inspection.type === "departure" ? "departure_inspection" : "return_inspection",
+    reservationId: inspection.reservationId,
+    inspectionId,
+  });
+  if (!content) return null;
+  const unarchived =
+    inspection.status === "signed" && inspection.signedAt && inspection.customerSignature
+      ? {
+          signedAt: inspection.signedAt,
+          signatureIp: inspection.signatureIp,
+          image: inspection.customerSignature,
+          signerName: null,
+          signedVersionMissing: true,
+        }
+      : null;
   return {
-    buffer: pdfBuffer,
-    fileName,
-    documentNumber,
+    buffer: await renderInspectionPdf(content, { locale, signature: unarchived, toSign: false }),
+    fileName: inspectionFileName(locale, inspection.type, content.inspection.reservationNumber),
+    locale,
   };
 }
 
-async function generateInspectionDocumentNumber(
-  storeId: string,
-  timezone: string | undefined,
-): Promise<string> {
-  const [year] = toStoreDate(new Date(), timezone).split("-");
-  const prefix = "EDL"; // État Des Lieux
-
-  // Count existing inspections for this store this year
-  const storeReservations = await db.query.reservations.findMany({
-    where: eq(reservations.storeId, storeId),
-    columns: { id: true },
+/**
+ * The report as it stands, with the signature given, in the language given:
+ * the PDF a signature keeps as the report's next version, and the
+ * fingerprint of what it printed. Never without one of its photos
+ * (ReportPhotoUnreadable).
+ */
+export async function renderInspectionToSign(
+  target: Extract<SignedDocumentTarget, { inspectionId: string }>,
+  {
+    locale,
+    signature,
+  }: {
+    locale: SupportedLocale;
+    signature: Omit<InspectionSignatureFacts, "signedVersionMissing"> | null;
+  },
+): Promise<(RenderedSignedDocument & { buffer: Buffer }) | null> {
+  const content = await numberedInspectionContent(target);
+  if (!content) return null;
+  const buffer = await renderInspectionPdf(content, {
+    locale,
+    signature: signature && { ...signature, signedVersionMissing: false },
+    toSign: true,
   });
-
-  const reservationIds = storeReservations.map((r) => r.id);
-
-  if (reservationIds.length === 0) {
-    return `${prefix}-${year}-0001`;
-  }
-
-  // Get count of inspections for these reservations this year
-  const [result] = await db
-    .select({ count: sql<number>`COUNT(*)` })
-    .from(inspections)
-    .where(
-      and(
-        sql`${inspections.reservationId} IN (${sql.join(
-          reservationIds.map((id) => sql`${id}`),
-          sql`, `,
-        )})`,
-        gte(inspections.createdAt, toStoreInstant(`${year}-01-01`, timezone)),
-      ),
-    );
-
-  const sequence = (result?.count || 0) + 1;
-
-  return `${prefix}-${year}-${sequence.toString().padStart(4, "0")}`;
-}
-
-export async function getInspectionReportPdfBuffer(
-  inspectionId: string,
-  locale: SupportedLocale = "fr",
-): Promise<{ buffer: Buffer; fileName: string } | null> {
-  try {
-    const result = await generateInspectionReport({
-      inspectionId,
+  return {
+    buffer,
+    contentHash: snapshotFingerprint({ type: "inspection", content }),
+    number: content.number,
+    fileName: inspectionFileName(
       locale,
-    });
-
-    return {
-      buffer: result.buffer as Buffer,
-      fileName: result.fileName,
-    };
-  } catch (error) {
-    console.error("Error generating inspection report:", error);
-    return null;
-  }
+      content.inspection.type,
+      content.inspection.reservationNumber,
+    ),
+    fileUrl: pdfDataUrl(buffer),
+    locale,
+  };
 }

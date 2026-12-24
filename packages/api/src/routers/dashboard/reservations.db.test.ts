@@ -1644,9 +1644,15 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
       assert.equal(await statusOf(id), "confirmed");
       assert.equal((await analyticsOf()).length, before, "nothing was queued");
 
+      // Signed on its terms as they stand.
+      const { readContractTermsHash } = await import("../../services/contract-terms");
       await louezDb.db
         .update(louezDb.reservations)
-        .set({ signedAt: new Date(), signatureMethod: "in_store" })
+        .set({
+          signedAt: new Date(),
+          signatureMethod: "in_store",
+          signedTermsHash: await readContractTermsHash(id),
+        })
         .where(orm.eq(louezDb.reservations.id, id));
       assert.equal((await run("updateStatus", { id, status: "ongoing" }, session())).to, "ongoing");
       const [pickup] = await louezDb.db

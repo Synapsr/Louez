@@ -2147,7 +2147,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations",
       "summary": "List Reservations",
-      "description": "Lists the store's reservations, by start date, newest first. Filter by `status` (by default, every open one), `period` (today, this week or this month, on the start date or, with `operation: return`, the end date), `paymentMethod` (with a key that can read payments), `search` (part of the number, or of the customer's name with a key that can read customers), `archived` (`include` by default, `exclude` as the dashboard's daily list, `only` as its archive) or `year` (the year the rental starts, in the store's time zone); `sort` and `sortDirection` change the order. Returns up to `limit` reservations (25 by default, 100 at most), the count per status and the total that match. To read on, pass `nextCursor` back as `cursor` with the same filters and sort; it is null on the last page. Numbered pages (`page`) stop at the first 10,000 reservations. A reservation's lines, payments and history are in `GET /reservations/{id}`. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Lists the store's reservations, by start date, newest first. Filter by `status` (by default, every open one), `period` (today, this week or this month, on the start date or, with `operation: return`, the end date), `paymentMethod` (with a key that can read payments), `search` (part of the number, or of the customer's name with a key that can read customers), `archived` (`include` by default, `exclude` as the dashboard's daily list, `only` as its archive) or `year` (the year the rental starts, in the store's time zone); `sort` (`number`, `customer` with a key that can read customers, `status`, `startDate`, `endDate`, `amount`, `paymentStatus`) and `sortDirection` change the order, ties broken by the id so no page skips or repeats a reservation. Each reservation carries `paymentStatus`: where its rental's payment stands, refunds taken off and the deposit left out (`paid`, `partial`, `unpaid`), null for a quote or a cancelled, rejected or declined reservation; the `paymentStatus` sort reads it, descending from `unpaid`. Returns up to `limit` reservations (25 by default, 100 at most), the count per status and the total that match. To read on, pass `nextCursor` back as `cursor` with the same filters and sort; it is null on the last page. Numbered pages (`page`) stop at the first 10,000 reservations. A reservation's lines, payments and history are in `GET /reservations/{id}`. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [],
       "query": [
         {
@@ -2230,12 +2230,15 @@ export const manifest: Manifest = {
           "flag": "sort",
           "kind": "string",
           "enum": [
-            "startDate",
-            "amount",
+            "number",
+            "customer",
             "status",
-            "number"
+            "startDate",
+            "endDate",
+            "amount",
+            "paymentStatus"
           ],
-          "description": "startDate (default), amount (the total), status or number."
+          "description": "number; customer (first then last name, a reservation without one first ascending; needs read access to customers); status (in the order of the status list: pending, confirmed, ongoing, completed, cancelled, rejected, quote, declined); startDate (default); endDate; amount (the total); paymentStatus (the rental's, as each item's paymentStatus gives it: descending, unpaid, then partial, then paid, then the quotes and the cancelled, rejected or declined reservations, which have none). Ties are broken by id, so pages never skip nor repeat a reservation."
         },
         {
           "name": "sortDirection",
@@ -2998,6 +3001,182 @@ export const manifest: Manifest = {
       "confirmation": false
     },
     {
+      "id": "reservations_create_signing_link",
+      "group": "reservations",
+      "action": "create-signing-link",
+      "method": "POST",
+      "path": "/reservations/{id}/signing-links",
+      "summary": "Create Signing Link",
+      "description": "Creates a signing link: the page where the customer reads one document of the reservation and signs it themselves, on a tablet handed to them or from a QR code. `documentType` is `contract`, or `departure_inspection` or `return_inspection` once the team completed that report. `locale` sets the page's language (the reservation's by default, then the store's); the customer may change it on the page.\n\nA link opens for 15 minutes, once: the customer's signature, a revocation or a newer link for the same document closes it. It holds the document as it stood when it was made: changed since, it no longer signs (DOCUMENT_STALE), and a new link is needed. Its page shows the document and nothing else of the store's dashboard, whoever's device it opens on. The answer's `url` holds the link's secret and is given only here: show it as it is, or encode it in a QR code. `GET /reservations/{id}/signing-links/{linkId}` follows the link's `status`; `DELETE` revokes it.\n\nNothing signs through the API: the customer signs on the link's page, and their signature is recorded only on the document the link was made for (`DOCUMENT_STALE` otherwise). Refused with `CONTRACT_ALREADY_SIGNED` when the customer signed the current terms of the contract, `CONTRACT_NOT_SIGNABLE` once the reservation is closed, `INSPECTION_NOT_SIGNABLE` when the report is missing, a draft or already signed. Needs customers read, and payments read for the contract: it prints the payments.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true,
+          "description": "The reservation."
+        }
+      ],
+      "query": [],
+      "body": {
+        "required": true,
+        "fields": [
+          {
+            "name": "documentType",
+            "flag": "document-type",
+            "kind": "string",
+            "enum": [
+              "contract",
+              "departure_inspection",
+              "return_inspection"
+            ],
+            "required": true,
+            "description": "The document: the rental `contract`, or the `departure_inspection` or `return_inspection` report."
+          },
+          {
+            "name": "locale",
+            "flag": "locale",
+            "kind": "string",
+            "enum": [
+              "fr",
+              "en",
+              "it",
+              "nl",
+              "pt",
+              "de",
+              "es",
+              "pl",
+              "zh",
+              "ja",
+              "ru",
+              "id",
+              "ko"
+            ],
+            "description": "The language the page opens in; the reservation's by default, then the store's. The customer may choose another on the page."
+          }
+        ]
+      },
+      "idempotent": false,
+      "confirmation": false
+    },
+    {
+      "id": "reservations_get_signing_link",
+      "group": "reservations",
+      "action": "get-signing-link",
+      "method": "GET",
+      "path": "/reservations/{id}/signing-links/{linkId}",
+      "summary": "Get Signing Link",
+      "description": "Returns a signing link of the reservation as it stands: `status` (`active`, `used`, `revoked` or `expired`), the document and version it signs, who created it, when it expires and, once used, the signed version (`signedDocumentId`). Without its URL, which only its creation gives. An id the reservation does not have answers 404 `SIGNING_LINK_NOT_FOUND`.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true,
+          "description": "The reservation."
+        },
+        {
+          "name": "linkId",
+          "flag": "link-id",
+          "kind": "string",
+          "required": true
+        }
+      ],
+      "query": [],
+      "body": null,
+      "idempotent": false,
+      "confirmation": false
+    },
+    {
+      "id": "reservations_revoke_signing_link",
+      "group": "reservations",
+      "action": "revoke-signing-link",
+      "method": "DELETE",
+      "path": "/reservations/{id}/signing-links/{linkId}",
+      "summary": "Revoke Signing Link",
+      "description": "Revokes a signing link: its page no longer opens. A link already used, revoked or expired is left as it is, and a signature it recorded stays. Returns the link as it stands.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true,
+          "description": "The reservation."
+        },
+        {
+          "name": "linkId",
+          "flag": "link-id",
+          "kind": "string",
+          "required": true
+        }
+      ],
+      "query": [],
+      "body": null,
+      "idempotent": true,
+      "confirmation": false
+    },
+    {
+      "id": "reservations_get_signed_document",
+      "group": "reservations",
+      "action": "get-signed-document",
+      "method": "GET",
+      "path": "/reservations/{id}/signed-documents/{documentId}",
+      "summary": "Get Signed Document",
+      "description": "Returns a version of a document the customer signed (`signedDocuments` of `GET /reservations/{id}` lists them): its type, version, signer, date, method, the link it was signed through and who created that link, the fingerprint of the document signed (`contentHash`), and the PDF as it was signed (`contentBase64`), never regenerated: a later change of the reservation makes a new version and leaves this one as it is. `downloadUrl` opens it in the Louez dashboard. Needs customers read, and payments read for the contract: it prints the payments. An id the reservation does not have answers 404 `SIGNED_DOCUMENT_NOT_FOUND`.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true,
+          "description": "The reservation."
+        },
+        {
+          "name": "documentId",
+          "flag": "document-id",
+          "kind": "string",
+          "required": true
+        }
+      ],
+      "query": [],
+      "body": null,
+      "idempotent": false,
+      "confirmation": false
+    },
+    {
+      "id": "reservations_reopen_inspection",
+      "group": "reservations",
+      "action": "reopen-inspection",
+      "method": "POST",
+      "path": "/reservations/{id}/inspections/{inspectionType}/reopen",
+      "summary": "Reopen Inspection",
+      "description": "Opens the reservation's completed or signed departure or return inspection again as a draft, to correct it. Its signed versions stay as they were; its signing links close, and the corrected report is signed on a new link as its next version. A signature recorded before Louez kept signed reports, whose PDF was not kept, is set aside with its date, address and drawn signature, and keeps its version number. A draft is left as it is. Refused with INSPECTION_NOT_FOUND when the reservation has no such inspection.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true,
+          "description": "The reservation."
+        },
+        {
+          "name": "inspectionType",
+          "flag": "inspection-type",
+          "kind": "string",
+          "enum": [
+            "departure",
+            "return"
+          ],
+          "required": true,
+          "description": "Its departure inspection, or its return inspection."
+        }
+      ],
+      "query": [],
+      "body": null,
+      "idempotent": true,
+      "confirmation": false
+    },
+    {
       "id": "online_store_update",
       "group": "online-store",
       "action": "update",
@@ -3507,7 +3686,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/settings",
       "summary": "Get Store Settings",
-      "description": "Returns everything the store is set up with: its info and contact (`store`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, `allowSearchIndexing`, appearance), the reservation rules (the deposit return deadline among them), the business hours and closures, delivery, the pickup points (`locations`), taxes, and `payments`: whether Stripe takes them, and the instructions customers read to pay another way. The terms and the legal notice come as a summary, whether each is set and its length; `includeLegalTexts=true` adds their full text, up to 100,000 characters each. Each section is changed by its own `PATCH /settings/…` operation, which takes the field names shown here (the legal texts as `cgv` and `legalNotice`). `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home. Each pickup point and the storefront come with their own `links`.",
+      "description": "Returns everything the store is set up with: its info and contact (`store`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, `allowSearchIndexing`, appearance), the reservation rules (the deposit return deadline among them), the reservations table's default columns (`reservationList`), the business hours and closures, delivery, the pickup points (`locations`), taxes, and `payments`: whether Stripe takes them, and the instructions customers read to pay another way. The terms and the legal notice come as a summary, whether each is set and its length; `includeLegalTexts=true` adds their full text, up to 100,000 characters each. Each section is changed by its own `PATCH /settings/…` operation, which takes the field names shown here (the legal texts as `cgv` and `legalNotice`). `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home. Each pickup point and the storefront come with their own `links`.",
       "pathParams": [],
       "query": [
         {
@@ -3834,6 +4013,31 @@ export const manifest: Manifest = {
       },
       "idempotent": true,
       "confirmation": true
+    },
+    {
+      "id": "settings_update_reservation_list",
+      "group": "settings",
+      "action": "update-reservation-list",
+      "method": "PATCH",
+      "path": "/settings/reservation-list",
+      "summary": "Update Reservation Table Columns",
+      "description": "Sets the columns the dashboard's reservations table shows by default, for every member of the store, and their order. The data columns of the dashboard's reservations table are number, customer, status, startDate, endDate, amount, paymentStatus, items; the row's actions always stay at the right end. Every column but items sorts the list: the `sort` of the same name on `GET /reservations`. `columns` lists them in the order to show, each `{ \"id\", \"visible\" }`: an unknown id, a column sent twice or a layout that would show none is refused with a validation error, and the columns left out come after the others, in Louez's order, shown except `items`. Only this setting is written; the store's other settings stay as they are. A member's own layout, kept in their browser, wins over it until they reset it. Returns every column as saved. `links.dashboard` is the reservations table.",
+      "pathParams": [],
+      "query": [],
+      "body": {
+        "required": true,
+        "fields": [
+          {
+            "name": "columns",
+            "flag": "columns",
+            "kind": "json",
+            "required": true,
+            "description": "The columns in the order shown, each with visible true or false: { \"id\": \"amount\", \"visible\": true }. Each column at most once, at least one shown. Columns left out come after the others, in Louez's order (number, customer, status, startDate, endDate, amount, paymentStatus, items), shown except items."
+          }
+        ]
+      },
+      "idempotent": true,
+      "confirmation": false
     },
     {
       "id": "settings_update_business_hours",

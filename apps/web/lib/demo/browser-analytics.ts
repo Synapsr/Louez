@@ -95,7 +95,7 @@ export function startBrowserAnalytics(projectKey?: string) {
       disable_surveys: true,
       disable_external_dependency_loading: true,
       advanced_disable_flags: true,
-      before_send: (event) => (event?.event.startsWith("demo_") ? event : null),
+      before_send: (event) => (event.event.startsWith("demo_") ? event : null),
     },
     "browserDemo",
   );

@@ -31,6 +31,7 @@ for (const mode of ["request", "payment", "payment-unavailable"]) {
       customerPhone: null,
     };
     const create = runInNewContext(`${compiled}; createReservation`, {
+      signAtCheckout: async () => {},
       // Not a demo store (lib/demo): the ordinary checkout.
       isDemoStore: async () => false,
       db: {},
@@ -103,6 +104,7 @@ const checkoutFixture = ({
   const gateChecks = [];
   const postCreations = [];
   const createdEvents = [];
+  const signatures = [];
   const runReservationEffects = async () => {};
   const prepared = {
     store: {
@@ -120,6 +122,9 @@ const checkoutFixture = ({
     customerPhone: null,
   };
   const create = runInNewContext(`${compiled}; createReservation`, {
+    signAtCheckout: async (...args) => {
+      signatures.push(args);
+    },
     // Not a demo store (lib/demo): the ordinary checkout.
     isDemoStore: async () => false,
     db: {},
@@ -172,11 +177,13 @@ const checkoutFixture = ({
     gateChecks,
     postCreations,
     createdEvents,
+    signatures,
     runReservationEffects,
     submit: () =>
       create({
         source,
         ...(salesChannel !== undefined && { salesChannel }),
+        termsAcceptedFromIp: "203.0.113.7",
         items: [{ quantity: 1 }],
         customer: { email: "guest@example.test", firstName: "Test", lastName: "Guest" },
       }),
@@ -310,6 +317,18 @@ test("a replayed Booking API hold sends no second event", async () => {
   assert.equal(result.idempotentReplay, true);
   assert.equal(fixture.createdEvents.length, 0);
   assert.equal(fixture.postCreations.length, 0);
+});
+
+test("the web checkout records the customer's signature once the booking is written, and only it", async () => {
+  const online = checkoutFixture({ total: 10, mode: "request" });
+  assert.equal((await online.submit()).ok, true);
+  assert.deepEqual(online.signatures, [["store", "booking", "203.0.113.7"]]);
+  // Another channel signs elsewhere; a replay was signed the first time.
+  for (const options of [{ source: "marketplace" }, { source: "phone" }, { replay: true }]) {
+    const fixture = checkoutFixture({ total: 10, mode: "request", ...options });
+    assert.equal((await fixture.submit()).ok, true);
+    assert.deepEqual(fixture.signatures, [], JSON.stringify(options));
+  }
 });
 
 for (const salesChannel of ["marketplace", null]) {

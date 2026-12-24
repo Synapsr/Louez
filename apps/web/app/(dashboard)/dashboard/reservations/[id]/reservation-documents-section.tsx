@@ -18,12 +18,14 @@ import {
   Shield,
 } from "lucide-react";
 
+import type { SignedDocumentView } from "@louez/api/contracts/signing";
 import { Badge, Button, Collapsible, CollapsiblePanel } from "@louez/ui";
 import { Kbd } from "@louez/ui/components/kbd";
 import { cn } from "@louez/utils";
 
 import { AdvisorConversationSheet } from "@/components/dashboard/advisor-conversation-sheet";
 import { ReservationPartnerCard } from "@/components/dashboard/partners/reservation-partner-card";
+import { SigningLinkDialog } from "@/components/dashboard/signing-link-dialog";
 import { orpc } from "@/lib/orpc/react";
 
 import { InvoiceDocumentRow, type ReservationInvoiceDocument } from "./invoice-documents-card";
@@ -133,6 +135,12 @@ export const ReservationDocumentsSection = ({
   const router = useRouter();
   const [invoicesOpen, setInvoicesOpen] = useState(false);
   const [conversationOpen, setConversationOpen] = useState(false);
+  // A finished inspection's report, handed to the customer to sign; the dialog
+  // keeps its report while it closes.
+  const [reportSigning, setReportSigning] = useState<{
+    open: boolean;
+    documentType: "departure_inspection" | "return_inspection";
+  }>({ open: false, documentType: "departure_inspection" });
   const status: string = reservation.status;
   const writes = canWrite && !readOnly;
   const id: string = reservation.id;
@@ -144,6 +152,33 @@ export const ReservationDocumentsSection = ({
   });
 
   const signedAt = reservation.signedAt ? new Date(reservation.signedAt) : null;
+  const contractOutdated = reservation.contract.status === "outdated";
+  // The contract's signed versions, each as it was signed; the one the main
+  // button downloads is not repeated.
+  const signedDocuments: SignedDocumentView[] = reservation.signedDocuments;
+  const contractVersions: SplitActionChoice[] = signedDocuments
+    .filter(
+      (document) =>
+        document.documentType === "contract" &&
+        !(
+          reservation.contract.status === "signed" &&
+          document.version === reservation.contract.signedDocumentVersion
+        ),
+    )
+    .map((document) => ({
+      id: `contract-version-${document.version}`,
+      label: t("contract.signedVersion", {
+        version: document.version,
+        date: format.dateTime(new Date(document.signedAt)),
+      }),
+      onSelect: () =>
+        window.open(`/api/reservations/${id}/signed-documents/${document.id}`, "_blank"),
+    }));
+  // Signed before Louez kept signed PDFs: the download is not the copy signed.
+  const withSignedCopy = (signed: string) =>
+    reservation.contract.signedVersionMissing
+      ? t("counter.documents.signedVersionMissing", { signed })
+      : signed;
   const signatureMethod =
     typeof reservation.signatureMethod === "string" &&
     t.has(`contract.methods.${reservation.signatureMethod}`)
@@ -181,14 +216,21 @@ export const ReservationDocumentsSection = ({
     (Boolean(departureInspection || returnInspection) ||
       status === "confirmed" ||
       status === "ongoing");
+  const latestVersionOf = (type: SignedDocumentView["documentType"]) =>
+    Math.max(
+      0,
+      ...signedDocuments
+        .filter((document) => document.documentType === type)
+        .map((document) => document.version),
+    );
   // A finished inspection's PDF report, under the row's chevron.
   const reportChoices: SplitActionChoice[] = (
     [
       ["departure", departureInspection, tInspection("wizard.departureInspection")],
       ["return", returnInspection, tInspection("wizard.returnInspection")],
     ] as const
-  ).flatMap(([kind, inspection, name]) =>
-    inspection && inspection.status !== "draft"
+  ).flatMap(([kind, inspection, name]) => [
+    ...(inspection && inspection.status !== "draft"
       ? [
           {
             id: `inspection-report-${kind}`,
@@ -196,8 +238,37 @@ export const ReservationDocumentsSection = ({
             onSelect: () => window.open(`/api/inspections/${inspection.id}/report`, "_blank"),
           },
         ]
-      : [],
-  );
+      : []),
+    // Its earlier signed versions, each as it was signed; the current one is the report.
+    ...signedDocuments
+      .filter(
+        (document) =>
+          document.documentType === `${kind}_inspection` &&
+          !(
+            inspection?.status === "signed" &&
+            document.version === latestVersionOf(`${kind}_inspection`)
+          ),
+      )
+      .map((document) => ({
+        id: `inspection-version-${kind}-${document.version}`,
+        label: t("counter.documents.signedReport", {
+          inspection: name,
+          version: document.version,
+          date: format.dateTime(new Date(document.signedAt)),
+        }),
+        onSelect: () =>
+          window.open(`/api/reservations/${id}/signed-documents/${document.id}`, "_blank"),
+      })),
+    ...(inspection?.status === "completed" && writes
+      ? [
+          {
+            id: `inspection-sign-${kind}`,
+            label: t("counter.documents.signReport", { inspection: name }),
+            onSelect: () => setReportSigning({ open: true, documentType: `${kind}_inspection` }),
+          },
+        ]
+      : []),
+  ]);
 
   const startsInspection = inspectionToStart !== null && writes;
   // The row's main action: a draft to resume (when the member may write), the
@@ -255,24 +326,41 @@ export const ReservationDocumentsSection = ({
           icon={<FileSignature />}
           label={t("contract.title")}
           detail={
-            signedAt
-              ? signatureMethod
-                ? t("counter.documents.signedWith", {
-                    date: format.dateTime(signedAt),
-                    method: signatureMethod,
-                  })
-                : t("counter.documents.signed", { date: format.dateTime(signedAt) })
-              : t("contract.unsignedBadge")
+            contractOutdated
+              ? t("contract.outdatedBadge")
+              : signedAt
+                ? withSignedCopy(
+                    signatureMethod
+                      ? t("counter.documents.signedWith", {
+                          date: format.dateTime(signedAt),
+                          method: signatureMethod,
+                        })
+                      : t("counter.documents.signed", { date: format.dateTime(signedAt) }),
+                  )
+                : t("contract.unsignedBadge")
           }
           action={
-            <Button
-              {...rowButton("documents-download-contract")}
-              aria-label={t("actions.downloadContract")}
-              onClick={onDownloadContract}
-            >
-              {t("contract.download")}
-              <Kbd className="pointer-coarse:hidden">{shortcuts.contract}</Kbd>
-            </Button>
+            contractVersions.length > 0 ? (
+              <SplitAction
+                dataAttr="documents-download-contract"
+                variant="outline"
+                size="sm"
+                onMain={onDownloadContract}
+                more={contractVersions}
+                moreLabel={t("counter.primary.moreFor", { action: t("contract.download") })}
+              >
+                {t("contract.download")}
+              </SplitAction>
+            ) : (
+              <Button
+                {...rowButton("documents-download-contract")}
+                aria-label={t("actions.downloadContract")}
+                onClick={onDownloadContract}
+              >
+                {t("contract.download")}
+                <Kbd className="pointer-coarse:hidden">{shortcuts.contract}</Kbd>
+              </Button>
+            )
           }
         />
 
@@ -495,6 +583,15 @@ export const ReservationDocumentsSection = ({
           </DocRow>
         ) : null}
       </ul>
+      {writes ? (
+        <SigningLinkDialog
+          open={reportSigning.open}
+          onOpenChange={(open) => setReportSigning((current) => ({ ...current, open }))}
+          reservationId={id}
+          documentType={reportSigning.documentType}
+          onSigned={() => router.refresh()}
+        />
+      ) : null}
       {/* Credited to a partner: only for a store that has some. */}
       {!readOnly && storeId ? (
         <div

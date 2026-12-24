@@ -11,7 +11,7 @@ import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 
 import { DesignSystemGroup } from "./design-system-group";
 
-/** The standard, in the words of `docs/design/DA.md` (« États vides »). */
+/** The standard, in the words of `docs/design/DA.md` (« États vides »). */
 const EMPTY_STATE_RULES = [
   {
     name: "Un dessin de ce qui remplira la carte",

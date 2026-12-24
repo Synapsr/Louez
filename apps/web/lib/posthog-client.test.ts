@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
+import sdk from "posthog-js";
 
-import { NATIVE_APP_POSTHOG_CONFIG, surfacePostHogConfig } from "./posthog-client";
+import { NATIVE_APP_POSTHOG_CONFIG, posthog, surfacePostHogConfig } from "./posthog-client";
 
 const event = (url: string) => ({
   uuid: "e1",
@@ -50,4 +51,42 @@ test("the web dashboard keeps its own settings, the website and storefronts thei
   assert.equal(storefront.persistence, "memory");
   assert.equal(storefront.autocapture, false);
   assert.equal(storefront.disable_session_recording, true);
+});
+
+test("a call made before PostHog has started is ignored, without a word in the console", () => {
+  const written = mock.method(console, "error", () => {});
+  try {
+    posthog.capture("$pageview");
+    posthog.identify("user_1", { email: "camille@example.test" });
+    posthog.reset();
+    assert.equal(written.mock.callCount(), 0);
+
+    // The SDK itself answers each of them with an error.
+    sdk.capture("$pageview");
+    sdk.identify("user_1");
+    sdk.reset();
+    assert.equal(written.mock.callCount(), 3);
+  } finally {
+    written.mock.restore();
+  }
+});
+
+test("once PostHog has started, each call reaches it as it is", () => {
+  const capture = mock.method(sdk, "capture", () => undefined);
+  const reset = mock.method(sdk, "reset", () => {});
+  sdk.__loaded = true;
+  try {
+    posthog.capture("home_next_step_viewed", { step: "firstProduct" });
+    posthog.reset();
+    assert.deepEqual(capture.mock.calls[0]?.arguments, [
+      "home_next_step_viewed",
+      { step: "firstProduct" },
+    ]);
+    assert.equal(capture.mock.calls[0]?.this, sdk);
+    assert.equal(reset.mock.callCount(), 1);
+  } finally {
+    sdk.__loaded = false;
+    capture.mock.restore();
+    reset.mock.restore();
+  }
 });

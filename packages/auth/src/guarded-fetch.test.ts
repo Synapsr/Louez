@@ -338,6 +338,23 @@ describe("what a refused answer or a slow lookup leaves behind", () => {
     await closed("/stalled");
   });
 
+  test("rejects when the server answers with a protocol upgrade", async () => {
+    const upgrading = await createLocalHostTransport((_request, response) => {
+      response.writeHead(101, { connection: "upgrade", upgrade: "websocket" });
+      response.end();
+    });
+    try {
+      const { rejected } = await timed(() =>
+        upgrading.transport()("https://metadata.example.org/", {
+          signal: AbortSignal.timeout(500),
+        }),
+      );
+      assert.ok(rejected);
+    } finally {
+      await upgrading.close();
+    }
+  });
+
   test("a guarded GET closes the connection of an answer it refuses or gives up on", async () => {
     const get = (path: string) =>
       guardedGet(at(path), {
