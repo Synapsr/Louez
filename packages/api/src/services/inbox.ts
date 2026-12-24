@@ -26,6 +26,7 @@ import {
   users,
   type ReservationGateReason,
 } from "@louez/db";
+import { isProcessorKey, PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 import {
   and,
   asc,
@@ -55,8 +56,6 @@ import {
   type InboxItemType,
   type ListInboxInput,
 } from "../contracts/inbox";
-import { isProcessorKey, PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
-
 import type { ResourceLinks } from "../contracts/links";
 import { databaseNow } from "../platform/database-clock";
 import { creditNoteStillOwedSql } from "../platform/effects";
