@@ -47,7 +47,7 @@ export const AUTH_DISABLED_PATHS = [
 
 /**
  * The most the CIMD fetch reads of an answer: the provider's cap on a client's
- * JWKS (64 KiB, 1.7.18), which it fetches the same way; the CIMD plugin
+ * JWKS (64 KiB, 1.7.31), which it fetches the same way; the CIMD plugin
  * itself refuses a metadata document past 5 KB.
  */
 const CLIENT_METADATA_MAX_BYTES = 64 * 1024;

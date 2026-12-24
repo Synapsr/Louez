@@ -743,16 +743,19 @@ describe("the public reference", () => {
       [[]],
     );
 
-    // An input the operation does not accept: issues with their path, no code.
+    // An input the operation does not accept: issues with their path, no `data.code`.
     const invalid = await post(JSON.stringify({ name: 5 }));
     assert.equal(invalid?.status, 400);
     const invalidBody = (await invalid?.json()) as {
       code: string;
-      data: { code?: string; issues: Array<{ path: unknown[]; message: string }> };
+      data: { code?: string; issues: Array<{ code: string; path: unknown[]; message: string }> };
     };
     assert.equal(invalidBody.code, "BAD_REQUEST");
     assert.equal(invalidBody.data.code, undefined);
-    assert.ok(invalidBody.data.issues.some((issue) => issue.path[0] === "name"));
+    const nameIssue = invalidBody.data.issues.find((issue) => issue.path[0] === "name");
+    assert.equal(nameIssue?.code, "invalid_type");
+    // What the document says of an issue, nothing more of what the schema raised.
+    assert.deepEqual(Object.keys(nameIssue).sort(), ["code", "message", "path"]);
 
     // The whole input at fault: an empty path. JSON that is not an object is
     // never read as one.
@@ -842,7 +845,20 @@ describe("the public reference", () => {
     const document = await fetchDocument();
     const { Error: schema } = document.components.schemas;
     assert.deepEqual(schema.required, ["defined", "code", "status", "message"]);
-    assert.ok(schema.properties?.data);
+    const { data } = schema.properties as {
+      data: {
+        properties: {
+          issues: {
+            items: { required: string[]; properties: { code: { description?: string } } };
+          };
+        };
+      };
+    };
+    // An issue's code is optional, in the schema and in the guide alike.
+    const issue = data.properties.issues.items;
+    assert.deepEqual(issue.required, ["path", "message"]);
+    assert.match(issue.properties.code.description ?? "", /`invalid_type`; absent when/);
+    assert.match(document.info.description, /It also has a `code`, such as `invalid_type`, when/);
     for (const [name, response] of Object.entries(document.components.responses)) {
       assert.equal(
         response.content["application/json"].schema.$ref,

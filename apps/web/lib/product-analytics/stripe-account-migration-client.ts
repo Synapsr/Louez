@@ -1,9 +1,8 @@
 "use client";
 
-import posthog from "posthog-js";
-
 import type { StripeAccountMigrationSurface } from "@louez/api/contracts/stripe-account";
 
+import { posthog } from "@/lib/posthog-client";
 import {
   productAnalyticsEvents,
   stripeAccountMigrationAnalyticsBaseProperties,

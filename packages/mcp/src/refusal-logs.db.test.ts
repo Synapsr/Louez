@@ -133,6 +133,7 @@ describe("refused calls in the request log (database)", { skip: skipWithoutTestD
     const { createOpenApiHandler, handleOpenApiRequest } =
       await import("@louez/api/platform/openapi");
     const { reportUnexpectedErrors } = await import("@louez/api/platform/error-reporting");
+    const { nameInputIssues } = await import("@louez/api/platform/input-issues");
     const { logRefusals, logRequestError } = await import("@louez/api/platform/refusal-log");
     const { onError } = await import("@orpc/server");
     const { RPCHandler } = await import("@orpc/server/fetch");
@@ -155,10 +156,10 @@ describe("refused calls in the request log (database)", { skip: skipWithoutTestD
     rpc = async (log, path, input) => {
       const handler = log
         ? new RPCHandler(appRouter, {
-            clientInterceptors: [reportUnexpectedErrors, logRefusals(log.refusal)],
+            clientInterceptors: [reportUnexpectedErrors, logRefusals(log.refusal), nameInputIssues],
             interceptors: [onError(logRequestError(log))],
           })
-        : new RPCHandler(appRouter);
+        : new RPCHandler(appRouter, { clientInterceptors: [nameInputIssues] });
       const request = new Request(`http://louez.test/api/rpc/${path.split(".").join("/")}`, {
         method: "POST",
         headers: {
