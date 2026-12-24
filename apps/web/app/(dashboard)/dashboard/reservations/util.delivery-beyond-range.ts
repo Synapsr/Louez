@@ -1,6 +1,6 @@
 import type { DeliverySettings, DistanceUnit } from "@louez/types";
+import { validateDelivery } from "@louez/utils";
 
-import { validateDelivery } from "@/lib/utils/geo";
 
 /**
  * A delivery past the store's maximum distance, in the back office: the

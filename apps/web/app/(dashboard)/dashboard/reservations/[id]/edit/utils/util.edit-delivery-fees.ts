@@ -1,6 +1,6 @@
 import type { DeliverySettings } from "@louez/types";
+import { calculateTotalDeliveryFee } from "@louez/utils";
 
-import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
 
 import type { EditedDeliveryLeg } from "../hooks/use-edit-reservation-delivery";
 import type { ReservationDelivery } from "../types";

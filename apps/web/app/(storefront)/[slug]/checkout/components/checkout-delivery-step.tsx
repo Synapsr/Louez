@@ -7,7 +7,12 @@ import { useTranslations } from "next-intl";
 
 import type { DeliverySettings } from "@louez/types";
 import { Button, StepContent } from "@louez/ui";
-import { distanceToKm, getDistanceUnit, getPricePerDistanceUnit } from "@louez/utils";
+import {
+  distanceToKm,
+  getDistanceUnit,
+  getPricePerDistanceUnit,
+  isFreeDelivery,
+} from "@louez/utils";
 
 import { withForm } from "@/hooks/form/form";
 import { useFormatDistance } from "@/hooks/use-format-distance";
@@ -15,7 +20,6 @@ import { useFormatMoney } from "@/hooks/use-format-money";
 import { useMyLocation } from "@/hooks/use-my-location";
 import { SectionHeader } from "@/components/storefront/ui/section-header";
 import type { AddressInputSource } from "@/components/ui/address-input";
-import { isFreeDelivery } from "@/lib/utils/geo";
 
 import type { useCheckoutDelivery } from "../hooks/use-checkout-delivery";
 import { buildLegMapView } from "../util.checkout-fulfillment-map";

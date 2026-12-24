@@ -41,6 +41,9 @@ export * from "./delivery-availability";
 // Delivery distances in the store's unit: kilometres or miles
 export * from "./distance";
 
+// What a delivery costs: the store's rates, or the amount it set by hand
+export * from "./delivery-fee";
+
 // Countries a store can be in, their time zones, its currencies, and store referral codes
 export * from "./countries";
 export * from "./util.country-timezone";

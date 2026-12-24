@@ -3,14 +3,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import type { DeliverySettings, LegMethod } from "@louez/types";
-import { getDeliveryAvailability, getDistanceUnit, resolveCartDeliveryPolicy } from "@louez/utils";
-import { useFormatDistance } from "@/hooks/use-format-distance";
-import type { DeliveryCartProduct } from "@/lib/reservations/util.delivery-policy";
 import {
   calculateTotalDeliveryFee,
-  calculateHaversineDistance,
+  getDeliveryAvailability,
+  getDistanceUnit,
+  resolveCartDeliveryPolicy,
   validateDelivery,
-} from "@/lib/utils/geo";
+} from "@louez/utils";
+import { useFormatDistance } from "@/hooks/use-format-distance";
+import type { DeliveryCartProduct } from "@/lib/reservations/util.delivery-policy";
+import { calculateHaversineDistance } from "@/lib/utils/geo";
 import { fetchDeliveryDistanceKm } from "@/lib/utils/delivery-distance";
 
 import type { DeliveryAddress } from "../types";

@@ -2,8 +2,9 @@ import { useState, useMemo, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
 import type { LegMethod } from '@louez/types'
+import { validateDelivery } from '@louez/utils'
 
-import { calculateHaversineDistance, validateDelivery } from '@/lib/utils/geo'
+import { calculateHaversineDistance } from '@/lib/utils/geo'
 import { fetchDeliveryDistanceKm } from '@/lib/utils/delivery-distance'
 
 import {

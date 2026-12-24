@@ -39,6 +39,7 @@ import {
   calculateDuration,
   formatCurrency,
   getCurrencySymbol,
+  isDeliveryOrderAmountEligible,
   resolveReservationBilledWindow,
   shouldApplyPickupDayUnbilled,
   storeTimezone,
@@ -95,7 +96,6 @@ import {
   useEditReservationPricing,
 } from "./hooks/use-edit-reservation-pricing";
 import { useEditReservationDelivery } from "./hooks/use-edit-reservation-delivery";
-import { isDeliveryOrderAmountEligible } from "@/lib/utils/geo";
 import { readEditDeliveryPolicy } from "./utils/util.edit-delivery-policy";
 import type { EditReservationFormProps, EditableItem, Product } from "./types";
 import {

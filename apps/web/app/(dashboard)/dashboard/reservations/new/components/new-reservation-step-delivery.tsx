@@ -29,7 +29,13 @@ import {
   RadioCardTitle,
 } from "@louez/ui/components/radio-card";
 import { TriangleAlertIcon } from "@louez/ui/icons";
-import { cn, formatCurrency, getDistanceUnit, type CartDeliveryPolicy } from "@louez/utils";
+import {
+  cn,
+  formatCurrency,
+  getDistanceUnit,
+  isDeliveryOrderAmountEligible,
+  type CartDeliveryPolicy,
+} from "@louez/utils";
 
 import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
 import { resolveStoreLegLocation } from "@/components/dashboard/util.reservation-store-legs";
@@ -37,7 +43,6 @@ import { AddressInput } from "@/components/ui/address-input";
 import type { DeliveryCartProduct } from "@/lib/reservations/util.delivery-policy";
 import { useFormatDistance } from "@/hooks/use-format-distance";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { isDeliveryOrderAmountEligible } from "@/lib/utils/geo";
 
 import type { DeliveryAddress, ReservationLocationOption } from "../types";
 

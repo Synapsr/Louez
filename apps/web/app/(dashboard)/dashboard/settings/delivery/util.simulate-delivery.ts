@@ -1,10 +1,6 @@
 import type { DeliverySettings } from "@louez/types";
+import { calculateDistanceFee, isDeliveryOrderAmountEligible, isFreeDelivery } from "@louez/utils";
 
-import {
-  calculateDistanceFee,
-  isDeliveryOrderAmountEligible,
-  isFreeDelivery,
-} from "@/lib/utils/geo";
 
 export type DeliverySimulation =
   /** The address is beyond the store's radius. */

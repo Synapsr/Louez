@@ -5,9 +5,8 @@ import { count, eq } from "drizzle-orm";
 
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 import type { DeliverySettings } from "@louez/types";
-import { distanceInUnit } from "@louez/utils";
+import { calculateTotalDeliveryFee, distanceInUnit } from "@louez/utils";
 
-import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
 
 import { STORE_KEY } from "./actions-test-stubs";
 

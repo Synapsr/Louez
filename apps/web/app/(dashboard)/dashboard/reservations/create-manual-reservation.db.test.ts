@@ -12,7 +12,7 @@ import {
   type TestDatabase,
 } from "@louez/db/testing";
 import type { ProductPromotion, StoreSettings, UnitAttributes } from "@louez/types";
-import { buildCombinationKey, toStoreInstant } from "@louez/utils";
+import { buildCombinationKey, calculateTotalDeliveryFee, toStoreInstant } from "@louez/utils";
 
 import {
   NOT_RECORDED,
@@ -21,7 +21,6 @@ import {
   recordedTaxExempt,
 } from "@louez/api/services/pricing-facts";
 
-import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
 
 import { STORE_KEY } from "./actions-test-stubs";
 import type { Product as FormProduct } from "./new/types";

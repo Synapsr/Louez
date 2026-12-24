@@ -123,10 +123,11 @@ import type {
   UnitAttributes,
 } from "@louez/types";
 import {
-  DEFAULT_COMBINATION_KEY,
-  buildCombinationKey,
   billingFromCustomer,
+  buildCombinationKey,
+  calculateTotalDeliveryFee,
   canonicalizeAttributes,
+  DEFAULT_COMBINATION_KEY,
   getDeliveryAvailability,
   hasCompleteAttributes,
   matchesSelectedAttributes,
@@ -259,7 +260,6 @@ import { TEST_RESERVATION_REFUSED_ERROR } from "@/lib/test-reservations/refusal"
 // ============================================================================
 
 import { getPaymentMethodDetails } from "@/lib/stripe";
-import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
 import {
   evaluateReservationRules,
   getDistanceUnit,
