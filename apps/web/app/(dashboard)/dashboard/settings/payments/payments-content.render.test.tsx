@@ -207,6 +207,29 @@ test("one in use comes first and says a test key takes no money; Stripe says wha
   assert.equal(document.querySelectorAll(`a[href="${MOLLIE_PAGE}"]`).length, 1);
 });
 
+test("the deposits go with the payments, or elsewhere, where a test key guarantees none", async () => {
+  await render(ACCOUNT, true, processorsOf());
+  assert.ok(text().includes(words.processors.deposits.asPayments.replace("{name}", "Stripe")));
+  assert.ok(link("/dashboard/settings/payments/processors?for=deposits"));
+  assert.ok(!text().includes(words.processors.deposits.testModeWarning));
+  unmount?.();
+
+  const connection = {
+    mode: "test" as const,
+    accountName: "Ar Mor",
+    keyHint: "…f0gH",
+    refused: false,
+  };
+  const swikly = { ...MOLLIE, key: "swikly" as const, name: "Swikly", connection };
+  await render(
+    ACCOUNT,
+    true,
+    processorsOf({ chosenForDeposits: "swikly", processors: [MOLLIE, swikly] }),
+  );
+  assert.ok(text().includes(words.processors.deposits.testModeWarning));
+  assert.ok(link("/dashboard/settings/payments/processors/swikly?for=deposits"));
+});
+
 test("an instance with no Stripe of its own offers Stripe by key among the others", async () => {
   const stripe = { ...MOLLIE, key: "stripe" as const, name: "Stripe" };
   await render(ACCOUNT, false, processorsOf({ processors: [stripe, MOLLIE] }));

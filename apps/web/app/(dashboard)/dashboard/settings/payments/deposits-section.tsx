@@ -22,7 +22,8 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 import { apiErrorText } from "@/lib/orpc/errors";
 import { paymentProcessorsMutations } from "@/lib/queries/payment-processors.queries";
 
-import { DEPOSITS_HREF, depositProcessors } from "./util.payment-processors";
+import { ProcessorWarning } from "./processor-warning";
+import { DEPOSITS_HREF, depositProcessors, processorHref } from "./util.payment-processors";
 
 /** The value that stands for no choice: the deposits go where the payments go. */
 const AS_PAYMENTS = "as_payments";
@@ -48,6 +49,7 @@ export const DepositsSection = ({ view, payments }: DepositsSectionProps) => {
   });
 
   const chosen = view.chosenForDeposits;
+  const inUse = view.processors.find(({ key }) => key === chosen);
   const taker = chosen ? PROCESSOR_MANIFESTS[chosen] : payments;
   const options: Record<string, string> = {
     [AS_PAYMENTS]: payments
@@ -89,12 +91,19 @@ export const DepositsSection = ({ view, payments }: DepositsSectionProps) => {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" render={<Link href={DEPOSITS_HREF} />}>
-              {t("deposits.other")}
+            <Button
+              variant="outline"
+              render={<Link href={chosen ? processorHref(chosen, "deposits") : DEPOSITS_HREF} />}
+            >
+              {t(chosen ? "manage" : "deposits.other")}
             </Button>
           </div>
         }
-      />
+      >
+        {inUse && (
+          <ProcessorWarning processor={inUse} currency={view.currency} use="deposits" inUse />
+        )}
+      </SettingsRow>
     </SettingsSection>
   );
 };
