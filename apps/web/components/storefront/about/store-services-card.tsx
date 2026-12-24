@@ -2,13 +2,14 @@ import type { ComponentType } from "react";
 
 import { getTranslations } from "next-intl/server";
 
-import type { DeliverySettings, StoreSettings } from "@louez/types";
+import type { StoreSettings } from "@louez/types";
 import { CalendarCheckIcon, CheckCircleIcon, MapPinIcon, TruckIcon } from "@louez/ui/icons";
-import { formatCurrency, formatDistance, getDistanceUnit } from "@louez/utils";
 
 import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
+
+import { describeDelivery } from "./util.describe-delivery";
 
 interface StoreServicesCardProps {
   settings: StoreSettings | null | undefined;
@@ -22,42 +23,6 @@ interface ServiceRow {
   icon: ComponentType<{ className?: string }>;
   text: string;
 }
-
-const describeDelivery = (
-  delivery: DeliverySettings,
-  t: (key: string, values?: Record<string, string | number>) => string,
-  currency: string,
-  locale: string,
-): string => {
-  const parts: string[] = [
-    delivery.mode === "included"
-      ? t("deliveryIncluded")
-      : delivery.mode === "required"
-        ? t("deliveryRequired")
-        : t("deliveryOptional"),
-  ];
-  if (delivery.maximumDistance) {
-    parts.push(
-      t("deliveryRadius", {
-        distance: formatDistance(delivery.maximumDistance, getDistanceUnit(delivery), locale),
-      }),
-    );
-  }
-  if (delivery.mode !== "included") {
-    if (delivery.freeDeliveryThreshold) {
-      parts.push(
-        t("deliveryFree", {
-          amount: formatCurrency(delivery.freeDeliveryThreshold, currency, locale),
-        }),
-      );
-    } else if (delivery.minimumFee > 0) {
-      parts.push(
-        t("deliveryFrom", { amount: formatCurrency(delivery.minimumFee, currency, locale) }),
-      );
-    }
-  }
-  return parts.join(" · ");
-};
 
 /** How renting works here: confirmation mode, pickup and delivery, in three short lines. */
 export const StoreServicesCard = async ({

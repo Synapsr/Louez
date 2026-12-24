@@ -4106,7 +4106,7 @@ export const manifest: Manifest = {
       "method": "PATCH",
       "path": "/settings/delivery",
       "summary": "Update Delivery Settings",
-      "description": "Changes delivery to the customer's address: on or off (`enabled`), its `mode` (`optional`: the customer chooses pickup or delivery; `required`: outbound delivery is mandatory; `included`: mandatory and free), the unit distances are counted in (`distanceUnit`: `km` or `mi`), the fee per unit (`pricePerDistanceUnit`), the lowest fee per leg, the farthest distance in that unit (`maximumDistance`, 500 at most, null for no limit), the order amount from which it is free, the smallest order delivered, whether customers may choose one of the store's active pickup points (`multiLocationEnabled`), and whether each product may set its own pickup or delivery while delivery is on (`perProductDeliveryModeEnabled`, off by default: every product then follows these settings, and the `deliveryMode` products keep applies again once it is on). Amounts are decimal strings in the store's currency, such as `\"1.50\"`. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Nothing is converted: another `distanceUnit` needs `pricePerDistanceUnit`, and `maximumDistance` when the store has one, or it is refused with `DISTANCE_TERMS_REQUIRED`. `pricePerKm` and `maximumDistanceKm` say the same for a store in kilometres; they are null for a store in miles, which refuses them with `DISTANCE_UNIT_MISMATCH`. Distances are measured from the store: while delivery is on, a store without coordinates is refused with `STORE_COORDINATES_REQUIRED` (`PATCH /settings/store-info` sets them). Any change asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the delivery settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
+      "description": "Changes delivery to the customer's address: on or off (`enabled`), its `mode` (`optional`: the customer chooses pickup or delivery; `required`: outbound delivery is mandatory; `included`: mandatory and free), the unit distances are counted in (`distanceUnit`: `km` or `mi`), the fee per unit (`pricePerDistanceUnit`), the distance offered on each leg in that unit (`freeDistance`, 500 at most with two decimals, null for none: a leg up to it is free, a longer one pays for the rest only), the lowest fee per charged leg, the farthest distance in that unit (`maximumDistance`, 500 at most, null for no limit), the order amount from which it is free, the smallest order delivered, whether customers may choose one of the store's active pickup points (`multiLocationEnabled`), and whether each product may set its own pickup or delivery while delivery is on (`perProductDeliveryModeEnabled`, off by default: every product then follows these settings, and the `deliveryMode` products keep applies again once it is on). Amounts are decimal strings in the store's currency, such as `\"1.50\"`; `freeDistance` is one in `distanceUnit`. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Nothing is converted: another `distanceUnit` needs `pricePerDistanceUnit`, and `maximumDistance` and `freeDistance` when the store has them, or it is refused with `DISTANCE_TERMS_REQUIRED`. `pricePerKm` and `maximumDistanceKm` say the same for a store in kilometres; they are null for a store in miles, which refuses them with `DISTANCE_UNIT_MISMATCH`. Distances are measured from the store: while delivery is on, a store without coordinates is refused with `STORE_COORDINATES_REQUIRED` (`PATCH /settings/store-info` sets them). Any change asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the delivery settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -4149,7 +4149,7 @@ export const manifest: Manifest = {
               "km",
               "mi"
             ],
-            "description": "Unit the store counts its delivery distances in: km or mi. Another unit needs pricePerDistanceUnit, and maximumDistance when the store has one: nothing is converted."
+            "description": "Unit the store counts its delivery distances in: km or mi. Another unit needs pricePerDistanceUnit, and maximumDistance and freeDistance when the store has them: nothing is converted."
           },
           {
             "name": "pricePerDistanceUnit",
@@ -4167,7 +4167,14 @@ export const manifest: Manifest = {
             "name": "minimumFee",
             "flag": "minimum-fee",
             "kind": "string",
-            "description": "Lowest fee for each leg, whatever the distance."
+            "description": "Lowest fee for each charged leg, whatever the distance."
+          },
+          {
+            "name": "freeDistance",
+            "flag": "free-distance",
+            "kind": "string",
+            "nullable": true,
+            "description": "Distance offered on each leg, in the store's distanceUnit: a leg up to it is free, a longer one pays for the rest only, at the lowest fee or above. Two decimals at most; null or 0 for none."
           },
           {
             "name": "maximumDistance",

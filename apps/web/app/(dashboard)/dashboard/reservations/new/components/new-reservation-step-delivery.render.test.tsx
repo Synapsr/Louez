@@ -63,10 +63,10 @@ const carquefouSuggestion: AddressSuggestion = {
   secondaryText: "Carquefou",
 };
 
-/** The address and distance calls, at the network, answered by the test; a distance answers 12 km at once. */
-const controlledNetwork = () => ({
+/** The address and distance calls, at the network, answered by the test; a distance answers at once. */
+const controlledNetwork = (routeKm: number) => ({
   queryClient: new QueryClient(),
-  requests: controlledRpc({ distance: { distanceKm: 12 } }),
+  requests: controlledRpc({ distance: { distanceKm: routeKm } }),
 });
 
 type StepProduct = { id: string; name: string; deliveryMode: ProductDeliveryMode };
@@ -74,8 +74,9 @@ type StepProduct = { id: string; name: string; deliveryMode: ProductDeliveryMode
 const renderStep = ({
   settings = DELIVERY,
   products = [],
-}: { settings?: DeliverySettings; products?: StepProduct[] } = {}) => {
-  const { queryClient, requests } = controlledNetwork();
+  routeKm = 12,
+}: { settings?: DeliverySettings; products?: StepProduct[]; routeKm?: number } = {}) => {
+  const { queryClient, requests } = controlledNetwork(routeKm);
   const delivery = { current: null as ReturnType<typeof useNewReservationDelivery> | null };
 
   const Step = () => {
@@ -413,4 +414,28 @@ test("below the order minimum, the delivery card says so before it is chosen", a
   const text = () => step.container.textContent ?? "";
   assert.ok(text().includes(`Min. ${formatCurrency(500, "EUR", "en-US")}`), text());
   assert.ok(!text().includes("normally available from"), "no warning before a delivery is chosen");
+});
+
+test("a leg within the distance the store offers is free", async () => {
+  const step = renderStep({ settings: { ...DELIVERY, freeDistance: 12 } });
+  unmount = step.unmount;
+  await pickCarquefou(step);
+
+  assert.equal(step.delivery.current?.outboundDistance, 12);
+  assert.equal(step.delivery.current?.outboundFee, 0);
+  assert.ok(step.container.textContent?.includes(copy.free), step.container.textContent ?? "");
+});
+
+test("a leg just past the distance offered shows the distance it is charged by", async () => {
+  const step = renderStep({
+    settings: { ...DELIVERY, freeDistance: 10, minimumFee: 15 },
+    routeKm: 10.04,
+  });
+  unmount = step.unmount;
+  await pickCarquefou(step);
+
+  assert.equal(step.delivery.current?.outboundFee, 15);
+  const text = step.container.textContent ?? "";
+  assert.ok(text.includes("10.04 km"), text);
+  assert.ok(!text.includes("10.0 km"), text);
 });

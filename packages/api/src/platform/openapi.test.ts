@@ -516,6 +516,15 @@ describe("the public reference", () => {
     }
   });
 
+  test("says what the distance offered on each delivery leg does, to a developer and to an agent", async () => {
+    const operation = operationsOf(await fetchDocument()).find(
+      ({ route }) => route === "PATCH /settings/delivery",
+    )?.operation;
+    assert.match(operation?.description ?? "", /`freeDistance`/);
+    const tool = procedures.find(({ meta }) => meta.mcp.name === "settings_update_delivery");
+    assert.match(tool?.meta.mcp.description ?? "", /freeDistance/);
+  });
+
   test("holds exactly the operations of the exposure registry", async () => {
     const served = operationsOf(await fetchDocument()).map(
       ({ operation }) => operation.operationId,

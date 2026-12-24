@@ -97,8 +97,8 @@ const renderStep = ({
   pick?: CustomerAddressPick | null;
   settings?: DeliverySettings;
   products?: ReturnType<typeof product>[];
-  /** What every address measures from the store. */
-  distanceKm?: number;
+  /** What an address measures from the store, told apart by its latitude when they differ. */
+  distanceKm?: number | ((latitude: number) => number);
 } = {}) => {
   const searches: Array<{
     query: string;
@@ -136,7 +136,7 @@ const renderStep = ({
       subtotal: 100,
       resolveDistance: ({ destinationLatitude, destinationLongitude }) => {
         distances.push({ latitude: destinationLatitude, longitude: destinationLongitude });
-        return distanceKm;
+        return typeof distanceKm === "number" ? distanceKm : distanceKm(destinationLatitude);
       },
     });
     delivery.current = state;
@@ -556,4 +556,68 @@ test("past the store's maximum in miles, the customer reads it in miles and cann
   assert.ok(text.includes("11 mi"), text);
   assert.equal(step.delivery.current?.totalFee, 0);
   assert.equal(step.canContinue(), false);
+});
+
+test("a leg within the distance the store offers is free, the other one charged for the rest", async () => {
+  const [near, far] = [47.25, 47.45];
+  const step = renderStep({
+    settings: { ...DELIVERY, freeDistance: 10, minimumFee: 15 },
+    distanceKm: (latitude) => (latitude === near ? 8 : 30),
+  });
+  unmount = step.unmount;
+  act(() => step.delivery.current?.handleOutboundAddressChange("8 rue de Siam", near, -1.5));
+  await settle();
+  // Collected from the same place: free both ways.
+  assert.equal(step.delivery.current?.totalFee, 0);
+  assert.ok(step.container.textContent?.includes("8 km · Free"), step.container.textContent ?? "");
+
+  act(() => step.delivery.current?.handleReturnSameAsPickupChange(false));
+  act(() => step.delivery.current?.handleReturnMethodChange("address"));
+  act(() => step.delivery.current?.handleReturnAddressChange("2 route du Port", far, -1.5));
+  await settle();
+  assert.equal(step.delivery.current?.outboundFee, 0);
+  assert.equal(step.delivery.current?.returnFee, 30);
+  assert.equal(step.delivery.current?.totalFee, 30);
+  assert.ok(step.container.textContent?.includes("8 km · Free"));
+  assert.ok(step.container.textContent?.includes("30 km · €30.00"));
+});
+
+test("a trip just past the distance offered never reads as within it", async () => {
+  const step = renderStep({
+    settings: { ...DELIVERY, freeDistance: 10, minimumFee: 15 },
+    distanceKm: 10.04,
+  });
+  unmount = step.unmount;
+  act(() => step.delivery.current?.handleOutboundAddressChange("8 rue de Siam", 47.25, -1.5));
+  await settle();
+  assert.equal(step.delivery.current?.outboundFee, 15);
+  const text = step.container.textContent ?? "";
+  assert.ok(text.includes("10.04 km · €15.00"), text);
+  assert.ok(!text.includes("10.0 km") && !/\b10 km · /.test(text), text);
+});
+
+test("a distance offered in miles is counted and shown in miles", async () => {
+  const step = renderStep({
+    ...PICKED,
+    settings: { ...IN_MILES, freeDistance: 6 },
+    // 6 miles exactly, then a hundredth more.
+    distanceKm: 9.656,
+  });
+  unmount = step.unmount;
+  await settle();
+  assert.equal(step.delivery.current?.totalFee, 0);
+  assert.ok(step.container.textContent?.includes("6 mi · Free"), step.container.textContent ?? "");
+  step.unmount();
+
+  const past = renderStep({
+    ...PICKED,
+    settings: { ...IN_MILES, freeDistance: 6 },
+    distanceKm: 9.672,
+  });
+  unmount = past.unmount;
+  await settle();
+  assert.ok(
+    past.container.textContent?.includes("6.01 mi · €0.02"),
+    past.container.textContent ?? "",
+  );
 });

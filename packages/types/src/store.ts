@@ -265,7 +265,14 @@ interface DeliverySettingsBase {
   perProductDeliveryModeEnabled?: boolean;
   /** How delivery is offered to customers */
   mode: DeliveryMode;
-  /** Minimum delivery fee per leg, regardless of distance */
+  /**
+   * Distance offered on each leg, in the store's distance unit: a leg no longer
+   * than it is free, and a longer one pays for the rest only, at the minimum
+   * fee or above. Null, 0 or absent (stores saved before it existed): no
+   * distance is offered.
+   */
+  freeDistance?: number | null;
+  /** Minimum delivery fee per charged leg, whatever its distance */
   minimumFee: number;
   /** Maximum delivery distance in the store's distance unit, null = unlimited */
   maximumDistance: number | null;

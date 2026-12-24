@@ -9,6 +9,8 @@ import {
   calculateHaversineDistance,
   calculateLegFee,
   calculateTotalDeliveryFee,
+  isDeliveryOrderAmountEligible,
+  isFreeDelivery,
   validateDelivery,
 } from "./geo";
 
@@ -111,4 +113,118 @@ test("a store in kilometres is priced as before", () => {
   assert.equal(calculateLegFee(12, inKm), 18);
   assert.equal(calculateLegFee(12.34, inKm), 18.51);
   assert.equal(calculateLegFee(12, { ...inKm, distanceUnit: "km" }), 18);
+});
+
+// The distance offered on each leg: free up to it, then only the rest is
+// charged, at the minimum fee or above. Without one, nothing changes.
+
+type TariffOverrides = Partial<Omit<DeliverySettings, "distanceUnit">>;
+
+const settings = (overrides: TariffOverrides = {}): DeliverySettings => ({
+  ...FEES,
+  pricePerKm: 1.5,
+  minimumFee: 15,
+  maximumDistance: null,
+  ...overrides,
+});
+const OFFERED = settings({ freeDistance: 10 });
+
+for (const [distance, fee] of [
+  [0, 0],
+  [8, 0],
+  [10, 0],
+  [10.01, 15],
+  [20, 15],
+  [30, 30],
+  [30.4, 30.6],
+] as const) {
+  test(`with 10 km offered, a leg of ${distance} km costs ${fee}`, () => {
+    assert.equal(calculateLegFee(distance, OFFERED), fee);
+  });
+}
+
+test("each leg has its own free distance", () => {
+  assert.deepEqual(calculateTotalDeliveryFee(8, 30, OFFERED, 100), {
+    outboundFee: 0,
+    returnFee: 30,
+    totalFee: 30,
+  });
+  // 16 km in all, 8 km each way: both are free.
+  assert.equal(calculateTotalDeliveryFee(8, 8, OFFERED, 100).totalFee, 0);
+  assert.equal(calculateTotalDeliveryFee(null, 30, OFFERED, 100).totalFee, 30);
+});
+
+test("an order that reached the free delivery amount pays nothing, whatever the distance", () => {
+  const free = settings({ freeDistance: 10, freeDeliveryThreshold: 100 });
+  assert.equal(calculateTotalDeliveryFee(30, 30, free, 100).totalFee, 0);
+  assert.equal(calculateTotalDeliveryFee(30, 30, free, 99.99).totalFee, 60);
+});
+
+test("null, 0 and no free distance at all price as before it existed", () => {
+  for (const offered of [{}, { freeDistance: null }, { freeDistance: 0 }]) {
+    const none = settings(offered);
+    assert.equal(calculateLegFee(0, none), 15);
+    assert.equal(calculateLegFee(8, none), 15);
+    assert.equal(calculateLegFee(12, none), 18);
+    assert.equal(calculateTotalDeliveryFee(12, 30, none, 100).totalFee, 63);
+  }
+});
+
+test("the maximum distance reads the real distance, not the rest charged", () => {
+  const nearby = settings({ freeDistance: 10, maximumDistance: 25 });
+  assert.equal(validateDelivery(25, nearby).valid, true);
+  assert.equal(validateDelivery(30, nearby).valid, false);
+  assert.equal(validateDelivery(30, { ...nearby, freeDistance: 50 }).valid, false);
+});
+
+test("half a cent rounds up, whatever a float makes of it", () => {
+  // 6.77 km at 1.50 is 10.155: the floats alone gave 10.15.
+  const offered = settings({ freeDistance: 10, minimumFee: 0 });
+  assert.equal(calculateLegFee(16.77, offered), 10.16);
+  // Every hundredth of a km, against the exact amount in whole numbers.
+  for (let hundredths = 1001; hundredths <= 6000; hundredths++) {
+    const exactTenThousandths = (hundredths - 1000) * 150;
+    assert.equal(
+      calculateLegFee(hundredths / 100, offered),
+      Math.floor((exactTenThousandths + 50) / 100) / 100,
+      `${hundredths / 100} km`,
+    );
+  }
+});
+
+test("a price per kilometre with four decimals counts them all", () => {
+  assert.equal(calculateLegFee(100, { ...inKm, pricePerKm: 0.1234 }), 12.34);
+});
+
+test("the amounts are compared to the cent, as the server totals them", () => {
+  // 20.299999999999997 in floats.
+  const subtotal = 10.1 + 10.2;
+  assert.ok(subtotal < 20.3);
+  const free = settings({ freeDeliveryThreshold: 20.3, minimumOrderAmountForDelivery: 20.3 });
+  assert.equal(isFreeDelivery(subtotal, free), true);
+  assert.equal(calculateTotalDeliveryFee(30, 30, free, subtotal).totalFee, 0);
+  assert.equal(isDeliveryOrderAmountEligible(subtotal, free, "optional"), true);
+  assert.equal(isFreeDelivery(20.29, free), false);
+  assert.equal(isDeliveryOrderAmountEligible(20.29, free, "optional"), false);
+});
+
+test("a free distance in miles is counted in the miles the customer reads", () => {
+  const offered: DeliverySettings = { ...inMiles, minimumFee: 5, freeDistance: 6 };
+  for (const [miles, fee] of [
+    [6, 0],
+    [6.01, 5],
+    [8.5, 5],
+    [10.3, 8.6],
+  ] as const) {
+    assert.equal(calculateLegFee(routedMiles(miles), offered), fee, `${miles} mi`);
+    assert.equal(calculateDistanceFee(miles, offered), fee, `${miles} mi`);
+  }
+  // 9.66 km are the 6 miles offered; to a store in kilometres, 3.66 km past its 6.
+  assert.equal(calculateLegFee(9.66, offered), 0);
+  assert.equal(calculateLegFee(9.66, { ...inKm, freeDistance: 6 }), 5.49);
+  assert.deepEqual(calculateTotalDeliveryFee(routedMiles(5), routedMiles(26), offered, 100), {
+    outboundFee: 0,
+    returnFee: 40,
+    totalFee: 40,
+  });
 });

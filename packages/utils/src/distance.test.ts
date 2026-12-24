@@ -57,31 +57,47 @@ describe("a measured distance", () => {
 });
 
 describe("terms converted to another unit", () => {
-  const terms = { distanceUnit: "km", pricePerDistanceUnit: 1.5, maximumDistance: 30 } as const;
+  const terms = {
+    distanceUnit: "km",
+    pricePerDistanceUnit: 1.5,
+    maximumDistance: 30,
+    freeDistance: 10,
+  } as const;
 
   test("keep the same reach and price, to the hundredth", () => {
     assert.deepEqual(convertDistanceTerms(terms, "mi"), {
       distanceUnit: "mi",
       pricePerDistanceUnit: 2.41,
       maximumDistance: 18.64,
+      freeDistance: 6.21,
     });
     assert.deepEqual(
       convertDistanceTerms(
-        { distanceUnit: "mi", pricePerDistanceUnit: 2, maximumDistance: 10 },
+        { distanceUnit: "mi", pricePerDistanceUnit: 2, maximumDistance: 10, freeDistance: 6 },
         "km",
       ),
-      { distanceUnit: "km", pricePerDistanceUnit: 1.24, maximumDistance: 16.09 },
+      {
+        distanceUnit: "km",
+        pricePerDistanceUnit: 1.24,
+        maximumDistance: 16.09,
+        freeDistance: 9.66,
+      },
     );
   });
 
   test("stay within what the store may set, so that they can be saved", () => {
-    const { pricePerDistanceUnit, maximumDistance } = DISTANCE_TERMS_LIMITS;
+    const { pricePerDistanceUnit, maximumDistance, freeDistance } = DISTANCE_TERMS_LIMITS;
     for (const unit of ["km", "mi"] as const) {
       const other = unit === "km" ? "mi" : "km";
       for (const price of [0, 0.01, 1, pricePerDistanceUnit.max]) {
         for (const distance of [maximumDistance.min, 0.5, 1, maximumDistance.max]) {
           const converted = convertDistanceTerms(
-            { distanceUnit: unit, pricePerDistanceUnit: price, maximumDistance: distance },
+            {
+              distanceUnit: unit,
+              pricePerDistanceUnit: price,
+              maximumDistance: distance,
+              freeDistance: distance,
+            },
             other,
           );
           const terms = `${price}/${unit}, ${distance} ${unit}`;
@@ -89,6 +105,7 @@ describe("terms converted to another unit", () => {
           assert.ok(converted.pricePerDistanceUnit <= pricePerDistanceUnit.max, terms);
           assert.ok(converted.maximumDistance! >= maximumDistance.min, terms);
           assert.ok(converted.maximumDistance! <= maximumDistance.max, terms);
+          assert.ok(converted.freeDistance! <= freeDistance.max, terms);
         }
       }
     }
@@ -99,11 +116,13 @@ describe("terms converted to another unit", () => {
     );
   });
 
-  test("no maximum stays no maximum, and the same unit changes nothing", () => {
-    assert.equal(
-      convertDistanceTerms({ ...terms, maximumDistance: null }, "mi").maximumDistance,
-      null,
+  test("no maximum stays no maximum, no free distance none, and the same unit changes nothing", () => {
+    const none = convertDistanceTerms(
+      { ...terms, maximumDistance: null, freeDistance: null },
+      "mi",
     );
+    assert.equal(none.maximumDistance, null);
+    assert.equal(none.freeDistance, null);
     assert.deepEqual(convertDistanceTerms(terms, "km"), terms);
   });
 });

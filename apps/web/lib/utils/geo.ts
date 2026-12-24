@@ -50,22 +50,37 @@ export function calculateHaversineDistance(
 // Per-leg fee calculation (new model)
 // ---------------------------------------------------------------------------
 
+/** A distance in hundredths of its unit: what it is shown and priced by. */
+const toHundredths = (distance: number): number => Math.round(distance * 100)
+
+/** API prices hold up to four decimals. */
+const PRICE_UNITS = 10_000
+
 /**
- * The fee of a leg from its distance in the store's unit, as it is shown:
- * the store's rate over it, the minimum fee at least, to the cent.
+ * The fee of a leg from its distance in the store's unit, as it is shown.
+ * Within the store's free distance it costs nothing; beyond it, only the rest
+ * is charged at the store's rate, the minimum fee at least.
+ *
+ * Computed in whole hundredths of the unit and ten-thousandths of the
+ * currency: half a cent rounds up, whatever a float would make of it.
  */
 export function calculateDistanceFee(
   distance: number,
-  tariff: DistanceRate & Pick<DeliverySettings, 'minimumFee'>
+  tariff: DistanceRate & Pick<DeliverySettings, 'minimumFee' | 'freeDistance'>
 ): number {
-  const fee = distance * getPricePerDistanceUnit(tariff)
-  return Math.round(Math.max(fee, tariff.minimumFee) * 100) / 100
+  const free = toHundredths(tariff.freeDistance ?? 0)
+  const charged = toHundredths(distance) - free
+  if (free > 0 && charged <= 0) return 0
+  // Hundredths of the unit by ten-thousandths of the currency: divided once, into cents.
+  const price = Math.round(getPricePerDistanceUnit(tariff) * PRICE_UNITS)
+  const feeCents = Math.round((charged * price) / PRICE_UNITS)
+  return Math.max(feeCents, Math.round(tariff.minimumFee * 100)) / 100
 }
 
 /**
  * Calculate fee for a single delivery leg (outbound or return).
- * Minimum fee is applied per leg. The store's rate is read in its own unit,
- * over the distance shown in that unit.
+ * The free distance and the minimum fee are applied per leg. The store's rate is
+ * read in its own unit, over the distance shown in that unit.
  *
  * @param distanceKm - Measured distance in kilometers for this leg
  * @param settings - Delivery settings from store
@@ -81,7 +96,7 @@ export function calculateLegFee(
 /**
  * Calculate total delivery fee for both legs.
  * Free delivery threshold applies to the total order subtotal.
- * Each non-zero leg has the minimum fee applied independently.
+ * Each leg beyond the free distance has the minimum fee applied independently.
  *
  * @param outboundDistanceKm - Store → outbound address (null if at store)
  * @param returnDistanceKm - Store → return address (null if at store)
@@ -96,10 +111,7 @@ export function calculateTotalDeliveryFee(
   orderSubtotal: number
 ): { outboundFee: number; returnFee: number; totalFee: number } {
   // Free delivery threshold applies to total order
-  if (
-    settings.freeDeliveryThreshold !== null &&
-    orderSubtotal >= settings.freeDeliveryThreshold
-  ) {
+  if (isFreeDelivery(orderSubtotal, settings)) {
     return { outboundFee: 0, returnFee: 0, totalFee: 0 }
   }
 
@@ -153,6 +165,12 @@ export function validateDelivery(
 }
 
 /**
+ * An order's amount to the cent, as the server totals it: 10.10 + 10.20 is
+ * 20.30, not the 20.299999999999997 a form's sum of floats gives.
+ */
+const roundToCent = (amount: number): number => Math.round(amount * 100) / 100
+
+/**
  * Check if free delivery applies for given order
  * @param orderSubtotal - Order subtotal
  * @param settings - Delivery settings from store
@@ -164,7 +182,7 @@ export function isFreeDelivery(
 ): boolean {
   return (
     settings.freeDeliveryThreshold !== null &&
-    orderSubtotal >= settings.freeDeliveryThreshold
+    roundToCent(orderSubtotal) >= settings.freeDeliveryThreshold
   )
 }
 
@@ -182,6 +200,6 @@ export function isDeliveryOrderAmountEligible(
   return (
     policy !== 'optional' ||
     settings.minimumOrderAmountForDelivery == null ||
-    orderSubtotal >= settings.minimumOrderAmountForDelivery
+    roundToCent(orderSubtotal) >= settings.minimumOrderAmountForDelivery
   )
 }
