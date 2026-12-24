@@ -158,6 +158,7 @@ COPY --from=deps /app/packages/db/node_modules ./packages/db/node_modules
 COPY --from=builder /app/docker/migrate.mjs ./docker/migrate.mjs
 COPY --from=builder /app/packages/db/src/migration-runner.mjs ./packages/db/src/migration-runner.mjs
 COPY --from=builder /app/packages/db/src/billing-service-tables.mjs ./packages/db/src/billing-service-tables.mjs
+COPY --from=builder /app/packages/db/src/connection-url.mjs ./packages/db/src/connection-url.mjs
 COPY --from=builder /app/packages/db/src/migrations ./migrations
 
 CMD ["node", "docker/migrate.mjs"]

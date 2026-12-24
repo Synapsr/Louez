@@ -2,6 +2,7 @@ import mysql from 'mysql2/promise'
 import fs from 'fs'
 import path from 'path'
 import { isBillingServiceTable } from './billing-service-tables.mjs'
+import { connectionUrl } from './connection-url.mjs'
 import { runMigrations } from './migrate'
 
 // ANSI color codes for console output
@@ -59,7 +60,7 @@ async function connectWithRetry(databaseUrl: string): Promise<mysql.Connection> 
   let lastError: unknown
   for (let attempt = 1; attempt <= CONNECT_RETRIES; attempt++) {
     try {
-      return await mysql.createConnection(databaseUrl)
+      return await mysql.createConnection(connectionUrl(databaseUrl))
     } catch (error) {
       lastError = error
       const message = error instanceof Error ? error.message : String(error)

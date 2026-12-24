@@ -15,6 +15,8 @@ config({ path: '.env', quiet: true })
 import mysql, { type Connection, type RowDataPacket } from 'mysql2/promise'
 import { nanoid } from 'nanoid'
 
+import { connectionUrl } from '../connection-url.mjs'
+
 type CloneScope = 'catalog' | 'full'
 
 type CliOptions = {
@@ -1718,8 +1720,8 @@ async function main(): Promise<void> {
   // Dates in UTC on both sides (DL-14): a date read from the source is written
   // back as the same instant, and a date the clone creates is not written in the
   // local time of the machine that runs it.
-  const sourceConnection = await mysql.createConnection({ uri: sourceDbUrl, timezone: 'Z' })
-  const targetConnection = await mysql.createConnection({ uri: targetDbUrl, timezone: 'Z' })
+  const sourceConnection = await mysql.createConnection({ uri: connectionUrl(sourceDbUrl), timezone: 'Z' })
+  const targetConnection = await mysql.createConnection({ uri: connectionUrl(targetDbUrl), timezone: 'Z' })
 
   try {
     const [sourceIdentity] = await fetchRows(

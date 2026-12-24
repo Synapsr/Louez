@@ -5,6 +5,8 @@ config({ path: '.env', quiet: true })
 
 import mysql, { type RowDataPacket } from 'mysql2/promise'
 
+import { connectionUrl } from '../connection-url.mjs'
+
 type PricingMode = 'hour' | 'day' | 'week'
 
 type CliOptions = {
@@ -101,7 +103,7 @@ function toPricingMode(value: string | null | undefined): PricingMode | null {
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2))
   const { env } = (await import('../env')) as typeof import('../env')
-  const connection = await mysql.createConnection(env.DATABASE_URL)
+  const connection = await mysql.createConnection(connectionUrl(env.DATABASE_URL))
 
   try {
     const whereParts: string[] = []
