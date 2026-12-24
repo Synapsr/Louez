@@ -56,6 +56,15 @@ export interface ReservationTotals {
 }
 
 /**
+ * What a rental is worth to the store's free delivery amount: its lines,
+ * before any discount, to the cent. The insurance is not the store's sale: it
+ * never counts, so every writer (checkout, creation, quote, edit) compares the
+ * same amount.
+ */
+export const freeDeliverySubtotal = (lines: ReadonlyArray<Pick<TaxedLine, "subtotal">>): number =>
+  Math.round(lines.reduce((sum, line) => sum + line.subtotal, 0) * 100) / 100;
+
+/**
  * Tax breakdown over the priced lines, the VAT-exempt insurance line, the
  * delivery fee and the promo discount. In TTC mode the engine only splits the
  * displayed cents; in HT mode it adds the exact per-line VAT.

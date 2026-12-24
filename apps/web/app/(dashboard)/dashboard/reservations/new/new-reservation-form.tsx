@@ -891,7 +891,7 @@ export function NewReservationForm({
     deliverySettings,
     storeLatitude,
     storeLongitude,
-    subtotal: subtotal + tulipInsuranceAmount,
+    subtotal,
     products: deliveryProducts,
   });
 
@@ -1693,7 +1693,7 @@ export function NewReservationForm({
                       deliveryPolicy={delivery.deliveryPolicy}
                       isAddressDeliveryEnabled={delivery.isAddressDeliveryEnabled}
                       pickupOnlyProducts={delivery.pickupOnlyProducts}
-                      subtotal={subtotal + tulipInsuranceAmount}
+                      subtotal={subtotal}
                       currency={displayCurrency}
                       storeAddress={storeAddress}
                       locations={storeLocations}

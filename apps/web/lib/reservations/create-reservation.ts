@@ -105,6 +105,7 @@ import {
   type PricedCart,
   type ReservationTotals,
 } from "@louez/api/services/price-cart";
+import { freeDeliverySubtotal } from "@louez/api/services/reservation-totals";
 import { generateUniqueReservationNumber } from "@louez/api/services/reservation-number";
 import { failReservation, type ReservationFailure } from "@louez/api/services/reservation-failure";
 
@@ -476,7 +477,7 @@ const prepareReservation = async (
     settings: settings?.delivery,
     delivery: input.delivery,
     products: deliveryProducts,
-    subtotal: cart.subtotal,
+    subtotal: freeDeliverySubtotal(cart.lines),
   });
   if (!deliveryResult.ok) return deliveryResult;
   const delivery = deliveryResult.delivery;
@@ -1123,7 +1124,7 @@ const writeReservation = async (
       products: [...lockedProductsById.values()],
       delivery: request.delivery,
       resolved: prepared.delivery,
-      subtotal: prepared.cart.subtotal,
+      subtotal: freeDeliverySubtotal(prepared.cart.lines),
       eligibleSubtotal: deliveryEligibleSubtotal(prepared.cart, promo),
     });
     if (!lockedDelivery.ok) return lockedDelivery;

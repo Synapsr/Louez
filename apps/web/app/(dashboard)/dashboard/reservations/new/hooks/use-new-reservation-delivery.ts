@@ -30,6 +30,7 @@ interface UseNewReservationDeliveryParams {
   deliverySettings?: DeliverySettings;
   storeLatitude?: number | null;
   storeLongitude?: number | null;
+  /** The lines alone, as `freeDeliverySubtotal` counts them: no insurance. */
   subtotal: number;
   /** The selected products: their delivery modes decide the legs the reservation may take. */
   products: readonly DeliveryCartProduct[];

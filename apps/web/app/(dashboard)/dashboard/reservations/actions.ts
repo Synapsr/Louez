@@ -50,6 +50,7 @@ import {
   type EditPricingInput,
 } from "@louez/api/services/reservation-edit-pricing";
 import {
+  freeDeliverySubtotal,
   getReservationItemTaxFields,
   INSURANCE_TAX_LINE_ID,
   type ReservationItemTaxFields,
@@ -1212,10 +1213,15 @@ export async function createManualReservation(data: CreateReservationData) {
           ),
         });
       }
-      const lockedSubtotal =
-        lockedLines.reduce((sum, line) => sum + line.taxed.subtotal, 0) +
-        customItemDetails.reduce((sum, customItem) => sum + Number(customItem.totalPrice), 0) +
-        tulipInsuranceAmount;
+      const customLines = customItemDetails.map((customItem) => ({
+        subtotal: Number(customItem.totalPrice),
+        unitPrice: Number(customItem.unitPrice),
+      }));
+      const rentalSubtotal = freeDeliverySubtotal([
+        ...lockedLines.map((line) => line.taxed),
+        ...customLines,
+      ]);
+      const lockedSubtotal = rentalSubtotal + tulipInsuranceAmount;
       const discountUnderLocks = Math.min(Math.max(data.discountAmount ?? 0, 0), lockedSubtotal);
       // The delivery fee, from the routes measured above and the delivery
       // settings the store holds now.
@@ -1229,7 +1235,7 @@ export async function createManualReservation(data: CreateReservationData) {
                 deliveryDistanceKm,
                 returnDistanceKm,
                 lockedDelivery,
-                lockedSubtotal,
+                rentalSubtotal,
               ).totalFee,
       });
 
@@ -1239,10 +1245,7 @@ export async function createManualReservation(data: CreateReservationData) {
       // by the function the form totals with.
       const { taxedLines, ...totals } = creationTotals({
         productLines: lockedLines.map((line) => ({ ...line.taxed, typed: line.typed })),
-        customLines: customItemDetails.map((customItem) => ({
-          subtotal: Number(customItem.totalPrice),
-          unitPrice: Number(customItem.unitPrice),
-        })),
+        customLines,
         insuranceAmount: tulipInsuranceAmount,
         discountAmount: discountUnderLocks,
         deliveryFee: deliveryFeeUnderLocks,
@@ -3352,7 +3355,7 @@ export async function updateReservation(
 
     deliveryUpdateFields.deliveryDistanceKm = outboundDistanceKm?.toFixed(3) ?? null;
     deliveryUpdateFields.returnDistanceKm = returnDistanceKm?.toFixed(3) ?? null;
-    deliveryFeeUnderLocks = (subtotal, settings) => {
+    deliveryFeeUnderLocks = (rentalSubtotal, settings) => {
       const lockedDelivery = (settings as Record<string, unknown> | null)?.delivery as
         | DeliverySettings
         | undefined;
@@ -3361,7 +3364,7 @@ export async function updateReservation(
         outboundDistanceKm,
         returnDistanceKm,
         lockedDelivery as Parameters<typeof calculateTotalDeliveryFee>[2],
-        subtotal,
+        rentalSubtotal,
       ).totalFee;
     };
     // The routes were measured from the store's position: it is read again under the locks.

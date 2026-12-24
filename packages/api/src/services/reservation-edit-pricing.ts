@@ -13,6 +13,7 @@ import { loadPricingCatalog } from "./pricing-catalog";
 import { taxDisplayModeOf, taxSettingsForRepricing, type TaxDisplayMode } from "./pricing-facts";
 import {
   computeReservationTotals,
+  freeDeliverySubtotal,
   getReservationItemTaxFields,
   INSURANCE_TAX_LINE_ID,
   type ReservationItemTaxFields,
@@ -69,8 +70,12 @@ export interface EditPricingInput {
   insuranceAmount: number;
   discountAmount: number;
   totalDeposit: number;
-  /** The stored fee, or the fee of the new delivery from the subtotal and the store's settings read under the locks. */
-  deliveryFee: number | ((subtotal: number, settings: StoreSettings | null) => number);
+  /**
+   * The stored fee, or the fee of the new delivery, from the amount the free
+   * delivery compares (`freeDeliverySubtotal`) and the store's settings read
+   * under the locks.
+   */
+  deliveryFee: number | ((rentalSubtotal: number, settings: StoreSettings | null) => number);
   /** The display mode the reservation recorded, null when it recorded none. */
   recordedTaxDisplayMode: TaxDisplayMode | null;
   /** The reservation's currency: the tax and the totals in its minor unit. */
@@ -143,12 +148,10 @@ export async function priceReservationEdit(
     // A line not outside the tax by rule: a product or a custom line.
     taxExempt: line.taxExempt ?? false,
   }));
-  const subtotal =
-    cents(taxed.reduce((sum, line) => sum + line.subtotal, 0) + input.insuranceAmount) / 100;
   const deliveryFee =
     typeof input.deliveryFee === "number"
       ? input.deliveryFee
-      : input.deliveryFee(subtotal, settings);
+      : input.deliveryFee(freeDeliverySubtotal(taxed), settings);
   const totals = computeReservationTotals({
     lines: taxed,
     insuranceAmount: input.insuranceAmount,

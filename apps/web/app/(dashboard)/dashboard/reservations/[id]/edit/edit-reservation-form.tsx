@@ -609,7 +609,7 @@ export function EditReservationForm({
   const delivery = useEditReservationDelivery({
     storeDelivery,
     initialDelivery: reservation.delivery,
-    subtotal: calculations.subtotal,
+    subtotal: calculations.linesSubtotal,
   });
 
   // Handlers
@@ -1105,7 +1105,7 @@ export function EditReservationForm({
     storeDelivery &&
     deliveryMinimumAmount !== null &&
     !isDeliveryOrderAmountEligible(
-      calculations.subtotal,
+      calculations.linesSubtotal,
       storeDelivery.settings,
       editDeliveryPolicy.policy,
     ) &&

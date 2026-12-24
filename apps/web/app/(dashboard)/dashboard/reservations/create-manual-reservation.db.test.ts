@@ -21,6 +21,8 @@ import {
   recordedTaxExempt,
 } from "@louez/api/services/pricing-facts";
 
+import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
+
 import { STORE_KEY } from "./actions-test-stubs";
 import type { Product as FormProduct } from "./new/types";
 import { creationTotals } from "./new/utils/creation-totals";
@@ -100,7 +102,11 @@ Reflect.get(
     next: (specifier: string, context: unknown) => unknown,
   ) {
     const parent = context.parentURL ? decodeURIComponent(context.parentURL) : "";
-    if (parent.endsWith("/dashboard/reservations/actions.ts") && specifier in INSURER_STUBS) {
+    // The checkout asks the same insurer, through its own module.
+    const isInsured =
+      parent.endsWith("/dashboard/reservations/actions.ts") ||
+      parent.endsWith("/lib/reservations/resolve-tulip-insurance.ts");
+    if (isInsured && specifier in INSURER_STUBS) {
       return { shortCircuit: true, url: `${INSURER_SCHEME}${specifier}` };
     }
     return next(specifier, context);
@@ -2812,6 +2818,283 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
         assert.equal(written.error, undefined, JSON.stringify(written));
         assert.ok(written.reservationId);
       });
+    });
+  });
+
+  test("a leg within the distance the store offers is free, the other one charged for the rest", async () => {
+    const position = { latitude: "47.2125000", longitude: "-1.5592000" };
+    // As the crow flies: about 5 km, then about 29 km.
+    const near = { latitude: 47.26, longitude: -1.5592 };
+    const far = { latitude: 47.47, longitude: -1.5592 };
+    const settings = {
+      delivery: {
+        enabled: true,
+        mode: "optional" as const,
+        pricePerKm: 1.5,
+        freeDistance: 10,
+        minimumFee: 15,
+        maximumDistance: null,
+        freeDeliveryThreshold: null,
+      },
+    };
+    const at = (address: string, place: typeof near) => ({
+      method: "address" as const,
+      address,
+      country: "FR",
+      ...place,
+    });
+    await louezDb.db.update(louezDb.stores).set(position).where(eq(louezDb.stores.id, STORE));
+    await withSettings(settings, async () => {
+      Reflect.set(globalThis, STORE_KEY, { ...Reflect.get(globalThis, STORE_KEY), ...position });
+      const bikes = await product("Bike to deliver", 5);
+      const created = await actions.createManualReservation({
+        customerId: CUSTOMER,
+        startDate: START,
+        endDate: END,
+        items: [{ productId: bikes, quantity: 1 }],
+        delivery: { outbound: at("8 rue de Siam", near), return: at("2 route du Port", far) },
+        sendConfirmationEmail: false,
+      });
+      assert.equal(created.error, undefined, JSON.stringify(created));
+      assert.ok(created.reservationId);
+      const [row] = await louezDb.db
+        .select({
+          fee: louezDb.reservations.deliveryFee,
+          outboundKm: louezDb.reservations.deliveryDistanceKm,
+          returnKm: louezDb.reservations.returnDistanceKm,
+        })
+        .from(louezDb.reservations)
+        .where(eq(louezDb.reservations.id, created.reservationId));
+      assert.ok(Number(row?.outboundKm) > 0 && Number(row?.outboundKm) < 10);
+      assert.ok(Number(row?.returnKm) > 25);
+      assert.equal(
+        Number(row?.fee),
+        Math.round((Number(row?.returnKm) - 10) * 1.5 * 100) / 100,
+        "the return leg alone, beyond the 10 km offered",
+      );
+    });
+  });
+
+  for (const [price, isFree] of [
+    ["47.50", false],
+    ["50.00", true],
+  ] as const) {
+    test(`${isFree ? "at" : "below"} the free delivery amount, 10.00 of insurance counts for nothing: the checkout, the creation, the quote and the edit agree`, async () => {
+      const position = { latitude: "47.2125000", longitude: "-1.5592000" };
+      const address = {
+        method: "address" as const,
+        address: "8 rue de Siam",
+        country: "FR",
+        latitude: 47.26,
+        longitude: -1.5592,
+      };
+      const delivery = { outbound: address, return: { method: "store" as const } };
+      const settings = {
+        delivery: {
+          enabled: true,
+          mode: "optional" as const,
+          pricePerKm: 1,
+          minimumFee: 15,
+          maximumDistance: null,
+          freeDeliveryThreshold: 100,
+        },
+      };
+      const bikes = await insurableProduct("Bike to insure");
+      await louezDb.db
+        .update(louezDb.products)
+        .set({ price, quantity: 10 })
+        .where(eq(louezDb.products.id, bikes));
+      await louezDb.db.update(louezDb.stores).set(position).where(eq(louezDb.stores.id, STORE));
+      Reflect.set(globalThis, INSURANCE_QUOTE_KEY, () => 10);
+      try {
+        await withSettings(settings, async () => {
+          Reflect.set(globalThis, STORE_KEY, {
+            ...Reflect.get(globalThis, STORE_KEY),
+            ...position,
+          });
+          const byHand = async (options: { sendAsQuote?: boolean; insured: boolean }) => {
+            const created = await actions.createManualReservation({
+              customerId: CUSTOMER,
+              startDate: START,
+              endDate: END,
+              items: [{ productId: bikes, quantity: 1, tulipInsured: options.insured }],
+              delivery,
+              tulipInsuranceOptIn: options.insured,
+              sendAsQuote: options.sendAsQuote,
+              sendConfirmationEmail: false,
+            });
+            assert.ok(created.reservationId, JSON.stringify(created));
+            return created.reservationId;
+          };
+          const online = await checkout.createReservation({
+            source: "phone",
+            storeId: STORE,
+            customer: { email: "caller@example.test", firstName: "Call", lastName: "In" },
+            items: [
+              {
+                lineId: "0",
+                productId: bikes,
+                quantity: 1,
+                startDate: START.toISOString(),
+                endDate: END.toISOString(),
+                unitPrice: Number(price),
+                depositPerUnit: 0,
+              },
+            ],
+            delivery,
+            tulipInsuranceOptIn: true,
+            subtotalAmount: 0,
+            depositAmount: 0,
+            totalAmount: 0,
+          });
+          assert.ok(online.ok, JSON.stringify(online));
+          const edited = await byHand({ insured: false });
+          const i = louezDb.reservationItems;
+          const [line] = await louezDb.db
+            .select({ id: i.id })
+            .from(i)
+            .where(eq(i.reservationId, edited));
+          assert.ok(line);
+          const edit = await actions.updateReservation(edited, {
+            items: [
+              {
+                id: line.id,
+                productId: bikes,
+                quantity: 1,
+                unitPrice: Number(price),
+                depositPerUnit: 0,
+                tulipInsured: true,
+                productSnapshot: { name: "Bike to insure" },
+              },
+            ],
+            tulipInsuranceOptIn: true,
+            delivery,
+          });
+          assert.equal(edit.error, undefined, JSON.stringify(edit));
+
+          const r = louezDb.reservations;
+          for (const [path, id] of [
+            ["checkout", online.reservationId],
+            ["creation", await byHand({ insured: true })],
+            ["quote", await byHand({ insured: true, sendAsQuote: true })],
+            ["edit", edited],
+          ] as const) {
+            const [row] = await louezDb.db
+              .select({
+                insurance: r.tulipInsuranceAmount,
+                subtotal: r.subtotalAmount,
+                fee: r.deliveryFee,
+              })
+              .from(r)
+              .where(eq(r.id, id));
+            assert.deepEqual(
+              row,
+              {
+                insurance: "10.00",
+                subtotal: (2 * Number(price) + 10).toFixed(2),
+                fee: isFree ? "0.00" : "15.00",
+              },
+              path,
+            );
+          }
+        });
+      } finally {
+        Reflect.deleteProperty(globalThis, INSURANCE_QUOTE_KEY);
+      }
+    });
+  }
+
+  test("10.10 + 10.20 reach a free delivery amount of 20.30: the form, the creation, the quote, the checkout and the edit agree", async () => {
+    const position = { latitude: "47.2125000", longitude: "-1.5592000" };
+    const address = {
+      method: "address" as const,
+      address: "8 rue de Siam",
+      country: "FR",
+      latitude: 47.26,
+      longitude: -1.5592,
+    };
+    const delivery = { outbound: address, return: { method: "store" as const } };
+    const deliverySettings = {
+      enabled: true,
+      mode: "optional" as const,
+      pricePerKm: 1,
+      minimumFee: 15,
+      maximumDistance: null,
+      freeDeliveryThreshold: 20.3,
+    };
+    // One day each, at 10.10 and 10.20.
+    const end = new Date(START.getTime() + DAY);
+    const productIds: string[] = [];
+    for (const price of ["10.10", "10.20"]) {
+      const id = await product(`Bike at ${price}`, 10);
+      await louezDb.db.update(louezDb.products).set({ price }).where(eq(louezDb.products.id, id));
+      productIds.push(id);
+    }
+    // What the form adds up in floats, and the total it sends.
+    const formSubtotal = [10.1, 10.2].reduce((sum, price) => sum + price, 0);
+    assert.ok(formSubtotal < 20.3, "the sum falls short in floats");
+    const formFee = calculateTotalDeliveryFee(5, null, deliverySettings, formSubtotal).totalFee;
+    const expectedTotal = Math.round((formSubtotal + formFee) * 100) / 100;
+
+    await louezDb.db.update(louezDb.stores).set(position).where(eq(louezDb.stores.id, STORE));
+    await withSettings({ delivery: deliverySettings }, async () => {
+      Reflect.set(globalThis, STORE_KEY, { ...Reflect.get(globalThis, STORE_KEY), ...position });
+      const byHand = async (sendAsQuote: boolean) => {
+        const created = await actions.createManualReservation({
+          customerId: CUSTOMER,
+          startDate: START,
+          endDate: end,
+          items: productIds.map((productId) => ({ productId, quantity: 1 })),
+          delivery,
+          expectedTotal,
+          sendAsQuote,
+          sendConfirmationEmail: false,
+        });
+        assert.ok(created.reservationId, JSON.stringify(created));
+        return created.reservationId;
+      };
+      const online = await checkout.createReservation({
+        source: "phone",
+        storeId: STORE,
+        customer: { email: "caller@example.test", firstName: "Call", lastName: "In" },
+        items: productIds.map((productId, index) => ({
+          lineId: String(index),
+          productId,
+          quantity: 1,
+          startDate: START.toISOString(),
+          endDate: end.toISOString(),
+          unitPrice: 0,
+          depositPerUnit: 0,
+        })),
+        delivery,
+        subtotalAmount: 0,
+        depositAmount: 0,
+        totalAmount: 0,
+      });
+      assert.ok(online.ok, JSON.stringify(online));
+      const created = await byHand(false);
+      const quote = await byHand(true);
+      const edited = await byHand(false);
+      // Another address: the delivery is priced again.
+      const edit = await actions.updateReservation(edited, {
+        delivery: { ...delivery, outbound: { ...address, latitude: 47.27 } },
+        expectedTotal,
+      });
+      assert.equal(edit.error, undefined, JSON.stringify(edit));
+
+      const r = louezDb.reservations;
+      for (const [path, id] of [
+        ["checkout", online.reservationId],
+        ["creation", created],
+        ["quote", quote],
+        ["edit", edited],
+      ] as const) {
+        const [row] = await louezDb.db
+          .select({ fee: r.deliveryFee, total: r.totalAmount })
+          .from(r)
+          .where(eq(r.id, id));
+        assert.deepEqual(row, { fee: "0.00", total: "20.30" }, path);
+      }
     });
   });
 
