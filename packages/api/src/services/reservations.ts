@@ -214,6 +214,7 @@ const PAYMENT_FREE_ACTIVITY_KEYS: Readonly<Record<string, readonly string[]>> = 
   inspection_return_completed: ["inspectionId"],
   inspection_damage_detected: ["inspectionId"],
   inspection_signed: ["inspectionId"],
+  inspection_reopened: ["inspectionId", "documentType", "unkeptVersion", "unkeptSignedAt"],
   archived: ["actor", "status"],
   restored: ["actor", "status"],
   prepared: ["actor"],
@@ -705,6 +706,7 @@ export async function getReservation(
       storeId: false,
       signatureIp: false,
       signedTermsHash: false,
+      legacySignedTerms: false,
       depositPaymentIntentId: false,
       stripeCustomerId: false,
       billableAt: false,
@@ -788,6 +790,7 @@ export async function getReservation(
       documents: {
         columns: { id: true, type: true, number: true, fileName: true, generatedAt: true },
         where: isNull(documents.version),
+        orderBy: (document, { asc }) => [asc(document.id)],
       },
       activity: {
         columns: {

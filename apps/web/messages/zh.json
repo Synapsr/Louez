@@ -3681,6 +3681,7 @@
         "inspection_return_completed": "归还检查已完成",
         "inspection_damage_detected": "检查中发现损坏",
         "inspection_signed": "客户已签署检查报告",
+        "inspection_reopened": "检查报告已重新打开以便修改",
         "contractUnsigned": "合同未签署",
         "inspectionSkipped": "未检查",
         "signedBy": "签署人：{name}",
@@ -3733,7 +3734,8 @@
             "no_email": "客户没有电子邮件地址",
             "email_not_configured": "未配置电子邮件发送"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} 已签署 · 未保留 PDF"
       },
       "archive": {
         "open": "已归档的预订",
@@ -12537,8 +12539,11 @@
     },
     "stale": {
       "title": "文件已变更",
-      "description": "您阅读期间文件已更新。请重新加载以签署最新版本。",
-      "reload": "重新加载"
+      "description": "此链接创建后文件已被修改。请向店铺索取新链接。"
+    },
+    "unavailable": {
+      "title": "文件不可用",
+      "description": "目前无法显示。请向店铺索取新链接。"
     }
   },
   "partnerSpace": {

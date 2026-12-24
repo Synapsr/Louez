@@ -20,6 +20,17 @@ import {
 } from "./inspection-report";
 import { storedPdfBuffer } from "./util.stored-pdf";
 
+/**
+ * A photo the report shows could not be read from storage: a report to sign
+ * is not rendered without it, as the customer would sign less than the page
+ * holds.
+ */
+export class ReportPhotoUnreadable extends Error {
+  constructor(readonly photoId: string) {
+    super(`inspection photo ${photoId} could not be read`);
+  }
+}
+
 /** The customer's signature as a report prints it. */
 interface InspectionSignatureFacts {
   signedAt: Date;
@@ -55,10 +66,18 @@ async function numberedInspectionContent(
   return content?.reservationId === target.reservationId ? content : null;
 }
 
-/** Renders the report from its content, with the signature given, or none. */
+/**
+ * Renders the report from its content, with the signature given, or none.
+ * `toSign`: every photo it shows is read, or it throws ReportPhotoUnreadable;
+ * otherwise one that cannot be read is left out.
+ */
 async function renderInspectionPdf(
   content: InspectionContent,
-  { locale, signature }: { locale: SupportedLocale; signature: InspectionSignatureFacts | null },
+  {
+    locale,
+    signature,
+    toSign,
+  }: { locale: SupportedLocale; signature: InspectionSignatureFacts | null; toSign: boolean },
 ): Promise<Buffer> {
   const { store } = content;
 
@@ -68,10 +87,11 @@ async function renderInspectionPdf(
   const items = [];
   for (const item of content.items) {
     const shownPhotos = await Promise.all(
-      item.photos.slice(0, INSPECTION_REPORT_PHOTOS_PER_ITEM).map(async (photo) => ({
-        src: await readStoredImageForPdf(photo.photoKey, `${store.id}/inspections`, "photo"),
-        caption: photo.caption,
-      })),
+      item.photos.slice(0, INSPECTION_REPORT_PHOTOS_PER_ITEM).map(async (photo) => {
+        const src = await readStoredImageForPdf(photo.photoKey, `${store.id}/inspections`, "photo");
+        if (!src && toSign) throw new ReportPhotoUnreadable(photo.id);
+        return { src, caption: photo.caption };
+      }),
     );
     items.push({
       productName: item.productName,
@@ -112,14 +132,15 @@ async function renderInspectionPdf(
 
 /**
  * The inspection's report: once signed, the PDF the customer signed, never
- * rendered again; until then, rendered from the inspection as it stands, in
- * the language asked. A report signed before Louez kept signed PDFs prints its
- * signature on the report as it stands, marked as not the copy signed.
+ * rendered again, in the language it was signed in (null when not recorded);
+ * until then, rendered from the inspection as it stands, in the language
+ * asked. A report signed before Louez kept signed PDFs prints its signature on
+ * the report as it stands, marked as not the copy signed.
  */
 export async function getInspectionReportPdf(
   inspectionId: string,
   locale: SupportedLocale,
-): Promise<{ buffer: Buffer; fileName: string } | null> {
+): Promise<{ buffer: Buffer; fileName: string; locale: string | null } | null> {
   const inspection = await db.query.inspections.findFirst({
     where: eq(inspections.id, inspectionId),
     columns: {
@@ -136,7 +157,7 @@ export async function getInspectionReportPdf(
   const signed = await currentInspectionReport(inspection);
   if (signed) {
     const buffer = storedPdfBuffer(signed);
-    return buffer ? { buffer, fileName: signed.fileName } : null;
+    return buffer ? { buffer, fileName: signed.fileName, locale: signed.locale } : null;
   }
 
   const content = await numberedInspectionContent({
@@ -156,15 +177,17 @@ export async function getInspectionReportPdf(
         }
       : null;
   return {
-    buffer: await renderInspectionPdf(content, { locale, signature: unarchived }),
+    buffer: await renderInspectionPdf(content, { locale, signature: unarchived, toSign: false }),
     fileName: inspectionFileName(locale, inspection.type, content.inspection.reservationNumber),
+    locale,
   };
 }
 
 /**
  * The report as it stands, with the signature given, in the language given:
  * the PDF a signature keeps as the report's next version, and the
- * fingerprint of what it printed.
+ * fingerprint of what it printed. Never without one of its photos
+ * (ReportPhotoUnreadable).
  */
 export async function renderInspectionToSign(
   target: Extract<SignedDocumentTarget, { inspectionId: string }>,
@@ -181,6 +204,7 @@ export async function renderInspectionToSign(
   const buffer = await renderInspectionPdf(content, {
     locale,
     signature: signature && { ...signature, signedVersionMissing: false },
+    toSign: true,
   });
   return {
     buffer,

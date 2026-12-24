@@ -3141,6 +3141,39 @@ export const manifest: Manifest = {
       "confirmation": false
     },
     {
+      "id": "reservations_reopen_inspection",
+      "group": "reservations",
+      "action": "reopen-inspection",
+      "method": "POST",
+      "path": "/reservations/{id}/inspections/{inspectionType}/reopen",
+      "summary": "Reopen Inspection",
+      "description": "Opens the reservation's completed or signed departure or return inspection again as a draft, to correct it. Its signed versions stay as they were; its signing links close, and the corrected report is signed on a new link as its next version. A signature recorded before Louez kept signed reports, whose PDF was not kept, is set aside with its date, address and drawn signature, and keeps its version number. A draft is left as it is. Refused with INSPECTION_NOT_FOUND when the reservation has no such inspection.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true,
+          "description": "The reservation."
+        },
+        {
+          "name": "inspectionType",
+          "flag": "inspection-type",
+          "kind": "string",
+          "enum": [
+            "departure",
+            "return"
+          ],
+          "required": true,
+          "description": "Its departure inspection, or its return inspection."
+        }
+      ],
+      "query": [],
+      "body": null,
+      "idempotent": true,
+      "confirmation": false
+    },
+    {
       "id": "online_store_update",
       "group": "online-store",
       "action": "update",

@@ -3681,6 +3681,7 @@
         "inspection_return_completed": "Rückgabeprotokoll abgeschlossen",
         "inspection_damage_detected": "Schaden im Protokoll festgestellt",
         "inspection_signed": "Protokoll vom Kunden unterschrieben",
+        "inspection_reopened": "Protokoll zur Korrektur wieder geöffnet",
         "contractUnsigned": "Ohne unterschriebenen Vertrag",
         "inspectionSkipped": "Ohne Protokoll",
         "signedBy": "Unterschrieben von {name}",
@@ -3733,7 +3734,8 @@
             "no_email": "Der Kunde hat keine E-Mail-Adresse",
             "email_not_configured": "Der E-Mail-Versand ist nicht eingerichtet"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} unterschrieben · PDF nicht aufbewahrt"
       },
       "archive": {
         "open": "Archivierte Reservierungen",
@@ -12537,8 +12539,11 @@
     },
     "stale": {
       "title": "Das Dokument wurde geändert",
-      "description": "Es wurde aktualisiert, während Sie es gelesen haben. Laden Sie neu, um die aktuelle Version zu unterschreiben.",
-      "reload": "Neu laden"
+      "description": "Es wurde geändert, nachdem dieser Link erstellt wurde. Bitten Sie das Geschäft um einen neuen Link."
+    },
+    "unavailable": {
+      "title": "Dokument nicht verfügbar",
+      "description": "Es kann gerade nicht angezeigt werden. Bitten Sie das Geschäft um einen neuen Link."
     }
   },
   "partnerSpace": {

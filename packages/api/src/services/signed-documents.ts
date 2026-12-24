@@ -5,13 +5,19 @@ import {
   SIGNED_DOCUMENT_TYPES,
   users,
   type ContractSignatureMethod,
+  type LegacySignedTerms,
   type SignedDocumentType,
   type Transaction,
 } from "@louez/db";
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 
 import type { ContractStatus } from "../contracts/signing";
-import { contractTermsHash, readContractTerms } from "./contract-terms";
+import {
+  contractTermsHash,
+  legacyTermsOf,
+  readContractTerms,
+  sameLegacyTerms,
+} from "./contract-terms";
 
 /**
  * The documents a customer signed: each signature is recorded with the PDF
@@ -205,30 +211,71 @@ export interface ContractState {
   signedDocument: SignedDocumentRecord | null;
 }
 
+/** A contract signature, with what it covered. */
+export interface ContractSignature {
+  signedAt: Date | null;
+  /** The fingerprint of the terms it covered; null on a signature older than fingerprints. */
+  signedTermsHash: string | null;
+  /** For such an older one, the terms it stood on (migration 0142). */
+  legacySignedTerms: LegacySignedTerms | null;
+}
+
 /**
  * The contract's state from its signature, its current terms and its newest
  * signed version, which belongs to the signature when it carries its date. A
  * signature covers the current terms when it recorded them
- * (`signedTermsHash`); one recorded before terms were (null) stands as it is,
- * its terms unknown.
+ * (`signedTermsHash`). One recorded before terms were fingerprinted covers
+ * them while they are the terms it stood on (`legacySignedTerms`); changed
+ * since, or not known, it no longer does. A signature without its version,
+ * whose PDF was not kept, holds the number after the newest version: the next
+ * signature makes the one after it.
  */
 export function contractStateOf(
-  signature: { signedAt: Date | null; signedTermsHash: string | null },
-  termsHash: string,
+  signature: ContractSignature,
+  terms: { hash: string; legacy: LegacySignedTerms },
   latest: SignedDocumentRecord | null,
 ): ContractState {
+  const termsHash = terms.hash;
   const next = (latest?.version ?? 0) + 1;
   if (!signature.signedAt) {
     return { status: "unsigned", version: next, termsHash, signedDocument: null };
   }
   const signedDocument =
     latest && latest.signedAt.getTime() === signature.signedAt.getTime() ? latest : null;
-  const current = signature.signedTermsHash === null || signature.signedTermsHash === termsHash;
+  const current =
+    signature.signedTermsHash !== null
+      ? signature.signedTermsHash === termsHash
+      : signature.legacySignedTerms !== null &&
+        sameLegacyTerms(signature.legacySignedTerms, terms.legacy);
+  // The number the signature holds: its version's, or, without one, the next.
+  const held = signedDocument ? signedDocument.version : next;
   return {
     status: current ? "signed" : "outdated",
-    version: current && signedDocument ? signedDocument.version : next,
+    version: current ? held : Math.max(next, held + 1),
     termsHash,
     signedDocument,
+  };
+}
+
+/**
+ * The facts of the signature a new one replaces, for the history, when its
+ * PDF was not kept (recorded before Louez kept signed versions): its version
+ * number, date, method and address. None when it has its version.
+ */
+export function unkeptSignatureFacts(
+  state: ContractState,
+  signature: {
+    signedAt: Date | null;
+    signatureMethod: ContractSignatureMethod | null;
+    signatureIp: string | null;
+  },
+) {
+  if (state.status !== "outdated" || state.signedDocument || !signature.signedAt) return {};
+  return {
+    unkeptVersion: state.version - 1,
+    unkeptSignedAt: signature.signedAt.toISOString(),
+    unkeptMethod: signature.signatureMethod,
+    unkeptIp: signature.signatureIp,
   };
 }
 
@@ -238,7 +285,11 @@ export async function readContractState(
   executor: Executor = db,
 ): Promise<ContractState | null> {
   const [signature] = await executor
-    .select({ signedAt: reservations.signedAt, signedTermsHash: reservations.signedTermsHash })
+    .select({
+      signedAt: reservations.signedAt,
+      signedTermsHash: reservations.signedTermsHash,
+      legacySignedTerms: reservations.legacySignedTerms,
+    })
     .from(reservations)
     .where(eq(reservations.id, reservationId))
     .limit(1);
@@ -248,7 +299,11 @@ export async function readContractState(
     latestSignedDocument(executor, reservationId, "contract"),
   ]);
   if (!terms) return null;
-  return contractStateOf(signature, contractTermsHash(terms), latest);
+  return contractStateOf(
+    signature,
+    { hash: contractTermsHash(terms), legacy: legacyTermsOf(terms) },
+    latest,
+  );
 }
 
 /** A second-precise date: what a `timestamp` column stores, so a value read back compares equal. */
@@ -264,10 +319,15 @@ export const signatureDate = (now = new Date()): Date =>
 export async function currentInspectionReport(
   inspection: { id: string; status: string; signedAt: Date | null },
   executor: Executor = db,
-): Promise<{ id: string; fileName: string; fileUrl: string } | null> {
+): Promise<{ id: string; fileName: string; fileUrl: string; locale: string | null } | null> {
   if (inspection.status !== "signed" || !inspection.signedAt) return null;
   const [row] = await executor
-    .select({ id: documents.id, fileName: documents.fileName, fileUrl: documents.fileUrl })
+    .select({
+      id: documents.id,
+      fileName: documents.fileName,
+      fileUrl: documents.fileUrl,
+      locale: documents.locale,
+    })
     .from(documents)
     .where(
       and(

@@ -39,7 +39,12 @@ export const completeInspectionOutput = z.object({
 });
 
 /** A completed or signed inspection, opened again as a draft to correct. */
-export const reopenInspectionInput = z.object({ inspectionId });
+export const reopenInspectionInput = z.object({
+  id: z.string().min(1).max(64).describe("The reservation."),
+  inspectionType: z
+    .enum(["departure", "return"])
+    .describe("Its departure inspection, or its return inspection."),
+});
 export const reopenInspectionOutput = z.object({ ok: z.literal(true) });
 
 export const updateInspectionSettingsInput = inspectionSettingsSchema;
@@ -51,6 +56,13 @@ export const inspectionErrors = {
       message: `This store has no inspection ${id}.`,
       i18nKey: "errors.inspectionNotFound",
       details: { id },
+    }),
+  /** The reservation has no inspection of that type yet. */
+  missing: (reservationId: string, inspectionType: "departure" | "return") =>
+    apiError("NOT_FOUND", "INSPECTION_NOT_FOUND", {
+      message: `This reservation has no ${inspectionType} inspection.`,
+      i18nKey: "errors.inspectionNotFound",
+      details: { reservationId, inspectionType },
     }),
   /** One departure and one return per reservation. */
   alreadyExists: (id: string) =>

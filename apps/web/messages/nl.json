@@ -3635,6 +3635,7 @@
         "inspection_return_completed": "Terugbrengverslag voltooid",
         "inspection_damage_detected": "Schade vastgesteld in het verslag",
         "inspection_signed": "Verslag ondertekend door de klant",
+        "inspection_reopened": "Verslag heropend om te corrigeren",
         "contractUnsigned": "Zonder ondertekend contract",
         "inspectionSkipped": "Zonder verslag",
         "signedBy": "Ondertekend door {name}",
@@ -3687,7 +3688,8 @@
             "no_email": "De klant heeft geen e-mailadres",
             "email_not_configured": "E-mail verzenden is niet ingesteld"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} ondertekend · pdf niet bewaard"
       },
       "archive": {
         "open": "Gearchiveerde reserveringen",
@@ -12537,8 +12539,11 @@
     },
     "stale": {
       "title": "Het document is gewijzigd",
-      "description": "Het is bijgewerkt terwijl u het las. Laad opnieuw om de nieuwste versie te ondertekenen.",
-      "reload": "Opnieuw laden"
+      "description": "Het is gewijzigd nadat deze link is gemaakt. Vraag de winkel om een nieuwe link."
+    },
+    "unavailable": {
+      "title": "Document niet beschikbaar",
+      "description": "Het kan nu niet worden getoond. Vraag de winkel om een nieuwe link."
     }
   },
   "partnerSpace": {

@@ -3635,6 +3635,7 @@
         "inspection_return_completed": "Verbale di riconsegna completato",
         "inspection_damage_detected": "Danni rilevati nel verbale",
         "inspection_signed": "Verbale firmato dal cliente",
+        "inspection_reopened": "Verbale riaperto per la correzione",
         "contractUnsigned": "Senza contratto firmato",
         "inspectionSkipped": "Senza verbale",
         "signedBy": "Firmato da {name}",
@@ -3687,7 +3688,8 @@
             "no_email": "Il cliente non ha un indirizzo e-mail",
             "email_not_configured": "L'invio di e-mail non è configurato"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} firmata · PDF non conservato"
       },
       "archive": {
         "open": "Prenotazioni archiviate",
@@ -12537,8 +12539,11 @@
     },
     "stale": {
       "title": "Il documento è cambiato",
-      "description": "È stato aggiornato mentre lo leggevi. Ricarica per firmare l'ultima versione.",
-      "reload": "Ricarica"
+      "description": "È stato modificato dopo la creazione di questo link. Chiedi un nuovo link al negozio."
+    },
+    "unavailable": {
+      "title": "Documento non disponibile",
+      "description": "Al momento non può essere visualizzato. Chiedi un nuovo link al negozio."
     }
   },
   "partnerSpace": {

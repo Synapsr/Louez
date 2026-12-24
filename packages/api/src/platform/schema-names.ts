@@ -529,6 +529,8 @@ export const SCHEMA_NAMES = {
     "latest_status",
     "latest_super_pdp_status",
     "latitude",
+    "legacy_signature",
+    "legacy_signed_terms",
     "legal_basis",
     "legal_form",
     "legal_name",

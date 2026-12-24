@@ -2159,6 +2159,51 @@ export const CONTRACT_SIGNATURE_METHODS = [
 ] as const;
 export type ContractSignatureMethod = (typeof CONTRACT_SIGNATURE_METHODS)[number];
 
+/**
+ * The terms a contract signature recorded before terms were fingerprinted
+ * stood on, as migration 0142 read them from the reservation: its period
+ * (as stored, `YYYY-MM-DD HH:MM:SS`), currency, amounts, delivery and
+ * return, lines and the customer's name and address. A change of any of them
+ * since makes that signature outdated (packages/api services/contract-terms.ts).
+ */
+export interface LegacySignedTerms {
+  start: string;
+  end: string;
+  currency: string | null;
+  amounts: Record<
+    | "subtotal"
+    | "deposit"
+    | "total"
+    | "deliveryFee"
+    | "discount"
+    | "subtotalExclTax"
+    | "tax"
+    | "taxRate"
+    | "insurance",
+    string | null
+  >;
+  outbound: {
+    method: string;
+    address: string | null;
+    city: string | null;
+    postalCode: string | null;
+  };
+  return: {
+    method: string;
+    address: string | null;
+    city: string | null;
+    postalCode: string | null;
+  };
+  items: Array<{ id: string; quantity: number; unitPrice: string; totalPrice: string }>;
+  customer: {
+    firstName: string | null;
+    lastName: string | null;
+    address: string | null;
+    city: string | null;
+    postalCode: string | null;
+  };
+}
+
 export const reservations = mysqlTable(
   "reservations",
   {
@@ -2213,6 +2258,9 @@ export const reservations = mysqlTable(
     // services/contract-terms.ts): set with every signature, so a change of the terms
     // after it asks for a new version. Null on signatures older than the column.
     signedTermsHash: varchar("signed_terms_hash", { length: 64 }),
+    // For such an older signature, the terms it stood on (LegacySignedTerms);
+    // null once the customer signs again.
+    legacySignedTerms: json("legacy_signed_terms").$type<LegacySignedTerms>(),
     // The contract's number, given once (document_sequences) and printed on
     // every version of it.
     contractNumber: varchar("contract_number", { length: 50 }),
@@ -2836,6 +2884,17 @@ export const SIGNED_DOCUMENT_TYPES = [
 ] as const satisfies readonly DocumentType[];
 export type SignedDocumentType = (typeof SIGNED_DOCUMENT_TYPES)[number];
 
+/** An inspection's signature from before signed reports were kept, as its reopening set it aside. */
+export interface LegacyInspectionSignature {
+  /** The version it was: the report's next signature is the one after. */
+  version: number;
+  /** ISO 8601. */
+  signedAt: string;
+  signatureIp: string | null;
+  /** The drawn signature, a PNG data URL. */
+  image: string;
+}
+
 // ============================================================================
 // Reservation Activity Log (Audit Trail)
 // ============================================================================
@@ -2876,6 +2935,7 @@ export const activityType = mysqlEnum("activity_type", [
   "partial_return_cancelled", // A partial return undone by the store
   "prepared", // Marked ready for pickup by the team
   "preparation_cleared", // No longer marked prepared: unmarked, or reset by a change (metadata.reason)
+  "inspection_reopened", // A completed or signed inspection reopened to correct (metadata.unkeptVersion)
 ]);
 
 export const reservationActivity = mysqlTable(
@@ -2898,7 +2958,8 @@ export const reservationActivity = mysqlTable(
   }),
 );
 
-// A signature drawn in store, kept apart so reservation lists never load the image.
+// A signature drawn before Louez kept signed versions, kept apart so reservation lists
+// never load the image. No writer left: a signature drawn since is in the PDF signed.
 export const reservationContractSignatures = mysqlTable("reservation_contract_signatures", {
   id: id(),
   reservationId: varchar("reservation_id", { length: 21 }).notNull().unique(),
@@ -4882,6 +4943,9 @@ export const inspections = mysqlTable(
     customerSignature: longtext("customer_signature"), // Base64 signature image
     signedAt: timestamp("signed_at", { mode: "date" }),
     signatureIp: varchar("signature_ip", { length: 50 }),
+    // A signature recorded before Louez kept signed reports, set aside when the
+    // report was reopened: its PDF was not kept, its version number stays taken.
+    legacySignature: json("legacy_signature").$type<LegacyInspectionSignature>(),
     // Damage assessment
     hasDamage: boolean("has_damage").default(false).notNull(),
     damageDescription: text("damage_description"),

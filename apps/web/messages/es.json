@@ -3681,6 +3681,7 @@
         "inspection_return_completed": "Acta de devolución completada",
         "inspection_damage_detected": "Daños constatados en el acta",
         "inspection_signed": "Acta firmada por el cliente",
+        "inspection_reopened": "Acta reabierta para corregirla",
         "contractUnsigned": "Sin contrato firmado",
         "inspectionSkipped": "Sin acta",
         "signedBy": "Firmado por {name}",
@@ -3733,7 +3734,8 @@
             "no_email": "El cliente no tiene dirección de correo electrónico",
             "email_not_configured": "El envío de correos no está configurado"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} firmada · PDF no conservado"
       },
       "archive": {
         "open": "Reservas archivadas",
@@ -12537,8 +12539,11 @@
     },
     "stale": {
       "title": "El documento ha cambiado",
-      "description": "Se actualizó mientras lo leía. Recargue para firmar la última versión.",
-      "reload": "Recargar"
+      "description": "Se modificó después de crear este enlace. Pida un nuevo enlace a la tienda."
+    },
+    "unavailable": {
+      "title": "Documento no disponible",
+      "description": "No se puede mostrar en este momento. Pida un nuevo enlace a la tienda."
     }
   },
   "partnerSpace": {

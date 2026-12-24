@@ -1,10 +1,21 @@
-import { db, reservationActivity, reservations, type ContractSignatureMethod } from "@louez/db";
+import {
+  db,
+  lockCustomerRow,
+  reservationActivity,
+  reservations,
+  type ContractSignatureMethod,
+} from "@louez/db";
 import { isSupportedLocale } from "@louez/types";
 import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import type { SignedDocumentsPort } from "../platform/ports/signed-documents";
 import { ApiServiceError } from "./errors";
-import { insertSignedDocument, readContractState, signatureDate } from "./signed-documents";
+import {
+  insertSignedDocument,
+  readContractState,
+  signatureDate,
+  unkeptSignatureFacts,
+} from "./signed-documents";
 
 export function getClientIp(headers: Headers): string {
   const cfConnectingIp = headers.get("cf-connecting-ip");
@@ -74,7 +85,8 @@ const isContractSignable = (status: string) =>
  * Records the customer's acceptance of the contract's current terms (date, IP address,
  * where it happened, the terms' fingerprint) with the PDF it prints as the contract's
  * next version, in one transaction. The PDF is rendered first, then the contract read
- * again under the reservation's lock: changed meanwhile (`stale`), nothing is recorded.
+ * again under the locks of the reservation and its customer, whose changes wait for
+ * the signature: changed meanwhile (`stale`), nothing is recorded.
  * Refused when the customer already signed these terms or the reservation is closed.
  * Terms changed since an earlier signature are signed again, as the next version.
  */
@@ -107,10 +119,18 @@ export async function acceptReservationContract(params: {
 
   return db.transaction(async (tx): Promise<AcceptContractResult> => {
     const [locked] = await tx
-      .select({ status: reservations.status })
+      .select({
+        status: reservations.status,
+        customerId: reservations.customerId,
+        signedAt: reservations.signedAt,
+        signatureMethod: reservations.signatureMethod,
+        signatureIp: reservations.signatureIp,
+      })
       .from(reservations)
       .where(and(eq(reservations.id, reservationId), eq(reservations.storeId, storeId)))
       .for("update");
+    // Before anything is read: the customer's details as committed, unchanged until the end.
+    if (locked) await lockCustomerRow(tx, locked.customerId);
     const state = locked ? await readContractState(reservationId, tx) : null;
     if (!locked || !state || !isContractSignable(locked.status)) {
       return { ok: false, reason: "not_signable" };
@@ -141,6 +161,7 @@ export async function acceptReservationContract(params: {
         signatureIp: ip,
         signatureMethod: method,
         signedTermsHash: state.termsHash,
+        legacySignedTerms: null,
         updatedAt: signedAt,
       })
       .where(eq(reservations.id, reservationId));
@@ -148,7 +169,7 @@ export async function acceptReservationContract(params: {
       reservationId,
       userId: null,
       activityType: "contract_signed",
-      metadata: { method, version: state.version },
+      metadata: { method, version: state.version, ...unkeptSignatureFacts(state, locked) },
       createdAt: signedAt,
     });
     return { ok: true, signedAt };

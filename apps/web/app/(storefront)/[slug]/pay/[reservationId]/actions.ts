@@ -6,7 +6,11 @@ import { getLocale } from "next-intl/server";
 import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 
-import { acceptReservationContract, getClientIp } from "@louez/api/services";
+import {
+  acceptReservationContract,
+  CONTRACT_SIGNABLE_STATUSES,
+  getClientIp,
+} from "@louez/api/services";
 import { readContractState } from "@louez/api/services/signed-documents";
 import { db, paymentRequests, reservations, type Transaction } from "@louez/db";
 import { normalizeCurrency, validateStripePaymentAmount, getRentalBalance } from "@louez/utils";
@@ -76,13 +80,16 @@ const initiateInputSchema = accessInputSchema.extend({
   acceptContract: z.boolean().default(false),
 });
 
-/** Paying for the rental is when a customer who has not signed yet accepts the rental terms. */
-/** A rental payment asks the customer to sign its terms, unless they signed them already. */
+/**
+ * A rental payment asks the customer to sign its terms while the contract can
+ * be signed (the rental ahead or under way), unless they signed them already.
+ */
 const requiresContractAcceptance = async (
-  reservation: { id: string },
+  reservation: { id: string; status: string },
   paymentRequest: { type: "rental" | "custom" },
 ): Promise<boolean> =>
   paymentRequest.type === "rental" &&
+  CONTRACT_SIGNABLE_STATUSES.some((status) => status === reservation.status) &&
   (await readContractState(reservation.id))?.status !== "signed";
 
 const describeError = (error: unknown): string =>
@@ -284,9 +291,19 @@ export const initiatePayment = async (
       return null;
     });
     if (!accepted) return { ok: false, error: "session_creation_failed" };
-    // Changed while the customer read it: they read it again, and accept it again.
-    if (!accepted.ok && accepted.reason === "stale") {
-      return { ok: false, error: "contract_not_accepted" };
+    // Nothing is paid on terms the customer has not accepted.
+    if (!accepted.ok) {
+      switch (accepted.reason) {
+        // Signed meanwhile, from another page: the terms are accepted.
+        case "already_signed":
+          break;
+        // Changed while the customer read it: they read it again, and accept it again.
+        case "stale":
+          return { ok: false, error: "contract_not_accepted" };
+        // Closed meanwhile: the request is no longer the one to pay.
+        case "not_signable":
+          return { ok: false, error: "no_longer_current" };
+      }
     }
   }
 

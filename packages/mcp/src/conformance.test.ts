@@ -316,6 +316,7 @@ describe("MCP directory conformance", () => {
       reservations_list_overdue: "read",
       reservations_list_upcoming: "read",
       reservations_poll: "read",
+      reservations_reopen_inspection: "overwrite",
       reservations_restore: "overwrite",
       reservations_revoke_signing_link: "overwrite",
       reservations_update: "overwrite/customer",

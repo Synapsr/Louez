@@ -3635,6 +3635,7 @@
         "inspection_return_completed": "Vistoria de devolução concluída",
         "inspection_damage_detected": "Danos constatados na vistoria",
         "inspection_signed": "Vistoria assinada pelo cliente",
+        "inspection_reopened": "Vistoria reaberta para correção",
         "contractUnsigned": "Sem contrato assinado",
         "inspectionSkipped": "Sem vistoria",
         "signedBy": "Assinado por {name}",
@@ -3687,7 +3688,8 @@
             "no_email": "O cliente não tem endereço de e-mail",
             "email_not_configured": "O envio de e-mails não está configurado"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} assinada · PDF não conservado"
       },
       "archive": {
         "open": "Reservas arquivadas",
@@ -12537,8 +12539,11 @@
     },
     "stale": {
       "title": "O documento foi alterado",
-      "description": "Foi atualizado enquanto o lia. Recarregue para assinar a versão mais recente.",
-      "reload": "Recarregar"
+      "description": "Foi alterado depois de esta ligação ser criada. Peça uma nova ligação à loja."
+    },
+    "unavailable": {
+      "title": "Documento indisponível",
+      "description": "Não pode ser apresentado neste momento. Peça uma nova ligação à loja."
     }
   },
   "partnerSpace": {

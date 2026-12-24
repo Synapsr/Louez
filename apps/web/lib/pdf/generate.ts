@@ -13,14 +13,12 @@ import {
   type ContractSignatureMethod,
 } from "@louez/db";
 import { renderToBuffer } from "@react-pdf/renderer";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import { isLocale } from "@/lib/i18n/format-locale";
-import { getReservationInsuredProductIds } from "@/lib/reservations/get-insured-product-ids";
 import { snapshotFingerprint } from "@/lib/signing/document-snapshot";
 import { formatStoreDate } from "@/lib/utils/store-date";
-import { isReservationItemInsured } from "@louez/utils";
 
 import { ContractDocument, SupportedLocale } from "./contract";
 import { readContractContent, type ContractContent } from "./contract-content";
@@ -66,7 +64,11 @@ const contractFileName = (locale: SupportedLocale, reservationNumber: string) =>
 
 const pdfDataUrl = (buffer: Buffer) => `data:application/pdf;base64,${buffer.toString("base64")}`;
 
-/** The reservation's contract as generated, apart from its signed versions. */
+/**
+ * The reservation's contract as generated, apart from its signed versions:
+ * always the same working copy (the first by id), should downloads at the same
+ * moment have stored two.
+ */
 const workingContractRow = (reservationId: string) =>
   db.query.documents.findFirst({
     where: and(
@@ -74,6 +76,7 @@ const workingContractRow = (reservationId: string) =>
       eq(documents.type, "contract"),
       isNull(documents.version),
     ),
+    orderBy: asc(documents.id),
   });
 
 const documentRow = (id: string) => db.query.documents.findFirst({ where: eq(documents.id, id) });
@@ -116,10 +119,7 @@ async function renderContractPdf(
   { locale, signature }: { locale: SupportedLocale; signature: ContractSignatureFacts | null },
 ): Promise<Buffer> {
   const translations = getContractTranslations(locale);
-  const [pdfLogoUrl, insuredProductIds] = await Promise.all([
-    readStoreLogoForPdf(content.store),
-    getReservationInsuredProductIds({ ...content.insurance, items: content.items }),
-  ]);
+  const pdfLogoUrl = await readStoreLogoForPdf(content.store);
 
   // A calendar day has no timezone: noon UTC never slips to the day before.
   const formatFieldDate = (isoDate: string) =>
@@ -161,7 +161,7 @@ async function renderContractPdf(
           unitPrice: item.unitPrice,
           totalPrice: item.totalPrice,
           assignedUnitIdentifiers: item.assignedUnitIdentifiers,
-          insured: isReservationItemInsured(item, insuredProductIds),
+          insured: item.insured,
           detailLines: itemDetailLines.get(item.id) ?? [],
         })),
         payments: content.payments,
@@ -336,6 +336,7 @@ export async function generateContract({
         number: content.number,
         fileUrl,
         fileName,
+        locale,
         generatedAt: readAt,
         ...(cgvSnapshot !== undefined ? { cgvSnapshot } : {}),
       })
@@ -352,6 +353,7 @@ export async function generateContract({
     number: content.number,
     fileName,
     fileUrl,
+    locale,
     cgvSnapshot: cgvSnapshot ?? null,
     generatedAt: readAt,
   });

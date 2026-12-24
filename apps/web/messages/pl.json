@@ -3635,6 +3635,7 @@
         "inspection_return_completed": "Protokół zwrotu zakończony",
         "inspection_damage_detected": "W protokole stwierdzono szkody",
         "inspection_signed": "Protokół podpisany przez klienta",
+        "inspection_reopened": "Protokół ponownie otwarty do poprawy",
         "contractUnsigned": "Bez podpisanej umowy",
         "inspectionSkipped": "Bez protokołu",
         "signedBy": "Podpisane przez: {name}",
@@ -3687,7 +3688,8 @@
             "no_email": "Klient nie ma adresu e-mail",
             "email_not_configured": "Wysyłka e-maili nie jest skonfigurowana"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} podpisana · PDF nie został zachowany"
       },
       "archive": {
         "open": "Zarchiwizowane rezerwacje",
@@ -12537,8 +12539,11 @@
     },
     "stale": {
       "title": "Dokument się zmienił",
-      "description": "Został zaktualizowany podczas czytania. Odśwież, aby podpisać najnowszą wersję.",
-      "reload": "Odśwież"
+      "description": "Został zmieniony po utworzeniu tego linku. Poproś sklep o nowy link."
+    },
+    "unavailable": {
+      "title": "Dokument niedostępny",
+      "description": "Nie można go teraz wyświetlić. Poproś sklep o nowy link."
     }
   },
   "partnerSpace": {

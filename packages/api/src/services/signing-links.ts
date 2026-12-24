@@ -3,8 +3,8 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import {
   db,
   inspections,
+  lockCustomerRow,
   reservationActivity,
-  reservationContractSignatures,
   reservations,
   signingLinks,
   users,
@@ -31,7 +31,12 @@ import type {
 } from "../platform/ports/signed-documents";
 import { documentNumberOf } from "./document-numbers";
 import { CONTRACT_SIGNABLE_STATUSES } from "./reservation-sign";
-import { insertSignedDocument, latestSignedDocument, readContractState } from "./signed-documents";
+import {
+  insertSignedDocument,
+  latestSignedDocument,
+  readContractState,
+  unkeptSignatureFacts,
+} from "./signed-documents";
 
 /**
  * Signing links: the page a store opens on a tablet, or gives the customer as
@@ -132,7 +137,15 @@ const openLinks = (reservationId: string, documentType: SignedDocumentType, now:
 
 async function lockReservation(tx: Transaction, storeId: string, reservationId: string) {
   const [row] = await tx
-    .select({ id: reservations.id, status: reservations.status, locale: reservations.locale })
+    .select({
+      id: reservations.id,
+      status: reservations.status,
+      locale: reservations.locale,
+      customerId: reservations.customerId,
+      signedAt: reservations.signedAt,
+      signatureMethod: reservations.signatureMethod,
+      signatureIp: reservations.signatureIp,
+    })
     .from(reservations)
     .where(and(eq(reservations.id, reservationId), eq(reservations.storeId, storeId)))
     .for("update");
@@ -200,7 +213,11 @@ async function documentToSign(
     return { target: { type: "contract", reservationId: reservation.id }, version: state.version };
   }
   const [inspection] = await tx
-    .select({ id: inspections.id, status: inspections.status })
+    .select({
+      id: inspections.id,
+      status: inspections.status,
+      legacySignature: inspections.legacySignature,
+    })
     .from(inspections)
     .where(
       and(
@@ -212,9 +229,11 @@ async function documentToSign(
     .for("update");
   assertReportSignable(inspection, reservation.id);
   const latest = await latestSignedDocument(tx, reservation.id, documentType);
+  // A signature from before signed reports were kept holds its version number.
+  const taken = Math.max(latest?.version ?? 0, inspection.legacySignature?.version ?? 0);
   return {
     target: { type: documentType, reservationId: reservation.id, inspectionId: inspection.id },
-    version: (latest?.version ?? 0) + 1,
+    version: taken + 1,
   };
 }
 
@@ -421,9 +440,12 @@ export async function signWithLink(
   const { signedAt } = signature;
 
   return db.transaction(async (tx) => {
-    // The lock order: the reservation, then its rows (the link among them).
+    // The lock order: the reservation, its customer, then its rows (the link
+    // among them), all before anything is read: a change of the customer
+    // waits for the signature, or the signature reads it.
     const reservation = await lockReservation(tx, opened.storeId, opened.reservationId);
     if (!reservation) throw signingErrors.linkNotFound(opened.id);
+    await lockCustomerRow(tx, reservation.customerId);
     const [link] = await tx
       .select(LINK_STATE_COLUMNS)
       .from(signingLinks)
@@ -438,10 +460,12 @@ export async function signWithLink(
 
     const stale = () => signingErrors.documentStale(reservation.id);
     let termsHash: string | null = null;
+    let replaced = {};
     if (target.type === "contract") {
       const state = await contractToSign(tx, reservation);
       if (state.version !== link.documentVersion) throw stale();
       termsHash = state.termsHash;
+      replaced = unkeptSignatureFacts(state, reservation);
     } else {
       const [inspection] = await tx
         .select({ id: inspections.id, status: inspections.status })
@@ -508,25 +532,17 @@ export async function signWithLink(
           signatureIp: signature.ip,
           signatureMethod: "signing_link",
           signedTermsHash: termsHash,
+          legacySignedTerms: null,
           updatedAt: signedAt,
         })
         .where(eq(reservations.id, reservation.id));
-      // The drawn signature of the current version; an earlier version's
-      // stays in its own PDF.
-      const drawn = {
-        signerName: signature.signerName,
-        image: signature.image,
-        createdAt: signedAt,
-      };
-      await tx
-        .insert(reservationContractSignatures)
-        .values({ reservationId: reservation.id, ...drawn })
-        .onDuplicateKeyUpdate({ set: drawn });
+      // The drawn signature is in the PDF signed. One drawn before signed
+      // versions were kept stays where it was, the only image of it.
       await tx.insert(reservationActivity).values({
         reservationId: reservation.id,
         userId: link.createdByUserId,
         activityType: "contract_signed",
-        metadata,
+        metadata: { ...metadata, ...replaced },
         createdAt: signedAt,
       });
     }

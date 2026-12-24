@@ -81,6 +81,7 @@ export async function readInspectionContent(executor: DocumentReader, inspection
     items.length > 0
       ? await executor
           .select({
+            id: inspectionPhotos.id,
             itemId: inspectionPhotos.inspectionItemId,
             photoKey: inspectionPhotos.photoKey,
             caption: inspectionPhotos.caption,
@@ -124,7 +125,8 @@ export async function readInspectionContent(executor: DocumentReader, inspection
         notes: item.notes,
         photos: photos
           .filter((photo) => photo.itemId === item.id)
-          .map((photo) => ({ photoKey: photo.photoKey, caption: photo.caption })),
+          // A photo taken again is another row, under another key: its id is its version.
+          .map((photo) => ({ id: photo.id, photoKey: photo.photoKey, caption: photo.caption })),
       };
     }),
     store: {

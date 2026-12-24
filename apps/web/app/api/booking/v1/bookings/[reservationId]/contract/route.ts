@@ -65,7 +65,7 @@ const handleGet = async (
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${contract.fileName}"`,
-        "Content-Language": query.data.lang,
+        ...(contract.locale ? { "Content-Language": contract.locale } : {}),
         "Cache-Control": "no-store",
       },
     });

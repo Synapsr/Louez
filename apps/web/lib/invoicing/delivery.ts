@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { latestSignedDocument, readSignedDocumentFile } from "@louez/api/services/signed-documents";
 import { db, documents, invoices, payments, reservations } from "@louez/db";
@@ -55,6 +55,7 @@ async function readContractAttachment(scope: {
           isNull(documents.version),
         ),
         columns: { id: true, fileName: true, fileUrl: true },
+        orderBy: asc(documents.id),
       });
   return contract
     ? decodePdfAttachment({

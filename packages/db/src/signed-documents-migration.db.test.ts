@@ -12,11 +12,15 @@ import {
   type TestDatabase,
 } from "./testing/test-database";
 
-// Migration 0142 on an instance's contracts: the PDF stored after a signature
-// is the one the store served as signed, and becomes version 1 byte for byte.
-// A contract stored before its signature, or never signed, gets no version:
-// none is made up. Each contract keeps the number it was stored with, and the
-// store's series go on from the numbers already given.
+// Migration 0142 on an instance's contracts: a reservation's stored contract is
+// its oldest working copy, the one every later download read and wrote again.
+// Stored after the signature, it is the one the store served as signed, and
+// becomes version 1 byte for byte. A contract stored before its signature, or
+// never signed, gets no version: none is made up; nor does one of two copies
+// both stored after the signature, of which neither is known to be the one
+// served. Each contract keeps its stored copy's number, the store's series go
+// on after every number already printed, and each signature keeps the terms it
+// stood on.
 
 const MIGRATION = fileURLToPath(
   new URL("./migrations/0142_signed_documents_and_signing_links.sql", import.meta.url),
@@ -61,15 +65,20 @@ describe(
       }
     }
 
-    async function storedContract(reservationId: string, number: string, generatedAt: string) {
+    async function storedContract(
+      reservationId: string,
+      number: string,
+      generatedAt: string,
+      id = `doc_${reservationId}`,
+    ) {
       await connection.query(
         `INSERT INTO documents (id, reservation_id, document_type, number, file_url, file_name, cgv_snapshot, generated_at)
          VALUES (?, ?, 'contract', ?, ?, ?, '<p>CGV</p>', ?)`,
         [
-          `doc_${reservationId}`,
+          id,
           reservationId,
           number,
-          `data:application/pdf;base64,${Buffer.from(`%PDF ${reservationId}`).toString("base64")}`,
+          `data:application/pdf;base64,${Buffer.from(`%PDF ${id}`).toString("base64")}`,
           `contrat-${reservationId}.pdf`,
           generatedAt,
         ],
@@ -77,7 +86,7 @@ describe(
     }
 
     before(async () => {
-      folder = await migrationsUpTo("0138_reservation_pickup_day_unbilled");
+      folder = await migrationsUpTo("0141_delivery_distance_unit");
       database = await createTestDatabase("signed_documents_migration", {
         migrationsFolder: folder,
       });
@@ -98,6 +107,25 @@ describe(
       // Another store's numbers are its own.
       await reservation("res_other", { storeId: OTHER_STORE });
       await storedContract("res_other", "2026-0001", "2026-02-01 08:00:00");
+      // Two copies stored after the signature, by downloads at the same moment:
+      // which one the customer was served is not known.
+      await reservation("res_twice", { signedAt: SIGNED_AT });
+      await storedContract("res_twice", "2026-0004", "2026-03-02 10:01:00", "doc_twice_a");
+      await storedContract("res_twice", "2026-0009", "2026-03-02 10:01:00", "doc_twice_b");
+      // Its oldest copy stored after the signature, a newer one before it.
+      await reservation("res_pair", { signedAt: SIGNED_AT });
+      await storedContract("res_pair", "2026-0002", "2026-03-02 11:00:00", "doc_pair_a");
+      await storedContract("res_pair", "2026-0006", "2026-03-01 09:00:00", "doc_pair_b");
+      await connection.query(
+        `INSERT INTO reservation_items (id, reservation_id, product_id, quantity, unit_price, deposit_per_unit, total_price, product_snapshot)
+         VALUES ('item_after_b', 'res_after', 'kayak', 2, '10.00', '0.00', '20.00', '{"name":"Kayak"}'),
+                ('item_after_a', 'res_after', 'paddle', 1, '20.00', '0.00', '20.00', '{"name":"Paddle"}')`,
+      );
+      await connection.query(
+        `INSERT INTO customers (id, store_id, email, first_name, last_name, address, city, postal_code)
+         VALUES ('customer', ?, 'ada@example.test', 'Ada', 'Lovelace', '12 rue des Lilas', 'Lyon', '69001')`,
+        [STORE],
+      );
 
       // Reports, numbered by their count in the year until now.
       for (const [id, reservationId, type, createdAt] of [
@@ -124,24 +152,33 @@ describe(
       if (folder) await rm(folder, { recursive: true, force: true });
     });
 
-    test("only the contract stored after its signature becomes version 1, byte for byte", async () => {
+    test("only a reservation's one copy stored after its signature becomes version 1, byte for byte", async () => {
       const [rows] = await connection.query<RowDataPacket[]>(
         `SELECT reservation_id AS reservationId, version, number, file_url AS fileUrl,
            file_name AS fileName, cgv_snapshot AS cgv, signed_at AS signedAt,
            signer_name AS signerName, signature_method AS method, signature_ip AS ip,
            content_hash AS contentHash
-         FROM documents WHERE version IS NOT NULL`,
+         FROM documents WHERE version IS NOT NULL ORDER BY reservation_id`,
       );
-      assert.equal(rows.length, 1);
-      const [version] = rows;
-      assert.ok(version);
+      assert.deepEqual(
+        rows.map((row) => row.reservationId),
+        ["res_after", "res_pair"],
+        "neither copy of res_twice is made a version",
+      );
+      const [version, pair] = rows;
+      assert.ok(version && pair);
+      assert.equal(
+        pair.fileUrl,
+        `data:application/pdf;base64,${Buffer.from("%PDF doc_pair_a").toString("base64")}`,
+      );
+      assert.equal(pair.number, "2026-0002");
       assert.deepEqual(
         { ...version, signedAt: (version.signedAt as Date).toISOString() },
         {
           reservationId: "res_after",
           version: 1,
           number: "2026-0007",
-          fileUrl: `data:application/pdf;base64,${Buffer.from("%PDF res_after").toString("base64")}`,
+          fileUrl: `data:application/pdf;base64,${Buffer.from("%PDF doc_res_after").toString("base64")}`,
           fileName: "contrat-res_after.pdf",
           cgv: "<p>CGV</p>",
           signedAt: "2026-03-02T10:00:00.000Z",
@@ -156,7 +193,7 @@ describe(
       const [working] = await connection.query<RowDataPacket[]>(
         "SELECT COUNT(*) AS count FROM documents WHERE version IS NULL",
       );
-      assert.equal(Number(working[0]?.count), 4, "the stored contracts stay as they were");
+      assert.equal(Number(working[0]?.count), 8, "the stored contracts stay as they were");
     });
 
     test("each contract keeps its number, and each series goes on after the last one given", async () => {
@@ -169,6 +206,9 @@ describe(
         res_none: null,
         res_after: "2026-0007",
         res_unsigned: "2025-0042",
+        // The stored copy's, in either case.
+        res_twice: "2026-0004",
+        res_pair: "2026-0002",
       });
 
       const [sequences] = await connection.query<RowDataPacket[]>(
@@ -180,11 +220,55 @@ describe(
         [
           { storeId: OTHER_STORE, series: "contract", year: 2026, next: 2 },
           { storeId: STORE, series: "contract", year: 2025, next: 43 },
-          { storeId: STORE, series: "contract", year: 2026, next: 8 },
+          // A number printed on a copy that is not the stored one stays taken.
+          { storeId: STORE, series: "contract", year: 2026, next: 10 },
           { storeId: STORE, series: "inspection", year: 2025, next: 2 },
           { storeId: STORE, series: "inspection", year: 2026, next: 3 },
         ],
       );
+    });
+
+    test("each signature keeps the terms it stood on, which no fingerprint recorded", async () => {
+      const [rows] = await connection.query<RowDataPacket[]>(
+        "SELECT id, legacy_signed_terms AS terms FROM reservations ORDER BY id",
+      );
+      const terms = Object.fromEntries(rows.map((row) => [row.id, row.terms]));
+      assert.equal(terms.res_unsigned, null, "an unsigned contract has none");
+      assert.equal(terms.res_other, null);
+      const after = terms.res_after as { items: Array<{ id: string }> };
+      assert.deepEqual(
+        { ...after, items: [...after.items].sort((a, b) => a.id.localeCompare(b.id)) },
+        {
+          start: "2026-03-10 09:00:00",
+          end: "2026-03-12 09:00:00",
+          currency: null,
+          amounts: {
+            subtotal: "40.00",
+            deposit: "0.00",
+            total: "40.00",
+            deliveryFee: "0.00",
+            discount: "0.00",
+            subtotalExclTax: null,
+            tax: null,
+            taxRate: null,
+            insurance: null,
+          },
+          outbound: { method: "store", address: null, city: null, postalCode: null },
+          return: { method: "store", address: null, city: null, postalCode: null },
+          items: [
+            { id: "item_after_a", quantity: 1, unitPrice: "20.00", totalPrice: "20.00" },
+            { id: "item_after_b", quantity: 2, unitPrice: "10.00", totalPrice: "20.00" },
+          ],
+          customer: {
+            firstName: "Ada",
+            lastName: "Lovelace",
+            address: "12 rue des Lilas",
+            city: "Lyon",
+            postalCode: "69001",
+          },
+        },
+      );
+      assert.deepEqual((terms.res_none as { items: unknown[] }).items, [], "no line, none");
     });
   },
 );

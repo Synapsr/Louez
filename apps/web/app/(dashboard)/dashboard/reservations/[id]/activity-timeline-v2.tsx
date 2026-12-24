@@ -14,6 +14,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
+  ClipboardPen,
   ClipboardX,
   Clock,
   CreditCard,
@@ -100,7 +101,8 @@ type ActivityType =
   | "partial_return"
   | "partial_return_cancelled"
   | "prepared"
-  | "preparation_cleared";
+  | "preparation_cleared"
+  | "inspection_reopened";
 
 // Done by the customer themselves when no staff member is attached to the activity.
 const CUSTOMER_ACTIVITY_TYPES = new Set<ActivityType>([
@@ -204,6 +206,7 @@ const ACTIVITY_ICON: Record<ActivityType, LucideIcon> = {
   partial_return_cancelled: Undo2,
   prepared: PackageCheck,
   preparation_cleared: PackageX,
+  inspection_reopened: ClipboardPen,
 };
 
 /** The icon's ink carries what the event means; the title stays in the text's own ink. */
@@ -597,6 +600,17 @@ export function ActivityTimelineV2({
       extras.push({ text: t("activity.inspectionSkipped"), tone: "text-warning" });
     if (preparationClearedReason)
       extras.push({ text: t(`activity.preparationClearedReasons.${preparationClearedReason}`) });
+    // A signature from before signed PDFs were kept, set aside without its PDF:
+    // by reopening the report, or by signing the contract again.
+    if (
+      (activity.activityType === "inspection_reopened" ||
+        activity.activityType === "contract_signed") &&
+      typeof activity.metadata?.unkeptVersion === "number"
+    )
+      extras.push({
+        text: t("activity.signedPdfNotKept", { version: activity.metadata.unkeptVersion }),
+        tone: "text-warning",
+      });
     if (
       isStripePayment &&
       (activity.activityType === "payment_received" ||

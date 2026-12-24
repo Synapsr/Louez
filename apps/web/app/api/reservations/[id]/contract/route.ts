@@ -151,7 +151,8 @@ export async function GET(
     headers: {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="${contract.fileName}"`,
-      'Content-Language': locale,
+      // The language of the copy served: a signed version's own, none when not known.
+      ...(contract.locale ? { 'Content-Language': contract.locale } : {}),
     },
   })
 }

@@ -18,16 +18,19 @@ import {
   toastManager,
 } from "@louez/ui";
 
+import type { InspectionType } from "@louez/types";
+
 import { inspectionsMutations } from "@/lib/queries/inspections.queries";
 
 interface InspectionReopenProps {
-  inspectionId: string;
+  reservationId: string;
+  type: InspectionType;
   /** Signed: the customer signs the corrected report again, as its next version. */
   signed: boolean;
 }
 
 /** Opens a finished inspection again as a draft, to correct it; a signed one asks first. */
-export const InspectionReopen = ({ inspectionId, signed }: InspectionReopenProps) => {
+export const InspectionReopen = ({ reservationId, type, signed }: InspectionReopenProps) => {
   const t = useTranslations("dashboard.settings.inspection");
   const tCommon = useTranslations("common");
   const router = useRouter();
@@ -47,7 +50,9 @@ export const InspectionReopen = ({ inspectionId, signed }: InspectionReopenProps
         variant="outline"
         className="shrink-0"
         isPending={!confirming && reopen.isPending}
-        onClick={() => (signed ? setConfirming(true) : reopen.mutate({ inspectionId }))}
+        onClick={() =>
+          signed ? setConfirming(true) : reopen.mutate({ id: reservationId, inspectionType: type })
+        }
       >
         <Pencil data-slot="icon" />
         {t("card.edit")}
@@ -66,7 +71,7 @@ export const InspectionReopen = ({ inspectionId, signed }: InspectionReopenProps
               type="button"
               size="xl"
               isPending={reopen.isPending}
-              onClick={() => reopen.mutate({ inspectionId })}
+              onClick={() => reopen.mutate({ id: reservationId, inspectionType: type })}
             >
               {t("card.edit")}
             </Button>

@@ -6,11 +6,12 @@ import {
   reservationItemDetails,
   reservationItems,
   reservations,
+  type LegacySignedTerms,
   type Transaction,
 } from "@louez/db";
 import type { ReservationBillingSnapshot } from "@louez/types";
 import { resolveReservationBilling } from "@louez/utils";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { sha256, stableStringify } from "../platform/hash";
 
@@ -24,7 +25,9 @@ import { sha256, stableStringify } from "../platform/hash";
  *
  * What the contract only reports of the rental's course is left out: the
  * payments (a payment recorded after the signature changes no term), the
- * units assigned at pickup, the customer's e-mail and phone, the notes. The
+ * units assigned at pickup, the customer's e-mail and phone, the notes. So
+ * are the details the contract does not print: a field not shown on
+ * contracts, or not asked of this kind of customer, is the team's own. The
  * language is left out too: the same terms read in another language are the
  * same contract. The signed PDF itself keeps all it printed (apps/web
  * lib/signing/document-snapshot.ts).
@@ -69,10 +72,10 @@ export interface ContractTermsSource {
     city: string | null;
     postalCode: string | null;
     billing: ReservationBillingSnapshot;
-    /** The customer's details, by field definition: the active ones the store asks. */
+    /** The customer's details the contract prints, by field definition. */
     fields: Readonly<Record<string, string>>;
   };
-  /** What was recorded of each rented unit, by line. */
+  /** What was recorded of each rented unit the contract prints, by line. */
   itemDetails: ReadonlyArray<{
     itemId: string;
     unitIndex: number;
@@ -143,7 +146,86 @@ export function contractTermsHash(source: ContractTermsSource): string {
   );
 }
 
+/**
+ * The terms as a signature recorded before terms were fingerprinted stood on
+ * them, in the shape migration 0142 read them in (LegacySignedTerms): the
+ * dates as stored, `YYYY-MM-DD HH:MM:SS`, the lines by id.
+ */
+export function legacyTermsOf(source: ContractTermsSource): LegacySignedTerms {
+  const stored = (date: Date) => date.toISOString().slice(0, 19).replace("T", " ");
+  return {
+    start: stored(source.startDate),
+    end: stored(source.endDate),
+    currency: source.currency,
+    amounts: {
+      subtotal: source.subtotalAmount,
+      deposit: source.depositAmount,
+      total: source.totalAmount,
+      deliveryFee: source.deliveryFee,
+      discount: source.discountAmount,
+      subtotalExclTax: source.subtotalExclTax,
+      tax: source.taxAmount,
+      taxRate: source.taxRate,
+      insurance: source.tulipInsuranceAmount,
+    },
+    outbound: {
+      method: source.outboundMethod,
+      address: source.deliveryAddress,
+      city: source.deliveryCity,
+      postalCode: source.deliveryPostalCode,
+    },
+    return: {
+      method: source.returnMethod,
+      address: source.returnAddress,
+      city: source.returnCity,
+      postalCode: source.returnPostalCode,
+    },
+    items: source.items.map(({ id, quantity, unitPrice, totalPrice }) => ({
+      id,
+      quantity,
+      unitPrice,
+      totalPrice,
+    })),
+    customer: {
+      firstName: source.customer.firstName,
+      lastName: source.customer.lastName,
+      address: source.customer.address,
+      city: source.customer.city,
+      postalCode: source.customer.postalCode,
+    },
+  };
+}
+
+const canonicalLegacyTerms = (terms: LegacySignedTerms) =>
+  stableStringify({
+    ...terms,
+    items: [...terms.items].sort((a, b) => a.id.localeCompare(b.id)),
+  });
+
+/** Whether the terms an older signature stood on are the terms as they stand. */
+export const sameLegacyTerms = (signed: LegacySignedTerms, current: LegacySignedTerms): boolean =>
+  canonicalLegacyTerms(signed) === canonicalLegacyTerms(current);
+
 type Executor = Pick<Transaction, "select">;
+
+/** A stored detail as the contract prints it: with a value, a checkbox only ticked. */
+const printedValue = (type: string, stored: string | undefined): string | null => {
+  const value = stored?.trim() ?? "";
+  return value === "" || (type === "checkbox" && value !== "true") ? null : value;
+};
+
+/** Of the values given, those of the fields given, as the contract prints them. */
+const printedValues = (
+  values: Readonly<Record<string, string>>,
+  fields: ReadonlyMap<string, string>,
+): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(values).flatMap(([id, stored]) => {
+      const type = fields.get(id);
+      const value = type === undefined ? null : printedValue(type, stored);
+      return value === null ? [] : [[id, value]];
+    }),
+  );
 
 /**
  * The reservation's contract terms as stored now, null when it is gone. Read
@@ -219,13 +301,19 @@ export async function readContractTerms(
       .where(eq(customers.id, customerId))
       .limit(1),
     executor
-      .select({ definitionId: customerFieldValues.definitionId, value: customerFieldValues.value })
+      .select({
+        definitionId: customerFieldValues.definitionId,
+        value: customerFieldValues.value,
+        type: customerFieldDefinitions.type,
+        appliesTo: customerFieldDefinitions.appliesTo,
+      })
       .from(customerFieldValues)
       .innerJoin(
         customerFieldDefinitions,
         and(
           eq(customerFieldDefinitions.id, customerFieldValues.definitionId),
           eq(customerFieldDefinitions.isActive, true),
+          eq(customerFieldDefinitions.showOnContract, true),
           eq(customerFieldDefinitions.scope, "customer"),
         ),
       )
@@ -246,6 +334,34 @@ export async function readContractTerms(
       .where(eq(reservationItemDetails.reservationId, reservationId)),
   ]);
   if (!customer) return null;
+  // The fields a customer's details are printed of: shown on contracts, asked of this kind of customer.
+  const customerFields = new Map(
+    fields.flatMap((field) =>
+      field.appliesTo === "all" || field.appliesTo === customer.customerType
+        ? [[field.definitionId, field.type] as const]
+        : [],
+    ),
+  );
+  const itemFieldIds = [...new Set(itemDetails.flatMap((unit) => Object.keys(unit.values)))];
+  const itemFields = new Map(
+    itemFieldIds.length > 0
+      ? (
+          await executor
+            .select({ id: customerFieldDefinitions.id, type: customerFieldDefinitions.type })
+            .from(customerFieldDefinitions)
+            .where(
+              and(
+                eq(customerFieldDefinitions.storeId, storeId),
+                eq(customerFieldDefinitions.isActive, true),
+                eq(customerFieldDefinitions.showOnContract, true),
+                eq(customerFieldDefinitions.scope, "item"),
+                inArray(customerFieldDefinitions.id, itemFieldIds),
+              ),
+            )
+        ).map((field) => [field.id, field.type] as const)
+      : [],
+  );
+  const quantities = new Map(items.map((item) => [item.id, item.quantity]));
   return {
     ...terms,
     items,
@@ -256,9 +372,17 @@ export async function readContractTerms(
       city: customer.city,
       postalCode: customer.postalCode,
       billing: resolveReservationBilling({ billingSnapshot }, customer),
-      fields: Object.fromEntries(fields.map((field) => [field.definitionId, field.value])),
+      fields: printedValues(
+        Object.fromEntries(fields.map((field) => [field.definitionId, field.value])),
+        customerFields,
+      ),
     },
-    itemDetails,
+    // A unit past a lowered quantity is history, not rented equipment.
+    itemDetails: itemDetails.flatMap((unit) =>
+      unit.unitIndex < (quantities.get(unit.itemId) ?? 0)
+        ? [{ ...unit, values: printedValues(unit.values, itemFields) }]
+        : [],
+    ),
   };
 }
 

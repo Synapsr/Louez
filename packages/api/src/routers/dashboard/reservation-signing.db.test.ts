@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { after, before, beforeEach, describe, mock, test } from "node:test";
 
@@ -272,15 +273,15 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
       context: session(userId, storeId),
     }) as Client;
 
-  const inspectionsClient = () =>
+  const inspectionsClient = (context: BaseContext = session()) =>
     orpc.createRouterClient(inspectionsRouter, {
       path: ["dashboard", "inspections"],
-      context: session(),
+      context,
     }) as RouterClient<typeof inspectionsRouter>;
 
   type Permissions = Parameters<typeof apiKeys.createApiKey>[0]["permissions"];
-  /** An API key of the store, with the permissions given. */
-  async function apiKeyClient(permissions: Permissions): Promise<Client> {
+  /** A call with an API key of the store, with the permissions given. */
+  async function apiKeyContext(permissions: Permissions): Promise<BaseContext> {
     const created = await apiKeys.createApiKey({
       db: louezDb.db,
       storeId: STORE,
@@ -288,16 +289,18 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
       name: "Signing agent",
       permissions,
     });
-    return orpc.createRouterClient(router, {
-      path: ["dashboard", "reservations"],
-      context: {
-        headers: new Headers({ authorization: `Bearer ${created.key}` }),
-        transport: "openapi",
-        ports,
-        receipt: {},
-      },
-    }) as Client;
+    return {
+      headers: new Headers({ authorization: `Bearer ${created.key}` }),
+      transport: "openapi",
+      ports,
+      receipt: {},
+    };
   }
+  const apiKeyClient = async (permissions: Permissions): Promise<Client> =>
+    orpc.createRouterClient(router, {
+      path: ["dashboard", "reservations"],
+      context: await apiKeyContext(permissions),
+    }) as Client;
 
   const codeOf = (call: Promise<unknown>) =>
     call.then(
@@ -315,7 +318,11 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
    * The customer's page (apps/web lib/signing/sign-with-link.ts): the PDF
    * rendered with their signature as the document stands, then signed.
    */
-  async function signOnPage(token: string, text = "signed") {
+  async function signOnPage(
+    token: string,
+    text = "signed",
+    checked: Pick<SignedDocumentsPort, "fingerprint"> = documents,
+  ) {
     const opened = await links.openSigningLink(token);
     assert.ok(opened);
     const target = links.signingTarget(opened);
@@ -336,7 +343,7 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
       },
     });
     assert.ok(rendered);
-    return links.signWithLink(token, signature, { ...rendered, fileUrl: pdf(text) }, documents);
+    return links.signWithLink(token, signature, { ...rendered, fileUrl: pdf(text) }, checked);
   }
 
   const reservationRow = async (id: string) =>
@@ -371,6 +378,77 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
         ),
       )
       .orderBy(louezDb.documents.version);
+
+  /**
+   * A signature recorded before Louez kept signed versions, as an instance
+   * upgraded to them holds it: the terms it stood on read by migration 0142
+   * (its own statement, run here), and its PDF as version 1 when it was
+   * stored after it.
+   */
+  async function legacySignature(id: string, { pdfKept }: { pdfKept: boolean }) {
+    const signedAt = new Date("2031-04-01T10:00:00.000Z");
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ signedAt, signatureMethod: "checkout", signatureIp: "192.0.2.9" })
+      .where(orm.eq(louezDb.reservations.id, id));
+    const migration = await readFile(
+      new URL(
+        "migrations/0142_signed_documents_and_signing_links.sql",
+        new URL(".", `file://${require.resolve("@louez/db")}`),
+      ),
+      "utf8",
+    );
+    const capture = migration
+      .split("--> statement-breakpoint")
+      .find((statement) => statement.includes("SET r.`legacy_signed_terms`"));
+    assert.ok(capture);
+    await louezDb.db.execute(orm.sql.raw(capture));
+    if (pdfKept) {
+      await louezDb.db.insert(louezDb.documents).values({
+        reservationId: id,
+        type: "contract",
+        number: "2031-0042",
+        fileUrl: pdf("legacy"),
+        fileName: "contrat.pdf",
+        version: 1,
+        signedAt,
+        signatureMethod: "checkout",
+      });
+    }
+  }
+
+  /** A transaction that holds the customer's row with a change not committed yet, as a customer write does. */
+  function holdCustomer(change: Partial<typeof louezDb.customers.$inferInsert>) {
+    let release = () => {};
+    let taken = () => {};
+    const lockTaken = new Promise<void>((resolve) => {
+      taken = resolve;
+    });
+    const held = louezDb.db.transaction(async (tx) => {
+      await louezDb.lockCustomerRow(tx, CUSTOMER);
+      await tx.update(louezDb.customers).set(change).where(orm.eq(louezDb.customers.id, CUSTOMER));
+      taken();
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    });
+    return {
+      taken: lockTaken,
+      commit: async () => {
+        release();
+        await held;
+      },
+    };
+  }
+
+  const restoreCustomer = () =>
+    louezDb.db
+      .update(louezDb.customers)
+      .set({ firstName: "Ada", lastName: "Lovelace" })
+      .where(orm.eq(louezDb.customers.id, CUSTOMER));
+
+  /** Long enough for a statement sent to reach the lock it waits for. */
+  const settleLocks = () => new Promise((resolve) => setTimeout(resolve, 400));
 
   // --- Links --------------------------------------------------------------------
 
@@ -822,10 +900,7 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
 
   test("a signature recorded before signed copies were kept says so, and forges none", async () => {
     const id = await reservation();
-    await louezDb.db
-      .update(louezDb.reservations)
-      .set({ signedAt: new Date("2031-04-01T10:00:00.000Z"), signatureMethod: "checkout" })
-      .where(orm.eq(louezDb.reservations.id, id));
+    await legacySignature(id, { pdfKept: false });
 
     const view = await client().get({ id });
     assert.equal(view.contract.status, "signed");
@@ -836,6 +911,166 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
       await codeOf(client().createSigningLink({ id, documentType: "contract" })),
       "CONTRACT_ALREADY_SIGNED",
     );
+  });
+
+  test("a signature from before fingerprints is outdated once extended: pickup waits for version 2", async () => {
+    const [store] = await louezDb.db
+      .select({ settings: louezDb.stores.settings })
+      .from(louezDb.stores)
+      .where(orm.eq(louezDb.stores.id, STORE));
+    assert.ok(store?.settings);
+    await louezDb.db
+      .update(louezDb.stores)
+      .set({ settings: { ...store.settings, contractSignatureMode: "required" } })
+      .where(orm.eq(louezDb.stores.id, STORE));
+    try {
+      for (const pdfKept of [true, false]) {
+        const id = await reservation();
+        await legacySignature(id, { pdfKept });
+        assert.equal((await client().get({ id })).contract.status, "signed");
+
+        // Extended by a day after the upgrade: not the terms it stood on.
+        await louezDb.db
+          .update(louezDb.reservations)
+          .set({ endDate: new Date("2031-05-13T09:00:00.000Z"), totalAmount: "60.00" })
+          .where(orm.eq(louezDb.reservations.id, id));
+        const view = await client().get({ id });
+        assert.equal(view.contract.status, "outdated", `pdf kept: ${pdfKept}`);
+        assert.equal(
+          await codeOf(client().updateStatus({ id, status: "ongoing" })),
+          "CONTRACT_UNSIGNED",
+          "no pickup on terms the customer did not sign",
+        );
+
+        // The signature before keeps version 1, its PDF kept or not: the new one is 2.
+        const link = await client().createSigningLink({ id, documentType: "contract" });
+        assert.equal(link.documentVersion, 2);
+        await signOnPage(tokenOf(link.url), "contract v2");
+        assert.equal(
+          (await signedRows(id)).at(-1)?.version,
+          2,
+          "the extension signed as version 2",
+        );
+        const signed = await reservationRow(id);
+        assert.equal(signed?.legacySignedTerms, null, "the new signature has its fingerprint");
+        assert.ok(signed?.signedTermsHash);
+        assert.equal((await client().get({ id })).contract.status, "signed");
+        const [activity] = await louezDb.db
+          .select({ metadata: louezDb.reservationActivity.metadata })
+          .from(louezDb.reservationActivity)
+          .where(
+            orm.and(
+              orm.eq(louezDb.reservationActivity.reservationId, id),
+              orm.eq(louezDb.reservationActivity.activityType, "contract_signed"),
+            ),
+          );
+        // Without its PDF, the signature replaced stays in the history.
+        assert.deepEqual(
+          pdfKept
+            ? null
+            : {
+                version: activity?.metadata?.unkeptVersion,
+                signedAt: activity?.metadata?.unkeptSignedAt,
+                ip: activity?.metadata?.unkeptIp,
+              },
+          pdfKept ? null : { version: 1, signedAt: "2031-04-01T10:00:00.000Z", ip: "192.0.2.9" },
+        );
+        assert.equal(activity?.metadata?.version, 2);
+        assert.equal((await client().updateStatus({ id, status: "ongoing" })).to, "ongoing");
+      }
+    } finally {
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ settings: store.settings })
+        .where(orm.eq(louezDb.stores.id, STORE));
+    }
+  });
+
+  test("a customer changed while the signature waits for the customer's lock: DOCUMENT_STALE", async () => {
+    const id = await reservation();
+    const link = await client().createSigningLink({ id, documentType: "contract" });
+    const write = holdCustomer({ lastName: "King" });
+    try {
+      await write.taken;
+      // The page rendered the contract as committed; the signature waits for the customer.
+      const signing = codeOf(signOnPage(tokenOf(link.url)));
+      await settleLocks();
+      await write.commit();
+      assert.equal(await signing, "DOCUMENT_STALE", "never signed on a name it did not show");
+      assert.equal((await signedRows(id)).length, 0);
+      assert.equal((await reservationRow(id))?.signedAt, null);
+    } finally {
+      await write.commit();
+      await restoreCustomer();
+    }
+  });
+
+  test("a customer changed while an online acceptance waits for the customer's lock: stale", async () => {
+    const id = await reservation();
+    const write = holdCustomer({ firstName: "Augusta" });
+    try {
+      await write.taken;
+      const accepting = sign.acceptReservationContract({
+        reservationId: id,
+        storeId: STORE,
+        ip: null,
+        method: "account",
+        documents,
+      });
+      await settleLocks();
+      await write.commit();
+      assert.deepEqual(await accepting, { ok: false, reason: "stale" });
+      assert.equal((await signedRows(id)).length, 0);
+    } finally {
+      await write.commit();
+      await restoreCustomer();
+    }
+  });
+
+  test("a customer change sent while a signature commits waits for it, then outdates it", async () => {
+    const id = await reservation();
+    const link = await client().createSigningLink({ id, documentType: "contract" });
+    // The signature holds its locks while it checks the document.
+    let reached = () => {};
+    let proceed = () => {};
+    const checking = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      proceed = resolve;
+    });
+    const signing = signOnPage(tokenOf(link.url), "signed", {
+      async fingerprint(tx, target) {
+        reached();
+        await gate;
+        return documents.fingerprint(tx, target);
+      },
+    });
+    await checking;
+    let changed = false;
+    const change = louezDb.db
+      .transaction(async (tx) => {
+        await louezDb.lockCustomerRow(tx, CUSTOMER);
+        await tx
+          .update(louezDb.customers)
+          .set({ lastName: "King" })
+          .where(orm.eq(louezDb.customers.id, CUSTOMER));
+      })
+      .then(() => {
+        changed = true;
+      });
+    try {
+      await settleLocks();
+      assert.equal(changed, false, "the change waits for the signature");
+      proceed();
+      assert.equal((await signing).version, 1);
+      await change;
+      assert.equal((await client().get({ id })).contract.status, "outdated");
+    } finally {
+      proceed();
+      await change;
+      await restoreCustomer();
+    }
   });
 
   // --- Signing an inspection's report -------------------------------------------
@@ -909,7 +1144,7 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     const signed = await inspectionRow(inspectionId);
     assert.equal(signed?.status, "signed");
 
-    await inspectionsClient().reopen({ inspectionId });
+    await inspectionsClient().reopen({ id, inspectionType: "departure" });
     const reopened = await inspectionRow(inspectionId);
     assert.equal(reopened?.status, "draft");
     assert.equal(reopened?.customerSignature, null);
@@ -935,7 +1170,7 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     await complete();
     const closed = await client().createSigningLink({ id, documentType: "departure_inspection" });
     assert.equal(closed.documentVersion, 2);
-    await inspectionsClient().reopen({ inspectionId });
+    await inspectionsClient().reopen({ id, inspectionType: "departure" });
     assert.equal((await client().getSigningLink({ id, linkId: closed.id })).status, "revoked");
     await complete();
 
@@ -957,6 +1192,123 @@ describe("signing links (database)", { skip: skipWithoutTestDatabase() }, () => 
     assert.equal(
       (await client().getSignedDocument({ id, documentId: v1.id })).contentBase64,
       Buffer.from("report v1").toString("base64"),
+    );
+  });
+
+  test("a report signed before signed reports were kept: reopened, its signature stays as version 1", async () => {
+    const id = await reservation();
+    const inspectionId = await inspection(id);
+    const legacySignedAt = new Date("2031-04-02T08:30:00.000Z");
+    await louezDb.db
+      .update(louezDb.inspections)
+      .set({
+        status: "signed",
+        customerSignature: PNG,
+        signedAt: legacySignedAt,
+        signatureIp: "192.0.2.44",
+      })
+      .where(orm.eq(louezDb.inspections.id, inspectionId));
+
+    await inspectionsClient().reopen({ id, inspectionType: "departure" });
+    const reopened = await inspectionRow(inspectionId);
+    assert.equal(reopened?.status, "draft");
+    assert.equal(reopened?.customerSignature, null);
+    // Its only record, kept on the inspection: the drawn signature, its date and address.
+    assert.deepEqual(reopened?.legacySignature, {
+      version: 1,
+      signedAt: legacySignedAt.toISOString(),
+      signatureIp: "192.0.2.44",
+      image: PNG,
+    });
+    const [activity] = await louezDb.db
+      .select()
+      .from(louezDb.reservationActivity)
+      .where(
+        orm.and(
+          orm.eq(louezDb.reservationActivity.reservationId, id),
+          orm.eq(louezDb.reservationActivity.activityType, "inspection_reopened"),
+        ),
+      );
+    assert.equal(activity?.userId, OWNER);
+    assert.deepEqual(activity?.metadata, {
+      inspectionId,
+      documentType: "departure_inspection",
+      unkeptVersion: 1,
+      unkeptSignedAt: legacySignedAt.toISOString(),
+    });
+    // The reservation's history says so, its PDF not kept.
+    const history = (await client().get({ id })).activity.find(
+      (entry) => entry.activityType === "inspection_reopened",
+    );
+    assert.equal(history?.metadata?.unkeptVersion, 1);
+
+    const complete = () =>
+      louezDb.db
+        .update(louezDb.inspections)
+        .set({ status: "completed" })
+        .where(orm.eq(louezDb.inspections.id, inspectionId));
+    await complete();
+    const link = await client().createSigningLink({ id, documentType: "departure_inspection" });
+    assert.equal(link.documentVersion, 2, "version 1 is the signature set aside");
+    await signOnPage(tokenOf(link.url), "report v2");
+    assert.deepEqual(
+      (await signedRows(id)).map((row) => [row.version, row.fileUrl]),
+      [[2, pdf("report v2")]],
+    );
+
+    // Reopened again, its signature of version 2 is kept as signed: nothing more is set aside.
+    await inspectionsClient().reopen({ id, inspectionType: "departure" });
+    assert.equal((await inspectionRow(inspectionId))?.legacySignature?.version, 1);
+    await complete();
+    assert.equal(
+      (await client().createSigningLink({ id, documentType: "departure_inspection" }))
+        .documentVersion,
+      3,
+    );
+  });
+
+  test("reopening a report closes its open links, whether the dashboard or an API key asks", async () => {
+    const writer = await apiKeyContext({
+      reservations: "write",
+      products: "none",
+      customers: "read",
+      categories: "none",
+      payments: "none",
+      analytics: "none",
+      settings: "none",
+    });
+    for (const context of [session(), writer]) {
+      const id = await reservation();
+      await inspection(id);
+      const link = await client().createSigningLink({ id, documentType: "departure_inspection" });
+      assert.deepEqual(
+        await inspectionsClient(context).reopen({ id, inspectionType: "departure" }),
+        {
+          ok: true,
+        },
+      );
+      assert.equal((await client().getSigningLink({ id, linkId: link.id })).status, "revoked");
+      assert.equal(await codeOf(signOnPage(tokenOf(link.url))), "SIGNING_LINK_CLOSED");
+      assert.equal(
+        await codeOf(inspectionsClient(context).reopen({ id, inspectionType: "return" })),
+        "INSPECTION_NOT_FOUND",
+      );
+    }
+    const reader = await apiKeyContext({
+      reservations: "read",
+      products: "none",
+      customers: "read",
+      categories: "none",
+      payments: "none",
+      analytics: "none",
+      settings: "none",
+    });
+    const id = await reservation();
+    await inspection(id);
+    assert.equal(
+      await codeOf(inspectionsClient(reader).reopen({ id, inspectionType: "departure" })),
+      "PERMISSION_DENIED",
+      "it needs reservations write",
     );
   });
 });

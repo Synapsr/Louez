@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { openSigningLink, signingPath, signingTarget } from "@louez/api/services/signing-links";
@@ -23,8 +24,11 @@ export async function generateMetadata(): Promise<Metadata> {
  * A signing link's page: one document of one reservation for the customer to
  * read and sign, in the language they choose (`?lang`, the link's by default).
  * It shows the document only as it stood when the link was made: changed
- * since, the link no longer opens. It reads nothing of the device's session:
- * the link is its only credential.
+ * since, it says so, and the customer asks the store for a new link. It reads
+ * nothing of the device's session: the link is its only credential. Its words
+ * (the `signing` ones only) come with the page, not the layout: Next keeps a
+ * layout when only the query changes, so a language picked would not reach
+ * the form.
  */
 export default async function SigningPage({
   params,
@@ -35,6 +39,17 @@ export default async function SigningPage({
 }) {
   const { token } = await params;
   const { lang } = await searchParams;
+  const view = await signingView(token, lang);
+  const locale = isLocale(lang) ? lang : await getLocale();
+  const messages = await getMessages({ locale });
+  return (
+    <NextIntlClientProvider locale={locale} messages={{ signing: messages.signing }}>
+      {view}
+    </NextIntlClientProvider>
+  );
+}
+
+async function signingView(token: string, lang: string | undefined) {
   const link = await openSigningLink(token);
   if (!link) return <SigningClosed reason="closed" />;
   if (link.status !== "active") {
@@ -45,9 +60,8 @@ export default async function SigningPage({
 
   const target = signingTarget(link);
   const snapshot = target ? await readDocumentSnapshot(db, target) : null;
-  if (!snapshot || snapshotFingerprint(snapshot) !== link.contentHash) {
-    return <SigningClosed reason="closed" />;
-  }
+  if (!snapshot) return <SigningClosed reason="closed" />;
+  if (snapshotFingerprint(snapshot) !== link.contentHash) return <SigningClosed reason="stale" />;
 
   return (
     <SigningScreen

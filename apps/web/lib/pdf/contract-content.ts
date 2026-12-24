@@ -5,9 +5,11 @@ import {
 } from "@louez/api/services/customer-fields";
 import { listReservationItemDetails } from "@louez/api/services/customer-fields-online";
 import { db, documents, reservations, stores, type Transaction } from "@louez/db";
-import { resolveReservationBilling } from "@louez/utils";
-import { and, eq, isNull } from "drizzle-orm";
+import type { CustomerFieldDefinition, CustomerFieldValues } from "@louez/types";
+import { isReservationItemInsured, resolveReservationBilling } from "@louez/utils";
+import { and, asc, eq, isNull } from "drizzle-orm";
 
+import { getReservationInsuredProductIds } from "@/lib/reservations/get-insured-product-ids";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { getCustomerPaymentRows } from "@/lib/reservations/util.payment-status";
 
@@ -16,6 +18,35 @@ export type DocumentReader = typeof db | Transaction;
 
 const nonEmpty = (value: string | null | undefined): string | null =>
   value && value.trim().length > 0 ? value : null;
+
+/** What a contract prints of a custom field: never its help text, form layout or settings. */
+const printedField = (definition: CustomerFieldDefinition) => ({
+  id: definition.id,
+  label: definition.label,
+  type: definition.type,
+  format: definition.format,
+  unit: definition.unit,
+  appliesTo: definition.appliesTo,
+  showOnContract: true as const,
+  isActive: true as const,
+});
+
+const onContract = (definition: CustomerFieldDefinition) =>
+  definition.isActive && definition.showOnContract;
+
+/** The values of the fields given as the contract prints them: set, a checkbox only ticked. */
+const valuesOf = (
+  values: CustomerFieldValues,
+  fields: ReadonlyArray<Pick<CustomerFieldDefinition, "id" | "type">>,
+): CustomerFieldValues =>
+  Object.fromEntries(
+    fields.flatMap((field) => {
+      const value = values[field.id]?.trim() ?? "";
+      return value === "" || (field.type === "checkbox" && value !== "true")
+        ? []
+        : [[field.id, value]];
+    }),
+  );
 
 /**
  * Everything a contract prints but its signature, in no language: read once,
@@ -52,6 +83,7 @@ export async function readContractContent(executor: DocumentReader, reservationI
         isNull(documents.version),
       ),
       columns: { cgvSnapshot: true },
+      orderBy: asc(documents.id),
     }),
     listCustomerFieldDefinitions(store.id, { activeOnly: true, scope: "customer" }, executor),
     getCustomerFieldValues(store.id, reservation.customer.id, executor),
@@ -61,6 +93,25 @@ export async function readContractContent(executor: DocumentReader, reservationI
   // A final contract keeps the rental terms it was stored with (its working
   // copy's), whatever the store's setting now.
   const frozenCgv = working?.cgvSnapshot ?? null;
+  // The lines its insurance contract covers, read now with the rest: what
+  // the page shows, the PDF prints and the fingerprint covers.
+  const insuredProductIds = await getReservationInsuredProductIds(
+    {
+      tulipContractId: reservation.tulipContractId,
+      tulipContractStatus: reservation.tulipContractStatus,
+      items: reservation.items,
+    },
+    executor,
+  );
+  // Only the custom fields the contract prints: one the team keeps for
+  // itself changes nothing the customer signs.
+  const customerFields = customerFieldDefinitions
+    .filter(
+      (definition) =>
+        onContract(definition) &&
+        (definition.appliesTo === "all" || definition.appliesTo === customer.customerType),
+    )
+    .map(printedField);
 
   return {
     number: reservation.contractNumber,
@@ -101,14 +152,12 @@ export async function readContractContent(executor: DocumentReader, reservationI
     },
     customerFields: {
       customerType: customer.customerType,
-      definitions: customerFieldDefinitions,
-      values: customerFieldValues,
+      definitions: customerFields,
+      values: valuesOf(customerFieldValues, customerFields),
     },
     items: reservation.items.map((item) => ({
       id: item.id,
-      productId: item.productId,
-      isCustomItem: item.isCustomItem,
-      tulipInsured: item.tulipInsured,
+      insured: isReservationItemInsured(item, insuredProductIds),
       productSnapshot: {
         name: item.productSnapshot.name,
         description: item.productSnapshot.description ?? null,
@@ -120,12 +169,26 @@ export async function readContractContent(executor: DocumentReader, reservationI
         unit.identifierSnapshot ? [unit.identifierSnapshot] : [],
       ),
     })),
-    itemDetails,
-    // The insurance contract the lines are covered by.
-    insurance: {
-      tulipContractId: reservation.tulipContractId,
-      tulipContractStatus: reservation.tulipContractStatus,
-    },
+    // Each line's details the contract prints, of the units it rents.
+    itemDetails: itemDetails.flatMap((line) => {
+      const fields = line.fields.filter(onContract).map(printedField);
+      return fields.length > 0
+        ? [
+            {
+              reservationItemId: line.reservationItemId,
+              quantity: line.quantity,
+              fields,
+              units: line.units
+                .filter((unit) => unit.unitIndex >= 0 && unit.unitIndex < line.quantity)
+                .map((unit) => ({
+                  unitIndex: unit.unitIndex,
+                  participantName: unit.participantName,
+                  values: valuesOf(unit.values, fields),
+                })),
+            },
+          ]
+        : [];
+    }),
     // Of the deposit holds, the contract states the one on the customer's card, held
     // or captured: an attempt, a refusal, a second authorization and a released
     // hold are no payment of the contract.

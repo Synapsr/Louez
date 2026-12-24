@@ -3688,6 +3688,7 @@
         "inspection_return_completed": "Return inspection completed",
         "inspection_damage_detected": "Damage detected during inspection",
         "inspection_signed": "Inspection signed by the customer",
+        "inspection_reopened": "Inspection reopened to correct",
         "contractUnsigned": "Without signed contract",
         "inspectionSkipped": "Without inspection",
         "signedBy": "Signed by {name}",
@@ -3740,7 +3741,8 @@
             "no_email": "The customer has no email address",
             "email_not_configured": "Email sending is not configured"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} signed · PDF not kept"
       },
       "archive": {
         "open": "Archived reservations",
@@ -12537,8 +12539,11 @@
     },
     "stale": {
       "title": "The document has changed",
-      "description": "It was updated while you were reading it. Reload to sign the latest version.",
-      "reload": "Reload"
+      "description": "It was changed after this link was made. Ask the store for a new link."
+    },
+    "unavailable": {
+      "title": "Document unavailable",
+      "description": "It cannot be shown right now. Ask the store for a new link."
     }
   },
   "partnerSpace": {

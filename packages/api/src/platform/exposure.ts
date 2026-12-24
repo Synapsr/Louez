@@ -92,6 +92,7 @@ export const EXPOSED_PROCEDURES: readonly string[] = [
   "dashboard.reservations.getSigningLink",
   "dashboard.reservations.revokeSigningLink",
   "dashboard.reservations.getSignedDocument",
+  "dashboard.inspections.reopen",
   "dashboard.reservations.create",
   "dashboard.onlineStore.update",
   "dashboard.onlineStore.checkSlugAvailability",

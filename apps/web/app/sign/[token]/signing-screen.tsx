@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -13,12 +12,6 @@ import {
   CardPanel,
   CardTitle,
   Checkbox,
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogPopup,
-  DialogTitle,
   Input,
   Label,
   Popover,
@@ -53,7 +46,6 @@ interface SigningScreenProps {
  */
 export const SigningScreen = ({ path, locale, documentType, summary }: SigningScreenProps) => {
   const t = useTranslations("signing");
-  const router = useRouter();
   const [signerName, setSignerName] = useState(summary.customerName);
   const [signature, setSignature] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
@@ -73,9 +65,8 @@ export const SigningScreen = ({ path, locale, documentType, summary }: SigningSc
     submission.mutate({ signerName: signerName.trim(), signature, locale });
   };
 
-  if (outcome === "signed" || outcome === "closed") {
-    return <SigningClosed reason={outcome} />;
-  }
+  // Changed or not rendered, the document signs nothing more on this link.
+  if (outcome && outcome !== "failed") return <SigningClosed reason={outcome} />;
 
   return (
     <div className="space-y-xl">
@@ -173,26 +164,6 @@ export const SigningScreen = ({ path, locale, documentType, summary }: SigningSc
           </Button>
         </CardPanel>
       </Card>
-
-      <Dialog open={outcome === "stale"} onOpenChange={(open) => !open && setOutcome(null)}>
-        <DialogPopup className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t("stale.title")}</DialogTitle>
-            <DialogDescription>{t("stale.description")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              onClick={() => {
-                setOutcome(null);
-                setAccepted(false);
-                router.refresh();
-              }}
-            >
-              {t("stale.reload")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
     </div>
   );
 };

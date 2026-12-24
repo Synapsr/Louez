@@ -3699,6 +3699,7 @@
         "inspection_return_completed": "État des lieux de retour terminé",
         "inspection_damage_detected": "Dommages constatés à l'état des lieux",
         "inspection_signed": "État des lieux signé par le client",
+        "inspection_reopened": "État des lieux rouvert pour correction",
         "contractUnsigned": "Sans contrat signé",
         "inspectionSkipped": "Sans état des lieux",
         "signedBy": "Signé par {name}",
@@ -3751,7 +3752,8 @@
             "no_email": "Le client n'a pas d'adresse e-mail",
             "email_not_configured": "L'envoi d'e-mails n'est pas configuré"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} signée · PDF non conservé"
       },
       "archive": {
         "open": "Réservations archivées",
@@ -12537,8 +12539,11 @@
     },
     "stale": {
       "title": "Le document a changé",
-      "description": "Il a été mis à jour pendant votre lecture. Rechargez pour signer la dernière version.",
-      "reload": "Recharger"
+      "description": "Il a été modifié après la création de ce lien. Demandez un nouveau lien au magasin."
+    },
+    "unavailable": {
+      "title": "Document indisponible",
+      "description": "Il ne peut pas être affiché pour le moment. Demandez un nouveau lien au magasin."
     }
   },
   "partnerSpace": {

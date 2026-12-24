@@ -3681,6 +3681,7 @@
         "inspection_return_completed": "返却時の点検が完了",
         "inspection_damage_detected": "点検で損傷を確認",
         "inspection_signed": "お客様が点検報告書に署名",
+        "inspection_reopened": "点検報告書を修正のため再開",
         "contractUnsigned": "契約未署名",
         "inspectionSkipped": "点検なし",
         "signedBy": "署名者：{name}",
@@ -3733,7 +3734,8 @@
             "no_email": "お客様のメールアドレスがありません",
             "email_not_configured": "メール送信が設定されていません"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} 署名済み · PDF未保存"
       },
       "archive": {
         "open": "アーカイブ済みの予約",
@@ -12537,8 +12539,11 @@
     },
     "stale": {
       "title": "書類が変更されました",
-      "description": "閲覧中に更新されました。再読み込みして最新版に署名してください。",
-      "reload": "再読み込み"
+      "description": "このリンクの作成後に変更されました。店舗に新しいリンクをご依頼ください。"
+    },
+    "unavailable": {
+      "title": "書類を表示できません",
+      "description": "現在表示できません。店舗に新しいリンクをご依頼ください。"
     }
   },
   "partnerSpace": {

@@ -746,6 +746,7 @@ export const capabilities = [
     sources: [procedure("inspections", "reopen")],
     kind: "write",
     plan: { lot: "2e" },
+    migrated: true,
   },
   {
     id: "inspections.getReport",

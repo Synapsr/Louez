@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "c7f8a6ff-d2c2-4a37-a996-6d46c7fd2b05",
+  "id": "b329a889-2d2c-4812-890f-8fb9256ab814",
   "prevId": "2211b71e-ebcf-49e1-ad37-db7cf39e3232",
   "tables": {
     "account_departure_reason_counters": {
@@ -5284,6 +5284,13 @@
         "signature_ip": {
           "name": "signature_ip",
           "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "legacy_signature": {
+          "name": "legacy_signature",
+          "type": "json",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -11463,7 +11470,7 @@
         },
         "activity_type": {
           "name": "activity_type",
-          "type": "enum('created','confirmed','rejected','cancelled','picked_up','returned','note_updated','payment_added','payment_updated','payment_received','payment_initiated','payment_failed','payment_expired','deposit_authorized','deposit_captured','deposit_released','deposit_failed','access_link_sent','modified','inspection_departure_started','inspection_departure_completed','inspection_return_started','inspection_return_completed','inspection_damage_detected','inspection_signed','quote_accepted','quote_declined','contract_signed','archived','restored','partial_return','partial_return_cancelled','prepared','preparation_cleared')",
+          "type": "enum('created','confirmed','rejected','cancelled','picked_up','returned','note_updated','payment_added','payment_updated','payment_received','payment_initiated','payment_failed','payment_expired','deposit_authorized','deposit_captured','deposit_released','deposit_failed','access_link_sent','modified','inspection_departure_started','inspection_departure_completed','inspection_return_started','inspection_return_completed','inspection_damage_detected','inspection_signed','quote_accepted','quote_declined','contract_signed','archived','restored','partial_return','partial_return_cancelled','prepared','preparation_cleared','inspection_reopened')",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -12903,6 +12910,13 @@
         "signed_terms_hash": {
           "name": "signed_terms_hash",
           "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "legacy_signed_terms": {
+          "name": "legacy_signed_terms",
+          "type": "json",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

@@ -158,7 +158,11 @@ export function InspectionView({
           <span className="min-w-0 truncate text-body-m text-muted-foreground">{customerName}</span>
         </div>
         {inspection.status !== "draft" && !readOnly && (
-          <InspectionReopen inspectionId={inspection.id} signed={inspection.status === "signed"} />
+          <InspectionReopen
+            reservationId={reservationId}
+            type={inspection.type}
+            signed={inspection.status === "signed"}
+          />
         )}
         {inspection.status === "completed" && !readOnly && (
           <Button className="shrink-0" onClick={() => setSigningOpen(true)}>

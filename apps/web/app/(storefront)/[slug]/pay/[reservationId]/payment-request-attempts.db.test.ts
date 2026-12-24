@@ -34,7 +34,12 @@ delete process.env.NEXT_PUBLIC_POSTHOG_KEY;
 delete process.env.LOUEZ_BILLING;
 delete process.env.BILLING_SERVICE_URL;
 
-const LOCALE_SCHEME = "louez-pay-attempts-locale:";
+const REQUEST_SCHEME = "louez-pay-attempts-request:";
+/** What the page reads of the request, which a test has not: its locale and its headers. */
+const REQUEST_MODULES: Record<string, string> = {
+  "next-intl/server": `export async function getLocale() { return "en"; }\n`,
+  "next/headers": `export async function headers() { return new Headers(); }\n`,
+};
 Reflect.get(
   nodeModule,
   "registerHooks",
@@ -49,18 +54,17 @@ Reflect.get(
       return { url: "node:module", shortCircuit: true };
     }
     const parent = context.parentURL ? decodeURIComponent(context.parentURL) : "";
-    // The page's locale comes from the request, which a test has not.
-    if (parent.endsWith("/pay/[reservationId]/actions.ts") && specifier === "next-intl/server") {
-      return { shortCircuit: true, url: `${LOCALE_SCHEME}next-intl` };
+    if (parent.endsWith("/pay/[reservationId]/actions.ts") && specifier in REQUEST_MODULES) {
+      return { shortCircuit: true, url: `${REQUEST_SCHEME}${specifier}` };
     }
     return next(specifier, context);
   },
   load(url: string, context: unknown, next: (url: string, context: unknown) => unknown) {
-    if (!url.startsWith(LOCALE_SCHEME)) return next(url, context);
+    if (!url.startsWith(REQUEST_SCHEME)) return next(url, context);
     return {
       shortCircuit: true,
       format: "module",
-      source: `export async function getLocale() { return "en"; }\n`,
+      source: REQUEST_MODULES[url.slice(REQUEST_SCHEME.length)],
     };
   },
 });
@@ -82,6 +86,7 @@ describe(
     let pay: typeof import("./actions");
     let paymentSession: typeof import("@/lib/reservations/payment-session");
     let completion: typeof import("@/lib/stripe/payment-completion");
+    let terms: typeof import("@louez/api/services/contract-terms");
     let counter = 0;
     const nextId = (prefix: string) => `${prefix}_${++counter}`;
 
@@ -107,6 +112,8 @@ describe(
       pay = await import("./actions");
       paymentSession = await import("@/lib/reservations/payment-session");
       completion = await import("@/lib/stripe/payment-completion");
+      // As the app loads it: tsx loads its packages as CommonJS.
+      terms = nodeModule.createRequire(import.meta.url)("@louez/api/services/contract-terms");
       const { getStripe } = await import("@/lib/stripe/client");
       Reflect.set(
         getStripe().checkout.sessions,
@@ -165,8 +172,13 @@ describe(
 
     type Status = (typeof louezDb.reservations.$inferInsert)["status"];
 
-    /** A signed reservation of 100.00 EUR. */
-    async function reservation(status: Status = "confirmed", total = "100.00", currency = "EUR") {
+    /** A reservation of 100.00 EUR, its contract signed on its terms as they stand unless said. */
+    async function reservation(
+      status: Status = "confirmed",
+      total = "100.00",
+      currency = "EUR",
+      { signed = true } = {},
+    ) {
       const id = nextId("res_attempt");
       await louezDb.db.insert(louezDb.reservations).values({
         id,
@@ -180,8 +192,17 @@ describe(
         depositAmount: "0.00",
         totalAmount: total,
         currency,
-        signedAt: new Date("2031-06-01T09:00:00Z"),
       });
+      if (signed) {
+        await louezDb.db
+          .update(louezDb.reservations)
+          .set({
+            signedAt: new Date("2031-06-01T09:00:00Z"),
+            signatureMethod: "in_store",
+            signedTermsHash: await terms.readContractTermsHash(id),
+          })
+          .where(eq(louezDb.reservations.id, id));
+      }
       return id;
     }
 
@@ -221,12 +242,16 @@ describe(
     const load = (link: { id: string; token: string }) =>
       pay.getPaymentRequestData({ slug: SLUG, reservationId: link.id, token: link.token });
 
-    const open = (link: { id: string; token: string; requestId: string }) =>
+    const open = (
+      link: { id: string; token: string; requestId: string },
+      { acceptContract = false } = {},
+    ) =>
       pay.initiatePayment({
         slug: SLUG,
         reservationId: link.id,
         token: link.token,
         paymentRequestId: link.requestId,
+        acceptContract,
       });
 
     /** The rental's other door: the customer's account page. */
@@ -556,6 +581,86 @@ describe(
       assert.deepEqual(result, { ok: false, error: "cancelled" });
       assert.deepEqual(payable(), []);
       assert.deepEqual(await sessionRows(link.id), []);
+    });
+
+    test("the contract is signed on a rental request only while the rental is ahead or under way", async () => {
+      for (const status of ["pending", "confirmed", "ongoing"] as const) {
+        const link = await request(await reservation(status, "100.00", "EUR", { signed: false }));
+        const loaded = await load(link);
+        assert.equal(loaded.ok && loaded.requiresContractAcceptance, true, status);
+        assert.deepEqual(await open(link), { ok: false, error: "contract_not_accepted" }, status);
+      }
+      assert.deepEqual(created, [], "nothing paid on terms not accepted");
+
+      // Returned: what is left is paid, with no contract to sign any more.
+      const closed = await request(
+        await reservation("completed", "100.00", "EUR", { signed: false }),
+      );
+      const loaded = await load(closed);
+      assert.equal(loaded.ok && loaded.requiresContractAcceptance, false);
+      assert.equal((await open(closed)).ok, true);
+      assert.deepEqual(payable(), ["cs_attempt_1"]);
+    });
+
+    test("the terms accepted with the payment: signed with their PDF, then paid", async () => {
+      const link = await request(
+        await reservation("confirmed", "100.00", "EUR", { signed: false }),
+      );
+
+      assert.equal((await open(link, { acceptContract: true })).ok, true);
+      const [signed] = await louezDb.db
+        .select({ method: louezDb.reservations.signatureMethod })
+        .from(louezDb.reservations)
+        .where(eq(louezDb.reservations.id, link.id));
+      assert.equal(signed?.method, "payment_page");
+      assert.deepEqual(payable(), ["cs_attempt_1"]);
+    });
+
+    test("the reservation closed while its terms are signed: nothing signed, nothing paid", async () => {
+      const link = await request(
+        await reservation("confirmed", "100.00", "EUR", { signed: false }),
+      );
+      const { committed } = await commitOnceWaitedOn([
+        ["UPDATE reservations SET reservation_status = 'cancelled' WHERE id = ?", [link.id]],
+      ]);
+
+      const result = await open(link, { acceptContract: true });
+      await committed;
+
+      assert.deepEqual(result, { ok: false, error: "no_longer_current" });
+      assert.deepEqual(calls, [], "Stripe never asked");
+      const [row] = await louezDb.db
+        .select({ signedAt: louezDb.reservations.signedAt })
+        .from(louezDb.reservations)
+        .where(eq(louezDb.reservations.id, link.id));
+      assert.equal(row?.signedAt, null);
+    });
+
+    test("the customer's details changed while the terms are signed: accepted again, nothing paid", async () => {
+      const link = await request(
+        await reservation("confirmed", "100.00", "EUR", { signed: false }),
+      );
+      const { committed } = await commitOnceWaitedOn([
+        ["UPDATE customers SET last_name = 'Changed' WHERE id = ?", [CUSTOMER]],
+      ]);
+
+      try {
+        const result = await open(link, { acceptContract: true });
+        await committed;
+
+        assert.deepEqual(result, { ok: false, error: "contract_not_accepted" });
+        assert.deepEqual(calls, [], "Stripe never asked");
+        const [row] = await louezDb.db
+          .select({ signedAt: louezDb.reservations.signedAt })
+          .from(louezDb.reservations)
+          .where(eq(louezDb.reservations.id, link.id));
+        assert.equal(row?.signedAt, null);
+      } finally {
+        await louezDb.db
+          .update(louezDb.customers)
+          .set({ lastName: "Test" })
+          .where(eq(louezDb.customers.id, CUSTOMER));
+      }
     });
 
     test("rule 5: a replaced session paid anyway is recorded once, and the rental reads paid above its total", async () => {

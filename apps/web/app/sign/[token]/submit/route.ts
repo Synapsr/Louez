@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 
 import { runAfterCommit } from "@/lib/api/after-commit";
 import { log } from "@/lib/evlog";
+import { ReportPhotoUnreadable } from "@/lib/pdf/generate-inspection";
 import { submitLinkSignature } from "@/lib/signing/sign-with-link";
 
 /** A report's signature is its inspection's last step: its pages, and its analytics event. */
@@ -40,8 +41,9 @@ const describe = (error: unknown) => (error instanceof Error ? error.message : S
 /**
  * The customer's signature on a signing link's page. Answers `{ ok: true }`
  * once it is recorded, or the refusal's `code` (`DOCUMENT_STALE`,
- * `SIGNING_LINK_CLOSED`, …) for the page to say what to do. The link is its
- * only credential.
+ * `SIGNING_LINK_CLOSED`, `DOCUMENT_UNAVAILABLE` while a photo of the report
+ * cannot be read, …) for the page to say what to do. The link is its only
+ * credential.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -55,6 +57,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     if (error instanceof ORPCError) {
       const code = (error.data as { code?: unknown } | undefined)?.code;
       return json({ code: typeof code === "string" ? code : "SIGNING_FAILED" }, error.status);
+    }
+    if (error instanceof ReportPhotoUnreadable) {
+      log.error("reservation", `link signature refused: ${describe(error)}`);
+      return json({ code: "DOCUMENT_UNAVAILABLE" }, 409);
     }
     log.error("reservation", `link signature failed: ${describe(error)}`);
     return json({ code: "SIGNING_FAILED" }, 500);

@@ -3681,6 +3681,7 @@
         "inspection_return_completed": "Pemeriksaan pengembalian selesai",
         "inspection_damage_detected": "Kerusakan ditemukan saat pemeriksaan",
         "inspection_signed": "Pemeriksaan ditandatangani oleh pelanggan",
+        "inspection_reopened": "Pemeriksaan dibuka kembali untuk dikoreksi",
         "contractUnsigned": "Tanpa kontrak bertanda tangan",
         "inspectionSkipped": "Tanpa pemeriksaan",
         "signedBy": "Ditandatangani oleh {name}",
@@ -3733,7 +3734,8 @@
             "no_email": "Pelanggan tidak punya alamat email",
             "email_not_configured": "Pengiriman email belum dikonfigurasi"
           }
-        }
+        },
+        "signedPdfNotKept": "V{version} ditandatangani · PDF tidak disimpan"
       },
       "archive": {
         "open": "Reservasi yang diarsipkan",
@@ -12537,8 +12539,11 @@
     },
     "stale": {
       "title": "Dokumen telah berubah",
-      "description": "Dokumen diperbarui saat Anda membacanya. Muat ulang untuk menandatangani versi terbaru.",
-      "reload": "Muat ulang"
+      "description": "Dokumen diubah setelah tautan ini dibuat. Minta tautan baru ke toko."
+    },
+    "unavailable": {
+      "title": "Dokumen tidak tersedia",
+      "description": "Dokumen tidak dapat ditampilkan saat ini. Minta tautan baru ke toko."
     }
   },
   "partnerSpace": {

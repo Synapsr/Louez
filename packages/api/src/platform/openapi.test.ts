@@ -184,6 +184,8 @@ describe("OpenAPI document", () => {
         "GET /reservations/{id}/signing-links/{linkId}": "reservations_get_signing_link",
         "DELETE /reservations/{id}/signing-links/{linkId}": "reservations_revoke_signing_link",
         "GET /reservations/{id}/signed-documents/{documentId}": "reservations_get_signed_document",
+        "POST /reservations/{id}/inspections/{inspectionType}/reopen":
+          "reservations_reopen_inspection",
         "GET /reservations/counters": "reservations_poll",
         "GET /reservations/calendar": "reservations_list_calendar_period",
         "GET /reservations/planning": "reservations_get_planning_timeline",
@@ -922,6 +924,7 @@ describe("the public reference", () => {
     "POST /products/units/{unitId}/reinstate",
     "POST /reservations/{id}/archive",
     "POST /reservations/{id}/cancel",
+    "POST /reservations/{id}/inspections/{inspectionType}/reopen",
     "POST /reservations/{id}/restore",
     "POST /team/invitations/{id}/cancel",
     "POST /variants/{id}/withdraw",
@@ -955,9 +958,15 @@ describe("the public reference", () => {
     );
     assert.equal(bodiless.length, BODILESS.length);
     const json = { "content-type": "application/json" };
-    for (const { route, procedure } of bodiless) {
+    for (const { route, procedure, inputJsonSchema } of bodiless) {
       const { method = "POST", path = "" } = procedure["~orpc"].route;
-      const url = path.replace(/\{\w+\}/g, "in-the-path");
+      // A parameter that takes only some values is given its first one.
+      const fields = (inputJsonSchema as { properties?: Record<string, { enum?: string[] }> })
+        .properties;
+      const url = path.replace(
+        /\{(\w+)\}/g,
+        (_, name: string) => fields?.[name]?.enum?.[0] ?? "in-the-path",
+      );
       // A body with anything in it is refused before the operation: without
       // a key, a body that reached it would answer 401.
       for (const [label, headers, body] of [
@@ -1576,7 +1585,7 @@ describe("the content types an operation takes", () => {
         path,
       );
     }
-    assert.equal(none, 16);
+    assert.equal(none, 17);
   });
 
   test("an operation with a file field reads a multipart form and JSON, and nothing else", async () => {

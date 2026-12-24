@@ -100,7 +100,7 @@ export async function GET(
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${result.fileName}"`,
-      "Content-Language": locale,
+      ...(result.locale ? { "Content-Language": result.locale } : {}),
     },
   });
 }

@@ -1,7 +1,7 @@
 import { isLocale } from "@/lib/i18n/format-locale";
 import { NextResponse } from "next/server";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { db, documents, reservations } from "@louez/db";
@@ -131,6 +131,7 @@ export async function GET(
       eq(documents.type, "contract"),
       isNull(documents.version),
     ),
+    orderBy: asc(documents.id),
   });
 
   let contract: Awaited<ReturnType<typeof generateContract>>;
@@ -157,7 +158,8 @@ export async function GET(
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${fileName}"`,
-      "Content-Language": locale,
+      // The language of the copy served: a signed version's own, none when not known.
+      ...(contract.locale ? { "Content-Language": contract.locale } : {}),
     },
   });
 }

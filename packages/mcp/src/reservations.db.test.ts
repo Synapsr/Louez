@@ -1058,6 +1058,92 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
     assert.equal(toolError(refused)?.code, "PERMISSION_DENIED");
   });
 
+  test("an agent and the API reopen an inspection to correct it, its signing link closed", async () => {
+    const authorization = await key();
+    const id = await reservation("ongoing");
+    const inspectionId = `rt_inspection_${counter}`;
+    await louezDb.db.insert(louezDb.inspections).values({
+      id: inspectionId,
+      storeId: STORE,
+      reservationId: id,
+      type: "departure",
+      status: "completed",
+    });
+    const statusOfReport = async () =>
+      (
+        await louezDb.db.query.inspections.findFirst({
+          where: orm.eq(louezDb.inspections.id, inspectionId),
+          columns: { status: true },
+        })
+      )?.status;
+    const linkFor = async () =>
+      output(
+        await mcpCall(authorization, "reservations_create_signing_link", {
+          id,
+          documentType: "departure_inspection",
+        }),
+      );
+    const linkStatus = async (linkId: unknown) =>
+      output(await mcpCall(authorization, "reservations_get_signing_link", { id, linkId })).status;
+
+    const toAgent = await linkFor();
+    output(
+      await mcpCall(authorization, "reservations_reopen_inspection", {
+        id,
+        inspectionType: "departure",
+      }),
+    );
+    assert.equal(await statusOfReport(), "draft");
+    assert.equal(await linkStatus(toAgent.id), "revoked");
+
+    // Completed again: reopened through the API, its new link closed the same way.
+    await louezDb.db
+      .update(louezDb.inspections)
+      .set({ status: "completed" })
+      .where(orm.eq(louezDb.inspections.id, inspectionId));
+    const toApi = await linkFor();
+    const reopened = await openApi(
+      "POST",
+      `/reservations/${id}/inspections/departure/reopen`,
+      null,
+      { authorization },
+    );
+    assert.equal(reopened.status, 200, await reopened.clone().text());
+    assert.deepEqual(await reopened.json(), { ok: true });
+    assert.equal(await statusOfReport(), "draft");
+    assert.equal(await linkStatus(toApi.id), "revoked");
+
+    // No return inspection: refused alike.
+    const missing = await openApi("POST", `/reservations/${id}/inspections/return/reopen`, null, {
+      authorization,
+    });
+    assert.equal(missing.status, 404);
+    assert.equal(
+      ((await missing.json()) as { data?: { code?: string } }).data?.code,
+      "INSPECTION_NOT_FOUND",
+    );
+    assert.equal(
+      toolError(
+        await mcpCall(authorization, "reservations_reopen_inspection", {
+          id,
+          inspectionType: "return",
+        }),
+      )?.code,
+      "INSPECTION_NOT_FOUND",
+    );
+
+    // A key that only reads reservations sees no such tool, and the API refuses it.
+    const reader = await key(readOnly);
+    assert.ok(!(await mcpTools(reader)).includes("reservations_reopen_inspection"));
+    const refused = await openApi(
+      "POST",
+      `/reservations/${id}/inspections/departure/reopen`,
+      null,
+      { authorization: reader },
+    );
+    assert.equal(refused.status, 403);
+  });
+
   test("reservations_update and POST /reservations/{id}: one input, one answer, the same codes", async () => {
     const created = await apiKeys.createApiKey({
       db: louezDb.db,

@@ -59,7 +59,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${result.fileName}"`,
-      "Content-Language": locale,
+      ...(result.locale ? { "Content-Language": result.locale } : {}),
     },
   });
 }
