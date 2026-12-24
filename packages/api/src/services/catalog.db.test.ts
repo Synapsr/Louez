@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { after, before, describe, mock, test } from "node:test";
 
+import { eq } from "drizzle-orm";
+
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 
 // The catalog feed's `bookable` (louez-billing docs/api, README §8.4): false while the
@@ -60,7 +62,7 @@ function policy(
   };
 }
 
-describe("catalog feed bookable (database)", { skip: skipWithoutTestDatabase() }, () => {
+describe("catalog feed (database)", { skip: skipWithoutTestDatabase() }, () => {
   let database: TestDatabase;
   let louezDb: typeof import("@louez/db");
   let catalog: typeof import("./catalog");
@@ -126,13 +128,54 @@ describe("catalog feed bookable (database)", { skip: skipWithoutTestDatabase() }
     });
   }
 
-  async function bookable(): Promise<Record<string, boolean>> {
+  async function snapshots() {
     const page = await catalog.listStoreSnapshots({
       getCanonicalUrl: (slug, path) => `https://${slug}.example.test${path}`,
       mediaBaseUrl: "https://media.example.test",
     });
-    return Object.fromEntries(page.data.map((store) => [store.id, store.bookable]));
+    return page.data;
   }
+
+  async function bookable(): Promise<Record<string, boolean>> {
+    return Object.fromEntries((await snapshots()).map((store) => [store.id, store.bookable]));
+  }
+
+  test("a store's farthest delivery comes with its unit", async () => {
+    const terms = {
+      enabled: true,
+      mode: "optional",
+      minimumFee: 0,
+      maximumDistance: 10,
+      freeDeliveryThreshold: null,
+    } as const;
+    for (const [id, delivery] of [
+      [LEGACY, { ...terms, pricePerKm: 1.5 }],
+      [NEW_STORE, { ...terms, distanceUnit: "mi", pricePerMile: 2 }],
+    ] as const) {
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ settings: { reservationMode: "payment", advanceNoticeMinutes: 0, delivery } })
+        .where(eq(louezDb.stores.id, id));
+    }
+    const deliveryOf = Object.fromEntries(
+      (await snapshots()).map((store) => [store.id, store.delivery]),
+    );
+    assert.deepEqual(deliveryOf[LEGACY], {
+      enabled: true,
+      distanceUnit: "km",
+      maximumDistance: 10,
+    });
+    assert.deepEqual(deliveryOf[NEW_STORE], {
+      enabled: true,
+      distanceUnit: "mi",
+      maximumDistance: 10,
+    });
+    assert.deepEqual(deliveryOf[BETWEEN], {
+      enabled: false,
+      distanceUnit: "km",
+      maximumDistance: null,
+    });
+  });
 
   test("a `*` version that refuses: the new stores, by either cutoff, are not bookable", async () => {
     // README §8.3's fail-closed default: a new store needs a card.

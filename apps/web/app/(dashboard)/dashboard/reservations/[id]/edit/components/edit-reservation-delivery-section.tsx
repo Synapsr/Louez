@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { MapPin, Store, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import type { LegMethod } from "@louez/types";
+import type { DeliverySettings, LegMethod } from "@louez/types";
 import {
   Alert,
   AlertDescription,
@@ -26,8 +26,9 @@ import {
   RadioCardTitle,
 } from "@louez/ui/components/radio-card";
 import { TriangleAlertIcon } from "@louez/ui/icons";
-import { cn, formatCurrency } from "@louez/utils";
+import { cn, formatCurrency, getDistanceUnit } from "@louez/utils";
 
+import { useFormatDistance } from "@/hooks/use-format-distance";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
@@ -47,6 +48,8 @@ interface DeliveryLegCardProps {
   variant: "outbound" | "return";
   icon: React.ReactNode;
   leg: DeliveryLegState;
+  /** The store's delivery as it is now: an edit prices the legs with it. */
+  deliverySettings: Pick<DeliverySettings, "distanceUnit" | "maximumDistance">;
   storeAddress: string | null;
   locations: ReservationLocationOption[];
   /** The reservation's currency, every fee shown in it. */
@@ -61,6 +64,7 @@ function DeliveryLegCard({
   variant,
   icon,
   leg,
+  deliverySettings,
   storeAddress,
   locations,
   currency,
@@ -71,6 +75,7 @@ function DeliveryLegCard({
 }: DeliveryLegCardProps) {
   const t = useTranslations("dashboard.reservations.edit.delivery");
   const { intl: formatLocale } = useFormatLocale();
+  const { formatDistance, formatMeasuredKm } = useFormatDistance(getDistanceUnit(deliverySettings));
   const isOutbound = variant === "outbound";
   const title = isOutbound ? t("outboundTitle") : t("returnTitle");
   const titleId = useId();
@@ -221,7 +226,7 @@ function DeliveryLegCard({
                   ? isOutbound
                     ? t("outboundAddressNotChosen")
                     : t("returnAddressNotChosen")
-                  : t("tooFar", { maxDistance: "" })
+                  : t("tooFar", { distance: formatDistance(deliverySettings.maximumDistance ?? 0) })
                 : null}
             </FieldError>
           </Field>
@@ -229,7 +234,7 @@ function DeliveryLegCard({
           {leg.distance !== null && !leg.error && (
             <div className="flex items-center justify-between text-body-s text-muted-foreground">
               <span>
-                {t("distance")}: {leg.distance.toFixed(1)} km
+                {t("distance")}: {formatMeasuredKm(leg.distance)}
               </span>
               {isIncluded ? (
                 <Badge variant="success" size="xs">
@@ -260,6 +265,8 @@ interface EditReservationDeliverySectionProps {
   deliveryMinimumWarning: string | null;
   /** Why the products refuse the legs as edited (`readEditDeliveryPolicy`); the edit cannot be saved. */
   deliveryPolicyError: string | null;
+  /** The store's delivery as it is now: an edit prices the legs with it. */
+  deliverySettings: Pick<DeliverySettings, "distanceUnit" | "maximumDistance">;
   storeAddress: string | null;
   locations: ReservationLocationOption[];
   /** The reservation's currency, every fee shown in it. */
@@ -279,6 +286,7 @@ export function EditReservationDeliverySection({
   isDeliveryIncluded,
   deliveryMinimumWarning,
   deliveryPolicyError,
+  deliverySettings,
   storeAddress,
   locations,
   currency,
@@ -335,6 +343,7 @@ export function EditReservationDeliverySection({
           variant="outbound"
           icon={<Truck className="h-4 w-4 text-muted-foreground" />}
           leg={outbound}
+          deliverySettings={deliverySettings}
           storeAddress={storeAddress}
           locations={locations}
           currency={currency}
@@ -348,6 +357,7 @@ export function EditReservationDeliverySection({
           variant="return"
           icon={<MapPin className="h-4 w-4 text-muted-foreground" />}
           leg={inbound}
+          deliverySettings={deliverySettings}
           storeAddress={storeAddress}
           locations={locations}
           currency={currency}

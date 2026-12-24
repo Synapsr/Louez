@@ -29,12 +29,13 @@ import {
   RadioCardTitle,
 } from "@louez/ui/components/radio-card";
 import { TriangleAlertIcon } from "@louez/ui/icons";
-import { cn, formatCurrency, type CartDeliveryPolicy } from "@louez/utils";
+import { cn, formatCurrency, getDistanceUnit, type CartDeliveryPolicy } from "@louez/utils";
 
 import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
 import { resolveStoreLegLocation } from "@/components/dashboard/util.reservation-store-legs";
 import { AddressInput } from "@/components/ui/address-input";
 import type { DeliveryCartProduct } from "@/lib/reservations/util.delivery-policy";
+import { useFormatDistance } from "@/hooks/use-format-distance";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { isDeliveryOrderAmountEligible } from "@/lib/utils/geo";
 
@@ -125,6 +126,7 @@ function DeliveryLeg({
   manualFee,
   onManualFeeChange,
   minimumBadge,
+  formatMeasuredKm,
 }: {
   leg: "outbound" | "return";
   method: LegMethod;
@@ -153,6 +155,7 @@ function DeliveryLeg({
   onManualFeeChange: (fee: number | null) => void;
   /** The order minimum a delivery normally asks, shown on its card before it is chosen. */
   minimumBadge: string | null;
+  formatMeasuredKm: (distanceKm: number) => string;
 }) {
   const t = useTranslations("dashboard.reservations.manualForm");
   const { intl: formatLocale } = useFormatLocale();
@@ -367,7 +370,7 @@ function DeliveryLeg({
                       <span>
                         {t("beyondRange.tariff", {
                           amount: formatCurrency(tariff, currency, formatLocale),
-                          distance: distance.toFixed(1),
+                          distance: formatMeasuredKm(distance),
                         })}
                       </span>
                       {manualFee !== null && manualFee !== tariff && (
@@ -383,7 +386,7 @@ function DeliveryLeg({
                       )}
                     </>
                   ) : (
-                    <span>{distance.toFixed(1)} km</span>
+                    <span>{formatMeasuredKm(distance)}</span>
                   )}
                 </p>
               </div>
@@ -480,6 +483,7 @@ export function NewReservationStepDelivery({
   const t = useTranslations("dashboard.reservations.manualForm");
   const tErrors = useTranslations("errors");
   const { intl: formatLocale } = useFormatLocale();
+  const { formatMeasuredKm } = useFormatDistance(getDistanceUnit(deliverySettings));
   const [isExpanded, setIsExpanded] = useState(false);
   const hasAnyDelivery = outboundMethod === "address" || returnMethod === "address";
   const isCollapsed = !isExpanded && !isDeliveryForced && !hasAnyDelivery;
@@ -600,6 +604,7 @@ export function NewReservationStepDelivery({
         manualFee={manualOutboundFee}
         onManualFeeChange={onManualOutboundFeeChange}
         minimumBadge={minimumBadge}
+        formatMeasuredKm={formatMeasuredKm}
       />
 
       <Separator />
@@ -629,6 +634,7 @@ export function NewReservationStepDelivery({
         manualFee={manualReturnFee}
         onManualFeeChange={onManualReturnFeeChange}
         minimumBadge={minimumBadge}
+        formatMeasuredKm={formatMeasuredKm}
       />
 
       {/* Total fee */}

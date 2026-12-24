@@ -20,8 +20,10 @@ import {
   variantDefinitions,
   variantValues,
 } from "@louez/db";
+import type { DistanceUnit } from "@louez/types";
 import {
   calculateEffectivePrice,
+  getDistanceUnit,
   minutesToPriceDuration,
   normalizeAxisKey,
   perMinuteCost,
@@ -86,6 +88,8 @@ export interface StoreSnapshot {
   }>;
   delivery: {
     enabled: boolean;
+    /** The unit of `maximumDistance`. */
+    distanceUnit: DistanceUnit;
     maximumDistance: number | null;
   };
   /**
@@ -487,6 +491,7 @@ export async function listStoreSnapshots(params: CatalogListParams): Promise<{
       categoryMappings: mappingsByStore.get(row.id) ?? [],
       delivery: {
         enabled: row.settings?.delivery?.enabled ?? false,
+        distanceUnit: getDistanceUnit(row.settings?.delivery),
         maximumDistance: row.settings?.delivery?.enabled
           ? (row.settings.delivery.maximumDistance ?? null)
           : null,

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { getMarketplaceChannelState, getMarketplaceCohortStatus } from "@louez/api/services";
+import { getDistanceUnit } from "@louez/utils";
 
 import { env } from "@/env";
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
@@ -50,7 +51,11 @@ export default async function MarketplaceChannelSettingsPage() {
       description={t("description")}
       actions={
         isEnabled && (claimedBusinessId !== null || candidates.length > 0) ? (
-          <DirectoryClaimDialog candidates={candidates} claimedBusinessId={claimedBusinessId} />
+          <DirectoryClaimDialog
+            candidates={candidates}
+            claimedBusinessId={claimedBusinessId}
+            distanceUnit={getDistanceUnit(store.settings?.delivery)}
+          />
         ) : undefined
       }
     >

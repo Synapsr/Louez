@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "34d45a18-ddbe-42c9-aa89-a8407f3abfdc",
-  "prevId": "7126b554-e659-4645-bb3a-f2b34218d9bc",
+  "id": "cc5e056d-eda7-43c9-8630-c76db477fb76",
+  "prevId": "2211b71e-ebcf-49e1-ad37-db7cf39e3232",
   "tables": {
     "account_departure_reason_counters": {
       "name": "account_departure_reason_counters",
@@ -9059,14 +9059,6 @@
           ],
           "isUnique": false
         },
-        "payments_processor_status_idx": {
-          "name": "payments_processor_status_idx",
-          "columns": [
-            "processor",
-            "payment_status"
-          ],
-          "isUnique": false
-        },
         "payments_session_settled_created_idx": {
           "name": "payments_session_settled_created_idx",
           "columns": [
@@ -12624,7 +12616,7 @@
         },
         "delivery_distance_km": {
           "name": "delivery_distance_km",
-          "type": "decimal(8,2)",
+          "type": "decimal(9,3)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -12681,10 +12673,18 @@
         },
         "return_distance_km": {
           "name": "return_distance_km",
-          "type": "decimal(8,2)",
+          "type": "decimal(9,3)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "delivery_distance_unit": {
+          "name": "delivery_distance_unit",
+          "type": "enum('km','mi')",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'km'"
         },
         "pickup_location_id": {
           "name": "pickup_location_id",

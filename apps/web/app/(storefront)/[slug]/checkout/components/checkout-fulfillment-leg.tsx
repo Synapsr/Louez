@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { useTranslations } from "next-intl";
 
-import type { LegMethod } from "@louez/types";
+import type { DistanceUnit, LegMethod } from "@louez/types";
 import { RadioGroup } from "@louez/ui";
 
 import type { MyLocation, MyLocationPermission } from "@/hooks/use-my-location";
@@ -25,7 +25,7 @@ interface CheckoutFulfillmentLegProps {
   showMethodChoice?: boolean;
   isAddressDeliveryEnabled: boolean;
   isAddressDeliveryAvailable: boolean;
-  /** Price shown on the address option, e.g. a per-km rate or "Free". */
+  /** Price shown on the address option, e.g. the rate per km or mile, or "Free". */
   deliveryPrice: string;
   isDeliveryFree: boolean;
   locations: CheckoutLocation[];
@@ -38,8 +38,9 @@ interface CheckoutFulfillmentLegProps {
   isLocating: boolean;
   isLocated: boolean;
   onLocate: (onResolved?: (found: MyLocation) => void) => void;
-  maximumDistance: number | null;
-  pricePerKm: string;
+  distanceUnit: DistanceUnit;
+  /** How far the store delivers, and at what rate; null when it sets no limit. */
+  deliveryArea: string | null;
   /** The map for this leg, rendered under its choices. */
   children?: ReactNode;
   addressSource?: AddressInputSource;
@@ -71,8 +72,8 @@ export const CheckoutFulfillmentLeg = ({
   isLocating,
   isLocated,
   onLocate,
-  maximumDistance,
-  pricePerKm,
+  distanceUnit,
+  deliveryArea,
   children,
   addressSource,
   showMapPicker,
@@ -126,6 +127,7 @@ export const CheckoutFulfillmentLeg = ({
           )}
           <CheckoutLocationList
             leg={leg}
+            distanceUnit={distanceUnit}
             locations={locations}
             selectedLocationId={selectedLocationId}
             onLocationChange={onLocationChange}
@@ -143,8 +145,7 @@ export const CheckoutFulfillmentLeg = ({
           error={error}
           isLocating={isLocating}
           onLocate={onLocate}
-          maximumDistance={maximumDistance}
-          pricePerKm={pricePerKm}
+          deliveryArea={deliveryArea}
         />
       )}
 

@@ -248,8 +248,8 @@ import { sendReservationModificationEmailForStore } from "@/lib/reservations/mod
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { creationTotals } from "./new/utils/creation-totals";
 import { typedLineSubtotal } from "./new/utils/product-line-pricing";
-import { acceptsDeliveryDistance, resolveDeliveryFee } from "./util.delivery-beyond-range";
-import { lacksChosenPlace } from "./util.delivery-leg-choice";
+import { refuseDeliveryDistances, resolveDeliveryFee } from "./util.delivery-beyond-range";
+import { chosenPlaceOf, lacksChosenPlace, type DeliveryLegPlace } from "./util.delivery-leg-choice";
 import {
   isStoredLineInsured,
   resolveEditLineInsurance,
@@ -265,9 +265,11 @@ import { TEST_RESERVATION_REFUSED_ERROR } from "@/lib/test-reservations/refusal"
 // ============================================================================
 
 import { getPaymentMethodDetails } from "@/lib/stripe";
-import { calculateTotalDeliveryFee, validateDelivery } from "@/lib/utils/geo";
+import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
 import {
   evaluateReservationRules,
+  getDistanceUnit,
+  hasUsableStoreCoordinates,
   isOnlinePaymentMethod,
   minorUnitsPerUnit,
   roundToMinorUnit,
@@ -1010,7 +1012,8 @@ export async function createManualReservation(data: CreateReservationData) {
     subtotalAmount += tulipInsuranceAmount;
   }
 
-  // Delivery validation and fee calculation
+  // The delivery legs' places and routes. The store's maximum distance and the
+  // fee are read under the locks.
   let deliveryDistanceKm: number | null = null;
   let returnDistanceKm: number | null = null;
   const storeDeliverySettings = store.settings?.delivery;
@@ -1050,51 +1053,22 @@ export async function createManualReservation(data: CreateReservationData) {
       return { error: "errors.deliveryNotEnabled" };
     }
 
-    if (!store.latitude || !store.longitude) {
+    if (!hasUsableStoreCoordinates(store.latitude, store.longitude)) {
       return { error: "errors.storeCoordinatesNotConfigured" };
     }
 
-    const sLat = parseFloat(store.latitude);
-    const sLon = parseFloat(store.longitude);
-
-    // Validate outbound leg
     if (hasOutboundDelivery) {
-      if (!outboundLeg.latitude || !outboundLeg.longitude) {
+      if (lacksChosenPlace(outboundLeg)) {
         return { error: "errors.deliveryAddressRequired" };
       }
-
-      const outboundDistance = await getRouteDistance({
-        originLatitude: sLat,
-        originLongitude: sLon,
-        destinationLatitude: outboundLeg.latitude,
-        destinationLongitude: outboundLeg.longitude,
-      });
-      deliveryDistanceKm = outboundDistance.distanceKm;
-
-      const validation = validateDelivery(deliveryDistanceKm, storeDeliverySettings);
-      if (!acceptsDeliveryDistance(validation, beyondRangeFee)) {
-        return { error: validation.errorKey || "errors.deliveryTooFar" };
-      }
+      deliveryDistanceKm = await measureLegKm(store, outboundLeg);
     }
 
-    // Validate return leg
     if (hasReturnDelivery) {
-      if (!returnLeg.latitude || !returnLeg.longitude) {
+      if (lacksChosenPlace(returnLeg)) {
         return { error: "errors.returnAddressRequired" };
       }
-
-      const inboundDistance = await getRouteDistance({
-        originLatitude: sLat,
-        originLongitude: sLon,
-        destinationLatitude: returnLeg.latitude,
-        destinationLongitude: returnLeg.longitude,
-      });
-      returnDistanceKm = inboundDistance.distanceKm;
-
-      const returnValidation = validateDelivery(returnDistanceKm, storeDeliverySettings);
-      if (!acceptsDeliveryDistance(returnValidation, beyondRangeFee)) {
-        return { error: "errors.returnAddressTooFar" };
-      }
+      returnDistanceKm = await measureLegKm(store, returnLeg);
     }
   }
 
@@ -1155,9 +1129,36 @@ export async function createManualReservation(data: CreateReservationData) {
         }
       }
       const [availabilityRules] = await tx
-        .select({ settings: stores.settings })
+        .select({
+          latitude: stores.latitude,
+          longitude: stores.longitude,
+          settings: stores.settings,
+        })
         .from(stores)
         .where(eq(stores.id, store.id));
+      // The routes were measured from the store's position before the locks: it
+      // must still hold, and the maximum distance is the one the store has now.
+      const lockedDelivery = availabilityRules?.settings?.delivery;
+      if (
+        hasAnyDelivery &&
+        (availabilityRules?.latitude !== store.latitude ||
+          availabilityRules?.longitude !== store.longitude)
+      ) {
+        return {
+          ok: false as const,
+          error: "errors.reservationChangedMeanwhile",
+          shortfalls: [],
+        };
+      }
+      const refusedDistance = refuseDeliveryDistances({
+        outboundLeg: hasOutboundDelivery ? { distanceKm: deliveryDistanceKm, moved: true } : null,
+        returnLeg: hasReturnDelivery ? { distanceKm: returnDistanceKm, moved: true } : null,
+        settings: lockedDelivery,
+        beyondRangeFee,
+      });
+      if (refusedDistance) {
+        return { ok: false as const, ...refusedDistance, shortfalls: [] };
+      }
 
       const lines: Array<{
         detail: (typeof productDetails)[number];
@@ -1233,12 +1234,11 @@ export async function createManualReservation(data: CreateReservationData) {
       const discountUnderLocks = Math.min(Math.max(data.discountAmount ?? 0, 0), lockedSubtotal);
       // The delivery fee, from the routes measured above and the delivery
       // settings the store holds now.
-      const lockedDelivery = availabilityRules?.settings?.delivery;
       const deliveryFeeUnderLocks = resolveDeliveryFee({
         hasAnyDelivery,
         beyondRangeFee,
         computedFee: () =>
-          !lockedDelivery?.enabled || lockedDelivery.mode === "included"
+          !lockedDelivery || lockedDelivery.mode === "included"
             ? 0
             : calculateTotalDeliveryFee(
                 deliveryDistanceKm,
@@ -1400,10 +1400,14 @@ export async function createManualReservation(data: CreateReservationData) {
         deliveryPostalCode: hasOutboundDelivery ? (outboundLeg.postalCode ?? null) : null,
         deliveryCountry: hasOutboundDelivery ? (outboundLeg.country ?? null) : null,
         deliveryLatitude:
-          hasOutboundDelivery && outboundLeg.latitude ? outboundLeg.latitude.toString() : null,
+          hasOutboundDelivery && outboundLeg.latitude != null
+            ? outboundLeg.latitude.toString()
+            : null,
         deliveryLongitude:
-          hasOutboundDelivery && outboundLeg.longitude ? outboundLeg.longitude.toString() : null,
-        deliveryDistanceKm: deliveryDistanceKm?.toFixed(2) ?? null,
+          hasOutboundDelivery && outboundLeg.longitude != null
+            ? outboundLeg.longitude.toString()
+            : null,
+        deliveryDistanceKm: deliveryDistanceKm?.toFixed(3) ?? null,
         deliveryFee: deliveryFeeUnderLocks.toFixed(2),
         returnAddress: hasReturnDelivery ? (returnLeg.address ?? null) : null,
         returnCity: hasReturnDelivery ? (returnLeg.city ?? null) : null,
@@ -1413,7 +1417,8 @@ export async function createManualReservation(data: CreateReservationData) {
           hasReturnDelivery && returnLeg.latitude != null ? returnLeg.latitude.toString() : null,
         returnLongitude:
           hasReturnDelivery && returnLeg.longitude != null ? returnLeg.longitude.toString() : null,
-        returnDistanceKm: returnDistanceKm?.toFixed(2) ?? null,
+        returnDistanceKm: returnDistanceKm?.toFixed(3) ?? null,
+        deliveryDistanceUnit: getDistanceUnit(lockedDelivery),
         pickupLocationId: pickupLocation?.locationId ?? null,
         returnLocationId: returnLocation?.locationId ?? null,
         pickupLocationSnapshot: pickupLocation?.snapshot ?? null,
@@ -1554,6 +1559,9 @@ export async function createManualReservation(data: CreateReservationData) {
   if (!reservationWriteResult.ok) {
     return {
       error: reservationWriteResult.error,
+      ...("errorParams" in reservationWriteResult
+        ? { errorParams: reservationWriteResult.errorParams }
+        : {}),
       shortfalls: reservationWriteResult.shortfalls,
     };
   }
@@ -1891,6 +1899,7 @@ type ReservationDeliveryUpdateValues = Partial<
     | "returnLatitude"
     | "returnLongitude"
     | "returnDistanceKm"
+    | "deliveryDistanceUnit"
     | "deliveryFee"
     | "deliveryOption"
   >
@@ -2289,6 +2298,22 @@ const normalizeLegValue = (value: unknown): string | null => {
   return typeof asNumber === "number" && Number.isFinite(asNumber)
     ? String(asNumber)
     : String(value);
+};
+
+/** The route from the store to a leg's place, in kilometres: null when either has no position. */
+const measureLegKm = async (
+  { latitude, longitude }: Pick<typeof stores.$inferSelect, "latitude" | "longitude">,
+  leg: DeliveryLegPlace,
+): Promise<number | null> => {
+  const place = chosenPlaceOf(leg);
+  if (!place || !hasUsableStoreCoordinates(latitude, longitude)) return null;
+  const { distanceKm } = await getRouteDistance({
+    originLatitude: Number(latitude),
+    originLongitude: Number(longitude),
+    destinationLatitude: place.latitude,
+    destinationLongitude: place.longitude,
+  });
+  return distanceKm;
 };
 
 /** The customer a creation books: the row, or the one it is about to write. */
@@ -3264,6 +3289,8 @@ export async function updateReservation(
     reservation.deliveryFee || "0",
   );
   const deliveryUpdateFields: ReservationDeliveryUpdateValues = {};
+  let outboundDistanceKm: number | null = null;
+  let returnDistanceKm: number | null = null;
 
   if (data.delivery) {
     const deliverySettings = (store.settings as Record<string, unknown> | null)?.delivery as
@@ -3271,8 +3298,6 @@ export async function updateReservation(
       | undefined;
     const isMultiLocationEnabled = Boolean(deliverySettings?.multiLocationEnabled);
 
-    const storeLat = store.latitude ? parseFloat(store.latitude) : null;
-    const storeLon = store.longitude ? parseFloat(store.longitude) : null;
     let pickupLocation: Awaited<ReturnType<typeof resolveReservationLocationSnapshot>> | null =
       null;
     let returnLocation: Awaited<ReturnType<typeof resolveReservationLocationSnapshot>> | null =
@@ -3289,23 +3314,7 @@ export async function updateReservation(
       deliveryUpdateFields.deliveryCountry = data.delivery.outbound.country ?? null;
       deliveryUpdateFields.deliveryLatitude = data.delivery.outbound.latitude?.toFixed(7) ?? null;
       deliveryUpdateFields.deliveryLongitude = data.delivery.outbound.longitude?.toFixed(7) ?? null;
-
-      if (
-        storeLat &&
-        storeLon &&
-        data.delivery.outbound.latitude &&
-        data.delivery.outbound.longitude
-      ) {
-        const outboundDistance = await getRouteDistance({
-          originLatitude: storeLat,
-          originLongitude: storeLon,
-          destinationLatitude: data.delivery.outbound.latitude,
-          destinationLongitude: data.delivery.outbound.longitude,
-        });
-        deliveryUpdateFields.deliveryDistanceKm = outboundDistance.distanceKm.toFixed(2);
-      } else {
-        deliveryUpdateFields.deliveryDistanceKm = null;
-      }
+      outboundDistanceKm = await measureLegKm(store, data.delivery.outbound);
     } else {
       try {
         pickupLocation = await resolveReservationLocationSnapshot({
@@ -3323,7 +3332,6 @@ export async function updateReservation(
       deliveryUpdateFields.deliveryCountry = null;
       deliveryUpdateFields.deliveryLatitude = null;
       deliveryUpdateFields.deliveryLongitude = null;
-      deliveryUpdateFields.deliveryDistanceKm = null;
     }
 
     // Return leg
@@ -3337,18 +3345,7 @@ export async function updateReservation(
       deliveryUpdateFields.returnCountry = data.delivery.return.country ?? null;
       deliveryUpdateFields.returnLatitude = data.delivery.return.latitude?.toFixed(7) ?? null;
       deliveryUpdateFields.returnLongitude = data.delivery.return.longitude?.toFixed(7) ?? null;
-
-      if (storeLat && storeLon && data.delivery.return.latitude && data.delivery.return.longitude) {
-        const inboundDistance = await getRouteDistance({
-          originLatitude: storeLat,
-          originLongitude: storeLon,
-          destinationLatitude: data.delivery.return.latitude,
-          destinationLongitude: data.delivery.return.longitude,
-        });
-        deliveryUpdateFields.returnDistanceKm = inboundDistance.distanceKm.toFixed(2);
-      } else {
-        deliveryUpdateFields.returnDistanceKm = null;
-      }
+      returnDistanceKm = await measureLegKm(store, data.delivery.return);
     } else {
       try {
         returnLocation = await resolveReservationLocationSnapshot({
@@ -3366,23 +3363,18 @@ export async function updateReservation(
       deliveryUpdateFields.returnCountry = null;
       deliveryUpdateFields.returnLatitude = null;
       deliveryUpdateFields.returnLongitude = null;
-      deliveryUpdateFields.returnDistanceKm = null;
     }
 
-    const outDist = deliveryUpdateFields.deliveryDistanceKm
-      ? parseFloat(deliveryUpdateFields.deliveryDistanceKm)
-      : null;
-    const retDist = deliveryUpdateFields.returnDistanceKm
-      ? parseFloat(deliveryUpdateFields.returnDistanceKm)
-      : null;
+    deliveryUpdateFields.deliveryDistanceKm = outboundDistanceKm?.toFixed(3) ?? null;
+    deliveryUpdateFields.returnDistanceKm = returnDistanceKm?.toFixed(3) ?? null;
     deliveryFeeUnderLocks = (subtotal, settings) => {
       const lockedDelivery = (settings as Record<string, unknown> | null)?.delivery as
         | DeliverySettings
         | undefined;
       if (!lockedDelivery?.enabled || lockedDelivery.mode === "included") return 0;
       return calculateTotalDeliveryFee(
-        outDist,
-        retDist,
+        outboundDistanceKm,
+        returnDistanceKm,
         lockedDelivery as Parameters<typeof calculateTotalDeliveryFee>[2],
         subtotal,
       ).totalFee;
@@ -3404,12 +3396,30 @@ export async function updateReservation(
   // legs and the insurance the store asks for; its discount the edit does not
   // change. An edit that changes none of it changes no amount: every monetary
   // column stays as stored, and nothing is recorded again.
-  const deliveryChanged =
+  const changesLeg = (fields: ReadonlyArray<(typeof DELIVERY_LEG_FIELDS)[number]>) =>
     data.delivery !== undefined &&
-    DELIVERY_LEG_FIELDS.some(
+    fields.some(
       (field) =>
         normalizeLegValue(deliveryUpdateFields[field]) !== normalizeLegValue(reservation[field]),
     );
+  const deliveryChanged = changesLeg(DELIVERY_LEG_FIELDS);
+  // The address legs an edit prices again, checked under the locks.
+  const measuredLegs = {
+    outboundLeg:
+      data.delivery?.outbound.method === "address"
+        ? {
+            distanceKm: outboundDistanceKm,
+            moved: changesLeg(["outboundMethod", "deliveryLatitude", "deliveryLongitude"]),
+          }
+        : null,
+    returnLeg:
+      data.delivery?.return.method === "address"
+        ? {
+            distanceKm: returnDistanceKm,
+            moved: changesLeg(["returnMethod", "returnLatitude", "returnLongitude"]),
+          }
+        : null,
+  };
   const pricingChanged =
     billingWindowChanged ||
     linesChanged ||
@@ -3602,7 +3612,11 @@ export async function updateReservation(
         // The insurer's quote and the routes were taken outside: what they were
         // computed from must still hold (the renter, the store's position).
         const [lockedStore] = await tx
-          .select({ latitude: stores.latitude, longitude: stores.longitude })
+          .select({
+            latitude: stores.latitude,
+            longitude: stores.longitude,
+            settings: stores.settings,
+          })
           .from(stores)
           .where(eq(stores.id, store.id));
         const [lockedCustomer] =
@@ -3625,6 +3639,14 @@ export async function updateReservation(
         if (insideBasis !== outsideBasis) {
           return { error: "errors.reservationChangedMeanwhile" };
         }
+        // An edit that changes no price keeps the delivery's fee and distances as stored.
+        const refusedDistance = pricingChanged
+          ? refuseDeliveryDistances({
+              ...measuredLegs,
+              settings: lockedStore?.settings?.delivery,
+            })
+          : null;
+        if (refusedDistance) return refusedDistance;
 
         // The totals: the tax engine over the lines, under the locks (M1),
         // when the edit changes what prices the reservation.
@@ -3678,6 +3700,9 @@ export async function updateReservation(
           }
           if (data.delivery) {
             deliveryUpdateFields.deliveryFee = pricing.deliveryFee.toFixed(2);
+            deliveryUpdateFields.deliveryDistanceUnit = getDistanceUnit(
+              lockedStore?.settings?.delivery,
+            );
           }
           return { kind: "priced", ...pricing, taxOnlyWrites } as const;
         };

@@ -563,4 +563,44 @@ describe("settings tools (database)", { skip: skipWithoutTestDatabase() }, () =>
     assert.equal(calendar.status, 200, await calendar.clone().text());
     assert.deepEqual(ids((await calendar.json()) as Json), ["sx_02_evening_0000001"]);
   });
+
+  test("a store in miles: its fee and maximum keep their unit on MCP and OpenAPI, and nothing in km is taken", async () => {
+    const authorization = await key();
+    const terms = {
+      enabled: true,
+      distanceUnit: "mi",
+      pricePerDistanceUnit: "2.00",
+      maximumDistance: 10,
+    };
+    const confirmationToken = tokenOf(
+      await mcpCall(authorization, "settings_update_delivery", terms),
+    );
+    output(
+      await mcpCall(authorization, "settings_update_delivery", { ...terms, confirmationToken }),
+    );
+
+    const fromMcp = output(await mcpCall(authorization, "settings_get", {}));
+    const fromRest = (await (
+      await openApi("GET", "/settings", null, { authorization })
+    ).json()) as Json;
+    for (const settings of [fromMcp, fromRest]) {
+      const delivery = settings.delivery as Json;
+      assert.equal(delivery.distanceUnit, "mi");
+      assert.equal(delivery.pricePerDistanceUnit, "2.00");
+      assert.equal(delivery.maximumDistance, 10);
+      assert.equal(delivery.pricePerKm, null);
+      assert.equal(delivery.maximumDistanceKm, null);
+    }
+
+    const onMcp = await mcpCall(authorization, "settings_update_delivery", { pricePerKm: "1.50" });
+    assert.equal(toolError(onMcp)?.code, "DISTANCE_UNIT_MISMATCH");
+    const onRest = await openApi(
+      "PATCH",
+      "/settings/delivery",
+      { maximumDistanceKm: 20 },
+      { authorization },
+    );
+    assert.equal(onRest.status, 400);
+    assert.match(await onRest.text(), /DISTANCE_UNIT_MISMATCH/);
+  });
 });

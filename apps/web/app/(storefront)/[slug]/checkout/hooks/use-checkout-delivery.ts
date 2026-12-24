@@ -3,7 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import type { DeliverySettings, LegMethod } from "@louez/types";
-import { getDeliveryAvailability, resolveCartDeliveryPolicy } from "@louez/utils";
+import { getDeliveryAvailability, getDistanceUnit, resolveCartDeliveryPolicy } from "@louez/utils";
+import { useFormatDistance } from "@/hooks/use-format-distance";
 import type { CartDeliveryProduct } from "@/lib/utils/util.cart-lines";
 import {
   calculateTotalDeliveryFee,
@@ -52,6 +53,7 @@ export const useCheckoutDelivery = ({
   resolveDistance,
 }: UseCheckoutDeliveryParams) => {
   const t = useTranslations("storefront.checkout");
+  const { formatDistance } = useFormatDistance(getDistanceUnit(deliverySettings));
   const queryClient = useQueryClient();
 
   // The same reading as the server's check and the store's launch checklist:
@@ -235,13 +237,21 @@ export const useCheckoutDelivery = ({
       if (!validation.valid) {
         setError(
           t("deliveryTooFar", {
-            maxKm: deliverySettings.maximumDistance ?? 0,
+            distance: formatDistance(deliverySettings.maximumDistance ?? 0),
           }),
         );
         return;
       }
     },
-    [deliverySettings, queryClient, resolveDistance, storeLatitude, storeLongitude, t],
+    [
+      deliverySettings,
+      formatDistance,
+      queryClient,
+      resolveDistance,
+      storeLatitude,
+      storeLongitude,
+      t,
+    ],
   );
 
   // ---------------------------------------------------------------------------
