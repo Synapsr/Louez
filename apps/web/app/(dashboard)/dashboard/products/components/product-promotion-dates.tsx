@@ -3,7 +3,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { addDays, addMonths, format, isValid, parse } from "date-fns";
-import { formatInTimeZone } from "date-fns-tz";
 import { CalendarClock, Check, ChevronDown, ChevronLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -22,7 +21,7 @@ import {
   PopoverTrigger,
 } from "@louez/ui";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
-import { cn } from "@louez/utils";
+import { cn, toStoreDate } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { usePricingNow } from "@/hooks/use-pricing-now";
@@ -60,7 +59,7 @@ export const ProductPromotionDateChips = ({
   onChange,
 }: ProductPromotionDateChipsProps) => {
   const now = usePricingNow();
-  const today = formatInTimeZone(now, timezone, "yyyy-MM-dd");
+  const today = toStoreDate(now, timezone);
   const { startsOn, endsOn } = promotion;
   const base = startsOn ?? today;
 

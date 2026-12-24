@@ -98,6 +98,10 @@
       "searchCountry": "Zoek een land...",
       "noResults": "Geen land gevonden"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "Stad of tijdzone",
+      "noResults": "Geen tijdzone gevonden"
+    },
     "addressInput": {
       "placeholder": "Zoek een adres...",
       "coordinatesSaved": "Coördinaten opgeslagen",
@@ -1516,7 +1520,8 @@
         "copy": "Link kopiëren",
         "copied": "Link gekopieerd",
         "share": "Delen"
-      }
+      },
+      "timezoneConfirmation": "Is dit de lokale tijd van uw winkel?"
     },
     "products": {
       "title": "Producten",
@@ -4781,10 +4786,15 @@
       "store": "Winkel",
       "company": "Bedrijf",
       "companySettings": {
-        "description": "Land, valuta en factuuradres van uw bedrijf",
+        "description": "Land, tijdzone, valuta en factuuradres van uw bedrijf",
         "localization": {
-          "countryDescription": "Tijdzone: {timezone}. Uw openingstijden en reserveringen volgen deze tijd. Een nieuw land selecteert ook zijn valuta.",
           "currencyDescription": "De valuta van al uw prijzen, gebruikt om ze te tonen en uw klanten te factureren. Een andere valuta rekent uw prijzen niet om."
+        },
+        "timezoneChange": {
+          "title": "Tijdzone wijzigen?",
+          "openingHours": "Uw openingstijden blijven hetzelfde, in lokale tijd.",
+          "reservations": "{count, plural, one {Uw komende reservering behoudt haar werkelijke moment en wordt} other {Uw {count} komende reserveringen behouden hun werkelijke moment en worden}} in de nieuwe tijdzone getoond.",
+          "prices": "De prijzen van bestaande reserveringen veranderen niet."
         }
       },
       "reservationRules": "Reserveringsregels",
@@ -11154,6 +11164,7 @@
       "locationSection": "Locatie en contact",
       "country": "Land",
       "countryPlaceholder": "Selecteer een land",
+      "timezone": "Tijdzone",
       "currency": "Valuta",
       "currencyPlaceholder": "Selecteer een valuta",
       "address": "Adres",
@@ -11783,6 +11794,7 @@
     "conversationNotFound": "Gesprek niet gevonden",
     "featureNotAvailable": "Deze functie is niet beschikbaar in uw plan",
     "telephonyNotConfigured": "Telefonie is niet geconfigureerd door de beheerder.",
+    "timezoneNotInCountry": "Deze tijdzone hoort niet bij het land van de winkel",
     "insufficientAiCredits": "Onvoldoende AI-credits — waardeer op om je nummer te activeren",
     "numberAlreadyBound": "Er is al een nummer actief. Geef het eerst vrij.",
     "provisioningFailed": "Kon dit nummer niet voorzien. Probeer een ander.",

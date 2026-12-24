@@ -55,6 +55,8 @@ export interface McpRequestContext {
   storeId: string;
   userId: string;
   storeName: string;
+  /** The store's time zone, for the dates tools read and write; UTC with no store. */
+  timezone: string;
   /** Whether the actor's store is online (its storefront is public); false with no store. */
   storeOnline: boolean;
   /** The request's headers. The bridge forwards its credential to the procedures. */

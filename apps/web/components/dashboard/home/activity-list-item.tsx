@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 
-import { format } from "date-fns";
 import { PackageCheck, PackageOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -15,11 +14,14 @@ import {
   type DashboardAccent,
 } from "@/components/dashboard/shared/dashboard-accent";
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
+import { useStoreTimezone } from "@/contexts/store-context";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 import { useFormatMoney } from "@/hooks/use-format-money";
 import {
   getReservationDetailHref,
   type ReservationAnalyticsSource,
 } from "@/lib/product-analytics/reservation-analytics";
+import { formatStoreDate } from "@/lib/utils/store-date";
 import type { HomeReservation } from "./home-types";
 import { getCustomerInitials, summarizeProducts } from "./home-utils";
 
@@ -53,6 +55,9 @@ export const ActivityListItem = ({
 }: ActivityListItemProps) => {
   const t = useTranslations("dashboard.home");
   const formatMoney = useFormatMoney();
+  const timezone = useStoreTimezone();
+  const { intl: formatLocale } = useFormatLocale();
+  const day = (date: Date) => formatStoreDate(date, timezone, "COMPACT_DATE", formatLocale);
   const { names, remainingCount } = summarizeProducts(reservation);
 
   return (
@@ -100,7 +105,7 @@ export const ActivityListItem = ({
           <>
             <ClockSolidIcon className="size-3.5 shrink-0" />
             <span className="truncate">
-              {format(reservation.startDate, "dd/MM")} — {format(reservation.endDate, "dd/MM")}
+              {day(reservation.startDate)} — {day(reservation.endDate)}
             </span>
           </>
         ) : (

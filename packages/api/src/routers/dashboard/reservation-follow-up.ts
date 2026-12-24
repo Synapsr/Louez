@@ -1,3 +1,6 @@
+import { toStoreInstant } from "@louez/utils";
+import type { z } from "zod";
+
 import {
   RESERVATION_AGENT_OFFSET_MAX,
   RESERVATION_PAGE_DEFAULT,
@@ -257,7 +260,7 @@ const REST_CUSTOMER_NOTE =
   "With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).";
 
 const REST_WINDOW_NOTE =
-  "`from` and `to` are ISO 8601 dates at most 400 days apart. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on.";
+  "`from` and `to` are ISO 8601 dates at most 400 days apart, read in the store's time zone when they carry no offset. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on.";
 
 const CUSTOMER_NOTE =
   "Without read access to customers, the customer's name, email, addresses and notes are left out; without read access to payments, so are payment rows and Stripe ids (rentalPaid stays).";
@@ -392,6 +395,15 @@ const poll = storeProcedure
 /** The windows' lists come a page at a time to an agent (`answerPage`). */
 const WINDOW_PAGE_NOTE = `Without a limit, a page holds ${ANSWER_PAGE_MCP_DEFAULT} entries over MCP and every entry over the REST API; nextCursor, when not null, reads on.`;
 
+/** The window's bounds, those without an offset read on the store's clock. */
+const windowOf = (
+  context: ProductContext,
+  { from, to }: Pick<z.infer<typeof reservationWindowInput>, "from" | "to">,
+) => ({
+  from: toStoreInstant(from, context.store.settings?.timezone),
+  to: toStoreInstant(to, context.store.settings?.timezone),
+});
+
 const listCalendarPeriodProcedure = storeProcedure
   .meta({
     capability: "reservations.listCalendarPeriod",
@@ -412,7 +424,7 @@ const listCalendarPeriodProcedure = storeProcedure
   .output(listCalendarPeriodOutput)
   .handler(async ({ context, input }) => {
     const link = linker(context);
-    const period = await listCalendarPeriod(reader(context), { from: input.from, to: input.to });
+    const period = await listCalendarPeriod(reader(context), windowOf(context, input));
     // By start date, then id: the calendar's order, total.
     const order = {
       key: (item: CalendarEntry) => `${item.startDate.toISOString()}\u0000${item.id}`,
@@ -448,7 +460,7 @@ const getPlanningTimelineProcedure = storeProcedure
   .output(getPlanningTimelineOutput)
   .handler(async ({ context, input }) => {
     const link = linker(context);
-    const planning = await getPlanningTimeline(reader(context), { from: input.from, to: input.to });
+    const planning = await getPlanningTimeline(reader(context), windowOf(context, input));
     // By start date, then the reservation and the product of the entry.
     const order = {
       key: (item: PlanningEntry) =>

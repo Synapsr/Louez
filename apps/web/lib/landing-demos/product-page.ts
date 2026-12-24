@@ -1,5 +1,5 @@
-import { addDays, format, startOfDay } from "date-fns";
-import { toZonedTime } from "date-fns-tz";
+import { addDays, format } from "date-fns";
+import { toCalendarDay, toStoreDate } from "@louez/utils";
 import type { Locale } from "@/i18n/config";
 import type { BrowserCatalog } from "@/lib/demo/browser-catalog";
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
@@ -204,15 +204,15 @@ export const getDemoProductCart = (
 
 /** Calendar dates are wall-clock days in the shop, independent of the viewer's timezone. */
 export const getDemoProductCalendar = (period: RentalPeriodValue) => {
-  const reference = startOfDay(toZonedTime(period.start, DEMO_RULES.timezone));
+  const reference = toCalendarDay(period.start, DEMO_RULES.timezone);
   const unavailableDates = [addDays(reference, 1), addDays(reference, 2)].map((day) =>
     format(day, "yyyy-MM-dd"),
   );
   const isDayUnavailable = (day: Date): boolean =>
     unavailableDates.includes(format(day, "yyyy-MM-dd"));
   const isPeriodAvailable = (selection: RentalPeriodValue): boolean => {
-    const start = format(toZonedTime(selection.start, DEMO_RULES.timezone), "yyyy-MM-dd");
-    const end = format(toZonedTime(selection.end, DEMO_RULES.timezone), "yyyy-MM-dd");
+    const start = toStoreDate(selection.start, DEMO_RULES.timezone);
+    const end = toStoreDate(selection.end, DEMO_RULES.timezone);
     return !unavailableDates.some((date) => date >= start && date <= end);
   };
   return { reference, unavailableDates, isDayUnavailable, isPeriodAvailable };

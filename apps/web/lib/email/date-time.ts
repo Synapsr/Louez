@@ -1,7 +1,7 @@
 import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 import { formatStoreDate } from "@/lib/utils/store-date";
 import type { EmailLocale } from "./i18n";
-import { getTimezoneForCountry } from "@louez/utils/countries";
+import { getTimezoneForCountry } from "@louez/utils/country-timezone";
 
 export function resolveStoreTimezone(
   timezone?: string | null,

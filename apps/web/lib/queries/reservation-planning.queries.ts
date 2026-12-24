@@ -15,11 +15,12 @@ export type PlanningTimelineEntry = Awaited<
 
 /**
  * One cached query per fixed 28-day chunk. Chunk boundaries only depend on the
- * index, so the same calendar days always serialize to the same query input —
- * and therefore the same cache entry, whichever window is currently on screen.
+ * index and the store's clock, so the same calendar days always serialize to
+ * the same query input — and therefore the same cache entry, whichever window is
+ * currently on screen.
  */
-const chunk = (index: number) => {
-  const { start, end } = chunkRange(index);
+const chunk = (index: number, timezone: string | undefined) => {
+  const { start, end } = chunkRange(index, timezone);
 
   // The session's current store; switching stores reloads the page and its cache.
   return orpc.dashboard.reservations.getPlanningTimeline.queryOptions({
@@ -31,7 +32,8 @@ const chunk = (index: number) => {
 
 export const reservationPlanningQueries = {
   initialWindow: initialTimelineWindow,
-  forWindow: (windowStart: Date, daysCount: number) =>
-    getChunkIndices(windowStart, daysCount).map((index) => chunk(index)),
+  /** `windowStart` is a calendar day; the chunks run from midnight to midnight at the store. */
+  forWindow: (windowStart: Date, daysCount: number, timezone: string | undefined) =>
+    getChunkIndices(windowStart, daysCount).map((index) => chunk(index, timezone)),
   key: () => orpc.dashboard.reservations.getPlanningTimeline.key(),
 };

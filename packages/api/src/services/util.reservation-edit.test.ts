@@ -23,6 +23,7 @@ const reservation = {
   startDate: START,
   endDate: END,
   pickupDayUnbilled: false,
+  pricingTimezone: "Europe/Paris",
   subtotalAmount: "20.00",
   depositAmount: "0.00",
   totalAmount: "30.00",
@@ -128,6 +129,7 @@ describe("fingerprintReservationEdit", () => {
       { returnLatitude: "48.39" },
       { returnLongitude: "-4.486" },
       { pickupDayUnbilled: true },
+      { pricingTimezone: "Indian/Reunion" },
     ];
     for (const change of changes) {
       assert.notEqual(

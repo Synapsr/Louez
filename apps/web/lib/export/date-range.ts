@@ -1,5 +1,4 @@
-import { format } from "date-fns";
-import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import { storeDayFrom, storeDayStart, toStoreDate } from "@louez/utils";
 
 const UTC_TIMEZONE = "UTC";
 const MAX_EXPORT_RANGE_DAYS = 365;
@@ -37,18 +36,10 @@ export function resolveStoreExportDateRange(
   const resolvedTimezone = resolveTimezone(timezone);
 
   return {
-    startDate: fromZonedTime(`${startDate}T00:00:00.000`, resolvedTimezone),
-    endDate: fromZonedTime(`${endDate}T23:59:59.999`, resolvedTimezone),
+    startDate: storeDayStart(storeDayFrom(startDate), resolvedTimezone),
+    endDate: new Date(storeDayStart(storeDayFrom(endDate) + 1, resolvedTimezone).getTime() - 1),
   };
 }
 
-export function formatExportCalendarDate(date: Date, timezone: string | null | undefined): string {
-  const candidate = timezone?.trim();
-  if (!candidate) return format(date, "yyyy-MM-dd");
-
-  try {
-    return formatInTimeZone(date, candidate, "yyyy-MM-dd");
-  } catch {
-    return formatInTimeZone(date, UTC_TIMEZONE, "yyyy-MM-dd");
-  }
-}
+export const formatExportCalendarDate = (date: Date, timezone: string | null | undefined): string =>
+  toStoreDate(date, resolveTimezone(timezone));

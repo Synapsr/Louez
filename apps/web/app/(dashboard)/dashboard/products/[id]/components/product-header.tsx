@@ -26,7 +26,8 @@ import {
 import { nativeBackLinkProps } from "@/components/native/util.native-back";
 import { ProductImage } from "@/components/product/product-image";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { formatDate } from "@/lib/utils";
+import { useStoreTimezone } from "@/contexts/store-context";
+import { formatWrittenDate } from "@/lib/utils/store-date";
 
 import { useProductActions } from "../hooks/use-product-actions";
 import { ProductActionDialogs } from "./product-action-dialogs";
@@ -102,6 +103,7 @@ export const ProductHeader = ({
   const tDetail = useTranslations("dashboard.products.detail");
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
 
   const actions = useProductActions({ readOnly, canDelete });
   const { status, changeStatus, isChanging } = useProductStatusChange(actions, product);
@@ -274,12 +276,12 @@ export const ProductHeader = ({
               <p className="mt-xxs text-body-s text-muted-foreground">
                 <span className="whitespace-nowrap">
                   {tDetail("quickFacts.createdAt")}{" "}
-                  {formatDate(dates.createdAt, undefined, formatLocale)}
+                  {formatWrittenDate(dates.createdAt, timezone, "day", formatLocale)}
                 </span>
                 {" · "}
                 <span className="whitespace-nowrap">
                   {tDetail("quickFacts.updatedAt")}{" "}
-                  {formatDate(dates.updatedAt, undefined, formatLocale)}
+                  {formatWrittenDate(dates.updatedAt, timezone, "day", formatLocale)}
                 </span>
               </p>
             ) : null}

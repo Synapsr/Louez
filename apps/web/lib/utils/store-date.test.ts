@@ -15,6 +15,29 @@ test("localizes the connector between a store date and time", () => {
   );
 });
 
+test("a date reads the store's time whatever the runtime's own clock changes", (t) => {
+  const zone = process.env.TZ;
+  t.after(() => {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  });
+
+  // 02:30 in Tokyo on 8 March 2026, a time New York skips that day.
+  const night = new Date("2026-03-07T17:30:00Z");
+  for (const runtime of ["UTC", "America/New_York", "Asia/Tokyo"]) {
+    process.env.TZ = runtime;
+    assert.equal(
+      formatStoreDate(night, "Asia/Tokyo", "yyyy-MM-dd HH:mm xxx", "fr"),
+      "2026-03-08 02:30 +09:00",
+      runtime,
+    );
+  }
+});
+
+test("an unknown time zone reads as UTC", () => {
+  assert.equal(formatStoreDate(SAMPLE_DATE, "Mars/Olympus", "TIME_ONLY", "fr"), "09:00");
+});
+
 test("CJK dates follow local year/month/day ordering and store timezone", () => {
   const instant = new Date("2026-08-26T23:00:00.000Z");
   for (const locale of ["zh", "ja", "ko"]) {

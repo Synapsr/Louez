@@ -2,6 +2,8 @@
 // page (a server component), and the client entry point is marked "use client".
 import { createParser } from "nuqs/server";
 
+import { toCalendarDay } from "@louez/utils";
+
 export const RESERVATION_VIEWS = ["list", "calendar", "planning"] as const;
 export type ReservationView = (typeof RESERVATION_VIEWS)[number];
 
@@ -41,16 +43,13 @@ export function parseReservationView(value: string | undefined): ReservationView
 export function matchesTodayOperation(
   reservation: { startDate: Date; endDate: Date },
   operation: TodayOperation | null,
-  today = new Date(),
+  timezone: string | undefined,
+  now = new Date(),
 ): boolean {
   if (!operation) return true;
 
   const date = operation === "departure" ? reservation.startDate : reservation.endDate;
-  return (
-    date.getFullYear() === today.getFullYear() &&
-    date.getMonth() === today.getMonth() &&
-    date.getDate() === today.getDate()
-  );
+  return toCalendarDay(date, timezone).getTime() === toCalendarDay(now, timezone).getTime();
 }
 
 /** The `twoWeeks` range only exists in the planning (Gantt) view. */
@@ -70,14 +69,10 @@ export function toCalendarDateParam(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function parseCalendarDateParam(value: string | undefined): Date | null {
-  if (value === "today") {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return today;
-  }
+const parseCalendarDateParam = (value: string, timezone: string | undefined): Date | null => {
+  if (value === "today") return toCalendarDay(new Date(), timezone);
 
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return null;
   }
 
@@ -89,17 +84,19 @@ export function parseCalendarDateParam(value: string | undefined): Date | null {
   }
 
   return date;
-}
+};
 
 /**
  * The `date` search param, as nuqs sees it: the day both timeline views centre
  * their viewport on. Keeping it in a parser lets the timelines read and write it
  * with the same `useQueryState` machinery as the other timeline filters.
+ * `today` is the store's.
  */
-export const calendarDateParser = createParser({
-  parse: (value: string) => parseCalendarDateParam(value),
-  serialize: toCalendarDateParam,
-  // Dates are compared by value. Without this, two `Date` objects for the same
-  // day would look different to nuqs and could drive an update loop.
-  eq: (a: Date, b: Date) => a.getTime() === b.getTime(),
-});
+export const createCalendarDateParser = (timezone: string | undefined) =>
+  createParser({
+    parse: (value: string) => parseCalendarDateParam(value, timezone),
+    serialize: toCalendarDateParam,
+    // Dates are compared by value. Without this, two `Date` objects for the same
+    // day would look different to nuqs and could drive an update loop.
+    eq: (a: Date, b: Date) => a.getTime() === b.getTime(),
+  });

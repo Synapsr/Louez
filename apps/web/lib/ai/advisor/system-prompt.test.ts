@@ -15,6 +15,7 @@ test("the advisor never puts a product whose delivery is unavailable in the cart
     productGuidance: null,
     locale: "en",
     currency: "EUR",
+    timezone: "Europe/Paris",
   });
   assert.match(
     text,

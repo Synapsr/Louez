@@ -32,10 +32,11 @@ import {
 } from "@louez/ui";
 import { TriangleAlertIcon } from "@louez/ui/icons";
 
+import { useStoreTimezone } from "@/contexts/store-context";
 import { apiErrorCode, apiErrorDetails, apiErrorText } from "@/lib/orpc/errors";
 import { invalidateProductInventory } from "@/lib/orpc/invalidation";
 import { reservationsMutations } from "@/lib/queries/reservations.queries";
-import { formatDateRange } from "@/lib/utils";
+import { formatRentalPeriod } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import type { InventoryConflict } from "./unit-types";
@@ -56,6 +57,7 @@ type BufferOverrideRequest = {
 export const ConflictsPanel = ({ conflicts, fromUnitId }: ConflictsPanelProps) => {
   const t = useTranslations("dashboard.inventory.conflicts");
   const { intl: formatLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -182,7 +184,10 @@ export const ConflictsPanel = ({ conflicts, fromUnitId }: ConflictsPanelProps) =
                     </div>
                   ) : null}
                   <p className="text-muted-foreground text-body-m">
-                    {formatDateRange(conflict.startDate, conflict.endDate, formatLocale)}
+                    {formatRentalPeriod(conflict.startDate, conflict.endDate, {
+                      timezone,
+                      locale: formatLocale,
+                    })}
                   </p>
                   <p className="text-muted-foreground text-body-m">
                     {conflict.customerName ?? t("unknownCustomer")}

@@ -186,7 +186,7 @@ const updateCompanyProcedure = storeProcedure
     mcp: {
       name: "settings_update_company",
       title: "Update Company Details",
-      description: `Change the company's country (it sets the time zone), the currency of every price, and the billing address printed on contracts and invoices. Send only the fields to change. A new country or currency changes what customers see and pay: the first call answers CONFIRMATION_REQUIRED with a preview. Returns the company settings. ${LINKS_HELP}`,
+      description: `Change the company's country, the store's time zone, the currency of every price, and the billing address printed on contracts and invoices. Send only the fields to change. The time zone is one of the country's, from stores_list_timezones: opening hours stay the same on the store's clock, reservations keep their real moment and their price. A new country, time zone or currency changes what customers see and pay: the first call answers CONFIRMATION_REQUIRED with a preview. Returns the company settings. ${LINKS_HELP}`,
       bundle: "settings",
       effect: "overwrite",
       reach: "public",
@@ -196,7 +196,7 @@ const updateCompanyProcedure = storeProcedure
   .route({
     method: "PATCH",
     path: "/settings/company",
-    description: `Changes the company's country, the currency and the billing address printed on contracts and invoices. The country sets the store's time zone, which every date and opening hour follows. New reservations use the new currency for their prices, deposits and payments. A currency Louez does not take is refused with \`CURRENCY_NOT_SUPPORTED\`, unless it is the store's current one sent back unchanged. ${REST_SEND_ONLY} A new country or currency ${REST_CONFIRMS}; the billing address alone is saved directly. Returns the company settings. ${REST_LINKS_NOTE}`,
+    description: `Changes the company's country, the store's time zone, the currency and the billing address printed on contracts and invoices. Every date and opening hour follows \`timezone\`, one of the time zones \`GET /stores/timezones\` lists for the store's country; another one is refused with \`TIMEZONE_NOT_IN_COUNTRY\`. A new country keeps the time zone when it has it too, and takes its own main one otherwise. After a new time zone, opening hours stay the same on the store's clock, and existing reservations keep their real moment and their price. New reservations use the new currency for their prices, deposits and payments. A currency Louez does not take is refused with \`CURRENCY_NOT_SUPPORTED\`, unless it is the store's current one sent back unchanged. ${REST_SEND_ONLY} A new country, time zone or currency ${REST_CONFIRMS}; the billing address alone is saved directly. Returns the company settings. ${REST_LINKS_NOTE}`,
   })
   .input(updateCompanyInput)
   .output(updateCompanyOutput)

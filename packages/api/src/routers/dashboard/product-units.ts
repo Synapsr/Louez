@@ -1,3 +1,5 @@
+import { toStoreInstant } from "@louez/utils";
+
 import {
   closeDowntimeInput,
   closeDowntimeOutput,
@@ -182,6 +184,10 @@ export const getUnitHistory = storeProcedure
     return { ...history, timeline: page.items, nextCursor: page.nextCursor };
   });
 
+/** A downtime's date: one without an offset is read on the store's clock. */
+const instantOf = (context: ProductContext, date: Date | string): Date =>
+  toStoreInstant(date, context.store.settings?.timezone);
+
 export const declareDowntime = storeProcedure
   .meta({
     capability: "products.declareDowntime",
@@ -205,15 +211,23 @@ export const declareDowntime = storeProcedure
   .output(declareDowntimeOutput)
   .handler(({ context, input, path }) =>
     units
-      .declareDowntime(productActor(context), input, {
-        confirm: confirmUnderLock(
-          context,
-          path,
-          input,
-          // A downtime can be closed or deleted.
-          availabilityConfirmation(context, { showWindow: true, consequences: ["change"] }),
-        ),
-      })
+      .declareDowntime(
+        productActor(context),
+        {
+          ...input,
+          startsAt: instantOf(context, input.startsAt),
+          endsAt: input.endsAt == null ? null : instantOf(context, input.endsAt),
+        },
+        {
+          confirm: confirmUnderLock(
+            context,
+            path,
+            input,
+            // A downtime can be closed or deleted.
+            availabilityConfirmation(context, { showWindow: true, consequences: ["change"] }),
+          ),
+        },
+      )
       .then(withVisibleConflicts(context)),
   );
 
@@ -241,14 +255,22 @@ export const updateDowntime = storeProcedure
   .output(updateDowntimeOutput)
   .handler(({ context, input, path }) =>
     units
-      .updateDowntime(productActor(context), input, {
-        confirm: confirmUnderLock(
-          context,
-          path,
-          input,
-          availabilityConfirmation(context, { showWindow: true, consequences: ["change"] }),
-        ),
-      })
+      .updateDowntime(
+        productActor(context),
+        {
+          ...input,
+          startsAt: input.startsAt === undefined ? undefined : instantOf(context, input.startsAt),
+          endsAt: input.endsAt == null ? input.endsAt : instantOf(context, input.endsAt),
+        },
+        {
+          confirm: confirmUnderLock(
+            context,
+            path,
+            input,
+            availabilityConfirmation(context, { showWindow: true, consequences: ["change"] }),
+          ),
+        },
+      )
       .then(withVisibleConflicts(context)),
   );
 
@@ -273,7 +295,12 @@ export const closeDowntime = storeProcedure
   })
   .input(closeDowntimeInput)
   .output(closeDowntimeOutput)
-  .handler(({ context, input }) => units.closeDowntime(productActor(context), input));
+  .handler(({ context, input }) =>
+    units.closeDowntime(productActor(context), {
+      ...input,
+      endsAt: input.endsAt === undefined ? undefined : instantOf(context, input.endsAt),
+    }),
+  );
 
 export const deleteDowntime = storeProcedure
   .meta({

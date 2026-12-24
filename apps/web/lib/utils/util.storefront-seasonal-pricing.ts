@@ -1,9 +1,9 @@
-import { applyProductPromotion } from "@louez/utils";
 import { addMonths, endOfMonth, format, startOfMonth } from "date-fns";
-import { formatInTimeZone } from "date-fns-tz";
 import {
+  applyProductPromotion,
   isFixedPriceProduct,
   pricingModeToMinutes,
+  toStoreDate,
   type SeasonalPricingConfig,
   type PricingSegment,
 } from "@louez/utils";
@@ -115,7 +115,7 @@ export const resolveDefaultSeasonalRateId = (
   if (rates.length === 0) return null;
   const now = options.now ?? new Date();
   const today = options.timezone
-    ? formatInTimeZone(now, options.timezone, "yyyy-MM-dd")
+    ? toStoreDate(now, options.timezone)
     : format(now, "yyyy-MM-dd");
 
   const activeSeason = rates.find(
@@ -216,7 +216,7 @@ export const getSeasonalHeadline = (
   if (!pricing) return { amount: basePrice, mode: "base" };
   if (rentalPrice === undefined) {
     const today = timezone
-      ? formatInTimeZone(new Date(), timezone, "yyyy-MM-dd")
+      ? toStoreDate(new Date(), timezone)
       : format(new Date(), "yyyy-MM-dd");
     return {
       amount: Math.min(

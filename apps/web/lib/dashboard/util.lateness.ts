@@ -1,5 +1,4 @@
-import { differenceInCalendarDays } from "date-fns";
-import { toZonedTime } from "date-fns-tz";
+import { storeDayOf } from "@louez/utils";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -25,9 +24,6 @@ export const getLateness = (dueAt: Date, now: Date, timezone: string): Lateness 
   if (elapsed < DAY_MS) return { unit: "hours", value: Math.floor(elapsed / HOUR_MS) };
   return {
     unit: "days",
-    value: Math.max(
-      1,
-      differenceInCalendarDays(toZonedTime(now, timezone), toZonedTime(dueAt, timezone)),
-    ),
+    value: Math.max(1, storeDayOf(now, timezone) - storeDayOf(dueAt, timezone)),
   };
 };

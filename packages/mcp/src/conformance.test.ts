@@ -351,6 +351,7 @@ describe("MCP directory conformance", () => {
       stores_get_launch_checklist: "read",
       stores_go_live: "overwrite/public",
       stores_list: "read",
+      stores_list_timezones: "read",
       team_cancel_invitation: "overwrite",
       team_invite_member: "additive",
       team_list_invitations: "read",

@@ -51,6 +51,7 @@ import {
   isEstablishedStore,
   pickHomeNextSteps,
   StripeMigrationBannerSection,
+  TimezoneConfirmationBanner,
   shouldOfferAgentAssistant,
   type HomeCalendarDay,
   type HomeNextActivity,
@@ -388,6 +389,8 @@ interface DashboardContentProps {
     StoreWithFullData,
     "id" | "stripeAccountId" | "role" | "stripeMigrationBannerDismissedAt"
   >;
+  /** The zone the store got from its country, as long as nobody has confirmed it. */
+  timezoneToConfirm: { country: string; timezone: string } | null;
 }
 
 async function DashboardContent({
@@ -410,6 +413,7 @@ async function DashboardContent({
   multiLocationEnabled,
   preparationEnabled,
   stripeMigration,
+  timezoneToConfirm,
 }: DashboardContentProps) {
   const [
     metrics,
@@ -520,6 +524,11 @@ async function DashboardContent({
           </Suspense>
         </div>
       )}
+      {timezoneToConfirm && !isDemoStore && (
+        <div className="mb-xl empty:hidden sm:mb-xxl">
+          <TimezoneConfirmationBanner {...timezoneToConfirm} />
+        </div>
+      )}
       <HomeView
         firstName={firstName}
         timeOfDay={day.timeOfDay}
@@ -615,6 +624,11 @@ export default async function DashboardHomePage() {
       multiLocationEnabled={Boolean(settings?.delivery?.multiLocationEnabled)}
       preparationEnabled={settings?.reservationPreparationEnabled === true}
       stripeMigration={store}
+      timezoneToConfirm={
+        settings?.country && settings.timezone && !settings.timezoneConfirmed
+          ? { country: settings.country, timezone: settings.timezone }
+          : null
+      }
     />
   );
 }

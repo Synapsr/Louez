@@ -300,14 +300,18 @@ test("summarizeCart excludes the deposit from the total", () => {
   assert.equal(summary.totalSavings, 0);
 });
 
-test("getDefaultCartPeriod runs from tomorrow to the day after", () => {
-  const now = new Date(2026, 8, 7, 15, 30);
+test("getDefaultCartPeriod runs from the store's tomorrow to the day after", () => {
+  // Still the 6th in Los Angeles, already the 7th in Paris.
+  const now = new Date("2026-09-07T05:30:00Z");
 
-  const result = getDefaultCartPeriod(now);
-
-  assert.equal(new Date(result.startDate).getDate(), 8);
-  assert.equal(new Date(result.endDate).getDate(), 9);
-  assert.equal(new Date(result.startDate).getHours(), 0);
+  assert.deepEqual(getDefaultCartPeriod("America/Los_Angeles", now), {
+    startDate: "2026-09-07T07:00:00.000Z",
+    endDate: "2026-09-08T07:00:00.000Z",
+  });
+  assert.deepEqual(getDefaultCartPeriod("Europe/Paris", now), {
+    startDate: "2026-09-07T22:00:00.000Z",
+    endDate: "2026-09-08T22:00:00.000Z",
+  });
 });
 
 test("a line stored before delivery modes follows the store until the resolution gives its mode", () => {

@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { isValid, parse } from "date-fns";
-import { toZonedTime } from "date-fns-tz";
+import { addMilliseconds, format, isValid, parse } from "date-fns";
 import { CalendarIcon, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useFittingVariant } from "@/hooks/use-fitting-variant";
@@ -53,9 +52,8 @@ import {
   FieldLabel,
 } from "@louez/ui/components/field";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
-import { cn } from "@louez/utils";
+import { buildStoreDate, cn, toCalendarDay, toStoreDate, toStoreTime } from "@louez/utils";
 
-import { buildStoreDate } from "@louez/utils";
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { getFieldError, useFieldContext } from "@/hooks/form/form-context";
 
@@ -173,8 +171,8 @@ function parseExplicitDate(value: string, referenceDate: Date) {
     "yyyy-MM-dd",
   ];
 
-  for (const format of formats) {
-    const parsed = parse(value, format, referenceDate);
+  for (const pattern of formats) {
+    const parsed = parse(value, pattern, referenceDate);
     if (isValid(parsed)) return parsed;
   }
 
@@ -202,8 +200,13 @@ function hasTimeIntent(value: string) {
   );
 }
 
+/** A date parsed from the text: what it reads is the store's clock, not the browser's. */
+function readOnStoreClock(date: Date, timezone?: string) {
+  return buildStoreDate(date, format(date, STORE_TIME_PATTERN), timezone);
+}
+
 function applyFallbackTime(date: Date, input: string, fallbackTime: string, timezone?: string) {
-  if (hasTimeIntent(input)) return date;
+  if (hasTimeIntent(input)) return readOnStoreClock(date, timezone);
 
   return buildStoreDate(date, fallbackTime, timezone);
 }
@@ -214,7 +217,7 @@ function applyParsedFallbackTime(
   fallbackTime: string,
   timezone?: string,
 ) {
-  if (result.start.isCertain("hour")) return result.date();
+  if (result.start.isCertain("hour")) return readOnStoreClock(result.date(), timezone);
 
   return applyFallbackTime(result.date(), input, fallbackTime, timezone);
 }
@@ -250,6 +253,21 @@ function formatReferenceDaySuggestionLabel(value: string, locale: string) {
   return label;
 }
 
+/**
+ * A date rebuilt from its day and time, with its own seconds: the picker does
+ * not show them, and the endpoint of a range left as it was must not change.
+ */
+function rebuildDate(
+  day: Date,
+  time: string,
+  current: Date | undefined,
+  timezone: string | undefined,
+) {
+  const date = buildStoreDate(day, time, timezone);
+  if (!current) return date;
+  return addMilliseconds(date, current.getSeconds() * 1000 + current.getMilliseconds());
+}
+
 function parseReferenceDayDate(
   value: string,
   referenceDate: Date | undefined,
@@ -272,13 +290,9 @@ function parseReferenceDayDate(
   if (hour !== undefined && (hour < 0 || hour > 23)) return undefined;
   if (minute < 0 || minute > 59) return undefined;
 
-  const referenceInTimezone = timezone ? toZonedTime(referenceDate, timezone) : referenceDate;
-  const dateInReferenceMonth = new Date(
-    referenceInTimezone.getFullYear(),
-    referenceInTimezone.getMonth(),
-    day,
-  );
-  if (dateInReferenceMonth.getMonth() !== referenceInTimezone.getMonth()) {
+  const referenceDay = toCalendarDay(referenceDate, timezone);
+  const dateInReferenceMonth = new Date(referenceDay.getFullYear(), referenceDay.getMonth(), day);
+  if (dateInReferenceMonth.getMonth() !== referenceDay.getMonth()) {
     return undefined;
   }
 
@@ -290,10 +304,18 @@ function parseReferenceDayDate(
   return buildStoreDate(dateInReferenceMonth, time, timezone);
 }
 
-function parseNaturalDates(value: string, locale: string, referenceDate?: Date) {
+function parseNaturalDates(
+  value: string,
+  locale: string,
+  referenceDate: Date = new Date(),
+  timezone?: string,
+) {
   return getChronoLocale(locale).parse(
     normalizeNaturalDateInput(value, locale),
-    referenceDate ?? new Date(),
+    // "Tomorrow" or "in two hours" count from what the store's clock reads.
+    timezone
+      ? new Date(`${toStoreDate(referenceDate, timezone)}T${toStoreTime(referenceDate, timezone)}`)
+      : referenceDate,
     {
       forwardDate: true,
     },
@@ -312,12 +334,6 @@ function getCalendarNavigationBounds(selectedDate: Date | undefined) {
   };
 }
 
-function isBeforeToday(date: Date) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return date < today;
-}
-
 function parseManualDate(
   value: string,
   fallbackTime: string,
@@ -333,14 +349,9 @@ function parseManualDate(
   if (referenceDayDate) return referenceDayDate;
 
   const explicitDate = parseExplicitDate(normalized, referenceDate ?? new Date());
-  if (explicitDate) {
-    const time = hasTimeIntent(normalized)
-      ? formatStoreDate(explicitDate, timezone, STORE_TIME_PATTERN, locale)
-      : fallbackTime;
-    return buildStoreDate(explicitDate, time, timezone);
-  }
+  if (explicitDate) return applyFallbackTime(explicitDate, normalized, fallbackTime, timezone);
 
-  const suggestion = parseNaturalDates(normalized, locale, referenceDate)[0];
+  const suggestion = parseNaturalDates(normalized, locale, referenceDate, timezone)[0];
   if (!suggestion) return undefined;
 
   return applyParsedFallbackTime(suggestion, normalized, fallbackTime, timezone);
@@ -404,18 +415,6 @@ export function ReservationDatePickerControl({
     [maxTime, minTime, timeStep],
   );
 
-  const getDateInPickerTimezone = React.useCallback(
-    (date: Date) => {
-      if (!resolvedTimezone) return date;
-      try {
-        return toZonedTime(date, resolvedTimezone);
-      } catch {
-        return date;
-      }
-    },
-    [resolvedTimezone],
-  );
-
   const currentTime = value
     ? formatStoreDate(value, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : timeOptions[0]?.value || "00:00";
@@ -468,7 +467,7 @@ export function ReservationDatePickerControl({
       ];
     }
 
-    return parseNaturalDates(query, locale, referenceDate)
+    return parseNaturalDates(query, locale, referenceDate, resolvedTimezone)
       .map((result) => ({
         label: formatSuggestionLabel(result, locale),
         date: applyParsedFallbackTime(result, query, fallbackTime, resolvedTimezone),
@@ -477,9 +476,13 @@ export function ReservationDatePickerControl({
       .slice(0, 4);
   }, [fallbackTime, inputValue, locale, referenceDate, resolvedTimezone]);
 
-  const pickerDate = value ? getDateInPickerTimezone(value) : undefined;
-  const pickerOtherDate = range?.otherValue ? getDateInPickerTimezone(range.otherValue) : undefined;
-  const pickerFixedStart = fixedRangeStart ? getDateInPickerTimezone(fixedRangeStart) : undefined;
+  const pickerDate = value ? toCalendarDay(value, resolvedTimezone) : undefined;
+  const pickerOtherDate = range?.otherValue
+    ? toCalendarDay(range.otherValue, resolvedTimezone)
+    : undefined;
+  const pickerFixedStart = fixedRangeStart
+    ? toCalendarDay(fixedRangeStart, resolvedTimezone)
+    : undefined;
   const rangeSelected = range
     ? range.role === "start"
       ? { from: pickerDate, to: pickerOtherDate }
@@ -491,6 +494,8 @@ export function ReservationDatePickerControl({
     () => calendarBounds ?? getCalendarNavigationBounds(pickerDate ?? pickerOtherDate),
     [calendarBounds, pickerDate, pickerOtherDate],
   );
+  // Dimmed: the days before the store's today.
+  const pastDays = { past: { before: toCalendarDay(new Date(), resolvedTimezone) } };
   const inputId = id ?? label;
   // The hint and the error get ids of their own: `inputId` may be the label,
   // spaces and all, which would split in `aria-describedby`.
@@ -541,16 +546,19 @@ export function ReservationDatePickerControl({
     }
   };
 
+  const rangeStartDate = range ? (range.role === "start" ? value : range.otherValue) : undefined;
+  const rangeEndDate = range ? (range.role === "end" ? value : range.otherValue) : undefined;
+
   const handleRangeSelect = (selectedRange: { from?: Date; to?: Date } | undefined) => {
     if (!range) return;
 
     const startTime = range.role === "start" ? fallbackTime : otherFallbackTime;
     const endTime = range.role === "end" ? fallbackTime : otherFallbackTime;
     const nextStart = selectedRange?.from
-      ? buildStoreDate(selectedRange.from, startTime, resolvedTimezone)
+      ? rebuildDate(selectedRange.from, startTime, rangeStartDate, resolvedTimezone)
       : undefined;
     const nextEnd = selectedRange?.to
-      ? buildStoreDate(selectedRange.to, endTime, resolvedTimezone)
+      ? rebuildDate(selectedRange.to, endTime, rangeEndDate, resolvedTimezone)
       : undefined;
 
     if (range.role === "start") {
@@ -567,8 +575,6 @@ export function ReservationDatePickerControl({
     }
   };
 
-  const rangeStartDate = range ? (range.role === "start" ? value : range.otherValue) : undefined;
-  const rangeEndDate = range ? (range.role === "end" ? value : range.otherValue) : undefined;
   const rangeStartTime = rangeStartDate
     ? formatStoreDate(rangeStartDate, resolvedTimezone, STORE_TIME_PATTERN, locale)
     : timeOptions[0]?.value || "00:00";
@@ -582,7 +588,8 @@ export function ReservationDatePickerControl({
     const target = endpoint === "start" ? rangeStartDate : rangeEndDate;
     if (!target) return;
 
-    const next = buildStoreDate(getDateInPickerTimezone(target), time, resolvedTimezone);
+    const day = toCalendarDay(target, resolvedTimezone);
+    const next = rebuildDate(day, time, target, resolvedTimezone);
     if (endpoint === range.role) {
       onChange(next);
     } else {
@@ -593,7 +600,8 @@ export function ReservationDatePickerControl({
   const handleTimeChange = (time: string | null) => {
     if (!value || time === null) return;
 
-    onChange(buildStoreDate(getDateInPickerTimezone(value), time, resolvedTimezone));
+    const day = toCalendarDay(value, resolvedTimezone);
+    onChange(rebuildDate(day, time, value, resolvedTimezone));
 
     if (autoCloseOnTimeSelect) {
       setIsOpen(false);
@@ -603,9 +611,9 @@ export function ReservationDatePickerControl({
 
   const commitInput = () => {
     // Nothing typed, or the text given back as it was: nothing to parse. A
-    // round trip through the parser would drop the seconds and read the text
-    // in the browser's zone, not the store's, and the untouched field would
-    // count as an edit; a text left from before `value` changed would undo it.
+    // round trip through the parser would drop the seconds, and the untouched
+    // field would count as an edit; a text left from before `value` changed
+    // would undo it.
     setIsEditing(false);
     const untouched = value ? inputValue === formattedValue(value) : !inputValue.trim();
     if (!isEditing || untouched) return;
@@ -667,7 +675,7 @@ export function ReservationDatePickerControl({
         captionLayout="dropdown"
         startMonth={calendarNavigationBounds.startMonth}
         endMonth={calendarNavigationBounds.endMonth}
-        modifiers={{ past: isBeforeToday }}
+        modifiers={pastDays}
         modifiersClassNames={{ past: "opacity-50" }}
         onSelect={(selectedRange, selectedDay) => {
           if (pickerFixedStart) {
@@ -689,7 +697,7 @@ export function ReservationDatePickerControl({
         captionLayout="dropdown"
         startMonth={calendarNavigationBounds.startMonth}
         endMonth={calendarNavigationBounds.endMonth}
-        modifiers={{ past: isBeforeToday }}
+        modifiers={pastDays}
         modifiersClassNames={{ past: "opacity-50" }}
         onSelect={handleDateSelect}
         disabled={disabledDates}

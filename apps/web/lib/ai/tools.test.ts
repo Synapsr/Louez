@@ -280,6 +280,7 @@ describe("the in-app assistant writes money only through the person's approval",
         storeId: "store_guard",
         userId: "user_guard",
         storeName: "Guard",
+        timezone: "Europe/Paris",
         urls: createTestUrls(),
         api: apiThat(answers) as AIChatContext["api"],
         permissions: {

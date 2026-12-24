@@ -37,6 +37,7 @@ import { Meter, MeterIndicator, MeterTrack } from "@louez/ui/components/meter";
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { SettingsSection } from "@/components/dashboard/settings-section";
+import { useStoreTimezone } from "@/contexts/store-context";
 import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { apiErrorText } from "@/lib/orpc/errors";
 import { promoCodesMutations } from "@/lib/queries/promo-codes.queries";
@@ -147,6 +148,7 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const format = useFormatter();
+  const timezone = useStoreTimezone();
   const [isRefreshing, startRefresh] = useTransition();
   const toggleCode = useMutation(promoCodesMutations.toggle());
   const deleteCode = useMutation(promoCodesMutations.delete());
@@ -211,9 +213,15 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
     return formatCurrency(parseFloat(code.value), currency, formatLocale);
   };
 
-  // Validity in words, in the viewer's date format; "Always" when open-ended.
+  // Validity in words, in the viewer's date format, on the store's calendar;
+  // "Always" when open-ended.
   const formatValidity = (code: PromoCode) => {
-    const options = { day: "numeric", month: "short", year: "numeric" } as const;
+    const options = {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: timezone,
+    } as const;
     if (code.startsAt && code.expiresAt)
       return format.dateTimeRange(code.startsAt, code.expiresAt, options);
     if (code.startsAt) return t("validFrom", { date: format.dateTime(code.startsAt, options) });

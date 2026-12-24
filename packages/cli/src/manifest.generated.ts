@@ -1305,14 +1305,14 @@ export const manifest: Manifest = {
           "flag": "from",
           "kind": "string",
           "required": true,
-          "description": "Start of the window, ISO 8601 with a time zone."
+          "description": "Start of the window. ISO 8601; without an offset, it is read in the store's time zone, a date alone from its midnight."
         },
         {
           "name": "to",
           "flag": "to",
           "kind": "string",
           "required": true,
-          "description": "End of the window, ISO 8601, at most 400 days after from."
+          "description": "End of the window, at most 400 days after from, written the same way."
         },
         {
           "name": "cursor",
@@ -1593,7 +1593,7 @@ export const manifest: Manifest = {
             "flag": "starts-at",
             "kind": "string",
             "required": true,
-            "description": "When the unit goes out, ISO 8601 with a time zone."
+            "description": "When the unit goes out. ISO 8601; without an offset, it is read in the store's time zone, a date alone from its midnight."
           },
           {
             "name": "endsAt",
@@ -2527,7 +2527,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations/calendar",
       "summary": "List Calendar Period",
-      "description": "Lists the reservations that overlap a window, by start date, as the dashboard's calendar shows them: status, dates, amounts, customer, lines and delivery legs. Archived reservations are left out (`GET /reservations?archived=only` lists them). `from` and `to` are ISO 8601 dates at most 400 days apart. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Lists the reservations that overlap a window, by start date, as the dashboard's calendar shows them: status, dates, amounts, customer, lines and delivery legs. Archived reservations are left out (`GET /reservations?archived=only` lists them). `from` and `to` are ISO 8601 dates at most 400 days apart, read in the store's time zone when they carry no offset. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [],
       "query": [
         {
@@ -2535,14 +2535,14 @@ export const manifest: Manifest = {
           "flag": "from",
           "kind": "string",
           "required": true,
-          "description": "Start of the window, ISO 8601. Reservations that end on or after it."
+          "description": "Start of the window: reservations that end on or after it. ISO 8601; without an offset, it is read in the store's time zone, a date alone from its midnight."
         },
         {
           "name": "to",
           "flag": "to",
           "kind": "string",
           "required": true,
-          "description": "End of the window, ISO 8601, at most 400 days after from. Reservations that start on or before it."
+          "description": "End of the window, at most 400 days after from, written the same way: reservations that start on or before it."
         },
         {
           "name": "cursor",
@@ -2568,7 +2568,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations/planning",
       "summary": "Get Planning Timeline",
-      "description": "Returns the planning of a window: one entry per reservation and product, with the quantity, the assigned units and the delivery legs. Archived reservations are left out. `from` and `to` are ISO 8601 dates at most 400 days apart. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each entry comes with `links.dashboard`, its reservation's page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Returns the planning of a window: one entry per reservation and product, with the quantity, the assigned units and the delivery legs. Archived reservations are left out. `from` and `to` are ISO 8601 dates at most 400 days apart, read in the store's time zone when they carry no offset. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each entry comes with `links.dashboard`, its reservation's page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [],
       "query": [
         {
@@ -2576,14 +2576,14 @@ export const manifest: Manifest = {
           "flag": "from",
           "kind": "string",
           "required": true,
-          "description": "Start of the window, ISO 8601. Reservations that end on or after it."
+          "description": "Start of the window: reservations that end on or after it. ISO 8601; without an offset, it is read in the store's time zone, a date alone from its midnight."
         },
         {
           "name": "to",
           "flag": "to",
           "kind": "string",
           "required": true,
-          "description": "End of the window, ISO 8601, at most 400 days after from. Reservations that start on or before it."
+          "description": "End of the window, at most 400 days after from, written the same way: reservations that start on or before it."
         },
         {
           "name": "cursor",
@@ -3592,7 +3592,7 @@ export const manifest: Manifest = {
       "method": "PATCH",
       "path": "/settings/company",
       "summary": "Update Company Details",
-      "description": "Changes the company's country, the currency and the billing address printed on contracts and invoices. The country sets the store's time zone, which every date and opening hour follows. New reservations use the new currency for their prices, deposits and payments. A currency Louez does not take is refused with `CURRENCY_NOT_SUPPORTED`, unless it is the store's current one sent back unchanged. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. A new country or currency asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview; the billing address alone is saved directly. Returns the company settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
+      "description": "Changes the company's country, the store's time zone, the currency and the billing address printed on contracts and invoices. Every date and opening hour follows `timezone`, one of the time zones `GET /stores/timezones` lists for the store's country; another one is refused with `TIMEZONE_NOT_IN_COUNTRY`. A new country keeps the time zone when it has it too, and takes its own main one otherwise. After a new time zone, opening hours stay the same on the store's clock, and existing reservations keep their real moment and their price. New reservations use the new currency for their prices, deposits and payments. A currency Louez does not take is refused with `CURRENCY_NOT_SUPPORTED`, unless it is the store's current one sent back unchanged. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. A new country, time zone or currency asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview; the billing address alone is saved directly. Returns the company settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -3602,7 +3602,13 @@ export const manifest: Manifest = {
             "name": "country",
             "flag": "country",
             "kind": "string",
-            "description": "Where the company is. It sets the store's time zone, which every date and opening hour follows."
+            "description": "Where the company is. A store whose time zone is not in the new country moves to that country's main one, unless `timezone` says which."
+          },
+          {
+            "name": "timezone",
+            "flag": "timezone",
+            "kind": "string",
+            "description": "The IANA time zone every date and opening hour follows, among those stores_list_timezones gives for the store's country (America/Los_Angeles). Reservations keep their real moment and their price."
           },
           {
             "name": "currency",
@@ -4464,7 +4470,13 @@ export const manifest: Manifest = {
             "flag": "country",
             "kind": "string",
             "required": true,
-            "description": "Where the store is, as an ISO 3166-1 alpha-2 code (FR). It sets the time zone."
+            "description": "Where the store is, as an ISO 3166-1 alpha-2 code (FR)."
+          },
+          {
+            "name": "timezone",
+            "flag": "timezone",
+            "kind": "string",
+            "description": "The store's IANA time zone, among those stores_list_timezones gives for the country (America/Los_Angeles). Left out: the country's main one."
           },
           {
             "name": "currency",
@@ -4530,6 +4542,28 @@ export const manifest: Manifest = {
           "kind": "string",
           "required": true,
           "description": "The web address to check. A name works too: suggestions come from it."
+        }
+      ],
+      "body": null,
+      "idempotent": false,
+      "confirmation": false
+    },
+    {
+      "id": "stores_list_timezones",
+      "group": "stores",
+      "action": "list-timezones",
+      "method": "GET",
+      "path": "/stores/timezones",
+      "summary": "List Time Zones",
+      "description": "Lists the time zones a store may run on in a country (`country`, an ISO 3166-1 alpha-2 code): the country's own, `mainTimezone` first, then those of its overseas territories, whose ISO code is in `territory`. Zones that always tell the same time come once. Each has its IANA name (`timezone`) and its offset from UTC now (`utcOffset`). `PATCH /settings/company` takes one as `timezone`.",
+      "pathParams": [],
+      "query": [
+        {
+          "name": "country",
+          "flag": "country",
+          "kind": "string",
+          "required": true,
+          "description": "An ISO 3166-1 alpha-2 code (US)."
         }
       ],
       "body": null,

@@ -8,7 +8,7 @@ import {
   DescriptionList,
   DescriptionTerm,
 } from "@louez/ui/components/description-list";
-import { cn } from "@louez/utils";
+import { cn, toStoreDate } from "@louez/utils";
 
 import { AiReportButton } from "@/components/dashboard/ai-report/ai-report-button";
 import {
@@ -17,6 +17,7 @@ import {
   type FactLabel,
   type FactValue,
 } from "@/components/dashboard/util.advisor-conversation";
+import { useStoreTimezone } from "@/contexts/store-context";
 import { formatPhoneForDisplay } from "@/lib/sms/phone";
 
 const LONG_VALUE_LENGTH = 60;
@@ -145,13 +146,15 @@ export const AdvisorTranscriptMessages = ({
   reportConversationId,
 }: AdvisorTranscriptMessagesProps) => {
   const format = useFormatter();
+  const timezone = useStoreTimezone();
   const tReservations = useTranslations("dashboard.reservations");
   const tAdvisor = useTranslations("dashboard.settings.aiAdvisor");
   const tPages = useTranslations("dashboard.aiAssistant.pages");
 
   const agentLabel = channel === "phone" ? tPages("voice.title") : tAdvisor("title");
   // The sheet's header gives the first day: past midnight, the time alone would mislead.
-  const firstDay = messages[0] ? new Date(messages[0].createdAt).toDateString() : null;
+  const dayOf = (createdAt: Date | string) => toStoreDate(new Date(createdAt), timezone);
+  const firstDay = messages[0] ? dayOf(messages[0].createdAt) : null;
 
   return (
     <ol className="space-y-s">
@@ -174,7 +177,7 @@ export const AdvisorTranscriptMessages = ({
                 <time dateTime={new Date(message.createdAt).toISOString()}>
                   {format.dateTime(
                     new Date(message.createdAt),
-                    new Date(message.createdAt).toDateString() === firstDay
+                    dayOf(message.createdAt) === firstDay
                       ? { timeStyle: "short" }
                       : { dateStyle: "short", timeStyle: "short" },
                   )}

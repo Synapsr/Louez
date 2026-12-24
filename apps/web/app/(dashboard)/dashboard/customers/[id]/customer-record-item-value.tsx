@@ -81,7 +81,10 @@ export const CustomerRecordItemValue = ({
       const age = getAgeFromBirthDate(customer.birthDate);
       return (
         <>
-          {format.dateTime(new Date(`${customer.birthDate}T00:00:00`), { dateStyle: "long" })}
+          {format.dateTime(new Date(`${customer.birthDate}T00:00:00Z`), {
+            dateStyle: "long",
+            timeZone: "UTC",
+          })}
           {age !== null && (
             <span className="text-muted-foreground">
               {" · "}

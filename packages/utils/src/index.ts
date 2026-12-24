@@ -7,12 +7,7 @@ export {
   formatCurrencyForSms,
   formatNumber,
   formatPercent,
-  formatDate,
   toDatePickerValue,
-  formatDateShort,
-  formatDateTime,
-  formatTime,
-  formatDateRange,
   formatRelativeTime,
   calculateDurationDays,
   formatDurationHuman,
@@ -33,6 +28,7 @@ export { hasPermission, type Permission, type MemberRole } from "./permissions";
 
 // Business hours, rental windows and the reservation rules a booking is checked against
 export * from "./business-hours";
+export * from "./util.store-instant";
 export * from "./closure-periods";
 export * from "./rental-duration";
 export * from "./advance-notice";
@@ -42,8 +38,9 @@ export { toAbsoluteUrl } from "./url";
 // How a store hands its rentals over: delivery, pickup points, delivery-only modes
 export * from "./delivery-availability";
 
-// Countries a store can be in, with their time zones, its currencies, and store referral codes
+// Countries a store can be in, their time zones, its currencies, and store referral codes
 export * from "./countries";
+export * from "./util.country-timezone";
 export * from "./currencies";
 export * from "./store-regions";
 export * from "./referral-code";

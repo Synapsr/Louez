@@ -36,6 +36,8 @@ export interface CartPricingTier {
  */
 export interface CartItemForPricing {
   timezone?: string;
+  /** The zone that decides the promotion, when it is not `timezone` (`PricingCatalogProduct.promotionTimezone`). */
+  promotionTimezone?: string;
   durationRounding?: DurationRoundingMode;
   promotion?: ProductPromotion | null;
   price: number;
@@ -282,7 +284,12 @@ export function calculateCartItemPrice(
   now?: Date,
 ): CartItemPriceResult {
   const regular = calculateRegularCartItemPrice(item, globalStartDate, globalEndDate);
-  const discounted = applyProductPromotion(regular.subtotal, item.promotion, item.timezone, now);
+  const discounted = applyProductPromotion(
+    regular.subtotal,
+    item.promotion,
+    item.promotionTimezone ?? item.timezone,
+    now,
+  );
   if (!discounted.promotion) return regular;
   return {
     ...regular,

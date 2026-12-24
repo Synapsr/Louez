@@ -7,7 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import { formatCurrency } from "@louez/utils";
 import type { BookingAttributeAxis, ProductTaxSettings } from "@louez/types";
 
-import { formatDate } from "@/lib/utils";
+import { useStoreTimezone } from "@/contexts/store-context";
+import { formatWrittenDate } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 interface ProductQuickFactsProduct {
@@ -26,6 +27,7 @@ export interface ProductQuickFactsProps {
 export const ProductQuickFactsView = ({ product, currency }: ProductQuickFactsProps) => {
   const t = useTranslations("dashboard.products.detail.quickFacts");
   const { intl: formatLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
 
   const depositAmount = product.deposit ? parseFloat(product.deposit) : 0;
   const taxLabel = product.taxSettings?.inheritFromStore
@@ -46,13 +48,13 @@ export const ProductQuickFactsView = ({ product, currency }: ProductQuickFactsPr
         <div className="flex items-baseline justify-between gap-l">
           <span className="shrink-0 text-muted-foreground">{t("createdAt")}</span>
           <span className="min-w-0 text-right">
-            {formatDate(product.createdAt, undefined, formatLocale)}
+            {formatWrittenDate(product.createdAt, timezone, "day", formatLocale)}
           </span>
         </div>
         <div className="flex items-baseline justify-between gap-l">
           <span className="shrink-0 text-muted-foreground">{t("updatedAt")}</span>
           <span className="min-w-0 text-right">
-            {formatDate(product.updatedAt, undefined, formatLocale)}
+            {formatWrittenDate(product.updatedAt, timezone, "day", formatLocale)}
           </span>
         </div>
         <div className="flex items-baseline justify-between gap-l">

@@ -1,10 +1,9 @@
 "use client";
 
-import { toZonedTime } from "date-fns-tz";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { cn, storeDayOf, storeWeekday } from "@louez/utils";
 
 import type { DayAgenda } from "@/lib/dashboard/util.day-agenda";
 
@@ -37,7 +36,7 @@ export const WeekDayButton = ({
 }: WeekDayButtonProps) => {
   const t = useTranslations("dashboard.home");
   const format = useFormatter();
-  const weekday = toZonedTime(day.date, timeZone).getDay();
+  const weekday = storeWeekday(storeDayOf(day.date, timeZone));
   const isWeekend = weekday === 0 || weekday === 6;
   const busy = day.departures + day.returns > 0;
 

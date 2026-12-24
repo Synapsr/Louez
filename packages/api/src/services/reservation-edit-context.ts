@@ -16,6 +16,8 @@ import {
   getRentalPaid,
   isMarketplaceBooking,
   normalizeCurrency,
+  storePromotionTimezone,
+  storeTimezone,
   type SeasonalPricingConfig,
 } from "@louez/utils";
 
@@ -99,7 +101,7 @@ function mapSeasonalPricings(seasonalPricings: RawSeasonalPricing[]): SeasonalPr
   }));
 }
 
-function mapProduct(p: RawProduct) {
+function mapProduct(p: RawProduct, promotionTimezone: string) {
   return {
     id: p.id,
     name: p.name,
@@ -122,14 +124,17 @@ function mapProduct(p: RawProduct) {
     bookingAttributeAxes: p.bookingAttributeAxes ?? null,
     // The product as the server's catalogue holds it (`loadPricingCatalog`):
     // the form prices a line the edit adds with it, as the server does.
-    catalogue: toPricingCatalogProduct(
-      p,
-      p.pricingTiers,
-      buildSeasonalPricingConfigs(
-        p.seasonalPricings,
-        p.seasonalPricings.flatMap((season) => season.tiers),
-      ).get(p.id) ?? [],
-    ),
+    catalogue: {
+      ...toPricingCatalogProduct(
+        p,
+        p.pricingTiers,
+        buildSeasonalPricingConfigs(
+          p.seasonalPricings,
+          p.seasonalPricings.flatMap((season) => season.tiers),
+        ).get(p.id) ?? [],
+      ),
+      promotionTimezone,
+    },
   };
 }
 
@@ -257,7 +262,7 @@ export async function getDashboardReservationEditContext(params: {
     return { editable: false as const };
   }
 
-  const [availableProducts, [existingReservations, storeCurrency]] = await Promise.all([
+  const [availableProducts, [existingReservations, storeSettings]] = await Promise.all([
     db.query.products.findMany({
       where: and(eq(products.storeId, storeId), eq(products.status, "active")),
       with: {
@@ -279,10 +284,13 @@ export async function getDashboardReservationEditContext(params: {
               reservationId,
               store?.settings?.pendingBlocksAvailability ?? true,
             ),
-            normalizeCurrency(store?.settings?.currency),
+            store?.settings,
           ] as const,
       ),
   ]);
+
+  const storeCurrency = normalizeCurrency(storeSettings?.currency);
+  const promotionTimezone = storePromotionTimezone(storeSettings?.timezone);
 
   const effectiveQuantities = await getEffectiveProductQuantities(
     db,
@@ -314,6 +322,8 @@ export async function getDashboardReservationEditContext(params: {
       endDate: reservation.endDate,
       // Frozen at creation: only the store's edit changes it.
       pickupDayUnbilled: reservation.pickupDayUnbilled,
+      // The zone its price counts its days in, until its dates change.
+      pricingTimezone: storeTimezone(reservation.pricingTimezone ?? storeSettings?.timezone),
       // A marketplace booking bills its pickup day: the edit never stops billing it.
       marketplaceBooking: isMarketplaceBooking(reservation),
       subtotalAmount: reservation.subtotalAmount,
@@ -369,7 +379,9 @@ export async function getDashboardReservationEditContext(params: {
         // Covered by the Tulip contract; null for a line saved before the choice was recorded.
         tulipInsured: item.tulipInsured,
         productSnapshot: item.productSnapshot,
-        product: item.product ? mapProduct(withEffectiveQuantity(item.product)) : null,
+        product: item.product
+          ? mapProduct(withEffectiveQuantity(item.product), promotionTimezone)
+          : null,
       })),
       // Shown as the creation shows it (its initials, name and e-mail),
       // never changed by an edit.
@@ -384,7 +396,7 @@ export async function getDashboardReservationEditContext(params: {
       },
     },
     availableProducts: availableProducts.map((product) =>
-      mapProduct(withEffectiveQuantity(product)),
+      mapProduct(withEffectiveQuantity(product), promotionTimezone),
     ),
     existingReservations,
   };

@@ -1,6 +1,3 @@
-import { eachDayOfInterval, endOfDay, format, startOfDay, subDays } from "date-fns";
-import type { Locale as DateFnsLocale } from "date-fns";
-
 import { and, count, eq, gte, lt, lte, ne, sql } from "drizzle-orm";
 
 import { db, excludeTestReservations } from "@louez/db";
@@ -13,6 +10,11 @@ import {
   reservations,
   storefrontEvents,
 } from "@louez/db";
+import { toStoreDate } from "@louez/utils";
+
+import { RAW_TRAFFIC_RETENTION_DAYS, toTrafficDay } from "@/lib/analytics/util.traffic-day";
+import { getStoreDayStart, type StoreDay } from "@/lib/dashboard/util.store-day";
+import { formatStoreDate } from "@/lib/utils/store-date";
 
 import type { DeviceStats } from "../device-breakdown";
 import type { FunnelStep } from "../funnel-chart";
@@ -20,20 +22,31 @@ import { getPeriodConfig, type Period } from "../period";
 import type { TopProductData } from "../top-products-analytics";
 import type { TrendDataPoint } from "../trend-chart";
 
-const RAW_ANALYTICS_RETENTION_DAYS = 90;
-
 type NumericValue = number | string | null | undefined;
+
+interface DayTraffic {
+  visitors: number;
+  pageViews: number;
+  conversions: number;
+}
 
 const toNumber = (value: NumericValue) => Number(value) || 0;
 
-const getPeriodBounds = (period: Period, now = new Date()) => {
-  const { days } = getPeriodConfig(period);
-  const startDate = startOfDay(subDays(now, days - 1));
-  const endDate = endOfDay(now);
-  const prevEndDate = endOfDay(subDays(startDate, 1));
-  const prevStartDate = startOfDay(subDays(startDate, days));
+/** The last moment before an instant: the bounds below are inclusive. */
+const justBefore = (date: Date) => new Date(date.getTime() - 1);
 
-  return { days, startDate, endDate, prevStartDate, prevEndDate };
+/** The period and the one before it, as days of the store's. */
+const getPeriodBounds = (period: Period, today: StoreDay) => {
+  const { days } = getPeriodConfig(period);
+  const startDate = getStoreDayStart(today, 1 - days);
+
+  return {
+    days,
+    startDate,
+    endDate: justBefore(today.tomorrowStart),
+    prevStartDate: getStoreDayStart(today, 1 - 2 * days),
+    prevEndDate: justBefore(startDate),
+  };
 };
 
 const getRawTrafficStats = async (storeId: string, startDate: Date, endDate: Date) => {
@@ -86,18 +99,18 @@ const getRawTrafficStats = async (storeId: string, startDate: Date, endDate: Dat
 /**
  * Recent product views are rebuilt from both raw sources so modal opens and
  * direct product pages are treated alike. Older periods use the daily rollup,
- * because raw analytics are intentionally retained for only 90 days.
+ * because raw analytics are intentionally kept for a limited time.
  */
 const getProductViewCount = async (
   storeId: string,
   startDate: Date,
   endDate: Date,
-  now = new Date(),
+  today: StoreDay,
 ) => {
-  const retentionStart = startOfDay(subDays(now, RAW_ANALYTICS_RETENTION_DAYS - 1));
+  const retentionStart = getStoreDayStart(today, 1 - RAW_TRAFFIC_RETENTION_DAYS);
   const rawStart = startDate > retentionStart ? startDate : retentionStart;
   const hasRawWindow = rawStart <= endDate;
-  const historicalEnd = hasRawWindow ? new Date(rawStart.getTime() - 1) : endDate;
+  const historicalEnd = hasRawWindow ? justBefore(rawStart) : endDate;
 
   const historicalPromise =
     startDate <= historicalEnd
@@ -109,8 +122,8 @@ const getProductViewCount = async (
           .where(
             and(
               eq(dailyStats.storeId, storeId),
-              gte(dailyStats.date, startDate),
-              lte(dailyStats.date, historicalEnd),
+              gte(dailyStats.date, toTrafficDay(startDate, today.timezone)),
+              lte(dailyStats.date, toTrafficDay(historicalEnd, today.timezone)),
             ),
           )
       : Promise.resolve([]);
@@ -156,11 +169,9 @@ const getProductViewCount = async (
   );
 };
 
-export async function getTrafficStats(storeId: string, period: Period) {
-  const now = new Date();
-  const { startDate, endDate, prevStartDate, prevEndDate } = getPeriodBounds(period, now);
-  const todayStart = startOfDay(now);
-  const completedDaysEnd = endOfDay(subDays(now, 1));
+export async function getTrafficStats(storeId: string, period: Period, today: StoreDay) {
+  const { startDate, endDate, prevStartDate, prevEndDate } = getPeriodBounds(period, today);
+  const trafficDay = (date: Date) => toTrafficDay(date, today.timezone);
 
   try {
     const [currentStats, prevStats, todayStats, productViews, prevProductViews] = await Promise.all(
@@ -178,8 +189,8 @@ export async function getTrafficStats(storeId: string, period: Period) {
           .where(
             and(
               eq(dailyStats.storeId, storeId),
-              gte(dailyStats.date, startDate),
-              lte(dailyStats.date, completedDaysEnd),
+              gte(dailyStats.date, trafficDay(startDate)),
+              lt(dailyStats.date, trafficDay(today.now)),
             ),
           ),
         db
@@ -191,13 +202,13 @@ export async function getTrafficStats(storeId: string, period: Period) {
           .where(
             and(
               eq(dailyStats.storeId, storeId),
-              gte(dailyStats.date, prevStartDate),
-              lte(dailyStats.date, prevEndDate),
+              gte(dailyStats.date, trafficDay(prevStartDate)),
+              lt(dailyStats.date, trafficDay(startDate)),
             ),
           ),
-        getRawTrafficStats(storeId, todayStart, endDate),
-        getProductViewCount(storeId, startDate, endDate, now),
-        getProductViewCount(storeId, prevStartDate, prevEndDate, now),
+        getRawTrafficStats(storeId, today.todayStart, endDate),
+        getProductViewCount(storeId, startDate, endDate, today),
+        getProductViewCount(storeId, prevStartDate, prevEndDate, today),
       ],
     );
 
@@ -268,15 +279,23 @@ export async function getTrafficStats(storeId: string, period: Period) {
 export async function getTrendData(
   storeId: string,
   period: Period,
-  locale: DateFnsLocale,
+  today: StoreDay,
+  locale: string,
 ): Promise<TrendDataPoint[]> {
-  const now = new Date();
-  const { days, startDate, endDate } = getPeriodBounds(period, now);
-  const todayStart = startOfDay(now);
-  const completedDaysEnd = endOfDay(subDays(now, 1));
+  const { days, startDate, endDate } = getPeriodBounds(period, today);
 
-  // Get all days in the interval
-  const allDays = eachDayOfInterval({ start: startDate, end: now });
+  // Every day of the period, even those without data
+  const toPoint = (offset: number, stat?: DayTraffic): TrendDataPoint => {
+    const day = getStoreDayStart(today, offset);
+    return {
+      date: toStoreDate(day, today.timezone),
+      label: formatStoreDate(day, today.timezone, days > 30 ? "COMPACT_DATE" : "EEE dd", locale),
+      visitors: toNumber(stat?.visitors),
+      pageViews: toNumber(stat?.pageViews),
+      conversions: toNumber(stat?.conversions),
+    };
+  };
+  const offsets = Array.from({ length: days }, (_, index) => index + 1 - days);
 
   try {
     const [stats, todayStats] = await Promise.all([
@@ -291,55 +310,38 @@ export async function getTrendData(
         .where(
           and(
             eq(dailyStats.storeId, storeId),
-            gte(dailyStats.date, startDate),
-            lte(dailyStats.date, completedDaysEnd),
+            gte(dailyStats.date, toTrafficDay(startDate, today.timezone)),
+            lt(dailyStats.date, toTrafficDay(today.now, today.timezone)),
           ),
-        )
-        .orderBy(dailyStats.date),
-      getRawTrafficStats(storeId, todayStart, endDate),
+        ),
+      getRawTrafficStats(storeId, today.todayStart, endDate),
     ]);
 
-    // Create a map for quick lookup
-    const statsMap = new Map(stats.map((s) => [format(s.date, "yyyy-MM-dd"), s]));
-    statsMap.set(format(todayStart, "yyyy-MM-dd"), {
-      date: todayStart,
+    const statsByDay = new Map<string, DayTraffic>(
+      stats.map((stat) => [toStoreDate(stat.date, "UTC"), stat]),
+    );
+    statsByDay.set(toStoreDate(today.now, today.timezone), {
       visitors: todayStats.uniqueVisitors,
       pageViews: todayStats.pageViews,
       conversions: todayStats.checkoutCompleted,
     });
 
-    // Fill in all days, even those without data
-    return allDays.map((day) => {
-      const key = format(day, "yyyy-MM-dd");
-      const stat = statsMap.get(key);
-      return {
-        date: key,
-        label: format(day, days > 30 ? "dd/MM" : "EEE dd", { locale }),
-        visitors: toNumber(stat?.visitors),
-        pageViews: toNumber(stat?.pageViews),
-        conversions: toNumber(stat?.conversions),
-      };
-    });
+    return offsets.map((offset) =>
+      toPoint(offset, statsByDay.get(toStoreDate(getStoreDayStart(today, offset), today.timezone))),
+    );
   } catch (error) {
     console.error("[Analytics] Error fetching trend data:", error);
-    // Return empty array with all days showing 0
-    return allDays.map((day) => ({
-      date: format(day, "yyyy-MM-dd"),
-      label: format(day, days > 30 ? "dd/MM" : "EEE dd", { locale }),
-      visitors: 0,
-      pageViews: 0,
-      conversions: 0,
-    }));
+    return offsets.map((offset) => toPoint(offset));
   }
 }
 
 export async function getTopProductsByViews(
   storeId: string,
   period: Period,
+  today: StoreDay,
 ): Promise<TopProductData[]> {
-  const now = new Date();
-  const { startDate, endDate } = getPeriodBounds(period, now);
-  const retentionStart = startOfDay(subDays(now, RAW_ANALYTICS_RETENTION_DAYS - 1));
+  const { startDate, endDate } = getPeriodBounds(period, today);
+  const retentionStart = getStoreDayStart(today, 1 - RAW_TRAFFIC_RETENTION_DAYS);
   const rawStart = startDate > retentionStart ? startDate : retentionStart;
   const eventProductId = sql<string>`JSON_UNQUOTE(JSON_EXTRACT(${storefrontEvents.metadata}, '$.productId'))`;
 
@@ -359,8 +361,8 @@ export async function getTopProductsByViews(
               .where(
                 and(
                   eq(productStats.storeId, storeId),
-                  gte(productStats.date, startDate),
-                  lt(productStats.date, rawStart),
+                  gte(productStats.date, toTrafficDay(startDate, today.timezone)),
+                  lt(productStats.date, toTrafficDay(rawStart, today.timezone)),
                 ),
               )
               .groupBy(productStats.productId, products.name)
@@ -486,14 +488,13 @@ export async function getTopProductsByViews(
 }
 
 // Fallback: Get stats from raw events if dailyStats is empty
-export async function getRawEventStats(storeId: string, period: Period) {
-  const now = new Date();
-  const { startDate, endDate } = getPeriodBounds(period, now);
+export async function getRawEventStats(storeId: string, period: Period, today: StoreDay) {
+  const { startDate, endDate } = getPeriodBounds(period, today);
 
   try {
     const [rawStats, productViews] = await Promise.all([
       getRawTrafficStats(storeId, startDate, endDate),
-      getProductViewCount(storeId, startDate, endDate, now),
+      getProductViewCount(storeId, startDate, endDate, today),
     ]);
     const visitors = rawStats.uniqueVisitors;
     const checkouts = rawStats.checkoutCompleted;

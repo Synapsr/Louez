@@ -1,4 +1,9 @@
 import type { Country } from "@louez/utils/countries";
+import {
+  getCountryTimezones,
+  isSameTimezone,
+  resolveCountryTimezone,
+} from "@louez/utils/country-timezone";
 
 export const ONBOARDING_FALLBACK_COUNTRY = "FR";
 
@@ -52,7 +57,7 @@ function getBrowserLocaleCandidates(): string[] {
   );
 }
 
-function getBrowserTimezone(): string | null {
+export function getBrowserTimezone(): string | null {
   if (typeof Intl === "undefined") return null;
 
   try {
@@ -62,27 +67,20 @@ function getBrowserTimezone(): string | null {
   }
 }
 
-/** A zone under the one name this engine gives it: Chrome still says Asia/Calcutta. */
-function canonicalTimezone(timezone: string): string {
-  try {
-    return new Intl.DateTimeFormat("en", { timeZone: timezone }).resolvedOptions().timeZone;
-  } catch {
-    return timezone;
-  }
-}
-
+/** Offered as a country of its own, a territory comes before the country it belongs to. */
 function getCountryFromTimezone(
   timezone: string | null,
   countries: readonly Country[],
 ): string | null {
   if (!timezone) return null;
 
-  const canonical = canonicalTimezone(timezone);
-  return (
-    countries.find((country) => country.timezone === timezone)?.code ??
-    countries.find((country) => canonicalTimezone(country.timezone) === canonical)?.code ??
-    null
+  const matches = countries.filter(({ code }) => resolveCountryTimezone(code, timezone));
+  const own = matches.find(({ code }) =>
+    getCountryTimezones(code, timezone).some(
+      (zone) => zone.territory === null && isSameTimezone(zone.timezone, timezone),
+    ),
   );
+  return (own ?? matches[0])?.code ?? null;
 }
 
 /** The visitor's country among the ones offered (`countries`): never one the form cannot save. */

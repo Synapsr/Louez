@@ -371,6 +371,7 @@ describe(
           start: "2031-06-13T22:00:00.000Z",
           end: "2031-06-15T22:00:00.000Z",
           days: 2,
+          timezone: "Europe/Paris",
         };
         const viaRest = async (body: Json, key: string) => {
           const response = await openApi("/reservations", body, {

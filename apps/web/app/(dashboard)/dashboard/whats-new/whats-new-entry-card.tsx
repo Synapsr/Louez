@@ -94,7 +94,10 @@ export const WhatsNewEntryCard = ({
             {t(category.labelKey)}
           </Badge>
           <time className="text-muted-foreground text-body-s" dateTime={announcement.date}>
-            {format.dateTime(parseWhatsNewDate(announcement.date), { dateStyle: "medium" })}
+            {format.dateTime(parseWhatsNewDate(announcement.date), {
+              dateStyle: "medium",
+              timeZone: "UTC",
+            })}
           </time>
         </div>
 

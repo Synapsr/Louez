@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
 import { after, before, describe, mock, test } from "node:test";
 
-import { fromZonedTime } from "date-fns-tz";
 import { and, eq } from "drizzle-orm";
 
 import {
@@ -13,7 +12,7 @@ import {
   type TestDatabase,
 } from "@louez/db/testing";
 import type { ProductPromotion, StoreSettings, UnitAttributes } from "@louez/types";
-import { buildCombinationKey } from "@louez/utils";
+import { buildCombinationKey, toStoreInstant } from "@louez/utils";
 
 import {
   NOT_RECORDED,
@@ -1785,9 +1784,6 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
       }
     }
 
-    /** An instant by the wall clock of a timezone. */
-    const wallClock = (local: string, timezone: string) => fromZonedTime(local, timezone);
-
     /** A product at 5.35 a day, with this promotion. */
     async function promoted(promotion: ProductPromotion) {
       const id = nextId("prd");
@@ -1971,25 +1967,25 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
         {
           name: "the last second of its end",
           promotion: { percentage: 50, startsOn: null, endsOn: "2030-11-20" },
-          instant: wallClock("2030-11-20T23:59:59", zone),
+          instant: toStoreInstant("2030-11-20T23:59:59", zone),
           expected: DISCOUNTED,
         },
         {
           name: "the first second after its end",
           promotion: { percentage: 50, startsOn: null, endsOn: "2030-11-20" },
-          instant: wallClock("2030-11-21T00:00:00", zone),
+          instant: toStoreInstant("2030-11-21T00:00:00", zone),
           expected: FULL_PRICE,
         },
         {
           name: "the last second before its start",
           promotion: { percentage: 50, startsOn: "2030-11-20", endsOn: null },
-          instant: wallClock("2030-11-19T23:59:59", zone),
+          instant: toStoreInstant("2030-11-19T23:59:59", zone),
           expected: FULL_PRICE,
         },
         {
           name: "the first second of its start",
           promotion: { percentage: 50, startsOn: "2030-11-20", endsOn: null },
-          instant: wallClock("2030-11-20T00:00:00", zone),
+          instant: toStoreInstant("2030-11-20T00:00:00", zone),
           expected: DISCOUNTED,
         },
       ];
@@ -2019,8 +2015,8 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
 
     test("the page loaded before midnight, sent after the promotion ended: refused once, then accepted at the reloaded price", async () => {
       const paddles = await promoted({ percentage: 50, startsOn: null, endsOn: "2030-11-20" });
-      const loaded = wallClock("2030-11-20T23:59:30", PARIS);
-      const sent = wallClock("2030-11-21T00:00:10", PARIS);
+      const loaded = toStoreInstant("2030-11-20T23:59:30", PARIS);
+      const sent = toStoreInstant("2030-11-21T00:00:10", PARIS);
       const before = await storeCounts();
 
       // The form shows the promotion the server's instant had in force.
@@ -2173,6 +2169,32 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
         ["modified", false, null],
       ]);
       assert.ok(!(await overbookedInInbox()).includes(reservationId));
+    });
+  });
+
+  describe("its number", () => {
+    test("is never one the store gave already, when its time zone changed around New Year", async () => {
+      const kayak = await product("Numbered kayak", 5);
+      const numberAt = (instant: string, timezone: string) =>
+        withSettings({ timezone }, async () => {
+          mock.timers.enable({ apis: ["Date"], now: new Date(instant) });
+          try {
+            const created = await create([{ productId: kayak, quantity: 1 }]);
+            assert.ok(created.reservationId, JSON.stringify(created));
+            const row = await louezDb.db.query.reservations.findFirst({
+              where: eq(louezDb.reservations.id, created.reservationId),
+              columns: { number: true },
+            });
+            return row?.number;
+          } finally {
+            mock.timers.reset();
+          }
+        });
+
+      // 1 January in Tokyo, still 31 December in Los Angeles.
+      assert.equal(await numberAt("2029-01-01T01:00:00Z", "Asia/Tokyo"), "2029-0001");
+      assert.equal(await numberAt("2029-01-01T02:00:00Z", "America/Los_Angeles"), "2028-0001");
+      assert.equal(await numberAt("2029-01-02T18:00:00Z", "America/Los_Angeles"), "2029-0002");
     });
   });
 

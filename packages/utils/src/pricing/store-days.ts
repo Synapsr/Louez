@@ -5,8 +5,7 @@
  * across a change of daylight saving time.
  *
  * The store's clock is read by Intl, in the store's zone alone. A Date that
- * carries the store's wall time in the runtime's zone, as date-fns-tz's
- * `toZonedTime` and `formatInTimeZone` build one, moves by an hour when that
+ * carries the store's wall time in the runtime's zone moves by an hour when that
  * time falls in the runtime's own daylight saving gap: the same rental would
  * cost one price on the server and another in a browser.
  */
@@ -35,46 +34,61 @@ const clockFormat = (timezone: string): Intl.DateTimeFormat => {
   return format;
 };
 
-/** The date and time a clock in `timezone` shows at `at`, to the second. */
-function clockAt(at: Date, timezone: string) {
+/**
+ * What a clock in `timezone` shows at `at`, to the millisecond, written the
+ * way `Date.UTC` writes that date and time.
+ */
+function wallTimeOf(at: Date, timezone: string): number {
   const parts = clockFormat(timezone).formatToParts(at);
   const field = (type: "year" | "month" | "day" | "hour" | "minute" | "second") =>
     Number(parts.find((part) => part.type === type)?.value);
-  return {
-    year: field("year"),
-    month: field("month"),
-    day: field("day"),
-    hour: field("hour"),
-    minute: field("minute"),
-    second: field("second"),
-  };
+  return Date.UTC(
+    field("year"),
+    field("month") - 1,
+    field("day"),
+    field("hour"),
+    field("minute"),
+    field("second"),
+    at.getUTCMilliseconds(),
+  );
 }
 
 /** The calendar day of `at` in `timezone`. */
-export function storeDayOf(at: Date, timezone: string): number {
-  const clock = clockAt(at, timezone);
-  return Date.UTC(clock.year, clock.month - 1, clock.day) / MS_PER_DAY;
-}
+export const storeDayOf = (at: Date, timezone: string): number =>
+  Math.floor(wallTimeOf(at, timezone) / MS_PER_DAY);
 
 /** The time of day of `at` in `timezone`, `HH:mm`, as a cutoff time writes it. */
-export function storeTimeOf(at: Date, timezone: string): string {
-  const { hour, minute } = clockAt(at, timezone);
-  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-}
+export const storeTimeOf = (at: Date, timezone: string): string =>
+  new Date(wallTimeOf(at, timezone)).toISOString().slice(11, 16);
+
+/** The time of day of `at` in `timezone`, in milliseconds since its midnight. */
+export const storeTimeOfDay = (at: Date, timezone: string): number =>
+  wallTimeOf(at, timezone) - storeDayOf(at, timezone) * MS_PER_DAY;
 
 /** The offset from UTC of `timezone` at `at`, in milliseconds, read from its clock. */
-const offsetAt = (at: Date, timezone: string): number => {
-  const clock = clockAt(at, timezone);
-  const shown = Date.UTC(
-    clock.year,
-    clock.month - 1,
-    clock.day,
-    clock.hour,
-    clock.minute,
-    clock.second,
-    at.getUTCMilliseconds(),
-  );
-  return shown - at.getTime();
+export const storeOffsetAt = (at: Date, timezone: string): number =>
+  wallTimeOf(at, timezone) - at.getTime();
+
+/** The day a date names, `YYYY-MM-DD`; `NaN` when the calendar has no such date. */
+export const storeDayFrom = (date: string): number => {
+  const day = Date.parse(`${date}T00:00:00Z`) / MS_PER_DAY;
+  return Number.isNaN(day) || storeDayKey(day) !== date ? Number.NaN : day;
+};
+
+/** The day a date picker means by `date`: the one it shows in the runtime's own zone. */
+export const pickedDayOf = (date: Date): number =>
+  Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY;
+
+/** The day's weekday, 0 on Sunday, as a store's opening hours count them. */
+export const storeWeekday = (day: number): number => new Date(day * MS_PER_DAY).getUTCDay();
+
+/** The Monday of the week `day` falls in: a store's weeks run Monday to Sunday. */
+export const storeWeekStart = (day: number): number => day - ((storeWeekday(day) + 6) % 7);
+
+/** The first day of the month `months` after the one `day` falls in. */
+export const storeMonthStart = (day: number, months = 0): number => {
+  const date = new Date(day * MS_PER_DAY);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1) / MS_PER_DAY;
 };
 
 /** The day's date, `YYYY-MM-DD`, as a season writes its bounds. */
@@ -95,10 +109,26 @@ export function storeDayStart(day: number, timezone: string): Date {
   // Midnight read on the offset in effect the day before, on the day itself
   // and the day after: the earliest that starts the day is its start.
   const midnightOn = (around: number) =>
-    new Date(utcMidnight - offsetAt(new Date(around), timezone));
+    new Date(utcMidnight - storeOffsetAt(new Date(around), timezone));
   const midnight = midnightOn(utcMidnight - MS_PER_DAY);
   const starts = [midnight, midnightOn(utcMidnight), midnightOn(utcMidnight + MS_PER_DAY)]
     .filter((at) => startsDay(at, day, timezone))
     .sort((a, b) => a.getTime() - b.getTime());
   return starts[0] ?? midnight;
+}
+
+/**
+ * The instant a clock in `timezone` shows `timeOfDay` (milliseconds since
+ * midnight) on `day`: the first of the two when a change of daylight saving
+ * time repeats it, moved on by the change when it skips it.
+ */
+export function storeInstantAt(day: number, timeOfDay: number, timezone: string): Date {
+  const wallTime = day * MS_PER_DAY + timeOfDay;
+  if (Number.isNaN(wallTime)) return new Date(Number.NaN);
+  const readOn = (around: number) => new Date(wallTime - storeOffsetAt(new Date(around), timezone));
+  const before = readOn(wallTime - MS_PER_DAY);
+  const exact = [before, readOn(wallTime + MS_PER_DAY)]
+    .filter((at) => wallTimeOf(at, timezone) === wallTime)
+    .sort((a, b) => a.getTime() - b.getTime());
+  return exact[0] ?? before;
 }

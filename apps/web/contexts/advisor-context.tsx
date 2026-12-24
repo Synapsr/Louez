@@ -20,6 +20,7 @@ import type { AiAdvisorLauncherStyle } from "@louez/types";
 import type { AdvisorCartSnapshot } from "@louez/validations";
 
 import { useCartActions, useCartState } from "@/contexts/cart-context";
+import { useStoreTimezone } from "@/contexts/store-context";
 import { VERIFICATION_KICKOFF_PROMPT, isVerificationKickoff } from "@/lib/ai/advisor/kickoff";
 import {
   findCartPeriodConflict,
@@ -147,6 +148,7 @@ export const AdvisorProvider = ({
   const [hydratedConversationId, setHydratedConversationId] = useState<string | null>(null);
 
   const cartState = useCartState();
+  const timezone = useStoreTimezone();
   const { addItem } = useCartActions();
 
   useEffect(() => {
@@ -243,7 +245,7 @@ export const AdvisorProvider = ({
    */
   const handleAddToCart = useCallback(
     async (rawInput: unknown) => {
-      const parsed = parseAdvisorAddToCartInput(rawInput);
+      const parsed = parseAdvisorAddToCartInput(rawInput, timezone);
       if (!parsed.ok) {
         return { success: false as const, reason: parsed.reason };
       }

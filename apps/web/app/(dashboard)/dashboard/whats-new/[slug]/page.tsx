@@ -84,7 +84,10 @@ export default async function WhatsNewEntryPage({ params }: WhatsNewEntryPagePro
               {t(category.labelKey)}
             </Badge>
             <time className="text-muted-foreground text-body-s" dateTime={announcement.date}>
-              {format.dateTime(parseWhatsNewDate(announcement.date), { dateStyle: "long" })}
+              {format.dateTime(parseWhatsNewDate(announcement.date), {
+                dateStyle: "long",
+                timeZone: "UTC",
+              })}
             </time>
           </div>
 

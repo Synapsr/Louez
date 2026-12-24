@@ -10,6 +10,7 @@ import {
 import { platformErrors } from "@louez/api/platform/errors";
 import type { ApiPorts } from "@louez/api/platform/ports";
 import { consumeRateLimit, rateLimitKey } from "@louez/api/platform/rate-limit";
+import { storeTimezone } from "@louez/utils";
 import { eq } from "drizzle-orm";
 
 import type { McpRequestContext } from "./context";
@@ -68,6 +69,7 @@ export async function resolveMcpContext(input: {
       storeId: ACCOUNT_SCOPE,
       userId: credential.userId,
       storeName: "",
+      timezone: storeTimezone(null),
       storeOnline: false,
       headers: input.headers,
       ports: input.ports,
@@ -95,7 +97,7 @@ export async function resolveMcpContext(input: {
 
   const store = await db.query.stores.findFirst({
     where: eq(stores.id, actor.storeId),
-    columns: { name: true, onboardingCompleted: true },
+    columns: { name: true, onboardingCompleted: true, settings: true },
   });
   if (!store) throw platformErrors.noStore();
 
@@ -112,6 +114,7 @@ export async function resolveMcpContext(input: {
     storeId: actor.storeId,
     userId: credential.userId,
     storeName: store.name,
+    timezone: storeTimezone(store.settings?.timezone),
     storeOnline: store.onboardingCompleted === true,
     headers: input.headers,
     ports: input.ports,

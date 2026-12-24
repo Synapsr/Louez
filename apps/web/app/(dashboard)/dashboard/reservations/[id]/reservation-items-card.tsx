@@ -89,7 +89,7 @@ export interface ReservationItemsDisplay {
   deliveryFee?: string | null;
   depositAmount: string;
   /** The days billed when the pickup day is not (`getReservation`); null otherwise. */
-  billedPeriod?: { start: Date | string; end: Date | string; days: number } | null;
+  billedPeriod?: { start: Date | string; end: Date | string; days: number; timezone: string } | null;
 }
 
 /** The counter's "Rental total ›" opens the breakdown it scrolls to. */
@@ -120,7 +120,6 @@ export const ReservationItemsCard = ({
   reservation,
   startDate,
   endDate,
-  storeTimezone,
   durationDays,
   durationHours,
   currency,
@@ -138,8 +137,6 @@ export const ReservationItemsCard = ({
   reservation: ReservationItemsDisplay;
   startDate: Date;
   endDate: Date;
-  /** The store's zone: the billed days are its calendar days. */
-  storeTimezone?: string;
   durationDays: number;
   durationHours: number;
   currency: string;
@@ -230,10 +227,15 @@ export const ReservationItemsCard = ({
   // The billed period ends at midnight after the return day: its last instant is that day.
   const billedPeriodLabel = billedPeriod
     ? t("pickupDayUnbilledBilled", {
-        start: formatStoreDate(billedPeriod.start, storeTimezone, "WEEKDAY_DATE", formatLocale),
+        start: formatStoreDate(
+          billedPeriod.start,
+          billedPeriod.timezone,
+          "WEEKDAY_DATE",
+          formatLocale,
+        ),
         end: formatStoreDate(
           new Date(new Date(billedPeriod.end).getTime() - 1),
-          storeTimezone,
+          billedPeriod.timezone,
           "WEEKDAY_DATE",
           formatLocale,
         ),

@@ -88,6 +88,7 @@ export interface NotificationContext {
     settings?: {
       currency?: string;
       country?: string;
+      timezone?: string;
     } | null;
   };
   reservation?: {
@@ -959,7 +960,12 @@ function sendStoreDiscord(
   discordWebhookUrl: string,
 ) {
   return getDiscordSender(eventType)({
-    store: { id: ctx.store.id, name: ctx.store.name, discordWebhookUrl },
+    store: {
+      id: ctx.store.id,
+      name: ctx.store.name,
+      discordWebhookUrl,
+      timezone: ctx.store.settings?.timezone,
+    },
     reservation: ctx.reservation
       ? { ...ctx.reservation, currency: reservationCurrencyOf(ctx) }
       : undefined,
@@ -1319,6 +1325,7 @@ export async function dispatchAdminReminder(
         id: ctx.store.id,
         name: ctx.store.name,
         discordWebhookUrl: ctx.store.discordWebhookUrl,
+        timezone: ctx.store.settings?.timezone,
       },
       reservation: {
         ...ctx.reservation,

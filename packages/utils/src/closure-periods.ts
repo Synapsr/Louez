@@ -1,6 +1,7 @@
 import { format } from "date-fns";
-import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import type { ClosurePeriod, ClosureTimeMode, TimeRange } from "@louez/types";
+
+import { toStoreDate, toStoreInstant, toStoreTime } from "./util.store-instant";
 
 /** Where a closure window ends when it runs to midnight: after every "HH:mm". */
 const END_OF_DAY = "24:00";
@@ -27,10 +28,7 @@ const toDayKey = toClosureDayKey;
 /** Day and "HH:mm" of an instant on the store's clock. */
 const toStoreClock = (date: Date, timezone?: string): { day: string; time: string } =>
   timezone
-    ? {
-        day: formatInTimeZone(date, timezone, "yyyy-MM-dd"),
-        time: formatInTimeZone(date, timezone, "HH:mm"),
-      }
+    ? { day: toStoreDate(date, timezone), time: toStoreTime(date, timezone) }
     : { day: format(date, "yyyy-MM-dd"), time: format(date, "HH:mm") };
 
 /**
@@ -70,8 +68,8 @@ export function isInLegacyClosureSpan(
   timezone = "UTC",
 ): boolean {
   if (!isLegacyTimedClosure(period) || !period.startDate || !period.endDate) return false;
-  const start = fromZonedTime(`${toDayKey(period.startDate)}T${period.startTime}`, timezone);
-  const finish = fromZonedTime(`${toDayKey(period.endDate)}T${period.endTime}`, timezone);
+  const start = toStoreInstant(`${toDayKey(period.startDate)}T${period.startTime}`, timezone);
+  const finish = toStoreInstant(`${toDayKey(period.endDate)}T${period.endTime}`, timezone);
   return date >= start && date <= finish;
 }
 

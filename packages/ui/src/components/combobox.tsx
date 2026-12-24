@@ -19,6 +19,7 @@ import {
   POPUP_SURFACE,
   POPUP_WRAPPER_MOTION,
 } from "@louez/ui/lib/popup-styles";
+import { SELECT_TRIGGER, SELECT_TRIGGER_ICON } from "@louez/ui/lib/select-trigger-styles";
 import { cn } from "@louez/utils";
 
 const ComboboxContext = React.createContext<{
@@ -160,6 +161,25 @@ function ComboboxTrigger({ className, children, ...props }: ComboboxPrimitive.Tr
     <ComboboxPrimitive.Trigger className={className} data-slot="combobox-trigger" {...props}>
       {children}
     </ComboboxPrimitive.Trigger>
+  );
+}
+
+/**
+ * A closed field that looks like a select's, for a combobox whose search is in
+ * its popup. It keeps the select's slot, which the themes style.
+ */
+function ComboboxSelectTrigger({ className, children, ...props }: ComboboxPrimitive.Trigger.Props) {
+  return (
+    <ComboboxTrigger
+      className={cn(SELECT_TRIGGER, className)}
+      data-slot="select-trigger"
+      {...props}
+    >
+      <span className="flex min-w-0 flex-1 items-center">{children}</span>
+      <ComboboxPrimitive.Icon data-slot="combobox-icon">
+        <ChevronsUpDownIcon className={SELECT_TRIGGER_ICON} />
+      </ComboboxPrimitive.Icon>
+    </ComboboxTrigger>
   );
 }
 
@@ -490,6 +510,7 @@ export {
   ComboboxChipsInput,
   ComboboxInput,
   ComboboxTrigger,
+  ComboboxSelectTrigger,
   ComboboxPopup,
   ComboboxItem,
   ComboboxSeparator,
