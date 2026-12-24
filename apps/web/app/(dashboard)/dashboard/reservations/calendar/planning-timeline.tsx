@@ -10,7 +10,7 @@ import { CalendarIcon, ChevronDown, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Alert, AlertDescription, Button, Skeleton } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { buildStoreDate, cn, toCalendarDay } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
@@ -29,6 +29,7 @@ import {
   placeReservations,
   stackReservations,
 } from "@/components/dashboard/reservations-timeline/timeline-utils";
+import { useStoreTimezone } from "@/contexts/store-context";
 import { reservationPlanningQueries } from "@/lib/queries/reservation-planning.queries";
 
 import { type CalendarRange, matchesTodayOperation } from "./calendar-query";
@@ -81,8 +82,8 @@ const MIN_AGGREGATE_ROWS = 2;
 const COLLAPSED_PRODUCTS_KEY = "planning-collapsed-products";
 
 /** Prefilled times for drag-created reservations */
-const DRAG_CREATE_START_HOUR = 9;
-const DRAG_CREATE_END_HOUR = 18;
+const DRAG_CREATE_START_TIME = "09:00";
+const DRAG_CREATE_END_TIME = "18:00";
 /** Prevent a click or tiny pointer jitter from starting a reservation */
 const DRAG_START_THRESHOLD_PX = 4;
 
@@ -150,6 +151,7 @@ export function PlanningTimeline({
   const locale = useLocale();
   const router = useRouter();
   const [dateParam] = useTimelineDateParam();
+  const timezone = useStoreTimezone();
 
   // ---------------------------------------------------------------------------
   // URL-persisted view state (zoom + status/product filters) — shareable links
@@ -166,7 +168,7 @@ export function PlanningTimeline({
   // ---------------------------------------------------------------------------
 
   // Anchor on the `date` param when present (deep links, `returnTo` round-trips)
-  const anchorDateRef = useRef(dateParam ?? initialDate ?? new Date());
+  const anchorDateRef = useRef(dateParam ?? toCalendarDay(initialDate ?? new Date(), timezone));
 
   const initialWindowRef = useRef(reservationPlanningQueries.initialWindow(anchorDateRef.current));
 
@@ -187,8 +189,8 @@ export function PlanningTimeline({
   // ---------------------------------------------------------------------------
 
   const chunkQueries = useMemo(
-    () => reservationPlanningQueries.forWindow(windowStart, daysCount),
-    [windowStart, daysCount],
+    () => reservationPlanningQueries.forWindow(windowStart, daysCount, timezone),
+    [windowStart, daysCount, timezone],
   );
 
   const {
@@ -277,7 +279,7 @@ export function PlanningTimeline({
   const reservationsByProduct = useMemo(() => {
     const map = new Map<string, StoreTimelineReservation[]>();
     for (const reservation of entries) {
-      if (!matchesTodayOperation(reservation, todayOperation)) continue;
+      if (!matchesTodayOperation(reservation, todayOperation, timezone)) continue;
       if (hiddenStatuses.has(getTimelineStatus(reservation.status))) continue;
       const list = map.get(reservation.productId) ?? [];
       list.push(reservation);
@@ -296,7 +298,7 @@ export function PlanningTimeline({
 
       // Untracked and high-volume simple stock have no useful per-unit lanes.
       if (product.stockKind === "untracked" || (!trackUnits && quantity > AGGREGATE_THRESHOLD)) {
-        const { placed, laneCount } = stackReservations({ reservations, windowStart });
+        const { placed, laneCount } = stackReservations({ reservations, windowStart, timezone });
         const rows = Array.from(
           { length: Math.max(laneCount, MIN_AGGREGATE_ROWS) },
           (_, index) => ({ key: `stack-${index}`, label: null }),
@@ -323,7 +325,7 @@ export function PlanningTimeline({
       return {
         product,
         // No downtime data store-wide — the product page timeline owns that view
-        placed: placeReservations({ reservations, lanes, placedDowntimes: [], windowStart }),
+        placed: placeReservations({ reservations, lanes, placedDowntimes: [], windowStart, timezone }),
         rows: lanes.map((lane) => ({ key: lane.key, label: lane.label })),
         reservationCount: reservations.length,
         isCollapsed,
@@ -344,7 +346,7 @@ export function PlanningTimeline({
     [windowStart, daysCount],
   );
 
-  const todayIndex = diffInDays(windowStart, new Date());
+  const todayIndex = diffInDays(windowStart, toCalendarDay(new Date(), timezone));
 
   const monthFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }),
@@ -512,7 +514,7 @@ export function PlanningTimeline({
     setDaysCount(nextWindow.daysCount);
   };
 
-  const goToToday = () => goToDate(new Date());
+  const goToToday = () => goToDate(toCalendarDay(new Date(), timezone));
 
   const handleZoomChange = (range: CalendarRange) => {
     const element = scrollerRef.current;
@@ -603,10 +605,16 @@ export function PlanningTimeline({
     const product = blocks[selection.productIndex]?.product;
     if (!product) return;
 
-    const start = addDays(windowStart, selection.startIndex);
-    start.setHours(DRAG_CREATE_START_HOUR, 0, 0, 0);
-    const end = addDays(windowStart, selection.endIndex);
-    end.setHours(DRAG_CREATE_END_HOUR, 0, 0, 0);
+    const start = buildStoreDate(
+      addDays(windowStart, selection.startIndex),
+      DRAG_CREATE_START_TIME,
+      timezone,
+    );
+    const end = buildStoreDate(
+      addDays(windowStart, selection.endIndex),
+      DRAG_CREATE_END_TIME,
+      timezone,
+    );
 
     const params = new URLSearchParams({
       source: "planning_timeline",

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { Button, Label } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
+import { getCountryTimezones } from "@louez/utils/country-timezone";
 import type { StoreRegions } from "@louez/utils/store-regions";
 
 import { AgentAssistantCard } from "@/components/agent-connections/agent-assistant-card";
@@ -151,6 +152,11 @@ export function StoreOnboardingClientPage({
                 )}
               </form.AppField>
             </div>
+            {getCountryTimezones(country).length > 1 && (
+              <form.AppField name="timezone">
+                {(field) => <field.TimezoneSelect label={t("timezone")} country={country} />}
+              </form.AppField>
+            )}
             <div className="grid md:grid-cols-2 gap-xl">
               <form.AppField name="email">
                 {(field) => (

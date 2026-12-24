@@ -640,6 +640,7 @@ export const SCHEMA_NAMES = {
     "pricing_breakdown",
     "pricing_kind",
     "pricing_mode",
+    "pricing_timezone",
     "pricing_version",
     "private_key",
     "procedure",

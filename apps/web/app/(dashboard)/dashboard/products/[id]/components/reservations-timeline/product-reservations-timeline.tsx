@@ -12,14 +12,16 @@ import { parseAsArrayOf, parseAsStringLiteral, useQueryStates } from "nuqs";
 
 import { Alert, AlertDescription, Button, Skeleton, Spinner } from "@louez/ui";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
-import { cn, formatDateShort } from "@louez/utils";
+import { buildStoreDate, cn, toCalendarDay } from "@louez/utils";
 import type { StockKind } from "@louez/types";
 
 import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
+import { useStoreTimezone } from "@/contexts/store-context";
 
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { productsQueries } from "@/lib/queries/products.queries";
+import { formatWrittenDate } from "@/lib/utils/store-date";
 
 import type {
   ProductTimelineData,
@@ -109,8 +111,8 @@ const AGGREGATE_THRESHOLD = 12;
 const MIN_AGGREGATE_ROWS = 2;
 
 /** Prefilled times for drag-created reservations */
-const DRAG_CREATE_START_HOUR = 9;
-const DRAG_CREATE_END_HOUR = 18;
+const DRAG_CREATE_START_TIME = "09:00";
+const DRAG_CREATE_END_TIME = "18:00";
 /** Prevent a click or tiny pointer jitter from starting a reservation */
 const DRAG_START_THRESHOLD_PX = 4;
 
@@ -216,6 +218,8 @@ export function ProductReservationsTimeline({
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const timezone = useStoreTimezone();
+  const getToday = () => toCalendarDay(initialDate ?? new Date(), timezone);
 
   // ---------------------------------------------------------------------------
   // URL-persisted view state (zoom + status filter) — shareable links
@@ -276,7 +280,7 @@ export function ProductReservationsTimeline({
   // ---------------------------------------------------------------------------
 
   const [windowStart, setWindowStart] = useState(() =>
-    getMondayOf(addDays(initialDate ?? new Date(), -INITIAL_PAST_DAYS)),
+    getMondayOf(addDays(getToday(), -INITIAL_PAST_DAYS)),
   );
   const [daysCount, setDaysCount] = useState(INITIAL_DAYS_COUNT);
 
@@ -288,7 +292,7 @@ export function ProductReservationsTimeline({
   const didInitialScrollRef = useRef(false);
   const centeredForMobileRef = useRef(false);
   /** Date the viewport centers on when the window is (re)built */
-  const anchorDateRef = useRef(startOfDay(initialDate ?? new Date()));
+  const anchorDateRef = useRef(getToday());
 
   // ---------------------------------------------------------------------------
   // Data
@@ -336,9 +340,9 @@ export function ProductReservationsTimeline({
   // idempotent (Maps keyed by id), so late results are always safe to apply.
   useEffect(() => {
     if (data) return;
-    const winStart = windowStart;
-    const winEnd = addDays(windowStart, daysCount - 1);
-    winEnd.setHours(23, 59, 59, 999);
+    const winStart = buildStoreDate(windowStart, "00:00", timezone);
+    const nextDay = buildStoreDate(addDays(windowStart, daysCount), "00:00", timezone);
+    const winEnd = new Date(nextDay.getTime() - 1);
 
     const coverage = coverageRef.current;
     // Nothing covered yet: this read is the whole window and replaces what
@@ -407,7 +411,7 @@ export function ProductReservationsTimeline({
         pendingFetchesRef.current -= 1;
         if (pendingFetchesRef.current === 0) setIsFetching(false);
       });
-  }, [data, productId, windowStart, daysCount, retryToken, queryClient]);
+  }, [data, productId, windowStart, daysCount, timezone, retryToken, queryClient]);
 
   // ---------------------------------------------------------------------------
   // Derived layout data
@@ -464,8 +468,9 @@ export function ProductReservationsTimeline({
         lanes,
         windowStart,
         daysCount,
+        timezone,
       }),
-    [downtimesById, lanes, windowStart, daysCount],
+    [downtimesById, lanes, windowStart, daysCount, timezone],
   );
 
   const { placedReservations, rows } = useMemo((): {
@@ -476,6 +481,7 @@ export function ProductReservationsTimeline({
       const { placed, laneCount } = stackReservations({
         reservations: visibleReservations,
         windowStart,
+        timezone,
       });
       const rowCount = Math.max(laneCount, MIN_AGGREGATE_ROWS);
       return {
@@ -493,10 +499,11 @@ export function ProductReservationsTimeline({
         lanes,
         placedDowntimes,
         windowStart,
+        timezone,
       }),
       rows: lanes.map((lane) => ({ key: lane.key, label: lane.label })),
     };
-  }, [isAggregated, visibleReservations, lanes, placedDowntimes, windowStart]);
+  }, [isAggregated, visibleReservations, lanes, placedDowntimes, windowStart, timezone]);
 
   // Availability always reflects real stock pressure (independent of the
   // status filter): blocking reservations + downtimes.
@@ -508,8 +515,9 @@ export function ProductReservationsTimeline({
         totalUnits,
         windowStart,
         daysCount,
+        timezone,
       }),
-    [allReservations, placedDowntimes, totalUnits, windowStart, daysCount],
+    [allReservations, placedDowntimes, totalUnits, windowStart, daysCount, timezone],
   );
 
   const monthSegments = useMemo(
@@ -517,7 +525,7 @@ export function ProductReservationsTimeline({
     [windowStart, daysCount],
   );
 
-  const todayIndex = diffInDays(windowStart, initialDate ?? new Date());
+  const todayIndex = diffInDays(windowStart, getToday());
 
   const monthFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }),
@@ -534,9 +542,9 @@ export function ProductReservationsTimeline({
   };
 
   const [visibleMonthLabel, setVisibleMonthLabel] = useState(() =>
-    formatMonthLabel(initialDate ?? new Date()),
+    formatMonthLabel(getToday()),
   );
-  const [visibleDate, setVisibleDate] = useState(() => startOfDay(initialDate ?? new Date()));
+  const [visibleDate, setVisibleDate] = useState(getToday);
   const [leftmostVisibleDayIndex, setLeftmostVisibleDayIndex] = useState(0);
   const [rightmostVisibleDayIndex, setRightmostVisibleDayIndex] = useState(0);
 
@@ -688,7 +696,7 @@ export function ProductReservationsTimeline({
     setDaysCount(INITIAL_DAYS_COUNT);
   };
 
-  const goToToday = () => goToDate(initialDate ?? new Date());
+  const goToToday = () => goToDate(getToday());
 
   const handleZoomChange = (value: string | null) => {
     if (value === null) return;
@@ -768,10 +776,16 @@ export function ProductReservationsTimeline({
     setDragSelection(null);
     if (!selection) return;
 
-    const start = addDays(windowStart, selection.startIndex);
-    start.setHours(DRAG_CREATE_START_HOUR, 0, 0, 0);
-    const end = addDays(windowStart, selection.endIndex);
-    end.setHours(DRAG_CREATE_END_HOUR, 0, 0, 0);
+    const start = buildStoreDate(
+      addDays(windowStart, selection.startIndex),
+      DRAG_CREATE_START_TIME,
+      timezone,
+    );
+    const end = buildStoreDate(
+      addDays(windowStart, selection.endIndex),
+      DRAG_CREATE_END_TIME,
+      timezone,
+    );
 
     const params = new URLSearchParams({
       source: "product_timeline",
@@ -1016,7 +1030,8 @@ export function ProductReservationsTimeline({
                       style={{ width: dayWidth }}
                       title={t("availableOn", {
                         count: free,
-                        date: formatDateShort(days[index]),
+                        // A calendar day of the grid: its own date, on no clock.
+                        date: formatWrittenDate(days[index], undefined, "shortDay", locale),
                       })}
                     >
                       {hasLoadedOnce ? free : "·"}
@@ -1153,9 +1168,9 @@ export function ProductReservationsTimeline({
                             backgroundImage:
                               "repeating-linear-gradient(45deg, transparent 0, transparent 5px, color-mix(in srgb, var(--color-muted-foreground) 14%, transparent) 5px, color-mix(in srgb, var(--color-muted-foreground) 14%, transparent) 7px)",
                           }}
-                          title={`${tDowntime(placed.downtime.reason)} · ${formatDateShort(placed.downtime.startsAt)}${
+                          title={`${tDowntime(placed.downtime.reason)} · ${formatWrittenDate(placed.downtime.startsAt, timezone, "shortDay", locale)}${
                             placed.downtime.endsAt
-                              ? ` – ${formatDateShort(placed.downtime.endsAt)}`
+                              ? ` – ${formatWrittenDate(placed.downtime.endsAt, timezone, "shortDay", locale)}`
                               : ""
                           }`}
                         >

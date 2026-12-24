@@ -32,6 +32,7 @@ import {
 import { FieldError } from "@louez/ui/components/field";
 import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
+import { useStoreTimezone } from "@/contexts/store-context";
 import { useAppForm } from "@/hooks/form/form";
 import { getFieldError } from "@/hooks/form/form-context";
 import { apiErrorText } from "@/lib/orpc/errors";
@@ -222,6 +223,7 @@ const PromoCodeFormBody = ({ editingCode, currency, readOnly, onDone }: PromoCod
   const t = useTranslations("dashboard.settings.promoCodes");
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
+  const timezone = useStoreTimezone();
   // Stable defaults: `useAppForm` resets an untouched form whenever they change.
   const [defaultValues] = useState(() => toFormValues(editingCode, locale));
   // The condition just added takes the focus; the ones already there do not.
@@ -502,6 +504,7 @@ const PromoCodeFormBody = ({ editingCode, currency, readOnly, onDone }: PromoCod
                                       disabled={readOnly}
                                       label={t("startsAt")}
                                       placeholder={t("datePlaceholder")}
+                                      timezone={timezone}
                                       showTime={false}
                                     />
                                   )}
@@ -515,6 +518,7 @@ const PromoCodeFormBody = ({ editingCode, currency, readOnly, onDone }: PromoCod
                                           disabled={readOnly}
                                           label={t("expiresAt")}
                                           placeholder={t("datePlaceholder")}
+                                          timezone={timezone}
                                           showTime={false}
                                           referenceDate={startsAt}
                                         />

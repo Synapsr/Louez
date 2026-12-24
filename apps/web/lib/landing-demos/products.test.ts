@@ -95,6 +95,7 @@ test("availability agrees with inventory and maintenance blocks exactly one lane
     lanes: detail.units.map((unit) => ({ key: unit.id, unitId: unit.id, label: unit.identifier })),
     windowStart,
     daysCount: 20,
+    timezone: undefined,
   });
   const free = computeDailyAvailability({
     reservations: detail.timeline.reservations,
@@ -102,6 +103,7 @@ test("availability agrees with inventory and maintenance blocks exactly one lane
     totalUnits: 8,
     windowStart,
     daysCount: 20,
+    timezone: undefined,
   });
   const busy = detail.units.filter((unit) => unit.isBusyToday).length;
   assert.equal(free[diffInDays(windowStart, detail.today)], 8 - busy - 1);

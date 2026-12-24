@@ -2,17 +2,20 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { DatabaseSync } from "node:sqlite";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { runInNewContext } from "node:vm";
 import * as orm from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 import { drizzle } from "drizzle-orm/mysql-proxy";
-import { formatInTimeZone } from "date-fns-tz";
 import * as paymentReceipts from "@louez/db/payment-receipts";
 import * as testReservations from "@louez/db/test-reservations";
 import * as schema from "@louez/db/schema";
 import utils from "@louez/utils";
-import * as windowUtils from "./sales-window.ts";
+
+// @louez/utils is a CommonJS workspace package: its named exports are not
+// statically visible to the ESM loader, so hand them over.
+mock.module("@louez/utils", { namedExports: utils });
+const windowUtils = await import("./sales-window.ts");
 
 // Exercise the actual query builders without loading app auth or opening a live database.
 function loadQueries(file, db, extra = {}) {
@@ -29,12 +32,14 @@ function loadQueries(file, db, extra = {}) {
     ...windowUtils,
     db,
     alias,
-    formatInTimeZone,
     Date,
     currencyMinorDigits: utils.currencyMinorDigits,
     ...extra,
   });
 }
+
+/** An instant as MySQL stores it, in UTC. */
+const toSqlTimestamp = (date) => date.toISOString().replace("T", " ").slice(0, -1);
 
 function fixture() {
   const sqlite = new DatabaseSync(":memory:");
@@ -64,9 +69,7 @@ function fixture() {
   const db = drizzle(async (sql, params) => {
     const statement = sqlite.prepare(sql.replaceAll("TIMESTAMPDIFF(MINUTE,", "minutes_between("));
     statement.setReturnArrays(true);
-    const args = params.map((value) =>
-      value instanceof Date ? formatInTimeZone(value, "UTC", "yyyy-MM-dd HH:mm:ss.SSS") : value,
-    );
+    const args = params.map((value) => (value instanceof Date ? toSqlTimestamp(value) : value));
     return { rows: statement.all(...args) };
   });
   const quantity = orm.sql`CASE WHEN ${schema.products.trackUnits} THEN (SELECT COUNT(*) FROM ${schema.productUnits} WHERE ${schema.productUnits.productId}=${schema.products.id} AND ${schema.productUnits.lifecycleStatus}='active') ELSE ${schema.products.quantity} END`;
@@ -90,7 +93,7 @@ function fixture() {
       method = "card",
     } = {},
   ) => {
-    const timestamp = formatInTimeZone(date, "UTC", "yyyy-MM-dd HH:mm:ss.SSS");
+    const timestamp = toSqlTimestamp(date);
     sqlite
       .prepare("INSERT INTO payments VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
       .run(
@@ -380,7 +383,7 @@ test("windows use store midnight, cover DST exactly and compare contiguous equal
   for (const timezone of ["UTC", "Europe/Paris", "America/New_York"]) {
     for (const time of ["2026-03-30T12:00:00Z", "2026-10-26T12:00:00Z"]) {
       const window = windowUtils.getSalesWindow("7d", new Date(time), timezone);
-      assert.equal(formatInTimeZone(window.start, timezone, "HH:mm"), "00:00");
+      assert.equal(utils.toStoreTime(window.start, timezone), "00:00");
       assert.equal(+window.previousEnd, +window.start);
       assert.equal(+window.end - +window.start, +window.previousEnd - +window.previousStart);
       assert.equal(window.buckets.length, 7);

@@ -1,5 +1,4 @@
-import { format, parseISO, startOfDay, endOfDay, addDays, setHours, setMinutes } from "date-fns";
-import { toZonedTime, fromZonedTime, formatInTimeZone } from "date-fns-tz";
+import { format, startOfDay, addDays, setHours, setMinutes } from "date-fns";
 import type {
   BusinessHours,
   ClosurePeriod,
@@ -13,6 +12,8 @@ import {
   isLegacyTimedClosure,
   subtractClosures,
 } from "./closure-periods";
+import { pickedDayOf, storeDayOf, storeInstantAt, storeWeekday } from "./pricing/store-days";
+import { toStoreDate, toStoreTime } from "./util.store-instant";
 
 /**
  * Normalizes a DaySchedule from either legacy or current format,
@@ -52,7 +53,7 @@ export function normalizeDaySchedule(schedule: Record<string, unknown>): DaySche
  * Format a Date to a local `YYYY-MM-DD` key in the store timezone.
  */
 function toScheduleDateKey(date: Date, timezone?: string): string {
-  return timezone ? formatInTimeZone(date, timezone, "yyyy-MM-dd") : format(date, "yyyy-MM-dd");
+  return timezone ? toStoreDate(date, timezone) : format(date, "yyyy-MM-dd");
 }
 
 /**
@@ -103,8 +104,7 @@ export function getDaySchedule(
   businessHours: BusinessHours,
   timezone?: string,
 ): DaySchedule {
-  const zonedDate = timezone ? toZonedTime(date, timezone) : date;
-  const dayOfWeek = zonedDate.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  const dayOfWeek = (timezone ? storeWeekday(storeDayOf(date, timezone)) : date.getDay()) as DayKey;
   const effectiveSchedule = resolveScheduleForDate(businessHours, date, timezone);
   return normalizeDaySchedule(effectiveSchedule[dayOfWeek] as unknown as Record<string, unknown>);
 }
@@ -133,7 +133,7 @@ export function isWithinBusinessHours(
     return { valid: false, reason: "day_closed" };
   }
 
-  const time = timezone ? formatInTimeZone(date, timezone, "HH:mm") : format(date, "HH:mm");
+  const time = timezone ? toStoreTime(date, timezone) : format(date, "HH:mm");
 
   const inRange = daySchedule.ranges.some(
     (range) => time >= range.openTime && time <= range.closeTime,
@@ -329,17 +329,27 @@ export function formatDaySchedule(schedule: DaySchedule): string {
 }
 
 /**
- * Get upcoming closure periods (sorted by start date).
+ * The closure periods not over on `today`, the store's day (YYYY-MM-DD),
+ * sorted by start date.
  */
 export function getUpcomingClosures(
   closurePeriods: ClosurePeriod[],
-  fromDate: Date = new Date(),
+  today: string,
 ): ClosurePeriod[] {
-  const now = startOfDay(fromDate);
-
   return closurePeriods
-    .filter((period) => endOfDay(parseISO(period.endDate)) >= now)
-    .sort((a, b) => parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime());
+    .filter((period) => period.endDate.slice(0, 10) >= today)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+}
+
+/**
+ * The calendar day an instant falls on at the store, as the date pickers and
+ * the calendars hold a day: its own date, at the runtime's midnight. Without a
+ * time zone, the runtime's day. `buildStoreDate` goes the other way.
+ */
+export function toCalendarDay(instant: Date, timezone: string | undefined): Date {
+  if (!timezone) return startOfDay(instant);
+  const [year, month, day] = toStoreDate(instant, timezone).split("-").map(Number);
+  return new Date(year, month - 1, day);
 }
 
 /**
@@ -348,11 +358,8 @@ export function getUpcomingClosures(
  */
 export function buildStoreDate(date: Date, time: string, timezone?: string): Date {
   const [hours, minutes] = time.split(":").map(Number);
-  const localDate = setMinutes(setHours(date, hours), minutes);
-  if (timezone) {
-    return fromZonedTime(localDate, timezone);
-  }
-  return localDate;
+  if (!timezone) return setMinutes(setHours(date, hours), minutes);
+  return storeInstantAt(pickedDayOf(date), (hours * 60 + minutes) * 60_000, timezone);
 }
 
 /**

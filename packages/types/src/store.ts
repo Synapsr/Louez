@@ -427,6 +427,8 @@ export interface StoreSettings {
   seo?: StoreSeoSettings;
   country?: string; // ISO 3166-1 alpha-2 (e.g., 'FR', 'BE', 'CH')
   timezone?: string; // IANA timezone (e.g., 'Europe/Paris')
+  /** Someone chose `timezone`. Absent: it is the country's main one, by default. */
+  timezoneConfirmed?: boolean;
   currency?: string; // ISO 4217 currency code (e.g., 'EUR', 'USD', 'GBP')
   tax?: TaxSettings; // Configuration des taxes
   billingAddress?: BillingAddress; // Separate billing address for contracts

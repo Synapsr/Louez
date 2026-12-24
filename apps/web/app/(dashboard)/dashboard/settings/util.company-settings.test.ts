@@ -5,6 +5,7 @@ import { buildCompanyUpdate } from "./util.company-settings";
 
 const values = {
   country: "HR",
+  timezone: "Europe/Zagreb",
   currency: "HRK",
   billingAddressSameAsStore: false,
   billingAddress: "Ilica 1",
@@ -16,6 +17,7 @@ const values = {
 test("an unchanged currency is not sent, so a legacy one is kept", () => {
   const update = buildCompanyUpdate(values, "HRK");
   assert.equal("currency" in update, false);
+  assert.equal(update.timezone, "Europe/Zagreb");
   assert.deepEqual(update.billingAddress, {
     sameAsStore: false,
     address: "Ilica 1",

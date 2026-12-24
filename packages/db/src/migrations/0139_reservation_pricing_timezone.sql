@@ -1,0 +1,1 @@
+ALTER TABLE `reservations` ADD `pricing_timezone` varchar(64);

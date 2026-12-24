@@ -13,7 +13,6 @@
 import { db, excludeTestReservations } from "@louez/db";
 import { reservations, customers, reminderLogs, adminDigestLogs } from "@louez/db";
 import { eq, and, gte, lte, inArray } from "drizzle-orm";
-import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { dispatchCustomerNotification } from "@/lib/notifications/customer-dispatcher";
 import { dispatchAdminReminder, dispatchAdminDigest } from "@/lib/notifications/dispatcher";
 import { getLocaleFromCountry } from "@/lib/email/i18n";
@@ -23,7 +22,13 @@ import { createReservationInstantAccessUrl } from "@/lib/reservations/instant-ac
 import { formatStoreDate } from "@/lib/utils/store-date";
 import type { DigestEntry } from "@/lib/email/templates";
 import { getReservationLegPlaces } from "@/lib/email/templates/components/util.reservation-email-places";
-import type { ReservationLegFields } from "@louez/utils";
+import {
+  storeDayOf,
+  storeDayStart,
+  toStoreDate,
+  toStoreTime,
+  type ReservationLegFields,
+} from "@louez/utils";
 import {
   DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS,
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -575,18 +580,18 @@ async function processAdminDigest(
   if (!enabled.email && !enabled.sms && !enabled.discord) return;
 
   const storeSettings = store.settings as { timezone?: string; country?: string } | null;
-  // Resolve to a valid IANA zone (or UTC) so the date-fns-tz calls below can't
+  // Resolve to a valid IANA zone (or UTC) so reading the store's clock below can't
   // throw on a corrupt timezone string and abort the digest.
   const timezone = resolveTimezone(storeSettings?.timezone);
   const digestHour = adminSettings.reminderSettings?.digestHour ?? 8;
 
   const now = new Date();
-  const localHour = Number(formatInTimeZone(now, timezone, "HH"));
+  const localHour = Number(toStoreTime(now, timezone).slice(0, 2));
   // Fire once the store-local clock has reached the send hour; dedup keeps it to
   // a single send even though the cron re-checks every minute until midnight.
   if (!Number.isFinite(localHour) || localHour < digestHour) return;
 
-  const digestDate = formatInTimeZone(now, timezone, "yyyy-MM-dd");
+  const digestDate = toStoreDate(now, timezone);
 
   const alreadySent = await findDigestSentChannels(store.id, digestDate);
   const pending = {
@@ -597,8 +602,9 @@ async function processAdminDigest(
   if (!pending.email && !pending.sms && !pending.discord) return;
 
   // Bounds of the store-local calendar day, as UTC instants for the query.
-  const dayStart = fromZonedTime(`${digestDate}T00:00:00.000`, timezone);
-  const dayEnd = fromZonedTime(`${digestDate}T23:59:59.999`, timezone);
+  const today = storeDayOf(now, timezone);
+  const dayStart = storeDayStart(today, timezone);
+  const dayEnd = new Date(storeDayStart(today + 1, timezone).getTime() - 1);
 
   const includePickups = anyChannelEnabled(pickupConfig);
   const includeReturns = anyChannelEnabled(returnConfig);

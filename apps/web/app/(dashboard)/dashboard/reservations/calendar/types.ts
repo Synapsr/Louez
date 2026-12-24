@@ -11,12 +11,6 @@ import type { StockKind } from "@louez/types";
 import type { TimelineReservation } from "@/components/dashboard/reservations-timeline/timeline-utils";
 
 // =============================================================================
-// Core Types
-// =============================================================================
-
-export type TimelineZoom = "day" | "week" | "month";
-
-// =============================================================================
 // Data Types
 // =============================================================================
 
@@ -46,22 +40,4 @@ export interface Product {
   stockKind: StockKind;
   /** Active units, empty for simple-quantity products */
   units?: ProductUnit[];
-}
-
-// =============================================================================
-// Timeline View Types
-// =============================================================================
-
-/**
- * Timeline view configuration
- */
-export interface TimelineConfig {
-  /** Start date of the visible range */
-  startDate: Date;
-  /** End date of the visible range */
-  endDate: Date;
-  /** Number of days visible */
-  daysCount: number;
-  /** Zoom level */
-  zoom: TimelineZoom;
 }

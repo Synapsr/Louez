@@ -6,16 +6,10 @@
  * so the client, the cart and the server round the same way.
  */
 
-import { getMinStartDateTime } from "@louez/utils";
-
-import { clockTimeOptions } from "@/lib/i18n/clock-time";
-
-import { resolveFormatLocale } from "@/lib/i18n/format-locale";
+import { getMinStartDateTime, toCalendarDay } from "@louez/utils";
 
 export type { PricingMode } from "@louez/types";
 export { calculateDuration } from "@louez/utils";
-
-const DEFAULT_FORMAT_LOCALE = resolveFormatLocale(undefined).intl;
 
 /**
  * Check if two date ranges overlap
@@ -37,80 +31,14 @@ export function dateRangesOverlap(
 }
 
 /**
- * Get default dates for rental (today + 1 day to today + 2 days)
+ * The first calendar day the advance notice leaves open, on the store's
+ * clock: a visitor in another time zone still starts from the store's day.
+ * Its hours are filtered apart, with `getMinStartDateTime`.
  */
-export function getDefaultRentalDates(): { startDate: Date; endDate: Date } {
-  const startDate = new Date();
-  startDate.setHours(0, 0, 0, 0);
-  startDate.setDate(startDate.getDate() + 1); // Tomorrow
-
-  const endDate = new Date(startDate);
-  endDate.setDate(endDate.getDate() + 1); // Day after tomorrow
-
-  return { startDate, endDate };
-}
-
-/**
- * Format a date for display
- */
-export function formatDate(date: Date | string, locale?: string): string {
-  const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleDateString(locale ?? DEFAULT_FORMAT_LOCALE, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-/**
- * Format a date range for display
- */
-export function formatDateRange(
-  startDate: Date | string,
-  endDate: Date | string,
-  locale?: string,
-): string {
-  return `${formatDate(startDate, locale)} - ${formatDate(endDate, locale)}`;
-}
-
-/**
- * Check if a date is in the past
- */
-export function isDateInPast(date: Date | string): boolean {
-  const d = typeof date === "string" ? new Date(date) : date;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return d < today;
-}
-
-/**
- * Get the minimum start date (day only, for calendar date selection)
- * This returns the first day that MAY have available time slots.
- * Use getMinStartDateTime for the exact minimum time.
- */
-export function getMinStartDate(advanceNoticeMinutes: number = 0): Date {
-  const minDateTime = getMinStartDateTime(advanceNoticeMinutes);
-  const minDate = new Date(minDateTime);
-  minDate.setHours(0, 0, 0, 0);
-  return minDate;
-}
-
-/**
- * Check if a specific time slot is available based on advance notice
- * Returns true if the time slot is AFTER the minimum required time
- */
-export function isTimeSlotAvailable(
-  date: Date,
-  timeSlot: string,
-  advanceNoticeMinutes: number = 0,
-): boolean {
-  const [hours, minutes] = timeSlot.split(":").map(Number);
-  const slotDateTime = new Date(date);
-  slotDateTime.setHours(hours, minutes, 0, 0);
-
-  const minDateTime = getMinStartDateTime(advanceNoticeMinutes);
-  return slotDateTime >= minDateTime;
-}
+export const getMinStartDate = (
+  advanceNoticeMinutes: number,
+  timezone: string | undefined,
+): Date => toCalendarDay(getMinStartDateTime(advanceNoticeMinutes), timezone);
 
 /**
  * Calculate detailed duration breakdown (days, hours, and minutes)
@@ -158,30 +86,4 @@ export function formatDetailedDuration(
   }
 
   return `${days} ${dayLabel} ${translations.and} ${hours}h`;
-}
-
-/**
- * Format date with time for display
- */
-export function formatDateTime(
-  date: Date | string,
-  options?: { includeYear?: boolean; timezone?: string; locale?: string },
-): { date: string; time: string } {
-  const d = typeof date === "string" ? new Date(date) : date;
-  const locale = options?.locale ?? DEFAULT_FORMAT_LOCALE;
-
-  const dateStr = d.toLocaleDateString(locale, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    ...(options?.includeYear && { year: "numeric" }),
-    ...(options?.timezone && { timeZone: options.timezone }),
-  });
-
-  const timeStr = d.toLocaleTimeString(locale, {
-    ...clockTimeOptions(locale),
-    ...(options?.timezone && { timeZone: options.timezone }),
-  });
-
-  return { date: dateStr, time: timeStr };
 }

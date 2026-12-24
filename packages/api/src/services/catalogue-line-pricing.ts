@@ -24,6 +24,7 @@ import {
   calculateSeasonalAwarePrice,
   resolveBilledWindow,
   shouldApplyPickupDayUnbilled,
+  toStoreInstant,
   type BilledWindow,
   type SeasonalPricingConfig,
 } from "@louez/utils";
@@ -41,7 +42,14 @@ import {
  * and tax fields checkout needs next to the price.
  */
 export interface PricingCatalogProduct {
+  /** The zone the billed days are counted in. */
   timezone?: string;
+  /**
+   * The zone that decides whether the promotion is in force, when it is not
+   * `timezone`: a reservation keeps counting its days in the zone it was priced
+   * in, a promotion follows the store's own.
+   */
+  promotionTimezone?: string;
   durationRounding?: DurationRoundingMode;
   promotion?: ProductPromotion | null;
   id: string;
@@ -65,6 +73,31 @@ export interface PricingCatalogProduct {
 }
 
 export type PricingCatalog = Map<string, PricingCatalogProduct>;
+
+/**
+ * A customer's cart on exact instants. A date sent without an offset is on the
+ * store's clock: it is read here, once, so opening hours, stock, the pickup day,
+ * the price and the booking written all follow the same period. Null when a
+ * date is none, or when a line does not end after it starts: a time the clocks
+ * skip moves on, possibly past an end that was after it as written.
+ */
+export const toLineInstants = <Line extends { startDate: string; endDate: string }>(
+  lines: readonly Line[],
+  timezone: string | null | undefined,
+): Line[] | null => {
+  const dated = lines.map((line) => ({
+    line,
+    start: toStoreInstant(line.startDate, timezone),
+    end: toStoreInstant(line.endDate, timezone),
+  }));
+  // A date that is none compares as false: refused with the periods turned around.
+  if (!dated.every(({ start, end }) => end > start)) return null;
+  return dated.map(({ line, start, end }) => ({
+    ...line,
+    startDate: start.toISOString(),
+    endDate: end.toISOString(),
+  }));
+};
 
 /**
  * What the store's rule decides for a cart its customer books (the online
@@ -333,7 +366,7 @@ export const priceCatalogLine = (
   const discounted = applyProductPromotion(
     regular.subtotal,
     product.promotion,
-    product.timezone,
+    product.promotionTimezone ?? product.timezone,
     now,
   );
   if (!discounted.promotion) return regular;

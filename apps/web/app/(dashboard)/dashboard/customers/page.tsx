@@ -1,6 +1,7 @@
 import { getCurrentStore } from "@/lib/store-context";
 import { redirect } from "next/navigation";
 
+import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { getStoreLimits } from "@/lib/plan-limits";
 import { CustomersPageContent } from "./customers-page-content";
 
@@ -21,7 +22,7 @@ export default async function CustomersPage() {
     <CustomersPageContent
       limits={limits.customers}
       initialTotalCount={limits.customers.current}
-      timezone={store.settings?.timezone || "Europe/Paris"}
+      timezone={resolveStoreTimezone(store.settings?.timezone)}
     />
   );
 }

@@ -1407,6 +1407,7 @@ export async function sendVoiceNumberBillingEmail({
   e164,
   credits,
   deadline,
+  timezone,
   locale = "fr",
 }: {
   variant: "warning" | "failed" | "released";
@@ -1416,12 +1417,13 @@ export async function sendVoiceNumberBillingEmail({
   e164: string;
   credits: number;
   deadline?: Date | null;
+  timezone?: string;
   locale?: EmailLocale;
 }) {
   const t = getEmailTranslations(locale);
   const subject = t.voiceNumberBilling[variant].subject.replace("{number}", e164);
   const deadlineText = deadline
-    ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(deadline)
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: timezone }).format(deadline)
     : null;
   const html = await render(
     VoiceNumberBillingEmail({

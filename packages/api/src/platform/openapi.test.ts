@@ -238,6 +238,7 @@ describe("OpenAPI document", () => {
         "GET /account/profile": "account_get_profile",
         "GET /stores": "stores_list",
         "GET /stores/slug-availability": "stores_check_slug_availability",
+        "GET /stores/timezones": "stores_list_timezones",
         "POST /stores": "stores_create",
         "GET /stores/launch-checklist": "stores_get_launch_checklist",
         "POST /stores/go-live": "stores_go_live",

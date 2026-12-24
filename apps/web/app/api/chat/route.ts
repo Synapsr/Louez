@@ -2,6 +2,7 @@ import { stepCountIs, streamText } from "ai";
 import { isTrustedAuthOrigin } from "@louez/auth";
 import { db, aiChats, aiChatMessages } from "@louez/db";
 import type { ApiKeyPermissions } from "@louez/db/schema";
+import { storeTimezone } from "@louez/utils";
 import { and, desc, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
@@ -206,6 +207,7 @@ export async function POST(req: Request) {
     storeId: store.id,
     userId: session.user.id,
     storeName: store.name,
+    timezone: storeTimezone(store.settings?.timezone),
     permissions: roleToPermissions(store.role),
     urls: apiPorts.urls,
     // The procedures, as this signed-in user, on this chat's store, marked

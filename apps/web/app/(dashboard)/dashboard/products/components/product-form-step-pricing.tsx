@@ -16,7 +16,7 @@ import { useTranslations } from "next-intl";
 import { Badge, Button, Card, CardHeader, CardPanel, CardTitle, toastManager } from "@louez/ui";
 
 import type { TaxSettings } from "@louez/types";
-import { cn } from "@louez/utils";
+import { cn, toStoreDate } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { orpc } from "@/lib/orpc/react";
@@ -188,7 +188,7 @@ export function ProductFormStepPricing(props: PricingStepProps) {
   );
 
   // Today, in the store's calendar: a season whose last day has passed is over.
-  const today = format(new Date(), "yyyy-MM-dd");
+  const today = toStoreDate(new Date(), storeTimezone);
   // In order of dates, the seasons still to come or under way first; those
   // over at the end, quieter (often kept to be duplicated a year later).
   const orderedSeasons = [

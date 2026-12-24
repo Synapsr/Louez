@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useStoreDurationRounding, useStoreTimezone } from "@/contexts/store-context";
+import { useStoreDurationRounding } from "@/contexts/store-context";
 
 import {
   editedLineBilledAs,
@@ -287,6 +287,7 @@ export function calculateEditableItemPrice(
   const result = calculateCartItemPrice(
     {
       timezone,
+      promotionTimezone: product.catalogue.promotionTimezone,
       // What the line shows of a promotion: only a line the edit adds takes today's.
       promotion: added ? product.catalogue.promotion : null,
       price: parseFloat(product.price),
@@ -494,6 +495,11 @@ interface UseEditReservationPricingParams {
   storedWindow?: { start: Date; end: Date; pickupDayUnbilled: boolean };
   /** Whether the edit leaves the pickup day unbilled. */
   pickupDayUnbilled: boolean;
+  /**
+   * The time zone the window's days are counted in: the reservation's
+   * `pricingTimezone`, the store's once the dates change.
+   */
+  timezone: string;
   /** The reservation's currency, in whose minor unit a typed price's total is rounded. */
   currency?: string;
   /** The server's instant when it read the reservation (`EditReservationFormProps.pricedAt`). */
@@ -507,10 +513,10 @@ export function useEditReservationPricing({
   fixedChargesTotal = 0,
   storedWindow,
   pickupDayUnbilled,
+  timezone,
   currency,
   pricedAt,
 }: UseEditReservationPricingParams) {
-  const timezone = useStoreTimezone();
   const durationRounding = useStoreDurationRounding();
   // The periods a price typed per period counts: the billed days when the pickup day is not.
   const getDurationForMode = (mode: PricingMode) => {

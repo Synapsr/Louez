@@ -1,4 +1,5 @@
 import {
+  parseWhatsNewDate,
   WHATS_NEW_CATEGORY_ORDER,
   type WhatsNewAnnouncement,
   type WhatsNewCategory,
@@ -34,7 +35,7 @@ export const countWhatsNewByFilter = (
 
 export interface WhatsNewMonthGroup {
   announcements: WhatsNewAnnouncement[];
-  /** First day of the month, so the heading can be formatted per locale. */
+  /** First day of the month, at midnight UTC, to format in UTC. */
   date: Date;
   /** `YYYY-MM` — stable React key. */
   key: string;
@@ -50,8 +51,7 @@ export const groupWhatsNewByMonth = (
   const groups: WhatsNewMonthGroup[] = [];
 
   for (const announcement of announcements) {
-    const [year, month] = announcement.date.split("-");
-    const key = `${year}-${month}`;
+    const key = announcement.date.slice(0, 7);
     const currentGroup = groups.at(-1);
 
     if (currentGroup?.key === key) {
@@ -61,9 +61,7 @@ export const groupWhatsNewByMonth = (
 
     groups.push({
       announcements: [announcement],
-      // Local midnight: a UTC date would roll back to the previous month for
-      // viewers in a negative offset.
-      date: new Date(Number(year), Number(month) - 1, 1),
+      date: parseWhatsNewDate(`${key}-01`),
       key,
     });
   }

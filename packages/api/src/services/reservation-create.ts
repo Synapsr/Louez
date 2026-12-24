@@ -42,6 +42,7 @@ import {
   readLineChoice,
   resolveCartDeliveryPolicy,
   shouldApplyPickupDayUnbilled,
+  storeTimezone,
 } from "@louez/utils";
 import { isPossiblePhoneNumberInput } from "@louez/validations";
 
@@ -819,7 +820,10 @@ export async function createStoreReservation(
         if (step === "token") throw platformErrors.confirmationInvalid();
       }
       const reservationId = nanoid();
-      const number = await generateUniqueReservationNumber(storeId, 5, tx);
+      const number = await generateUniqueReservationNumber(
+        { storeId, timezone: settings?.timezone },
+        tx,
+      );
       const primary = buildPrimaryLocationSnapshot(store);
       const inserted = await insertReservation(tx, {
         id: reservationId,
@@ -831,6 +835,8 @@ export async function createStoreReservation(
         startDate: start,
         endDate: end,
         pickupDayUnbilled,
+        // The zone its days were priced in: a store that changes its own changes no price.
+        pricingTimezone: storeTimezone(settings?.timezone),
         subtotalAmount: money(totals.subtotal),
         depositAmount: money(totals.deposit),
         totalAmount: money(totals.total),

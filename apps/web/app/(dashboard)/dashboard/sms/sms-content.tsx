@@ -193,7 +193,8 @@ export function SmsContent({
   };
 
   const typeLabel = (templateType: string) => t(`types.${typeKey(templateType)}`);
-  const sentDay = (log: SmsLog) => format(new Date(log.sentAt), "d MMM", { locale: dateLocale });
+  const sentDay = (log: SmsLog) =>
+    formatStoreDate(new Date(log.sentAt), timezone, "SHORTEST_DATE", formatLocale);
   const sentTime = (log: SmsLog) =>
     formatStoreDate(new Date(log.sentAt), timezone, "TIME_ONLY", formatLocale);
 

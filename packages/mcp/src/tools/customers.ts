@@ -16,6 +16,7 @@ import {
 } from '@louez/api/services/customer-tools';
 import { insertCustomer, writeCustomer } from '@louez/api/services/customers';
 import { customerLinks, reservationLinks } from '@louez/api/platform/links';
+import { toStoreDate } from '@louez/utils';
 import {
   customers,
   db,
@@ -29,7 +30,7 @@ import { hasPermission, type McpRequestContext } from '../auth/context';
 import { toolError, toolResult } from '../utils/errors';
 import { legacyTool } from '../utils/legacy-tool';
 import { linksLine } from '../utils/links';
-import { formatCurrency, formatDate, formatStatus } from '../utils/formatting';
+import { formatCurrency, formatStatus } from '../utils/formatting';
 import { paginationParams } from '../utils/pagination';
 
 // A list of pairs rather than a free-form object: some MCP clients refuse a
@@ -123,7 +124,7 @@ export function registerCustomerTools(
         (c) =>
           `- **${c.firstName} ${c.lastName}** (${c.id})\n` +
           `  ${c.email}${c.phone ? ` | ${c.phone}` : ''} | ${c.customerType}\n` +
-          `  Registered: ${formatDate(c.createdAt)}\n` +
+          `  Registered: ${toStoreDate(c.createdAt, ctx.timezone)}\n` +
           `  Dashboard: ${customerLinks(ctx.ports.urls, { id: ctx.storeId }, c).dashboard}`,
       );
 
@@ -168,7 +169,7 @@ export function registerCustomerTools(
         (customer.address
           ? `- **Address**: ${customer.address}, ${customer.city} ${customer.postalCode}\n`
           : '') +
-        `- **Registered**: ${formatDate(customer.createdAt)}\n` +
+        `- **Registered**: ${toStoreDate(customer.createdAt, ctx.timezone)}\n` +
         `\n${linksLine(customerLinks(ctx.ports.urls, { id: ctx.storeId }, customer))}\n`;
 
       const [definitions, values] = await Promise.all([
@@ -208,7 +209,7 @@ export function registerCustomerTools(
         text += `\n### Recent reservations (${history.length})\n`;
         for (const r of history) {
           const link = reservationLinks(ctx.ports.urls, { id: ctx.storeId }, r).dashboard;
-          text += `- #${r.number} — ${formatStatus(r.status)} — ${formatDate(r.startDate)} → ${formatDate(r.endDate)} — ${formatCurrency(r.totalAmount)} — ${link}\n`;
+          text += `- #${r.number} — ${formatStatus(r.status)} — ${toStoreDate(r.startDate, ctx.timezone)} → ${toStoreDate(r.endDate, ctx.timezone)} — ${formatCurrency(r.totalAmount)} — ${link}\n`;
         }
       }
 

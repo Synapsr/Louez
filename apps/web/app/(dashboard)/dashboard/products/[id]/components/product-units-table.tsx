@@ -26,7 +26,8 @@ import {
 import type { UnitAttributes } from "@louez/types";
 
 import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { useStoreTimezone } from "@/contexts/store-context";
+import { formatWrittenDate } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { invalidateProductInventory } from "@/lib/orpc/invalidation";
 import { orpc } from "@/lib/orpc/react";
@@ -71,6 +72,7 @@ export const ProductUnitsTable = ({
   variantAxes = [],
 }: ProductUnitsTableProps) => {
   const { intl: formatLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
   const t = useTranslations("dashboard.products.detail.inventory");
   const tUnits = useTranslations("dashboard.products.form.unitTracking");
   const tInventory = useTranslations("dashboard.inventory");
@@ -211,7 +213,7 @@ export const ProductUnitsTable = ({
         <span className="text-muted-foreground flex flex-wrap items-center gap-x-s gap-y-xs text-body-s">
           <Badge variant="expired">{t("retired")}</Badge>
           {unit.retirementReason ? tInventory(`retirementReasons.${unit.retirementReason}`) : null}
-          {unit.retiredAt ? ` · ${formatDate(unit.retiredAt, undefined, formatLocale)}` : ""}
+          {unit.retiredAt ? ` · ${formatWrittenDate(unit.retiredAt, timezone, "day", formatLocale)}` : ""}
         </span>
       );
     }
@@ -234,7 +236,7 @@ export const ProductUnitsTable = ({
             {" · "}
             {downtime.endsAt
               ? tInventory("downtime.until", {
-                  date: formatDateTime(downtime.endsAt, formatLocale),
+                  date: formatWrittenDate(downtime.endsAt, timezone, "dateTime", formatLocale),
                 })
               : tInventory("downtime.openEnded")}
           </span>
@@ -244,7 +246,7 @@ export const ProductUnitsTable = ({
               reason: tInventory("downtimeReasons." + downtime.reason),
             })}
             {" · "}
-            {formatDateTime(downtime.startsAt, formatLocale)}
+            {formatWrittenDate(downtime.startsAt, timezone, "dateTime", formatLocale)}
           </span>
         ) : null}
         {downtime?.note ? (

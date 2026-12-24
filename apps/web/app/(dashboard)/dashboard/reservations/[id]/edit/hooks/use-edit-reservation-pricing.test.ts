@@ -328,6 +328,51 @@ test("the preview of a promoted line whose window moved: the promotion recorded 
   assert.equal(calculateEditableItemPrice(tenADay, ...THREE_DAYS, undefined, true).totalPrice, 24);
 });
 
+test("the preview of an added line: its days in the booking's zone, its promotion in the store's", () => {
+  // Priced in New York, the store in Los Angeles since, where 20 November is not over.
+  const pricedAt = new Date("2030-11-21T05:30:00.000Z");
+  const added = (promotion: { startsOn: string | null; endsOn: string | null }): EditableItem => ({
+    ...dayItem,
+    id: "new-1",
+    stored: null,
+    product: {
+      ...dayItem.product!,
+      price: "10.00",
+      catalogue: {
+        ...dayItem.product!.catalogue,
+        pricingKind: "duration",
+        price: 10,
+        promotion: { percentage: 20, ...promotion },
+        promotionTimezone: "America/Los_Angeles",
+      },
+    },
+  });
+  const preview = (item: EditableItem) => {
+    const { totalPrice, savings, discountPercent } = calculateEditableItemPrice(
+      item,
+      // Friday 17:00 to Monday 01:00 in New York, Sunday 22:00 in Los Angeles.
+      new Date("2031-06-13T21:00:00.000Z"),
+      new Date("2031-06-16T05:00:00.000Z"),
+      "America/New_York",
+      false,
+      "EUR",
+      pricedAt,
+      true,
+    );
+    return { totalPrice, savings, discountPercent };
+  };
+  assert.deepEqual(preview(added({ startsOn: null, endsOn: "2030-11-20" })), {
+    totalPrice: 24,
+    savings: 6,
+    discountPercent: 20,
+  });
+  assert.deepEqual(preview(added({ startsOn: "2030-11-21", endsOn: null })), {
+    totalPrice: 30,
+    savings: 0,
+    discountPercent: null,
+  });
+});
+
 test("the preview of a line whose product is gone: what it stored, or its stored total when the server refuses", () => {
   // 90.00 for three days, as the dashboard stored it; the product deleted since.
   const minutes = dayBreakdown(4320, 30, { durationMinutes: 4320 });

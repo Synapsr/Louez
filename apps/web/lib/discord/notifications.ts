@@ -1,11 +1,11 @@
 import { db } from '@louez/db'
 import { discordLogs } from '@louez/db'
 import { formatCurrency } from '@louez/utils'
-import { format } from 'date-fns'
 
 import { sendDiscordNotification, type DiscordEmbed } from './client'
 import type { NotificationEventType } from '@louez/types'
 import { getConfiguredFormatLocale } from '@/lib/i18n/configured-format-locale'
+import { formatStoreDate } from '@/lib/utils/store-date'
 
 // Discord embed colors
 const COLORS = {
@@ -20,6 +20,7 @@ interface DiscordNotificationContext {
     id: string
     name: string
     discordWebhookUrl: string | null
+    timezone: string | undefined
   }
   reservation?: {
     id: string
@@ -41,9 +42,9 @@ interface DiscordNotificationContext {
   }
 }
 
-function formatDate(date: Date): string {
-  return format(date, 'dd MMM yyyy', { locale: getConfiguredFormatLocale().dateFns })
-}
+/** The day a pickup or a return falls on, for the store. */
+const formatDay = (date: Date, ctx: DiscordNotificationContext): string =>
+  formatStoreDate(date, ctx.store.timezone, 'SHORT_DATE', getConfiguredFormatLocale().intl)
 
 async function logDiscordNotification(
   storeId: string,
@@ -106,7 +107,7 @@ export async function sendNewReservationDiscord(ctx: DiscordNotificationContext)
       },
       {
         name: 'Dates',
-        value: `${formatDate(ctx.reservation.startDate)} - ${formatDate(ctx.reservation.endDate)}`,
+        value: `${formatDay(ctx.reservation.startDate, ctx)} - ${formatDay(ctx.reservation.endDate, ctx)}`,
         inline: false,
       },
       {
@@ -136,7 +137,7 @@ export async function sendReservationConfirmedDiscord(ctx: DiscordNotificationCo
       },
       {
         name: 'Dates',
-        value: `${formatDate(ctx.reservation.startDate)} - ${formatDate(ctx.reservation.endDate)}`,
+        value: `${formatDay(ctx.reservation.startDate, ctx)} - ${formatDay(ctx.reservation.endDate, ctx)}`,
         inline: false,
       },
       {
@@ -166,7 +167,7 @@ export async function sendReservationRejectedDiscord(ctx: DiscordNotificationCon
       },
       {
         name: 'Dates',
-        value: `${formatDate(ctx.reservation.startDate)} - ${formatDate(ctx.reservation.endDate)}`,
+        value: `${formatDay(ctx.reservation.startDate, ctx)} - ${formatDay(ctx.reservation.endDate, ctx)}`,
         inline: false,
       },
     ],
@@ -191,7 +192,7 @@ export async function sendReservationCancelledDiscord(ctx: DiscordNotificationCo
       },
       {
         name: 'Dates',
-        value: `${formatDate(ctx.reservation.startDate)} - ${formatDate(ctx.reservation.endDate)}`,
+        value: `${formatDay(ctx.reservation.startDate, ctx)} - ${formatDay(ctx.reservation.endDate, ctx)}`,
         inline: false,
       },
     ],
@@ -216,7 +217,7 @@ export async function sendReservationPickedUpDiscord(ctx: DiscordNotificationCon
       },
       {
         name: 'Retour prévu',
-        value: formatDate(ctx.reservation.endDate),
+        value: formatDay(ctx.reservation.endDate, ctx),
         inline: true,
       },
     ],
@@ -266,7 +267,7 @@ export async function sendReminderPickupAdminDiscord(ctx: DiscordNotificationCon
       },
       {
         name: 'Retrait prévu',
-        value: formatDate(ctx.reservation.startDate),
+        value: formatDay(ctx.reservation.startDate, ctx),
         inline: true,
       },
       {
@@ -296,7 +297,7 @@ export async function sendReminderReturnAdminDiscord(ctx: DiscordNotificationCon
       },
       {
         name: 'Retour prévu',
-        value: formatDate(ctx.reservation.endDate),
+        value: formatDay(ctx.reservation.endDate, ctx),
         inline: true,
       },
       {

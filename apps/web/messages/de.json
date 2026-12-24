@@ -98,6 +98,10 @@
       "searchCountry": "Land suchen...",
       "noResults": "Kein Land gefunden"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "Stadt oder Zeitzone",
+      "noResults": "Keine Zeitzone gefunden"
+    },
     "addressInput": {
       "placeholder": "Adresse suchen...",
       "coordinatesSaved": "Koordinaten gespeichert",
@@ -1562,7 +1566,8 @@
         "copy": "Link kopieren",
         "copied": "Link kopiert",
         "share": "Teilen"
-      }
+      },
+      "timezoneConfirmation": "Ist das die Ortszeit Ihres Geschäfts?"
     },
     "products": {
       "title": "Produkte",
@@ -4791,10 +4796,15 @@
       "store": "Shop",
       "company": "Unternehmen",
       "companySettings": {
-        "description": "Land, Währung und Rechnungsadresse Ihres Unternehmens",
+        "description": "Land, Zeitzone, Währung und Rechnungsadresse Ihres Unternehmens",
         "localization": {
-          "countryDescription": "Zeitzone: {timezone}. Ihre Öffnungszeiten und Reservierungen richten sich nach dieser Uhrzeit. Ein neues Land wählt auch seine Währung aus.",
           "currencyDescription": "Die Währung all Ihrer Preise, für die Preisanzeige und die Abrechnung Ihrer Kunden. Ein Währungswechsel rechnet Ihre Preise nicht um."
+        },
+        "timezoneChange": {
+          "title": "Zeitzone ändern?",
+          "openingHours": "Ihre Öffnungszeiten bleiben gleich, in Ortszeit.",
+          "reservations": "{count, plural, one {Ihre bevorstehende Reservierung behält ihren tatsächlichen Zeitpunkt und wird} other {Ihre {count} bevorstehenden Reservierungen behalten ihren tatsächlichen Zeitpunkt und werden}} in der neuen Zeitzone angezeigt.",
+          "prices": "Die Preise bestehender Reservierungen ändern sich nicht."
         }
       },
       "reservationRules": "Reservierungsregeln",
@@ -11250,6 +11260,7 @@
       "locationSection": "Standort und Kontakt",
       "country": "Land",
       "countryPlaceholder": "Land auswählen",
+      "timezone": "Zeitzone",
       "currency": "Währung",
       "currencyPlaceholder": "Währung auswählen",
       "address": "Adresse",
@@ -11881,6 +11892,7 @@
     "conversationNotFound": "Gespräch nicht gefunden",
     "featureNotAvailable": "Diese Funktion ist in Ihrem Plan nicht verfügbar",
     "telephonyNotConfigured": "Die Telefonie ist vom Betreiber nicht konfiguriert.",
+    "timezoneNotInCountry": "Diese Zeitzone gehört nicht zum Land des Geschäfts",
     "insufficientAiCredits": "Unzureichendes KI-Guthaben — laden Sie auf, um Ihre Nummer zu aktivieren",
     "numberAlreadyBound": "Es ist bereits eine Nummer aktiv. Geben Sie sie zuerst frei.",
     "provisioningFailed": "Diese Nummer konnte nicht bereitgestellt werden. Versuchen Sie eine andere.",

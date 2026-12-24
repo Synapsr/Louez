@@ -53,6 +53,7 @@ export type GoogleCalendarEventInput = {
   description: string;
   startDate: Date;
   endDate: Date;
+  timezone: string;
   status: 'confirmed' | 'tentative';
   transparency: 'opaque' | 'transparent';
   visibility: 'default' | 'public' | 'private' | 'confidential';
@@ -193,6 +194,7 @@ export async function getGoogleAccountEmail(
 export async function createGoogleCalendar(params: {
   accessToken: string;
   summary: string;
+  timezone: string;
 }): Promise<{ id: string; summary: string }> {
   const response = await fetch(
     'https://www.googleapis.com/calendar/v3/calendars',
@@ -204,7 +206,7 @@ export async function createGoogleCalendar(params: {
       },
       body: JSON.stringify({
         summary: params.summary,
-        timeZone: 'Europe/Paris',
+        timeZone: params.timezone,
       }),
     },
   );
@@ -226,11 +228,11 @@ function toGoogleEvent(input: GoogleCalendarEventInput) {
     description: input.description,
     start: {
       dateTime: input.startDate.toISOString(),
-      timeZone: 'Europe/Paris',
+      timeZone: input.timezone,
     },
     end: {
       dateTime: input.endDate.toISOString(),
-      timeZone: 'Europe/Paris',
+      timeZone: input.timezone,
     },
     status: input.status,
     transparency: input.transparency,

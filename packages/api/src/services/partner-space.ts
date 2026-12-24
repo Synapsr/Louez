@@ -56,7 +56,7 @@ export interface PartnerSpace {
   /** The store as its storefront shows itself: the space wears its look. */
   store: Pick<
     PartnerStore,
-    "name" | "slug" | "logoUrl" | "darkLogoUrl" | "theme" | "heroImage" | "address"
+    "name" | "slug" | "logoUrl" | "darkLogoUrl" | "theme" | "heroImage" | "address" | "timezone"
   >;
   partner: {
     name: string;
@@ -183,6 +183,7 @@ export async function getPartnerSpace(
       theme: store.theme,
       heroImage: store.heroImage,
       address: store.address,
+      timezone: store.timezone,
     },
     partner: {
       name: row.name,

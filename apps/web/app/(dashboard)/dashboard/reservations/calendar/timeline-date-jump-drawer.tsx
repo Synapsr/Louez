@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { addDays, isSameDay, startOfDay, startOfWeek } from "date-fns";
+import { addDays, isSameDay, startOfWeek } from "date-fns";
 import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 import { ArrowRight, CalendarDays, ChevronDown, Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -25,6 +25,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@louez/ui";
+import { toCalendarDay } from "@louez/utils";
+
+import { useStoreTimezone } from "@/contexts/store-context";
 
 import { parseTimelineDateQuery } from "./util.timeline-date-query";
 
@@ -48,6 +51,7 @@ export const TimelineDateJumpDrawer = ({
   monthLabel,
 }: TimelineDateJumpDrawerProps) => {
   const locale = useLocale();
+  const timezone = useStoreTimezone();
   const t = useTranslations("dashboard.calendar.timeline");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -56,8 +60,11 @@ export const TimelineDateJumpDrawer = ({
 
   const language = locale.toLowerCase().split("-")[0] ?? "en";
   const dateLocale = resolveFormatLocale(language).dateFns;
-  const parsedDate = useMemo(() => parseTimelineDateQuery(query, locale), [locale, query]);
-  const today = startOfDay(new Date());
+  const parsedDate = useMemo(
+    () => parseTimelineDateQuery(query, locale, toCalendarDay(new Date(), timezone)),
+    [locale, query, timezone],
+  );
+  const today = toCalendarDay(new Date(), timezone);
 
   // A typed date walks the calendar to itself, so the sheet always shows one
   // answer instead of a suggestion sitting above an unrelated month.

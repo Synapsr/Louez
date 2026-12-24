@@ -9,6 +9,7 @@ import type { StorefrontPromoValidateOutput } from "@louez/validations";
 import {
   priceCatalogLine,
   storePickupDayUnbilled,
+  toLineInstants,
   type PricingCatalogLineInput,
 } from "./catalogue-line-pricing";
 import { loadPricingCatalog } from "./pricing-catalog";
@@ -194,17 +195,21 @@ export const validateStorefrontPromoCode = async (
   },
 ): Promise<StorefrontPromoValidateOutput> => {
   const now = params.now ?? new Date();
-  const pickupDayUnbilled = storePickupDayUnbilled(params.lines, params);
+  const lines = toLineInstants(params.lines, params.timezone);
+  if (!lines) {
+    return { ok: false, error: "errors.invalidData" };
+  }
+  const pickupDayUnbilled = storePickupDayUnbilled(lines, params);
   const catalog = await loadPricingCatalog(database, {
     storeId: params.storeId,
-    productIds: params.lines.map((line) => line.productId),
+    productIds: lines.map((line) => line.productId),
     timezone: params.timezone,
     durationRounding: params.durationRounding,
   });
 
   let subtotal = 0;
   let discountableSubtotal = 0;
-  for (const line of params.lines) {
+  for (const line of lines) {
     const product = catalog.get(line.productId);
     if (!product) {
       return { ok: false, error: "errors.productNotFound" };

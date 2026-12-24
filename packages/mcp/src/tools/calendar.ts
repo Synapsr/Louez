@@ -1,3 +1,4 @@
+import { toStoreDate, toStoreInstant } from "@louez/utils";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -24,7 +25,6 @@ import {
 import type { McpRequestContext } from "../auth/context";
 import { toolResult } from "../utils/errors";
 import { legacyTool } from "../utils/legacy-tool";
-import { formatDate } from "../utils/formatting";
 
 export function registerCalendarTools(server: McpServer, ctx: McpRequestContext) {
   legacyTool(
@@ -32,15 +32,15 @@ export function registerCalendarTools(server: McpServer, ctx: McpRequestContext)
     ctx,
     { domain: "products", level: "read" },
     { name: "check_availability", title: "Check Product Availability" },
-    "Check product availability for a date range",
+    "Check product availability for a date range, on the store's clock",
     {
       productId: z.string().describe("The product ID"),
       startDate: z.string().describe("Start date (YYYY-MM-DD)"),
       endDate: z.string().describe("End date (YYYY-MM-DD)"),
     },
     async ({ productId, startDate, endDate }) => {
-      const start = new Date(startDate);
-      const end = new Date(endDate);
+      const start = toStoreInstant(startDate, ctx.timezone);
+      const end = toStoreInstant(endDate, ctx.timezone);
 
       const product = await db.query.products.findFirst({
         where: and(eq(products.storeId, ctx.storeId), eq(products.id, productId)),
@@ -143,7 +143,7 @@ export function registerCalendarTools(server: McpServer, ctx: McpRequestContext)
 
       return toolResult(
         `## Availability — ${product.name}\n\n` +
-          `- Period: ${formatDate(start)} → ${formatDate(end)}\n` +
+          `- Period: ${toStoreDate(start, ctx.timezone)} → ${toStoreDate(end, ctx.timezone)}\n` +
           `- Total stock: ${capacity === null ? "not tracked" : capacity}\n` +
           `- Reserved: ${capacity === null ? "not applicable" : reserved}\n` +
           `- Buffer after return: ${turnoverBufferMinutes} min\n` +

@@ -33,6 +33,7 @@ import {
   getAvailableStockQuantity,
   getDeterministicCombinationSortValue,
   getProductCombinationAvailabilityKey,
+  toStoreInstant,
   validateRentalPeriod,
 } from "@louez/utils";
 
@@ -373,8 +374,10 @@ export async function getStorefrontAvailability(
 ): Promise<AvailabilityResponse> {
   const { startDate: startDateStr, endDate: endDateStr, productIds, memo } = params;
 
-  const startDate = new Date(startDateStr);
-  const endDate = new Date(endDateStr);
+  const store = await resolveStorefrontStore(params);
+
+  const startDate = toStoreInstant(startDateStr, store.settings?.timezone);
+  const endDate = toStoreInstant(endDateStr, store.settings?.timezone);
 
   if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
     throw new ApiServiceError("BAD_REQUEST", "errors.invalidData");
@@ -383,8 +386,6 @@ export async function getStorefrontAvailability(
   if (endDate <= startDate) {
     throw new ApiServiceError("BAD_REQUEST", "errors.invalidData");
   }
-
-  const store = await resolveStorefrontStore(params);
 
   if (!memo) {
     return computeStorefrontAvailability({
