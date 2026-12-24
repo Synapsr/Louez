@@ -98,6 +98,10 @@
       "searchCountry": "Telusuri negara...",
       "noResults": "Tidak ada negara yang ditemukan"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "Kota atau zona waktu",
+      "noResults": "Tidak ada zona waktu yang ditemukan"
+    },
     "addressInput": {
       "placeholder": "Cari alamat...",
       "coordinatesSaved": "Koordinat disimpan",

@@ -98,6 +98,10 @@
       "searchCountry": "Rechercher un pays...",
       "noResults": "Aucun pays trouvé"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "Ville ou fuseau horaire",
+      "noResults": "Aucun fuseau horaire trouvé"
+    },
     "addressInput": {
       "placeholder": "Rechercher une adresse...",
       "coordinatesSaved": "Coordonnées enregistrées",

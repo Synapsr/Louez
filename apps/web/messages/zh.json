@@ -98,6 +98,10 @@
       "searchCountry": "搜索一个国家...",
       "noResults": "没有找到国家"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "城市或时区",
+      "noResults": "没有找到时区"
+    },
     "addressInput": {
       "placeholder": "搜索地址...",
       "coordinatesSaved": "坐标已保存",

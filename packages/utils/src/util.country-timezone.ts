@@ -21,6 +21,16 @@ const countryClocks = (country: string) =>
 export const isSameTimezone = (first: string, second: string): boolean =>
   canonicalTimezone(first) === canonicalTimezone(second);
 
+/** The zones of a country that tell the same time as this one, itself included. */
+export const getSameClockTimezones = (timezone: string): readonly string[] => {
+  const canonical = canonicalTimezone(timezone);
+  return (
+    Object.values(COUNTRY_TIMEZONES)
+      .flat()
+      .find((zones) => zones.includes(canonical)) ?? [timezone]
+  );
+};
+
 /** The main time zone of a country, UTC for a code that is not a country's. */
 export const getTimezoneForCountry = (country: string): string =>
   COUNTRY_TIMEZONES[country]?.[0]?.[0] ?? "UTC";

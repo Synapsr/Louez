@@ -98,6 +98,10 @@
       "searchCountry": "국가 검색...",
       "noResults": "국가를 찾을 수 없습니다."
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "도시 또는 시간대",
+      "noResults": "시간대를 찾을 수 없습니다."
+    },
     "addressInput": {
       "placeholder": "주소 검색...",
       "coordinatesSaved": "좌표가 저장되었습니다",

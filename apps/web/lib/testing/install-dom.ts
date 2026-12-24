@@ -32,6 +32,7 @@ const installDom = () => {
     HTMLInputElement: window.HTMLInputElement,
     Element: window.Element,
     Node: window.Node,
+    NodeFilter: window.NodeFilter,
     Event: window.Event,
     KeyboardEvent: window.KeyboardEvent,
     MouseEvent: window.MouseEvent,

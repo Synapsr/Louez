@@ -12,7 +12,7 @@ import type { StoreSettings } from "@louez/types";
 
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
-import { mount, pointerClick, settle } from "@/lib/testing/dom";
+import { mount, pointerClick, pressKey, settle, typeInto } from "@/lib/testing/dom";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
 
@@ -81,20 +81,31 @@ const button = (name: string) => {
   return found;
 };
 
-/** Opens the select that shows `current` and picks the option that says `next`. */
-const choose = async (current: string, next: string) => {
+/** Opens the select that shows `current`. */
+const openSelect = async (current: string) => {
   const trigger = [...document.querySelectorAll<HTMLElement>('[role="combobox"]')].find(
     (candidate) => candidate.textContent?.includes(current),
   );
   assert.ok(trigger, `the select on ${current}`);
   act(() => trigger.click());
   await settle();
-  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((candidate) =>
-    candidate.textContent?.includes(next),
-  );
+};
+
+const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+
+/** Opens the select that shows `current` and picks the option that says `next`. */
+const choose = async (current: string, next: string) => {
+  await openSelect(current);
+  const option = options().find((candidate) => candidate.textContent?.includes(next));
   assert.ok(option, `the option ${next}`);
   act(() => option.click());
   await settle();
+};
+
+const searchField = () => {
+  const input = document.querySelector<HTMLInputElement>('input[placeholder="City or time zone"]');
+  assert.ok(input, "the search field");
+  return input;
 };
 
 const submit = async (container: HTMLElement) => {
@@ -115,6 +126,38 @@ test("a country with one time zone shows it, with its time, and offers no choice
     ),
     false,
   );
+});
+
+test("the time zones are searched by typing, and one is chosen from the keyboard", async () => {
+  const { container } = renderForm({ country: "FR", currency: "EUR", timezone: "Europe/Paris" });
+  await openSelect("Paris");
+  assert.ok(options().length > 1);
+
+  typeInto(searchField(), "REUNION");
+  await settle();
+  assert.deepEqual(
+    options().map((option) => /R[eé]union/.test(option.textContent ?? "")),
+    [true],
+  );
+
+  pressKey(searchField(), "Enter");
+  await settle();
+  assert.match(container.textContent ?? "", /R[eé]union/);
+  assert.doesNotMatch(container.textContent ?? "", /Paris/);
+});
+
+test("a search that finds nothing says so, and changes nothing", async () => {
+  const { container, calls } = renderForm(US);
+  await openSelect("New York");
+  typeInto(searchField(), "Paris");
+  await settle();
+  assert.equal(options().length, 0);
+  assert.match(pageText(), /No time zone found/);
+
+  pressKey(searchField(), "Enter");
+  await settle();
+  assert.match(container.textContent ?? "", /New York/);
+  assert.equal(calls.length, 0);
 });
 
 test("a new time zone is asked about before it is saved", async () => {

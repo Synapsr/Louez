@@ -1,4 +1,4 @@
-import type { CountryTimezone } from "@louez/utils/country-timezone";
+import { type CountryTimezone, getSameClockTimezones } from "@louez/utils/country-timezone";
 import { getCountryName } from "@louez/utils/countries";
 
 import { formatStoreTime } from "@/lib/utils/store-date";
@@ -43,4 +43,27 @@ export const getTimezoneLabelParts = (
   } catch {
     return { name: place, detail: "" };
   }
+};
+
+/** The words of a text: "America/Los_Angeles" reads "america los angeles". */
+const toWords = (text: string): string =>
+  fold(text)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/**
+ * Whether what is typed points to a time zone: by its label, its IANA name, or
+ * the name of a zone on the same clock, so that "Detroit" finds New York's.
+ */
+export const matchesTimezoneSearch = (
+  zone: CountryTimezone,
+  query: string,
+  locale: string,
+  now: Date,
+): boolean => {
+  const { name, detail } = getTimezoneLabelParts(zone, locale, now);
+  const words = toWords([name, detail, ...getSameClockTimezones(zone.timezone)].join(" "));
+  return toWords(query)
+    .split(" ")
+    .every((word) => words.includes(word));
 };

@@ -5,6 +5,7 @@ import { SUPPORTED_COUNTRIES } from "./countries";
 import { COUNTRY_TERRITORIES, COUNTRY_TIMEZONES, TIMEZONE_ALIASES } from "./country-timezones";
 import {
   getCountryTimezones,
+  getSameClockTimezones,
   getTimezoneForCountry,
   isSameTimezone,
   resolveCountryTimezone,
@@ -112,6 +113,17 @@ describe("country time zones", () => {
     const timezones = getCountryTimezones("US", "America/Detroit").map(({ timezone }) => timezone);
     assert.equal(timezones[0], "America/Detroit");
     assert.equal(timezones.includes("America/New_York"), false);
+  });
+
+  it("finds the zones that share a clock", () => {
+    assert.ok(getSameClockTimezones("America/New_York").includes("America/Detroit"));
+    assert.deepEqual(
+      getSameClockTimezones("America/Detroit"),
+      getSameClockTimezones("America/New_York"),
+    );
+    assert.equal(getSameClockTimezones("America/New_York").includes("America/Chicago"), false);
+    assert.deepEqual(getSameClockTimezones("Asia/Calcutta"), ["Asia/Kolkata"]);
+    assert.deepEqual(getSameClockTimezones("Mars/Olympus_Mons"), ["Mars/Olympus_Mons"]);
   });
 
   it("says which territory a zone is in", () => {

@@ -4,7 +4,7 @@ type: new
 
 ## Choose your store's time zone
 
-In Settings > Company, a store in a country with several time zones now chooses its own, with the local time beside each one: Los Angeles rather than New York, or Réunion, Guadeloupe and the other overseas territories for a French store. A new store starts on the browser's time zone when its country has it, and can change it in the first step of the setup. An existing store that may be on the wrong one gets a discreet question on the home page.
+In Settings > Company, a store in a country with several time zones now chooses its own, with the local time beside each one: Los Angeles rather than New York, or Réunion, Guadeloupe and the other overseas territories for a French store. The list can be searched by city, territory or time zone. A new store starts on the browser's time zone when its country has it, and can change it in the first step of the setup. An existing store that may be on the wrong one gets a discreet question on the home page.
 
 Everything that depends on the time follows it: the online store's opening hours and advance notice, "today" and "late", the calendar and the planning, the downtimes, the promotions and promo codes, the statistics, the e-mails, text messages and reminders, the contracts and inspections, the calendar feeds and Google Calendar. Before a change is saved, the store sees what it does: the opening hours stay the same in local time, upcoming reservations keep their actual moment and show at the new local time, and the price of existing reservations does not change.
 

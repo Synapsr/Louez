@@ -98,6 +98,10 @@
       "searchCountry": "Zoek een land...",
       "noResults": "Geen land gevonden"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "Stad of tijdzone",
+      "noResults": "Geen tijdzone gevonden"
+    },
     "addressInput": {
       "placeholder": "Zoek een adres...",
       "coordinatesSaved": "Coördinaten opgeslagen",

@@ -98,6 +98,10 @@
       "searchCountry": "Искать страну...",
       "noResults": "Страна не найдена"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "Город или часовой пояс",
+      "noResults": "Часовой пояс не найден"
+    },
     "addressInput": {
       "placeholder": "Искать адрес...",
       "coordinatesSaved": "Координаты сохранены.",

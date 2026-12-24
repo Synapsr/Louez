@@ -98,6 +98,10 @@
       "searchCountry": "国を検索...",
       "noResults": "国が見つかりませんでした"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "都市またはタイムゾーン",
+      "noResults": "タイムゾーンが見つかりませんでした"
+    },
     "addressInput": {
       "placeholder": "住所を検索してください...",
       "coordinatesSaved": "座標が保存されました",

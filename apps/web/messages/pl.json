@@ -98,6 +98,10 @@
       "searchCountry": "Szukaj kraju...",
       "noResults": "Nie znaleziono kraju"
     },
+    "timezoneSelect": {
+      "searchPlaceholder": "Miasto lub strefa czasowa",
+      "noResults": "Nie znaleziono strefy czasowej"
+    },
     "addressInput": {
       "placeholder": "Wyszukaj adres...",
       "coordinatesSaved": "Współrzędne zapisane",

@@ -9,12 +9,10 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogIcon,
   AlertDialogPanel,
   AlertDialogTitle,
   Button,
 } from "@louez/ui";
-import { ClockIcon } from "@louez/ui/icons";
 import type { CountryTimezone } from "@louez/utils/country-timezone";
 
 import { TimezoneLabel } from "@/components/shared/timezone-label";
@@ -51,9 +49,6 @@ export const TimezoneChangeDialog = ({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogIcon>
-            <ClockIcon />
-          </AlertDialogIcon>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>
             <TimezoneLabel {...timezone} />
