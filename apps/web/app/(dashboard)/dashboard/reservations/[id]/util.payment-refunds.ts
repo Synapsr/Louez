@@ -16,6 +16,10 @@ export interface PaymentRefundState {
   method: string;
   status: string;
   refundOfPaymentId: string | null;
+  /** On a late fee kept from the deposit, that payment. */
+  retainedFromPaymentId?: string | null;
+  /** An invoice bills it, or a credit note its refund. */
+  invoiced?: boolean;
   stripeRefundId?: string | null;
   stripePaymentIntentId?: string | null;
   stripeCheckoutSessionId?: string | null;
@@ -49,6 +53,10 @@ export const getRemainingRefundableAmount = (
   return Math.max(0, Math.round((Number(payment.amount) - alreadyRefunded) * 100) / 100);
 };
 
+/**
+ * A late fee kept from the deposit is deleted until it is invoiced, and goes back with
+ * the deposit; once invoiced, only a refund corrects it, with its credit note.
+ */
 export const isManualPaymentRefundEligible = (
   payment: PaymentRefundState,
   payments: PaymentRefundState[],
@@ -56,6 +64,14 @@ export const isManualPaymentRefundEligible = (
   isManualPaymentMethod(payment.method) &&
   payment.status === "completed" &&
   payment.refundOfPaymentId === null &&
+  (!payment.retainedFromPaymentId || payment.invoiced === true) &&
   REFUNDABLE_PAYMENT_TYPES.has(payment.type) &&
   Number(payment.amount) > 0 &&
   getRemainingRefundableAmount(payment, payments) > 0;
+
+/**
+ * Why a payment cannot be deleted, as the server refuses it (`PAYMENT_INVOICED`): an
+ * invoice bills it, or a credit note its refund. Null when nothing does.
+ */
+export const paymentDeletionBlock = (payment: PaymentRefundState): "invoiced" | "credited" | null =>
+  payment.invoiced ? (payment.refundOfPaymentId === null ? "invoiced" : "credited") : null;

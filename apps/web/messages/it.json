@@ -3875,6 +3875,14 @@
         "currencyNotSupported": "Non è possibile registrare pagamenti in {currency}: Louez non gestisce valute con tre decimali.",
         "deleteConfirmTitle": "Eliminare questo pagamento?",
         "deleteConfirmDescription": "Questa azione è irreversibile. Il pagamento sarà eliminato definitivamente dalla cronologia.",
+        "deleteBlocked": {
+          "invoiced": "Fatturato",
+          "credited": "Nota di credito emessa"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "Questo pagamento è su una fattura. Per correggerlo, rimborsalo: viene emessa una nota di credito.",
+          "credited": "Questo rimborso ha la sua nota di credito: non può più essere eliminato."
+        },
         "allPaid": "Tutti i pagamenti sono stati effettuati",
         "allPaidBadge": "Pagato",
         "pendingBadge": "In attesa",
@@ -4257,6 +4265,7 @@
         "estimateHelp": "Quanto costerebbe la restituzione ora. L'importo cresce con il ritardo, e puoi modificarlo o annullarlo quando registri la restituzione.",
         "estimateSuggestedHelp": "Quanto costerebbe la restituzione ora. Era prevista sette o più giorni fa: nulla viene addebitato se non lo aggiungi.",
         "waive": "Annulla i costi",
+        "waiveBlocked": "Pagamento ricevuto",
         "waived": "Annullati",
         "waivedFor": "Annullati: {reason}",
         "waiveReasons": {
@@ -4272,6 +4281,8 @@
         "aboveCap": "{amount} al massimo: il tetto comunicato al cliente.",
         "zeroNeedsReason": "Per non addebitare nulla, annulla i costi indicando un motivo.",
         "belowPaid": "Il cliente ha già pagato {amount}. Rimborsa prima quel pagamento.",
+        "atLeastPaid": "Almeno {amount}: il cliente li ha già pagati.",
+        "undoPaid": "Il cliente ha già pagato {amount} di costi per ritardo, più di quanto resterebbe. Rimborsa prima quel pagamento.",
         "suggested": "Restituzione prevista sette o più giorni fa: non addebitati se non li aggiungi.",
         "suggestedShort": "Proposti, non aggiunti",
         "actions": "Azioni sui costi per ritardo",
@@ -11983,7 +11994,7 @@
       "invalid": "Questa restituzione non è valida: controlla le righe e le unità selezionate.",
       "notReturnable": "Questo articolo non può essere restituito in parte (consumabile, non tracciato o articolo personalizzato).",
       "exceedsRented": "Non puoi restituire più di quanto è ancora fuori.",
-      "actionReused": "Questa restituzione è già stata registrata con altri articoli. Ricarica la pagina e riprova.",
+      "actionReused": "Questa restituzione è già stata registrata con altri articoli o altri costi per ritardo. Ricarica la pagina e riprova.",
       "notFound": "Questa restituzione non esiste più.",
       "alreadyCancelled": "Questa restituzione è già stata annullata.",
       "unitsUnavailable": "Un'unità di questa restituzione non è più disponibile (noleggiata su un'altra prenotazione, in manutenzione o ritirata). Liberala prima.",
@@ -12006,7 +12017,7 @@
       "notApplicable": "Questa prenotazione non ha costi per ritardo da modificare.",
       "aboveCap": "Questo importo supera il tetto dei costi per ritardo comunicato al cliente.",
       "reasonRequired": "Ci sono costi per ritardo. Controlla l'importo o annullali indicando un motivo.",
-      "belowPaid": "Il cliente ha già pagato più di così in costi per ritardo. Rimborsa prima il pagamento.",
+      "belowPaid": "Il cliente ha già pagato più costi per ritardo di quanti ne resterebbero. Rimborsa prima quel pagamento.",
       "exceedsDue": "Questo importo supera i costi per ritardo ancora dovuti.",
       "captureInProgress": "È in corso un addebito da questo blocco sulla carta. Riprova tra qualche minuto.",
       "exceedsDeposit": "Questo importo supera ciò che resta del deposito che hai.",

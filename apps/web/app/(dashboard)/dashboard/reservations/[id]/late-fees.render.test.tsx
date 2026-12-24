@@ -489,9 +489,13 @@ test("returned with damage on time, a fee begun while the damage was declared is
   assert.deepEqual(sent("updateStatus")[1]?.lateFee, { amount: "45.00" });
 });
 
-test("undoing a partial return says when its late fees go with it", async () => {
+test("undoing a partial return says when its late fees go with it, or that they are paid", async () => {
   const { CancelReturnDialog } = await import("./cancel-return-dialog");
-  for (const chargesLateFee of [true, false]) {
+  for (const lateFees of [
+    { kind: "cancelled" },
+    { kind: "none" },
+    { kind: "paid", paid: 20 },
+  ] as const) {
     await show(
       <CancelReturnDialog
         reservationId={RESERVATION}
@@ -508,11 +512,15 @@ test("undoing a partial return says when its late fees go with it", async () => 
         }}
         productName="Bike"
         endDate={YESTERDAY}
-        chargesLateFee={chargesLateFee}
+        lateFees={lateFees}
+        currency="EUR"
         onClose={noop}
       />,
     );
-    assert.equal(text().includes(words.partialReturn.cancelLateFee), chargesLateFee);
+    const { kind } = lateFees;
+    assert.equal(text().includes(words.partialReturn.cancelLateFee), kind === "cancelled");
+    assert.equal(/already paid €20\.00 in late fees/.test(text()), kind === "paid");
+    assert.equal(button(words.partialReturn.cancelConfirm)?.disabled, kind === "paid");
     unmount?.();
     unmount = null;
   }
@@ -606,6 +614,16 @@ const openPayments = async (patch: Partial<SectionProps> = {}) => {
   );
 };
 const block = () => document.getElementById("payment-late-fee");
+const openMenu = async (attribute: string, index = 0) => {
+  const trigger = document.querySelectorAll<HTMLButtonElement>(`[data-attr="${attribute}"]`)[index];
+  assert.ok(trigger, `no menu ${attribute}`);
+  await act(async () => trigger.click());
+  await settle();
+};
+const menuItem = (label: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) =>
+    item.textContent?.startsWith(label),
+  );
 
 test("the payments show the late fees apart from the rental, with every way to be paid", async () => {
   await openPayments();
@@ -690,17 +708,24 @@ test("a deposit held in cash keeps the late fees, and gives back the rest", asyn
 
 test("the fees are changed or cancelled after the return, never under what was paid", async () => {
   await openPayments();
-  const menu = document.querySelector<HTMLButtonElement>(
-    '[data-attr="reservation-detail.late-fee-actions"]',
-  );
-  assert.ok(menu);
-  await act(async () => menu.click());
-  await settle();
+  await openMenu("reservation-detail.late-fee-actions");
   await press(words.lateFee.waive);
   await press(words.lateFee.waive);
   assert.deepEqual(sent("updateLateFee"), [
     { id: RESERVATION, lateFee: { waive: true, reason: "goodwill" } },
   ]);
+  unmount?.();
+  // Paid in part: the cancellation stays in the menu, disabled, with why.
+  await openPayments({ lateFee: lateFee({ paid: "20.00", due: "25.00" }) });
+  await openMenu("reservation-detail.late-fee-actions");
+  const blocked = menuItem(words.lateFee.waive);
+  assert.ok(blocked);
+  assert.ok(blocked.hasAttribute("data-disabled"));
+  assert.ok(blocked.textContent?.includes(words.lateFee.waiveBlocked));
+  await act(async () => blocked.click());
+  await settle();
+  assert.equal(button(words.lateFee.waiveTitle), undefined);
+  assert.equal(document.querySelector('[role="radiogroup"]'), null);
   unmount?.();
   const { LateFeeDialog } = await import("./late-fee-dialog");
   const submitted: unknown[] = [];
@@ -717,6 +742,7 @@ test("the fees are changed or cancelled after the return, never under what was p
   );
   const field = amountField();
   assert.ok(field);
+  assert.match(text(), /€20\.00 at least/);
   typeInto(field, "10");
   await settle();
   assert.match(text(), /already paid €20\.00/);
@@ -783,4 +809,30 @@ test("the payment link asks for the late fees, and opens on them", async () => {
       payload: { type: "late_fee", channels: { email: true, sms: false } },
     },
   ]);
+});
+
+test("an invoiced payment is refunded, with its credit note, and no longer deleted", async () => {
+  const labels = messages.dashboard.reservations.payment;
+  const rowMenu = "reservation-detail.payment-row-actions";
+  await openPayments({ payments: [payment({ amount: "80.00" })] });
+  await openMenu(rowMenu);
+  assert.ok(!menuItem(messages.common.delete)?.hasAttribute("data-disabled"));
+  await act(async () => menuItem(labels.refundAction)?.click());
+  await settle();
+  assert.ok(!text().includes(labels.stripeRefund.summary.creditNote));
+  unmount?.();
+
+  await openPayments({ payments: [payment({ amount: "80.00", invoiced: true })] });
+  await openMenu(rowMenu);
+  const blocked = menuItem(messages.common.delete);
+  assert.ok(blocked);
+  assert.ok(blocked.hasAttribute("data-disabled"));
+  assert.ok(blocked.textContent?.includes(labels.deleteBlocked.invoiced));
+  await act(async () => blocked.click());
+  await settle();
+  assert.ok(!text().includes(labels.deleteConfirmTitle));
+  await act(async () => menuItem(labels.refundAction)?.click());
+  await settle();
+  assert.ok(text().includes(labels.stripeRefund.summary.creditNote));
+  assert.deepEqual(sent("deletePayment"), []);
 });

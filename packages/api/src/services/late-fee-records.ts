@@ -436,7 +436,7 @@ export async function closeLateFeeRequests(
 /** A standing fee, as undoing a return reads it. */
 type StandingLateFee = Pick<
   typeof reservationLateFees.$inferSelect,
-  "id" | "returnId" | "reservationItemId" | "amount" | "taxRate" | "cancelledAt"
+  "id" | "returnId" | "reservationItemId" | "amount" | "cancelledAt"
 >;
 
 /** What undoing a partial return does to the fees: those that count for nothing any more, and those it hands over. */
@@ -474,32 +474,32 @@ export function undoneLateFees(
 }
 
 /**
- * Refuses to undo a return whose late fee an invoice bills, more than would be left
- * owed: only a credit note corrects it, so its payment is refunded first.
+ * Refuses to undo a return when it would leave less owed than the customer paid
+ * (`lateFeesHeld`), or than an invoice bills at a tax rate: that payment is refunded
+ * first, with its credit note once it is invoiced.
  */
-export async function refuseInvoicedLateFees(
+export async function refusePaidLateFees(
   tx: Transaction,
-  reservation: { id: string; currency: string },
-  fees: readonly StandingLateFee[],
+  storeId: string,
+  id: string,
   undone: UndoneLateFees,
 ): Promise<void> {
-  if (undone.cancelled.length === 0) return;
-  const billed = await readLateFeesBilled(tx, reservation.id);
-  const standing = fees.filter((fee) => fee.cancelledAt === null);
-  const left = standing.filter((fee) => !undone.cancelled.includes(fee));
-  if (!billedAboveOwed(standing, left, billed)) return;
-  const paid = [...billed.values()].reduce((sum, amount) => sum + amount, 0);
-  throw lateFeeErrors.belowPaid({
-    paid: fromHundredths(paid),
-    currency: reservation.currency,
-  });
+  if (undone.cancelled.every((fee) => hundredthsOf(fee.amount) === 0)) return;
+  const reservation = await readLateFeeReservation(tx, storeId, id);
+  if (!reservation) throw reservationErrors.notFound(id);
+  const { currency, lateFees: standing } = reservation;
+  const left = standing.filter((fee) => !undone.cancelled.some((gone) => gone.id === fee.id));
+  const held = lateFeesHeld(reservation);
+  const billed = await readLateFeesBilled(tx, id);
+  if (totalOf(left) < held || billedAboveOwed(standing, left, billed)) {
+    throw lateFeeErrors.belowPaid({ paid: fromHundredths(held), currency });
+  }
 }
 
 /**
  * Undoes the fees of a partial return undone (`undoneLateFees`), in its
- * transaction: what comes back later is charged for the whole time it was out.
- * What was paid stays recorded, and counts for the next fee. Returns the outbox
- * rows to dispatch.
+ * transaction, once `refusePaidLateFees` let them go: what comes back later is
+ * charged for the whole time it was out. Returns the outbox rows to dispatch.
  */
 export async function cancelReturnLateFee(
   tx: Transaction,
@@ -561,6 +561,14 @@ const totalOf = (fees: ReadonlyArray<{ amount: string }>) =>
   fees.reduce((sum, fee) => sum + hundredthsOf(fee.amount), 0);
 
 /**
+ * What the late fees are never brought under, by any write, in hundredths: what the
+ * customer paid of them, refunds taken off, and what a capture under way takes.
+ */
+const lateFeesHeld = (reservation: LateFeeReservation) =>
+  Math.round(getLateFeeBalance(reservation, reservation.currency).paid * 100) +
+  Math.round(getLateFeesReserved(reservation.payments) * 100);
+
+/**
  * Sets what a reservation owes for its late returns, or cancels it, after
  * they were recorded: the new total is shared over its fees by what the rule
  * gave each, no tax rate under what an invoice already bills there. Refused for
@@ -608,11 +616,9 @@ export async function updateLateFee(
       const refusal =
         "waive" in lateFee ? null : lateFeeAmountRefusal(lateFee.amount, currency, cap);
       if (refusal) throw refusalError(refusal, reservation);
-      const paid =
-        Math.round(getLateFeeBalance(reservation, currency).paid * 100) +
-        Math.round(getLateFeesReserved(reservation.payments) * 100);
-      if (hundredthsOf(asked) < paid) {
-        throw lateFeeErrors.belowPaid({ paid: fromHundredths(paid), currency });
+      const held = lateFeesHeld(reservation);
+      if (hundredthsOf(asked) < held) {
+        throw lateFeeErrors.belowPaid({ paid: fromHundredths(held), currency });
       }
 
       const waived = "waive" in lateFee;

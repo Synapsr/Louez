@@ -141,7 +141,13 @@ export const LateFeeDialog = ({
                   />
                 </>
               )}
-              {error ? <FieldError className="text-body-s">{error}</FieldError> : null}
+              {error ? (
+                <FieldError className="text-body-s">{error}</FieldError>
+              ) : !waives && standing.paid > 0 ? (
+                <p className="text-body-s text-muted-foreground">
+                  {t("atLeastPaid", { amount: money(standing.paid) })}
+                </p>
+              ) : null}
             </div>
           </DialogPanel>
         </form>

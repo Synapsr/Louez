@@ -119,6 +119,7 @@ import {
   reservationActionErrorCode,
 } from "@/lib/product-analytics/reservation-analytics-client";
 
+import { BlockedMenuItem } from "./blocked-menu-item";
 import { DepositAttemptDialog } from "./deposit-attempt-dialog";
 import { DepositAuthorizationLinkDialog } from "./deposit-authorization-link-dialog";
 import { LateFeeDialog } from "./late-fee-dialog";
@@ -143,6 +144,7 @@ import {
   getRemainingRefundableAmount,
   isManualPaymentMethod,
   isManualPaymentRefundEligible,
+  paymentDeletionBlock,
 } from "./util.payment-refunds";
 import {
   depositAuthorizationRequestOf,
@@ -861,7 +863,7 @@ export function UnifiedPaymentSection({
         error,
       });
       toastManager.add({
-        // Its own refusal: invoiced, or a late fee is kept from it.
+        // Its own refusal: a late fee is kept from it, or it was invoiced meanwhile.
         title: apiErrorText(error, tErrors),
         type: "error",
       });
@@ -1701,6 +1703,7 @@ export function UnifiedPaymentSection({
                   const reading = readRow(payment);
                   const refundState = reading.kind === "refund" ? reading.state : null;
                   const refundFailure = stripeRefundFailureOf(payment, refunds);
+                  const deletionBlock = paymentDeletionBlock(payment);
                   const stripeAccount = stripePaymentAccountOf(payment, stripeAccess);
                   const stripeRefund =
                     payment.method === "stripe"
@@ -1896,7 +1899,14 @@ export function UnifiedPaymentSection({
                                 {t("payment.refundAction")}
                               </DropdownMenuItem>
                             )}
-                            {payment.method !== "stripe" && (
+                            {payment.method === "stripe" ? null : deletionBlock ? (
+                              <BlockedMenuItem
+                                icon={<Trash2 className="h-4 w-4 mr-m" />}
+                                label={tCommon("delete")}
+                                reason={t(`payment.deleteBlocked.${deletionBlock}`)}
+                                hint={t(`payment.deleteBlockedHint.${deletionBlock}`)}
+                              />
+                            ) : (
                               <DropdownMenuItem
                                 variant="destructive"
                                 onClick={() => {
@@ -2365,6 +2375,7 @@ export function UnifiedPaymentSection({
           remainingAmount={getRemainingRefundableAmount(paymentToRefund, payments)}
           currency={normalizeCurrency(paymentToRefund.currency, currency)}
           defaultMethod={paymentToRefund.method}
+          invoiced={paymentToRefund.invoiced === true}
           onRefunded={() => settleRequestedAction(["refund"], true)}
           onClose={() => {
             setPaymentToRefund(null);

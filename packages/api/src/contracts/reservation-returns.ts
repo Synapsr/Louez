@@ -89,7 +89,7 @@ export const recordReservationReturnInput = z.object({
     .regex(RETURN_ACTION_KEY)
     .optional()
     .describe(
-      "A key of 8 to 64 letters, digits, `-` or `_` for this return action. The same action sent again with it answers what the first one recorded, and sends the customer nothing more. Default: a new key.",
+      "A key of 8 to 64 letters, digits, `-` or `_` for this return action. The same action sent again with it answers what the first one recorded, and sends the customer nothing more; other lines or another `lateFee` with it are refused. Default: a new key.",
     ),
 });
 
@@ -270,7 +270,7 @@ export const reservationReturnErrors = {
   actionReused: (actionKey: string) =>
     apiError("CONFLICT", "RESERVATION_RETURN_ACTION_REUSED", {
       message:
-        "Nothing was done: this actionKey already recorded another return on this reservation. Use a new key for a new return.",
+        "Nothing was done: this actionKey already recorded a return on this reservation, with other lines or another lateFee. Send that same request again to read what it recorded, or use a new key for a new return.",
       i18nKey: "errors.partialReturn.actionReused",
       details: { actionKey },
     }),

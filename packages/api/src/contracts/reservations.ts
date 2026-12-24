@@ -723,6 +723,13 @@ export const reservationSchema = z.object({
         .describe(
           "On a `deposit_capture` that also took late fees: the rest of it, which the store keeps for damage or loss. Null on every other row.",
         ),
+      // Replayed operations recorded before it lack this field.
+      invoiced: z
+        .boolean()
+        .optional()
+        .describe(
+          "An invoice bills it, or a credit note its refund: it cannot be deleted (`PAYMENT_INVOICED`), only refunded, with a credit note.",
+        ),
       capturedAmount: moneySchema.nullable(),
       authorizationExpiresAt: z.date().nullable(),
       releaseOwedAt: releaseOwedAtSchema,

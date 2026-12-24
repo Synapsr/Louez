@@ -15,6 +15,7 @@ import {
   Button,
   toastManager,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { useStoreTimezone } from "@/contexts/store-context";
@@ -30,13 +31,17 @@ import {
 } from "@/lib/reservations/status-stock-refusal";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
+import { useReservationMoney } from "./use-reservation-money";
+import type { UndoneLateFees } from "./util.return-late-fee";
+
 interface CancelReturnDialogProps {
   reservationId: string;
   entry: ReservationReturn;
   productName: string;
   endDate: Date;
-  /** The return came late and charges the customer: its fees go with it. */
-  chargesLateFee: boolean;
+  /** What undoing it does to its late fees; none is undone below what was paid. */
+  lateFees: UndoneLateFees;
+  currency: string;
   onClose: () => void;
 }
 
@@ -51,10 +56,13 @@ export const CancelReturnDialog = ({
   entry,
   productName,
   endDate,
-  chargesLateFee,
+  lateFees,
+  currency,
   onClose,
 }: CancelReturnDialogProps) => {
   const t = useTranslations("dashboard.reservations.partialReturn");
+  const tLateFee = useTranslations("dashboard.reservations.lateFee");
+  const money = useReservationMoney(currency);
   const tErrors = useTranslations("errors");
   const timezone = useStoreTimezone();
   const { intl: formatLocale } = useFormatLocale();
@@ -113,8 +121,13 @@ export const CancelReturnDialog = ({
               product: productName,
               date: formatStoreDate(endDate, timezone, "SHORT_DATETIME", formatLocale),
             })}
-            {chargesLateFee ? ` ${t("cancelLateFee")}` : null}
+            {lateFees.kind === "cancelled" ? ` ${t("cancelLateFee")}` : null}
           </AlertDialogDescription>
+          {lateFees.kind === "paid" ? (
+            <FieldError className="text-body-s">
+              {tLateFee("undoPaid", { amount: money(lateFees.paid) })}
+            </FieldError>
+          ) : null}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <Button type="button" variant="ghost" data-dismiss disabled={pending} onClick={onClose}>
@@ -123,6 +136,7 @@ export const CancelReturnDialog = ({
           <Button
             type="button"
             variant="destructive"
+            disabled={lateFees.kind === "paid"}
             isPending={pending}
             onClick={() => void send({})}
           >

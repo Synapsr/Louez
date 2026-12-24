@@ -3921,6 +3921,14 @@
         "currencyNotSupported": "Pembayaran dalam {currency} tidak dapat dicatat: Louez tidak mendukung mata uang dengan tiga desimal.",
         "deleteConfirmTitle": "Hapus pembayaran ini?",
         "deleteConfirmDescription": "Tindakan ini tidak dapat diubah. Pembayaran akan dihapus secara permanen dari riwayat.",
+        "deleteBlocked": {
+          "invoiced": "Sudah difakturkan",
+          "credited": "Nota kredit diterbitkan"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "Pembayaran ini ada di faktur. Untuk memperbaikinya, kembalikan dananya: nota kredit akan diterbitkan.",
+          "credited": "Pengembalian dana ini memiliki nota kredit: tidak dapat dihapus lagi."
+        },
         "allPaid": "Semua pembayaran telah dilakukan",
         "allPaidBadge": "Sudah dibayar",
         "pendingBadge": "Tertunda",
@@ -4303,6 +4311,7 @@
         "estimateHelp": "Biaya jika dikembalikan sekarang. Jumlahnya bertambah seiring keterlambatan, dan Anda bisa mengubah atau membatalkannya saat mencatat pengembalian.",
         "estimateSuggestedHelp": "Biaya jika dikembalikan sekarang. Jadwalnya sudah lewat tujuh hari atau lebih: tidak ada yang ditagih kecuali Anda menambahkannya.",
         "waive": "Batalkan denda",
+        "waiveBlocked": "Pembayaran diterima",
         "waived": "Dibatalkan",
         "waivedFor": "Dibatalkan: {reason}",
         "waiveReasons": {
@@ -4318,6 +4327,8 @@
         "aboveCap": "Maksimal {amount}: batas yang diberitahukan kepada pelanggan Anda.",
         "zeroNeedsReason": "Untuk tidak menagih apa pun, batalkan denda dengan alasan.",
         "belowPaid": "Pelanggan sudah membayar {amount}. Kembalikan dulu pembayaran itu.",
+        "atLeastPaid": "Minimal {amount}: pelanggan sudah membayarnya.",
+        "undoPaid": "Pelanggan sudah membayar denda keterlambatan {amount}, lebih dari yang akan tersisa. Kembalikan dulu pembayaran itu.",
         "suggested": "Jadwal pengembalian lewat tujuh hari atau lebih: tidak ditagih kecuali Anda menambahkannya.",
         "suggestedShort": "Diusulkan, belum ditambahkan",
         "actions": "Tindakan denda keterlambatan",
@@ -11983,7 +11994,7 @@
       "invalid": "Pengembalian ini tidak valid: periksa baris dan unit yang dipilih.",
       "notReturnable": "Barang ini tidak bisa dikembalikan sebagian (barang habis pakai, tidak dilacak, atau barang khusus).",
       "exceedsRented": "Anda tidak bisa mengembalikan lebih dari yang masih keluar.",
-      "actionReused": "Pengembalian ini sudah dicatat dengan barang lain. Muat ulang halaman lalu coba lagi.",
+      "actionReused": "Pengembalian ini sudah dicatat dengan barang lain atau denda keterlambatan lain. Muat ulang halaman lalu coba lagi.",
       "notFound": "Pengembalian ini sudah tidak ada.",
       "alreadyCancelled": "Pengembalian ini sudah dibatalkan.",
       "unitsUnavailable": "Unit dari pengembalian ini sudah tidak tersedia (disewakan untuk pemesanan lain, sedang dirawat, atau dipensiunkan). Kosongkan dulu.",
@@ -12006,7 +12017,7 @@
       "notApplicable": "Reservasi ini tidak memiliki denda keterlambatan yang bisa diubah.",
       "aboveCap": "Jumlah ini melebihi batas denda keterlambatan yang diberitahukan kepada pelanggan Anda.",
       "reasonRequired": "Ada denda keterlambatan di sini. Periksa jumlahnya, atau batalkan dengan alasan.",
-      "belowPaid": "Pelanggan sudah membayar denda keterlambatan lebih dari itu. Kembalikan dulu pembayarannya.",
+      "belowPaid": "Pelanggan sudah membayar denda keterlambatan lebih dari yang akan tersisa. Kembalikan dulu pembayaran itu.",
       "exceedsDue": "Jumlah ini melebihi denda keterlambatan yang masih terutang.",
       "captureInProgress": "Penagihan atas penahanan dana ini sedang berlangsung. Coba lagi dalam beberapa menit.",
       "exceedsDeposit": "Jumlah ini melebihi sisa uang jaminan yang Anda pegang.",

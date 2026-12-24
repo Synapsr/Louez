@@ -15,6 +15,7 @@ import {
   TooltipTrigger,
 } from "@louez/ui";
 
+import { BlockedMenuItem } from "./blocked-menu-item";
 import { LateFeeHelp } from "./late-fee-help";
 import { PaymentTotalRow } from "./payment-total-row";
 import { useReservationMoney } from "./use-reservation-money";
@@ -40,7 +41,8 @@ interface LateFeeLedgerBlockProps {
 /**
  * The late fees among the payments: owed apart from the rental, so with their
  * own total and what is left of it, the ways to be paid, and their correction
- * in the row's menu. Nothing is collected without one of these buttons.
+ * in the row's menu, where nothing cancels what the customer already paid.
+ * Nothing is collected without one of these buttons.
  */
 export const LateFeeLedgerBlock = ({
   lateFee,
@@ -92,12 +94,19 @@ export const LateFeeLedgerBlock = ({
           <Pencil />
           {t("lateFee.edit")}
         </MenuItem>
-        {applied > 0 ? (
+        {applied <= 0 ? null : paid > 0 ? (
+          <BlockedMenuItem
+            icon={<X />}
+            label={t("lateFee.waive")}
+            reason={t("lateFee.waiveBlocked")}
+            hint={t("lateFee.belowPaid", { amount: money(paid) })}
+          />
+        ) : (
           <MenuItem variant="destructive" onClick={onWaive}>
             <X />
             {t("lateFee.waive")}
           </MenuItem>
-        ) : null}
+        )}
       </MenuPopup>
     </Menu>
   );

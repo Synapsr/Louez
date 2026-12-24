@@ -3921,6 +3921,14 @@
         "currencyNotSupported": "无法记录 {currency} 付款：Louez 不支持三位小数的货币。",
         "deleteConfirmTitle": "删除这笔付款吗？",
         "deleteConfirmDescription": "此操作是不可逆转的。该付款将从历史记录中永久删除。",
+        "deleteBlocked": {
+          "invoiced": "已开发票",
+          "credited": "已开贷方票据"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "该付款已列入发票。如需更正，请退款：系统会开具贷方票据。",
+          "credited": "该退款已有贷方票据，无法再删除。"
+        },
         "allPaid": "所有款项均已支付",
         "allPaidBadge": "已付款",
         "pendingBadge": "待定",
@@ -4303,6 +4311,7 @@
         "estimateHelp": "现在归还所需的费用。金额会随逾期时间增加，您可以在记录归还时修改或取消。",
         "estimateSuggestedHelp": "现在归还所需的费用。原定归还时间已过七天或更久：除非您添加，否则不会收取。",
         "waive": "取消费用",
+        "waiveBlocked": "已收款",
         "waived": "已取消",
         "waivedFor": "已取消：{reason}",
         "waiveReasons": {
@@ -4318,6 +4327,8 @@
         "aboveCap": "最多 {amount}：这是已告知客户的上限。",
         "zeroNeedsReason": "如不收费，请取消费用并填写原因。",
         "belowPaid": "客户已支付 {amount}。请先退还该笔付款。",
+        "atLeastPaid": "至少 {amount}：客户已支付该金额。",
+        "undoPaid": "客户已支付 {amount} 逾期费，超过剩余应付金额。请先退还该笔付款。",
         "suggested": "原定归还时间已过七天或更久：除非您添加，否则不收取。",
         "suggestedShort": "建议金额，未添加",
         "actions": "逾期费操作",
@@ -11983,7 +11994,7 @@
       "invalid": "此次归还无效：请检查所选的明细和单件。",
       "notReturnable": "此物品不能部分归还（消耗品、不跟踪库存的物品或自定义物品）。",
       "exceedsRented": "归还数量不能超过仍在外的数量。",
-      "actionReused": "此次归还已使用其他物品登记。请刷新页面后重试。",
+      "actionReused": "此次归还已使用其他物品或其他逾期费登记。请刷新页面后重试。",
       "notFound": "此次归还已不存在。",
       "alreadyCancelled": "此次归还已被取消。",
       "unitsUnavailable": "此次归还中的某个单件已不可用（已租给其他预订、正在维护或已停用）。请先将其释放。",
@@ -12006,7 +12017,7 @@
       "notApplicable": "该预订没有可修改的逾期费。",
       "aboveCap": "该金额超过已告知客户的逾期费上限。",
       "reasonRequired": "此处有逾期费。请核对金额，或填写原因后取消。",
-      "belowPaid": "客户已支付的逾期费高于该金额。请先退还付款。",
+      "belowPaid": "客户已支付的逾期费超过剩余应付金额。请先退还该笔付款。",
       "exceedsDue": "该金额超过尚欠的逾期费。",
       "captureInProgress": "正在从此预授权中扣款。请几分钟后重试。",
       "exceedsDeposit": "该金额超过您所持押金的余额。",

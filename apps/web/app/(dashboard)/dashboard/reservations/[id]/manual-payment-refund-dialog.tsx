@@ -46,6 +46,8 @@ interface ManualPaymentRefundDialogProps {
   /** The payment's own currency, else its reservation's: the refund's. */
   currency: string;
   defaultMethod: ManualPaymentMethod;
+  /** An invoice bills the payment: the refund gets its credit note. */
+  invoiced: boolean;
   /** Called once the refund is recorded, before `onClose`. */
   onRefunded?: () => void;
   onClose: () => void;
@@ -57,6 +59,7 @@ export const ManualPaymentRefundDialog = ({
   remainingAmount,
   currency,
   defaultMethod,
+  invoiced,
   onRefunded,
   onClose,
 }: ManualPaymentRefundDialogProps) => {
@@ -149,6 +152,7 @@ export const ManualPaymentRefundDialog = ({
             {t("payment.refundDescription", {
               amount: money(remainingAmount),
             })}
+            {invoiced ? ` ${t("payment.stripeRefund.summary.creditNote")}` : null}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>

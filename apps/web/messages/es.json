@@ -3921,6 +3921,14 @@
         "currencyNotSupported": "No se pueden registrar pagos en {currency}: Louez no admite monedas con tres decimales.",
         "deleteConfirmTitle": "¿Eliminar este pago?",
         "deleteConfirmDescription": "Esta acción es irreversible. El pago será eliminado permanentemente del historial.",
+        "deleteBlocked": {
+          "invoiced": "Facturado",
+          "credited": "Nota de crédito emitida"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "Este pago está en una factura. Para corregirlo, reembólselo: se emite una nota de crédito.",
+          "credited": "Este reembolso tiene su nota de crédito: ya no se puede eliminar."
+        },
         "allPaid": "Todos los pagos han sido realizados",
         "allPaidBadge": "Pagado",
         "pendingBadge": "Pendiente",
@@ -4303,6 +4311,7 @@
         "estimateHelp": "Lo que costaría la devolución ahora. Aumenta con el retraso, y puede cambiarlo o anularlo al registrar la devolución.",
         "estimateSuggestedHelp": "Lo que costaría la devolución ahora. Estaba prevista hace siete días o más: no se cobra nada si no lo añade.",
         "waive": "Anular los recargos",
+        "waiveBlocked": "Pago recibido",
         "waived": "Anulados",
         "waivedFor": "Anulados: {reason}",
         "waiveReasons": {
@@ -4318,6 +4327,8 @@
         "aboveCap": "{amount} como máximo: el tope comunicado a su cliente.",
         "zeroNeedsReason": "Para no cobrar nada, anule los recargos con un motivo.",
         "belowPaid": "El cliente ya pagó {amount}. Reembolse primero ese pago.",
+        "atLeastPaid": "Como mínimo {amount}: el cliente ya los pagó.",
+        "undoPaid": "El cliente ya pagó {amount} en recargos por retraso, más de lo que quedaría. Reembolse primero ese pago.",
         "suggested": "Devolución prevista hace siete días o más: no se cobran si no los añade.",
         "suggestedShort": "Propuestos, no añadidos",
         "actions": "Acciones de los recargos por retraso",
@@ -11983,7 +11994,7 @@
       "invalid": "Esta devolución no es válida: revisa las líneas y las unidades seleccionadas.",
       "notReturnable": "Este artículo no se puede devolver en parte (consumible, sin seguimiento o artículo personalizado).",
       "exceedsRented": "No puedes devolver más de lo que sigue fuera.",
-      "actionReused": "Esta devolución ya se registró con otros artículos. Recarga la página e inténtalo de nuevo.",
+      "actionReused": "Esta devolución ya se registró con otros artículos u otros recargos por retraso. Recarga la página e inténtalo de nuevo.",
       "notFound": "Esta devolución ya no existe.",
       "alreadyCancelled": "Esta devolución ya fue anulada.",
       "unitsUnavailable": "Una unidad de esta devolución ya no está disponible (alquilada en otra reserva, en mantenimiento o retirada). Libérala primero.",
@@ -12006,7 +12017,7 @@
       "notApplicable": "Esta reserva no tiene recargos por retraso que cambiar.",
       "aboveCap": "Este importe supera el tope de recargos por retraso comunicado a su cliente.",
       "reasonRequired": "Hay recargos por retraso. Compruebe el importe o anúlelos con un motivo.",
-      "belowPaid": "El cliente ya pagó más que eso en recargos por retraso. Reembolse primero el pago.",
+      "belowPaid": "El cliente ya pagó más recargos por retraso de los que quedarían. Reembolse primero ese pago.",
       "exceedsDue": "Este importe supera los recargos por retraso pendientes.",
       "captureInProgress": "Hay un cobro en curso sobre esta retención. Inténtelo de nuevo en unos minutos.",
       "exceedsDeposit": "Este importe supera lo que queda del depósito que tiene.",

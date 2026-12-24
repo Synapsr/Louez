@@ -3875,6 +3875,14 @@
         "currencyNotSupported": "Nie można rejestrować płatności w {currency}: Louez nie obsługuje walut z trzema miejscami po przecinku.",
         "deleteConfirmTitle": "Usunąć tę płatność?",
         "deleteConfirmDescription": "Ta akcja jest nieodwracalna. Płatność zostanie trwale usunięta z historii.",
+        "deleteBlocked": {
+          "invoiced": "Zafakturowana",
+          "credited": "Nota kredytowa wystawiona"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "Ta płatność jest na fakturze. Aby ją skorygować, zwróć ją: zostanie wystawiona nota kredytowa.",
+          "credited": "Ten zwrot ma notę kredytową: nie można go już usunąć."
+        },
         "allPaid": "Wszystkie płatności zostały dokonane",
         "allPaidBadge": "Opłacone",
         "pendingBadge": "Oczekujące",
@@ -4257,6 +4265,7 @@
         "estimateHelp": "Tyle kosztowałby zwrot teraz. Kwota rośnie wraz ze spóźnieniem, a przy zapisywaniu zwrotu możesz ją zmienić lub anulować.",
         "estimateSuggestedHelp": "Tyle kosztowałby zwrot teraz. Był planowany co najmniej siedem dni temu: nic nie zostanie naliczone, jeśli tego nie dodasz.",
         "waive": "Anuluj opłaty",
+        "waiveBlocked": "Płatność otrzymana",
         "waived": "Anulowane",
         "waivedFor": "Anulowane: {reason}",
         "waiveReasons": {
@@ -4272,6 +4281,8 @@
         "aboveCap": "Maksymalnie {amount}: limit podany klientowi.",
         "zeroNeedsReason": "Aby nic nie naliczać, anuluj opłaty i podaj powód.",
         "belowPaid": "Klient zapłacił już {amount}. Najpierw zwróć tę płatność.",
+        "atLeastPaid": "Co najmniej {amount}: tyle klient już zapłacił.",
+        "undoPaid": "Klient zapłacił już {amount} opłat za spóźnienie, więcej, niż by pozostało. Najpierw zwróć tę płatność.",
         "suggested": "Zwrot planowany co najmniej siedem dni temu: nienaliczone, dopóki ich nie dodasz.",
         "suggestedShort": "Proponowane, niedodane",
         "actions": "Działania na opłatach za spóźnienie",
@@ -11983,7 +11994,7 @@
       "invalid": "Ten zwrot jest nieprawidłowy: sprawdź wybrane pozycje i egzemplarze.",
       "notReturnable": "Tego przedmiotu nie można zwrócić częściowo (materiał eksploatacyjny, bez śledzenia lub pozycja własna).",
       "exceedsRented": "Nie możesz zwrócić więcej, niż jest jeszcze wydane.",
-      "actionReused": "Ten zwrot został już zapisany z innymi przedmiotami. Odśwież stronę i spróbuj ponownie.",
+      "actionReused": "Ten zwrot został już zapisany z innymi przedmiotami lub inną opłatą za spóźnienie. Odśwież stronę i spróbuj ponownie.",
       "notFound": "Ten zwrot już nie istnieje.",
       "alreadyCancelled": "Ten zwrot został już anulowany.",
       "unitsUnavailable": "Egzemplarz z tego zwrotu nie jest już dostępny (wynajęty w innej rezerwacji, w serwisie lub wycofany). Najpierw go zwolnij.",
@@ -12006,7 +12017,7 @@
       "notApplicable": "Ta rezerwacja nie ma opłat za spóźnienie do zmiany.",
       "aboveCap": "Ta kwota przekracza limit opłat za spóźnienie podany klientowi.",
       "reasonRequired": "Są tu opłaty za spóźnienie. Sprawdź kwotę albo anuluj je, podając powód.",
-      "belowPaid": "Klient zapłacił już więcej w opłatach za spóźnienie. Najpierw zwróć tę płatność.",
+      "belowPaid": "Klient zapłacił już więcej opłat za spóźnienie, niż by pozostało. Najpierw zwróć tę płatność.",
       "exceedsDue": "Ta kwota przekracza należne jeszcze opłaty za spóźnienie.",
       "captureInProgress": "Trwa pobieranie z tej blokady na karcie. Spróbuj ponownie za kilka minut.",
       "exceedsDeposit": "Ta kwota przekracza to, co zostało z kaucji, którą masz.",

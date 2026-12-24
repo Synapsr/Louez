@@ -8,7 +8,7 @@ import {
   lateFeeStanding,
   lateFeeWaiveReasonOf,
   returnLateFee,
-  undoesLateFee,
+  lateFeesUndoneBy,
 } from "./util.return-late-fee";
 
 const preview = (values: Partial<LateFeePreview> = {}): LateFeePreview => ({
@@ -155,39 +155,60 @@ test("a row an adjusted amount leaves nothing on is no proposal", () => {
   assert.equal(lateFeeStanding(lateFee({ applied: "0.01", due: "0.01", fees }))?.suggested, 0);
 });
 
-describe("the late fee of a partial return undone", () => {
+describe("the late fees of a partial return undone", () => {
   const first = { id: "ret_1", actionKey: "action", cancelledAt: null };
   const second = { id: "ret_2", actionKey: "action", cancelledAt: null };
   const elsewhere = { id: "ret_3", actionKey: "other", cancelledAt: null };
   /** The lines that come back in part. */
   const LINES: ReadonlySet<string> = new Set(["line"]);
+  const undone = (
+    entries: Parameters<typeof entry>[0][],
+    returned: typeof first,
+    returns: Parameters<typeof lateFeesUndoneBy>[1],
+    paid = "0.00",
+  ) => {
+    const fees = entries.map(entry);
+    const applied = fees.reduce((sum, fee) => sum + Number(fee.amount), 0).toFixed(2);
+    return lateFeesUndoneBy(returned, returns, { fees, applied, paid }, LINES);
+  };
 
   test("the fee of a line that came with the last return goes with any of them", () => {
-    const fees = [entry({ returnId: "ret_3", reservationItemId: "custom" })];
-    assert.equal(undoesLateFee(first, [first, elsewhere], fees, LINES), true);
-    assert.equal(undoesLateFee(elsewhere, [first, elsewhere], fees, LINES), true);
+    const fees = [{ returnId: "ret_3", reservationItemId: "custom" }];
+    assert.equal(undone(fees, first, [first, elsewhere]).kind, "cancelled");
+    assert.equal(undone(fees, elsewhere, [first, elsewhere]).kind, "cancelled");
   });
 
   test("a line's own fee goes with its return", () => {
-    const fees = [entry({ returnId: "ret_1", reservationItemId: "line" })];
-    assert.equal(undoesLateFee(first, [first, second], fees, LINES), true);
-    assert.equal(undoesLateFee(second, [first, second], fees, LINES), false);
+    const fees = [{ returnId: "ret_1", reservationItemId: "line" }];
+    assert.equal(undone(fees, first, [first, second]).kind, "cancelled");
+    assert.equal(undone(fees, second, [first, second]).kind, "none");
   });
 
   test("an amount per day stays while another return of its action stands", () => {
-    const fees = [entry({ returnId: "ret_1", reservationItemId: null })];
-    assert.equal(undoesLateFee(first, [first, second, elsewhere], fees, LINES), false);
-    assert.equal(
-      undoesLateFee(first, [first, { ...second, cancelledAt: new Date() }, elsewhere], fees, LINES),
-      true,
-    );
+    const fees = [{ returnId: "ret_1", reservationItemId: null }];
+    assert.equal(undone(fees, first, [first, second, elsewhere]).kind, "none");
+    const gone = { ...second, cancelledAt: new Date() };
+    assert.equal(undone(fees, first, [first, gone, elsewhere]).kind, "cancelled");
+  });
+
+  test("paid more than would be left, it says what to refund first", () => {
+    const fees = [
+      { returnId: "ret_1", reservationItemId: "line", amount: "20.00" },
+      { returnId: "ret_3", reservationItemId: "line", amount: "15.00" },
+    ];
+    assert.deepEqual(undone(fees, first, [first, elsewhere], "15.00"), { kind: "cancelled" });
+    assert.deepEqual(undone(fees, first, [first, elsewhere], "15.50"), {
+      kind: "paid",
+      paid: 15.5,
+    });
   });
 
   test("nothing owed, nothing said", () => {
     assert.equal(
-      undoesLateFee(first, [first], [entry({ returnId: "ret_1", amount: "0.00" })], LINES),
-      false,
+      undone([{ returnId: "ret_1", amount: "0.00" }], first, [first], "5.00").kind,
+      "none",
     );
-    assert.equal(undoesLateFee(first, [first], [], LINES), false);
+    assert.equal(undone([], first, [first]).kind, "none");
+    assert.deepEqual(lateFeesUndoneBy(first, [first], null, LINES), { kind: "none" });
   });
 });

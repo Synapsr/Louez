@@ -3875,6 +3875,14 @@
         "currencyNotSupported": "Betalingen in {currency} kunnen niet worden geregistreerd: Louez ondersteunt geen valuta met drie decimalen.",
         "deleteConfirmTitle": "Deze betaling verwijderen?",
         "deleteConfirmDescription": "Deze actie is onomkeerbaar. De betaling wordt permanent uit de geschiedenis verwijderd.",
+        "deleteBlocked": {
+          "invoiced": "Gefactureerd",
+          "credited": "Creditnota gemaakt"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "Deze betaling staat op een factuur. Betaal ze terug om ze te corrigeren: er wordt een creditnota gemaakt.",
+          "credited": "Deze terugbetaling heeft een creditnota: ze kan niet meer worden verwijderd."
+        },
         "allPaid": "Alle betalingen zijn voldaan",
         "allPaidBadge": "Betaald",
         "pendingBadge": "In behandeling",
@@ -4257,6 +4265,7 @@
         "estimateHelp": "Wat de teruggave nu zou kosten. Het bedrag loopt op met de vertraging, en u kunt het wijzigen of laten vervallen wanneer u de retour registreert.",
         "estimateSuggestedHelp": "Wat de teruggave nu zou kosten. Die was zeven dagen geleden of eerder gepland: er wordt niets gerekend als u het niet toevoegt.",
         "waive": "Kosten laten vervallen",
+        "waiveBlocked": "Betaling ontvangen",
         "waived": "Vervallen",
         "waivedFor": "Vervallen: {reason}",
         "waiveReasons": {
@@ -4272,6 +4281,8 @@
         "aboveCap": "Hoogstens {amount}: het maximum dat aan uw klant is gemeld.",
         "zeroNeedsReason": "Wilt u niets rekenen, laat de kosten dan vervallen met een reden.",
         "belowPaid": "De klant heeft al {amount} betaald. Betaal dat eerst terug.",
+        "atLeastPaid": "Minstens {amount}: dat heeft de klant al betaald.",
+        "undoPaid": "De klant heeft al {amount} aan kosten voor te laat betaald, meer dan er zou overblijven. Betaal dat eerst terug.",
         "suggested": "Teruggave zeven dagen geleden of eerder gepland: niet gerekend zolang u het niet toevoegt.",
         "suggestedShort": "Voorgesteld, niet toegevoegd",
         "actions": "Acties voor de kosten voor te laat",
@@ -11983,7 +11994,7 @@
       "invalid": "Deze retour is niet geldig: controleer de geselecteerde regels en eenheden.",
       "notReturnable": "Dit artikel kan niet gedeeltelijk worden geretourneerd (verbruiksartikel, niet bijgehouden of eigen artikel).",
       "exceedsRented": "Je kunt niet meer retourneren dan er nog uit is.",
-      "actionReused": "Deze retour is al met andere artikelen geregistreerd. Herlaad de pagina en probeer het opnieuw.",
+      "actionReused": "Deze retour is al geregistreerd met andere artikelen of andere kosten voor te laat. Herlaad de pagina en probeer het opnieuw.",
       "notFound": "Deze retour bestaat niet meer.",
       "alreadyCancelled": "Deze retour is al geannuleerd.",
       "unitsUnavailable": "Een eenheid van deze retour is niet meer beschikbaar (verhuurd voor een andere boeking, in onderhoud of uit gebruik). Maak ze eerst vrij.",
@@ -12006,7 +12017,7 @@
       "notApplicable": "Deze reservering heeft geen kosten voor te laat om te wijzigen.",
       "aboveCap": "Dit bedrag is hoger dan het maximum dat aan uw klant is gemeld.",
       "reasonRequired": "Er zijn kosten voor te laat terugbrengen. Controleer het bedrag of laat ze vervallen met een reden.",
-      "belowPaid": "De klant heeft al meer dan dit betaald aan kosten voor te laat. Betaal dat eerst terug.",
+      "belowPaid": "De klant heeft al meer kosten voor te laat betaald dan er zou overblijven. Betaal dat eerst terug.",
       "exceedsDue": "Dit bedrag is hoger dan de kosten voor te laat die nog openstaan.",
       "captureInProgress": "Er loopt al een afschrijving op deze kaartreservering. Probeer het over enkele minuten opnieuw.",
       "exceedsDeposit": "Dit bedrag is hoger dan wat er over is van de borg die u hebt.",

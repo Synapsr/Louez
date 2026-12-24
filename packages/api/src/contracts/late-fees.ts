@@ -215,9 +215,10 @@ export const lateFeeErrors = {
       i18nKey: "errors.lateFee.aboveCap",
       details,
     }),
+  /** By a new amount, a cancellation or a return undone: the money goes back first. */
   belowPaid: (details: { paid: string; currency: string }) =>
     apiError("CONFLICT", "LATE_FEE_BELOW_PAID", {
-      message: `Nothing was done: the customer already paid ${details.paid} ${details.currency} of late fees. Refund the payment first, then lower the fee.`,
+      message: `Nothing was done: the customer already paid ${details.paid} ${details.currency} of late fees, and less would be left owed. Refund that payment first (an invoiced one gets its credit note), then lower or cancel the fee, or undo its return.`,
       i18nKey: "errors.lateFee.belowPaid",
       details,
     }),

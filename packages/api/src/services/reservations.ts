@@ -899,6 +899,7 @@ export async function getReservation(
           stripeAccountId: true,
           sessionSettledAt: true,
         },
+        with: { invoiceLinks: { columns: { id: true }, limit: 1 } },
       },
       lateFees: { columns: { amount: true, cancelledAt: true } },
       // The documents as generated: a signed version is in `signedDocuments`.
@@ -999,6 +1000,10 @@ export async function getReservation(
   const reservation: Reservation = {
     ...stored,
     ...toDistanceView(row),
+    payments: row.payments.map(({ invoiceLinks, ...payment }) => ({
+      ...payment,
+      invoiced: invoiceLinks.length > 0,
+    })),
     archiveBlockers,
     preparedBy: row.preparedBy ? { id: row.preparedBy, name: preparedByUser?.name ?? null } : null,
     preparationToken: preparationToken(row),

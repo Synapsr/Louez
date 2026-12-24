@@ -14,7 +14,6 @@ import {
   type Transaction,
 } from "@louez/db";
 import { withCustomerNotificationDefaults } from "@louez/types";
-import { normalizeCurrency } from "@louez/utils";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import type { z } from "zod";
@@ -49,7 +48,7 @@ import {
   isReturnableLine,
   lateFeeChargeOf,
   lateFeeConfirmationOf,
-  refuseInvoicedLateFees,
+  refusePaidLateFees,
   undoneLateFees,
   writeReturnLateFee,
   type LateFeeConfirmation,
@@ -214,7 +213,6 @@ async function readLocked(executor: Transaction | typeof db, id: string, storeId
       endDate: true,
       depositAmount: true,
       locale: true,
-      currency: true,
       customerId: true,
       isTest: true,
     },
@@ -229,7 +227,6 @@ async function readLocked(executor: Transaction | typeof db, id: string, storeId
           returnId: true,
           reservationItemId: true,
           amount: true,
-          taxRate: true,
           cancelledAt: true,
         },
       },
@@ -391,9 +388,24 @@ function planReturn(locked: LockedReservation, request: RecordReturnRequest): Pl
   return planned;
 }
 
-/** Whether a return action already recorded is the one asked again, line for line. */
-function sameAction(recorded: LockedItem["returns"], request: RecordReturnRequest) {
+/** What a return action asks of its late fee, as its activity row keeps it: the amount as stored. */
+const lateFeeAskedOf = ({ lateFee }: RecordReturnRequest) =>
+  lateFee &&
+  ("waive" in lateFee ? lateFee : { amount: fromHundredths(hundredthsOf(lateFee.amount)) });
+
+/**
+ * Whether a return action already recorded is the one asked again: line for line, and
+ * with the same word on its late fee, the amount, its cancellation and why, or none.
+ */
+function sameAction(
+  recorded: LockedItem["returns"],
+  lateFeeAsked: unknown,
+  request: RecordReturnRequest,
+) {
   if (recorded.length !== request.lines.length) return false;
+  if (stableStringify(lateFeeAsked ?? null) !== stableStringify(lateFeeAskedOf(request) ?? null)) {
+    return false;
+  }
   return request.lines.every((line) => {
     const entry = recorded.find(
       (candidate) => candidate.reservationItemId === line.reservationItemId,
@@ -443,12 +455,19 @@ type RecordOutcome =
       effectIds: string[];
     };
 
-/** What a return action answered of its receipt and its late fee, kept on its activity row: for its replay. */
-async function recordedAnswer(
+/**
+ * What a return action asked of its late fee, and answered of it and of its receipt, kept
+ * on its activity row: for its replay.
+ */
+async function recordedAction(
   tx: Transaction,
   reservationId: string,
   actionKey: string,
-): Promise<{ emailStatus: ReturnEmailStatus; lateFee: LateFeeCharge | null }> {
+): Promise<{
+  emailStatus: ReturnEmailStatus;
+  lateFee: LateFeeCharge | null;
+  lateFeeAsked: unknown;
+}> {
   const rows = await tx
     .select({ metadata: reservationActivity.metadata })
     .from(reservationActivity)
@@ -465,6 +484,7 @@ async function recordedAnswer(
   return {
     emailStatus: RETURN_EMAIL_STATUSES.find((candidate) => candidate === status) ?? "not_requested",
     lateFee: charge.success ? charge.data : null,
+    lateFeeAsked: row?.metadata?.lateFeeAsked,
   };
 }
 
@@ -473,9 +493,9 @@ async function recordedAnswer(
  * reservation that is not the store's, one that is not ongoing, then each
  * line the action cannot give back (`planReturn`). The same `actionKey` sent
  * again answers what it recorded, writing and sending nothing; with other
- * lines it is refused. `confirm` is asked under the locks; once it passes,
- * the returns, the maintenance, the unit events, the activity row and the
- * customer's e-mail are written in one transaction.
+ * lines, or another `lateFee`, it is refused. `confirm` is asked under the
+ * locks; once it passes, the returns, the maintenance, the unit events, the
+ * activity row and the customer's e-mail are written in one transaction.
  */
 export async function recordReservationReturn(
   caller: ReturnCaller,
@@ -512,8 +532,10 @@ export async function recordReservationReturn(
         item.returns.filter((entry) => entry.actionKey === actionKey),
       );
       if (recorded.length > 0) {
-        if (!sameAction(recorded, request)) throw reservationReturnErrors.actionReused(actionKey);
-        const { emailStatus, lateFee } = await recordedAnswer(tx, id, actionKey);
+        const { emailStatus, lateFee, lateFeeAsked } = await recordedAction(tx, id, actionKey);
+        if (!sameAction(recorded, lateFeeAsked, request)) {
+          throw reservationReturnErrors.actionReused(actionKey);
+        }
         return {
           kind: "done",
           replayed: true,
@@ -591,6 +613,7 @@ export async function recordReservationReturn(
       });
       const lateFeeShown = lateFeeConfirmationOf(lateFee);
       const lateFeeCharge = lateFeeChargeOf(lateFee);
+      const lateFeeAsked = lateFeeAskedOf(request);
 
       const emailStatus = emailStatusOf(caller, locked, notify);
       const messages: RecordReturnPreview["messages"] =
@@ -797,6 +820,7 @@ export async function recordReservationReturn(
             : {}),
           customerEmail: emailStatus,
           ...(lateFeeCharge ? { lateFee: lateFeeCharge } : {}),
+          ...(lateFeeAsked ? { lateFeeAsked } : {}),
           ...(caller.credential.kind === "session"
             ? {}
             : { credential: { kind: caller.credential.kind, id: caller.credential.id } }),
@@ -1000,18 +1024,7 @@ export async function cancelReservationReturn(
           locked.items.filter(isReturnableLine).map((candidate) => candidate.id),
         ),
       });
-      await refuseInvoicedLateFees(
-        tx,
-        {
-          id,
-          currency: normalizeCurrency(
-            locked.currency,
-            normalizeCurrency(locked.store.settings?.currency),
-          ),
-        },
-        locked.lateFees,
-        undoneFees,
-      );
+      await refusePaidLateFees(tx, storeId, id, undoneFees);
       const lateFee = fromHundredths(
         undoneFees.cancelled.reduce((sum, fee) => sum + hundredthsOf(fee.amount), 0),
       );
@@ -1022,7 +1035,7 @@ export async function cancelReservationReturn(
         summary: [
           `Undo the return of ${entry.quantity} × ${nameOf(item)}${units.length > 0 ? ` (${units.join(", ")})` : ""} recorded on ${entry.returnedAt.toISOString()} for reservation #${locked.number}${caller.customers && name ? ` (${name})` : ""}: it is held again until ${locked.endDate.toISOString()}. No message goes to the customer.`,
           hundredthsOf(lateFee) > 0
-            ? `Its late fee of ${lateFee} is no longer owed; its next return computes it again, and what was paid for it counts then.`
+            ? `Its late fee of ${lateFee} is no longer owed; its next return computes it again.`
             : null,
           allowOverbooking
             ? bookedOver.length > 0

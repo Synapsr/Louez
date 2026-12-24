@@ -537,20 +537,134 @@ describe("late fees (database)", { skip: skipWithoutTestDatabase() }, () => {
     assert.deepEqual(amounts, ["15.00"]);
   });
 
+  test("the same key with another word on the late fee is refused, and changes nothing", async () => {
+    const reused = "RESERVATION_RETURN_ACTION_REUSED";
+    const { id, items } = await rental(DAILY, 5 * HOUR, [{ quantity: 1 }, { quantity: 1 }]);
+    const charged = { actionKey: "late-action-2", lateFee: { amount: "12.00" } };
+    await returnPart(id, items[0]!, 1, charged);
+    for (const lateFee of [
+      { amount: "15.00" },
+      { amount: "0" },
+      { waive: true as const, reason: "goodwill" },
+      undefined,
+    ]) {
+      await rejects(returnPart(id, items[0]!, 1, { ...charged, lateFee }), reused);
+    }
+    // The same amount, written otherwise.
+    const same = await returnPart(id, items[0]!, 1, { ...charged, lateFee: { amount: "12" } });
+    assert.equal(same.replayed, true);
+
+    await due(id, DAY + 2 * HOUR);
+    const waived = {
+      actionKey: "late-action-3",
+      lateFee: { waive: true as const, reason: "goodwill" },
+    };
+    await returnPart(id, items[1]!, 1, waived);
+    for (const lateFee of [
+      { waive: true as const, reason: "agreed_return" },
+      { amount: "15.00" },
+      undefined,
+    ]) {
+      await rejects(returnPart(id, items[1]!, 1, { ...waived, lateFee }), reused);
+    }
+    assert.equal((await returnPart(id, items[1]!, 1, waived)).lateFee?.outcome, "waived");
+    // Both returns may be of the same second: in no order.
+    assert.deepEqual(
+      Object.fromEntries((await fees(id)).map((fee) => [fee.amount, fee.waiveReason])),
+      { "12.00": null, "0.00": "goodwill" },
+    );
+  });
+
+  test("a key that asked nothing of the late fee is refused once it asks", async () => {
+    const { id, items } = await rental(DAILY, 5 * HOUR);
+    const { lateFee } = await returnPart(id, items[0]!, 1, { actionKey: "late-action-4" });
+    assert.equal(lateFee?.amount, "15.00");
+    await rejects(
+      returnPart(id, items[0]!, 1, { actionKey: "late-action-4", lateFee: { amount: "10.00" } }),
+      "RESERVATION_RETURN_ACTION_REUSED",
+    );
+    const again = await returnPart(id, items[0]!, 1, { actionKey: "late-action-4" });
+    assert.deepEqual([again.replayed, again.lateFee], [true, lateFee]);
+  });
+
   test("an undone return is owed nothing for, and its next one is charged for the whole time", async () => {
     const { id, items } = await rental(DAILY, 5 * HOUR);
     const { recorded } = await returnPart(id, items[0]!, 1);
-    await pay(id, "15.00");
     await client().cancelReturn({ id, returnId: recorded[0]!.id });
     const undone = await client().get({ id });
     assert.equal(undone.lateFee?.applied, "0.00");
-    assert.equal(undone.lateFee?.paid, "15.00");
     assert.equal(undone.lateFee?.due, "0.00");
 
     await due(id, DAY + 2 * HOUR);
     assert.equal((await returnAll(id)).lateFee?.amount, "30.00");
-    // What was paid for the undone return counts.
-    assert.equal((await client().get({ id })).lateFee?.due, "15.00");
+    assert.equal((await client().get({ id })).lateFee?.due, "30.00");
+  });
+
+  test("a return whose late fee is paid is not undone, whoever asks, until that payment is refunded", async () => {
+    const { id, items } = await rental(DAILY, 5 * HOUR);
+    const { recorded } = await returnPart(id, items[0]!, 1);
+    const undo = { id, returnId: recorded[0]!.id };
+    const payment = await pay(id, "10.00");
+    const refused = await rejects(client().cancelReturn(undo), "LATE_FEE_BELOW_PAID");
+    assert.deepEqual(refused.data.details, { paid: "10.00", currency: "EUR" });
+    // A key is refused before it is asked to confirm.
+    const asKey = await agent();
+    await rejects(client(asKey()).cancelReturn(undo), "LATE_FEE_BELOW_PAID");
+    const read = await client().get({ id });
+    assert.equal(read.lateFee?.applied, "15.00");
+    assert.equal(read.items[0]?.returns[0]?.cancelledAt, null);
+    assert.ok(!(await history(id)).includes("late_fee_waived"));
+
+    await pay(id, "10.00", { refundOfPaymentId: payment });
+    await client().cancelReturn(undo);
+    assert.equal((await client().get({ id })).lateFee?.applied, "0.00");
+  });
+
+  test("a return is undone when what is left still covers what was paid", async () => {
+    const { id, items } = await rental(RENTAL_RATE, 5 * HOUR, [{ quantity: 2 }, { quantity: 1 }]);
+    const first = await returnPart(id, items[0]!, 1);
+    const second = await returnPart(id, items[0]!, 1);
+    assert.deepEqual([first.lateFee?.amount, second.lateFee?.amount], ["20.00", "20.00"]);
+    await pay(id, "20.00");
+    await client().cancelReturn({ id, returnId: second.recorded[0]!.id });
+    await rejects(
+      client().cancelReturn({ id, returnId: first.recorded[0]!.id }),
+      "LATE_FEE_BELOW_PAID",
+    );
+    const { lateFee } = await client().get({ id });
+    assert.deepEqual([lateFee?.applied, lateFee?.paid, lateFee?.due], ["20.00", "20.00", "0.00"]);
+  });
+
+  test("a payment and the undo of its return at once: one of them is refused", async () => {
+    const { id, items } = await rental(DAILY, 5 * HOUR);
+    const { recorded } = await returnPart(id, items[0]!, 1);
+    // The payment holds the reservation's lock, as its writer takes it.
+    let undo: Promise<unknown> | undefined;
+    await louezDb.db.transaction(async (tx) => {
+      await tx
+        .select({ id: louezDb.reservations.id })
+        .from(louezDb.reservations)
+        .where(orm.eq(louezDb.reservations.id, id))
+        .for("update");
+      undo = client()
+        .cancelReturn({ id, returnId: recorded[0]!.id })
+        .then(
+          () => "undone",
+          (error: { data?: { code?: string } }) => error.data?.code,
+        );
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      await tx.insert(louezDb.payments).values({
+        id: nextId("lf_pay"),
+        reservationId: id,
+        type: "late_fee",
+        method: "cash",
+        status: "completed",
+        amount: "15.00",
+        currency: "EUR",
+      });
+    });
+    assert.equal(await undo, "LATE_FEE_BELOW_PAID");
+    assert.equal((await client().get({ id })).lateFee?.applied, "15.00");
   });
 
   test("the day's fee of an action stands while one of its returns does", async () => {
@@ -600,11 +714,14 @@ describe("late fees (database)", { skip: skipWithoutTestDatabase() }, () => {
     );
 
     const payment = await pay(id, "12.00");
-    const refused = await rejects(
-      client().updateLateFee({ id, lateFee: { waive: true, reason: "goodwill" } }),
-      "LATE_FEE_BELOW_PAID",
-    );
-    assert.equal(refused.data.details.paid, "12.00");
+    for (const lateFee of [{ waive: true as const, reason: "goodwill" }, { amount: "11.99" }]) {
+      const refused = await rejects(client().updateLateFee({ id, lateFee }), "LATE_FEE_BELOW_PAID");
+      assert.equal(refused.data.details.paid, "12.00");
+    }
+    // Down to what was paid, exactly.
+    await client().updateLateFee({ id, lateFee: { amount: "12.00" } });
+    assert.equal((await client().get({ id })).lateFee?.due, "0.00");
+    await client().updateLateFee({ id, lateFee: { amount: "30.00" } });
     await louezDb.db.delete(louezDb.payments).where(orm.eq(louezDb.payments.id, payment));
     await client().updateLateFee({ id, lateFee: { waive: true, reason: "Rain all day" } });
     const read = await client().get({ id });
@@ -616,6 +733,8 @@ describe("late fees (database)", { skip: skipWithoutTestDatabase() }, () => {
     assert.equal(back.lateFee?.waived, "0.00");
     assert.equal(back.lateFee?.fees[0]?.waiveReason, null);
     assert.deepEqual(await history(id), [
+      "late_fee_adjusted",
+      "late_fee_adjusted",
       "late_fee_adjusted",
       "late_fee_adjusted",
       "late_fee_applied",
@@ -687,6 +806,10 @@ describe("late fees (database)", { skip: skipWithoutTestDatabase() }, () => {
       client().updateLateFee({ id, lateFee: { waive: true, reason: "goodwill" } }),
       "LATE_FEE_BELOW_PAID",
     );
+    await rejects(
+      client().updateLateFee({ id, lateFee: { amount: "10.00" } }),
+      "LATE_FEE_BELOW_PAID",
+    );
     // Lapsed, it holds nothing back.
     await louezDb.db
       .update(louezDb.payments)
@@ -723,6 +846,20 @@ describe("late fees (database)", { skip: skipWithoutTestDatabase() }, () => {
       .from(louezDb.apiEffects)
       .where(orm.eq(louezDb.apiEffects.type, "payment.rentalSessionsExpiry"));
     assert.ok(expiry && dispatched.includes(expiry.id));
+  });
+
+  test("each payment says whether an invoice bills it", async () => {
+    const { id } = await rental(DAILY, 5 * HOUR);
+    await returnAll(id);
+    const billed = await pay(id, "10.00");
+    const free = await pay(id, "5.00");
+    await louezDb.db
+      .insert(louezDb.invoicePayments)
+      .values({ id: nextId("lf_inp"), invoiceId: nextId("lf_inv"), paymentId: billed });
+    const invoiced = new Map(
+      (await client().get({ id })).payments.map((payment) => [payment.id, payment.invoiced]),
+    );
+    assert.deepEqual([invoiced.get(billed), invoiced.get(free)], [true, false]);
   });
 
   test("the archive waits for a late fee to be paid", async () => {

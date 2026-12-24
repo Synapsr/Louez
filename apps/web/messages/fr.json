@@ -3939,6 +3939,14 @@
         "currencyNotSupported": "Les paiements en {currency} ne peuvent pas être enregistrés : Louez ne gère pas les devises à trois décimales.",
         "deleteConfirmTitle": "Supprimer ce paiement ?",
         "deleteConfirmDescription": "Cette action est irréversible. Le paiement sera définitivement supprimé de l'historique.",
+        "deleteBlocked": {
+          "invoiced": "Facturé",
+          "credited": "Avoir établi"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "Ce paiement est sur une facture. Pour le corriger, choisissez Rembourser : un avoir sera émis.",
+          "credited": "Un avoir couvre ce remboursement, qui ne peut plus être supprimé."
+        },
         "allPaid": "Tous les paiements ont été effectués",
         "allPaidBadge": "Payé",
         "pendingBadge": "En attente",
@@ -4303,6 +4311,7 @@
         "estimateHelp": "Ce que coûterait le retour maintenant. Le montant augmente avec le retard, et vous pouvez le modifier ou l'annuler en enregistrant le retour.",
         "estimateSuggestedHelp": "Ce que coûterait le retour maintenant. Il était prévu il y a sept jours ou plus : rien n'est facturé tant que vous ne l'ajoutez pas.",
         "waive": "Annuler les frais",
+        "waiveBlocked": "Paiement reçu",
         "waived": "Annulés",
         "waivedFor": "Annulés : {reason}",
         "waiveReasons": {
@@ -4318,6 +4327,8 @@
         "aboveCap": "{amount} au maximum : le plafond annoncé à votre client.",
         "zeroNeedsReason": "Pour ne rien facturer, annulez les frais avec un motif.",
         "belowPaid": "Le client a déjà payé {amount}. Remboursez d'abord ce paiement.",
+        "atLeastPaid": "Au moins {amount} : le client les a déjà payés.",
+        "undoPaid": "Le client a déjà payé {amount} de frais de retard, plus qu'il n'en resterait. Remboursez d'abord ce paiement.",
         "suggested": "Retour prévu il y a sept jours ou plus : non facturés tant que vous ne les ajoutez pas.",
         "suggestedShort": "Proposés, non ajoutés",
         "actions": "Actions sur les frais de retard",
@@ -11983,7 +11994,7 @@
       "invalid": "Ce retour n'est pas valide : vérifiez les lignes et les unités sélectionnées.",
       "notReturnable": "Cet article ne peut pas être rendu en partie (consommable, non suivi ou article personnalisé).",
       "exceedsRented": "Vous ne pouvez pas rendre plus que ce qui est encore sorti.",
-      "actionReused": "Ce retour a déjà été enregistré avec d'autres articles. Rechargez la page et réessayez.",
+      "actionReused": "Ce retour a déjà été enregistré avec d'autres articles ou d'autres frais de retard. Rechargez la page et réessayez.",
       "notFound": "Ce retour n'existe plus.",
       "alreadyCancelled": "Ce retour a déjà été annulé.",
       "unitsUnavailable": "Une unité de ce retour n'est plus disponible (louée sur une autre réservation, en maintenance ou retirée). Libérez-la d'abord.",
@@ -12006,7 +12017,7 @@
       "notApplicable": "Cette réservation n'a pas de frais de retard à modifier.",
       "aboveCap": "Ce montant dépasse le plafond des frais de retard annoncé à votre client.",
       "reasonRequired": "Il y a des frais de retard. Vérifiez le montant, ou annulez-les avec un motif.",
-      "belowPaid": "Le client a déjà payé plus que cela en frais de retard. Remboursez d'abord ce paiement.",
+      "belowPaid": "Le client a déjà payé plus de frais de retard qu'il n'en resterait. Remboursez d'abord ce paiement.",
       "exceedsDue": "Ce montant dépasse les frais de retard encore dus.",
       "captureInProgress": "Un prélèvement sur cette empreinte est en cours. Réessayez dans quelques minutes.",
       "exceedsDeposit": "Ce montant dépasse ce qu'il reste de la caution que vous détenez.",

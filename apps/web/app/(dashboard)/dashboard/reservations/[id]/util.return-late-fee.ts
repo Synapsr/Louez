@@ -129,6 +129,8 @@ export type LateFeeWaiveReason = (typeof LATE_FEE_WAIVE_REASONS)[number];
 export const lateFeeWaiveReasonOf = (reason: string): LateFeeWaiveReason | null =>
   LATE_FEE_WAIVE_REASONS.find((code) => code === reason) ?? null;
 
+const hundredths = (amount: string | null | undefined) => Math.round(Number(amount ?? 0) * 100);
+
 /** Where a reservation stands on its late fees, as its payments show it. */
 export interface LateFeeStanding {
   applied: number;
@@ -152,7 +154,7 @@ export function lateFeeStanding(lateFee: LateFee | null): LateFeeStanding | null
     suggested:
       lateFee.fees
         .filter((fee) => fee.suggested)
-        .reduce((sum, fee) => sum + Math.round(Number(fee.computed) * 100), 0) / 100,
+        .reduce((sum, fee) => sum + hundredths(fee.computed), 0) / 100,
     waived:
       applied === 0 && waivedFees.length > 0
         ? { reason: waivedFees.at(-1)?.waiveReason ?? null }
@@ -160,29 +162,43 @@ export function lateFeeStanding(lateFee: LateFee | null): LateFeeStanding | null
   };
 }
 
+/** What undoing a partial return does to the reservation's late fees. */
+export type UndoneLateFees =
+  /** Nothing is owed for it, or what is stays owed. */
+  | { kind: "none" }
+  /** They are cancelled with it. */
+  | { kind: "cancelled" }
+  /** The customer paid more than would be left: refunded first, or it is not undone. */
+  | { kind: "paid"; paid: number };
+
 /**
- * Whether undoing a partial return undoes a late fee owed, as the server does
- * (packages/api services/late-fee-records.ts, `undoneLateFees`): its own, by
+ * The late fees undoing a partial return cancels, as the server does (packages/api
+ * services/late-fee-records.ts, `undoneLateFees`, `refusePaidLateFees`): its own, by
  * line, and those of the lines that never come back in part, which came with the
  * last return. An amount per day covers the whole action, and stays owed while
  * another of its returns stands.
  */
-export function undoesLateFee(
+export function lateFeesUndoneBy(
   undone: Pick<ReservationReturn, "id" | "actionKey">,
   returns: readonly Pick<ReservationReturn, "id" | "actionKey" | "cancelledAt">[],
-  fees: LateFee["fees"],
+  lateFee: Pick<LateFee, "fees" | "applied" | "paid"> | null,
   /** The lines that come back in part (`lineReturnState`). */
   returnableLineIds: ReadonlySet<string>,
-): boolean {
+): UndoneLateFees {
   const actionStands = returns.some(
     (entry) =>
       entry.id !== undone.id && entry.actionKey === undone.actionKey && entry.cancelledAt === null,
   );
-  return fees.some(
-    (fee) =>
-      Number(fee.amount) > 0 &&
-      (fee.reservationItemId === null
+  const cancelled = (lateFee?.fees ?? [])
+    .filter((fee) =>
+      fee.reservationItemId === null
         ? fee.returnId === undone.id && !actionStands
-        : fee.returnId === undone.id || !returnableLineIds.has(fee.reservationItemId)),
-  );
+        : fee.returnId === undone.id || !returnableLineIds.has(fee.reservationItemId),
+    )
+    .reduce((sum, fee) => sum + hundredths(fee.amount), 0);
+  if (cancelled === 0) return { kind: "none" };
+  const paid = hundredths(lateFee?.paid);
+  return hundredths(lateFee?.applied) - cancelled < paid
+    ? { kind: "paid", paid: paid / 100 }
+    : { kind: "cancelled" };
 }

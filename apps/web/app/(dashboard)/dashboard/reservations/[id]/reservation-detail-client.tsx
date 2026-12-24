@@ -148,7 +148,7 @@ import {
   type PaymentActionRequest,
 } from "./util.payment-action";
 import { visibleActivity } from "./util.preparation-activity";
-import { lateFeeStanding, undoesLateFee } from "./util.return-late-fee";
+import { lateFeesUndoneBy, lateFeeStanding } from "./util.return-late-fee";
 import {
   buildCounterModel,
   shortName,
@@ -1669,10 +1669,11 @@ function ReservationDetailView({
           entry={returnToCancel.entry}
           productName={returnToCancel.productName}
           endDate={endDate}
-          chargesLateFee={undoesLateFee(
+          currency={currency}
+          lateFees={lateFeesUndoneBy(
             returnToCancel.entry,
             items.flatMap((item: { returns?: ReservationReturn[] }) => item.returns ?? []),
-            lateFee?.fees ?? [],
+            lateFee,
             new Set(
               items
                 .map(lineReturnState)

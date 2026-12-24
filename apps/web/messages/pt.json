@@ -3875,6 +3875,14 @@
         "currencyNotSupported": "Não é possível registrar pagamentos em {currency}: o Louez não suporta moedas com três casas decimais.",
         "deleteConfirmTitle": "Excluir este pagamento?",
         "deleteConfirmDescription": "Esta ação é irreversível. O pagamento será excluído permanentemente do histórico.",
+        "deleteBlocked": {
+          "invoiced": "Faturado",
+          "credited": "Nota de crédito emitida"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "Este pagamento está em uma fatura. Para corrigi-lo, reembolse-o: uma nota de crédito é emitida.",
+          "credited": "Este reembolso tem sua nota de crédito: não pode mais ser excluído."
+        },
         "allPaid": "Todos os pagamentos foram feitos",
         "allPaidBadge": "Pago",
         "pendingBadge": "Pendente",
@@ -4257,6 +4265,7 @@
         "estimateHelp": "Quanto a devolução custaria agora. O valor aumenta com o atraso, e você pode alterá-lo ou cancelá-lo ao registrar a devolução.",
         "estimateSuggestedHelp": "Quanto a devolução custaria agora. Estava prevista há sete dias ou mais: nada é cobrado se você não adicionar.",
         "waive": "Cancelar as taxas",
+        "waiveBlocked": "Pagamento recebido",
         "waived": "Canceladas",
         "waivedFor": "Canceladas: {reason}",
         "waiveReasons": {
@@ -4272,6 +4281,8 @@
         "aboveCap": "No máximo {amount}: o teto informado ao seu cliente.",
         "zeroNeedsReason": "Para não cobrar nada, cancele as taxas com um motivo.",
         "belowPaid": "O cliente já pagou {amount}. Reembolse primeiro esse pagamento.",
+        "atLeastPaid": "No mínimo {amount}: o cliente já pagou esse valor.",
+        "undoPaid": "O cliente já pagou {amount} em taxas de atraso, mais do que restaria. Reembolse primeiro esse pagamento.",
         "suggested": "Devolução prevista há sete dias ou mais: não cobradas enquanto você não as adicionar.",
         "suggestedShort": "Propostas, não adicionadas",
         "actions": "Ações das taxas de atraso",
@@ -11983,7 +11994,7 @@
       "invalid": "Esta devolução não é válida: verifique as linhas e as unidades selecionadas.",
       "notReturnable": "Este artigo não pode ser devolvido em parte (consumível, sem seguimento ou artigo personalizado).",
       "exceedsRented": "Não pode devolver mais do que ainda está fora.",
-      "actionReused": "Esta devolução já foi registrada com outros artigos. Recarregue a página e tente novamente.",
+      "actionReused": "Esta devolução já foi registrada com outros artigos ou outra taxa de atraso. Recarregue a página e tente novamente.",
       "notFound": "Esta devolução já não existe.",
       "alreadyCancelled": "Esta devolução já foi anulada.",
       "unitsUnavailable": "Uma unidade desta devolução já não está disponível (alugada em outra reserva, em manutenção ou retirada). Libere-a primeiro.",
@@ -12006,7 +12017,7 @@
       "notApplicable": "Esta reserva não tem taxas de atraso para alterar.",
       "aboveCap": "Este valor ultrapassa o teto das taxas de atraso informado ao seu cliente.",
       "reasonRequired": "Há taxas de atraso. Confira o valor ou cancele-as com um motivo.",
-      "belowPaid": "O cliente já pagou mais do que isso em taxas de atraso. Reembolse primeiro o pagamento.",
+      "belowPaid": "O cliente já pagou mais taxas de atraso do que restaria. Reembolse primeiro esse pagamento.",
       "exceedsDue": "Este valor ultrapassa as taxas de atraso ainda devidas.",
       "captureInProgress": "Há uma cobrança em andamento nesta retenção no cartão. Tente novamente em alguns minutos.",
       "exceedsDeposit": "Este valor ultrapassa o que resta da caução que você tem.",

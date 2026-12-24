@@ -3928,6 +3928,14 @@
         "currencyNotSupported": "Payments in {currency} cannot be recorded: Louez does not count three-decimal currencies.",
         "deleteConfirmTitle": "Delete this payment?",
         "deleteConfirmDescription": "This action is irreversible. The payment will be permanently deleted from history.",
+        "deleteBlocked": {
+          "invoiced": "Invoiced",
+          "credited": "Credit note issued"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "This payment is on an invoice. To correct it, refund it: a credit note is issued.",
+          "credited": "This refund has its credit note: it can no longer be deleted."
+        },
         "allPaid": "All payments have been made",
         "allPaidBadge": "Paid",
         "pendingBadge": "Pending",
@@ -4303,6 +4311,7 @@
         "estimateHelp": "What the return would cost now. It grows with the delay, and you can change or cancel it when you record the return.",
         "estimateSuggestedHelp": "What the return would cost now. It was due back seven days ago or more: nothing is charged unless you add it.",
         "waive": "Cancel the fees",
+        "waiveBlocked": "Payment received",
         "waived": "Cancelled",
         "waivedFor": "Cancelled: {reason}",
         "waiveReasons": {
@@ -4318,6 +4327,8 @@
         "aboveCap": "{amount} at most: the cap your customer was told.",
         "zeroNeedsReason": "To charge nothing, cancel the fees with a reason.",
         "belowPaid": "The customer already paid {amount}. Refund that payment first.",
+        "atLeastPaid": "{amount} at least: the customer already paid it.",
+        "undoPaid": "The customer already paid {amount} in late fees, more than would be left. Refund that payment first.",
         "suggested": "Due back seven days ago or more: not charged unless you add it.",
         "suggestedShort": "Proposed, not added",
         "actions": "Late fee actions",
@@ -11983,7 +11994,7 @@
       "invalid": "This return is not valid: check the lines and units selected.",
       "notReturnable": "This item cannot be returned in part (consumable, untracked or custom item).",
       "exceedsRented": "You cannot return more than is still out.",
-      "actionReused": "This return was already recorded with other items. Reload the page and try again.",
+      "actionReused": "This return was already recorded with other items or another late fee. Reload the page and try again.",
       "notFound": "This return no longer exists.",
       "alreadyCancelled": "This return was already cancelled.",
       "unitsUnavailable": "A unit of this return is no longer available (rented to another booking, in maintenance or retired). Free it first.",
@@ -12006,7 +12017,7 @@
       "notApplicable": "There are no late fees to change on this reservation.",
       "aboveCap": "This amount is above the cap on late fees your customer was told.",
       "reasonRequired": "There are late fees here. Check the amount, or cancel them with a reason.",
-      "belowPaid": "The customer already paid more than that in late fees. Refund the payment first.",
+      "belowPaid": "The customer already paid more late fees than would be left. Refund that payment first.",
       "exceedsDue": "This amount is more than the late fees still owed.",
       "captureInProgress": "A capture of this card hold is under way. Try again in a few minutes.",
       "exceedsDeposit": "This amount is more than what is left of the deposit you hold.",
