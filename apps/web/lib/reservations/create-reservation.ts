@@ -786,7 +786,7 @@ const buildReservationValues = (
     deliveryLongitude: delivery.hasOutboundDelivery
       ? (outboundLeg?.longitude?.toString() ?? null)
       : null,
-    deliveryDistanceKm: delivery.outboundDistanceKm?.toFixed(2) ?? null,
+    deliveryDistanceKm: delivery.outboundDistanceKm?.toFixed(3) ?? null,
     deliveryFee: totals.deliveryFee.toFixed(2),
     tulipInsuranceOptIn: insurance.appliedOptIn,
     tulipInsuranceAmount: insurance.amount > 0 ? insurance.amount.toFixed(2) : null,
@@ -805,7 +805,8 @@ const buildReservationValues = (
       delivery.hasReturnDelivery && returnLeg?.longitude != null
         ? returnLeg.longitude.toString()
         : null,
-    returnDistanceKm: delivery.returnDistanceKm?.toFixed(2) ?? null,
+    returnDistanceKm: delivery.returnDistanceKm?.toFixed(3) ?? null,
+    deliveryDistanceUnit: delivery.distanceUnit,
     pickupLocationId: delivery.pickupLocation?.locationId ?? null,
     returnLocationId: delivery.returnLocation?.locationId ?? null,
     pickupLocationSnapshot: delivery.pickupLocation?.snapshot ?? null,

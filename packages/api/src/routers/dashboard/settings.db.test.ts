@@ -1088,14 +1088,19 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
       mode: "optional",
       multiLocationEnabled: false,
       perProductDeliveryModeEnabled: false,
+      distanceUnit: "km",
+      pricePerDistanceUnit: "0.80",
       pricePerKm: "0.80",
       minimumFee: "5.00",
+      maximumDistance: null,
       maximumDistanceKm: null,
       freeDeliveryThreshold: "150.00",
       minimumOrderAmountForDelivery: null,
       currency: "EUR",
     });
-    assert.equal((await storedSettings())?.delivery?.pricePerKm, 0.8);
+    const { distanceUnit, ...stored } = (await storedSettings())?.delivery ?? {};
+    assert.equal(distanceUnit, "km");
+    assert.equal("pricePerKm" in stored && stored.pricePerKm, 0.8);
     await rejects(run("updateDelivery", { pricePerKm: "1,5" }, key()), "BAD_REQUEST");
   });
 
@@ -1129,6 +1134,134 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     );
     assert.equal(turnedOff.delivery.perProductDeliveryModeEnabled, false);
     assert.equal((await storedSettings())?.delivery?.perProductDeliveryModeEnabled, false);
+  });
+
+  describe("delivery distances in miles", () => {
+    const MILES = {
+      enabled: true,
+      distanceUnit: "mi",
+      pricePerDistanceUnit: "2.00",
+      maximumDistance: 10,
+    } as const;
+
+    test("the price and the maximum stay as typed; the fields named after the kilometre are null", async () => {
+      const updated = await run("updateDelivery", MILES, session());
+      const read = await run("get", {}, session());
+      for (const delivery of [updated.delivery, read.delivery]) {
+        assert.equal(delivery.distanceUnit, "mi");
+        assert.equal(delivery.pricePerDistanceUnit, "2.00");
+        assert.equal(delivery.maximumDistance, 10);
+        assert.equal(delivery.pricePerKm, null);
+        assert.equal(delivery.maximumDistanceKm, null);
+      }
+      const stored = (await storedSettings())?.delivery;
+      assert.ok(stored?.distanceUnit === "mi");
+      assert.equal(stored.pricePerMile, 2);
+      assert.ok(!("pricePerKm" in stored), "no price per kilometre is kept beside it");
+    });
+
+    test("an agent confirms the unit with the values it applies to", async () => {
+      const key = await apiKey();
+      const refusal = await rejects(run("updateDelivery", MILES, key()), "CONFIRMATION_REQUIRED");
+      const preview = JSON.stringify(refusal.data);
+      assert.match(preview, /distances in mi/);
+      assert.match(preview, /distanceUnit/);
+      assert.match(preview, /pricePerDistanceUnit/);
+      const updated = await run(
+        "updateDelivery",
+        MILES,
+        key({ "louez-confirmation": tokenOf(refusal) }),
+      );
+      assert.equal(updated.delivery.distanceUnit, "mi");
+    });
+
+    test("a store in miles refuses a price or a maximum in kilometres, and keeps its own", async () => {
+      await run("updateDelivery", MILES, session());
+      const before = await storedSettings();
+      for (const input of [
+        { pricePerKm: "1.50" },
+        { maximumDistanceKm: 20 },
+        { maximumDistanceKm: null },
+        { distanceUnit: "mi", pricePerDistanceUnit: "2.00", maximumDistanceKm: 20 },
+      ] as const) {
+        const refusal = await rejects(
+          run("updateDelivery", input, session()),
+          "DISTANCE_UNIT_MISMATCH",
+        );
+        assert.equal(refusal.data.details?.distanceUnit, "mi");
+      }
+      assert.deepEqual(await storedSettings(), before);
+    });
+
+    test("a distance sent under a name the API does not have is refused, never left out in silence", async () => {
+      await run("updateDelivery", MILES, session());
+      const before = await storedSettings();
+      await rejects(
+        // @ts-expect-error -- no such field
+        run("updateDelivery", { pricePerDistanceUnit: "3", maxDeliveryDistance: 20 }, session()),
+        "BAD_REQUEST",
+      );
+      assert.deepEqual(await storedSettings(), before);
+    });
+
+    test("a radius shorter than a mile is kept", async () => {
+      const { delivery } = await run(
+        "updateDelivery",
+        { ...MILES, maximumDistance: 0.62 },
+        session(),
+      );
+      assert.equal(delivery.maximumDistance, 0.62);
+      await rejects(run("updateDelivery", { maximumDistance: 0 }, session()), "BAD_REQUEST");
+    });
+
+    test("another unit comes with its price, and its maximum when the store has one", async () => {
+      await rejects(
+        run("updateDelivery", { distanceUnit: "mi" }, session()),
+        "DISTANCE_TERMS_REQUIRED",
+      );
+      // No maximum is stored: the price is enough.
+      await run("updateDelivery", { distanceUnit: "mi", pricePerDistanceUnit: "2" }, session());
+      await run("updateDelivery", { maximumDistance: 10 }, session());
+      await rejects(
+        run("updateDelivery", { distanceUnit: "km", pricePerDistanceUnit: "1.24" }, session()),
+        "DISTANCE_TERMS_REQUIRED",
+      );
+      // Back to kilometres, under the names a store in kilometres still has.
+      const back = await run(
+        "updateDelivery",
+        { distanceUnit: "km", pricePerKm: "1.24", maximumDistanceKm: 16 },
+        session(),
+      );
+      assert.equal(back.delivery.pricePerDistanceUnit, "1.24");
+      assert.equal(back.delivery.pricePerKm, "1.24");
+      assert.equal(back.delivery.maximumDistance, 16);
+      assert.equal(back.delivery.maximumDistanceKm, 16);
+    });
+
+    test("the same value under both names is refused", async () => {
+      await rejects(
+        run("updateDelivery", { pricePerKm: "1", pricePerDistanceUnit: "1" }, session()),
+        "SETTINGS_INVALID",
+      );
+      await rejects(
+        run("updateDelivery", { maximumDistanceKm: 5, maximumDistance: 5 }, session()),
+        "SETTINGS_INVALID",
+      );
+    });
+
+    test("another field changed, or another country, keeps the unit and its values", async () => {
+      await run("updateDelivery", MILES, session());
+      await run("updateDelivery", { minimumFee: "5" }, session());
+      await run("updateCompany", { country: "FR", currency: "EUR" }, session());
+      const inMiles = (await run("get", {}, session())).delivery;
+      assert.equal(inMiles.distanceUnit, "mi");
+      assert.equal(inMiles.pricePerDistanceUnit, "2.00");
+      assert.equal(inMiles.maximumDistance, 10);
+
+      const other = session(OWNER, OTHER_STORE);
+      await run("updateCompany", { country: "US", currency: "USD" }, other);
+      assert.equal((await run("get", {}, other)).delivery.distanceUnit, "km");
+    });
   });
 
   test("locations: create, update, hide; another store's point is not found; 50 at most", async () => {

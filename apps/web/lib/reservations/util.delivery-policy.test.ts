@@ -12,7 +12,9 @@ import { checkDeliveryPolicy, deliveryRefusalKey } from "./util.delivery-policy"
 // dashboard's forms read the same one.
 
 /** A store that delivers on demand and lets its products set their own mode. */
-const settings = (overrides: Partial<DeliverySettings> = {}): DeliverySettings => ({
+const settings = (
+  overrides: Partial<Omit<DeliverySettings, "distanceUnit">> = {},
+): DeliverySettings => ({
   enabled: true,
   perProductDeliveryModeEnabled: true,
   mode: "optional",

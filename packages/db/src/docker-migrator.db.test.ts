@@ -77,9 +77,10 @@ const RELEASE = [
   "0138_reservation_pickup_day_unbilled",
   "0139_reservation_pricing_timezone",
   "0140_traffic_calendar_days",
-  "0141_payment_processors",
-  "0142_processor_deposits",
-  "0143_deposit_processor",
+  "0141_delivery_distance_unit",
+  "0142_payment_processors",
+  "0143_processor_deposits",
+  "0144_deposit_processor",
 ];
 
 interface Journal {

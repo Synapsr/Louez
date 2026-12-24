@@ -43,11 +43,9 @@ export const straightLineDistanceKm = (params: {
   destinationLatitude: number;
   destinationLongitude: number;
 }): number =>
-  Math.round(
-    calculateHaversineDistance(
-      params.originLatitude,
-      params.originLongitude,
-      params.destinationLatitude,
-      params.destinationLongitude,
-    ) * 100,
-  ) / 100;
+  calculateHaversineDistance(
+    params.originLatitude,
+    params.originLongitude,
+    params.destinationLatitude,
+    params.destinationLongitude,
+  );

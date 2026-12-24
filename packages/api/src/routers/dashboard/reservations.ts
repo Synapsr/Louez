@@ -180,7 +180,10 @@ const createManualReservation = requirePermission("write")
         };
       }
       if (result.error) {
-        throw new ORPCError("BAD_REQUEST", { message: result.error });
+        throw new ORPCError("BAD_REQUEST", {
+          message: result.error,
+          data: { details: result.errorParams },
+        });
       }
       return result;
     } catch (error) {
@@ -212,6 +215,9 @@ const updateReservation = requirePermission("write")
           error: result.error,
           ...("bufferConflict" in result && result.bufferConflict
             ? { bufferConflict: result.bufferConflict }
+            : {}),
+          ...("errorParams" in result && result.errorParams
+            ? { errorParams: result.errorParams }
             : {}),
           ...("failedUnitIds" in result && result.failedUnitIds
             ? { failedUnitIds: result.failedUnitIds }

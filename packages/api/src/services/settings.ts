@@ -13,18 +13,23 @@ import {
   type BusinessHours,
   type DaySchedule,
   type DeliverySettings,
+  type DistanceUnit,
   type SeasonalBusinessHours,
   type StoreSettings,
   type TaxSettings,
 } from "@louez/types";
 import {
   beforeTaxRateBps,
+  getDistanceUnit,
   getMaxRentalMinutes,
   getMinRentalMinutes,
+  getPricePerDistanceUnit,
   normalizeCurrency,
   hasRichTextContent,
   normalizeDaySchedule,
+  toDistanceRate,
   WEEK_DAYS,
+  type DistanceTerms,
 } from "@louez/utils";
 import { DEFAULT_CANCELLATION_POLICY, defaultBusinessHours } from "@louez/validations";
 import { canTakeOnlinePayments, paymentCollectorOf } from "@louez/payments/collector";
@@ -103,15 +108,15 @@ const SETTINGS_SEED = {
 } satisfies StoreSettings;
 
 /** What the delivery page shows before delivery was ever saved. */
-const DELIVERY_DEFAULTS: DeliverySettings = {
+export const defaultDeliverySettings = (unit: DistanceUnit): DeliverySettings => ({
   enabled: false,
   mode: "optional",
-  pricePerKm: 1.5,
+  ...toDistanceRate(unit, 1.5),
   minimumFee: 10,
   maximumDistance: null,
   freeDeliveryThreshold: null,
   minimumOrderAmountForDelivery: null,
-};
+});
 
 /** What the taxes page shows before taxes were ever saved. */
 const TAX_DEFAULTS: TaxSettings = { enabled: false, defaultRate: 20, displayMode: "inclusive" };
@@ -313,18 +318,24 @@ export const toBusinessHoursView = (settings: StoreSettings) => {
 };
 
 const storedDelivery = (settings: StoreSettings): DeliverySettings =>
-  settings.delivery ?? DELIVERY_DEFAULTS;
+  settings.delivery ?? defaultDeliverySettings("km");
 
 export const toDeliveryView = (settings: StoreSettings) => {
   const delivery = storedDelivery(settings);
+  const distanceUnit = getDistanceUnit(delivery);
+  const pricePerDistanceUnit = toDecimal(getPricePerDistanceUnit(delivery));
+  const inKm = distanceUnit === "km";
   return {
     enabled: delivery.enabled,
     mode: delivery.mode ?? "optional",
     multiLocationEnabled: delivery.multiLocationEnabled ?? false,
     perProductDeliveryModeEnabled: delivery.perProductDeliveryModeEnabled ?? false,
-    pricePerKm: toDecimal(delivery.pricePerKm),
+    distanceUnit,
+    pricePerDistanceUnit,
+    pricePerKm: inKm ? pricePerDistanceUnit : null,
     minimumFee: toDecimal(delivery.minimumFee),
-    maximumDistanceKm: delivery.maximumDistance,
+    maximumDistance: delivery.maximumDistance,
+    maximumDistanceKm: inKm ? delivery.maximumDistance : null,
     freeDeliveryThreshold: toDecimalOrNull(delivery.freeDeliveryThreshold),
     minimumOrderAmountForDelivery: toDecimalOrNull(delivery.minimumOrderAmountForDelivery),
     currency: normalizeCurrency(settings.currency),
@@ -845,14 +856,56 @@ const DELIVERY_KEYS = [
   "mode",
   "multiLocationEnabled",
   "perProductDeliveryModeEnabled",
-  "pricePerKm",
+  "distanceUnit",
+  "pricePerDistanceUnit",
   "minimumFee",
   "maximumDistance",
   "freeDeliveryThreshold",
   "minimumOrderAmountForDelivery",
-] as const satisfies readonly (keyof DeliverySettings)[];
+] as const satisfies readonly (keyof DeliverySettings | keyof DistanceTerms)[];
 
 const parseMoney = (value: string | null) => (value === null ? null : Number(value));
+
+const distanceTermsOf = (delivery: DeliverySettings): DistanceTerms => ({
+  distanceUnit: getDistanceUnit(delivery),
+  pricePerDistanceUnit: getPricePerDistanceUnit(delivery),
+  maximumDistance: delivery.maximumDistance,
+});
+
+/**
+ * The store's unit, price per unit and farthest distance after the write.
+ * Louez never converts them on its own: another unit comes with its values.
+ * The fields named after the kilometre only speak for a store in kilometres.
+ */
+const nextDistanceTerms = (current: DistanceTerms, input: UpdateDeliveryInput): DistanceTerms => {
+  const distanceUnit = input.distanceUnit ?? current.distanceUnit;
+  const kmFields = (["pricePerKm", "maximumDistanceKm"] as const).filter(
+    (field) => input[field] !== undefined,
+  );
+  if (distanceUnit !== "km" && kmFields.length > 0) {
+    throw settingsErrors.distanceUnitMismatch(distanceUnit, kmFields);
+  }
+  if (input.pricePerDistanceUnit !== undefined && input.pricePerKm !== undefined) {
+    throw settingsErrors.rangeInvalid("Send pricePerDistanceUnit or pricePerKm, not both.");
+  }
+  if (input.maximumDistance !== undefined && input.maximumDistanceKm !== undefined) {
+    throw settingsErrors.rangeInvalid("Send maximumDistance or maximumDistanceKm, not both.");
+  }
+  const price = input.pricePerDistanceUnit ?? input.pricePerKm;
+  const maximumDistance =
+    input.maximumDistance !== undefined ? input.maximumDistance : input.maximumDistanceKm;
+  if (
+    distanceUnit !== current.distanceUnit &&
+    (price === undefined || (maximumDistance === undefined && current.maximumDistance !== null))
+  ) {
+    throw settingsErrors.distanceTermsRequired(distanceUnit);
+  }
+  return {
+    distanceUnit,
+    pricePerDistanceUnit: price === undefined ? current.pricePerDistanceUnit : Number(price),
+    maximumDistance: maximumDistance === undefined ? current.maximumDistance : maximumDistance,
+  };
+};
 
 /**
  * Delivery to the customer's address: its mode and fees. Every field is a
@@ -875,16 +928,17 @@ export async function updateDelivery(
       perProductDeliveryModeEnabled: stored.perProductDeliveryModeEnabled ?? false,
       minimumOrderAmountForDelivery: stored.minimumOrderAmountForDelivery ?? null,
     };
+    const currentTerms = distanceTermsOf(current);
+    const nextTerms = nextDistanceTerms(currentTerms, input);
     const next: DeliverySettings = {
       enabled: input.enabled ?? current.enabled,
       multiLocationEnabled: input.multiLocationEnabled ?? current.multiLocationEnabled,
       perProductDeliveryModeEnabled:
         input.perProductDeliveryModeEnabled ?? current.perProductDeliveryModeEnabled,
       mode: input.mode ?? current.mode,
-      pricePerKm: input.pricePerKm !== undefined ? Number(input.pricePerKm) : current.pricePerKm,
+      ...toDistanceRate(nextTerms.distanceUnit, nextTerms.pricePerDistanceUnit),
       minimumFee: input.minimumFee !== undefined ? Number(input.minimumFee) : current.minimumFee,
-      maximumDistance:
-        input.maximumDistanceKm !== undefined ? input.maximumDistanceKm : current.maximumDistance,
+      maximumDistance: nextTerms.maximumDistance,
       freeDeliveryThreshold:
         input.freeDeliveryThreshold !== undefined
           ? parseMoney(input.freeDeliveryThreshold)
@@ -897,14 +951,14 @@ export async function updateDelivery(
     if (next.enabled && (!row.latitude || !row.longitude)) {
       throw settingsErrors.coordinatesRequired();
     }
-    const changes = diff(
-      current as unknown as Record<string, unknown>,
-      next as unknown as Record<string, unknown>,
+    const changes = diff<Record<string, unknown>>(
+      { ...current, ...currentTerms },
+      { ...next, ...nextTerms },
       DELIVERY_KEYS,
     );
     return {
       preview: {
-        summary: `Change the delivery customers are offered at checkout (${normalizeCurrency(settings.currency)}): ${describeChanges(changes)}.`,
+        summary: `Change the delivery customers are offered at checkout (${normalizeCurrency(settings.currency)}, distances in ${nextTerms.distanceUnit}): ${describeChanges(changes)}.`,
         changes,
       },
       write: async () => {
