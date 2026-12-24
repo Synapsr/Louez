@@ -1,10 +1,11 @@
 import "@/lib/testing/install-dom";
 
 import assert from "node:assert/strict";
-import { afterEach, mock, test } from "node:test";
+import { afterEach, beforeEach, mock, test } from "node:test";
 import { act, type ReactNode, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+import type { SigningSummary } from "@/lib/signing/signing-summary";
 import { mount, settle } from "@/lib/testing/dom";
 import de from "@/messages/de.json";
 import en from "@/messages/en.json";
@@ -66,6 +67,7 @@ mock.module("@/lib/signing/document-snapshot", {
     snapshotFingerprint: () => documentHash,
   },
 });
+let amounts: Pick<Extract<SigningSummary, { kind: "contract" }>, "charges" | "taxRate" | "total">;
 mock.module("@/lib/signing/signing-summary", {
   namedExports: {
     signingSummaryOf: () => ({
@@ -78,13 +80,16 @@ mock.module("@/lib/signing/signing-summary", {
       endDate: new Date("2026-07-05T17:00:00Z"),
       currency: "EUR",
       items: [{ id: "item_1", name: "Kayak biplace", quantity: 1, totalPrice: 90 }],
-      total: 90,
       deposit: 300,
+      ...amounts,
     }),
   },
 });
 
 let unmount: (() => void) | null = null;
+beforeEach(() => {
+  amounts = { charges: [], taxRate: null, total: 90 };
+});
 afterEach(() => {
   unmount?.();
   unmount = null;
@@ -132,6 +137,11 @@ const submitButton = () =>
   [...document.querySelectorAll("button")].find((button) =>
     [de.signing.submit, en.signing.submit].includes(button.textContent?.trim() ?? ""),
   );
+/** The summary's lines, each its term and its value, as the page shows them. */
+const summaryLines = () =>
+  [...document.querySelectorAll('[data-slot="description-item"]')].map((item) =>
+    ["dt", "dd"].map((tag) => item.querySelector(tag)?.textContent?.replace(/\s/g, " ")),
+  );
 const documentLink = () => document.querySelector<HTMLAnchorElement>('a[href*="/document"]');
 
 test("an active link's page speaks the customer's language, with the signing words only", async () => {
@@ -140,6 +150,59 @@ test("an active link's page speaks the customer's language, with the signing wor
   assert.ok(text().includes(de.signing.reservation.replace("{number}", "R-1042")));
   assert.equal(submitButton()?.textContent?.trim(), de.signing.submit);
   assert.ok(!text().includes(en.signing.submit), "nothing falls back to another language");
+});
+
+test("the document and its signature read as one column, not as two cards", async () => {
+  await renderPage("de");
+  assert.equal(document.querySelector('[data-slot="card"]'), null);
+  const separators = document.querySelectorAll('[data-slot="separator"]');
+  assert.equal(separators.length, 1);
+  const follows = (from: Element, to: Element | null | undefined) =>
+    to && Boolean(from.compareDocumentPosition(to) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(!follows(separators[0], documentLink()), "the document above");
+  assert.ok(follows(separators[0], submitButton()), "its signature below");
+});
+
+test("the help sits beside the document's name, the reservation's number beneath", async () => {
+  await renderPage("de");
+  const title = document.querySelector("h1");
+  assert.equal(title?.textContent, de.signing.documents.contract);
+  const help = title?.nextElementSibling;
+  assert.equal(help?.getAttribute("aria-label"), de.signing.helpLabel);
+  assert.equal(
+    title?.parentElement?.nextElementSibling?.textContent,
+    de.signing.reservation.replace("{number}", "R-1042"),
+  );
+});
+
+test("the summary lists each charge between the lines and the total, the deposit after it", async () => {
+  amounts = {
+    charges: [
+      { kind: "discount", amount: -10 },
+      { kind: "deliveryFee", amount: 12 },
+      { kind: "tax", amount: 5.06 },
+    ],
+    taxRate: 5.5,
+    total: 97.06,
+  };
+  await renderPage("de");
+  assert.deepEqual(summaryLines().slice(1), [
+    ["Kayak biplace", "90,00 €"],
+    [de.signing.discount, "-10,00 €"],
+    [de.signing.deliveryFee, "12,00 €"],
+    [de.signing.tax.replace("{rate}", "5,5"), "5,06 €"],
+    [de.signing.total, "97,06 €"],
+    [de.signing.deposit, "300,00 €"],
+  ]);
+});
+
+test("a contract of its lines alone shows no charge", async () => {
+  await renderPage("de");
+  assert.deepEqual(summaryLines().slice(1), [
+    ["Kayak biplace", "90,00 €"],
+    [de.signing.total, "90,00 €"],
+    [de.signing.deposit, "300,00 €"],
+  ]);
 });
 
 test("the customer picks another language: the form and the PDF follow it", async () => {

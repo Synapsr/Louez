@@ -12504,6 +12504,11 @@
     "helpLabel": "Ayuda",
     "help": "Lea el documento, escriba su nombre, firme en el recuadro y confirme. Una vez firmado, el documento ya no se puede modificar.",
     "period": "Periodo",
+    "discount": "Descuento",
+    "deliveryFee": "Gastos de envío",
+    "adjustment": "Ajuste",
+    "tax": "IVA ({rate}%)",
+    "taxNoRate": "IVA",
     "total": "Total",
     "deposit": "Fianza",
     "conditions": {

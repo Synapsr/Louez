@@ -12504,6 +12504,11 @@
     "helpLabel": "Aide",
     "help": "Lisez le document, écrivez votre nom, signez dans le cadre puis validez. Une fois signé, le document ne peut plus être modifié.",
     "period": "Période",
+    "discount": "Remise",
+    "deliveryFee": "Frais de livraison",
+    "adjustment": "Ajustement",
+    "tax": "TVA ({rate}%)",
+    "taxNoRate": "TVA",
     "total": "Total",
     "deposit": "Caution",
     "conditions": {

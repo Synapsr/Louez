@@ -12504,6 +12504,11 @@
     "helpLabel": "Help",
     "help": "Read the document, write your name, sign in the box, then confirm. Once signed, the document can no longer be changed.",
     "period": "Period",
+    "discount": "Discount",
+    "deliveryFee": "Delivery fee",
+    "adjustment": "Adjustment",
+    "tax": "VAT ({rate}%)",
+    "taxNoRate": "VAT",
     "total": "Total",
     "deposit": "Deposit",
     "conditions": {

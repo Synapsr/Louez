@@ -12504,6 +12504,11 @@
     "helpLabel": "ヘルプ",
     "help": "書類を読み、お名前を入力し、枠内に署名してから確定してください。署名後、書類は変更できません。",
     "period": "期間",
+    "discount": "割引",
+    "deliveryFee": "配送料",
+    "adjustment": "調整",
+    "tax": "VAT ({rate}%)",
+    "taxNoRate": "VAT",
     "total": "合計",
     "deposit": "保証金",
     "conditions": {

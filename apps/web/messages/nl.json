@@ -12504,6 +12504,11 @@
     "helpLabel": "Hulp",
     "help": "Lees het document, vul uw naam in, onderteken in het vak en bevestig. Na ondertekening kan het document niet meer worden gewijzigd.",
     "period": "Periode",
+    "discount": "Korting",
+    "deliveryFee": "Bezorgkosten",
+    "adjustment": "Aanpassing",
+    "tax": "BTW ({rate}%)",
+    "taxNoRate": "BTW",
     "total": "Totaal",
     "deposit": "Borg",
     "conditions": {

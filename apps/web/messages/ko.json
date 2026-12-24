@@ -12504,6 +12504,11 @@
     "helpLabel": "도움말",
     "help": "문서를 읽고 이름을 입력한 뒤 상자 안에 서명하고 확인하세요. 서명 후에는 문서를 더 이상 변경할 수 없습니다.",
     "period": "기간",
+    "discount": "할인",
+    "deliveryFee": "배송비",
+    "adjustment": "조정",
+    "tax": "부가가치세({rate}%)",
+    "taxNoRate": "부가가치세",
     "total": "합계",
     "deposit": "보증금",
     "conditions": {

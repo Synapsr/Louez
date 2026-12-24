@@ -12504,6 +12504,11 @@
     "helpLabel": "Bantuan",
     "help": "Baca dokumen, tulis nama Anda, tanda tangani di kotak, lalu konfirmasi. Setelah ditandatangani, dokumen tidak dapat diubah lagi.",
     "period": "Periode",
+    "discount": "Diskon",
+    "deliveryFee": "Biaya pengiriman",
+    "adjustment": "Penyesuaian",
+    "tax": "PPN ({rate}%)",
+    "taxNoRate": "PPN",
     "total": "Total",
     "deposit": "Deposit",
     "conditions": {

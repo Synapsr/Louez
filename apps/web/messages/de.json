@@ -12504,6 +12504,11 @@
     "helpLabel": "Hilfe",
     "help": "Lesen Sie das Dokument, geben Sie Ihren Namen ein, unterschreiben Sie im Feld und bestätigen Sie. Nach der Unterschrift kann das Dokument nicht mehr geändert werden.",
     "period": "Zeitraum",
+    "discount": "Rabatt",
+    "deliveryFee": "Liefergebühr",
+    "adjustment": "Anpassung",
+    "tax": "MwSt ({rate}%)",
+    "taxNoRate": "MwSt",
     "total": "Gesamt",
     "deposit": "Kaution",
     "conditions": {

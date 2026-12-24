@@ -7,10 +7,6 @@ import { useState } from "react";
 import type { SignedDocumentType } from "@louez/db/schema";
 import {
   Button,
-  Card,
-  CardHeader,
-  CardPanel,
-  CardTitle,
   Checkbox,
   Input,
   Label,
@@ -18,6 +14,7 @@ import {
   PopoverDescription,
   PopoverPopup,
   PopoverTrigger,
+  Separator,
 } from "@louez/ui";
 import { FileTextIcon, HelpCircleIcon } from "@louez/ui/icons";
 
@@ -69,7 +66,7 @@ export const SigningScreen = ({ path, locale, documentType, summary }: SigningSc
   if (outcome && outcome !== "failed") return <SigningClosed reason={outcome} />;
 
   return (
-    <div className="space-y-xl">
+    <div className="space-y-xxl">
       <header className="flex items-center justify-between gap-l">
         <div className="flex min-w-0 items-center gap-l">
           {summary.store.logoUrl && (
@@ -86,84 +83,82 @@ export const SigningScreen = ({ path, locale, documentType, summary }: SigningSc
         <SigningLanguageMenu path={path} locale={locale} label={t("language")} />
       </header>
 
-      <Card>
-        <CardHeader className="flex-row items-start justify-between gap-l">
-          <div className="min-w-0 space-y-xs">
-            <CardTitle className="text-body-xl">{t(`documents.${documentType}`)}</CardTitle>
-            <p className="text-body-m text-muted-foreground">
-              {t("reservation", { number: summary.reservationNumber })}
-            </p>
+      <section className="space-y-xl">
+        <div className="space-y-xs">
+          <div className="flex items-center gap-s">
+            <h1 className="min-w-0 text-body-xl font-heavy">{t(`documents.${documentType}`)}</h1>
+            <Popover>
+              <PopoverTrigger
+                render={<Button variant="ghost" size="icon-sm" aria-label={t("helpLabel")} />}
+              >
+                <HelpCircleIcon />
+              </PopoverTrigger>
+              <PopoverPopup className="max-w-xs">
+                <PopoverDescription>{t("help")}</PopoverDescription>
+              </PopoverPopup>
+            </Popover>
           </div>
-          <Popover>
-            <PopoverTrigger
-              render={<Button variant="ghost" size="icon" aria-label={t("helpLabel")} />}
-            >
-              <HelpCircleIcon />
-            </PopoverTrigger>
-            <PopoverPopup className="max-w-xs">
-              <PopoverDescription>{t("help")}</PopoverDescription>
-            </PopoverPopup>
-          </Popover>
-        </CardHeader>
-        <CardPanel className="space-y-xl">
-          <SigningSummaryList summary={summary} />
-          <Button
-            variant="outline"
-            className="w-full"
-            render={<a href={`${path}/document?lang=${locale}`} target="_blank" rel="noreferrer" />}
-          >
-            <FileTextIcon data-slot="icon" />
-            {t("readDocument")}
-          </Button>
-        </CardPanel>
-      </Card>
+          <p className="text-body-m text-muted-foreground">
+            {t("reservation", { number: summary.reservationNumber })}
+          </p>
+        </div>
+        <SigningSummaryList summary={summary} />
+        <Button
+          variant="outline"
+          className="w-full"
+          render={<a href={`${path}/document?lang=${locale}`} target="_blank" rel="noreferrer" />}
+        >
+          <FileTextIcon data-slot="icon" />
+          {t("readDocument")}
+        </Button>
+      </section>
 
-      <Card>
-        <CardPanel className="space-y-xl">
-          <div className="space-y-m">
-            <Label htmlFor="signing-signer-name">{t("signerName")}</Label>
-            <Input
-              id="signing-signer-name"
-              value={signerName}
-              onChange={(event) => setSignerName(event.target.value)}
-              maxLength={255}
-              autoComplete="name"
-              disabled={pending}
-            />
-          </div>
-          <SignaturePad
-            onChange={setSignature}
-            placeholder={t("signHere")}
-            clearLabel={t("clear")}
+      <Separator />
+
+      <section className="space-y-xl">
+        <div className="space-y-m">
+          <Label htmlFor="signing-signer-name">{t("signerName")}</Label>
+          <Input
+            id="signing-signer-name"
+            value={signerName}
+            onChange={(event) => setSignerName(event.target.value)}
+            maxLength={255}
+            autoComplete="name"
             disabled={pending}
           />
-          <div className="flex items-start gap-l">
-            <Checkbox
-              id="signing-acceptance"
-              checked={accepted}
-              onCheckedChange={(checked) => setAccepted(checked === true)}
-              disabled={pending}
-            />
-            <Label htmlFor="signing-acceptance" className="text-body-m">
-              {t(documentType === "contract" ? "accept.contract" : "accept.inspection")}
-            </Label>
-          </div>
-          {outcome === "failed" && (
-            <p role="alert" className="text-body-m text-destructive">
-              {t("failed")}
-            </p>
-          )}
-          <Button
-            size="lg"
-            className="w-full"
-            onClick={submit}
-            isPending={pending}
-            disabled={!canSubmit}
-          >
-            {t("submit")}
-          </Button>
-        </CardPanel>
-      </Card>
+        </div>
+        <SignaturePad
+          onChange={setSignature}
+          placeholder={t("signHere")}
+          clearLabel={t("clear")}
+          disabled={pending}
+        />
+        <div className="flex items-start gap-l">
+          <Checkbox
+            id="signing-acceptance"
+            checked={accepted}
+            onCheckedChange={(checked) => setAccepted(checked === true)}
+            disabled={pending}
+          />
+          <Label htmlFor="signing-acceptance" className="text-body-m">
+            {t(documentType === "contract" ? "accept.contract" : "accept.inspection")}
+          </Label>
+        </div>
+        {outcome === "failed" && (
+          <p role="alert" className="text-body-m text-destructive">
+            {t("failed")}
+          </p>
+        )}
+        <Button
+          size="lg"
+          className="w-full"
+          onClick={submit}
+          isPending={pending}
+          disabled={!canSubmit}
+        >
+          {t("submit")}
+        </Button>
+      </section>
     </div>
   );
 };

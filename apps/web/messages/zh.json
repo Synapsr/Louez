@@ -12504,6 +12504,11 @@
     "helpLabel": "帮助",
     "help": "阅读文件，填写您的姓名，在框内签名，然后确认。签署后文件将无法再修改。",
     "period": "租期",
+    "discount": "折扣",
+    "deliveryFee": "送货费",
+    "adjustment": "调整",
+    "tax": "增值税 ({rate}%)",
+    "taxNoRate": "增值税",
     "total": "总计",
     "deposit": "押金",
     "conditions": {

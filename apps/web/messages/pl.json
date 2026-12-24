@@ -12504,6 +12504,11 @@
     "helpLabel": "Pomoc",
     "help": "Przeczytaj dokument, wpisz swoje imię i nazwisko, podpisz się w ramce i potwierdź. Po podpisaniu dokumentu nie można już zmienić.",
     "period": "Okres",
+    "discount": "Rabat",
+    "deliveryFee": "Koszt dostawy",
+    "adjustment": "Korekta",
+    "tax": "VAT ({rate}%)",
+    "taxNoRate": "VAT",
     "total": "Razem",
     "deposit": "Kaucja",
     "conditions": {

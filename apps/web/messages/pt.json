@@ -12504,6 +12504,11 @@
     "helpLabel": "Ajuda",
     "help": "Leia o documento, escreva o seu nome, assine no quadro e confirme. Depois de assinado, o documento já não pode ser alterado.",
     "period": "Período",
+    "discount": "Desconto",
+    "deliveryFee": "Taxa de entrega",
+    "adjustment": "Ajuste",
+    "tax": "IVA ({rate}%)",
+    "taxNoRate": "IVA",
     "total": "Total",
     "deposit": "Caução",
     "conditions": {
