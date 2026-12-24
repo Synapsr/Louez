@@ -4029,7 +4029,8 @@
           "deposit": {
             "name": "Kaucja (autoryzacja karty)",
             "description": "Poproś o autoryzację karty dla kaucji",
-            "payDescription": "Poproś klienta o zapłacenie kaucji online"
+            "payDescription": "Poproś klienta o zapłacenie kaucji online",
+            "timing": "Karta jest blokowana na maksymalnie 7 dni. Aby lepiej objąć wynajem, wyślij tę prośbę od {date}."
           },
           "custom": {
             "name": "Kwota niestandardowa",

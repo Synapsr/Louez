@@ -4029,7 +4029,8 @@
           "deposit": {
             "name": "Caução (autorização de cartão)",
             "description": "Solicitar autorização de cartão para caução",
-            "payDescription": "Pedir ao cliente que pague a caução online"
+            "payDescription": "Pedir ao cliente que pague a caução online",
+            "timing": "Um cartão fica bloqueado por 7 dias, no máximo. Para cobrir melhor o aluguel, envie esta solicitação a partir de {date}."
           },
           "custom": {
             "name": "Valor personalizado",

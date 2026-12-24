@@ -4075,7 +4075,8 @@
           "deposit": {
             "name": "押金（卡授权）",
             "description": "请求银行卡押金预授权",
-            "payDescription": "请客户在线支付押金"
+            "payDescription": "请客户在线支付押金",
+            "timing": "银行卡预授权最多保留 7 天。为更好地覆盖租期，请从 {date} 起发送此请求。"
           },
           "custom": {
             "name": "定制金额",

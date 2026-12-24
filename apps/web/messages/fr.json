@@ -4093,7 +4093,8 @@
           "deposit": {
             "name": "Caution (empreinte bancaire)",
             "description": "Demander une empreinte bancaire pour la caution",
-            "payDescription": "Demander au client de régler la caution en ligne"
+            "payDescription": "Demander au client de régler la caution en ligne",
+            "timing": "Une carte est bloquée 7 jours au plus. Pour mieux couvrir la location, envoyez cette demande à partir du {date}."
           },
           "custom": {
             "name": "Montant personnalisé",

@@ -4029,7 +4029,8 @@
           "deposit": {
             "name": "Borg (kaartautorisatie)",
             "description": "Vraag kaartautorisatie voor borg aan",
-            "payDescription": "De klant vragen de borg online te betalen"
+            "payDescription": "De klant vragen de borg online te betalen",
+            "timing": "Een kaart wordt hoogstens 7 dagen geblokkeerd. Stuur dit verzoek vanaf {date} om de huur beter te dekken."
           },
           "custom": {
             "name": "Aangepast bedrag",

@@ -4075,7 +4075,8 @@
           "deposit": {
             "name": "Kaution (Kartenautorisierung)",
             "description": "Kartenautorisierung für Kaution anfordern",
-            "payDescription": "Den Kunden bitten, die Kaution online zu bezahlen"
+            "payDescription": "Den Kunden bitten, die Kaution online zu bezahlen",
+            "timing": "Eine Karte wird höchstens 7 Tage lang blockiert. Senden Sie diese Anfrage ab dem {date}, damit die Miete besser abgedeckt ist."
           },
           "custom": {
             "name": "Individueller Betrag",

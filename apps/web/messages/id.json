@@ -4075,7 +4075,8 @@
           "deposit": {
             "name": "Deposit (otorisasi kartu)",
             "description": "Minta otorisasi kartu untuk deposit",
-            "payDescription": "Minta pelanggan membayar deposit secara online"
+            "payDescription": "Minta pelanggan membayar deposit secara online",
+            "timing": "Kartu ditahan paling lama 7 hari. Agar masa sewa lebih terlindungi, kirim permintaan ini mulai {date}."
           },
           "custom": {
             "name": "Jumlah khusus",

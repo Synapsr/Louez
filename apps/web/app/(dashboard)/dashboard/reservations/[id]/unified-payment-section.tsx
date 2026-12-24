@@ -216,6 +216,8 @@ interface UnifiedPaymentSectionProps {
     canOpenStripe: boolean;
   };
   status: string;
+  startDate: Date;
+  endDate: Date;
   currency?: string;
   // Deposit authorization props
   depositStatus: DepositStatus | null;
@@ -327,6 +329,8 @@ export function UnifiedPaymentSection({
   disputes,
   stripeAccess,
   status,
+  startDate,
+  endDate,
   currency = "EUR",
   depositStatus: depositStatusProp,
   depositAuthorizationExpiresAt,
@@ -2497,6 +2501,8 @@ export function UnifiedPaymentSection({
         currency={currency}
         canRequest={onlinePayments}
         depositWay={onlineDeposit}
+        startDate={startDate}
+        endDate={endDate}
         initialType={requestPaymentType}
       />
 

@@ -4075,7 +4075,8 @@
           "deposit": {
             "name": "보증금(카드승인)",
             "description": "보증금 카드 승인 요청",
-            "payDescription": "고객에게 온라인으로 보증금 결제 요청"
+            "payDescription": "고객에게 온라인으로 보증금 결제 요청",
+            "timing": "카드 보류는 최대 7일입니다. 대여 기간을 더 잘 보장하려면 {date}부터 이 요청을 보내세요."
           },
           "custom": {
             "name": "맞춤 금액",

@@ -164,6 +164,25 @@ export const depositStateKey = (
   return deposit.kind === "returned" && deposit.partial ? "partially_returned" : deposit.kind;
 };
 
+/**
+ * The day from which a card held on request covers as much of the rental as it can: up to the
+ * return, else from the pickup. Null once it has come: there is nothing to wait for.
+ */
+export const depositHoldBestFrom = ({
+  startDate,
+  endDate,
+  now = new Date(),
+}: {
+  startDate: Date;
+  endDate: Date;
+  now?: Date;
+}): Date | null => {
+  const from = new Date(
+    Math.min(startDate.getTime(), endDate.getTime() - DEPOSIT_HOLD_DAYS * 24 * 60 * 60 * 1000),
+  );
+  return from > now ? from : null;
+};
+
 export interface DepositAuthorizationWindowInput {
   view: CustomerDepositView;
   status: string;

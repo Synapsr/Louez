@@ -51,6 +51,7 @@ import {
 } from "@/lib/product-analytics/reservation-analytics-client";
 
 import { CustomerEmailPreview } from "./customer-email-preview";
+import { DepositRequestTiming } from "./deposit-request-timing";
 import { useReservationMoney } from "./use-reservation-money";
 
 interface RequestPaymentModalProps {
@@ -73,6 +74,8 @@ interface RequestPaymentModalProps {
   canRequest: boolean;
   /** How the customer leaves the deposit: blocked on their card, or paid, then given back. */
   depositWay: OnlineDepositWay | null;
+  startDate: Date;
+  endDate: Date;
   /** What the request opens on (the deposit, asked from the counter); the store picks otherwise. */
   initialType?: PaymentType | null;
 }
@@ -92,6 +95,8 @@ export function RequestPaymentModal({
   currency,
   canRequest,
   depositWay,
+  startDate,
+  endDate,
   initialType = null,
 }: RequestPaymentModalProps) {
   const t = useTranslations("dashboard.reservations.requestPaymentModal");
@@ -420,6 +425,9 @@ export function RequestPaymentModal({
             </div>
           ) : (
             <div className="space-y-l">
+              {depositMode && depositWay === "hold" && (
+                <DepositRequestTiming startDate={startDate} endDate={endDate} />
+              )}
               {/* What to ask for: the balance, or another amount (never the deposit). */}
               {!depositMode && (
                 <div className="space-y-s">

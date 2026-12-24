@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   canAuthorizeDepositOnline,
+  depositHoldBestFrom,
   getCustomerDepositView,
   type DepositPaymentLike,
 } from "./util.customer-deposit";
@@ -122,6 +123,16 @@ test("a manual deposit given back reads as returned, partially when short", () =
 
 test("a pending deposit payment does not count as collected", () => {
   assert.equal(view("pending", [payment({ status: "pending" })]).kind, "to_provide");
+});
+
+test("a held card is best asked for so that it lasts to the return, else from the pickup", () => {
+  const from = (start: number, end: number) =>
+    depositHoldBestFrom({ startDate: day(start), endDate: day(end), now });
+  assert.deepEqual(from(12, 14), day(7));
+  assert.equal(from(3, 6), null);
+  // Longer than a hold: from the pickup, never after.
+  assert.deepEqual(from(12, 30), day(12));
+  assert.equal(from(-1, 30), null);
 });
 
 test("online authorisation opens seven days before pickup on confirmed rentals", () => {

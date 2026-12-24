@@ -4029,7 +4029,8 @@
           "deposit": {
             "name": "Cauzione (autorizzazione carta)",
             "description": "Richiedi autorizzazione carta per la cauzione",
-            "payDescription": "Chiedi al cliente di pagare la cauzione online"
+            "payDescription": "Chiedi al cliente di pagare la cauzione online",
+            "timing": "Una carta resta bloccata per 7 giorni al massimo. Per coprire meglio il noleggio, invia questa richiesta a partire dal {date}."
           },
           "custom": {
             "name": "Importo personalizzato",

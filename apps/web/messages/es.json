@@ -4075,7 +4075,8 @@
           "deposit": {
             "name": "Depósito (autorización de tarjeta)",
             "description": "Solicitar autorización de tarjeta para el depósito",
-            "payDescription": "Pedir al cliente que pague la fianza en línea"
+            "payDescription": "Pedir al cliente que pague la fianza en línea",
+            "timing": "Una tarjeta se bloquea durante 7 días como máximo. Para cubrir mejor el alquiler, envía esta solicitud a partir del {date}."
           },
           "custom": {
             "name": "Monto personalizado",

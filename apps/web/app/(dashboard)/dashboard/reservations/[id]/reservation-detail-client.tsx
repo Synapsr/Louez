@@ -1573,6 +1573,8 @@ function ReservationDetailView({
         disputes={reservation.disputes}
         stripeAccess={stripeAccess}
         status={status}
+        startDate={startDate}
+        endDate={endDate}
         currency={currency}
         depositStatus={reservation.depositStatus}
         depositAuthorizationExpiresAt={toDate(reservation.depositAuthorizationExpiresAt)}

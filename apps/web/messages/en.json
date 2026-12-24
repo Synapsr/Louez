@@ -4082,7 +4082,8 @@
           "deposit": {
             "name": "Deposit (card authorization)",
             "description": "Request card authorization for deposit",
-            "payDescription": "Ask the customer to pay the deposit online"
+            "payDescription": "Ask the customer to pay the deposit online",
+            "timing": "A card is held for 7 days at most. To cover the rental better, send this request from {date}."
           },
           "custom": {
             "name": "Custom amount",
