@@ -360,6 +360,8 @@ describe("MCP directory conformance", () => {
       settings_update_legal: "overwrite/public",
       settings_update_legal_profile: "overwrite/public",
       settings_update_location: "overwrite/public",
+      // The dashboard's reservations table: the online store never shows it.
+      settings_update_reservation_list: "overwrite",
       settings_update_reservation_rules: "overwrite/public",
       settings_update_store_info: "overwrite/public",
       settings_update_taxes: "overwrite/public",

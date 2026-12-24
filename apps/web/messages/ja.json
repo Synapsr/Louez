@@ -3100,7 +3100,6 @@
       "paymentType": "種類",
       "paymentMethod": "方法",
       "paymentAmount": "金額",
-      "paymentStatusLabel": "ステータス",
       "paymentPaid": "支払い済み",
       "paymentRental": "レンタル",
       "paymentDeposit": "保証金",
@@ -4198,6 +4197,30 @@
       },
       "displayCards": "カードビュー",
       "displayTable": "テーブルビュー",
+      "table": {
+        "columns": {
+          "number": "番号",
+          "customer": "お客様",
+          "status": "ステータス",
+          "startDate": "開始",
+          "endDate": "終了",
+          "amount": "合計",
+          "paymentStatus": "支払い",
+          "items": "アイテム"
+        },
+        "view": "表示",
+        "columnsTitle": "列",
+        "helpLabel": "列について",
+        "help": "列の設定はこのブラウザに保存されます。会社のデフォルトは各メンバーの初期設定です。列はハンドルをドラッグして移動できます。",
+        "moveColumn": "{column}を移動",
+        "moveHint": "ドラッグするか ↑ / ↓ キーで列を移動します。",
+        "moved": "{column}：{count}列中{position}番目",
+        "reset": "リセット",
+        "resetLabel": "会社のデフォルトに戻す",
+        "saveDefault": "デフォルトに保存",
+        "saveDefaultLabel": "会社のデフォルトとして保存",
+        "savedDefault": "会社のデフォルトとして保存しました"
+      },
       "emptyState": {
         "title": "最初の予約はもうすぐです",
         "description": "オンラインでも店頭でも、すべてのレンタルが支払いと保証金とともにここに表示されます。",

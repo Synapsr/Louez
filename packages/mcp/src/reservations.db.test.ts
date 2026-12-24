@@ -341,6 +341,28 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
 
     const listed = output(await mcpCall(authorization, "reservations_list", { limit: 10 }));
     assert.ok((listed.items as Json[]).some((item) => item.id === pending));
+    // Every sort reads the same on MCP and OpenAPI, each item with its payment status.
+    for (const sort of ["customer", "endDate", "paymentStatus"]) {
+      const viaTool = output(
+        await mcpCall(authorization, "reservations_list", {
+          sort,
+          sortDirection: "asc",
+          limit: 10,
+        }),
+      );
+      const viaRest = (await (
+        await openApi("GET", `/reservations?sort=${sort}&sortDirection=asc&limit=10`, null, {
+          authorization,
+        })
+      ).json()) as Json;
+      const idsOf = (page: Json) => (page.items as Json[]).map((item) => item.id);
+      assert.deepEqual(idsOf(viaRest), idsOf(viaTool), sort);
+      assert.equal(
+        (viaTool.items as Json[]).find((item) => item.id === pending)?.paymentStatus,
+        "unpaid",
+        sort,
+      );
+    }
 
     // A checkout the customer left: its row says when Stripe said its session was over.
     const settledAt = new Date("2030-05-20T10:00:00Z");

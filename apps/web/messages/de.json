@@ -3100,7 +3100,6 @@
       "paymentType": "Typ",
       "paymentMethod": "Methode",
       "paymentAmount": "Betrag",
-      "paymentStatusLabel": "Status",
       "paymentPaid": "Bezahlt",
       "paymentRental": "Miete",
       "paymentDeposit": "Kaution",
@@ -4198,6 +4197,30 @@
       },
       "displayCards": "Kartenansicht",
       "displayTable": "Tabellenansicht",
+      "table": {
+        "columns": {
+          "number": "Nummer",
+          "customer": "Kunde",
+          "status": "Status",
+          "startDate": "Beginn",
+          "endDate": "Ende",
+          "amount": "Gesamt",
+          "paymentStatus": "Zahlung",
+          "items": "Artikel"
+        },
+        "view": "Ansicht",
+        "columnsTitle": "Spalten",
+        "helpLabel": "Über die Spalten",
+        "help": "Ihre Spalten werden in diesem Browser gespeichert. Der Unternehmensstandard ist der Ausgangspunkt jedes Mitglieds. Ziehen Sie eine Spalte an ihrem Griff, um sie zu verschieben.",
+        "moveColumn": "{column} verschieben",
+        "moveHint": "Ziehen oder ↑ / ↓ drücken, um die Spalte zu verschieben.",
+        "moved": "{column}: Position {position} von {count}",
+        "reset": "Zurücksetzen",
+        "resetLabel": "Auf Unternehmensstandard zurücksetzen",
+        "saveDefault": "Als Standard",
+        "saveDefaultLabel": "Als Unternehmensstandard speichern",
+        "savedDefault": "Als Unternehmensstandard gespeichert"
+      },
       "emptyState": {
         "title": "Ihre erste Buchung ist unterwegs",
         "description": "Online oder an der Theke: Jede Vermietung landet hier, mit Zahlung und Kaution.",

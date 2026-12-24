@@ -231,6 +231,7 @@ describe("OpenAPI document", () => {
         "PATCH /settings/company": "settings_update_company",
         "PATCH /settings/legal": "settings_update_legal",
         "PATCH /settings/reservation-rules": "settings_update_reservation_rules",
+        "PATCH /settings/reservation-list": "settings_update_reservation_list",
         "PATCH /settings/business-hours": "settings_update_business_hours",
         "PATCH /settings/delivery": "settings_update_delivery",
         "POST /settings/locations": "settings_create_location",

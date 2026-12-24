@@ -719,6 +719,129 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     assert.equal((await storedSettings())?.minRentalMinutes, 120);
   });
 
+  // --- Reservation table ----------------------------------------------------
+
+  test("reservation table: the store's default columns read as Louez's until one is saved", async () => {
+    const { columns } = (await run("get", {}, session())).reservationList;
+    assert.deepEqual(
+      columns.map((column) => column.id),
+      ["number", "customer", "status", "startDate", "endDate", "amount", "paymentStatus", "items"],
+    );
+    assert.deepEqual(
+      columns.filter((column) => !column.visible).map((column) => column.id),
+      ["items"],
+    );
+
+    // Whatever was kept, the settings read a layout that shows a column.
+    for (const reservationList of [
+      { columns: "all" },
+      { columns: [] },
+      { columns: [{ id: "x" }] },
+    ]) {
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ settings: { ...SETTINGS, reservationList } as never })
+        .where(orm.eq(louezDb.stores.id, STORE));
+      assert.deepEqual((await run("get", {}, session())).reservationList.columns, columns);
+    }
+  });
+
+  test("reservation table: the owner saves the columns, completed, and only them", async () => {
+    const before = await storedSettings();
+    const saved = await run(
+      "updateReservationList",
+      {
+        columns: [
+          { id: "customer", visible: true },
+          { id: "items", visible: true },
+          { id: "number", visible: false },
+        ],
+      },
+      session(),
+    );
+    assert.deepEqual(
+      saved.reservationList.columns.map((column) => `${column.id}:${column.visible}`),
+      [
+        "customer:true",
+        "items:true",
+        "number:false",
+        // Left out: after the others, in Louez's order, as Louez shows them.
+        "status:true",
+        "startDate:true",
+        "endDate:true",
+        "amount:true",
+        "paymentStatus:true",
+      ],
+    );
+    assert.equal(
+      saved.links.dashboard,
+      `${TEST_APP_URL}/dashboard/reservations?view=list&display=table&store=${STORE}`,
+    );
+    const { reservationList, ...others } = (await storedSettings()) ?? {};
+    assert.deepEqual(others, before, "every other setting as it was");
+    assert.deepEqual(reservationList, saved.reservationList);
+    assert.deepEqual(
+      events.map((event) => event.type === "store.settingsUpdated" && event.section),
+      ["reservationList"],
+    );
+    // Every member starts from it.
+    assert.deepEqual(
+      (await run("get", {}, session(MEMBER))).reservationList,
+      saved.reservationList,
+    );
+    assert.deepEqual(await marks(), []);
+  });
+
+  test("reservation table: only who manages the settings saves it, and a layout is checked strictly", async () => {
+    const columns = [{ id: "status" as const, visible: true }];
+    await rejects(run("updateReservationList", { columns }, session(MEMBER)), "PERMISSION_DENIED");
+    const reader = await apiKey({ permissions: { ...settingsWrite, settings: "read" } });
+    await rejects(run("updateReservationList", { columns }, reader()), "PERMISSION_DENIED");
+    const memberKey = await apiKey({ userId: MEMBER });
+    await rejects(run("updateReservationList", { columns }, memberKey()), "PERMISSION_DENIED");
+
+    const refused: unknown[] = [
+      { columns: [] },
+      {
+        columns: [
+          { id: "status", visible: true },
+          { id: "status", visible: false },
+        ],
+      },
+      { columns: [{ id: "margin", visible: true }] },
+      { columns: [{ id: "status", visible: "yes" }] },
+      { columns: [{ id: "status", visible: true, width: 120 }] },
+      { columns, density: "compact" },
+      // Hidden, every one: the table would show nothing.
+      {
+        columns: [
+          "number",
+          "customer",
+          "status",
+          "startDate",
+          "endDate",
+          "amount",
+          "paymentStatus",
+          "items",
+        ].map((id) => ({ id, visible: false })),
+      },
+    ];
+    for (const input of refused) {
+      await rejects(
+        run("updateReservationList", input as { columns: typeof columns }, session()),
+        "BAD_REQUEST",
+      );
+    }
+    // Left out, a column takes Louez's visibility: one hidden column alone still shows others.
+    const one = await run(
+      "updateReservationList",
+      { columns: [{ id: "number", visible: false }] },
+      await apiKey().then((key) => key()),
+    );
+    assert.equal(one.reservationList.columns.filter((column) => column.visible).length, 6);
+    assert.equal(events.length, 1, "nothing refused was saved");
+  });
+
   test("rules: payment mode needs Stripe, and an agent confirms a mode change", async () => {
     const key = await apiKey();
     await rejects(
@@ -1231,11 +1354,14 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
       () => run("updateReservationRules", { minRentalMinutes: 240 }, session()),
       () => run("updateTaxes", { enabled: true }, session()),
       () => run("updateLegal", { footerNote: "Both" }, session()),
+      () =>
+        run("updateReservationList", { columns: [{ id: "amount", visible: false }] }, session()),
     ]);
     const settings = await storedSettings();
     assert.equal(settings?.minRentalMinutes, 240);
     assert.equal(settings?.tax?.enabled, true);
     assert.equal(settings?.footerNote, "Both");
+    assert.deepEqual(settings?.reservationList?.columns[0], { id: "amount", visible: false });
   });
 
   test("a writer outside these procedures keeps a section saved while it waited", async () => {

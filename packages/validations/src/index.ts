@@ -23,6 +23,7 @@ export * from "./pickup-day-unbilled";
 export * from "./product";
 export * from "./promo-code";
 export * from "./reservation";
+export * from "./reservation-list";
 export * from "./review-booster";
 
 export * from "./product-promotion";

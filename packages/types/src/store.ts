@@ -94,6 +94,44 @@ export interface PickupDayUnbilledRule {
 }
 
 // ============================================================================
+// Reservation list
+// ============================================================================
+
+/**
+ * The data columns of the dashboard's reservations table, in their default
+ * order. The row's actions stay at the right end, outside the list.
+ */
+export const RESERVATION_LIST_COLUMNS = [
+  "number",
+  "customer",
+  "status",
+  "startDate",
+  "endDate",
+  "amount",
+  "paymentStatus",
+  "items",
+] as const;
+export type ReservationListColumn = (typeof RESERVATION_LIST_COLUMNS)[number];
+
+/** The columns hidden until someone shows them. */
+export const RESERVATION_LIST_HIDDEN_BY_DEFAULT: readonly ReservationListColumn[] = ["items"];
+
+/** A column of the table: its place is its index in `ReservationListSettings.columns`. */
+export interface ReservationListColumnSetting {
+  id: ReservationListColumn;
+  visible: boolean;
+}
+
+/**
+ * How the reservations table shows its columns: every data column, in the
+ * order shown, each visible or not. A store keeps one as everyone's default;
+ * each member's own choice stays in their browser.
+ */
+export interface ReservationListSettings {
+  columns: ReservationListColumnSetting[];
+}
+
+// ============================================================================
 // Tax Settings
 // ============================================================================
 
@@ -478,6 +516,11 @@ export interface StoreSettings {
    * and nothing is followed.
    */
   depositReturnDeadlineDays?: number | null;
+  /**
+   * The reservations table's columns as the store shows them by default
+   * (`ReservationListSettings`). Absent: Louez's default order.
+   */
+  reservationList?: ReservationListSettings;
 }
 
 // ============================================================================

@@ -2,6 +2,7 @@ import {
   CONTRACT_SIGNATURE_MODES,
   DISTANCE_UNITS,
   DURATION_ROUNDING_MODES,
+  RESERVATION_LIST_COLUMNS,
   type DistanceUnit,
 } from "@louez/types";
 import {
@@ -13,6 +14,8 @@ import {
   isPossiblePhoneNumberInput,
   pickupCutoffTimeSchema,
   pickupDayUnbilledRuleSchema,
+  reservationListColumnsSchema,
+  reservationListSettingsSchema,
 } from "@louez/validations";
 import {
   DISTANCE_TERMS_LIMITS,
@@ -174,6 +177,11 @@ export const reservationRulesView = z.object({
   depositReturnDeadlineDays: z.number().int().nullable(),
 });
 
+export const reservationListView = z.object({
+  /** Every data column of the dashboard's reservations table, in the order shown. */
+  columns: z.array(z.object({ id: z.enum(RESERVATION_LIST_COLUMNS), visible: z.boolean() })),
+});
+
 export const businessHoursView = z.object({
   enabled: z.boolean(),
   schedule: weekScheduleView,
@@ -262,6 +270,8 @@ export const getSettingsOutput = z.object({
   company: companyView,
   legal: legalSummaryView,
   reservationRules: reservationRulesView,
+  /** The reservations table's columns as the store shows them by default. */
+  reservationList: reservationListView,
   businessHours: businessHoursView,
   delivery: deliveryView,
   locations: z.array(locationView),
@@ -507,6 +517,21 @@ export type UpdateReservationRulesInput = z.infer<typeof updateReservationRulesI
 
 export const updateReservationRulesOutput = z.object({
   reservationRules: reservationRulesView,
+  links: resourceLinksSchema,
+});
+
+/** What a store's reservations table shows by default, and in which order. */
+export const RESERVATION_LIST_HELP = `The data columns of the dashboard's reservations table are ${RESERVATION_LIST_COLUMNS.join(", ")}; the row's actions always stay at the right end.`;
+
+export const updateReservationListInput = reservationListSettingsSchema.extend({
+  columns: reservationListColumnsSchema.describe(
+    `The columns in the order shown, each with visible true or false: { "id": "amount", "visible": true }. Each column at most once, at least one shown. Columns left out come after the others, in Louez's order (${RESERVATION_LIST_COLUMNS.join(", ")}), shown except items.`,
+  ),
+});
+export type UpdateReservationListInput = z.infer<typeof updateReservationListInput>;
+
+export const updateReservationListOutput = z.object({
+  reservationList: reservationListView,
   links: resourceLinksSchema,
 });
 

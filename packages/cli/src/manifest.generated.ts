@@ -2147,7 +2147,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations",
       "summary": "List Reservations",
-      "description": "Lists the store's reservations, by start date, newest first. Filter by `status` (by default, every open one), `period` (today, this week or this month, on the start date or, with `operation: return`, the end date), `paymentMethod` (with a key that can read payments), `search` (part of the number, or of the customer's name with a key that can read customers), `archived` (`include` by default, `exclude` as the dashboard's daily list, `only` as its archive) or `year` (the year the rental starts, in the store's time zone); `sort` and `sortDirection` change the order. Returns up to `limit` reservations (25 by default, 100 at most), the count per status and the total that match. To read on, pass `nextCursor` back as `cursor` with the same filters and sort; it is null on the last page. Numbered pages (`page`) stop at the first 10,000 reservations. A reservation's lines, payments and history are in `GET /reservations/{id}`. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Lists the store's reservations, by start date, newest first. Filter by `status` (by default, every open one), `period` (today, this week or this month, on the start date or, with `operation: return`, the end date), `paymentMethod` (with a key that can read payments), `search` (part of the number, or of the customer's name with a key that can read customers), `archived` (`include` by default, `exclude` as the dashboard's daily list, `only` as its archive) or `year` (the year the rental starts, in the store's time zone); `sort` (`number`, `customer` with a key that can read customers, `status`, `startDate`, `endDate`, `amount`, `paymentStatus`) and `sortDirection` change the order, ties broken by the id so no page skips or repeats a reservation. Each reservation carries `paymentStatus`: where its rental's payment stands, refunds taken off and the deposit left out (`paid`, `partial`, `unpaid`), null for a quote or a cancelled, rejected or declined reservation; the `paymentStatus` sort reads it, descending from `unpaid`. Returns up to `limit` reservations (25 by default, 100 at most), the count per status and the total that match. To read on, pass `nextCursor` back as `cursor` with the same filters and sort; it is null on the last page. Numbered pages (`page`) stop at the first 10,000 reservations. A reservation's lines, payments and history are in `GET /reservations/{id}`. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [],
       "query": [
         {
@@ -2230,12 +2230,15 @@ export const manifest: Manifest = {
           "flag": "sort",
           "kind": "string",
           "enum": [
-            "startDate",
-            "amount",
+            "number",
+            "customer",
             "status",
-            "number"
+            "startDate",
+            "endDate",
+            "amount",
+            "paymentStatus"
           ],
-          "description": "startDate (default), amount (the total), status or number."
+          "description": "number; customer (first then last name, a reservation without one first ascending; needs read access to customers); status (in the order of the status list: pending, confirmed, ongoing, completed, cancelled, rejected, quote, declined); startDate (default); endDate; amount (the total); paymentStatus (the rental's, as each item's paymentStatus gives it: descending, unpaid, then partial, then paid, then the quotes and the cancelled, rejected or declined reservations, which have none). Ties are broken by id, so pages never skip nor repeat a reservation."
         },
         {
           "name": "sortDirection",
@@ -3683,7 +3686,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/settings",
       "summary": "Get Store Settings",
-      "description": "Returns everything the store is set up with: its info and contact (`store`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, `allowSearchIndexing`, appearance), the reservation rules (the deposit return deadline among them), the business hours and closures, delivery, the pickup points (`locations`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; `includeLegalTexts=true` adds their full text, up to 100,000 characters each. Each section is changed by its own `PATCH /settings/…` operation, which takes the field names shown here (the legal texts as `cgv` and `legalNotice`). `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home. Each pickup point and the storefront come with their own `links`.",
+      "description": "Returns everything the store is set up with: its info and contact (`store`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, `allowSearchIndexing`, appearance), the reservation rules (the deposit return deadline among them), the reservations table's default columns (`reservationList`), the business hours and closures, delivery, the pickup points (`locations`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; `includeLegalTexts=true` adds their full text, up to 100,000 characters each. Each section is changed by its own `PATCH /settings/…` operation, which takes the field names shown here (the legal texts as `cgv` and `legalNotice`). `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home. Each pickup point and the storefront come with their own `links`.",
       "pathParams": [],
       "query": [
         {
@@ -4028,6 +4031,31 @@ export const manifest: Manifest = {
       },
       "idempotent": true,
       "confirmation": true
+    },
+    {
+      "id": "settings_update_reservation_list",
+      "group": "settings",
+      "action": "update-reservation-list",
+      "method": "PATCH",
+      "path": "/settings/reservation-list",
+      "summary": "Update Reservation Table Columns",
+      "description": "Sets the columns the dashboard's reservations table shows by default, for every member of the store, and their order. The data columns of the dashboard's reservations table are number, customer, status, startDate, endDate, amount, paymentStatus, items; the row's actions always stay at the right end. Every column but items sorts the list: the `sort` of the same name on `GET /reservations`. `columns` lists them in the order to show, each `{ \"id\", \"visible\" }`: an unknown id, a column sent twice or a layout that would show none is refused with a validation error, and the columns left out come after the others, in Louez's order, shown except `items`. Only this setting is written; the store's other settings stay as they are. A member's own layout, kept in their browser, wins over it until they reset it. Returns every column as saved. `links.dashboard` is the reservations table.",
+      "pathParams": [],
+      "query": [],
+      "body": {
+        "required": true,
+        "fields": [
+          {
+            "name": "columns",
+            "flag": "columns",
+            "kind": "json",
+            "required": true,
+            "description": "The columns in the order shown, each with visible true or false: { \"id\": \"amount\", \"visible\": true }. Each column at most once, at least one shown. Columns left out come after the others, in Louez's order (number, customer, status, startDate, endDate, amount, paymentStatus, items), shown except items."
+          }
+        ]
+      },
+      "idempotent": true,
+      "confirmation": false
     },
     {
       "id": "settings_update_business_hours",

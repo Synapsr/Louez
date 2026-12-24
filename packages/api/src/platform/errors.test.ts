@@ -4,9 +4,10 @@ import { describe, mock, test } from "node:test";
 
 import { ORPCError, ValidationError } from "@orpc/server";
 
-// tsx loads @louez/types as CommonJS, whose `export *` names ESM cannot see.
+// tsx loads these packages as CommonJS, whose `export *` names ESM cannot see.
 const require = createRequire(import.meta.url);
 mock.module("@louez/types", { namedExports: require("@louez/types") });
+mock.module("@louez/utils", { namedExports: require("@louez/utils") });
 
 const { reservationErrors } = await import("../contracts/reservations");
 const { depositAttemptErrors } = await import("../contracts/deposit-attempts");

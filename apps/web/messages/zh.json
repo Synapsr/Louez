@@ -3100,7 +3100,6 @@
       "paymentType": "类型",
       "paymentMethod": "方法",
       "paymentAmount": "金额",
-      "paymentStatusLabel": "状态",
       "paymentPaid": "已付款",
       "paymentRental": "出租",
       "paymentDeposit": "押金",
@@ -4198,6 +4197,30 @@
       },
       "displayCards": "卡片视图",
       "displayTable": "表格视图",
+      "table": {
+        "columns": {
+          "number": "编号",
+          "customer": "客户",
+          "status": "状态",
+          "startDate": "开始",
+          "endDate": "结束",
+          "amount": "总计",
+          "paymentStatus": "付款",
+          "items": "项目"
+        },
+        "view": "视图",
+        "columnsTitle": "列",
+        "helpLabel": "关于列",
+        "help": "您的列设置保存在此浏览器中。公司默认设置是每位成员的初始设置。拖动列的手柄即可移动该列。",
+        "moveColumn": "移动{column}",
+        "moveHint": "拖动，或按 ↑ / ↓ 键移动该列。",
+        "moved": "{column}：第 {position} 列，共 {count} 列",
+        "reset": "重置",
+        "resetLabel": "重置为公司默认设置",
+        "saveDefault": "设为默认",
+        "saveDefaultLabel": "保存为公司默认设置",
+        "savedDefault": "已保存为公司默认设置"
+      },
       "emptyState": {
         "title": "您的第一笔预订即将到来",
         "description": "无论是线上还是柜台，每一笔租赁都会连同付款和押金显示在这里。",
