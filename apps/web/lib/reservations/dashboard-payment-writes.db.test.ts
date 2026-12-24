@@ -308,4 +308,40 @@ describe("dashboard payment writes (database)", { skip: skipWithoutTestDatabase(
       effectIds: [],
     });
   });
+
+  test("a refund of late fees deleted expires their open session, not the rental's", async () => {
+    const reservationId = await createReservation();
+    const paymentId = await createPayment(reservationId, { type: "late_fee", method: "cash" });
+    const row = { reservationId, amount: "50.00", currency: "EUR" } as const;
+    const session = { ...row, method: "stripe", status: "pending" } as const;
+    const [refundId, lateFeeSession, rentalSession] = [nextId("pay"), nextId("pay"), nextId("pay")];
+    await louezDb.db.insert(louezDb.payments).values([
+      {
+        ...row,
+        id: refundId,
+        type: "rental",
+        method: "cash",
+        status: "completed",
+        refundOfPaymentId: paymentId,
+      },
+      { ...session, id: lateFeeSession, type: "late_fee", stripeCheckoutSessionId: "cs_late_open" },
+      { ...session, id: rentalSession, type: "rental", stripeCheckoutSessionId: "cs_rental_open" },
+    ]);
+
+    const deleted = await writes.deleteRecordedPayment({
+      paymentId: refundId,
+      reservationId,
+      storeId: STORE,
+    });
+
+    assert.ok("effectIds" in deleted && deleted.effectIds.length === 1);
+    const effects = await louezDb.db
+      .select({ payload: louezDb.apiEffects.payload })
+      .from(louezDb.apiEffects)
+      .where(eq(louezDb.apiEffects.reservationId, reservationId));
+    assert.deepEqual(
+      effects.map((effect) => effect.payload),
+      [{ reservationId, paymentIds: [lateFeeSession] }],
+    );
+  });
 });

@@ -4270,6 +4270,7 @@
         "restore": "Restaurar",
         "add": "Adicionar {amount}",
         "aboveCap": "No máximo {amount}: o teto informado ao seu cliente.",
+        "zeroNeedsReason": "Para não cobrar nada, cancele as taxas com um motivo.",
         "belowPaid": "O cliente já pagou {amount}. Reembolse primeiro esse pagamento.",
         "suggested": "Devolução prevista há sete dias ou mais: não cobradas enquanto você não as adicionar.",
         "suggestedShort": "Propostas, não adicionadas",
@@ -8442,7 +8443,7 @@
         "methods": {
           "off": "Desativadas",
           "rental_rate": "Tarifa do aluguel",
-          "daily_amount": "Valor por dia"
+          "fixed_per_day": "Valor por dia"
         },
         "amount": "Valor por dia",
         "amountRequired": "Informe um valor por dia.",
@@ -12004,6 +12005,7 @@
     "lateFee": {
       "notApplicable": "Esta reserva não tem taxas de atraso para alterar.",
       "aboveCap": "Este valor ultrapassa o teto das taxas de atraso informado ao seu cliente.",
+      "reasonRequired": "Há taxas de atraso. Confira o valor ou cancele-as com um motivo.",
       "belowPaid": "O cliente já pagou mais do que isso em taxas de atraso. Reembolse primeiro o pagamento.",
       "exceedsDue": "Este valor ultrapassa as taxas de atraso ainda devidas.",
       "exceedsDeposit": "Este valor ultrapassa o que resta da caução que você tem.",

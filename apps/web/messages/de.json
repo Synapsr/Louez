@@ -4316,6 +4316,7 @@
         "restore": "Wiederherstellen",
         "add": "{amount} hinzufügen",
         "aboveCap": "Höchstens {amount}: die Obergrenze, die Ihrem Kunden genannt wurde.",
+        "zeroNeedsReason": "Um nichts zu berechnen, erlassen Sie die Gebühren mit einem Grund.",
         "belowPaid": "Der Kunde hat bereits {amount} bezahlt. Erstatten Sie zuerst diese Zahlung.",
         "suggested": "Rückgabe vor sieben Tagen oder mehr fällig: wird nur berechnet, wenn Sie sie hinzufügen.",
         "suggestedShort": "Vorgeschlagen, nicht hinzugefügt",
@@ -8442,7 +8443,7 @@
         "methods": {
           "off": "Aus",
           "rental_rate": "Mietpreis",
-          "daily_amount": "Betrag pro Tag"
+          "fixed_per_day": "Betrag pro Tag"
         },
         "amount": "Betrag pro Tag",
         "amountRequired": "Geben Sie einen Betrag pro Tag ein.",
@@ -12004,6 +12005,7 @@
     "lateFee": {
       "notApplicable": "Bei dieser Reservierung gibt es keine Verspätungsgebühren zu ändern.",
       "aboveCap": "Dieser Betrag liegt über der Obergrenze der Verspätungsgebühren, die Ihrem Kunden genannt wurde.",
+      "reasonRequired": "Hier fallen Verspätungsgebühren an. Prüfen Sie den Betrag oder erlassen Sie sie mit einem Grund.",
       "belowPaid": "Der Kunde hat bereits mehr als das an Verspätungsgebühren bezahlt. Erstatten Sie zuerst die Zahlung.",
       "exceedsDue": "Dieser Betrag ist höher als die noch offenen Verspätungsgebühren.",
       "exceedsDeposit": "Dieser Betrag ist höher als der Rest der Kaution, die Sie halten.",

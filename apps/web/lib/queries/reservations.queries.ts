@@ -22,6 +22,18 @@ export const reservationsQueries = {
   /** What recording a return now would charge for its lateness. */
   lateFeePreview: (input: PreviewLateFeeInput) =>
     orpc.dashboard.reservations.previewLateFee.queryOptions({ input }),
+  /**
+   * The same, for a return being filled in (`useReturnLateFee`). Under a key of its own:
+   * the page's estimate, read again every minute, never moves the amount the store is
+   * about to confirm. Forgotten once the dialog closes.
+   */
+  returnLateFee: (input: PreviewLateFeeInput) =>
+    orpc.dashboard.reservations.previewLateFee.queryOptions({
+      input,
+      queryKey: ["return-late-fee", input],
+      gcTime: 0,
+      staleTime: 0,
+    }),
   /** The stock of a period, for a reservation typed by hand. */
   availability: (input: StorefrontAvailabilityInput) =>
     orpc.dashboard.reservations.checkAvailability.queryOptions({ input }),

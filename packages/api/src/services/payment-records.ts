@@ -557,6 +557,36 @@ export async function storePayment(executor: Database | Transaction, storeId: st
 
 type StorePayment = NonNullable<Awaited<ReturnType<typeof storePayment>>>;
 
+/**
+ * After a refund stops giving its money back (deleted, or undone at Stripe), under
+ * the reservation's lock: the customer owes less for what it had refunded, so the
+ * payment links and Checkout Sessions left open on it charge too much. Those of the
+ * late fees when it refunded one, the rental's otherwise. Returns the outbox rows to
+ * dispatch.
+ */
+export const closeSessionsAfterRefundUndone = (
+  tx: Transaction,
+  storeId: string,
+  reservationId: string,
+  refundedType: string | null,
+): Promise<string[]> =>
+  refundedType === "late_fee"
+    ? closeLateFeeRequests(tx, storeId, reservationId)
+    : enqueueRentalSessionsExpiry(tx, storeId, reservationId);
+
+/** The type of a payment of the reservation, read under its lock; null when it is gone. */
+export async function paymentTypeOf(
+  tx: Transaction,
+  reservationId: string,
+  paymentId: string,
+): Promise<string | null> {
+  const [row] = await tx
+    .select({ type: payments.type })
+    .from(payments)
+    .where(and(eq(payments.id, paymentId), eq(payments.reservationId, reservationId)));
+  return row?.type ?? null;
+}
+
 /** Whether a late fee is kept from this deposit payment: it is then not deleted before the fee's own. */
 export async function hasLateFeeKeptFrom(tx: Transaction, paymentId: string): Promise<boolean> {
   const [kept] = await tx
@@ -571,7 +601,8 @@ export async function hasLateFeeKeptFrom(tx: Transaction, paymentId: string): Pr
  * Deletes a payment recorded by hand, and marks its reservation for the
  * billing service in the same transaction. A Stripe payment is refused. A
  * refund deleted no longer gives its money back: the customer owes less, and
- * the rental's open Checkout Sessions are expired (`enqueueRentalSessionsExpiry`).
+ * the open Checkout Sessions of what it refunded are expired
+ * (`closeSessionsAfterRefundUndone`).
  */
 export async function deletePayment(caller: PaymentRecordCaller, input: DeletePaymentInput) {
   const { storeId } = caller;
@@ -623,7 +654,12 @@ export async function deletePayment(caller: PaymentRecordCaller, input: DeletePa
       .where(and(eq(payments.id, payment.id), eq(payments.reservationId, payment.reservationId)));
     await markReservation(tx, { id: payment.reservationId, storeId });
     const effectIds = payment.refundOfPaymentId
-      ? await enqueueRentalSessionsExpiry(tx, storeId, payment.reservationId)
+      ? await closeSessionsAfterRefundUndone(
+          tx,
+          storeId,
+          payment.reservationId,
+          await paymentTypeOf(tx, payment.reservationId, payment.refundOfPaymentId),
+        )
       : [];
     return {
       ok: true,

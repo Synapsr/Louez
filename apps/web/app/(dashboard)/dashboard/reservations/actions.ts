@@ -234,6 +234,7 @@ import {
   requestDepositAuthorizationAfterLeftAccountFailure,
 } from "@/lib/reservations/deposit-authorization-request";
 import { depositHoldDeps } from "@/lib/reservations/deposit-hold-live";
+import { settleLateFeeSessions } from "@/lib/reservations/rental-session-gate";
 import { resolveReservationLocationSnapshot } from "@louez/api/services/location-snapshots";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import {
@@ -5255,7 +5256,7 @@ export async function captureDepositHold(
       lateFeeAmount: typedLateFee,
       reason: data.reason,
     },
-    depositHoldDeps,
+    { ...depositHoldDeps, settleLateFeeSessions },
   );
   if (!result.ok) {
     return { error: result.error };

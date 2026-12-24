@@ -87,7 +87,7 @@ export const ReturnLateFeeRow = ({ field, currency, disabled = false }: ReturnLa
               id={amountId}
               value={fee.amount}
               onChange={(amount) => choose({ kind: "amount", amount: amount ?? 0 })}
-              invalid={fee.aboveCap !== null}
+              invalid={fee.aboveCap !== null || fee.zeroTyped}
               suffix={getCurrencySymbol(currency)}
             />
           </div>
@@ -112,12 +112,14 @@ export const ReturnLateFeeRow = ({ field, currency, disabled = false }: ReturnLa
         <FieldError className="text-end text-body-s">
           {t("aboveCap", { amount: money(fee.aboveCap) })}
         </FieldError>
+      ) : fee.zeroTyped ? (
+        <FieldError className="text-end text-body-s">{t("zeroNeedsReason")}</FieldError>
       ) : null}
 
       {fee.state === "suggested" ? (
         <p className="text-body-s text-muted-foreground">{t("suggested")}</p>
       ) : fee.state === "charged" ? (
-        fee.amount > 0 ? (
+        fee.computed > 0 || fee.amount > 0 ? (
           <div className="flex justify-end">
             <LateFeeWaiveMenu
               disabled={disabled}

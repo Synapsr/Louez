@@ -20,7 +20,7 @@ const preview = (values: Partial<LateFeePreview> = {}): LateFeePreview => ({
   computed: "45.00",
   maxAmount: null,
   suggestedOnly: false,
-  ruleSnapshot: { method: "daily_amount", amount: "22.50", graceMinutes: 60, cap: null },
+  ruleSnapshot: { method: "fixed_per_day", amount: "22.50", graceMinutes: 60, cap: null },
   ...values,
 });
 
@@ -31,6 +31,14 @@ describe("the late fee of a return being recorded", () => {
     assert.equal(fee.amount, 45);
     assert.deepEqual(fee.request, { amount: "45.00" });
     assert.equal(fee.canConfirm, true);
+  });
+
+  test("nothing typed is no answer to a fee: it is cancelled with a reason", () => {
+    const fee = returnLateFee(preview(), { kind: "amount", amount: 0 });
+    assert.deepEqual([fee.zeroTyped, fee.canConfirm, fee.request], [true, false, undefined]);
+    // Where the rule gives nothing, nothing is right.
+    const none = returnLateFee(preview({ computed: "0.00" }), { kind: "amount", amount: 0 });
+    assert.deepEqual([none.zeroTyped, none.canConfirm], [false, true]);
   });
 
   test("a return on time says it charges nothing, however long the dialog stays open", () => {
@@ -90,6 +98,7 @@ const entry = (values: Partial<LateFee["fees"][number]>): LateFee["fees"][number
   returnedAt: new Date("2030-06-03T19:00:00Z"),
   computed: "45.00",
   amount: "45.00",
+  suggested: false,
   waivedAt: null,
   waiveReason: null,
   ...values,
@@ -121,13 +130,16 @@ describe("where a reservation stands on its late fees", () => {
   });
 
   test("a proposal not added is told apart from a cancelled fee", () => {
-    assert.deepEqual(lateFeeStanding(lateFee({ fees: [entry({ amount: "0.00" })] })), {
-      applied: 0,
-      paid: 0,
-      due: 0,
-      suggested: 45,
-      waived: null,
-    });
+    assert.deepEqual(
+      lateFeeStanding(lateFee({ fees: [entry({ amount: "0.00", suggested: true })] })),
+      {
+        applied: 0,
+        paid: 0,
+        due: 0,
+        suggested: 45,
+        waived: null,
+      },
+    );
     const waivedAt = new Date("2030-06-03T19:00:00Z");
     assert.deepEqual(
       lateFeeStanding(
@@ -136,6 +148,11 @@ describe("where a reservation stands on its late fees", () => {
       { applied: 0, paid: 0, due: 0, suggested: 0, waived: { reason: "goodwill" } },
     );
   });
+});
+
+test("a row an adjusted amount leaves nothing on is no proposal", () => {
+  const fees = [entry({ amount: "0.01" }), entry({ id: "other", amount: "0.00" })];
+  assert.equal(lateFeeStanding(lateFee({ applied: "0.01", due: "0.01", fees }))?.suggested, 0);
 });
 
 describe("the late fee of a partial return undone", () => {

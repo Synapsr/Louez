@@ -72,12 +72,14 @@ const json = (body: unknown, status = 200) =>
 let missingInspection: "return" | null;
 let lateFee: { estimated: { amount: string } | null } | null;
 let detailFails: boolean;
+let refusesUnseen: boolean;
 let sent: Array<Record<string, unknown>>;
 
 beforeEach(() => {
   missingInspection = "return";
   lateFee = null;
   detailFails = false;
+  refusesUnseen = false;
   sent = [];
   setFetchHandler(async (request) => {
     const endpoint = new URL(request.url).pathname.split("/").at(-1);
@@ -94,6 +96,23 @@ beforeEach(() => {
             data: {
               code: "INSPECTION_REQUIRED",
               details: { id: RESERVATION, type: missingInspection },
+            },
+          },
+          409,
+        );
+      }
+      if (refusesUnseen) {
+        refusesUnseen = false;
+        return json(
+          {
+            defined: false,
+            code: "CONFLICT",
+            status: 409,
+            message: "English for agents",
+            data: {
+              code: "LATE_FEE_REASON_REQUIRED",
+              i18nKey: "errors.lateFee.reasonRequired",
+              details: { computed: "30.00", currency: "EUR" },
             },
           },
           409,
@@ -138,7 +157,7 @@ beforeEach(() => {
         computed: "30.00",
         maxAmount: null,
         suggestedOnly: false,
-        ruleSnapshot: { method: "daily_amount", amount: "15.00", graceMinutes: 60, cap: null },
+        ruleSnapshot: { method: "fixed_per_day", amount: "15.00", graceMinutes: 60, cap: null },
       });
     }
     return json(null);
@@ -277,4 +296,18 @@ test("a rule and no fee yet: the return goes at once, and charges none", async (
   assert.deepEqual(sent, [
     { id: RESERVATION, status: "completed", catchUp: false, lateFee: { amount: "0" } },
   ]);
+});
+
+test("a fee begun since the list read the reservation is shown before the return is recorded", async () => {
+  missingInspection = null;
+  lateFee = { estimated: null };
+  refusesUnseen = true;
+  await open(daysAgo(2));
+  assert.deepEqual(
+    sent.map((input) => input.lateFee),
+    [{ amount: "0" }],
+  );
+  assert.ok(isShown(messages.common.lateFee.title));
+  await press(words.confirmReturn);
+  assert.deepEqual(sent.at(-1)?.lateFee, { amount: "30.00" });
 });

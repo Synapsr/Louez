@@ -2,7 +2,11 @@ import type { LateFeeRule, StoreSettings } from "@louez/types";
 
 import { roundDownToMinorUnit } from "./billing-money";
 import { isMarketplaceBooking } from "./pricing";
-import { getSettledPaymentAmount, type SettledPaymentRow } from "./util.payment-movement";
+import {
+  getSettledPaymentAmount,
+  isPaymentInCurrency,
+  type SettledPaymentRow,
+} from "./util.payment-movement";
 
 /**
  * The late fee rule a new reservation keeps: the store's, null when it charges
@@ -40,18 +44,38 @@ export const getLateFeeTotal = (lateFees: readonly LateFeeAmountRow[]): number =
     0,
   ) / 100;
 
+/** A payment row as the balance reads it: with what a capture under way takes, on its hold. */
+export interface LateFeePaymentRow extends SettledPaymentRow {
+  readonly lateFeeReserved?: string | number | null;
+  readonly lateFeeReservedUntil?: Date | string | null;
+}
+
+/** The late fees the captures under way take, in the reservation's currency: to collect no other way. */
+export const getLateFeesReserved = (
+  payments: readonly LateFeePaymentRow[],
+  now: Date = new Date(),
+): number =>
+  payments.reduce(
+    (sum, row) =>
+      row.lateFeeReservedUntil && new Date(row.lateFeeReservedUntil) > now
+        ? sum + toHundredths(row.lateFeeReserved ?? 0)
+        : sum,
+    0,
+  ) / 100;
+
 /**
  * Where the customer stands on a reservation's late fees, in its currency:
  * `applied`, what the returns charged, the undone ones left out; `paid`, the
  * completed `late_fee` payments less their refunds; `due`, what can still be
- * asked, never below zero and nothing on a cancelled reservation. Kept apart
- * from the rental's balance (`getRentalBalance`): neither settles the other.
+ * asked, less what a capture under way takes (`getLateFeesReserved`), never
+ * below zero and nothing on a cancelled reservation. Kept apart from the
+ * rental's balance (`getRentalBalance`): neither settles the other.
  */
 export function getLateFeeBalance(
   reservation: {
     readonly status: string;
     readonly lateFees: readonly LateFeeAmountRow[];
-    readonly payments: readonly SettledPaymentRow[];
+    readonly payments: readonly LateFeePaymentRow[];
   },
   currency: string,
 ): { applied: number; paid: number; due: number } {
@@ -60,13 +84,14 @@ export function getLateFeeBalance(
     0,
     toHundredths(getSettledPaymentAmount(reservation.payments, "late_fee", currency)),
   );
+  const reserved = toHundredths(getLateFeesReserved(reservation.payments));
   return {
     applied: applied / 100,
     paid: paid / 100,
     due:
       reservation.status === "cancelled"
         ? 0
-        : roundDownToMinorUnit(Math.max(0, applied - paid) / 100, currency),
+        : roundDownToMinorUnit(Math.max(0, applied - paid - reserved) / 100, currency),
   };
 }
 
@@ -87,3 +112,26 @@ export const getLateFeesKeptFromDeposit = (
       currency,
     ),
   );
+
+/**
+ * What the store keeps of the deposit for damages, in the reservation's
+ * currency: the damages it recorded or, when they come to more, what it said it
+ * kept of the captures that took late fees too, less what was given back of
+ * them since: a refund takes that part first, the late fees last.
+ */
+export const getKeptForDamages = (
+  payments: readonly SettledPaymentRow[],
+  currency?: string,
+): number => {
+  const captures = payments.reduce((sum, row) => {
+    if (row.type !== "deposit_capture" || row.status !== "completed" || !row.keptAmount) return sum;
+    if (currency && !isPaymentInCurrency(row, currency)) return sum;
+    const lateFees = payments
+      .filter((fee) => fee.retainedFromPaymentId === row.id && fee.status === "completed")
+      .reduce((total, fee) => total + toHundredths(fee.amount), 0);
+    return (
+      sum + Math.min(toHundredths(row.keptAmount), Math.max(0, toHundredths(row.amount) - lateFees))
+    );
+  }, 0);
+  return Math.max(0, getSettledPaymentAmount(payments, "damage", currency), captures / 100);
+};

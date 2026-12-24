@@ -11,14 +11,14 @@ import {
   reservations,
 } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
-import { getCurrencySymbol, getLateFeeBalance } from "@louez/utils";
+import { getCurrencySymbol } from "@louez/utils";
 
 import { log } from "@/lib/evlog";
-import { readLateFeeReservation } from "@louez/api/services/late-fee-records";
 import { currencyMinorOf, recordedPaymentAmount } from "@louez/api/services/payment-amount";
 
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { fromStripeCents, toStripeCents } from "@/lib/stripe";
+import { classifyStripeFailure } from "@/lib/stripe/request-failure";
 
 import {
   type DepositAuthorizationAnswer,
@@ -30,12 +30,15 @@ import {
 import {
   type AttemptClaim,
   type AttemptClosure,
+  type LateFeeCaptureReservation,
   type UnmatchedIntent,
   closeAbsentAttempt,
   holdsClaim,
   lockReservationRow,
   readUnmatchedIntents,
   recordUnmatchedIntent,
+  releaseLateFeeCapture,
+  reserveLateFeeCapture,
   settleClaimedIntent,
   settleDepositIntent,
 } from "./deposit-hold-writes";
@@ -194,6 +197,9 @@ const KEY_SENDABLE_HOURS = 23;
  */
 const KEY_WINDOW_HOURS = 24;
 
+/** How long a capture keeps the late fees it takes: their sessions expired, then the capture, at their longest. */
+const LATE_FEE_CAPTURE_SECONDS = 2 * DEPOSIT_HOLD_CLAIM_SECONDS;
+
 const describeError = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
@@ -202,6 +208,15 @@ export type DepositHoldDeps = {
   readonly stripe: DepositHoldStripe;
   /** Runs outbox rows a write added, after its commit; the cron runs what this misses. */
   readonly dispatchEffects: (ids: readonly string[]) => void;
+};
+
+/** What a capture runs on besides: the late fees' own sessions, settled before it takes them. */
+export type DepositCaptureDeps = DepositHoldDeps & {
+  /** `clear` when none may still be paid; `paid` when one was, now recorded; else `unknown`. */
+  readonly settleLateFeeSessions: (scope: {
+    storeId: string;
+    reservationId: string;
+  }) => Promise<"clear" | "paid" | "unknown">;
 };
 
 /**
@@ -1377,6 +1392,25 @@ async function loadReferencedHold(database: Database, input: DepositSettlementIn
   };
 }
 
+/**
+ * Whether a capture that failed provably took nothing: Stripe refused it, and the
+ * PaymentIntent is not captured, as it is when an earlier request won or its answer was
+ * lost. Any other failure, or no answer, may still be a capture.
+ */
+async function capturedNothing(
+  stripe: DepositHoldStripe,
+  hold: { readonly accountId: string; readonly paymentIntentId: string },
+  error: unknown,
+): Promise<boolean> {
+  if (classifyStripeFailure(error).kind !== "refused") return false;
+  try {
+    const intent = await stripe.readIntent(hold.accountId, hold.paymentIntentId);
+    return intentStateOf(intent.status) !== "captured";
+  } catch {
+    return false;
+  }
+}
+
 export type DepositCaptureResult =
   | {
       readonly ok: true;
@@ -1408,9 +1442,13 @@ export type DepositCaptureResult =
  * 19.999 euros is refused, not captured as 20.00.
  *
  * Stripe captures a hold once, so what the store takes for late fees goes with the
- * rest: `lateFeeAmount`, a part of `amount`, at most what is still owed for them. The
- * capture and the late fee it pays are recorded together, and a capture for late fees
- * alone needs no reason.
+ * rest: `lateFeeAmount`, a part of `amount`, at most what is still owed for them. That
+ * part is reserved first (`reserveLateFeeCapture`), and the open sessions of their
+ * payment link are expired at Stripe before it is asked for the capture: one the
+ * customer has just paid is recorded, and nothing is captured. The reservation is given
+ * back when Stripe says it captured nothing; while its answer is unknown it stays, until
+ * the webhook records the capture or it lapses. The capture and the late fee it pays are
+ * recorded together, and a capture for late fees alone needs no reason.
  */
 export async function captureDepositHold(
   input: DepositSettlementInput & {
@@ -1418,7 +1456,7 @@ export async function captureDepositHold(
     readonly lateFeeAmount?: string;
     readonly reason: string;
   },
-  deps: DepositHoldDeps,
+  deps: DepositCaptureDeps,
 ): Promise<DepositCaptureResult> {
   const hold = await loadReferencedHold(deps.database, input);
   if (!hold.ok) return hold;
@@ -1439,24 +1477,19 @@ export async function captureDepositHold(
     return { ok: false, error: "errors.invalidAmount" };
   }
   let lateFeeMinor = 0;
+  let lateFeeAmount: string | null = null;
   if (input.lateFeeAmount !== undefined) {
     const lateFee = recordedPaymentAmount(input.lateFeeAmount, "late_fee", hold.currency);
     if (!lateFee.ok) return { ok: false, error: "errors.invalidAmount" };
     lateFeeMinor = currencyMinorOf(lateFee.amount, hold.currency);
     if (lateFeeMinor > amountMinor) return { ok: false, error: "errors.invalidAmount" };
-    const reservation = await readLateFeeReservation(
-      deps.database,
-      input.storeId,
-      input.reservationId,
-    );
-    const due = reservation ? getLateFeeBalance(reservation, hold.currency).due : 0;
-    if (lateFeeMinor > toStripeCents(due, hold.currency)) {
-      return { ok: false, error: "errors.lateFee.exceedsDue" };
-    }
+    lateFeeAmount = lateFee.amount;
   }
   const reason = input.reason.trim();
   if (!reason && lateFeeMinor < amountMinor) return { ok: false, error: "errors.reasonRequired" };
 
+  let reserved: Extract<LateFeeCaptureReservation, { status: "reserved" }> | null = null;
+  let asked = false;
   try {
     const held = await deps.stripe.readIntent(hold.accountId, hold.paymentIntentId);
     if (held.currency !== hold.currency) {
@@ -1469,6 +1502,40 @@ export async function captureDepositHold(
     // Never above what the hold authorized, in its minor units.
     if (amountMinor > held.amountMinor) return { ok: false, error: "errors.invalidAmount" };
 
+    if (lateFeeAmount !== null) {
+      const taken = await reserveLateFeeCapture(deps.database, {
+        reservationId: input.reservationId,
+        storeId: input.storeId,
+        paymentIntentId: hold.paymentIntentId,
+        amount: lateFeeAmount,
+        seconds: LATE_FEE_CAPTURE_SECONDS,
+      });
+      if (taken.status === "exceeds_due") return { ok: false, error: "errors.lateFee.exceedsDue" };
+      if (taken.status !== "reserved") {
+        return {
+          ok: false,
+          error:
+            taken.status === "hold_not_found"
+              ? "errors.stripe.noActiveAuthorization"
+              : "errors.reservationNotFound",
+        };
+      }
+      reserved = taken;
+      const sessions = await deps.settleLateFeeSessions({
+        storeId: input.storeId,
+        reservationId: input.reservationId,
+      });
+      if (sessions !== "clear") {
+        await releaseLateFeeCapture(deps.database, taken);
+        deps.dispatchEffects(taken.effectIds);
+        return {
+          ok: false,
+          error: sessions === "paid" ? "errors.lateFee.exceedsDue" : "errors.stripe.captureFailed",
+        };
+      }
+    }
+
+    asked = true;
     const intent = await deps.stripe.capture(
       hold.accountId,
       hold.paymentIntentId,
@@ -1497,7 +1564,7 @@ export async function captureDepositHold(
       );
       return { ok: false, error: "errors.stripe.captureFailed" };
     }
-    deps.dispatchEffects(settled.effectIds);
+    deps.dispatchEffects([...(reserved?.effectIds ?? []), ...settled.effectIds]);
     return {
       ok: true,
       capturePaymentId: settled.capturePaymentId,
@@ -1509,6 +1576,12 @@ export async function captureDepositHold(
       "deposit-hold",
       `capture of ${hold.paymentIntentId} on reservation ${input.reservationId} failed: ${describeError(error)}`,
     );
+    if (reserved) {
+      if (!asked || (await capturedNothing(deps.stripe, hold, error))) {
+        await releaseLateFeeCapture(deps.database, reserved);
+      }
+      deps.dispatchEffects(reserved.effectIds);
+    }
     return { ok: false, error: "errors.stripe.captureFailed" };
   }
 }

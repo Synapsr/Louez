@@ -594,7 +594,7 @@ function ReservationDetailView({
     contractSignatureMode,
     catchUp: isReservationCatchUp(endDate, now),
     endDate,
-    lateFee,
+    hasLateFeeRule: lateFee !== null,
     preparation,
     onPaymentAction: requestPaymentAction,
     onLateFeeOwed: () => openLedger("lateFee"),
@@ -892,7 +892,7 @@ function ReservationDetailView({
         if (returnsInPart) setPartialReturnOpen(true);
         return;
       case "return-with-damage":
-        transitions.returnWithDamage();
+        void transitions.returnWithDamage();
         return;
     }
   };

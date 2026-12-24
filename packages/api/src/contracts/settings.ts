@@ -512,7 +512,7 @@ export const updateReservationRulesInput = z.object({
     .nullable()
     .optional()
     .describe(
-      'Late fees: { method, amount, graceMinutes, cap }, amounts as decimal strings in the store\'s currency, tax included. method "rental_rate" charges each late item what extending it to that time would have cost (amount null); "daily_amount" charges `amount` per day started for the whole reservation. graceMinutes (0 to 1440, 60 when left out) is never charged; cap is the most one reservation\'s late fees may reach (null for none). A late return then computes its fee, which the store can change or cancel; nothing is ever collected by itself. Each reservation keeps the rule in force when it was created: a change never applies to an existing one. null turns late fees off.',
+      'Late fees: { method, amount, graceMinutes, cap }, amounts as decimal strings in the store\'s currency, tax included. method "rental_rate" charges each late item what extending it to that time would have cost (amount null); "fixed_per_day" charges `amount` per day started for the whole reservation. graceMinutes (0 to 1440, 60 when left out) is never charged; cap is the most one reservation\'s late fees may reach (null for none). A late return then computes its fee, which the store can change or cancel; nothing is ever collected by itself. Each reservation keeps the rule in force when it was created: a change never applies to an existing one. null turns late fees off.',
     ),
   depositReturnDeadlineDays: z
     .number()

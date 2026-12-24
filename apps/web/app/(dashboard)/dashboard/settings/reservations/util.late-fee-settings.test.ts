@@ -10,7 +10,7 @@ import {
 } from "./util.late-fee-settings";
 
 const DAILY: LateFeeSettingsValue = {
-  method: "daily_amount",
+  method: "fixed_per_day",
   amount: 15,
   graceMinutes: 60,
   cap: null,
@@ -27,7 +27,12 @@ test("a store without late fees starts from an hour of grace and no cap", () => 
 });
 
 test("the form and the rule carry the same figures both ways", () => {
-  const rule = { method: "daily_amount", amount: "12.50", graceMinutes: 0, cap: "100.00" } as const;
+  const rule = {
+    method: "fixed_per_day",
+    amount: "12.50",
+    graceMinutes: 0,
+    cap: "100.00",
+  } as const;
   assert.deepEqual(lateFeeRuleOf(lateFeeSettingsValue(rule)), rule);
 });
 

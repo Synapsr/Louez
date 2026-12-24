@@ -13,6 +13,7 @@ CREATE TABLE `reservation_late_fees` (
 	`returned_at` timestamp NOT NULL,
 	`computed_amount` decimal(10,2) NOT NULL,
 	`amount` decimal(10,2) NOT NULL,
+	`suggested` boolean NOT NULL DEFAULT false,
 	`waived_at` timestamp,
 	`waive_reason` varchar(255),
 	`cancelled_at` timestamp,

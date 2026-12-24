@@ -39,6 +39,7 @@ function row(type: string, amount: string, overrides: Partial<Row> = {}): Row {
     currency: "EUR",
     refundOfPaymentId: null,
     retainedFromPaymentId: null,
+    keptAmount: null,
     stripeRefundId: null,
     stripePaymentIntentId: null,
     stripeCheckoutSessionId: null,
@@ -129,6 +130,20 @@ describe("the deposit a reservation's payments hold", () => {
       returned: 0,
       remaining: 0,
     });
+  });
+
+  test("a capture of late fees and damages leaves nothing to give back, with no damage recorded", () => {
+    const capture = stripe("deposit_capture", "30.00", { keptAmount: "10.00" });
+    const fee = row("late_fee", "20.00", { retainedFromPaymentId: capture.id });
+    assert.deepEqual(ledgerOf([hold("300.00", "completed"), capture, fee]), {
+      heldOnCard: 0,
+      collected: 3_000,
+      retained: 3_000,
+      returned: 0,
+      remaining: 0,
+    });
+    // Late fees taken and owed no more: what was taken for them goes back.
+    assert.equal(ledgerOf([capture]).remaining, 2_000);
   });
 
   test("a capture refunded in part through Stripe: collected as taken, the refund given back", () => {

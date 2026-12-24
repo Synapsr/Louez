@@ -245,6 +245,33 @@ export async function expireRentalSessions(
   return undefined;
 }
 
+/**
+ * The late fees' sessions still open, expired at Stripe before a capture takes the fees
+ * from the card hold (`captureDepositHold`), as the gate settles the ones it replaces.
+ * `clear` when none may still be paid; `paid` when the customer had just paid one, now
+ * recorded; `unknown` when Stripe did not say, or one it took is not recorded.
+ */
+export async function settleLateFeeSessions(scope: {
+  storeId: string;
+  reservationId: string;
+}): Promise<"clear" | "paid" | "unknown"> {
+  const store = await db.query.stores.findFirst({
+    columns: { stripeAccountId: true },
+    where: eq(stores.id, scope.storeId),
+  });
+  const sessions = await runReservationOnlyChange(scope, async (tx) => {
+    const rows = await tx
+      .select()
+      .from(payments)
+      .where(and(eq(payments.reservationId, scope.reservationId), eq(payments.type, "late_fee")));
+    return cancelOpenRentalPayments(tx, scope, rows, store?.stripeAccountId ?? null, ["late_fee"]);
+  });
+  if (sessions.length === 0) return "clear";
+  const settled = await settleRentalSessions(sessions, { ...scope, record: true });
+  if (settled.unknown || settled.unrecorded.length > 0) return "unknown";
+  return settled.paid ? "paid" : "clear";
+}
+
 /** Expires a session the gate created and will not hand out: it is open, or gone. */
 async function expireSession(sessionId: string, stripeAccount: string): Promise<void> {
   try {

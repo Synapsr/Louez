@@ -718,6 +718,11 @@ export const reservationSchema = z.object({
       createdAt: z.date(),
       refundOfPaymentId: z.string().nullable(),
       retainedFromPaymentId: retainedFromPaymentIdSchema,
+      keptAmount: moneySchema
+        .nullish()
+        .describe(
+          "On a `deposit_capture` that also took late fees: the rest of it, which the store keeps for damage or loss. Null on every other row.",
+        ),
       capturedAmount: moneySchema.nullable(),
       authorizationExpiresAt: z.date().nullable(),
       releaseOwedAt: releaseOwedAtSchema,

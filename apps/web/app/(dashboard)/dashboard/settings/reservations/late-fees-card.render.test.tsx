@@ -87,16 +87,16 @@ test("the rental's price needs no amount; an amount per day does, and keeps the 
   assert.equal(field("late-fee-daily-amount"), null);
   assert.match(field("late-fee-grace")?.textContent ?? "", /1 hour/);
   assert.equal(field("late-fee-cap")?.getAttribute("placeholder"), words.noCap);
-  await choose(words.methods.daily_amount);
+  await choose(words.methods.fixed_per_day);
   assert.ok(field("late-fee-daily-amount"));
   assert.deepEqual(changes, [
     { ...OFF, method: "rental_rate" },
-    { ...OFF, method: "daily_amount" },
+    { ...OFF, method: "fixed_per_day" },
   ]);
 });
 
 test('the "?" explains the choice with an example of its own figures', async () => {
-  await show({ method: "daily_amount", amount: 15, graceMinutes: 60, cap: 20 });
+  await show({ method: "fixed_per_day", amount: 15, graceMinutes: 60, cap: 20 });
   const help = document.querySelector<HTMLButtonElement>(
     `button[aria-label="${messages.common.lateFee.helpLabel}"]`,
   );
@@ -107,7 +107,7 @@ test('the "?" explains the choice with an example of its own figures', async () 
 });
 
 test("a daily amount left empty says so under its field", async () => {
-  await show({ ...OFF, method: "daily_amount" }, true);
+  await show({ ...OFF, method: "fixed_per_day" }, true);
   assert.ok(document.body.textContent?.includes(words.amountRequired));
   assert.equal(field("late-fee-daily-amount")?.getAttribute("aria-invalid"), "true");
 });

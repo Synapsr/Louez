@@ -4316,6 +4316,7 @@
         "restore": "恢复",
         "add": "添加 {amount}",
         "aboveCap": "最多 {amount}：这是已告知客户的上限。",
+        "zeroNeedsReason": "如不收费，请取消费用并填写原因。",
         "belowPaid": "客户已支付 {amount}。请先退还该笔付款。",
         "suggested": "原定归还时间已过七天或更久：除非您添加，否则不收取。",
         "suggestedShort": "建议金额，未添加",
@@ -8442,7 +8443,7 @@
         "methods": {
           "off": "关闭",
           "rental_rate": "租金标准",
-          "daily_amount": "每天金额"
+          "fixed_per_day": "每天金额"
         },
         "amount": "每天金额",
         "amountRequired": "请输入每天的金额。",
@@ -12004,6 +12005,7 @@
     "lateFee": {
       "notApplicable": "该预订没有可修改的逾期费。",
       "aboveCap": "该金额超过已告知客户的逾期费上限。",
+      "reasonRequired": "此处有逾期费。请核对金额，或填写原因后取消。",
       "belowPaid": "客户已支付的逾期费高于该金额。请先退还付款。",
       "exceedsDue": "该金额超过尚欠的逾期费。",
       "exceedsDeposit": "该金额超过您所持押金的余额。",

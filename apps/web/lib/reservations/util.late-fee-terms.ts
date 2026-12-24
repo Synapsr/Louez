@@ -53,7 +53,7 @@ export const lateFeeTerms = (
   rule: LateFeeRule,
   { t, money, locale }: LateFeeTermsWords,
 ): string[] => [
-  rule.method === "daily_amount"
+  rule.method === "fixed_per_day"
     ? t("terms.dailyAmount", { amount: money(Number(rule.amount ?? 0)) })
     : t("terms.rentalRate"),
   ...(rule.graceMinutes > 0

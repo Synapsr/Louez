@@ -63,7 +63,7 @@ export const LateFeesCard = ({ value, onChange, amountInvalid }: LateFeesCardPro
         labelId="late-fees-title"
         help={
           <HelpPopover label={tTerms("helpLabel")}>
-            {value.method === "daily_amount" ? null : (
+            {value.method === "fixed_per_day" ? null : (
               <PopoverDescription>
                 {t("helpRentalRate")} {t("exampleRentalRate", { price: money(EXAMPLE_DAY_PRICE) })}
               </PopoverDescription>
@@ -102,7 +102,7 @@ export const LateFeesCard = ({ value, onChange, amountInvalid }: LateFeesCardPro
           </SegmentedControl>
         }
       />
-      {value.method === "daily_amount" ? (
+      {value.method === "fixed_per_day" ? (
         <SettingsRow
           label={t("amount")}
           htmlFor="late-fee-daily-amount"

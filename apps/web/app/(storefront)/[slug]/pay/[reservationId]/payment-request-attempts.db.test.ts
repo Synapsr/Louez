@@ -588,6 +588,75 @@ describe(
       assert.equal(await requestStatus(fees.requestId), "completed");
     });
 
+    test("while a capture of the card hold takes the late fees, their link opens nothing", async () => {
+      const reservationId = await reservation("completed");
+      await owesLateFee(reservationId, "45.00");
+      const link = await request(reservationId, { amount: "45.00", type: "late_fee" });
+      const holdId = nextId("hold");
+      await louezDb.db.insert(louezDb.payments).values({
+        id: holdId,
+        reservationId,
+        amount: "300.00",
+        type: "deposit_hold",
+        method: "stripe",
+        status: "authorized",
+        currency: "EUR",
+        lateFeeReserved: "45.00",
+        lateFeeReservedUntil: new Date(Date.now() + 60_000),
+      });
+      assert.equal((await open(link)).ok, false);
+      assert.deepEqual(created, []);
+      // Nothing was captured: the customer may pay again.
+      await louezDb.db
+        .update(louezDb.payments)
+        .set({ lateFeeReserved: null, lateFeeReservedUntil: null })
+        .where(eq(louezDb.payments.id, holdId));
+      assert.equal((await open(link)).ok, true);
+    });
+
+    test("before a capture takes the late fees, their open session is expired, and the rental's left alone", async () => {
+      const { settleLateFeeSessions } = await import("@/lib/reservations/rental-session-gate");
+      const reservationId = await reservation("completed");
+      const scope = { storeId: STORE, reservationId };
+      assert.equal(await settleLateFeeSessions(scope), "clear");
+      await owesLateFee(reservationId, "45.00");
+      const fees = await request(reservationId, { amount: "45.00", type: "late_fee" });
+      assert.equal((await open(await request(reservationId))).ok, true);
+      assert.equal((await open(fees)).ok, true);
+
+      assert.equal(await settleLateFeeSessions(scope), "clear");
+
+      assert.deepEqual(payable(), ["cs_attempt_1"]);
+      const rows = await louezDb.db
+        .select({ type: louezDb.payments.type, status: louezDb.payments.status })
+        .from(louezDb.payments)
+        .where(eq(louezDb.payments.reservationId, reservationId));
+      assert.deepEqual(rows.map((row) => `${row.type} ${row.status}`).sort(), [
+        "late_fee cancelled",
+        "rental pending",
+      ]);
+    });
+
+    test("a late fee session Stripe says nothing certain of holds the capture back", async () => {
+      const { settleLateFeeSessions } = await import("@/lib/reservations/rental-session-gate");
+      const { getStripe } = await import("@/lib/stripe/client");
+      const reservationId = await reservation("completed");
+      await owesLateFee(reservationId, "45.00");
+      const fees = await request(reservationId, { amount: "45.00", type: "late_fee" });
+      assert.equal((await open(fees)).ok, true);
+      const { sessions } = getStripe().checkout;
+      const { expire, retrieve } = sessions;
+      const down = () => Promise.reject(new Error("Stripe could not be reached"));
+      Reflect.set(sessions, "expire", down);
+      Reflect.set(sessions, "retrieve", down);
+      try {
+        assert.equal(await settleLateFeeSessions({ storeId: STORE, reservationId }), "unknown");
+      } finally {
+        Reflect.set(sessions, "expire", expire);
+        Reflect.set(sessions, "retrieve", retrieve);
+      }
+    });
+
     test("a late fee request above what is still owed for them is no longer current", async () => {
       const reservationId = await reservation("completed");
       await owesLateFee(reservationId, "20.00");

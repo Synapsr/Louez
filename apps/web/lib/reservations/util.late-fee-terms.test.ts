@@ -23,7 +23,7 @@ const words = {
 test("a rule reads as its price, then its grace period and its cap when it has them", () => {
   assert.deepEqual(
     lateFeeTerms(
-      { method: "daily_amount", amount: "15.00", graceMinutes: 30, cap: "100.00" },
+      { method: "fixed_per_day", amount: "15.00", graceMinutes: 30, cap: "100.00" },
       words,
     ),
     ["terms.dailyAmount(15 EUR)", "terms.grace(30 minutes)", "terms.cap(100 EUR)"],

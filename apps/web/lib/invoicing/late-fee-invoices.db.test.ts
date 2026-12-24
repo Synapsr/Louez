@@ -223,6 +223,131 @@ describe("the invoices of late fees (database)", { skip: skipWithoutTestDatabase
     );
   });
 
+  /** A later return of the reservation charges this too. */
+  const lateAgain = (reservationId: string, amount: string, taxRate: string) =>
+    louezDb.db.insert(louezDb.reservationLateFees).values({
+      storeId: STORE,
+      reservationId,
+      taxRate,
+      dueAt: new Date("2026-10-03T09:00:00Z"),
+      returnedAt: new Date("2026-10-06T09:00:00Z"),
+      computedAmount: amount,
+      amount,
+    });
+  const linesOf = async (reservationId: string) =>
+    (await invoicesOf(reservationId)).map((invoice) => [
+      invoice.type,
+      ...invoice.lines.map(([, rate, total]) => `${Number(rate)} %: ${total}`),
+    ]);
+
+  test("returns at different rates, each paid when it comes: no payment bills a fee twice", async () => {
+    const id = await lateReservation([["10.00", "20.00"]]);
+    const first = await pay(id, { type: "late_fee", amount: "10.00" });
+    await service.generateInvoiceForPayment(first);
+    // Back later, an item at 5.5 %: its fee alone is left to bill.
+    await lateAgain(id, "10.00", "5.50");
+    const second = await pay(id, { type: "late_fee", amount: "4.00" });
+    await service.generateInvoiceForPayment(second);
+    await lateAgain(id, "3.01", "20.00");
+    // 6.00 left at 5.5 % and 3.01 at 20 %, paid in two halves, to the cent.
+    for (const amount of ["4.50", "4.51"]) {
+      await service.generateInvoiceForPayment(await pay(id, { type: "late_fee", amount }));
+    }
+    assert.deepEqual(await linesOf(id), [
+      ["invoice", "20 %: 10.00"],
+      ["invoice", "5.5 %: 4.00"],
+      ["invoice", "5.5 %: 3.00", "20 %: 1.50"],
+      ["invoice", "5.5 %: 3.00", "20 %: 1.51"],
+    ]);
+  });
+
+  test("two late fee payments invoiced at once share what is left, each fee billed once", async () => {
+    const id = await lateReservation([
+      ["10.00", "20.00"],
+      ["10.00", "5.50"],
+    ]);
+    const paid = [
+      await pay(id, { type: "late_fee", amount: "7.01" }),
+      await pay(id, { type: "late_fee", amount: "12.99" }),
+    ];
+    await Promise.all(paid.map((paymentId) => service.generateInvoiceForPayment(paymentId)));
+    const totals = new Map<number, number>();
+    for (const invoice of await invoicesOf(id)) {
+      for (const [, rate, total] of invoice.lines) {
+        const cents = Math.round(Number(total) * 100);
+        totals.set(Number(rate), (totals.get(Number(rate)) ?? 0) + cents);
+      }
+    }
+    assert.deepEqual([...totals].sort(), [
+      [20, 1000],
+      [5.5, 1000],
+    ]);
+  });
+
+  test("a capture refunded at Stripe is credited on the invoice of each part it gives back", async () => {
+    const id = await lateReservation([["20.00", "20.00"]]);
+    const capture = await pay(id, {
+      type: "deposit_capture",
+      method: "stripe",
+      amount: "30.00",
+      grossMinor: 3000,
+      stripePaymentIntentId: nextId("pi"),
+      stripeChargeId: nextId("ch"),
+    });
+    const fee = await pay(id, {
+      type: "late_fee",
+      method: "other",
+      amount: "20.00",
+      grossMinor: 2000,
+      retainedFromPaymentId: capture,
+    });
+    for (const paymentId of [capture, fee]) await service.generateInvoiceForPayment(paymentId);
+
+    /** As the refund's writer leaves the rows: the capture and its late fee netted, the refund's own row. */
+    const refund = async (amount: string, left: { capture: string; fee: string }) => {
+      const refundId = await pay(id, {
+        type: "deposit_return",
+        method: "stripe",
+        amount,
+        refundOfPaymentId: capture,
+        stripeRefundId: nextId("re"),
+      });
+      for (const [paymentId, net] of [
+        [capture, left.capture],
+        [fee, left.fee],
+      ] as const) {
+        await louezDb.db
+          .update(louezDb.payments)
+          .set({ amount: net, status: Number(net) > 0 ? "completed" : "refunded" })
+          .where(eq(louezDb.payments.id, paymentId));
+      }
+      return service.generateCreditNoteForRefund(
+        { originalPaymentId: capture, refundPaymentId: refundId },
+        amount,
+      );
+    };
+    // 4.00 of the damages, then the 6.00 left of them with 9.00 of late fees, then the rest.
+    assert.equal((await refund("4.00", { capture: "26.00", fee: "20.00" })).status, "generated");
+    const both = await refund("15.00", { capture: "11.00", fee: "11.00" });
+    assert.equal(both.status === "generated" && both.otherInvoiceIds?.length, 1);
+    assert.equal((await refund("11.00", { capture: "0.00", fee: "0.00" })).status, "generated");
+
+    const i = louezDb.invoices;
+    const rows = await louezDb.db
+      .select({ id: i.id, type: i.type, total: i.totalInclTax, on: i.precedingInvoiceId })
+      .from(i)
+      .where(eq(i.reservationId, id));
+    const creditedOn = (total: string) => {
+      const invoice = rows.find((row) => row.type === "invoice" && row.total === total);
+      return rows
+        .filter((row) => row.type === "credit_note" && row.on === invoice?.id)
+        .map((row) => row.total)
+        .sort();
+    };
+    assert.deepEqual(creditedOn("10.00"), ["4.00", "6.00"]);
+    assert.deepEqual(creditedOn("20.00"), ["11.00", "9.00"]);
+  });
+
   test("a late fee refunded has its credit note, on that invoice", async () => {
     const id = await lateReservation([["30.00", "20.00"]]);
     const paid = await pay(id, { type: "late_fee", amount: "30.00" });

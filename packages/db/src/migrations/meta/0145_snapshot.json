@@ -9015,6 +9015,27 @@
           "notNull": false,
           "autoincrement": false
         },
+        "kept_amount": {
+          "name": "kept_amount",
+          "type": "decimal(10,2)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "late_fee_reserved": {
+          "name": "late_fee_reserved",
+          "type": "decimal(10,2)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "late_fee_reserved_until": {
+          "name": "late_fee_reserved_until",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "stripe_payment_method_id": {
           "name": "stripe_payment_method_id",
           "type": "varchar(255)",
@@ -12525,6 +12546,14 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "suggested": {
+          "name": "suggested",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         },
         "waived_at": {
           "name": "waived_at",

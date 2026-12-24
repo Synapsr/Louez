@@ -81,7 +81,7 @@ const reservationRulesSchema = z.object({
       graceMinutes: z.number().int().min(0).max(LATE_FEE_GRACE_MAX_MINUTES),
       cap: z.number().min(0).nullable(),
     })
-    .refine((lateFees) => lateFees.method !== "daily_amount" || Boolean(lateFees.amount)),
+    .refine((lateFees) => lateFees.method !== "fixed_per_day" || Boolean(lateFees.amount)),
 });
 
 interface ReservationRulesFormProps {

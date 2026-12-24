@@ -24,7 +24,7 @@ Reflect.get(
 const loadContractWords = () => import("./contract-i18n");
 
 const RULE = {
-  method: "daily_amount",
+  method: "fixed_per_day",
   amount: "15.00",
   graceMinutes: 60,
   cap: "100.00",

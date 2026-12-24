@@ -4270,6 +4270,7 @@
         "restore": "Przywróć",
         "add": "Dodaj {amount}",
         "aboveCap": "Maksymalnie {amount}: limit podany klientowi.",
+        "zeroNeedsReason": "Aby nic nie naliczać, anuluj opłaty i podaj powód.",
         "belowPaid": "Klient zapłacił już {amount}. Najpierw zwróć tę płatność.",
         "suggested": "Zwrot planowany co najmniej siedem dni temu: nienaliczone, dopóki ich nie dodasz.",
         "suggestedShort": "Proponowane, niedodane",
@@ -8442,7 +8443,7 @@
         "methods": {
           "off": "Wyłączone",
           "rental_rate": "Stawka wynajmu",
-          "daily_amount": "Kwota za dzień"
+          "fixed_per_day": "Kwota za dzień"
         },
         "amount": "Kwota za dzień",
         "amountRequired": "Podaj kwotę za dzień.",
@@ -12004,6 +12005,7 @@
     "lateFee": {
       "notApplicable": "Ta rezerwacja nie ma opłat za spóźnienie do zmiany.",
       "aboveCap": "Ta kwota przekracza limit opłat za spóźnienie podany klientowi.",
+      "reasonRequired": "Są tu opłaty za spóźnienie. Sprawdź kwotę albo anuluj je, podając powód.",
       "belowPaid": "Klient zapłacił już więcej w opłatach za spóźnienie. Najpierw zwróć tę płatność.",
       "exceedsDue": "Ta kwota przekracza należne jeszcze opłaty za spóźnienie.",
       "exceedsDeposit": "Ta kwota przekracza to, co zostało z kaucji, którą masz.",

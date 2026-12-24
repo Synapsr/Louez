@@ -42,7 +42,7 @@ import {
   type StatusStockRefusal,
 } from "@/lib/reservations/status-stock-refusal";
 import { readUnitConflictRefusal } from "@/lib/reservations/unit-conflict-refusal";
-import { apiErrorText } from "@/lib/orpc/errors";
+import { apiErrorText, isLateFeeUnseen } from "@/lib/orpc/errors";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { orpc } from "@/lib/orpc/react";
 import {
@@ -101,8 +101,8 @@ interface InspectionPrompt {
 }
 
 /**
- * A return whose late fee was not shown charges none, as nobody saw it: what the rule
- * gave is kept with the reservation, for the store to add from its payments.
+ * A return no late fee was shown for says so: should there be one all the same, it is
+ * refused, and the return dialog shows the fee.
  */
 const NO_LATE_FEE = { lateFee: { amount: "0" } } as const satisfies StatusOverrides;
 
@@ -215,6 +215,8 @@ interface ConfirmDialogsProps {
   /** "Confirmer le retrait" / "Confirmer le retour", as on the reservation's page. */
   pickup: ReservationMoneyState | null;
   returning: ReservationMoneyState | null;
+  /** One per reading of the late fee in the return dialog. */
+  returnReading: number;
   closePickup: () => void;
   closeReturn: () => void;
   acknowledged: boolean;
@@ -249,6 +251,8 @@ export function useReservationActions(): UseReservationActionsReturn {
   const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
   const [pickup, setPickup] = useState<ReservationMoneyState | null>(null);
   const [returning, setReturning] = useState<ReservationMoneyState | null>(null);
+  // One per reading of the late fee in the return dialog.
+  const [returnReading, setReturnReading] = useState(0);
   const [acknowledged, setAcknowledged] = useState(false);
   const [inspectionPrompt, setInspectionPrompt] = useState<InspectionPrompt | null>(null);
   const [signDialogOpen, setSignDialogOpen] = useState(false);
@@ -383,7 +387,8 @@ export function useReservationActions(): UseReservationActionsReturn {
     reservation: Reservation,
     newStatus: StoreTargetStatus,
     overrides: StatusOverrides = {},
-  ) => {
+  ): Promise<{ lateFeeUnseen: boolean }> => {
+    let lateFeeUnseen = false;
     const analyticsAction = getReservationStatusAnalyticsAction(newStatus);
     if (analyticsAction) {
       captureReservationActionStarted({
@@ -443,6 +448,7 @@ export function useReservationActions(): UseReservationActionsReturn {
       // anyway, from the dialog.
       else if (refusal) setStockRefusal({ reservation, refusal, sent: overrides });
       else {
+        lateFeeUnseen = isLateFeeUnseen(error);
         // Units the reservation holds cannot serve it: the store is told which.
         const unitConflict = readUnitConflictRefusal(error);
         toastManager.add({
@@ -455,6 +461,17 @@ export function useReservationActions(): UseReservationActionsReturn {
     } finally {
       setLoadingAction(null);
     }
+    // The return dialog shows the fee that began meanwhile, before anything is recorded.
+    if (lateFeeUnseen) {
+      const state = await readReservationMoneyState(queryClient, reservation, currency).catch(
+        () => null,
+      );
+      if (state) {
+        setReturnReading((reading) => reading + 1);
+        setReturning(state);
+      }
+    }
+    return { lateFeeUnseen };
   };
 
   // The pickup and the return ask first, as on the reservation's page, when
@@ -531,11 +548,11 @@ export function useReservationActions(): UseReservationActionsReturn {
 
   const confirmReturn = async (lateFee: LateFeeRequestInput | undefined) => {
     if (!returning) return;
-    await changeStatus(returning.reservation, "completed", {
+    const { lateFeeUnseen } = await changeStatus(returning.reservation, "completed", {
       catchUp: returning.catchUp,
       lateFee,
     });
-    setReturning(null);
+    if (!lateFeeUnseen) setReturning(null);
   };
 
   // Signing from the pickup dialog comes back to it, read again.
@@ -679,6 +696,7 @@ export function useReservationActions(): UseReservationActionsReturn {
       handleConfirmAnyway,
       pickup,
       returning,
+      returnReading,
       closePickup: () => setPickup(null),
       closeReturn: () => setReturning(null),
       acknowledged,
@@ -712,6 +730,7 @@ export function ReservationConfirmDialogs({
   handleConfirmAnyway,
   pickup,
   returning,
+  returnReading,
   closePickup,
   closeReturn,
   acknowledged,
@@ -784,6 +803,7 @@ export function ReservationConfirmDialogs({
 
       <ReturnConfirmDialog
         open={returning !== null}
+        reading={returnReading}
         onOpenChange={(open) => {
           if (!open) closeReturn();
         }}

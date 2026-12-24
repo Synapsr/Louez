@@ -18,7 +18,7 @@ import {
 
 import { useStoreTimezone } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { apiErrorKey } from "@/lib/orpc/errors";
+import { apiErrorKey, isLateFeeUnseen } from "@/lib/orpc/errors";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { orpc } from "@/lib/orpc/react";
 import { formatStoreDate } from "@/lib/utils/store-date";
@@ -151,6 +151,7 @@ export const PartialReturnDialog = ({
       onClose();
     } catch (error) {
       const key = apiErrorKey(error);
+      if (isLateFeeUnseen(error)) lateFeeField.reread();
       toastManager.add({
         title: key && tErrors.has(key) ? tErrors(key) : tErrors("generic"),
         type: "error",

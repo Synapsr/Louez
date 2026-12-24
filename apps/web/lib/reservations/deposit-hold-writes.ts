@@ -277,6 +277,10 @@ async function writeHoldRow(
         // A request that still asks about a pending attempt keeps its claim.
         claimedUntil: write.status === "pending" ? undefined : null,
         claimToken: write.status === "pending" ? undefined : null,
+        // The hold is over: a capture of it takes no late fee any more, or has taken it.
+        ...(write.status === "pending" || write.status === "authorized"
+          ? {}
+          : { lateFeeReserved: null, lateFeeReservedUntil: null }),
         // Holds recorded before the billing facts existed get them with their capture.
         ...(write.status === "completed"
           ? {
@@ -314,6 +318,15 @@ async function writeHoldRow(
   });
   return id;
 }
+
+/**
+ * What a capture that also takes late fees keeps for damage or loss, the rest of it, as
+ * its request split it; null for any other capture, which says nothing of it.
+ */
+const keptWithLateFees = ({ capturedMinor, lateFeeMinor = 0, currency }: DepositIntent) =>
+  lateFeeMinor > 0 && capturedMinor > lateFeeMinor
+    ? storedAmount(capturedMinor - lateFeeMinor, currency)
+    : null;
 
 /** The `deposit_capture` row of a PaymentIntent: written once (`created`), whoever records it first. */
 async function ensureCaptureRow(
@@ -364,6 +377,7 @@ async function ensureCaptureRow(
     grossMinor: intent.capturedMinor,
     insuranceShareMinor: 0,
     origin: "deposit",
+    keptAmount: keptWithLateFees(intent),
     notes: input.reason,
     paidAt: now,
     createdAt: now,
@@ -374,7 +388,10 @@ async function ensureCaptureRow(
 
 /**
  * The late fees the store took with a capture, recorded with it, in its transaction:
- * a `late_fee` payment kept from the capture, at most what is still owed for them. It is
+ * a `late_fee` payment kept from the capture, at most what is still owed for them. They
+ * were reserved for it (`reserveLateFeeCapture`); should they be owed no more all the
+ * same (their return undone since, the reservation lapsed), what was taken for them
+ * stays the customer's, left to give back with the deposit (`depositLedger`). It is
  * the capture's own money, whose charge the capture's row names, so it names none.
  * Returns the outbox rows that expire the sessions its open link left.
  */
@@ -475,6 +492,98 @@ export async function lockReservationRow(tx: Transaction, reservationId: string)
     .where(eq(reservations.id, reservationId))
     .for("update");
   return row !== undefined;
+}
+
+export type LateFeeCaptureReservation =
+  | { readonly status: "reservation_not_found" }
+  /** No row says the hold is live: nothing to reserve on. */
+  | { readonly status: "hold_not_found" }
+  /** More than is still owed for them, less what another capture already takes. */
+  | { readonly status: "exceeds_due" }
+  | {
+      readonly status: "reserved";
+      readonly holdPaymentId: string;
+      readonly until: Date;
+      /** The outbox rows that expire the sessions its payment link left. */
+      readonly effectIds: readonly string[];
+    };
+
+/**
+ * Reserves the late fees a capture is about to take, on its hold, under the
+ * reservation's lock: Stripe is asked outside it, and until the capture is recorded or
+ * refused no one else collects them (`getLateFeeBalance`), a payment by hand, the
+ * deposit held or a payment link, whose open ones are closed here. The same capture sent
+ * again, after an answer that was lost, takes its own reservation back. It lapses at
+ * `until`, should this process stop: the webhook records the capture meanwhile.
+ */
+export async function reserveLateFeeCapture(
+  database: Database,
+  input: {
+    readonly reservationId: string;
+    readonly storeId: string;
+    readonly paymentIntentId: string;
+    /** As stored, `decimal(10,2)`. */
+    readonly amount: string;
+    readonly seconds: number;
+  },
+): Promise<LateFeeCaptureReservation> {
+  const { reservationId, storeId, amount } = input;
+  return database.transaction(async (tx) => {
+    if (!(await lockReservationRow(tx, reservationId))) return { status: "reservation_not_found" };
+    const reservation = await readLateFeeReservation(tx, storeId, reservationId);
+    if (!reservation) return { status: "reservation_not_found" };
+    const [hold] = await tx
+      .select({
+        id: payments.id,
+        reserved: payments.lateFeeReserved,
+        until: payments.lateFeeReservedUntil,
+      })
+      .from(payments)
+      .where(
+        and(
+          eq(payments.reservationId, reservationId),
+          eq(payments.type, "deposit_hold"),
+          eq(payments.status, "authorized"),
+          eq(payments.stripePaymentIntentId, input.paymentIntentId),
+        ),
+      )
+      .for("update");
+    if (!hold) return { status: "hold_not_found" };
+    // Whole seconds, as the column holds it: it is compared when it is given back.
+    const now = Math.floor(Date.now() / 1000) * 1000;
+    const own = hold.until && hold.until.getTime() > now && hold.reserved === amount ? amount : 0;
+    const { due } = getLateFeeBalance(reservation, reservation.currency);
+    if (Math.round(Number(amount) * 100) > Math.round((due + Number(own)) * 100)) {
+      return { status: "exceeds_due" };
+    }
+    const until = new Date(now + input.seconds * 1000);
+    await tx
+      .update(payments)
+      .set({ lateFeeReserved: amount, lateFeeReservedUntil: until })
+      .where(eq(payments.id, hold.id));
+    return {
+      status: "reserved",
+      holdPaymentId: hold.id,
+      until,
+      effectIds: await closeLateFeeRequests(tx, storeId, reservationId),
+    };
+  });
+}
+
+/** Gives back what `reserveLateFeeCapture` reserved, when nothing was captured. */
+export async function releaseLateFeeCapture(
+  database: Database,
+  reserved: { readonly holdPaymentId: string; readonly until: Date },
+): Promise<void> {
+  await database
+    .update(payments)
+    .set({ lateFeeReserved: null, lateFeeReservedUntil: null })
+    .where(
+      and(
+        eq(payments.id, reserved.holdPaymentId),
+        eq(payments.lateFeeReservedUntil, reserved.until),
+      ),
+    );
 }
 
 export type SettledDepositIntent =

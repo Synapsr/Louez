@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { amountToInvoice, type RevenuePaymentRow } from "./util.revenue-payments";
+import { amountToInvoice, refundCredits, type RevenuePaymentRow } from "./util.revenue-payments";
 
 const row = (values: Partial<RevenuePaymentRow>): RevenuePaymentRow => ({
   id: "payment",
@@ -81,5 +81,59 @@ describe("amountToInvoice", () => {
     const deposit = row({ id: "deposit", type: "deposit" });
     const fee = row({ type: "late_fee", amount: "45.00", retainedFromPaymentId: "deposit" });
     assert.equal(amountToInvoice(fee, [deposit, fee], NONE), 4_500);
+  });
+});
+
+describe("the credits of a refund late fees are kept from", () => {
+  // 30.00 captured: 10.00 billed on the capture's invoice, 12.00 and 8.00 on two late fees'.
+  const credits = (refund: number, refunded: number, credited: [number, number, number]) =>
+    refundCredits({
+      refund,
+      refunded,
+      payment: { paymentId: "capture", gross: 3000, invoiced: 1000, credited: credited[0] },
+      lateFees: [
+        { paymentId: "first", gross: 1200, invoiced: 1200, credited: credited[1] },
+        { paymentId: "last", gross: 800, invoiced: 800, credited: credited[2] },
+      ],
+    }).map((credit) => [credit.paymentId, credit.amount]);
+
+  test("the capture's own part first, then the last late fee kept", () => {
+    assert.deepEqual(credits(400, 400, [0, 0, 0]), [["capture", 400]]);
+    assert.deepEqual(credits(1500, 1900, [400, 0, 0]), [
+      ["capture", 600],
+      ["last", 800],
+      ["first", 100],
+    ]);
+    assert.deepEqual(credits(1100, 3000, [1000, 100, 800]), [["first", 1100]]);
+  });
+
+  test("a late fee without an invoice credits nothing, and never the capture's in its place", () => {
+    const input = {
+      refund: 1500,
+      refunded: 1500,
+      payment: { paymentId: "capture", gross: 3000, invoiced: 1000, credited: 0 },
+      lateFees: [{ paymentId: "fee", gross: 2000, invoiced: 0, credited: 0 }],
+    };
+    assert.deepEqual(refundCredits(input), [{ paymentId: "capture", amount: 1000 }]);
+  });
+
+  test("a capture invoiced whole before the late fee was kept credits that fee too", () => {
+    const input = {
+      refund: 1500,
+      refunded: 1500,
+      payment: { paymentId: "capture", gross: 3000, invoiced: 3000, credited: 0 },
+      lateFees: [{ paymentId: "fee", gross: 2000, invoiced: 0, credited: 0 }],
+    };
+    assert.deepEqual(refundCredits(input), [{ paymentId: "capture", amount: 1500 }]);
+  });
+
+  test("a deposit has no invoice: only its late fees are credited", () => {
+    const input = {
+      refund: 17000,
+      refunded: 17000,
+      payment: { paymentId: "deposit", gross: 20000, invoiced: 0, credited: 0 },
+      lateFees: [{ paymentId: "fee", gross: 4500, invoiced: 4500, credited: 0 }],
+    };
+    assert.deepEqual(refundCredits(input), [{ paymentId: "fee", amount: 1500 }]);
   });
 });

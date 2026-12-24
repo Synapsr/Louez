@@ -437,6 +437,63 @@ describe(
       );
     });
 
+    test("a refund of late fees deleted closes the link that asked for them again, and leaves the rental's session", async () => {
+      const id = await lateReservation("30.00");
+      const paid = `pay_late_${++counter}`;
+      const refund = `pay_late_back_${counter}`;
+      const open = `pay_link_${counter}`;
+      const requestId = `req_${counter}`;
+      const row = { reservationId: id, type: "late_fee", currency: "EUR" } as const;
+      await louezDb.db.insert(louezDb.payments).values([
+        { ...row, id: paid, amount: "30.00", method: "cash", status: "completed" },
+        {
+          ...row,
+          id: refund,
+          type: "rental",
+          amount: "30.00",
+          method: "cash",
+          status: "completed",
+          refundOfPaymentId: paid,
+        },
+        {
+          ...row,
+          id: open,
+          amount: "30.00",
+          method: "stripe",
+          status: "pending",
+          stripeCheckoutSessionId: `cs_${open}`,
+          origin: "payment_request",
+          paymentRequestId: requestId,
+        },
+      ]);
+      await louezDb.db.insert(louezDb.paymentRequests).values({
+        id: requestId,
+        storeId: STORE,
+        reservationId: id,
+        token: `token_${requestId}`,
+        amount: "30.00",
+        description: "Late fees",
+        type: "late_fee",
+        expiresAt: new Date(Date.now() + 86_400_000),
+      });
+      await openRentalSession(id);
+
+      await approved(remove, { paymentId: refund });
+
+      const queued = await sessionExpiriesOf(id);
+      assert.deepEqual(
+        queued.map((effect) => effect.payload),
+        [{ reservationId: id, paymentIds: [open] }],
+      );
+      assert.ok(dispatched.includes(String(queued[0]?.id)), "dispatched once committed");
+      const [link] = await louezDb.db
+        .select({ status: louezDb.paymentRequests.status })
+        .from(louezDb.paymentRequests)
+        .where(eq(louezDb.paymentRequests.id, requestId));
+      assert.equal(link?.status, "cancelled");
+      assert.equal((await codeOf(record(lateFeeOf(id, "0.01")))).code, "PAYMENT_EXCEEDS_LATE_FEE");
+    });
+
     test("kept from the deposit held, by cash or cheque: no money comes in, and the deposit gives back the rest", async () => {
       const id = await lateReservation("30.00");
       const kept = { fromDeposit: true, method: "other" };

@@ -4316,6 +4316,7 @@
         "restore": "Rétablir",
         "add": "Ajouter {amount}",
         "aboveCap": "{amount} au maximum : le plafond annoncé à votre client.",
+        "zeroNeedsReason": "Pour ne rien facturer, annulez les frais avec un motif.",
         "belowPaid": "Le client a déjà payé {amount}. Remboursez d'abord ce paiement.",
         "suggested": "Retour prévu il y a sept jours ou plus : non facturés tant que vous ne les ajoutez pas.",
         "suggestedShort": "Proposés, non ajoutés",
@@ -8442,7 +8443,7 @@
         "methods": {
           "off": "Désactivés",
           "rental_rate": "Tarif de location",
-          "daily_amount": "Montant par jour"
+          "fixed_per_day": "Montant par jour"
         },
         "amount": "Montant par jour",
         "amountRequired": "Indiquez un montant par jour.",
@@ -12004,6 +12005,7 @@
     "lateFee": {
       "notApplicable": "Cette réservation n'a pas de frais de retard à modifier.",
       "aboveCap": "Ce montant dépasse le plafond des frais de retard annoncé à votre client.",
+      "reasonRequired": "Il y a des frais de retard. Vérifiez le montant, ou annulez-les avec un motif.",
       "belowPaid": "Le client a déjà payé plus que cela en frais de retard. Remboursez d'abord ce paiement.",
       "exceedsDue": "Ce montant dépasse les frais de retard encore dus.",
       "exceedsDeposit": "Ce montant dépasse ce qu'il reste de la caution que vous détenez.",

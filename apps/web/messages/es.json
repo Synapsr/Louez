@@ -4316,6 +4316,7 @@
         "restore": "Restablecer",
         "add": "Añadir {amount}",
         "aboveCap": "{amount} como máximo: el tope comunicado a su cliente.",
+        "zeroNeedsReason": "Para no cobrar nada, anule los recargos con un motivo.",
         "belowPaid": "El cliente ya pagó {amount}. Reembolse primero ese pago.",
         "suggested": "Devolución prevista hace siete días o más: no se cobran si no los añade.",
         "suggestedShort": "Propuestos, no añadidos",
@@ -8442,7 +8443,7 @@
         "methods": {
           "off": "Desactivados",
           "rental_rate": "Tarifa del alquiler",
-          "daily_amount": "Importe al día"
+          "fixed_per_day": "Importe al día"
         },
         "amount": "Importe al día",
         "amountRequired": "Indique un importe al día.",
@@ -12004,6 +12005,7 @@
     "lateFee": {
       "notApplicable": "Esta reserva no tiene recargos por retraso que cambiar.",
       "aboveCap": "Este importe supera el tope de recargos por retraso comunicado a su cliente.",
+      "reasonRequired": "Hay recargos por retraso. Compruebe el importe o anúlelos con un motivo.",
       "belowPaid": "El cliente ya pagó más que eso en recargos por retraso. Reembolse primero el pago.",
       "exceedsDue": "Este importe supera los recargos por retraso pendientes.",
       "exceedsDeposit": "Este importe supera lo que queda del depósito que tiene.",

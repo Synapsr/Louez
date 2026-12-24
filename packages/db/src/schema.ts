@@ -2583,6 +2583,14 @@ export const payments = mysqlTable(
     // On a late_fee row paid out of the deposit: the deposit, or the capture of a
     // card hold, it is kept from. No new money came in. Null on every other row.
     retainedFromPaymentId: varchar("retained_from_payment_id", { length: 21 }),
+    // On a deposit_capture that took late fees with something else: that rest, which
+    // the store keeps for damage or loss. Null on every other row: a capture that says
+    // nothing of it is still the customer's to get back, unless damages are recorded.
+    keptAmount: decimal("kept_amount", { precision: 10, scale: 2 }),
+    // On a deposit_hold being captured: the late fees that capture takes, no longer to
+    // collect any other way, until when. Null once the capture is recorded or refused.
+    lateFeeReserved: decimal("late_fee_reserved", { precision: 10, scale: 2 }),
+    lateFeeReservedUntil: timestamp("late_fee_reserved_until", { mode: "date" }),
     stripePaymentMethodId: varchar("stripe_payment_method_id", { length: 255 }),
 
     // Billing facts (billing contract Q3, Q5, Q7, Q36). Written when the payment is
@@ -4260,6 +4268,9 @@ export const reservationLateFees = mysqlTable(
     computedAmount: decimal("computed_amount", { precision: 10, scale: 2 }).notNull(),
     // What is owed, tax included: as computed, as the store typed it, or 0 once waived.
     amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+    // Proposed and not charged: the return was recorded seven days late or more, and
+    // the store has not decided yet. Its amount is 0 until then.
+    suggested: boolean("suggested").default(false).notNull(),
     // The store cancelled the fee, and why.
     waivedAt: timestamp("waived_at", { mode: "date" }),
     waiveReason: varchar("waive_reason", { length: 255 }),

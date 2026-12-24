@@ -4,6 +4,7 @@ import {
   isReservationCatchUp,
   minorUnitsPerUnit,
   roundToMinorUnit,
+  shareOut,
   startedDaysBetween,
   taxSettingsToConfig,
 } from "@louez/utils";
@@ -21,10 +22,12 @@ import { computeReservationTotals, getItemTaxLineId, type TaxedLine } from "./re
  *
  * - The time charged runs from the due date to the return, less the grace
  *   period: a return within it costs nothing, a later one is not charged for it.
- * - With the rental's own prices, each late line costs what an extension to
- *   that time would have added (`priceAddedTime`). A line an extension cannot
- *   price (typed by hand, discounted, its product or its prices changed since)
- *   costs its agreed price in proportion to the time. A flat rate costs nothing.
+ * - With the rental's own prices, the late lines cost together what an
+ *   extension to that time would have added (`priceAddedTime`): one that reaches
+ *   a cheaper tier takes off what the others add, as in the extension's total,
+ *   and never below nothing. A line an extension cannot price (typed by hand,
+ *   discounted, its product or its prices changed since) counts for its agreed
+ *   price in proportion to the time. A flat rate counts for nothing.
  * - With an amount per day, the whole reservation costs it once per day
  *   started on the store's clock, less what its earlier returns counted.
  * - The cap holds for the reservation, all its returns together.
@@ -109,28 +112,10 @@ const sumOf = (values: readonly string[]) =>
 const toHundredths = (amount: number, currency: string) =>
   Math.round(roundToMinorUnit(amount, currency) * 100);
 
-/**
- * `total` shared out by `weights`, in whole minor units of `currency`, the
- * units left going to the largest remainders, so the parts always add up to
- * it. The first takes it all when no weight counts.
- */
-function shareOut(total: number, weights: readonly number[], currency: string): number[] {
-  const weight = weights.reduce((sum, value) => sum + value, 0);
-  if (weight <= 0) return weights.map((_, index) => (index === 0 ? total : 0));
+/** `total`, in hundredths, shared out by `weights` in whole minor units of `currency` (`shareOut`). */
+function shareOutIn(total: number, weights: readonly number[], currency: string): number[] {
   const unit = 100 / minorUnitsPerUnit(currency);
-  const units = Math.round(total / unit);
-  const shares = weights.map((value, index) => {
-    const exact = (units * value) / weight;
-    return { index, units: Math.floor(exact), remainder: exact - Math.floor(exact) };
-  });
-  const left = units - shares.reduce((sum, share) => sum + share.units, 0);
-  const rounded = new Set(
-    [...shares]
-      .sort((a, b) => b.remainder - a.remainder || a.index - b.index)
-      .slice(0, left)
-      .map((share) => share.index),
-  );
-  return shares.map((share) => (share.units + (rounded.has(share.index) ? 1 : 0)) * unit);
+  return shareOut(Math.round(total / unit), weights).map((units) => units * unit);
 }
 
 /** The tax rate a line's fee is charged at: the one it recorded, else today's. */
@@ -212,24 +197,39 @@ function agreedPriceFor(line: LateFeeLine, input: LateFeeInput, end: Date): numb
   return ((agreed * line.returning) / line.quantity) * (added / booked);
 }
 
-/** What each late line costs at the rental's own prices. */
+/**
+ * What the late lines cost at the rental's own prices: the supplement of the
+ * whole return, shared over the lines whose price goes up by what each adds.
+ */
 function rentalRateRows(input: LateFeeInput, end: Date): LateFeeRow[] {
+  const { currency } = input;
   const extension = extensionPrices(input, end);
-  return input.lines.map((line) => {
+  // Signed: a longer duration can reach a cheaper tier and bring a line's price down.
+  const added = input.lines.map((line) => {
     const fixed =
       linePricingKind({
         product: line.productId ? input.catalog.get(line.productId) : null,
         pricingBreakdown: line.pricingBreakdown,
       }) === "fixed";
-    const amount = fixed ? 0 : (extension.get(line.id) ?? agreedPriceFor(line, input, end));
-    return {
-      reservationItemId: line.id,
-      quantity: line.returning,
-      taxRate: taxRateOf(line, input)?.toFixed(2) ?? null,
-      // A longer duration can reach a cheaper tier: more time never gives money back.
-      computedAmount: fromHundredths(Math.max(0, toHundredths(amount, input.currency))),
-    };
+    return fixed
+      ? 0
+      : toHundredths(extension.get(line.id) ?? agreedPriceFor(line, input, end), currency);
   });
+  const supplement = Math.max(
+    0,
+    added.reduce((sum, amount) => sum + amount, 0),
+  );
+  const shares = shareOutIn(
+    supplement,
+    added.map((amount) => Math.max(0, amount)),
+    currency,
+  );
+  return input.lines.map((line, index) => ({
+    reservationItemId: line.id,
+    quantity: line.returning,
+    taxRate: taxRateOf(line, input)?.toFixed(2) ?? null,
+    computedAmount: fromHundredths(shares[index] ?? 0),
+  }));
 }
 
 /** One row for the return: the days started since the due date, less those its earlier returns counted. */
@@ -259,7 +259,7 @@ export function quoteLateFee(input: LateFeeInput): LateFeeQuote {
     return { ...base, late: false, computedAmount: "0.00", rows: [], maxAmount: null };
   }
 
-  const rows = rule.method === "daily_amount" ? dailyRows(input, end) : rentalRateRows(input, end);
+  const rows = rule.method === "fixed_per_day" ? dailyRows(input, end) : rentalRateRows(input, end);
   const cap = rule.cap === null ? null : hundredthsOf(rule.cap);
   const owed = sumOf(counted.map((fee) => fee.amount));
   // A fee the store cancelled stays counted: a later return never charges it again.
@@ -270,7 +270,7 @@ export function quoteLateFee(input: LateFeeInput): LateFeeQuote {
     cap === null ? MAX_HUNDREDTHS : Math.max(0, cap - Math.max(owed, computedBefore)),
     MAX_HUNDREDTHS,
   );
-  const shares = shareOut(total, amounts, currency);
+  const shares = shareOutIn(total, amounts, currency);
   return {
     ...base,
     late: true,
@@ -299,6 +299,8 @@ export type LateFeeOutcome =
 
 export type LateFeeRefusal =
   | { code: "not_late" }
+  /** Nothing charged of a fee the rule gives: it is cancelled, with why, or not at all. */
+  | { code: "reason_required"; computed: string }
   | { code: Exclude<CurrencyFit, "fits"> }
   | { code: "above_cap"; maxAmount: string };
 
@@ -332,7 +334,7 @@ export const shareLateFee = (
   rows: ReadonlyArray<{ computedAmount: string }>,
   currency: string,
 ): string[] =>
-  shareOut(
+  shareOutIn(
     hundredthsOf(amount),
     rows.map((row) => hundredthsOf(row.computedAmount)),
     currency,
@@ -374,8 +376,11 @@ export function decideLateFee(
     return nothing ? decided("none", "0.00") : decided("waived", "0.00", request.reason);
   }
   const amount = fromHundredths(hundredthsOf(request.amount));
+  // Zero says no fee was seen: true, or the caller is told of the one there is now.
   if (hundredthsOf(amount) === 0) {
-    return nothing ? decided("none", amount) : decided("waived", amount);
+    return nothing
+      ? decided("none", amount)
+      : { ok: false, refusal: { code: "reason_required", computed: quote.computedAmount } };
   }
   if (!quote.late) return { ok: false, refusal: { code: "not_late" } };
   const refusal = lateFeeAmountRefusal(request.amount, currency, quote.maxAmount);

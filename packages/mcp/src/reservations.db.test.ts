@@ -716,7 +716,7 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       .update(louezDb.reservations)
       .set({
         startDate: new Date(Date.now() - 4 * 86_400_000),
-        lateFeeRule: { method: "daily_amount", amount: "15.00", graceMinutes: 60, cap: null },
+        lateFeeRule: { method: "fixed_per_day", amount: "15.00", graceMinutes: 60, cap: null },
       })
       .where(orm.eq(louezDb.reservations.id, id));
     await louezDb.db.insert(louezDb.reservationItems).values({

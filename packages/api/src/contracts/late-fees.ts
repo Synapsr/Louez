@@ -24,9 +24,9 @@ export const LATE_FEE_WAIVE_REASONS = ["goodwill", "agreed_return", "schedule_er
 /** A late fee rule, as the store sets it and as each reservation keeps it. */
 export const lateFeeRuleView = z.object({
   method: z
-    .enum(["rental_rate", "daily_amount"] as const satisfies readonly LateFeeMethod[])
+    .enum(["rental_rate", "fixed_per_day"] as const satisfies readonly LateFeeMethod[])
     .describe(
-      "rental_rate: each late item costs what extending it to that time would have. daily_amount: the reservation costs `amount` per day started.",
+      "rental_rate: each late item costs what extending it to that time would have. fixed_per_day: the reservation costs `amount` per day started.",
     ),
   amount: z.string().nullable().describe("Per day started, tax included; null with rental_rate."),
   graceMinutes: z
@@ -46,7 +46,7 @@ export const lateFeeRequestInput = z.union([
       .string()
       .regex(/^\d{1,8}(?:\.\d{1,2})?$/, "Expected a decimal amount such as 15.00")
       .describe(
-        "The amount to charge, tax included, as a decimal string in the reservation's currency; 0 charges nothing. Never above the rule's cap.",
+        "The amount to charge, tax included, as a decimal string in the reservation's currency. Never above the rule's cap. 0 says no fee was shown, and is refused when there is one: `waive` charges nothing.",
       ),
   }),
   z.strictObject({
@@ -92,6 +92,9 @@ const lateFeeEntrySchema = z.object({
   returnedAt: z.date(),
   computed: z.string().describe("What the rule gave, tax included."),
   amount: z.string().describe("What is owed for it, tax included."),
+  suggested: z
+    .boolean()
+    .describe("Proposed (`computed`) and not charged: the store has not decided yet."),
   waivedAt: z.date().nullable(),
   waiveReason: z
     .string()
@@ -199,6 +202,12 @@ export const lateFeeErrors = {
       message: `Nothing was done: the late fee cannot be written in ${currency}, or has more decimals than it allows.`,
       i18nKey: "errors.invalidAmount",
       details: { currency },
+    }),
+  reasonRequired: (details: { computed: string; currency: string }) =>
+    apiError("CONFLICT", "LATE_FEE_REASON_REQUIRED", {
+      message: `Nothing was done: there is a late fee of ${details.computed} ${details.currency} here. Charge an amount, or cancel it with { "waive": true, "reason": "…" }.`,
+      i18nKey: "errors.lateFee.reasonRequired",
+      details,
     }),
   aboveCap: (details: { maxAmount: string; cap: string | null; currency: string }) =>
     apiError("CONFLICT", "LATE_FEE_ABOVE_CAP", {

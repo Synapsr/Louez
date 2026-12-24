@@ -5,6 +5,7 @@ import type {
   InvoiceSellerSnapshot,
   InvoiceVatBreakdownSnapshot,
 } from "@louez/types";
+import { shareOut } from "@louez/utils";
 
 export type InvoiceSeries = "invoice" | "credit_note";
 
@@ -83,9 +84,9 @@ export interface BuildInvoiceSnapshotsSource {
   customer: SnapshotCustomer;
 }
 
-/** Late fees owed at a tax rate, tax included; a null rate is outside tax. */
+/** Late fees left to invoice at a tax rate ("20.00"), tax included. */
 export interface LateFeeRate {
-  taxRate: string | null;
+  taxRate: string;
   amount: string;
 }
 
@@ -102,9 +103,9 @@ export interface BuildInvoiceSnapshotsAmounts {
    */
   chargeKind?: "damage" | "adjustment" | "deposit_capture" | "late_fee";
   /**
-   * With `late_fee`: what each tax rate weighs in the late fees the reservation
-   * owes. The payment is shared over them, a line per rate; the store's rate
-   * when none is given.
+   * With `late_fee`: the late fees no invoice bills yet, by tax rate
+   * (util.late-fee-rates.ts). The payment is shared over them, a line per rate;
+   * the store's rate when none is given.
    */
   lateFeeRates?: readonly LateFeeRate[];
   precedingInvoice?: { number: string; issueDate: string };
@@ -346,9 +347,9 @@ const CHARGE_LINE_LABELS: Record<
 };
 
 /**
- * A late fee payment's lines: its amount shared over the tax rates of the late
- * fees owed, by what each weighs, the cents left on the last. A rate the store
- * no longer charges, its taxes off, is not charged here either.
+ * A late fee payment's lines: its amount shared over the tax rates left to
+ * invoice, by what each weighs, to the cent (`shareOut`). A rate the store no
+ * longer charges, its taxes off, is not charged here either.
  */
 function buildLateFeeLines(
   source: BuildInvoiceSnapshotsSource,
@@ -360,19 +361,17 @@ function buildLateFeeLines(
     return [buildChargeLine(source, "late_fee", amountInclTax)];
   }
   const useFrenchLabels = ["FR", "BE"].includes(source.legalProfile.country);
-  const total = owed.reduce((sum, rate) => sum + toCents(rate.amount), 0);
-  let left = toCents(amountInclTax);
+  const shares = shareOut(
+    toCents(amountInclTax),
+    owed.map((rate) => toCents(rate.amount)),
+  );
   return owed.flatMap((rate, index) => {
-    const share =
-      index === owed.length - 1
-        ? left
-        : Math.round((toCents(amountInclTax) * toCents(rate.amount)) / total);
-    left -= share;
+    const share = shares[index] ?? 0;
     if (share <= 0) return [];
     const gross = calculateGrossAmounts(fromCents(share), rate.taxRate, true, "inclusive");
     return [
       createLine({
-        id: owed.length === 1 ? "charge:late_fee" : `charge:late_fee:${rate.taxRate ?? "0.00"}`,
+        id: owed.length === 1 ? "charge:late_fee" : `charge:late_fee:${rate.taxRate}`,
         description: CHARGE_LINE_LABELS.late_fee[useFrenchLabels ? "fr" : "en"],
         quantity: 1,
         exclTaxCents: gross.exclTaxCents,

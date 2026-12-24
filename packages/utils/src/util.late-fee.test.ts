@@ -4,13 +4,15 @@ import { describe, test } from "node:test";
 import type { LateFeeRule } from "@louez/types";
 
 import {
+  getKeptForDamages,
   getLateFeeBalance,
   getLateFeesKeptFromDeposit,
   getLateFeeTotal,
+  getLateFeesReserved,
   lateFeeRuleOfBooking,
 } from "./util.late-fee";
 
-const rule: LateFeeRule = { method: "daily_amount", amount: "15.00", graceMinutes: 60, cap: null };
+const rule: LateFeeRule = { method: "fixed_per_day", amount: "15.00", graceMinutes: 60, cap: null };
 
 describe("lateFeeRuleOfBooking", () => {
   test("keeps the store's rule, none when it charges none", () => {
@@ -99,4 +101,55 @@ test("getLateFeesKeptFromDeposit counts what came off the deposit, not what was 
   const apart = { id: "apart", type: "late_fee", status: "completed", amount: "15.00" };
   assert.equal(getLateFeesKeptFromDeposit([kept, apart], "EUR"), 30);
   assert.equal(getLateFeesKeptFromDeposit([apart], "EUR"), 0);
+});
+
+test("what a capture under way takes is no longer due, until it lapses", () => {
+  const hold = (until: number) => ({
+    type: "deposit_hold",
+    status: "authorized",
+    amount: "300.00",
+    lateFeeReserved: "20.00",
+    lateFeeReservedUntil: new Date(Date.now() + until),
+  });
+  const owes = (payments: Array<ReturnType<typeof hold>>) =>
+    getLateFeeBalance(
+      { status: "completed", lateFees: [{ amount: "30.00", cancelledAt: null }], payments },
+      "EUR",
+    );
+  assert.deepEqual(owes([hold(60_000)]), { applied: 30, paid: 0, due: 10 });
+  assert.equal(getLateFeesReserved([hold(60_000)]), 20);
+  assert.equal(owes([hold(-1_000)]).due, 30);
+});
+
+test("getKeptForDamages: the damages recorded, or the rest of a capture that took late fees", () => {
+  const capture = (values: Record<string, unknown> = {}) => ({
+    id: "capture",
+    type: "deposit_capture",
+    status: "completed",
+    amount: "30.00",
+    keptAmount: "10.00",
+    ...values,
+  });
+  const fee = (amount: string) => ({
+    id: "fee",
+    type: "late_fee",
+    status: "completed",
+    amount,
+    retainedFromPaymentId: "capture",
+  });
+  const damage = (amount: string) => ({
+    id: "damage",
+    type: "damage",
+    status: "completed",
+    amount,
+  });
+  assert.equal(getKeptForDamages([capture(), fee("20.00")], "EUR"), 10);
+  // The same damages, recorded too: counted once.
+  assert.equal(getKeptForDamages([capture(), fee("20.00"), damage("10.00")], "EUR"), 10);
+  assert.equal(getKeptForDamages([capture(), fee("20.00"), damage("25.00")], "EUR"), 25);
+  // Refunded since, in part: that part goes first.
+  assert.equal(getKeptForDamages([capture({ amount: "24.00" }), fee("20.00")], "EUR"), 4);
+  assert.equal(getKeptForDamages([capture({ amount: "15.00" }), fee("15.00")], "EUR"), 0);
+  // A capture that says nothing of it keeps nothing by itself.
+  assert.equal(getKeptForDamages([capture({ keptAmount: null })], "EUR"), 0);
 });

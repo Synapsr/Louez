@@ -8,7 +8,12 @@ import {
   runReservationOnlyChange,
   type Transaction,
 } from "@louez/db";
-import { getLateFeeBalance, normalizeCurrency, storePromotionTimezone } from "@louez/utils";
+import {
+  getLateFeeBalance,
+  getLateFeesReserved,
+  normalizeCurrency,
+  storePromotionTimezone,
+} from "@louez/utils";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
@@ -109,6 +114,9 @@ async function readRow(executor: Reader, storeId: string, id: string) {
           stripeRefundId: true,
           stripePaymentIntentId: true,
           stripeCheckoutSessionId: true,
+          // What a capture under way takes of them (apps/web deposit-hold-writes.ts).
+          lateFeeReserved: true,
+          lateFeeReservedUntil: true,
         },
       },
     },
@@ -227,6 +235,11 @@ function refusalError(
   switch (refusal.code) {
     case "not_late":
       return lateFeeErrors.notApplicable("not_late");
+    case "reason_required":
+      return lateFeeErrors.reasonRequired({
+        computed: refusal.computed,
+        currency: reservation.currency,
+      });
     case "above_cap":
       return lateFeeErrors.aboveCap({
         maxAmount: refusal.maxAmount,
@@ -357,6 +370,7 @@ export async function writeReturnLateFee(
       returnedAt: quote.returnedAt,
       computedAmount: row.computedAmount,
       amount: row.amount,
+      suggested: decision.outcome === "suggested",
       waivedAt: waived ? quote.returnedAt : null,
       waiveReason: decision.reason,
     })),
@@ -483,7 +497,8 @@ const totalOf = (fees: ReadonlyArray<{ amount: string }>) =>
  * Sets what a reservation owes for its late returns, or cancels it, after
  * they were recorded: the new total is shared over its fees by what the rule
  * gave each. Refused for a reservation whose returns had none, archived or
- * cancelled, above the rule's cap, and below what the customer already paid.
+ * cancelled, above the rule's cap, below what the customer already paid or a
+ * capture under way takes, and for nothing without saying why.
  */
 export async function updateLateFee(
   caller: LateFeeCaller,
@@ -518,20 +533,28 @@ export async function updateLateFee(
       if (fees.length === 0) throw lateFeeErrors.notApplicable("no_fee");
 
       const asked = "waive" in lateFee ? "0.00" : fromHundredths(hundredthsOf(lateFee.amount));
+      if (!("waive" in lateFee) && hundredthsOf(asked) === 0) {
+        throw lateFeeErrors.reasonRequired({ computed: fromHundredths(totalOf(fees)), currency });
+      }
       const cap = rule.cap === null ? null : fromHundredths(hundredthsOf(rule.cap));
       const refusal =
         "waive" in lateFee ? null : lateFeeAmountRefusal(lateFee.amount, currency, cap);
       if (refusal) throw refusalError(refusal, reservation);
-      const { paid } = getLateFeeBalance(reservation, currency);
-      if (hundredthsOf(asked) < Math.round(paid * 100)) {
-        throw lateFeeErrors.belowPaid({ paid: paid.toFixed(2), currency });
+      const paid =
+        Math.round(getLateFeeBalance(reservation, currency).paid * 100) +
+        Math.round(getLateFeesReserved(reservation.payments) * 100);
+      if (hundredthsOf(asked) < paid) {
+        throw lateFeeErrors.belowPaid({ paid: fromHundredths(paid), currency });
       }
 
-      const waived = hundredthsOf(asked) === 0;
-      const reason = "waive" in lateFee ? lateFee.reason : null;
+      const waived = "waive" in lateFee;
+      const reason = waived ? lateFee.reason : null;
       const previous = fromHundredths(totalOf(fees));
       const answer = { id, number: reservation.number, currency, previous, amount: asked };
-      if (previous === asked && fees.every((fee) => (fee.waivedAt !== null) === waived)) {
+      if (
+        previous === asked &&
+        fees.every((fee) => !fee.suggested && (fee.waivedAt !== null) === waived)
+      ) {
         return { kind: "done", effectIds: [], answer: { ...answer, changed: false } };
       }
 
@@ -546,7 +569,9 @@ export async function updateLateFee(
           currency,
           reason,
           feesHash: fees
-            .map((fee) => `${fee.id}:${fee.amount}:${fee.waivedAt?.getTime() ?? ""}`)
+            .map(
+              (fee) => `${fee.id}:${fee.amount}:${fee.suggested}:${fee.waivedAt?.getTime() ?? ""}`,
+            )
             .join("|"),
         };
         const asking = await options.confirm(preview, tx);
@@ -560,6 +585,7 @@ export async function updateLateFee(
           .update(reservationLateFees)
           .set({
             amount: shares[index] ?? "0.00",
+            suggested: false,
             waivedAt: waived ? now : null,
             waiveReason: reason,
             updatedAt: now,
@@ -588,18 +614,13 @@ export async function updateLateFee(
   }
   if (outcome.kind === "confirm") return raiseConfirmation(outcome.refusal);
 
-  try {
-    if (outcome.effectIds.length > 0) caller.ports.dispatchEffects(outcome.effectIds);
-    if (outcome.answer.changed) {
-      caller.ports.afterCommit({
-        type: "reservation.lateFeeChanged",
-        store: caller.store,
-        reservationId: id,
-      });
-    }
-  } catch (error) {
-    // The outbox rows stay pending: the cron sends them.
-    console.error("A late fee effect failed after its commit:", error);
+  if (outcome.effectIds.length > 0) caller.ports.dispatchEffects(outcome.effectIds);
+  if (outcome.answer.changed) {
+    caller.ports.afterCommit({
+      type: "reservation.lateFeeChanged",
+      store: caller.store,
+      reservationId: id,
+    });
   }
   return outcome.answer;
 }
@@ -675,6 +696,7 @@ export async function readLateFee(
       returnedAt: fee.returnedAt,
       computed: decimalOf(fee.computedAmount),
       amount: decimalOf(fee.amount),
+      suggested: fee.suggested,
       waivedAt: fee.waivedAt,
       waiveReason: reader.customers ? fee.waiveReason : null,
     })),

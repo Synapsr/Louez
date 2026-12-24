@@ -4316,6 +4316,7 @@
         "restore": "Restore",
         "add": "Add {amount}",
         "aboveCap": "{amount} at most: the cap your customer was told.",
+        "zeroNeedsReason": "To charge nothing, cancel the fees with a reason.",
         "belowPaid": "The customer already paid {amount}. Refund that payment first.",
         "suggested": "Due back seven days ago or more: not charged unless you add it.",
         "suggestedShort": "Proposed, not added",
@@ -8442,7 +8443,7 @@
         "methods": {
           "off": "Off",
           "rental_rate": "Rental rate",
-          "daily_amount": "Amount per day"
+          "fixed_per_day": "Amount per day"
         },
         "amount": "Amount per day",
         "amountRequired": "Enter an amount per day.",
@@ -12004,6 +12005,7 @@
     "lateFee": {
       "notApplicable": "There are no late fees to change on this reservation.",
       "aboveCap": "This amount is above the cap on late fees your customer was told.",
+      "reasonRequired": "There are late fees here. Check the amount, or cancel them with a reason.",
       "belowPaid": "The customer already paid more than that in late fees. Refund the payment first.",
       "exceedsDue": "This amount is more than the late fees still owed.",
       "exceedsDeposit": "This amount is more than what is left of the deposit you hold.",

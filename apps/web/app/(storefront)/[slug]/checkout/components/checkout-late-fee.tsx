@@ -33,7 +33,7 @@ export const CheckoutLateFee = ({ className }: { className?: string }) => {
           </HelpPopover>
         </span>
         <span className="shrink-0 tabular-nums">
-          {rule.method === "daily_amount"
+          {rule.method === "fixed_per_day"
             ? t("perDay", { amount: formatMoney(Number(rule.amount ?? 0)) })
             : t("atRentalRate")}
         </span>

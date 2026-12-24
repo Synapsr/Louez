@@ -136,7 +136,7 @@ export interface ReservationListSettings {
 // ============================================================================
 
 /** How a late return is charged: the rental's own prices, or one amount per day started. */
-export const LATE_FEE_METHODS = ["rental_rate", "daily_amount"] as const;
+export const LATE_FEE_METHODS = ["rental_rate", "fixed_per_day"] as const;
 export type LateFeeMethod = (typeof LATE_FEE_METHODS)[number];
 
 /** The grace period a store starts with when it turns late fees on. */

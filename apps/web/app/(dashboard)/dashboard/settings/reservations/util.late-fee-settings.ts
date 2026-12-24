@@ -7,7 +7,7 @@ import { LATE_FEE_GRACE_MAX_MINUTES } from "@louez/validations";
  */
 export interface LateFeeSettingsValue {
   method: LateFeeMethod | "off";
-  /** Per day started; only with `daily_amount`. */
+  /** Per day started; only with `fixed_per_day`. */
   amount: number | null;
   graceMinutes: number;
   /** The most one reservation is charged; null for none. */
@@ -17,7 +17,7 @@ export interface LateFeeSettingsValue {
 export const LATE_FEE_SETTINGS_METHODS = [
   "off",
   "rental_rate",
-  "daily_amount",
+  "fixed_per_day",
 ] as const satisfies ReadonlyArray<LateFeeSettingsValue["method"]>;
 
 const amountOf = (stored: string | null | undefined) => (stored == null ? null : Number(stored));
@@ -37,7 +37,7 @@ export const lateFeeRuleOf = (value: LateFeeSettingsValue): LateFeeRule | null =
     ? null
     : {
         method: value.method,
-        amount: value.method === "daily_amount" ? (value.amount ?? 0).toFixed(2) : null,
+        amount: value.method === "fixed_per_day" ? (value.amount ?? 0).toFixed(2) : null,
         graceMinutes: value.graceMinutes,
         cap: value.cap === null || value.cap === 0 ? null : value.cap.toFixed(2),
       };

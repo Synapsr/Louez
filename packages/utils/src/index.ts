@@ -77,13 +77,19 @@ export {
   isTulipInsuranceCandidateItem,
 } from "./util.reservation-insurance";
 
+// A whole amount shared out exactly
+export { shareOut } from "./util.share-out";
+
 // Late fees: the rule a booking keeps, and what its customer still owes for them
 export {
+  getKeptForDamages,
   getLateFeeBalance,
   getLateFeeTotal,
   getLateFeesKeptFromDeposit,
+  getLateFeesReserved,
   lateFeeRuleOfBooking,
   type LateFeeAmountRow,
+  type LateFeePaymentRow,
 } from "./util.late-fee";
 
 export * from "./pricing/product-promotion";

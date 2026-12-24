@@ -163,7 +163,7 @@ describe("assistant tools (database)", { skip: skipWithoutTestDatabase() }, () =
     const sent: unknown[] = [];
     const estimated = { amount: "45.00", lateMinutes: 1620, suggestedOnly: false };
     let lateFee: object | null = {
-      ruleSnapshot: { method: "daily_amount", amount: "22.50", graceMinutes: 60, cap: null },
+      ruleSnapshot: { method: "fixed_per_day", amount: "22.50", graceMinutes: 60, cap: null },
       estimated,
     };
     const api = {

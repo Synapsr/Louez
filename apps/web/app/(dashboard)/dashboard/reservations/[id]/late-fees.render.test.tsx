@@ -3,9 +3,11 @@ import "@/lib/testing/install-dom";
 import { rpcAnswer, setFetchHandler } from "@/lib/testing/fake-fetch";
 
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { afterEach, beforeEach, mock, test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { act, type ComponentProps, type ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 
 import type { LateFee } from "@louez/api/contracts/late-fees";
@@ -20,6 +22,9 @@ import messages from "@/messages/en.json";
 // it records, it can be corrected or cancelled with a reason, and the payments
 // offer every way to be paid, none of which runs by itself.
 
+mock.module(pathToFileURL(createRequire(import.meta.url).resolve("posthog-js/react")).href, {
+  namedExports: { usePostHog: () => ({ capture: () => {} }) },
+});
 mock.module("next/navigation", { namedExports: { useRouter: () => ({ refresh: () => {} }) } });
 const noop = () => {};
 mock.module("@/lib/product-analytics/reservation-analytics-client", {
@@ -52,9 +57,29 @@ const settle = async () => {
 const words = messages.dashboard.reservations;
 const RESERVATION = "res_late_fee_00000001";
 const YESTERDAY = new Date(Date.now() - 27 * 60 * 60 * 1000);
-const RULE = { method: "daily_amount", amount: "22.50", graceMinutes: 60, cap: "50.00" } as const;
+const RULE = { method: "fixed_per_day", amount: "22.50", graceMinutes: 60, cap: "50.00" } as const;
 
 let preview: Record<string, unknown>;
+/** The next return is refused: a late fee began since the amount it was sent with was read. */
+let refusesUnseen: boolean;
+/** As the server refuses a return that says no fee was shown, while there is one. */
+const lateFeeUnseen = () =>
+  new Response(
+    JSON.stringify({
+      json: {
+        defined: false,
+        code: "CONFLICT",
+        status: 409,
+        message: "English for agents",
+        data: {
+          code: "LATE_FEE_REASON_REQUIRED",
+          i18nKey: "errors.lateFee.reasonRequired",
+          details: { computed: "45.00", currency: "EUR" },
+        },
+      },
+    }),
+    { status: 409, headers: { "content-type": "application/json" } },
+  );
 /** Every call sent, by procedure, with its input. */
 let calls: Array<{ endpoint: string; input: Record<string, unknown> }>;
 const sent = (endpoint: string) =>
@@ -62,6 +87,7 @@ const sent = (endpoint: string) =>
 
 beforeEach(() => {
   calls = [];
+  refusesUnseen = false;
   preview = {
     currency: "EUR",
     dueAt: YESTERDAY.toISOString(),
@@ -80,6 +106,11 @@ beforeEach(() => {
     const body = query ?? (await request.text());
     calls.push({ endpoint, input: body ? (JSON.parse(body).json ?? {}) : {} });
     if (endpoint === "previewLateFee") return rpcAnswer(preview);
+    if (refusesUnseen && (endpoint === "recordReturn" || endpoint === "updateStatus")) {
+      refusesUnseen = false;
+      return lateFeeUnseen();
+    }
+    if (endpoint === "updateStatus") return rpcAnswer({ warnings: [] });
     if (endpoint === "recordReturn") {
       return rpcAnswer({ customerEmail: { status: "queued" }, maintenanceConflicts: [] });
     }
@@ -188,6 +219,58 @@ test("the amount is corrected in place, and never above the cap", async () => {
   assert.deepEqual(confirmed, [{ amount: "20.50" }]);
 });
 
+test("nothing is charged only by cancelling the fees with a reason: zero is not enough", async () => {
+  await openReturn();
+  const field = amountField();
+  assert.ok(field);
+  typeInto(field, "0");
+  await settle();
+  assert.ok(text().includes(words.lateFee.zeroNeedsReason));
+  assert.equal(button(words.smartActions.confirmReturn)?.disabled, true);
+  assert.ok(button(words.lateFee.waive), "the way to charge nothing stays at hand");
+});
+
+test("the amount being confirmed does not move when the page reads its own again", async () => {
+  const { ReturnConfirmDialog } = await import("./return-confirm-dialog");
+  const { reservationsQueries } = await import("@/lib/queries/reservations.queries");
+  const confirmed: unknown[] = [];
+  let refreshPage: () => Promise<unknown> = async () => {};
+  // The page behind the dialog, with its own estimate, read again every minute.
+  const Page = () => {
+    const queryClient = useQueryClient();
+    const { data } = useQuery(reservationsQueries.lateFeePreview({ id: RESERVATION }));
+    // Everything read again, as when the phone app comes back to the front.
+    refreshPage = () => queryClient.invalidateQueries();
+    return <p>page: {data?.computed}</p>;
+  };
+  await show(
+    <>
+      <Page />
+      <ReturnConfirmDialog
+        open
+        onOpenChange={noop}
+        lateFee={{ reservationId: RESERVATION, endDate: YESTERDAY, hasRule: true }}
+        rentalAmount={80}
+        rentalPaid={80}
+        depositAmount={0}
+        depositCollected={0}
+        depositReturned={0}
+        hasActiveAuthorization={false}
+        currency="EUR"
+        onConfirm={(fee) => confirmed.push(fee)}
+      />
+    </>,
+  );
+  assert.equal(amountField()?.value, "45");
+  preview.computed = "50.00";
+  await act(async () => void (await refreshPage()));
+  await settle();
+  assert.ok(text().includes("page: 50.00"));
+  assert.equal(amountField()?.value, "45");
+  await press(words.smartActions.confirmReturn);
+  assert.deepEqual(confirmed, [{ amount: "45.00" }]);
+});
+
 test("the fees are cancelled with a reason, and restored", async () => {
   const confirmed = await openReturn();
   await press(words.lateFee.waive);
@@ -280,6 +363,132 @@ test("in part, the amount follows what is ticked; the price is said unchanged un
   assert.deepEqual(sent("recordReturn")[0]?.lateFee, { amount: "50.00" });
 });
 
+test("in part, a fee begun while the dialog showed none is shown before anything is recorded", async () => {
+  const { PartialReturnDialog } = await import("./partial-return-dialog");
+  // Due in a moment: on time as the dialog opens.
+  await show(
+    <PartialReturnDialog
+      reservationId={RESERVATION}
+      endDate={new Date(Date.now() + 60_000)}
+      items={[
+        {
+          id: "line_bikes",
+          quantity: 1,
+          isCustomItem: false,
+          productId: "bike",
+          productSnapshot: { name: "Bike" },
+          product: { name: "Bike", stockKind: "returnable" },
+          assignedUnits: [],
+          returns: [],
+        },
+      ]}
+      emailEnabled={false}
+      maintenanceAllowed={false}
+      customerEmail={null}
+      customerName="Ada Lovelace"
+      depositHeld={false}
+      currency="EUR"
+      hasLateFeeRule
+      onClose={noop}
+    />,
+  );
+  const oneMore = document.querySelector<HTMLButtonElement>(
+    '[aria-label="Quantity returned: Bike +1"]',
+  );
+  assert.ok(oneMore);
+  await act(async () => oneMore.click());
+  await settle();
+  assert.equal(amountField(), null);
+  refusesUnseen = true;
+  await press(words.partialReturn.submit);
+  assert.deepEqual(sent("recordReturn")[0]?.lateFee, { amount: "0" });
+  assert.equal(amountField()?.value, "45");
+  await press(words.partialReturn.submit);
+  assert.deepEqual(sent("recordReturn")[1]?.lateFee, { amount: "45.00" });
+});
+
+// ── From the page ────────────────────────────────────────────────────────────
+
+type Transitions = ReturnType<
+  Awaited<typeof import("./use-reservation-transitions")>["useReservationTransitions"]
+>;
+/** The page's status changes, with its dialogs; damages are declared at once, as asked. */
+const openPage = async (endDate: Date, whileDeclaring = noop) => {
+  const { useReservationTransitions } = await import("./use-reservation-transitions");
+  const asked: string[] = [];
+  let transitions: Transitions | null = null;
+  const Page = () => {
+    transitions = useReservationTransitions({
+      readOnly: false,
+      reservationId: RESERVATION,
+      status: "ongoing",
+      customerName: "Ada Lovelace",
+      rentalAmount: 80,
+      rentalPaid: 80,
+      depositAmount: 0,
+      depositCollected: 0,
+      depositReturned: 0,
+      depositHeld: 0,
+      hasActiveAuthorization: false,
+      currency: "EUR",
+      inspectionEnabled: false,
+      inspectionMode: "optional",
+      hasDepartureInspection: false,
+      hasReturnInspection: false,
+      contractSigned: true,
+      contractSignatureMode: "optional",
+      catchUp: false,
+      endDate,
+      hasLateFeeRule: true,
+      preparation: null,
+      onPaymentAction: (kind, _amount, onClosed) => {
+        asked.push(kind);
+        whileDeclaring();
+        onClosed?.({ kind, done: true });
+      },
+      onLateFeeOwed: () => asked.push("lateFee"),
+    });
+    return <>{transitions.dialogs}</>;
+  };
+  await show(<Page />);
+  return {
+    asked,
+    returnWithDamage: async () => {
+      await act(async () => void (await transitions?.returnWithDamage()));
+      await settle();
+    },
+  };
+};
+
+test("returned with damage, the fee is read then: late since the page opened, it is shown first", async () => {
+  // The page was read before the return was late: it knows of no fee.
+  const page = await openPage(YESTERDAY);
+  await page.returnWithDamage();
+  assert.deepEqual(page.asked, []);
+  assert.equal(amountField()?.value, "45");
+  await press(words.payment.recordDamage);
+  assert.deepEqual(
+    sent("updateStatus").map((input) => input.lateFee),
+    [{ amount: "45.00" }],
+  );
+  assert.deepEqual(page.asked, ["damage", "lateFee"]);
+});
+
+test("returned with damage on time, a fee begun while the damage was declared is shown before the return", async () => {
+  const late = { ...preview };
+  preview = { ...preview, late: false, computed: "0.00", lateMinutes: 0 };
+  const page = await openPage(YESTERDAY, () => {
+    preview = late;
+    refusesUnseen = true;
+  });
+  await page.returnWithDamage();
+  assert.deepEqual(page.asked, ["damage"]);
+  assert.deepEqual(sent("updateStatus")[0]?.lateFee, { amount: "0" });
+  assert.equal(amountField()?.value, "45");
+  await press(words.smartActions.confirmReturn);
+  assert.deepEqual(sent("updateStatus")[1]?.lateFee, { amount: "45.00" });
+});
+
 test("undoing a partial return says when its late fees go with it", async () => {
   const { CancelReturnDialog } = await import("./cancel-return-dialog");
   for (const chargesLateFee of [true, false]) {
@@ -326,6 +535,7 @@ const lateFee = (patch: Partial<LateFee> = {}): LateFee => ({
       returnedAt: new Date(),
       computed: "45.00",
       amount: "45.00",
+      suggested: false,
       waivedAt: null,
       waiveReason: null,
     },
@@ -515,13 +725,35 @@ test("the fees are changed or cancelled after the return, never under what was p
   await settle();
   await press(messages.common.save);
   assert.deepEqual(submitted, [{ amount: "30.00" }]);
+  unmount?.();
+  await show(
+    <LateFeeDialog
+      mode="edit"
+      standing={{ applied: 45, paid: 0, due: 45, suggested: 0, waived: null }}
+      cap={50}
+      currency="EUR"
+      isPending={false}
+      onSubmit={noop}
+      onClose={noop}
+    />,
+  );
+  const empty = amountField();
+  assert.ok(empty);
+  typeInto(empty, "0");
+  await settle();
+  assert.ok(text().includes(words.lateFee.zeroNeedsReason));
+  assert.equal(button(messages.common.save)?.disabled, true);
 });
 
 test("a proposal seven days late is added from the payments; a cancelled fee says why", async () => {
   const [fee] = lateFee().fees;
   assert.ok(fee);
   await openPayments({
-    lateFee: lateFee({ applied: "0.00", due: "0.00", fees: [{ ...fee, amount: "0.00" }] }),
+    lateFee: lateFee({
+      applied: "0.00",
+      due: "0.00",
+      fees: [{ ...fee, amount: "0.00", suggested: true }],
+    }),
   });
   await press("Add €45.00");
   assert.deepEqual(sent("updateLateFee"), [{ id: RESERVATION, lateFee: { amount: "45.00" } }]);

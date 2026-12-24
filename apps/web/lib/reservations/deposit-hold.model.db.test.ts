@@ -12,7 +12,7 @@ import type {
   DepositEventDeps,
 } from "@/app/api/webhooks/stripe/connect/deposit-events";
 
-import type { DepositHoldDeps } from "./deposit-hold";
+import type { DepositCaptureDeps } from "./deposit-hold";
 import {
   type FakeDepositStripe,
   type FakeIntent,
@@ -210,12 +210,13 @@ describe("deposit hold, model (database)", { skip: skipWithoutTestDatabase() }, 
       source: "manual",
     });
 
-    const holdDeps = (port = stripe.port): DepositHoldDeps => ({
+    const holdDeps = (port = stripe.port): DepositCaptureDeps => ({
       database: louezDb.db,
       stripe: port,
       dispatchEffects: (ids) => {
         handedOver.push(...ids);
       },
+      settleLateFeeSessions: async () => "clear",
     });
     const eventDeps: DepositEventDeps = {
       ...holdDeps(),
@@ -243,7 +244,8 @@ describe("deposit hold, model (database)", { skip: skipWithoutTestDatabase() }, 
 
     const ofReservation = () =>
       stripe.intents.filter((intent) => intent.reservationId === reservationId);
-    const heldAtStripe = () => ofReservation().filter((intent) => intent.status === "requires_capture");
+    const heldAtStripe = () =>
+      ofReservation().filter((intent) => intent.status === "requires_capture");
 
     const readRows = () => {
       const p = louezDb.payments;
@@ -343,7 +345,7 @@ describe("deposit hold, model (database)", { skip: skipWithoutTestDatabase() }, 
      * What it read before goes through; once the answer is lost, so is the caller's
      * process, and nothing it reads after comes back.
      */
-    const losingAnswers = (): DepositHoldDeps["stripe"] => {
+    const losingAnswers = (): DepositCaptureDeps["stripe"] => {
       let lost = false;
       const lose = () => {
         lost = true;
@@ -365,7 +367,6 @@ describe("deposit hold, model (database)", { skip: skipWithoutTestDatabase() }, 
         },
       };
     };
-
 
     const actions: Array<{ readonly weight: number; readonly run: () => Promise<string> }> = [
       {
@@ -544,7 +545,9 @@ describe("deposit hold, model (database)", { skip: skipWithoutTestDatabase() }, 
           // The store closes an attempt Stripe has not confirmed, rightly or because
           // Stripe has not made its PaymentIntent yet: Louez looks it up first.
           const rows = await readRows();
-          const pending = rows.find((row) => row.type === "deposit_hold" && row.status === "pending");
+          const pending = rows.find(
+            (row) => row.type === "deposit_hold" && row.status === "pending",
+          );
           if (!pending) return "no attempt to close";
           const result = await hold.resolveUnconfirmedAttempt(
             { reservationId, storeId: STORE, actorUserId: "user_model" },
@@ -651,7 +654,8 @@ describe("deposit hold, model (database)", { skip: skipWithoutTestDatabase() }, 
         const state = stateOf(row);
         const rank = RANK[state];
         assert.ok(rank, `a hold row is ${state}`);
-        if (row.releaseOwedAt) assert.equal(row.status, "authorized", "a release owed on a row not held");
+        if (row.releaseOwedAt)
+          assert.equal(row.status, "authorized", "a release owed on a row not held");
         const before = seen.get(row.id);
         // A capture settles onto the reservation it belongs to, unless the
         // reservation held another PaymentIntent when it was recorded.
@@ -667,13 +671,20 @@ describe("deposit hold, model (database)", { skip: skipWithoutTestDatabase() }, 
           );
         }
         if (before) {
-          assert.ok(rank >= before.rank, `row ${row.id} moved from ${before.state} back to ${state}`);
+          assert.ok(
+            rank >= before.rank,
+            `row ${row.id} moved from ${before.state} back to ${state}`,
+          );
           if (before.rank === 4) assert.equal(state, before.state, `final row ${row.id} changed`);
           if (before.state === "release_owed") {
             assert.notEqual(state, "authorized", `row ${row.id} was decided against, then adopted`);
           }
           if (before.paymentIntentId) {
-            assert.equal(row.paymentIntentId, before.paymentIntentId, `row ${row.id} changed PaymentIntent`);
+            assert.equal(
+              row.paymentIntentId,
+              before.paymentIntentId,
+              `row ${row.id} changed PaymentIntent`,
+            );
           }
           if (before.state === "failed" && !before.paymentIntentId && row.paymentIntentId) {
             coverage.closedThenRecorded += 1;
@@ -686,7 +697,10 @@ describe("deposit hold, model (database)", { skip: skipWithoutTestDatabase() }, 
       // No hold row is ever deleted: a closed attempt keeps its row, for the
       // PaymentIntent Stripe may still make of it.
       for (const id of seen.keys()) {
-        assert.ok(holds.some((row) => row.id === id), `row ${id} was deleted`);
+        assert.ok(
+          holds.some((row) => row.id === id),
+          `row ${id} was deleted`,
+        );
       }
 
       // Louez never says more than Stripe does of a PaymentIntent.
@@ -696,10 +710,16 @@ describe("deposit hold, model (database)", { skip: skipWithoutTestDatabase() }, 
         assert.ok(intent, `row ${row.id} names a PaymentIntent Stripe does not have`);
         assert.equal(row.accountId, intent.accountId, `row ${row.id} names the wrong account`);
         const atStripe = intentStateOf(intent.status);
-        if (row.status === "completed") assert.equal(atStripe, "captured", `row ${row.id} completed`);
-        if (row.status === "cancelled") assert.equal(atStripe, "canceled", `row ${row.id} cancelled`);
+        if (row.status === "completed")
+          assert.equal(atStripe, "captured", `row ${row.id} completed`);
+        if (row.status === "cancelled")
+          assert.equal(atStripe, "canceled", `row ${row.id} cancelled`);
         if (row.status === "authorized") {
-          assert.notEqual(atStripe, "unconfirmed", `row ${row.id} authorized, never held at Stripe`);
+          assert.notEqual(
+            atStripe,
+            "unconfirmed",
+            `row ${row.id} authorized, never held at Stripe`,
+          );
         }
         // One row per PaymentIntent.
         assert.equal(
@@ -725,7 +745,8 @@ describe("deposit hold, model (database)", { skip: skipWithoutTestDatabase() }, 
       for (const intent of heldAtStripe()) {
         const row = holds.find((hold) => hold.paymentIntentId === intent.id);
         // Without a row yet, Louez was not told: its event is on its way.
-        if (row) assert.equal(row.status, "authorized", `${intent.id} is held, its row ${row.status}`);
+        if (row)
+          assert.equal(row.status, "authorized", `${intent.id} is held, its row ${row.status}`);
       }
       if (deposit?.status === "captured") {
         const row = holds.find((hold) => hold.paymentIntentId === deposit.paymentIntentId);

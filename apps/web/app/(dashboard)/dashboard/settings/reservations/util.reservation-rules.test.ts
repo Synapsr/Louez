@@ -5,7 +5,7 @@ import { buildReservationRulesUpdate } from "./util.reservation-rules";
 import type { LateFeeSettingsValue } from "./util.late-fee-settings";
 
 const OFF: LateFeeSettingsValue = { method: "off", amount: null, graceMinutes: 60, cap: null };
-const DAILY = { method: "daily_amount", amount: "15.00", graceMinutes: 60, cap: null } as const;
+const DAILY = { method: "fixed_per_day", amount: "15.00", graceMinutes: 60, cap: null } as const;
 
 const values = {
   advanceNoticeMinutes: 60,
@@ -42,7 +42,7 @@ test("a deadline set, changed or turned off is sent", () => {
 });
 
 test("the late fees go only when they change, a figure typed then switched off included", () => {
-  const daily: LateFeeSettingsValue = { ...OFF, method: "daily_amount", amount: 15 };
+  const daily: LateFeeSettingsValue = { ...OFF, method: "fixed_per_day", amount: 15 };
   assert.deepEqual(buildReservationRulesUpdate({ ...values, lateFees: daily }, saved), {
     advanceNoticeMinutes: 60,
     lateFees: DAILY,

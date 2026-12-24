@@ -61,7 +61,7 @@ const RENTAL_RATE: LateFeeRule = {
   cap: null,
 };
 const DAILY: LateFeeRule = {
-  method: "daily_amount",
+  method: "fixed_per_day",
   amount: "15.00",
   graceMinutes: 60,
   cap: "40.00",
@@ -264,6 +264,43 @@ describe("the rental's own prices", () => {
     assert.equal(quote.late, true);
   });
 
+  test("a line that gets cheaper takes off what the others add, as in the extension's total", () => {
+    // Two days booked, a third late: A goes from 40 to 60, B from 40 to 30. 80 becomes 90.
+    const catalog = new Map([
+      ["a", product({ id: "a" })],
+      [
+        "b",
+        product({
+          id: "b",
+          rates: [
+            { id: "two", period: 2 * 1440, price: 40, displayOrder: 0 },
+            { id: "three", period: 3 * 1440, price: 30, displayOrder: 1 },
+          ],
+        }),
+      ],
+    ]);
+    const from = input({
+      rule: { ...RENTAL_RATE, graceMinutes: 0 },
+      catalog,
+      rental: { ...input().rental, subtotalAmount: "80.00" },
+      lines: [line({ id: "a", productId: "a" }), line({ id: "b", productId: "b" })],
+      returnedAt: after(24),
+    });
+    const quote = quoteLateFee(from);
+    assert.equal(supplement(from, after(24)), "10.00");
+    assert.equal(computed(quote), "10.00");
+    assert.deepEqual(
+      quote.rows.map((row) => [row.reservationItemId, row.computedAmount]),
+      [
+        ["a", "10.00"],
+        ["b", "0.00"],
+      ],
+    );
+    // Brought back alone, the line that gets cheaper costs nothing, and gives nothing back.
+    const alone = quoteLateFee({ ...from, lines: [line({ id: "b", productId: "b" })] });
+    assert.equal(computed(alone), "0.00");
+  });
+
   test("a price typed by hand, changed since or without its product is charged in proportion", () => {
     const breakdown = {
       basePrice: 30,
@@ -394,11 +431,15 @@ describe("what a return charges", () => {
       "0.00",
       ["0.00"],
     ]);
-    assert.deepEqual(amounts(decideLateFee(quote, { amount: "0" }, "EUR")), [
-      "waived",
-      "0.00",
-      ["0.00"],
-    ]);
+  });
+
+  test("nothing is charged of a fee only by cancelling it, with a reason", () => {
+    for (const amount of ["0", "0.00"]) {
+      assert.deepEqual(decideLateFee(quote, { amount }, "EUR"), {
+        ok: false,
+        refusal: { code: "reason_required", computed: "20.00" },
+      });
+    }
   });
 
   test("never above the cap, nor with decimals the currency does not have", () => {

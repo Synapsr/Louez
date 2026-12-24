@@ -73,7 +73,9 @@ export const LateFeeDialog = ({
       ? t("belowPaid", { amount: money(standing.paid) })
       : !waives && cap !== null && amount > cap
         ? t("aboveCap", { amount: money(cap) })
-        : null;
+        : !waives && amount <= 0
+          ? t("zeroNeedsReason")
+          : null;
   const said = reason === "other" ? ownWords.trim() : reason;
   const canSubmit = error === null && (!waives || said !== "");
 

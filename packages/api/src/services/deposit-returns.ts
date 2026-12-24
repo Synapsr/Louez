@@ -12,8 +12,8 @@ import type { StoreSettings } from "@louez/types";
 import {
   currencyMinorDigits,
   depositHoldRowKind,
+  getKeptForDamages,
   getLateFeesKeptFromDeposit,
-  getSettledPaymentAmount,
   isPaymentInCurrency,
   isStripeRefundRow,
   shiftStoreDays,
@@ -66,6 +66,8 @@ export interface DepositLedgerRow {
   refundOfPaymentId: string | null;
   /** On a late fee kept from the deposit: what it is kept from. */
   retainedFromPaymentId: string | null;
+  /** On a capture that took late fees too: the rest of it, kept for damages. */
+  keptAmount: string | null;
   stripeRefundId: string | null;
   stripePaymentIntentId: string | null;
   stripeCheckoutSessionId: string | null;
@@ -97,6 +99,7 @@ export async function readDepositBalance(
       currency: payments.currency,
       refundOfPaymentId: payments.refundOfPaymentId,
       retainedFromPaymentId: payments.retainedFromPaymentId,
+      keptAmount: payments.keptAmount,
       stripeRefundId: payments.stripeRefundId,
       stripePaymentIntentId: payments.stripePaymentIntentId,
       stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
@@ -170,7 +173,7 @@ export interface DepositLedger {
   heldOnCard: number;
   /** Taken for the deposit, by hand or captured from a card hold, before anything was given back. */
   collected: number;
-  /** Kept by the store: the damages recorded and the late fees kept from the deposit, up to what is held. */
+  /** Kept by the store, for damages and for late fees, up to what is held. */
   retained: number;
   /** Given back to the customer. */
   returned: number;
@@ -184,15 +187,16 @@ export interface DepositLedger {
  * - `heldOnCard`: its card authorization still held (`depositHoldRowKind`
  *   `held`), which is no money;
  * - `collected`, `returned`: as `depositBalance` counts them;
- * - `retained`: the damages recorded (`getSettledPaymentAmount`) and the late
+ * - `retained`: what the store keeps for damages (`getKeptForDamages`: the
+ *   damages recorded, or the part of a capture it said it kept) and the late
  *   fees kept from it (`getLateFeesKeptFromDeposit`; one paid apart is not),
- *   which the store takes from the deposit still held, up to it;
+ *   which it takes from the deposit still held, up to it;
  * - `remaining`: the deposit still held, less what it keeps.
  * What was collected is kept, given back or left to give back.
  */
 export function depositLedger(rows: readonly DepositLedgerRow[], currency: string): DepositLedger {
   const balance = depositBalance(rows, currency);
-  const damages = Math.max(0, getSettledPaymentAmount(rows, "damage", currency));
+  const damages = getKeptForDamages(rows, currency);
   const lateFees = getLateFeesKeptFromDeposit(rows, currency);
   const retained = Math.min(
     Math.round(damages * 100) + Math.round(lateFees * 100),
@@ -329,6 +333,7 @@ export const depositLedgerColumns = {
   currency: payments.currency,
   refundOfPaymentId: payments.refundOfPaymentId,
   retainedFromPaymentId: payments.retainedFromPaymentId,
+  keptAmount: payments.keptAmount,
   stripeRefundId: payments.stripeRefundId,
   stripePaymentIntentId: payments.stripePaymentIntentId,
   stripeCheckoutSessionId: payments.stripeCheckoutSessionId,

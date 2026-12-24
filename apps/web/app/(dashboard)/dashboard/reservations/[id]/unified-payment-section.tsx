@@ -80,6 +80,7 @@ import {
   currencyMinorDigits,
   depositHoldRowKind,
   getCurrencySymbol,
+  getKeptForDamages,
   getLateFeesKeptFromDeposit,
   getSettledPaymentAmount,
   isPaymentReceipt,
@@ -474,6 +475,8 @@ export function UnifiedPaymentSection({
 
   // In the reservation's currency, as the deposit is counted: a damage in another counts for nothing.
   const damagesPaid = getSettledPaymentAmount(payments, "damage", currency);
+  // What the deposit loses to them: those, or the part of a capture kept for them.
+  const damagesKept = getKeptForDamages(payments, currency);
   // The late fees kept from it: no longer the customer's to get back.
   const lateFeesKept = getLateFeesKeptFromDeposit(payments, currency);
   // What can still be given back, damages or not: the server allows a return up to the
@@ -483,7 +486,7 @@ export function UnifiedPaymentSection({
     (depositHeld.returnable - Math.round(lateFeesKept * 100)) / 100,
   );
   // What "Restituer la caution" suggests: the deposit held, less the damages declared.
-  const depositToReturn = Math.max(0, depositReturnable - damagesPaid);
+  const depositToReturn = Math.max(0, depositReturnable - damagesKept);
 
   const rentalRemaining = getRentalRemaining({ totalAmount }, rentalPaid, currency);
   const depositRemaining = Math.max(0, deposit - depositCollected);
@@ -1391,13 +1394,13 @@ export function UnifiedPaymentSection({
               {depositTotals}
 
               {/* What left the deposit, and what is still to give back once due */}
-              {((depositTaken && (depositReturned > 0 || damagesPaid > 0 || lateFeesKept > 0)) ||
+              {((depositTaken && (depositReturned > 0 || damagesKept > 0 || lateFeesKept > 0)) ||
                 (depositDue && depositToReturn > 0)) && (
                 <div className="space-y-s corner-l bg-muted p-l text-body-m">
-                  {depositTaken && damagesPaid > 0 && (
+                  {depositTaken && damagesKept > 0 && (
                     <div className="flex justify-between gap-l">
                       <span className="text-muted-foreground">{t("payment.damagesDeducted")}</span>
-                      <span className="tabular-nums">-{money(damagesPaid)}</span>
+                      <span className="tabular-nums">-{money(damagesKept)}</span>
                     </div>
                   )}
                   {lateFeesKept > 0 && (
@@ -2176,10 +2179,10 @@ export function UnifiedPaymentSection({
                     <span>-{money(lateFeesKept)}</span>
                   </div>
                 )}
-                {damagesPaid > 0 && (
+                {damagesKept > 0 && (
                   <div className="flex justify-between text-destructive">
                     <span>{t("payment.damagesDeducted")}</span>
-                    <span>-{money(damagesPaid)}</span>
+                    <span>-{money(damagesKept)}</span>
                   </div>
                 )}
                 <div className="edge-t-s pt-m flex justify-between font-medium">

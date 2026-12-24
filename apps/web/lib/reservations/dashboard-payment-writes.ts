@@ -1,7 +1,10 @@
 import { and, eq } from "drizzle-orm";
 
-import { hasLateFeeKeptFrom } from "@louez/api/services/payment-records";
-import { enqueueRentalSessionsExpiry } from "@louez/api/services/rental-sessions";
+import {
+  closeSessionsAfterRefundUndone,
+  hasLateFeeKeptFrom,
+  paymentTypeOf,
+} from "@louez/api/services/payment-records";
 import {
   type Transaction,
   markReservation,
@@ -190,8 +193,8 @@ export async function insertManualRefund(tx: Transaction, input: ManualRefundInp
 /**
  * Deletes a recorded payment, under the reservation's lock; its lines go back to 0
  * in the service (fees.md §10.1). A refund deleted no longer gives its money back:
- * the customer owes less, and the rental's open Checkout Sessions are expired
- * (`enqueueRentalSessionsExpiry`). Returns the outbox rows to dispatch, or why
+ * the customer owes less, and the open Checkout Sessions of what it refunded are
+ * expired (`closeSessionsAfterRefundUndone`). Returns the outbox rows to dispatch, or why
  * nothing was deleted: an archived reservation keeps its payments, as the archive
  * never hides money owed, and a deposit a late fee is kept from stays while it is.
  */
@@ -224,7 +227,12 @@ export async function deleteRecordedPayment(
         );
       await markReservation(tx, { id: input.reservationId, storeId: input.storeId });
       const effectIds = deleted?.refundOfPaymentId
-        ? await enqueueRentalSessionsExpiry(tx, input.storeId, input.reservationId)
+        ? await closeSessionsAfterRefundUndone(
+            tx,
+            input.storeId,
+            input.reservationId,
+            await paymentTypeOf(tx, input.reservationId, deleted.refundOfPaymentId),
+          )
         : [];
       return { effectIds };
     },

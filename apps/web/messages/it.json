@@ -4270,6 +4270,7 @@
         "restore": "Ripristina",
         "add": "Aggiungi {amount}",
         "aboveCap": "{amount} al massimo: il tetto comunicato al cliente.",
+        "zeroNeedsReason": "Per non addebitare nulla, annulla i costi indicando un motivo.",
         "belowPaid": "Il cliente ha già pagato {amount}. Rimborsa prima quel pagamento.",
         "suggested": "Restituzione prevista sette o più giorni fa: non addebitati se non li aggiungi.",
         "suggestedShort": "Proposti, non aggiunti",
@@ -8442,7 +8443,7 @@
         "methods": {
           "off": "Disattivati",
           "rental_rate": "Tariffa di noleggio",
-          "daily_amount": "Importo al giorno"
+          "fixed_per_day": "Importo al giorno"
         },
         "amount": "Importo al giorno",
         "amountRequired": "Indica un importo al giorno.",
@@ -12004,6 +12005,7 @@
     "lateFee": {
       "notApplicable": "Questa prenotazione non ha costi per ritardo da modificare.",
       "aboveCap": "Questo importo supera il tetto dei costi per ritardo comunicato al cliente.",
+      "reasonRequired": "Ci sono costi per ritardo. Controlla l'importo o annullali indicando un motivo.",
       "belowPaid": "Il cliente ha già pagato più di così in costi per ritardo. Rimborsa prima il pagamento.",
       "exceedsDue": "Questo importo supera i costi per ritardo ancora dovuti.",
       "exceedsDeposit": "Questo importo supera ciò che resta del deposito che hai.",

@@ -4270,6 +4270,7 @@
         "restore": "Herstellen",
         "add": "{amount} toevoegen",
         "aboveCap": "Hoogstens {amount}: het maximum dat aan uw klant is gemeld.",
+        "zeroNeedsReason": "Wilt u niets rekenen, laat de kosten dan vervallen met een reden.",
         "belowPaid": "De klant heeft al {amount} betaald. Betaal dat eerst terug.",
         "suggested": "Teruggave zeven dagen geleden of eerder gepland: niet gerekend zolang u het niet toevoegt.",
         "suggestedShort": "Voorgesteld, niet toegevoegd",
@@ -8442,7 +8443,7 @@
         "methods": {
           "off": "Uit",
           "rental_rate": "Huurtarief",
-          "daily_amount": "Bedrag per dag"
+          "fixed_per_day": "Bedrag per dag"
         },
         "amount": "Bedrag per dag",
         "amountRequired": "Vul een bedrag per dag in.",
@@ -12004,6 +12005,7 @@
     "lateFee": {
       "notApplicable": "Deze reservering heeft geen kosten voor te laat om te wijzigen.",
       "aboveCap": "Dit bedrag is hoger dan het maximum dat aan uw klant is gemeld.",
+      "reasonRequired": "Er zijn kosten voor te laat terugbrengen. Controleer het bedrag of laat ze vervallen met een reden.",
       "belowPaid": "De klant heeft al meer dan dit betaald aan kosten voor te laat. Betaal dat eerst terug.",
       "exceedsDue": "Dit bedrag is hoger dan de kosten voor te laat die nog openstaan.",
       "exceedsDeposit": "Dit bedrag is hoger dan wat er over is van de borg die u hebt.",

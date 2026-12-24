@@ -53,7 +53,7 @@ const show = async (lateFeeRule: LateFeeRule | null) => {
 
 test("an amount per day shows on its line, the rest in the help", async () => {
   const container = await show({
-    method: "daily_amount",
+    method: "fixed_per_day",
     amount: "15.00",
     graceMinutes: 60,
     cap: "100.00",

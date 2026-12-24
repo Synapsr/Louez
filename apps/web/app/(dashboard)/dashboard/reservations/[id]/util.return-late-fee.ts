@@ -39,6 +39,8 @@ export interface ReturnLateFee {
   amount: number;
   /** Above the rule's cap: the most it may be, and nothing is sent. */
   aboveCap: number | null;
+  /** Typed as nothing: the fee is cancelled with a reason instead, and nothing is sent. */
+  zeroTyped: boolean;
   /** A reason of the store's own not typed yet. */
   reasonMissing: boolean;
   /** Sent with the return; undefined only when there is nothing to say of a fee. */
@@ -48,8 +50,8 @@ export interface ReturnLateFee {
 
 /**
  * Without a word of the late fee, the server charges what its rule gives at
- * that moment. A return the dialog shows no fee for says so, and is never
- * charged for the minutes the dialog stayed open.
+ * that moment. A return the dialog shows no fee for says so: should one have
+ * begun while the dialog stayed open, the return is refused and shows it.
  */
 const NOTHING: LateFeeRequestInput = { amount: "0" };
 
@@ -59,6 +61,7 @@ const nothingToSay = (request: LateFeeRequestInput | undefined): ReturnLateFee =
   computed: 0,
   amount: 0,
   aboveCap: null,
+  zeroTyped: false,
   reasonMissing: false,
   request,
   canConfirm: true,
@@ -81,6 +84,7 @@ export function returnLateFee(
       state: "waived",
       amount: 0,
       aboveCap: null,
+      zeroTyped: false,
       reasonMissing: reason === "",
       request: reason === "" ? undefined : { waive: true, reason },
       canConfirm: reason !== "",
@@ -92,6 +96,7 @@ export function returnLateFee(
       state: "suggested",
       amount: 0,
       aboveCap: null,
+      zeroTyped: false,
       reasonMissing: false,
       // Recorded as proposed: the store may still add it after the return.
       request: undefined,
@@ -102,17 +107,19 @@ export function returnLateFee(
   const amount = choice.kind === "amount" ? choice.amount : computed;
   const maxAmount = preview.maxAmount === null ? null : Number(preview.maxAmount);
   const aboveCap = maxAmount !== null && amount > maxAmount ? maxAmount : null;
+  const zeroTyped = amount <= 0 && computed > 0;
+  const canConfirm = aboveCap === null && !zeroTyped;
   return {
     ...shown,
     state: "charged",
     amount,
     aboveCap,
+    zeroTyped,
     reasonMissing: false,
-    request:
-      aboveCap !== null
-        ? undefined
-        : { amount: choice.kind === "amount" ? amount.toFixed(2) : preview.computed },
-    canConfirm: aboveCap === null,
+    request: canConfirm
+      ? { amount: choice.kind === "amount" ? amount.toFixed(2) : preview.computed }
+      : undefined,
+    canConfirm,
   };
 }
 
@@ -144,7 +151,7 @@ export function lateFeeStanding(lateFee: LateFee | null): LateFeeStanding | null
     due: Number(lateFee.due ?? 0),
     suggested:
       lateFee.fees
-        .filter((fee) => fee.waivedAt === null && Number(fee.amount) === 0)
+        .filter((fee) => fee.suggested)
         .reduce((sum, fee) => sum + Math.round(Number(fee.computed) * 100), 0) / 100,
     waived:
       applied === 0 && waivedFees.length > 0

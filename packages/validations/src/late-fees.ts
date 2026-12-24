@@ -27,11 +27,11 @@ export const lateFeeRuleSchema = z
     cap: lateFeeAmountSchema.nullable().default(null),
   })
   .superRefine((rule, ctx) => {
-    if (rule.method === "daily_amount" && rule.amount === null) {
+    if (rule.method === "fixed_per_day" && rule.amount === null) {
       ctx.addIssue({
         code: "custom",
         path: ["amount"],
-        message: "daily_amount needs an amount per day",
+        message: "fixed_per_day needs an amount per day",
       });
     }
     if (rule.method === "rental_rate" && rule.amount !== null) {
@@ -42,5 +42,3 @@ export const lateFeeRuleSchema = z
       });
     }
   });
-
-export type LateFeeRuleInput = z.infer<typeof lateFeeRuleSchema>;

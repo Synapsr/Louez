@@ -35,7 +35,7 @@ export const useReturnLateFee = ({
   lines,
 }: UseReturnLateFeeInput) => {
   // On time when the dialog opens: nothing to read, and nothing charged.
-  const [late] = useState(() => endDate.getTime() < Date.now());
+  const [late, setLate] = useState(() => endDate.getTime() < Date.now());
   const selection = JSON.stringify(lines ?? null);
   const [chosen, setChosen] = useState<{ selection: string; choice: LateFeeChoice }>({
     selection,
@@ -43,14 +43,10 @@ export const useReturnLateFee = ({
   });
   const reads = hasRule && late && (lines === undefined || lines.some((line) => line.quantity > 0));
   const query = useQuery({
-    ...reservationsQueries.lateFeePreview({ id: reservationId, lines }),
-    enabled: reads,
+    ...reservationsQueries.returnLateFee({ id: reservationId, lines }),
+    // Once read, nothing reads it again but the store: what it confirms is what it saw.
+    enabled: (reading) => reads && reading.state.data === undefined,
     placeholderData: keepPreviousData,
-    // One reading per opening and selection, never a newer one under the store's eyes.
-    gcTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
   });
 
   const choice =
@@ -70,6 +66,12 @@ export const useReturnLateFee = ({
     reading,
     failed,
     retry: () => void query.refetch(),
+    /** Read again, the store's choice forgotten: a fee began while the dialog showed none. */
+    reread: () => {
+      setLate(true);
+      setChosen({ selection, choice: LATE_FEE_BY_RULE });
+      if (reads) void query.refetch();
+    },
     /** What the return sends; nothing for a reservation without a rule. */
     request: hasRule ? fee.request : undefined,
     canConfirm: !reading && !failed && fee.canConfirm,

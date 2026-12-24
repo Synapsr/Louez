@@ -258,6 +258,7 @@ export const stripeDepositHold: DepositHoldStripe = {
       },
       {
         stripeAccount: accountId,
+        timeout: REQUEST_TIMEOUT_MS,
         idempotencyKey: `deposit-capture:${paymentIntentId}:${amountMinor}${lateFeeMinor > 0 ? `:${lateFeeMinor}` : ""}`,
       },
     );

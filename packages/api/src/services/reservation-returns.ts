@@ -40,7 +40,7 @@ import { sha256, stableStringify } from "../platform/hash";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import type { ApprovalPresentation } from "./approval-display";
 import { undoReturnPresentation } from "./approval-presentations";
-import type { LateFeeCharge } from "../contracts/late-fees";
+import { lateFeeChargeSchema, type LateFeeCharge } from "../contracts/late-fees";
 import {
   cancelReturnLateFee,
   decideReturnLateFee,
@@ -430,18 +430,17 @@ type RecordOutcome =
       emailStatus: ReturnEmailStatus;
       /** Where the receipt goes, to a caller who may read customers. */
       emailTo: string | null;
-      /** Null on a replay: the first run answered it. */
       lateFee: LateFeeCharge | null;
       maintenanceConflicts: MaintenanceConflict[];
       effectIds: string[];
     };
 
-/** What a return action recorded of its receipt, on its activity row: for its replay. */
-async function recordedEmailStatus(
+/** What a return action answered of its receipt and its late fee, kept on its activity row: for its replay. */
+async function recordedAnswer(
   tx: Transaction,
   reservationId: string,
   actionKey: string,
-): Promise<ReturnEmailStatus> {
+): Promise<{ emailStatus: ReturnEmailStatus; lateFee: LateFeeCharge | null }> {
   const rows = await tx
     .select({ metadata: reservationActivity.metadata })
     .from(reservationActivity)
@@ -453,7 +452,12 @@ async function recordedEmailStatus(
     );
   const row = rows.find((candidate) => candidate.metadata?.actionKey === actionKey);
   const status = row?.metadata?.customerEmail;
-  return RETURN_EMAIL_STATUSES.find((candidate) => candidate === status) ?? "not_requested";
+  // As decided then, whatever the store changed since.
+  const charge = lateFeeChargeSchema.safeParse(row?.metadata?.lateFee);
+  return {
+    emailStatus: RETURN_EMAIL_STATUSES.find((candidate) => candidate === status) ?? "not_requested",
+    lateFee: charge.success ? charge.data : null,
+  };
 }
 
 /**
@@ -501,7 +505,7 @@ export async function recordReservationReturn(
       );
       if (recorded.length > 0) {
         if (!sameAction(recorded, request)) throw reservationReturnErrors.actionReused(actionKey);
-        const emailStatus = await recordedEmailStatus(tx, id, actionKey);
+        const { emailStatus, lateFee } = await recordedAnswer(tx, id, actionKey);
         return {
           kind: "done",
           replayed: true,
@@ -511,7 +515,7 @@ export async function recordReservationReturn(
           emailStatus,
           emailTo:
             emailStatus === "queued" && caller.customers ? (locked.customer?.email ?? null) : null,
-          lateFee: null,
+          lateFee,
           maintenanceConflicts: [],
           effectIds: [],
         };
@@ -578,6 +582,7 @@ export async function recordReservationReturn(
         request: request.lateFee,
       });
       const lateFeeShown = lateFeeConfirmationOf(lateFee);
+      const lateFeeCharge = lateFeeChargeOf(lateFee);
 
       const emailStatus = emailStatusOf(caller, locked, notify);
       const messages: RecordReturnPreview["messages"] =
@@ -783,6 +788,7 @@ export async function recordReservationReturn(
               }
             : {}),
           customerEmail: emailStatus,
+          ...(lateFeeCharge ? { lateFee: lateFeeCharge } : {}),
           ...(caller.credential.kind === "session"
             ? {}
             : { credential: { kind: caller.credential.kind, id: caller.credential.id } }),
@@ -834,7 +840,7 @@ export async function recordReservationReturn(
         state,
         emailStatus,
         emailTo: emailStatus === "queued" && caller.customers ? (to ?? null) : null,
-        lateFee: lateFeeChargeOf(lateFee),
+        lateFee: lateFeeCharge,
         maintenanceConflicts,
         effectIds,
       };
@@ -1138,14 +1144,7 @@ export async function cancelReservationReturn(
 
   if (outcome.kind === "not_found") throw reservationErrors.notFound(id);
   if (outcome.kind === "confirm") return raiseConfirmation(outcome.refusal);
-  if (outcome.effectIds.length > 0) {
-    try {
-      caller.ports.dispatchEffects(outcome.effectIds);
-    } catch (error) {
-      // The rows stay pending: the cron sends them.
-      console.error("Expiring the late fee's payment sessions failed:", error);
-    }
-  }
+  if (outcome.effectIds.length > 0) caller.ports.dispatchEffects(outcome.effectIds);
   emitChanged(caller, id);
   return { ...outcome.state, cancelled: outcome.cancelled, capacity: outcome.capacity };
 }

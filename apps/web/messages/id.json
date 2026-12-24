@@ -4316,6 +4316,7 @@
         "restore": "Pulihkan",
         "add": "Tambahkan {amount}",
         "aboveCap": "Maksimal {amount}: batas yang diberitahukan kepada pelanggan Anda.",
+        "zeroNeedsReason": "Untuk tidak menagih apa pun, batalkan denda dengan alasan.",
         "belowPaid": "Pelanggan sudah membayar {amount}. Kembalikan dulu pembayaran itu.",
         "suggested": "Jadwal pengembalian lewat tujuh hari atau lebih: tidak ditagih kecuali Anda menambahkannya.",
         "suggestedShort": "Diusulkan, belum ditambahkan",
@@ -8442,7 +8443,7 @@
         "methods": {
           "off": "Nonaktif",
           "rental_rate": "Tarif sewa",
-          "daily_amount": "Jumlah per hari"
+          "fixed_per_day": "Jumlah per hari"
         },
         "amount": "Jumlah per hari",
         "amountRequired": "Masukkan jumlah per hari.",
@@ -12004,6 +12005,7 @@
     "lateFee": {
       "notApplicable": "Reservasi ini tidak memiliki denda keterlambatan yang bisa diubah.",
       "aboveCap": "Jumlah ini melebihi batas denda keterlambatan yang diberitahukan kepada pelanggan Anda.",
+      "reasonRequired": "Ada denda keterlambatan di sini. Periksa jumlahnya, atau batalkan dengan alasan.",
       "belowPaid": "Pelanggan sudah membayar denda keterlambatan lebih dari itu. Kembalikan dulu pembayarannya.",
       "exceedsDue": "Jumlah ini melebihi denda keterlambatan yang masih terutang.",
       "exceedsDeposit": "Jumlah ini melebihi sisa uang jaminan yang Anda pegang.",

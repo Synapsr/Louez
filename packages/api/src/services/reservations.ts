@@ -889,6 +889,7 @@ export async function getReservation(
           createdAt: true,
           refundOfPaymentId: true,
           retainedFromPaymentId: true,
+          keptAmount: true,
           capturedAmount: true,
           authorizationExpiresAt: true,
           releaseOwedAt: true,

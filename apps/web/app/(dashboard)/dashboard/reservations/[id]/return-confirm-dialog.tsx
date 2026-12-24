@@ -42,6 +42,8 @@ interface ReturnConfirmContentProps {
 
 interface ReturnConfirmDialogProps extends ReturnConfirmContentProps {
   open: boolean;
+  /** Changed, the dialog starts over with a new reading of the late fee. */
+  reading?: number;
   onOpenChange: (open: boolean) => void;
 }
 
@@ -51,12 +53,13 @@ interface ReturnConfirmDialogProps extends ReturnConfirmContentProps {
  */
 export const ReturnConfirmDialog = ({
   open,
+  reading = 0,
   onOpenChange,
   ...content
 }: ReturnConfirmDialogProps) => (
   <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogPopup className="max-w-md">
-      <ReturnConfirmContent {...content} />
+      <ReturnConfirmContent key={reading} {...content} />
     </DialogPopup>
   </Dialog>
 );

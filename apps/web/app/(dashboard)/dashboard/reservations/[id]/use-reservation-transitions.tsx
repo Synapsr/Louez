@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { usePostHog } from "posthog-js/react";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 
-import type { LateFee, LateFeeRequestInput } from "@louez/api/contracts/late-fees";
+import type { LateFeeRequestInput } from "@louez/api/contracts/late-fees";
 import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 import type { ContractSignatureMode } from "@louez/types";
 import {
@@ -28,10 +28,10 @@ import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-d
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { SigningLinkDialog } from "@/components/dashboard/signing-link-dialog";
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
-import { apiErrorKey, apiErrorText } from "@/lib/orpc/errors";
+import { apiErrorKey, apiErrorText, isLateFeeUnseen } from "@/lib/orpc/errors";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { orpc } from "@/lib/orpc/react";
-import { reservationsMutations } from "@/lib/queries/reservations.queries";
+import { reservationsMutations, reservationsQueries } from "@/lib/queries/reservations.queries";
 import {
   reservationAnalyticsActions,
   reservationManagementAnalyticsBaseProperties,
@@ -107,7 +107,7 @@ export interface ReservationTransitionsInput {
   catchUp: boolean;
   /** When everything is due back, and whether a late return costs something. */
   endDate: Date;
-  lateFee: Pick<LateFee, "estimated"> | null;
+  hasLateFeeRule: boolean;
   /** Null while the store does not mark reservations prepared. */
   preparation: ReservationPreparation | null;
   /** Opens one of the payments card's own dialogs, and calls back with how it closed. */
@@ -152,7 +152,7 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
     contractSignatureMode,
     catchUp,
     endDate,
-    lateFee,
+    hasLateFeeRule,
     preparation,
     onPaymentAction,
     onLateFeeOwed,
@@ -168,6 +168,8 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
   const [isLoading, setIsLoading] = useState(false);
   // A status change on its way: a second press (⌘↵ twice, a double tap) sends nothing.
   const changing = useRef(false);
+  // The last change was refused for a late fee no one had seen: the return dialog shows it.
+  const lateFeeUnseen = useRef(false);
   // A confirmation the stock or the turnover buffer refused anyway (it changed
   // since the read-ahead): the refusal, and the flags it was sent with.
   const [stockRefusal, setStockRefusal] = useState<{
@@ -179,6 +181,8 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
   const [gateDialogOpen, setGateDialogOpen] = useState(false);
   const [pickupConfirmOpen, setPickupConfirmOpen] = useState(false);
   const [returnConfirmOpen, setReturnConfirmOpen] = useState(false);
+  // One per reading of the late fee in the return dialog.
+  const [returnReading, setReturnReading] = useState(0);
   const [inspectionPromptOpen, setInspectionPromptOpen] = useState<"departure" | "return" | null>(
     null,
   );
@@ -284,6 +288,7 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
   ) => {
     if (changing.current) return false;
     changing.current = true;
+    lateFeeUnseen.current = false;
     const analyticsAction = getReservationStatusAnalyticsAction(newStatus);
     if (analyticsAction) {
       captureReservationActionStarted({
@@ -340,6 +345,11 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
             : apiErrorText(error, tErrors),
           type: "error",
         });
+      }
+      if (isLateFeeUnseen(error)) {
+        lateFeeUnseen.current = true;
+        setReturnReading((reading) => reading + 1);
+        setReturnConfirmOpen(true);
       }
       return false;
     } finally {
@@ -430,7 +440,7 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
       catchUp: catchUp && inspectionSkipped,
       lateFee: fee,
     });
-    setReturnConfirmOpen(false);
+    if (!lateFeeUnseen.current) setReturnConfirmOpen(false);
     if (returned) settleAfterReturn(fee);
   };
 
@@ -470,10 +480,19 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
   /**
    * "Return with damage" without the return dialog. A late return goes through
    * it first: what the lateness costs is seen there before anything is recorded.
+   * Read now: the page may have been opened before the return was late.
    */
-  const returnWithDamage = () => {
-    if (lateFee?.estimated) setReturnConfirmOpen(true);
-    else declareDamageThenReturn(lateFee ? { amount: "0" } : undefined);
+  const returnWithDamage = async () => {
+    if (!hasLateFeeRule) {
+      declareDamageThenReturn(undefined);
+      return;
+    }
+    const preview = await queryClient
+      .fetchQuery(reservationsQueries.returnLateFee({ id: reservationId }))
+      .catch(() => null);
+    // Unread, the return dialog reads it again and says so.
+    if (!preview || preview.late) setReturnConfirmOpen(true);
+    else declareDamageThenReturn({ amount: "0" });
   };
 
   /** "Confirm return": the inspection first when the store asks for it. */
@@ -571,7 +590,7 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
       `${window.location.pathname}${withoutReservationLinkAction(window.location.search)}`,
     );
     if (action === "damage") {
-      if (status === "ongoing") returnWithDamage();
+      if (status === "ongoing") void returnWithDamage();
       else onPaymentAction("damage");
     } else {
       onPaymentAction(
@@ -663,8 +682,9 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
 
       <ReturnConfirmDialog
         open={returnConfirmOpen}
+        reading={returnReading}
         onOpenChange={setReturnConfirmOpen}
-        lateFee={{ reservationId, endDate, hasRule: lateFee !== null }}
+        lateFee={{ reservationId, endDate, hasRule: hasLateFeeRule }}
         rentalAmount={rentalAmount}
         rentalPaid={rentalPaid}
         depositAmount={depositAmount}

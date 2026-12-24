@@ -58,7 +58,7 @@ const CUSTOMER = "lf_customer_00000001";
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const DAILY: LateFeeRule = {
-  method: "daily_amount",
+  method: "fixed_per_day",
   amount: "15.00",
   graceMinutes: 60,
   cap: "40.00",
@@ -442,12 +442,15 @@ describe("late fees (database)", { skip: skipWithoutTestDatabase() }, () => {
     assert.equal(change.lateFee?.outcome, "suggested");
     assert.equal(change.lateFee?.amount, "0.00");
     assert.deepEqual(await history(id), []);
-    assert.equal((await client().get({ id })).lateFee?.due, "0.00");
+    const proposed = (await client().get({ id })).lateFee;
+    assert.equal(proposed?.due, "0.00");
+    assert.equal(proposed?.fees[0]?.suggested, true);
 
     await client().updateLateFee({ id, lateFee: { amount: "60.00" } });
     const read = await client().get({ id });
     assert.equal(read.lateFee?.due, "60.00");
     assert.equal(read.lateFee?.fees[0]?.computed, change.lateFee?.computed);
+    assert.equal(read.lateFee?.fees[0]?.suggested, false);
   });
 
   test("an extension moves the due date: a rental in time again costs nothing", async () => {
@@ -506,13 +509,21 @@ describe("late fees (database)", { skip: skipWithoutTestDatabase() }, () => {
     assert.equal((await returnAll(id)).lateFee?.amount, "80.00");
   });
 
-  test("the same action sent again counts nothing twice", async () => {
+  test("the same action sent again counts nothing twice, and answers the fee it decided", async () => {
     const { id, items } = await rental(DAILY, 5 * HOUR);
-    const extra = { actionKey: "late-action-1" };
-    await returnPart(id, items[0]!, 1, extra);
+    const extra = { actionKey: "late-action-1", lateFee: { amount: "12.00" } };
+    const first = await returnPart(id, items[0]!, 1, extra);
+    assert.deepEqual(first.lateFee, {
+      outcome: "applied",
+      computed: "15.00",
+      amount: "12.00",
+      currency: "EUR",
+    });
+    // Changed since: the answer is still what that action decided.
+    await client().updateLateFee({ id, lateFee: { amount: "15.00" } });
     const again = await returnPart(id, items[0]!, 1, extra);
     assert.equal(again.replayed, true);
-    assert.equal(again.lateFee, null);
+    assert.deepEqual(again.lateFee, first.lateFee);
     assert.equal((await fees(id)).length, 1);
     await returnAll(id);
     await rejects(returnAll(id), "RESERVATION_TRANSITION_NOT_ALLOWED");
@@ -635,6 +646,52 @@ describe("late fees (database)", { skip: skipWithoutTestDatabase() }, () => {
       client().updateLateFee({ id, lateFee: { amount: "5.00" } }),
       "RESERVATION_ARCHIVED",
     );
+  });
+
+  test("nothing is charged of a fee only by cancelling it, with a reason", async () => {
+    const { id, items } = await rental(DAILY, 5 * HOUR);
+    const zero = { lateFee: { amount: "0" } };
+    const refused = await rejects(returnAll(id, zero), "LATE_FEE_REASON_REQUIRED");
+    assert.equal(refused.data.details.computed, "15.00");
+    await rejects(returnPart(id, items[0]!, 1, zero), "LATE_FEE_REASON_REQUIRED");
+    assert.deepEqual(await fees(id), []);
+    assert.equal((await client().get({ id })).status, "ongoing");
+    await returnAll(id);
+    await rejects(client().updateLateFee({ id, ...zero }), "LATE_FEE_REASON_REQUIRED");
+    assert.deepEqual(await history(id), ["late_fee_applied"]);
+  });
+
+  test("a row an adjusted amount leaves nothing on is not a proposal", async () => {
+    const { id } = await rental(RENTAL_RATE, 5 * HOUR, [{ quantity: 2 }, { quantity: 1 }]);
+    await returnAll(id);
+    await client().updateLateFee({ id, lateFee: { amount: "0.01" } });
+    const read = (await client().get({ id })).lateFee;
+    assert.deepEqual(read?.fees.map((fee) => [fee.amount, fee.suggested]).sort(), [
+      ["0.00", false],
+      ["0.01", false],
+    ]);
+  });
+
+  test("what a capture under way takes can neither be cancelled nor lowered", async () => {
+    const { id } = await rental(DAILY, 5 * HOUR);
+    await returnAll(id);
+    await pay(id, "300.00", {
+      type: "deposit_hold",
+      method: "stripe",
+      status: "authorized",
+      lateFeeReserved: "15.00",
+      lateFeeReservedUntil: new Date(Date.now() + 60_000),
+    });
+    assert.equal((await client().get({ id })).lateFee?.due, "0.00");
+    await rejects(
+      client().updateLateFee({ id, lateFee: { waive: true, reason: "goodwill" } }),
+      "LATE_FEE_BELOW_PAID",
+    );
+    // Lapsed, it holds nothing back.
+    await louezDb.db
+      .update(louezDb.payments)
+      .set({ lateFeeReservedUntil: new Date(Date.now() - 1_000) });
+    assert.equal((await client().get({ id })).lateFee?.due, "15.00");
   });
 
   test("an open payment link closes when what is owed changes", async () => {
