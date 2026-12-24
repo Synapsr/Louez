@@ -63,6 +63,20 @@ describe("getInstantAccessRedirectPath", () => {
     );
   });
 
+  test("allows the return that records the payment a processor's page brings back", () => {
+    const back = `${base}/payment-return?payment=2OCvx0XNY-wpYhJowB7Ph`;
+    assert.equal(getInstantAccessRedirectPath(back, "r1"), back);
+    for (const refused of [
+      `${base}/payment-return`,
+      `${base}/payment-return?payment=`,
+      `${base}/payment-return?payment=p1&next=//evil.example`,
+      `${base}/payment-return?payment=../../admin`,
+      "/account/reservations/r2/payment-return?payment=p1",
+    ]) {
+      assert.equal(getInstantAccessRedirectPath(refused, "r1"), base, refused);
+    }
+  });
+
   test("rejects other reservations, unknown events and extra params", () => {
     assert.equal(getInstantAccessRedirectPath("/account/reservations/r2", "r1"), base);
     assert.equal(getInstantAccessRedirectPath(`${base}?event=hacked`, "r1"), base);
