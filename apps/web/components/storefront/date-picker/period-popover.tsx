@@ -21,6 +21,8 @@ interface PeriodPopoverProps {
   initialField?: RentalPeriodField;
   rules: RentalPeriodRules;
   minDate?: Date;
+  /** The one product the period is for: the calendar and "Valider" check its stock. */
+  productId?: string;
   onApply: (period: RentalPeriodValue) => void;
   /** The trigger: a `PopoverTrigger` (or a chip rendering one). */
   children: ReactNode;
@@ -35,6 +37,7 @@ export const PeriodPopover = ({
   initialField,
   rules,
   minDate,
+  productId,
   onApply,
   children,
 }: PeriodPopoverProps) => {
@@ -57,6 +60,7 @@ export const PeriodPopover = ({
           initialField={initialField}
           rules={rules}
           minDate={minDate}
+          productId={productId}
           variant="popover"
           onApply={(period) => {
             onApply(period);

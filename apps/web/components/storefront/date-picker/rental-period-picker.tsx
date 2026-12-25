@@ -47,6 +47,11 @@ export interface RentalPeriodPickerProps {
   rules: RentalPeriodRules;
   /** Extra calendar floor for callers that only know a minimum date. */
   minDate?: Date;
+  /**
+   * The one product the period is for (its page): the calendar strikes the
+   * days it cannot be booked on, and "Valider" waits for its stock.
+   */
+  productId?: string;
   /** `sheet` only: controlled visibility. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -73,6 +78,7 @@ export const RentalPeriodPicker = ({
   submitLabel,
   rules,
   minDate,
+  productId,
   open: openProp,
   onOpenChange,
   title,
@@ -118,6 +124,7 @@ export const RentalPeriodPicker = ({
       rules={rules}
       minDate={minDate}
       title={title}
+      productId={productId}
       onApply={onChange}
     />
   );
@@ -199,6 +206,7 @@ export const RentalPeriodPicker = ({
         value={value}
         rules={rules}
         minDate={minDate}
+        productId={productId}
         onApply={onChange}
       >
         <PeriodChip
@@ -228,6 +236,7 @@ export const RentalPeriodPicker = ({
           initialField={initialField}
           rules={rules}
           minDate={minDate}
+          productId={productId}
           onApply={onChange}
         >
           <div className={fieldsRowClassName}>{fields}</div>

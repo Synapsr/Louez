@@ -11,7 +11,6 @@ import { addYears, startOfMonth, format } from "date-fns";
 import { useTranslations } from "next-intl";
 
 import { Calendar } from "@louez/ui";
-import { LoaderIcon } from "@louez/ui/icons";
 import { FieldError } from "@louez/ui/components/field";
 import { cn, findSeasonalPricingForDate } from "@louez/utils";
 
@@ -42,8 +41,6 @@ interface PeriodPanelProps {
   className?: string;
   month?: Date;
   onMonthChange?: (month: Date) => void;
-  allowTimeSelectionWithoutDates?: boolean;
-  isCheckingAvailability?: boolean;
   isProductUnavailable?: (day: Date) => boolean;
 }
 
@@ -51,7 +48,9 @@ interface PeriodPanelProps {
  * The editor body shared by every surface, laid out like the dashboard's
  * reservation picker: a range calendar with month and year
  * menus (two months side by side in the popover, one in the sheet), the
- * pickup and return times as two selects, one validation line.
+ * pickup and return times as two selects, one validation line. The field the
+ * next tap fills stands out, and reaching for a time field hands the calendar
+ * to its day; every tap counts, whatever is being checked.
  */
 export const PeriodPanel = ({
   core,
@@ -62,8 +61,6 @@ export const PeriodPanel = ({
   month,
   onMonthChange,
   isProductUnavailable,
-  allowTimeSelectionWithoutDates = false,
-  isCheckingAvailability = false,
 }: PeriodPanelProps) => {
   const t = useTranslations("storefront.dateSelection");
   const ts = useTranslations("storefront.seasonalPricing");
@@ -88,10 +85,7 @@ export const PeriodPanel = ({
   const seasonTones = [...groupSeasonsByTone(seasonalPricing, SEASON_TONE_COUNT)];
 
   const calendar = (
-    <div
-      className={cn("relative", !isPopover && "@container [&_[data-slot=calendar]]:w-full")}
-      aria-busy={isCheckingAvailability}
-    >
+    <div className={cn(!isPopover && "@container [&_[data-slot=calendar]]:w-full")}>
       <Calendar
         mode="range"
         numberOfMonths={months ?? (isPopover ? 2 : 1)}
@@ -102,9 +96,7 @@ export const PeriodPanel = ({
         // `onSelect` keeps the range controlled by `selected` (without it the
         // picker owns an internal copy and ignores our updates); the tapped
         // day, not the computed range, drives the core's tap logic.
-        onSelect={(_range, day) => {
-          if (!isCheckingAvailability) core.selectDay(day);
-        }}
+        onSelect={(_range, day) => core.selectDay(day)}
         disabled={(day) => core.isDateDisabled(day) || Boolean(isProductUnavailable?.(day))}
         modifiers={{
           unavailable: (day) => Boolean(isProductUnavailable?.(day)),
@@ -147,29 +139,6 @@ export const PeriodPanel = ({
         // Keep all seven columns inside the sheet, including its horizontal padding.
         className={cn(!isPopover && "p-zero [--cell-size:min(--spacing(11),100cqi/7)]")}
       />
-      {isCheckingAvailability ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className={cn(
-            "absolute inset-0 z-10 flex items-center justify-center",
-            "corner-m",
-            "bg-background/70 backdrop-blur-[2px]",
-          )}
-        >
-          <span
-            className={cn(
-              "flex items-center gap-m",
-              "corner-full edge-s px-xl py-m",
-              "text-body-m",
-              "bg-background shadow-raised",
-            )}
-          >
-            <LoaderIcon aria-hidden className="size-4 motion-safe:animate-spin" />
-            {t("availabilityChecking")}
-          </span>
-        </div>
-      ) : null}
     </div>
   );
 
@@ -187,7 +156,8 @@ export const PeriodPanel = ({
         value={core.startTime}
         onSelect={core.setStartTime}
         emptyMessage={closedMessage}
-        disabled={!core.startDate && !allowTimeSelectionWithoutDates}
+        expected={core.expectedField === "start"}
+        onActivate={() => core.openField("start")}
         layout={isPopover ? "inline" : "stacked"}
       />
       <TimeSelectField
@@ -197,7 +167,8 @@ export const PeriodPanel = ({
         value={core.endTime}
         onSelect={core.setEndTime}
         emptyMessage={closedMessage}
-        disabled={!core.endDate && !allowTimeSelectionWithoutDates}
+        expected={core.expectedField === "end"}
+        onActivate={() => core.openField("end")}
         layout={isPopover ? "inline" : "stacked"}
         className={cn(isPopover && "justify-self-end")}
       />

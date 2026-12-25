@@ -182,6 +182,7 @@ const DialogPopup = ({
   showHandle = true,
   bottomStickOnMobile = true,
   keepMounted = false,
+  pinFooter = false,
   render,
   style,
   ...props
@@ -189,6 +190,11 @@ const DialogPopup = ({
   showCloseButton?: boolean;
   showHandle?: boolean;
   bottomStickOnMobile?: boolean;
+  /**
+   * Phone sheet only: the footer stays in view with the keyboard up too, the
+   * panel alone scrolling (`DrawerPopup`). The desktop dialog always keeps it.
+   */
+  pinFooter?: boolean;
   /**
    * Keeps the closed dialog rendered, hidden, so a heavy one opens at once
    * (desktop dialog only; the phone's sheet still mounts on open).
@@ -214,6 +220,7 @@ const DialogPopup = ({
         }
         data-slot="dialog-popup"
         position="bottom"
+        pinFooter={pinFooter}
         render={
           typeof render === "function"
             ? (renderProps, state) => render(renderProps, getDialogPopupState(state))

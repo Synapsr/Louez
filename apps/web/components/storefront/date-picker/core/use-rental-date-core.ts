@@ -207,18 +207,20 @@ const endRange = (draft: RentalDateDraft, day: Date, ctx: DraftContext): RentalD
   return { ...draft, endDate: day, endTime, endIsAuto: false };
 };
 
+/** The pickup's time completes it: an open pickup field hands over to the return. */
 const withStartTime = (
   draft: RentalDateDraft,
   time: string,
   ctx: DraftContext,
 ): RentalDateDraft => {
-  if (!draft.endDate) return { ...draft, startTime: time };
+  const activeField = draft.activeField === "start" ? "end" : draft.activeField;
+  if (!draft.endDate) return { ...draft, startTime: time, activeField };
   const endTime = ensureSelectedTime(
     draft.endTime,
     getEndSlots(draft.endDate, draft.startDate, time, ctx),
     "last",
   );
-  return { ...draft, startTime: time, endTime };
+  return { ...draft, startTime: time, endTime, activeField };
 };
 
 export const getRentalDraftForDay = (
@@ -256,6 +258,21 @@ export const getRentalDraftForDay = (
     return beginRange(draft, day, ctx);
   }
   return endRange(draft, day, ctx);
+};
+
+/**
+ * The field the next calendar tap fills: the pickup until there is one, then
+ * the field the customer opened, then the return while it is only the default
+ * one. `null` once both dates are chosen.
+ */
+export const getExpectedField = ({
+  startDate,
+  endIsAuto,
+  activeField,
+}: RentalDateDraft): RentalPeriodField | null => {
+  if (!startDate) return "start";
+  if (activeField) return activeField;
+  return endIsAuto ? "end" : null;
 };
 
 const initialDraft = (options: RentalDateCoreOptions): RentalDateDraft => {
@@ -387,7 +404,7 @@ export const useRentalDateCore = (options: RentalDateCoreOptions): RentalDateCor
   );
 
   const openField = useCallback((field: RentalPeriodField) => {
-    setDraft((prev) => ({ ...prev, activeField: field }));
+    setDraft((prev) => (prev.activeField === field ? prev : { ...prev, activeField: field }));
   }, []);
 
   const closeField = useCallback(() => {
@@ -439,6 +456,7 @@ export const useRentalDateCore = (options: RentalDateCoreOptions): RentalDateCor
 
   return {
     ...draft,
+    expectedField: getExpectedField(draft),
     hasDates: Boolean(startDate && endDate),
     isSameDay,
     minDate,

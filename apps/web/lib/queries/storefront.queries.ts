@@ -10,7 +10,7 @@ import { orpc } from "@/lib/orpc/react";
  * the public availability route's cache window, so a period picked twice in
  * a row (catalog, then product page) reuses one response.
  */
-const AVAILABILITY_STALE_TIME = 30_000;
+export const AVAILABILITY_STALE_TIME = 30_000;
 
 /**
  * The gate re-checks the advisor status on its own signals (widget closed,
