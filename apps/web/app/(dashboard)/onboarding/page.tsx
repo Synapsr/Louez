@@ -69,7 +69,8 @@ export default async function OnboardingStorePage({
       currentStoreId={isPlatformAdmin ? currentStoreId : null}
       editingStoreId={isCreatingNewStore ? null : (currentStore?.id ?? null)}
       initialCountry={initialCountry}
-      shouldDetectBrowserCountry={!savedCountry && !requestCountry}
+      requestCountry={requestCountry}
+      shouldDetectCountry={!savedCountry}
       accountEmail={session.user.email}
       mcpEndpoint={getMcpEndpoint()}
     />

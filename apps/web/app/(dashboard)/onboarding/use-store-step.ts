@@ -18,10 +18,7 @@ import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { getDefaultCurrencyForCountry } from "@/lib/utils/currency";
 import { createLoginUrl } from "@/lib/utils/util.url";
-import {
-  detectCountryFromBrowser,
-  getBrowserTimezone,
-} from "@/lib/utils/util.browser-country-detection";
+import { detectStoreCountry, getBrowserTimezone } from "@/lib/utils/util.browser-country-detection";
 
 import { useAppForm } from "@/hooks/form/form";
 
@@ -36,14 +33,18 @@ interface UseStoreStepParams {
   /** The signed-in user's email, reported to Klibon (reportAffiliateSignup). */
   accountEmail: string;
   initialCountry: string;
-  shouldDetectBrowserCountry: boolean;
+  /** The country of the request's IP address, null when unknown. */
+  requestCountry: string | null;
+  /** False once the store has a country of its own. */
+  shouldDetectCountry: boolean;
 }
 
 export const useStoreStep = ({
   editingStoreId,
   accountEmail,
   initialCountry,
-  shouldDetectBrowserCountry,
+  requestCountry,
+  shouldDetectCountry,
 }: UseStoreStepParams) => {
   const { goToNextStep, isNavigating } = useStepNavigation("/onboarding/branding");
   const tErrors = useTranslations("errors");
@@ -211,17 +212,17 @@ export const useStoreStep = ({
   useEffect(() => {
     if (hasAppliedBrowserDefaults.current) return;
 
-    const detectedCountry = shouldDetectBrowserCountry
-      ? detectCountryFromBrowser().country
+    const detectedCountry = shouldDetectCountry
+      ? detectStoreCountry(requestCountry)
       : initialCountry;
-    if (shouldDetectBrowserCountry) {
+    if (shouldDetectCountry) {
       form.setFieldValue("country", detectedCountry);
       form.setFieldValue("currency", getDefaultCurrencyForCountry(detectedCountry));
     }
     form.setFieldValue("timezone", suggestCountryTimezone(detectedCountry, getBrowserTimezone()));
 
     hasAppliedBrowserDefaults.current = true;
-  }, [form, initialCountry, shouldDetectBrowserCountry]);
+  }, [form, initialCountry, requestCountry, shouldDetectCountry]);
 
   const handleCountrySelection = (newCountry: string) => {
     form.setFieldValue("currency", getDefaultCurrencyForCountry(newCountry));
