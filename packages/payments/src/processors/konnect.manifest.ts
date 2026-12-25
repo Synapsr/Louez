@@ -3,7 +3,7 @@ import type { ProcessorManifest } from "../manifest";
 export const konnectManifest: ProcessorManifest<"konnect"> = {
   key: "konnect",
   name: "Konnect",
-  means: ["card", { brand: "e-DINAR" }],
+  means: ["card", { brand: "e-DINAR", currency: "TND" }],
   credentials: [
     {
       name: "apiKey",

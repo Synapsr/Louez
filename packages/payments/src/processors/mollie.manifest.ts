@@ -3,7 +3,12 @@ import type { ProcessorManifest } from "../manifest";
 export const mollieManifest: ProcessorManifest<"mollie"> = {
   key: "mollie",
   name: "Mollie",
-  means: ["card", { brand: "iDEAL" }, { brand: "Bancontact" }, { brand: "PayPal" }],
+  means: [
+    "card",
+    { brand: "iDEAL", currency: "EUR" },
+    { brand: "Bancontact", currency: "EUR" },
+    { brand: "PayPal" },
+  ],
   credentials: [
     {
       name: "apiKey",
