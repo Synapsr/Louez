@@ -3,10 +3,11 @@ import { hostname } from "node:os";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import * as schema from "./schema";
+import { connectionUrl } from "./connection-url.mjs";
 import { env } from "./env";
 import { holdNamedLock } from "./named-lock";
 
-const connectionString = env.DATABASE_URL;
+const connectionString = connectionUrl(env.DATABASE_URL);
 
 // Singleton pattern to prevent connection pool exhaustion in development
 // Next.js hot reload creates new module instances, each creating a new pool

@@ -4,10 +4,18 @@ import type {
   PricingKind,
   PricingMode,
   ProductTaxSettings,
+  TaxSettings,
 } from "@louez/types";
 import { resolveBilledWindow, type BilledWindowProduct } from "@louez/utils";
 
-import { linePricingKind, NOT_RECORDED, pricingBasisOf, recordedPromotion } from "./pricing-facts";
+import {
+  linePricingKind,
+  NOT_RECORDED,
+  pricingBasisOf,
+  recordedPromotion,
+  taxSettingsForRepricing,
+  type TaxDisplayMode,
+} from "./pricing-facts";
 
 /**
  * The line prices of a reservation the store edits from the dashboard
@@ -128,9 +136,46 @@ export function editedLineWindowChanged(input: {
   );
 }
 
+/** What a line an edit leaves as stored enters the totals with. */
+export interface StoredLinePrice {
+  subtotal: number;
+  unitPrice: number;
+  tax: EditedLineTax;
+  /** The promotion it recorded. */
+  promotion: AppliedProductPromotion | null;
+}
+
+/** The promotion a line's breakdown recorded; null for none, or when it recorded nothing. */
+export const promotionOf = (line: {
+  pricingBreakdown: PricingBreakdown | null;
+}): AppliedProductPromotion | null => {
+  const recorded = recordedPromotion(line);
+  return recorded === NOT_RECORDED ? null : recorded;
+};
+
+/**
+ * A line the edit leaves exactly as stored, whatever priced it (its product,
+ * a price typed by hand, a custom line): its amounts, the rate and the
+ * promotion it recorded.
+ */
+export const storedLinePrice = (line: {
+  totalPrice: string | number;
+  unitPrice: string | number;
+  taxRate: string | number | null;
+  pricingBreakdown: PricingBreakdown | null;
+}): StoredLinePrice => ({
+  subtotal: Number(line.totalPrice),
+  unitPrice: Number(line.unitPrice),
+  tax:
+    line.taxRate === null
+      ? { kind: "not_recorded" }
+      : { kind: "recorded", rate: Number(line.taxRate) },
+  promotion: promotionOf(line),
+});
+
 export type EditedProductLinePrice =
   /** Its stored price stands: unit price, total and breakdown as they were; its tax as `tax` says. */
-  | { kind: "kept"; subtotal: number; unitPrice: number; tax: EditedLineTax }
+  | ({ kind: "kept" } & StoredLinePrice)
   /** Priced again, by the rules the edit prices a line with. */
   | { kind: "repriced" };
 
@@ -152,15 +197,7 @@ export function priceEditedProductLine(input: {
 }): EditedProductLinePrice {
   const { stored } = input;
   if (stored && stored.quantity === input.quantity && !input.windowChanged) {
-    return {
-      kind: "kept",
-      subtotal: stored.totalPrice,
-      unitPrice: stored.unitPrice,
-      tax:
-        stored.taxRate === null
-          ? { kind: "not_recorded" }
-          : { kind: "recorded", rate: stored.taxRate },
-    };
+    return { kind: "kept", ...storedLinePrice(stored) };
   }
   return { kind: "repriced" };
 }
@@ -271,15 +308,57 @@ export function priceProductGoneLine(input: {
   };
 }
 
+/** The tax an edited reservation is totalled with (`editTaxation`). */
+export interface EditTaxation {
+  settings: TaxSettings | undefined;
+  /** The store charges no tax any more: a line that recorded no rate has none. */
+  isStoreTaxOff: boolean;
+}
+
+/**
+ * The tax settings an edited reservation is totalled with: the store's as
+ * they are now, in the display mode the reservation recorded. A store that
+ * turned its taxes off since takes none back from a reservation booked with
+ * some (M3): while a line keeps the rate it recorded, the reservation keeps
+ * its own rate too, which is its delivery's.
+ */
+export const editTaxation = ({
+  storeTax,
+  recordedDisplayMode,
+  recordedRate,
+  lines,
+}: {
+  storeTax: TaxSettings | null | undefined;
+  recordedDisplayMode: TaxDisplayMode | null;
+  /** The store's rate the reservation was totalled with; null when it carried no tax. */
+  recordedRate: number | null;
+  lines: ReadonlyArray<{ tax: EditedLineTax }>;
+}): EditTaxation => {
+  const settings = taxSettingsForRepricing(storeTax, recordedDisplayMode);
+  if (settings?.enabled || !lines.some(({ tax }) => tax.kind === "recorded")) {
+    return { settings, isStoreTaxOff: false };
+  }
+  return {
+    settings: {
+      ...settings,
+      enabled: true,
+      defaultRate: recordedRate ?? settings?.defaultRate ?? 0,
+      displayMode: recordedDisplayMode ?? settings?.displayMode ?? "inclusive",
+    },
+    isStoreTaxOff: true,
+  };
+};
+
 /**
  * The tax settings the engine prices a line with (`EditedLineTax`): the rate
  * it recorded when it keeps its stored price and recorded one; else its
- * product's, as for any line.
+ * product's, as for any line, or none once the store charges none.
  */
 export const editedLineTaxSettings = (
   tax: EditedLineTax,
   productTaxSettings: ProductTaxSettings | null | undefined,
-): ProductTaxSettings | null =>
-  tax.kind === "recorded"
-    ? { inheritFromStore: false, customRate: tax.rate }
-    : (productTaxSettings ?? null);
+  { isStoreTaxOff }: Pick<EditTaxation, "isStoreTaxOff">,
+): ProductTaxSettings | null => {
+  if (tax.kind === "recorded") return { inheritFromStore: false, customRate: tax.rate };
+  return isStoreTaxOff ? { inheritFromStore: false, customRate: 0 } : (productTaxSettings ?? null);
+};

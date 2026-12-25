@@ -2,7 +2,11 @@ import { and, eq, isNull, ne, or } from "drizzle-orm";
 
 import { db, reservations, TestReservationRefusedError } from "@louez/db";
 import type { TulipPublicMode } from "@louez/types";
-import { isTulipInsuranceCandidateItem, resolveReservationBilling } from "@louez/utils";
+import {
+  getReservationInsuranceSelection,
+  isTulipInsuranceCandidateItem,
+  resolveReservationBilling,
+} from "@louez/utils";
 
 import {
   TulipApiError,
@@ -17,7 +21,6 @@ import {
 } from "./client";
 import { getTulipCoverageSummary, resolveTulipCoverage } from "./contracts-coverage";
 import { summarizeContractPayloadForLogs, toTulipContractError } from "./contracts-errors";
-import { getReservationInsuranceSelection } from "./contracts-insurance";
 import { tulipCreateContractWithOptionsFallback } from "./contracts-options";
 import { buildContractPayload, resolveTulipContractTypeFromDates } from "./contracts-payload";
 import { assertTulipContractTypeEnabled } from "./contracts-renter";

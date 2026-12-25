@@ -36,6 +36,7 @@ import { getRecordedBilledMinutes } from "@/lib/reservations/util.billed-duratio
 import { formatStoreDate } from "@/lib/utils/store-date";
 import {
   getReservationTotalsRows,
+  isFreeDeliveryRow,
   toReservationTotalsAmounts,
   type ReservationTotalsRowKind,
 } from "@/lib/reservations/util.reservation-totals-rows";
@@ -476,7 +477,7 @@ export const ReservationItemsCard = ({
                       row.kind === "total" && "font-heavy",
                     )}
                   >
-                    {money(row.amount)}
+                    {isFreeDeliveryRow(row) ? t("manualForm.free") : money(row.amount)}
                   </dd>
                 </div>
               ))}

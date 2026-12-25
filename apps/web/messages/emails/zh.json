@@ -46,6 +46,7 @@
     "subtotalInclTax": "小计（含税）",
     "discount": "折扣",
     "deliveryFee": "配送费",
+    "free": "免费",
     "totalExclTax": "不含税总计",
     "includedExclTax": "其中不含税金额",
     "includedTax": "其中增值税 ({rate}%)",

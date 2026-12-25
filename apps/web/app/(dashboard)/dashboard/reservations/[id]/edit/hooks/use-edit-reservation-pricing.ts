@@ -5,16 +5,25 @@ import {
   editedLineBilledAs,
   editedLineTaxSettings,
   editedLineWindowChanged,
+  editTaxation,
   priceEditedProductLine,
   priceProductGoneLine,
+  promotionOf,
+  storedLinePrice,
   subtotalWithRecordedPromotion,
   TAX_OF_TODAY,
   type EditedLineTax,
 } from "@louez/api/services/edit-line-pricing";
 import { priceCatalogLine } from "@louez/api/services/catalogue-line-pricing";
-import { taxSettingsForRepricing, type TaxDisplayMode } from "@louez/api/services/pricing-facts";
+import type { TaxDisplayMode } from "@louez/api/services/pricing-facts";
 import { computeReservationTotals } from "@louez/api/services/reservation-totals";
-import type { DurationRoundingMode, PricingKind, PricingMode, TaxSettings } from "@louez/types";
+import type {
+  AppliedProductPromotion,
+  DurationRoundingMode,
+  PricingKind,
+  PricingMode,
+  TaxSettings,
+} from "@louez/types";
 import {
   billedPeriodCount,
   billedWindowDuration,
@@ -34,8 +43,8 @@ import { getEffectiveDiscountPercent } from "@/lib/utils/util.discount-visibilit
 import type {
   CalculatedEditableItem,
   EditableItem,
-  Product,
   ReservationCalculations,
+  ReservationItem,
   TierDiscount,
 } from "../types";
 import { isAddedLine } from "../utils/editable-items";
@@ -155,6 +164,8 @@ export function calculateEditableItemPrice(
   duration: number;
   displayDuration: number;
   tax: EditedLineTax;
+  /** The promotion in its price, as the server records it. */
+  promotion: AppliedProductPromotion | null;
 } {
   const resolvePricingModeFromMinutes = (
     periodMinutes: number | null | undefined,
@@ -238,6 +249,7 @@ export function calculateEditableItemPrice(
         duration,
         displayDuration: duration,
         tax: kept.kind === "kept" ? kept.tax : TAX_OF_TODAY,
+        promotion: item.stored && promotionOf(item.stored),
       };
     }
   }
@@ -257,6 +269,7 @@ export function calculateEditableItemPrice(
       duration,
       displayDuration: duration,
       tax: TAX_OF_TODAY,
+      promotion: null,
     };
   }
 
@@ -320,9 +333,8 @@ export function calculateEditableItemPrice(
     : calculateDurationMinutes(startDate, endDate);
 
   // Added: the server's price. Priced again: the promotion the line recorded, applied as recorded.
-  const subtotal = added
-    ? added.subtotal
-    : subtotalWithRecordedPromotion(result.subtotal, item.stored).subtotal;
+  const { subtotal, promotion } =
+    added ?? subtotalWithRecordedPromotion(result.subtotal, item.stored);
   const tierDiscount = appliedTierDiscount(
     item,
     result.discountPercent,
@@ -362,8 +374,33 @@ export function calculateEditableItemPrice(
     duration,
     displayDuration,
     tax: TAX_OF_TODAY,
+    promotion: promotion ?? null,
   };
 }
+
+/** A line as the preview's totals count it. */
+export type PreviewedLine = Pick<
+  CalculatedEditableItem,
+  "totalPrice" | "effectiveUnitPrice" | "product"
+> &
+  Partial<Pick<CalculatedEditableItem, "tax" | "promotion">>;
+
+/**
+ * The stored lines of an edit that changes nothing that prices them (its
+ * delivery fee alone, `changeReservationDeliveryFee`): each keeps its amount,
+ * its promotion and the rate it recorded, a price typed by hand included.
+ */
+export const storedPreviewLines = (items: readonly ReservationItem[]): PreviewedLine[] =>
+  items.map((item) => {
+    const { subtotal, unitPrice, tax, promotion } = storedLinePrice(item);
+    return {
+      totalPrice: subtotal,
+      effectiveUnitPrice: unitPrice,
+      product: item.product,
+      tax,
+      promotion,
+    };
+  });
 
 /** What the edit form's summary shows of the totals the edit will write. */
 export interface EditPreviewTotals {
@@ -385,33 +422,39 @@ export interface EditPreviewTotals {
  * total and the figures the summary shows beside it.
  */
 export function previewEditTotals(params: {
-  items: ReadonlyArray<{
-    totalPrice: number;
-    effectiveUnitPrice: number;
-    product: Product | null;
-    /** The tax it is priced with (slice 11): a rate it keeps, or today's settings. */
-    tax?: EditedLineTax;
-  }>;
+  items: readonly PreviewedLine[];
   insuranceAmount: number;
   discountAmount: number;
+  /** The discount is a promo code's: a promoted line takes no share of it. */
+  isPromoCodeDiscount: boolean;
   deliveryFee: number;
   deposit: number;
   storeTax: TaxSettings | undefined;
   recordedTaxDisplayMode: TaxDisplayMode | null;
+  /** The store's rate the reservation recorded, null when it carried no tax. */
+  recordedTaxRate: number | null;
   /** The reservation's currency, as the server totals it. */
   currency?: string;
 }): EditPreviewTotals {
+  const lines = params.items.map((item) => ({ ...item, tax: item.tax ?? TAX_OF_TODAY }));
+  const taxation = editTaxation({
+    storeTax: params.storeTax,
+    recordedDisplayMode: params.recordedTaxDisplayMode,
+    recordedRate: params.recordedTaxRate,
+    lines,
+  });
   const totals = computeReservationTotals({
-    lines: params.items.map((item) => ({
-      subtotal: roundCurrency(item.totalPrice),
-      unitPrice: roundCurrency(item.effectiveUnitPrice),
-      taxSettings: editedLineTaxSettings(item.tax ?? TAX_OF_TODAY, item.product?.taxSettings),
+    lines: lines.map((line) => ({
+      subtotal: roundCurrency(line.totalPrice),
+      unitPrice: roundCurrency(line.effectiveUnitPrice),
+      taxSettings: editedLineTaxSettings(line.tax, line.product?.taxSettings, taxation),
+      promotion: params.isPromoCodeDiscount ? line.promotion : null,
     })),
     insuranceAmount: params.insuranceAmount,
     discountAmount: params.discountAmount,
     deliveryFee: params.deliveryFee,
     totalDeposit: params.deposit,
-    taxSettings: taxSettingsForRepricing(params.storeTax, params.recordedTaxDisplayMode),
+    taxSettings: taxation.settings,
     currency: params.currency,
   });
   return {
@@ -474,23 +517,10 @@ export const editSummaryFigures = (input: {
   balance: balanceAfter(input.preview.total, input.rentalPaid, input.currency),
 });
 
-/**
- * The edit's two subtotals: the lines alone, as the summary shows them under
- * « Sous-total », and with the fixed charges (the insurance), as the
- * reservation stores its subtotal.
- */
-export const editSubtotals = (linesSubtotal: number, fixedChargesTotal: number) => ({
-  linesSubtotal: roundCurrency(linesSubtotal),
-  subtotal: roundCurrency(
-    linesSubtotal + (Number.isFinite(fixedChargesTotal) ? fixedChargesTotal : 0),
-  ),
-});
-
 interface UseEditReservationPricingParams {
   startDate: Date | undefined;
   endDate: Date | undefined;
   items: EditableItem[];
-  fixedChargesTotal?: number;
   /** The window as stored: a line is priced again when the window is not this one. */
   storedWindow?: { start: Date; end: Date; pickupDayUnbilled: boolean };
   /** Whether the edit leaves the pickup day unbilled. */
@@ -510,7 +540,6 @@ export function useEditReservationPricing({
   startDate,
   endDate,
   items,
-  fixedChargesTotal = 0,
   storedWindow,
   pickupDayUnbilled,
   timezone,
@@ -552,8 +581,8 @@ export function useEditReservationPricing({
           savings: 0,
           discountPercent: null,
           tax: TAX_OF_TODAY,
+          promotion: null,
         })),
-        subtotal: 0,
         linesSubtotal: 0,
         deposit: 0,
         totalSavings: 0,
@@ -566,7 +595,7 @@ export function useEditReservationPricing({
       endDate.getTime() !== storedEnd;
     const pickupDayUnbilledChanged = pickupDayUnbilled !== storedPickupDayUnbilled;
     const calculatedItems: CalculatedEditableItem[] = [];
-    let subtotal = 0;
+    let linesSubtotal = 0;
     let deposit = 0;
     let totalSavings = 0;
 
@@ -603,16 +632,17 @@ export function useEditReservationPricing({
         savings: priceResult.savings,
         discountPercent: priceResult.discountPercent,
         tax: priceResult.tax,
+        promotion: priceResult.promotion,
       });
 
-      subtotal = roundCurrency(subtotal + priceResult.totalPrice);
+      linesSubtotal = roundCurrency(linesSubtotal + priceResult.totalPrice);
       deposit = roundCurrency(deposit + item.depositPerUnit * item.quantity);
       totalSavings = roundCurrency(totalSavings + priceResult.savings);
     }
 
     return {
       items: calculatedItems,
-      ...editSubtotals(subtotal, fixedChargesTotal),
+      linesSubtotal,
       deposit,
       totalSavings,
     };
@@ -620,7 +650,6 @@ export function useEditReservationPricing({
     items,
     startDate,
     endDate,
-    fixedChargesTotal,
     timezone,
     storedStart,
     storedEnd,

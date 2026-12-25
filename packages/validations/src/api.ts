@@ -366,6 +366,8 @@ export const dashboardReservationSendAccessLinkSmsInputSchema = z.object({
   reservationId: z.string().length(21),
 });
 
+const manualDeliveryFeeSchema = z.number().min(0).max(1_000_000);
+
 export const dashboardReservationUpdateReservationInputSchema = z.object({
   reservationId: z.string().length(21),
   payload: z.object({
@@ -405,6 +407,9 @@ export const dashboardReservationUpdateReservationInputSchema = z.object({
         }),
       })
       .optional(),
+    // The delivery fee for both legs, set by hand; null leaves it to the
+    // store's rates; absent: as the reservation keeps it.
+    manualDeliveryFee: manualDeliveryFeeSchema.nullable().optional(),
     items: z
       .array(
         z.object({
@@ -536,10 +541,12 @@ export const dashboardReservationCreateManualReservationInputSchema = z.object({
           longitude: z.number().min(-180).max(180).optional(),
         }),
         // Past the store's maximum distance, delivered anyway on the owner's
-        // word: the whole delivery fee they set (dashboard only).
-        beyondRangeFee: z.number().min(0).max(1_000_000).optional(),
+        // word (dashboard only).
+        beyondRangeAccepted: z.boolean().optional(),
       })
       .optional(),
+    // The delivery fee for both legs, set by hand; absent: the store's rates give it.
+    manualDeliveryFee: manualDeliveryFeeSchema.optional(),
     internalNotes: z.string().max(100000).optional(),
     discountAmount: z.number().min(0).optional(),
     depositOverride: z.number().min(0).optional(),

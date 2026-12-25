@@ -50,6 +50,12 @@ const returnOf = (reservation: ReservationLegFields): ReservationLegAddress => (
   country: reservation.returnCountry ?? null,
 });
 
+/** Whether a leg goes to an address: the reservation is delivered, collected, or both. */
+export const isReservationDelivered = (reservation: ReservationLegFields): boolean => {
+  const { pickup, dropoff } = resolveReservationLegs(reservation);
+  return pickup.kind === "address" || dropoff.kind === "address";
+};
+
 /**
  * Where the customer collects the equipment (`pickup`) and where it comes
  * back (`dropoff`), from the reservation's own columns.

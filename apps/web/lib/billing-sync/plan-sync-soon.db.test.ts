@@ -196,8 +196,7 @@ describe("syncPlanSoon (database)", { skip: skipWithoutTestDatabase() }, () => {
     // Lock names of the test's own: the billing locks belong to the whole MySQL server.
     const prefix = `louez:test:plan-sync:${randomBytes(4).toString("hex")}`;
     const relayLock = `${prefix}:relay`;
-    const mysql = await import("mysql2/promise");
-    const holder = await mysql.createConnection({ uri: process.env.DATABASE_URL ?? "" });
+    const holder = await database.connect();
     try {
       await holder.query("SELECT GET_LOCK(?, 0)", [relayLock]);
       let tries = 0;

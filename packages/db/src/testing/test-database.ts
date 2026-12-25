@@ -25,6 +25,7 @@ import { randomBytes } from "node:crypto";
 
 import mysql from "mysql2/promise";
 
+import { connectionUrl } from "../connection-url.mjs";
 import type { RunMigrationsOptions } from "../migrate";
 
 // The owner entry's restart count and lock hook (packages/db reservation-change.ts):
@@ -86,7 +87,7 @@ export async function createTestDatabase(
   const url = database.toString();
 
   const onServer = async (statement: string) => {
-    const connection = await mysql.createConnection({ uri: server.toString() });
+    const connection = await mysql.createConnection({ uri: connectionUrl(server.toString()) });
     try {
       await connection.query(statement);
     } finally {
@@ -109,7 +110,7 @@ export async function createTestDatabase(
   const testDatabase: TestDatabase = {
     name,
     url,
-    connect: () => mysql.createConnection({ uri: url, timezone: "Z" }),
+    connect: () => mysql.createConnection({ uri: connectionUrl(url), timezone: "Z" }),
     migrate: (migrationOptions) => runMigrations(migrationOptions),
     drop: () => onServer(`DROP DATABASE IF EXISTS \`${name}\``),
   };

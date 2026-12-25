@@ -2,12 +2,9 @@ import { useState, useMemo, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
 import type { LegMethod } from '@louez/types'
+import { validateDelivery } from '@louez/utils'
 
-import {
-  calculateHaversineDistance,
-  calculateTotalDeliveryFee,
-  validateDelivery,
-} from '@/lib/utils/geo'
+import { calculateHaversineDistance } from '@/lib/utils/geo'
 import { fetchDeliveryDistanceKm } from '@/lib/utils/delivery-distance'
 
 import {
@@ -15,6 +12,7 @@ import {
   lacksChosenPlace,
 } from '@/app/(dashboard)/dashboard/reservations/util.delivery-leg-choice'
 import type { ReservationDelivery, StoreDeliveryInfo } from '../types'
+import { haveDeliveryLegsChanged, resolveEditDeliveryFees } from '../utils/util.edit-delivery-fees'
 
 /**
  * A leg's error when it goes to an address with no place chosen: it cannot
@@ -23,7 +21,7 @@ import type { ReservationDelivery, StoreDeliveryInfo } from '../types'
  */
 export const ADDRESS_NOT_CHOSEN = 'addressNotChosen'
 
-const errorOf = (leg: DeliveryLegState) =>
+const errorOf = (leg: EditedDeliveryLeg) =>
   leg.error ??
   (lacksChosenPlace({
     method: leg.method,
@@ -42,22 +40,17 @@ export interface DeliveryLegAddress {
   longitude: number | null
 }
 
-export interface DeliveryLegState {
+export interface EditedDeliveryLeg {
   method: LegMethod
   locationId: string | null
   address: DeliveryLegAddress
   distance: number | null
-  fee: number
   error: string | null
 }
 
-export interface EditDeliveryState {
-  outbound: DeliveryLegState
-  inbound: DeliveryLegState
-  totalFee: number
-  hasDeliveryLegs: boolean
-  isCalculating: boolean
-  isDeliveryIncluded: boolean
+export interface DeliveryLegState extends EditedDeliveryLeg {
+  /** Null while only the fee of both legs together is known (`resolveEditDeliveryFees`). */
+  fee: number | null
 }
 
 function buildInitialLegState(
@@ -70,8 +63,7 @@ function buildInitialLegState(
   latitude: string | null,
   longitude: string | null,
   distanceKm: string | null,
-  fee: number,
-): DeliveryLegState {
+): EditedDeliveryLeg {
   return {
     method,
     locationId,
@@ -84,7 +76,6 @@ function buildInitialLegState(
       longitude: longitude ? parseFloat(longitude) : null,
     },
     distance: distanceKm ? parseFloat(distanceKm) : null,
-    fee,
     error: null,
   }
 }
@@ -92,21 +83,27 @@ function buildInitialLegState(
 interface UseEditReservationDeliveryParams {
   storeDelivery: StoreDeliveryInfo | null
   initialDelivery: ReservationDelivery
+  /** The lines alone, as `freeDeliverySubtotal` counts them: no insurance. */
   subtotal: number
+  /** Whether the edit changes something else that prices the reservation (dates, lines, insurance). */
+  isRentalChanged: boolean
 }
 
 export function useEditReservationDelivery({
   storeDelivery,
   initialDelivery,
   subtotal,
+  isRentalChanged,
 }: UseEditReservationDeliveryParams) {
   const queryClient = useQueryClient()
   const initialDeliveryFee = parseFloat(initialDelivery.deliveryFee ?? '0')
+  const initialManualFee = initialDelivery.deliveryFeeManual ? initialDeliveryFee : null
+  // The amount set by hand for both legs; null leaves the fee to the store's rates.
+  const [manualFee, setManualFee] = useState(initialManualFee)
   const outboundRequestIdRef = useRef(0)
   const inboundRequestIdRef = useRef(0)
 
-  // Split original fee proportionally between legs for initialization
-  const [outbound, setOutbound] = useState<DeliveryLegState>(() =>
+  const [outbound, setOutbound] = useState<EditedDeliveryLeg>(() =>
     buildInitialLegState(
       initialDelivery.outboundMethod,
       initialDelivery.pickupLocationId,
@@ -117,11 +114,10 @@ export function useEditReservationDelivery({
       initialDelivery.deliveryLatitude,
       initialDelivery.deliveryLongitude,
       initialDelivery.deliveryDistanceKm,
-      initialDeliveryFee,
     ),
   )
 
-  const [inbound, setInbound] = useState<DeliveryLegState>(() =>
+  const [inbound, setInbound] = useState<EditedDeliveryLeg>(() =>
     buildInitialLegState(
       initialDelivery.returnMethod,
       initialDelivery.returnLocationId,
@@ -132,34 +128,35 @@ export function useEditReservationDelivery({
       initialDelivery.returnLatitude,
       initialDelivery.returnLongitude,
       initialDelivery.returnDistanceKm,
-      0, // Return fee is part of the combined deliveryFee
     ),
   )
 
-  const isDeliveryIncluded = storeDelivery?.settings.mode === 'included'
   const [outboundIsCalculating, setOutboundIsCalculating] = useState(false)
   const [inboundIsCalculating, setInboundIsCalculating] = useState(false)
 
-  // Recalculate fees when distances or subtotal change
-  const fees = useMemo(() => {
-    if (!storeDelivery) {
-      return { outboundFee: 0, returnFee: 0, totalFee: 0 }
-    }
-
-    if (isDeliveryIncluded) {
-      return { outboundFee: 0, returnFee: 0, totalFee: 0 }
-    }
-
-    const outDist = outbound.method === 'address' ? outbound.distance : null
-    const retDist = inbound.method === 'address' ? inbound.distance : null
-
-    return calculateTotalDeliveryFee(
-      outDist,
-      retDist,
-      storeDelivery.settings,
+  const legsChanged = haveDeliveryLegsChanged({ outbound, inbound }, initialDelivery)
+  const fees = useMemo(
+    () =>
+      resolveEditDeliveryFees({
+        settings: storeDelivery?.settings,
+        legs: { outbound, inbound },
+        stored: { fee: initialDeliveryFee, isManual: initialManualFee !== null },
+        manualFee,
+        subtotal,
+        isRepriced: isRentalChanged || legsChanged,
+      }),
+    [
+      storeDelivery,
+      outbound,
+      inbound,
+      initialDeliveryFee,
+      initialManualFee,
+      manualFee,
       subtotal,
-    )
-  }, [storeDelivery, isDeliveryIncluded, outbound.method, outbound.distance, inbound.method, inbound.distance, subtotal])
+      isRentalChanged,
+      legsChanged,
+    ],
+  )
 
   const recalculateDistance = useCallback(
     (
@@ -207,7 +204,6 @@ export function useEditReservationDelivery({
           ...prev,
           method: 'store',
           distance: null,
-          fee: 0,
           error: null,
         }))
       } else {
@@ -240,7 +236,6 @@ export function useEditReservationDelivery({
           ...prev,
           method: 'store',
           distance: null,
-          fee: 0,
           error: null,
         }))
       } else {
@@ -328,10 +323,16 @@ export function useEditReservationDelivery({
     outbound: { ...outbound, error: outboundError, fee: fees.outboundFee },
     inbound: { ...inbound, error: inboundError, fee: fees.returnFee },
     totalFee: fees.totalFee,
+    isFeeManual: fees.isManual,
+    automaticFee: fees.automaticFee,
+    /** What the edit sends of it: absent while the store left it as it was, or delivers nothing. */
+    editedManualFee: hasDeliveryLegs && manualFee !== initialManualFee ? manualFee : undefined,
+    setManualFee,
+    legsChanged,
     hasDeliveryLegs,
     hasErrors,
     isCalculating,
-    isDeliveryIncluded,
+    isDeliveryIncluded: fees.isIncluded,
     setOutboundMethod,
     setInboundMethod,
     setOutboundLocationId,

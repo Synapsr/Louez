@@ -11,6 +11,8 @@
  */
 import mysql from 'mysql2/promise'
 
+import { connectionUrl } from '../connection-url.mjs'
+
 async function main() {
   const url = process.env.MIGRATE_DATABASE_URL || process.argv[2]
   if (!url) {
@@ -20,7 +22,7 @@ async function main() {
   const masked = url.replace(/\/\/([^:]+):[^@]+@/, '//$1:****@')
   console.log('🎯 Target:', masked)
 
-  const conn = await mysql.createConnection(url)
+  const conn = await mysql.createConnection(connectionUrl(url))
   const q = async (sql: string, params: unknown[] = []) =>
     (await conn.query(sql, params))[0] as Record<string, unknown>[]
   const tableExists = async (name: string) =>

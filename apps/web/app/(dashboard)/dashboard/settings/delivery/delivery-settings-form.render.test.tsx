@@ -13,7 +13,7 @@ import { toastManager } from "@louez/ui";
 
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
-import { blur, mount, settle, typeInto } from "@/lib/testing/dom";
+import { blur, mount, pointerClick, settle, typeInto } from "@/lib/testing/dom";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
 
@@ -22,6 +22,10 @@ import messages from "@/messages/en.json";
 // save of other fields keeps what the store holds then. Turning it off says
 // the modes products keep stop applying.
 
+// The map draws nothing in a test's page.
+mock.module("@/components/dashboard/delivery-test-map", {
+  namedExports: { DeliveryTestMap: () => null },
+});
 mock.module("next/navigation", {
   namedExports: {
     useRouter: () => ({ push() {}, replace() {}, refresh() {} }),
@@ -40,6 +44,25 @@ const DELIVERY: DeliverySettings = {
   freeDeliveryThreshold: null,
 };
 
+const buttonNamed = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>("button")].find(
+    (button) => (button.getAttribute("aria-label") ?? button.textContent?.trim()) === name,
+  );
+
+/** Waits for what a debounced field sends. */
+const waitFor = async (isReady: () => boolean) => {
+  for (let attempt = 0; attempt < 50 && !isReady(); attempt++) {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  }
+  assert.ok(isReady());
+};
+
+const click = async (button: HTMLElement | undefined) => {
+  assert.ok(button);
+  pointerClick(button);
+  await settle();
+};
+
 let unmount = () => {};
 beforeEach(() => {
   mock.method(toastManager, "add", () => "toast");
@@ -49,8 +72,15 @@ afterEach(() => {
   mock.restoreAll();
 });
 
-const render = async (delivery: DeliverySettings) => {
-  const requests = controlledRpc({ updateDelivery: { delivery: {}, links: {} } });
+const render = async (
+  delivery: DeliverySettings,
+  /** The route to any address, in km. */
+  { routeKm }: { routeKm?: number } = {},
+) => {
+  const requests = controlledRpc({
+    updateDelivery: { delivery: {}, links: {} },
+    ...(routeKm === undefined ? {} : { distance: { distanceKm: routeKm } }),
+  });
   const { DeliverySettingsForm } = await import("./delivery-settings-form");
   // The page's settings, as the server renders them again on `router.refresh()`.
   let serve: (next: DeliverySettings) => void = () => {};
@@ -69,7 +99,7 @@ const render = async (delivery: DeliverySettings) => {
         }}
         hasCoordinates
         locations={[]}
-        addressTestingEnabled={false}
+        addressTestingEnabled={routeKm !== undefined}
       />
     );
   };
@@ -82,7 +112,11 @@ const render = async (delivery: DeliverySettings) => {
     >
       <QueryClientProvider
         // No garbage collection timer outlives the test.
-        client={new QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } })}
+        client={
+          new QueryClient({
+            defaultOptions: { queries: { gcTime: Infinity }, mutations: { gcTime: Infinity } },
+          })
+        }
       >
         <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
           <KeyboardShortcutsProvider initialShortcuts={{}}>
@@ -106,7 +140,13 @@ const render = async (delivery: DeliverySettings) => {
   // A switch is labelled by its field's label.
   const switchOf = (id: string) =>
     view.container.querySelector<HTMLElement>(`[role="switch"][aria-labelledby="${id}-label"]`);
+  const type = async (id: string, text: string) => {
+    typeInto(field(id), text);
+    blur(field(id));
+    await settle();
+  };
   return {
+    requests,
     text: () => view.container.textContent ?? "",
     /** The page refreshed with the store's settings as they are now. */
     refresh: async (next: DeliverySettings) => {
@@ -114,11 +154,9 @@ const render = async (delivery: DeliverySettings) => {
       await settle();
     },
     perProductSwitch: () => switchOf("perProductDeliveryModeEnabled"),
-    typePrice: async (text: string) => {
-      typeInto(field("pricePerDistanceUnit"), text);
-      blur(field("pricePerDistanceUnit"));
-      await settle();
-    },
+    typePrice: (text: string) => type("pricePerDistanceUnit", text),
+    typeFreeDistance: (text: string) => type("freeDistance", text),
+    freeDistance: () => view.container.querySelector<HTMLInputElement>("#freeDistance"),
     /** Opens the simulator's panel, on a distance of 10 and an order of 100; resolves with its text. */
     simulate: async () => {
       const open = [...view.container.querySelectorAll("button")].find(
@@ -297,4 +335,165 @@ test("a store in miles opens with its own figures, never a price per kilometre",
   assert.equal(form.unit(), "mi");
   assert.equal(form.price(), "2");
   assert.equal(form.maximumDistance(), "10");
+});
+
+test("the free distance: empty by default, saved as a figure, cleared as none", async () => {
+  const form = await render(DELIVERY);
+  assert.equal(form.freeDistance()?.value, "");
+  assert.equal(form.freeDistance()?.placeholder, "0");
+  unmount();
+
+  const typed = await render(DELIVERY);
+  await typed.typeFreeDistance("7,5");
+  assert.equal((await typed.save()).freeDistance, "7.5");
+  unmount();
+
+  for (const nothing of ["0", ""]) {
+    const cleared = await render({ ...DELIVERY, freeDistance: 10 });
+    assert.equal(cleared.freeDistance()?.value, "10");
+    await cleared.typeFreeDistance(nothing);
+    assert.equal((await cleared.save()).freeDistance, null, `typed "${nothing}"`);
+    unmount();
+  }
+});
+
+test("no free distance to set where delivery is included", async () => {
+  const form = await render({ ...DELIVERY, mode: "included" });
+  assert.equal(form.freeDistance(), null);
+});
+
+test("the free distance is explained in the popover of its ?, and nowhere before", async () => {
+  await render(DELIVERY);
+  const shown = () => document.body.textContent ?? "";
+  assert.ok(!shown().includes(copy.freeDistanceHelp));
+
+  const help = buttonNamed(copy.freeDistance);
+  assert.equal(help?.closest("label"), null, "a button of its own, not in the label");
+  await click(help);
+  assert.ok(shown().includes(copy.freeDistanceHelp));
+  assert.ok(shown().replaceAll("\u00a0", " ").includes("10 km free, 30 km trip: 20 km × €2 = €40"));
+});
+
+test("the simulator offers the first kilometres and charges the rest", async () => {
+  await render({
+    ...DELIVERY,
+    freeDistance: 10,
+    minimumFee: 15,
+    maximumDistance: 60,
+  });
+  await click(buttonNamed(copy.simulator.open));
+  const result = () =>
+    document.querySelector('[data-demo-target="delivery-simulator-result"]')?.textContent ?? "";
+  const slider = document.querySelector<HTMLInputElement>(
+    '[data-demo-target="delivery-distance"] input[type="range"]',
+  );
+  assert.ok(slider);
+  const drive = async (km: number) => {
+    typeInto(slider, String(km));
+    await settle();
+  };
+
+  await drive(8);
+  assert.ok(result().includes(copy.simulator.free), result());
+  assert.ok(result().includes(copy.simulator.freeDeliveryApplied), result());
+  await drive(20);
+  assert.ok(result().includes("€15.00"), result());
+  assert.ok(result().includes(copy.simulator.minimumApplied), result());
+  await drive(30);
+  assert.ok(result().includes("€30.00"), result());
+  assert.ok(result().includes("20 km × €1.50/km"), result());
+});
+
+test("a free distance left alone is not sent: another member's choice stays", async () => {
+  for (const [loaded, current] of [
+    [10, 25],
+    [10, null],
+    [null, 25],
+  ] as const) {
+    const form = await render({ ...DELIVERY, freeDistance: loaded });
+    await form.typePrice("2.5");
+    await form.refresh({ ...DELIVERY, freeDistance: current });
+    const sent = await form.save();
+    assert.equal(sent.pricePerDistanceUnit, "2.5");
+    assert.ok(!("freeDistance" in sent), JSON.stringify(sent));
+    unmount();
+  }
+});
+
+test("another unit converts the free distance with the rest, and saves the three together", async () => {
+  const form = await render({ ...DELIVERY, freeDistance: 10, maximumDistance: 30 });
+  await form.chooseUnit("mi");
+  assert.equal(form.freeDistance()?.value, "6.21");
+  await form.typeFreeDistance("6");
+  const sent = await form.save();
+  assert.equal(sent.distanceUnit, "mi");
+  assert.equal(sent.freeDistance, "6");
+  unmount();
+
+  // Back to kilometres without a change, the store finds what it had typed.
+  const back = await render({ ...DELIVERY, freeDistance: 10 });
+  await back.chooseUnit("mi");
+  await back.chooseUnit("km");
+  assert.equal(back.freeDistance()?.value, "10");
+});
+
+test("a store in miles reads its free distance, its help and its simulator in miles", async () => {
+  const { pricePerKm: _, ...terms } = DELIVERY;
+  const form = await render({
+    ...terms,
+    distanceUnit: "mi",
+    pricePerMile: 2,
+    minimumFee: 5,
+    freeDistance: 6,
+  });
+  await click(buttonNamed(copy.freeDistance));
+  const shown = (document.body.textContent ?? "").replaceAll(" ", " ");
+  assert.ok(shown.includes("10 mi free, 30 mi trip: 20 mi × €2 = €40"), shown);
+  // 10 miles on the slider: the 4 past the 6 offered.
+  const simulated = await form.simulate();
+  assert.ok(simulated.includes("4 mi × €2.00/mi"), simulated);
+  assert.ok(!/\bkm\b/.test(simulated.replace("kmmi", "")), simulated);
+});
+
+test("a tested address is priced by its route to the hundredth, never by the slider's step", async () => {
+  for (const [settings, expected] of [
+    [{ freeDistance: 10 }, copy.simulator.minimumApplied],
+    [{ maximumDistance: 10 }, copy.simulator.notAvailable],
+  ] as const) {
+    const form = await render({ ...DELIVERY, minimumFee: 10, ...settings }, { routeKm: 10.4 });
+    await click(buttonNamed(copy.simulator.open));
+    const input = document.querySelector<HTMLInputElement>('[id$="-test-address"]');
+    assert.ok(input, "an address can be tested");
+    typeInto(input, "24 rue du moulin");
+    await waitFor(() => form.requests.some(({ endpoint }) => endpoint === "autocomplete"));
+    form.requests
+      .findLast(({ endpoint }) => endpoint === "autocomplete")
+      ?.answer.resolve({
+        suggestions: [
+          { placeId: "moulin", description: "Moulin", mainText: "Moulin", secondaryText: "Brest" },
+        ],
+      });
+    await settle();
+    await click(
+      document.querySelector<HTMLElement>('[data-address-suggestion="moulin"]') ?? undefined,
+    );
+    form.requests
+      .findLast(({ endpoint }) => endpoint === "details")
+      ?.answer.resolve({
+        details: {
+          placeId: "moulin",
+          formattedAddress: "Moulin",
+          latitude: 48.45,
+          longitude: -4.5,
+        },
+      });
+    await settle();
+
+    const result =
+      document.querySelector('[data-demo-target="delivery-simulator"]')?.textContent ?? "";
+    assert.ok(result.includes("10.4 km"), result);
+    assert.ok(result.includes(expected), result);
+    assert.ok(!result.includes(copy.simulator.freeDeliveryApplied), result);
+    unmount();
+  }
 });

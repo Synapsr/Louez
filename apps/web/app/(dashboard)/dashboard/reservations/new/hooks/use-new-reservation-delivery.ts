@@ -3,14 +3,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import type { DeliverySettings, LegMethod } from "@louez/types";
-import { getDeliveryAvailability, getDistanceUnit, resolveCartDeliveryPolicy } from "@louez/utils";
+import {
+  automaticDeliveryFee,
+  calculateTotalDeliveryFee,
+  getDeliveryAvailability,
+  getDistanceUnit,
+  resolveCartDeliveryPolicy,
+  resolveDeliveryFee,
+  validateDelivery,
+} from "@louez/utils";
 import { useFormatDistance } from "@/hooks/use-format-distance";
 import type { DeliveryCartProduct } from "@/lib/reservations/util.delivery-policy";
-import {
-  calculateTotalDeliveryFee,
-  calculateHaversineDistance,
-  validateDelivery,
-} from "@/lib/utils/geo";
+import { calculateHaversineDistance } from "@/lib/utils/geo";
 import { fetchDeliveryDistanceKm } from "@/lib/utils/delivery-distance";
 
 import type { DeliveryAddress } from "../types";
@@ -30,6 +34,7 @@ interface UseNewReservationDeliveryParams {
   deliverySettings?: DeliverySettings;
   storeLatitude?: number | null;
   storeLongitude?: number | null;
+  /** The lines alone, as `freeDeliverySubtotal` counts them: no insurance. */
   subtotal: number;
   /** The selected products: their delivery modes decide the legs the reservation may take. */
   products: readonly DeliveryCartProduct[];
@@ -102,11 +107,10 @@ export function useNewReservationDelivery({
   const [returnError, setReturnError] = useState<string | null>(null);
   const [returnTooFar, setReturnTooFar] = useState(false);
   // In the back office the owner may deliver past the maximum distance
-  // anyway: each leg past it then costs the store's rates over its real
-  // distance, or the amount the owner sets for it (0 to offer it).
+  // anyway: each leg past it then costs the store's rates over its real distance.
   const [beyondRangeAccepted, setBeyondRangeAccepted] = useState(false);
-  const [manualOutboundFee, setManualOutboundFee] = useState<number | null>(null);
-  const [manualReturnFee, setManualReturnFee] = useState<number | null>(null);
+  // The amount set by hand for both legs; null leaves the fee to the store's rates.
+  const [manualFee, setManualFee] = useState<number | null>(null);
   const [returnIsCalculating, setReturnIsCalculating] = useState(false);
   const outboundRequestIdRef = useRef(0);
   const returnRequestIdRef = useRef(0);
@@ -119,31 +123,6 @@ export function useNewReservationDelivery({
     }
   }, [isDeliveryForced]);
 
-  // What the store's rates ask for each leg delivered, past the maximum
-  // distance too, from the delivery settings and subtotal as they are now:
-  // settings read again after a refused creation, or a subtotal that moved,
-  // are followed at once.
-  const { outboundFee: outboundTariff, returnFee: returnTariff } = useMemo(() => {
-    if (!deliverySettings || isDeliveryIncluded) return { outboundFee: 0, returnFee: 0 };
-    return calculateTotalDeliveryFee(
-      outboundMethod === "address" && (!outboundError || outboundTooFar) ? outboundDistance : null,
-      returnMethod === "address" && (!returnError || returnTooFar) ? returnDistance : null,
-      deliverySettings,
-      subtotal,
-    );
-  }, [
-    deliverySettings,
-    isDeliveryIncluded,
-    outboundDistance,
-    outboundError,
-    outboundMethod,
-    outboundTooFar,
-    returnDistance,
-    returnError,
-    returnMethod,
-    returnTooFar,
-    subtotal,
-  ]);
   const isOutboundBeyondRange = outboundMethod === "address" && outboundTooFar;
   const isReturnBeyondRange = returnMethod === "address" && returnTooFar;
   const isBeyondRange = isOutboundBeyondRange || isReturnBeyondRange;
@@ -151,32 +130,52 @@ export function useNewReservationDelivery({
   useEffect(() => {
     if (!isBeyondRange) setBeyondRangeAccepted(false);
   }, [isBeyondRange]);
+
+  const hasAddressLeg = outboundMethod === "address" || returnMethod === "address";
+  // Nothing goes to an address any more: an amount set by hand goes with the delivery.
   useEffect(() => {
-    if (!isOutboundBeyondRange) setManualOutboundFee(null);
-  }, [isOutboundBeyondRange]);
-  useEffect(() => {
-    if (!isReturnBeyondRange) setManualReturnFee(null);
-  }, [isReturnBeyondRange]);
-  const usesManualFee = isBeyondRange && beyondRangeAccepted;
-  // Each leg's fee: within reach, the rates; past the maximum distance and
-  // accepted, the owner's amount or else the rates; refused, nothing yet.
-  const outboundFee = isOutboundBeyondRange
-    ? beyondRangeAccepted
-      ? (manualOutboundFee ?? outboundTariff)
-      : 0
-    : outboundError
-      ? 0
-      : outboundTariff;
-  const returnFee = isReturnBeyondRange
-    ? beyondRangeAccepted
-      ? (manualReturnFee ?? returnTariff)
-      : 0
-    : returnError
-      ? 0
-      : returnTariff;
-  const totalFee = Math.round((outboundFee + returnFee) * 100) / 100;
-  /** The whole delivery fee, sent with the creation of a delivery past the maximum distance. */
-  const beyondRangeFee = usesManualFee ? totalFee : undefined;
+    if (!hasAddressLeg) setManualFee(null);
+  }, [hasAddressLeg]);
+
+  // A leg the store refuses to deliver is not priced.
+  const isOutboundPriced =
+    outboundMethod === "address" && (!outboundError || (outboundTooFar && beyondRangeAccepted));
+  const isReturnPriced =
+    returnMethod === "address" && (!returnError || (returnTooFar && beyondRangeAccepted));
+  // What the store's rates ask for each leg, from the delivery settings and
+  // subtotal as they are now: settings read again after a refused creation, or
+  // a subtotal that moved, are followed at once. An amount set by hand comes
+  // first, one for both legs.
+  const fees = useMemo(() => {
+    const outboundKm = isOutboundPriced ? outboundDistance : null;
+    const returnKm = isReturnPriced ? returnDistance : null;
+    const automaticFee = automaticDeliveryFee({ outboundKm, returnKm }, deliverySettings, subtotal);
+    const { fee, isManual } = resolveDeliveryFee({
+      hasAddressLeg,
+      manualFee,
+      automaticFee: () => automaticFee,
+    });
+    const byLeg =
+      deliverySettings && automaticFee > 0
+        ? calculateTotalDeliveryFee(outboundKm, returnKm, deliverySettings, subtotal)
+        : { outboundFee: 0, returnFee: 0 };
+    return {
+      outboundFee: isManual ? null : byLeg.outboundFee,
+      returnFee: isManual ? null : byLeg.returnFee,
+      totalFee: fee,
+      isFeeManual: isManual,
+      automaticFee,
+    };
+  }, [
+    deliverySettings,
+    hasAddressLeg,
+    isOutboundPriced,
+    isReturnPriced,
+    manualFee,
+    outboundDistance,
+    returnDistance,
+    subtotal,
+  ]);
 
   const handleLegAddressChange = useCallback(
     async (
@@ -328,19 +327,18 @@ export function useNewReservationDelivery({
       ? ("pickup" as const)
       : ("delivery" as const);
 
-  // A leg past the maximum distance stops the creation until the owner
-  // accepts it; then the fee they set is what remains to give.
+  // A leg past the maximum distance stops the creation until the owner accepts it.
   const hasOutboundAddressError =
     outboundMethod === "address" &&
     (outboundAddress.latitude === null ||
       outboundAddress.longitude === null ||
-      (Boolean(outboundError) && !(outboundTooFar && usesManualFee)));
+      (Boolean(outboundError) && !(outboundTooFar && beyondRangeAccepted)));
 
   const hasReturnAddressError =
     returnMethod === "address" &&
     (returnAddress.latitude === null ||
       returnAddress.longitude === null ||
-      (Boolean(returnError) && !(returnTooFar && usesManualFee)));
+      (Boolean(returnError) && !(returnTooFar && beyondRangeAccepted)));
 
   const canContinue =
     !isDeliveryBlocked &&
@@ -363,8 +361,6 @@ export function useNewReservationDelivery({
       pickupLocationId,
       outboundAddress,
       outboundDistance,
-      outboundFee,
-      outboundTariff,
       outboundError,
       outboundIsCalculating,
       handleOutboundMethodChange,
@@ -375,15 +371,14 @@ export function useNewReservationDelivery({
       returnLocationId,
       returnAddress,
       returnDistance,
-      returnFee,
-      returnTariff,
       returnError,
       returnIsCalculating,
       handleReturnMethodChange,
       handleReturnLocationChange,
       handleReturnAddressChange,
 
-      totalFee,
+      ...fees,
+      setManualFee,
       canContinue,
       deliveryOption,
       remeasure,
@@ -393,20 +388,13 @@ export function useNewReservationDelivery({
       isBeyondRange,
       beyondRangeAccepted,
       setBeyondRangeAccepted,
-      manualOutboundFee,
-      setManualOutboundFee,
-      manualReturnFee,
-      setManualReturnFee,
-      beyondRangeFee,
     }),
     [
       outboundTooFar,
       returnTooFar,
       isBeyondRange,
       beyondRangeAccepted,
-      manualOutboundFee,
-      manualReturnFee,
-      beyondRangeFee,
+      fees,
       canContinue,
       deliveryOption,
       deliveryPolicy,
@@ -425,8 +413,6 @@ export function useNewReservationDelivery({
       outboundAddress,
       outboundDistance,
       outboundError,
-      outboundFee,
-      outboundTariff,
       outboundIsCalculating,
       outboundMethod,
       pickupLocationId,
@@ -434,12 +420,9 @@ export function useNewReservationDelivery({
       returnAddress,
       returnDistance,
       returnError,
-      returnFee,
-      returnTariff,
       returnIsCalculating,
       returnMethod,
       returnLocationId,
-      totalFee,
     ],
   );
 }

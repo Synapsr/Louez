@@ -41,6 +41,7 @@ const { chromium } = requireFromWeb("playwright-core");
 const MANIFEST_FILE = join(CACHE_DIR, "manifest.json");
 
 const mysql = createRequire(join(DB_PACKAGE_DIR, "package.json"))("mysql2/promise");
+const { connectionUrl } = await import(join(DB_PACKAGE_DIR, "src", "connection-url.mjs"));
 
 /**
  * Forgets the sign-in attempts the auth rate limit counted (5 a minute). The
@@ -49,7 +50,7 @@ const mysql = createRequire(join(DB_PACKAGE_DIR, "package.json"))("mysql2/promis
  * captures' own database, so its counters can go.
  */
 async function clearSignInLimit() {
-  const connection = await mysql.createConnection(DATABASE_URL);
+  const connection = await mysql.createConnection(connectionUrl(DATABASE_URL));
   try {
     await connection.query("DELETE FROM auth_rate_limits WHERE `key` LIKE ?", ["%|/sign-in/email"]);
   } finally {

@@ -72,6 +72,8 @@ export interface ContractTranslations {
     subtotalTTC: string;
     discount: string;
     deliveryFee: string;
+    /** What a delivery that costs nothing shows for its amount. */
+    free: string;
     totalHT: string;
     tax: string;
     /** The tax, its rate unnamed: the amounts do not bear out a single one. */
@@ -642,7 +644,9 @@ export function ContractDocument({
               {totalsRows.map((row) => (
                 <View key={row.kind} style={totalsRowStyles[row.kind].row}>
                   <Text style={totalsRowStyles[row.kind].label}>{row.label}</Text>
-                  <Text style={totalsRowStyles[row.kind].value}>{formatCurrency(row.amount)}</Text>
+                  <Text style={totalsRowStyles[row.kind].value}>
+                    {row.value ?? formatCurrency(row.amount)}
+                  </Text>
                 </View>
               ))}
             </View>

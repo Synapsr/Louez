@@ -35,6 +35,8 @@ export function openSampleDatabase(connection: SampleConnection) {
     password: connection.password,
     database: connection.database,
     connectionLimit: 1,
+    // As every other connection does (`connectionUrl` of @louez/db/connection-url).
+    allowPublicKeyRetrieval: true,
     // Drizzle writes every timestamp in UTC, as the app's pool does.
     timezone: "Z",
   });

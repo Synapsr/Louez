@@ -4,6 +4,8 @@ const DEFAULT_FORMAT_LOCALE = "fr-FR";
 export interface FormatCurrencyOptions {
   /** Digits after the decimal point; `0` prints whole amounts ("32 €"). */
   fractionDigits?: number;
+  /** Up to these digits when the amount has them, the currency's own at least: "0.004", "1.50". */
+  maximumFractionDigits?: number;
 }
 
 export function formatCurrency(
@@ -59,6 +61,9 @@ export function formatCurrency(
     ...(options?.fractionDigits !== undefined && {
       minimumFractionDigits: options.fractionDigits,
       maximumFractionDigits: options.fractionDigits,
+    }),
+    ...(options?.maximumFractionDigits !== undefined && {
+      maximumFractionDigits: options.maximumFractionDigits,
     }),
   }).format(amount);
 }
