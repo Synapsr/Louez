@@ -3,7 +3,12 @@ import type { ProcessorManifest } from "../manifest";
 export const tapManifest: ProcessorManifest<"tap"> = {
   key: "tap",
   name: "Tap Payments",
-  means: ["card", { brand: "KNET" }, { brand: "mada" }, { brand: "Benefit" }],
+  means: [
+    "card",
+    { brand: "KNET", currency: "KWD" },
+    { brand: "mada", currency: "SAR" },
+    { brand: "Benefit", currency: "BHD" },
+  ],
   deposit: "hold",
   credentials: [
     {

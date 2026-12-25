@@ -3,7 +3,7 @@ import type { ProcessorManifest } from "../manifest";
 export const mercadopagoManifest: ProcessorManifest<"mercadopago"> = {
   key: "mercadopago",
   name: "Mercado Pago",
-  means: ["card", { brand: "Pix" }, "bank"],
+  means: ["card", { brand: "Pix", currency: "BRL" }, "bank"],
   deposit: "refund",
   credentials: [
     {
