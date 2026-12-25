@@ -110,7 +110,8 @@ const render = async (
               migrationOffer={null}
               legacyAccounts={[]}
               paymentInstructions={null}
-              onlinePayments
+              onlinePayments={stripe.accountId !== null}
+              onlinePaymentsOffered={(processors?.processors.length ?? 1) > 0}
               processors={processors}
             />
           </KeyboardShortcutsProvider>
@@ -200,6 +201,15 @@ test("Stripe is not offered where it opens no account, unless the store has one 
   unmount?.();
   await render(ACCOUNT, true, view, { offered: false, accountId: "acct_shared" });
   assert.ok(text().includes("Stripe"));
+  // Nothing serves the store: it reads how requests go, and is asked to connect nothing.
+  unmount?.();
+  await render(ACCOUNT, true, processorsOf({ processors: [] }), {
+    offered: false,
+    accountId: null,
+  });
+  assert.ok(text().includes(words.flowExplanation.steps.requestSubmitted));
+  assert.ok(!text().includes(words.flowExplanation.suggestions.enableStripe.description));
+  assert.ok(!text().includes("Stripe"), text());
 });
 
 test("one in use comes first and says a test key takes no money; Stripe says what it holds", async () => {

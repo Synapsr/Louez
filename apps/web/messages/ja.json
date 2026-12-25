@@ -4121,7 +4121,7 @@
         "linkCopied": "リンクがコピーされました",
         "copyFailed": "コピーに失敗しました",
         "stripeNotConfigured": "決済サービスが未接続です",
-        "stripeNotConfiguredDescription": "支払いリンクを送るには、設定 > 支払いで Stripe または別の決済サービスを接続してください。"
+        "stripeNotConfiguredDescription": "支払いリンクを送るには、設定 > 支払いで決済サービスを接続してください。"
       },
       "onlinePayment": {
         "received": "受け取りました",
@@ -7183,7 +7183,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "オンライン支払いを受け入れる",
-              "description": "Stripe または別の決済サービスを接続すると、お客様がオンラインで支払えます。支払いリンクをメールや SMS で送ることもできます。",
+              "description": "決済サービスを接続すると、お客様がオンラインで支払えます。支払いリンクをメールや SMS で送ることもできます。",
               "action": "Stripeを構成する"
             },
             "instantPayment": {
@@ -11424,7 +11424,7 @@
       "requestModeDescription": "顧客がリクエストを送信します。お客様ご自身で支払いを承認し、受け取ります（現金、銀行振込、現地でのカード）。",
       "requestModeNote": "すべての予約を承認し、支払いを徴収します。設定からいつでもオンライン支払いに切り替えることができます。",
       "service": {
-        "label": "どのサービスを使いますか？",
+        "label": "決済サービス",
         "continueWith": "{name} で続ける",
         "note": "{name} アカウントのキーが必要です。今すぐでも、後でダッシュボードからでも設定できます。それまでは、予約は自動的に手動承認になります。"
       },

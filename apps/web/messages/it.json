@@ -4075,7 +4075,7 @@
         "linkCopied": "Link copiato",
         "copyFailed": "Copia fallita",
         "stripeNotConfigured": "Nessun processore collegato",
-        "stripeNotConfiguredDescription": "Collega Stripe o un altro processore in Impostazioni > Pagamenti per inviare link di pagamento."
+        "stripeNotConfiguredDescription": "Collega un servizio di pagamento in Impostazioni > Pagamenti per inviare link di pagamento."
       },
       "onlinePayment": {
         "received": "Ricevuto",
@@ -7045,7 +7045,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Accetta pagamenti online",
-              "description": "Collega Stripe o un altro processore perché i tuoi clienti paghino online. Potrai anche inviare loro link di pagamento via e-mail o SMS.",
+              "description": "Collega un servizio di pagamento perché i tuoi clienti paghino online. Potrai anche inviare loro link di pagamento via e-mail o SMS.",
               "action": "Configura Stripe"
             },
             "instantPayment": {
@@ -11424,7 +11424,7 @@
       "requestModeDescription": "I clienti inviano una richiesta. Confermi e incassi tu stesso (contanti, bonifico, carta in negozio).",
       "requestModeNote": "Confermi e incassi ogni prenotazione. Potrai passare al pagamento online in qualsiasi momento dalle impostazioni.",
       "service": {
-        "label": "Con quale servizio?",
+        "label": "Servizio di pagamento",
         "continueWith": "Continua con {name}",
         "note": "Ti serve una chiave del tuo account {name}, ora o più tardi dalla dashboard. Nel frattempo le prenotazioni passano automaticamente alla conferma manuale."
       },

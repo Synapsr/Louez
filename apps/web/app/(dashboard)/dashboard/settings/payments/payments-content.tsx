@@ -42,6 +42,8 @@ export interface PaymentsContentProps {
   paymentInstructions: PaymentInstructions | null;
   /** Something opens the store's online payments now (`canTakeOnlinePayments`). */
   onlinePayments: boolean;
+  /** Something could, where the store is, once connected (`offersOnlinePayments`). */
+  onlinePaymentsOffered: boolean;
   /** The other processors it can open them with; null for a member who may not choose. */
   processors: PaymentProcessorsView | null;
 }
@@ -59,6 +61,7 @@ export function PaymentsContent({
   legacyAccounts,
   paymentInstructions,
   onlinePayments,
+  onlinePaymentsOffered,
   processors,
 }: PaymentsContentProps) {
   const tErrors = useTranslations("errors");
@@ -99,6 +102,7 @@ export function PaymentsContent({
     <PaymentFlowExplanation
       reservationMode={reservationMode}
       onlinePayments={onlinePayments}
+      onlinePaymentsOffered={onlinePaymentsOffered || stripeAccountId !== null}
       stripeAccountConnected={!!stripeAccountId}
     />
   );

@@ -4128,7 +4128,7 @@
         "linkCopied": "Link copied",
         "copyFailed": "Failed to copy",
         "stripeNotConfigured": "No processor connected",
-        "stripeNotConfiguredDescription": "Connect Stripe or another processor in Settings > Payments to send payment links."
+        "stripeNotConfiguredDescription": "Connect a payment service in Settings > Payments to send payment links."
       },
       "onlinePayment": {
         "received": "Received",
@@ -7184,7 +7184,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Accept online payments",
-              "description": "Connect Stripe or another processor so your customers can pay online. You can also send them payment links by email or SMS.",
+              "description": "Connect a payment service so your customers can pay online. You can also send them payment links by email or SMS.",
               "action": "Configure Stripe"
             },
             "instantPayment": {
@@ -11424,7 +11424,7 @@
       "requestModeDescription": "Customers send a request. You approve and collect payment yourself (cash, bank transfer, card on site).",
       "requestModeNote": "You approve and collect payment for every booking. You can switch to online payment anytime from settings.",
       "service": {
-        "label": "With which service?",
+        "label": "Payment service",
         "continueWith": "Continue with {name}",
         "note": "You need a key from your {name} account, now or later from your dashboard. Until then, your reservations automatically fall back to manual approval."
       },

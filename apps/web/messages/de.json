@@ -4121,7 +4121,7 @@
         "linkCopied": "Link kopiert",
         "copyFailed": "Kopieren fehlgeschlagen",
         "stripeNotConfigured": "Kein Anbieter verbunden",
-        "stripeNotConfiguredDescription": "Verbinden Sie Stripe oder einen anderen Anbieter unter Einstellungen > Zahlungen, um Zahlungslinks zu senden."
+        "stripeNotConfiguredDescription": "Verbinden Sie einen Zahlungsdienst unter Einstellungen > Zahlungen, um Zahlungslinks zu senden."
       },
       "onlinePayment": {
         "received": "Erhalten",
@@ -7045,7 +7045,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Online-Zahlungen akzeptieren",
-              "description": "Verbinden Sie Stripe oder einen anderen Anbieter, damit Ihre Kunden online zahlen können. Sie können ihnen auch Zahlungslinks per E-Mail oder SMS senden.",
+              "description": "Verbinden Sie einen Zahlungsdienst, damit Ihre Kunden online zahlen können. Sie können ihnen auch Zahlungslinks per E-Mail oder SMS senden.",
               "action": "Stripe konfigurieren"
             },
             "instantPayment": {
@@ -11424,7 +11424,7 @@
       "requestModeDescription": "Kunden senden eine Anfrage. Sie bestätigen und kassieren selbst (bar, Überweisung, Karte vor Ort).",
       "requestModeNote": "Sie bestätigen und kassieren jede Buchung selbst. Sie können jederzeit in den Einstellungen zur Online-Zahlung wechseln.",
       "service": {
-        "label": "Mit welchem Dienst?",
+        "label": "Zahlungsdienst",
         "continueWith": "Weiter mit {name}",
         "note": "Sie brauchen einen Schlüssel aus Ihrem {name}-Konto, jetzt oder später über Ihr Dashboard. Bis dahin werden Ihre Reservierungen automatisch manuell bestätigt."
       },

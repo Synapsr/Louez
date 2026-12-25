@@ -4121,7 +4121,7 @@
         "linkCopied": "Tautan disalin",
         "copyFailed": "Gagal menyalin",
         "stripeNotConfigured": "Belum ada pemroses yang terhubung",
-        "stripeNotConfiguredDescription": "Hubungkan Stripe atau pemroses lain di Pengaturan > Pembayaran untuk mengirim tautan pembayaran."
+        "stripeNotConfiguredDescription": "Hubungkan layanan pembayaran di Pengaturan > Pembayaran untuk mengirim tautan pembayaran."
       },
       "onlinePayment": {
         "received": "Diterima",
@@ -7183,7 +7183,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Terima pembayaran online",
-              "description": "Hubungkan Stripe atau pemroses lain agar pelanggan bisa membayar online. Anda juga bisa mengirim tautan pembayaran lewat email atau SMS.",
+              "description": "Hubungkan layanan pembayaran agar pelanggan bisa membayar online. Anda juga bisa mengirim tautan pembayaran lewat email atau SMS.",
               "action": "Konfigurasikan Stripe"
             },
             "instantPayment": {
@@ -11424,7 +11424,7 @@
       "requestModeDescription": "Pelanggan mengirim permintaan. Anda menyetujui dan menagih pembayaran sendiri (tunai, transfer bank, kartu di situs).",
       "requestModeNote": "Anda menyetujui dan menagih pembayaran untuk setiap pemesanan. Anda dapat beralih ke pembayaran online kapan saja dari pengaturan.",
       "service": {
-        "label": "Dengan layanan apa?",
+        "label": "Layanan pembayaran",
         "continueWith": "Lanjutkan dengan {name}",
         "note": "Anda memerlukan kunci dari akun {name} Anda, sekarang atau nanti dari dasbor. Sampai saat itu, reservasi Anda secara otomatis kembali ke persetujuan manual."
       },

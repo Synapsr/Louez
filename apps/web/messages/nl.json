@@ -4075,7 +4075,7 @@
         "linkCopied": "Link gekopieerd",
         "copyFailed": "Kopiëren mislukt",
         "stripeNotConfigured": "Geen provider verbonden",
-        "stripeNotConfiguredDescription": "Verbind Stripe of een andere provider via Instellingen > Betalingen om betaallinks te sturen."
+        "stripeNotConfiguredDescription": "Verbind een betaaldienst via Instellingen > Betalingen om betaallinks te sturen."
       },
       "onlinePayment": {
         "received": "Ontvangen",
@@ -7045,7 +7045,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Accepteer online betalingen",
-              "description": "Verbind Stripe of een andere provider zodat uw klanten online kunnen betalen. U kunt ze ook betaallinks sturen per e-mail of sms.",
+              "description": "Verbind een betaaldienst zodat uw klanten online kunnen betalen. U kunt ze ook betaallinks sturen per e-mail of sms.",
               "action": "Stripe configureren"
             },
             "instantPayment": {
@@ -11424,7 +11424,7 @@
       "requestModeDescription": "Klanten sturen een aanvraag. Jij keurt goed en int zelf de betaling (contant, overschrijving, kaart ter plaatse).",
       "requestModeNote": "Je keurt elke reservering goed en int zelf de betaling. Je kunt via de instellingen altijd overstappen op online betaling.",
       "service": {
-        "label": "Met welke dienst?",
+        "label": "Betaaldienst",
         "continueWith": "Doorgaan met {name}",
         "note": "Je hebt een sleutel van je {name}-account nodig, nu of later via je dashboard. Tot die tijd vallen je reserveringen automatisch terug op handmatige goedkeuring."
       },

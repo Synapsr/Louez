@@ -4075,7 +4075,7 @@
         "linkCopied": "Link skopiowany",
         "copyFailed": "Kopiowanie nie powiodło się",
         "stripeNotConfigured": "Brak połączonego operatora",
-        "stripeNotConfiguredDescription": "Połącz Stripe lub innego operatora w Ustawienia > Płatności, aby wysyłać linki do płatności."
+        "stripeNotConfiguredDescription": "Połącz usługę płatniczą w Ustawienia > Płatności, aby wysyłać linki do płatności."
       },
       "onlinePayment": {
         "received": "Otrzymana",
@@ -7045,7 +7045,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Przyjmuj płatności online",
-              "description": "Połącz Stripe lub innego operatora, aby klienci mogli płacić online. Możesz też wysyłać im linki do płatności e-mailem lub SMS-em.",
+              "description": "Połącz usługę płatniczą, aby klienci mogli płacić online. Możesz też wysyłać im linki do płatności e-mailem lub SMS-em.",
               "action": "Skonfiguruj Stripe"
             },
             "instantPayment": {
@@ -11424,7 +11424,7 @@
       "requestModeDescription": "Klienci wysyłają prośbę. Ty zatwierdzasz i pobierasz płatność samodzielnie (gotówka, przelew, karta na miejscu).",
       "requestModeNote": "Zatwierdzasz i pobierasz płatność za każdą rezerwację. W każdej chwili możesz przejść na płatności online w ustawieniach.",
       "service": {
-        "label": "Z której usługi skorzystasz?",
+        "label": "Usługa płatnicza",
         "continueWith": "Dalej z {name}",
         "note": "Potrzebujesz klucza ze swojego konta {name}, teraz lub później z poziomu panelu. Do tego czasu rezerwacje automatycznie przechodzą na ręczne zatwierdzanie."
       },

@@ -10,7 +10,7 @@ import { canTakeOnlinePayments } from "@louez/payments/collector";
 import { apiPorts } from "@/lib/api/ports";
 import { serverApi } from "@/lib/api/server-api";
 import { log } from "@/lib/evlog";
-import { offersStripeConnect } from "@/lib/payments/offered-services";
+import { offersOnlinePayments, offersStripeConnect } from "@/lib/payments/offered-services";
 import {
   getStripeAccountAccess,
   getStripeAccountMigrationOffer,
@@ -100,6 +100,7 @@ export default async function PaymentsSettingsPage() {
         legacyAccounts={legacyAccounts}
         paymentInstructions={store.settings?.paymentInstructions ?? null}
         onlinePayments={canTakeOnlinePayments(store)}
+        onlinePaymentsOffered={offersOnlinePayments(store)}
         processors={processors}
       />
     </SettingsPageShell>

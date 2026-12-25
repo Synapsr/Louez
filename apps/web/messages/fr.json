@@ -4139,7 +4139,7 @@
         "linkCopied": "Lien copié",
         "copyFailed": "Échec de la copie",
         "stripeNotConfigured": "Aucun processeur connecté",
-        "stripeNotConfiguredDescription": "Connectez Stripe ou un autre processeur dans Paramètres > Paiements pour envoyer des liens de paiement."
+        "stripeNotConfiguredDescription": "Connectez un service de paiement dans Paramètres > Paiements pour envoyer des liens de paiement."
       },
       "onlinePayment": {
         "received": "Reçu",
@@ -7184,7 +7184,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Acceptez les paiements en ligne",
-              "description": "Connectez Stripe ou un autre processeur pour que vos clients paient en ligne. Vous pourrez aussi leur envoyer des liens de paiement par email ou SMS.",
+              "description": "Connectez un service de paiement pour que vos clients paient en ligne. Vous pourrez aussi leur envoyer des liens de paiement par email ou SMS.",
               "action": "Configurer Stripe"
             },
             "instantPayment": {
@@ -11424,7 +11424,7 @@
       "requestModeDescription": "Les clients envoient une demande. Vous validez et encaissez vous-même (espèces, virement, CB sur place).",
       "requestModeNote": "Vous gérez la validation et le paiement de chaque réservation. Vous pourrez passer au paiement en ligne à tout moment depuis les paramètres.",
       "service": {
-        "label": "Avec quel service ?",
+        "label": "Service de paiement",
         "continueWith": "Continuer avec {name}",
         "note": "Il vous faut une clé de votre compte {name}, maintenant ou plus tard depuis votre dashboard. En attendant, vos réservations passent automatiquement en validation manuelle."
       },

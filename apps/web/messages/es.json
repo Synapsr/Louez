@@ -4121,7 +4121,7 @@
         "linkCopied": "Enlace copiado",
         "copyFailed": "Error al copiar",
         "stripeNotConfigured": "Ningún procesador conectado",
-        "stripeNotConfiguredDescription": "Conecte Stripe u otro procesador en Ajustes > Pagos para enviar enlaces de pago."
+        "stripeNotConfiguredDescription": "Conecte un servicio de pago en Ajustes > Pagos para enviar enlaces de pago."
       },
       "onlinePayment": {
         "received": "Recibido",
@@ -7045,7 +7045,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Acepte pagos en línea",
-              "description": "Conecte Stripe u otro procesador para que sus clientes paguen en línea. También podrá enviarles enlaces de pago por correo o SMS.",
+              "description": "Conecte un servicio de pago para que sus clientes paguen en línea. También podrá enviarles enlaces de pago por correo o SMS.",
               "action": "Configurar Stripe"
             },
             "instantPayment": {
@@ -11424,7 +11424,7 @@
       "requestModeDescription": "Los clientes envían una solicitud. Tú válidas y cobras por tu cuenta (efectivo, transferencia, tarjeta en el local).",
       "requestModeNote": "Tú válidas y cobras cada reserva. Podrás pasar al pago online en cualquier momento desde los ajustes.",
       "service": {
-        "label": "¿Con qué servicio?",
+        "label": "Servicio de pago",
         "continueWith": "Continuar con {name}",
         "note": "Necesitas una clave de tu cuenta de {name}, ahora o más tarde desde tu panel. Mientras tanto, tus reservas pasan automáticamente a validación manual."
       },

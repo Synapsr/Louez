@@ -4121,7 +4121,7 @@
         "linkCopied": "링크가 복사되었습니다",
         "copyFailed": "복사하지 못했습니다.",
         "stripeNotConfigured": "연결된 결제 대행사 없음",
-        "stripeNotConfiguredDescription": "결제 링크를 보내려면 설정 > 결제에서 Stripe나 다른 결제 대행사를 연결하세요."
+        "stripeNotConfiguredDescription": "결제 링크를 보내려면 설정 > 결제에서 결제 서비스를 연결하세요."
       },
       "onlinePayment": {
         "received": "접수됨",
@@ -7183,7 +7183,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "온라인 결제 수락",
-              "description": "Stripe나 다른 결제 대행사를 연결하면 고객이 온라인으로 결제할 수 있습니다. 이메일이나 문자로 결제 링크를 보낼 수도 있습니다.",
+              "description": "결제 서비스를 연결하면 고객이 온라인으로 결제할 수 있습니다. 이메일이나 문자로 결제 링크를 보낼 수도 있습니다.",
               "action": "Stripe 구성"
             },
             "instantPayment": {
@@ -11424,7 +11424,7 @@
       "requestModeDescription": "고객이 요청을 보냅니다. 결제는 본인이 직접 승인하고 수령합니다(현금, 계좌이체, 현장카드).",
       "requestModeNote": "귀하는 모든 예약에 대해 결제를 승인하고 징수합니다. 설정에서 언제든지 온라인 결제로 전환할 수 있습니다.",
       "service": {
-        "label": "어떤 서비스를 사용할까요?",
+        "label": "결제 서비스",
         "continueWith": "{name}(으)로 계속",
         "note": "{name} 계정의 키가 필요합니다. 지금 또는 나중에 대시보드에서 연결하세요. 그때까지는 예약이 자동으로 수동 승인으로 처리됩니다."
       },

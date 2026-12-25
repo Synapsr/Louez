@@ -4121,7 +4121,7 @@
         "linkCopied": "链接已复制",
         "copyFailed": "复制失败",
         "stripeNotConfigured": "尚未连接服务商",
-        "stripeNotConfiguredDescription": "请在“设置 > 付款”中连接 Stripe 或其他服务商，以发送付款链接。"
+        "stripeNotConfiguredDescription": "请在“设置 > 付款”中连接支付服务，以发送付款链接。"
       },
       "onlinePayment": {
         "received": "已收到",
@@ -7183,7 +7183,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "接受在线支付",
-              "description": "连接 Stripe 或其他服务商，让客户在线付款。您还可以通过邮件或短信发送付款链接。",
+              "description": "连接支付服务，让客户在线付款。您还可以通过邮件或短信发送付款链接。",
               "action": "配置Stripe"
             },
             "instantPayment": {
@@ -11424,7 +11424,7 @@
       "requestModeDescription": "客户提交申请。您自行审核并收款（现金、银行转账、现场刷卡）。",
       "requestModeNote": "您批准并收取每次预订的付款。您可以随时从设置切换到在线支付。",
       "service": {
-        "label": "使用哪个服务？",
+        "label": "支付服务",
         "continueWith": "使用 {name} 继续",
         "note": "您需要 {name} 账户的密钥，可以现在设置，也可以稍后在仪表板中设置。在此之前，您的预订将自动转为手动批准。"
       },
