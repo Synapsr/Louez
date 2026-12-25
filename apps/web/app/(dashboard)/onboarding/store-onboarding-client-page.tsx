@@ -35,7 +35,10 @@ interface StoreOnboardingClientPageProps {
   currentStoreId: string | null;
   editingStoreId: string | null;
   initialCountry: string;
-  shouldDetectBrowserCountry: boolean;
+  /** The country of the request's IP address, null when unknown. */
+  requestCountry: string | null;
+  /** False once the store has a country of its own. */
+  shouldDetectCountry: boolean;
   /** The signed-in user's email. */
   accountEmail: string;
   /** Where an assistant connects, for the offer above the form. */
@@ -47,7 +50,8 @@ export function StoreOnboardingClientPage({
   currentStoreId,
   editingStoreId,
   initialCountry,
-  shouldDetectBrowserCountry,
+  requestCountry,
+  shouldDetectCountry,
   accountEmail,
   mcpEndpoint,
 }: StoreOnboardingClientPageProps) {
@@ -66,7 +70,8 @@ export function StoreOnboardingClientPage({
     editingStoreId,
     accountEmail,
     initialCountry,
-    shouldDetectBrowserCountry,
+    requestCountry,
+    shouldDetectCountry,
   });
 
   const { NEXT_PUBLIC_APP_DOMAIN: domain } = usePublicEnv();
