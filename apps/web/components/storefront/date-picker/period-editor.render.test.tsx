@@ -5,12 +5,13 @@ import { controlledRpc, type RpcCall } from "@/lib/testing/fake-fetch";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { act, type ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Window as HappyWindow } from "happy-dom";
 import { NextIntlClientProvider } from "next-intl";
 
 import { Dialog, DialogPopup, DialogTitle } from "@louez/ui";
 
+import { BookingPeriodField } from "@/app/(storefront)/[slug]/product/[productId]/booking-period-field";
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
 import { StoreProvider } from "@/contexts/store-context";
 import { mount, settle, tick } from "@/lib/testing/dom";
@@ -20,6 +21,8 @@ import messages from "@/messages/en.json";
 
 import type { RentalPeriodValue } from "./core/types";
 import { PeriodEditor } from "./period-editor";
+import { PeriodInteractionContext } from "./period-interaction-context";
+import { PeriodSheet } from "./period-sheet";
 import { RentalPeriodPicker } from "./rental-period-picker";
 
 // The dates step on a phone, as a quick add shows it: the calendar asks the
@@ -52,6 +55,8 @@ afterEach(() => {
   queryClient = null;
   document.body.innerHTML = "";
   mock.timers.reset();
+  onlineManager.setOnline(true);
+  Reflect.deleteProperty(browser, "visualViewport");
 });
 
 /** Monday 3 June 2030, 09:45 in Paris, on a phone unless said otherwise. */
@@ -161,6 +166,12 @@ const confirmButton = () => {
 /** The labels of the fields the next tap fills: one at most. */
 const expectedFields = () =>
   [...document.querySelectorAll("[data-expected] label")].map((label) => label.textContent);
+
+/** The same, as assistive technologies hear it: the current step. */
+const currentSteps = () =>
+  [...document.querySelectorAll('[aria-current="step"]')].map(
+    (field) => document.querySelector(`label[for="${field.id}"]`)?.textContent,
+  );
 
 /** What the editor says of its checks (the calendar's caption speaks for itself). */
 const statusText = () =>
@@ -289,21 +300,26 @@ test("the calendar asks once: a render alone, as the clock passes a time slot, n
 test("the field the next tap fills stands out: pickup, then return, then none", async () => {
   await openChecked();
   assert.deepEqual(expectedFields(), [dateSelection.startLabel]);
+  assert.deepEqual(currentSteps(), [dateSelection.startLabel], "and is the current step");
 
   tapDay("2030-06-10");
   await answered();
   assert.deepEqual(expectedFields(), [dateSelection.endLabel], "the calendar waits for the return");
+  assert.deepEqual(currentSteps(), [dateSelection.endLabel]);
 
   tapDay("2030-06-14");
   await answered();
   assert.deepEqual(expectedFields(), []);
+  assert.deepEqual(currentSteps(), []);
 });
 
 /** The product page's period on a phone: two fields that open the sheet. */
 const renderProductPeriod = (value: RentalPeriodValue | null = null) => {
   const onChange = mock.fn<(period: RentalPeriodValue) => void>();
-  render(<RentalPeriodPicker layout="inline" value={value} rules={RULES} onChange={onChange} />);
-  return { onChange };
+  const calls = render(
+    <RentalPeriodPicker layout="inline" value={value} rules={RULES} onChange={onChange} />,
+  );
+  return { calls, onChange };
 };
 
 const tapPeriodField = (field: "start" | "end") => {
@@ -313,7 +329,7 @@ const tapPeriodField = (field: "start" | "end") => {
 };
 
 test("Return tapped without dates: the pickup comes first, then the calendar waits for the return", async () => {
-  const { onChange } = renderProductPeriod();
+  const { calls, onChange } = renderProductPeriod();
   await settle();
   tapPeriodField("end");
   await answered();
@@ -337,6 +353,7 @@ test("Return tapped without dates: the pickup comes first, then the calendar wai
   act(() => confirmButton().click());
   await settle();
   assert.equal(onChange.mock.callCount(), 1);
+  assert.equal(calls.length, 0, "a picker for no product asks the store nothing");
 });
 
 test("Return tapped with a period: the calendar waits for the return and keeps the pickup", async () => {
@@ -354,7 +371,11 @@ test("Return tapped with a period: the calendar waits for the return and keeps t
   assert.deepEqual(shownRange(), { start: "2030-06-10", end: "2030-06-20" });
 });
 
-/** A day's whole cell is its button: nothing else in it, nothing over it. */
+/**
+ * A day's whole cell is its button: nothing else in it, nothing over it, and
+ * a square hit area under its rounded mark, border included, so a tap in a
+ * corner of the cell still picks the day.
+ */
 const assertWholeCellTappable = () => {
   const cells = [...document.querySelectorAll<HTMLElement>('td[role="gridcell"]')];
   assert.ok(cells.length >= 28);
@@ -365,6 +386,10 @@ const assertWholeCellTappable = () => {
     assert.equal(button?.tagName, "BUTTON");
     const classes = button?.className.split(/\s+/) ?? [];
     assert.ok(classes.includes("w-full") && classes.includes("aspect-square"));
+    assert.ok(
+      classes.includes("before:absolute") && classes.includes("before:-inset-(--border-s)"),
+      `${cell.dataset.day} takes a tap in its corners`,
+    );
   }
 };
 
@@ -385,7 +410,7 @@ test("in the phone's sheet, a day's whole 44 px cell takes the tap, and Confirm 
 
 test("on a desktop, the popover keeps its calendar: touch-sized cells, whole cell tappable", async () => {
   setUp({ viewport: DESKTOP });
-  renderProductPeriod();
+  const { calls } = renderProductPeriod();
   await settle();
   tapPeriodField("start");
   await answered();
@@ -396,4 +421,308 @@ test("on a desktop, the popover keeps its calendar: touch-sized cells, whole cel
   assert.equal(document.querySelectorAll(".rdp-month").length, 2, "two months side by side");
   assertWholeCellTappable();
   assert.equal(statusText(), "", "nothing is checked without a product");
+  assert.equal(calls.length, 0);
+});
+
+// The product page's own sheet checks its product too.
+
+const renderBooking = () => {
+  const onChange = mock.fn<(period: RentalPeriodValue) => void>();
+  const onOpenChange = mock.fn<(open: boolean) => void>();
+  const calls = render(
+    <BookingPeriodField
+      productId={PRODUCT}
+      value={null}
+      onChange={onChange}
+      open
+      onOpenChange={onOpenChange}
+      rules={RULES}
+    />,
+  );
+  return { calls, onChange, onOpenChange };
+};
+
+test("on the product page, an end date tapped during the check is kept; an unavailable period keeps Confirm off and the sheet open", async () => {
+  const { calls, onChange, onOpenChange } = renderBooking();
+  await answered();
+  assert.equal(callsTo(calls, "calendar").length, 1, "the product's days are checked");
+
+  tapDay("2030-06-10");
+  await answered();
+  tapDay("2030-06-14");
+  await answered();
+  assert.deepEqual(shownRange(), { start: "2030-06-10", end: "2030-06-14" });
+
+  const check = callsTo(calls, "get").at(-1);
+  assert.ok(check, "the product's stock is checked for the period");
+  check.answer.resolve(periodAnswer(0));
+  await answered();
+
+  assert.match(statusText(), new RegExp(dateSelection.availabilityUnavailable));
+  assert.equal(confirmButton().disabled, true);
+  act(() => confirmButton().click());
+  await settle();
+  assert.equal(onChange.mock.callCount(), 0);
+  assert.equal(onOpenChange.mock.callCount(), 0, "the sheet stays open");
+});
+
+test("on the product page, start, end, Confirm: three taps while the stock is checked, each period asked once", async () => {
+  const { calls, onChange, onOpenChange } = renderBooking();
+  await answered();
+  tapDay("2030-06-10");
+  await answered();
+  tapDay("2030-06-14");
+  await answered();
+  act(() => confirmButton().click());
+  await settle();
+  assert.equal(onChange.mock.callCount(), 0, "nothing is committed before the store answers");
+  // The pickup's default return (10–11 June), then the one tapped (10–14 June).
+  const asked = await Promise.all(callsTo(calls, "get").map((call) => call.sent));
+  assert.equal(asked.length, 2);
+  assert.match(asked[0] ?? "", /2030-06-11T16:00:00\.000Z/);
+  assert.match(asked[1] ?? "", /2030-06-14T16:00:00\.000Z/);
+
+  callsTo(calls, "get")[1]?.answer.resolve(periodAnswer(2));
+  await answered();
+  assert.equal(onChange.mock.callCount(), 1);
+  const [period] = onChange.mock.calls[0]?.arguments ?? [];
+  assert.equal(period?.start.toISOString(), "2030-06-10T07:00:00.000Z");
+  assert.equal(period?.end.toISOString(), "2030-06-14T16:00:00.000Z");
+  assert.deepEqual(
+    onOpenChange.mock.calls.map((call) => call.arguments[0]),
+    [false],
+    "the sheet closes once the period is confirmed",
+  );
+});
+
+// A time field the visitor reaches for hands the calendar to its day.
+
+const keyDown = (element: Element, key: string) =>
+  act(() => {
+    element.dispatchEvent(
+      new browser.KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+      }) as unknown as Event,
+    );
+  });
+
+const timeTrigger = (field: "start" | "end") => {
+  const trigger = document.querySelector<HTMLElement>(
+    `[data-slot="select-trigger"][id$="-${field}"]`,
+  );
+  assert.ok(trigger, `the sheet shows the ${field} time`);
+  return trigger;
+};
+
+/** A tap on a time field opens its list (happy-dom opens it from the keyboard). */
+const openTimes = async (field: "start" | "end") => {
+  const trigger = timeTrigger(field);
+  act(() => {
+    trigger.dispatchEvent(
+      new browser.PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerType: "touch",
+      }) as unknown as Event,
+    );
+    trigger.focus();
+  });
+  keyDown(trigger, "ArrowDown");
+  await tick(50);
+  assert.equal(trigger.getAttribute("aria-expanded"), "true", `the ${field} times are listed`);
+};
+
+const closeTimes = async () => {
+  assert.ok(document.activeElement);
+  keyDown(document.activeElement, "Escape");
+  await tick(50);
+  assert.equal(document.querySelector('[data-slot="select-trigger"][aria-expanded="true"]'), null);
+};
+
+const chooseTime = async (time: string) => {
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (candidate) => candidate.textContent?.trim() === time,
+  );
+  assert.ok(option, `${time} is offered`);
+  act(() => option.click());
+  await tick(50);
+};
+
+test("Return reached in the sheet, its times closed unchosen: the calendar waits for the return", async () => {
+  await openChecked();
+  tapDay("2030-06-10");
+  await answered();
+  assert.equal(dayButton("2030-06-08").disabled, false, "a day before the pickup would move it");
+
+  await openTimes("end");
+  await closeTimes();
+
+  assert.deepEqual(expectedFields(), [dateSelection.endLabel]);
+  assert.equal(dayButton("2030-06-08").disabled, true, "the return comes after the pickup");
+  tapDay("2030-06-13");
+  await settle();
+  assert.deepEqual(shownRange(), { start: "2030-06-10", end: "2030-06-13" });
+});
+
+test("Pickup reached in the sheet: its time chosen, the calendar moves on to the return", async () => {
+  const { onChange } = renderProductPeriod();
+  await settle();
+  tapPeriodField("start");
+  await answered();
+  tapDay("2030-06-10");
+  await settle();
+  assert.deepEqual(expectedFields(), [dateSelection.endLabel]);
+
+  await openTimes("start");
+  assert.deepEqual(expectedFields(), [dateSelection.startLabel], "the pickup is being edited");
+  assert.equal(dayButton("2030-06-08").disabled, false, "its day can still move");
+  await chooseTime("10:00");
+  assert.deepEqual(expectedFields(), [dateSelection.endLabel], "the pickup is complete");
+
+  tapDay("2030-06-14");
+  await settle();
+  assert.deepEqual(shownRange(), { start: "2030-06-10", end: "2030-06-14" });
+  act(() => confirmButton().click());
+  await settle();
+  const [period] = onChange.mock.calls[0]?.arguments ?? [];
+  assert.equal(period?.start.toISOString(), "2030-06-10T08:00:00.000Z", "10:00 in Paris");
+});
+
+// Only the store's fresh word confirms a period.
+
+const chooseCheckedPeriod = async (answer: number) => {
+  const editor = await openChecked();
+  tapDay("2030-06-10");
+  await answered();
+  tapDay("2030-06-14");
+  await answered();
+  callsTo(editor.calls, "get").at(-1)?.answer.resolve(periodAnswer(answer));
+  await answered();
+  return editor;
+};
+
+test("offline, an answer past its time never confirms: Confirm waits for the network", async () => {
+  const { calls, onApply } = await chooseCheckedPeriod(2);
+  assert.equal(confirmButton().disabled, false);
+
+  onlineManager.setOnline(false);
+  await tick(31_000);
+  // The visitor goes through the same period again: it is asked again,
+  // and the question waits for the network.
+  tapDay("2030-06-10");
+  await answered();
+  tapDay("2030-06-14");
+  await answered();
+  const asked = callsTo(calls, "get").length;
+  act(() => confirmButton().click());
+  await answered();
+  assert.equal(onApply.mock.callCount(), 0, "the old answer is not the store's word now");
+  assert.match(statusText(), new RegExp(dateSelection.availabilityChecking));
+
+  act(() => onlineManager.setOnline(true));
+  await answered();
+  assert.equal(callsTo(calls, "get").length, asked + 1, "asked once the network is back");
+  callsTo(calls, "get").at(-1)?.answer.resolve(periodAnswer(0));
+  await answered();
+  assert.equal(onApply.mock.callCount(), 0);
+  assert.match(statusText(), new RegExp(dateSelection.availabilityUnavailable));
+});
+
+test("an answer past its time is asked again before Confirm commits", async () => {
+  const { calls, onApply } = await chooseCheckedPeriod(2);
+  const first = callsTo(calls, "get").at(-1);
+  await tick(31_000);
+
+  act(() => confirmButton().click());
+  await answered();
+  assert.equal(onApply.mock.callCount(), 0, "nothing is committed on the old answer");
+  const recheck = callsTo(calls, "get").at(-1);
+  assert.notEqual(recheck, first, "the period is asked again");
+  recheck?.answer.resolve(periodAnswer(2));
+  await answered();
+  assert.equal(onApply.mock.callCount(), 1);
+});
+
+test("a failed check of the days never hides a known unavailable period, and Retry asks again only what failed", async () => {
+  const { calls } = renderQuickAdd();
+  // The network drops every check of the days still on its way.
+  const failDays = () => {
+    for (const call of callsTo(calls, "calendar")) call.answer.reject(new Error("offline"));
+  };
+  await answered();
+  failDays();
+  tapDay("2030-06-10");
+  await answered();
+  failDays();
+  tapDay("2030-06-14");
+  await answered();
+  failDays();
+  callsTo(calls, "get").at(-1)?.answer.resolve(periodAnswer(2));
+  await answered();
+  assert.match(statusText(), new RegExp(dateSelection.availabilityRetry));
+
+  const days = callsTo(calls, "calendar").length;
+  const periods = callsTo(calls, "get").length;
+  const retry = [...document.querySelectorAll<HTMLButtonElement>('[role="status"] button')].find(
+    (button) => button.textContent === dateSelection.availabilityRetry,
+  );
+  assert.ok(retry);
+  act(() => retry.click());
+  await answered();
+  assert.equal(callsTo(calls, "calendar").length, days + 1, "the days are asked again");
+  assert.equal(callsTo(calls, "get").length, periods, "the period's answer stands");
+
+  failDays();
+  tapDay("2030-06-11");
+  await answered();
+  failDays();
+  tapDay("2030-06-15");
+  await answered();
+  failDays();
+  callsTo(calls, "get").at(-1)?.answer.resolve(periodAnswer(0));
+  await answered();
+  assert.match(statusText(), new RegExp(dateSelection.availabilityUnavailable));
+  assert.doesNotMatch(statusText(), new RegExp(dateSelection.availabilityRetry));
+  assert.equal(confirmButton().disabled, true);
+});
+
+test("with a keyboard up around the sheet, Confirm stays in view: the calendar alone scrolls", async () => {
+  // A phone's keyboard: the visible area shrinks under a focused text field.
+  const visibleArea = Object.assign(new browser.EventTarget(), {
+    width: PHONE.width,
+    height: 420,
+    offsetTop: 0,
+    pageTop: 0,
+  });
+  Object.defineProperty(browser, "visualViewport", { value: visibleArea, configurable: true });
+  const search = document.createElement("input");
+  search.type = "search";
+  document.body.append(search);
+  search.focus();
+
+  // An embed leaves the focus where it is, on the page's own field.
+  render(
+    <PeriodInteractionContext.Provider value={{ autoFocus: false, modal: false }}>
+      <PeriodSheet open onOpenChange={() => {}} value={null} rules={RULES} onApply={() => {}} />
+    </PeriodInteractionContext.Provider>,
+  );
+  await settle();
+  assert.ok(document.querySelector("[data-virtual-keyboard-open]"), "the sheet sees the keyboard");
+
+  const panel = document.querySelector('[data-slot="dialog-panel"]');
+  const scroller = panel?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
+  assert.ok(scroller, "the calendar sits in a scroll area");
+  assert.doesNotMatch(scroller.className, /contents/, "which keeps the scroll");
+  const footer = confirmButton().closest<HTMLElement>('[data-slot="dialog-footer"]');
+  assert.ok(footer);
+  assert.equal(footer.closest('[data-slot="scroll-area-viewport"]'), null, "Confirm is not in it");
+  const popup = footer.closest<HTMLElement>('[data-slot="dialog-popup"]');
+  assert.ok(popup);
+  assert.doesNotMatch(
+    popup.className,
+    /virtual-keyboard-open:overflow-y-auto/,
+    "the sheet never scrolls its footer away",
+  );
 });

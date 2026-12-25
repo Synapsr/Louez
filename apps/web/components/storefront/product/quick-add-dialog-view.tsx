@@ -68,7 +68,14 @@ export const QuickAddDialogView = ({
         if (!open) onDismiss();
       }}
     >
-      <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className="sm:max-w-3xl">
+      <DialogPopup
+        initialFocus={autoFocus}
+        finalFocus={autoFocus}
+        // The dates step keeps "Valider" in view; the next steps hold a
+        // quantity field, whose keyboard scrolls the whole sheet.
+        pinFooter={step === "period"}
+        className="sm:max-w-3xl"
+      >
         <DialogHeader className="gap-xl">
           {/* The onboarding's progress bars: one per step, no words. */}
           {steps.length > 1 && step ? (

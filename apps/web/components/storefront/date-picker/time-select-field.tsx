@@ -15,6 +15,8 @@ interface TimeSelectFieldProps {
   emptyMessage: string;
   /** The calendar's next tap fills this field's day: the field stands out. */
   expected?: boolean;
+  /** The visitor reaches for the field (its label, its list): the calendar edits its day. */
+  onActivate?: () => void;
   /** `inline`: label beside the select (popover); `stacked`: label above a full-width select (sheet). */
   layout?: "inline" | "stacked";
   className?: string;
@@ -32,6 +34,7 @@ export const TimeSelectField = ({
   onSelect,
   emptyMessage,
   expected = false,
+  onActivate,
   layout = "inline",
   className,
 }: TimeSelectFieldProps) => {
@@ -41,6 +44,13 @@ export const TimeSelectField = ({
   return (
     <div
       data-expected={expected || undefined}
+      // Not the list's own presses: it is portalled, and its choice is the
+      // field's last word (a pickup time hands over to the return).
+      onPointerDown={(event) => {
+        if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+          onActivate?.();
+        }
+      }}
       className={cn(
         "flex min-w-0 gap-m",
         stacked ? "flex-col items-stretch gap-s" : "items-center",
@@ -70,10 +80,14 @@ export const TimeSelectField = ({
         onValueChange={(time: string | null) => {
           if (time) onSelect(time);
         }}
+        onOpenChange={(open) => {
+          if (open) onActivate?.();
+        }}
         disabled={isEmpty}
       >
         <SelectTrigger
           id={id}
+          aria-current={expected ? "step" : undefined}
           className={cn(
             "h-11 min-w-0 tabular-nums sm:h-9",
             "transition-[border-color,box-shadow] duration-200",

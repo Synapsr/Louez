@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 
@@ -24,14 +24,17 @@ interface PeriodAvailabilityOptions {
   months: number;
   productId?: string;
   supplied?: SuppliedPeriodAvailability;
+  /** Commits a period the store has confirmed. */
+  onConfirm: (period: RentalPeriodValue) => void;
 }
 
 /**
- * What the store says of a draft: which days of the shown months would give a
- * period it cannot book, and whether the chosen period can be booked. Both
- * checks run beside the calendar, never in its way, and an answer only ever
- * speaks for the periods it was asked about: a late one can never clear a
- * newer period.
+ * What the store says of a draft, and "Valider" acting on its word: which
+ * days of the shown months would give a period it cannot book, and whether
+ * the chosen period can be booked. Both checks run beside the calendar, never
+ * in its way. Only a fresh answer for the very period chosen confirms it: not
+ * a late one for an earlier period, not one waiting for the network, not one
+ * older than its stale time, which is asked again first.
  */
 export const usePeriodAvailability = ({
   core,
@@ -40,6 +43,7 @@ export const usePeriodAvailability = ({
   months,
   productId,
   supplied,
+  onConfirm,
 }: PeriodAvailabilityOptions) => {
   const live = Boolean(productId) && !supplied;
   const { startDate, endDate, startTime, endTime, endIsAuto, activeField, isDateDisabled } = core;
@@ -108,53 +112,66 @@ export const usePeriodAvailability = ({
     [candidates, calendar.data],
   );
 
-  if (supplied) {
-    const canSubmit = Boolean(
-      core.canSubmit && core.period && supplied.isPeriodAvailable(core.period),
-    );
-    return {
-      isDayUnavailable: supplied.isDayUnavailable,
-      isChecking: false,
-      isCheckingPeriod: false,
-      failed: false,
-      unavailable: core.canSubmit && !canSubmit,
-      canSubmit,
-      retry: () => {},
-    };
-  }
-
+  const asking = live && core.canSubmit;
   const product = availability.data?.products.find((entry) => entry.productId === productId);
   const periodAvailable =
     Boolean(product) &&
     product?.availableQuantity !== 0 &&
     availability.data?.businessHoursValidation?.valid !== false &&
     availability.data?.advanceNoticeValidation?.valid !== false;
-  const isCheckingPeriod = live && core.canSubmit && availability.isFetching;
-  // A cached answer being asked again does not count until it is fresh.
-  const canSubmit =
-    core.canSubmit &&
-    (!live || (!availability.isFetching && !availability.isError && periodAvailable));
+  // Being asked, or waiting for the network to ask (offline, the query pauses).
+  const isCheckingPeriod = asking && availability.fetchStatus !== "idle";
+  // The store's last word on the period, nothing else on its way.
+  const answered = asking && availability.fetchStatus === "idle" && availability.isSuccess;
+  const isOutdated = answered && availability.isStale;
+  const canSubmit = supplied
+    ? Boolean(core.canSubmit && core.period && supplied.isPeriodAvailable(core.period))
+    : core.canSubmit && (!live || (answered && !availability.isStale && periodAvailable));
+  const calendarFailed = live && calendar.isError && calendar.fetchStatus === "idle";
+  const periodFailed = asking && availability.isError && availability.fetchStatus === "idle";
+
+  // The period "Valider" was tapped for before the store's word on it. Only
+  // that very period is committed: a tap on the calendar meanwhile makes another.
+  const [confirmFor, setConfirmFor] = useState<RentalPeriodValue | null>(null);
+  const confirming = confirmFor === core.period ? confirmFor : null;
+  const awaiting = isCheckingPeriod || isOutdated;
+  const commit = useEffectEvent((period: RentalPeriodValue) => onConfirm(period));
+  useEffect(() => {
+    if (!confirming || awaiting) return;
+    setConfirmFor(null);
+    if (canSubmit) commit(confirming);
+  }, [confirming, awaiting, canSubmit]);
+
+  const canConfirm = canSubmit || isCheckingPeriod || (isOutdated && periodAvailable);
+  const confirm = () => {
+    const range = core.buildFinalRange();
+    if (!range || !canConfirm) return;
+    if (canSubmit) {
+      onConfirm(range);
+      return;
+    }
+    if (isOutdated) void availability.refetch();
+    setConfirmFor(range);
+  };
 
   return {
-    isDayUnavailable: live
-      ? (day: Date) => unavailableDays.has(format(day, "yyyy-MM-dd"))
-      : undefined,
-    /** The shown days or the chosen period are being checked. */
-    isChecking: live && (calendar.isFetching || isCheckingPeriod),
-    /** The chosen period is being checked: "Validate" waits for the answer. */
-    isCheckingPeriod,
-    failed: live && (calendar.isError || (core.canSubmit && availability.isError)),
-    unavailable:
-      live &&
-      core.canSubmit &&
-      !availability.isPending &&
-      !availability.isFetching &&
-      !availability.isError &&
-      !canSubmit,
-    canSubmit,
+    isDayUnavailable:
+      supplied?.isDayUnavailable ??
+      (live ? (day: Date) => unavailableDays.has(format(day, "yyyy-MM-dd")) : undefined),
+    /** The shown days or the chosen period are being checked, or wait for the network. */
+    isChecking: live && (calendar.fetchStatus !== "idle" || isCheckingPeriod),
+    failed: calendarFailed || periodFailed,
+    /** The store's word, even an old one: the period cannot be booked. */
+    unavailable: supplied ? core.canSubmit && !canSubmit : answered && !periodAvailable,
+    /** Asks again only what failed. */
     retry: () => {
-      void calendar.refetch();
-      if (core.canSubmit) void availability.refetch();
+      if (calendarFailed) void calendar.refetch();
+      if (periodFailed) void availability.refetch();
     },
+    /** "Valider" takes the tap: the period is free, or the store's word is on its way. */
+    canConfirm,
+    /** "Valider" was tapped and waits for the store's word on this period. */
+    confirming: confirming !== null,
+    confirm,
   };
 };

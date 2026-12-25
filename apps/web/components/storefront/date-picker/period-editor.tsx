@@ -2,7 +2,7 @@
 
 import type { SeasonalCalendarPricing } from "@/lib/utils/util.storefront-seasonal-pricing";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 import { startOfMonth } from "date-fns";
 
 import { useTranslations } from "next-intl";
@@ -80,25 +80,16 @@ export const PeriodEditor = ({
     months: months ?? (variant === "popover" ? 2 : 1),
     productId,
     supplied: suppliedAvailability,
+    onConfirm: onApply,
   });
 
-  // The period "Valider" was tapped for while its check was running. Only that
-  // very period is committed: a tap on the calendar meanwhile makes another.
-  const [confirmFor, setConfirmFor] = useState<RentalPeriodValue | null>(null);
-  const confirming = confirmFor === core.period ? confirmFor : null;
-  const commit = useEffectEvent((period: RentalPeriodValue) => onApply(period));
-  useEffect(() => {
-    if (!confirming || availability.isCheckingPeriod) return;
-    setConfirmFor(null);
-    if (availability.canSubmit) commit(confirming);
-  }, [confirming, availability.isCheckingPeriod, availability.canSubmit]);
-
-  const status = availability.failed ? (
+  // A known "unavailable" outranks a failed check of the shown days.
+  const status = availability.unavailable ? (
+    t("availabilityUnavailable")
+  ) : availability.failed ? (
     <button type="button" className="underline" onClick={availability.retry}>
       {t("availabilityRetry")}
     </button>
-  ) : availability.unavailable ? (
-    t("availabilityUnavailable")
   ) : availability.isChecking ? (
     <span className="inline-flex items-center gap-s">
       <LoaderIcon aria-hidden className="size-3.5 motion-safe:animate-spin" />
@@ -122,14 +113,6 @@ export const PeriodEditor = ({
     />
   );
 
-  const handleApply = () => {
-    const range = core.buildFinalRange();
-    if (!range) return;
-    if (availability.canSubmit) onApply(range);
-    else if (availability.isCheckingPeriod) setConfirmFor(range);
-  };
-  const canApply = availability.canSubmit || availability.isCheckingPeriod;
-
   if (variant === "sheet") {
     return (
       <>
@@ -142,9 +125,9 @@ export const PeriodEditor = ({
             data-demo-target="period-apply"
             size="xl"
             className="w-full"
-            onClick={handleApply}
-            disabled={!canApply}
-            isPending={confirming !== null}
+            onClick={availability.confirm}
+            disabled={!availability.canConfirm}
+            isPending={availability.confirming}
           >
             {t("validate")}
           </Button>
@@ -166,9 +149,9 @@ export const PeriodEditor = ({
         />
         <Button
           data-demo-target="period-apply"
-          onClick={handleApply}
-          disabled={!canApply}
-          isPending={confirming !== null}
+          onClick={availability.confirm}
+          disabled={!availability.canConfirm}
+          isPending={availability.confirming}
         >
           {t("validate")}
         </Button>

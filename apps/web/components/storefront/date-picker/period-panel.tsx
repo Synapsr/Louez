@@ -49,7 +49,8 @@ interface PeriodPanelProps {
  * reservation picker: a range calendar with month and year
  * menus (two months side by side in the popover, one in the sheet), the
  * pickup and return times as two selects, one validation line. The field the
- * next tap fills stands out; every tap counts, whatever is being checked.
+ * next tap fills stands out, and reaching for a time field hands the calendar
+ * to its day; every tap counts, whatever is being checked.
  */
 export const PeriodPanel = ({
   core,
@@ -156,6 +157,7 @@ export const PeriodPanel = ({
         onSelect={core.setStartTime}
         emptyMessage={closedMessage}
         expected={core.expectedField === "start"}
+        onActivate={() => core.openField("start")}
         layout={isPopover ? "inline" : "stacked"}
       />
       <TimeSelectField
@@ -166,6 +168,7 @@ export const PeriodPanel = ({
         onSelect={core.setEndTime}
         emptyMessage={closedMessage}
         expected={core.expectedField === "end"}
+        onActivate={() => core.openField("end")}
         layout={isPopover ? "inline" : "stacked"}
         className={cn(isPopover && "justify-self-end")}
       />

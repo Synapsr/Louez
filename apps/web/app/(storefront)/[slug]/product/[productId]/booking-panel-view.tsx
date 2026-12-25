@@ -39,6 +39,8 @@ export interface BookingPanelViewProps {
   information: ReactNode;
   period: RentalPeriodValue | null;
   periodRules: RentalPeriodRules;
+  /** The product the period picker checks the stock of; the live page only. */
+  periodProductId?: string;
   periodFieldRef?: Ref<HTMLDivElement>;
   isPeriodOpen: boolean;
   setIsPeriodOpen: (open: boolean) => void;
@@ -77,6 +79,7 @@ export const BookingPanelView = ({
   information,
   period,
   periodRules,
+  periodProductId,
   periodFieldRef,
   isPeriodOpen,
   setIsPeriodOpen,
@@ -158,6 +161,7 @@ export const BookingPanelView = ({
             open={isPeriodOpen}
             onOpenChange={setIsPeriodOpen}
             rules={periodRules}
+            productId={periodProductId}
           />
 
           {hasAxes ? (

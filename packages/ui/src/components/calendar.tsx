@@ -262,6 +262,9 @@ const CalendarDayButton = ({
       data-range-middle={modifiers.range_middle}
       className={cn(
         "flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-xs",
+        // A square hit area under the rounded mark: a tap in a corner of the
+        // cell still picks its day (a pseudo-element answers for its button).
+        "before:absolute before:-inset-(--border-s)",
         // Stretched grid: the mark keeps the cell's square, centred.
         "in-data-[fill=true]:size-(--cell-size) in-data-[fill=true]:min-w-0",
         "leading-none font-regular",

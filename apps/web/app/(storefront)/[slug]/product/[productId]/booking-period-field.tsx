@@ -21,6 +21,8 @@ interface BookingPeriodFieldProps {
   onOpenChange: (open: boolean) => void;
   rules: RentalPeriodRules;
   seasonalPricing?: SeasonalCalendarPricing;
+  /** The product whose stock the picker checks; a demo, with no store behind it, has none. */
+  productId?: string;
   ref?: Ref<HTMLDivElement>;
 }
 
@@ -36,6 +38,7 @@ export const BookingPeriodField = ({
   onOpenChange,
   rules,
   seasonalPricing,
+  productId,
   ref,
 }: BookingPeriodFieldProps) => {
   const t = useTranslations("storefront.product");
@@ -51,6 +54,7 @@ export const BookingPeriodField = ({
         open={open}
         onOpenChange={onOpenChange}
         rules={rules}
+        productId={productId}
       />
     </div>
   );

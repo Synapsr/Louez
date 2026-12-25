@@ -272,6 +272,7 @@ export const BookingPanel = ({
       showPaymentMethods={showPaymentMethods}
       period={period}
       periodRules={periodRules}
+      periodProductId={product.id}
       periodFieldRef={periodFieldRef}
       isPeriodOpen={isPeriodOpen}
       setIsPeriodOpen={setIsPeriodOpen}

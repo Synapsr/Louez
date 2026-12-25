@@ -286,6 +286,7 @@ function DrawerPopup({
   showHandle = true,
   position: positionProp,
   variant = "default",
+  pinFooter = false,
   ref,
   initialFocus,
   ...props
@@ -294,6 +295,12 @@ function DrawerPopup({
   showHandle?: boolean;
   position?: DrawerPosition;
   variant?: "default" | "straight" | "inset";
+  /**
+   * Keeps the footer in view with the phone's keyboard up too: the panel
+   * alone scrolls. For a sheet whose action must always show; a form leaves
+   * it off, and the keyboard's layout scrolls it all to give its fields room.
+   */
+  pinFooter?: boolean;
   ref?: React.Ref<HTMLDivElement>;
 }) {
   const { position: contextPosition } = useContext(DrawerContext);
@@ -351,12 +358,15 @@ function DrawerPopup({
           }
           className={cn(
             "relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-card text-foreground shadow-lg/5 outline-none transition-[transform,box-shadow,height,background-color] duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform [--inset:--spacing(0)] before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] after:pointer-events-none after:absolute after:bg-card data-swiping:select-none data-ending-style:shadow-transparent data-starting-style:shadow-transparent data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
-            "touch-none max-sm:in-data-virtual-keyboard-open:!block max-sm:in-data-virtual-keyboard-open:overflow-y-auto max-sm:in-data-virtual-keyboard-open:overscroll-none max-sm:in-data-virtual-keyboard-open:touch-pan-y max-sm:in-data-virtual-keyboard-open:[&>form]:!contents",
+            "touch-none",
+            !pinFooter &&
+              "max-sm:in-data-virtual-keyboard-open:!block max-sm:in-data-virtual-keyboard-open:overflow-y-auto max-sm:in-data-virtual-keyboard-open:overscroll-none max-sm:in-data-virtual-keyboard-open:touch-pan-y max-sm:in-data-virtual-keyboard-open:[&>form]:!contents",
             // Once the popup is its own scroll container, the overscroll bleed
             // strip (`after:top-full`) resolves against the *visible* height
             // and scrolls with the content — an opaque 48px band gliding over
             // whatever you scroll past. No swipe happens while typing anyway.
-            "max-sm:in-data-virtual-keyboard-open:after:hidden max-sm:in-data-virtual-keyboard-open:before:hidden",
+            !pinFooter &&
+              "max-sm:in-data-virtual-keyboard-open:after:hidden max-sm:in-data-virtual-keyboard-open:before:hidden",
             position === "bottom" &&
               "row-start-2 edge-t-s data-ending-style:transform-[translateY(calc(100%+env(safe-area-inset-bottom,0px)+var(--inset)))] data-starting-style:transform-[translateY(calc(100%+env(safe-area-inset-bottom,0px)+var(--inset)))] transform-[translateY(var(--drawer-swipe-movement-y))] after:inset-x-0 after:top-full after:h-(--bleed)",
             position === "top" &&
@@ -416,7 +426,14 @@ function DrawerPopup({
               data-slot="drawer-handle"
             />
           )}
-          {children}
+          {pinFooter ? (
+            // Its panel lays out as without a keyboard: it keeps the scroll.
+            <DrawerKeyboardContext.Provider value={false}>
+              {children}
+            </DrawerKeyboardContext.Provider>
+          ) : (
+            children
+          )}
           {showCloseButton && (
             <DrawerPrimitive.Close
               aria-label={uiLabels.close}

@@ -22,6 +22,8 @@ interface PeriodSheetProps {
   rules: RentalPeriodRules;
   minDate?: Date;
   title?: string;
+  /** The one product the period is for: the calendar and "Valider" check its stock. */
+  productId?: string;
   onApply: (period: RentalPeriodValue) => void;
 }
 
@@ -39,6 +41,7 @@ export const PeriodSheet = ({
   rules,
   minDate,
   title,
+  productId,
   onApply,
 }: PeriodSheetProps) => {
   const { autoFocus, modal } = useContext(PeriodInteractionContext);
@@ -46,7 +49,14 @@ export const PeriodSheet = ({
 
   return (
     <Dialog modal={modal} open={open} onOpenChange={onOpenChange}>
-      <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className="sm:max-w-md">
+      <DialogPopup
+        initialFocus={autoFocus}
+        finalFocus={autoFocus}
+        // "Valider" stays in view on a short screen, the keyboard of a field
+        // around the sheet included: the calendar alone scrolls.
+        pinFooter
+        className="sm:max-w-md"
+      >
         <DialogHeader>
           <DialogTitle>{title ?? t("modifyDates")}</DialogTitle>
         </DialogHeader>
@@ -56,6 +66,7 @@ export const PeriodSheet = ({
           initialField={initialField}
           rules={rules}
           minDate={minDate}
+          productId={productId}
           variant="sheet"
           onApply={(period) => {
             onApply(period);
