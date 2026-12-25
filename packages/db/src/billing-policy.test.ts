@@ -45,7 +45,7 @@ const records = (
 });
 
 describe("effectiveStorePolicy", () => {
-  test("a new store with no version in force fails closed: reservations are refused", () => {
+  test("a new store with no version in force takes reservations: no card is asked first", () => {
     process.env.BILLING_NEW_STORES_FROM = "2027-01-25T00:00:00Z";
     const policy = effectiveStorePolicy(
       records("2027-02-01T00:00:00Z", []),
@@ -54,8 +54,25 @@ describe("effectiveStorePolicy", () => {
     assert.equal(policy.source, "fail_closed");
     assert.equal(policy.applied, null);
     assert.equal(policy.legacyBillingApplies, false);
-    assert.deepEqual(policy.reservations, { allowed: false, reason: "payment_method_required" });
-    assert.equal(policy.acceptsReservations, false);
+    assert.deepEqual(policy.reservations, { allowed: true });
+    assert.equal(policy.acceptsReservations, true);
+  });
+
+  test("a default version never closes a store's gate, only the store's own does", () => {
+    const refusal = { allowed: false, reason: "payment_method_required" } as const;
+    const byDefault = version({
+      storeId: "*",
+      newStoresCreatedFrom: "2027-01-25T00:00:00Z",
+      reservations: refusal,
+    });
+    const own = version({ storeId: "s1", version: 2, reservations: refusal });
+    const at = new Date("2027-02-01T00:05:00Z");
+    const before = effectiveStorePolicy(records("2027-02-01T00:00:00Z", [byDefault]), at);
+    assert.equal(before.source, "default");
+    assert.equal(before.acceptsReservations, true);
+    const after = effectiveStorePolicy(records("2027-02-01T00:00:00Z", [byDefault, own]), at);
+    assert.equal(after.source, "store");
+    assert.equal(after.acceptsReservations, false);
   });
 
   test("the version in force is the one returned, with its body", () => {

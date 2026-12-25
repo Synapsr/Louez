@@ -104,7 +104,7 @@ describe("describeBillingOverview", () => {
     assert.equal(describeBillingOverview(open, "fr").blockedReason, null);
   });
 
-  test("a new store the service has not processed yet: no offer, blocked (fail closed)", () => {
+  test("a new store the service has not processed yet: no offer yet, nothing blocked", () => {
     const pending = access({
       source: "fail_closed",
       version: null,
@@ -114,13 +114,14 @@ describe("describeBillingOverview", () => {
         currency: null,
         applicationFee: { kind: "none" },
         marketplaceFeeMinor: 0,
-        reservations: { allowed: false, reason: "payment_method_required" },
+        reservations: { allowed: true },
       },
+      acceptsReservations: true,
     });
     const overview = describeBillingOverview(pending, "fr");
     assert.equal(overview.offer, null);
     assert.equal(overview.notice, null);
-    assert.equal(overview.blockedReason, "payment_method_required");
+    assert.equal(overview.blockedReason, null);
   });
 
   test("a platform admin's view is read-only", () => {
