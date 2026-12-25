@@ -38,7 +38,7 @@ export const CheckoutDeliveryScene = ({ period }: FeatureSceneProps) => {
     data.cart,
     delivery.totalFee,
     delivery.outboundMethod === "address" || delivery.returnMethod === "address",
-    delivery.canContinue,
+    delivery.isFeeKnown,
   );
 
   return (
@@ -59,7 +59,6 @@ export const CheckoutDeliveryScene = ({ period }: FeatureSceneProps) => {
                 form={form}
                 deliverySettings={CHECKOUT_DEMO_DELIVERY}
                 delivery={delivery}
-                subtotal={data.cart.summary.subtotal}
                 storeAddress={CHECKOUT_DEMO_STORE.address}
                 storeName={CHECKOUT_DEMO_STORE.name}
                 storeLatitude={CHECKOUT_DEMO_STORE.latitude}

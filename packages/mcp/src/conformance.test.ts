@@ -320,6 +320,7 @@ describe("MCP directory conformance", () => {
       reservations_restore: "overwrite",
       reservations_revoke_signing_link: "overwrite",
       reservations_update: "overwrite/customer",
+      reservations_update_delivery_fee: "overwrite/customer",
       reservations_update_notes: "overwrite",
       reservations_record_return: "additive/customer",
       reservations_cancel_return: "overwrite",

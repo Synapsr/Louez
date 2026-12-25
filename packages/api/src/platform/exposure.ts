@@ -79,6 +79,7 @@ export const EXPOSED_PROCEDURES: readonly string[] = [
   "dashboard.reservations.listOverdue",
   "dashboard.reservations.updateStatus",
   "dashboard.reservations.update",
+  "dashboard.reservations.updateDeliveryFee",
   "dashboard.reservations.cancel",
   "dashboard.reservations.updateNotes",
   "dashboard.reservations.archive",

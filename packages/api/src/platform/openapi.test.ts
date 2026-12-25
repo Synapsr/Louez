@@ -192,6 +192,7 @@ describe("OpenAPI document", () => {
         "GET /reservations/upcoming": "reservations_list_upcoming",
         "GET /reservations/overdue": "reservations_list_overdue",
         "POST /reservations/{id}": "reservations_update",
+        "PATCH /reservations/{id}/delivery-fee": "reservations_update_delivery_fee",
         "POST /reservations/{id}/status": "reservations_update_status",
         "POST /reservations/{id}/cancel": "reservations_cancel",
         "PATCH /reservations/{id}/notes": "reservations_update_notes",
@@ -513,6 +514,37 @@ describe("the public reference", () => {
       );
       // No operation opts out of the document's API key requirement.
       assert.equal(operation.security, undefined, `${route} keeps the API key requirement`);
+    }
+  });
+
+  test("says what the distance offered on each delivery leg does, to a developer and to an agent", async () => {
+    const operation = operationsOf(await fetchDocument()).find(
+      ({ route }) => route === "PATCH /settings/delivery",
+    )?.operation;
+    assert.match(operation?.description ?? "", /`freeDistance`/);
+    const tool = procedures.find(({ meta }) => meta.mcp.name === "settings_update_delivery");
+    assert.match(tool?.meta.mcp.description ?? "", /freeDistance/);
+  });
+
+  test("says that a delivery fee may be set by hand, given back to the rates, and read as such", async () => {
+    const document = await fetchDocument();
+    const operation = operationsOf(document).find(
+      ({ route }) => route === "PATCH /reservations/{id}/delivery-fee",
+    )?.operation;
+    for (const word of [
+      "`null`",
+      "deliveryFeeManual",
+      "balanceDue",
+      "RESERVATION_NOT_DELIVERED",
+      "RESERVATION_NOT_EDITABLE",
+      "RESERVATION_ARCHIVED",
+      "RESERVATION_MARKETPLACE_PRICE",
+    ]) {
+      assert.ok(operation?.description?.includes(word), word);
+    }
+    for (const route of ["GET /reservations", "GET /reservations/{id}"]) {
+      const answer = operationsOf(document).find((entry) => entry.route === route)?.operation;
+      assert.match(JSON.stringify(answer?.responses), /deliveryFeeManual/, route);
     }
   });
 

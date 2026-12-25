@@ -1,21 +1,20 @@
 import type { DeliverySettings, DistanceUnit } from "@louez/types";
-
-import { validateDelivery } from "@/lib/utils/geo";
+import { validateDelivery } from "@louez/utils";
 
 /**
  * A delivery past the store's maximum distance, in the back office: the
- * owner may deliver anyway (they set the fee themselves), the storefront never.
- * `beyondRangeFee` is that fee, present only once the owner accepted.
+ * owner may deliver anyway, at the store's rates over the real distance or at
+ * the fee they set (`resolveDeliveryFee`), the storefront never.
  */
 
 /** Whether a leg's distance check lets the creation through. */
 export function acceptsDeliveryDistance(
   validation: { valid: boolean; errorKey?: string },
-  beyondRangeFee: number | undefined,
+  beyondRangeAccepted: boolean | undefined,
 ): boolean {
   if (validation.valid) return true;
   // Only the distance itself can be overridden: a store that does not deliver still refuses.
-  return beyondRangeFee !== undefined && validation.errorKey === "errors.deliveryTooFar";
+  return beyondRangeAccepted === true && validation.errorKey === "errors.deliveryTooFar";
 }
 
 /** An address leg about to be priced. */
@@ -38,12 +37,12 @@ export function refuseDeliveryDistances({
   outboundLeg,
   returnLeg,
   settings,
-  beyondRangeFee,
+  beyondRangeAccepted,
 }: {
   outboundLeg: MeasuredLeg | null;
   returnLeg: MeasuredLeg | null;
   settings: DeliverySettings | undefined;
-  beyondRangeFee?: number;
+  beyondRangeAccepted?: boolean;
 }): { error: string; errorParams?: { maxDistance: number; unit: DistanceUnit } } | null {
   const legs = [
     { leg: outboundLeg, tooFar: "errors.deliveryTooFar" },
@@ -56,23 +55,9 @@ export function refuseDeliveryDistances({
     if (leg.distanceKm === null) return { error: "errors.storeCoordinatesNotConfigured" };
     if (!leg.moved || !settings) continue;
     const validation = validateDelivery(leg.distanceKm, settings);
-    if (!acceptsDeliveryDistance(validation, beyondRangeFee)) {
+    if (!acceptsDeliveryDistance(validation, beyondRangeAccepted)) {
       return { error: tooFar, errorParams: validation.errorParams };
     }
   }
   return null;
-}
-
-/** The reservation's delivery fee: the owner's for an accepted delivery past the distance. */
-export function resolveDeliveryFee({
-  hasAnyDelivery,
-  beyondRangeFee,
-  computedFee,
-}: {
-  hasAnyDelivery: boolean;
-  beyondRangeFee: number | undefined;
-  computedFee: () => number;
-}): number {
-  if (!hasAnyDelivery) return 0;
-  return beyondRangeFee ?? computedFee();
 }

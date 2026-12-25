@@ -24,6 +24,7 @@ const round = (value: number) => Math.round(value * 100) / 100;
 export const DISTANCE_TERMS_LIMITS = {
   pricePerDistanceUnit: { max: 100 },
   maximumDistance: { min: 0.01, max: 500 },
+  freeDistance: { max: 500 },
 } as const;
 
 /** The unit a new store starts with. Its country changing later never changes it. */
@@ -59,6 +60,8 @@ export interface DistanceTerms {
   distanceUnit: DistanceUnit;
   pricePerDistanceUnit: number;
   maximumDistance: number | null;
+  /** Null: none is offered. */
+  freeDistance: number | null;
 }
 
 /**
@@ -67,20 +70,19 @@ export interface DistanceTerms {
  */
 export const convertDistanceTerms = (terms: DistanceTerms, unit: DistanceUnit): DistanceTerms => {
   if (unit === terms.distanceUnit) return terms;
-  const { pricePerDistanceUnit: price, maximumDistance } = terms;
+  const { pricePerDistanceUnit: price, maximumDistance, freeDistance } = terms;
+  const convert = (distance: number | null, max: number) =>
+    distance === null
+      ? null
+      : Math.min(distanceInUnit(distanceToKm(distance, terms.distanceUnit), unit), max);
   return {
     distanceUnit: unit,
     pricePerDistanceUnit: Math.min(
       round(unit === "mi" ? price * KM_PER_MILE : price / KM_PER_MILE),
       DISTANCE_TERMS_LIMITS.pricePerDistanceUnit.max,
     ),
-    maximumDistance:
-      maximumDistance === null
-        ? null
-        : Math.min(
-            distanceInUnit(distanceToKm(maximumDistance, terms.distanceUnit), unit),
-            DISTANCE_TERMS_LIMITS.maximumDistance.max,
-          ),
+    maximumDistance: convert(maximumDistance, DISTANCE_TERMS_LIMITS.maximumDistance.max),
+    freeDistance: convert(freeDistance, DISTANCE_TERMS_LIMITS.freeDistance.max),
   };
 };
 

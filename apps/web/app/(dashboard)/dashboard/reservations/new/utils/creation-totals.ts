@@ -16,7 +16,9 @@ import { roundToMinorUnit } from "@louez/utils";
  * A line priced from the catalogue enters as its pricing gave it, to the
  * cent, as the checkout gives it to the engine; a price typed by hand and a
  * custom line are rounded once to the currency's minor unit, as they are
- * written. `taxedLines` are the lines as the engine took them, in order:
+ * written. The discount is the one the store typed: it is off the whole order,
+ * promoted lines included (`isPromoCodeDiscount`), so no promotion is given to
+ * the engine. `taxedLines` are the lines as the engine took them, in order:
  * the product lines, then the custom lines.
  */
 export function creationTotals(input: {

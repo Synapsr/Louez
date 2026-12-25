@@ -501,6 +501,24 @@ describe("settings tools (database)", { skip: skipWithoutTestDatabase() }, () =>
     }
   });
 
+  test("an agent reads and sets the distance offered on each delivery leg", async () => {
+    const authorization = await key();
+    const deliveryOf = async () =>
+      output(await mcpCall(authorization, "settings_get", {})).delivery as Json;
+    assert.equal((await deliveryOf()).freeDistance, null);
+
+    const change = { freeDistance: "10" };
+    const first = await mcpCall(authorization, "settings_update_delivery", change);
+    const done = output(
+      await mcpCall(authorization, "settings_update_delivery", {
+        ...change,
+        confirmationToken: tokenOf(first),
+      }),
+    );
+    assert.equal((done.delivery as Json).freeDistance, "10.00");
+    assert.equal((await deliveryOf()).freeDistance, "10.00");
+  });
+
   test("an agent confirms a tax change on MCP; OpenAPI serves the REST paths", async () => {
     const authorization = await key();
     const first = await mcpCall(authorization, "settings_update_taxes", {
@@ -663,12 +681,16 @@ describe("settings tools (database)", { skip: skipWithoutTestDatabase() }, () =>
 
   test("a store in miles: its fee and maximum keep their unit on MCP and OpenAPI, and nothing in km is taken", async () => {
     const authorization = await key();
-    const terms = {
+    // The 10 km offered above are not 10 miles: the store says how many it offers.
+    const unsaid = {
       enabled: true,
       distanceUnit: "mi",
       pricePerDistanceUnit: "2.00",
       maximumDistance: 10,
     };
+    const refused = await mcpCall(authorization, "settings_update_delivery", unsaid);
+    assert.equal(toolError(refused)?.code, "DISTANCE_TERMS_REQUIRED");
+    const terms = { ...unsaid, freeDistance: "6" };
     const confirmationToken = tokenOf(
       await mcpCall(authorization, "settings_update_delivery", terms),
     );
@@ -685,6 +707,7 @@ describe("settings tools (database)", { skip: skipWithoutTestDatabase() }, () =>
       assert.equal(delivery.distanceUnit, "mi");
       assert.equal(delivery.pricePerDistanceUnit, "2.00");
       assert.equal(delivery.maximumDistance, 10);
+      assert.equal(delivery.freeDistance, "6.00");
       assert.equal(delivery.pricePerKm, null);
       assert.equal(delivery.maximumDistanceKm, null);
     }

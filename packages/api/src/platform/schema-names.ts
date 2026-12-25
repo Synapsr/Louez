@@ -359,6 +359,7 @@ export const SCHEMA_NAMES = {
     "delivery_distance_km",
     "delivery_distance_unit",
     "delivery_fee",
+    "delivery_fee_manual",
     "delivery_latitude",
     "delivery_longitude",
     "delivery_mode",

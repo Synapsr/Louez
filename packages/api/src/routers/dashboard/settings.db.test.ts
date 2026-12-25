@@ -1083,6 +1083,7 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
       distanceUnit: "km",
       pricePerDistanceUnit: "0.80",
       pricePerKm: "0.80",
+      freeDistance: null,
       minimumFee: "5.00",
       maximumDistance: null,
       maximumDistanceKm: null,
@@ -1094,6 +1095,45 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     assert.equal(distanceUnit, "km");
     assert.equal("pricePerKm" in stored && stored.pricePerKm, 0.8);
     await rejects(run("updateDelivery", { pricePerKm: "1,5" }, key()), "BAD_REQUEST");
+  });
+
+  test("delivery: a distance offered on each leg is set, kept, cleared, and confirmed by an agent", async () => {
+    const stored = async () => (await storedSettings())?.delivery?.freeDistance;
+    const set = await run("updateDelivery", { freeDistance: "10" }, session());
+    assert.equal(set.delivery.freeDistance, "10.00");
+    assert.equal(await stored(), 10);
+
+    // Another field changed: it stays.
+    await run("updateDelivery", { pricePerKm: "1.50" }, session());
+    assert.equal((await run("get", {}, session())).delivery.freeDistance, "10.00");
+
+    // 0 offers nothing: kept as none, like null.
+    for (const none of ["0", null]) {
+      await run("updateDelivery", { freeDistance: "10" }, session());
+      const cleared = await run("updateDelivery", { freeDistance: none }, session());
+      assert.equal(cleared.delivery.freeDistance, null);
+      assert.equal(await stored(), null);
+    }
+
+    for (const invalid of ["1,5", "-1", "500.01", "9.999", "9.9999"]) {
+      await rejects(run("updateDelivery", { freeDistance: invalid }, session()), "BAD_REQUEST");
+    }
+    assert.equal(await stored(), null);
+
+    // An agent confirms the change, with the value before and after.
+    const key = await apiKey();
+    const refusal = await rejects(
+      run("updateDelivery", { freeDistance: "7.5" }, key()),
+      "CONFIRMATION_REQUIRED",
+    );
+    assert.match(JSON.stringify(refusal.data), /"freeDistance":\{"from":null,"to":7\.5\}/);
+    assert.equal(await stored(), null, "nothing written before the confirmation");
+    const done = await run(
+      "updateDelivery",
+      { freeDistance: "7.5" },
+      key({ "louez-confirmation": tokenOf(refusal) }),
+    );
+    assert.equal(done.delivery.freeDistance, "7.50");
   });
 
   test("delivery: products set their own mode once the store turns it on, and keep it through other changes", async () => {

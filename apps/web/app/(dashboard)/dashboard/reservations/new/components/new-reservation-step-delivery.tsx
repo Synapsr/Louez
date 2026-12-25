@@ -12,7 +12,6 @@ import {
   AlertTitle,
   Badge,
   Button,
-  InputPrice,
   Separator,
   Select,
   SelectContent,
@@ -29,15 +28,21 @@ import {
   RadioCardTitle,
 } from "@louez/ui/components/radio-card";
 import { TriangleAlertIcon } from "@louez/ui/icons";
-import { cn, formatCurrency, getDistanceUnit, type CartDeliveryPolicy } from "@louez/utils";
+import {
+  cn,
+  formatCurrency,
+  getDistanceUnit,
+  isDeliveryOrderAmountEligible,
+  type CartDeliveryPolicy,
+} from "@louez/utils";
 
+import { DeliveryFeeTotalRow } from "@/components/dashboard/delivery-fee-total-row";
 import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
 import { resolveStoreLegLocation } from "@/components/dashboard/util.reservation-store-legs";
 import { AddressInput } from "@/components/ui/address-input";
 import type { DeliveryCartProduct } from "@/lib/reservations/util.delivery-policy";
 import { useFormatDistance } from "@/hooks/use-format-distance";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { isDeliveryOrderAmountEligible } from "@/lib/utils/geo";
 
 import type { DeliveryAddress, ReservationLocationOption } from "../types";
 
@@ -60,7 +65,8 @@ interface NewReservationStepDeliveryProps {
   pickupLocationId: string | null;
   outboundAddress: DeliveryAddress;
   outboundDistance: number | null;
-  outboundFee: number;
+  /** Null, as the return's, while the total is set by hand. */
+  outboundFee: number | null;
   outboundError: string | null;
   onOutboundMethodChange: (method: LegMethod) => void;
   onPickupLocationChange: (locationId: string | null) => void;
@@ -74,7 +80,7 @@ interface NewReservationStepDeliveryProps {
   returnLocationId: string | null;
   returnAddress: DeliveryAddress;
   returnDistance: number | null;
-  returnFee: number;
+  returnFee: number | null;
   returnError: string | null;
   onReturnMethodChange: (method: LegMethod) => void;
   onReturnLocationChange: (locationId: string | null) => void;
@@ -92,14 +98,11 @@ interface NewReservationStepDeliveryProps {
   returnTooFar: boolean;
   beyondRangeAccepted: boolean;
   onBeyondRangeAcceptedChange: (accepted: boolean) => void;
-  /** What the store's rates ask for each leg, past the maximum distance too. */
-  outboundTariff: number;
-  returnTariff: number;
-  /** The owner's fee for a leg past the maximum distance; null follows the rates. */
-  manualOutboundFee: number | null;
-  onManualOutboundFeeChange: (fee: number | null) => void;
-  manualReturnFee: number | null;
-  onManualReturnFeeChange: (fee: number | null) => void;
+  /** The store set the total by hand: the legs then show their distance alone. */
+  isFeeManual: boolean;
+  /** What the store's rates ask for the legs as they are. */
+  automaticFee: number;
+  onManualFeeChange: (fee: number | null) => void;
 }
 
 function DeliveryLeg({
@@ -122,9 +125,6 @@ function DeliveryLeg({
   tooFar,
   beyondRangeAccepted,
   onBeyondRangeAcceptedChange,
-  tariff,
-  manualFee,
-  onManualFeeChange,
   minimumBadge,
   formatMeasuredKm,
 }: {
@@ -134,7 +134,8 @@ function DeliveryLeg({
   address: DeliveryAddress;
   onAddressChange: (address: string, lat: number | null, lng: number | null) => void;
   distance: number | null;
-  fee: number;
+  /** Null: the total is set by hand, for both legs. */
+  fee: number | null;
   error: string | null;
   storeAddress?: string | null;
   locations: ReservationLocationOption[];
@@ -148,11 +149,6 @@ function DeliveryLeg({
   tooFar: boolean;
   beyondRangeAccepted: boolean;
   onBeyondRangeAcceptedChange: (accepted: boolean) => void;
-  /** The store's rates over this leg's real distance. */
-  tariff: number;
-  /** The owner's fee for this leg past the maximum distance; null follows the rates. */
-  manualFee: number | null;
-  onManualFeeChange: (fee: number | null) => void;
   /** The order minimum a delivery normally asks, shown on its card before it is chosen. */
   minimumBadge: string | null;
   formatMeasuredKm: (distanceKm: number) => string;
@@ -318,8 +314,7 @@ function DeliveryLeg({
             </div>
           </div>
 
-          {/* Error. Past the maximum distance, the back office may deliver
-              anyway: accepted, its fee is set below. */}
+          {/* Error. Past the maximum distance, the back office may deliver anyway. */}
           {error && !isBeyondRangeAccepted && (
             <Alert variant="error">
               <TriangleAlertIcon />
@@ -355,68 +350,18 @@ function DeliveryLeg({
               </AlertAction>
             </Alert>
           )}
-          {/* The leg's fee on one row: what it is on the left, with the
-              distance (and past the maximum distance, the store's rates over
-              it), the amount on the right. Past the maximum distance and
-              accepted, the amount is the owner's: the rates to start with,
-              another one, or offered. */}
+          {/* The leg's distance and its fee, on one row; the distance alone when
+              the total is set by hand, as neither leg has a price of its own. */}
           {distance !== null && (!error || isBeyondRangeAccepted) && (
-            <div className="bg-muted flex flex-wrap items-center justify-between gap-x-l gap-y-m corner-m px-l py-m">
+            <div className="bg-muted flex flex-wrap items-center justify-between gap-x-l gap-y-m corner-m px-l py-m text-body-m">
               <div className="min-w-0 space-y-xxs">
-                <p className="text-body-m font-medium">{t("deliveryFee")}</p>
-                <p className="text-muted-foreground flex flex-wrap items-center gap-x-s text-body-s">
-                  {isBeyondRangeAccepted ? (
-                    <>
-                      <span>
-                        {t("beyondRange.tariff", {
-                          amount: formatCurrency(tariff, currency, formatLocale),
-                          distance: formatMeasuredKm(distance),
-                        })}
-                      </span>
-                      {manualFee !== null && manualFee !== tariff && (
-                        <Button
-                          type="button"
-                          variant="link"
-                          size="sm"
-                          className="h-auto p-0! text-body-s"
-                          onClick={() => onManualFeeChange(null)}
-                        >
-                          {t("beyondRange.applyTariff")}
-                        </Button>
-                      )}
-                    </>
-                  ) : (
-                    <span>{formatMeasuredKm(distance)}</span>
-                  )}
-                </p>
+                {fee !== null && <p className="font-medium">{t("deliveryFee")}</p>}
+                <p className="text-muted-foreground text-body-s">{formatMeasuredKm(distance)}</p>
               </div>
-              {isBeyondRangeAccepted ? (
-                <div className="ms-auto flex items-center gap-s">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={fee === 0}
-                    data-attr="reservation-delivery-offer"
-                    onClick={() => onManualFeeChange(0)}
-                  >
-                    {t("beyondRange.offer")}
-                  </Button>
-                  <div data-attr="reservation-delivery-manual-fee">
-                    <InputPrice
-                      className="w-32"
-                      value={fee}
-                      onValueCommitted={(value) => onManualFeeChange(value)}
-                      onEmptyCommitted={() => onManualFeeChange(null)}
-                      placeholder="0.00"
-                      suffix="€"
-                      ariaLabel={t("beyondRange.feeLabel")}
-                    />
-                  </div>
-                </div>
-              ) : (
+              {fee !== null && (
                 <span
                   className={cn(
-                    "ms-auto text-body-m font-medium tabular-nums",
+                    "ms-auto font-medium tabular-nums",
                     (isDeliveryIncluded || fee === 0) && "text-reservation-confirmed-text",
                   )}
                 >
@@ -473,12 +418,9 @@ export function NewReservationStepDelivery({
   returnTooFar,
   beyondRangeAccepted,
   onBeyondRangeAcceptedChange,
-  outboundTariff,
-  returnTariff,
-  manualOutboundFee,
-  onManualOutboundFeeChange,
-  manualReturnFee,
-  onManualReturnFeeChange,
+  isFeeManual,
+  automaticFee,
+  onManualFeeChange,
 }: NewReservationStepDeliveryProps) {
   const t = useTranslations("dashboard.reservations.manualForm");
   const tErrors = useTranslations("errors");
@@ -600,9 +542,6 @@ export function NewReservationStepDelivery({
         tooFar={outboundTooFar}
         beyondRangeAccepted={beyondRangeAccepted}
         onBeyondRangeAcceptedChange={onBeyondRangeAcceptedChange}
-        tariff={outboundTariff}
-        manualFee={manualOutboundFee}
-        onManualFeeChange={onManualOutboundFeeChange}
         minimumBadge={minimumBadge}
         formatMeasuredKm={formatMeasuredKm}
       />
@@ -630,24 +569,19 @@ export function NewReservationStepDelivery({
         tooFar={returnTooFar}
         beyondRangeAccepted={beyondRangeAccepted}
         onBeyondRangeAcceptedChange={onBeyondRangeAcceptedChange}
-        tariff={returnTariff}
-        manualFee={manualReturnFee}
-        onManualFeeChange={onManualReturnFeeChange}
         minimumBadge={minimumBadge}
         formatMeasuredKm={formatMeasuredKm}
       />
 
-      {/* Total fee */}
-      {hasAnyDelivery && !isDeliveryIncluded && (
-        <>
-          <Separator />
-          <div className="flex justify-between text-body-l font-heavy">
-            <span>{t("totalDeliveryFee")}</span>
-            <span className={totalFee === 0 ? "text-reservation-confirmed-text" : "text-primary"}>
-              {totalFee === 0 ? t("free") : formatCurrency(totalFee, currency, formatLocale)}
-            </span>
-          </div>
-        </>
+      {hasAnyDelivery && (
+        <DeliveryFeeTotalRow
+          fee={totalFee}
+          isManual={isFeeManual}
+          automaticFee={automaticFee}
+          isIncluded={isDeliveryIncluded}
+          currency={currency}
+          onManualFeeChange={onManualFeeChange}
+        />
       )}
     </div>
   );

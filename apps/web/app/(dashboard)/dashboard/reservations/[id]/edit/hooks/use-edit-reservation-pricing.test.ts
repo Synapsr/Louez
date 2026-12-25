@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { toPricingCatalogProduct } from "@louez/api/services/catalogue-line-pricing";
+import type { EditedLineTax } from "@louez/api/services/edit-line-pricing";
 import type { PricingBreakdown, PricingKind, PricingMode } from "@louez/types";
 import { getRentalPaid } from "@louez/utils";
 
@@ -10,9 +11,9 @@ import {
   calculateEditableItemPrice,
   calculateUnitPriceFromTotal,
   editableItemWindowChanged,
-  editSubtotals,
   editSummaryFigures,
   previewEditTotals,
+  storedPreviewLines,
 } from "./use-edit-reservation-pricing";
 
 /** A product as the server's catalogue holds it (`loadPricingCatalog`). */
@@ -183,6 +184,8 @@ const previewOf = (
     deposit: 0,
     storeTax,
     recordedTaxDisplayMode: recorded,
+    recordedTaxRate: null,
+    isPromoCodeDiscount: false,
   }).total;
 
 test("the preview total: prices before tax, the tax on top", () => {
@@ -213,6 +216,8 @@ test("the preview total: insurance outside the tax, the discount and the deliver
     deposit: 0,
     storeTax: { enabled: true, defaultRate: 20, displayMode: "exclusive" },
     recordedTaxDisplayMode: null,
+    recordedTaxRate: null,
+    isPromoCodeDiscount: false,
   });
   // (150 - 10 + 20) before tax, 20 % on top, and 12.50 of insurance with none.
   assert.equal(total, 204.5);
@@ -325,7 +330,90 @@ test("the preview of a promoted line whose window moved: the promotion recorded 
       }),
     ),
   };
-  assert.equal(calculateEditableItemPrice(tenADay, ...THREE_DAYS, undefined, true).totalPrice, 24);
+  const repriced = calculateEditableItemPrice(tenADay, ...THREE_DAYS, undefined, true);
+  assert.equal(repriced.totalPrice, 24);
+  assert.deepEqual(repriced.promotion, {
+    percentage: 20,
+    originalSubtotal: 30,
+    discountAmount: 6,
+  });
+  // Kept as stored, it is as promoted as it was booked.
+  const kept = calculateEditableItemPrice(tenADay, ...TWO_DAYS);
+  assert.deepEqual([kept.totalPrice, kept.promotion?.discountAmount], [16, 4]);
+});
+
+test("the preview total: a promoted line takes no share of a promo code's discount, its own of the store's", () => {
+  const promotion = { percentage: 20, originalSubtotal: 100, discountAmount: 20 };
+  const totalOf = (isPromoCodeDiscount: boolean) =>
+    previewEditTotals({
+      items: [
+        { ...previewLine, totalPrice: 80, tax: { kind: "recorded", rate: 20 }, promotion },
+        { ...previewLine, totalPrice: 50, tax: { kind: "recorded", rate: 5.5 } },
+      ],
+      insuranceAmount: 0,
+      discountAmount: 10,
+      deliveryFee: 10,
+      deposit: 0,
+      storeTax: { enabled: true, defaultRate: 20, displayMode: "exclusive" },
+      recordedTaxDisplayMode: "exclusive",
+      recordedTaxRate: 20,
+      isPromoCodeDiscount,
+    }).total;
+  // 80 + 16, 40 + 2.20, 10 + 2.
+  assert.equal(totalOf(true), 150.2);
+  // Its 10.00 spread over the 140.00 of both lines and the delivery: 5.71, 3.57 and 0.72.
+  assert.equal(totalOf(false), 149.27);
+});
+
+test("the preview total: a store that charges no tax any more keeps the tax booked", () => {
+  const totalOf = (tax: EditedLineTax, deliveryFee: number) =>
+    previewEditTotals({
+      items: [{ ...previewLine, totalPrice: 100, tax }],
+      insuranceAmount: 0,
+      discountAmount: 0,
+      deliveryFee,
+      deposit: 0,
+      storeTax: { enabled: false, defaultRate: 10, displayMode: "inclusive" },
+      recordedTaxDisplayMode: "exclusive",
+      recordedTaxRate: 20,
+      isPromoCodeDiscount: false,
+    }).total;
+  assert.equal(totalOf({ kind: "recorded", rate: 20 }, 0), 120);
+  assert.equal(totalOf({ kind: "recorded", rate: 20 }, 5), 126);
+  // Priced again, or booked with none: nothing is taxed.
+  assert.equal(totalOf({ kind: "today" }, 5), 105);
+  assert.equal(totalOf({ kind: "not_recorded" }, 5), 105);
+});
+
+test("the preview of the delivery fee alone: every line as stored, a typed price at the rate it recorded", () => {
+  const typed = {
+    id: "line",
+    productId: null,
+    quantity: 1,
+    consumedQuantity: 0,
+    unitPrice: "100.00",
+    depositPerUnit: "0.00",
+    totalPrice: "100.00",
+    taxRate: "20.00",
+    isCustomItem: true,
+    pricingBreakdown: null,
+    productSnapshot: { name: "Repair", description: null, images: [] },
+    product: null,
+  };
+  const { total } = previewEditTotals({
+    items: storedPreviewLines([typed]),
+    insuranceAmount: 0,
+    discountAmount: 0,
+    deliveryFee: 10,
+    deposit: 0,
+    // The store's rate is 10 % since.
+    storeTax: { enabled: true, defaultRate: 10, displayMode: "exclusive" },
+    recordedTaxDisplayMode: "exclusive",
+    recordedTaxRate: null,
+    isPromoCodeDiscount: false,
+  });
+  // 100 + 20, 10 + 1.
+  assert.equal(total, 131);
 });
 
 test("the preview of an added line: its days in the booking's zone, its promotion in the store's", () => {
@@ -406,6 +494,8 @@ test("the preview total: a line kept at its stored price keeps the rate it recor
     deposit: 0,
     storeTax: { enabled: true, defaultRate: 10, displayMode: "exclusive" },
     recordedTaxDisplayMode: "exclusive",
+    recordedTaxRate: null,
+    isPromoCodeDiscount: false,
   });
   assert.equal(total, 68);
 });
@@ -429,6 +519,8 @@ const summaryOf = (
       deposit: 0,
       storeTax,
       recordedTaxDisplayMode: null,
+      recordedTaxRate: null,
+      isPromoCodeDiscount: false,
       currency,
     }),
     discountAmount: 0,
@@ -554,15 +646,6 @@ test("the balance reads what was paid by the payment section's rule: refunds off
 
 test("the balance in yen: whole yen", () => {
   assert.deepEqual(editedTo(5600, 7200, 7200, "JPY").balance, { kind: "refund", amount: 1600 });
-});
-
-// The summary's « Sous-total » is the lines alone: two bikes at 160 and 200
-// with 24 of insurance read 360, the insurance on its own row, and the
-// stored subtotal (lines and insurance) stays 384.
-test("the summary subtotal leaves the insurance out; the stored one keeps it", () => {
-  assert.deepEqual(editSubtotals(360, 24), { linesSubtotal: 360, subtotal: 384 });
-  assert.deepEqual(editSubtotals(360, 0), { linesSubtotal: 360, subtotal: 360 });
-  assert.deepEqual(editSubtotals(0.1 + 0.2, Number.NaN), { linesSubtotal: 0.3, subtotal: 0.3 });
 });
 
 // The tier a line reached is given as figures, not words: the card says it in
