@@ -2876,6 +2876,7 @@
           "givenBack": "Restituito",
           "holdReleased": "Pre-autorizzazione sbloccata",
           "captured": "Incassato",
+          "capturedPart": "Incassato su {amount}",
           "takenAtPickup": "Al ritiro",
           "notSecured": "Non garantito",
           "notSecuredFailed": "Non garantito · pre-autorizzazione non riuscita",

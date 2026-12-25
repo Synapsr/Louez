@@ -2922,6 +2922,7 @@
           "givenBack": "已退还",
           "holdReleased": "预授权已释放",
           "captured": "已扣款",
+          "capturedPart": "已从 {amount} 中扣款",
           "takenAtPickup": "取货时收取",
           "notSecured": "未保障",
           "notSecuredFailed": "未保障 · 预授权失败",
