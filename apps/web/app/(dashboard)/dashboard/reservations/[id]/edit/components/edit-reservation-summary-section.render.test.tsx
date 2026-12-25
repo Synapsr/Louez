@@ -99,7 +99,6 @@ const renderSummary = (locale: keyof typeof messagesByLocale) =>
           originalDeliveryFee={0}
           calculations={{
             items: [],
-            subtotal: 120,
             linesSubtotal: 120,
             deposit: 0,
             totalSavings: 0,

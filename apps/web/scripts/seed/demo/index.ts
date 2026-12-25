@@ -22,6 +22,7 @@ import { createPool } from 'mysql2/promise';
 import { nanoid } from 'nanoid';
 
 import * as schema from '@louez/db';
+import { connectionUrl } from '@louez/db/connection-url';
 import { buildCombinationKey, calculateRateBasedPrice } from '@louez/utils';
 import type {
   BusinessHours,
@@ -760,7 +761,7 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
-  const pool = createPool(process.env.DATABASE_URL!);
+  const pool = createPool(connectionUrl(process.env.DATABASE_URL!));
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = drizzle(pool as any, { schema, mode: 'default' }) as DrizzleDB;
 

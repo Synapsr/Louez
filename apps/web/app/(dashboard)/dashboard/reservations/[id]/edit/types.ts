@@ -2,6 +2,7 @@ import type { PricingCatalogProduct } from "@louez/api/services/catalogue-line-p
 import type { EditedLineTax, StoredProductLine } from "@louez/api/services/edit-line-pricing";
 import type { DateChangeRequest } from "@louez/validations";
 import type {
+  AppliedProductPromotion,
   BookingAttributeAxis,
   DeliverySettings,
   LegMethod,
@@ -61,6 +62,8 @@ export interface ReservationItem {
   totalPrice: string;
   taxRate: string | null;
   isCustomItem: boolean;
+  /** Outside the tax by rule, as only the insurance's line is; null when it did not record it. */
+  taxExempt?: boolean | null;
   pricingBreakdown: PricingBreakdown | null;
   /** Covered by the Tulip contract; null for a line saved before the choice was recorded. */
   tulipInsured?: boolean | null;
@@ -96,6 +99,8 @@ export interface ReservationDelivery {
   deliveryLongitude: string | null;
   deliveryDistanceKm: string | null;
   deliveryFee: string | null;
+  /** The store set the fee by hand. */
+  deliveryFeeManual: boolean;
   returnAddress: string | null;
   returnCity: string | null;
   returnPostalCode: string | null;
@@ -124,7 +129,11 @@ export interface Reservation {
   rentalPaid: number;
   deliveryFee: string | null;
   discountAmount: string | null;
+  /** The discount is a promo code's: a promoted line takes no share of it. */
+  isPromoCodeDiscount: boolean;
   taxDisplayMode?: "inclusive" | "exclusive" | null;
+  /** The store's rate it was totalled with; null when it carried no tax. */
+  taxRate: string | null;
   /** The reservation as the form loaded it: sent back, the edit applies to it or is refused. */
   editToken: string;
   tulipInsuranceOptIn: boolean | null;
@@ -228,12 +237,12 @@ export interface CalculatedEditableItem extends EditableItem {
   discountPercent: number | null;
   /** The tax it is priced with (slice 11): a rate it keeps, or today's settings. */
   tax: EditedLineTax;
+  /** The promotion in its price: the line takes no share of a promo code's discount. */
+  promotion: AppliedProductPromotion | null;
 }
 
 export interface ReservationCalculations {
   items: CalculatedEditableItem[];
-  /** The lines plus the insurance, as the reservation stores its subtotal. */
-  subtotal: number;
   /** The lines alone: the summary's « Sous-total », the insurance on a row of its own. */
   linesSubtotal: number;
   deposit: number;

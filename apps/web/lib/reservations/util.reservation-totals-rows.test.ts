@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import {
   formatTaxRate,
   getReservationTotalsRows,
+  isFreeDeliveryRow,
   toReservationTotalsAmounts,
   type ReservationTotalsAmounts,
   type ReservationTotalsRow,
@@ -38,6 +39,29 @@ describe("getReservationTotalsRows", () => {
     deliveryFee: 154.24,
     depositAmount: 500,
   };
+
+  test("a delivery that costs nothing keeps its row, at 0; a reservation not delivered has none", () => {
+    const free = { subtotalAmount: 390, deliveryFee: 0, totalAmount: 390 };
+    const delivered = getReservationTotalsRows({ ...free, isDelivered: true });
+    assert.deepEqual(delivered.rows, [
+      { kind: "itemsSubtotal", amount: 390 },
+      { kind: "deliveryFee", amount: 0 },
+      { kind: "total", amount: 390 },
+    ]);
+    assert.deepEqual(delivered.rows.map(isFreeDeliveryRow), [false, true, false]);
+    assert.deepEqual(kinds(getReservationTotalsRows({ ...free, isDelivered: false })), ["total"]);
+    // Before tax, the items are the total before tax: no row says it twice.
+    const exclusive = getReservationTotalsRows({
+      ...free,
+      isDelivered: true,
+      totalAmount: 468,
+      subtotalExclTax: 390,
+      taxAmount: 78,
+      taxDisplayMode: "exclusive",
+    });
+    assert.deepEqual(kinds(exclusive), ["itemsSubtotal", "deliveryFee", "tax", "total"]);
+    assertAddsUp(exclusive);
+  });
 
   test("no tax: items, discount, delivery fee, total, then the deposit apart", () => {
     const layout = getReservationTotalsRows({ ...lines, totalAmount: 534.24 });
@@ -385,6 +409,18 @@ describe("the tax rate the rows name", () => {
 });
 
 describe("toReservationTotalsAmounts", () => {
+  test("a reservation is delivered when either leg goes to an address, whoever set its fee", () => {
+    const stored = { subtotalAmount: "390.00", totalAmount: "390.00", deliveryFee: "0.00" };
+    for (const [legs, isDelivered] of [
+      [{ outboundMethod: "address", returnMethod: "store" }, true],
+      [{ outboundMethod: "store", returnMethod: "address" }, true],
+      [{ outboundMethod: "store", returnMethod: "store" }, false],
+      [{}, false],
+    ] as const) {
+      assert.equal(toReservationTotalsAmounts({ ...stored, ...legs }).isDelivered, isDelivered);
+    }
+  });
+
   test("reads a stored row's decimal strings, nothing for what it lacks", () => {
     assert.deepEqual(
       toReservationTotalsAmounts({
@@ -403,6 +439,7 @@ describe("toReservationTotalsAmounts", () => {
         totalAmount: 534.24,
         discountAmount: 0,
         deliveryFee: 154.24,
+        isDelivered: false,
         depositAmount: 500,
         subtotalExclTax: null,
         taxAmount: null,

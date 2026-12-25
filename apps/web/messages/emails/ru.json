@@ -46,6 +46,7 @@
     "subtotalInclTax": "Подытог с НДС",
     "discount": "Скидка",
     "deliveryFee": "Стоимость доставки",
+    "free": "Бесплатно",
     "totalExclTax": "Итого без НДС",
     "includedExclTax": "в т. ч. без НДС",
     "includedTax": "в т. ч. НДС ({rate}%)",

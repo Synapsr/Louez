@@ -44,6 +44,8 @@ const archived = (values: Partial<ArchivedReservation>): ArchivedReservation => 
   subtotalAmount: "70.00",
   depositAmount: "50.00",
   totalAmount: "70.00",
+  deliveryFee: "0.00",
+  deliveryFeeManual: false,
   depositStatus: null,
   depositAuthorizationExpiresAt: null,
   signedAt: null,

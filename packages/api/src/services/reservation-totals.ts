@@ -24,7 +24,7 @@ export interface TaxedLine {
   unitPrice: number;
   /** The product's own rate, or null for the store's. */
   taxSettings: ProductTaxSettings | null;
-  /** A promoted line takes no share of the discount. */
+  /** Given for a promo code's discount, of which a promoted line takes no share (`isPromoCodeDiscount`). */
   promotion?: AppliedProductPromotion | null;
   /** Outside the tax by rule: no tax, whatever the rates. */
   taxExempt?: boolean;
@@ -54,6 +54,15 @@ export interface ReservationTotals {
   /** Minor units in one unit of the currency the totals are in: 1 for the yen, 100 for the euro. */
   minorUnitsPerUnit: number;
 }
+
+/**
+ * What a rental is worth to the store's free delivery amount: its lines,
+ * before any discount, to the cent. The insurance is not the store's sale: it
+ * never counts, so every writer (checkout, creation, quote, edit) compares the
+ * same amount.
+ */
+export const freeDeliverySubtotal = (lines: ReadonlyArray<Pick<TaxedLine, "subtotal">>): number =>
+  Math.round(lines.reduce((sum, line) => sum + line.subtotal, 0) * 100) / 100;
 
 /**
  * Tax breakdown over the priced lines, the VAT-exempt insurance line, the
@@ -136,6 +145,18 @@ export interface ReservationItemTaxFields {
   priceExclTax: number | null;
   totalExclTax: number | null;
 }
+
+/** A line's tax figures as its row stores them. */
+export const reservationItemTaxValues = (
+  tax: ReservationItemTaxFields & { taxExempt: boolean },
+) => ({
+  taxRate: tax.taxRate?.toFixed(2) ?? null,
+  taxAmount: tax.taxAmount?.toFixed(2) ?? null,
+  priceExclTax: tax.priceExclTax?.toFixed(2) ?? null,
+  totalExclTax: tax.totalExclTax?.toFixed(2) ?? null,
+  taxExempt: tax.taxExempt,
+});
+export type ReservationItemTaxValues = ReturnType<typeof reservationItemTaxValues>;
 
 /** Per-item tax columns of `reservation_items`, null when taxes are off. */
 export const getReservationItemTaxFields = (

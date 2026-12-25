@@ -6,8 +6,8 @@ import { eq } from "drizzle-orm";
 
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 import type { DeliverySettings, ProductDeliveryMode } from "@louez/types";
+import { calculateTotalDeliveryFee } from "@louez/utils";
 
-import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
 
 // The checkout reads each product's delivery mode from the database, whatever
 // the client sends: products to pick up and products to deliver never share a

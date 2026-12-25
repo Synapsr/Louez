@@ -45,6 +45,7 @@
     "subtotalInclTax": "Zwischensumme brutto",
     "discount": "Rabatt",
     "deliveryFee": "Liefergebühr",
+    "free": "Kostenlos",
     "totalExclTax": "Gesamt netto",
     "includedExclTax": "davon netto",
     "includedTax": "davon MwSt ({rate}%)",

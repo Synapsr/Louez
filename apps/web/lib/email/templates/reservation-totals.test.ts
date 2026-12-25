@@ -169,6 +169,20 @@ describe("reservation e-mail totals", () => {
       assert.ok(!html.includes(tc.deliveryAddress), `${name}: no delivery address`);
     });
 
+    test(`${name}: a delivery offered reads as free, in every language`, async () => {
+      for (const locale of supportedLocales) {
+        const tc = getEmailTranslations(locale).common;
+        const html = await htmlOf(
+          template({ subtotal: 390, total: 390, deliveryFee: 0, returnMethod: "address" }, locale),
+        );
+        assertInOrder(
+          html,
+          [tc.subtotal, tc.deliveryFee, tc.free, tc.totalToPay],
+          `${name}/${locale}`,
+        );
+      }
+    });
+
     test(`${name}: nothing to add, the items and the total to pay`, async () => {
       const tc = getEmailTranslations("en").common;
       const html = await htmlOf(template({ subtotal: 390, total: 390 }, "en"));

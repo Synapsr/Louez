@@ -13,17 +13,17 @@ import {
 import { evaluatePromoCode } from "@louez/api/services/promo";
 import type { DeliverySettings, ProductTaxSettings, Rate, TaxSettings } from "@louez/types";
 import {
-  calculateFixedPrice,
   calculateDuration as calcDuration,
+  calculateFixedPrice,
   calculateSeasonalAwarePrice,
   calculateTaxBreakdown,
+  calculateTotalDeliveryFee,
   extractExclusiveFromInclusive,
   getEffectiveTaxRate,
   taxSettingsToConfig,
   type SeasonalPricingConfig,
 } from "@louez/utils";
 
-import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
 
 import { getCheckoutChargeAmount } from "./build-stripe-line-items";
 import {

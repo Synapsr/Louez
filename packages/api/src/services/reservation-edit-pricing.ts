@@ -1,18 +1,18 @@
-import { eq } from "drizzle-orm";
-
-import { stores, type Transaction } from "@louez/db";
-import type { StoreSettings } from "@louez/types";
+import type { Transaction } from "@louez/db";
+import type { AppliedProductPromotion, StoreSettings } from "@louez/types";
 
 import {
   applyRecordedPromotion,
   editedLineTaxSettings,
+  editTaxation,
   type EditedLineTax,
 } from "./edit-line-pricing";
 import { priceRegularCatalogLine } from "./catalogue-line-pricing";
 import { loadPricingCatalog } from "./pricing-catalog";
-import { taxDisplayModeOf, taxSettingsForRepricing, type TaxDisplayMode } from "./pricing-facts";
+import { taxDisplayModeOf, type TaxDisplayMode } from "./pricing-facts";
 import {
   computeReservationTotals,
+  freeDeliverySubtotal,
   getReservationItemTaxFields,
   INSURANCE_TAX_LINE_ID,
   type ReservationItemTaxFields,
@@ -50,12 +50,21 @@ export interface EditedLine {
   taxExempt: boolean | null;
   /** The tax it is priced with (slice 11): a rate it keeps, or today's settings. */
   tax: EditedLineTax;
-  /** The percentage of the promotion it recorded, applied again to its new price (slice 11). */
-  promotionPercentage: number | null;
+  /**
+   * The promotion in its amount: the one it recorded, or an added line's.
+   * Applied again when it is priced again (slice 11).
+   */
+  promotion: AppliedProductPromotion | null;
 }
 
 export interface EditPricingInput {
   storeId: string;
+  /**
+   * The store's settings, read once by the caller under its locks: the same
+   * ones give the tax, the delivery's rates and the unit the caller writes. A
+   * second read could be another commit's.
+   */
+  settings: StoreSettings | null;
   window: { start: Date; end: Date };
   /**
    * The zone the window's days are counted in: the store's for new dates, the
@@ -68,11 +77,18 @@ export interface EditPricingInput {
   /** The insurance premium, exempt from tax; 0 for none. */
   insuranceAmount: number;
   discountAmount: number;
+  /** The discount is a promo code's (`isPromoCodeDiscount`): a promoted line takes no share of it, as at the booking. */
+  isPromoCodeDiscount: boolean;
   totalDeposit: number;
-  /** The stored fee, or the fee of the new delivery from the subtotal and the store's settings read under the locks. */
-  deliveryFee: number | ((subtotal: number, settings: StoreSettings | null) => number);
+  /**
+   * The stored fee, or the fee of the new delivery, from the amount the free
+   * delivery compares (`freeDeliverySubtotal`).
+   */
+  deliveryFee: number | ((rentalSubtotal: number) => number);
   /** The display mode the reservation recorded, null when it recorded none. */
   recordedTaxDisplayMode: TaxDisplayMode | null;
+  /** The store's rate the reservation recorded, null when it carried no tax. */
+  recordedTaxRate: number | null;
   /** The reservation's currency: the tax and the totals in its minor unit. */
   currency: string;
 }
@@ -92,8 +108,8 @@ export type EditPricing =
     };
 
 /**
- * Prices an edit under the locks. Reads the store's settings and the lines'
- * products in `tx`; `{ ok: false }` when a line priced from its product no
+ * Prices an edit under the locks. Reads the lines' products in `tx`;
+ * `{ ok: false }` when a line priced from its product no
  * longer gets the amount the edit computed (the product, its tiers or its
  * seasons changed meanwhile, or it is gone).
  */
@@ -101,11 +117,7 @@ export async function priceReservationEdit(
   tx: Transaction,
   input: EditPricingInput,
 ): Promise<EditPricing> {
-  const [store] = await tx
-    .select({ settings: stores.settings })
-    .from(stores)
-    .where(eq(stores.id, input.storeId));
-  const settings = store?.settings ?? null;
+  const { settings } = input;
   const catalog = await loadPricingCatalog(tx, {
     storeId: input.storeId,
     productIds: input.lines.flatMap((line) => (line.productId ? [line.productId] : [])),
@@ -126,36 +138,41 @@ export async function priceReservationEdit(
       pickupDayUnbilled: input.pickupDayUnbilled,
     });
     const subtotal =
-      line.promotionPercentage === null
+      line.promotion === null
         ? priced.subtotal
-        : applyRecordedPromotion(priced.subtotal, { percentage: line.promotionPercentage })
-            .subtotal;
+        : applyRecordedPromotion(priced.subtotal, line.promotion).subtotal;
     if (cents(subtotal) !== cents(line.subtotal)) return { ok: false };
   }
 
+  const taxation = editTaxation({
+    storeTax: settings?.tax,
+    recordedDisplayMode: input.recordedTaxDisplayMode,
+    recordedRate: input.recordedTaxRate,
+    lines: input.lines,
+  });
   const taxed: TaxedLine[] = input.lines.map((line) => ({
     subtotal: line.subtotal,
     unitPrice: line.unitPrice,
     taxSettings: editedLineTaxSettings(
       line.tax,
       line.productId ? catalog.get(line.productId)?.taxSettings : null,
+      taxation,
     ),
     // A line not outside the tax by rule: a product or a custom line.
     taxExempt: line.taxExempt ?? false,
+    promotion: input.isPromoCodeDiscount ? line.promotion : null,
   }));
-  const subtotal =
-    cents(taxed.reduce((sum, line) => sum + line.subtotal, 0) + input.insuranceAmount) / 100;
   const deliveryFee =
     typeof input.deliveryFee === "number"
       ? input.deliveryFee
-      : input.deliveryFee(subtotal, settings);
+      : input.deliveryFee(freeDeliverySubtotal(taxed));
   const totals = computeReservationTotals({
     lines: taxed,
     insuranceAmount: input.insuranceAmount,
     discountAmount: input.discountAmount,
     deliveryFee,
     totalDeposit: input.totalDeposit,
-    taxSettings: taxSettingsForRepricing(settings?.tax, input.recordedTaxDisplayMode),
+    taxSettings: taxation.settings,
     currency: input.currency,
   });
   const insuranceTax = totals.taxEnabled
@@ -166,7 +183,7 @@ export async function priceReservationEdit(
     ok: true,
     totals,
     deliveryFee,
-    taxDisplayMode: input.recordedTaxDisplayMode ?? taxDisplayModeOf(settings?.tax),
+    taxDisplayMode: input.recordedTaxDisplayMode ?? taxDisplayModeOf(taxation.settings),
     lines: taxed.map((line, index) => ({
       ...getReservationItemTaxFields(totals, line, index),
       taxExempt: line.taxExempt ?? false,

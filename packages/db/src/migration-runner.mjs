@@ -23,6 +23,7 @@ import mysql from "mysql2/promise";
 import { readMigrationFiles } from "drizzle-orm/migrator";
 
 import { isBillingServiceTable } from "./billing-service-tables.mjs";
+import { connectionUrl } from "./connection-url.mjs";
 
 export const MIGRATIONS_TABLE = "__drizzle_migrations";
 
@@ -114,7 +115,10 @@ export async function runMigrations({ databaseUrl, migrationsFolder }) {
 
   // multipleStatements: some hand-written migrations (e.g. 0032, 0034) hold
   // several statements in one chunk without --> statement-breakpoint markers
-  const connection = await mysql.createConnection({ uri: databaseUrl, multipleStatements: true });
+  const connection = await mysql.createConnection({
+    uri: connectionUrl(databaseUrl),
+    multipleStatements: true,
+  });
 
   try {
     const allMigrations = readMigrationFiles({
@@ -330,7 +334,7 @@ export async function runMigrations({ databaseUrl, migrationsFolder }) {
  */
 export async function createBaselineOnly({ databaseUrl, migrationsFolder }) {
   console.log("🔌 Connecting to database...");
-  const connection = await mysql.createConnection(databaseUrl);
+  const connection = await mysql.createConnection(connectionUrl(databaseUrl));
   try {
     const allMigrations = readMigrationFiles({ migrationsFolder, migrationsTable: MIGRATIONS_TABLE });
     console.log(`📁 Found ${allMigrations.length} migration file(s)`);

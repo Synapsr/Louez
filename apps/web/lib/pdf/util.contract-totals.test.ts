@@ -46,6 +46,32 @@ describe("the contract's totals", () => {
     );
   });
 
+  test("a free delivery reads as such, in every language, and never as changed", () => {
+    for (const [locale, messages] of [
+      ["fr-FR", fr],
+      ["en-US", en],
+    ] as const) {
+      const rows = getContractTotalsRows(
+        {
+          subtotalAmount: "390.00",
+          totalAmount: "390.00",
+          deliveryFee: "0.00",
+          outboundMethod: "address",
+        },
+        messages.contract.totals,
+        locale,
+      );
+      assert.deepEqual(
+        rows.map(({ kind, value }) => [kind, value]),
+        [
+          ["itemsSubtotal", undefined],
+          ["deliveryFee", messages.contract.totals.free],
+          ["total", undefined],
+        ],
+      );
+    }
+  });
+
   test("prices before tax: every line adds up to the total before tax, then the tax", () => {
     assert.deepEqual(
       rowsOf({

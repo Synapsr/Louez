@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+  isInsuranceEdited,
   isStoredLineInsured,
   resolveEditLineInsurance,
   resolveManualLineInsurance,
@@ -222,5 +223,42 @@ describe("the Tulip insurance of an edited reservation, line by line", () => {
     assert.equal(isStoredLineInsured(null, null), false);
     assert.equal(isStoredLineInsured(false, true), false);
     assert.equal(isStoredLineInsured(true, false), true);
+  });
+});
+
+describe("whether an edit form asks another insurance than the reservation's", () => {
+  const line = (insured: boolean, stored: boolean | null, insurable = true) => ({
+    insurable,
+    insured,
+    stored,
+  });
+  const edited = (
+    optIn: boolean,
+    storedOptIn: boolean | null,
+    lines: Array<ReturnType<typeof line>>,
+    mode: "optional" | "required" | "no_public" = "optional",
+  ) => isInsuranceEdited({ mode, optIn, storedOptIn, lines });
+
+  test("left as it was, a line that recorded no choice following the reservation", () => {
+    assert.equal(edited(true, true, [line(true, true), line(false, false)]), false);
+    assert.equal(edited(true, true, [line(true, null)]), false);
+    assert.equal(edited(false, null, [line(false, null)]), false);
+  });
+
+  test("a line taken out or put in, or the whole insurance", () => {
+    assert.equal(edited(true, true, [line(true, true), line(false, true)]), true);
+    assert.equal(edited(true, true, [line(true, false)]), true);
+    assert.equal(edited(false, true, []), true, "its period started: the save takes it off");
+    assert.equal(edited(true, false, []), true);
+  });
+
+  test("a product no longer mapped, or a store without the insurer, chooses nothing", () => {
+    assert.equal(edited(true, true, [line(false, true, false)]), false);
+    assert.equal(edited(false, false, [line(false, true)], "no_public"), false);
+  });
+
+  test("a store that requires it insures every insurable line, whatever the form shows", () => {
+    assert.equal(edited(false, true, [line(false, true)], "required"), false);
+    assert.equal(edited(true, true, [line(true, false)], "required"), true);
   });
 });

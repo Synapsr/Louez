@@ -1,14 +1,17 @@
+import { isReservationDelivered, type ReservationLegFields } from "@louez/utils";
+
 import type { getEmailTranslations } from "@/lib/email/i18n";
 import {
   formatTaxRate,
   getReservationTotalsRows,
+  isFreeDeliveryRow,
   type ReservationTotalsRowKind,
 } from "@/lib/reservations/util.reservation-totals-rows";
 
 import type { ItemsTableTotal } from "./items-table";
 
 /** The amounts a reservation e-mail's totals add up from. */
-export interface ReservationEmailAmounts {
+export interface ReservationEmailAmounts extends ReservationLegFields {
   /** The lines and the insurance, before the discount and the delivery fee. */
   subtotal: number;
   discountAmount?: number | null;
@@ -39,6 +42,7 @@ export const getReservationEmailTotals = (
     totalAmount: amounts.total,
     discountAmount: amounts.discountAmount,
     deliveryFee: amounts.deliveryFee,
+    isDelivered: isReservationDelivered(amounts),
     depositAmount: amounts.deposit,
     subtotalExclTax: amounts.subtotalExclTax,
     taxAmount: amounts.taxAmount,
@@ -67,6 +71,7 @@ export const getReservationEmailTotals = (
   return rows.map((row) => ({
     label: labels[row.kind],
     amount: row.amount,
+    ...(isFreeDeliveryRow(row) && { value: tc.free }),
     tone:
       row.kind === "total"
         ? "strong"

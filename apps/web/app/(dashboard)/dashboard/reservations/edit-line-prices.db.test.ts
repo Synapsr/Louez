@@ -438,6 +438,8 @@ describe(
         deposit: 0,
         storeTax: store?.settings?.tax,
         recordedTaxDisplayMode: row.taxDisplayMode,
+        recordedTaxRate: row.taxRate === null ? null : Number(row.taxRate),
+        isPromoCodeDiscount: false,
         currency: row.currency ?? "EUR",
       }).total.toFixed(2);
     }

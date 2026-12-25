@@ -118,6 +118,7 @@ export const defaultDeliverySettings = (unit: DistanceUnit): DeliverySettings =>
   enabled: false,
   mode: "optional",
   ...toDistanceRate(unit, 1.5),
+  freeDistance: null,
   minimumFee: 10,
   maximumDistance: null,
   freeDeliveryThreshold: null,
@@ -345,6 +346,7 @@ export const toDeliveryView = (settings: StoreSettings) => {
     pricePerKm: inKm ? pricePerDistanceUnit : null,
     minimumFee: toDecimal(delivery.minimumFee),
     maximumDistance: delivery.maximumDistance,
+    freeDistance: toDecimalOrNull(delivery.freeDistance),
     maximumDistanceKm: inKm ? delivery.maximumDistance : null,
     freeDeliveryThreshold: toDecimalOrNull(delivery.freeDeliveryThreshold),
     minimumOrderAmountForDelivery: toDecimalOrNull(delivery.minimumOrderAmountForDelivery),
@@ -869,6 +871,7 @@ const DELIVERY_KEYS = [
   "perProductDeliveryModeEnabled",
   "distanceUnit",
   "pricePerDistanceUnit",
+  "freeDistance",
   "minimumFee",
   "maximumDistance",
   "freeDeliveryThreshold",
@@ -881,10 +884,11 @@ const distanceTermsOf = (delivery: DeliverySettings): DistanceTerms => ({
   distanceUnit: getDistanceUnit(delivery),
   pricePerDistanceUnit: getPricePerDistanceUnit(delivery),
   maximumDistance: delivery.maximumDistance,
+  freeDistance: delivery.freeDistance ?? null,
 });
 
 /**
- * The store's unit, price per unit and farthest distance after the write.
+ * The store's unit, price per unit, farthest and free distances after the write.
  * Louez never converts them on its own: another unit comes with its values.
  * The fields named after the kilometre only speak for a store in kilometres.
  */
@@ -907,7 +911,9 @@ const nextDistanceTerms = (current: DistanceTerms, input: UpdateDeliveryInput): 
     input.maximumDistance !== undefined ? input.maximumDistance : input.maximumDistanceKm;
   if (
     distanceUnit !== current.distanceUnit &&
-    (price === undefined || (maximumDistance === undefined && current.maximumDistance !== null))
+    (price === undefined ||
+      (maximumDistance === undefined && current.maximumDistance !== null) ||
+      (input.freeDistance === undefined && current.freeDistance !== null))
   ) {
     throw settingsErrors.distanceTermsRequired(distanceUnit);
   }
@@ -915,6 +921,11 @@ const nextDistanceTerms = (current: DistanceTerms, input: UpdateDeliveryInput): 
     distanceUnit,
     pricePerDistanceUnit: price === undefined ? current.pricePerDistanceUnit : Number(price),
     maximumDistance: maximumDistance === undefined ? current.maximumDistance : maximumDistance,
+    // 0 offers nothing: kept as null, whoever writes it.
+    freeDistance:
+      input.freeDistance === undefined
+        ? current.freeDistance
+        : parseMoney(input.freeDistance) || null,
   };
 };
 
@@ -948,6 +959,7 @@ export async function updateDelivery(
         input.perProductDeliveryModeEnabled ?? current.perProductDeliveryModeEnabled,
       mode: input.mode ?? current.mode,
       ...toDistanceRate(nextTerms.distanceUnit, nextTerms.pricePerDistanceUnit),
+      freeDistance: nextTerms.freeDistance,
       minimumFee: input.minimumFee !== undefined ? Number(input.minimumFee) : current.minimumFee,
       maximumDistance: nextTerms.maximumDistance,
       freeDeliveryThreshold:

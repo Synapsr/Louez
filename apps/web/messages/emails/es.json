@@ -45,6 +45,7 @@
     "subtotalInclTax": "Subtotal con IVA",
     "discount": "Descuento",
     "deliveryFee": "Gastos de envío",
+    "free": "Gratis",
     "totalExclTax": "Total sin IVA",
     "includedExclTax": "de los cuales sin IVA",
     "includedTax": "de los cuales IVA ({rate}%)",

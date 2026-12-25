@@ -46,6 +46,7 @@
     "subtotalInclTax": "소계(세금 포함)",
     "discount": "할인",
     "deliveryFee": "배송비",
+    "free": "무료",
     "totalExclTax": "합계(세금 제외)",
     "includedExclTax": "그중 공급가액",
     "includedTax": "그중 부가가치세({rate}%)",

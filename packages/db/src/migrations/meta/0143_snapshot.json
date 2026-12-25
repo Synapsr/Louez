@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "924b2299-adef-423f-b6d0-e82b220c1481",
+  "id": "73305f1b-db60-4d73-a120-c65289e5bdd4",
   "prevId": "b329a889-2d2c-4812-890f-8fb9256ab814",
   "tables": {
     "account_departure_reason_counters": {
@@ -8960,7 +8960,7 @@
         },
         "payment_method": {
           "name": "payment_method",
-          "type": "enum('stripe','cash','card','transfer','check','other','online')",
+          "type": "enum('stripe','cash','card','transfer','check','other')",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -8973,27 +8973,6 @@
           "autoincrement": false,
           "default": "'pending'"
         },
-        "processor": {
-          "name": "processor",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "processor_payment_id": {
-          "name": "processor_payment_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "stripe_checkout_session_id": {
-          "name": "stripe_checkout_session_id",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "stripe_payment_intent_id": {
           "name": "stripe_payment_intent_id",
           "type": "varchar(255)",
@@ -9003,6 +8982,13 @@
         },
         "stripe_charge_id": {
           "name": "stripe_charge_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "stripe_checkout_session_id": {
+          "name": "stripe_checkout_session_id",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": false,
@@ -12821,6 +12807,14 @@
           "autoincrement": false,
           "default": "'0'"
         },
+        "delivery_fee_manual": {
+          "name": "delivery_fee_manual",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
         "return_address": {
           "name": "return_address",
           "type": "text",
@@ -15156,132 +15150,6 @@
       },
       "checkConstraint": {}
     },
-    "store_payment_connections": {
-      "name": "store_payment_connections",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "store_id": {
-          "name": "store_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "processor": {
-          "name": "processor",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "mode": {
-          "name": "mode",
-          "type": "enum('live','test')",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "account_name": {
-          "name": "account_name",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "key_hint": {
-          "name": "key_hint",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "credentials_encrypted": {
-          "name": "credentials_encrypted",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "key_version": {
-          "name": "key_version",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "refused_at": {
-          "name": "refused_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "connected_by_user_id": {
-          "name": "connected_by_user_id",
-          "type": "varchar(21)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "onUpdate": true,
-          "default": "(now())"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "store_payment_connections_store_id_stores_id_fk": {
-          "name": "store_payment_connections_store_id_stores_id_fk",
-          "tableFrom": "store_payment_connections",
-          "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "store_payment_connections_id": {
-          "name": "store_payment_connections_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "store_payment_connections_store_processor_unique": {
-          "name": "store_payment_connections_store_processor_unique",
-          "columns": [
-            "store_id",
-            "processor"
-          ]
-        }
-      },
-      "checkConstraint": {}
-    },
     "store_phone_numbers": {
       "name": "store_phone_numbers",
       "columns": {
@@ -16175,13 +16043,6 @@
         "stripe_connect_completed_at": {
           "name": "stripe_connect_completed_at",
           "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "payment_processor": {
-          "name": "payment_processor",
-          "type": "varchar(32)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

@@ -42,6 +42,16 @@ export const taxSettingsForRepricing = (
   settings?.enabled && recorded ? { ...settings, displayMode: recorded } : (settings ?? undefined);
 
 /**
+ * Whether the discount a reservation stores is a promo code's. A code never
+ * applies to a promoted line, which takes no share of it; a discount the
+ * store typed is off the whole order, its promoted lines included.
+ */
+export const isPromoCodeDiscount = (reservation: {
+  promoCodeId: string | null;
+  promoCodeSnapshot: unknown;
+}): boolean => reservation.promoCodeId !== null || reservation.promoCodeSnapshot !== null;
+
+/**
  * The breakdown the dashboard's edit reads a line's pricing basis from (its
  * mode, its kind, a price typed by hand): none for a breakdown written only
  * to record facts, as a line had none before those were recorded. So
