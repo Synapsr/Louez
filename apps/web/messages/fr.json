@@ -11428,7 +11428,7 @@
         "change": "Changer de service",
         "dialogTitle": "Changer de service de paiement",
         "dialogDescription": "Utile si vous avez déjà un compte ailleurs. Sinon, gardez {name}.",
-        "about": "{name} encaisse vos clients en ligne et vous verse l'argent. Louez n'y touche jamais.",
+        "about": "{name} encaisse vos clients en ligne et vous verse l'argent directement.",
         "note": "{name} encaisse vos clients et vous verse l'argent. Activez-le maintenant ou plus tard : en attendant, vos réservations passent en validation manuelle."
       },
       "noService": {

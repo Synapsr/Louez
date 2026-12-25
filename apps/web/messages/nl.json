@@ -11428,7 +11428,7 @@
         "change": "Andere dienst",
         "dialogTitle": "Andere betaaldienst kiezen",
         "dialogDescription": "Handig als je al ergens een account hebt. Anders houd je {name}.",
-        "about": "{name} int online bij je klanten en betaalt het geld aan je uit. Louez komt er nooit aan.",
+        "about": "{name} int online bij je klanten en betaalt het geld rechtstreeks aan je uit.",
         "note": "{name} int bij je klanten en betaalt het geld aan je uit. Zet het nu of later aan: tot dan keur je reserveringen zelf goed."
       },
       "noService": {

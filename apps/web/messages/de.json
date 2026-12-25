@@ -11428,7 +11428,7 @@
         "change": "Dienst wechseln",
         "dialogTitle": "Zahlungsdienst wechseln",
         "dialogDescription": "Nützlich, wenn Sie schon anderswo ein Konto haben. Sonst bleiben Sie bei {name}.",
-        "about": "{name} kassiert online bei Ihren Kunden und zahlt Ihnen das Geld aus. Louez fasst es nie an.",
+        "about": "{name} kassiert online bei Ihren Kunden und zahlt Ihnen das Geld direkt aus.",
         "note": "{name} kassiert bei Ihren Kunden und zahlt Ihnen das Geld aus. Jetzt oder später aktivieren: Bis dahin bestätigen Sie Reservierungen selbst."
       },
       "noService": {

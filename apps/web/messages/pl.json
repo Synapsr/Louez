@@ -11428,7 +11428,7 @@
         "change": "Zmień usługę",
         "dialogTitle": "Zmień usługę płatniczą",
         "dialogDescription": "Przydatne, jeśli masz już konto gdzie indziej. W przeciwnym razie zostań przy {name}.",
-        "about": "{name} pobiera płatności online od klientów i wypłaca Ci pieniądze. Louez nigdy ich nie dotyka.",
+        "about": "{name} pobiera płatności online od klientów i wypłaca pieniądze bezpośrednio Tobie.",
         "note": "{name} pobiera płatności od klientów i wypłaca Ci pieniądze. Włącz teraz lub później: do tego czasu samodzielnie zatwierdzasz rezerwacje."
       },
       "noService": {

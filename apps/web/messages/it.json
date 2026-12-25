@@ -11428,7 +11428,7 @@
         "change": "Cambia servizio",
         "dialogTitle": "Cambia servizio di pagamento",
         "dialogDescription": "Utile se hai già un account altrove. Altrimenti, tieni {name}.",
-        "about": "{name} incassa online dai tuoi clienti e ti versa il denaro. Louez non lo tocca mai.",
+        "about": "{name} incassa online dai tuoi clienti e ti versa il denaro direttamente.",
         "note": "{name} incassa dai tuoi clienti e ti versa il denaro. Attivalo ora o più tardi: nel frattempo confermi tu le prenotazioni."
       },
       "noService": {

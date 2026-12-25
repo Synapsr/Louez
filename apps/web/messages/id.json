@@ -11428,7 +11428,7 @@
         "change": "Ganti layanan",
         "dialogTitle": "Ganti layanan pembayaran",
         "dialogDescription": "Berguna jika Anda sudah punya akun di tempat lain. Jika tidak, tetap gunakan {name}.",
-        "about": "{name} menagih pelanggan secara online dan mencairkan uangnya kepada Anda. Louez tidak pernah menyentuhnya.",
+        "about": "{name} menagih pelanggan secara online dan mencairkan uangnya langsung kepada Anda.",
         "note": "{name} menagih pelanggan dan mencairkan uangnya kepada Anda. Aktifkan sekarang atau nanti: sampai saat itu, Anda menyetujui reservasi sendiri."
       },
       "noService": {

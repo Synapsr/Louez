@@ -11428,7 +11428,7 @@
         "change": "Mudar de serviço",
         "dialogTitle": "Mudar de serviço de pagamento",
         "dialogDescription": "Útil se você já tem uma conta em outro lugar. Senão, fique com {name}.",
-        "about": "{name} cobra seus clientes online e repassa o dinheiro para você. O Louez nunca toca nele.",
+        "about": "{name} cobra seus clientes online e repassa o dinheiro diretamente para você.",
         "note": "{name} cobra seus clientes e repassa o dinheiro para você. Ative agora ou mais tarde: até lá, você valida as reservas."
       },
       "noService": {

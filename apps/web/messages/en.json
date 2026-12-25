@@ -11428,7 +11428,7 @@
         "change": "Change service",
         "dialogTitle": "Change payment service",
         "dialogDescription": "Useful if you already have an account elsewhere. Otherwise, keep {name}.",
-        "about": "{name} charges your customers online and pays the money out to you. Louez never touches it.",
+        "about": "{name} charges your customers online and pays the money straight to you.",
         "note": "{name} charges your customers and pays the money out to you. Turn it on now or later: until then, your reservations need your approval."
       },
       "noService": {

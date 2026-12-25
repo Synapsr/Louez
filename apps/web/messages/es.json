@@ -11428,7 +11428,7 @@
         "change": "Cambiar de servicio",
         "dialogTitle": "Cambiar de servicio de pago",
         "dialogDescription": "Útil si ya tienes una cuenta en otro sitio. Si no, quédate con {name}.",
-        "about": "{name} cobra a tus clientes en línea y te ingresa el dinero. Louez nunca lo toca.",
+        "about": "{name} cobra a tus clientes en línea y te ingresa el dinero directamente.",
         "note": "{name} cobra a tus clientes y te ingresa el dinero. Actívalo ahora o más tarde: mientras tanto, validas tú las reservas."
       },
       "noService": {
