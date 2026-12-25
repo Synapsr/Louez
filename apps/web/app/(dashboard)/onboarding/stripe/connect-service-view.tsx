@@ -29,16 +29,13 @@ export const ConnectServiceView = ({
   onConnected,
 }: ConnectServiceViewProps) => {
   const t = useTranslations("onboarding.stripe");
-  const tProcessors = useTranslations("dashboard.settings.payments.processors");
+  const tPayments = useTranslations("dashboard.home.path.steps.payments");
   const tCommon = useTranslations("common");
   const { name } = processor;
 
   return (
     <div className="animate-in fade-in duration-300 motion-reduce:animate-none">
-      <OnboardingStepHeader
-        title={tProcessors("connectName", { name })}
-        description={tProcessors("setup.description", { name })}
-      />
+      <OnboardingStepHeader title={tPayments("title")} description={t("service.about", { name })} />
       <ProcessorSteps
         processor={processor}
         use="payments"

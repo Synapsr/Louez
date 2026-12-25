@@ -18,9 +18,9 @@ import { mount, pointerClick, settle, typeInto } from "@/lib/testing/dom";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
 
-// The payment step of a new store: Stripe where it opens accounts, another service where it
-// does not, and nothing online where none serves the country. What it shows is what the store
-// can use, and a service joined with a key is connected without leaving the sign-up.
+// The payment step of a new store: Louez's recommended service is taken without asking, Stripe
+// where it opens accounts and another one where it does not, and nothing online where none
+// serves the country. One joined with a key is connected without leaving the sign-up.
 
 const visited: string[] = [];
 mock.module("next/navigation", {
@@ -131,25 +131,34 @@ const press = async (label: string) => {
   await settle();
 };
 
-test("where Stripe serves, it comes first and the others stand beside it", async () => {
+test("where Stripe serves, it is taken without asking, and one line changes it", async () => {
   await render(FRANCE);
-  for (const name of ["Stripe", "Mollie", "SumUp"]) assert.ok(text().includes(name), name);
-  assert.ok(text().includes(words.panel.payment.configureNow));
+  // Nothing to choose: the others wait behind the line.
+  assert.ok(text().includes(named(words.service.line, "Stripe")));
+  for (const name of ["Mollie", "SumUp"]) assert.ok(!text().includes(name), name);
 
+  await press(words.service.change);
+  assert.ok(text().includes(named(words.service.dialogDescription, "Stripe")));
   await press("Mollie");
-  assert.ok(text().includes(named(words.service.continueWith, "Mollie")));
-  assert.ok(text().includes(named(words.panel.payment.serviceTitle, "Mollie")));
-  assert.ok(!text().includes(words.panel.payment.configureNow));
+  assert.ok(text().includes(named(words.service.line, "Mollie")));
+  assert.ok(text().includes(named(words.panel.payment.aboutTitle, "Mollie")));
 });
 
-test("where Stripe opens no account, the service of the country is connected in the step", async () => {
+test("where one service serves, nothing is asked, and it is connected in the step", async () => {
   const input = await render(INDIA);
   assert.ok(!text().includes("Stripe"), text());
+  assert.ok(!text().includes(words.service.change));
+  assert.ok(!text().includes(named(words.service.line, "Razorpay")));
   // Razorpay holds nothing: the deposit is said to be paid, never blocked.
   assert.ok(text().includes(words.panel.payment.mockDepositPaid));
   assert.ok(!text().includes(words.panel.payment.mockDeposit));
 
-  await press(named(words.service.continueWith, "Razorpay"));
+  await press(messages.dashboard.home.path.steps.payments.title);
+  // An owner with no account there yet is sent to open one first.
+  const account = [...document.querySelectorAll<HTMLAnchorElement>("a")].find((link) =>
+    link.textContent?.includes(named(processors.setup.createAccount, "Razorpay")),
+  );
+  assert.equal(account?.href, "https://dashboard.razorpay.com/signup");
   const field = (name: string) => {
     const element = document.querySelector<HTMLInputElement>(`[name="credentials.${name}"]`);
     assert.ok(element, name);

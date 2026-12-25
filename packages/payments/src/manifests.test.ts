@@ -12,6 +12,7 @@ test("each processor is under its own key, with one secret at least", () => {
     assert.equal(manifest.key, key);
     assert.ok(manifest.credentials.some(({ secret }) => secret));
     assert.ok(manifest.means.length > 0);
+    assert.equal(new URL(manifest.signUpUrl).protocol, "https:");
     for (const code of manifest.wholeUnits ?? []) assert.ok(manifest.currencies.has(code));
     for (const code of manifest.currencies) assert.match(code, /^[A-Z]{3}$/);
     for (const code of manifest.countries) assert.match(code, /^[A-Z]{2}$/);

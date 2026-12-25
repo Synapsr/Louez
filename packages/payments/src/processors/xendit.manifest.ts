@@ -14,6 +14,7 @@ export const xenditManifest: ProcessorManifest<"xendit"> = {
       pattern: /^xnd_(production|development)_[A-Za-z0-9+/=]{20,}$/,
     },
   ],
+  signUpUrl: "https://dashboard.xendit.co/register",
   keyUrl: () => "https://dashboard.xendit.co/settings/developers#api-keys",
   keyPath: "Settings → Developers → API Keys → Generate Secret Key",
   paymentsUrl: "https://dashboard.xendit.co/transactions-new",

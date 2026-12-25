@@ -14,6 +14,7 @@ export const tapManifest: ProcessorManifest<"tap"> = {
       pattern: /^sk_(live|test)_[A-Za-z0-9]{20,}$/,
     },
   ],
+  signUpUrl: "https://register.tap.company/",
   keyUrl: () => "https://os.tap.company/",
   keyPath: "Accounts → Operators → Merchant",
   paymentsUrl: "https://os.tap.company/",

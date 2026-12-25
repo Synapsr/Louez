@@ -36,7 +36,7 @@ interface ProcessorStepsProps {
 }
 
 /**
- * What the store does in order: declare its shop to the processor when it must (Mollie makes
+ * What the store does in order: open an account there if it has none, declare its shop to the processor when it must (Mollie makes
  * no key before), create the key on the processor's own page, opened where it is made and
  * prefilled when the processor allows it, then paste it here.
  */
@@ -93,6 +93,23 @@ export const ProcessorSteps = ({
   });
 
   const steps = [
+    ...(connection
+      ? []
+      : [
+          {
+            title: t("setup.account", { name }),
+            description: t("setup.accountDescription"),
+            content: (
+              <Button
+                variant="outline"
+                render={<a href={manifest.signUpUrl} target="_blank" rel="noopener noreferrer" />}
+              >
+                <ExternalLinkIcon data-slot="icon" />
+                {t("setup.createAccount", { name })}
+              </Button>
+            ),
+          },
+        ]),
     ...(manifest.checksWebsite
       ? [
           {

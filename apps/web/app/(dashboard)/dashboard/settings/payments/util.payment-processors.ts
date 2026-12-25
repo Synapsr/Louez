@@ -85,9 +85,17 @@ const serviceOf = (processor: StoreProcessor, inUse = false): PaymentService => 
   inUse,
 });
 
+/** The most local one: it knows the store's country best. */
+const mostLocal = (services: PaymentService[]): PaymentService | undefined =>
+  services.toSorted((a, b) => countriesServed(a) - countriesServed(b))[0];
+
+const countriesServed = ({ processor }: PaymentService): number =>
+  processor ? PROCESSOR_MANIFESTS[processor.key].countries.size : 0;
+
 /**
- * What a new store picks from, the one Louez recommends first. One it already opens its
- * payments with stands alone: the settings change it.
+ * What a new store can open its payments with, the one Louez recommends first: its own
+ * Stripe where it serves, else the most local processor. One the store already uses stands
+ * alone: the settings change it.
  */
 export function paymentServices(
   view: PaymentProcessorsView | null,
@@ -95,10 +103,9 @@ export function paymentServices(
 ): PaymentService[] {
   const { inUse, forStore } = view ? sortProcessors(view) : { inUse: null, forStore: [] };
   if (inUse) return [serviceOf(inUse, true)];
-  return [
-    ...(stripeOffered ? [STRIPE_CONNECT] : []),
-    ...(view?.canConnect ? forStore.map((processor) => serviceOf(processor)) : []),
-  ];
+  const others = view?.canConnect ? forStore.map((processor) => serviceOf(processor)) : [];
+  const recommended = stripeOffered ? STRIPE_CONNECT : mostLocal(others);
+  return recommended ? [recommended, ...others.filter((service) => service !== recommended)] : [];
 }
 
 /**

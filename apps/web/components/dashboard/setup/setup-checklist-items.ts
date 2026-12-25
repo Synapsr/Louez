@@ -36,8 +36,8 @@ export const getSetupChecklistItems = ({
             key: "onlinePayments",
             completed: onlinePaymentsStep === "done",
             href: "/dashboard/settings/payments",
-            // reeent asks for Stripe; any other store picks what serves its country.
-            action: isReeentContext ? "setup.connectStripe" : "path.steps.payments.choose",
+            // reeent asks for Stripe; any other store takes what serves its country.
+            action: isReeentContext ? "setup.connectStripe" : "paymentsStatus.startAction",
             description: isReeentContext ? "connectStripeReeent" : "onlinePayments",
           },
         ];

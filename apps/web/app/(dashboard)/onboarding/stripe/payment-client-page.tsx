@@ -23,7 +23,7 @@ import { InfoCallout } from "@/components/dashboard/info-callout";
 import { OnboardingStepHeader } from "../_components/step-header";
 import { useStripeConnectStart } from "../_lib/use-stripe-connect-start";
 import { ConnectServiceView } from "./connect-service-view";
-import { PaymentServicePicker } from "./payment-service-picker";
+import { PaymentServiceLine } from "./payment-service-line";
 import { usePaymentStep } from "./use-payment-step";
 
 const RADIO_AT_END = "[&>[data-slot=radio-card-indicator]]:order-last";
@@ -37,8 +37,8 @@ interface OnboardingPaymentClientPageProps {
 }
 
 /**
- * How customers book, then the one thing that choice asks: the service that takes online
- * payments, or how the store wants to be paid when it collects by itself.
+ * How customers book. Online payment takes the service Louez recommends without asking
+ * which; booking requests ask how the store wants to be paid, since it collects by itself.
  */
 export const OnboardingPaymentClientPage = ({
   services,
@@ -47,6 +47,7 @@ export const OnboardingPaymentClientPage = ({
 }: OnboardingPaymentClientPageProps) => {
   const router = useRouter();
   const t = useTranslations("onboarding.stripe");
+  const tPayments = useTranslations("dashboard.home.path.steps.payments");
   const tInstructions = useTranslations("dashboard.settings.payments.instructions");
   const tCommon = useTranslations("common");
   const [isConnectingKey, setIsConnectingKey] = useState(false);
@@ -132,7 +133,7 @@ export const OnboardingPaymentClientPage = ({
           )}
 
           {paysOnline ? (
-            <PaymentServicePicker services={services} service={service} onChoose={chooseService} />
+            <PaymentServiceLine services={services} service={service} onChoose={chooseService} />
           ) : (
             <form.AppField name="instructions">
               {(field) => (
@@ -151,11 +152,7 @@ export const OnboardingPaymentClientPage = ({
               which is hidden below lg */}
           {service && !connected && (
             <InfoCallout className="lg:hidden">
-              {!paysOnline
-                ? t("requestModeNote")
-                : processor
-                  ? t("service.note", { name: processor.name })
-                  : t("paymentModeNote")}
+              {paysOnline ? t("service.note", { name: service.name }) : t("requestModeNote")}
             </InfoCallout>
           )}
 
@@ -189,13 +186,9 @@ export const OnboardingPaymentClientPage = ({
                   disabled={isPending}
                   isPending={isConnecting}
                 >
-                  {processor
-                    ? t("service.continueWith", { name: processor.name })
-                    : t(
-                        hasPendingAccount
-                          ? "panel.payment.resumeNow"
-                          : "panel.payment.configureNow",
-                      )}
+                  {!processor && hasPendingAccount
+                    ? t("panel.payment.resumeNow")
+                    : tPayments("title")}
                 </Button>
               </>
             ) : (

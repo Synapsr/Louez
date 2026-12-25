@@ -43,6 +43,8 @@ export interface ProcessorManifest<Key extends string = string> {
   /** It keeps part of a deposit only with a photo or a document that shows why. */
   readonly asksProof?: true;
   readonly credentials: readonly CredentialField[];
+  /** Where a business opens its account there. */
+  readonly signUpUrl: string;
   /** The store's page at the processor where a key is created, prefilled when it can be. */
   readonly keyUrl: (keyName: string) => string;
   /** Where the key is on the processor's site, in the words of its menus. */

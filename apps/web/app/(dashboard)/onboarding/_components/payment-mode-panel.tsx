@@ -1,8 +1,8 @@
 "use client";
 
-import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
-import { ArrowDownLeft, ArrowRight, Check, ChevronDown, Minus } from "lucide-react";
+import { ArrowDownLeft, Check, ChevronDown, Minus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { isDepositHeld } from "@louez/payments/collector";
@@ -129,6 +129,7 @@ const ClosingLock = () => (
 
 function PaymentPanel() {
   const t = useTranslations("onboarding.stripe.panel.payment");
+  const tService = useTranslations("onboarding.stripe.service");
   const format = useFormatter();
   const { preview } = useOnboardingPreview();
   const { paymentService } = preview;
@@ -136,15 +137,21 @@ function PaymentPanel() {
   const other = paymentService?.processor ? paymentService : null;
   const name = paymentService?.name ?? "";
   const depositStaysOnCard = !paymentService || isDepositHeld(paymentService.deposit);
-  const setup = other
-    ? [
-        { key: "account", lead: t("keyAccount"), label: t("keyAccountDetail", { name }) },
-        { key: "key", lead: t("keyPaste"), label: t("keyPasteDetail") },
-      ]
-    : [
-        { key: "account", lead: t("setupAccountTime"), label: t("setupAccount") },
-        { key: "identity", lead: t("setupIdentityTime"), label: t("setupIdentity") },
-      ];
+  const steps = [
+    {
+      key: "account",
+      title: t("stepAccount", { name }),
+      detail: other ? t("stepAccountOther") : t("stepAccountStripe"),
+    },
+    other
+      ? { key: "link", title: t("stepLink"), detail: t("stepLinkDetail") }
+      : { key: "identity", title: t("stepIdentity"), detail: t("stepIdentityDetail") },
+    {
+      key: "paid",
+      title: t("stepPaid"),
+      detail: other ? t("stepPaidOther", { name }) : t("stepPaidStripe"),
+    },
+  ];
   // Paid at booking, then the deposit held, then the payout.
   const stage = useLoopStage(3);
   const money = (amount: number) =>
@@ -197,43 +204,24 @@ function PaymentPanel() {
         </Beat>
       </PanelVisual>
 
-      {/* The service's reassurance: who holds the money, then what it takes. */}
-      <section className="bg-muted space-y-l corner-xl p-l">
-        <div className="flex items-start gap-l">
+      {/* Who takes the money, for an owner who has never heard of the service. */}
+      {paymentService && (
+        <section className="bg-muted flex items-start gap-l corner-xl p-l">
           <span className="bg-card shadow-card text-foreground grid size-9 shrink-0 place-items-center corner-m">
             <ClosingLock />
           </span>
           <div className="min-w-0 space-y-xxs">
-            <p className="text-body-m font-heavy">{t("serviceTitle", { name })}</p>
+            <p className="text-body-m font-heavy">{t("aboutTitle", { name })}</p>
             <p className="text-muted-foreground text-body-s text-pretty">
-              {other ? t("serviceBody", { name }) : t("stripeBody")}
+              {tService("about", { name })}
             </p>
           </div>
-        </div>
-        {/* Three steps in a row, joined by arrows. */}
-        <ol className="flex items-stretch gap-xs">
-          {setup.map((step) => (
-            <Fragment key={step.key}>
-              <li className="bg-card shadow-card flex min-w-0 flex-1 flex-col gap-xxs corner-m p-m">
-                <span className="text-body-m font-heavy text-balance tabular-nums">
-                  {step.lead}
-                </span>
-                <span className="text-muted-foreground text-body-s text-balance">{step.label}</span>
-              </li>
-              <ArrowRight
-                aria-hidden
-                className="text-muted-foreground size-4 shrink-0 self-center"
-              />
-            </Fragment>
-          ))}
-          {/* The goal of the row: a large tick, the step's word in ink. */}
-          <li className="bg-card shadow-card flex min-w-0 flex-1 flex-col items-center justify-center gap-xs corner-m p-m text-center">
-            <span className="bg-success text-success-foreground grid size-8 place-items-center corner-full">
-              <Check strokeWidth={3} className="size-4.5" />
-            </span>
-            <span className="text-body-s font-heavy text-balance">{t("setupLive")}</span>
-          </li>
-        </ol>
+        </section>
+      )}
+
+      <section className="space-y-l">
+        <PanelSectionTitle>{t("howTitle")}</PanelSectionTitle>
+        <PanelSteps steps={steps} />
       </section>
 
       <p className="text-muted-foreground text-body-m">{t("laterShort")}</p>
@@ -349,7 +337,7 @@ function RequestPanel() {
  * Right-column companion of the reservation-mode step: instead of the
  * storefront preview, it shows the selected mode: what it gives, a booking
  * playing out in a loop (paid online, or requested then accepted, its steps
- * ticked as it goes), and the service's reassurance or the trade-offs. It follows
+ * ticked as it goes), and who takes the money or the trade-offs. It follows
  * the radio selection live. It holds no action: the step's buttons sit under the choice.
  *
  * Loueurs coming from reeent have no mode to choose — reeent only publishes

@@ -14,6 +14,7 @@ export const mollieManifest: ProcessorManifest<"mollie"> = {
       pattern: /^(live|test)_[A-Za-z0-9]{30,}$/,
     },
   ],
+  signUpUrl: "https://my.mollie.com/dashboard/signup",
   keyUrl: () => "https://my.mollie.com/dashboard/developers/api-access-tokens",
   keyPath: "Developers → API keys",
   paymentsUrl: "https://my.mollie.com/dashboard/payments",

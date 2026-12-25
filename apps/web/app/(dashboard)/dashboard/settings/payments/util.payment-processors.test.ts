@@ -132,6 +132,15 @@ test("a new store picks Louez's Stripe first where it serves, then what serves i
     "stripe_connect",
   ]);
   assert.deepEqual(keys({ ...view, processors: [] }, { stripeOffered: false }), []);
+  // Without Stripe, the most local one is recommended: SumUp serves many countries, Mercado
+  // Pago the few of its region.
+  assert.deepEqual(
+    keys(
+      { ...view, processors: [processor("sumup"), processor("mercadopago"), processor("paypal")] },
+      { stripeOffered: false },
+    ),
+    ["mercadopago", "sumup", "paypal"],
+  );
   // One in use stands alone, and says so.
   const [inUse, ...others] = paymentServices(
     { ...view, chosen: "mollie", processors: [processor("mollie", { connection })] },

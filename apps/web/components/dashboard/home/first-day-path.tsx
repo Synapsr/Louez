@@ -135,7 +135,7 @@ export const FirstDayPath = ({
   const stripeLabel =
     paymentsSetup === "resume"
       ? tOnboarding("panel.payment.resumeNow")
-      : t("path.steps.payments.start");
+      : t("paymentsStatus.startAction");
 
   /** The step to do's action, put forward: large, under its words. */
   const heroAction = (key: FirstDayStepKey): ReactNode => {
@@ -154,7 +154,7 @@ export const FirstDayPath = ({
       if (paymentsSetup === "choose") {
         return (
           <Button size="lg" variant={mainVariant} render={<Link href={PAYMENTS_SETTINGS_HREF} />}>
-            {t("path.steps.payments.choose")}
+            {t("paymentsStatus.startAction")}
           </Button>
         );
       }
@@ -184,7 +184,7 @@ export const FirstDayPath = ({
         return requestSettingsLink();
       }
       if (state === "upcoming" && paymentsSetup === "choose") {
-        return stepLink(PAYMENTS_SETTINGS_HREF, t("path.steps.payments.choose"));
+        return stepLink(PAYMENTS_SETTINGS_HREF, t("paymentsStatus.startAction"));
       }
       if (state === "upcoming") {
         return (
