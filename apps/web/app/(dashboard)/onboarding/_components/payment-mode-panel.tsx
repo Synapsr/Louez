@@ -3,7 +3,7 @@
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 
 import { ArrowDownLeft, ArrowRight, Check, ChevronDown, Minus } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Badge, Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@louez/ui";
 import { cn } from "@louez/utils";
@@ -13,11 +13,12 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import type { Ciel as CielName } from "@/lib/matieres/ciels";
 
 import { useOnboardingPreview } from "../_lib/preview-context";
+import { useSampleMoney } from "../_lib/use-sample-money";
 import { PanelSectionTitle } from "./panel-section-title";
 import { PanelSteps } from "./panel-steps";
 import { ReeentPaymentPanel } from "./reeent-payment-panel";
 
-/** Sample amounts of the illustrated booking, in the store's currency. */
+/** Sample amounts of the illustrated booking, in euros. */
 const SAMPLE_PAID = 145;
 const SAMPLE_DEPOSIT = 300;
 
@@ -128,16 +129,9 @@ const ClosingLock = () => (
 
 function PaymentPanel() {
   const t = useTranslations("onboarding.stripe.panel.payment");
-  const format = useFormatter();
-  const { preview } = useOnboardingPreview();
+  const formatSample = useSampleMoney();
   // Paid at booking, then the deposit held, then the payout.
   const stage = useLoopStage(3);
-  const money = (amount: number) =>
-    format.number(amount, {
-      style: "currency",
-      currency: preview.currency,
-      maximumFractionDigits: 0,
-    });
 
   return (
     <div
@@ -156,14 +150,14 @@ function PaymentPanel() {
         <dl className="edge-t-s space-y-s pt-l text-body-s">
           <Beat shown className="flex items-center justify-between gap-l">
             <dt>{t("mockOnline")}</dt>
-            <dd className="font-heavy tabular-nums">{money(SAMPLE_PAID)}</dd>
+            <dd className="font-heavy tabular-nums">{formatSample(SAMPLE_PAID)}</dd>
           </Beat>
           <Beat
             shown={stage >= 1}
             className="text-muted-foreground flex items-center justify-between gap-l"
           >
             <dt>{t("mockDeposit")}</dt>
-            <dd className="tabular-nums">{money(SAMPLE_DEPOSIT)}</dd>
+            <dd className="tabular-nums">{formatSample(SAMPLE_DEPOSIT)}</dd>
           </Beat>
         </dl>
         <Beat
@@ -223,8 +217,7 @@ function PaymentPanel() {
 
 function RequestPanel() {
   const t = useTranslations("onboarding.stripe.panel.request");
-  const format = useFormatter();
-  const { preview } = useOnboardingPreview();
+  const formatSample = useSampleMoney();
   // The request arrives, the owner accepts it, the payment is collected at pickup.
   const stage = useLoopStage(3);
 
@@ -238,11 +231,6 @@ function RequestPanel() {
 
   const fakeButton =
     "flex h-8 flex-1 items-center justify-center corner-full text-body-s font-medium";
-  const collected = format.number(SAMPLE_PAID, {
-    style: "currency",
-    currency: preview.currency,
-    maximumFractionDigits: 0,
-  });
 
   return (
     <div
@@ -280,7 +268,9 @@ function RequestPanel() {
             <span className="min-w-0 flex-1 truncate">
               {stage === 1 ? t("mockConfirmationSent") : t("mockCollected")}
             </span>
-            {stage === 2 && <span className="font-heavy tabular-nums">{collected}</span>}
+            {stage === 2 && (
+              <span className="font-heavy tabular-nums">{formatSample(SAMPLE_PAID)}</span>
+            )}
             <DoneTick />
           </p>
         )}
