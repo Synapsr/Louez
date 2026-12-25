@@ -258,6 +258,21 @@ export const getRentalDraftForDay = (
   return endRange(draft, day, ctx);
 };
 
+/**
+ * The field the next calendar tap fills: the pickup until there is one, then
+ * the field the customer opened, then the return while it is only the default
+ * one. `null` once both dates are chosen.
+ */
+export const getExpectedField = ({
+  startDate,
+  endIsAuto,
+  activeField,
+}: RentalDateDraft): RentalPeriodField | null => {
+  if (!startDate) return "start";
+  if (activeField) return activeField;
+  return endIsAuto ? "end" : null;
+};
+
 const initialDraft = (options: RentalDateCoreOptions): RentalDateDraft => {
   const start = splitStoreDateTime(options.initialStart, options.timezone);
   const end = splitStoreDateTime(options.initialEnd, options.timezone);
@@ -439,6 +454,7 @@ export const useRentalDateCore = (options: RentalDateCoreOptions): RentalDateCor
 
   return {
     ...draft,
+    expectedField: getExpectedField(draft),
     hasDates: Boolean(startDate && endDate),
     isSameDay,
     minDate,

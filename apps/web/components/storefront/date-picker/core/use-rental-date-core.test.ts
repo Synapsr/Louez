@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { RentalDateDraft } from "./types";
-import { getRentalDraftForDay } from "./use-rental-date-core";
+import { getExpectedField, getRentalDraftForDay } from "./use-rental-date-core";
 
 const day = (date: number) => new Date(2030, 8, date);
 const context = {
@@ -92,4 +92,26 @@ test("the general period picker still starts a fresh range in two clicks", () =>
   const completed = getRentalDraftForDay(next, day(20), context);
   assert.deepEqual(completed.startDate, day(15));
   assert.deepEqual(completed.endDate, day(20));
+});
+
+test("the field the next tap fills: pickup first, the return while it is only the default", () => {
+  const empty = { ...draft, startDate: undefined, endDate: undefined, activeField: null };
+  assert.equal(getExpectedField(empty), "start");
+  // Opened from the return field without dates: the pickup still comes first.
+  assert.equal(getExpectedField({ ...empty, activeField: "end" }), "start");
+
+  const started = getRentalDraftForDay(empty, day(12), context);
+  assert.equal(started.endIsAuto, true);
+  assert.equal(getExpectedField(started), "end");
+  assert.equal(getExpectedField(getRentalDraftForDay(started, day(20), context)), null);
+
+  const fromReturn = getRentalDraftForDay({ ...empty, activeField: "end" }, day(12), context);
+  assert.equal(getExpectedField(fromReturn), "end");
+  assert.equal(getExpectedField(getRentalDraftForDay(fromReturn, day(20), context)), null);
+});
+
+test("a field opened on a chosen period is the one the next tap fills", () => {
+  assert.equal(getExpectedField({ ...draft, activeField: "start" }), "start");
+  assert.equal(getExpectedField(draft), "end");
+  assert.equal(getExpectedField({ ...draft, activeField: null }), null);
 });

@@ -13,13 +13,17 @@ interface TimeSelectFieldProps {
   onSelect: (time: string) => void;
   /** Shown in the trigger when the day has no slot (store closed). */
   emptyMessage: string;
-  disabled?: boolean;
+  /** The calendar's next tap fills this field's day: the field stands out. */
+  expected?: boolean;
   /** `inline`: label beside the select (popover); `stacked`: label above a full-width select (sheet). */
   layout?: "inline" | "stacked";
   className?: string;
 }
 
-/** One time field ("Retrait 09:00"), the same select the dashboard picker uses. */
+/**
+ * One time field ("Retrait 09:00"), the same select the dashboard picker
+ * uses. It can be set before its day: the day only narrows it to open slots.
+ */
 export const TimeSelectField = ({
   id,
   label,
@@ -27,7 +31,7 @@ export const TimeSelectField = ({
   value,
   onSelect,
   emptyMessage,
-  disabled = false,
+  expected = false,
   layout = "inline",
   className,
 }: TimeSelectFieldProps) => {
@@ -36,6 +40,7 @@ export const TimeSelectField = ({
 
   return (
     <div
+      data-expected={expected || undefined}
       className={cn(
         "flex min-w-0 gap-m",
         stacked ? "flex-col items-stretch gap-s" : "items-center",
@@ -43,8 +48,20 @@ export const TimeSelectField = ({
       )}
     >
       <div className="flex items-center gap-m">
-        <ClockIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <Label htmlFor={id} className="text-body-m font-medium">
+        <ClockIcon
+          className={cn(
+            "size-4 shrink-0 transition-colors duration-200",
+            expected ? "text-primary" : "text-muted-foreground",
+          )}
+          aria-hidden
+        />
+        <Label
+          htmlFor={id}
+          className={cn(
+            "text-body-m font-medium transition-colors duration-200",
+            expected && "text-primary",
+          )}
+        >
           {label}
         </Label>
       </div>
@@ -53,11 +70,16 @@ export const TimeSelectField = ({
         onValueChange={(time: string | null) => {
           if (time) onSelect(time);
         }}
-        disabled={disabled || isEmpty}
+        disabled={isEmpty}
       >
         <SelectTrigger
           id={id}
-          className={cn("h-11 min-w-0 tabular-nums sm:h-9", stacked ? "w-full" : "w-28")}
+          className={cn(
+            "h-11 min-w-0 tabular-nums sm:h-9",
+            "transition-[border-color,box-shadow] duration-200",
+            stacked ? "w-full" : "w-28",
+            expected && "border-primary ring-3 ring-primary/15",
+          )}
         >
           <SelectValue placeholder="--:--">{isEmpty ? emptyMessage : value}</SelectValue>
         </SelectTrigger>

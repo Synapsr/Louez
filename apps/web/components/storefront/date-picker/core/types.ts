@@ -37,6 +37,8 @@ export interface RentalDateDraft {
 }
 
 export interface RentalDateCoreState extends RentalDateDraft {
+  /** The field the next calendar tap fills, shown as the one being edited. */
+  expectedField: RentalPeriodField | null;
   hasDates: boolean;
   isSameDay: boolean;
   minDate: Date;
