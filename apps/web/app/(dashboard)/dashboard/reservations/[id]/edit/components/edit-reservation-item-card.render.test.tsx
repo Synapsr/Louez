@@ -92,6 +92,7 @@ const dayLine: CalculatedEditableItem = {
   savings: 0,
   discountPercent: null,
   tax: TAX_OF_TODAY,
+  promotion: null,
 };
 
 /** Eight days, the week tier reached: 20 % off. */

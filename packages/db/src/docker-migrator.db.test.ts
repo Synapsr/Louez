@@ -79,10 +79,11 @@ const RELEASE = [
   "0140_traffic_calendar_days",
   "0141_delivery_distance_unit",
   "0142_signed_documents_and_signing_links",
-  "0143_payment_processors",
-  "0144_processor_deposits",
-  "0145_deposit_processor",
-  "0146_processor_page_refused",
+  "0143_reservation_delivery_fee_manual",
+  "0144_payment_processors",
+  "0145_processor_deposits",
+  "0146_deposit_processor",
+  "0147_processor_page_refused",
 ];
 
 interface Journal {
@@ -194,6 +195,10 @@ describe(
         ["native_push_deliveries", "device_id"],
         ["store_plan_terms", "checkout_until"],
         ["store_credit_grants", "version"],
+        ["reservations", "delivery_distance_unit"],
+        ["signing_links", "content_hash"],
+        ["document_sequences", "next_number"],
+        ["reservations", "delivery_fee_manual"],
         ["store_payment_connections", "credentials_encrypted"],
         ["payments", "processor"],
         ["stores", "payment_processor"],

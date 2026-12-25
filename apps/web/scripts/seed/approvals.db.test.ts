@@ -27,8 +27,7 @@ describe("the sample approvals script (database)", { skip: skipWithoutTestDataba
 
   before(async () => {
     database = await createTestDatabase("seed_approvals");
-    const mysql = await import("mysql2/promise");
-    connection = await mysql.createConnection(database.url);
+    connection = await database.connect();
     await connection.query(
       `INSERT INTO users (id, email, name) VALUES (?, 'owner@samples.test', 'Olga'), (?, 'member@samples.test', 'Malo')`,
       [OWNER, MEMBER],

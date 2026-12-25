@@ -5,6 +5,8 @@ export interface ItemsTableTotal {
   label: string;
   /** Signed: a discount is negative. */
   amount: number;
+  /** Shown in place of the amount: a delivery that costs nothing is "Free". */
+  value?: string;
   /** `strong` for the one total, `subtle` for what that total includes. */
   tone?: "strong" | "subtle";
 }
@@ -80,7 +82,7 @@ export function ItemsTable({ items, totals, formatCurrency, quantityLabel }: Ite
               style={total.tone === "strong" && index > 0 ? strongCell : undefined}
             >
               <Text style={AMOUNT_STYLES[total.tone ?? "default"]}>
-                {formatCurrency(total.amount)}
+                {total.value ?? formatCurrency(total.amount)}
               </Text>
             </Column>
           </Row>

@@ -207,7 +207,8 @@ const PAYMENT_FREE_ACTIVITY_KEYS: Readonly<Record<string, readonly string[]>> = 
   returned: STATUS_CHANGE_KEYS,
   quote_accepted: STATUS_CHANGE_KEYS,
   quote_declined: STATUS_CHANGE_KEYS,
-  modified: ["kind", "source", "validatedAt"],
+  // The delivery fee is one of the reservation's prices, read without payments.
+  modified: ["kind", "source", "validatedAt", "deliveryFee"],
   note_updated: [
     "kind",
     "status",
@@ -585,6 +586,8 @@ export async function listReservations(reader: ReservationReader, input: ListRes
             subtotalAmount: true,
             depositAmount: true,
             totalAmount: true,
+            deliveryFee: true,
+            deliveryFeeManual: true,
             depositStatus: true,
             depositAuthorizationExpiresAt: true,
             signedAt: true,

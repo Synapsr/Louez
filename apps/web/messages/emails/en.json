@@ -46,6 +46,7 @@
     "subtotalInclTax": "Subtotal incl. tax",
     "discount": "Discount",
     "deliveryFee": "Delivery fee",
+    "free": "Free",
     "totalExclTax": "Total excl. tax",
     "includedExclTax": "of which excl. tax",
     "includedTax": "of which VAT ({rate}%)",

@@ -18,6 +18,7 @@ import {
 
 import {
   ACTIVE_RETURNS,
+  isPromoCodeDiscount,
   isReservationEditable,
   linePricingKind,
   outstandingOf,
@@ -33,6 +34,7 @@ import {
   editedLineWindowChanged,
   priceEditedProductLine,
   priceProductGoneLine,
+  promotionOf,
   storedProductLineOf,
   TAX_OF_TODAY,
   type EditedLineTax,
@@ -47,12 +49,20 @@ import { loadPricingCatalog } from "@louez/api/services/pricing-catalog";
 import {
   priceReservationEdit,
   type EditedLine,
-  type EditPricingInput,
 } from "@louez/api/services/reservation-edit-pricing";
 import {
+  changeReservationDeliveryFee,
+  storedDistancesOf,
+  unpricedLegOf,
+  deliveryFeeHistoryOf,
+  type DeliveryFeeExpectation,
+} from "@louez/api/services/reservation-delivery-fee";
+import {
+  freeDeliverySubtotal,
   getReservationItemTaxFields,
   INSURANCE_TAX_LINE_ID,
-  type ReservationItemTaxFields,
+  reservationItemTaxValues,
+  type ReservationItemTaxValues,
   type TaxedLine,
 } from "@louez/api/services/reservation-totals";
 
@@ -82,6 +92,7 @@ import {
   reconcileReservationStock,
   reservationStatusConsumesStock,
   type ReservationTransaction,
+  type ReservationStatus,
   retryTransactionOnDeadlock,
   runReservationOnlyChange,
   runReservationTransaction,
@@ -113,6 +124,7 @@ import {
 } from "@louez/db";
 import { STORE_NOT_ACCEPTING_RESERVATIONS_ERROR, type Rate } from "@louez/types";
 import type {
+  AppliedProductPromotion,
   BookingAttributeAxis,
   DeliverySettings,
   PricingBreakdown,
@@ -122,13 +134,17 @@ import type {
   UnitAttributes,
 } from "@louez/types";
 import {
-  DEFAULT_COMBINATION_KEY,
-  buildCombinationKey,
   billingFromCustomer,
+  buildCombinationKey,
+  automaticDeliveryFee,
   canonicalizeAttributes,
+  DEFAULT_COMBINATION_KEY,
   getDeliveryAvailability,
+  getReservationInsuranceItems,
+  getReservationInsuranceSelection,
   hasCompleteAttributes,
   matchesSelectedAttributes,
+  resolveDeliveryFee,
   resolveReservationBilling,
 } from "@louez/utils";
 import {
@@ -173,10 +189,6 @@ import {
   previewTulipQuoteForCheckout,
   syncTulipContractForReservation,
 } from "@/lib/integrations/tulip/contracts";
-import {
-  getReservationInsuranceSelection,
-  isLegacyTulipInsuranceItem,
-} from "@/lib/integrations/tulip/contracts-insurance";
 import { getDashboardTulipInsuranceModeFromSettings } from "@/lib/integrations/tulip/settings";
 import { resolveTulipIntegrationForStore } from "@/lib/integrations/tulip/state";
 import { dispatchCustomerNotification } from "@/lib/notifications/customer-dispatcher";
@@ -192,6 +204,7 @@ import {
   reservationAnalyticsActions,
 } from "@/lib/product-analytics/analytics-events";
 import { dispatchApiEffects } from "@/lib/api/effects";
+import { apiErrorKey } from "@/lib/orpc/errors";
 import { paymentRecordsPort } from "@/lib/api/payment-records-port";
 import { paymentRefundsPort } from "@/lib/api/payment-refunds-port";
 import {
@@ -242,13 +255,13 @@ import {
   sendDepositAuthorizationRequestSms,
   sendPaymentRequestSms,
 } from "@/lib/sms";
-import { getCurrentStore } from "@/lib/store-context";
+import { getCurrentStore, type StoreWithFullData } from "@/lib/store-context";
 import { createReservationInstantAccessUrl } from "@/lib/reservations/instant-access";
 import { sendReservationModificationEmailForStore } from "@/lib/reservations/modification-email";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { creationTotals } from "./new/utils/creation-totals";
 import { typedLineSubtotal } from "./new/utils/product-line-pricing";
-import { refuseDeliveryDistances, resolveDeliveryFee } from "./util.delivery-beyond-range";
+import { refuseDeliveryDistances } from "./util.delivery-beyond-range";
 import { chosenPlaceOf, lacksChosenPlace, type DeliveryLegPlace } from "./util.delivery-leg-choice";
 import {
   isStoredLineInsured,
@@ -265,7 +278,6 @@ import { TEST_RESERVATION_REFUSED_ERROR } from "@/lib/test-reservations/refusal"
 // ============================================================================
 
 import { getPaymentMethodDetails } from "@/lib/stripe";
-import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
 import {
   evaluateReservationRules,
   getDistanceUnit,
@@ -607,9 +619,11 @@ interface CreateReservationData {
       latitude?: number;
       longitude?: number;
     };
-    /** Past the maximum distance, accepted by the owner: the whole delivery fee. */
-    beyondRangeFee?: number;
+    /** The owner delivers past the store's maximum distance all the same. */
+    beyondRangeAccepted?: boolean;
   };
+  /** The delivery fee for both legs, set by hand; absent: the store's rates give it. */
+  manualDeliveryFee?: number;
   internalNotes?: string;
   /** Flat commercial discount in currency units; clamped to the subtotal. */
   discountAmount?: number;
@@ -1021,8 +1035,6 @@ export async function createManualReservation(data: CreateReservationData) {
 
   const outboundLeg = data.delivery?.outbound;
   const returnLeg = data.delivery?.return;
-  // A delivery past the maximum distance the owner accepted, with the fee they set.
-  const beyondRangeFee = data.delivery?.beyondRangeFee;
   const hasOutboundDelivery = outboundLeg?.method === "address";
   const hasReturnDelivery = returnLeg?.method === "address";
   const hasAnyDelivery = hasOutboundDelivery || hasReturnDelivery;
@@ -1155,7 +1167,7 @@ export async function createManualReservation(data: CreateReservationData) {
         outboundLeg: hasOutboundDelivery ? { distanceKm: deliveryDistanceKm, moved: true } : null,
         returnLeg: hasReturnDelivery ? { distanceKm: returnDistanceKm, moved: true } : null,
         settings: lockedDelivery,
-        beyondRangeFee,
+        beyondRangeAccepted: data.delivery?.beyondRangeAccepted,
       });
       if (refusedDistance) {
         return { ok: false as const, ...refusedDistance, shortfalls: [] };
@@ -1228,25 +1240,30 @@ export async function createManualReservation(data: CreateReservationData) {
           ),
         });
       }
-      const lockedSubtotal =
-        lockedLines.reduce((sum, line) => sum + line.taxed.subtotal, 0) +
-        customItemDetails.reduce((sum, customItem) => sum + Number(customItem.totalPrice), 0) +
-        tulipInsuranceAmount;
+      const customLines = customItemDetails.map((customItem) => ({
+        subtotal: Number(customItem.totalPrice),
+        unitPrice: Number(customItem.unitPrice),
+      }));
+      const rentalSubtotal = freeDeliverySubtotal([
+        ...lockedLines.map((line) => line.taxed),
+        ...customLines,
+      ]);
+      const lockedSubtotal = rentalSubtotal + tulipInsuranceAmount;
       const discountUnderLocks = Math.min(Math.max(data.discountAmount ?? 0, 0), lockedSubtotal);
-      // The delivery fee, from the routes measured above and the delivery
-      // settings the store holds now.
-      const deliveryFeeUnderLocks = resolveDeliveryFee({
-        hasAnyDelivery,
-        beyondRangeFee,
-        computedFee: () =>
-          !lockedDelivery || lockedDelivery.mode === "included"
-            ? 0
-            : calculateTotalDeliveryFee(
-                deliveryDistanceKm,
-                returnDistanceKm,
-                lockedDelivery,
-                lockedSubtotal,
-              ).totalFee,
+      // The delivery fee: the store's own amount, or else what its delivery
+      // settings, as they are now, ask for the routes measured above.
+      const deliveryUnderLocks = resolveDeliveryFee({
+        hasAddressLeg: hasAnyDelivery,
+        manualFee:
+          data.manualDeliveryFee === undefined
+            ? null
+            : roundToMinorUnit(data.manualDeliveryFee, currency),
+        automaticFee: () =>
+          automaticDeliveryFee(
+            { outboundKm: deliveryDistanceKm, returnKm: returnDistanceKm },
+            lockedDelivery,
+            rentalSubtotal,
+          ),
       });
 
       // The totals: the tax engine over the lines as priced here, the
@@ -1255,13 +1272,10 @@ export async function createManualReservation(data: CreateReservationData) {
       // by the function the form totals with.
       const { taxedLines, ...totals } = creationTotals({
         productLines: lockedLines.map((line) => ({ ...line.taxed, typed: line.typed })),
-        customLines: customItemDetails.map((customItem) => ({
-          subtotal: Number(customItem.totalPrice),
-          unitPrice: Number(customItem.unitPrice),
-        })),
+        customLines,
         insuranceAmount: tulipInsuranceAmount,
         discountAmount: discountUnderLocks,
-        deliveryFee: deliveryFeeUnderLocks,
+        deliveryFee: deliveryUnderLocks.fee,
         deposit: depositAmount,
         taxSettings: availabilityRules?.settings?.tax,
         currency,
@@ -1409,7 +1423,8 @@ export async function createManualReservation(data: CreateReservationData) {
             ? outboundLeg.longitude.toString()
             : null,
         deliveryDistanceKm: deliveryDistanceKm?.toFixed(3) ?? null,
-        deliveryFee: deliveryFeeUnderLocks.toFixed(2),
+        deliveryFee: deliveryUnderLocks.fee.toFixed(2),
+        deliveryFeeManual: deliveryUnderLocks.isManual,
         returnAddress: hasReturnDelivery ? (returnLeg.address ?? null) : null,
         returnCity: hasReturnDelivery ? (returnLeg.city ?? null) : null,
         returnPostalCode: hasReturnDelivery ? (returnLeg.postalCode ?? null) : null,
@@ -1542,7 +1557,7 @@ export async function createManualReservation(data: CreateReservationData) {
         totalAmount: totals.total,
         subtotalAmount: totals.subtotal,
         discountAmount: discountUnderLocks,
-        deliveryFee: deliveryFeeUnderLocks,
+        deliveryFee: deliveryUnderLocks.fee,
         // The amounts and places as written, for the customer's e-mail.
         emailDetails: toReservationEmailDetails(reservationValues),
         // The product lines as written, for what states them to the customer.
@@ -1814,6 +1829,11 @@ interface UpdateReservationData {
     outbound: UpdateDeliveryLeg;
     return: UpdateDeliveryLeg;
   };
+  /**
+   * The delivery fee for both legs, set by hand; null leaves it to the store's
+   * rates; absent: set by hand or not, as the reservation keeps it.
+   */
+  manualDeliveryFee?: number | null;
   items?: UpdateReservationItem[];
 }
 
@@ -1855,22 +1875,6 @@ type ReservationItemUpdateValues = Pick<
   | "tulipInsured"
 >;
 
-type ReservationItemTaxValues = Pick<
-  ReservationItemInsertValues,
-  "taxRate" | "taxAmount" | "priceExclTax" | "totalExclTax" | "taxExempt"
->;
-
-/** A line's tax figures as its row stores them. */
-const reservationItemTaxValues = (
-  tax: ReservationItemTaxFields & { taxExempt: boolean },
-): ReservationItemTaxValues => ({
-  taxRate: tax.taxRate?.toFixed(2) ?? null,
-  taxAmount: tax.taxAmount?.toFixed(2) ?? null,
-  priceExclTax: tax.priceExclTax?.toFixed(2) ?? null,
-  totalExclTax: tax.totalExclTax?.toFixed(2) ?? null,
-  taxExempt: tax.taxExempt,
-});
-
 type ReservationItemWrite =
   | { type: "insert"; values: ReservationItemInsertValues }
   | { type: "update"; id: string; values: ReservationItemUpdateValues };
@@ -1902,6 +1906,7 @@ type ReservationDeliveryUpdateValues = Partial<
     | "returnDistanceKm"
     | "deliveryDistanceUnit"
     | "deliveryFee"
+    | "deliveryFeeManual"
     | "deliveryOption"
   >
 >;
@@ -2265,6 +2270,57 @@ export async function previewReservationTulipQuote(
   });
 }
 
+/**
+ * An edit that changes nothing but the delivery fee (`changeReservationDeliveryFee`),
+ * answered as the edit's own transaction answers. The edit then revalidates
+ * the pages, tells the customer and records the event itself.
+ */
+const setDeliveryFeeAlone = async ({
+  store,
+  reservationId,
+  userId,
+  amount,
+  expected,
+}: {
+  store: StoreWithFullData;
+  reservationId: string;
+  userId: string | null;
+  amount: number | null;
+  expected: DeliveryFeeExpectation;
+}) => {
+  try {
+    const change = await changeReservationDeliveryFee(
+      {
+        storeId: store.id,
+        userId,
+        transport: "rpc",
+        customers: true,
+        store: {
+          id: store.id,
+          name: store.name,
+          slug: store.slug,
+          ownerUserId: store.userId,
+        },
+        ports: { afterCommit: () => {}, dispatchEffects: dispatchApiEffects },
+      },
+      { id: reservationId, amount, notifyCustomer: false },
+      { view: async () => null, expected },
+    );
+    return {
+      success: true as const,
+      reservationStatus: change.status,
+      difference: Number(change.difference),
+      newTotalAmount: change.total,
+      taxAdded: false,
+      effectIds: [],
+    };
+  } catch (error) {
+    const key = apiErrorKey(error);
+    if (key) return { error: `errors.${key}` };
+    throw error;
+  }
+};
+
 /** An amount written with its currency's precision: "150" for the yen, "150.00" for the euro. */
 const amountInCurrency = (amount: number, currency: string) =>
   amount.toFixed(minorUnitsPerUnit(currency) === 1 ? 0 : 2);
@@ -2493,6 +2549,10 @@ export async function updateReservation(
   if (pickupDayUnbilledChanged && pickupDayUnbilled && isMarketplaceBooking(reservation)) {
     return { error: "errors.pickupDayUnbilledMarketplace" };
   }
+  // The marketplace agreed its price with the customer.
+  if (data.manualDeliveryFee !== undefined && isMarketplaceBooking(reservation)) {
+    return { error: "errors.deliveryFeeMarketplace" };
+  }
   // What a line is priced over moved: its window, or the days it bills.
   const billingWindowChanged = dateChanged || pickupDayUnbilledChanged;
   // New dates are priced in the store's time zone; the stored ones stay in the
@@ -2577,14 +2637,8 @@ export async function updateReservation(
   // What the insurer was told of the renter, and where the routes start from.
   let quotedCustomer: ReturnType<typeof insurerCustomerOf> | null = null;
   let routedFromStore: { latitude: string | null; longitude: string | null } | null = null;
-  const legacyInsuranceItemIds = reservation.items
-    .filter((item) =>
-      isLegacyTulipInsuranceItem({
-        isCustomItem: item.isCustomItem,
-        productSnapshot: item.productSnapshot,
-      }),
-    )
-    .map((item) => item.id);
+  // The lines that carry the premium: a line the store typed under the same name is its own.
+  const insuranceItemIds = getReservationInsuranceItems(reservation).map((item) => item.id);
   const previousInsuranceSelection = getReservationInsuranceSelection({
     tulipInsuranceOptIn: reservation.tulipInsuranceOptIn,
     tulipInsuranceAmount: reservation.tulipInsuranceAmount,
@@ -2596,11 +2650,7 @@ export async function updateReservation(
   const INSURANCE_ITEM_NAME = "Garantie casse/vol";
   const existingItemsById = new Map(reservation.items.map((item) => [item.id, item]));
   const existingNonInsuranceItems = reservation.items.filter(
-    (item) =>
-      !isLegacyTulipInsuranceItem({
-        isCustomItem: item.isCustomItem,
-        productSnapshot: item.productSnapshot,
-      }),
+    (item) => !insuranceItemIds.includes(item.id),
   );
   const itemWrites: ReservationItemWrite[] = [];
   let removedReservationItemIds: string[] = [];
@@ -2618,17 +2668,11 @@ export async function updateReservation(
 
   // Process items
   if (data.items && data.items.length > 0) {
-    const reservationItemsWithoutLegacyInsurance = data.items.filter(
-      (item) =>
-        !isLegacyTulipInsuranceItem({
-          isCustomItem: !item.productId,
-          productSnapshot: item.productSnapshot,
-        }),
+    const submittedItems = data.items.filter(
+      (item) => !item.id || !insuranceItemIds.includes(item.id),
     );
     const submittedExistingItemIds = new Set(
-      reservationItemsWithoutLegacyInsurance
-        .map((item) => item.id)
-        .filter((itemId): itemId is string => Boolean(itemId)),
+      submittedItems.map((item) => item.id).filter((itemId): itemId is string => Boolean(itemId)),
     );
     for (const submittedItemId of submittedExistingItemIds) {
       if (!existingItemsById.has(submittedItemId)) {
@@ -2641,7 +2685,7 @@ export async function updateReservation(
     if (removedReservationItemIds.length > 0) linesChanged = true;
 
     // Insert new items
-    for (const item of reservationItemsWithoutLegacyInsurance) {
+    for (const item of submittedItems) {
       let pricingBreakdown: PricingBreakdown | null = null;
       let finalUnitPrice = item.unitPrice;
       let itemPricingMode: PricingMode = toPricingMode(item.pricingMode);
@@ -2668,7 +2712,7 @@ export async function updateReservation(
         windowChanged: lineMoved,
       });
       let lineTax: EditedLineTax = TAX_OF_TODAY;
-      let promotionPercentage: number | null = null;
+      let promotion: AppliedProductPromotion | null = null;
       let addedLine: { catalogue: PricingCatalogProduct; priced: PricedCartLine } | null = null;
 
       if (item.isManualPrice && item.productId) {
@@ -2706,6 +2750,7 @@ export async function updateReservation(
         totalPrice = productLinePrice.subtotal;
         pricingBreakdown = existingProductLine.pricingBreakdown;
         lineTax = productLinePrice.tax;
+        promotion = productLinePrice.promotion;
       } else if (!item.isManualPrice && item.productId) {
         // Priced again, with tiers.
         const product = await db.query.products.findFirst({
@@ -2743,8 +2788,8 @@ export async function updateReservation(
           addedLine = { catalogue, priced };
           // Its breakdown, with its tax figures, is written under the locks.
           pricingBreakdown = null;
-          // The percentage it applied, which the locked pricing applies again.
-          promotionPercentage = priced.promotion?.percentage ?? null;
+          // The one it applied, which the locked pricing applies again.
+          promotion = priced.promotion ?? null;
           finalUnitPrice = priced.unitPrice;
           totalPrice = priced.subtotal;
         } else if (product) {
@@ -2827,7 +2872,7 @@ export async function updateReservation(
             storedProductLine,
           );
           pricingBreakdown = priced.breakdown;
-          promotionPercentage = priced.promotion?.percentage ?? null;
+          promotion = priced.promotion;
           finalUnitPrice = priced.subtotal / Math.max(1, item.quantity);
           totalPrice = priced.subtotal;
         } else {
@@ -2841,6 +2886,7 @@ export async function updateReservation(
           finalUnitPrice = gone.unitPrice;
           totalPrice = gone.subtotal;
           pricingBreakdown = gone.breakdown;
+          promotion = promotionOf({ pricingBreakdown });
         }
       } else if (item.isManualPrice) {
         pricingBreakdown = {
@@ -2920,7 +2966,7 @@ export async function updateReservation(
         subtotal: addedLine ? addedLine.priced.subtotal : Number(totalPrice.toFixed(2)),
         unitPrice: addedLine ? addedLine.priced.unitPrice : Number(finalUnitPrice.toFixed(2)),
         tax: lineTax,
-        promotionPercentage,
+        promotion,
       });
       if (item.id) {
         const existingItem = existingItemsById.get(item.id);
@@ -2968,12 +3014,13 @@ export async function updateReservation(
         windowChanged: lineMoved,
       });
       let lineTax: EditedLineTax = TAX_OF_TODAY;
-      let promotionPercentage: number | null = null;
+      let promotion: AppliedProductPromotion | null = null;
 
       if (productLinePrice.kind === "kept") {
         totalPrice = productLinePrice.subtotal;
         finalUnitPrice = productLinePrice.unitPrice;
         lineTax = productLinePrice.tax;
+        promotion = productLinePrice.promotion;
       } else if (!isManualPrice && item.productId) {
         // Recalculate with tiers
         const product = await db.query.products.findFirst({
@@ -3052,7 +3099,7 @@ export async function updateReservation(
             storedProductLine,
           );
           const newBreakdown = priced.breakdown;
-          promotionPercentage = priced.promotion?.percentage ?? null;
+          promotion = priced.promotion;
           finalUnitPrice = priced.subtotal / Math.max(1, item.quantity);
           totalPrice = priced.subtotal;
 
@@ -3082,6 +3129,7 @@ export async function updateReservation(
           if (gone.kind === "refused") return { error: "errors.editProductGonePriceUnknown" };
           finalUnitPrice = gone.unitPrice;
           totalPrice = gone.subtotal;
+          promotion = promotionOf({ pricingBreakdown: gone.breakdown });
           const itemValues = {
             productId: item.productId,
             isCustomItem: item.isCustomItem,
@@ -3152,7 +3200,7 @@ export async function updateReservation(
         subtotal: Number(totalPrice.toFixed(2)),
         unitPrice: Number(finalUnitPrice.toFixed(2)),
         tax: lineTax,
-        promotionPercentage,
+        promotion,
       });
       newDepositAmount += parseFloat(item.depositPerUnit) * item.quantity;
       // A line left out of the contract at creation stays out of its quote.
@@ -3215,30 +3263,9 @@ export async function updateReservation(
     nextTulipInsuranceAmount = previousTulipInsuranceAmount;
   }
 
-  if (data.items && data.items.length > 0) {
-    if (nextTulipInsuranceAmount && nextTulipInsuranceAmount > 0) {
-      insuranceItemWrites.push({
-        type: "insert",
-        values: {
-          id: nanoid(),
-          reservationId,
-          productId: null,
-          isCustomItem: true,
-          quantity: 1,
-          unitPrice: nextTulipInsuranceAmount.toFixed(2),
-          depositPerUnit: "0.00",
-          totalPrice: nextTulipInsuranceAmount.toFixed(2),
-          pricingBreakdown: null,
-          productSnapshot: {
-            name: INSURANCE_ITEM_NAME,
-            description: INSURANCE_ITEM_NAME,
-            images: [],
-          },
-        },
-      });
-    }
-  } else if (nextTulipInsuranceAmount && nextTulipInsuranceAmount > 0) {
-    const [existingInsuranceItemId, ...extraInsuranceItemIds] = legacyInsuranceItemIds;
+  // One line carries the premium: the reservation's own, written over, or a new one.
+  if (nextTulipInsuranceAmount && nextTulipInsuranceAmount > 0) {
+    const [existingInsuranceItemId, ...extraInsuranceItemIds] = insuranceItemIds;
 
     if (existingInsuranceItemId) {
       insuranceItemWrites.push({
@@ -3279,16 +3306,29 @@ export async function updateReservation(
     if (extraInsuranceItemIds.length > 0) {
       extraInsuranceItemIdsToDelete = extraInsuranceItemIds;
     }
-  } else if (legacyInsuranceItemIds.length > 0) {
-    extraInsuranceItemIdsToDelete = legacyInsuranceItemIds;
+  } else if (insuranceItemIds.length > 0) {
+    extraInsuranceItemIdsToDelete = insuranceItemIds;
   }
 
-  // Process delivery changes. The fee is the stored one, or the new
-  // delivery's, computed under the locks from the routes measured here and
-  // the store's settings read there.
-  let deliveryFeeUnderLocks: EditPricingInput["deliveryFee"] = parseFloat(
-    reservation.deliveryFee || "0",
-  );
+  // Process delivery changes. The fee is the one set by hand, now or before
+  // this edit; else the new delivery's, computed under the locks from the
+  // routes measured here and the store's settings read there; else the stored one.
+  const storedDelivery = {
+    fee: parseFloat(reservation.deliveryFee || "0"),
+    isManual: reservation.deliveryFeeManual,
+  };
+  const typedDeliveryFee =
+    typeof data.manualDeliveryFee === "number"
+      ? roundToMinorUnit(data.manualDeliveryFee, lineCurrency)
+      : null;
+  const manualDeliveryFee =
+    data.manualDeliveryFee === undefined && storedDelivery.isManual
+      ? storedDelivery.fee
+      : typedDeliveryFee;
+  const hasAddressLeg =
+    (data.delivery?.outbound.method ?? reservation.outboundMethod) === "address" ||
+    (data.delivery?.return.method ?? reservation.returnMethod) === "address";
+  const setsDeliveryFee = data.delivery !== undefined || data.manualDeliveryFee !== undefined;
   const deliveryUpdateFields: ReservationDeliveryUpdateValues = {};
   let outboundDistanceKm: number | null = null;
   let returnDistanceKm: number | null = null;
@@ -3368,26 +3408,12 @@ export async function updateReservation(
 
     deliveryUpdateFields.deliveryDistanceKm = outboundDistanceKm?.toFixed(3) ?? null;
     deliveryUpdateFields.returnDistanceKm = returnDistanceKm?.toFixed(3) ?? null;
-    deliveryFeeUnderLocks = (subtotal, settings) => {
-      const lockedDelivery = (settings as Record<string, unknown> | null)?.delivery as
-        | DeliverySettings
-        | undefined;
-      if (!lockedDelivery?.enabled || lockedDelivery.mode === "included") return 0;
-      return calculateTotalDeliveryFee(
-        outboundDistanceKm,
-        returnDistanceKm,
-        lockedDelivery as Parameters<typeof calculateTotalDeliveryFee>[2],
-        subtotal,
-      ).totalFee;
-    };
     // The routes were measured from the store's position: it is read again under the locks.
-    if (data.delivery.outbound.method === "address" || data.delivery.return.method === "address") {
+    if (hasAddressLeg) {
       routedFromStore = { latitude: store.latitude ?? null, longitude: store.longitude ?? null };
     }
 
     // Update legacy field for backward compatibility
-    const hasAddressLeg =
-      data.delivery.outbound.method === "address" || data.delivery.return.method === "address";
     deliveryUpdateFields.deliveryOption = hasAddressLeg ? "delivery" : "pickup";
   }
 
@@ -3435,6 +3461,13 @@ export async function updateReservation(
       delete deliveryUpdateFields[field as keyof ReservationDeliveryUpdateValues];
     }
   }
+  // Back to the rates with no legs sent (the store shows no delivery to
+  // choose any more): they price the routes the reservation keeps.
+  const pricesStoredRoutes = data.manualDeliveryFee === null && !data.delivery;
+  if (pricesStoredRoutes) {
+    ({ outboundKm: outboundDistanceKm, returnKm: returnDistanceKm } =
+      storedDistancesOf(reservation));
+  }
   // What the insurer's quote and the routes were computed from, outside the
   // transaction: compared again under the locks.
   const outsideBasis = JSON.stringify({ quotedCustomer, routedFromStore });
@@ -3455,6 +3488,33 @@ export async function updateReservation(
       ),
     ),
   ];
+
+  const edited = {
+    store,
+    reservation,
+    data,
+    period: { startDate: newStartDate, endDate: newEndDate },
+    previousTotal: previousState.totalAmount,
+    validationWarnings,
+    tulipWarnings,
+  };
+  // The delivery fee alone changes: set as the API and agents set it, every
+  // line, the insurance, the discount and the deposit as stored.
+  if (!pricingChanged && data.manualDeliveryFee !== undefined) {
+    const written = await setDeliveryFeeAlone({
+      store,
+      reservationId,
+      userId: actorUserId,
+      amount: typedDeliveryFee,
+      expected: {
+        editToken: data.loadedEditToken,
+        total: data.expectedTotal,
+      },
+    });
+    return "error" in written
+      ? written
+      : finishReservationEdit({ ...edited, tulipWarnings: null }, written);
+  }
 
   // The transaction holds no outside effect, so a lost deadlock runs it again.
   const transactionResult = await retryTransactionOnDeadlock(() =>
@@ -3478,7 +3538,10 @@ export async function updateReservation(
             depositAmount: reservations.depositAmount,
             totalAmount: reservations.totalAmount,
             deliveryFee: reservations.deliveryFee,
+            deliveryFeeManual: reservations.deliveryFeeManual,
             discountAmount: reservations.discountAmount,
+            promoCodeId: reservations.promoCodeId,
+            promoCodeSnapshot: reservations.promoCodeSnapshot,
             tulipInsuranceOptIn: reservations.tulipInsuranceOptIn,
             tulipInsuranceAmount: reservations.tulipInsuranceAmount,
             outboundMethod: reservations.outboundMethod,
@@ -3501,6 +3564,7 @@ export async function updateReservation(
             customerId: reservations.customerId,
             billingSnapshot: reservations.billingSnapshot,
             taxDisplayMode: reservations.taxDisplayMode,
+            taxRate: reservations.taxRate,
             taxAmount: reservations.taxAmount,
           })
           .from(reservations)
@@ -3648,14 +3712,32 @@ export async function updateReservation(
             })
           : null;
         if (refusedDistance) return refusedDistance;
+        const unpricedLeg =
+          pricingChanged && pricesStoredRoutes
+            ? unpricedLegOf(
+                reservation,
+                lockedStore?.settings?.delivery,
+                freeDeliverySubtotal(editedLines),
+              )
+            : null;
+        if (unpricedLeg) {
+          return {
+            error:
+              unpricedLeg === "outbound"
+                ? "errors.deliveryAddressNotChosen"
+                : "errors.returnAddressNotChosen",
+          };
+        }
 
         // The totals: the tax engine over the lines, under the locks (M1),
         // when the edit changes what prices the reservation.
         const taxExemptById = new Map(lockedItems.map((item) => [item.id, item.taxExempt]));
         const recordedMode = recordedTaxDisplayMode(lockedReservation);
         const priceEditedReservation = async () => {
+          const lockedSettings = lockedStore?.settings ?? null;
           const pricing = await priceReservationEdit(tx, {
             storeId: store.id,
+            settings: lockedSettings,
             window: { start: newStartDate, end: newEndDate },
             timezone,
             pickupDayUnbilled,
@@ -3665,9 +3747,24 @@ export async function updateReservation(
             })),
             insuranceAmount: nextTulipInsuranceAmount ?? 0,
             discountAmount: existingDiscount,
+            isPromoCodeDiscount: isPromoCodeDiscount(lockedReservation),
             totalDeposit: newDepositAmount,
-            deliveryFee: deliveryFeeUnderLocks,
+            deliveryFee: setsDeliveryFee
+              ? (rentalSubtotal) =>
+                  resolveDeliveryFee({
+                    hasAddressLeg,
+                    manualFee: manualDeliveryFee,
+                    automaticFee: () =>
+                      automaticDeliveryFee(
+                        { outboundKm: outboundDistanceKm, returnKm: returnDistanceKm },
+                        lockedSettings?.delivery,
+                        rentalSubtotal,
+                      ),
+                  }).fee
+              : storedDelivery.fee,
             recordedTaxDisplayMode: recordedMode === NOT_RECORDED ? null : recordedMode,
+            recordedTaxRate:
+              lockedReservation.taxRate === null ? null : Number(lockedReservation.taxRate),
             currency: reservationCurrency(reservation.currency, store.settings),
           });
           // A product's prices changed while the store was editing.
@@ -3699,11 +3796,13 @@ export async function updateReservation(
               reservationItemTaxValues({ ...pricing.insurance, taxExempt: true }),
             );
           }
-          if (data.delivery) {
+          if (setsDeliveryFee) {
             deliveryUpdateFields.deliveryFee = pricing.deliveryFee.toFixed(2);
-            deliveryUpdateFields.deliveryDistanceUnit = getDistanceUnit(
-              lockedStore?.settings?.delivery,
-            );
+            deliveryUpdateFields.deliveryFeeManual = hasAddressLeg && manualDeliveryFee !== null;
+          }
+          // The rates that priced these routes are this unit's.
+          if (data.delivery || data.manualDeliveryFee === null) {
+            deliveryUpdateFields.deliveryDistanceUnit = getDistanceUnit(lockedSettings?.delivery);
           }
           return { kind: "priced", ...pricing, taxOnlyWrites } as const;
         };
@@ -4261,6 +4360,15 @@ export async function updateReservation(
           lockedReservation.status,
         );
 
+        // The delivery fee, when the edit moved it or who sets it.
+        const deliveryFee =
+          priced.kind === "priced" && setsDeliveryFee
+            ? deliveryFeeHistoryOf(storedDelivery, {
+                fee: priced.deliveryFee,
+                isManual: hasAddressLeg && manualDeliveryFee !== null,
+                hasAddressLeg,
+              })
+            : null;
         // Written with the edit: its history, and its capacity verdict for the inbox.
         await tx.insert(reservationActivity).values({
           id: nanoid(),
@@ -4285,6 +4393,7 @@ export async function updateReservation(
                 priced.kind === "priced" ? newDepositAmount : previousState.depositAmount,
             },
             difference,
+            ...(deliveryFee && { deliveryFee }),
             ...capacityVerdict,
             ...(validationWarnings.length > 0 && {
               validationWarnings,
@@ -4325,11 +4434,52 @@ export async function updateReservation(
   if ("error" in transactionResult) {
     return transactionResult;
   }
+  return finishReservationEdit(edited, transactionResult);
+}
+
+/**
+ * What follows an edit once it is written: its effects, the insurer, the pages
+ * to read again, the customer's message and the event. Answers the form. The
+ * delivery fee changed alone leaves the insurer out, as it does from the API
+ * (`changeReservationDeliveryFee`): what the contract covers did not change.
+ */
+async function finishReservationEdit(
+  {
+    store,
+    reservation,
+    data,
+    period,
+    previousTotal,
+    validationWarnings,
+    tulipWarnings,
+  }: {
+    store: StoreWithFullData;
+    reservation: Pick<
+      typeof reservations.$inferSelect,
+      "id" | "currency" | "startDate" | "endDate"
+    > & { customer: { email: string }; items: readonly unknown[] };
+    data: UpdateReservationData;
+    /** The reservation's dates as the edit leaves them. */
+    period: { startDate: Date; endDate: Date };
+    previousTotal: number;
+    validationWarnings: ReturnType<typeof evaluateReservationRules>;
+    /** What the insurer's quote warned of; null when the edit leaves the insurer out. */
+    tulipWarnings: Array<{ key: string; params?: Record<string, string | number> }> | null;
+  },
+  transactionResult: {
+    reservationStatus: ReservationStatus;
+    difference: number;
+    newTotalAmount: number;
+    taxAdded: boolean;
+    effectIds: string[];
+  },
+): Promise<UpdateReservationResult> {
+  const reservationId = reservation.id;
   dispatchApiEffects(transactionResult.effectIds);
 
   const currentReservationStatus = transactionResult.reservationStatus;
 
-  if (reservationStatusConsumesStock(currentReservationStatus)) {
+  if (tulipWarnings && reservationStatusConsumesStock(currentReservationStatus)) {
     try {
       await syncTulipContractForReservation({ reservationId });
     } catch (error) {
@@ -4356,7 +4506,7 @@ export async function updateReservation(
       key: warning.key,
       params: warning.params,
     })),
-    ...tulipWarnings,
+    ...(tulipWarnings ?? []),
     // Repriced, a total stored without its tax now carries it: the store is told.
     ...(transactionResult.taxAdded
       ? [
@@ -4364,7 +4514,7 @@ export async function updateReservation(
             key: "errors.editTaxAdded",
             // In the reservation's currency, with its own precision (¥150, €150.00).
             params: {
-              previousTotal: amountInCurrency(previousState.totalAmount, reservationCurrencyCode),
+              previousTotal: amountInCurrency(previousTotal, reservationCurrencyCode),
               newTotal: amountInCurrency(transactionResult.newTotalAmount, reservationCurrencyCode),
             },
           },
@@ -4383,7 +4533,7 @@ export async function updateReservation(
         startDate: reservation.startDate,
         endDate: reservation.endDate,
       },
-      period: { startDate: newStartDate, endDate: newEndDate },
+      period,
     });
 
     if (emailResult.error) {
@@ -4418,7 +4568,7 @@ export async function updateReservation(
     success: true,
     difference: transactionResult.difference,
     newTotal: transactionResult.newTotalAmount,
-    previousTotal: previousState.totalAmount,
+    previousTotal,
     ...(responseWarnings.length > 0 && { warnings: responseWarnings }),
     ...(emailNotification && { emailNotification }),
   };

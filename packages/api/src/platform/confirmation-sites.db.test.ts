@@ -98,6 +98,7 @@ const STAND_INS: Record<string, string[]> = {
   "../services/team": ["cancelInvitation", "removeMember"],
   "../services/reservation-status": ["changeStoreReservationStatus"],
   "../services/reservation-dates": ["changeReservationDates"],
+  "../services/reservation-delivery-fee": ["changeReservationDeliveryFee"],
   "../services/reservation-create": ["createStoreReservation"],
   "../services/payment-records": [
     "recordPayment",
@@ -299,6 +300,31 @@ const datesPreview = (overrides: Record<string, unknown>) => ({
   demand: [],
   fingerprint: "fingerprint",
   ...overrides,
+});
+/** A delivery fee's preview, as `changeReservationDeliveryFee` hands it to its confirm step. */
+const deliveryFeePreview = (messages: Array<{ message: string; channel: string; to: string }>) => ({
+  summary: "Change the delivery fee of reservation #R-1.",
+  reservation: {
+    id: "cs_reservation_00001",
+    number: "R-1",
+    status: "confirmed",
+    currency: "EUR",
+    previousDeliveryFee: "15.00",
+    previousDeliveryFeeManual: false,
+    deliveryFee: "0.00",
+    deliveryFeeManual: true,
+    previousTotal: "95.00",
+    total: "80.00",
+    previousTaxAmount: null,
+    taxAmount: null,
+    difference: "-15.00",
+    balanceDue: "80.00",
+    overpaid: "0.00",
+  },
+  customer: { name: "Ann Lee", email: "ann@cs.test" },
+  messages,
+  recipientsHash: "recipients",
+  fingerprint: "fingerprint",
 });
 /** A creation's preview, as the service hands it (services/reservation-create.ts). */
 const createPreview = (overrides: Record<string, unknown>) => ({
@@ -728,6 +754,21 @@ const SITES: Site[] = [
       ].slice(0, name === "cancel" ? 2 : undefined),
     }),
   ),
+  // A delivery fee: a change always, a message when one goes.
+  {
+    path: ["dashboard", "reservations", "updateDeliveryFee"],
+    input: { id: "cs_reservation_00001", amount: "0.00", notifyCustomer: false },
+    branches: [
+      { name: "sets the fee", preview: deliveryFeePreview([]), asksWithOptionOff: false },
+      {
+        name: "sets the fee, a message goes",
+        preview: deliveryFeePreview([
+          { message: "reservation_modified", channel: "email", to: "ann@cs.test" },
+        ]),
+        asksWithOptionOff: false,
+      },
+    ],
+  },
   // A date change: a change always; a message, and an override, when they apply.
   {
     path: ["dashboard", "reservations", "update"],
@@ -1033,6 +1074,10 @@ const FINGERPRINTS: Record<string, string> = {
     "bfd6897c223270bdc61a2fd3082c8bb97da3eb369ae94cf6c738a84af9f22e5f",
   "dashboard.reservations.cancel, no message":
     "0c4213cf9f48761267bb8fa2d0862ae1db4ce4c6e00a2c082b9feea305db2417",
+  "dashboard.reservations.updateDeliveryFee, sets the fee":
+    "7cfff4bcdded2449524364042600d770db8c6cc704ffeb680bf4c5712e1c3586",
+  "dashboard.reservations.updateDeliveryFee, sets the fee, a message goes":
+    "fc30741ceba68259e7b32cffe964e04f30a3b6cb1381262f8b12adad3ae93846",
   "dashboard.reservations.update, moves the dates":
     "aa7de6993de1f8642ac3855713b432a10fec1618547f5d6c65799566ade5f897",
   "dashboard.reservations.update, moves the dates, a message goes":
@@ -1110,6 +1155,11 @@ const CONSEQUENCES: Record<string, readonly Consequence[] | null> = {
   "dashboard.reservations.updateStatus, past the turnover buffer": ["stock_override"],
   "dashboard.reservations.cancel, a message goes": ["customer_message"],
   "dashboard.reservations.cancel, no message": ["change"],
+  "dashboard.reservations.updateDeliveryFee, sets the fee": ["change"],
+  "dashboard.reservations.updateDeliveryFee, sets the fee, a message goes": [
+    "change",
+    "customer_message",
+  ],
   "dashboard.reservations.update, moves the dates": ["change"],
   "dashboard.reservations.update, moves the dates, a message goes": ["change", "customer_message"],
   "dashboard.reservations.update, booked over the stock, nothing short": [

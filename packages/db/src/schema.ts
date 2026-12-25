@@ -2373,7 +2373,11 @@ export const reservations = mysqlTable(
     }),
     // Measured to the metre, like the return leg's.
     deliveryDistanceKm: decimal("delivery_distance_km", { precision: 9, scale: 3 }),
+    // Both legs' fee together.
     deliveryFee: decimal("delivery_fee", { precision: 10, scale: 2 }).default("0"),
+    // The store set the fee by hand: no calculation replaces it while a leg
+    // goes to an address. False: the store's rates gave it.
+    deliveryFeeManual: boolean("delivery_fee_manual").notNull().default(false),
 
     // Return leg address (when returnMethod = 'address')
     returnAddress: text("return_address"),

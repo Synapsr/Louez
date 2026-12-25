@@ -9,11 +9,12 @@ import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
-  Label,
 } from "@louez/ui";
 import { List, ListItem } from "@louez/ui/components/list";
 import { ChevronDownIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
+
+import { SettingsRowLabel } from "./settings-row-label";
 
 /**
  * The settings pages are built from two pieces only, so every page reads the
@@ -148,6 +149,8 @@ export const SettingsSection = ({
 
 type SettingsRowProps = {
   label: ReactNode;
+  /** A `HelpPopover` beside the label: a button of its own, kept out of the `<label>`. */
+  help?: ReactNode;
   description?: ReactNode;
   /** The control's id, so the label is tied to it. */
   htmlFor?: string;
@@ -170,6 +173,7 @@ type SettingsRowProps = {
 
 export const SettingsRow = ({
   label,
+  help,
   description,
   htmlFor,
   labelId,
@@ -192,15 +196,9 @@ export const SettingsRow = ({
       )}
     >
       <div className="min-w-0 space-y-xxs">
-        {htmlFor ? (
-          <Label id={labelId} htmlFor={htmlFor} className="text-body-m font-medium">
-            {label}
-          </Label>
-        ) : (
-          <p id={labelId} className="text-body-m font-medium">
-            {label}
-          </p>
-        )}
+        <SettingsRowLabel htmlFor={htmlFor} id={labelId} help={help}>
+          {label}
+        </SettingsRowLabel>
         {description && (
           <p className="text-muted-foreground max-w-prose text-body-m">{description}</p>
         )}

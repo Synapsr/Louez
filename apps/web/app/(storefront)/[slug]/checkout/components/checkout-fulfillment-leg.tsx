@@ -15,7 +15,7 @@ import type { CheckoutLocation } from "../util.checkout-locations";
 import { CheckoutDeliveryAddressField } from "./checkout-delivery-address-field";
 import { CheckoutLocationList } from "./checkout-location-list";
 import { CheckoutLocationSortPrompt } from "./checkout-location-sort-prompt";
-import { CheckoutMethodOption } from "./checkout-method-option";
+import { CheckoutMethodOption, type CheckoutOptionPrice } from "./checkout-method-option";
 
 interface CheckoutFulfillmentLegProps {
   leg: "outbound" | "return";
@@ -25,9 +25,7 @@ interface CheckoutFulfillmentLegProps {
   showMethodChoice?: boolean;
   isAddressDeliveryEnabled: boolean;
   isAddressDeliveryAvailable: boolean;
-  /** Price shown on the address option, e.g. the rate per km or mile, or "Free". */
-  deliveryPrice: string;
-  isDeliveryFree: boolean;
+  addressPrice: CheckoutOptionPrice;
   locations: CheckoutLocation[];
   selectedLocationId: string | null;
   onLocationChange: (locationId: string | null) => void;
@@ -60,8 +58,7 @@ export const CheckoutFulfillmentLeg = ({
   showMethodChoice = true,
   isAddressDeliveryEnabled,
   isAddressDeliveryAvailable,
-  deliveryPrice,
-  isDeliveryFree,
+  addressPrice,
   locations,
   selectedLocationId,
   onLocationChange,
@@ -106,8 +103,8 @@ export const CheckoutFulfillmentLeg = ({
             <CheckoutMethodOption
               value="address"
               label={isOutbound ? t("deliverToAddress") : t("collectFromAddress")}
-              price={deliveryPrice}
-              isFree={isDeliveryFree}
+              price={addressPrice.label}
+              isFree={addressPrice.isFree}
               isSelected={method === "address"}
               isDisabled={!isAddressDeliveryAvailable}
             />

@@ -59,8 +59,10 @@ export const CheckoutFulfillmentMapPanel = ({
         radius={radius}
         link={link}
         overlay={
-          <div className="flex h-full flex-col justify-between gap-m p-m">
-            <div className="flex justify-end">
+          // The map's credits run along its bottom edge, across a phone's whole
+          // width: there the summary takes the top row, beside the expand button.
+          <div className="grid h-full grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] gap-m p-m">
+            <div className="col-start-2 row-start-1">
               <button
                 type="button"
                 onClick={() => onExpandedChange(!isExpanded)}
@@ -80,7 +82,7 @@ export const CheckoutFulfillmentMapPanel = ({
               </button>
             </div>
 
-            <div className="flex items-end justify-between gap-m">
+            <div className="col-start-1 row-start-1 flex min-h-8 items-center sm:row-start-2 sm:items-end">
               {summary ? (
                 <CheckoutDeliveryLegSummary summary={summary} />
               ) : directionsHref ? (

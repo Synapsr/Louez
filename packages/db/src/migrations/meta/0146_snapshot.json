@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "e82b6454-2eeb-4f58-be61-ba8fb3c08f72",
-  "prevId": "7971a12c-5c23-4ba2-9852-95f0ddf7bb0f",
+  "id": "eaa9d6dc-958b-4a38-a374-2a872442cd5a",
+  "prevId": "454e4b01-c7ba-406c-a188-68abaf29d790",
   "tables": {
     "account_departure_reason_counters": {
       "name": "account_departure_reason_counters",
@@ -12829,6 +12829,14 @@
           "autoincrement": false,
           "default": "'0'"
         },
+        "delivery_fee_manual": {
+          "name": "delivery_fee_manual",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
         "return_address": {
           "name": "return_address",
           "type": "text",
@@ -15225,13 +15233,6 @@
         },
         "refused_at": {
           "name": "refused_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "page_refused_at": {
-          "name": "page_refused_at",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": false,

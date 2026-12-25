@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
 
+import { connectionUrl } from '@louez/db/connection-url';
 import type { Connection } from 'mysql2/promise';
 
 // Database-backed: runs the real write paths against a THROWAWAY MySQL database migrated
@@ -99,7 +100,7 @@ describe('pricing lock (database)', { skip: !TEST_DATABASE_URL }, () => {
 
   before(async () => {
     const mysql = await import('mysql2/promise');
-    connection = await mysql.createConnection(TEST_DATABASE_URL ?? '');
+    connection = await mysql.createConnection(connectionUrl(TEST_DATABASE_URL ?? ''));
     lock = await import('./pricing-lock');
     core = await import('./pricing-lock-core');
     subscriptionsLib = await import('@/lib/stripe/subscriptions');

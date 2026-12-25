@@ -51,7 +51,11 @@ export const SigningSummaryList = ({ summary }: { summary: SigningSummary }) => 
         {summary.charges.map((charge) => (
           <DescriptionItem key={charge.kind}>
             <DescriptionTerm>{chargeLabels[charge.kind]}</DescriptionTerm>
-            <DescriptionDetails>{money(charge.amount)}</DescriptionDetails>
+            <DescriptionDetails>
+              {charge.kind === "deliveryFee" && charge.amount === 0
+                ? t("free")
+                : money(charge.amount)}
+            </DescriptionDetails>
           </DescriptionItem>
         ))}
         <DescriptionItem emphasis="total">

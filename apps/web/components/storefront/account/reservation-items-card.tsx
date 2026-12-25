@@ -14,6 +14,7 @@ import { InsuredProductShield } from "@/components/storefront/ui/insured-product
 import { Price } from "@/components/storefront/ui/price";
 import {
   getReservationTotalsRows,
+  isFreeDeliveryRow,
   type ReservationTotalsAmounts,
   type ReservationTotalsRowKind,
 } from "@/lib/reservations/util.reservation-totals-rows";
@@ -140,12 +141,16 @@ export const ReservationItemsCard = ({
                 {labels[row.kind]}
               </DescriptionTerm>
               <DescriptionDetails>
-                <Price
-                  currency={currency}
-                  amount={row.amount}
-                  size="sm"
-                  className={AMOUNT_CLASS_NAMES[row.kind]}
-                />
+                {isFreeDeliveryRow(row) ? (
+                  <span className="text-body-m font-medium text-success">{t("free")}</span>
+                ) : (
+                  <Price
+                    currency={currency}
+                    amount={row.amount}
+                    size="sm"
+                    className={AMOUNT_CLASS_NAMES[row.kind]}
+                  />
+                )}
               </DescriptionDetails>
             </DescriptionItem>
           ),

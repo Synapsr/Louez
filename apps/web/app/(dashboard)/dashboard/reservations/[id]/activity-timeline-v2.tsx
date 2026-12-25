@@ -65,6 +65,7 @@ import {
   refundActivityTitleKey,
   refundActivityView,
 } from "./utils/refund-activity";
+import { deliveryFeeActivityView } from "./util.delivery-fee-activity";
 import { partialReturnActivityView } from "./util.partial-return-activity";
 
 type ActivityType =
@@ -502,6 +503,8 @@ export function ActivityTimelineV2({
       Boolean(activity.metadata?.inspectionSkipped);
     // What came back, or the return undone, as the partial return's writer recorded it.
     const partialReturn = partialReturnActivityView(activity.activityType, activity.metadata);
+    // The delivery fee, when the change moved it or who sets it.
+    const deliveryFee = deliveryFeeActivityView(activity.activityType, activity.metadata);
     // Why it is no longer prepared: unmarked by the team, or a change that cleared it.
     const preparationClearedReason =
       activity.activityType === "preparation_cleared"
@@ -678,6 +681,17 @@ export function ActivityTimelineV2({
           {/* Who the signature link went to */}
           {signatureLinkRecipient && (
             <p className="text-body-s break-all text-muted-foreground">{signatureLinkRecipient}</p>
+          )}
+
+          {deliveryFee && (
+            <p className="text-body-s text-muted-foreground tabular-nums">
+              {deliveryFee.backToAutomatic
+                ? t("activity.deliveryFeeAutomatic")
+                : t("activity.deliveryFee", {
+                    previous: formatCurrency(deliveryFee.previous, currency, formatLocale),
+                    updated: formatCurrency(deliveryFee.updated, currency, formatLocale),
+                  })}
+            </p>
           )}
 
           {/* What a partial return gave back, or the return undone */}

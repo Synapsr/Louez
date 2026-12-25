@@ -14,8 +14,9 @@ const KEY_RETRIEVAL = "allowPublicKeyRetrieval";
  * longer log in once MySQL had restarted, and a new installation never could.
  *
  * Nothing proves that the key comes from the server. For a database reached over a
- * network others share, put `ssl={}` or `allowPublicKeyRetrieval=false` in
- * `DATABASE_URL`: TLS asks for no key, and a value already there is kept.
+ * network others share, put `ssl={"verifyIdentity":true}` in `DATABASE_URL`: TLS asks
+ * for no key, and mysql2 checks the certificate but not the server's name without
+ * `verifyIdentity`. An `allowPublicKeyRetrieval` already there is kept.
  *
  * Without an address (a build, a test with no database), there is nothing to change.
  *

@@ -45,6 +45,7 @@
     "subtotalInclTax": "Subtotaal incl. BTW",
     "discount": "Korting",
     "deliveryFee": "Bezorgkosten",
+    "free": "Gratis",
     "totalExclTax": "Totaal excl. BTW",
     "includedExclTax": "waarvan excl. BTW",
     "includedTax": "waarvan BTW ({rate}%)",

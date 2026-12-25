@@ -183,3 +183,25 @@ test("translated contract links preserve the storefront terms route", () => {
     assert.ok(copy["contract.conditions.termsLink"].includes("{slug}.{domain}/terms"), locale);
   }
 });
+
+test("the free distance is worded in every language, its figures as arguments", () => {
+  for (const locale of locales) {
+    const catalog = flatten(readCatalog("", locale));
+    const message = (key: string) => {
+      const value = catalog[`dashboard.settings.delivery.${key}`];
+      assert.ok(value?.trim(), `${locale}: ${key}`);
+      return value;
+    };
+    assert.deepEqual(signature(parse(message("freeDistance"))), []);
+    assert.deepEqual(signature(parse(message("freeDistanceHelp"))), []);
+    assert.deepEqual(signature(parse(message("freeDistanceExample"))), [
+      "1:billed",
+      "1:free",
+      "1:price",
+      "1:total",
+      "1:trip",
+    ]);
+    // The unit comes with the figures: none is written in the text.
+    assert.doesNotMatch(message("freeDistanceHelp") + message("freeDistanceExample"), /\bkm\b/i);
+  }
+});

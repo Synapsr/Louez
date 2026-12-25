@@ -2,16 +2,14 @@
 
 import { useCallback } from "react";
 
-import { formatCurrency } from "@louez/utils";
+import { formatCurrency, type FormatCurrencyOptions } from "@louez/utils";
 
 import { useStoreCurrency } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
-export interface FormatMoneyOptions {
+export interface FormatMoneyOptions extends FormatCurrencyOptions {
   /** Overrides the store currency for the odd amount held in another one. */
   currency?: string;
-  /** Digits after the decimal point; `0` for a range label or a slider, where cents are noise. */
-  fractionDigits?: number;
 }
 
 /**
@@ -26,10 +24,8 @@ export const useFormatMoney = () => {
   const { intl: formatLocale } = useFormatLocale();
 
   return useCallback(
-    (amount: number, options?: FormatMoneyOptions): string =>
-      formatCurrency(amount, options?.currency ?? storeCurrency, formatLocale, {
-        fractionDigits: options?.fractionDigits,
-      }),
+    (amount: number, { currency = storeCurrency, ...options }: FormatMoneyOptions = {}): string =>
+      formatCurrency(amount, currency, formatLocale, options),
     [formatLocale, storeCurrency],
   );
 };

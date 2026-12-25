@@ -450,3 +450,52 @@ test("a delivery confirmed under the locks: a return leg beyond the new radius s
   });
   assert.equal(!confirmed.ok && confirmed.error, "errors.returnAddressTooFar");
 });
+
+test("a distance offered on each leg: free within it, the rest charged beyond, the radius unchanged", async () => {
+  const { resolveDelivery, confirmDelivery } = await loadModule();
+  // Both legs are routed 12 km away.
+  const feeWith = async (overrides: Partial<Omit<DeliverySettings, "distanceUnit">>) => {
+    const result = await resolveDelivery({
+      store: store(null),
+      settings: { ...settings, pricePerKm: 5, minimumFee: 0, ...overrides },
+      delivery: { outbound: leg, return: leg },
+      products: [tent],
+      subtotal: 600,
+    });
+    return result.ok ? result.delivery.fee : result.error;
+  };
+  assert.equal(await feeWith({}), 120);
+  assert.equal(await feeWith({ freeDistance: 10 }), 20);
+  assert.equal(await feeWith({ freeDistance: 10, minimumFee: 25 }), 50);
+  assert.equal(await feeWith({ freeDistance: 12 }), 0);
+  assert.equal(await feeWith({ freeDistance: 50, maximumDistance: 5 }), "errors.deliveryTooFar");
+
+  // Offered while the customer was paying: another fee, to confirm again.
+  const resolved = await resolveDelivery({
+    store: store(null),
+    settings,
+    delivery: { outbound: leg, return: leg },
+    products: [tent],
+    subtotal: 600,
+  });
+  assert.ok(resolved.ok);
+  if (!resolved.ok) return;
+  const confirm = (delivery: DeliverySettings) =>
+    confirmDelivery({
+      store: {
+        settings: { reservationMode: "request", advanceNoticeMinutes: 0, delivery },
+        latitude: store(null).latitude,
+        longitude: store(null).longitude,
+      },
+      products: [tent],
+      delivery: { outbound: leg, return: leg },
+      resolved: resolved.delivery,
+      subtotal: 600,
+      eligibleSubtotal: 600,
+    });
+  assert.deepEqual(confirm({ ...settings, freeDistance: null }), { ok: true });
+  assert.deepEqual(confirm({ ...settings, freeDistance: 12 }), {
+    ok: false,
+    error: "errors.deliveryTermsChanged",
+  });
+});

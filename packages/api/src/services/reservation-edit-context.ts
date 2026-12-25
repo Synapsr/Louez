@@ -28,6 +28,7 @@ import {
   type SeasonalPricingRow,
   type SeasonalPricingTierRow,
 } from "./catalogue-line-pricing";
+import { isPromoCodeDiscount } from "./pricing-facts";
 import { isReservationEditable } from "./reservation-editable";
 import { ACTIVE_RETURNS, splitByReturns } from "./returned-stock";
 import { reservationEditToken } from "./util.reservation-edit";
@@ -336,7 +337,10 @@ export async function getDashboardReservationEditContext(params: {
       ),
       deliveryFee: reservation.deliveryFee,
       discountAmount: reservation.discountAmount,
+      isPromoCodeDiscount: isPromoCodeDiscount(reservation),
       taxDisplayMode: reservation.taxDisplayMode,
+      // Its delivery's rate, kept when the store turned its taxes off since.
+      taxRate: reservation.taxRate,
       // The reservation as the form loads it: the edit applies to it or is refused.
       editToken: reservationEditToken(reservation, reservation.items),
       tulipInsuranceOptIn: reservation.tulipInsuranceOptIn,
@@ -356,6 +360,7 @@ export async function getDashboardReservationEditContext(params: {
         deliveryLongitude: reservation.deliveryLongitude,
         deliveryDistanceKm: reservation.deliveryDistanceKm,
         deliveryFee: reservation.deliveryFee,
+        deliveryFeeManual: reservation.deliveryFeeManual,
         returnAddress: reservation.returnAddress,
         returnCity: reservation.returnCity,
         returnPostalCode: reservation.returnPostalCode,
@@ -375,6 +380,8 @@ export async function getDashboardReservationEditContext(params: {
         // The rate a line the edit leaves as it was keeps (slice 11).
         taxRate: item.taxRate,
         isCustomItem: item.isCustomItem,
+        // Tells the insurance's line from one the store typed under its name.
+        taxExempt: item.taxExempt,
         pricingBreakdown: item.pricingBreakdown,
         // Covered by the Tulip contract; null for a line saved before the choice was recorded.
         tulipInsured: item.tulipInsured,

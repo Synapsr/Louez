@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "f7c68e59-9c3f-45fc-9327-868fb09577f0",
-  "prevId": "924b2299-adef-423f-b6d0-e82b220c1481",
+  "id": "d7446265-b32e-435d-a218-bcd8d6bac0ec",
+  "prevId": "73305f1b-db60-4d73-a120-c65289e5bdd4",
   "tables": {
     "account_departure_reason_counters": {
       "name": "account_departure_reason_counters",
@@ -9230,14 +9230,6 @@
           ],
           "isUnique": false
         },
-        "payments_processor_status_idx": {
-          "name": "payments_processor_status_idx",
-          "columns": [
-            "processor",
-            "payment_status"
-          ],
-          "isUnique": false
-        },
         "payments_session_settled_created_idx": {
           "name": "payments_session_settled_created_idx",
           "columns": [
@@ -12828,6 +12820,14 @@
           "notNull": false,
           "autoincrement": false,
           "default": "'0'"
+        },
+        "delivery_fee_manual": {
+          "name": "delivery_fee_manual",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         },
         "return_address": {
           "name": "return_address",
