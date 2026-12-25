@@ -645,6 +645,42 @@ test("an answer past its time is asked again before Confirm commits", async () =
   assert.equal(onApply.mock.callCount(), 1);
 });
 
+/**
+ * The phone sleeps past the answer's stale time: the clock moves on, but no
+ * timer has run, so nothing has rendered the answer stale when Confirm is tapped.
+ */
+const confirmAfterSleep = async (calls: RpcCall[]) => {
+  const first = callsTo(calls, "get").at(-1);
+  mock.timers.setTime(Date.now() + 31_000);
+  act(() => confirmButton().click());
+  await settle();
+  const recheck = callsTo(calls, "get").at(-1);
+  assert.ok(recheck);
+  assert.notEqual(recheck, first, "the period is asked again");
+  return recheck;
+};
+
+test("after the phone sleeps, Confirm asks again and commits on the new answer only", async () => {
+  const { calls, onApply } = await chooseCheckedPeriod(2);
+  const recheck = await confirmAfterSleep(calls);
+  assert.equal(onApply.mock.callCount(), 0, "nothing is committed on the old answer");
+  assert.equal(confirmButton().getAttribute("aria-busy"), "true", "Confirm waits for it");
+
+  recheck.answer.resolve(periodAnswer(2));
+  await answered();
+  assert.equal(onApply.mock.callCount(), 1);
+});
+
+test("after the phone sleeps, a new answer saying unavailable commits nothing", async () => {
+  const { calls, onApply } = await chooseCheckedPeriod(2);
+  const recheck = await confirmAfterSleep(calls);
+  recheck.answer.resolve(periodAnswer(0));
+  await answered();
+  assert.equal(onApply.mock.callCount(), 0);
+  assert.match(statusText(), new RegExp(dateSelection.availabilityUnavailable));
+  assert.equal(confirmButton().disabled, true);
+});
+
 test("a failed check of the days never hides a known unavailable period, and Retry asks again only what failed", async () => {
   const { calls } = renderQuickAdd();
   // The network drops every check of the days still on its way.

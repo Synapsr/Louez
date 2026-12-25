@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 
-import { storefrontQueries } from "@/lib/queries/storefront.queries";
+import { AVAILABILITY_STALE_TIME, storefrontQueries } from "@/lib/queries/storefront.queries";
 import type { RentalPeriodRules } from "@/lib/utils/util.rental-period";
 
 import type { RentalDateCoreState, RentalPeriodValue } from "./core/types";
@@ -15,6 +15,14 @@ export interface SuppliedPeriodAvailability {
   isDayUnavailable: (day: Date) => boolean;
   isPeriodAvailable: (period: RentalPeriodValue) => boolean;
 }
+
+/**
+ * An answer still speaks for now, by the clock rather than the last render: a
+ * phone asleep can hold an answer older than its stale time that no timer has
+ * marked stale yet.
+ */
+const isFreshAnswer = (updatedAt: number) =>
+  updatedAt > 0 && Date.now() - updatedAt < AVAILABILITY_STALE_TIME;
 
 interface PeriodAvailabilityOptions {
   core: RentalDateCoreState;
@@ -130,28 +138,35 @@ export const usePeriodAvailability = ({
   const calendarFailed = live && calendar.isError && calendar.fetchStatus === "idle";
   const periodFailed = asking && availability.isError && availability.fetchStatus === "idle";
 
-  // The period "Valider" was tapped for before the store's word on it. Only
-  // that very period is committed: a tap on the calendar meanwhile makes another.
-  const [confirmFor, setConfirmFor] = useState<RentalPeriodValue | null>(null);
-  const confirming = confirmFor === core.period ? confirmFor : null;
+  // The period "Valider" was tapped for before the store's word on it, and
+  // the answer there was then: only a newer one, fresh by the clock, commits
+  // it. Only that very period: a tap on the calendar meanwhile makes another.
+  const [pending, setPending] = useState<{ period: RentalPeriodValue; after: number } | null>(null);
+  const confirming = pending?.period === core.period ? pending : null;
   const awaiting = isCheckingPeriod || isOutdated;
   const commit = useEffectEvent((period: RentalPeriodValue) => onConfirm(period));
   useEffect(() => {
     if (!confirming || awaiting) return;
-    setConfirmFor(null);
-    if (canSubmit) commit(confirming);
-  }, [confirming, awaiting, canSubmit]);
+    const renewed = !live || availability.dataUpdatedAt > confirming.after;
+    // Still the old answer, its new question not yet rendered: wait for it.
+    if (!renewed && !availability.isError) return;
+    setPending(null);
+    if (renewed && canSubmit && (!live || isFreshAnswer(availability.dataUpdatedAt))) {
+      commit(confirming.period);
+    }
+  }, [confirming, awaiting, live, availability.dataUpdatedAt, availability.isError, canSubmit]);
 
   const canConfirm = canSubmit || isCheckingPeriod || (isOutdated && periodAvailable);
   const confirm = () => {
     const range = core.buildFinalRange();
     if (!range || !canConfirm) return;
-    if (canSubmit) {
+    if (canSubmit && (!live || isFreshAnswer(availability.dataUpdatedAt))) {
       onConfirm(range);
       return;
     }
-    if (isOutdated) void availability.refetch();
-    setConfirmFor(range);
+    // Asked again unless a question is already on its way.
+    if (!isCheckingPeriod) void availability.refetch();
+    setPending({ period: range, after: availability.dataUpdatedAt });
   };
 
   return {
