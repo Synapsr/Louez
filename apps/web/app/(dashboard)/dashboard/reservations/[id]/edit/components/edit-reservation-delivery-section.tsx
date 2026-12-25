@@ -31,6 +31,7 @@ import { cn, formatCurrency, getDistanceUnit } from "@louez/utils";
 import { useFormatDistance } from "@/hooks/use-format-distance";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
+import { DeliveryFeeTotalRow } from "@/components/dashboard/delivery-fee-total-row";
 import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
 import { resolveStoreLegLocation } from "@/components/dashboard/util.reservation-store-legs";
 import { AddressInput } from "@/components/ui/address-input";
@@ -131,7 +132,7 @@ function DeliveryLegCard({
             </RadioCardTitle>
             {isIncluded ? (
               <RadioCardDescription className="text-success">{t("included")}</RadioCardDescription>
-            ) : leg.fee > 0 ? (
+            ) : leg.fee ? (
               <RadioCardDescription>
                 {formatCurrency(leg.fee, currency, formatLocale)}
               </RadioCardDescription>
@@ -240,7 +241,7 @@ function DeliveryLegCard({
                 <Badge variant="success" size="xs">
                   {t("included")}
                 </Badge>
-              ) : leg.fee > 0 ? (
+              ) : leg.fee === null ? null : leg.fee > 0 ? (
                 <span>
                   {t("fee")}: {formatCurrency(leg.fee, currency, formatLocale)}
                 </span>
@@ -258,9 +259,15 @@ function DeliveryLegCard({
 }
 
 interface EditReservationDeliverySectionProps {
-  outbound: DeliveryLegState & { fee: number };
-  inbound: DeliveryLegState & { fee: number };
+  outbound: DeliveryLegState;
+  inbound: DeliveryLegState;
   totalFee: number;
+  /** The store set the total by hand: the legs then show their distance alone. */
+  isFeeManual: boolean;
+  /** What the store's rates ask for the legs as edited. */
+  automaticFee: number;
+  /** Absent: the fee cannot be set by hand (a marketplace booking). */
+  onManualFeeChange?: (fee: number | null) => void;
   isDeliveryIncluded: boolean;
   deliveryMinimumWarning: string | null;
   /** Why the products refuse the legs as edited (`readEditDeliveryPolicy`); the edit cannot be saved. */
@@ -283,6 +290,9 @@ export function EditReservationDeliverySection({
   outbound,
   inbound,
   totalFee,
+  isFeeManual,
+  automaticFee,
+  onManualFeeChange,
   isDeliveryIncluded,
   deliveryMinimumWarning,
   deliveryPolicyError,
@@ -298,7 +308,6 @@ export function EditReservationDeliverySection({
   onInboundAddressChange,
 }: EditReservationDeliverySectionProps) {
   const t = useTranslations("dashboard.reservations.edit.delivery");
-  const { intl: formatLocale } = useFormatLocale();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const hasDeliveryLegs = outbound.method === "address" || inbound.method === "address";
@@ -367,22 +376,15 @@ export function EditReservationDeliverySection({
           onAddressChange={onInboundAddressChange}
         />
 
-        {hasDeliveryLegs && !isDeliveryIncluded && totalFee > 0 && (
-          <div className="flex items-center justify-between corner-m bg-muted px-l py-m">
-            <span className="text-body-m font-medium">{t("totalFee")}</span>
-            <span className="text-body-m font-heavy">
-              {formatCurrency(totalFee, currency, formatLocale)}
-            </span>
-          </div>
-        )}
-
-        {hasDeliveryLegs && isDeliveryIncluded && (
-          <div className="flex items-center justify-between corner-m bg-success/8 px-l py-m">
-            <span className="text-body-m font-medium">{t("totalFee")}</span>
-            <Badge variant="success" className="">
-              {t("included")}
-            </Badge>
-          </div>
+        {hasDeliveryLegs && (
+          <DeliveryFeeTotalRow
+            fee={totalFee}
+            isManual={isFeeManual}
+            automaticFee={automaticFee}
+            isIncluded={isDeliveryIncluded}
+            currency={currency}
+            onManualFeeChange={onManualFeeChange}
+          />
         )}
       </div>
     </ReadingSection>

@@ -278,6 +278,15 @@ export const capabilities = [
     migrated: true,
   },
   {
+    // Set by hand or left to the store's rates: the difference is reported, never charged.
+    id: "reservations.updateDeliveryFee",
+    sources: [procedure("reservations", "updateDeliveryFee")],
+    kind: "write",
+    sensitive: "send",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
     id: "reservations.updateNotes",
     sources: [procedure("reservations", "updateNotes")],
     kind: "write",

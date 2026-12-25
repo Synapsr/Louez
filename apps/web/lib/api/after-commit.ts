@@ -161,6 +161,7 @@ function pathsToRevalidate(event: ApiEvent): Array<string | { path: string; type
       // As the dashboard's own creation revalidates them.
       return ["/dashboard/reservations", "/dashboard"];
     case "reservation.datesChanged":
+    case "reservation.deliveryFeeChanged":
       // As the dashboard's edit revalidates: the customer's account too.
       return [
         `/${event.store.slug}/account`,
@@ -291,6 +292,7 @@ function backgroundEffect(event: ApiEvent): (() => Promise<void>) | null {
           properties: event.facts,
         });
     case "reservation.datesChanged":
+    case "reservation.deliveryFeeChanged":
       // The dashboard's edit event, with who made it.
       return () =>
         captureReservationActionSucceeded({
@@ -301,7 +303,7 @@ function backgroundEffect(event: ApiEvent): (() => Promise<void>) | null {
           properties: {
             reservation_status: event.status,
             item_count: event.itemCount,
-            warning_count: event.warningCount,
+            warning_count: event.type === "reservation.datesChanged" ? event.warningCount : 0,
             notify_customer: event.notifyCustomer,
             edited_from: event.transport === "rpc" ? "dashboard" : event.transport,
           },

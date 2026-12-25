@@ -903,6 +903,16 @@ export type ApiEvent =
       warningCount: number;
       notifyCustomer: boolean;
     }
+  /** A reservation's delivery fee set, or left to the store's rates, through the API: as its dates. */
+  | {
+      type: "reservation.deliveryFeeChanged";
+      store: ApiEventStore;
+      reservationId: string;
+      transport: Transport;
+      status: string;
+      itemCount: number;
+      notifyCustomer: boolean;
+    }
   /** The store turned down a customer's return-date request: its pages, and the customer's account. */
   | { type: "reservation.dateChangeRejected"; store: ApiEventStore; reservationId: string }
   /** A line moved to another unit: the product's pages, and the reservation's. */

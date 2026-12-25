@@ -200,6 +200,8 @@ export const deliveryView = z.object({
   minimumFee: z.string(),
   /** Null: no limit. */
   maximumDistance: z.number().nullable(),
+  /** Distance offered on each leg, in `distanceUnit`, as a decimal string; null: none. */
+  freeDistance: z.string().nullable(),
   /** Null without a limit, and when the store counts in miles. */
   maximumDistanceKm: z.number().nullable(),
   freeDeliveryThreshold: z.string().nullable(),
@@ -656,6 +658,14 @@ const maximumDistanceField = z
   .max(DISTANCE_TERMS_LIMITS.maximumDistance.max)
   .nullable();
 const distancePriceField = moneyField(DISTANCE_TERMS_LIMITS.pricePerDistanceUnit.max);
+/** To the hundredth: what a distance is shown and priced by. */
+const freeDistanceField = z
+  .string()
+  .regex(/^\d+(\.\d{1,2})?$/, "A decimal string with two decimals at most, such as 7.50")
+  .refine(
+    (value) => Number(value) <= DISTANCE_TERMS_LIMITS.freeDistance.max,
+    `At most ${DISTANCE_TERMS_LIMITS.freeDistance.max}`,
+  );
 
 /** Strict: a value sent under a name it does not have is refused, never left out in silence. */
 export const updateDeliveryInput = z.strictObject({
@@ -685,7 +695,7 @@ export const updateDeliveryInput = z.strictObject({
     .enum(DISTANCE_UNITS)
     .optional()
     .describe(
-      "Unit the store counts its delivery distances in: km or mi. Another unit needs pricePerDistanceUnit, and maximumDistance when the store has one: nothing is converted.",
+      "Unit the store counts its delivery distances in: km or mi. Another unit needs pricePerDistanceUnit, and maximumDistance and freeDistance when the store has them: nothing is converted.",
     ),
   pricePerDistanceUnit: distancePriceField
     .optional()
@@ -695,7 +705,13 @@ export const updateDeliveryInput = z.strictObject({
     .describe("Same as pricePerDistanceUnit, for a store in km only."),
   minimumFee: moneyField(1000)
     .optional()
-    .describe("Lowest fee for each leg, whatever the distance."),
+    .describe("Lowest fee for each charged leg, whatever the distance."),
+  freeDistance: freeDistanceField
+    .nullable()
+    .optional()
+    .describe(
+      "Distance offered on each leg, in the store's distanceUnit: a leg up to it is free, a longer one pays for the rest only, at the lowest fee or above. Two decimals at most; null or 0 for none.",
+    ),
   maximumDistance: maximumDistanceField
     .optional()
     .describe("Farthest delivery, in the store's distanceUnit; null for no limit."),
@@ -790,7 +806,7 @@ export const settingsErrors = {
     }),
   distanceTermsRequired: (distanceUnit: DistanceUnit) =>
     apiError("BAD_REQUEST", "DISTANCE_TERMS_REQUIRED", {
-      message: `Louez converts no price or distance on its own. Send pricePerDistanceUnit, and maximumDistance (null for no limit), in ${distanceUnit} along with distanceUnit.`,
+      message: `Louez converts no price or distance on its own. Send pricePerDistanceUnit, maximumDistance (null for no limit) and freeDistance (null for none), in ${distanceUnit}, along with distanceUnit.`,
       i18nKey: "errors.invalidData",
       details: { distanceUnit },
     }),

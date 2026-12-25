@@ -19,6 +19,7 @@ interface EditedReservation {
   depositAmount: string;
   totalAmount: string;
   deliveryFee: string | null;
+  deliveryFeeManual: boolean;
   discountAmount: string | null;
   tulipInsuranceOptIn: boolean | null;
   tulipInsuranceAmount: string | null;
@@ -67,9 +68,9 @@ const coordinate = (value: string | null): string | null =>
  * everything it overwrites, as one string: two reads that give the same
  * string give the same edit. The window, whether its pickup day is billed and
  * the time zone its days are counted in, the status, the stored amounts, the
- * insurance choice, the delivery legs (method, location, address) and each line
- * (id, product, quantity, unit price, total, deposit and breakdown, which holds
- * a typed price's mark). Not what an edit leaves alone: payments, notes, the
+ * insurance choice, whether the delivery fee was set by hand, the delivery
+ * legs (method, location, address) and each line (id, product, quantity, unit
+ * price, total, deposit and breakdown, which holds a typed price's mark). Not what an edit leaves alone: payments, notes, the
  * history, the customer, the assigned units.
  */
 export const fingerprintReservationEdit = (
@@ -85,7 +86,10 @@ export const fingerprintReservationEdit = (
     money(reservation.subtotalAmount),
     money(reservation.depositAmount),
     money(reservation.totalAmount),
-    money(reservation.deliveryFee),
+    // Marked only when set by hand: a form opened on any other fee still matches after an update.
+    reservation.deliveryFeeManual
+      ? `${money(reservation.deliveryFee)} set by hand`
+      : money(reservation.deliveryFee),
     money(reservation.discountAmount),
     reservation.tulipInsuranceOptIn,
     money(reservation.tulipInsuranceAmount),

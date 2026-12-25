@@ -2717,6 +2717,45 @@ export const manifest: Manifest = {
       "confirmation": true
     },
     {
+      "id": "reservations_update_delivery_fee",
+      "group": "reservations",
+      "action": "update-delivery-fee",
+      "method": "PATCH",
+      "path": "/reservations/{id}/delivery-fee",
+      "summary": "Update Reservation Delivery Fee",
+      "description": "Sets a reservation's delivery fee by hand, or goes back to the automatic calculation. `amount` is the fee for both legs together, a decimal string in the reservation's currency, on the same basis (tax included or not) as its other prices: `\"0.00\"` offers the delivery. `null` works the fee out again from the store's current rates, free distance and free delivery amount, over the distances the reservation keeps.\n\nA fee set by hand (`deliveryFeeManual: true`) is replaced by no calculation, whatever changes in the reservation, while a leg goes to an address. The customer sees the amount, or that delivery is free, never that it was changed. The lines, the insurance, the discount and the deposit stay as stored; the tax and the totals follow the fee.\n\nRefused with `RESERVATION_NOT_DELIVERED` when neither leg goes to an address, `RESERVATION_NOT_EDITABLE` once the reservation is completed, cancelled, rejected or declined, `RESERVATION_ARCHIVED` when it is archived, `RESERVATION_MARKETPLACE_PRICE` for a marketplace booking, `DELIVERY_FEE_INVALID` for more decimals than the currency allows, and `DELIVERY_DISTANCE_UNKNOWN` when the automatic calculation charges a leg no distance was kept for.\n\nA fee already as asked answers `changed: false` and writes nothing. `notifyCustomer: true` (`false` by default) queues the customer's “booking modified” e-mail with the change; it is refused with `RESERVATION_CUSTOMER_UNREACHABLE` when the customer has no e-mail address or the instance sends no e-mail. On a key set to ask for confirmations (the default), the change first answers 412 `CONFIRMATION_REQUIRED` with its preview.\n\nNothing is charged or refunded. Returns the reservation as `GET /reservations/{id}` does, with `previousDeliveryFee`, `previousDeliveryFeeManual`, `previousTotal`, `difference`, `balanceDue` (what remains to pay for the rental) and `overpaid` (what was paid beyond its total) in the reservation's currency, `customerMessage`, `changed` and `links.dashboard`.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true
+        }
+      ],
+      "query": [],
+      "body": {
+        "required": true,
+        "fields": [
+          {
+            "name": "amount",
+            "flag": "amount",
+            "kind": "string",
+            "nullable": true,
+            "required": true,
+            "description": "The delivery fee for both legs, set by hand, as a decimal string in the reservation's currency, on the same basis (tax included or not) as its other prices: \"0.00\" offers the delivery. null goes back to the automatic calculation: the store's current rates over the distances the reservation keeps."
+          },
+          {
+            "name": "notifyCustomer",
+            "flag": "notify-customer",
+            "kind": "boolean",
+            "description": "true: the customer gets the “booking modified” e-mail, at the address the preview names. Refused with RESERVATION_CUSTOMER_UNREACHABLE when the customer has no e-mail address or this instance sends no e-mail. false (default): no message."
+          }
+        ]
+      },
+      "idempotent": true,
+      "confirmation": true
+    },
+    {
       "id": "reservations_cancel",
       "group": "reservations",
       "action": "cancel",
@@ -4088,7 +4127,7 @@ export const manifest: Manifest = {
       "method": "PATCH",
       "path": "/settings/delivery",
       "summary": "Update Delivery Settings",
-      "description": "Changes delivery to the customer's address: on or off (`enabled`), its `mode` (`optional`: the customer chooses pickup or delivery; `required`: outbound delivery is mandatory; `included`: mandatory and free), the unit distances are counted in (`distanceUnit`: `km` or `mi`), the fee per unit (`pricePerDistanceUnit`), the lowest fee per leg, the farthest distance in that unit (`maximumDistance`, 500 at most, null for no limit), the order amount from which it is free, the smallest order delivered, whether customers may choose one of the store's active pickup points (`multiLocationEnabled`), and whether each product may set its own pickup or delivery while delivery is on (`perProductDeliveryModeEnabled`, off by default: every product then follows these settings, and the `deliveryMode` products keep applies again once it is on). Amounts are decimal strings in the store's currency, such as `\"1.50\"`. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Nothing is converted: another `distanceUnit` needs `pricePerDistanceUnit`, and `maximumDistance` when the store has one, or it is refused with `DISTANCE_TERMS_REQUIRED`. `pricePerKm` and `maximumDistanceKm` say the same for a store in kilometres; they are null for a store in miles, which refuses them with `DISTANCE_UNIT_MISMATCH`. Distances are measured from the store: while delivery is on, a store without coordinates is refused with `STORE_COORDINATES_REQUIRED` (`PATCH /settings/store-info` sets them). Any change asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the delivery settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
+      "description": "Changes delivery to the customer's address: on or off (`enabled`), its `mode` (`optional`: the customer chooses pickup or delivery; `required`: outbound delivery is mandatory; `included`: mandatory and free), the unit distances are counted in (`distanceUnit`: `km` or `mi`), the fee per unit (`pricePerDistanceUnit`), the distance offered on each leg in that unit (`freeDistance`, 500 at most with two decimals, null for none: a leg up to it is free, a longer one pays for the rest only), the lowest fee per charged leg, the farthest distance in that unit (`maximumDistance`, 500 at most, null for no limit), the order amount from which it is free, the smallest order delivered, whether customers may choose one of the store's active pickup points (`multiLocationEnabled`), and whether each product may set its own pickup or delivery while delivery is on (`perProductDeliveryModeEnabled`, off by default: every product then follows these settings, and the `deliveryMode` products keep applies again once it is on). Amounts are decimal strings in the store's currency, such as `\"1.50\"`; `freeDistance` is one in `distanceUnit`. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Nothing is converted: another `distanceUnit` needs `pricePerDistanceUnit`, and `maximumDistance` and `freeDistance` when the store has them, or it is refused with `DISTANCE_TERMS_REQUIRED`. `pricePerKm` and `maximumDistanceKm` say the same for a store in kilometres; they are null for a store in miles, which refuses them with `DISTANCE_UNIT_MISMATCH`. Distances are measured from the store: while delivery is on, a store without coordinates is refused with `STORE_COORDINATES_REQUIRED` (`PATCH /settings/store-info` sets them). Any change asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the delivery settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -4131,7 +4170,7 @@ export const manifest: Manifest = {
               "km",
               "mi"
             ],
-            "description": "Unit the store counts its delivery distances in: km or mi. Another unit needs pricePerDistanceUnit, and maximumDistance when the store has one: nothing is converted."
+            "description": "Unit the store counts its delivery distances in: km or mi. Another unit needs pricePerDistanceUnit, and maximumDistance and freeDistance when the store has them: nothing is converted."
           },
           {
             "name": "pricePerDistanceUnit",
@@ -4149,7 +4188,14 @@ export const manifest: Manifest = {
             "name": "minimumFee",
             "flag": "minimum-fee",
             "kind": "string",
-            "description": "Lowest fee for each leg, whatever the distance."
+            "description": "Lowest fee for each charged leg, whatever the distance."
+          },
+          {
+            "name": "freeDistance",
+            "flag": "free-distance",
+            "kind": "string",
+            "nullable": true,
+            "description": "Distance offered on each leg, in the store's distanceUnit: a leg up to it is free, a longer one pays for the rest only, at the lowest fee or above. Two decimals at most; null or 0 for none."
           },
           {
             "name": "maximumDistance",

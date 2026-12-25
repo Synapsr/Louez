@@ -1,15 +1,16 @@
 import { getRouteDistance } from "@louez/api/services";
 import type { DeliverySettings, DistanceUnit, StoreSettings } from "@louez/types";
-import { getDeliveryAvailability, getDistanceUnit } from "@louez/utils";
+import {
+  calculateTotalDeliveryFee,
+  getDeliveryAvailability,
+  getDistanceUnit,
+  isDeliveryOrderAmountEligible,
+  validateDelivery,
+} from "@louez/utils";
 import type { CreateReservationDeliveryLegInput } from "@louez/validations";
 
 import { resolveReservationLocationSnapshot } from "@louez/api/services/location-snapshots";
 import { straightLineDistanceKm } from "@/lib/demo/demo-addresses";
-import {
-  calculateTotalDeliveryFee,
-  isDeliveryOrderAmountEligible,
-  validateDelivery,
-} from "@/lib/utils/geo";
 
 import { failReservation, type ReservationFailure } from "@louez/api/services/reservation-failure";
 

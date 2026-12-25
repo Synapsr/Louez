@@ -46,6 +46,7 @@
     "subtotalInclTax": "Subtotal termasuk pajak",
     "discount": "Diskon",
     "deliveryFee": "Biaya pengiriman",
+    "free": "Gratis",
     "totalExclTax": "Total belum termasuk pajak",
     "includedExclTax": "termasuk nilai sebelum pajak",
     "includedTax": "termasuk PPN ({rate}%)",

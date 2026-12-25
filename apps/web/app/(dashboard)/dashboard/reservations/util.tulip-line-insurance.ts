@@ -137,3 +137,38 @@ export const isStoredLineInsured = (
   stored: boolean | null | undefined,
   reservationOptIn: boolean | null | undefined,
 ) => stored ?? reservationOptIn === true;
+
+/**
+ * Whether an edit form asks another insurance than the reservation's, as
+ * `updateReservation` tells it: the opt-in, or the choice of a line it can
+ * make. A store that requires it insures every insurable line, whatever the
+ * form shows. The insurer's price is no part of it: another premium for the
+ * same lines changes nothing.
+ */
+export const isInsuranceEdited = ({
+  mode,
+  optIn,
+  storedOptIn,
+  lines,
+}: {
+  mode: TulipPublicMode;
+  /** What the form asks for the reservation. */
+  optIn: boolean;
+  storedOptIn: boolean | null;
+  /** The stored product lines, and what the form chose for each. */
+  lines: ReadonlyArray<{
+    insurable: boolean;
+    insured: boolean;
+    stored: boolean | null | undefined;
+  }>;
+}): boolean => {
+  const isRequired = mode === "required";
+  return (
+    (isRequired || optIn) !== (storedOptIn === true) ||
+    (mode !== "no_public" &&
+      lines.some(
+        ({ insurable, insured, stored }) =>
+          insurable && (isRequired || insured) !== isStoredLineInsured(stored, storedOptIn),
+      ))
+  );
+};

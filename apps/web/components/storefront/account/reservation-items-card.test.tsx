@@ -84,6 +84,15 @@ test("the delivery fee and the discount explain the total, the deposit comes apa
   ]);
 });
 
+test("a delivery offered by the store reads as free, never as changed", () => {
+  const html = render({
+    totals: { subtotalAmount: 390, deliveryFee: 0, isDelivered: true, totalAmount: 390 },
+  });
+  assertInOrder(html, ["Sous-total location", "Frais de livraison", ">Gratuit<", ">Total<"]);
+  assert.doesNotMatch(html, /[Mm]odifi/);
+  assert.doesNotMatch(html, />0,00/);
+});
+
 test("prices before tax add the tax after the total before tax", () => {
   const html = render({
     totals: {

@@ -11,6 +11,9 @@ const { STORE_NOT_ACCEPTING_RESERVATIONS_ERROR } = createRequire(import.meta.url
 const { renterGateRefusalParams } = createRequire(import.meta.url)(
   "../billing/reservation-gate-error.ts",
 );
+const { freeDeliverySubtotal } = createRequire(import.meta.url)(
+  "@louez/api/services/reservation-totals",
+);
 
 const source = readFileSync(new URL("./create-reservation.ts", import.meta.url), "utf8");
 const compiled = stripTypeScriptTypes(
@@ -415,6 +418,7 @@ const writeFixture = ({ supersede, source: requestSource = "online" }) => {
     },
     recheckDeliveryUnderLocks: async () => ({ ok: true }),
     deliveryEligibleSubtotal: () => 0,
+    freeDeliverySubtotal,
     lockResumableCheckout: async (_tx, _owner, _storeId, resumable) => resumable,
     reserveInventory: async () => ({
       ok: true,
@@ -461,7 +465,7 @@ const writeFixture = ({ supersede, source: requestSource = "online" }) => {
         {
           store: { id: "store", settings: null, stripeAccountId: "acct" },
           delivery: { hasAnyDelivery: false },
-          cart: { subtotal: 0 },
+          cart: { lines: [] },
           promo: null,
           window: {},
           insurance: { appliedOptIn: false, amount: 0 },

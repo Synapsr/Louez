@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
     "./env": "./src/env.ts",
+    "./connection-url": "./src/connection-url.mjs",
     "./payment-receipts": "./src/payment-receipts.ts",
     "./test-reservations": "./src/test-reservations.ts",
     "./demo-stores": "./src/demo-stores.ts",

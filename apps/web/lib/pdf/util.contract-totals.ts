@@ -1,6 +1,7 @@
 import {
   formatTaxRate,
   getReservationTotalsRows,
+  isFreeDeliveryRow,
   toReservationTotalsAmounts,
   type ReservationTotalsRowKind,
   type StoredReservationTotals,
@@ -13,6 +14,8 @@ export interface ContractTotalsRow {
   label: string;
   /** Signed: a discount is negative. */
   amount: number;
+  /** Shown in place of the amount: a delivery that costs nothing is "Free". */
+  value?: string;
 }
 
 /**
@@ -47,5 +50,9 @@ export const getContractTotalsRows = (
       rate === null ? totals.includedTaxNoRate : totals.includedTax.replace("{rate}", rate),
     deposit: totals.deposit,
   };
-  return rows.map((row) => ({ ...row, label: labels[row.kind] }));
+  return rows.map((row) => ({
+    ...row,
+    label: labels[row.kind],
+    ...(isFreeDeliveryRow(row) && { value: totals.free }),
+  }));
 };

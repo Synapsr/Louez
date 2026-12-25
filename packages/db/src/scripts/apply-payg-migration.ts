@@ -16,6 +16,8 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import mysql from 'mysql2/promise'
 
+import { connectionUrl } from '../connection-url.mjs'
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const MIGRATION_FILE = path.join(
   __dirname,
@@ -49,7 +51,7 @@ async function main() {
     .filter(Boolean)
   console.log(`📄 0042 has ${statements.length} statement(s)`)
 
-  const conn = await mysql.createConnection(url)
+  const conn = await mysql.createConnection(connectionUrl(url))
   try {
     const [[dbRow]] = (await conn.query(
       'SELECT DATABASE() d, VERSION() v',

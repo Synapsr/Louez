@@ -71,6 +71,7 @@ import {
   restore,
   setPrepared,
   update,
+  updateDeliveryFee,
   updateNotes,
   updateStatus,
 } from "./reservation-follow-up";
@@ -799,6 +800,7 @@ export const dashboardReservationsRouter = {
   listOverdue,
   updateStatus,
   update,
+  updateDeliveryFee,
   cancel,
   updateNotes,
   archive,

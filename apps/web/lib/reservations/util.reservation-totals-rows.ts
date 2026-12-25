@@ -25,6 +25,8 @@
  * The deposit is never part of the total: it comes last, apart.
  */
 
+import { isReservationDelivered, type ReservationLegFields } from "@louez/utils";
+
 /** How the reservation's prices read: no tax, tax included, or tax added on top. */
 export type ReservationTotalsMode = "untaxed" | "inclusive" | "exclusive";
 
@@ -33,6 +35,7 @@ export type ReservationTotalsRowKind =
   | "itemsSubtotal"
   /** Negative: the discount subtracted. */
   | "discount"
+  /** 0 when the delivery is free: shown as such, never as an amount. */
   | "deliveryFee"
   /** `exclusive` mode: the sum before tax, once a discount or a fee changed it. */
   | "totalExclTax"
@@ -58,6 +61,8 @@ export interface ReservationTotalsAmounts {
   totalAmount: number;
   discountAmount?: number | null;
   deliveryFee?: number | null;
+  /** A leg goes to an address: free, the delivery still has its row, at 0. */
+  isDelivered?: boolean;
   depositAmount?: number | null;
   subtotalExclTax?: number | null;
   taxAmount?: number | null;
@@ -96,7 +101,7 @@ const parseAmount = (value: string | number | null | undefined): number | null =
  * The amounts as a reservation row stores them (`decimal` columns read as
  * strings); the total may come already read, as the rental amount.
  */
-export interface StoredReservationTotals {
+export interface StoredReservationTotals extends ReservationLegFields {
   subtotalAmount: string;
   totalAmount: string | number;
   discountAmount?: string | null;
@@ -115,6 +120,7 @@ export const toReservationTotalsAmounts = (
   totalAmount: parseAmount(stored.totalAmount) ?? 0,
   discountAmount: parseAmount(stored.discountAmount),
   deliveryFee: parseAmount(stored.deliveryFee),
+  isDelivered: isReservationDelivered(stored),
   depositAmount: parseAmount(stored.depositAmount),
   subtotalExclTax: parseAmount(stored.subtotalExclTax),
   taxAmount: parseAmount(stored.taxAmount),
@@ -146,18 +152,19 @@ export const getReservationTotalsRows = (
   const tax = positive(amounts.taxAmount);
   const totalExclTax = amounts.subtotalExclTax ?? amounts.totalAmount - tax;
   const isAdjusted = discount > 0 || deliveryFee > 0;
+  const showsDelivery = deliveryFee > 0 || amounts.isDelivered === true;
   const adjustedSubtotal = amounts.subtotalAmount - discount + deliveryFee;
   const mode = resolveMode(amounts, totalExclTax, adjustedSubtotal);
   // What the items, the discount and the delivery fee must come to.
   const base = mode === "exclusive" ? totalExclTax : amounts.totalAmount;
   const addsUp = Math.abs(adjustedSubtotal - base) < ROUNDING_TOLERANCE;
-  const showsBreakdown = addsUp && (isAdjusted || mode !== "untaxed");
+  const showsBreakdown = addsUp && (isAdjusted || showsDelivery || mode !== "untaxed");
 
   const rows: ReservationTotalsRow[] = [];
   if (showsBreakdown) {
     rows.push({ kind: "itemsSubtotal", amount: amounts.subtotalAmount });
     if (discount > 0) rows.push({ kind: "discount", amount: -discount });
-    if (deliveryFee > 0) rows.push({ kind: "deliveryFee", amount: deliveryFee });
+    if (showsDelivery) rows.push({ kind: "deliveryFee", amount: deliveryFee });
   }
 
   if (mode === "exclusive") {
@@ -183,6 +190,10 @@ export const getReservationTotalsRows = (
     Math.abs((totalExclTax * rate) / 100 - tax) <= TAX_RATE_TOLERANCE;
   return { mode, rows, taxRate: rateHolds ? rate : null };
 };
+
+/** A delivery that costs nothing: its row says so in a word, not "0.00". */
+export const isFreeDeliveryRow = (row: ReservationTotalsRow): boolean =>
+  row.kind === "deliveryFee" && row.amount === 0;
 
 /** The tax rate as a label shows it: "20", "5,5" in French, never "20.00". */
 export const formatTaxRate = (rate: number | null | undefined, locale: string): string =>

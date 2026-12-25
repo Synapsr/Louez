@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { distanceInUnit } from "@louez/utils";
-import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
+import { calculateTotalDeliveryFee, distanceInUnit } from "@louez/utils";
 import { createDemoPeriod } from "@/lib/landing-demos/fixtures";
 import { locales } from "@/i18n/config";
 import { createCheckoutValidator } from "@/app/(storefront)/[slug]/checkout/validator.checkout";

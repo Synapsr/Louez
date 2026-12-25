@@ -225,6 +225,8 @@ export interface BaseContext {
             longitude?: number;
           };
         };
+        /** The delivery fee set by hand; null leaves it to the store's rates; absent: as stored. */
+        manualDeliveryFee?: number | null;
       },
     ) => Promise<{ success?: boolean; error?: string } & Record<string, unknown>>;
     previewReservationTulipQuote?: (
@@ -326,9 +328,11 @@ export interface BaseContext {
           latitude?: number;
           longitude?: number;
         };
-        /** Past the maximum distance, accepted by the owner: the whole delivery fee. */
-        beyondRangeFee?: number;
+        /** The owner delivers past the store's maximum distance all the same. */
+        beyondRangeAccepted?: boolean;
       };
+      /** The delivery fee for both legs, set by hand; absent: the store's rates give it. */
+      manualDeliveryFee?: number;
       internalNotes?: string;
       discountAmount?: number;
       depositOverride?: number;
