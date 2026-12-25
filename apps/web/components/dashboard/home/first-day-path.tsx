@@ -46,7 +46,7 @@ interface FirstDayPathProps {
   storeSlug: string;
   /** A banner above already asks for something first: this button steps down. */
   hasPriorityAction: boolean;
-  /** Where Stripe stands, for a store that chose online payment. */
+  /** Where its service stands, for a store that chose online payment. */
   paymentsSetup: PaymentsSetupState | null;
   isFromReeent: boolean;
 }
@@ -123,6 +123,15 @@ export const FirstDayPath = ({
       </Link>
     );
 
+  /** The payment settings, where a store in request mode switches when it can. */
+  const requestSettingsLink = () =>
+    stepLink(
+      PAYMENTS_SETTINGS_HREF,
+      path.canPayOnline
+        ? t("path.steps.payments.switchToOnline")
+        : t("reeentStripe.paymentSettings"),
+    );
+
   const stripeLabel =
     paymentsSetup === "resume"
       ? tOnboarding("panel.payment.resumeNow")
@@ -140,7 +149,14 @@ export const FirstDayPath = ({
     if (key === "payments") {
       if (!canManage) return null;
       if (path.paymentsMode === "request") {
-        return stepLink(PAYMENTS_SETTINGS_HREF, t("path.steps.payments.switchToOnline"));
+        return requestSettingsLink();
+      }
+      if (paymentsSetup === "choose") {
+        return (
+          <Button size="lg" variant={mainVariant} render={<Link href={PAYMENTS_SETTINGS_HREF} />}>
+            {t("path.steps.payments.choose")}
+          </Button>
+        );
       }
       return (
         <Button size="lg" variant={mainVariant} onClick={stripe.start} isPending={stripe.isPending}>
@@ -165,7 +181,10 @@ export const FirstDayPath = ({
     if (key === "payments") {
       if (!canManage) return null;
       if (path.paymentsMode === "request") {
-        return stepLink(PAYMENTS_SETTINGS_HREF, t("path.steps.payments.switchToOnline"));
+        return requestSettingsLink();
+      }
+      if (state === "upcoming" && paymentsSetup === "choose") {
+        return stepLink(PAYMENTS_SETTINGS_HREF, t("path.steps.payments.choose"));
       }
       if (state === "upcoming") {
         return (

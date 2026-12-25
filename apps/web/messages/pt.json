@@ -1258,13 +1258,13 @@
           "createAccount": "Criar sua conta",
           "configureStore": "Configurar sua loja",
           "addFirstProduct": "Adicionar seu primeiro produto",
-          "connectStripe": "Ative os pagamentos online",
+          "onlinePayments": "Ative os pagamentos online",
           "firstReservation": "Receber sua primeira reserva",
           "firstCompleted": "Completar seu primeiro aluguel"
         },
         "descriptions": {
           "addFirstProduct": "Adicione seu primeiro produto para que os clientes possam reservar.",
-          "connectStripe": "Conecte o Stripe para aceitar pagamentos com cartão na reserva.",
+          "onlinePayments": "Conecte um serviço de pagamento para que os clientes paguem já na reserva.",
           "connectStripeReeent": "Enquanto o Stripe não estiver ativo, sua loja não fica visível no reeent. Conecte o Stripe para ser publicado e aceitar pagamentos com cartão.",
           "firstReservation": "Compartilhe sua loja com os clientes ou crie uma reserva manualmente.",
           "firstCompleted": "Assim que o aluguel for devolvido, marque a reserva como concluída."
@@ -1477,6 +1477,7 @@
             "verifyingBadge": "Verificação em andamento",
             "done": "Pagamento online ativado",
             "start": "Configurar a Stripe",
+            "choose": "Escolher um serviço de pagamento",
             "modeTitle": "Modo de pagamento",
             "switchToOnline": "Passar ao pagamento online",
             "requestTitle": "Pagamento sob pedido"
@@ -5434,8 +5435,8 @@
         "requireAddressDescription": "Adiciona uma etapa ao checkout para coletar o endereço postal",
         "stripeRequired": {
           "title": "Conecte um processador de pagamento",
-          "description": "O pagamento imediato precisa de um processador para receber: o Stripe, que recomendamos, ou outro.",
-          "benefits": "A configuração leva só alguns minutos. Com o Stripe, você também pode bloquear cauções no cartão.",
+          "description": "O pagamento imediato precisa de um serviço de pagamento para receber.",
+          "benefits": "Escolha-o nas configurações de pagamento: a configuração leva só alguns minutos.",
           "configureStripe": "Abrir os pagamentos",
           "keepRequest": "Manter modo de solicitação"
         },
@@ -11417,11 +11418,24 @@
       "description": "Escolha como seus clientes reservam. Pode alterar a qualquer momento.",
       "paymentMode": "Pagamento online",
       "recommended": "Recomendado",
-      "paymentModeDescription": "Os clientes pagam no momento da reserva. Cobrança segura através da Stripe.",
+      "paymentModeDescription": "Os clientes pagam no momento da reserva. O dinheiro chega à sua conta.",
       "paymentModeNote": "A ativação da Stripe requer uma verificação de identidade (5–10 min), agora ou mais tarde a partir do painel. Até lá, suas reservas passam automaticamente para validação manual.",
       "requestMode": "Pedido de reserva",
       "requestModeDescription": "Os clientes enviam um pedido. Você valida e cobra por conta própria (dinheiro, transferência, cartão no local).",
       "requestModeNote": "Você valida e cobra cada reserva. Pode mudar para o pagamento online a qualquer momento nas configurações.",
+      "service": {
+        "label": "Com qual serviço?",
+        "continueWith": "Continuar com {name}",
+        "note": "Você precisa de uma chave da sua conta {name}, agora ou mais tarde a partir do painel. Até lá, suas reservas passam automaticamente para validação manual."
+      },
+      "noService": {
+        "title": "Receba suas reservas",
+        "description": "Nenhum serviço de pagamento online cobre ainda o seu país. Os clientes enviam um pedido: você aceita e cobra por conta própria."
+      },
+      "instructions": {
+        "label": "Como os clientes pagam você",
+        "description": "Eles leem ao reservar e nos e-mails. Opcional."
+      },
       "configComplete": "Configuração concluída!",
       "reeent": {
         "title": "Ative o pagamento online",
@@ -11454,16 +11468,25 @@
           "mockPaid": "Paga",
           "mockOnline": "Pago online",
           "mockDeposit": "Caução, pré-autorização sem cobrança",
+          "mockDepositPaid": "Caução, devolvida no retorno",
           "mockPayout": "Transferência automática para sua conta",
-          "stripeTitle": "Pagamentos protegidos pela Stripe",
+          "mockPayoutService": "Recebido na sua conta {name}",
+          "serviceTitle": "Pagamentos protegidos por {name}",
           "stripeBody": "O dinheiro vai diretamente dos seus clientes para sua conta bancária.",
+          "serviceBody": "O dinheiro vai diretamente dos seus clientes para sua conta {name}.",
           "setupAccount": "Criar a conta",
           "setupAccountTime": "2 min",
           "setupIdentity": "Verificar a identidade",
           "setupIdentityTime": "5 a 10 min",
           "setupLive": "Pagamento ativo",
+          "keyAccount": "Sua conta",
+          "keyAccountDetail": "no {name}",
+          "keyPaste": "Sua chave",
+          "keyPasteDetail": "para colar no Louez",
           "laterShort": "Mais tarde? Entretanto, as reservas chegam como pedidos.",
-          "valueBody": "Pagamento na reserva, caução sem cobrança, transferências automáticas. Nada para cobrar, nada para gerenciar."
+          "valueBody": "Pagamento na reserva, caução sem cobrança, transferências automáticas. Nada para cobrar, nada para gerenciar.",
+          "valueBodyHeld": "Pagamento na reserva, caução bloqueada sem cobrança. O dinheiro chega à sua conta {name}.",
+          "valueBodyPaid": "Os clientes pagam o aluguel e a caução online. Você devolve a caução após a devolução."
         },
         "request": {
           "howTitle": "Como funciona?",

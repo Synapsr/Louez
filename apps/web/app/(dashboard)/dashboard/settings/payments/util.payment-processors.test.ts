@@ -9,6 +9,7 @@ import { PROCESSOR_KEYS } from "@louez/payments/manifests";
 import {
   countriesOf,
   depositProcessors,
+  paymentServices,
   processorLogo,
   sortProcessors,
   type StoreProcessor,
@@ -108,4 +109,33 @@ test("every processor has its mark", () => {
   for (const key of PROCESSOR_KEYS) {
     assert.ok(existsSync(join(process.cwd(), "public", processorLogo(key))), key);
   }
+});
+
+test("a new store picks Louez's Stripe first where it serves, then what serves its country", () => {
+  const view = {
+    chosen: "stripe_connect" as const,
+    chosenForDeposits: null,
+    currency: "EUR",
+    canConnect: true,
+    processors: [
+      processor("mollie"),
+      processor("razorpay", { opensInCountry: false }),
+      processor("swikly"),
+    ],
+  };
+  const keys = (...args: Parameters<typeof paymentServices>) =>
+    paymentServices(...args).map(({ key }) => key);
+  assert.deepEqual(keys(view, { stripeOffered: true }), ["stripe_connect", "mollie"]);
+  assert.deepEqual(keys(view, { stripeOffered: false }), ["mollie"]);
+  // No key can be kept here, or nothing serves the store: only Louez's Stripe, or nothing.
+  assert.deepEqual(keys({ ...view, canConnect: false }, { stripeOffered: true }), [
+    "stripe_connect",
+  ]);
+  assert.deepEqual(keys({ ...view, processors: [] }, { stripeOffered: false }), []);
+  // One in use stands alone, and says so.
+  const [inUse, ...others] = paymentServices(
+    { ...view, chosen: "mollie", processors: [processor("mollie", { connection })] },
+    { stripeOffered: true },
+  );
+  assert.deepEqual([inUse?.key, inUse?.inUse, others.length], ["mollie", true, 0]);
 });

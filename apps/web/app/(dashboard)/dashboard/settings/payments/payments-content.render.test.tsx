@@ -82,6 +82,10 @@ const render = async (
   account: StoreStripeAccountView,
   stripeConfigured = true,
   processors: PaymentProcessorsView | null = null,
+  stripe: { offered: boolean; accountId: string | null } = {
+    offered: true,
+    accountId: "acct_shared",
+  },
 ) => {
   const { PaymentsContent } = await loadContent();
   const mounted = mount(
@@ -95,12 +99,12 @@ const render = async (
         <QueryClientProvider client={queryClient}>
           <KeyboardShortcutsProvider initialShortcuts={{}}>
             <PaymentsContent
-              stripeAccountId="acct_shared"
-              stripeChargesEnabled
+              stripeAccountId={stripe.accountId}
+              stripeChargesEnabled={stripe.accountId !== null}
               stripeOnboardingComplete
               reservationMode="payment"
               stripeConfigured={stripeConfigured}
-              stripeInCountry
+              stripeOffered={stripe.offered}
               defaultCurrency="EUR"
               account={account}
               migrationOffer={null}
@@ -153,6 +157,7 @@ test("an account Stripe gives no dashboard: its balance, no dashboard button", a
 
 const ACCOUNT = { shared: false, finances: FINANCES, dashboardOpenable: true };
 const MOLLIE_PAGE = "/dashboard/settings/payments/processors/mollie";
+const SERVES = { chargesCurrency: true, opensInCountry: true };
 const PAYPAL = { ...MOLLIE, key: "paypal" as const, name: "PayPal" };
 const link = (href: string) => document.querySelector(`a[href="${href}"]`);
 const button = (label: string) =>
@@ -184,6 +189,17 @@ test("three processors at most stand beside Stripe, the list holds the others", 
   assert.ok(link("/dashboard/settings/payments/processors"));
   // The keys are typed on the processor's own page: the only field here is the list's hidden one.
   assert.equal(document.querySelectorAll('input:not([aria-hidden="true"])').length, 0);
+});
+
+test("Stripe is not offered where it opens no account, unless the store has one already", async () => {
+  const view = processorsOf({ currency: "INR", processors: [{ ...RAZORPAY, ...SERVES }] });
+  await render(ACCOUNT, true, view, { offered: false, accountId: null });
+  assert.ok(link("/dashboard/settings/payments/processors/razorpay"));
+  assert.ok(text().includes(words.processors.titleAlone));
+  assert.ok(!text().includes("Stripe"), text());
+  unmount?.();
+  await render(ACCOUNT, true, view, { offered: false, accountId: "acct_shared" });
+  assert.ok(text().includes("Stripe"));
 });
 
 test("one in use comes first and says a test key takes no money; Stripe says what it holds", async () => {

@@ -87,7 +87,7 @@ import {
   refundStatusByRow,
 } from "@/lib/reservations/util.payment-status";
 import {
-  isDepositCollecting,
+  getDepositCollecting,
   isDepositImprint,
   type OnlineDepositWay,
 } from "@/lib/reservations/util.customer-deposit";
@@ -637,7 +637,7 @@ function ReservationDetailView({
       stillToReturn: depositStillToReturn,
       hasLiveHold,
       imprint: isDepositImprint(payments),
-      collecting: isDepositCollecting(payments),
+      collecting: getDepositCollecting(payments),
       holdExpiresAt: toDate(reservation.depositAuthorizationExpiresAt),
       status: reservation.depositStatus ?? null,
       holdUnconfirmed: payments.some(

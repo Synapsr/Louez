@@ -67,7 +67,7 @@ export const HomeNextStepCard = ({
 }: HomeNextStepCardOwnProps) => (
   <>
     <HomeNextStepViewed step={step} />
-    {step === "reeentStripe" && paymentsSetup && (
+    {step === "reeentStripe" && paymentsSetup && paymentsSetup !== "choose" && (
       <ReeentPaymentsBanner state={paymentsSetup} reeentUrl={reeentUrl} />
     )}
     {step === "firstProduct" && (

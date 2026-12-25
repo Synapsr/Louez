@@ -1304,13 +1304,13 @@
           "createAccount": "Créer votre compte",
           "configureStore": "Configurer votre boutique",
           "addFirstProduct": "Ajouter votre premier produit",
-          "connectStripe": "Activez les paiements en ligne",
+          "onlinePayments": "Activez les paiements en ligne",
           "firstReservation": "Recevoir votre première réservation",
           "firstCompleted": "Terminer votre première location"
         },
         "descriptions": {
           "addFirstProduct": "Ajoutez votre premier produit pour que vos clients puissent réserver.",
-          "connectStripe": "Connectez Stripe pour accepter les paiements par carte lors de la réservation.",
+          "onlinePayments": "Connectez un service de paiement pour que vos clients paient dès la réservation.",
           "connectStripeReeent": "Tant que Stripe n'est pas activé, votre boutique n'est pas visible sur reeent. Connectez Stripe pour être publié et accepter les paiements par carte.",
           "firstReservation": "Partagez votre boutique avec vos clients ou créez une réservation manuellement.",
           "firstCompleted": "Une fois la location rendue, marquez la réservation comme terminée."
@@ -1523,6 +1523,7 @@
             "verifyingBadge": "Vérification en cours",
             "done": "Paiement en ligne activé",
             "start": "Configurer Stripe",
+            "choose": "Choisir un service de paiement",
             "modeTitle": "Mode d'encaissement",
             "switchToOnline": "Passer au paiement en ligne",
             "requestTitle": "Paiement sur demande"
@@ -5790,8 +5791,8 @@
         "requireAddressDescription": "Ajoute une étape au checkout pour collecter l'adresse postale",
         "stripeRequired": {
           "title": "Connectez un processeur de paiement",
-          "description": "Le paiement immédiat a besoin d’un processeur pour encaisser : Stripe, que nous recommandons, ou un autre.",
-          "benefits": "La configuration ne prend que quelques minutes. Avec Stripe, vous pourrez aussi bloquer des cautions sur la carte.",
+          "description": "Le paiement immédiat a besoin d’un service de paiement pour encaisser.",
+          "benefits": "Choisissez-le dans vos paramètres de paiement : la configuration ne prend que quelques minutes.",
           "configureStripe": "Ouvrir les paiements",
           "keepRequest": "Rester en mode demande"
         },
@@ -11417,11 +11418,24 @@
       "description": "Choisissez comment vos clients réservent. Vous pourrez changer à tout moment.",
       "paymentMode": "Paiement en ligne",
       "recommended": "Recommandé",
-      "paymentModeDescription": "Vos clients paient au moment de la réservation. Encaissement sécurisé via Stripe.",
+      "paymentModeDescription": "Vos clients paient au moment de la réservation. L'argent arrive sur votre compte.",
       "paymentModeNote": "L'activation de Stripe demande une vérification d'identité (5 à 10 min), maintenant ou plus tard depuis votre dashboard. En attendant, vos réservations passent automatiquement en validation manuelle.",
       "requestMode": "Demande de réservation",
       "requestModeDescription": "Les clients envoient une demande. Vous validez et encaissez vous-même (espèces, virement, CB sur place).",
       "requestModeNote": "Vous gérez la validation et le paiement de chaque réservation. Vous pourrez passer au paiement en ligne à tout moment depuis les paramètres.",
+      "service": {
+        "label": "Avec quel service ?",
+        "continueWith": "Continuer avec {name}",
+        "note": "Il vous faut une clé de votre compte {name}, maintenant ou plus tard depuis votre dashboard. En attendant, vos réservations passent automatiquement en validation manuelle."
+      },
+      "noService": {
+        "title": "Recevez vos réservations",
+        "description": "Aucun service de paiement en ligne ne couvre encore votre pays. Vos clients envoient une demande : vous l'acceptez, puis vous encaissez vous-même."
+      },
+      "instructions": {
+        "label": "Comment vos clients vous paient",
+        "description": "Ils le lisent à la réservation et dans leurs e-mails. Facultatif."
+      },
       "configComplete": "Configuration terminée !",
       "reeent": {
         "title": "Activez le paiement en ligne",
@@ -11454,16 +11468,25 @@
           "mockPaid": "Payée",
           "mockOnline": "Payé en ligne",
           "mockDeposit": "Caution, empreinte sans débit",
+          "mockDepositPaid": "Caution, rendue au retour",
           "mockPayout": "Virement automatique sur votre compte",
-          "stripeTitle": "Paiements sécurisés par Stripe",
+          "mockPayoutService": "Reçu sur votre compte {name}",
+          "serviceTitle": "Paiements sécurisés par {name}",
           "stripeBody": "L'argent va directement de vos clients à votre compte bancaire.",
+          "serviceBody": "L'argent va directement de vos clients à votre compte {name}.",
           "setupAccount": "Créer le compte",
           "setupAccountTime": "2 min",
           "setupIdentity": "Vérifier l'identité",
           "setupIdentityTime": "5 à 10 min",
           "setupLive": "Paiement actif",
+          "keyAccount": "Votre compte",
+          "keyAccountDetail": "chez {name}",
+          "keyPaste": "Votre clé",
+          "keyPasteDetail": "à coller dans Louez",
           "laterShort": "Plus tard ? En attendant, les réservations arrivent en demande.",
-          "valueBody": "Encaissement à la réservation, caution sans débit, virements automatiques. Rien à relancer, rien à gérer."
+          "valueBody": "Encaissement à la réservation, caution sans débit, virements automatiques. Rien à relancer, rien à gérer.",
+          "valueBodyHeld": "Encaissement à la réservation, caution bloquée sans débit. L'argent arrive sur votre compte {name}.",
+          "valueBodyPaid": "Vos clients paient la location et la caution en ligne. Vous rendez la caution après le retour."
         },
         "request": {
           "howTitle": "Comment ça marche ?",

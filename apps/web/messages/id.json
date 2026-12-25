@@ -1304,13 +1304,13 @@
           "createAccount": "Buat akun Anda",
           "configureStore": "Konfigurasikan toko Anda",
           "addFirstProduct": "Tambahkan produk pertama Anda",
-          "connectStripe": "Aktifkan pembayaran online",
+          "onlinePayments": "Aktifkan pembayaran online",
           "firstReservation": "Terima reservasi pertama Anda",
           "firstCompleted": "Selesaikan persewaan pertama Anda"
         },
         "descriptions": {
           "addFirstProduct": "Tambahkan produk pertama Anda sehingga pelanggan dapat mulai memesan.",
-          "connectStripe": "Hubungkan Stripe untuk menerima pembayaran kartu online saat pelanggan memesan.",
+          "onlinePayments": "Hubungkan layanan pembayaran agar pelanggan membayar saat memesan.",
           "connectStripeReeent": "Sampai Stripe aktif, toko Anda tidak terlihat saat ini. Hubungkan Stripe untuk dipublikasikan dan menerima pembayaran kartu.",
           "firstReservation": "Bagikan toko Anda dengan pelanggan atau buat reservasi secara manual.",
           "firstCompleted": "Setelah sewa dikembalikan, tandai reservasi sebagai selesai."
@@ -1523,6 +1523,7 @@
             "verifyingBadge": "Verifikasi berlangsung",
             "done": "Pembayaran online aktif",
             "start": "Atur Stripe",
+            "choose": "Pilih layanan pembayaran",
             "modeTitle": "Cara menerima pembayaran",
             "switchToOnline": "Beralih ke pembayaran online",
             "requestTitle": "Pembayaran atas permintaan"
@@ -5789,8 +5790,8 @@
         "requireAddressDescription": "Menambahkan langkah ke checkout untuk mengumpulkan alamat pos",
         "stripeRequired": {
           "title": "Hubungkan pemroses pembayaran",
-          "description": "Pembayaran langsung memerlukan pemroses untuk menerima uang: Stripe, yang kami sarankan, atau yang lain.",
-          "benefits": "Pengaturannya hanya beberapa menit. Dengan Stripe, Anda juga bisa menahan deposit di kartu.",
+          "description": "Pembayaran langsung memerlukan layanan pembayaran untuk menerima uang.",
+          "benefits": "Pilih di pengaturan pembayaran: pengaturannya hanya beberapa menit.",
           "configureStripe": "Buka pembayaran",
           "keepRequest": "Pertahankan mode permintaan"
         },
@@ -11417,11 +11418,24 @@
       "description": "Pilih cara pelanggan Anda memesan. Anda dapat mengubahnya kapan saja.",
       "paymentMode": "Pembayaran daring",
       "recommended": "Direkomendasikan",
-      "paymentModeDescription": "Pelanggan membayar saat mereka memesan. Pembayaran aman didukung oleh Stripe.",
+      "paymentModeDescription": "Pelanggan membayar saat mereka memesan. Uangnya masuk ke akun Anda.",
       "paymentModeNote": "Mengaktifkan Stripe memerlukan pemeriksaan identitas (5–10 menit), sekarang atau nanti dari dasbor Anda. Sampai saat itu tiba, reservasi Anda secara otomatis dikembalikan ke persetujuan manual.",
       "requestMode": "Permintaan pemesanan",
       "requestModeDescription": "Pelanggan mengirim permintaan. Anda menyetujui dan menagih pembayaran sendiri (tunai, transfer bank, kartu di situs).",
       "requestModeNote": "Anda menyetujui dan menagih pembayaran untuk setiap pemesanan. Anda dapat beralih ke pembayaran online kapan saja dari pengaturan.",
+      "service": {
+        "label": "Dengan layanan apa?",
+        "continueWith": "Lanjutkan dengan {name}",
+        "note": "Anda memerlukan kunci dari akun {name} Anda, sekarang atau nanti dari dasbor. Sampai saat itu, reservasi Anda secara otomatis kembali ke persetujuan manual."
+      },
+      "noService": {
+        "title": "Terima reservasi Anda",
+        "description": "Belum ada layanan pembayaran online yang mencakup negara Anda. Pelanggan mengirim permintaan: Anda menerimanya, lalu menagih pembayaran sendiri."
+      },
+      "instructions": {
+        "label": "Cara pelanggan membayar Anda",
+        "description": "Mereka membacanya saat memesan dan di email. Opsional."
+      },
       "configComplete": "Penyiapan selesai!",
       "reeent": {
         "title": "Aktifkan pembayaran online",
@@ -11454,16 +11468,25 @@
           "mockPaid": "Lunas",
           "mockOnline": "Dibayar online",
           "mockDeposit": "Deposit, penahanan dana tanpa tagihan",
+          "mockDepositPaid": "Deposit, dikembalikan setelah barang kembali",
           "mockPayout": "Pencairan otomatis ke rekening Anda",
-          "stripeTitle": "Pembayaran diamankan oleh Stripe",
+          "mockPayoutService": "Diterima di akun {name} Anda",
+          "serviceTitle": "Pembayaran diamankan oleh {name}",
           "stripeBody": "Uang langsung dari pelanggan ke rekening bank Anda.",
+          "serviceBody": "Uang langsung dari pelanggan ke akun {name} Anda.",
           "setupAccount": "Buat akun",
           "setupAccountTime": "2 mnt",
           "setupIdentity": "Verifikasi identitas",
           "setupIdentityTime": "5 sampai 10 mnt",
           "setupLive": "Pembayaran aktif",
+          "keyAccount": "Akun Anda",
+          "keyAccountDetail": "di {name}",
+          "keyPaste": "Kunci Anda",
+          "keyPasteDetail": "ditempel di Louez",
           "laterShort": "Nanti saja? Sementara itu, pemesanan masuk sebagai permintaan.",
-          "valueBody": "Dibayar saat memesan, deposit tanpa tagihan, pencairan otomatis. Tidak perlu menagih, tidak perlu mengelola."
+          "valueBody": "Dibayar saat memesan, deposit tanpa tagihan, pencairan otomatis. Tidak perlu menagih, tidak perlu mengelola.",
+          "valueBodyHeld": "Dibayar saat memesan, deposit ditahan tanpa tagihan. Uangnya masuk ke akun {name} Anda.",
+          "valueBodyPaid": "Pelanggan membayar sewa dan deposit secara online. Anda mengembalikan deposit setelah barang kembali."
         },
         "request": {
           "howTitle": "Bagaimana cara kerjanya?",

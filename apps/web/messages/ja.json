@@ -1304,13 +1304,13 @@
           "createAccount": "アカウントを作成する",
           "configureStore": "ストアを設定する",
           "addFirstProduct": "最初の製品を追加する",
-          "connectStripe": "オンライン支払いを有効にする",
+          "onlinePayments": "オンライン支払いを有効にする",
           "firstReservation": "初回のご予約を受付ます",
           "firstCompleted": "最初のレンタルを完了する"
         },
         "descriptions": {
           "addFirstProduct": "最初の商品を追加して、顧客が予約を開始できるようにします。",
-          "connectStripe": "Stripe を接続して、顧客が予約するときにオンライン カード支払いを受け入れます。",
+          "onlinePayments": "決済サービスを接続すると、顧客が予約時に支払えるようになります。",
           "connectStripeReeent": "Stripe が有効になるまで、ストアは reeent に表示されません。Stripe を接続すると、ストアが公開され、カード決済を受け付けられるようになります。",
           "firstReservation": "ストアを顧客と共有するか、手動で予約を作成します。",
           "firstCompleted": "レンタル品が返却されたら、予約を完了としてマークします。"
@@ -1523,6 +1523,7 @@
             "verifyingBadge": "確認中",
             "done": "オンライン決済が有効",
             "start": "Stripe を設定",
+            "choose": "決済サービスを選ぶ",
             "modeTitle": "支払い方法",
             "switchToOnline": "オンライン決済に切り替える",
             "requestTitle": "リクエスト時に支払い"
@@ -5789,8 +5790,8 @@
         "requireAddressDescription": "チェックアウトに住所を収集するステップを追加します",
         "stripeRequired": {
           "title": "決済サービスを接続してください",
-          "description": "即時決済には、支払いを受け取る決済サービスが必要です。おすすめは Stripe ですが、ほかのサービスも使えます。",
-          "benefits": "設定は数分で終わります。Stripe なら、カードでデポジットを確保することもできます。",
+          "description": "即時決済には、支払いを受け取る決済サービスが必要です。",
+          "benefits": "支払い設定で選んでください。設定は数分で終わります。",
           "configureStripe": "支払い設定を開く",
           "keepRequest": "リクエストモードを維持する"
         },
@@ -11417,11 +11418,24 @@
       "description": "顧客の予約方法を選択します。これはいつでも変更できます。",
       "paymentMode": "オンライン決済",
       "recommended": "おすすめ",
-      "paymentModeDescription": "顧客は予約時に支払います。 Stripe を利用した安全なチェックアウト。",
+      "paymentModeDescription": "顧客は予約時に支払います。代金はあなたのアカウントに届きます。",
       "paymentModeNote": "Stripe をアクティブ化するには、今すぐまたは後でダッシュボードから ID チェック (5 ～ 10 分) が必要です。それまでは、予約は自動的に手動承認に戻ります。",
       "requestMode": "予約リクエスト",
       "requestModeDescription": "顧客がリクエストを送信します。お客様ご自身で支払いを承認し、受け取ります（現金、銀行振込、現地でのカード）。",
       "requestModeNote": "すべての予約を承認し、支払いを徴収します。設定からいつでもオンライン支払いに切り替えることができます。",
+      "service": {
+        "label": "どのサービスを使いますか？",
+        "continueWith": "{name} で続ける",
+        "note": "{name} アカウントのキーが必要です。今すぐでも、後でダッシュボードからでも設定できます。それまでは、予約は自動的に手動承認になります。"
+      },
+      "noService": {
+        "title": "予約を受け付けましょう",
+        "description": "お住まいの国に対応したオンライン決済サービスはまだありません。顧客からリクエストが届くので、承認してからご自身で代金を受け取ります。"
+      },
+      "instructions": {
+        "label": "お客様の支払い方法",
+        "description": "予約時とメールで表示されます。任意です。"
+      },
       "configComplete": "セットアップ完了！",
       "reeent": {
         "title": "オンライン支払いを有効にする",
@@ -11454,16 +11468,25 @@
           "mockPaid": "支払い済み",
           "mockOnline": "オンライン決済",
           "mockDeposit": "デポジット(引き落としなしの仮押さえ)",
+          "mockDepositPaid": "デポジット(返却後に返金)",
           "mockPayout": "口座へ自動で振り込み",
-          "stripeTitle": "Stripe による安全な決済",
+          "mockPayoutService": "{name} アカウントで受け取り済み",
+          "serviceTitle": "{name} による安全な決済",
           "stripeBody": "代金はお客様からあなたの銀行口座へ直接届きます。",
+          "serviceBody": "代金はお客様からあなたの {name} アカウントへ直接届きます。",
           "setupAccount": "アカウント作成",
           "setupAccountTime": "2分",
           "setupIdentity": "本人確認",
           "setupIdentityTime": "5〜10分",
           "setupLive": "決済が有効に",
+          "keyAccount": "アカウント",
+          "keyAccountDetail": "{name}",
+          "keyPaste": "キー",
+          "keyPasteDetail": "Louez に貼り付け",
           "laterShort": "後で設定?それまで予約はリクエストとして届きます。",
-          "valueBody": "予約時に決済、引き落としなしのデポジット、自動振込。催促も管理も不要です。"
+          "valueBody": "予約時に決済、引き落としなしのデポジット、自動振込。催促も管理も不要です。",
+          "valueBodyHeld": "予約時に決済、デポジットは引き落としなしで確保。代金は {name} アカウントに届きます。",
+          "valueBodyPaid": "お客様はレンタル料金とデポジットをオンラインで支払います。デポジットは返却後に返金します。"
         },
         "request": {
           "howTitle": "どのように機能するのでしょうか?",

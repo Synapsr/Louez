@@ -166,8 +166,8 @@ export interface CounterDeposit {
   hasLiveHold: boolean;
   /** The live hold blocks nothing: the card answers for the deposit (`DepositKind`). */
   imprint: boolean;
-  /** What was kept of it is still being charged. */
-  collecting: boolean;
+  /** What was kept of it and is still being charged. */
+  collecting: number | null;
   holdExpiresAt: Date | null;
   status: string | null;
   /** A hold the store asked for that Stripe never confirmed. */

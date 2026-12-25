@@ -1304,13 +1304,13 @@
           "createAccount": "创建您的帐户",
           "configureStore": "配置您的商店",
           "addFirstProduct": "添加您的第一个产品",
-          "connectStripe": "激活在线支付",
+          "onlinePayments": "激活在线支付",
           "firstReservation": "收到您的第一个预订",
           "firstCompleted": "完成您的第一次租赁"
         },
         "descriptions": {
           "addFirstProduct": "添加您的第一个产品，以便客户可以开始预订。",
-          "connectStripe": "客户预订时连接 Stripe 接受在线卡支付。",
+          "onlinePayments": "连接支付服务，让客户在预订时直接付款。",
           "connectStripeReeent": "在 Stripe 激活之前，您的店铺不会在 reeent 上显示。连接 Stripe 即可发布店铺并接受银行卡付款。",
           "firstReservation": "与客户共享您的商店或手动创建预订。",
           "firstCompleted": "退还租金后，将预订标记为已完成。"
@@ -1523,6 +1523,7 @@
             "verifyingBadge": "验证中",
             "done": "已启用在线支付",
             "start": "设置 Stripe",
+            "choose": "选择支付服务",
             "modeTitle": "收款方式",
             "switchToOnline": "改用在线支付",
             "requestTitle": "按申请付款"
@@ -5789,8 +5790,8 @@
         "requireAddressDescription": "添加结账步骤以收集邮政地址",
         "stripeRequired": {
           "title": "连接支付服务商",
-          "description": "即时付款需要服务商来收款：我们推荐 Stripe，也可以使用其他服务商。",
-          "benefits": "设置只需几分钟。使用 Stripe 时，您还可以在银行卡上冻结押金。",
+          "description": "即时付款需要支付服务来收款。",
+          "benefits": "请在支付设置中选择：设置只需几分钟。",
           "configureStripe": "打开付款设置",
           "keepRequest": "保持申请模式"
         },
@@ -11417,11 +11418,24 @@
       "description": "选择您的客户预订的方式。您可以随时更改此设置。",
       "paymentMode": "网上支付",
       "recommended": "推荐",
-      "paymentModeDescription": "顾客在预订时付款。由 Stripe 提供支持的安全结账。",
+      "paymentModeDescription": "顾客在预订时付款，款项直接进入您的账户。",
       "paymentModeNote": "激活 Stripe 需要立即或稍后从仪表板进行身份检查（5-10 分钟）。在此之前，您的预订将自动退回到手动批准。",
       "requestMode": "预订申请",
       "requestModeDescription": "客户提交申请。您自行审核并收款（现金、银行转账、现场刷卡）。",
       "requestModeNote": "您批准并收取每次预订的付款。您可以随时从设置切换到在线支付。",
+      "service": {
+        "label": "使用哪个服务？",
+        "continueWith": "使用 {name} 继续",
+        "note": "您需要 {name} 账户的密钥，可以现在设置，也可以稍后在仪表板中设置。在此之前，您的预订将自动转为手动批准。"
+      },
+      "noService": {
+        "title": "开始接收预订",
+        "description": "目前还没有在线支付服务覆盖您所在的国家。客户提交申请，您接受后自行收款。"
+      },
+      "instructions": {
+        "label": "客户如何向您付款",
+        "description": "客户会在预订时和邮件中看到。选填。"
+      },
       "configComplete": "设置完成！",
       "reeent": {
         "title": "开启在线支付",
@@ -11454,16 +11468,25 @@
           "mockPaid": "已支付",
           "mockOnline": "在线支付",
           "mockDeposit": "押金:预授权,不扣款",
+          "mockDepositPaid": "押金：归还后退回",
           "mockPayout": "自动转账到您的账户",
-          "stripeTitle": "Stripe 保障支付安全",
+          "mockPayoutService": "已进入您的 {name} 账户",
+          "serviceTitle": "{name} 保障支付安全",
           "stripeBody": "款项直接从客户进入您的银行账户。",
+          "serviceBody": "款项直接从客户进入您的 {name} 账户。",
           "setupAccount": "创建账户",
           "setupAccountTime": "2 分钟",
           "setupIdentity": "验证身份",
           "setupIdentityTime": "5 至 10 分钟",
           "setupLive": "支付已启用",
+          "keyAccount": "您的账户",
+          "keyAccountDetail": "{name}",
+          "keyPaste": "您的密钥",
+          "keyPasteDetail": "粘贴到 Louez",
           "laterShort": "稍后设置?在此之前,预订会以申请的形式到达。",
-          "valueBody": "预订即收款,押金只预授权不扣款,自动转账。无需催款,无需管理。"
+          "valueBody": "预订即收款,押金只预授权不扣款,自动转账。无需催款,无需管理。",
+          "valueBodyHeld": "预订即收款，押金只冻结不扣款。款项进入您的 {name} 账户。",
+          "valueBodyPaid": "客户在线支付租金和押金。归还后，您退回押金。"
         },
         "request": {
           "howTitle": "它是如何运作的？",

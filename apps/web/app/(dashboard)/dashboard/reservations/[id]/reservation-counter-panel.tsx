@@ -299,9 +299,9 @@ const useDepositWords = (): { value: string; detail: string; tone?: Tone; detail
       tone: "success",
     };
   }
-  if (deposit.collecting) {
+  if (deposit.collecting !== null) {
     return {
-      value: money(deposit.amount),
+      value: money(deposit.collecting),
       detail: t("counter.money.collecting"),
       tone: "warning",
     };

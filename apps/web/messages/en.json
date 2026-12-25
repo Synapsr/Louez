@@ -1304,13 +1304,13 @@
           "createAccount": "Create your account",
           "configureStore": "Configure your store",
           "addFirstProduct": "Add your first product",
-          "connectStripe": "Activate online payments",
+          "onlinePayments": "Activate online payments",
           "firstReservation": "Receive your first reservation",
           "firstCompleted": "Complete your first rental"
         },
         "descriptions": {
           "addFirstProduct": "Add your first product so customers can start booking.",
-          "connectStripe": "Connect Stripe to accept online card payments when customers book.",
+          "onlinePayments": "Connect a payment service so your customers pay as they book.",
           "connectStripeReeent": "Until Stripe is active, your store is not visible on reeent. Connect Stripe to get published and accept card payments.",
           "firstReservation": "Share your store with customers or create a reservation manually.",
           "firstCompleted": "Once the rental is returned, mark the reservation as completed."
@@ -1523,6 +1523,7 @@
             "verifyingBadge": "Verification in progress",
             "done": "Online payment enabled",
             "start": "Set up Stripe",
+            "choose": "Choose a payment service",
             "modeTitle": "How you get paid",
             "switchToOnline": "Switch to online payment",
             "requestTitle": "Payment on request"
@@ -5790,8 +5791,8 @@
         "requireAddressDescription": "Adds a step to checkout to collect postal address",
         "stripeRequired": {
           "title": "Connect a payment processor",
-          "description": "Instant payment needs a processor to take the money: Stripe, which we recommend, or another.",
-          "benefits": "Setup only takes a few minutes. With Stripe, you can also hold deposits on the card.",
+          "description": "Instant payment needs a payment service to take the money.",
+          "benefits": "Pick it in your payment settings: setup only takes a few minutes.",
           "configureStripe": "Open payments",
           "keepRequest": "Keep request mode"
         },
@@ -11417,11 +11418,24 @@
       "description": "Choose how your customers book. You can change this anytime.",
       "paymentMode": "Online payment",
       "recommended": "Recommended",
-      "paymentModeDescription": "Customers pay when they book. Secure checkout powered by Stripe.",
+      "paymentModeDescription": "Customers pay when they book. The money reaches your account.",
       "paymentModeNote": "Activating Stripe requires an identity check (5–10 min), now or later from your dashboard. Until then, your reservations automatically fall back to manual approval.",
       "requestMode": "Booking request",
       "requestModeDescription": "Customers send a request. You approve and collect payment yourself (cash, bank transfer, card on site).",
       "requestModeNote": "You approve and collect payment for every booking. You can switch to online payment anytime from settings.",
+      "service": {
+        "label": "With which service?",
+        "continueWith": "Continue with {name}",
+        "note": "You need a key from your {name} account, now or later from your dashboard. Until then, your reservations automatically fall back to manual approval."
+      },
+      "noService": {
+        "title": "Take your bookings",
+        "description": "No online payment service covers your country yet. Customers send a request: you accept it, then collect the payment yourself."
+      },
+      "instructions": {
+        "label": "How your customers pay you",
+        "description": "They read it when they book and in their emails. Optional."
+      },
       "configComplete": "Setup complete!",
       "reeent": {
         "title": "Turn on online payments",
@@ -11454,16 +11468,25 @@
           "mockPaid": "Paid",
           "mockOnline": "Paid online",
           "mockDeposit": "Deposit, card hold without charge",
+          "mockDepositPaid": "Deposit, given back on return",
           "mockPayout": "Automatic payout to your account",
-          "stripeTitle": "Payments secured by Stripe",
+          "mockPayoutService": "Received on your {name} account",
+          "serviceTitle": "Payments secured by {name}",
           "stripeBody": "Money goes straight from your customers to your bank account.",
+          "serviceBody": "Money goes straight from your customers to your {name} account.",
           "setupAccount": "Create the account",
           "setupAccountTime": "2 min",
           "setupIdentity": "Verify your identity",
           "setupIdentityTime": "5 to 10 min",
           "setupLive": "Payments live",
+          "keyAccount": "Your account",
+          "keyAccountDetail": "at {name}",
+          "keyPaste": "Your key",
+          "keyPasteDetail": "pasted into Louez",
           "laterShort": "Later? Meanwhile, bookings arrive as requests.",
-          "valueBody": "Paid at booking, deposits held without charging, automatic payouts. Nothing to chase, nothing to manage."
+          "valueBody": "Paid at booking, deposits held without charging, automatic payouts. Nothing to chase, nothing to manage.",
+          "valueBodyHeld": "Paid at booking, deposits held without charging. The money reaches your {name} account.",
+          "valueBodyPaid": "Customers pay the rental and the deposit online. You give the deposit back after the return."
         },
         "request": {
           "howTitle": "How does it work?",

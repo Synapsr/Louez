@@ -1258,13 +1258,13 @@
           "createAccount": "Crea il tuo account",
           "configureStore": "Configura il tuo negozio",
           "addFirstProduct": "Aggiungi il tuo primo prodotto",
-          "connectStripe": "Attiva i pagamenti online",
+          "onlinePayments": "Attiva i pagamenti online",
           "firstReservation": "Ricevi la tua prima prenotazione",
           "firstCompleted": "Completa il tuo primo noleggio"
         },
         "descriptions": {
           "addFirstProduct": "Aggiungi il tuo primo prodotto così i clienti possono prenotare.",
-          "connectStripe": "Collega Stripe per accettare pagamenti con carta al momento della prenotazione.",
+          "onlinePayments": "Collega un servizio di pagamento perché i clienti paghino al momento della prenotazione.",
           "connectStripeReeent": "Finché Stripe non è attivo, il tuo negozio non è visibile su reeent. Collega Stripe per essere pubblicato e accettare pagamenti con carta.",
           "firstReservation": "Condividi il tuo negozio con i clienti o crea una prenotazione manualmente.",
           "firstCompleted": "Una volta restituito il noleggio, segna la prenotazione come completata."
@@ -1477,6 +1477,7 @@
             "verifyingBadge": "Verifica in corso",
             "done": "Pagamento online attivo",
             "start": "Configura Stripe",
+            "choose": "Scegli un servizio di pagamento",
             "modeTitle": "Modalità di incasso",
             "switchToOnline": "Passa al pagamento online",
             "requestTitle": "Pagamento su richiesta"
@@ -5434,8 +5435,8 @@
         "requireAddressDescription": "Aggiunge un passaggio al checkout per raccogliere l'indirizzo postale",
         "stripeRequired": {
           "title": "Collega un processore di pagamento",
-          "description": "Il pagamento immediato richiede un processore per incassare: Stripe, che consigliamo, o un altro.",
-          "benefits": "La configurazione richiede solo pochi minuti. Con Stripe potrai anche bloccare le cauzioni sulla carta.",
+          "description": "Il pagamento immediato richiede un servizio di pagamento per incassare.",
+          "benefits": "Sceglilo nelle impostazioni di pagamento: la configurazione richiede solo pochi minuti.",
           "configureStripe": "Apri i pagamenti",
           "keepRequest": "Mantieni modalità richiesta"
         },
@@ -11417,11 +11418,24 @@
       "description": "Scegli come prenotano i tuoi clienti. Potrai cambiare in qualsiasi momento.",
       "paymentMode": "Pagamento online",
       "recommended": "Consigliato",
-      "paymentModeDescription": "I clienti pagano al momento della prenotazione. Incasso sicuro tramite Stripe.",
+      "paymentModeDescription": "I clienti pagano al momento della prenotazione. Il denaro arriva sul tuo conto.",
       "paymentModeNote": "L'attivazione di Stripe richiede una verifica dell'identità (5–10 min), ora o più tardi dalla dashboard. Nel frattempo le prenotazioni passano automaticamente alla conferma manuale.",
       "requestMode": "Richiesta di prenotazione",
       "requestModeDescription": "I clienti inviano una richiesta. Confermi e incassi tu stesso (contanti, bonifico, carta in negozio).",
       "requestModeNote": "Confermi e incassi ogni prenotazione. Potrai passare al pagamento online in qualsiasi momento dalle impostazioni.",
+      "service": {
+        "label": "Con quale servizio?",
+        "continueWith": "Continua con {name}",
+        "note": "Ti serve una chiave del tuo account {name}, ora o più tardi dalla dashboard. Nel frattempo le prenotazioni passano automaticamente alla conferma manuale."
+      },
+      "noService": {
+        "title": "Ricevi le tue prenotazioni",
+        "description": "Nessun servizio di pagamento online copre ancora il tuo paese. I clienti inviano una richiesta: tu la accetti e incassi di persona."
+      },
+      "instructions": {
+        "label": "Come ti pagano i clienti",
+        "description": "Lo leggono quando prenotano e nelle e-mail. Facoltativo."
+      },
       "configComplete": "Configurazione completata!",
       "reeent": {
         "title": "Attiva il pagamento online",
@@ -11454,16 +11468,25 @@
           "mockPaid": "Pagata",
           "mockOnline": "Pagato online",
           "mockDeposit": "Cauzione, preautorizzazione senza addebito",
+          "mockDepositPaid": "Cauzione, restituita al rientro",
           "mockPayout": "Bonifico automatico sul tuo conto",
-          "stripeTitle": "Pagamenti protetti da Stripe",
+          "mockPayoutService": "Ricevuto sul tuo account {name}",
+          "serviceTitle": "Pagamenti protetti da {name}",
           "stripeBody": "Il denaro va direttamente dai tuoi clienti al tuo conto bancario.",
+          "serviceBody": "Il denaro va direttamente dai tuoi clienti al tuo account {name}.",
           "setupAccount": "Crea l'account",
           "setupAccountTime": "2 min",
           "setupIdentity": "Verifica l'identità",
           "setupIdentityTime": "Da 5 a 10 min",
           "setupLive": "Pagamento attivo",
+          "keyAccount": "Il tuo account",
+          "keyAccountDetail": "su {name}",
+          "keyPaste": "La tua chiave",
+          "keyPasteDetail": "da incollare in Louez",
           "laterShort": "Più tardi? Nel frattempo le prenotazioni arrivano come richieste.",
-          "valueBody": "Incasso alla prenotazione, cauzione senza addebito, bonifici automatici. Niente da sollecitare, niente da gestire."
+          "valueBody": "Incasso alla prenotazione, cauzione senza addebito, bonifici automatici. Niente da sollecitare, niente da gestire.",
+          "valueBodyHeld": "Incasso alla prenotazione, cauzione bloccata senza addebito. Il denaro arriva sul tuo account {name}.",
+          "valueBodyPaid": "I clienti pagano online il noleggio e la cauzione. Restituisci la cauzione dopo il rientro."
         },
         "request": {
           "howTitle": "Come funziona?",

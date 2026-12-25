@@ -1304,13 +1304,13 @@
           "createAccount": "Konto erstellen",
           "configureStore": "Shop konfigurieren",
           "addFirstProduct": "Erstes Produkt hinzufügen",
-          "connectStripe": "Online-Zahlungen aktivieren",
+          "onlinePayments": "Online-Zahlungen aktivieren",
           "firstReservation": "Erste Reservierung erhalten",
           "firstCompleted": "Erste Vermietung abschließen"
         },
         "descriptions": {
           "addFirstProduct": "Fügen Sie Ihr erstes Produkt hinzu, damit Kunden buchen können.",
-          "connectStripe": "Verbinden Sie Stripe, um Kartenzahlungen bei der Buchung zu akzeptieren.",
+          "onlinePayments": "Verbinden Sie einen Zahlungsdienst, damit Ihre Kunden direkt bei der Buchung zahlen.",
           "connectStripeReeent": "Solange Stripe nicht aktiv ist, ist Ihr Shop auf reeent nicht sichtbar. Verbinden Sie Stripe, um veröffentlicht zu werden und Kartenzahlungen zu akzeptieren.",
           "firstReservation": "Teilen Sie Ihren Shop mit Kunden oder erstellen Sie eine Reservierung manuell.",
           "firstCompleted": "Sobald die Vermietung zurückgegeben wurde, markieren Sie die Reservierung als abgeschlossen."
@@ -1523,6 +1523,7 @@
             "verifyingBadge": "Prüfung läuft",
             "done": "Online-Zahlung aktiviert",
             "start": "Stripe einrichten",
+            "choose": "Zahlungsdienst wählen",
             "modeTitle": "Zahlungsweise",
             "switchToOnline": "Zur Online-Zahlung wechseln",
             "requestTitle": "Zahlung auf Anfrage"
@@ -5434,8 +5435,8 @@
         "requireAddressDescription": "Fügt einen Schritt zum Checkout hinzu, um die Postadresse zu erfassen",
         "stripeRequired": {
           "title": "Zahlungsanbieter verbinden",
-          "description": "Die Sofortzahlung braucht einen Anbieter, der das Geld annimmt: Stripe, den wir empfehlen, oder einen anderen.",
-          "benefits": "Die Einrichtung dauert nur wenige Minuten. Mit Stripe können Sie auch Kautionen auf der Karte zurückhalten.",
+          "description": "Die Sofortzahlung braucht einen Zahlungsdienst, der das Geld annimmt.",
+          "benefits": "Wählen Sie ihn in Ihren Zahlungseinstellungen: Die Einrichtung dauert nur wenige Minuten.",
           "configureStripe": "Zahlungen öffnen",
           "keepRequest": "Anfragemodus beibehalten"
         },
@@ -11417,11 +11418,24 @@
       "description": "Wählen Sie, wie Ihre Kunden buchen. Sie können dies jederzeit ändern.",
       "paymentMode": "Online-Zahlung",
       "recommended": "Empfohlen",
-      "paymentModeDescription": "Kunden zahlen direkt bei der Buchung. Sichere Zahlung über Stripe.",
+      "paymentModeDescription": "Kunden zahlen direkt bei der Buchung. Das Geld kommt auf Ihrem Konto an.",
       "paymentModeNote": "Die Stripe-Aktivierung erfordert eine Identitätsprüfung (5–10 Min.), jetzt oder später über Ihr Dashboard. Bis dahin werden Ihre Reservierungen automatisch manuell bestätigt.",
       "requestMode": "Buchungsanfrage",
       "requestModeDescription": "Kunden senden eine Anfrage. Sie bestätigen und kassieren selbst (bar, Überweisung, Karte vor Ort).",
       "requestModeNote": "Sie bestätigen und kassieren jede Buchung selbst. Sie können jederzeit in den Einstellungen zur Online-Zahlung wechseln.",
+      "service": {
+        "label": "Mit welchem Dienst?",
+        "continueWith": "Weiter mit {name}",
+        "note": "Sie brauchen einen Schlüssel aus Ihrem {name}-Konto, jetzt oder später über Ihr Dashboard. Bis dahin werden Ihre Reservierungen automatisch manuell bestätigt."
+      },
+      "noService": {
+        "title": "Nehmen Sie Buchungen entgegen",
+        "description": "Noch kein Online-Zahlungsdienst deckt Ihr Land ab. Kunden senden eine Anfrage: Sie nehmen sie an und kassieren selbst."
+      },
+      "instructions": {
+        "label": "Wie Ihre Kunden Sie bezahlen",
+        "description": "Sie lesen es bei der Buchung und in ihren E-Mails. Optional."
+      },
       "configComplete": "Einrichtung abgeschlossen!",
       "reeent": {
         "title": "Online-Zahlung aktivieren",
@@ -11454,16 +11468,25 @@
           "mockPaid": "Bezahlt",
           "mockOnline": "Online bezahlt",
           "mockDeposit": "Kaution, Vormerkung ohne Abbuchung",
+          "mockDepositPaid": "Kaution, nach der Rückgabe erstattet",
           "mockPayout": "Automatische Auszahlung auf Ihr Konto",
-          "stripeTitle": "Zahlungen gesichert durch Stripe",
+          "mockPayoutService": "Auf Ihrem {name}-Konto eingegangen",
+          "serviceTitle": "Zahlungen gesichert durch {name}",
           "stripeBody": "Das Geld geht direkt von Ihren Kunden auf Ihr Bankkonto.",
+          "serviceBody": "Das Geld geht direkt von Ihren Kunden auf Ihr {name}-Konto.",
           "setupAccount": "Konto erstellen",
           "setupAccountTime": "2 Min.",
           "setupIdentity": "Identität bestätigen",
           "setupIdentityTime": "5 bis 10 Min.",
           "setupLive": "Zahlung aktiv",
+          "keyAccount": "Ihr Konto",
+          "keyAccountDetail": "bei {name}",
+          "keyPaste": "Ihr Schlüssel",
+          "keyPasteDetail": "in Louez einfügen",
           "laterShort": "Später? Bis dahin kommen Buchungen als Anfragen.",
-          "valueBody": "Bezahlung bei der Buchung, Kaution ohne Abbuchung, automatische Auszahlungen. Nichts nachzufassen, nichts zu verwalten."
+          "valueBody": "Bezahlung bei der Buchung, Kaution ohne Abbuchung, automatische Auszahlungen. Nichts nachzufassen, nichts zu verwalten.",
+          "valueBodyHeld": "Bezahlung bei der Buchung, Kaution ohne Abbuchung vorgemerkt. Das Geld kommt auf Ihrem {name}-Konto an.",
+          "valueBodyPaid": "Kunden zahlen Miete und Kaution online. Sie geben die Kaution nach der Rückgabe zurück."
         },
         "request": {
           "howTitle": "Wie funktioniert es?",

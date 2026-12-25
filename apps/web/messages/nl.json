@@ -1258,13 +1258,13 @@
           "createAccount": "Account aanmaken",
           "configureStore": "Winkel configureren",
           "addFirstProduct": "Eerste product toevoegen",
-          "connectStripe": "Activeer online betalingen",
+          "onlinePayments": "Activeer online betalingen",
           "firstReservation": "Eerste reservering ontvangen",
           "firstCompleted": "Eerste verhuur voltooien"
         },
         "descriptions": {
           "addFirstProduct": "Voeg je eerste product toe zodat klanten kunnen boeken.",
-          "connectStripe": "Koppel Stripe om kaartbetalingen bij het boeken te accepteren.",
+          "onlinePayments": "Koppel een betaaldienst zodat klanten meteen bij het boeken betalen.",
           "connectStripeReeent": "Zolang Stripe niet actief is, is je winkel niet zichtbaar op reeent. Koppel Stripe om gepubliceerd te worden en kaartbetalingen te accepteren.",
           "firstReservation": "Deel je winkel met klanten of maak handmatig een reservering aan.",
           "firstCompleted": "Zodra de verhuur is teruggebracht, markeer je de reservering als voltooid."
@@ -1477,6 +1477,7 @@
             "verifyingBadge": "Controle bezig",
             "done": "Online betalen ingeschakeld",
             "start": "Stripe instellen",
+            "choose": "Kies een betaaldienst",
             "modeTitle": "Betaalwijze",
             "switchToOnline": "Overstappen op online betalen",
             "requestTitle": "Betaling op aanvraag"
@@ -5434,8 +5435,8 @@
         "requireAddressDescription": "Voegt een stap toe aan de checkout om het postadres te verzamelen",
         "stripeRequired": {
           "title": "Verbind een betaalprovider",
-          "description": "Directe betaling heeft een provider nodig om het geld te ontvangen: Stripe, onze aanbeveling, of een andere.",
-          "benefits": "Het instellen duurt maar een paar minuten. Met Stripe kunt u ook borg op de kaart blokkeren.",
+          "description": "Directe betaling heeft een betaaldienst nodig om het geld te ontvangen.",
+          "benefits": "Kies die in je betaalinstellingen: het instellen duurt maar een paar minuten.",
           "configureStripe": "Betalingen openen",
           "keepRequest": "Aanvraagmodus behouden"
         },
@@ -11417,11 +11418,24 @@
       "description": "Kies hoe je klanten reserveren. Je kunt dit altijd wijzigen.",
       "paymentMode": "Online betaling",
       "recommended": "Aanbevolen",
-      "paymentModeDescription": "Klanten betalen bij het reserveren. Veilig afrekenen via Stripe.",
+      "paymentModeDescription": "Klanten betalen bij het reserveren. Het geld komt op je rekening.",
       "paymentModeNote": "Het activeren van Stripe vereist een identiteitscontrole (5–10 min), nu of later via je dashboard. Tot die tijd vallen je reserveringen automatisch terug op handmatige goedkeuring.",
       "requestMode": "Reserveringsaanvraag",
       "requestModeDescription": "Klanten sturen een aanvraag. Jij keurt goed en int zelf de betaling (contant, overschrijving, kaart ter plaatse).",
       "requestModeNote": "Je keurt elke reservering goed en int zelf de betaling. Je kunt via de instellingen altijd overstappen op online betaling.",
+      "service": {
+        "label": "Met welke dienst?",
+        "continueWith": "Doorgaan met {name}",
+        "note": "Je hebt een sleutel van je {name}-account nodig, nu of later via je dashboard. Tot die tijd vallen je reserveringen automatisch terug op handmatige goedkeuring."
+      },
+      "noService": {
+        "title": "Ontvang je reserveringen",
+        "description": "Nog geen enkele online betaaldienst werkt in jouw land. Klanten sturen een aanvraag: jij accepteert die en int zelf de betaling."
+      },
+      "instructions": {
+        "label": "Hoe je klanten je betalen",
+        "description": "Ze lezen het bij het boeken en in hun e-mails. Optioneel."
+      },
       "configComplete": "Configuratie voltooid!",
       "reeent": {
         "title": "Zet online betalen aan",
@@ -11454,16 +11468,25 @@
           "mockPaid": "Betaald",
           "mockOnline": "Online betaald",
           "mockDeposit": "Borg, reservering zonder afschrijving",
+          "mockDepositPaid": "Borg, terug na het inleveren",
           "mockPayout": "Automatische uitbetaling op je rekening",
-          "stripeTitle": "Betalingen beveiligd door Stripe",
+          "mockPayoutService": "Ontvangen op je {name}-account",
+          "serviceTitle": "Betalingen beveiligd door {name}",
           "stripeBody": "Het geld gaat rechtstreeks van je klanten naar je bankrekening.",
+          "serviceBody": "Het geld gaat rechtstreeks van je klanten naar je {name}-account.",
           "setupAccount": "Account aanmaken",
           "setupAccountTime": "2 min",
           "setupIdentity": "Identiteit verifiëren",
           "setupIdentityTime": "5 tot 10 min",
           "setupLive": "Betalen actief",
+          "keyAccount": "Je account",
+          "keyAccountDetail": "bij {name}",
+          "keyPaste": "Je sleutel",
+          "keyPasteDetail": "plakken in Louez",
           "laterShort": "Later? Tot dan komen boekingen binnen als aanvragen.",
-          "valueBody": "Betaald bij het boeken, borg zonder afschrijving, automatische uitbetalingen. Niets na te jagen, niets te beheren."
+          "valueBody": "Betaald bij het boeken, borg zonder afschrijving, automatische uitbetalingen. Niets na te jagen, niets te beheren.",
+          "valueBodyHeld": "Betaald bij het boeken, borg geblokkeerd zonder afschrijving. Het geld komt op je {name}-account.",
+          "valueBodyPaid": "Klanten betalen de huur en de borg online. Je geeft de borg terug na het inleveren."
         },
         "request": {
           "howTitle": "Hoe werkt het?",

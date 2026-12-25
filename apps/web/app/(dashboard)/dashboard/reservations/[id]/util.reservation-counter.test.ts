@@ -59,7 +59,7 @@ const input = (overrides: Partial<CounterInput> = {}): CounterInput => ({
       stillToReturn: 0,
       hasLiveHold: false,
       imprint: false,
-      collecting: false,
+      collecting: null,
       holdExpiresAt: null,
       status: null,
       holdUnconfirmed: false,

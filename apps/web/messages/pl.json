@@ -1258,13 +1258,13 @@
           "createAccount": "Utwórz konto",
           "configureStore": "Skonfiguruj sklep",
           "addFirstProduct": "Dodaj pierwszy produkt",
-          "connectStripe": "Aktywuj płatności online",
+          "onlinePayments": "Aktywuj płatności online",
           "firstReservation": "Otrzymaj pierwszą rezerwację",
           "firstCompleted": "Zakończ pierwszy wynajem"
         },
         "descriptions": {
           "addFirstProduct": "Dodaj swój pierwszy produkt, aby klienci mogli rezerwować.",
-          "connectStripe": "Połącz Stripe, aby przyjmować płatności kartą przy rezerwacji.",
+          "onlinePayments": "Połącz usługę płatniczą, aby klienci płacili od razu przy rezerwacji.",
           "connectStripeReeent": "Dopóki Stripe nie jest aktywny, Twój sklep nie jest widoczny na reeent. Połącz Stripe, aby zostać opublikowanym i przyjmować płatności kartą.",
           "firstReservation": "Udostępnij swój sklep klientom lub utwórz rezerwację ręcznie.",
           "firstCompleted": "Po zwrocie wynajmu oznacz rezerwację jako zakończoną."
@@ -1477,6 +1477,7 @@
             "verifyingBadge": "Weryfikacja w toku",
             "done": "Płatność online włączona",
             "start": "Skonfiguruj Stripe",
+            "choose": "Wybierz usługę płatniczą",
             "modeTitle": "Sposób płatności",
             "switchToOnline": "Przejdź na płatność online",
             "requestTitle": "Płatność po akceptacji prośby"
@@ -5434,8 +5435,8 @@
         "requireAddressDescription": "Dodaje krok w checkout do zebrania adresu pocztowego",
         "stripeRequired": {
           "title": "Połącz operatora płatności",
-          "description": "Płatność natychmiastowa wymaga operatora, który przyjmie pieniądze: Stripe, którego polecamy, lub innego.",
-          "benefits": "Konfiguracja zajmuje tylko kilka minut. Ze Stripe możesz też blokować kaucje na karcie.",
+          "description": "Płatność natychmiastowa wymaga usługi płatniczej, która przyjmie pieniądze.",
+          "benefits": "Wybierz ją w ustawieniach płatności: konfiguracja zajmuje tylko kilka minut.",
           "configureStripe": "Otwórz płatności",
           "keepRequest": "Pozostań w trybie próśb o rezerwację"
         },
@@ -11417,11 +11418,24 @@
       "description": "Wybierz, jak klienci rezerwują. Możesz to zmienić w dowolnym momencie.",
       "paymentMode": "Płatność online",
       "recommended": "Zalecane",
-      "paymentModeDescription": "Klienci płacą podczas rezerwacji. Bezpieczne płatności przez Stripe.",
+      "paymentModeDescription": "Klienci płacą podczas rezerwacji. Pieniądze trafiają na Twoje konto.",
       "paymentModeNote": "Aktywacja Stripe wymaga weryfikacji tożsamości (5–10 min), teraz lub później z poziomu panelu. Do tego czasu rezerwacje automatycznie przechodzą na ręczne zatwierdzanie.",
       "requestMode": "Prośba o rezerwację",
       "requestModeDescription": "Klienci wysyłają prośbę. Ty zatwierdzasz i pobierasz płatność samodzielnie (gotówka, przelew, karta na miejscu).",
       "requestModeNote": "Zatwierdzasz i pobierasz płatność za każdą rezerwację. W każdej chwili możesz przejść na płatności online w ustawieniach.",
+      "service": {
+        "label": "Z której usługi skorzystasz?",
+        "continueWith": "Dalej z {name}",
+        "note": "Potrzebujesz klucza ze swojego konta {name}, teraz lub później z poziomu panelu. Do tego czasu rezerwacje automatycznie przechodzą na ręczne zatwierdzanie."
+      },
+      "noService": {
+        "title": "Przyjmuj rezerwacje",
+        "description": "Żadna usługa płatności online nie obejmuje jeszcze Twojego kraju. Klienci wysyłają prośbę: Ty ją przyjmujesz i samodzielnie pobierasz płatność."
+      },
+      "instructions": {
+        "label": "Jak klienci Ci płacą",
+        "description": "Widzą to przy rezerwacji i w e-mailach. Opcjonalnie."
+      },
       "configComplete": "Konfiguracja zakończona!",
       "reeent": {
         "title": "Włącz płatności online",
@@ -11454,16 +11468,25 @@
           "mockPaid": "Opłacona",
           "mockOnline": "Zapłacono online",
           "mockDeposit": "Kaucja, blokada bez obciążenia",
+          "mockDepositPaid": "Kaucja, zwracana po oddaniu",
           "mockPayout": "Automatyczna wypłata na Twoje konto",
-          "stripeTitle": "Płatności zabezpieczone przez Stripe",
+          "mockPayoutService": "Wpłynęło na Twoje konto {name}",
+          "serviceTitle": "Płatności zabezpieczone przez {name}",
           "stripeBody": "Pieniądze trafiają prosto od klientów na Twoje konto bankowe.",
+          "serviceBody": "Pieniądze trafiają prosto od klientów na Twoje konto {name}.",
           "setupAccount": "Utwórz konto",
           "setupAccountTime": "2 min",
           "setupIdentity": "Zweryfikuj tożsamość",
           "setupIdentityTime": "5 do 10 min",
           "setupLive": "Płatności aktywne",
+          "keyAccount": "Twoje konto",
+          "keyAccountDetail": "w {name}",
+          "keyPaste": "Twój klucz",
+          "keyPasteDetail": "do wklejenia w Louez",
           "laterShort": "Później? Do tego czasu rezerwacje przychodzą jako prośby.",
-          "valueBody": "Płatność przy rezerwacji, kaucja bez obciążenia, automatyczne wypłaty. Nie trzeba przypominać ani niczym zarządzać."
+          "valueBody": "Płatność przy rezerwacji, kaucja bez obciążenia, automatyczne wypłaty. Nie trzeba przypominać ani niczym zarządzać.",
+          "valueBodyHeld": "Płatność przy rezerwacji, kaucja zablokowana bez obciążenia. Pieniądze trafiają na Twoje konto {name}.",
+          "valueBodyPaid": "Klienci płacą online za wynajem i kaucję. Kaucję oddajesz po zwrocie sprzętu."
         },
         "request": {
           "howTitle": "Jak to działa?",

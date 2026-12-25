@@ -1,6 +1,10 @@
 import type { PaymentProcessorsView } from "@louez/api/contracts/payment-processors";
 import { isDepositHeld } from "@louez/payments/collector";
-import { PROCESSOR_MANIFESTS, type ProcessorKey } from "@louez/payments/manifests";
+import {
+  type DepositKind,
+  PROCESSOR_MANIFESTS,
+  type ProcessorKey,
+} from "@louez/payments/manifests";
 
 export type StoreProcessor = PaymentProcessorsView["processors"][number];
 /** What a store connects a processor for. */
@@ -48,6 +52,53 @@ export function sortProcessors({ chosen, processors }: PaymentProcessorsView): S
     ],
     elsewhere: others.filter((processor) => !servesStore(processor)),
   };
+}
+
+/** What can open a store's payments: Louez's own Stripe, or a processor connected with its key. */
+export interface PaymentService {
+  key: "stripe_connect" | ProcessorKey;
+  name: string;
+  logo: string;
+  /** What a deposit is there. */
+  deposit: DepositKind;
+  /** Null for Louez's own Stripe, which the store joins on Stripe's site. */
+  processor: StoreProcessor | null;
+  /** It opens the store's payments now. */
+  inUse: boolean;
+}
+
+const STRIPE_CONNECT: PaymentService = {
+  key: "stripe_connect",
+  name: PROCESSOR_MANIFESTS.stripe.name,
+  logo: processorLogo("stripe"),
+  deposit: "hold",
+  processor: null,
+  inUse: false,
+};
+
+const serviceOf = (processor: StoreProcessor, inUse = false): PaymentService => ({
+  key: processor.key,
+  name: processor.name,
+  logo: processorLogo(processor.key),
+  deposit: PROCESSOR_MANIFESTS[processor.key].deposit,
+  processor,
+  inUse,
+});
+
+/**
+ * What a new store picks from, the one Louez recommends first. One it already opens its
+ * payments with stands alone: the settings change it.
+ */
+export function paymentServices(
+  view: PaymentProcessorsView | null,
+  { stripeOffered }: { stripeOffered: boolean },
+): PaymentService[] {
+  const { inUse, forStore } = view ? sortProcessors(view) : { inUse: null, forStore: [] };
+  if (inUse) return [serviceOf(inUse, true)];
+  return [
+    ...(stripeOffered ? [STRIPE_CONNECT] : []),
+    ...(view?.canConnect ? forStore.map((processor) => serviceOf(processor)) : []),
+  ];
 }
 
 /**
