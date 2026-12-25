@@ -2922,6 +2922,7 @@
           "givenBack": "Dikembalikan",
           "holdReleased": "Otorisasi dilepas",
           "captured": "Ditarik",
+          "capturedPart": "Ditarik dari {amount}",
           "takenAtPickup": "Diambil saat pengambilan",
           "notSecured": "Belum aman",
           "notSecuredFailed": "Belum aman · otorisasi kartu gagal",

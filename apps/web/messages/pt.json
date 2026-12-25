@@ -2876,6 +2876,7 @@
           "givenBack": "Devolvida",
           "holdReleased": "Pré-autorização liberada",
           "captured": "Cobrada",
+          "capturedPart": "Cobrada de {amount}",
           "takenAtPickup": "Cobrada na retirada",
           "notSecured": "Não garantida",
           "notSecuredFailed": "Não garantida · pré-autorização falhou",

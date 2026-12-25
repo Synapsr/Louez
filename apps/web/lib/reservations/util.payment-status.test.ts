@@ -6,6 +6,7 @@ import { getSettledPaymentAmount } from "@louez/utils";
 import {
   getCustomerPaymentRows,
   getDamageFees,
+  getDepositKept,
   getDepositStillToReturn,
   getDepositTotals,
   getRentalPaid,
@@ -201,6 +202,31 @@ describe("getRentalPaid", () => {
       ),
       70,
     );
+  });
+});
+
+describe("getDepositKept", () => {
+  const hold = { id: "hold", type: "deposit_hold", status: "completed", amount: "300.00" };
+  const capture = { id: "taken", type: "deposit_capture", status: "completed", amount: "120.00" };
+
+  test("the part taken, never the whole deposit", () => {
+    assert.equal(getDepositKept([hold, capture]), 120);
+  });
+
+  test("less what was given back of it since", () => {
+    const back = (amount: string) => ({
+      id: "back",
+      type: "deposit_return",
+      status: "completed",
+      amount,
+      refundOfPaymentId: "taken",
+    });
+    assert.equal(getDepositKept([hold, capture, back("50.00")]), 70);
+    assert.equal(getDepositKept([hold, capture, back("120.00")]), 0);
+  });
+
+  test("unknown while no payment says how much was taken", () => {
+    assert.equal(getDepositKept([hold]), null);
   });
 });
 

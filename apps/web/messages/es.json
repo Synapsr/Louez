@@ -2922,6 +2922,7 @@
           "givenBack": "Devuelto",
           "holdReleased": "Retención liberada",
           "captured": "Cobrado",
+          "capturedPart": "Cobrado de {amount}",
           "takenAtPickup": "Se cobra en la recogida",
           "notSecured": "Sin garantizar",
           "notSecuredFailed": "Sin garantizar · la retención falló",

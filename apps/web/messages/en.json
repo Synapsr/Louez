@@ -2922,6 +2922,7 @@
           "givenBack": "Given back",
           "holdReleased": "Hold released",
           "captured": "Captured",
+          "capturedPart": "Captured out of {amount}",
           "takenAtPickup": "Taken at pickup",
           "notSecured": "Not secured",
           "notSecuredFailed": "Not secured · card hold failed",

@@ -2922,6 +2922,7 @@
           "givenBack": "Restituée",
           "holdReleased": "Empreinte libérée",
           "captured": "Prélevée",
+          "capturedPart": "Prélevée sur {amount}",
           "takenAtPickup": "Prise au retrait",
           "notSecured": "Non garantie",
           "notSecuredFailed": "Non garantie · empreinte échouée",

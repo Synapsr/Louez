@@ -160,6 +160,8 @@ export interface CounterDeposit {
   collected: number;
   returned: number;
   held: number;
+  /** What was taken from the card hold and is still kept (`getDepositKept`). */
+  kept: number | null;
   stillToReturn: number;
   hasLiveHold: boolean;
   /** The live hold blocks nothing: the card answers for the deposit (`DepositKind`). */
@@ -285,8 +287,12 @@ export const buildCounterModel = (input: CounterInput, format: CounterFormat): C
   const notPrepared = input.preparationEnabled && !input.prepared;
   const inspectionOn = input.inspectable && input.inspectionMode !== "optional";
   const inspectionRequired = input.inspectionMode === "required";
+  // A hold already charged is used up: the customer's page takes no second deposit.
   const depositSecured =
-    deposit.amount <= 0 || deposit.collected >= deposit.amount || deposit.hasLiveHold;
+    deposit.amount <= 0 ||
+    deposit.collected >= deposit.amount ||
+    deposit.hasLiveHold ||
+    deposit.status === "captured";
   // The link goes by e-mail, by SMS or copied: a customer without an address still gets it.
   const noLink = input.onlinePayments ? undefined : t("counter.disabled.connectStripeLink");
 

@@ -55,6 +55,7 @@ const input = (overrides: Partial<CounterInput> = {}): CounterInput => ({
       collected: 0,
       returned: 0,
       held: 0,
+      kept: null,
       stillToReturn: 0,
       hasLiveHold: false,
       imprint: false,
@@ -180,6 +181,15 @@ test("ahead of the day, an unprepared booking is marked prepared once, never twi
   assert.equal(model.secondary?.kind, "pickup");
   assert.equal(
     model.points.some((point) => point.id === "preparation"),
+    false,
+  );
+});
+
+test("a deposit already taken from the card is not asked again", () => {
+  const deposit = { ...input().money.deposit, amount: 300, kept: 120, status: "captured" };
+  const model = buildCounterModel(input({ money: { ...input().money, deposit } }), format);
+  assert.equal(
+    model.points.some((point) => point.id === "deposit"),
     false,
   );
 });

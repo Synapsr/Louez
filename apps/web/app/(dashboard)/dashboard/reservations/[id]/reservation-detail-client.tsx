@@ -78,6 +78,7 @@ import {
 import { reservationsMutations, reservationsQueries } from "@/lib/queries/reservations.queries";
 import {
   getDamageFees,
+  getDepositKept,
   getDepositStillToReturn,
   getDepositTotals,
   getRentalPaid,
@@ -632,6 +633,7 @@ function ReservationDetailView({
       collected: depositTotals.collected,
       returned: depositTotals.returned,
       held: depositTotals.held,
+      kept: getDepositKept(payments),
       stillToReturn: depositStillToReturn,
       hasLiveHold,
       imprint: isDepositImprint(payments),
