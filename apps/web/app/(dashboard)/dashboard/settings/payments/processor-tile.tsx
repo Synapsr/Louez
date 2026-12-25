@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 
 import { CatalogTile } from "@/components/dashboard/catalog-tile";
+import { useStoreCurrency } from "@/contexts/store-context";
 
 import { useMeansLabel } from "./use-means-label";
 import {
@@ -31,7 +32,7 @@ export const ProcessorTile = ({
   showStage = false,
 }: ProcessorTileProps) => {
   const t = useTranslations("dashboard.settings.payments.processors");
-  const meansOf = useMeansLabel();
+  const meansOf = useMeansLabel(useStoreCurrency());
   const { key, name, connection } = processor;
 
   return (

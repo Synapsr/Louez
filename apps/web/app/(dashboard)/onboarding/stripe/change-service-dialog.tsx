@@ -17,6 +17,8 @@ import { CheckIcon } from "@louez/ui/icons";
 import { useMeansLabel } from "@/app/(dashboard)/dashboard/settings/payments/use-means-label";
 import type { PaymentService } from "@/app/(dashboard)/dashboard/settings/payments/util.payment-processors";
 
+import { useOnboardingPreview } from "../_lib/preview-context";
+
 interface ChangeServiceDialogProps {
   services: PaymentService[];
   service: PaymentService;
@@ -34,7 +36,8 @@ export const ChangeServiceDialog = ({
   onChoose,
 }: ChangeServiceDialogProps) => {
   const t = useTranslations("onboarding.stripe");
-  const meansOf = useMeansLabel();
+  const { preview } = useOnboardingPreview();
+  const meansOf = useMeansLabel(preview.currency);
   const [recommended] = services;
 
   return (

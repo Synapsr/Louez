@@ -6,9 +6,14 @@
 
 /**
  * What a customer pays with. The common ones are translated; a brand (`iDEAL`, `PayPal`)
- * is written the same in every language.
+ * is written the same in every language, and names its currency when it moves only one:
+ * Pix means nothing to a store in Chile.
  */
-export type PaymentMean = "card" | "bank" | "mobile_money" | { readonly brand: string };
+export type PaymentMean =
+  | "card"
+  | "bank"
+  | "mobile_money"
+  | { readonly brand: string; readonly currency?: string };
 
 /**
  * What a customer's deposit is on a processor:
@@ -61,6 +66,13 @@ export interface ProcessorManifest<Key extends string = string> {
   readonly checksWebsite: boolean;
   /** Louez has not taken a payment with a real account there yet: the settings say "beta". */
   readonly beta: boolean;
+}
+
+/** What a store that prices in `currency` can be paid with there. */
+export function meansIn(manifest: ProcessorManifest, currency: string): readonly PaymentMean[] {
+  return manifest.means.filter(
+    (mean) => typeof mean === "string" || !mean.currency || mean.currency === currency,
+  );
 }
 
 /** The credentials the manifest asks for, trimmed; null when one is missing or misshapen. */

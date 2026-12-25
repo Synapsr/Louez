@@ -13,7 +13,6 @@ import { ArrowLeftIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { useInstanceConfig } from "@/components/instance-provider";
-import { LouezLockup } from "@/components/shared/louez-lockup";
 
 import {
   onboardingAnalyticsBaseProperties,
@@ -25,6 +24,7 @@ import { ReeentIntroProvider, type ReeentIntroSeed } from "../_lib/reeent-intro-
 import { type OnboardingStep, getOnboardingStepIndex } from "../_lib/steps";
 import { OnboardingStepsProvider } from "../_lib/steps-context";
 import { FounderNotePanel } from "./founder-note-panel";
+import { OnboardingLogo } from "./onboarding-logo";
 import { OnboardingSceneBackdrop } from "./onboarding-scene-backdrop";
 import { PaymentModePanel } from "./payment-mode-panel";
 import { ReeentIntroPanel } from "./reeent-intro-panel";
@@ -107,7 +107,7 @@ export function OnboardingShell({
           {/* Left: form column */}
           <div className="flex w-full flex-col lg:flex-1">
             <header className="flex items-center justify-between gap-xl px-xxl pt-[calc(var(--space-xxl)*4/3)] lg:px-[calc(var(--space-xxl)*2)]">
-              <LouezLockup />
+              <OnboardingLogo />
               {isPlatformAdmin && billingEnabled && (
                 <Button variant="ghost" size="sm" render={<Link href="/admin" />}>
                   <ArrowLeftIcon className="size-4" />

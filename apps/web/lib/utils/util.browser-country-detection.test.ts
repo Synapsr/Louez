@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
-import { afterEach, test } from "node:test";
+import { afterEach, describe, test } from "node:test";
 
 import { storeRegions } from "@louez/utils/store-regions";
 
-import { detectCountryFromBrowser, getBrowserTimezone } from "./util.browser-country-detection";
+import {
+  detectCountryFromBrowser,
+  detectStoreCountry,
+  getBrowserTimezone,
+} from "./util.browser-country-detection";
 
 const everywhere = storeRegions({ cloud: false }).countries;
 const cloud = storeRegions({ cloud: true }).countries;
@@ -69,4 +73,49 @@ test("the next language names the country when the first one's is not offered", 
 test("a zone under its former name is the same zone", () => {
   browser(["en"], "Asia/Calcutta");
   assert.equal(detectCountryFromBrowser(cloud).country, "IN");
+});
+
+describe("the country a new store starts in", () => {
+  test("the clock overrules an address it contradicts, as behind a VPN", () => {
+    for (const [requestCountry, timezone, country] of [
+      ["JP", "Asia/Shanghai", "CN"],
+      ["US", "Europe/Paris", "FR"],
+      ["FR", "America/Los_Angeles", "US"],
+      // Reunion shares this clock, but an address in France is not there.
+      ["FR", "Asia/Dubai", "AE"],
+    ] as const) {
+      browser(["en"], timezone);
+      assert.equal(
+        detectStoreCountry(requestCountry, cloud),
+        country,
+        `${requestCountry} ${timezone}`,
+      );
+    }
+  });
+
+  test("the address stands when the clock agrees, or runs like the country's own", () => {
+    for (const [requestCountry, timezone] of [
+      ["JP", "Asia/Tokyo"],
+      ["US", "America/Los_Angeles"],
+      ["FR", "Indian/Reunion"],
+      ["BE", "Europe/Paris"],
+      ["CH", "Europe/Berlin"],
+      ["HK", "Asia/Shanghai"],
+    ] as const) {
+      browser(["en"], timezone);
+      assert.equal(detectStoreCountry(requestCountry, cloud), requestCountry, timezone);
+    }
+  });
+
+  test("a clock of no country the instance offers says nothing against the address", () => {
+    for (const timezone of ["UTC", "Atlantic/Reykjavik", "Europe/Moscow"]) {
+      browser(["en"], timezone);
+      assert.equal(detectStoreCountry("FR", cloud), "FR", timezone);
+    }
+  });
+
+  test("without an address, the browser says it", () => {
+    browser(["en"], "Asia/Tokyo");
+    assert.equal(detectStoreCountry(null, cloud), "JP");
+  });
 });

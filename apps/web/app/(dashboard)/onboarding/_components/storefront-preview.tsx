@@ -1,16 +1,18 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@louez/utils";
 
 import { usePublicEnv } from "@/components/shared/public-env-provider";
 
 import { useOnboardingPreview } from "../_lib/preview-context";
+import { useSampleMoney } from "../_lib/use-sample-money";
 import { readableTextColor } from "../_lib/util.preview-color";
 import { StorefrontPreviewProduct } from "./storefront-preview-product";
 
+/** Sample prices in euros: they only show the store's currency, never real products. */
 const SAMPLE_PRICES = [18, 32, 45] as const;
 const PLACEHOLDER_SHAPES = ["hills", "peak", "dunes"] as const;
 
@@ -25,14 +27,7 @@ export function StorefrontPreview() {
   const slug = preview.slug.trim() || tStore("slugDefault");
   const initial = (name || "L").charAt(0).toUpperCase();
   const ctaLabel = preview.reservationMode === "payment" ? t("pay") : t("reserve");
-  const format = useFormatter();
-  // Sample prices: they only show the store's currency, never real products.
-  const formatPrice = (amount: number) =>
-    format.number(amount, {
-      style: "currency",
-      currency: preview.currency,
-      maximumFractionDigits: 0,
-    });
+  const formatSample = useSampleMoney();
 
   const bar = isDark ? "bg-zinc-800" : "bg-zinc-200";
 
@@ -169,7 +164,7 @@ export function StorefrontPreview() {
               isDark={isDark}
               primaryColor={preview.primaryColor}
               ctaLabel={ctaLabel}
-              price={formatPrice(amount)}
+              price={formatSample(amount)}
               shape={PLACEHOLDER_SHAPES[index]}
             />
           ))}

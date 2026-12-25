@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { PAYMENT_PROCESSORS } from "./index";
-import { credentialHint, isProcessorKey, PROCESSOR_KEYS, PROCESSOR_MANIFESTS } from "./manifests";
+import {
+  credentialHint,
+  isProcessorKey,
+  meansIn,
+  PROCESSOR_KEYS,
+  PROCESSOR_MANIFESTS,
+} from "./manifests";
 
 test("each processor is under its own key, with one secret at least", () => {
   assert.deepEqual([...PROCESSOR_KEYS], Object.keys(PROCESSOR_MANIFESTS));
@@ -11,14 +17,26 @@ test("each processor is under its own key, with one secret at least", () => {
     assert.equal(manifest, PROCESSOR_MANIFESTS[key]);
     assert.equal(manifest.key, key);
     assert.ok(manifest.credentials.some(({ secret }) => secret));
-    assert.ok(manifest.means.length > 0);
     assert.equal(new URL(manifest.signUpUrl).protocol, "https:");
+    for (const mean of manifest.means) {
+      if (typeof mean === "string" || !mean.currency) continue;
+      assert.ok(manifest.currencies.has(mean.currency), `${key} ${mean.brand}`);
+    }
+    for (const currency of manifest.currencies) {
+      assert.ok(meansIn(manifest, currency).length > 0, `${key} ${currency}`);
+    }
     for (const code of manifest.wholeUnits ?? []) assert.ok(manifest.currencies.has(code));
     for (const code of manifest.currencies) assert.match(code, /^[A-Z]{3}$/);
     for (const code of manifest.countries) assert.match(code, /^[A-Z]{2}$/);
   }
   assert.ok(!isProcessorKey("louez"));
   assert.ok(!isProcessorKey(null));
+});
+
+test("a mean that moves one currency is not told to a store in another one", () => {
+  const { mercadopago } = PROCESSOR_MANIFESTS;
+  assert.deepEqual(meansIn(mercadopago, "BRL"), mercadopago.means);
+  assert.deepEqual(meansIn(mercadopago, "CLP"), ["card", "bank"]);
 });
 
 test("a saved key shows its kind and its last four characters, no more", () => {
