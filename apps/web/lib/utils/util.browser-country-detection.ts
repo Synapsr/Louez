@@ -135,6 +135,47 @@ export function detectCountryFromBrowser(countries: readonly Country[]): Browser
   };
 }
 
+/** Midwinter and midsummer: two zones that agree on both run the same clock all year. */
+const CLOCK_INSTANTS = [new Date("2026-01-15T12:00:00Z"), new Date("2026-07-15T12:00:00Z")];
+
+const isSameClock = (first: string, second: string): boolean => {
+  const localTime = (timezone: string, instant: Date) =>
+    instant.toLocaleString("en-GB", { timeZone: timezone });
+  try {
+    return CLOCK_INSTANTS.every(
+      (instant) => localTime(first, instant) === localTime(second, instant),
+    );
+  } catch {
+    // A zone this browser does not know yet.
+    return false;
+  }
+};
+
+/**
+ * The country a new store starts in, among the ones offered (`countries`): the one of
+ * the request's IP address, unless the browser's clock belongs to another one. A VPN moves the address, not the
+ * clock.
+ *
+ * A neighbour's zone on the same clock does not overrule the address: a computer
+ * may well say Paris in Brussels, or Berlin in Zurich.
+ */
+export function detectStoreCountry(
+  requestCountry: string | null,
+  countries: readonly Country[],
+): string {
+  if (!requestCountry) return detectCountryFromBrowser(countries).country;
+
+  const timezone = getBrowserTimezone();
+  if (!timezone || resolveCountryTimezone(requestCountry, timezone)) return requestCountry;
+
+  const isLocalClock = getCountryTimezones(requestCountry).some(
+    (clock) => clock.territory === null && isSameClock(clock.timezone, timezone),
+  );
+  if (isLocalClock) return requestCountry;
+
+  return getCountryFromTimezone(timezone, countries) ?? requestCountry;
+}
+
 export function getBrowserLanguage(): string {
   const localeCandidate = getBrowserLocaleCandidates()[0] ?? "fr";
   return localeCandidate.split(/[-_]/)[0]?.toLowerCase() || "fr";

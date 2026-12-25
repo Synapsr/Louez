@@ -3,7 +3,7 @@ import type { ProcessorManifest } from "../manifest";
 export const razorpayManifest: ProcessorManifest<"razorpay"> = {
   key: "razorpay",
   name: "Razorpay",
-  means: [{ brand: "UPI" }, "card", { brand: "Netbanking" }],
+  means: [{ brand: "UPI", currency: "INR" }, "card", { brand: "Netbanking", currency: "INR" }],
   deposit: "refund",
   credentials: [
     {
