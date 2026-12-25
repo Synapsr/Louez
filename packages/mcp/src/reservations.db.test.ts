@@ -296,6 +296,7 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       "reservations_set_prepared",
       "reservations_update",
       "reservations_update_delivery_fee",
+      "reservations_update_late_fee",
       "reservations_update_notes",
       "reservations_update_status",
       "search_global",
@@ -705,6 +706,70 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
     ).json()) as Json;
     assert.equal((whole.items as Json[]).length, all.length);
     assert.equal(whole.nextCursor, null);
+  });
+
+  test("a late return shows its fee first, over MCP and REST, and the fee is changed after it", async () => {
+    const authorization = await key();
+    // A day and a half late.
+    const id = await reservation("ongoing", new Date(Date.now() - 1.5 * 86_400_000));
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({
+        startDate: new Date(Date.now() - 4 * 86_400_000),
+        lateFeeRule: { method: "fixed_per_day", amount: "15.00", graceMinutes: 60, cap: null },
+      })
+      .where(orm.eq(louezDb.reservations.id, id));
+    await louezDb.db.insert(louezDb.reservationItems).values({
+      reservationId: id,
+      productId: null,
+      isCustomItem: true,
+      quantity: 1,
+      unitPrice: "20.00",
+      depositPerUnit: "0.00",
+      totalPrice: "20.00",
+      productSnapshot: { name: "Kayak", description: null, images: [] },
+    });
+
+    const read = output(await mcpCall(authorization, "reservations_get", { id }));
+    assert.equal(((read.lateFee as Json).estimated as Json).amount, "30.00");
+    const asked = await mcpCall(authorization, "reservations_update_status", {
+      id,
+      status: "completed",
+      lateFee: { amount: "20.00" },
+    });
+    assert.ok(JSON.stringify(asked.content).includes("20.00"), JSON.stringify(asked.content));
+    assert.equal(await statusOf(id), "ongoing");
+    const returned = output(
+      await mcpCall(authorization, "reservations_update_status", {
+        id,
+        status: "completed",
+        lateFee: { amount: "20.00" },
+        confirmationToken: tokenOf(asked),
+      }),
+    );
+    assert.equal((returned.lateFee as Json).amount, "20.00");
+
+    const waive = { id, lateFee: { waive: true, reason: "goodwill" } };
+    const token = tokenOf(await mcpCall(authorization, "reservations_update_late_fee", waive));
+    const waived = output(
+      await mcpCall(authorization, "reservations_update_late_fee", {
+        ...waive,
+        confirmationToken: token,
+      }),
+    );
+    assert.deepEqual([waived.previous, waived.amount], ["20.00", "0.00"]);
+
+    const patch = (body: Json, headers: Record<string, string> = {}) =>
+      openApi("PATCH", `/reservations/${id}/late-fee`, body, { authorization, ...headers });
+    const body = { lateFee: { amount: "12.50" } };
+    const refused = await patch(body);
+    assert.equal(refused.status, 412, await refused.clone().text());
+    const { details } = ((await refused.json()) as { data: { details: Json } }).data;
+    const changed = await patch(body, {
+      "louez-confirmation": String(details.confirmationToken),
+    });
+    assert.equal(changed.status, 200, await changed.clone().text());
+    assert.equal(((await changed.json()) as Json).amount, "12.50");
   });
 
   test("the follow-up is served at its REST paths", async () => {

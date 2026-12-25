@@ -36,6 +36,7 @@ import {
 } from "@louez/utils";
 import { and, asc, eq } from "drizzle-orm";
 
+import { lateFeeErrors } from "../contracts/late-fees";
 import {
   describeShortfallLine,
   reservationErrors,
@@ -51,6 +52,17 @@ import type { ApiEvent, ApiEventStore, ApiPorts } from "../platform/ports";
 import type { ApprovalPresentation } from "./approval-display";
 import { confirmOverridePresentation } from "./approval-presentations";
 import { resolveDateChangeRequests } from "./date-change-requests";
+import type { LateFeeRequest } from "./late-fee";
+import {
+  closeLateFeeRequests,
+  decideReturnLateFee,
+  describeLateFee,
+  lateFeeChargeOf,
+  lateFeeConfirmationOf,
+  writeReturnLateFee,
+  type LateFeeConfirmation,
+  type ReturnLateFee,
+} from "./late-fee-records";
 import {
   CUSTOMER_STATUS_NOTIFICATION,
   SUPERSEDED_CUSTOMER_MESSAGES,
@@ -173,6 +185,11 @@ export interface StatusChangePreview {
   /** The insurance contract the change creates or cancels. */
   insuranceContract: "created" | "cancelled" | null;
   /**
+   * What a late return charges, or cancels. Absent when nothing is late, so
+   * the binding of such a preview is what it was before the field.
+   */
+  lateFee?: LateFeeConfirmation;
+  /**
    * A hash of where the messages go (each channel and its address) and of
    * their language, never shown: the confirmation binds it, so a changed
    * email, phone or language voids the token even when the preview could not
@@ -218,6 +235,8 @@ export interface StatusChangeRequest {
    * change.
    */
   overrideTurnoverBuffer?: boolean;
+  /** For a return: the late fee to charge instead of the rule's, or its cancellation. */
+  lateFee?: LateFeeRequest;
   /**
    * For a pickup or a return of a reservation that ended long ago
    * (`isReservationCatchUp`): goes past the inspection and the signature the
@@ -237,9 +256,16 @@ const isCatchUpRequest = (
   caller.credential.kind === "session" &&
   isReservationCatchUp(endDate, new Date());
 
-/** Whether a change needs the caller's confirmation: a message to the customer, less stock, or a cancellation. */
-export function statusChangeIsSensitive(from: ReservationStatus, to: ReservationStatus) {
-  return to === "cancelled" || to === "rejected" || takesStock(from, to);
+/**
+ * Whether a change needs the caller's confirmation: a message to the customer,
+ * less stock, a cancellation, or a late fee charged or cancelled.
+ */
+export function statusChangeIsSensitive(
+  from: ReservationStatus,
+  to: ReservationStatus,
+  lateFee?: LateFeeConfirmation,
+) {
+  return to === "cancelled" || to === "rejected" || takesStock(from, to) || lateFee !== undefined;
 }
 
 const takesStock = (from: ReservationStatus, to: ReservationStatus) =>
@@ -463,9 +489,9 @@ async function buildPreview(
   caller: StatusChangeCaller,
   locked: LockedReservation,
   to: ReservationStatus,
-  overrides: Pick<StatusChangePreview, "overbooking" | "turnoverBuffer" | "demand">,
+  overrides: Pick<StatusChangePreview, "overbooking" | "turnoverBuffer" | "demand" | "lateFee">,
 ): Promise<StatusChangePreview> {
-  const { overbooking, turnoverBuffer, demand } = overrides;
+  const { overbooking, turnoverBuffer, demand, lateFee } = overrides;
   const { store } = locked.snapshot;
   // As the payment writers read it: the reservation's, else the store's, an ISO code.
   const currency = normalizeCurrency(locked.currency, normalizeCurrency(store.settings?.currency));
@@ -565,6 +591,7 @@ async function buildPreview(
     to === "cancelled" ? "The store's own notifications go out as set." : null,
     insuranceContract === "created" ? "The insurance contract is created." : null,
     insuranceContract === "cancelled" ? "The insurance contract is cancelled." : null,
+    describeLateFee(lateFee ?? null),
   ]
     .filter(Boolean)
     .join(" ");
@@ -592,6 +619,7 @@ async function buildPreview(
     turnoverBuffer,
     money: moneyFacts,
     insuranceContract,
+    ...(lateFee ? { lateFee } : {}),
     // Where the messages go, and in which language.
     recipientsHash: sha256(
       stableStringify({ locale: locked.locale, recipients: recipientsOf(messages, locked) }),
@@ -624,7 +652,11 @@ type TransactionOutcome =
       /** The expiry of the rental's open Checkout Sessions, when it withdraws the rental. */
       sessionEffectIds: string[];
       messagesNotSent: StatusChangeOutput["messagesNotSent"];
+      lateFee: ReturnLateFee | null;
     };
+
+/** Now, to the second: a return's time is the one its late fee is computed to. */
+const wholeSecondNow = () => new Date(Math.floor(Date.now() / 1000) * 1000);
 
 /**
  * Changes a reservation's status, as the store asks: confirm, reject, pick
@@ -638,7 +670,9 @@ type TransactionOutcome =
  * the credential. A held unit another booking holds or needs, and consumable
  * stock below zero, refuse whatever the flags. `confirm` is asked under the
  * locks when the change sends the customer a message, takes stock, or
- * cancels; its preview lists what each flag passes. The
+ * cancels, or charges a late fee; its preview lists what each flag passes. A
+ * late return is charged by the reservation's rule, or as `lateFee` asks
+ * (`late-fee-records.ts`), in the same transaction. The
  * customer's message, the store's and the platform's notifications and the
  * analytics event go to the outbox in the same transaction. Then, once
  * committed: the fee, the insurance contract, the outbox's dispatch and the
@@ -663,6 +697,9 @@ export async function changeStoreReservationStatus(
         const from = locked.status;
         if (from === to || !canTransitionReservationStatus(from, to)) {
           return { kind: "refused", error: refusalError(locked, to) };
+        }
+        if (request.lateFee && to !== "completed") {
+          return { kind: "refused", error: lateFeeErrors.notApplicable("not_returned") };
         }
         const catchUp = isCatchUpRequest(caller, request, locked.endDate);
         // A contract changed since it was signed is unsigned again: the new
@@ -720,6 +757,16 @@ export async function changeStoreReservationStatus(
           await readReservationStockDemand(tx, lock, reservationStatusStockAction(from, to)),
         );
 
+        // The time of the change, a return's own: its late fee is computed to it.
+        const at = wholeSecondNow();
+        const lateFee =
+          to === "completed"
+            ? await decideReturnLateFee(tx, storeId, id, {
+                returnedAt: at,
+                request: request.lateFee,
+              })
+            : null;
+
         // The preview, its confirmation and the queued messages share one snapshot.
         const preview = await buildPreview(tx, caller, locked, to, {
           overbooking: allowOverbooking ? { shortfalls: bookedOver } : null,
@@ -728,8 +775,9 @@ export async function changeStoreReservationStatus(
               ? { shortfalls: pastBuffer, turnoverBufferMinutes: inventory.turnoverBufferMinutes }
               : null,
           demand,
+          lateFee: lateFeeConfirmationOf(lateFee) ?? undefined,
         });
-        if (options.confirm && statusChangeIsSensitive(from, to)) {
+        if (options.confirm && statusChangeIsSensitive(from, to, preview.lateFee)) {
           const refusal = await options.confirm(preview, tx, confirmOverridePresentation(preview));
           // Committed: the new preview stays recorded for its token.
           if (refusal) return { kind: "confirm", refusal };
@@ -751,6 +799,7 @@ export async function changeStoreReservationStatus(
           actor,
           actorUserId: caller.userId,
           expectedFrom: from,
+          now: to === "completed" ? at : undefined,
           beforeWrite: inventory
             ? async () => ({
                 activityAt: inventory.activityAt,
@@ -784,6 +833,7 @@ export async function changeStoreReservationStatus(
         // an approval) rolls back with the change.
         if (!change.changed) throw refusalError(locked, to);
 
+        await writeReturnLateFee(tx, caller, lateFee);
         // It does nothing unless the reservation is now billable and not yet signed.
         await validateReservationContract(tx, id, storeId, "confirmation");
         await resolveDateChangeRequests(tx, id, locked.startDate, locked.endDate, change.to);
@@ -809,9 +859,12 @@ export async function changeStoreReservationStatus(
             messages: [...preview.messages, ...(preview.messagesNotSent ?? [])],
           }),
         );
-        // A rental withdrawn owes nothing more: its open sessions are expired.
+        // A rental withdrawn owes nothing more, late fees included: its open sessions are expired.
         const sessionEffectIds = isFeeVoidingReservationStatus(change.to)
-          ? await enqueueRentalSessionsExpiry(tx, storeId, id)
+          ? [
+              ...(await enqueueRentalSessionsExpiry(tx, storeId, id)),
+              ...(await closeLateFeeRequests(tx, storeId, id)),
+            ]
           : [];
         return {
           kind: "changed",
@@ -823,6 +876,7 @@ export async function changeStoreReservationStatus(
           effectIds,
           sessionEffectIds,
           messagesNotSent: preview.messagesNotSent ?? [],
+          lateFee,
         };
       },
     );
@@ -903,6 +957,7 @@ export async function changeStoreReservationStatus(
     to: outcome.to,
     warnings,
     messagesNotSent: outcome.messagesNotSent,
+    lateFee: lateFeeChargeOf(outcome.lateFee),
   };
 }
 

@@ -12,7 +12,13 @@ import {
 // (louez-billing docs/api: README Q3, Q4, Q7; fees.md §3, §4). They are set once,
 // with the row: refunds net `amount`, never these.
 
-export type RecordedPaymentType = "rental" | "deposit" | "deposit_return" | "damage" | "adjustment";
+export type RecordedPaymentType =
+  | "rental"
+  | "deposit"
+  | "deposit_return"
+  | "damage"
+  | "adjustment"
+  | "late_fee";
 
 /**
  * The reservation's currency: frozen at creation, else the store's (contract Q4).

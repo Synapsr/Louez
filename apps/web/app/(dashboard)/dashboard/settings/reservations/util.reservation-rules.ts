@@ -1,13 +1,31 @@
+import type { LateFeeRule } from "@louez/types";
+
+import {
+  lateFeeRuleChanged,
+  lateFeeRuleOf,
+  type LateFeeSettingsValue,
+} from "./util.late-fee-settings";
+
+/** The rules sent only when changed, as the store has them saved. */
+interface SavedRules {
+  depositReturnDeadlineDays: number | null;
+  lateFees: LateFeeRule | null;
+}
+
 /**
  * What the reservation rules form sends: every rule it shows, and the deposit
- * return deadline only when it differs from the one saved, so a save of
- * another rule never writes back a deadline someone changed meanwhile.
+ * return deadline and the late fees only when they differ from those saved, so
+ * a save of another rule never writes back one someone changed meanwhile.
  */
-export function buildReservationRulesUpdate<T extends { depositReturnDeadlineDays: number | null }>(
-  values: T,
-  savedDeadlineDays: number | null,
-): T | Omit<T, "depositReturnDeadlineDays"> {
-  if (values.depositReturnDeadlineDays !== savedDeadlineDays) return values;
-  const { depositReturnDeadlineDays: _unchanged, ...rules } = values;
-  return rules;
+export function buildReservationRulesUpdate<
+  T extends { depositReturnDeadlineDays: number | null; lateFees: LateFeeSettingsValue },
+>(values: T, saved: SavedRules) {
+  const { depositReturnDeadlineDays, lateFees, ...rules } = values;
+  return {
+    ...rules,
+    ...(depositReturnDeadlineDays === saved.depositReturnDeadlineDays
+      ? {}
+      : { depositReturnDeadlineDays }),
+    ...(lateFeeRuleChanged(lateFees, saved.lateFees) ? { lateFees: lateFeeRuleOf(lateFees) } : {}),
+  };
 }

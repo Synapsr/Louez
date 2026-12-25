@@ -13,13 +13,20 @@ export interface PaymentActivityDisplay {
   /** Replaces the activity's own title: money given back, or a payment deleted. */
   title: "depositReturn" | "refund" | "deleted" | null;
   /** The payment type of money recorded, shown beside "Paiement ajouté". */
-  paymentType: "rental" | "deposit" | "damage" | "adjustment" | null;
+  paymentType: "rental" | "deposit" | "damage" | "adjustment" | "lateFee" | null;
   amount: number | null;
   sign: "+" | "-" | "";
   tone: PaymentActivityTone;
 }
 
-const RECORDED_TYPES = new Set(["rental", "deposit", "damage", "adjustment"]);
+/** The payment types recorded by hand, by their key among `payment.types`. */
+const RECORDED_TYPES: Record<string, PaymentActivityDisplay["paymentType"]> = {
+  rental: "rental",
+  deposit: "deposit",
+  damage: "damage",
+  adjustment: "adjustment",
+  late_fee: "lateFee",
+};
 
 const toAmount = (value: unknown): number | null => {
   const amount =
@@ -47,9 +54,7 @@ export const getPaymentActivityDisplay = (
         return { ...display, title: "depositReturn", sign: "-", tone: "out" };
       }
       const type =
-        typeof metadata?.type === "string" && RECORDED_TYPES.has(metadata.type)
-          ? (metadata.type as PaymentActivityDisplay["paymentType"])
-          : null;
+        typeof metadata?.type === "string" ? (RECORDED_TYPES[metadata.type] ?? null) : null;
       // A negative adjustment carries its own minus.
       if (amount !== null && amount < 0) return { ...display, paymentType: type, tone: "out" };
       return { ...display, paymentType: type, sign: "+", tone: "in" };
@@ -84,6 +89,19 @@ export const getPaymentActivityDisplay = (
   }
 };
 
+/** What a late fee's line says besides its amount: how late the return was, and why it was cancelled. */
+export const lateFeeActivityView = (
+  activityType: string,
+  metadata: ActivityMetadata,
+): { lateMinutes: number | null; reason: string | null } | null => {
+  if (!activityType.startsWith("late_fee_")) return null;
+  const { lateMinutes, reason } = metadata ?? {};
+  return {
+    lateMinutes: typeof lateMinutes === "number" && lateMinutes > 0 ? lateMinutes : null,
+    reason: typeof reason === "string" && reason ? reason : null,
+  };
+};
+
 /** The ink of an event's icon in the history: what the event means, at a glance. */
 export type ActivityIconTone = "success" | "destructive" | "warning" | "info" | "muted";
 
@@ -115,6 +133,8 @@ const ICON_TONE_BY_TYPE: Partial<Record<string, ActivityIconTone>> = {
   restored: "info",
   returned: "info",
   partial_return: "info",
+  late_fee_applied: "warning",
+  late_fee_adjusted: "warning",
 };
 
 /**

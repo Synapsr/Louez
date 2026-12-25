@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   getRemainingRefundableAmount,
   isManualPaymentRefundEligible,
+  paymentDeletionBlock,
   type PaymentRefundState,
 } from "./util.payment-refunds";
 
@@ -52,4 +53,21 @@ test("a Stripe refund linked to its charge is not taken off a second time", () =
   ];
 
   assert.equal(getRemainingRefundableAmount(charge, payments), 70);
+});
+
+test("a late fee kept from the deposit is deleted until it is invoiced, then refunded", () => {
+  const paid = row({ id: "late", type: "late_fee", amount: "45.00" });
+  assert.equal(isManualPaymentRefundEligible(paid, [paid]), true);
+  const kept = { ...paid, retainedFromPaymentId: "deposit" };
+  assert.equal(isManualPaymentRefundEligible(kept, [kept]), false);
+  assert.equal(paymentDeletionBlock(kept), null);
+  const invoiced = { ...kept, invoiced: true };
+  assert.equal(isManualPaymentRefundEligible(invoiced, [invoiced]), true);
+  assert.equal(paymentDeletionBlock(invoiced), "invoiced");
+});
+
+test("a refund with its credit note is not deleted either", () => {
+  const refund = row({ id: "refund", refundOfPaymentId: "cash" });
+  assert.equal(paymentDeletionBlock(refund), null);
+  assert.equal(paymentDeletionBlock({ ...refund, invoiced: true }), "credited");
 });

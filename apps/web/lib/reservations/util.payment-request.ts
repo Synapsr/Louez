@@ -20,7 +20,8 @@ export type PaymentRequestTerms =
         | "errors.amountTooPrecise"
         | "errors.currencyNotSupportedForPayments"
         | "errors.noAmountDue"
-        | "errors.noDepositRequired";
+        | "errors.noDepositRequired"
+        | "errors.lateFee.exceedsDue";
     };
 
 /**
@@ -54,19 +55,23 @@ export function customRequestAmount(
   return { ok: true, amount };
 }
 
+/** What a store asks its customer to pay by a link. */
+export type PaymentRequestType = "rental" | "deposit" | "custom" | "late_fee";
+
 /** The description a request states, in the customer's e-mail and on the payment. */
-export const paymentRequestDescription = (type: "rental" | "deposit" | "custom") =>
-  type === "rental" ? "Rental" : type === "deposit" ? "Deposit" : "Payment";
+export const paymentRequestDescription = (type: PaymentRequestType) =>
+  ({ rental: "Rental", deposit: "Deposit", custom: "Payment", late_fee: "Late fees" })[type];
 
 /**
  * What the store asks its customer to pay on a reservation: the rental still due,
- * the deposit, or an amount of its choice. It is owed in the reservation's currency,
+ * the late fees still due or part of them, the deposit, or an amount of its choice. It is owed in the reservation's currency,
  * frozen when the reservation was made, whatever the store's is now.
  */
 export function paymentRequestTerms(input: {
-  readonly type: "rental" | "deposit" | "custom";
+  readonly type: PaymentRequestType;
   /**
-   * The amount of a `custom` request, as typed (`typedAmount`): judged as
+   * The amount of a `custom` request, or of a `late_fee` one (all that is due
+   * when left out), as typed (`typedAmount`): judged as
    * text, in the reservation's currency, never rounded first.
    */
   readonly customAmount?: string;
@@ -76,6 +81,8 @@ export function paymentRequestTerms(input: {
     readonly totalAmount: string;
     readonly payments: readonly PaymentLike[];
   };
+  /** What is still owed for the late fees (`getLateFeeBalance`): what a `late_fee` request asks at most. */
+  readonly lateFeeDue?: number;
   readonly storeSettings: Pick<StoreSettings, "currency"> | null;
 }): PaymentRequestTerms {
   const { reservation } = input;
@@ -88,6 +95,23 @@ export function paymentRequestTerms(input: {
       ok: true,
       amount: custom.amount,
       description: paymentRequestDescription("custom"),
+      currency,
+    };
+  }
+
+  if (input.type === "late_fee") {
+    const due = input.lateFeeDue ?? 0;
+    if (Math.round(due * 100) < 50) return { ok: false, error: "errors.noAmountDue" };
+    const asked =
+      input.customAmount === undefined
+        ? { ok: true as const, amount: due }
+        : customRequestAmount(input.customAmount, currency);
+    if (!asked.ok) return asked;
+    if (asked.amount > due) return { ok: false, error: "errors.lateFee.exceedsDue" };
+    return {
+      ok: true,
+      amount: asked.amount,
+      description: paymentRequestDescription("late_fee"),
       currency,
     };
   }

@@ -35,6 +35,7 @@ import type {
   TulipQuotePreview,
 } from "../checkout.types";
 import { CheckoutDeposit } from "./checkout-deposit";
+import { CheckoutLateFee } from "./checkout-late-fee";
 import type { CheckoutTotals } from "../util.checkout-totals";
 import { getCheckoutInsuranceState } from "../util.checkout-insurance";
 import { shouldShowCheckoutPaymentBadges } from "../util.checkout-reassurance";
@@ -379,6 +380,8 @@ export const CheckoutOrderSummary = ({
             <CheckoutDeposit amount={totalDeposit} reservationMode={reservationMode} />
           </div>
         )}
+
+        <CheckoutLateFee className={cn(totalDeposit <= 0 && "mt-xs edge-t-s pt-m")} />
 
         {taxSettings?.enabled && (
           <p className="text-body-s text-muted-foreground">

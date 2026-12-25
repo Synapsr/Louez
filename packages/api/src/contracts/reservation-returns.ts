@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { PRODUCT_UNIT_DOWNTIME_REASONS } from "./product-units";
+import { lateFeeChargeSchema, lateFeeRequestInput } from "./late-fees";
 import { resourceLinksSchema } from "./links";
 import {
   capacityShortfallSchema,
@@ -78,12 +79,17 @@ export const recordReservationReturnInput = z.object({
     .describe(
       "Whether the customer gets the return receipt by e-mail. Default true: it goes when the store's “partial return” e-mail is on and the customer has an address; false sends nothing.",
     ),
+  lateFee: lateFeeRequestInput
+    .optional()
+    .describe(
+      "The late fee of what comes back now, or its cancellation. Left out, the reservation's own rule computes it; a reservation due seven days ago or more is then charged nothing.",
+    ),
   actionKey: z
     .string()
     .regex(RETURN_ACTION_KEY)
     .optional()
     .describe(
-      "A key of 8 to 64 letters, digits, `-` or `_` for this return action. The same action sent again with it answers what the first one recorded, and sends the customer nothing more. Default: a new key.",
+      "A key of 8 to 64 letters, digits, `-` or `_` for this return action. The same action sent again with it answers what the first one recorded, and sends the customer nothing more; other lines or another `lateFee` with it are refused. Default: a new key.",
     ),
 });
 
@@ -179,6 +185,12 @@ export const recordReservationReturnOutput = z.object({
     .describe(
       "Other bookings that hold a unit put into maintenance here, from now on: they keep it until the store gives them another unit.",
     ),
+  // Replayed operations recorded before late fees lack this field.
+  lateFee: lateFeeChargeSchema
+    .nullish()
+    .describe(
+      "What this return charged for being late; null for a reservation without a late fee rule.",
+    ),
   customerEmail: z.object({
     status: z
       .enum(RETURN_EMAIL_STATUSES)
@@ -258,7 +270,7 @@ export const reservationReturnErrors = {
   actionReused: (actionKey: string) =>
     apiError("CONFLICT", "RESERVATION_RETURN_ACTION_REUSED", {
       message:
-        "Nothing was done: this actionKey already recorded another return on this reservation. Use a new key for a new return.",
+        "Nothing was done: this actionKey already recorded a return on this reservation, with other lines or another lateFee. Send that same request again to read what it recorded, or use a new key for a new return.",
       i18nKey: "errors.partialReturn.actionReused",
       details: { actionKey },
     }),

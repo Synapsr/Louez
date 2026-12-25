@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Badge } from "@louez/ui";
+import { Badge, PopoverDescription } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { AI_WASH } from "@/components/dashboard/ai-credits/ai-tone";
@@ -17,9 +17,9 @@ import {
   aiCreditsRunway,
   splitAroundFirst,
 } from "@/components/dashboard/ai-credits/util.ai-credits-recap";
+import { HelpPopover } from "@/components/dashboard/help-popover";
 import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
-import { AiCreditsInfoButton } from "./ai-credits-info-button";
 import { RechargeButton } from "./recharge-button";
 import {
   useLiveAiCreditsBalance,
@@ -134,7 +134,11 @@ export const AiCreditsPrepaidCard = ({
         <h2 id={TITLE_ID} className="text-muted-foreground text-body-m font-medium">
           {t("page.prepaidTitle")}
         </h2>
-        <AiCreditsInfoButton subject={t("page.prepaidTitle")} lines={details} />
+        <HelpPopover label={t("page.prepaidTitle")}>
+          {details.map((detail) => (
+            <PopoverDescription key={detail}>{detail}</PopoverDescription>
+          ))}
+        </HelpPopover>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-l gap-y-m">
         <div className="flex flex-wrap items-center gap-x-l gap-y-xs">

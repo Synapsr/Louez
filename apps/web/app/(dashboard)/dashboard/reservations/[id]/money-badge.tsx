@@ -27,6 +27,8 @@ interface MoneyBadgeProps {
   depositStillToReturn: number;
   /** A deposit hold the customer's card carries: it stands for the deposit. */
   depositAuthorized: boolean;
+  /** Still owed for late returns, apart from the rental. */
+  lateFeeDue?: number;
   currency: string;
   className?: string;
 }
@@ -35,6 +37,11 @@ const BADGE_CONFIG = {
   paid: { label: "paymentBadge.paid", icon: SuccessSolidIcon, variant: "success" },
   partial: { label: "paymentBadge.partial", icon: ReviewSolidIcon, variant: "pending" },
   unpaid: { label: "paymentBadge.unpaid", icon: XCircleSolidIcon, variant: "failed" },
+  lateFeeToCollect: {
+    label: "paymentBadge.lateFeeToCollect",
+    icon: ReviewSolidIcon,
+    variant: "pending",
+  },
   depositToCollect: {
     label: "paymentBadge.depositToCollect",
     icon: CreditCardSolidIcon,
@@ -60,7 +67,7 @@ const BADGE_CONFIG = {
  * A money badge of a reservation, the one its caller read: the whole of its
  * money (`PaymentStatusBadge`) or its rental alone (the list's payment
  * column). Its tooltip holds the detail: rental and deposit, collected out of
- * due.
+ * due, and the late fees still owed.
  */
 export const MoneyBadge = ({
   badge,
@@ -71,6 +78,7 @@ export const MoneyBadge = ({
   depositReturned,
   depositStillToReturn,
   depositAuthorized,
+  lateFeeDue = 0,
   currency,
   className,
 }: MoneyBadgeProps) => {
@@ -108,6 +116,12 @@ export const MoneyBadge = ({
                   formattedAmount: money(rentalAmount - rentalPaid),
                 })}
               </p>
+            )}
+            {lateFeeDue > 0 && (
+              <div className="flex items-center justify-between gap-xl">
+                <span>{t("lateFee.toPay")}</span>
+                <span className="tabular-nums">{money(lateFeeDue)}</span>
+              </div>
             )}
             {depositAmount > 0 && (
               <>

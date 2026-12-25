@@ -5,16 +5,20 @@ import {
   paymentRequests,
   payments,
   reservationActivity,
+  reservationLateFees,
   reservations,
   runReservationOnlyChange,
   type Transaction,
 } from "@louez/db";
 import {
   depositHoldRowKind,
+  getLateFeeBalance,
+  getLateFeesKeptFromDeposit,
   getRentalPaid,
   getRentalRemaining,
   getSettledPaymentAmount,
   isStripeRefundRow,
+  type LateFeeAmountRow,
 } from "@louez/utils";
 import { and, count, eq, gt, inArray, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -56,6 +60,7 @@ export interface ArchivePaymentRow {
   method: string;
   currency: string | null;
   refundOfPaymentId: string | null;
+  retainedFromPaymentId: string | null;
   stripeRefundId: string | null;
   stripePaymentIntentId: string | null;
   stripeCheckoutSessionId: string | null;
@@ -72,6 +77,8 @@ export interface ArchiveFacts {
   depositStatus: string | null;
   depositAuthorizationExpiresAt: Date | null;
   payments: readonly ArchivePaymentRow[];
+  /** What its late returns charged, owed apart from its total. */
+  lateFees: readonly LateFeeAmountRow[];
   /** Payment requests sent to the customer, not paid, cancelled or expired. */
   openPaymentRequests: number;
   /** Refunds of online payments Stripe has not given its final word on. */
@@ -107,11 +114,12 @@ const stillValid = (expiresAt: Date | null, now: Date) => !expiresAt || expiresA
  *
  * - `open_status`: it is not closed.
  * - `balance_due`: a completed rental still owes part of its total, as the
- *   reservation's page reads it (`getRentalRemaining`); or a payment request
+ *   reservation's page reads it (`getRentalRemaining`); or part of its late
+ *   fees (`getLateFeeBalance`); or a payment request
  *   (a balance, a damage or any other amount) is still open. A cancelled,
  *   rejected or declined reservation owes no rental.
- * - `deposit_held`: deposit money received and not given back, as the
- *   cancellation's preview counts it; the reservation's card authorization
+ * - `deposit_held`: deposit money received, not given back nor kept for a late
+ *   fee, as the cancellation's preview counts it; the reservation's card authorization
  *   while it is valid; a hold row Stripe holds or has not settled yet
  *   (`depositHoldRowKind`: unconfirmed, held, release pending); or a
  *   PaymentIntent handed to the customer for the deposit that they may still
@@ -131,11 +139,17 @@ export function archiveBlockers(
   const rentalDue =
     facts.status === "completed" &&
     getRentalRemaining(facts, getRentalPaid(facts.payments, facts.currency), facts.currency) > 0;
-  if (rentalDue || facts.openPaymentRequests > 0) blockers.push("balance_due");
+  const lateFeeDue = getLateFeeBalance(facts, facts.currency).due > 0;
+  if (rentalDue || lateFeeDue || facts.openPaymentRequests > 0) blockers.push("balance_due");
 
   const depositMoneyHeld =
     hundredths(getSettledPaymentAmount(facts.payments, "deposit")) -
-      hundredths(getSettledPaymentAmount(facts.payments, "deposit_return")) >
+      hundredths(getSettledPaymentAmount(facts.payments, "deposit_return")) -
+      hundredths(
+        getLateFeesKeptFromDeposit(
+          facts.payments.filter((row) => row.type !== "late_fee" || keptFromDeposit(facts, row)),
+        ),
+      ) >
     0;
   const authorizationHeld =
     facts.depositStatus === "authorized" && stillValid(facts.depositAuthorizationExpiresAt, now);
@@ -170,6 +184,10 @@ export function archiveBlockers(
   return blockers;
 }
 
+/** Whether a late fee is kept from a deposit received, not from the capture of a card hold. */
+const keptFromDeposit = (facts: ArchiveFacts, fee: ArchivePaymentRow) =>
+  facts.payments.some((row) => row.id === fee.retainedFromPaymentId && row.type === "deposit");
+
 /** The reservation as `readArchiveBlockers` needs it, read by its caller. */
 export type ArchiveReservationFacts = Pick<
   ArchiveFacts,
@@ -179,6 +197,7 @@ export type ArchiveReservationFacts = Pick<
 /** Rows already read by the caller (e.g. `getReservation`) so `readArchiveBlockers` skips reading them twice. */
 export interface PrefetchedArchiveRows {
   payments?: readonly ArchivePaymentRow[];
+  lateFees?: readonly LateFeeAmountRow[];
   activity?: readonly {
     activityType: string;
     metadata: Record<string, unknown> | null;
@@ -199,107 +218,119 @@ export async function readArchiveBlockers(
 ): Promise<ReservationArchiveBlocker[]> {
   const { id } = reservation;
   const prefetchedActivity = prefetched?.activity;
-  const [paymentRows, [requests], [operations], [extensions], intentLines] = await Promise.all([
-    prefetched?.payments
-      ? Promise.resolve(prefetched.payments)
-      : executor
-          .select({
-            id: payments.id,
-            type: payments.type,
-            status: payments.status,
-            amount: payments.amount,
-            method: payments.method,
-            currency: payments.currency,
-            refundOfPaymentId: payments.refundOfPaymentId,
-            stripeRefundId: payments.stripeRefundId,
-            stripePaymentIntentId: payments.stripePaymentIntentId,
-            stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
-            releaseOwedAt: payments.releaseOwedAt,
-            authorizationExpiresAt: payments.authorizationExpiresAt,
-          })
-          .from(payments)
-          .where(eq(payments.reservationId, id)),
-    executor
-      .select({ count: count() })
-      .from(paymentRequests)
-      .where(
-        and(
-          eq(paymentRequests.reservationId, id),
-          eq(paymentRequests.status, "pending"),
-          // On the database's clock, as the payment page reads the link's expiry.
-          gt(paymentRequests.expiresAt, sql`NOW()`),
-        ),
-      ),
-    executor
-      .select({ count: count() })
-      .from(paymentRefundOperations)
-      .where(
-        and(
-          eq(paymentRefundOperations.reservationId, id),
-          inArray(paymentRefundOperations.status, ["requested", "unresolved", "pending"]),
-        ),
-      ),
-    // A rental extension keeps its attempt in its history row
-    // (apps/web lib/reservations/extension-service.ts): `refund_pending` until
-    // Stripe confirms the refund of a payment it could not apply.
-    prefetchedActivity
-      ? Promise.resolve([
-          {
-            count: prefetchedActivity.filter(
-              (entry) =>
-                entry.activityType === "modified" &&
-                entry.metadata?.kind === "rental_extension" &&
-                entry.metadata?.status === "refund_pending",
-            ).length,
-          },
-        ])
-      : executor
-          .select({ count: count() })
-          .from(reservationActivity)
-          .where(
-            and(
-              eq(reservationActivity.reservationId, id),
-              eq(reservationActivity.activityType, "modified"),
-              sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'rental_extension'`,
-              sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.status')) = 'refund_pending'`,
-            ),
+  const [paymentRows, lateFees, [requests], [operations], [extensions], intentLines] =
+    await Promise.all([
+      prefetched?.payments
+        ? Promise.resolve(prefetched.payments)
+        : executor
+            .select({
+              id: payments.id,
+              type: payments.type,
+              status: payments.status,
+              amount: payments.amount,
+              method: payments.method,
+              currency: payments.currency,
+              refundOfPaymentId: payments.refundOfPaymentId,
+              retainedFromPaymentId: payments.retainedFromPaymentId,
+              stripeRefundId: payments.stripeRefundId,
+              stripePaymentIntentId: payments.stripePaymentIntentId,
+              stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+              releaseOwedAt: payments.releaseOwedAt,
+              authorizationExpiresAt: payments.authorizationExpiresAt,
+            })
+            .from(payments)
+            .where(eq(payments.reservationId, id)),
+      prefetched?.lateFees
+        ? Promise.resolve(prefetched.lateFees)
+        : executor
+            .select({
+              amount: reservationLateFees.amount,
+              cancelledAt: reservationLateFees.cancelledAt,
+            })
+            .from(reservationLateFees)
+            .where(eq(reservationLateFees.reservationId, id)),
+      executor
+        .select({ count: count() })
+        .from(paymentRequests)
+        .where(
+          and(
+            eq(paymentRequests.reservationId, id),
+            eq(paymentRequests.status, "pending"),
+            // On the database's clock, as the payment page reads the link's expiry.
+            gt(paymentRequests.expiresAt, sql`NOW()`),
           ),
-    // The customer's own authorization of the deposit keeps the PaymentIntent Louez
-    // handed them in a history line (apps/web lib/reservations/deposit-hold-writes.ts).
-    prefetchedActivity
-      ? Promise.resolve(
-          prefetchedActivity.flatMap((entry) => {
-            if (
-              entry.activityType !== "payment_initiated" ||
-              entry.metadata?.kind !== "deposit_customer_intent"
-            ) {
-              return [];
-            }
-            const paymentIntentId = entry.metadata.paymentIntentId;
-            return typeof paymentIntentId === "string" && paymentIntentId.length > 0
-              ? [{ paymentIntentId, createdAt: entry.createdAt }]
-              : [];
-          }),
-        )
-      : executor
-          .select({
-            paymentIntentId: sql<
-              string | null
-            >`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.paymentIntentId'))`,
-            createdAt: reservationActivity.createdAt,
-          })
-          .from(reservationActivity)
-          .where(
-            and(
-              eq(reservationActivity.reservationId, id),
-              eq(reservationActivity.activityType, "payment_initiated"),
-              sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'deposit_customer_intent'`,
-            ),
+        ),
+      executor
+        .select({ count: count() })
+        .from(paymentRefundOperations)
+        .where(
+          and(
+            eq(paymentRefundOperations.reservationId, id),
+            inArray(paymentRefundOperations.status, ["requested", "unresolved", "pending"]),
           ),
-  ]);
+        ),
+      // A rental extension keeps its attempt in its history row
+      // (apps/web lib/reservations/extension-service.ts): `refund_pending` until
+      // Stripe confirms the refund of a payment it could not apply.
+      prefetchedActivity
+        ? Promise.resolve([
+            {
+              count: prefetchedActivity.filter(
+                (entry) =>
+                  entry.activityType === "modified" &&
+                  entry.metadata?.kind === "rental_extension" &&
+                  entry.metadata?.status === "refund_pending",
+              ).length,
+            },
+          ])
+        : executor
+            .select({ count: count() })
+            .from(reservationActivity)
+            .where(
+              and(
+                eq(reservationActivity.reservationId, id),
+                eq(reservationActivity.activityType, "modified"),
+                sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'rental_extension'`,
+                sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.status')) = 'refund_pending'`,
+              ),
+            ),
+      // The customer's own authorization of the deposit keeps the PaymentIntent Louez
+      // handed them in a history line (apps/web lib/reservations/deposit-hold-writes.ts).
+      prefetchedActivity
+        ? Promise.resolve(
+            prefetchedActivity.flatMap((entry) => {
+              if (
+                entry.activityType !== "payment_initiated" ||
+                entry.metadata?.kind !== "deposit_customer_intent"
+              ) {
+                return [];
+              }
+              const paymentIntentId = entry.metadata.paymentIntentId;
+              return typeof paymentIntentId === "string" && paymentIntentId.length > 0
+                ? [{ paymentIntentId, createdAt: entry.createdAt }]
+                : [];
+            }),
+          )
+        : executor
+            .select({
+              paymentIntentId: sql<
+                string | null
+              >`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.paymentIntentId'))`,
+              createdAt: reservationActivity.createdAt,
+            })
+            .from(reservationActivity)
+            .where(
+              and(
+                eq(reservationActivity.reservationId, id),
+                eq(reservationActivity.activityType, "payment_initiated"),
+                sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'deposit_customer_intent'`,
+              ),
+            ),
+    ]);
   return archiveBlockers({
     ...reservation,
     payments: paymentRows,
+    lateFees,
     openPaymentRequests: requests?.count ?? 0,
     pendingRefundOperations: operations?.count ?? 0,
     pendingExtensionRefunds: extensions?.count ?? 0,

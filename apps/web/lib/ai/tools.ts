@@ -39,6 +39,7 @@ import {
   toReadableCustomerFields,
 } from "@louez/api/services/customer-tools";
 import { insertCustomer, writeCustomer } from "@louez/api/services/customers";
+import { lateFeeRequestInput } from "@louez/api/contracts/late-fees";
 import {
   RECORDED_PAYMENT_METHODS,
   RECORDED_PAYMENT_TYPES,
@@ -423,12 +424,17 @@ export function createAITools(ctx: AIChatContext) {
 
     update_reservation_status: tool({
       description:
-        "Change the status of a reservation: confirm, reject, cancel, mark as picked up (ongoing) or returned (completed). Like the dashboard, it also tells the customer when a request is confirmed or rejected and when the store cancels, as the store's customer notification settings say, notifies the store, and, when the store uses insurance, creates the contract on a confirmation and cancels it on a cancellation. A confirmation the stock cannot cover, or whose lines fit the stock but not the turnover buffer the store keeps between rentals, is refused with each line short: tell the user, who may confirm it anyway from the reservation's page in the dashboard, where the lines are shown first. This tool never books over the stock and never confirms past the turnover buffer.",
+        "Change the status of a reservation: confirm, reject, cancel, mark as picked up (ongoing) or returned (completed). Like the dashboard, it also tells the customer when a request is confirmed or rejected and when the store cancels, as the store's customer notification settings say, notifies the store, and, when the store uses insurance, creates the contract on a confirmation and cancels it on a cancellation. A confirmation the stock cannot cover, or whose lines fit the stock but not the turnover buffer the store keeps between rentals, is refused with each line short: tell the user, who may confirm it anyway from the reservation's page in the dashboard, where the lines are shown first. This tool never books over the stock and never confirms past the turnover buffer. A late return may cost the customer a late fee, by the store's rule: the first call then records nothing and answers its amount. Tell the user, ask whether to charge it, correct it or cancel it, then call again with lateFee. It is owed apart from the rental's total, and nothing is collected.",
       inputSchema: z.object({
         reservationId: z.string().describe("The reservation ID"),
         status: z
           .enum(["confirmed", "ongoing", "completed", "cancelled", "rejected"])
           .describe("New status"),
+        lateFee: lateFeeRequestInput
+          .optional()
+          .describe(
+            "With completed only, once the user decided: { amount } to charge, or { waive: true, reason } to charge nothing.",
+          ),
       }),
       // As on the dashboard: the stock check, the fees, the insurance contract,
       // the emails and the notifications. Never `allowOverbooking` nor
@@ -436,10 +442,26 @@ export function createAITools(ctx: AIChatContext) {
       // which no confirmation stops, so booking over the stock or past the
       // buffer stays a click in the dashboard's dialog. Nor `catchUp`:
       // skipping an inspection the store requires is a person's choice.
-      execute: async ({ reservationId, status }) => {
+      execute: async ({ reservationId, status, lateFee }) => {
+        // No confirmation stops the chat: what the return would cost is told
+        // before it is recorded, as the dashboard's dialog shows it.
+        if (status === "completed" && !lateFee) {
+          const { lateFee: standing, currency } = await assistantApi(ctx).reservations.get({
+            id: reservationId,
+          });
+          if (standing?.estimated) {
+            return {
+              success: false,
+              lateFee: { ...standing.estimated, currency, rule: standing.ruleSnapshot },
+              message:
+                "Nothing was recorded: this return is late. Tell the user the late fee, then call again with lateFee as they decide.",
+            };
+          }
+        }
         const change = await assistantApi(ctx).reservations.updateStatus({
           id: reservationId,
           status,
+          ...(lateFee ? { lateFee } : {}),
         });
         return {
           success: true,
@@ -447,6 +469,7 @@ export function createAITools(ctx: AIChatContext) {
           from: change.from,
           to: change.to,
           links: change.links,
+          ...(change.lateFee && { lateFee: change.lateFee }),
           // What the dashboard shows after the change: rule warnings, a failed contract.
           ...(change.warnings.length > 0 && { warnings: change.warnings }),
         };

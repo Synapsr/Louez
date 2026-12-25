@@ -103,8 +103,10 @@ const CustomerPage = async ({ params }: CustomerPageProps) => {
             stripeRefundId: true,
             stripePaymentIntentId: true,
             stripeCheckoutSessionId: true,
+            retainedFromPaymentId: true,
           },
         },
+        lateFees: { columns: { amount: true, cancelledAt: true } },
       },
       orderBy: [desc(reservations.createdAt)],
     }),
@@ -116,6 +118,7 @@ const CustomerPage = async ({ params }: CustomerPageProps) => {
   const history = customerReservations.map(
     ({
       payments,
+      lateFees,
       depositAmount,
       depositStatus,
       depositAuthorizationExpiresAt,
@@ -125,7 +128,7 @@ const CustomerPage = async ({ params }: CustomerPageProps) => {
       ...reservation,
       balance: {
         ...getReservationBalance(
-          { ...reservation, depositAmount, currency: reservationCurrency, payments },
+          { ...reservation, depositAmount, currency: reservationCurrency, payments, lateFees },
           currency,
         ),
         // Read as the reservation list reads them, so both show the same badge.

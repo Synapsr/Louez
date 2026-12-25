@@ -73,10 +73,11 @@ describe("dashboard payment writes (database)", { skip: skipWithoutTestDatabase(
   async function createPayment(
     reservationId: string,
     values: {
-      type: "rental" | "deposit_capture";
-      method: "cash" | "stripe";
+      type: "rental" | "deposit" | "deposit_capture" | "late_fee";
+      method: "cash" | "other" | "stripe";
       currency?: string;
       amount?: string;
+      retainedFromPaymentId?: string;
     },
   ) {
     const id = nextId("pay");
@@ -89,6 +90,7 @@ describe("dashboard payment writes (database)", { skip: skipWithoutTestDatabase(
       status: "completed",
       stripePaymentIntentId: values.method === "stripe" ? "pi_hold" : null,
       currency: values.currency ?? "EUR",
+      retainedFromPaymentId: values.retainedFromPaymentId ?? null,
     });
     return id;
   }
@@ -261,7 +263,7 @@ describe("dashboard payment writes (database)", { skip: skipWithoutTestDatabase(
 
     assert.deepEqual(
       await writes.deleteRecordedPayment({ paymentId, reservationId, storeId: STORE }),
-      { archived: false, effectIds: [] },
+      { effectIds: [] },
     );
 
     assert.equal(await readPayment(paymentId), undefined);
@@ -278,9 +280,68 @@ describe("dashboard payment writes (database)", { skip: skipWithoutTestDatabase(
 
     assert.deepEqual(
       await writes.deleteRecordedPayment({ paymentId, reservationId, storeId: STORE }),
-      { archived: true },
+      { error: "errors.reservationArchived" },
     );
     assert.notEqual(await readPayment(paymentId), undefined);
     assert.equal(await readMark(reservationId), null);
+  });
+
+  test("a deposit a late fee is kept from stays until that fee's payment is deleted", async () => {
+    const reservationId = await createReservation();
+    const depositId = await createPayment(reservationId, { type: "deposit", method: "cash" });
+    const feeId = await createPayment(reservationId, {
+      type: "late_fee",
+      method: "other",
+      amount: "20.00",
+      retainedFromPaymentId: depositId,
+    });
+
+    const ref = { reservationId, storeId: STORE };
+    assert.deepEqual(await writes.deleteRecordedPayment({ ...ref, paymentId: depositId }), {
+      error: "errors.lateFee.depositKeepsFee",
+    });
+    assert.notEqual(await readPayment(depositId), undefined);
+    assert.deepEqual(await writes.deleteRecordedPayment({ ...ref, paymentId: feeId }), {
+      effectIds: [],
+    });
+    assert.deepEqual(await writes.deleteRecordedPayment({ ...ref, paymentId: depositId }), {
+      effectIds: [],
+    });
+  });
+
+  test("a refund of late fees deleted expires their open session, not the rental's", async () => {
+    const reservationId = await createReservation();
+    const paymentId = await createPayment(reservationId, { type: "late_fee", method: "cash" });
+    const row = { reservationId, amount: "50.00", currency: "EUR" } as const;
+    const session = { ...row, method: "stripe", status: "pending" } as const;
+    const [refundId, lateFeeSession, rentalSession] = [nextId("pay"), nextId("pay"), nextId("pay")];
+    await louezDb.db.insert(louezDb.payments).values([
+      {
+        ...row,
+        id: refundId,
+        type: "rental",
+        method: "cash",
+        status: "completed",
+        refundOfPaymentId: paymentId,
+      },
+      { ...session, id: lateFeeSession, type: "late_fee", stripeCheckoutSessionId: "cs_late_open" },
+      { ...session, id: rentalSession, type: "rental", stripeCheckoutSessionId: "cs_rental_open" },
+    ]);
+
+    const deleted = await writes.deleteRecordedPayment({
+      paymentId: refundId,
+      reservationId,
+      storeId: STORE,
+    });
+
+    assert.ok("effectIds" in deleted && deleted.effectIds.length === 1);
+    const effects = await louezDb.db
+      .select({ payload: louezDb.apiEffects.payload })
+      .from(louezDb.apiEffects)
+      .where(eq(louezDb.apiEffects.reservationId, reservationId));
+    assert.deepEqual(
+      effects.map((effect) => effect.payload),
+      [{ reservationId, paymentIds: [lateFeeSession] }],
+    );
   });
 });

@@ -23,6 +23,7 @@ import { formatStoreDate } from "@/lib/utils/store-date";
 import { ContractDocument, SupportedLocale } from "./contract";
 import { readContractContent, type ContractContent } from "./contract-content";
 import {
+  formatContractLateFee,
   formatContractPickupDayUnbilled,
   getContractTestWatermark,
   getContractTranslations,
@@ -154,6 +155,9 @@ async function renderContractPdf(
         customer: { ...content.customer, customFieldLines },
         pickupDayUnbilledNote: content.billedPeriod
           ? formatContractPickupDayUnbilled(locale, content.billedPeriod)
+          : null,
+        lateFeeCondition: content.lateFeeRule
+          ? formatContractLateFee(locale, content.lateFeeRule, content.currency)
           : null,
         items: content.items.map((item) => ({
           productSnapshot: item.productSnapshot,

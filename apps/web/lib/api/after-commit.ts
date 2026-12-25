@@ -152,6 +152,7 @@ function pathsToRevalidate(event: ApiEvent): Array<string | { path: string; type
         `/dashboard/reservations/${event.reservationId}`,
       ];
     case "reservation.returnsChanged":
+    case "reservation.lateFeeChanged":
       return ["/dashboard/reservations", `/dashboard/reservations/${event.reservationId}`];
     case "reservation.preparationChanged":
       return [`/dashboard/reservations/${event.reservationId}`, "/dashboard"];

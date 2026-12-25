@@ -38,6 +38,7 @@ import {
   billingFromCustomer,
   evaluateReservationRules,
   getDeliveryAvailability,
+  lateFeeRuleOfBooking,
   normalizeCurrency,
   readLineChoice,
   resolveCartDeliveryPolicy,
@@ -837,6 +838,7 @@ export async function createStoreReservation(
         pickupDayUnbilled,
         // The zone its days were priced in: a store that changes its own changes no price.
         pricingTimezone: storeTimezone(settings?.timezone),
+        lateFeeRule: lateFeeRuleOfBooking(settings, { source: "manual" }),
         subtotalAmount: money(totals.subtotal),
         depositAmount: money(totals.deposit),
         totalAmount: money(totals.total),

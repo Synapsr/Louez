@@ -53,6 +53,8 @@ export const StorefrontProviders = ({
       durationRounding={settings.durationRounding}
       // A marketplace booking bills its pickup day: its visitor sees the real dates priced.
       pickupDayUnbilled={variant === "marketplace" ? null : settings.pickupDayUnbilled}
+      // Nor does it ever pay late fees (`lateFeeRuleOfBooking`).
+      lateFeeRule={variant === "marketplace" ? null : settings.lateFees}
       maxDiscountPercent={store.theme?.maxDiscountPercent}
       basePath={basePath}
       periodRules={getStorePeriodRules(settings)}

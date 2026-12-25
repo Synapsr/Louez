@@ -9,14 +9,13 @@ import {
   inspectionItems,
   inspectionPhotos,
   documents,
-  invoicePayments,
   invoices,
   payments,
   reservations,
   storeLegalProfiles,
 } from "@louez/db";
 import { ORPCError } from "@orpc/server";
-import { and, desc, eq, gt, inArray, isNull, ne, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { redirect, notFound } from "next/navigation";
 
 import { getReservationInput, reservationOutput } from "@louez/api/contracts/reservations";
@@ -33,6 +32,7 @@ import { getDashboardKind, type StripeDashboardKind } from "@louez/api/adapters/
 import { logProviderError } from "@louez/api/platform/sanitize-error";
 
 import { apiPorts } from "@/lib/api/ports";
+import { readPaymentsToInvoice } from "@/lib/invoicing/revenue-payments";
 import { getStripeAccountAccess, signedInConnectViewer } from "@/lib/stripe/account-migration";
 
 import { isSmsConfigured } from "@/lib/sms";
@@ -151,27 +151,7 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
       .where(eq(storeLegalProfiles.storeId, store.id))
       .limit(1)
       .then(([profile]) => profile ?? null),
-    db
-      .select({ id: payments.id })
-      .from(payments)
-      .where(
-        and(
-          eq(payments.reservationId, id),
-          eq(payments.status, "completed"),
-          isNull(payments.stripeRefundId),
-          isNull(payments.refundOfPaymentId),
-          inArray(payments.type, ["rental", "damage", "adjustment", "deposit_capture"]),
-          gt(payments.amount, "0"),
-          notExists(
-            db
-              .select({ id: invoicePayments.id })
-              .from(invoicePayments)
-              .where(eq(invoicePayments.paymentId, payments.id)),
-          ),
-        ),
-      )
-      .limit(1)
-      .then(([payment]) => payment ?? null),
+    readPaymentsToInvoice(db, id).then(([payment]) => payment ?? null),
     // Customer's own note (only shown when the reservation shows its customer)
     // and whether this reservation is a test one (only those need the guide state).
     db

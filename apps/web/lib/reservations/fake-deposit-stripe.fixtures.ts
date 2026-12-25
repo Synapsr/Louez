@@ -37,6 +37,8 @@ export type FakeIntent = {
   captureMethod: string;
   attemptId: string | null;
   reservationId: string | null;
+  /** The part of its capture taken for late fees, from its metadata. */
+  lateFeeMinor?: number;
 };
 
 /** What Stripe does with a key's first request, and what the key answers from then on. */
@@ -86,6 +88,7 @@ export function fakeDepositStripe(options: { readonly pageSize?: number } = {}) 
     chargeId: intent.status === "succeeded" ? `ch_${intent.id}` : null,
     attemptId: intent.attemptId,
     reservationId: intent.reservationId,
+    ...(intent.lateFeeMinor ? { lateFeeMinor: intent.lateFeeMinor } : {}),
   });
 
   const create = (
@@ -202,12 +205,13 @@ export function fakeDepositStripe(options: { readonly pageSize?: number } = {}) 
         hasMore: from + pageSize < ofCustomer.length,
       };
     },
-    async capture(accountId, paymentIntentId, amountMinor) {
+    async capture(accountId, paymentIntentId, amountMinor, lateFeeMinor) {
       const intent = intentOf(accountId, paymentIntentId);
       assert.equal(intent.status, "requires_capture", `${paymentIntentId} cannot be captured`);
       assert.ok(amountMinor <= intent.amountMinor, "capture above the authorization");
       intent.status = "succeeded";
       intent.capturedMinor = amountMinor;
+      intent.lateFeeMinor = lateFeeMinor;
       return toIntent(intent);
     },
     async release(accountId, paymentIntentId) {

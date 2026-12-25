@@ -14,13 +14,15 @@ import {
 } from "@louez/db";
 
 import { enqueueEffects } from "@louez/api/platform/effects";
-import { enqueueRentalSessionsExpiry } from "@louez/api/services/rental-sessions";
+import { closeLateFeeRequests } from "@louez/api/services/late-fee-records";
+import { closeSessionsAfterRefundUndone } from "@louez/api/services/payment-records";
 
 import { log } from "@/lib/evlog";
 import { grossMinorOf } from "@/lib/reservations/payment-billing-facts";
 import { fromStripeCents } from "@/lib/stripe";
 
 import { type ProviderRefund, refundCountedByStripe, refundStateOf } from "./stripe-refund-stripe";
+import { keptAfterRefunds } from "./util.kept-late-fees";
 
 // The one writer of what Stripe says of a charge's refunds, whoever hears it: the
 // sender of a refund operation (stripe-refund.ts) or the Connect webhook's
@@ -173,6 +175,54 @@ export type RecordedChargeRefunds = {
   /** The operations this write settled, `succeeded` or `failed`. */
   readonly settledOperationIds: readonly string[];
 };
+
+/**
+ * Brings the late fees kept from a payment down to what is left of it once refunded,
+ * `netMinor` (`keptAfterRefunds`), in its transaction, under the reservation's lock. What
+ * is given back of them is owed again. Counted from what each kept (`gross_minor`), so
+ * the same refunds heard twice write the same rows, and a refund undone restores them.
+ * Says whether it restored one: the customer owes less than before.
+ */
+async function netKeptLateFees(
+  tx: Transaction,
+  sourcePaymentId: string,
+  netMinor: number,
+  currency: string,
+): Promise<boolean> {
+  const kept = await tx
+    .select({
+      id: payments.id,
+      amount: payments.amount,
+      status: payments.status,
+      grossMinor: payments.grossMinor,
+    })
+    .from(payments)
+    .where(
+      and(
+        eq(payments.retainedFromPaymentId, sourcePaymentId),
+        eq(payments.type, "late_fee"),
+        inArray(payments.status, ["completed", "refunded"]),
+      ),
+    )
+    .orderBy(asc(payments.createdAt), asc(payments.id))
+    .for("update");
+  const still = keptAfterRefunds(
+    netMinor,
+    kept.map((fee) => fee.grossMinor ?? grossMinorOf(fee.amount, currency) ?? 0),
+  );
+  let restored = false;
+  for (const [index, fee] of kept.entries()) {
+    const minor = still[index] ?? 0;
+    const amount = fromStripeCents(minor, currency).toFixed(2);
+    if (amount === fee.amount) continue;
+    if (Number(amount) > Number(fee.amount)) restored = true;
+    await tx
+      .update(payments)
+      .set({ amount, status: minor > 0 ? "completed" : "refunded", updatedAt: new Date() })
+      .where(eq(payments.id, fee.id));
+  }
+  return restored;
+}
 
 /**
  * Writes what Stripe lists of a charge's refunds on the payment that holds its money.
@@ -347,6 +397,8 @@ export async function recordChargeRefunds(
 
     const rows: RecordedRefundRow[] = [];
     const undone: RecordedRefundRow[] = [];
+    /** What the undone refunds had given back: the types of their payments. */
+    const undoneTypes = new Set<string>();
     const effectIds: string[] = [];
     const settledOperationIds: string[] = [];
     /** The payment row a refund gives money back from: its row's, its operation's, the one stamped with it, or the event's. */
@@ -409,6 +461,7 @@ export async function recordChargeRefunds(
             .where(eq(payments.id, existing.id));
           const amount = Number(existing.amount);
           undone.push({ refundId: refund.id, refundPaymentId: existing.id, amount });
+          undoneTypes.add(typeOf(original));
           await tx.insert(reservationActivity).values({
             id: nanoid(),
             reservationId: input.reservationId,
@@ -606,6 +659,7 @@ export async function recordChargeRefunds(
       add(originalOf(refund, operationOf(refund), null), refund.amount);
     }
     let netMinor = 0;
+    let lateFeesRestored = false;
     for (const [id, refundedMinor] of refundedOf) {
       const net = Math.max(0, input.amountCapturedMinor - refundedMinor);
       if (id === paymentId) netMinor = net;
@@ -618,14 +672,19 @@ export async function recordChargeRefunds(
           updatedAt: new Date(),
         })
         .where(eq(payments.id, id));
+      if (await netKeptLateFees(tx, id, net, currency)) lateFeesRestored = true;
     }
     await markReservationIds(tx, [input.reservationId]);
     // A refund undone gives the money back to the store: the customer owes less, and
-    // the rental's sessions open now charge more than remains.
-    if (undone.length > 0) {
+    // the sessions open now on what it refunded charge more than remains.
+    const { storeId } = reservation;
+    for (const type of undoneTypes) {
       effectIds.push(
-        ...(await enqueueRentalSessionsExpiry(tx, reservation.storeId, input.reservationId)),
+        ...(await closeSessionsAfterRefundUndone(tx, storeId, input.reservationId, type)),
       );
+    }
+    if (lateFeesRestored && !undoneTypes.has("late_fee")) {
+      effectIds.push(...(await closeLateFeeRequests(tx, storeId, input.reservationId)));
     }
 
     return { rows, undone, netMinor, effectIds, settledOperationIds };

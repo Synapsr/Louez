@@ -10,6 +10,7 @@ import {
   type PaymentHistoryRow,
   onlineRentalTile,
   paymentHistoryRows,
+  paymentHistoryType,
 } from "./util.payment-history";
 
 // The reservation's payment history lists money that moved and the attempts that
@@ -164,4 +165,21 @@ test("the online tile: a deposit's refund, a payment by hand and an open checkou
   ];
   assert.equal(onlineRentalTile(rows), null);
   assert.equal(onlineRentalTile([charge, ...rows])?.payment.id, "charge");
+});
+
+test("a refund is about what it refunds: late fees, damages, the rental or the deposit", () => {
+  const paid = ["rental", "late_fee", "damage", "deposit"].map((type) => ({
+    id: `paid_${type}`,
+    type,
+    refundOfPaymentId: null,
+  }));
+  const typeOf = (type: string, refundOfPaymentId: string | null) =>
+    paymentHistoryType({ type, refundOfPaymentId }, paid);
+  assert.equal(typeOf("rental", "paid_late_fee"), "late_fee");
+  assert.equal(typeOf("rental", "paid_damage"), "damage");
+  assert.equal(typeOf("rental", "paid_rental"), "rental");
+  assert.equal(typeOf("deposit_return", "paid_deposit"), "deposit_return");
+  // Its payment is not among the rows: what the refund itself says.
+  assert.equal(typeOf("rental", "gone"), "rental");
+  assert.equal(typeOf("late_fee", null), "late_fee");
 });

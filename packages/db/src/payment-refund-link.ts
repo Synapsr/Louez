@@ -24,7 +24,7 @@ export type RefundLinkResult =
 
 /** What a refund row of a given type can have refunded, when no charge id says so. */
 const ORIGINAL_TYPES_BY_REFUND_TYPE: Record<string, readonly string[]> = {
-  rental: ["rental"],
+  rental: ["rental", "late_fee"],
   // A hold is an authorisation: only a cashed deposit or a capture is a charge.
   deposit_return: ["deposit", "deposit_capture"],
 };

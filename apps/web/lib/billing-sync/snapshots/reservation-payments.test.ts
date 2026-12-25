@@ -27,6 +27,7 @@ function row(overrides: Partial<PaymentRow> & Pick<PaymentRow, "id">): PaymentRo
     stripeCheckoutSessionId: null,
     stripeRefundId: null,
     refundOfPaymentId: null,
+    retainedFromPaymentId: null,
     grossMinor: null,
     insuranceShareMinor: null,
     origin: null,
@@ -211,6 +212,49 @@ describe("kinds and shares", () => {
       ],
     );
     assert.equal(payments[5]?.grossMinor, -500, "adjustments are signed");
+  });
+
+  test("a late fee takes the contract's own kinds: a custom request by link, a damage by hand or kept from cash", () => {
+    const payments = build([
+      charge("p1", { type: "late_fee", origin: "payment_request", amount: "45.00" }),
+      row({ id: "p2", type: "late_fee", method: "cash", origin: "manual", amount: "15.00" }),
+      row({ id: "p3", type: "deposit", method: "cash", origin: "manual" }),
+      row({
+        id: "p4",
+        type: "late_fee",
+        method: "other",
+        origin: "manual",
+        amount: "20.00",
+        retainedFromPaymentId: "p3",
+      }),
+    ]);
+    assert.deepEqual(
+      payments.map((payment) => [payment.kind, payment.grossMinor, payment.insuranceShareMinor]),
+      [
+        ["custom_request", 4500, 0],
+        ["damage", 1500, 0],
+        ["deposit", 10000, 0],
+        ["damage", 2000, 0],
+      ],
+    );
+  });
+
+  test("one taken with a captured hold is not sent again: the capture already is that money", () => {
+    const payments = build([
+      charge("p1", { type: "deposit_capture", amount: "50.00" }),
+      row({
+        id: "p2",
+        type: "late_fee",
+        method: "other",
+        origin: "deposit",
+        amount: "20.00",
+        retainedFromPaymentId: "p1",
+      }),
+    ]);
+    assert.deepEqual(
+      payments.map((payment) => [payment.kind, payment.grossMinor]),
+      [["deposit_capture", 5000]],
+    );
   });
 
   test("a deposit hold is sent as the hold it is, whatever its state: its status, and no rental money", () => {

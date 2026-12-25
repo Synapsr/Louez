@@ -1,17 +1,11 @@
-import { and, asc, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { invoiceErrors } from "@louez/api/contracts/invoices";
 import type { InvoicesPort } from "@louez/api/platform/ports/invoices";
-import {
-  db,
-  invoicePayments,
-  invoices,
-  payments,
-  reservations,
-  storeLegalProfiles,
-} from "@louez/db";
+import { db, invoices, reservations, storeLegalProfiles } from "@louez/db";
 
 import { log } from "@/lib/evlog";
+import { readPaymentsToInvoice } from "@/lib/invoicing/revenue-payments";
 import { tryGenerateInvoiceForPayment } from "@/lib/invoicing/service";
 import { pollSuperPdpInvoiceEvents } from "@/lib/invoicing/superpdp-events";
 import { tryTransmitInvoiceNow } from "@/lib/invoicing/superpdp-transmission";
@@ -33,22 +27,7 @@ export const invoicesPort: InvoicesPort = {
       .limit(1);
     if (!reservation) throw invoiceErrors.invoicingDisabled();
 
-    const linkedPaymentIds = db
-      .select({ paymentId: invoicePayments.paymentId })
-      .from(invoicePayments);
-    const uninvoicedPayments = await db
-      .select({ id: payments.id })
-      .from(payments)
-      .where(
-        and(
-          eq(payments.reservationId, reservation.id),
-          eq(payments.status, "completed"),
-          isNull(payments.stripeRefundId),
-          inArray(payments.type, ["rental", "damage", "adjustment", "deposit_capture"]),
-          notInArray(payments.id, linkedPaymentIds),
-        ),
-      )
-      .orderBy(asc(payments.paidAt), asc(payments.createdAt));
+    const uninvoicedPayments = await readPaymentsToInvoice(db, reservation.id);
 
     let generatedCount = 0;
     for (const payment of uninvoicedPayments) {

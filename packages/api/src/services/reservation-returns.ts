@@ -40,6 +40,20 @@ import { sha256, stableStringify } from "../platform/hash";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import type { ApprovalPresentation } from "./approval-display";
 import { undoReturnPresentation } from "./approval-presentations";
+import { lateFeeChargeSchema, type LateFeeCharge } from "../contracts/late-fees";
+import {
+  cancelReturnLateFee,
+  decideReturnLateFee,
+  describeLateFee,
+  isReturnableLine,
+  lateFeeChargeOf,
+  lateFeeConfirmationOf,
+  refusePaidLateFees,
+  undoneLateFees,
+  writeReturnLateFee,
+  type LateFeeConfirmation,
+} from "./late-fee-records";
+import { fromHundredths, hundredthsOf } from "./payment-amount";
 import {
   ReservationCapacityShortfallError,
   ReservationInventoryError,
@@ -66,6 +80,8 @@ import { buildUnitEvent } from "./unit-mutations";
  *   every reader of the stock (`netOfExcludedUnits`, `findBusyUnitIds`). It
  *   changes no price, no total and no deposit: marking the reservation
  *   returned closes it as before, its earlier returns kept with their dates.
+ *   A late one is charged by the reservation's late fee rule, apart from its
+ *   total (`late-fee-records.ts`), in the same transaction.
  * - One action (one `action_key`) writes one return per line, its unit
  *   events, its activity row and at most one customer e-mail, an outbox row
  *   of its transaction. The same key sent again answers what it recorded.
@@ -115,6 +131,8 @@ export interface RecordReturnPreview {
     conflicts: Array<{ unit: string; reservationId: string; reservationNumber: string }>;
   } | null;
   messages: Array<{ message: typeof PARTIAL_RETURN_MESSAGE; channel: "email"; to?: string }>;
+  /** What the return charges for being late, or cancels; null when it is not. */
+  lateFee: LateFeeConfirmation | null;
   /** Where the message goes and in which language, never shown: the confirmation binds it. */
   recipientsHash: string;
   /** The reservation's returns as read, never shown: a return since voids the token. */
@@ -135,6 +153,8 @@ export interface CancelReturnPreview {
     units: string[];
     returnedAt: string;
   };
+  /** The late fee the return charged, no longer owed; null when it charged none. */
+  lateFee: { amount: string } | null;
   /** The stock verdict of the reservation as it would stand, counted without the buffer. */
   capacity: { overbooked: boolean; shortfalls: CapacityShortfall[] };
   /** Sent with `allowOverbooking`: the return's line booked over the stock (none when it fits). */
@@ -201,6 +221,15 @@ async function readLocked(executor: Transaction | typeof db, id: string, storeId
       // A live extension checkout holds the stock past the end (`getReservationAvailabilityEnd`).
       activity: { columns: { metadata: true } },
       customer: { columns: { firstName: true, lastName: true, email: true } },
+      lateFees: {
+        columns: {
+          id: true,
+          returnId: true,
+          reservationItemId: true,
+          amount: true,
+          cancelledAt: true,
+        },
+      },
       items: {
         columns: {
           id: true,
@@ -221,10 +250,6 @@ async function readLocked(executor: Transaction | typeof db, id: string, storeId
 }
 type LockedReservation = NonNullable<Awaited<ReturnType<typeof readLocked>>>;
 type LockedItem = LockedReservation["items"][number];
-
-/** A line that comes back in part: a returnable product's. */
-const isReturnable = (item: LockedItem) =>
-  !item.isCustomItem && item.productId !== null && item.product?.stockKind === "returnable";
 
 const nameOf = (item: LockedItem) => item.productSnapshot?.name || "Item";
 
@@ -251,7 +276,7 @@ function lineStateOf(item: LockedItem, status: string): ReservationReturnLine {
     quantity: item.quantity,
     returned,
     outstanding: closed ? 0 : Math.max(0, item.quantity - returned),
-    returnable: isReturnable(item),
+    returnable: isReturnableLine(item),
     units: item.assignedUnits.flatMap((unit) =>
       unit.productUnitId
         ? [
@@ -316,7 +341,7 @@ function planReturn(locked: LockedReservation, request: RecordReturnRequest): Pl
       throw reservationReturnErrors.invalid("line_repeated", { reservationItemId: item.id });
     }
     seenLines.add(item.id);
-    if (!isReturnable(item)) throw reservationReturnErrors.notReturnable(item.id);
+    if (!isReturnableLine(item)) throw reservationReturnErrors.notReturnable(item.id);
 
     const bulk = line.quantity ?? 0;
     const unitIds = line.unitIds ?? [];
@@ -363,9 +388,24 @@ function planReturn(locked: LockedReservation, request: RecordReturnRequest): Pl
   return planned;
 }
 
-/** Whether a return action already recorded is the one asked again, line for line. */
-function sameAction(recorded: LockedItem["returns"], request: RecordReturnRequest) {
+/** What a return action asks of its late fee, as its activity row keeps it: the amount as stored. */
+const lateFeeAskedOf = ({ lateFee }: RecordReturnRequest) =>
+  lateFee &&
+  ("waive" in lateFee ? lateFee : { amount: fromHundredths(hundredthsOf(lateFee.amount)) });
+
+/**
+ * Whether a return action already recorded is the one asked again: line for line, and
+ * with the same word on its late fee, the amount, its cancellation and why, or none.
+ */
+function sameAction(
+  recorded: LockedItem["returns"],
+  lateFeeAsked: unknown,
+  request: RecordReturnRequest,
+) {
   if (recorded.length !== request.lines.length) return false;
+  if (stableStringify(lateFeeAsked ?? null) !== stableStringify(lateFeeAskedOf(request) ?? null)) {
+    return false;
+  }
   return request.lines.every((line) => {
     const entry = recorded.find(
       (candidate) => candidate.reservationItemId === line.reservationItemId,
@@ -410,16 +450,24 @@ type RecordOutcome =
       emailStatus: ReturnEmailStatus;
       /** Where the receipt goes, to a caller who may read customers. */
       emailTo: string | null;
+      lateFee: LateFeeCharge | null;
       maintenanceConflicts: MaintenanceConflict[];
       effectIds: string[];
     };
 
-/** What a return action recorded of its receipt, on its activity row: for its replay. */
-async function recordedEmailStatus(
+/**
+ * What a return action asked of its late fee, and answered of it and of its receipt, kept
+ * on its activity row: for its replay.
+ */
+async function recordedAction(
   tx: Transaction,
   reservationId: string,
   actionKey: string,
-): Promise<ReturnEmailStatus> {
+): Promise<{
+  emailStatus: ReturnEmailStatus;
+  lateFee: LateFeeCharge | null;
+  lateFeeAsked: unknown;
+}> {
   const rows = await tx
     .select({ metadata: reservationActivity.metadata })
     .from(reservationActivity)
@@ -431,7 +479,13 @@ async function recordedEmailStatus(
     );
   const row = rows.find((candidate) => candidate.metadata?.actionKey === actionKey);
   const status = row?.metadata?.customerEmail;
-  return RETURN_EMAIL_STATUSES.find((candidate) => candidate === status) ?? "not_requested";
+  // As decided then, whatever the store changed since.
+  const charge = lateFeeChargeSchema.safeParse(row?.metadata?.lateFee);
+  return {
+    emailStatus: RETURN_EMAIL_STATUSES.find((candidate) => candidate === status) ?? "not_requested",
+    lateFee: charge.success ? charge.data : null,
+    lateFeeAsked: row?.metadata?.lateFeeAsked,
+  };
 }
 
 /**
@@ -439,9 +493,9 @@ async function recordedEmailStatus(
  * reservation that is not the store's, one that is not ongoing, then each
  * line the action cannot give back (`planReturn`). The same `actionKey` sent
  * again answers what it recorded, writing and sending nothing; with other
- * lines it is refused. `confirm` is asked under the locks; once it passes,
- * the returns, the maintenance, the unit events, the activity row and the
- * customer's e-mail are written in one transaction.
+ * lines, or another `lateFee`, it is refused. `confirm` is asked under the
+ * locks; once it passes, the returns, the maintenance, the unit events, the
+ * activity row and the customer's e-mail are written in one transaction.
  */
 export async function recordReservationReturn(
   caller: ReturnCaller,
@@ -478,8 +532,10 @@ export async function recordReservationReturn(
         item.returns.filter((entry) => entry.actionKey === actionKey),
       );
       if (recorded.length > 0) {
-        if (!sameAction(recorded, request)) throw reservationReturnErrors.actionReused(actionKey);
-        const emailStatus = await recordedEmailStatus(tx, id, actionKey);
+        const { emailStatus, lateFee, lateFeeAsked } = await recordedAction(tx, id, actionKey);
+        if (!sameAction(recorded, lateFeeAsked, request)) {
+          throw reservationReturnErrors.actionReused(actionKey);
+        }
         return {
           kind: "done",
           replayed: true,
@@ -489,6 +545,7 @@ export async function recordReservationReturn(
           emailStatus,
           emailTo:
             emailStatus === "queued" && caller.customers ? (locked.customer?.email ?? null) : null,
+          lateFee,
           maintenanceConflicts: [],
           effectIds: [],
         };
@@ -547,6 +604,17 @@ export async function recordReservationReturn(
         }
       }
 
+      const lateFee = await decideReturnLateFee(tx, storeId, id, {
+        returnedAt,
+        returning: new Map(
+          planned.map(({ item, bulk, units }) => [item.id, bulk + units.length] as const),
+        ),
+        request: request.lateFee,
+      });
+      const lateFeeShown = lateFeeConfirmationOf(lateFee);
+      const lateFeeCharge = lateFeeChargeOf(lateFee);
+      const lateFeeAsked = lateFeeAskedOf(request);
+
       const emailStatus = emailStatusOf(caller, locked, notify);
       const messages: RecordReturnPreview["messages"] =
         emailStatus === "queued"
@@ -593,6 +661,7 @@ export async function recordReservationReturn(
                 )
                 .join(", ")}.`
             : null,
+          describeLateFee(lateFeeShown),
           messages.length > 0
             ? `${caller.customers && name ? `${name} (${locked.customer?.email})` : "The customer"} gets the return receipt by email.`
             : "No message goes to the customer.",
@@ -615,6 +684,7 @@ export async function recordReservationReturn(
                 })),
               }
             : null,
+        lateFee: lateFeeShown,
         messages,
         recipientsHash: sha256(
           stableStringify({
@@ -632,8 +702,10 @@ export async function recordReservationReturn(
 
       const userId = personOf(caller);
       const unitEvents: Array<typeof productUnitEvents.$inferInsert> = [];
+      const returnIds = new Map<string, string>();
       for (const { item, bulk, units } of planned) {
         const returnId = nanoid();
+        returnIds.set(item.id, returnId);
         await tx.insert(reservationItemReturns).values({
           id: returnId,
           storeId,
@@ -747,11 +819,15 @@ export async function recordReservationReturn(
               }
             : {}),
           customerEmail: emailStatus,
+          ...(lateFeeCharge ? { lateFee: lateFeeCharge } : {}),
+          ...(lateFeeAsked ? { lateFeeAsked } : {}),
           ...(caller.credential.kind === "session"
             ? {}
             : { credential: { kind: caller.credential.kind, id: caller.credential.id } }),
         },
       });
+
+      await writeReturnLateFee(tx, caller, lateFee, returnIds);
 
       const to = locked.customer?.email;
       const effectIds =
@@ -781,6 +857,7 @@ export async function recordReservationReturn(
                   })),
                   endDate: locked.endDate.toISOString(),
                   depositHeld: Number(locked.depositAmount) > 0,
+                  lateFeeCharged: lateFeeShown?.outcome === "applied",
                   locale: locked.locale,
                   userId: caller.userId,
                 },
@@ -795,6 +872,7 @@ export async function recordReservationReturn(
         state,
         emailStatus,
         emailTo: emailStatus === "queued" && caller.customers ? (to ?? null) : null,
+        lateFee: lateFeeCharge,
         maintenanceConflicts,
         effectIds,
       };
@@ -824,6 +902,7 @@ export async function recordReservationReturn(
     returnedAt: outcome.returnedAt,
     recorded,
     customerEmail: { status: outcome.emailStatus, to: outcome.emailTo },
+    lateFee: outcome.lateFee,
     maintenanceConflicts: outcome.maintenanceConflicts,
   };
 }
@@ -834,6 +913,7 @@ type CancelOutcome =
   | {
       kind: "done";
       state: ReturnState;
+      effectIds: string[];
       cancelled: ReservationReturn;
       capacity: { overbooked: boolean; shortfalls: CapacityShortfall[] };
     };
@@ -927,12 +1007,36 @@ export async function cancelReservationReturn(
       }
       const bookedOver = stock?.bookedOver ?? [];
       const pastBuffer = stock?.pastBuffer ?? [];
+      // The late fees that go with the return.
+      const standingReturnId =
+        locked.items
+          .flatMap((candidate) => candidate.returns)
+          .find(
+            (candidate) =>
+              candidate.id !== returnId &&
+              candidate.actionKey === entry.actionKey &&
+              candidate.cancelledAt === null,
+          )?.id ?? null;
+      const undoneFees = undoneLateFees(locked.lateFees, {
+        returnId,
+        standingReturnId,
+        returnableLineIds: new Set(
+          locked.items.filter(isReturnableLine).map((candidate) => candidate.id),
+        ),
+      });
+      await refusePaidLateFees(tx, storeId, id, undoneFees);
+      const lateFee = fromHundredths(
+        undoneFees.cancelled.reduce((sum, fee) => sum + hundredthsOf(fee.amount), 0),
+      );
       const returned = toReservationReturn(entry);
       const name = customerName(locked);
       const units = returned.units.map((unit) => unit.identifier);
       const preview: CancelReturnPreview = {
         summary: [
           `Undo the return of ${entry.quantity} × ${nameOf(item)}${units.length > 0 ? ` (${units.join(", ")})` : ""} recorded on ${entry.returnedAt.toISOString()} for reservation #${locked.number}${caller.customers && name ? ` (${name})` : ""}: it is held again until ${locked.endDate.toISOString()}. No message goes to the customer.`,
+          hundredthsOf(lateFee) > 0
+            ? `Its late fee of ${lateFee} is no longer owed; its next return computes it again.`
+            : null,
           allowOverbooking
             ? bookedOver.length > 0
               ? `The stock cannot cover it, and it is held over the stock all the same: ${describeLines(bookedOver, "")}. The reservation's history records it.`
@@ -956,6 +1060,7 @@ export async function cancelReservationReturn(
           units,
           returnedAt: entry.returnedAt.toISOString(),
         },
+        lateFee: hundredthsOf(lateFee) > 0 ? { amount: lateFee } : null,
         capacity: { overbooked: bookedOver.length > 0, shortfalls: bookedOver },
         overbooking: allowOverbooking ? { shortfalls: bookedOver } : null,
         turnoverBuffer: overrideTurnoverBuffer
@@ -1006,6 +1111,13 @@ export async function cancelReservationReturn(
           ),
         );
       }
+      const effectIds = await cancelReturnLateFee(tx, {
+        storeId,
+        reservationId: id,
+        undone: undoneFees,
+        standingReturnId,
+        cancelledAt: now,
+      });
       const overridden = bookedOver.length > 0 || pastBuffer.length > 0;
       await tx.insert(reservationActivity).values({
         id: nanoid(),
@@ -1038,6 +1150,7 @@ export async function cancelReservationReturn(
       return {
         kind: "done",
         state,
+        effectIds,
         cancelled,
         capacity: { overbooked: bookedOver.length > 0, shortfalls: bookedOver },
       };
@@ -1063,6 +1176,7 @@ export async function cancelReservationReturn(
 
   if (outcome.kind === "not_found") throw reservationErrors.notFound(id);
   if (outcome.kind === "confirm") return raiseConfirmation(outcome.refusal);
+  if (outcome.effectIds.length > 0) caller.ports.dispatchEffects(outcome.effectIds);
   emitChanged(caller, id);
   return { ...outcome.state, cancelled: outcome.cancelled, capacity: outcome.capacity };
 }

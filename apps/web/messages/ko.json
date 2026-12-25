@@ -189,6 +189,19 @@
       "page": "{total}페이지 중 {current}페이지",
       "previous": "이전 페이지",
       "next": "다음 페이지"
+    },
+    "lateFee": {
+      "title": "연체료",
+      "helpLabel": "연체료 계산 방식",
+      "lateReturn": "늦은 반납",
+      "perDay": "하루 {amount}",
+      "atRentalRate": "대여 요금 기준",
+      "terms": {
+        "rentalRate": "늦게 반납하면 대여료와 별도로 요금이 부과됩니다. 늦은 품목마다 반납할 때까지 연장했을 때의 요금이 적용됩니다.",
+        "dailyAmount": "늦게 반납하면 대여료와 별도로 요금이 부과됩니다. 시작된 하루마다 {amount}입니다.",
+        "grace": "유예 시간(요금 없음): {duration}.",
+        "cap": "합계 {amount}을(를) 넘지 않습니다."
+      }
     }
   },
   "auth": {
@@ -3738,7 +3751,10 @@
             "email_not_configured": "이메일 발송이 설정되지 않았습니다"
           }
         },
-        "signedPdfNotKept": "V{version} 서명됨 · PDF 미보관"
+        "signedPdfNotKept": "V{version} 서명됨 · PDF 미보관",
+        "late_fee_applied": "연체료 추가됨",
+        "late_fee_adjusted": "연체료 변경됨",
+        "late_fee_waived": "연체료 취소됨"
       },
       "archive": {
         "open": "보관된 예약",
@@ -3905,6 +3921,14 @@
         "currencyNotSupported": "{currency} 결제는 기록할 수 없습니다. Louez는 소수점 세 자리 통화를 지원하지 않습니다.",
         "deleteConfirmTitle": "이 결제를 삭제하시겠습니까?",
         "deleteConfirmDescription": "이 작업은 되돌릴 수 없습니다. 결제 내역에서 영구적으로 삭제됩니다.",
+        "deleteBlocked": {
+          "invoiced": "송장 발행됨",
+          "credited": "신용 메모 발행됨"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "이 결제는 송장에 포함되어 있습니다. 수정하려면 환불하세요. 신용 메모가 발행됩니다.",
+          "credited": "이 환불에는 신용 메모가 있어 더 이상 삭제할 수 없습니다."
+        },
         "allPaid": "모든 결제가 완료되었습니다.",
         "allPaidBadge": "결제 완료",
         "pendingBadge": "보류 중",
@@ -3919,7 +3943,8 @@
           "damage": "손해",
           "depositHold": "승인 보류",
           "depositCapture": "보증금 청구",
-          "adjustment": "조정"
+          "adjustment": "조정",
+          "lateFee": "연체료"
         },
         "type": "결제 유형",
         "recordAdjustmentDescription": "가격 조정 기록(긍정적 또는 부정적)",
@@ -4077,6 +4102,10 @@
           "custom": {
             "name": "맞춤 금액",
             "description": "선금 등 대여 금액 중 다른 금액"
+          },
+          "late_fee": {
+            "name": "연체료",
+            "description": "남은 연체료 결제를 요청합니다"
           }
         },
         "customAmount": "금액",
@@ -4119,7 +4148,8 @@
         "depositReturned": "보증금 반환 완료",
         "depositToCollectAmount": "수집할 남은 {formattedAmount}",
         "depositFullyReturned": "보증금이 전액 반환되었습니다.",
-        "toRefund": "환불 필요"
+        "toRefund": "환불 필요",
+        "lateFeeToCollect": "연체료 미수령"
       },
       "quoteCard": {
         "confirm": "직접 확인"
@@ -4271,7 +4301,55 @@
         "cancelConfirm": "반납 취소",
         "keepReturn": "유지",
         "cancelSuccess": "반납이 취소되었습니다",
-        "maintenanceConflicts": "이미 예약됨: {numbers}에 다른 유닛을 배정하세요. 반납된 유닛은 현재 정비 중입니다."
+        "maintenanceConflicts": "이미 예약됨: {numbers}에 다른 유닛을 배정하세요. 반납된 유닛은 현재 정비 중입니다.",
+        "cancelLateFee": "이 반납의 연체료도 함께 취소됩니다."
+      },
+      "lateFee": {
+        "suggestedHelp": "반납 예정일이 7일 이상 지나 금액은 제안만 됩니다. 청구하려면 추가하세요.",
+        "ruleHelp": "예약을 만들 때 적용된 규칙입니다. 직접 처리하지 않으면 아무것도 청구되지 않습니다.",
+        "estimateLabel": "현재 연체료: {amount}, 자세히 보기",
+        "estimateHelp": "지금 반납하면 드는 비용입니다. 늦을수록 늘어나며, 반납을 기록할 때 변경하거나 취소할 수 있습니다.",
+        "estimateSuggestedHelp": "지금 반납하면 드는 비용입니다. 반납 예정일이 7일 이상 지나, 추가하지 않으면 청구되지 않습니다.",
+        "waive": "연체료 취소",
+        "waiveBlocked": "결제 받음",
+        "waived": "취소됨",
+        "waivedFor": "취소됨: {reason}",
+        "waiveReasons": {
+          "goodwill": "고객 배려",
+          "agreed_return": "반납 시간 합의",
+          "schedule_error": "시간 오류",
+          "other": "기타…"
+        },
+        "reason": "사유",
+        "reasonPlaceholder": "연체료를 취소하는 이유",
+        "restore": "되돌리기",
+        "add": "{amount} 추가",
+        "aboveCap": "최대 {amount}: 고객에게 안내한 상한입니다.",
+        "zeroNeedsReason": "청구하지 않으려면 사유를 입력하고 연체료를 취소하세요.",
+        "belowPaid": "고객이 이미 {amount}을(를) 결제했습니다. 먼저 그 결제를 환불하세요.",
+        "atLeastPaid": "최소 {amount}: 고객이 이미 결제한 금액입니다.",
+        "undoPaid": "고객이 이미 연체료 {amount}을(를) 결제했으며, 이는 남게 될 금액보다 많습니다. 먼저 그 결제를 환불하세요.",
+        "suggested": "반납 예정일이 7일 이상 지남: 추가하지 않으면 청구되지 않습니다.",
+        "suggestedShort": "제안됨, 추가 안 됨",
+        "actions": "연체료 작업",
+        "edit": "금액 변경",
+        "collect": "연체료 받기",
+        "capture": "카드 보류 금액에서 청구",
+        "keep": "보증금에서 차감",
+        "keepDescription": "이미 보관 중인 보증금에서 차감합니다. 고객이 더 낼 금액은 없습니다.",
+        "sendLink": "링크 보내기",
+        "recordDescription": "연체료로 받은 결제를 기록하세요",
+        "remaining": "남은 연체료: {amount}",
+        "toPay": "미납 연체료",
+        "keptFromDeposit": "보증금에서",
+        "captureOther": "손해 또는 기타 금액",
+        "waiveTitle": "연체료를 취소할까요?",
+        "waiveDescription": "고객은 늦은 반납에 대해 낼 금액이 없습니다. 고객에게 알리지 않습니다.",
+        "editTitle": "연체료 변경",
+        "editDescription": "고객이 대여료와 별도로 낼 금액입니다. 청구되는 금액은 없으며 고객에게 알리지 않습니다.",
+        "amount": "금액",
+        "waivedToast": "연체료가 취소되었습니다",
+        "updatedToast": "연체료가 변경되었습니다"
       }
     },
     "customers": {
@@ -8363,6 +8441,25 @@
         "daysLabel": "보증금 반환까지의 일수",
         "daysHelp": "임대가 반납 처리된 후의 달력 기준 일수로, 1일부터 {max}일까지입니다. 청구되지 않은 카드 보류는 포함되지 않습니다. 반환이 아니라 해제됩니다.",
         "offHelp": "기본적으로 꺼져 있습니다. 끄면 추적과 알림이 숨겨지며, 결제나 기록은 삭제되지 않습니다."
+      },
+      "lateFees": {
+        "helpRentalRate": "대여 요금 기준이면 늦은 품목마다 반납할 때까지 연장했을 때의 요금이 적용됩니다.",
+        "helpDailyAmount": "하루 금액이면 예약 전체에 시작된 하루마다 그 금액이 적용됩니다.",
+        "helpDecide": "반납을 기록하기 전에 금액을 확인하고 변경하거나 취소할 수 있습니다. 자동으로 청구되는 금액은 없습니다.",
+        "exampleRentalRate": "예: 하루 {price}인 자전거를 하루 늦게 반납하면 {price}이(가) 추가됩니다.",
+        "exampleDaily": "예: 월요일 18:00 반납 예정, 화요일 21:00 반납, 하루 {price}: 시작된 {days, plural, other {#일}}, 즉 {amount}입니다.",
+        "helpExisting": "새 예약에 적용됩니다. 이미 만든 예약은 기존 규칙을 유지하며, 마켓플레이스 예약에는 연체료가 없습니다.",
+        "noGrace": "없음",
+        "methods": {
+          "off": "사용 안 함",
+          "rental_rate": "대여 요금",
+          "fixed_per_day": "하루 금액"
+        },
+        "amount": "하루 금액",
+        "amountRequired": "하루 금액을 입력하세요.",
+        "grace": "유예 시간",
+        "cap": "상한",
+        "noCap": "없음"
       }
     },
     "commandPalette": {
@@ -10309,7 +10406,8 @@
       "amountDue": "미결제 금액",
       "requestKind": {
         "rental": "대여",
-        "custom": "결제"
+        "custom": "결제",
+        "late_fee": "연체료"
       },
       "greeting": "안녕하세요, {name}님, {store}님이 결제를 요청하고 있습니다.",
       "payButton": "{amount} 지불",
@@ -10608,7 +10706,8 @@
         "inspection_return_completed": "반납 상태 보고서 완료",
         "inspection_damage_detected": "상태 보고서에 명시된 손상",
         "inspection_signed": "상태 보고서 서명됨",
-        "stripe_refund_count": "이 결제에 대해 Stripe가 집계한 환불: {amount}"
+        "stripe_refund_count": "이 결제에 대해 Stripe가 집계한 환불: {amount}",
+        "payment_added_late_fee": "연체료 결제 기록({amount})"
       },
       "inspections": {
         "title": "상태 보고서",
@@ -10641,7 +10740,8 @@
           "damage": "손해",
           "adjustment": "조정",
           "deposit_hold": "사전 승인 금액 보류",
-          "deposit_capture": "보증금 결제 완료"
+          "deposit_capture": "보증금 결제 완료",
+          "late_fee": "연체료"
         },
         "methods": {
           "stripe": "온라인 카드",
@@ -11496,7 +11596,8 @@
       "damage": "손해",
       "deposit_hold": "사전 승인 금액 보류",
       "deposit_capture": "보증금 결제 완료",
-      "adjustment": "조정"
+      "adjustment": "조정",
+      "late_fee": "연체료"
     },
     "paymentMethods": {
       "stripe": "온라인 카드",
@@ -11654,7 +11755,7 @@
     "customerNotFound": "고객을 찾을 수 없습니다",
     "reservationNotFound": "예약을 찾을 수 없습니다",
     "reservationArchiveOpenStatus": "완료, 취소, 거절 또는 거부된 예약만 보관할 수 있습니다.",
-    "reservationArchiveBalanceDue": "아직 미결제 금액이 있습니다. 대여료가 모두 결제되지 않았거나 결제 요청이 아직 열려 있습니다.",
+    "reservationArchiveBalanceDue": "아직 미결제 금액이 있습니다. 대여료가 모두 결제되지 않았거나, 연체료가 남아 있거나, 결제 요청이 아직 열려 있습니다.",
     "reservationArchiveDepositHeld": "보증금이 아직 보류 중이거나 카드 승인이 아직 정산되지 않았습니다.",
     "reservationArchiveRefundPending": "환불이 아직 진행 중입니다.",
     "reservationArchived": "이 예약은 보관되어 있습니다. 먼저 복원한 다음 다시 시도하세요.",
@@ -11892,7 +11993,7 @@
       "invalid": "이 반납은 유효하지 않습니다. 선택한 항목과 유닛을 확인하세요.",
       "notReturnable": "이 상품은 부분 반납할 수 없습니다(소모품, 재고 미추적 상품 또는 맞춤 항목).",
       "exceedsRented": "아직 대여 중인 수량보다 많이 반납할 수 없습니다.",
-      "actionReused": "이 반납은 다른 상품으로 이미 기록되었습니다. 페이지를 새로고침한 뒤 다시 시도하세요.",
+      "actionReused": "이 반납은 다른 상품 또는 다른 연체료로 이미 기록되었습니다. 페이지를 새로고침한 뒤 다시 시도하세요.",
       "notFound": "이 반납은 더 이상 존재하지 않습니다.",
       "alreadyCancelled": "이 반납은 이미 취소되었습니다.",
       "unitsUnavailable": "이 반납의 유닛을 더 이상 사용할 수 없습니다(다른 예약에 대여 중, 정비 중 또는 폐기됨). 먼저 비워 주세요.",
@@ -11910,7 +12011,18 @@
     "contractAlreadySigned": "이 계약서는 이미 서명되었습니다.",
     "inspectionAlreadySigned": "이 보고서는 이미 서명되었습니다.",
     "inspectionNotSignable": "점검이 완료된 후에만 이 보고서에 서명할 수 있습니다.",
-    "documentNotFound": "문서를 찾을 수 없습니다."
+    "documentNotFound": "문서를 찾을 수 없습니다.",
+    "lateFee": {
+      "notApplicable": "이 예약에는 변경할 연체료가 없습니다.",
+      "aboveCap": "이 금액은 고객에게 안내한 연체료 상한을 넘습니다.",
+      "reasonRequired": "연체료가 있습니다. 금액을 확인하거나 사유를 입력하고 취소하세요.",
+      "belowPaid": "고객이 이미 남게 될 금액보다 많은 연체료를 결제했습니다. 먼저 그 결제를 환불하세요.",
+      "exceedsDue": "이 금액은 남은 연체료보다 많습니다.",
+      "captureInProgress": "이 승인 보류에서 금액을 청구하는 중입니다. 몇 분 후 다시 시도하세요.",
+      "exceedsDeposit": "이 금액은 보관 중인 보증금 잔액보다 많습니다.",
+      "depositKeepsFee": "이 보증금에서 연체료를 차감했습니다. 먼저 그 결제를 삭제하세요.",
+      "keptFromDeposit": "이 연체료는 보증금에서 차감한 것입니다. 환불하지 말고 결제를 삭제하세요."
+    }
   },
   "welcome": {
     "hello": "Louez에 오신 것을 환영합니다, {name}님",
@@ -12452,7 +12564,8 @@
           "undoReturnWithinRules": "부분 반납을 취소할까요?",
           "undoReturnPastBuffer": "대여 사이 간격을 지키지 않고 부분 반납을 취소할까요?",
           "undoReturnBeyondStock": "재고를 넘겨 부분 반납을 취소할까요?",
-          "undoReturnBeyondStockAndBuffer": "재고와 대여 사이 간격을 넘겨 부분 반납을 취소할까요?"
+          "undoReturnBeyondStockAndBuffer": "재고와 대여 사이 간격을 넘겨 부분 반납을 취소할까요?",
+          "keepLateFee": "보증금에서 연체료를 차감할까요?"
         },
         "facts": {
           "booking": "예약 #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12608,8 @@
           "bookingLines": "<v>{product}</v> × {quantity} 외 {others, plural, other {#개 항목}}",
           "datesMoved": "날짜: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "새 합계: <v>{total}</v> (차액: <v>{difference}</v>). 청구도 환불도 하지 않습니다.",
-          "returnUndone": "취소된 반납: <v>{product}</v> × {quantity}, <v>{atDate}</v> <v>{atTime}</v>에 기록됨"
+          "returnUndone": "취소된 반납: <v>{product}</v> × {quantity}, <v>{atDate}</v> <v>{atTime}</v>에 기록됨",
+          "keptFromDeposit": "<v>{type}</v>: 보관 중인 보증금에서 <v>{amount}</v> 차감"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12619,8 @@
             "deposit_capture": "보증금 청구",
             "deposit_return": "보증금 반환",
             "damage": "손해",
-            "adjustment": "조정"
+            "adjustment": "조정",
+            "late_fee": "연체료"
           },
           "paymentMethod": {
             "stripe": "Stripe",

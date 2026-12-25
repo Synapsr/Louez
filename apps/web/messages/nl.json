@@ -189,6 +189,19 @@
       "page": "Pagina {current} van {total}",
       "previous": "Vorige pagina",
       "next": "Volgende pagina"
+    },
+    "lateFee": {
+      "title": "Kosten voor te laat terugbrengen",
+      "helpLabel": "Hoe de kosten voor te laat terugbrengen werken",
+      "lateReturn": "Te laat terug",
+      "perDay": "{amount} per dag",
+      "atRentalRate": "tegen het huurtarief",
+      "terms": {
+        "rentalRate": "Te laat terugbrengen komt boven op de huur: elk artikel dat te laat is, kost wat verlengen tot de teruggave zou hebben gekost.",
+        "dailyAmount": "Te laat terugbrengen komt boven op de huur: {amount} per begonnen dag.",
+        "grace": "Uitloop, nooit in rekening gebracht: {duration}.",
+        "cap": "Nooit meer dan {amount} in totaal."
+      }
     }
   },
   "auth": {
@@ -3692,7 +3705,10 @@
             "email_not_configured": "E-mail verzenden is niet ingesteld"
           }
         },
-        "signedPdfNotKept": "V{version} ondertekend · pdf niet bewaard"
+        "signedPdfNotKept": "V{version} ondertekend · pdf niet bewaard",
+        "late_fee_applied": "Kosten voor te laat toegevoegd",
+        "late_fee_adjusted": "Kosten voor te laat gewijzigd",
+        "late_fee_waived": "Kosten voor te laat vervallen"
       },
       "archive": {
         "open": "Gearchiveerde reserveringen",
@@ -3859,6 +3875,14 @@
         "currencyNotSupported": "Betalingen in {currency} kunnen niet worden geregistreerd: Louez ondersteunt geen valuta met drie decimalen.",
         "deleteConfirmTitle": "Deze betaling verwijderen?",
         "deleteConfirmDescription": "Deze actie is onomkeerbaar. De betaling wordt permanent uit de geschiedenis verwijderd.",
+        "deleteBlocked": {
+          "invoiced": "Gefactureerd",
+          "credited": "Creditnota gemaakt"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "Deze betaling staat op een factuur. Betaal ze terug om ze te corrigeren: er wordt een creditnota gemaakt.",
+          "credited": "Deze terugbetaling heeft een creditnota: ze kan niet meer worden verwijderd."
+        },
         "allPaid": "Alle betalingen zijn voldaan",
         "allPaidBadge": "Betaald",
         "pendingBadge": "In behandeling",
@@ -3873,7 +3897,8 @@
           "damage": "Schade",
           "depositHold": "Autorisatie",
           "depositCapture": "Borg geïnd",
-          "adjustment": "Aanpassing"
+          "adjustment": "Aanpassing",
+          "lateFee": "Kosten voor te laat terugbrengen"
         },
         "type": "Betalingstype",
         "recordAdjustmentDescription": "Prijsaanpassing registreren (positief of negatief)",
@@ -4031,6 +4056,10 @@
           "custom": {
             "name": "Aangepast bedrag",
             "description": "Een ander bedrag voor de huur, bijvoorbeeld een voorschot"
+          },
+          "late_fee": {
+            "name": "Kosten voor te laat terugbrengen",
+            "description": "Vraag de nog openstaande kosten voor te laat"
           }
         },
         "customAmount": "Bedrag",
@@ -4073,7 +4102,8 @@
         "depositReturned": "Borg geretourneerd",
         "depositToCollectAmount": "{formattedAmount} nog te innen",
         "depositFullyReturned": "De borg is volledig geretourneerd",
-        "toRefund": "Terug te betalen"
+        "toRefund": "Terug te betalen",
+        "lateFeeToCollect": "Te laat nog te innen"
       },
       "quoteCard": {
         "confirm": "Direct bevestigen"
@@ -4225,7 +4255,55 @@
         "cancelConfirm": "Retour annuleren",
         "keepReturn": "Behouden",
         "cancelSuccess": "Retour geannuleerd",
-        "maintenanceConflicts": "Al geboekt: wijs {numbers} een andere eenheid toe, de teruggebrachte is nu in onderhoud."
+        "maintenanceConflicts": "Al geboekt: wijs {numbers} een andere eenheid toe, de teruggebrachte is nu in onderhoud.",
+        "cancelLateFee": "De kosten voor te laat vervallen ook."
+      },
+      "lateFee": {
+        "suggestedHelp": "De teruggave was zeven dagen geleden of eerder gepland: het bedrag wordt alleen voorgesteld. Voeg het toe als u het wilt rekenen.",
+        "ruleHelp": "Dit is de regel waarmee de reservering is aangemaakt. Zonder u wordt niets geïnd.",
+        "estimateLabel": "Kosten voor te laat op dit moment: {amount}, bekijk de details",
+        "estimateHelp": "Wat de teruggave nu zou kosten. Het bedrag loopt op met de vertraging, en u kunt het wijzigen of laten vervallen wanneer u de retour registreert.",
+        "estimateSuggestedHelp": "Wat de teruggave nu zou kosten. Die was zeven dagen geleden of eerder gepland: er wordt niets gerekend als u het niet toevoegt.",
+        "waive": "Kosten laten vervallen",
+        "waiveBlocked": "Betaling ontvangen",
+        "waived": "Vervallen",
+        "waivedFor": "Vervallen: {reason}",
+        "waiveReasons": {
+          "goodwill": "Coulance",
+          "agreed_return": "Teruggave afgesproken",
+          "schedule_error": "Verkeerde tijd",
+          "other": "Anders…"
+        },
+        "reason": "Reden",
+        "reasonPlaceholder": "Waarom u de kosten laat vervallen",
+        "restore": "Herstellen",
+        "add": "{amount} toevoegen",
+        "aboveCap": "Hoogstens {amount}: het maximum dat aan uw klant is gemeld.",
+        "zeroNeedsReason": "Wilt u niets rekenen, laat de kosten dan vervallen met een reden.",
+        "belowPaid": "De klant heeft al {amount} betaald. Betaal dat eerst terug.",
+        "atLeastPaid": "Minstens {amount}: dat heeft de klant al betaald.",
+        "undoPaid": "De klant heeft al {amount} aan kosten voor te laat betaald, meer dan er zou overblijven. Betaal dat eerst terug.",
+        "suggested": "Teruggave zeven dagen geleden of eerder gepland: niet gerekend zolang u het niet toevoegt.",
+        "suggestedShort": "Voorgesteld, niet toegevoegd",
+        "actions": "Acties voor de kosten voor te laat",
+        "edit": "Bedrag wijzigen",
+        "collect": "Kosten voor te laat innen",
+        "capture": "Van de kaartreservering innen",
+        "keep": "Van de borg inhouden",
+        "keepDescription": "Ingehouden van de borg die u al hebt: de klant betaalt niets extra.",
+        "sendLink": "Link sturen",
+        "recordDescription": "Registreer een ontvangen betaling voor de kosten voor te laat",
+        "remaining": "Nog te betalen kosten voor te laat: {amount}",
+        "toPay": "Te betalen kosten voor te laat",
+        "keptFromDeposit": "Van de borg",
+        "captureOther": "Schade of ander bedrag",
+        "waiveTitle": "Kosten voor te laat laten vervallen?",
+        "waiveDescription": "De klant is niets verschuldigd voor de vertraging. De klant krijgt geen bericht.",
+        "editTitle": "Kosten voor te laat wijzigen",
+        "editDescription": "Wat de klant boven op de huur verschuldigd is. Er wordt niets geïnd en de klant krijgt geen bericht.",
+        "amount": "Bedrag",
+        "waivedToast": "Kosten voor te laat vervallen",
+        "updatedToast": "Kosten voor te laat bijgewerkt"
       }
     },
     "customers": {
@@ -8363,6 +8441,25 @@
         "daysLabel": "Dagen om een borg terug te geven",
         "daysHelp": "Kalenderdagen nadat de huur als ingeleverd is gemarkeerd, van 1 tot {max}. Een reservering op de kaart die nooit is geïnd telt niet mee: die wordt vrijgegeven, niet teruggegeven.",
         "offHelp": "Standaard uit. Uitzetten verbergt de opvolging en de meldingen; er wordt geen betaling of geschiedenis verwijderd."
+      },
+      "lateFees": {
+        "helpRentalRate": "Tegen het huurtarief kost elk artikel dat te laat is, wat verlengen tot de teruggave zou hebben gekost.",
+        "helpDailyAmount": "Met een bedrag per dag kost de hele reservering dat bedrag per begonnen dag.",
+        "helpDecide": "U ziet het bedrag voordat u de retour registreert en kunt het wijzigen of laten vervallen. Er wordt niets vanzelf geïnd.",
+        "exampleRentalRate": "Voorbeeld: een fiets van {price} per dag, een dag te laat terug, kost {price} extra.",
+        "exampleDaily": "Voorbeeld: verwacht op maandag om 18:00 en terug op dinsdag om 21:00, voor {price} per dag: {days, plural, one {# begonnen dag} other {# begonnen dagen}}, dus {amount}.",
+        "helpExisting": "Geldt voor nieuwe reserveringen. Bestaande houden de regel waarmee ze zijn geboekt, en marketplace-reserveringen hebben nooit kosten voor te laat.",
+        "noGrace": "Geen",
+        "methods": {
+          "off": "Uit",
+          "rental_rate": "Huurtarief",
+          "fixed_per_day": "Bedrag per dag"
+        },
+        "amount": "Bedrag per dag",
+        "amountRequired": "Vul een bedrag per dag in.",
+        "grace": "Uitloop",
+        "cap": "Maximum",
+        "noCap": "Geen"
       }
     },
     "commandPalette": {
@@ -10309,7 +10406,8 @@
       "amountDue": "Te betalen bedrag",
       "requestKind": {
         "rental": "Huur",
-        "custom": "Betaling"
+        "custom": "Betaling",
+        "late_fee": "Kosten voor te laat terugbrengen"
       },
       "greeting": "Hallo {name}, {store} vraagt een betaling aan.",
       "payButton": "{amount} betalen",
@@ -10619,7 +10717,8 @@
         "inspection_return_completed": "Staat van oplevering bij inleveren opgemaakt",
         "inspection_damage_detected": "Schade vastgesteld bij de inspectie",
         "inspection_signed": "Staat van oplevering ondertekend",
-        "stripe_refund_count": "{amount} aan terugbetalingen door Stripe geteld op deze betaling"
+        "stripe_refund_count": "{amount} aan terugbetalingen door Stripe geteld op deze betaling",
+        "payment_added_late_fee": "Betaling van kosten voor te laat geregistreerd ({amount})"
       },
       "inspections": {
         "title": "Staten van oplevering",
@@ -10652,7 +10751,8 @@
           "damage": "Schade",
           "adjustment": "Aanpassing",
           "deposit_hold": "Autorisatie",
-          "deposit_capture": "Borg geïnd"
+          "deposit_capture": "Borg geïnd",
+          "late_fee": "Kosten voor te laat terugbrengen"
         },
         "methods": {
           "stripe": "Online kaart",
@@ -11496,7 +11596,8 @@
       "damage": "Schade",
       "deposit_hold": "Autorisatie",
       "deposit_capture": "Borg geïnd",
-      "adjustment": "Aanpassing"
+      "adjustment": "Aanpassing",
+      "late_fee": "Kosten voor te laat terugbrengen"
     },
     "paymentMethods": {
       "stripe": "Online kaart",
@@ -11654,7 +11755,7 @@
     "customerNotFound": "Klant niet gevonden",
     "reservationNotFound": "Reservering niet gevonden",
     "reservationArchiveOpenStatus": "Alleen een voltooide, geannuleerde, afgewezen of geweigerde reservering kan worden gearchiveerd.",
-    "reservationArchiveBalanceDue": "Er staat nog geld open: de huur is niet volledig betaald, of een betaalverzoek staat nog open.",
+    "reservationArchiveBalanceDue": "Er staat nog geld open: de huur is niet volledig betaald, er zijn nog kosten voor te laat te betalen, of een betaalverzoek staat nog open.",
     "reservationArchiveDepositHeld": "Er wordt nog een borg vastgehouden, of de kaartautorisatie ervan is nog niet afgehandeld.",
     "reservationArchiveRefundPending": "Er is nog een terugbetaling in behandeling.",
     "reservationArchived": "Deze reservering is gearchiveerd. Herstel haar eerst en probeer het dan opnieuw.",
@@ -11892,7 +11993,7 @@
       "invalid": "Deze retour is niet geldig: controleer de geselecteerde regels en eenheden.",
       "notReturnable": "Dit artikel kan niet gedeeltelijk worden geretourneerd (verbruiksartikel, niet bijgehouden of eigen artikel).",
       "exceedsRented": "Je kunt niet meer retourneren dan er nog uit is.",
-      "actionReused": "Deze retour is al met andere artikelen geregistreerd. Herlaad de pagina en probeer het opnieuw.",
+      "actionReused": "Deze retour is al geregistreerd met andere artikelen of andere kosten voor te laat. Herlaad de pagina en probeer het opnieuw.",
       "notFound": "Deze retour bestaat niet meer.",
       "alreadyCancelled": "Deze retour is al geannuleerd.",
       "unitsUnavailable": "Een eenheid van deze retour is niet meer beschikbaar (verhuurd voor een andere boeking, in onderhoud of uit gebruik). Maak ze eerst vrij.",
@@ -11910,7 +12011,18 @@
     "contractAlreadySigned": "Deze overeenkomst is al ondertekend.",
     "inspectionAlreadySigned": "Dit rapport is al ondertekend.",
     "inspectionNotSignable": "Dit rapport kan pas worden ondertekend als de inspectie is afgerond.",
-    "documentNotFound": "Document niet gevonden."
+    "documentNotFound": "Document niet gevonden.",
+    "lateFee": {
+      "notApplicable": "Deze reservering heeft geen kosten voor te laat om te wijzigen.",
+      "aboveCap": "Dit bedrag is hoger dan het maximum dat aan uw klant is gemeld.",
+      "reasonRequired": "Er zijn kosten voor te laat terugbrengen. Controleer het bedrag of laat ze vervallen met een reden.",
+      "belowPaid": "De klant heeft al meer kosten voor te laat betaald dan er zou overblijven. Betaal dat eerst terug.",
+      "exceedsDue": "Dit bedrag is hoger dan de kosten voor te laat die nog openstaan.",
+      "captureInProgress": "Er loopt al een afschrijving op deze kaartreservering. Probeer het over enkele minuten opnieuw.",
+      "exceedsDeposit": "Dit bedrag is hoger dan wat er over is van de borg die u hebt.",
+      "depositKeepsFee": "Van deze borg zijn kosten voor te laat ingehouden. Verwijder eerst die betaling.",
+      "keptFromDeposit": "Deze kosten voor te laat zijn van de borg ingehouden. Verwijder de betaling in plaats van die terug te betalen."
+    }
   },
   "welcome": {
     "hello": "Welkom bij Louez, {name}",
@@ -12452,7 +12564,8 @@
           "undoReturnWithinRules": "De gedeeltelijke retour ongedaan maken?",
           "undoReturnPastBuffer": "De gedeeltelijke retour ongedaan maken ondanks je tijd tussen twee verhuren?",
           "undoReturnBeyondStock": "De gedeeltelijke retour ongedaan maken boven je voorraad?",
-          "undoReturnBeyondStockAndBuffer": "De gedeeltelijke retour ongedaan maken boven je voorraad en je tijd tussen twee verhuren?"
+          "undoReturnBeyondStockAndBuffer": "De gedeeltelijke retour ongedaan maken boven je voorraad en je tijd tussen twee verhuren?",
+          "keepLateFee": "Kosten voor te laat van de borg inhouden?"
         },
         "facts": {
           "booking": "Boeking #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12608,8 @@
           "bookingLines": "{quantity} × <v>{product}</v> en {others, plural, one {nog # regel} other {nog # regels}}",
           "datesMoved": "Data: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Nieuw totaal: <v>{total}</v> (verschil: <v>{difference}</v>). Er wordt niets afgeschreven of terugbetaald.",
-          "returnUndone": "Retour ongedaan gemaakt: {quantity} × <v>{product}</v>, geregistreerd op <v>{atDate}</v> om <v>{atTime}</v>"
+          "returnUndone": "Retour ongedaan gemaakt: {quantity} × <v>{product}</v>, geregistreerd op <v>{atDate}</v> om <v>{atTime}</v>",
+          "keptFromDeposit": "<v>{type}</v>: <v>{amount}</v> ingehouden van de borg"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12619,8 @@
             "deposit_capture": "Ingehouden borg",
             "deposit_return": "Teruggave borg",
             "damage": "Schade",
-            "adjustment": "Aanpassing"
+            "adjustment": "Aanpassing",
+            "late_fee": "Kosten voor te laat terugbrengen"
           },
           "paymentMethod": {
             "stripe": "Stripe",

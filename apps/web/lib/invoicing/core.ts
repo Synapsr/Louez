@@ -5,6 +5,9 @@ import type {
   InvoiceSellerSnapshot,
   InvoiceVatBreakdownSnapshot,
 } from "@louez/types";
+import { scaleInvoiceLines, shareOut } from "@louez/utils";
+
+import type { LateFeeRate } from "@louez/api/services/late-fee-rates";
 
 export type InvoiceSeries = "invoice" | "credit_note";
 
@@ -90,11 +93,17 @@ export interface BuildInvoiceSnapshotsAmounts {
   currency: string;
   amountInclTax: string;
   /**
-   * Post-return charge (damage, deposit capture, adjustment): the invoice
-   * carries one dedicated line for the charge instead of pro-rata slices of
-   * the rental lines, which would misdescribe the supply.
+   * Post-return charge (damage, deposit capture, adjustment, late fee): the
+   * invoice carries a dedicated line for the charge instead of pro-rata slices
+   * of the rental lines, which would misdescribe the supply.
    */
-  chargeKind?: "damage" | "adjustment" | "deposit_capture";
+  chargeKind?: "damage" | "adjustment" | "deposit_capture" | "late_fee";
+  /**
+   * With `late_fee`: the late fees no invoice bills yet, by tax rate
+   * (packages/api services/late-fee-rates.ts). The payment is shared over them, a line per rate;
+   * the store's rate when none is given.
+   */
+  lateFeeRates?: readonly LateFeeRate[];
   precedingInvoice?: { number: string; issueDate: string };
 }
 
@@ -213,64 +222,9 @@ function sumLineCents(
   return lines.reduce((total, line) => total + toCents(line[field]), 0);
 }
 
-function getPositiveAdjustmentIndex(lines: InvoiceLineSnapshot[]): number {
-  for (let index = lines.length - 1; index >= 0; index--) {
-    if (toCents(lines[index].totalInclTax) > 0) return index;
-  }
-  return Math.max(0, lines.length - 1);
-}
-
 export function formatInvoiceNumber(series: InvoiceSeries, year: number, sequence: number): string {
   const prefix = series === "invoice" ? "F" : "AV";
   return `${prefix}-${year}-${sequence.toString().padStart(5, "0")}`;
-}
-
-export function scaleInvoiceLines(
-  lines: InvoiceLineSnapshot[],
-  targetAmountInclTax: string,
-): InvoiceLineSnapshot[] {
-  const sourceTotalCents = sumLineCents(lines, "totalInclTax");
-  const targetTotalCents = toCents(targetAmountInclTax);
-
-  if (sourceTotalCents <= 0) {
-    throw new Error("Cannot proportionally scale an invoice with a non-positive total");
-  }
-  if (targetTotalCents <= 0) {
-    throw new Error("Invoice amount must be positive");
-  }
-
-  const ratio = targetTotalCents / sourceTotalCents;
-  const scaled = lines.map((line) => {
-    const totalExclTaxCents = Math.round(toCents(line.totalExclTax) * ratio);
-    const taxAmountCents = Math.round(toCents(line.taxAmount) * ratio);
-    const quantity = Number(line.quantity);
-    const safeQuantity = Number.isFinite(quantity) && quantity > 0 ? quantity : 1;
-
-    return {
-      ...line,
-      unitPriceExclTax: fromCents(Math.round(totalExclTaxCents / safeQuantity)),
-      totalExclTax: fromCents(totalExclTaxCents),
-      taxAmount: fromCents(taxAmountCents),
-      totalInclTax: fromCents(totalExclTaxCents + taxAmountCents),
-    };
-  });
-
-  const roundingDifference = targetTotalCents - sumLineCents(scaled, "totalInclTax");
-  if (roundingDifference !== 0 && scaled.length > 0) {
-    const index = getPositiveAdjustmentIndex(scaled);
-    const line = scaled[index];
-    const adjustedExclTaxCents = toCents(line.totalExclTax) + roundingDifference;
-    const quantity = Number(line.quantity);
-    const safeQuantity = Number.isFinite(quantity) && quantity > 0 ? quantity : 1;
-    scaled[index] = {
-      ...line,
-      unitPriceExclTax: fromCents(Math.round(adjustedExclTaxCents / safeQuantity)),
-      totalExclTax: fromCents(adjustedExclTaxCents),
-      totalInclTax: fromCents(adjustedExclTaxCents + toCents(line.taxAmount)),
-    };
-  }
-
-  return scaled;
 }
 
 function calculateGrossAmounts(
@@ -330,7 +284,44 @@ const CHARGE_LINE_LABELS: Record<
   damage: { fr: "Dommages et réparations", en: "Damages and repairs" },
   deposit_capture: { fr: "Retenue sur caution — dommages", en: "Deposit retained — damages" },
   adjustment: { fr: "Frais complémentaires", en: "Additional charges" },
+  late_fee: { fr: "Frais de retard", en: "Late fees" },
 };
+
+/**
+ * A late fee payment's lines: its amount shared over the tax rates left to
+ * invoice, by what each weighs, to the cent (`shareOut`). A rate the store no
+ * longer charges, its taxes off, is not charged here either.
+ */
+function buildLateFeeLines(
+  source: BuildInvoiceSnapshotsSource,
+  amountInclTax: string,
+  rates: readonly LateFeeRate[] | undefined,
+): InvoiceLineSnapshot[] {
+  const owed = (rates ?? []).filter((rate) => toCents(rate.amount) > 0);
+  if (owed.length === 0 || !source.store.settings?.tax?.enabled) {
+    return [buildChargeLine(source, "late_fee", amountInclTax)];
+  }
+  const useFrenchLabels = ["FR", "BE"].includes(source.legalProfile.country);
+  const shares = shareOut(
+    toCents(amountInclTax),
+    owed.map((rate) => toCents(rate.amount)),
+  );
+  return owed.flatMap((rate, index) => {
+    const share = shares[index] ?? 0;
+    if (share <= 0) return [];
+    const gross = calculateGrossAmounts(fromCents(share), rate.taxRate, true, "inclusive");
+    return [
+      createLine({
+        id: owed.length === 1 ? "charge:late_fee" : `charge:late_fee:${rate.taxRate}`,
+        description: CHARGE_LINE_LABELS.late_fee[useFrenchLabels ? "fr" : "en"],
+        quantity: 1,
+        exclTaxCents: gross.exclTaxCents,
+        taxCents: gross.taxCents,
+        taxRate: rate.taxRate,
+      }),
+    ];
+  });
+}
 
 function buildChargeLine(
   source: BuildInvoiceSnapshotsSource,
@@ -673,9 +664,12 @@ export function buildInvoiceSnapshots(
   const seller = toSellerSnapshot(source);
   const buyer = toBuyerSnapshot(source);
   const taxEnabled = source.store.settings?.tax?.enabled ?? false;
-  const lines = amounts.chargeKind
-    ? [buildChargeLine(source, amounts.chargeKind, amounts.amountInclTax)]
-    : scaleInvoiceLines(buildFullInvoiceLines(source), amounts.amountInclTax);
+  const lines =
+    amounts.chargeKind === "late_fee"
+      ? buildLateFeeLines(source, amounts.amountInclTax, amounts.lateFeeRates)
+      : amounts.chargeKind
+        ? [buildChargeLine(source, amounts.chargeKind, amounts.amountInclTax)]
+        : scaleInvoiceLines(buildFullInvoiceLines(source), amounts.amountInclTax);
   const insuranceLineIds = amounts.chargeKind ? new Set<string>() : getInsuranceLineIds(source);
   const vatBreakdown = buildVatBreakdown(lines, taxEnabled, insuranceLineIds);
   const totals = {
