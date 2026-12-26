@@ -3,7 +3,11 @@ import { after, before, beforeEach, describe, test } from "node:test";
 
 import { eq, sql } from "drizzle-orm";
 
-import { RESERVATION_ACTORS, type ReservationActor, type ReservationStatus } from "./reservation-status";
+import {
+  RESERVATION_ACTORS,
+  type ReservationActor,
+  type ReservationStatus,
+} from "./reservation-status";
 import {
   createTestDatabase,
   skipWithoutTestDatabase,
@@ -25,7 +29,7 @@ const LEGACY = "gate_legacy";
 const ALLOWED = "gate_allowed";
 /** A store whose own version refuses reservations. */
 const BLOCKED = "gate_blocked";
-/** A store created after the cutoff that no version covers: it fails closed. */
+/** A store created after the cutoff that no version covers yet. */
 const NEW_STORE = "gate_new";
 /** A store with a block scheduled for 2027-02-10, then a later version that allows. */
 const SCHEDULED = "gate_scheduled";
@@ -73,13 +77,15 @@ describe("card gate (database)", { skip: skipWithoutTestDatabase() }, () => {
     database = await createTestDatabase("reservation_gate");
     // DATABASE_URL now points at the test database.
     louezDb = await import("./index");
-    await louezDb.db.insert(louezDb.stores).values([
-      store(LEGACY, "2026-05-01T00:00:00Z"),
-      store(ALLOWED, "2026-05-01T00:00:00Z"),
-      store(BLOCKED, "2026-05-01T00:00:00Z"),
-      store(NEW_STORE, "2027-01-30T00:00:00Z"),
-      store(SCHEDULED, "2026-05-01T00:00:00Z"),
-    ]);
+    await louezDb.db
+      .insert(louezDb.stores)
+      .values([
+        store(LEGACY, "2026-05-01T00:00:00Z"),
+        store(ALLOWED, "2026-05-01T00:00:00Z"),
+        store(BLOCKED, "2026-05-01T00:00:00Z"),
+        store(NEW_STORE, "2027-01-30T00:00:00Z"),
+        store(SCHEDULED, "2026-05-01T00:00:00Z"),
+      ]);
     await louezDb.db.insert(louezDb.billingPolicies).values(
       POLICIES.map((body) => ({
         storeId: body.storeId,
@@ -293,15 +299,13 @@ describe("card gate (database)", { skip: skipWithoutTestDatabase() }, () => {
     }
   });
 
-  test("fail closed: a new store that no version covers is refused", async () => {
+  test("a new store that no version covers yet takes reservations", async () => {
     assert.deepEqual(await louezDb.readReservationGate(louezDb.db, NEW_STORE, NOW), {
-      accepts: false,
-      reason: "payment_method_required",
+      accepts: true,
     });
-    const created = insert(NEW_STORE, "confirmed");
-    await assert.rejects(created.run(), refusal("payment_method_required"));
+    await insert(NEW_STORE, "confirmed").run();
     const id = await fixture(NEW_STORE, "pending");
-    await assert.rejects(change(NEW_STORE, id, "confirmed"), refusal("payment_method_required"));
+    assert.equal((await change(NEW_STORE, id, "confirmed")).changed, true);
   });
 
   test("a scheduled block closes the gate at its effectiveFrom, and a higher version reopens it", async () => {
@@ -337,58 +341,38 @@ describe("card gate (database)", { skip: skipWithoutTestDatabase() }, () => {
         [LEGACY, ALLOWED, BLOCKED, NEW_STORE, "gate_missing"],
         NOW,
       ),
-      new Set([BLOCKED, NEW_STORE]),
+      new Set([BLOCKED]),
     );
   });
 
-  test("`*` versions: their cutoff makes a store new, and the one in force decides, in both reads", async () => {
+  test("a `*` version closes no store's gate, whatever it says, in both reads", async () => {
     // Created after a `*` cutoff and before BILLING_NEW_STORES_FROM: new through `*` only.
     const between = "gate_between";
     await louezDb.db.insert(louezDb.stores).values(store(between, "2027-01-15T00:00:00Z"));
     const cutoff = "2027-01-10T00:00:00Z";
-    const defaults = (version: number, reservations: Parameters<typeof policy>[3]) => ({
-      ...policy("*", version, cutoff, reservations),
-      newStoresCreatedFrom: cutoff,
-    });
     const page = [LEGACY, ALLOWED, BLOCKED, NEW_STORE, between];
-    const closedOneByOne = async () => {
+    try {
+      // As the service issued it before the balance limit (louez-billing ADR 004): a new
+      // store needed a card. A `*` version can never be replaced once its cutoff has passed.
+      await louezDb.db.insert(louezDb.billingPolicies).values({
+        storeId: "*",
+        version: 1,
+        effectiveFrom: new Date(cutoff),
+        body: {
+          ...policy("*", 1, cutoff, { allowed: false, reason: "payment_method_required" }),
+          newStoresCreatedFrom: cutoff,
+        },
+      });
       const closed = new Set<string>();
       for (const storeId of page) {
         if (!(await louezDb.readReservationGate(louezDb.db, storeId, NOW)).accepts) {
           closed.add(storeId);
         }
       }
-      return closed;
-    };
-    try {
-      // README §8.3's fail-closed default: a new store needs a card.
-      const refusing = defaults(1, { allowed: false, reason: "payment_method_required" });
-      await louezDb.db.insert(louezDb.billingPolicies).values({
-        storeId: "*",
-        version: 1,
-        effectiveFrom: new Date(cutoff),
-        body: refusing,
-      });
-      const closed = new Set([BLOCKED, NEW_STORE, between]);
-      assert.deepEqual(await closedOneByOne(), closed);
+      assert.deepEqual(closed, new Set([BLOCKED]));
       assert.deepEqual(
         await louezDb.readStoresNotAcceptingReservations(louezDb.db, page, NOW),
         closed,
-      );
-      await assert.rejects(insert(between, "confirmed").run(), refusal("payment_method_required"));
-
-      // v2 allows, from the same instant, and outranks v1.
-      const allowing = defaults(2, { allowed: true });
-      await louezDb.db.insert(louezDb.billingPolicies).values({
-        storeId: "*",
-        version: 2,
-        effectiveFrom: new Date(cutoff),
-        body: allowing,
-      });
-      assert.deepEqual(await closedOneByOne(), new Set([BLOCKED]));
-      assert.deepEqual(
-        await louezDb.readStoresNotAcceptingReservations(louezDb.db, page, NOW),
-        new Set([BLOCKED]),
       );
       const created = insert(between, "confirmed");
       await created.run();

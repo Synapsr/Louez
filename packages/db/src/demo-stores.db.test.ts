@@ -17,13 +17,13 @@ const ENV_NAMES = ["LOUEZ_BILLING", "BILLING_SERVICE_URL", "BILLING_NEW_STORES_F
 const DEMO = "demo_store";
 const REAL = "real_store";
 
-const blockingPolicy = {
+const blockingPolicy = (storeId: string) => ({
   schema: "louez.billing.policy/1",
-  storeId: "*",
+  storeId,
   version: 1,
   effectiveFrom: "2026-01-01T00:00:00Z",
   issuedAt: "2026-01-01T00:00:00Z",
-  newStoresCreatedFrom: "2026-01-01T00:00:00Z",
+  newStoresCreatedFrom: null,
   offerKey: "test",
   invoicing: "service",
   currency: "EUR",
@@ -33,7 +33,7 @@ const blockingPolicy = {
   notice: null,
   stripeCustomerId: null,
   labels: { offer: { fr: "Test", en: "Test" }, notice: null },
-};
+});
 
 describe("demo stores (database)", { skip: skipWithoutTestDatabase() }, () => {
   let database: TestDatabase;
@@ -56,12 +56,14 @@ describe("demo stores (database)", { skip: skipWithoutTestDatabase() }, () => {
       },
       { id: REAL, userId: "owner_real", name: "Réelle", slug: "real-store", createdAt },
     ]);
-    await louezDb.db.insert(louezDb.billingPolicies).values({
-      storeId: "*",
-      version: 1,
-      effectiveFrom: new Date(blockingPolicy.effectiveFrom),
-      body: blockingPolicy,
-    });
+    await louezDb.db.insert(louezDb.billingPolicies).values(
+      [DEMO, REAL].map((storeId) => ({
+        storeId,
+        version: 1,
+        effectiveFrom: new Date("2026-01-01T00:00:00Z"),
+        body: blockingPolicy(storeId),
+      })),
+    );
   });
 
   after(async () => {
@@ -94,7 +96,7 @@ describe("demo stores (database)", { skip: skipWithoutTestDatabase() }, () => {
     );
   });
 
-  test("a demo store's gate stays open under a policy that refuses everyone", async () => {
+  test("a demo store's gate stays open under a policy that refuses its reservations", async () => {
     const real = await louezDb.readReservationGate(louezDb.db, REAL);
     assert.equal(real.accepts, false);
     const demo = await louezDb.readReservationGate(louezDb.db, DEMO);

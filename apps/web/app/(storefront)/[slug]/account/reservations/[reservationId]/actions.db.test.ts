@@ -176,8 +176,8 @@ describe("the customer's status changes (database)", { skip: skipWithoutTestData
         },
       },
       {
-        // Created after BILLING_NEW_STORES_FROM, with no policy: its card gate
-        // fails closed while the billing service is on (README §8.3).
+        // It owes Louez its limit: its own policy closes its gate while the billing
+        // service is on (README §8.8).
         id: GATE_STORE,
         userId: "owner_customer_gated",
         name: "Gated",
@@ -192,6 +192,28 @@ describe("the customer's status changes (database)", { skip: skipWithoutTestData
         },
       },
     ]);
+    await louezDb.db.insert(louezDb.billingPolicies).values({
+      storeId: GATE_STORE,
+      version: 1,
+      effectiveFrom: new Date("2026-02-01T00:00:00Z"),
+      body: {
+        schema: "louez.billing.policy/1",
+        storeId: GATE_STORE,
+        version: 1,
+        effectiveFrom: "2026-02-01T00:00:00Z",
+        issuedAt: "2026-02-01T00:00:00Z",
+        newStoresCreatedFrom: null,
+        offerKey: "test",
+        invoicing: "service",
+        currency: "EUR",
+        applicationFee: { kind: "none" },
+        marketplaceFeeMinor: 0,
+        reservations: { allowed: false, reason: "balance_limit_reached" },
+        notice: null,
+        stripeCustomerId: null,
+        labels: { offer: { fr: "Test", en: "Test" }, notice: null },
+      },
+    });
     for (const storeId of [STORE, PAY_STORE, GATE_STORE]) {
       for (const [id, firstName] of [
         [CUSTOMER, "Ada"],
@@ -872,7 +894,7 @@ describe("the customer's status changes (database)", { skip: skipWithoutTestData
           ["getCustomerSession", GATE_STORE],
           [
             "logReservationGateRefusal",
-            { storeId: GATE_STORE, reason: "payment_method_required" },
+            { storeId: GATE_STORE, reason: "balance_limit_reached" },
             "quote_acceptance",
           ],
         ]);
