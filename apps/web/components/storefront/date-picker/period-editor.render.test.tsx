@@ -14,6 +14,13 @@ import { Dialog, DialogPopup, DialogTitle } from "@louez/ui";
 import { BookingPeriodField } from "@/app/(storefront)/[slug]/product/[productId]/booking-period-field";
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
 import { StoreProvider } from "@/contexts/store-context";
+import {
+  layOutCalendar,
+  pointFrom,
+  ROW_HEIGHT,
+  tapAt,
+  WEEK_GAP,
+} from "@/lib/testing/calendar-layout";
 import { mount, settle, tick } from "@/lib/testing/dom";
 import type { RentalPeriodRules } from "@/lib/utils/util.rental-period";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
@@ -55,6 +62,7 @@ afterEach(() => {
   queryClient = null;
   document.body.innerHTML = "";
   mock.timers.reset();
+  mock.restoreAll();
   onlineManager.setOnline(true);
   Reflect.deleteProperty(browser, "visualViewport");
 });
@@ -373,8 +381,9 @@ test("Return tapped with a period: the calendar waits for the return and keeps t
 
 /**
  * A day's whole cell is its button: nothing else in it, nothing over it, and
- * a square hit area under its rounded mark, border included, so a tap in a
- * corner of the cell still picks the day.
+ * a square hit area under its rounded mark, border and half the space between
+ * two weeks included, so a tap in a corner or just off the cell still picks
+ * the day.
  */
 const assertWholeCellTappable = () => {
   const cells = [...document.querySelectorAll<HTMLElement>('td[role="gridcell"]')];
@@ -387,8 +396,10 @@ const assertWholeCellTappable = () => {
     const classes = button?.className.split(/\s+/) ?? [];
     assert.ok(classes.includes("w-full") && classes.includes("aspect-square"));
     assert.ok(
-      classes.includes("before:absolute") && classes.includes("before:-inset-(--border-s)"),
-      `${cell.dataset.day} takes a tap in its corners`,
+      classes.includes("before:absolute") &&
+        classes.includes("before:-inset-x-(--border-s)") &&
+        classes.includes("before:-inset-y-[calc(var(--week-gap)/2+var(--border-s))]"),
+      `${cell.dataset.day} takes a tap in its corners and up to the next week`,
     );
   }
 };
@@ -406,6 +417,31 @@ test("in the phone's sheet, a day's whole 44 px cell takes the tap, and Confirm 
   const confirm = confirmButton();
   assert.ok(confirm.closest('[data-slot="dialog-footer"]'), "Confirm sits in the sheet's footer");
   assert.equal(confirm.closest('[data-slot="dialog-panel"]'), null, "the panel scrolls without it");
+});
+
+test("in the phone's sheet, a tap between two weeks fills the period, and never from a past day", async () => {
+  layOutCalendar();
+  renderQuickAdd();
+  await answered();
+  /** Between two weeks, on the side of the day. */
+  const tapOff = (isoDay: string, side: 1 | -1) => {
+    const cell = dayCell(isoDay);
+    const week = cell.closest("tr");
+    assert.ok(week);
+    tapAt(week, pointFrom(cell, { x: 0, y: side * (ROW_HEIGHT / 2 + WEEK_GAP / 4) }));
+  };
+
+  // Sunday 2 June is past, Sunday 9 is right below it.
+  tapOff("2030-06-02", 1);
+  await settle();
+  assert.deepEqual(shownRange(), { start: null, end: null });
+
+  tapOff("2030-06-09", -1);
+  await settle();
+  assert.equal(shownRange().start, "2030-06-09");
+  tapOff("2030-06-14", 1);
+  await settle();
+  assert.deepEqual(shownRange(), { start: "2030-06-09", end: "2030-06-14" });
 });
 
 test("on a desktop, the popover keeps its calendar: touch-sized cells, whole cell tappable", async () => {
