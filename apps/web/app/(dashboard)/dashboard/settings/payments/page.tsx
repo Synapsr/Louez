@@ -5,7 +5,11 @@ import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { getDashboardKind, type StripeDashboardKind } from "@louez/api/adapters/stripe-connect";
 import { logProviderError } from "@louez/api/platform/sanitize-error";
 
+import { canTakeOnlinePayments } from "@louez/payments/collector";
+import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
+
 import { apiPorts } from "@/lib/api/ports";
+import { serverApi } from "@/lib/api/server-api";
 import { log } from "@/lib/evlog";
 import {
   getStripeAccountAccess,
@@ -59,7 +63,8 @@ export default async function PaymentsSettingsPage() {
   // Read at once: the store's own account (its finances and dashboard, when the member
   // may see it whole), the offer of its own Stripe account, and the accounts it left that
   // still matter, for a member who manages the settings.
-  const [account, migrationOffer, legacyAccounts] = await Promise.all([
+  const canManage = hasPermission(store.role, "manage_settings");
+  const [account, migrationOffer, legacyAccounts, processors] = await Promise.all([
     readStoreStripeAccountView(
       {
         accountId: store.stripeAccountId,
@@ -73,9 +78,11 @@ export default async function PaymentsSettingsPage() {
       },
     ),
     getStripeAccountMigrationOffer(store),
-    stripeConfigured && hasPermission(store.role, "manage_settings")
-      ? getVisibleLegacyStripeAccounts(store.id)
-      : [],
+    stripeConfigured && canManage ? getVisibleLegacyStripeAccounts(store.id) : [],
+    // A demo store connects nothing.
+    canManage && !store.demoVertical
+      ? serverApi().then((api) => api.paymentProcessors.list({}))
+      : null,
   ]);
 
   return (
@@ -86,11 +93,17 @@ export default async function PaymentsSettingsPage() {
         stripeOnboardingComplete={store.stripeOnboardingComplete ?? false}
         reservationMode={reservationMode}
         stripeConfigured={stripeConfigured}
+        stripeInCountry={
+          !store.settings?.country ||
+          PROCESSOR_MANIFESTS.stripe.countries.has(store.settings.country)
+        }
         defaultCurrency={store.settings?.currency ?? "EUR"}
         account={account}
         migrationOffer={migrationOffer}
         legacyAccounts={legacyAccounts}
         paymentInstructions={store.settings?.paymentInstructions ?? null}
+        onlinePayments={canTakeOnlinePayments(store)}
+        processors={processors}
       />
     </SettingsPageShell>
   );

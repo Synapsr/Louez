@@ -135,7 +135,7 @@ test("a Stripe refund linked to its charge is not subtracted twice; a manual ref
   const { extensionManualReason } = await load();
   const withPayments = (payments: unknown) =>
     ({ ...base(), payments }) as unknown as ExtensionReservation;
-  const stripeIds = { stripePaymentIntentId: null, stripeCheckoutSessionId: null };
+  const stripeIds = { stripePaymentIntentId: null, checkoutSessionId: null };
 
   // 25 paid by card, 5 refunded through Stripe: the webhook left the charge at
   // its net 20, which still covers the 20 due.
@@ -147,7 +147,7 @@ test("a Stripe refund linked to its charge is not subtracted twice; a manual ref
       amount: "20.00",
       stripeRefundId: null,
       stripePaymentIntentId: "pi_1",
-      stripeCheckoutSessionId: null,
+      checkoutSessionId: null,
       refundOfPaymentId: null,
     },
     {
@@ -202,7 +202,7 @@ test("a card payment in another currency than the reservation's has not paid it"
           currency,
           stripeRefundId: null,
           stripePaymentIntentId: "pi_1",
-          stripeCheckoutSessionId: null,
+          checkoutSessionId: null,
           refundOfPaymentId: null,
         },
       ],

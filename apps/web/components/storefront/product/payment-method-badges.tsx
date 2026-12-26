@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "@louez/utils";
 
+import { useStripeCheckout } from "@/contexts/store-context";
+
 interface PaymentMethodBadgesProps {
   /** Show a quiet "Secure payment" micro-caption with lock icon above the badges. */
   showSecureLabel?: boolean;
@@ -16,15 +18,17 @@ const BADGE_CLASS_NAME =
 
 /**
  * Lightweight vector badges for the online payment methods Stripe accepts on
- * the storefront (Visa, Mastercard, Apple Pay, Google Pay).
+ * the storefront (Visa, Mastercard, Apple Pay, Google Pay). A store on another
+ * processor shows none: which means its page offers is set there.
  */
 export const PaymentMethodBadges = ({
   showSecureLabel = false,
   className,
 }: PaymentMethodBadgesProps) => {
   const t = useTranslations("storefront.product");
+  const stripeCheckout = useStripeCheckout();
 
-  const badges = (
+  const badges = stripeCheckout && (
     <ul
       aria-label={t("acceptedPaymentMethods")}
       className={cn(

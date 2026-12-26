@@ -34,10 +34,7 @@ import {
 
 import { runReservationEffects } from "@/lib/billing/reservation-effects";
 import { log } from "@/lib/evlog";
-import {
-  checkoutSessionAccount,
-  isSessionCreationRow,
-} from "@/lib/reservations/checkout-session-account";
+import { openedCheckoutSession } from "@/lib/reservations/checkout-session-account";
 import {
   type CheckoutSessionReadOptions,
   readCheckoutSessionStates,
@@ -183,7 +180,7 @@ export function settledCheckoutsQuery(now: Date, order: SQL = RANDOM_ORDER) {
         // Any rental session's mark, a payment request's included; the
         // reservation must be a storefront checkout.
         eq(payments.type, "rental"),
-        isNotNull(payments.stripeCheckoutSessionId),
+        isNotNull(payments.checkoutSessionId),
         isStorefrontCheckout(),
         gt(payments.sessionSettledAt, reachAfter(now)),
         lt(payments.sessionSettledAt, lookBefore(now)),
@@ -243,15 +240,17 @@ export async function findAbandonedCheckouts(
   return batch;
 }
 
-const reachAfter = (now: Date) => new Date(now.getTime() - ABANDONED_CHECKOUT_REACH_MS);
-const lookBefore = (now: Date) =>
+export const reachAfter = (now: Date) => new Date(now.getTime() - ABANDONED_CHECKOUT_REACH_MS);
+/** A session written before this is past its lifetime, and a margin. */
+export const lookBefore = (now: Date) =>
   new Date(now.getTime() - CHECKOUT_SESSION_LIFETIME_SECONDS * 1000 - LOOK_AFTER_LIFETIME_MS);
 
 /**
  * One checkout. One drawn for its settled sessions is read nowhere: its
  * cancellation is asked for at once. Otherwise each unsettled rental session old
  * enough to be over is read at Stripe, never expired: past its lifetime a session
- * cannot be open. One read
+ * cannot be open there. The store's own processor may keep it open: it is closed first
+ * (`overdue`). One read
  * `expired` is marked: a `pending` row through the `checkout.session.expired`
  * handler's own write (cancelled, marked, its line), a `cancelled` one alone. One
  * paid is recorded as the customer's return records it. One unread, or still
@@ -269,7 +268,7 @@ export async function settleAbandonedCheckout(
 ): Promise<AbandonedCheckoutOutcome> {
   const store = await db.query.stores.findFirst({
     where: eq(stores.id, checkout.storeId),
-    columns: { stripeAccountId: true },
+    columns: { id: true, stripeAccountId: true },
   });
   const rows = await db
     .select({
@@ -277,7 +276,8 @@ export async function settleAbandonedCheckout(
       type: payments.type,
       status: payments.status,
       origin: payments.origin,
-      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      checkoutSessionId: payments.checkoutSessionId,
+      processor: payments.processor,
       stripeAccountId: payments.stripeAccountId,
       sessionSettledAt: payments.sessionSettledAt,
       createdAt: payments.createdAt,
@@ -287,7 +287,7 @@ export async function settleAbandonedCheckout(
       and(
         eq(payments.reservationId, checkout.id),
         eq(payments.type, "rental"),
-        isNotNull(payments.stripeCheckoutSessionId),
+        isNotNull(payments.checkoutSessionId),
       ),
     );
   const due = lookBefore(now);
@@ -295,24 +295,19 @@ export async function settleAbandonedCheckout(
   // A checkout drawn for its settled sessions is read nowhere: its cancellation
   // is asked for at once, and its guard decides.
   for (const row of checkout.branch === "settled" ? [] : rows) {
-    if (!isUnsettledCheckoutSession(row) || !row.stripeCheckoutSessionId) continue;
+    if (!isUnsettledCheckoutSession(row) || !row.checkoutSessionId) continue;
     // A younger session may still be open: the cancellation below leaves it.
     if (row.createdAt >= due) continue;
-    // On the account its row records, the one it was created on; a row that
-    // records none, on the store's.
-    const account = checkoutSessionAccount({
-      recordedAccountId: isSessionCreationRow(row) ? row.stripeAccountId : null,
-      storeAccountId: store?.stripeAccountId ?? null,
-    });
-    if (!account) return "unreadable";
-    sessions.push({
-      paymentId: row.id,
-      status: row.status,
-      sessionId: row.stripeCheckoutSessionId,
-      account,
-    });
+    const session = store ? openedCheckoutSession(row, store) : null;
+    if (!session) return "unreadable";
+    sessions.push({ paymentId: row.id, status: row.status, ...session });
   }
-  const states = await readCheckoutSessionStates(sessions, { expire: false, request, stop });
+  const states = await readCheckoutSessionStates(sessions, {
+    expire: false,
+    overdue: true,
+    request,
+    stop,
+  });
 
   for (const session of states) {
     if (session.state !== "expired") continue;
@@ -347,7 +342,7 @@ export async function settleAbandonedCheckout(
     {
       reason: "checkout_abandoned",
       reservationId: checkout.id,
-      checkoutSessionId: String(newest.stripeCheckoutSessionId),
+      checkoutSessionId: String(newest.checkoutSessionId),
     },
     runReservationEffects,
   );

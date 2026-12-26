@@ -2892,8 +2892,9 @@
           "alreadySigned": "Bereits unterschrieben",
           "bookingClosed": "Reservierung abgeschlossen",
           "connectStripe": "Zuerst Stripe verbinden",
+          "connectProcessor": "Verbinden Sie zuerst einen Zahlungsanbieter",
           "connectStripeHold": "Stripe verbinden, um eine Karte vorzuautorisieren",
-          "connectStripeLink": "Stripe verbinden, um einen Zahlungslink zu senden",
+          "connectStripeLink": "Verbinden Sie einen Zahlungsanbieter, um einen Link zu senden",
           "holdLive": "Eine Vorautorisierung ist bereits aktiv",
           "noCard": "Keine Karte hinterlegt",
           "noDeposit": "Keine Kaution bei dieser Reservierung",
@@ -3890,6 +3891,8 @@
         "refundAction": "Erstatten",
         "refundTitle": "Diese Zahlung erstatten",
         "refundDescription": "Von dieser Zahlung können bis zu {amount} erstattet werden.",
+        "refundOnProcessor": "Erstatten Sie Ihrem Kunden das Geld zuerst über Ihr {name}-Konto. Vermerken Sie dann hier, was Sie erstattet haben.",
+        "viewOnProcessor": "Bei {name} ansehen",
         "refundNote": "Erstattungsnotiz",
         "refundNotePlaceholder": "Grund, Überweisungsreferenz...",
         "refundConfirm": "Rückerstattung bestätigen",
@@ -3930,7 +3933,8 @@
           "transfer": "Überweisung",
           "check": "Scheck",
           "stripe": "Stripe",
-          "other": "Andere"
+          "other": "Andere",
+          "online": "Online-Zahlung"
         },
         "status": {
           "pending": "Ausstehend",
@@ -4099,8 +4103,8 @@
         "copyLink": "Link kopieren",
         "linkCopied": "Link kopiert",
         "copyFailed": "Kopieren fehlgeschlagen",
-        "stripeNotConfigured": "Stripe nicht konfiguriert",
-        "stripeNotConfiguredDescription": "Konfigurieren Sie Stripe in den Einstellungen, um Online-Zahlungsanforderungen zu senden."
+        "stripeNotConfigured": "Kein Anbieter verbunden",
+        "stripeNotConfiguredDescription": "Verbinden Sie Stripe oder einen anderen Anbieter unter Einstellungen > Zahlungen, um Zahlungslinks zu senden."
       },
       "onlinePayment": {
         "received": "Erhalten",
@@ -4693,7 +4697,8 @@
         "card": "Karte (vor Ort)",
         "transfer": "Überweisung",
         "check": "Scheck",
-        "other": "Sonstige"
+        "other": "Sonstige",
+        "online": "Online-Zahlung"
       },
       "revenueChartDescription": "Stripe-Eingänge und manuelle Zahlungen für Vermietungen — Kautionen und Rückerstattungen ausgenommen",
       "revenueAbbrev": "Eingänge",
@@ -5412,10 +5417,10 @@
         "requireAddress": "Kundenadresse erforderlich",
         "requireAddressDescription": "Fügt einen Schritt zum Checkout hinzu, um die Postadresse zu erfassen",
         "stripeRequired": {
-          "title": "Stripe-Konfiguration erforderlich",
-          "description": "Der Sofortzahlungsmodus erfordert Stripe, um Online-Zahlungen zu verarbeiten.",
-          "benefits": "Die Einrichtung dauert nur wenige Minuten. Sie können Kartenzahlungen akzeptieren und Ihre Reservierungen mit Kautionen absichern.",
-          "configureStripe": "Stripe konfigurieren",
+          "title": "Zahlungsanbieter verbinden",
+          "description": "Die Sofortzahlung braucht einen Anbieter, der das Geld annimmt: Stripe, den wir empfehlen, oder einen anderen.",
+          "benefits": "Die Einrichtung dauert nur wenige Minuten. Mit Stripe können Sie auch Kautionen auf der Karte zurückhalten.",
+          "configureStripe": "Zahlungen öffnen",
           "keepRequest": "Anfragemodus beibehalten"
         },
         "durationRounding": "Rundung bei gemischter Dauer",
@@ -7023,7 +7028,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Online-Zahlungen akzeptieren",
-              "description": "Aktivieren Sie Stripe, damit Kunden per Karte zahlen können. Sie können auch Zahlungslinks per E-Mail oder SMS senden.",
+              "description": "Verbinden Sie Stripe oder einen anderen Anbieter, damit Ihre Kunden online zahlen können. Sie können ihnen auch Zahlungslinks per E-Mail oder SMS senden.",
               "action": "Stripe konfigurieren"
             },
             "instantPayment": {
@@ -7035,18 +7040,84 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "Unvollständige Konfiguration",
-              "description": "Sofortzahlungsmodus ist aktiviert, aber Stripe ist nicht konfiguriert. Kunden können Reservierungen nicht abschließen."
+              "description": "Die Sofortzahlung ist aktiv, aber noch ist nichts verbunden, das Zahlungen annimmt. Bis dahin senden Ihre Kunden Anfragen, die Sie annehmen oder ablehnen."
             }
           }
         },
         "instructions": {
-          "title": "Andere Zahlungsarten",
-          "description": "Sagen Sie Ihren Kunden, wie sie ohne Online-Zahlung bezahlen. Sie lesen es bei der Buchung, in ihren E-Mails und in ihrer Reservierung, solange noch etwas offen ist. Wenn das Geld eingeht, erfassen Sie es in der Reservierung.",
+          "title": "Direkte Zahlung",
+          "summary": "Überweisung, Bargeld oder Ihr eigener Link.",
+          "on": "Aktiv",
+          "description": "Sagen Sie Ihren Kunden, wie sie ohne Online-Zahlung bezahlen.",
           "text": "Zahlungshinweise",
+          "textDescription": "Sie lesen es bei der Buchung, in ihren E-Mails und in ihrer Reservierung, solange noch etwas offen ist. Wenn das Geld eingeht, erfassen Sie es in der Reservierung.",
           "textPlaceholder": "Überweisung: Kontoinhaber, IBAN, BIC\nOder bar oder mit Karte bei der Abholung",
           "link": "Zahlungslink",
           "linkDescription": "Ihre eigene Zahlungsseite: PayPal, Wise oder eine andere. Der Button für Ihre Kunden nennt die Website.",
           "linkInvalid": "Geben Sie eine Adresse ein, die mit https:// beginnt"
+        },
+        "processors": {
+          "title": "Weitere Zahlungsarten",
+          "titleAlone": "Online-Zahlung",
+          "listTitle": "Zahlungsarten",
+          "description": "Ihre Kunden zahlen online auf Ihr eigenes Konto bei dem Anbieter Ihrer Wahl. Das Geld geht direkt dorthin.",
+          "seeAll": "Alle ansehen",
+          "forStore": "Für Ihren Shop",
+          "elsewhere": "In anderen Ländern",
+          "notConfigured": "Diese Instanz kann keinen Zahlungsschlüssel speichern. Ihr Administrator muss INTEGRATION_ENCRYPTION_KEY setzen.",
+          "recommended": "Empfohlen",
+          "beta": "Beta",
+          "inUse": "In Verwendung",
+          "inUseDescription": "Ihre Kunden zahlen online auf Ihr {name}-Konto.",
+          "connected": "Verbunden",
+          "manage": "Verwalten",
+          "testMode": "Testmodus",
+          "testModeWarning": "Mit einem Testschlüssel zahlen Ihre Kunden nicht wirklich, ihre Reservierungen werden aber bestätigt. Ersetzen Sie ihn vor der Eröffnung durch Ihren Live-Schlüssel.",
+          "stripeNotUsed": "Ihre neuen Zahlungen laufen über {name}. Stripe behält die bereits erhaltenen.",
+          "useStripe": "Stripe verwenden",
+          "connectName": "{name} verbinden",
+          "use": "Verwenden",
+          "replaceKey": "Schlüssel ersetzen",
+          "disconnect": "Trennen",
+          "openPayments": "Meine Zahlungen bei {name} ansehen",
+          "account": "Schlüssel {key}",
+          "refused": "{name} lehnt Ihren Schlüssel ab: Ihre Kunden können nicht mehr online zahlen. Ersetzen Sie ihn.",
+          "currency": "{name} nimmt keine Zahlungen in Ihrer Währung ({currency}) an.",
+          "means": {
+            "card": "Karte",
+            "bank": "Überweisung",
+            "mobile_money": "Mobile Zahlung"
+          },
+          "none": "Noch passt kein anderer Anbieter zu Ihrem Land und Ihrer Währung. Sagen Sie uns, welchen Sie nutzen.",
+          "request": "Ihr Anbieter ist nicht dabei?",
+          "requestDescription": "Sagen Sie uns, welchen Sie nutzen: Wir lesen jede Anfrage.",
+          "disconnectTitle": "{name} trennen?",
+          "disconnectDescription": "Louez löscht Ihren Schlüssel, und Ihre Kunden können nicht mehr mit {name} zahlen. Bereits erhaltene Zahlungen bleiben bei Ihren Reservierungen.",
+          "setup": {
+            "description": "Sie behalten Ihr {name}-Konto. Louez öffnet dort die Zahlungen Ihrer Kunden.",
+            "createKey": "Erstellen Sie einen Schlüssel bei {name}",
+            "findKey": "Sie finden ihn dort unter „{path}“. Nehmen Sie den Live-Schlüssel, nicht den Testschlüssel.",
+            "prefilled": "Der Name und die einzige nötige Berechtigung (Checkout Sessions, Schreiben) sind schon ausgefüllt. Erstellen Sie den Schlüssel und kopieren Sie ihn.",
+            "openKeyPage": "Schlüsselseite von {name} öffnen",
+            "website": "Melden Sie Ihren Shop bei {name} an",
+            "websiteDescription": "Fügen Sie diese Adresse zu den Websites Ihres {name}-Kontos hinzu. Sonst kann {name} die Zahlungen Ihrer Kunden blockieren.",
+            "pasteKey": "Fügen Sie den Schlüssel hier ein",
+            "fieldInvalid": "Das ist kein {name}-Schlüssel. Kopieren Sie ihn vollständig.",
+            "safe": "Ihr Schlüssel wird verschlüsselt. Louez zeigt ihn nie wieder an.",
+            "changes": {
+              "title": "Was sich mit {name} ändert",
+              "refunds": "Sie erstatten über Ihr {name}-Konto und vermerken die Erstattung dann in Louez.",
+              "deposits": "Louez hält keine Kaution auf der Karte zurück: Sie nehmen sie bei der Abholung entgegen.",
+              "commission": "Die Louez-Provision steht auf Ihrer Rechnung am Monatsende."
+            }
+          },
+          "toasts": {
+            "ready": "{name} ist verbunden. Ihre nächsten Zahlungen laufen darüber.",
+            "no_payment_method": "Schlüssel gespeichert. Aktivieren Sie eine Zahlungsart bei {name} und klicken Sie dann auf „Verwenden“.",
+            "account_not_verified": "Schlüssel gespeichert. {name} muss Ihr Konto noch prüfen: Klicken Sie danach auf „Verwenden“.",
+            "chosen": "Ihre nächsten Zahlungen laufen über {name}.",
+            "disconnected": "{name} ist getrennt."
+          }
         }
       },
       "subscriptionSettings": {
@@ -10667,7 +10738,8 @@
           "card": "Karte",
           "transfer": "Überweisung",
           "check": "Scheck",
-          "other": "Andere"
+          "other": "Andere",
+          "online": "Online-Zahlung"
         },
         "status": {
           "completed": "Bezahlt",
@@ -11517,7 +11589,8 @@
       "card": "Karte",
       "transfer": "Überweisung",
       "check": "Scheck",
-      "other": "Andere"
+      "other": "Andere",
+      "online": "Online-Zahlung"
     },
     "paymentStatus": {
       "completed": "Bezahlt",
@@ -11854,7 +11927,7 @@
     "unexpected": "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
     "standaloneSingleStore": "Diese Instanz hostet nur einen einzigen Shop",
     "emailLoginUnavailable": "Die Anmeldung per E-Mail ist derzeit nicht verfügbar",
-    "stripeNotConfigured": "Online-Zahlungen sind nicht verfügbar: Auf dieser Instanz sind keine Stripe-Schlüssel konfiguriert. Reservierungen laufen im Anfragemodus.",
+    "stripeNotConfigured": "Online-Zahlungen sind nicht verfügbar: Kein Anbieter ist verbunden. Reservierungen laufen im Anfragemodus.",
     "googlePlacesNotConfigured": "Die Suche nach Google-Einträgen ist auf dieser Instanz nicht verfügbar: Auf dem Server ist kein Google-Places-API-Schlüssel (GOOGLE_PLACES_API_KEY) hinterlegt. Bitten Sie den Administrator der Instanz, einen hinzuzufügen.",
     "googlePlacesDenied": "Google hat den Places-API-Schlüssel dieser Instanz abgelehnt. Der Schlüssel ist möglicherweise ungültig, oder die Places API bzw. die Abrechnung ist im zugehörigen Google-Cloud-Projekt nicht aktiviert. Bitten Sie den Administrator der Instanz, ihn zu prüfen.",
     "googlePlacesQuotaExceeded": "Kontingent- oder Abrechnungslimit von Google Places erreicht. Prüfen Sie die Abrechnungseinstellungen in Google Cloud oder versuchen Sie es später noch einmal.",
@@ -11885,7 +11958,7 @@
     "profileFieldInvalid": "„{field}“ ist ungültig.",
     "agentConnectionNotFound": "Dieser verbundene Agent existiert nicht mehr.",
     "oauthRequestInvalid": "Diese Verbindungsanfrage ist nicht mehr gültig. Starten Sie sie erneut in Ihrem Agenten.",
-    "stripeRequiredForPaymentMode": "Der Online-Zahlungsmodus erfordert ein verbundenes Stripe-Konto. Verbinden Sie Stripe unter Einstellungen > Zahlungen.",
+    "stripeRequiredForPaymentMode": "Für Online-Zahlungen ist ein verbundener Anbieter nötig, Stripe oder ein anderer. Verbinden Sie ihn unter Einstellungen > Zahlungen.",
     "locationLimitReached": "Ein Shop kann höchstens 50 Abholorte haben. Deaktivieren Sie einen oder verwenden Sie ihn erneut.",
     "depositAttempt": {
       "needsStripe": "Louez hat bei Stripe eine Autorisierung für diese Anfrage gefunden, die aber nicht dem Angefragten entspricht (Betrag, Karte oder Referenz geändert): Louez hat sie nicht erfasst, und die Anfrage bleibt offen. Stornieren Sie sie im Stripe-Dashboard und klicken Sie dann auf „Anfrage schließen“. Ziehen Sie sie stattdessen in Stripe ein, erfasst Louez diesen Betrag nicht und die Anfrage bleibt offen: Wenden Sie sich an den Louez-Support.",
@@ -11915,6 +11988,16 @@
       "tooManyUnits": "Es sind mehr Einheiten zugewiesen, als auf dieser Position noch draußen sind."
     },
     "nativeAppPurchaseUnavailable": "Diese Aktion ist in der App nicht verfügbar.",
+    "paymentProcessor": {
+      "notConfigured": "Diese Instanz kann keinen Zahlungsschlüssel speichern. Ihr Administrator muss INTEGRATION_ENCRYPTION_KEY setzen.",
+      "notConnected": "Bei diesem Anbieter ist nichts verbunden.",
+      "notReady": "Dieses Konto kann noch keine Zahlungen annehmen. Aktivieren Sie eine Zahlungsart oder schließen Sie die Prüfung ab und versuchen Sie es erneut.",
+      "currency": "Dieser Anbieter nimmt keine Zahlungen in Ihrer Währung an.",
+      "keyMalformed": "Dieser Schlüssel hat nicht das richtige Format. Kopieren Sie ihn vollständig.",
+      "keyRefused": "Der Anbieter lehnt diesen Schlüssel ab. Prüfen Sie, ob er aktiv ist und die richtigen Berechtigungen hat.",
+      "unavailable": "Der Anbieter antwortet nicht. Versuchen Sie es gleich noch einmal.",
+      "pagesOpen": "Ein Kunde zahlt gerade. Versuchen Sie es in einigen Minuten erneut."
+    },
     "documentStale": "Das Dokument wurde geändert, während es geöffnet war. Laden Sie es neu, um die aktuelle Version zu unterschreiben.",
     "signingLinkNotFound": "Dieser Unterschriftslink existiert nicht.",
     "signingLinkUsed": "Dieser Unterschriftslink wurde bereits verwendet.",
@@ -12531,7 +12614,8 @@
             "card": "Karte",
             "transfer": "Überweisung",
             "check": "Scheck",
-            "other": "Sonstige"
+            "other": "Sonstige",
+            "online": "Online-Zahlung"
           },
           "customerMessage": {
             "request_accepted": "Anfrage angenommen",

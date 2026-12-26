@@ -87,7 +87,7 @@ async function main(): Promise<void> {
       stripeChargeId: payments.stripeChargeId,
       stripeRefundId: payments.stripeRefundId,
       stripePaymentIntentId: payments.stripePaymentIntentId,
-      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      checkoutSessionId: payments.checkoutSessionId,
     })
     .from(payments)
     .innerJoin(reservations, eq(payments.reservationId, reservations.id))
@@ -112,7 +112,7 @@ async function main(): Promise<void> {
         stripeChargeId: payments.stripeChargeId,
         stripeRefundId: payments.stripeRefundId,
         stripePaymentIntentId: payments.stripePaymentIntentId,
-        stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+        checkoutSessionId: payments.checkoutSessionId,
       })
       .from(payments)
       .where(

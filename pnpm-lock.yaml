@@ -131,6 +131,9 @@ importers:
       '@louez/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
+      '@louez/payments':
+        specifier: workspace:*
+        version: link:../../packages/payments
       '@louez/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -399,6 +402,9 @@ importers:
       '@louez/db':
         specifier: workspace:*
         version: link:../db
+      '@louez/payments':
+        specifier: workspace:*
+        version: link:../payments
       '@louez/types':
         specifier: workspace:*
         version: link:../types
@@ -643,6 +649,25 @@ importers:
       '@types/node':
         specifier: ^25.3.5
         version: 25.9.13
+      tsx:
+        specifier: 'catalog:'
+        version: 4.22.1
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
+  packages/payments:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@louez/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^20.19.27
+        version: 20.19.43
       tsx:
         specifier: 'catalog:'
         version: 4.22.1

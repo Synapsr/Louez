@@ -37,6 +37,8 @@ import {
   defaultBusinessHours,
   normalizeReservationListSettings,
 } from "@louez/validations";
+import { canTakeOnlinePayments, paymentCollectorOf } from "@louez/payments/collector";
+import type { ProcessorKey } from "@louez/payments/manifests";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
@@ -143,7 +145,9 @@ const storeColumns = {
   cgv: stores.cgv,
   legalNotice: stores.legalNotice,
   includeCgvInContract: stores.includeCgvInContract,
+  stripeAccountId: stores.stripeAccountId,
   stripeChargesEnabled: stores.stripeChargesEnabled,
+  paymentProcessor: stores.paymentProcessor,
   tagline: stores.tagline,
   theme: stores.theme,
   logoUrl: stores.logoUrl,
@@ -436,9 +440,17 @@ export async function getSettings(storeId: string, options: { includeLegalTexts?
     },
     payments: {
       stripeChargesEnabled: row.stripeChargesEnabled === true,
+      processor: processorInUse(row),
       instructions: toPaymentInstructionsView(settings),
     },
   };
+}
+
+/** What opens the store's online payments, as the API names it. */
+function processorInUse(row: StoreRow): ProcessorKey | "stripe_connect" | null {
+  const collector = paymentCollectorOf(row);
+  if (!collector) return null;
+  return collector.kind === "processor" ? collector.processor : "stripe_connect";
 }
 
 // --- Writing helpers --------------------------------------------------------
@@ -714,7 +726,7 @@ export async function updateReservationRules(
       if (
         next.reservationMode === "payment" &&
         current.reservationMode !== "payment" &&
-        row.stripeChargesEnabled !== true
+        !canTakeOnlinePayments(row)
       ) {
         throw settingsErrors.stripeRequired();
       }

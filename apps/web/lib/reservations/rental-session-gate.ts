@@ -15,27 +15,31 @@ import {
   stores,
   type Transaction,
 } from "@louez/db";
+import type { PaymentCollector } from "@louez/payments/collector";
 import { isPaymentReceipt } from "@louez/utils";
 
 import { log } from "@/lib/evlog";
+import { readProcessorCheckout } from "@/lib/payments/processor-checkout";
 import {
-  checkoutSessionAccount,
-  isSessionCreationRow,
+  collectorColumns,
+  openedBy,
+  type OpenedCheckoutSession,
+  openedCheckoutSession,
 } from "@/lib/reservations/checkout-session-account";
 import {
-  type CheckoutSessionAtStripe,
+  readCheckoutSessionState,
   readCheckoutSessionStates,
   recordPaidCheckoutSession,
 } from "@/lib/reservations/checkout-session-settlement";
 import { hasRentalPaymentInProgress } from "@/lib/reservations/util.payment-status";
 import { fromStripeCents } from "@/lib/stripe";
-import { getStripe } from "@/lib/stripe/client";
 
 /**
- * The one gate a Checkout Session of a reservation's rental goes through, from
+ * The one gate a checkout session of a reservation's rental goes through, from
  * either door: the customer's own payment session (`payment-session.ts`) and the
- * store's payment request (`/pay/[reservationId]`). A reservation has at most one
- * open rental attempt: a `rental` payment row, `pending`, naming its session.
+ * store's payment request (`/pay/[reservationId]`), on Stripe or on the store's own
+ * processor. A reservation has at most one open rental attempt: a `rental` payment
+ * row, `pending`, naming its session.
  *
  * 1. Under the reservation's lock, the door's check, then the rental's open
  *    payments cancelled. Their sessions, and every earlier one Stripe has not said
@@ -47,6 +51,9 @@ import { getStripe } from "@/lib/stripe/client";
  * 4. Under the reservation's lock again, the door's check, then the attempt
  *    installed as the pending row, only when no other rental payment is open and
  *    no session may still be paid; otherwise the session just created is expired.
+ *
+ * A processor may keep a page open that Louez asked it to close. So the same attempt,
+ * asked again, first gets back the page it already has (`reusableSession`).
  *
  * A write that lowers what the customer owes expires, through the same first two
  * steps, the sessions it leaves open (`expireRentalSessions`).
@@ -72,8 +79,8 @@ export type RentalSessionOutcome<Refusal extends string, Session> =
 interface OpenRentalSessionInput<Refusal extends string, Session extends { sessionId: string }> {
   storeId: string;
   reservationId: string;
-  /** The store's connected account: the new session's, and an older row's that records none. */
-  stripeAccountId: string;
+  /** What opens the store's payments now: the new session's. */
+  collector: PaymentCollector;
   /**
    * The verified marketplace only: its caller holds the booking's attempt, so the
    * gate runs without the reservation's lock, and a session found paid is left to
@@ -85,8 +92,10 @@ interface OpenRentalSessionInput<Refusal extends string, Session extends { sessi
    * the reservation is gone); null when payable.
    */
   check: (tx: Transaction, locked: LockedReservation | null) => Promise<Refusal | null>;
-  /** Creates the session at Stripe, sent with `idempotencyKey`. */
-  create: (attempt: { idempotencyKey: string }) => Promise<Session>;
+  /** Creates the session, for the row `paymentId`, sent with `idempotencyKey`. */
+  create: (attempt: { idempotencyKey: string; paymentId: string }) => Promise<Session>;
+  /** The door's answer for a page of its own that is still open: only on a processor. */
+  reopen: (open: { sessionId: string; url: string }) => Session;
   /** The attempt's pending row: what its session charges, and where it comes from. */
   attempt: {
     /** The session's charge, in the currency's minor units: the row states it in its precision. */
@@ -99,8 +108,8 @@ interface OpenRentalSessionInput<Refusal extends string, Session extends { sessi
   };
 }
 
-/** A rental session to settle at Stripe: its payment row, on the account it lives on. */
-type RowSession = CheckoutSessionAtStripe & { paymentId: string };
+/** A rental session to settle: its payment row, where it was opened. */
+type RowSession = OpenedCheckoutSession & { paymentId: string };
 
 /**
  * Under the reservation's lock, of `rows`, its payments: the rental's open ones
@@ -108,9 +117,8 @@ type RowSession = CheckoutSessionAtStripe & { paymentId: string };
  * sessions are expired at Stripe, so an expiry of one finds its row no longer
  * pending and cancels nothing. A row so cancelled is never `pending` again; its
  * session found paid afterwards is still recorded, from `cancelled`. Returns the
- * unsettled sessions among `rows` (`isUnsettledCheckoutSession`), each on the
- * account its row records, the one it was created on; a row that records none,
- * on the store's.
+ * unsettled sessions among `rows` (`isUnsettledCheckoutSession`), each where its row
+ * says it was opened (`openedCheckoutSession`).
  */
 async function cancelOpenRentalPayments(
   tx: Transaction,
@@ -131,18 +139,16 @@ async function cancelOpenRentalPayments(
   }
   if (open.length > 0) await markReservation(tx, { id: reservationId, storeId });
   return rows.filter(isUnsettledCheckoutSession).flatMap((payment) => {
-    const account = checkoutSessionAccount({
-      recordedAccountId: isSessionCreationRow(payment) ? payment.stripeAccountId : null,
-      storeAccountId,
+    const session = openedCheckoutSession(payment, {
+      id: storeId,
+      stripeAccountId: storeAccountId,
     });
-    return payment.stripeCheckoutSessionId && account
-      ? [{ paymentId: payment.id, sessionId: payment.stripeCheckoutSessionId, account }]
-      : [];
+    return session ? [{ paymentId: payment.id, ...session }] : [];
   });
 }
 
 /**
- * Each session expired at Stripe, or read when it no longer expires: one over is
+ * Each session expired where it was opened, or read when it no longer expires: one over is
  * marked settled; one paid is recorded as Stripe took it (`recordPaidCheckoutSession`),
  * unless `record` is off. Says whether one was paid, whether one's state is unknown
  * (still open, or Stripe not reached), and which paid ones are not recorded: their
@@ -236,14 +242,27 @@ export async function expireRentalSessions(
   return undefined;
 }
 
-/** Expires a session the gate created and will not hand out: it is open, or gone. */
-async function expireSession(sessionId: string, stripeAccount: string): Promise<void> {
-  try {
-    await getStripe().checkout.sessions.expire(sessionId, { stripeAccount });
-  } catch {
-    // Session may already be expired or completed.
-  }
-}
+/**
+ * The open attempt this very door already made, for the same money on the same processor:
+ * its page can be handed out again instead of being replaced.
+ */
+const reusableSession = (
+  rows: readonly (typeof payments.$inferSelect)[],
+  collector: PaymentCollector,
+  attempt: { chargeMinor: number; currency: string; origin: string; paymentRequestId?: string },
+) =>
+  collector.kind === "processor"
+    ? rows.find(
+        (row) =>
+          row.type === "rental" &&
+          row.status === "pending" &&
+          row.processor === collector.processor &&
+          row.origin === attempt.origin &&
+          row.paymentRequestId === (attempt.paymentRequestId ?? null) &&
+          row.currency === attempt.currency &&
+          row.amount === fromStripeCents(attempt.chargeMinor, attempt.currency).toFixed(2),
+      )
+    : undefined;
 
 export async function openRentalCheckoutSession<
   Refusal extends string,
@@ -251,13 +270,16 @@ export async function openRentalCheckoutSession<
 >({
   storeId,
   reservationId,
-  stripeAccountId,
+  collector,
   callerHoldsMarketplaceAttempt = false,
   check,
   create,
+  reopen,
   attempt,
 }: OpenRentalSessionInput<Refusal, Session>): Promise<RentalSessionOutcome<Refusal, Session>> {
   const scope = { reservationId, storeId };
+  // An older row that records no account was opened on the store's.
+  const storeAccountId = collector.kind === "stripe_connect" ? collector.accountId : null;
   const underLock = <T>(work: (tx: Transaction) => Promise<T>): Promise<T> =>
     callerHoldsMarketplaceAttempt
       ? db.transaction(work, { isolationLevel: "read committed" })
@@ -286,6 +308,26 @@ export async function openRentalCheckoutSession<
     return { payable: true, locked };
   };
 
+  // 0. The page this door already opened for the same money, still open: the customer
+  // goes back to it. Anything else is for the steps below to settle.
+  if (collector.kind === "processor") {
+    const open = await underLock(async (tx) => {
+      const read = await readLocked(tx);
+      return read.payable ? reusableSession(read.locked.payments, collector, attempt) : undefined;
+    });
+    if (open?.checkoutSessionId) {
+      const { checkoutSessionId: sessionId } = open;
+      const page = await readProcessorCheckout({
+        storeId,
+        processor: collector.processor,
+        sessionId,
+      });
+      if (page?.state === "open" && page.url) {
+        return { ok: true, session: reopen({ sessionId, url: page.url }) };
+      }
+    }
+  }
+
   // 1. The door's check, then the rental's open payments cancelled
   // (`cancelOpenRentalPayments`).
   const replaced = await underLock<{ refusal: Refusal | null; sessions: RowSession[] }>(
@@ -294,7 +336,7 @@ export async function openRentalCheckoutSession<
       if (!read.payable) return { refusal: read.refusal, sessions: [] };
       return {
         refusal: null,
-        sessions: await cancelOpenRentalPayments(tx, scope, read.locked.payments, stripeAccountId),
+        sessions: await cancelOpenRentalPayments(tx, scope, read.locked.payments, storeAccountId),
       };
     },
   );
@@ -315,7 +357,9 @@ export async function openRentalCheckoutSession<
   // the same session; it never ties two calls together, which the lock and the
   // install keep apart.
   const paymentId = nanoid();
-  const session = await create({ idempotencyKey: `checkout-session:${paymentId}` });
+  const session = await create({ idempotencyKey: `checkout-session:${paymentId}`, paymentId });
+  const discard = () =>
+    readCheckoutSessionState(openedBy(collector, storeId, session.sessionId), { expire: true });
 
   // 4. The pending payment and its activity land together, and only on a
   // reservation the door's check still accepts, with no other open rental payment
@@ -338,11 +382,10 @@ export async function openRentalCheckoutSession<
         // What the session charges, not what was asked: yen have no decimals.
         amount: fromStripeCents(attempt.chargeMinor, attempt.currency).toFixed(2),
         type: "rental",
-        method: "stripe",
         status: "pending",
-        stripeCheckoutSessionId: session.sessionId,
-        // The account the session was created on: its lifecycle is read on it.
-        stripeAccountId,
+        checkoutSessionId: session.sessionId,
+        // Where the session was opened: its lifecycle is read there.
+        ...collectorColumns(collector),
         origin: attempt.origin,
         paymentRequestId: attempt.paymentRequestId ?? null,
         currency: attempt.currency,
@@ -360,11 +403,11 @@ export async function openRentalCheckoutSession<
       return null;
     });
   } catch (error) {
-    await expireSession(session.sessionId, stripeAccountId);
+    await discard();
     throw error;
   }
   if (refusal !== null) {
-    await expireSession(session.sessionId, stripeAccountId);
+    await discard();
     return { ok: false, refusal };
   }
   return { ok: true, session };

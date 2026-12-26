@@ -47,7 +47,7 @@ const renderRules = (initial: {
     return (
       <StoreSettingsBookingSection
         form={form}
-        stripeChargesEnabled
+        onlinePayments
         reservationMode={reservationMode}
         pendingBlocksAvailability={pendingBlocksAvailability}
         onStripeRequired={() => {}}

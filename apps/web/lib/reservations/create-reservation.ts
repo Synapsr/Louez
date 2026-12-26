@@ -75,13 +75,11 @@ import { withDemoVisitorContact } from "@/lib/demo/demo-checkout";
 import { isDemoVerticalKey } from "@/lib/demo/verticals/types";
 import { renterGateRefusalParams } from "@/lib/billing/reservation-gate-error";
 import { timingSafeEqualStrings } from "@/lib/catalog-auth";
-import { describeWebhookError } from "@/app/api/webhooks/stripe/connect/webhook-error";
 import { log } from "@/lib/evlog";
 import { signedDocumentsPort } from "@/lib/signing/signed-documents-port";
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import { normalizePhoneNumber } from "@/lib/sms/phone";
 import { getStorefrontUrl } from "@/lib/storefront-url";
-import { getStripe } from "@/lib/stripe/client";
 import {
   isTestReservationConflict,
   TEST_RESERVATION_EXISTS_ERROR,
@@ -89,7 +87,8 @@ import {
 } from "@/lib/test-reservations/checkout";
 
 import { applyPromoCode, consumePromoCode, type AppliedPromoCode } from "./apply-promo-code";
-import { checkoutSessionAccount } from "./checkout-session-account";
+import { openedCheckoutSession } from "./checkout-session-account";
+import { readCheckoutSessionState } from "./checkout-session-settlement";
 import {
   captureReservationCreated,
   notifyRequestReceived,
@@ -964,7 +963,9 @@ export const supersedePendingCheckout = async (
   const openPayments = await tx
     .select({
       id: payments.id,
-      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      checkoutSessionId: payments.checkoutSessionId,
+      processor: payments.processor,
+      origin: payments.origin,
       stripeAccountId: payments.stripeAccountId,
     })
     .from(payments)
@@ -991,11 +992,7 @@ export const supersedePendingCheckout = async (
   }
 
   return {
-    sessions: openPayments.flatMap((payment) =>
-      payment.stripeCheckoutSessionId
-        ? [{ sessionId: payment.stripeCheckoutSessionId, stripeAccountId: payment.stripeAccountId }]
-        : [],
-    ),
+    sessions: openPayments.filter((payment) => payment.checkoutSessionId !== null),
     effects: change.effects,
   };
 };
@@ -1030,41 +1027,33 @@ const saveCheckoutItemDetails = async (
   });
 };
 
-/** A superseded checkout's Stripe session, and the account its payment row names. */
-interface SupersededSession {
-  readonly sessionId: string;
-  readonly stripeAccountId: string | null;
-}
+/** A superseded checkout's session, as its payment row names it. */
+type SupersededSession = Parameters<typeof openedCheckoutSession>[0];
 
 /**
- * Best effort: a superseded session the customer could still pay is closed, on the
- * account it was created on, even one the store has left since (the store's, for a
- * row that names none). A session not closed is logged with its account: already
- * expired or completed, or left open until Stripe expires it.
+ * Best effort: a superseded session the customer could still pay is closed where it was
+ * created, even on an account the store has left since (the store's, for a row that names
+ * none). A session not closed is logged: already paid, or left open until it expires.
  */
 const expireCheckoutSessions = (
-  storeAccountId: string | null,
+  store: { readonly id: string; readonly stripeAccountId: string | null },
   sessions: readonly SupersededSession[],
 ): void => {
   if (sessions.length === 0) return;
   runAfterResponse(async () => {
-    for (const { sessionId, stripeAccountId: recordedAccountId } of sessions) {
-      const stripeAccountId = checkoutSessionAccount({ recordedAccountId, storeAccountId });
-      if (!stripeAccountId) {
-        log.warn({
-          checkout: { event: "superseded_session_not_expired", sessionId, reason: "no_account" },
-        });
-        continue;
-      }
-      try {
-        await getStripe().checkout.sessions.expire(sessionId, { stripeAccount: stripeAccountId });
-      } catch (error) {
+    for (const row of sessions) {
+      const session = openedCheckoutSession(row, store);
+      const { state } = session
+        ? await readCheckoutSessionState(session, { expire: true })
+        : { state: "no_account" as const };
+      if (state !== "expired") {
         log.warn({
           checkout: {
             event: "superseded_session_not_expired",
-            sessionId,
-            stripeAccountId,
-            ...describeWebhookError(error),
+            sessionId: row.checkoutSessionId,
+            stripeAccountId: row.stripeAccountId,
+            processor: row.processor,
+            state,
           },
         });
       }
@@ -1329,7 +1318,7 @@ const writeReservation = async (
   // checkout voids its fees.
   await runReservationEffects(effects);
   if (written.ok) {
-    expireCheckoutSessions(store.stripeAccountId, supersededSessions);
+    expireCheckoutSessions(store, supersededSessions);
   }
   return written;
 };

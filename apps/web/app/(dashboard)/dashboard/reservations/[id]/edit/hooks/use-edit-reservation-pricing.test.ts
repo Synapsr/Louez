@@ -634,7 +634,7 @@ test("the balance reads what was paid by the payment section's rule: refunds off
         amount: "30.00",
         method: "stripe",
         stripePaymentIntentId: null,
-        stripeCheckoutSessionId: "cs_1",
+        checkoutSessionId: "cs_1",
       },
     ],
     "EUR",

@@ -30,6 +30,7 @@ import {
   TruckIcon,
   UserCircleIcon,
   UsersIcon,
+  WalletIcon,
 } from "@louez/ui/icons";
 
 export type SettingsNavigationGroupId = "store" | "rental" | "communication" | "accountData";
@@ -188,6 +189,26 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     searchPaths: ["dashboard.settings.payments"],
     group: "rental",
     navigation: true,
+  },
+  {
+    id: "paymentProcessors",
+    href: "/dashboard/settings/payments/processors",
+    icon: CreditCardIcon,
+    labelPath: "dashboard.settings.payments.processors.listTitle",
+    descriptionPath: "dashboard.settings.payments.processors.description",
+    searchPaths: ["dashboard.settings.payments.processors"],
+    group: "rental",
+    navigation: false,
+  },
+  {
+    id: "paymentInstructions",
+    href: "/dashboard/settings/payments/instructions",
+    icon: WalletIcon,
+    labelPath: "dashboard.settings.payments.instructions.title",
+    descriptionPath: "dashboard.settings.payments.instructions.summary",
+    searchPaths: ["dashboard.settings.payments.instructions"],
+    group: "rental",
+    navigation: false,
   },
   {
     id: "taxes",

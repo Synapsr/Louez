@@ -13,10 +13,12 @@ import {
 } from "@louez/api/services";
 import { readContractState } from "@louez/api/services/signed-documents";
 import { db, paymentRequests, reservations, type Transaction } from "@louez/db";
+import { paymentCollectorOf } from "@louez/payments/collector";
 import { normalizeCurrency, validateStripePaymentAmount, getRentalBalance } from "@louez/utils";
 
 import { reservationTotalsMinor } from "@/lib/billing-sync/money";
 import { log } from "@/lib/evlog";
+import { openProcessorCheckout } from "@/lib/payments/processor-checkout";
 import { signedDocumentsPort } from "@/lib/signing/signed-documents-port";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import {
@@ -213,15 +215,16 @@ const loadPaymentRequestContext = async ({
     return { ok: false as const, error: refusal };
   }
 
-  // Read once: a connected account that cannot charge yet is "not configured".
-  const isStripeChargeable = Boolean(store.stripeAccountId && store.stripeChargesEnabled);
-  if (!isStripeChargeable || !store.stripeAccountId) {
+  // Nothing connected, or an account that cannot charge yet: "not configured".
+  const collector = paymentCollectorOf(store);
+  if (!collector) {
     return { ok: false as const, error: "stripe_not_configured" as const };
   }
 
   return {
     ok: true as const,
-    store: { ...store, stripeAccountId: store.stripeAccountId },
+    store,
+    collector,
     reservation,
     paymentRequest,
   };
@@ -270,7 +273,7 @@ export const initiatePayment = async (
     return context;
   }
 
-  const { store, reservation, paymentRequest } = context;
+  const { store, collector, reservation, paymentRequest } = context;
   if (paymentRequest.id !== parsed.data.paymentRequestId || paymentRequest.status !== "pending") {
     return { ok: false, error: "invalid_token" };
   }
@@ -336,24 +339,49 @@ export const initiatePayment = async (
     const outcome = await openRentalCheckoutSession({
       storeId: store.id,
       reservationId: reservation.id,
-      stripeAccountId: store.stripeAccountId,
+      collector,
       check: async (tx, locked) => {
         if (!locked) return "reservation_not_found";
         const current = await readRequest(tx, paymentRequest);
         return current ? requestRefusal(current, locked, store.settings) : "invalid_token";
       },
-      create: async ({ idempotencyKey }) => {
+      reopen: (open): { sessionId: string; url: string } => open,
+      create: async ({ idempotencyKey, paymentId }) => {
+        const reservationPath = `/account/reservations/${reservation.id}`;
+        const customerName = `${reservation.customer.firstName} ${reservation.customer.lastName}`;
+        const cancelUrl = getStorefrontUrl(
+          store.slug,
+          `/pay/${reservation.id}?token=${encodeURIComponent(parsed.data.token)}`,
+        );
         const [successUrl, locale] = await Promise.all([
           createReservationInstantAccessUrl({
             storeId: store.id,
             storeSlug: store.slug,
             customerEmail: reservation.customer.email,
             reservationId: reservation.id,
-            redirectPath: `/account/reservations/${reservation.id}?event=payment_received`,
+            // Another processor may never call Louez: the return itself records the payment.
+            redirectPath:
+              collector.kind === "processor"
+                ? `${reservationPath}/payment-return?payment=${paymentId}`
+                : `${reservationPath}?event=payment_received`,
             ttlMs: PAYMENT_RETURN_ACCESS_TTL_MS,
           }),
           getLocale(),
         ]);
+        if (collector.kind === "processor") {
+          return openProcessorCheckout({
+            storeId: store.id,
+            processor: collector.processor,
+            paymentId,
+            amountMinor: chargeCents,
+            currency,
+            description: paymentRequest.description,
+            customer: { email: reservation.customer.email, name: customerName },
+            returnUrl: successUrl,
+            cancelUrl,
+            locale,
+          });
+        }
         // The legacy planner takes no fee on a custom charge (damage fees); a store the
         // billing service bills pays what its policy says of the kind. The payment
         // copies the fee from the metadata when it completes.
@@ -366,20 +394,17 @@ export const initiatePayment = async (
           insuranceShareMinor: insuranceShareMinor ?? 0,
         });
         return createPaymentRequestSession({
-          stripeAccountId: store.stripeAccountId,
+          stripeAccountId: collector.accountId,
           idempotencyKey,
           reservationId: reservation.id,
           reservationNumber: reservation.number,
           customerEmail: reservation.customer.email,
-          customerName: `${reservation.customer.firstName} ${reservation.customer.lastName}`,
+          customerName,
           amount: chargeCents,
           description: paymentRequest.description,
           currency,
           successUrl,
-          cancelUrl: getStorefrontUrl(
-            store.slug,
-            `/pay/${reservation.id}?token=${encodeURIComponent(parsed.data.token)}`,
-          ),
+          cancelUrl,
           paymentRequestId: paymentRequest.id,
           applicationFeeAmount: feePlan.applicationFeeCents,
           feeMetadata: buildFeeMetadata(feePlan, {

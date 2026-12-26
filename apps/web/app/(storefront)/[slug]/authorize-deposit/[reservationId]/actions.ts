@@ -4,6 +4,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 
 import { db, reservations, verificationCodes } from "@louez/db";
+import { usesStripeConnect } from "@louez/payments/collector";
 
 import { log } from "@/lib/evlog";
 import {
@@ -120,7 +121,7 @@ const loadDepositContext = async (
 
   // A test reservation holds nothing on a card (lib/test-reservations): for it,
   // online payment is not available, before Stripe is asked anything.
-  const chargeable = Boolean(store.stripeAccountId && store.stripeChargesEnabled);
+  const chargeable = usesStripeConnect(store);
   if ((use === "new_authorization" && !chargeable) || reservation.isTest) {
     return { ok: false as const, error: "stripe_not_configured" as const };
   }

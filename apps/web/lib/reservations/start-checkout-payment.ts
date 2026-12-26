@@ -1,10 +1,12 @@
 import { nanoid } from "nanoid";
 
 import { db, markReservation, payments, reservationActivity } from "@louez/db";
+import { type CollectingStore, collectableMinor, paymentCollectorOf } from "@louez/payments/collector";
 
 import { toMinorOrThrow } from "@/lib/billing-sync/money";
 import { log } from "@/lib/evlog";
 import { buildFeeMetadata, planApplicationFee } from "@/lib/pay-as-you-go";
+import { openProcessorCheckout } from "@/lib/payments/processor-checkout";
 import {
   captureProductServerEvent,
   toAnalyticsAmountCents,
@@ -17,9 +19,10 @@ import {
   toStripeChargeCents,
   toStripeCents,
 } from "@/lib/stripe";
-import { getStripe } from "@/lib/stripe/client";
 import { paymentInsuranceShareMinor } from "@/lib/stripe/payment-completion";
 
+import { collectorColumns, openedBy } from "./checkout-session-account";
+import { readCheckoutSessionState } from "./checkout-session-settlement";
 import {
   buildStripeLineItems,
   getCheckoutChargeAmount,
@@ -35,10 +38,9 @@ import {
 } from "@louez/api/services/price-cart";
 
 export interface StartCheckoutPaymentInput {
-  store: {
+  store: CollectingStore & {
     id: string;
     slug: string;
-    stripeAccountId: string | null;
     settings: { currency?: string; onlinePaymentDepositPercentage?: number } | null;
   };
   reservation: {
@@ -52,14 +54,14 @@ export interface StartCheckoutPaymentInput {
   totals: ReservationTotals;
   insuranceAmount: number;
   locale: string | undefined;
-  /** Where Stripe sends the customer back; the reservation id is appended. */
+  /** Where the payment page sends the customer back; the reservation id is appended. */
   returnUrls?: { successPath: string; cancelPath: string };
 }
 
 /**
- * Create the Stripe Checkout session for a reservation in payment mode and
- * record the pending payment plus the `payment_initiated` activity in one
- * transaction. A null result makes the caller cancel the unpaid checkout
+ * Open the payment page of a reservation in payment mode, on Stripe or on the store's
+ * own processor, and record the pending payment plus the `payment_initiated` activity
+ * in one transaction. A null result makes the caller cancel the unpaid checkout
  * and return an error instead of silently turning it into a request.
  */
 export const startCheckoutPayment = async ({
@@ -71,9 +73,13 @@ export const startCheckoutPayment = async ({
   locale,
   returnUrls,
 }: StartCheckoutPaymentInput): Promise<string | null> => {
-  if (!store.stripeAccountId) {
+  const collector = paymentCollectorOf(store);
+  if (!collector) {
     return null;
   }
+  const { method, ...openedWith } = collectorColumns(collector);
+  const provider = collector.kind === "processor" ? collector.processor : "stripe";
+  const paymentId = nanoid();
   let createdSessionId: string | null = null;
 
   try {
@@ -109,7 +115,7 @@ export const startCheckoutPayment = async ({
     });
 
     // What the session charges, the sum of its lines; its pending row states it.
-    const chargeCents = sumStripeLineItems(lineItems);
+    const chargeCents = collectableMinor(collector, sumStripeLineItems(lineItems), currency);
     const chargedAmount = fromStripeCents(chargeCents, currency);
     // The reservation was just written from these totals, tax included.
     const insuranceShareMinor = paymentInsuranceShareMinor("rental", chargeCents, () => ({
@@ -119,54 +125,76 @@ export const startCheckoutPayment = async ({
     // The platform fee is taken from the online payment as a Stripe application
     // fee, from the store's billing policy or the legacy planner, capped below the
     // charge amount. The payment copies it from the metadata when it completes.
-    const feePlan = await planApplicationFee({
-      storeId: store.id,
-      reservationId: reservation.id,
-      kind: "rental",
-      chargeMinor: chargeCents,
-      currency,
-      insuranceShareMinor: insuranceShareMinor ?? 0,
-    });
+    // On the store's own processor nothing is taken: the month end bills the commission.
+    const feePlan =
+      collector.kind === "stripe_connect"
+        ? await planApplicationFee({
+            storeId: store.id,
+            reservationId: reservation.id,
+            kind: "rental",
+            chargeMinor: chargeCents,
+            currency,
+            insuranceShareMinor: insuranceShareMinor ?? 0,
+          })
+        : null;
 
     // Both landings carry the reservation id: the return route completes the
     // payment and mints a short access token, the cancelled page resumes it.
     const successPath = returnUrls?.successPath ?? "/checkout/return";
     const cancelPath = returnUrls?.cancelPath ?? "/checkout/cancelled";
-    const { url, sessionId } = await createCheckoutSession({
-      stripeAccountId: store.stripeAccountId,
-      reservationId: reservation.id,
-      reservationNumber: reservation.number,
-      customerEmail: reservation.customerEmail,
-      customerName: reservation.customerName,
-      lineItems,
-      depositAmount: toStripeCents(totals.deposit, currency),
-      currency,
-      successUrl: `${baseUrl}${successPath}?reservation=${reservation.id}`,
-      cancelUrl: `${baseUrl}${cancelPath}?reservation=${reservation.id}`,
-      locale,
-      applicationFeeAmount: feePlan.applicationFeeCents,
-      feeMetadata: buildFeeMetadata(feePlan, {
-        insuranceShareMinor: insuranceShareMinor ?? 0,
-        paymentKind: "rental",
-        reservationId: reservation.id,
-        storeId: store.id,
-      }),
-      checkoutFlow: "storefront_checkout",
-    });
+    const successUrl = `${baseUrl}${successPath}?reservation=${reservation.id}`;
+    const cancelUrl = `${baseUrl}${cancelPath}?reservation=${reservation.id}`;
+    const { url, sessionId } =
+      collector.kind === "processor"
+        ? await openProcessorCheckout({
+            storeId: store.id,
+            processor: collector.processor,
+            paymentId,
+            amountMinor: chargeCents,
+            currency,
+            description: `Reservation #${reservation.number}`,
+            customer: { email: reservation.customerEmail, name: reservation.customerName },
+            returnUrl: successUrl,
+            cancelUrl,
+            locale,
+          })
+        : await createCheckoutSession({
+            stripeAccountId: collector.accountId,
+            reservationId: reservation.id,
+            reservationNumber: reservation.number,
+            customerEmail: reservation.customerEmail,
+            customerName: reservation.customerName,
+            lineItems,
+            depositAmount: toStripeCents(totals.deposit, currency),
+            currency,
+            successUrl,
+            cancelUrl,
+            locale,
+            applicationFeeAmount: feePlan?.applicationFeeCents,
+            feeMetadata: feePlan
+              ? buildFeeMetadata(feePlan, {
+                  insuranceShareMinor: insuranceShareMinor ?? 0,
+                  paymentKind: "rental",
+                  reservationId: reservation.id,
+                  storeId: store.id,
+                })
+              : undefined,
+            checkoutFlow: "storefront_checkout",
+          });
     createdSessionId = sessionId;
 
     const now = new Date();
     await db.transaction(async (tx) => {
       await tx.insert(payments).values({
-        id: nanoid(),
+        id: paymentId,
         reservationId: reservation.id,
         amount: chargedAmount.toFixed(2),
         type: "rental",
-        method: "stripe",
+        method,
         status: "pending",
-        stripeCheckoutSessionId: sessionId,
-        // The account the session was created on: its lifecycle is read on it.
-        stripeAccountId: store.stripeAccountId,
+        checkoutSessionId: sessionId,
+        // Where the session was opened: its lifecycle is read there.
+        ...openedWith,
         origin: "checkout",
         currency,
         notes: isPartialPayment ? `Acompte ${depositPercentage}%` : null,
@@ -187,7 +215,7 @@ export const startCheckoutPayment = async ({
           depositPercentage,
           isPartialPayment,
           currency,
-          method: "stripe",
+          method,
         },
         createdAt: now,
       });
@@ -205,13 +233,13 @@ export const startCheckoutPayment = async ({
           reservation_id: reservation.id,
           customer_id: reservation.customerId,
           source: "storefront_checkout",
-          payment_provider: "stripe",
+          payment_provider: provider,
           payment_mode: isPartialPayment ? "partial" : "full",
           deposit_percentage: depositPercentage,
           amount_cents: toAnalyticsAmountCents(chargedAmount),
           total_amount_cents: toAnalyticsAmountCents(totals.total),
-          application_fee_cents: feePlan.applicationFeeCents,
-          reservation_fee_cents: feePlan.reservationFeeCents,
+          application_fee_cents: feePlan?.applicationFeeCents ?? 0,
+          reservation_fee_cents: feePlan?.reservationFeeCents ?? 0,
           currency,
         },
       }),
@@ -220,23 +248,24 @@ export const startCheckoutPayment = async ({
     return url;
   } catch (error) {
     if (createdSessionId) {
-      try {
-        await getStripe().checkout.sessions.expire(createdSessionId, {
-          stripeAccount: store.stripeAccountId,
-        });
-      } catch (expirationError) {
+      const { state } = await readCheckoutSessionState(
+        openedBy(collector, store.id, createdSessionId),
+        { expire: true },
+      );
+      if (state !== "expired") {
         log.error({
           checkout: {
             event: "failed_checkout_expiration_failed",
             reservationId: reservation.id,
-            error: String(expirationError),
+            state,
           },
         });
       }
     }
     log.error({
       checkout: {
-        event: "stripe_session_failed",
+        event: "session_failed",
+        provider,
         storeId: store.id,
         reservationId: reservation.id,
         error: error instanceof Error ? error.message : String(error),

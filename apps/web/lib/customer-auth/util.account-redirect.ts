@@ -46,10 +46,13 @@ export const getSafeAccountRedirect = (value: string | string[] | null | undefin
   return isAccountPath && isStoreRelative ? single : ACCOUNT_PATH;
 };
 
+/** A payment's id in Louez, as the return from a processor's page names it. */
+const PAYMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
 /**
- * `/r/{id}?redirect=`: the reservation page, its contract, or the
- * reservation page with one known `?event=`. Everything else falls back to
- * the reservation page.
+ * `/r/{id}?redirect=`: the reservation page, its contract, the return that
+ * records the payment it names, or the reservation page with one known
+ * `?event=`. Everything else falls back to the reservation page.
  */
 export const getInstantAccessRedirectPath = (
   value: string | null | undefined,
@@ -59,6 +62,11 @@ export const getInstantAccessRedirectPath = (
   if (!value) return reservationPath;
 
   if (value === reservationPath || value === `${reservationPath}/contract`) {
+    return value;
+  }
+
+  const paymentReturn = `${reservationPath}/payment-return?payment=`;
+  if (value.startsWith(paymentReturn) && PAYMENT_ID.test(value.slice(paymentReturn.length))) {
     return value;
   }
 

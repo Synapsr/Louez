@@ -303,7 +303,7 @@ describe("checkout.session.expired (database)", { skip: skipWithoutTestDatabase(
       type: "rental",
       method: "stripe",
       status,
-      stripeCheckoutSessionId: sessionId,
+      checkoutSessionId: sessionId,
       stripeAccountId,
     });
     return sessionId;
@@ -499,7 +499,7 @@ describe("checkout.session.expired (database)", { skip: skipWithoutTestDatabase(
     const [payment] = await louezDb.db
       .select({ id: louezDb.payments.id })
       .from(louezDb.payments)
-      .where(eq(louezDb.payments.stripeCheckoutSessionId, sessionId));
+      .where(eq(louezDb.payments.checkoutSessionId, sessionId));
     const eventId = nextId("evt");
 
     // Both deliveries read the payment pending, then wait on its row.
@@ -680,7 +680,7 @@ describe("checkout.session.expired (database)", { skip: skipWithoutTestDatabase(
       type: "rental",
       method: "stripe",
       status,
-      stripeCheckoutSessionId: sessionId,
+      checkoutSessionId: sessionId,
       origin,
       paymentRequestId: origin === "payment_request" ? nextId("prq") : null,
     });
@@ -723,7 +723,7 @@ describe("checkout.session.expired (database)", { skip: skipWithoutTestDatabase(
       const [row] = await louezDb.db
         .select({ status: louezDb.payments.status })
         .from(louezDb.payments)
-        .where(eq(louezDb.payments.stripeCheckoutSessionId, open));
+        .where(eq(louezDb.payments.checkoutSessionId, open));
       assert.equal(row?.status, "pending", `${origin}: the open session's payment`);
     }
   });
@@ -777,7 +777,7 @@ describe("checkout.session.expired (database)", { skip: skipWithoutTestDatabase(
     await louezDb.db
       .update(louezDb.payments)
       .set({ sessionSettledAt: new Date() })
-      .where(eq(louezDb.payments.stripeCheckoutSessionId, expired));
+      .where(eq(louezDb.payments.checkoutSessionId, expired));
     await louezDb.db.insert(louezDb.reservationActivity).values({
       id: nextId("act"),
       reservationId: id,
@@ -804,7 +804,7 @@ describe("checkout.session.expired (database)", { skip: skipWithoutTestDatabase(
     const [row] = await louezDb.db
       .select({ status: louezDb.payments.status })
       .from(louezDb.payments)
-      .where(eq(louezDb.payments.stripeCheckoutSessionId, paid));
+      .where(eq(louezDb.payments.checkoutSessionId, paid));
     assert.equal(row?.status, "completed");
   });
 
@@ -911,7 +911,7 @@ describe("checkout.session.expired (database)", { skip: skipWithoutTestDatabase(
   async function settledSessions(id: string) {
     const rows = await louezDb.db
       .select({
-        session: louezDb.payments.stripeCheckoutSessionId,
+        session: louezDb.payments.checkoutSessionId,
         settledAt: louezDb.payments.sessionSettledAt,
       })
       .from(louezDb.payments)
@@ -924,7 +924,7 @@ describe("checkout.session.expired (database)", { skip: skipWithoutTestDatabase(
     const rows = await louezDb.db
       .select({
         status: louezDb.payments.status,
-        session: louezDb.payments.stripeCheckoutSessionId,
+        session: louezDb.payments.checkoutSessionId,
       })
       .from(louezDb.payments)
       .where(eq(louezDb.payments.reservationId, id));
@@ -1073,7 +1073,7 @@ describe("checkout.session.expired (database)", { skip: skipWithoutTestDatabase(
       type: "rental",
       method: "stripe",
       status: "cancelled",
-      stripeCheckoutSessionId: replaced,
+      checkoutSessionId: replaced,
       stripeAccountId: RESUME_ACCOUNT,
     });
     const eventId = nextId("evt");
@@ -1091,7 +1091,7 @@ describe("checkout.session.expired (database)", { skip: skipWithoutTestDatabase(
     await louezDb.db
       .update(louezDb.payments)
       .set({ sessionSettledAt: new Date() })
-      .where(eq(louezDb.payments.stripeCheckoutSessionId, replaced));
+      .where(eq(louezDb.payments.checkoutSessionId, replaced));
     calls.length = 0;
     assert.deepEqual(
       await expire(id, sessionId, undefined, eventId, { account: RESUME_ACCOUNT }),

@@ -34,4 +34,12 @@ fi
 : "${BETTER_AUTH_SECRET:=$AUTH_SECRET}"
 export BETTER_AUTH_SECRET
 
+# The stores' own keys (payment processors, calendars) are encrypted with this one. Unset,
+# it is derived from AUTH_SECRET, so a standalone install needs nothing more: changing
+# AUTH_SECRET then makes them unreadable, and each store pastes its key again.
+if [ -z "${INTEGRATION_ENCRYPTION_KEY:-}" ]; then
+  INTEGRATION_ENCRYPTION_KEY="$(node -e "process.stdout.write(require('crypto').createHmac('sha256', process.env.AUTH_SECRET).update('louez-integration-credentials').digest('base64url'))")"
+  export INTEGRATION_ENCRYPTION_KEY
+fi
+
 exec "$@"

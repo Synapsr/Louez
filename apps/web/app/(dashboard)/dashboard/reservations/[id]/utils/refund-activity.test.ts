@@ -22,7 +22,7 @@ const refundRow = (status: string) => ({
   refundOfPaymentId: "pay_charge",
   stripeRefundId: "re_1",
   stripePaymentIntentId: null,
-  stripeCheckoutSessionId: null,
+  checkoutSessionId: null,
 });
 const context = (
   rowStatus: string,

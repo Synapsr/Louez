@@ -10,6 +10,7 @@ import { nanoid } from "nanoid";
 import { validateReservationContract, confirmMarketplaceBookingAttempt } from "@louez/api/services";
 import { ConsumableStockError, db, toWholeSeconds } from "@louez/db";
 import { payments, paymentRequests, reservationActivity, reservations, stores } from "@louez/db";
+import { isProcessorKey, type ProcessorKey } from "@louez/payments/manifests";
 
 import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
 import { runReservationEffects } from "@/lib/billing/reservation-effects";
@@ -32,6 +33,7 @@ import {
 } from "@/lib/product-analytics/analytics";
 import { productAnalyticsEvents } from "@/lib/product-analytics/analytics-events";
 import { getStorefrontUrl } from "@/lib/storefront-url";
+import { readProcessorCheckout } from "@/lib/payments/processor-checkout";
 import { fromStripeCents, getCheckoutSession } from "@/lib/stripe";
 import { stripe } from "@/lib/stripe/client";
 import {
@@ -45,9 +47,14 @@ import { checkoutSessionAccount, isSessionCreationRow } from "./checkout-session
 
 export type CheckoutPaymentCompletionSource = "webhook" | "return";
 
-/** What the Stripe Checkout session and its PaymentIntent tell us. */
-export interface CheckoutPaymentStripeDetails {
+/**
+ * What the session tells us: a Stripe Checkout Session with its PaymentIntent, or the page
+ * of the store's own processor, which has none of Stripe's fields.
+ */
+export interface CheckoutPaymentDetails {
   sessionId: string;
+  /** The processor the customer paid on, and the payment's id there; null on Stripe Connect. */
+  processor: { key: ProcessorKey; paymentId: string } | null;
   amountTotalCents: number;
   /** Upper-case ISO currency. */
   currency: string;
@@ -66,17 +73,17 @@ export interface CheckoutPaymentStripeDetails {
 
 export type CompleteCheckoutPaymentInput =
   | {
-      /** Customer landing back from Stripe: the session is fetched and checked here. */
+      /** Customer landing back, or a session read as paid: it is fetched and checked here. */
       source: "return";
       storeId: string;
       reservationId: string;
-      stripeCheckoutSessionId: string;
+      checkoutSessionId: string;
     }
   | {
       /** `checkout.session.completed`: the webhook already holds the session and PI. */
       source: "webhook";
       reservationId: string;
-      stripe: CheckoutPaymentStripeDetails;
+      stripe: Omit<CheckoutPaymentDetails, "processor">;
       /** Session created from a dashboard payment request, completed with the payment. */
       paymentRequestId?: string | null;
       /** Webhook-only analytics facts (platform fees, PAYG). */
@@ -86,6 +93,8 @@ export type CompleteCheckoutPaymentInput =
 export type CompleteCheckoutPaymentResult =
   | { status: "completed"; claimed: boolean; reservationConfirmed: boolean }
   | { status: "not_paid" }
+  /** The processor did not say, or not yet: Louez asks it again (`settleProcessorSessions`). */
+  | { status: "processing" }
   | { status: "not_found" }
   | { status: "payment_unavailable" };
 
@@ -271,25 +280,26 @@ export const sendPaidConfirmationMessages = async (reservation: ReservationRow):
 const runCheckoutPaymentCompletion = async ({
   source,
   reservation,
-  stripe: stripeDetails,
+  details,
   paymentRequestId,
   analytics,
 }: {
   source: CheckoutPaymentCompletionSource;
   reservation: ReservationRow;
-  stripe: CheckoutPaymentStripeDetails;
+  details: CheckoutPaymentDetails;
   paymentRequestId?: string | null;
   analytics?: Record<string, unknown>;
 }): Promise<CompleteCheckoutPaymentResult> => {
   const { store } = reservation;
   const reservationId = reservation.id;
   const statusBefore = reservation.status;
-  const currency = stripeDetails.currency;
-  const totalAmount = fromStripeCents(stripeDetails.amountTotalCents, currency);
+  const method = details.processor ? "online" : "stripe";
+  const currency = details.currency;
+  const totalAmount = fromStripeCents(details.amountTotalCents, currency);
   const depositAmount = Number(reservation.depositAmount) || 0;
   const depositStatus: PaidConfirmationDepositStatus =
     depositAmount > 0
-      ? stripeDetails.stripeCustomerId && stripeDetails.stripePaymentMethodId
+      ? details.stripeCustomerId && details.stripePaymentMethodId
         ? "card_saved"
         : "pending"
       : "none";
@@ -299,9 +309,9 @@ const runCheckoutPaymentCompletion = async ({
 
   // v3 fee keys were written on the PaymentIntent only; v4 is on both.
   const feeFacts =
-    readFeeMetadata(stripeDetails.paymentIntentMetadata) ??
-    readFeeMetadata(stripeDetails.sessionMetadata);
-  const grossMinor = stripeDetails.amountTotalCents;
+    readFeeMetadata(details.paymentIntentMetadata) ??
+    readFeeMetadata(details.sessionMetadata);
+  const grossMinor = details.amountTotalCents;
   const insuranceShareMinor =
     feeFacts?.insuranceShareMinor ??
     (await insuranceShareAtClaim(reservation, grossMinor, paymentRequestId ?? null));
@@ -310,19 +320,20 @@ const runCheckoutPaymentCompletion = async ({
     reservationId,
     amount: totalAmount,
     currency,
-    stripeCheckoutSessionId: stripeDetails.sessionId,
-    stripePaymentIntentId: stripeDetails.paymentIntentId,
-    stripeChargeId: stripeDetails.chargeId,
-    stripePaymentMethodId: stripeDetails.stripePaymentMethodId,
-    stripeAccountId: stripeDetails.stripeAccountId,
+    checkoutSessionId: details.sessionId,
+    processor: details.processor,
+    stripePaymentIntentId: details.paymentIntentId,
+    stripeChargeId: details.chargeId,
+    stripePaymentMethodId: details.stripePaymentMethodId,
+    stripeAccountId: details.stripeAccountId,
     claimedAt: paidAt,
     // The charge time, so a payment made just before midnight stays in its month.
-    paidAt: stripeDetails.chargeCreatedAt ?? paidAt,
+    paidAt: details.chargeCreatedAt ?? paidAt,
     grossMinor,
     insuranceShareMinor,
     origin: paymentRequestId
       ? "payment_request"
-      : stripeDetails.sessionMetadata?.checkoutFlow === "storefront_checkout"
+      : details.sessionMetadata?.checkoutFlow === "storefront_checkout"
         ? "checkout"
         : "customer_session",
     paymentRequestId: paymentRequestId ?? null,
@@ -371,12 +382,16 @@ const runCheckoutPaymentCompletion = async ({
       activityType: "payment_received",
       description: null,
       metadata: {
-        paymentIntentId: stripeDetails.paymentIntentId,
-        chargeId: stripeDetails.chargeId,
-        checkoutSessionId: stripeDetails.sessionId,
+        paymentIntentId: details.paymentIntentId,
+        chargeId: details.chargeId,
+        checkoutSessionId: details.sessionId,
         amount: totalAmount,
         currency,
-        method: "stripe",
+        method,
+        ...(details.processor && {
+          processor: details.processor.key,
+          processorPaymentId: details.processor.paymentId,
+        }),
         type: "rental",
         ...(source === "return" && { source: "success_page_verification" }),
       },
@@ -414,14 +429,14 @@ const runCheckoutPaymentCompletion = async ({
       reservationId,
       storeId: store.id,
       paymentId: paymentClaim.paymentId,
-      stripeCustomerId: stripeDetails.stripeCustomerId,
-      stripePaymentMethodId: stripeDetails.stripePaymentMethodId,
+      stripeCustomerId: details.stripeCustomerId,
+      stripePaymentMethodId: details.stripePaymentMethodId,
       depositStatus,
       activityMetadata: {
         source: "online_payment",
         depositAmount,
         depositStatus,
-        cardSaved: Boolean(stripeDetails.stripePaymentMethodId),
+        cardSaved: Boolean(details.stripePaymentMethodId),
         ...(validationWarnings.length > 0 && {
           validationWarnings,
           validationWarningsCount: validationWarnings.length,
@@ -449,13 +464,13 @@ const runCheckoutPaymentCompletion = async ({
         customer_id: reservation.customerId,
         source: source === "webhook" ? "stripe_connect_webhook" : "success_page_verification",
         ...reservationChannelAnalyticsProperties(reservation),
-        payment_provider: "stripe",
+        payment_provider: details.processor?.key ?? "stripe",
         amount_cents: toAnalyticsAmountCents(totalAmount),
         deposit_amount_cents: toAnalyticsAmountCents(depositAmount),
         currency,
         has_deposit: depositAmount > 0,
-        card_saved: Boolean(stripeDetails.stripePaymentMethodId),
-        payment_intent_present: Boolean(stripeDetails.paymentIntentId),
+        card_saved: Boolean(details.stripePaymentMethodId),
+        payment_intent_present: Boolean(details.paymentIntentId),
         reservation_status_before: statusBefore,
         ...(source === "webhook"
           ? {
@@ -512,11 +527,71 @@ const runCheckoutPaymentCompletion = async ({
 };
 
 /**
- * Shared completion of a Stripe Checkout payment for a reservation, used by
- * the Connect webhook and by the customer's return from Stripe. The return
- * reads the session and its PaymentIntent on the account the session's
+ * The same completion for a session of the store's own processor. Its row was written
+ * when the page was opened, under this reservation and this store: the session is known by
+ * it, never by what an address or an event says. What was paid is what the processor
+ * answers now, with the store's key.
+ */
+const completeProcessorCheckout = async ({
+  storeId,
+  reservationId,
+  sessionId,
+  processor,
+  paymentRequestId,
+  awaited,
+}: {
+  storeId: string;
+  reservationId: string;
+  sessionId: string;
+  processor: string;
+  paymentRequestId: string | null;
+  /** The booking still waits for this payment: what the customer agreed to is taken. */
+  awaited: boolean;
+}): Promise<CompleteCheckoutPaymentResult> => {
+  if (!isProcessorKey(processor)) return { status: "payment_unavailable" };
+  const checkout = await readProcessorCheckout(
+    { storeId, processor, sessionId },
+    { take: awaited },
+  );
+  // Not read: nothing says it was not paid.
+  if (!checkout) return { status: "processing" };
+  if (checkout.state === "closed") return { status: "not_paid" };
+  if (checkout.state === "open") {
+    // A page the customer can still pay on is not paid; one they cannot is being settled.
+    return { status: checkout.url ? "not_paid" : "processing" };
+  }
+
+  const reservation = await loadReservationForCompletion(reservationId);
+  if (!reservation || reservation.storeId !== storeId) return { status: "not_found" };
+  const { payment } = checkout;
+  return runCheckoutPaymentCompletion({
+    source: "return",
+    reservation,
+    details: {
+      sessionId,
+      processor: { key: processor, paymentId: payment.id },
+      amountTotalCents: payment.amountMinor,
+      currency: payment.currency,
+      paymentIntentId: null,
+      chargeId: null,
+      chargeCreatedAt: payment.paidAt,
+      stripeCustomerId: null,
+      stripePaymentMethodId: null,
+      stripeAccountId: null,
+      paymentIntentMetadata: null,
+      sessionMetadata: null,
+    },
+    paymentRequestId,
+  });
+};
+
+/**
+ * Shared completion of a checkout payment for a reservation, used by the Connect
+ * webhook, by the customer's return and by every read that finds a session paid. The
+ * return reads the session and its PaymentIntent on the account the session's
  * payment row records, the one Louez created it on, else on the store's
- * connected account (`checkoutSessionAccount`), and gives the claim that account.
+ * connected account (`checkoutSessionAccount`), and gives the claim that account; a
+ * session of the store's own processor is read there (`completeProcessorCheckout`).
  */
 export const completeCheckoutPayment = async (
   input: CompleteCheckoutPaymentInput,
@@ -529,7 +604,7 @@ export const completeCheckoutPayment = async (
     return runCheckoutPaymentCompletion({
       source: "webhook",
       reservation,
-      stripe: input.stripe,
+      details: { ...input.stripe, processor: null },
       paymentRequestId: input.paymentRequestId,
       analytics: input.analytics,
     });
@@ -547,17 +622,33 @@ export const completeCheckoutPayment = async (
   // Stripe is asked: its account is the one the session lives on, even one the
   // store has left or disconnected since.
   const [sessionRow] = await db
-    .select({ origin: payments.origin, stripeAccountId: payments.stripeAccountId })
+    .select({
+      origin: payments.origin,
+      status: payments.status,
+      processor: payments.processor,
+      paymentRequestId: payments.paymentRequestId,
+      stripeAccountId: payments.stripeAccountId,
+    })
     .from(payments)
     .innerJoin(reservations, eq(reservations.id, payments.reservationId))
     .where(
       and(
         eq(payments.reservationId, input.reservationId),
-        eq(payments.stripeCheckoutSessionId, input.stripeCheckoutSessionId),
+        eq(payments.checkoutSessionId, input.checkoutSessionId),
         eq(reservations.storeId, store.id),
       ),
     )
     .limit(1);
+  if (sessionRow?.processor) {
+    return completeProcessorCheckout({
+      storeId: store.id,
+      reservationId: input.reservationId,
+      sessionId: input.checkoutSessionId,
+      processor: sessionRow.processor,
+      paymentRequestId: sessionRow.paymentRequestId,
+      awaited: sessionRow.status === "pending",
+    });
+  }
   const sessionAccount = checkoutSessionAccount({
     recordedAccountId:
       sessionRow && isSessionCreationRow(sessionRow) ? sessionRow.stripeAccountId : null,
@@ -567,7 +658,7 @@ export const completeCheckoutPayment = async (
     return { status: "payment_unavailable" };
   }
 
-  const session = await getCheckoutSession(sessionAccount, input.stripeCheckoutSessionId);
+  const session = await getCheckoutSession(sessionAccount, input.checkoutSessionId);
 
   // The session id comes from the URL: it must be the session created for
   // THIS reservation (`createCheckoutSession` stamps the id in the metadata),
@@ -629,8 +720,9 @@ export const completeCheckoutPayment = async (
   return runCheckoutPaymentCompletion({
     source: "return",
     reservation,
-    stripe: {
+    details: {
       sessionId: session.id,
+      processor: null,
       amountTotalCents: session.amountTotal || 0,
       currency: session.currency,
       paymentIntentId,

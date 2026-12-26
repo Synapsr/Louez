@@ -396,7 +396,7 @@ describe("inbox procedures (database)", { skip: skipWithoutTestDatabase() }, () 
       type: "rental",
       method: "stripe",
       status: "pending",
-      stripeCheckoutSessionId: "cs_test_1",
+      checkoutSessionId: "cs_test_1",
     });
     await reservation("pending", { source: "marketplace" });
     await reservation("pending", { store: OTHER_STORE });

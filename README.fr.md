@@ -162,7 +162,7 @@ Le Compose fourni définit toutes les variables requises. Pour un déploiement p
 | `AI_IMAGE_OPENAI_API_KEY`               |         | Amélioration GPT Image optionnelle ; le détourage local est inclus                      |
 | `SMTP_*`                                |         | Emails sortants. Optionnel : sans lui, les fonctions email se désactivent               |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` |         | Connexion Google. Optionnel                                                             |
-| `STRIPE_*`                              |         | Paiements en ligne. Optionnel : sans lui, la boutique prend des demandes de réservation |
+| `STRIPE_*`                              |         | Stripe Connect. Optionnel : une boutique peut coller la clé d’un processeur de paiement |
 
 Ouvrez le tableau de bord sur `NEXT_PUBLIC_APP_URL` (ou `AUTH_URL`) ou sur une origine listée dans `BETTER_AUTH_TRUSTED_ORIGINS` (séparées par des virgules). L'assistant intégré refuse les requêtes venues d'une autre origine, et le serveur journalise l'origine refusée.
 

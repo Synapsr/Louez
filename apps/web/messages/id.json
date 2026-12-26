@@ -2892,8 +2892,9 @@
           "alreadySigned": "Sudah ditandatangani",
           "bookingClosed": "Reservasi ditutup",
           "connectStripe": "Hubungkan Stripe terlebih dahulu",
+          "connectProcessor": "Hubungkan pemroses pembayaran dulu",
           "connectStripeHold": "Hubungkan Stripe untuk otorisasi kartu",
-          "connectStripeLink": "Hubungkan Stripe untuk mengirim tautan pembayaran",
+          "connectStripeLink": "Hubungkan pemroses pembayaran untuk mengirim tautan",
           "holdLive": "Otorisasi kartu sudah aktif",
           "noCard": "Tidak ada kartu tersimpan",
           "noDeposit": "Reservasi ini tanpa uang jaminan",
@@ -3890,6 +3891,8 @@
         "refundAction": "Pengembalian dana",
         "refundTitle": "Kembalikan pembayaran ini",
         "refundDescription": "Anda dapat mengembalikan dana hingga {amount} dari pembayaran ini.",
+        "refundOnProcessor": "Kembalikan dana pelanggan dari akun {name} Anda terlebih dahulu. Lalu catat di sini jumlah yang dikembalikan.",
+        "viewOnProcessor": "Lihat di {name}",
         "refundNote": "Catatan pengembalian dana",
         "refundNotePlaceholder": "Alasannya, referensi transfer...",
         "refundConfirm": "Konfirmasikan pengembalian dana",
@@ -3930,7 +3933,8 @@
           "transfer": "Pemindahan",
           "check": "Periksa",
           "stripe": "Stripe",
-          "other": "Lainnya"
+          "other": "Lainnya",
+          "online": "Pembayaran online"
         },
         "status": {
           "pending": "Tertunda",
@@ -4099,8 +4103,8 @@
         "copyLink": "Salin tautan",
         "linkCopied": "Tautan disalin",
         "copyFailed": "Gagal menyalin",
-        "stripeNotConfigured": "Stripe tidak dikonfigurasi",
-        "stripeNotConfiguredDescription": "Konfigurasikan Stripe di pengaturan untuk mengirim permintaan pembayaran online."
+        "stripeNotConfigured": "Belum ada pemroses yang terhubung",
+        "stripeNotConfiguredDescription": "Hubungkan Stripe atau pemroses lain di Pengaturan > Pembayaran untuk mengirim tautan pembayaran."
       },
       "onlinePayment": {
         "received": "Diterima",
@@ -4693,7 +4697,8 @@
         "card": "Kartu (secara langsung)",
         "transfer": "Transfer bank",
         "check": "Periksa",
-        "other": "Lainnya"
+        "other": "Lainnya",
+        "online": "Pembayaran online"
       },
       "revenueChartDescription": "Stripe dan pembayaran sewa manual — tidak termasuk deposit dan pengembalian uang",
       "revenueAbbrev": "Tanda terima",
@@ -5767,10 +5772,10 @@
         "requireAddress": "Membutuhkan alamat pelanggan",
         "requireAddressDescription": "Menambahkan langkah ke checkout untuk mengumpulkan alamat pos",
         "stripeRequired": {
-          "title": "Konfigurasi Stripe diperlukan",
-          "description": "Mode pembayaran instan memerlukan Stripe untuk memproses pembayaran online.",
-          "benefits": "Penyiapan hanya membutuhkan waktu beberapa menit. Anda akan dapat menerima pembayaran kartu dan mengamankan reservasi Anda dengan deposit.",
-          "configureStripe": "Konfigurasikan Stripe",
+          "title": "Hubungkan pemroses pembayaran",
+          "description": "Pembayaran langsung memerlukan pemroses untuk menerima uang: Stripe, yang kami sarankan, atau yang lain.",
+          "benefits": "Pengaturannya hanya beberapa menit. Dengan Stripe, Anda juga bisa menahan deposit di kartu.",
+          "configureStripe": "Buka pembayaran",
           "keepRequest": "Pertahankan mode permintaan"
         },
         "durationRounding": "Pembulatan durasi campuran",
@@ -7161,7 +7166,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Terima pembayaran online",
-              "description": "Aktifkan Stripe agar pelanggan dapat membayar dengan kartu. Anda juga dapat mengirimkan link pembayaran melalui email atau SMS.",
+              "description": "Hubungkan Stripe atau pemroses lain agar pelanggan bisa membayar online. Anda juga bisa mengirim tautan pembayaran lewat email atau SMS.",
               "action": "Konfigurasikan Stripe"
             },
             "instantPayment": {
@@ -7173,18 +7178,84 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "Konfigurasi tidak lengkap",
-              "description": "Mode pembayaran instan diaktifkan tetapi Stripe tidak dikonfigurasi. Pelanggan tidak akan dapat menyelesaikan reservasi."
+              "description": "Pembayaran langsung aktif, tetapi belum ada yang terhubung untuk menerimanya. Sementara itu, pelanggan mengirim permintaan yang Anda terima atau tolak."
             }
           }
         },
         "instructions": {
-          "title": "Cara pembayaran lain",
-          "description": "Beri tahu pelanggan cara membayar Anda tanpa pembayaran online. Mereka membacanya saat memesan, di email, dan di reservasi mereka, selama masih ada yang harus dibayar. Saat uang masuk, catat di reservasi.",
+          "title": "Pembayaran langsung",
+          "summary": "Transfer bank, tunai, atau tautan Anda sendiri.",
+          "on": "Aktif",
+          "description": "Beri tahu pelanggan cara membayar Anda tanpa pembayaran online.",
           "text": "Petunjuk pembayaran",
+          "textDescription": "Mereka membacanya saat memesan, di email, dan di reservasi mereka, selama masih ada yang harus dibayar. Saat uang masuk, catat di reservasi.",
           "textPlaceholder": "Transfer bank: nama pemilik rekening, nomor rekening\nAtau tunai atau kartu saat pengambilan",
           "link": "Tautan pembayaran",
           "linkDescription": "Halaman pembayaran Anda sendiri: PayPal, Wise, atau lainnya. Tombol yang dilihat pelanggan menyebutkan nama situsnya.",
           "linkInvalid": "Masukkan alamat yang diawali https://"
+        },
+        "processors": {
+          "title": "Cara lain menerima pembayaran",
+          "titleAlone": "Pembayaran online",
+          "listTitle": "Cara menerima pembayaran",
+          "description": "Pelanggan membayar online ke akun Anda sendiri di pemroses pilihan Anda. Uangnya langsung masuk ke sana.",
+          "seeAll": "Lihat semua",
+          "forStore": "Untuk toko Anda",
+          "elsewhere": "Di negara lain",
+          "notConfigured": "Instans ini tidak dapat menyimpan kunci pembayaran. Administratornya harus mengatur INTEGRATION_ENCRYPTION_KEY.",
+          "recommended": "Disarankan",
+          "beta": "Beta",
+          "inUse": "Digunakan",
+          "inUseDescription": "Pelanggan membayar online ke akun {name} Anda.",
+          "connected": "Terhubung",
+          "manage": "Kelola",
+          "testMode": "Mode uji coba",
+          "testModeWarning": "Dengan kunci uji coba, pelanggan tidak benar-benar membayar, tetapi reservasinya dikonfirmasi. Ganti dengan kunci asli sebelum Anda buka.",
+          "stripeNotUsed": "Pembayaran baru Anda melalui {name}. Stripe menyimpan yang sudah Anda terima.",
+          "useStripe": "Gunakan Stripe",
+          "connectName": "Hubungkan {name}",
+          "use": "Gunakan",
+          "replaceKey": "Ganti kunci",
+          "disconnect": "Putuskan sambungan",
+          "openPayments": "Lihat pembayaran saya di {name}",
+          "account": "Kunci {key}",
+          "refused": "{name} menolak kunci Anda: pelanggan tidak bisa lagi membayar online. Ganti kuncinya.",
+          "currency": "{name} tidak menerima mata uang Anda ({currency}).",
+          "means": {
+            "card": "Kartu",
+            "bank": "Transfer bank",
+            "mobile_money": "Pembayaran seluler"
+          },
+          "none": "Belum ada pemroses lain yang cocok untuk negara dan mata uang Anda. Beri tahu kami yang Anda pakai.",
+          "request": "Pemroses Anda tidak ada?",
+          "requestDescription": "Beri tahu kami yang Anda pakai: kami membaca setiap permintaan.",
+          "disconnectTitle": "Putuskan sambungan {name}?",
+          "disconnectDescription": "Louez menghapus kunci Anda, dan pelanggan tidak bisa lagi membayar dengan {name}. Pembayaran yang sudah diterima tetap ada di reservasi Anda.",
+          "setup": {
+            "description": "Akun {name} tetap milik Anda. Louez membuka pembayaran pelanggan Anda di sana.",
+            "createKey": "Buat kunci di {name}",
+            "findKey": "Kuncinya ada di situs mereka, di “{path}”. Gunakan kunci live, bukan kunci uji coba.",
+            "prefilled": "Nama dan satu-satunya izin yang diperlukan (Checkout Sessions, tulis) sudah terisi. Buat kuncinya, lalu salin.",
+            "openKeyPage": "Buka halaman kunci {name}",
+            "website": "Daftarkan toko Anda di {name}",
+            "websiteDescription": "Tambahkan alamat ini ke situs web akun {name} Anda. Jika tidak, {name} bisa memblokir pembayaran pelanggan.",
+            "pasteKey": "Tempel kunci di sini",
+            "fieldInvalid": "Ini bukan kunci {name}. Salin seluruhnya.",
+            "safe": "Kunci Anda dienkripsi. Louez tidak akan menampilkannya lagi.",
+            "changes": {
+              "title": "Yang berubah dengan {name}",
+              "refunds": "Anda mengembalikan dana dari akun {name}, lalu mencatatnya di Louez.",
+              "deposits": "Louez tidak menahan deposit di kartu: Anda mengambilnya saat penyerahan.",
+              "commission": "Komisi Louez masuk di tagihan akhir bulan Anda."
+            }
+          },
+          "toasts": {
+            "ready": "{name} terhubung. Pembayaran berikutnya melalui sana.",
+            "no_payment_method": "Kunci tersimpan. Aktifkan metode pembayaran di {name}, lalu klik “Gunakan”.",
+            "account_not_verified": "Kunci tersimpan. {name} masih harus memverifikasi akun Anda: setelah itu, klik “Gunakan”.",
+            "chosen": "Pembayaran berikutnya melalui {name}.",
+            "disconnected": "Sambungan {name} diputus."
+          }
         }
       },
       "subscriptionSettings": {
@@ -10656,7 +10727,8 @@
           "card": "Kartu",
           "transfer": "Pemindahan",
           "check": "Periksa",
-          "other": "Lainnya"
+          "other": "Lainnya",
+          "online": "Pembayaran online"
         },
         "status": {
           "completed": "Sudah dibayar",
@@ -11517,7 +11589,8 @@
       "card": "Kartu",
       "transfer": "Pemindahan",
       "check": "Periksa",
-      "other": "Lainnya"
+      "other": "Lainnya",
+      "online": "Pembayaran online"
     },
     "paymentStatus": {
       "completed": "Sudah dibayar",
@@ -11854,7 +11927,7 @@
     "unexpected": "Ada yang tidak beres. Silakan coba lagi.",
     "standaloneSingleStore": "Mesin virtual ini menghosting satu toko",
     "emailLoginUnavailable": "Masuk email tidak tersedia saat ini",
-    "stripeNotConfigured": "Pembayaran online tidak tersedia: instance ini tidak memiliki kunci Stripe yang dikonfigurasi. Reservasi dijalankan dalam mode permintaan.",
+    "stripeNotConfigured": "Pembayaran online tidak tersedia: belum ada pemroses yang terhubung. Reservasi berjalan dalam mode permintaan.",
     "googlePlacesNotConfigured": "Pencarian profil Google tidak tersedia di instance ini: server tidak memiliki kunci API Google Places (GOOGLE_PLACES_API_KEY). Minta administrator instance untuk menambahkannya.",
     "googlePlacesDenied": "Google menolak kunci API Places milik instance ini. Kunci mungkin tidak valid, atau Places API maupun penagihan belum diaktifkan di proyek Google Cloud-nya. Minta administrator instance untuk memeriksanya.",
     "googlePlacesQuotaExceeded": "Batas kuota atau penagihan Google Places telah tercapai. Periksa pengaturan penagihan Google Cloud atau coba lagi nanti.",
@@ -11885,7 +11958,7 @@
     "profileFieldInvalid": "“{field}” tidak valid.",
     "agentConnectionNotFound": "Agen terhubung ini sudah tidak ada.",
     "oauthRequestInvalid": "Permintaan koneksi ini sudah tidak berlaku. Mulai ulang dari agen Anda.",
-    "stripeRequiredForPaymentMode": "Mode pembayaran online memerlukan akun Stripe yang terhubung. Hubungkan Stripe di Pengaturan > Pembayaran.",
+    "stripeRequiredForPaymentMode": "Pembayaran online memerlukan pemroses yang terhubung, Stripe atau lainnya. Hubungkan di Pengaturan > Pembayaran.",
     "locationLimitReached": "Satu toko dapat memiliki paling banyak 50 titik pengambilan. Nonaktifkan salah satu atau gunakan kembali.",
     "depositAttempt": {
       "needsStripe": "Louez menemukan otorisasi di Stripe untuk permintaan ini, tetapi tidak sesuai dengan yang diminta (jumlah, kartu, atau referensi berubah): Louez tidak mencatatnya dan permintaan tetap terbuka. Batalkan dari dasbor Stripe, lalu klik “Tutup permintaan”. Jika Anda malah mengambilnya di Stripe, Louez tidak mencatat jumlah itu dan permintaan tetap terbuka: hubungi dukungan Louez.",
@@ -11915,6 +11988,16 @@
       "tooManyUnits": "Unit yang ditetapkan lebih banyak daripada jumlah yang masih keluar pada baris ini."
     },
     "nativeAppPurchaseUnavailable": "Tindakan ini tidak tersedia di aplikasi.",
+    "paymentProcessor": {
+      "notConfigured": "Instans ini tidak dapat menyimpan kunci pembayaran. Administratornya harus mengatur INTEGRATION_ENCRYPTION_KEY.",
+      "notConnected": "Tidak ada yang terhubung di pemroses ini.",
+      "notReady": "Akun ini belum bisa menerima pembayaran. Aktifkan metode pembayaran atau selesaikan verifikasinya, lalu coba lagi.",
+      "currency": "Pemroses ini tidak menerima mata uang Anda.",
+      "keyMalformed": "Format kunci ini tidak benar. Salin seluruhnya.",
+      "keyRefused": "Pemroses menolak kunci ini. Pastikan kuncinya aktif dan memiliki izin yang benar.",
+      "unavailable": "Pemroses tidak merespons. Coba lagi sebentar lagi.",
+      "pagesOpen": "Seorang pelanggan sedang membayar. Coba lagi dalam beberapa menit."
+    },
     "documentStale": "Dokumen berubah saat dibuka. Muat ulang untuk menandatangani versi terbaru.",
     "signingLinkNotFound": "Tautan tanda tangan ini tidak ada.",
     "signingLinkUsed": "Tautan tanda tangan ini sudah digunakan.",
@@ -12531,7 +12614,8 @@
             "card": "Kartu",
             "transfer": "Transfer bank",
             "check": "Cek",
-            "other": "Lainnya"
+            "other": "Lainnya",
+            "online": "Pembayaran online"
           },
           "customerMessage": {
             "request_accepted": "permintaan diterima",

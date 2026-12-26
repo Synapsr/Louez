@@ -284,7 +284,7 @@ describe("final snapshots (database)", { skip: skipWithoutTestDatabase() }, () =
         type: "rental" as const,
         method: "stripe" as const,
         status: "cancelled" as const,
-        stripeCheckoutSessionId: `cs_too_many_${index}`,
+        checkoutSessionId: `cs_too_many_${index}`,
       })),
     );
     const logged: string[] = [];

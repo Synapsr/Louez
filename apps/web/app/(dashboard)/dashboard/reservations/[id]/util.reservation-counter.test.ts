@@ -64,6 +64,7 @@ const input = (overrides: Partial<CounterInput> = {}): CounterInput => ({
   },
   hasCard: false,
   stripeConfigured: true,
+  onlinePayments: true,
   hasEmail: true,
   stock: undefined,
   canGenerateInvoice: false,

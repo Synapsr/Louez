@@ -2892,8 +2892,9 @@
           "alreadySigned": "已签署",
           "bookingClosed": "预订已结束",
           "connectStripe": "请先连接 Stripe",
+          "connectProcessor": "请先连接支付服务商",
           "connectStripeHold": "连接 Stripe 后才能预授权",
-          "connectStripeLink": "连接 Stripe 后才能发送付款链接",
+          "connectStripeLink": "连接支付服务商后即可发送付款链接",
           "holdLive": "已有有效的预授权",
           "noCard": "没有已保存的卡",
           "noDeposit": "此预订没有押金",
@@ -3890,6 +3891,8 @@
         "refundAction": "退款",
         "refundTitle": "退还这笔付款",
         "refundDescription": "您最多可以从这笔付款中退还 {amount}。",
+        "refundOnProcessor": "请先在您的 {name} 账户中给客户退款，然后在此记录退款金额。",
+        "viewOnProcessor": "在 {name} 查看",
         "refundNote": "退款说明",
         "refundNotePlaceholder": "原因，转参考...",
         "refundConfirm": "确认退款",
@@ -3930,7 +3933,8 @@
           "transfer": "转乘",
           "check": "检查",
           "stripe": "Stripe",
-          "other": "其他"
+          "other": "其他",
+          "online": "在线支付"
         },
         "status": {
           "pending": "待定",
@@ -4099,8 +4103,8 @@
         "copyLink": "复制链接",
         "linkCopied": "链接已复制",
         "copyFailed": "复制失败",
-        "stripeNotConfigured": "Stripe 未配置",
-        "stripeNotConfiguredDescription": "在设置中配置 Stripe 以发送在线支付请求。"
+        "stripeNotConfigured": "尚未连接服务商",
+        "stripeNotConfiguredDescription": "请在“设置 > 付款”中连接 Stripe 或其他服务商，以发送付款链接。"
       },
       "onlinePayment": {
         "received": "已收到",
@@ -4693,7 +4697,8 @@
         "card": "卡（本人）",
         "transfer": "银行转账",
         "check": "检查",
-        "other": "其他"
+        "other": "其他",
+        "online": "在线支付"
       },
       "revenueChartDescription": "Stripe 和手动租金支付 — 不包括押金和退款",
       "revenueAbbrev": "收据",
@@ -5767,10 +5772,10 @@
         "requireAddress": "需要客户地址",
         "requireAddressDescription": "添加结账步骤以收集邮政地址",
         "stripeRequired": {
-          "title": "Stripe 需要配置",
-          "description": "即时支付模式需要Stripe来处理在线支付。",
-          "benefits": "设置仅需几分钟。您将能够接受银行卡付款并通过押金确保预订。",
-          "configureStripe": "配置Stripe",
+          "title": "连接支付服务商",
+          "description": "即时付款需要服务商来收款：我们推荐 Stripe，也可以使用其他服务商。",
+          "benefits": "设置只需几分钟。使用 Stripe 时，您还可以在银行卡上冻结押金。",
+          "configureStripe": "打开付款设置",
           "keepRequest": "保持申请模式"
         },
         "durationRounding": "混合时长取整",
@@ -7161,7 +7166,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "接受在线支付",
-              "description": "启用Stripe让客户用卡支付。您还可以通过电子邮件或短信发送付款链接。",
+              "description": "连接 Stripe 或其他服务商，让客户在线付款。您还可以通过邮件或短信发送付款链接。",
               "action": "配置Stripe"
             },
             "instantPayment": {
@@ -7173,18 +7178,84 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "配置不完整",
-              "description": "已启用即时支付模式但未配置Stripe。客户将无法完成预订。"
+              "description": "已启用即时付款，但尚未连接任何收款服务商。在此期间，客户会发送预订请求，由您接受或拒绝。"
             }
           }
         },
         "instructions": {
-          "title": "其他付款方式",
-          "description": "告诉客户如何在不使用在线支付的情况下付款。只要还有未付金额，客户就会在预订时、邮件中和预订页面上看到。收到款项后，请在预订中记录。",
+          "title": "直接付款",
+          "summary": "银行转账、现金或您自己的链接。",
+          "on": "已开启",
+          "description": "告诉客户如何在不使用在线支付的情况下付款。",
           "text": "付款说明",
+          "textDescription": "只要还有未付金额，客户就会在预订时、邮件中和预订页面上看到。收到款项后，请在预订中记录。",
           "textPlaceholder": "银行转账：户名、开户行、账号\n或取货时用现金或银行卡支付",
           "link": "付款链接",
           "linkDescription": "您自己的付款页面：PayPal、Wise 或其他。客户看到的按钮会显示网站名称。",
           "linkInvalid": "请输入以 https:// 开头的地址"
+        },
+        "processors": {
+          "title": "其他收款方式",
+          "titleAlone": "在线支付",
+          "listTitle": "收款方式",
+          "description": "客户在线付款到您在所选服务商的自有账户，款项直接到账。",
+          "seeAll": "查看全部",
+          "forStore": "适合您的商店",
+          "elsewhere": "其他国家",
+          "notConfigured": "此实例无法保存支付密钥。其管理员需要设置 INTEGRATION_ENCRYPTION_KEY。",
+          "recommended": "推荐",
+          "beta": "测试版",
+          "inUse": "使用中",
+          "inUseDescription": "客户在线付款到您的 {name} 账户。",
+          "connected": "已连接",
+          "manage": "管理",
+          "testMode": "测试模式",
+          "testModeWarning": "使用测试密钥时，客户并未真正付款，但其预订会被确认。正式营业前，请换成正式密钥。",
+          "stripeNotUsed": "新的付款通过 {name} 进行。您已收到的付款仍在 Stripe。",
+          "useStripe": "使用 Stripe",
+          "connectName": "连接 {name}",
+          "use": "使用",
+          "replaceKey": "更换密钥",
+          "disconnect": "断开连接",
+          "openPayments": "在 {name} 查看我的付款",
+          "account": "密钥 {key}",
+          "refused": "{name} 拒绝了您的密钥：客户已无法在线付款。请更换密钥。",
+          "currency": "{name} 不支持您的货币（{currency}）。",
+          "means": {
+            "card": "银行卡",
+            "bank": "银行转账",
+            "mobile_money": "移动支付"
+          },
+          "none": "目前还没有其他服务商适合您的国家和货币。请告诉我们您使用哪一家。",
+          "request": "没有您的服务商？",
+          "requestDescription": "请告诉我们您使用哪一家：我们会阅读每一条请求。",
+          "disconnectTitle": "断开 {name}？",
+          "disconnectDescription": "Louez 会删除您的密钥，客户将无法再通过 {name} 付款。已收到的付款仍保留在预订中。",
+          "setup": {
+            "description": "您的 {name} 账户仍归您所有。Louez 会在其中创建客户的付款。",
+            "createKey": "在 {name} 创建密钥",
+            "findKey": "您可以在其网站的“{path}”中找到。请使用正式密钥，而不是测试密钥。",
+            "prefilled": "名称和唯一所需的权限（Checkout Sessions，写入）已填好。创建密钥后复制它。",
+            "openKeyPage": "打开 {name} 的密钥页面",
+            "website": "在 {name} 登记您的店铺",
+            "websiteDescription": "请将此网址添加到您 {name} 账户的网站列表，否则 {name} 可能会阻止客户付款。",
+            "pasteKey": "在此粘贴密钥",
+            "fieldInvalid": "这不是 {name} 的密钥。请完整复制。",
+            "safe": "您的密钥已加密，Louez 不会再次显示。",
+            "changes": {
+              "title": "使用 {name} 后的变化",
+              "refunds": "您在 {name} 账户中退款，然后在 Louez 中记录。",
+              "deposits": "Louez 不会在银行卡上冻结押金：请在取货时收取。",
+              "commission": "Louez 佣金会计入月末账单。"
+            }
+          },
+          "toasts": {
+            "ready": "{name} 已连接，之后的付款将通过它进行。",
+            "no_payment_method": "密钥已保存。请在 {name} 启用一种付款方式，然后点击“使用”。",
+            "account_not_verified": "密钥已保存。{name} 还需验证您的账户，完成后请点击“使用”。",
+            "chosen": "之后的付款将通过 {name} 进行。",
+            "disconnected": "{name} 已断开连接。"
+          }
         }
       },
       "subscriptionSettings": {
@@ -10656,7 +10727,8 @@
           "card": "卡",
           "transfer": "转乘",
           "check": "检查",
-          "other": "其他"
+          "other": "其他",
+          "online": "在线支付"
         },
         "status": {
           "completed": "已付款",
@@ -11517,7 +11589,8 @@
       "card": "卡",
       "transfer": "转乘",
       "check": "检查",
-      "other": "其他"
+      "other": "其他",
+      "online": "在线支付"
     },
     "paymentStatus": {
       "completed": "已付款",
@@ -11854,7 +11927,7 @@
     "unexpected": "出了点问题。请再试一次。",
     "standaloneSingleStore": "此实例托管单个商店",
     "emailLoginUnavailable": "目前无法使用电子邮件登录",
-    "stripeNotConfigured": "无法在线支付：该实例没有配置 Stripe 密钥。预订以申请模式运行。",
+    "stripeNotConfigured": "在线支付不可用：尚未连接服务商。预订以请求模式运行。",
     "googlePlacesNotConfigured": "此实例无法搜索 Google 商家资料：服务器未配置 Google Places API 密钥（GOOGLE_PLACES_API_KEY）。请联系实例管理员添加。",
     "googlePlacesDenied": "Google 拒绝了此实例的 Places API 密钥。密钥可能无效，或其 Google Cloud 项目未启用 Places API 或结算功能。请联系实例管理员检查。",
     "googlePlacesQuotaExceeded": "已达到 Google Places 配额或结算限制。请检查 Google Cloud 结算设置，或稍后再试。",
@@ -11885,7 +11958,7 @@
     "profileFieldInvalid": "“{field}”无效。",
     "agentConnectionNotFound": "此已连接的智能体已不存在。",
     "oauthRequestInvalid": "此连接请求已失效。请在您的智能体中重新发起。",
-    "stripeRequiredForPaymentMode": "在线支付模式需要已连接的 Stripe 账户。请在“设置 > 付款”中连接 Stripe。",
+    "stripeRequiredForPaymentMode": "在线支付需要已连接的服务商（Stripe 或其他）。请在“设置 > 付款”中连接。",
     "locationLimitReached": "每家店铺最多可设置 50 个取货点。请停用一个或重新使用已有的取货点。",
     "depositAttempt": {
       "needsStripe": "Louez 在 Stripe 中找到了此请求的授权，但它与所请求的内容不符（金额、卡片或参考信息已更改）：Louez 未记录它，请求仍保持打开。请在 Stripe 控制台中取消，然后点击“关闭请求”。如果您改为在 Stripe 中扣款，Louez 不会记录这笔金额，请求仍保持打开：请联系 Louez 客服。",
@@ -11915,6 +11988,16 @@
       "tooManyUnits": "分配的单件多于此明细仍在外的数量。"
     },
     "nativeAppPurchaseUnavailable": "此操作在应用中不可用。",
+    "paymentProcessor": {
+      "notConfigured": "此实例无法保存支付密钥。其管理员需要设置 INTEGRATION_ENCRYPTION_KEY。",
+      "notConnected": "尚未连接此服务商。",
+      "notReady": "此账户还不能收款。请启用一种付款方式或完成验证，然后重试。",
+      "currency": "此服务商不支持您的货币。",
+      "keyMalformed": "此密钥格式不正确。请完整复制。",
+      "keyRefused": "服务商拒绝了此密钥。请检查它是否有效且权限正确。",
+      "unavailable": "服务商没有响应。请稍后重试。",
+      "pagesOpen": "有客户正在付款。请几分钟后重试。"
+    },
     "documentStale": "文件在打开期间已变更。请重新加载以签署最新版本。",
     "signingLinkNotFound": "此签署链接不存在。",
     "signingLinkUsed": "此签署链接已被使用。",
@@ -12531,7 +12614,8 @@
             "card": "银行卡",
             "transfer": "银行转账",
             "check": "支票",
-            "other": "其他"
+            "other": "其他",
+            "online": "在线支付"
           },
           "customerMessage": {
             "request_accepted": "申请已通过",

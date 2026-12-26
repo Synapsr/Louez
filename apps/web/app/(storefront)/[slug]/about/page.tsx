@@ -98,6 +98,7 @@ const AboutPage = async ({ params }: AboutPageProps) => {
           settings={settings}
           stripeAccountId={store.stripeAccountId}
           stripeChargesEnabled={store.stripeChargesEnabled}
+          paymentProcessor={store.paymentProcessor}
           demoVertical={store.demoVertical}
         />
 

@@ -49,6 +49,7 @@ import {
 
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { apiErrorKey, apiErrorText } from "@/lib/orpc/errors";
+import { paymentProcessorsMutations } from "@/lib/queries/payment-processors.queries";
 import { stripeAccountMutations } from "@/lib/queries/stripe-account.queries";
 import { stripeFinancesQueries } from "@/lib/queries/stripe-finances.queries";
 import type { ConnectedAccountFinances } from "@/lib/stripe/connected-account-finances";
@@ -80,6 +81,9 @@ interface StripeConnectCardProps {
    * the whole account's, are not shown.
    */
   shared: boolean;
+  recommended: boolean;
+  /** The processor that opens the store's payments instead of Stripe, by its name. */
+  usedInstead: string | null;
 }
 
 /**
@@ -97,8 +101,11 @@ export function StripeConnectCard({
   defaultCurrency,
   finances,
   shared,
+  recommended,
+  usedInstead,
 }: StripeConnectCardProps) {
   const t = useTranslations("dashboard.settings.payments");
+  const tProcessors = useTranslations("dashboard.settings.payments.processors");
   const tFinances = useTranslations("dashboard.settings.payments.finances");
   const tFlow = useTranslations("dashboard.settings.payments.flowExplanation.modes");
   const tWarning = useTranslations(
@@ -125,6 +132,17 @@ export function StripeConnectCard({
   });
   const dashboard = useMutation(stripeAccountMutations.openDashboard());
   const disconnection = useMutation(stripeAccountMutations.disconnect());
+  const backToStripe = useMutation({
+    ...paymentProcessorsMutations.choose(),
+    onSuccess: () => {
+      toastManager.add({
+        title: tProcessors("toasts.chosen", { name: "Stripe" }),
+        type: "success",
+      });
+      router.refresh();
+    },
+    onError: (error) => toastManager.add({ title: apiErrorText(error, tErrors), type: "error" }),
+  });
 
   const isConnected = !!stripeAccountId;
   const isActive = stripeChargesEnabled && stripeOnboardingComplete;
@@ -251,6 +269,9 @@ export function StripeConnectCard({
         <div className="min-w-0 space-y-l">
           <div className="flex flex-wrap items-center gap-m">
             <h3 className="text-body-l font-heavy">{t("stripeConnect")}</h3>
+            {recommended && !isConnected && (
+              <Badge variant="secondary">{tProcessors("recommended")}</Badge>
+            )}
             {isConnected && (
               <Badge variant={isActive ? "progress" : "expired"}>
                 {isActive ? (
@@ -275,23 +296,29 @@ export function StripeConnectCard({
           ) : isActive ? (
             <>
               {/* How customers book, which the account serves: changed in
-                  the booking rules. */}
-              <p className="text-muted-foreground max-w-prose text-body-m">
-                <span className="text-foreground font-medium">
-                  {reservationMode === "payment" ? tFlow("instant") : tFlow("request")}
-                </span>{" "}
-                ·{" "}
-                {reservationMode === "payment"
-                  ? tRules("modePaymentDescription")
-                  : tRules("modeRequestDescription")}
-                {" · "}
-                <Link
-                  href="/dashboard/settings/reservations"
-                  className="text-foreground underline underline-offset-4"
-                >
-                  {tCommon("edit")}
-                </Link>
-              </p>
+                  the booking rules. Another processor in use serves it instead. */}
+              {usedInstead ? (
+                <p className="text-muted-foreground max-w-prose text-body-m">
+                  {tProcessors("stripeNotUsed", { name: usedInstead })}
+                </p>
+              ) : (
+                <p className="text-muted-foreground max-w-prose text-body-m">
+                  <span className="text-foreground font-medium">
+                    {reservationMode === "payment" ? tFlow("instant") : tFlow("request")}
+                  </span>{" "}
+                  ·{" "}
+                  {reservationMode === "payment"
+                    ? tRules("modePaymentDescription")
+                    : tRules("modeRequestDescription")}
+                  {" · "}
+                  <Link
+                    href="/dashboard/settings/reservations"
+                    className="text-foreground underline underline-offset-4"
+                  >
+                    {tCommon("edit")}
+                  </Link>
+                </p>
+              )}
               {outOfReach && (
                 <p className="text-muted-foreground flex max-w-prose items-start gap-s text-body-s">
                   {shared ? (
@@ -326,6 +353,14 @@ export function StripeConnectCard({
               </Button>
             ) : isActive ? (
               <>
+                {usedInstead && (
+                  <Button
+                    onClick={() => backToStripe.mutate({ processor: "stripe_connect" })}
+                    isPending={backToStripe.isPending}
+                  >
+                    {tProcessors("useStripe")}
+                  </Button>
+                )}
                 {dashboardOpenable && (
                   <Button
                     variant="outline"

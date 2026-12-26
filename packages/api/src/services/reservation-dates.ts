@@ -466,7 +466,7 @@ function warningsOf(
   }).map(({ key, params }) => ({ key, ...(params ? { params } : {}) }));
   if (
     locked.payments.some(
-      (payment) => payment.status === "pending" && payment.stripeCheckoutSessionId !== null,
+      (payment) => payment.status === "pending" && payment.checkoutSessionId !== null,
     )
   ) {
     warnings.push({ key: "reservationDates.openPaymentSession" });

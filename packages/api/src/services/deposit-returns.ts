@@ -65,7 +65,7 @@ export interface DepositLedgerRow {
   refundOfPaymentId: string | null;
   stripeRefundId: string | null;
   stripePaymentIntentId: string | null;
-  stripeCheckoutSessionId: string | null;
+  checkoutSessionId: string | null;
   releaseOwedAt: Date | null;
   createdAt: Date;
 }
@@ -94,7 +94,7 @@ export async function readDepositBalance(
       refundOfPaymentId: payments.refundOfPaymentId,
       stripeRefundId: payments.stripeRefundId,
       stripePaymentIntentId: payments.stripePaymentIntentId,
-      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      checkoutSessionId: payments.checkoutSessionId,
     })
     .from(payments)
     .where(eq(payments.reservationId, id));
@@ -286,7 +286,7 @@ export const depositLedgerColumns = {
   refundOfPaymentId: payments.refundOfPaymentId,
   stripeRefundId: payments.stripeRefundId,
   stripePaymentIntentId: payments.stripePaymentIntentId,
-  stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+  checkoutSessionId: payments.checkoutSessionId,
   releaseOwedAt: payments.releaseOwedAt,
   createdAt: payments.createdAt,
 };

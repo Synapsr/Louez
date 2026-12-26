@@ -896,7 +896,7 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     );
     await louezDb.db
       .update(louezDb.stores)
-      .set({ stripeChargesEnabled: true })
+      .set({ stripeAccountId: "acct_1", stripeChargesEnabled: true })
       .where(orm.eq(louezDb.stores.id, STORE));
 
     const input = { reservationMode: "payment" as const, onlinePaymentDepositPercentage: 30 };
@@ -1016,7 +1016,7 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
       link: null,
     });
     assert.deepEqual(saved.links, {
-      dashboard: `${TEST_APP_URL}/dashboard/settings/payments?store=${STORE}`,
+      dashboard: `${TEST_APP_URL}/dashboard/settings/payments/instructions?store=${STORE}`,
     });
     assert.deepEqual(events, [
       {

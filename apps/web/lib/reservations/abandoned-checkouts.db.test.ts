@@ -242,7 +242,7 @@ describe(
           type: "rental",
           method: "stripe",
           status,
-          stripeCheckoutSessionId: sessionId,
+          checkoutSessionId: sessionId,
           stripeAccountId: ACCOUNT,
           origin,
           paymentRequestId: origin === "payment_request" ? `prq_${id}_${index}` : null,
@@ -265,7 +265,7 @@ describe(
         .where(eq(louezDb.reservations.id, id));
       const rows = await louezDb.db
         .select({
-          session: louezDb.payments.stripeCheckoutSessionId,
+          session: louezDb.payments.checkoutSessionId,
           status: louezDb.payments.status,
         })
         .from(louezDb.payments)
@@ -294,7 +294,7 @@ describe(
     async function settledOf(id: string) {
       const rows = await louezDb.db
         .select({
-          session: louezDb.payments.stripeCheckoutSessionId,
+          session: louezDb.payments.checkoutSessionId,
           settledAt: louezDb.payments.sessionSettledAt,
         })
         .from(louezDb.payments)
@@ -568,6 +568,7 @@ describe(
         slug: SLUG,
         stripeAccountId: ACCOUNT,
         stripeChargesEnabled: true,
+        paymentProcessor: null,
         settings: null,
       };
       // A request-flow reservation: its only session is the store's request.
@@ -881,7 +882,7 @@ describe(
       await louezDb.db
         .update(louezDb.payments)
         .set({ createdAt: new Date(Date.now() - 40 * MINUTE) })
-        .where(eq(louezDb.payments.stripeCheckoutSessionId, successor));
+        .where(eq(louezDb.payments.checkoutSessionId, successor));
       assert.deepEqual(await pass.settleAbandonedCheckouts(), counts({ cancelled: 1 }));
       assert.deepEqual(await settledOf(id), [first, successor].sort());
       assert.equal((await stateOf(id)).status, "cancelled");
@@ -911,7 +912,7 @@ describe(
       await louezDb.db
         .update(louezDb.payments)
         .set({ sessionSettledAt: new Date(Date.now() - 40 * MINUTE) })
-        .where(eq(louezDb.payments.stripeCheckoutSessionId, last));
+        .where(eq(louezDb.payments.checkoutSessionId, last));
       stripeCalls.length = 0;
       assert.deepEqual(await pass.settleAbandonedCheckouts(), counts({ cancelled: 1 }));
       assert.deepEqual(stripeCalls, [], "no Stripe call");

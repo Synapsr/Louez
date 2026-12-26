@@ -3,7 +3,7 @@
 import { CreditCardSolidIcon } from "@louez/ui/icons";
 import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { cn, formatCurrency, isPaymentReceipt } from "@louez/utils";
+import { cn, formatCurrency, isOnlinePaymentMethod, isPaymentReceipt } from "@louez/utils";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -125,7 +125,7 @@ export function ReservationsCardView({
 
           const hasPendingOnlinePayment = reservation.payments.some(
             (p) =>
-              p.method === "stripe" &&
+              isOnlinePaymentMethod(p.method) &&
               p.status === "pending" &&
               p.type === "rental" &&
               isPaymentReceipt(p),

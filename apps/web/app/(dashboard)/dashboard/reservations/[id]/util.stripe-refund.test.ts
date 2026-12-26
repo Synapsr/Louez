@@ -51,7 +51,9 @@ const paid = (patch: Partial<ReservationPayment> = {}): ReservationPayment => ({
   releaseOwedAt: null,
   stripeRefundId: null,
   stripePaymentIntentId: "pi_1",
-  stripeCheckoutSessionId: "cs_1",
+  checkoutSessionId: "cs_1",
+  processor: null,
+  processorPaymentId: null,
   stripeAccountId: null,
   sessionSettledAt: null,
   ...patch,
@@ -102,7 +104,9 @@ describe("stripeRefundAvailability", () => {
       releaseOwedAt: null,
       stripeRefundId: null,
       stripePaymentIntentId: "pi_real",
-      stripeCheckoutSessionId: "cs_real",
+      checkoutSessionId: "cs_real",
+      processor: null,
+      processorPaymentId: null,
       stripeAccountId: null,
       sessionSettledAt: null,
     };
@@ -121,7 +125,7 @@ describe("stripeRefundAvailability", () => {
         paid({
           stripeRefundId: "re_1",
           stripePaymentIntentId: null,
-          stripeCheckoutSessionId: null,
+          checkoutSessionId: null,
         }),
       ),
       hidden,
@@ -161,7 +165,7 @@ describe("stripeRefundAvailability", () => {
       amount: "20.00",
       refundOfPaymentId: "pay_1",
       stripePaymentIntentId: null,
-      stripeCheckoutSessionId: null,
+      checkoutSessionId: null,
     });
     assert.deepEqual(
       stripeRefundAvailability(

@@ -41,8 +41,9 @@ import { nativeSessionKey } from "@/lib/native/session-key.server";
 import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { parseAiDataConsents } from "@louez/api/contracts/ai-data-consent";
 import { isStorefrontPublic } from "@louez/api/platform/links";
+import { canTakeOnlinePayments } from "@louez/payments/collector";
 import { getMarketplaceListingUrl } from "@/lib/marketplace-listing-url.server";
-import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
+import { getIntendedReservationMode } from "@/lib/reservation-mode";
 import { DashboardSaveShortcut } from "@/components/shared/dashboard-save-shortcut";
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { WhatsNewProvider } from "@/components/shared/whats-new-provider";
@@ -180,7 +181,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
   // left pending during onboarding (see lib/reservation-mode.ts).
   const onlinePaymentsStep: OnlinePaymentsStep =
     getIntendedReservationMode(store) === "payment"
-      ? isStripeChargeable(store)
+      ? canTakeOnlinePayments(store)
         ? "done"
         : "todo"
       : "hidden";

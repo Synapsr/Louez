@@ -15,7 +15,7 @@ export interface RefundLinkPayment {
   stripeChargeId: string | null;
   stripeRefundId: string | null;
   stripePaymentIntentId: string | null;
-  stripeCheckoutSessionId: string | null;
+  checkoutSessionId: string | null;
 }
 
 export type RefundLinkResult =
@@ -31,7 +31,7 @@ const ORIGINAL_TYPES_BY_REFUND_TYPE: Record<string, readonly string[]> = {
 
 /** A charge carries a payment intent or a checkout session; a refund row carries neither. */
 const isStripeOriginal = (payment: RefundLinkPayment): boolean =>
-  payment.stripePaymentIntentId !== null || payment.stripeCheckoutSessionId !== null;
+  payment.stripePaymentIntentId !== null || payment.checkoutSessionId !== null;
 
 /** Only money that was cashed can have been refunded. */
 const wasCashed = (payment: RefundLinkPayment): boolean =>

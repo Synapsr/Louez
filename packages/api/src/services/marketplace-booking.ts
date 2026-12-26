@@ -34,6 +34,7 @@ import {
   type PricingMode,
 } from "@louez/utils";
 import type { BookingCheckoutInput, BookingHoldInput, BookingQuoteInput } from "@louez/validations";
+import { paymentCollectorOf } from "@louez/payments/collector";
 
 import { getStorefrontAvailability } from "./availability";
 import { resolveStorefrontCart } from "./cart";
@@ -832,6 +833,7 @@ export async function checkoutMarketplaceBooking(params: {
             slug: true,
             stripeAccountId: true,
             stripeChargesEnabled: true,
+            paymentProcessor: true,
           },
         },
         payments: {
@@ -840,7 +842,7 @@ export async function checkoutMarketplaceBooking(params: {
             method: true,
             status: true,
             stripeAccountId: true,
-            stripeCheckoutSessionId: true,
+            checkoutSessionId: true,
             type: true,
           },
         },
@@ -858,7 +860,7 @@ export async function checkoutMarketplaceBooking(params: {
         payment.type === "rental" &&
         payment.method === "stripe" &&
         payment.status === "pending" &&
-        payment.stripeCheckoutSessionId,
+        payment.checkoutSessionId,
     );
     if (
       reservation.payments.some(
@@ -874,10 +876,10 @@ export async function checkoutMarketplaceBooking(params: {
     // The open session is read on the account it was created on, even one the store has
     // left, or disconnected from, since: the customer pays it there.
     const sessionAccount = pendingPayment?.stripeAccountId ?? reservation.store.stripeAccountId;
-    if (pendingPayment?.stripeCheckoutSessionId && sessionAccount) {
+    if (pendingPayment?.checkoutSessionId && sessionAccount) {
       const session = await params.adapter.getCheckout(
         sessionAccount,
-        pendingPayment.stripeCheckoutSessionId,
+        pendingPayment.checkoutSessionId,
       );
       if (session.status === "open" && session.url && session.expiresAt > new Date()) {
         await tx
@@ -903,7 +905,8 @@ export async function checkoutMarketplaceBooking(params: {
     }
 
     // A new payment is taken on the store's account, which must take payments.
-    if (!reservation.store.stripeAccountId || !reservation.store.stripeChargesEnabled) {
+    const collector = paymentCollectorOf(reservation.store);
+    if (collector?.kind !== "stripe_connect") {
       throw new ApiServiceError("BAD_REQUEST", "payment_unavailable");
     }
     // A new payment starts only while the store is on the marketplace: a hold made
@@ -1323,7 +1326,7 @@ async function hasRentalMoneyInFlight(tx: Transaction, reservationId: string): P
       refundOfPaymentId: payments.refundOfPaymentId,
       stripeRefundId: payments.stripeRefundId,
       stripePaymentIntentId: payments.stripePaymentIntentId,
-      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      checkoutSessionId: payments.checkoutSessionId,
       sessionSettledAt: payments.sessionSettledAt,
     })
     .from(payments)

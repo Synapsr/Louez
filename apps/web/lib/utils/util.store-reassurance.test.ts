@@ -3,7 +3,11 @@ import { describe, it } from "node:test";
 
 import { getStoreReassurance } from "./util.store-reassurance";
 
-const chargeable = { stripeAccountId: "acct_1", stripeChargesEnabled: true };
+const chargeable = {
+  stripeAccountId: "acct_1",
+  stripeChargesEnabled: true,
+  paymentProcessor: null,
+};
 
 describe("getStoreReassurance", () => {
   it("promises instant confirmation and secure payment when Stripe can charge", () => {
@@ -18,6 +22,7 @@ describe("getStoreReassurance", () => {
       getStoreReassurance({
         settings: { reservationMode: "payment" },
         stripeChargesEnabled: false,
+        paymentProcessor: null,
       }),
       ["requestConfirmation", "localPickup"],
     );
@@ -42,12 +47,12 @@ describe("getStoreReassurance", () => {
         freeDeliveryThreshold: null,
       },
     };
-    const [, last] = getStoreReassurance({ settings });
+    const [, last] = getStoreReassurance({ settings, paymentProcessor: null });
     assert.equal(last, "localPickupOrDelivery");
   });
 
   it("handles a store without settings", () => {
-    assert.deepEqual(getStoreReassurance({ settings: null }), [
+    assert.deepEqual(getStoreReassurance({ settings: null, paymentProcessor: null }), [
       "requestConfirmation",
       "localPickup",
     ]);

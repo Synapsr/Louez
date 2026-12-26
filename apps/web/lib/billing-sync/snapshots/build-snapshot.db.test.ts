@@ -396,7 +396,7 @@ describe("billing snapshots (database)", { skip: skipWithoutTestDatabase() }, ()
       method: "stripe" as const,
       stripePaymentIntentId: `pi_${id}`,
       stripeChargeId: `ch_${id}`,
-      stripeCheckoutSessionId: `cs_${id}`,
+      checkoutSessionId: `cs_${id}`,
     });
     await db.insert(louezDb.payments).values([
       {
@@ -1198,7 +1198,7 @@ describe("billing snapshots (database)", { skip: skipWithoutTestDatabase() }, ()
         type: "rental" as const,
         method: "stripe" as const,
         status: "cancelled" as const,
-        stripeCheckoutSessionId: `cs_many_${index}`,
+        checkoutSessionId: `cs_many_${index}`,
       })),
     );
     await assert.rejects(

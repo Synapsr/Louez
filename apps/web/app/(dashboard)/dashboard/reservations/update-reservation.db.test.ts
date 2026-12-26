@@ -366,7 +366,7 @@ describe("updateReservation (database)", { skip: skipWithoutTestDatabase() }, ()
           type: "rental" as const,
           method: "stripe" as const,
           status: "pending" as const,
-          stripeCheckoutSessionId: `cs_${id}`,
+          checkoutSessionId: `cs_${id}`,
           origin: "customer_session" as const,
           currency: "EUR",
         })),
@@ -683,7 +683,7 @@ describe("updateReservation (database)", { skip: skipWithoutTestDatabase() }, ()
           amount: "30.00",
           method: "stripe",
           status: "pending",
-          stripeCheckoutSessionId: "cs_edit_hint",
+          checkoutSessionId: "cs_edit_hint",
         },
         {
           ...row,

@@ -40,7 +40,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@louez/ui";
-import { cn, formatCurrency } from "@louez/utils";
+import { cn, formatCurrency, isOnlinePaymentMethod } from "@louez/utils";
 import { PREPARATION_CLEARED_REASONS } from "@louez/api/contracts/reservations";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -53,6 +53,7 @@ import {
 import { readPaymentRow } from "@/lib/reservations/util.payment-status";
 import { formatPaymentFailureDescription } from "./utils/payment-failure-description";
 import {
+  isOnline,
   type ActivityIconTone,
   getActivityIconTone,
   getPaymentActivityDisplay,
@@ -137,7 +138,7 @@ interface ActivityTimelinePayment {
   amount: string | number;
   currency?: string | null;
   stripePaymentIntentId?: string | null;
-  stripeCheckoutSessionId?: string | null;
+  checkoutSessionId?: string | null;
   stripeRefundId?: string | null;
   refundOfPaymentId?: string | null;
 }
@@ -335,25 +336,24 @@ export function ActivityTimelineV2({
   const dedupedActivities = withoutRepeatedPayments(sortedActivities);
   const seenStripeSuccess = new Set<string>();
   for (const activity of dedupedActivities) {
-    if (activity.activityType !== "payment_received" || activity.metadata?.method !== "stripe")
-      continue;
+    if (activity.activityType !== "payment_received" || !isOnline(activity)) continue;
     for (const id of [activity.metadata?.paymentIntentId, activity.metadata?.checkoutSessionId]) {
       if (typeof id === "string" && id) seenStripeSuccess.add(id);
     }
   }
 
-  // Build synthetic "payment_received" events from completed Stripe payments when
+  // Build synthetic "payment_received" events from completed online payments when
   // historical activity is missing (legacy data or webhook race edge-cases).
   const syntheticPaymentReceivedActivities: Activity[] = [];
 
   for (const [index, payment] of payments.entries()) {
-    if (payment.method !== "stripe" || payment.status !== "completed") continue;
+    if (!isOnlinePaymentMethod(payment.method) || payment.status !== "completed") continue;
     if (payment.type !== "rental" || !payment.paidAt) continue;
     // Money received, never a refund: the reader the payment card uses.
     if (readPaymentRow(payment).kind !== "receipt") continue;
 
     const paymentIntentId = payment.stripePaymentIntentId || undefined;
-    const checkoutSessionId = payment.stripeCheckoutSessionId || undefined;
+    const checkoutSessionId = payment.checkoutSessionId || undefined;
 
     // We only synthesize when we can correlate to Stripe IDs.
     if (!paymentIntentId && !checkoutSessionId) continue;

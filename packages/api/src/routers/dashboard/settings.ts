@@ -134,7 +134,7 @@ const get = storeProcedure
   .route({
     method: "GET",
     path: "/settings",
-    description: `Returns everything the store is set up with: its info and contact (\`store\`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, \`allowSearchIndexing\`, appearance), the reservation rules (the deposit return deadline among them), the reservations table's default columns (\`reservationList\`), the business hours and closures, delivery, the pickup points (\`locations\`), taxes, and \`payments\`: whether Stripe takes them, and the instructions customers read to pay another way. The terms and the legal notice come as a summary, whether each is set and its length; \`includeLegalTexts=true\` adds their full text, up to ${SETTINGS_LIMITS.richText.toLocaleString("en-US")} characters each. Each section is changed by its own \`PATCH /settings/…\` operation, which takes the field names shown here (the legal texts as \`cgv\` and \`legalNotice\`). ${REST_LINKS_NOTE} Each pickup point and the storefront come with their own \`links\`.`,
+    description: `Returns everything the store is set up with: its info and contact (\`store\`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, \`allowSearchIndexing\`, appearance), the reservation rules (the deposit return deadline among them), the reservations table's default columns (\`reservationList\`), the business hours and closures, delivery, the pickup points (\`locations\`), taxes, and \`payments\`: the processor that opens online payments (\`processor\`, null while none can), whether Stripe Connect takes them, and the instructions customers read to pay another way. The terms and the legal notice come as a summary, whether each is set and its length; \`includeLegalTexts=true\` adds their full text, up to ${SETTINGS_LIMITS.richText.toLocaleString("en-US")} characters each. Each section is changed by its own \`PATCH /settings/…\` operation, which takes the field names shown here (the legal texts as \`cgv\` and \`legalNotice\`). ${REST_LINKS_NOTE} Each pickup point and the storefront come with their own \`links\`.`,
   })
   .input(getSettingsInput)
   .output(getSettingsOutput)
@@ -328,7 +328,7 @@ const updatePaymentInstructionsProcedure = storeProcedure
     instructions: await updatePaymentInstructions(settingsActor(context), input, {
       confirm: confirmPaymentInstructions(context, path, input),
     }),
-    links: links(context, "payments"),
+    links: links(context, "paymentInstructions"),
   }));
 
 const updateReservationListProcedure = storeProcedure

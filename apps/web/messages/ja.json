@@ -2892,8 +2892,9 @@
           "alreadySigned": "署名済み",
           "bookingClosed": "予約は終了しています",
           "connectStripe": "先にStripeを接続してください",
+          "connectProcessor": "先に決済サービスを接続してください",
           "connectStripeHold": "カードを仮押さえするにはStripeを接続してください",
-          "connectStripeLink": "支払いリンクを送るにはStripeを接続してください",
+          "connectStripeLink": "リンクを送るには決済サービスを接続してください",
           "holdLive": "仮押さえはすでに有効です",
           "noCard": "保存済みカードがありません",
           "noDeposit": "この予約に保証金はありません",
@@ -3890,6 +3891,8 @@
         "refundAction": "払い戻し",
         "refundTitle": "この支払いを返金してください",
         "refundDescription": "この支払いから最大 {amount} まで返金できます。",
+        "refundOnProcessor": "まず {name} のアカウントからお客様に返金してください。その後、返金した金額をここに記録します。",
+        "viewOnProcessor": "{name} で見る",
         "refundNote": "返金メモ",
         "refundNotePlaceholder": "理由、乗り換え先...",
         "refundConfirm": "返金を確認する",
@@ -3930,7 +3933,8 @@
           "transfer": "転送",
           "check": "チェックする",
           "stripe": "Stripe",
-          "other": "その他"
+          "other": "その他",
+          "online": "オンライン決済"
         },
         "status": {
           "pending": "保留中",
@@ -4099,8 +4103,8 @@
         "copyLink": "リンクをコピー",
         "linkCopied": "リンクがコピーされました",
         "copyFailed": "コピーに失敗しました",
-        "stripeNotConfigured": "Stripe が構成されていません",
-        "stripeNotConfiguredDescription": "オンライン支払いリクエストを送信するように設定で Stripe を構成します。"
+        "stripeNotConfigured": "決済サービスが未接続です",
+        "stripeNotConfiguredDescription": "支払いリンクを送るには、設定 > 支払いで Stripe または別の決済サービスを接続してください。"
       },
       "onlinePayment": {
         "received": "受け取りました",
@@ -4693,7 +4697,8 @@
         "card": "カード（本人）",
         "transfer": "銀行振込",
         "check": "チェックする",
-        "other": "その他"
+        "other": "その他",
+        "online": "オンライン決済"
       },
       "revenueChartDescription": "Stripe および手動レンタル料金の支払い - デポジットと返金は除く",
       "revenueAbbrev": "領収書",
@@ -5767,10 +5772,10 @@
         "requireAddress": "顧客の住所が必要です",
         "requireAddressDescription": "チェックアウトに住所を収集するステップを追加します",
         "stripeRequired": {
-          "title": "Stripe 構成が必要です",
-          "description": "即時支払いモードでは、オンライン支払いを処理するために Stripe が必要です。",
-          "benefits": "セットアップには数分しかかかりません。カード支払いを受け入れ、デポジットで予約を確保することができます。",
-          "configureStripe": "Stripeを構成する",
+          "title": "決済サービスを接続してください",
+          "description": "即時決済には、支払いを受け取る決済サービスが必要です。おすすめは Stripe ですが、ほかのサービスも使えます。",
+          "benefits": "設定は数分で終わります。Stripe なら、カードでデポジットを確保することもできます。",
+          "configureStripe": "支払い設定を開く",
           "keepRequest": "リクエストモードを維持する"
         },
         "durationRounding": "端数期間の切り上げ",
@@ -7161,7 +7166,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "オンライン支払いを受け入れる",
-              "description": "Stripe を有効にして、顧客がカードで支払えるようにします。電子メールまたは SMS 経由で支払いリンクを送信することもできます。",
+              "description": "Stripe または別の決済サービスを接続すると、お客様がオンラインで支払えます。支払いリンクをメールや SMS で送ることもできます。",
               "action": "Stripeを構成する"
             },
             "instantPayment": {
@@ -7173,18 +7178,84 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "不完全な構成",
-              "description": "即時支払いモードは有効ですが、Stripe は構成されていません。お客様は予約を完了できなくなります。"
+              "description": "即時決済が有効ですが、支払いを受け取るサービスがまだ接続されていません。それまでは、お客様からの予約リクエストを承認または辞退します。"
             }
           }
         },
         "instructions": {
-          "title": "その他の支払い方法",
-          "description": "オンライン決済以外の支払い方法をお客様に伝えます。支払いが残っている間、予約時の画面、メール、予約ページに表示されます。入金があったら、予約に記録してください。",
+          "title": "直接のお支払い",
+          "summary": "振込、現金、またはご自身のリンク。",
+          "on": "オン",
+          "description": "オンライン決済以外の支払い方法をお客様に伝えます。",
           "text": "支払い案内",
+          "textDescription": "支払いが残っている間、予約時の画面、メール、予約ページに表示されます。入金があったら、予約に記録してください。",
           "textPlaceholder": "銀行振込：銀行名、口座番号、口座名義\nまたは受け取り時に現金かカード",
           "link": "支払いリンク",
           "linkDescription": "PayPal や Wise など、ご自身の支払いページです。お客様に表示されるボタンにはサイト名が入ります。",
           "linkInvalid": "https:// で始まるアドレスを入力してください"
+        },
+        "processors": {
+          "title": "その他の受け取り方法",
+          "titleAlone": "オンライン決済",
+          "listTitle": "支払いの受け取り方法",
+          "description": "お客様は、選んだ決済サービスのあなた自身のアカウントにオンラインで支払います。代金は直接そこに入ります。",
+          "seeAll": "すべて見る",
+          "forStore": "あなたのお店向け",
+          "elsewhere": "ほかの国",
+          "notConfigured": "このインスタンスは決済キーを保管できません。管理者が INTEGRATION_ENCRYPTION_KEY を設定する必要があります。",
+          "recommended": "おすすめ",
+          "beta": "ベータ版",
+          "inUse": "使用中",
+          "inUseDescription": "お客様は、あなたの {name} アカウントにオンラインで支払います。",
+          "connected": "接続済み",
+          "manage": "管理",
+          "testMode": "テストモード",
+          "testModeWarning": "テストキーでは実際の支払いは行われませんが、予約は確定します。営業を始める前に本番キーに替えてください。",
+          "stripeNotUsed": "新しい支払いは {name} を通ります。受け取り済みの支払いは Stripe に残ります。",
+          "useStripe": "Stripe を使う",
+          "connectName": "{name} を接続",
+          "use": "使う",
+          "replaceKey": "キーを変更",
+          "disconnect": "切断",
+          "openPayments": "{name} で支払いを見る",
+          "account": "キー {key}",
+          "refused": "{name} がキーを拒否しています。お客様はオンラインで支払えません。キーを変更してください。",
+          "currency": "{name} はお使いの通貨（{currency}）に対応していません。",
+          "means": {
+            "card": "カード",
+            "bank": "銀行振込",
+            "mobile_money": "モバイル決済"
+          },
+          "none": "お住まいの国と通貨に合う決済サービスはまだほかにありません。お使いのサービスを教えてください。",
+          "request": "お使いのサービスがありませんか？",
+          "requestDescription": "お使いのサービスを教えてください。すべてのご要望を読んでいます。",
+          "disconnectTitle": "{name} を切断しますか？",
+          "disconnectDescription": "Louez はキーを削除し、お客様は {name} で支払えなくなります。受け取り済みの支払いは予約に残ります。",
+          "setup": {
+            "description": "{name} のアカウントはそのままお使いいただけます。Louez がそこでお客様の支払いを開きます。",
+            "createKey": "{name} でキーを作成",
+            "findKey": "サイト内の「{path}」にあります。テスト用ではなく、本番用のキーを使ってください。",
+            "prefilled": "名前と、必要な唯一の権限（Checkout Sessions、書き込み）は入力済みです。キーを作成してコピーしてください。",
+            "openKeyPage": "{name} のキーのページを開く",
+            "website": "{name} にショップを登録",
+            "websiteDescription": "このアドレスを {name} アカウントのウェブサイトに追加してください。追加しないと、{name} がお客様の支払いを止めることがあります。",
+            "pasteKey": "ここにキーを貼り付け",
+            "fieldInvalid": "{name} のキーではありません。全体をコピーしてください。",
+            "safe": "キーは暗号化されます。Louez が再び表示することはありません。",
+            "changes": {
+              "title": "{name} で変わること",
+              "refunds": "返金は {name} のアカウントで行い、その後 Louez に記録します。",
+              "deposits": "Louez はカードでデポジットを確保しません。受け渡し時にお預かりください。",
+              "commission": "Louez の手数料は月末の請求書に入ります。"
+            }
+          },
+          "toasts": {
+            "ready": "{name} を接続しました。次の支払いから使われます。",
+            "no_payment_method": "キーを保存しました。{name} で支払い方法を有効にしてから「使う」を押してください。",
+            "account_not_verified": "キーを保存しました。{name} によるアカウントの確認が終わったら「使う」を押してください。",
+            "chosen": "次の支払いから {name} を使います。",
+            "disconnected": "{name} を切断しました。"
+          }
         }
       },
       "subscriptionSettings": {
@@ -10656,7 +10727,8 @@
           "card": "カード",
           "transfer": "転送",
           "check": "チェックする",
-          "other": "その他"
+          "other": "その他",
+          "online": "オンライン決済"
         },
         "status": {
           "completed": "支払い済み",
@@ -11517,7 +11589,8 @@
       "card": "カード",
       "transfer": "転送",
       "check": "チェックする",
-      "other": "その他"
+      "other": "その他",
+      "online": "オンライン決済"
     },
     "paymentStatus": {
       "completed": "支払い済み",
@@ -11854,7 +11927,7 @@
     "unexpected": "何か問題が発生しました。もう一度試してください。",
     "standaloneSingleStore": "このインスタンスは単一のストアをホストします",
     "emailLoginUnavailable": "現在電子メールでのサインインは利用できません",
-    "stripeNotConfigured": "オンライン支払いは利用できません。このインスタンスには Stripe キーが構成されていません。予約はリクエスト モードで実行されます。",
+    "stripeNotConfigured": "オンライン決済は利用できません。決済サービスが接続されていません。予約はリクエストモードで動作します。",
     "googlePlacesNotConfigured": "このインスタンスでは Google ビジネス プロフィールを検索できません。サーバーに Google Places API キー（GOOGLE_PLACES_API_KEY）が設定されていません。インスタンスの管理者に追加を依頼してください。",
     "googlePlacesDenied": "Google がこのインスタンスの Places API キーを拒否しました。キーが無効か、Google Cloud プロジェクトで Places API または課金が有効になっていない可能性があります。インスタンスの管理者に確認を依頼してください。",
     "googlePlacesQuotaExceeded": "Google Places の割り当て量または課金の上限に達しました。Google Cloud の課金設定を確認するか、しばらくしてからもう一度お試しください。",
@@ -11885,7 +11958,7 @@
     "profileFieldInvalid": "「{field}」が正しくありません。",
     "agentConnectionNotFound": "この接続済みのエージェントは存在しません。",
     "oauthRequestInvalid": "この接続リクエストは無効になりました。エージェントからやり直してください。",
-    "stripeRequiredForPaymentMode": "オンライン決済モードには Stripe アカウントの接続が必要です。設定 > 支払いで Stripe を接続してください。",
+    "stripeRequiredForPaymentMode": "オンライン決済には、Stripe などの決済サービスの接続が必要です。設定 > 支払いで接続してください。",
     "locationLimitReached": "1 つのストアに設定できる受け取り場所は最大 50 件です。いずれかを無効にするか、再利用してください。",
     "depositAttempt": {
       "needsStripe": "Louez はこの要求に対するオーソリを Stripe で見つけましたが、要求した内容と一致しません（金額、カード、または参照が変更されています）。Louez はこれを記録しておらず、要求は開いたままです。Stripe ダッシュボードでキャンセルしてから、「要求を閉じる」をクリックしてください。代わりに Stripe で回収した場合、Louez はその金額を記録せず、要求は開いたままになります。Louez サポートにお問い合わせください。",
@@ -11915,6 +11988,16 @@
       "tooManyUnits": "この明細でまだ貸出中の数量より多くのユニットが割り当てられています。"
     },
     "nativeAppPurchaseUnavailable": "この操作はアプリではご利用いただけません。",
+    "paymentProcessor": {
+      "notConfigured": "このインスタンスは決済キーを保管できません。管理者が INTEGRATION_ENCRYPTION_KEY を設定する必要があります。",
+      "notConnected": "この決済サービスには何も接続されていません。",
+      "notReady": "このアカウントはまだ支払いを受け取れません。支払い方法を有効にするか確認を終えてから、もう一度お試しください。",
+      "currency": "この決済サービスはお使いの通貨に対応していません。",
+      "keyMalformed": "キーの形式が正しくありません。全体をコピーしてください。",
+      "keyRefused": "決済サービスがこのキーを拒否しました。有効であること、権限が正しいことを確認してください。",
+      "unavailable": "決済サービスが応答しません。しばらくしてからもう一度お試しください。",
+      "pagesOpen": "お客様が支払い中です。数分後にもう一度お試しください。"
+    },
     "documentStale": "書類が開いている間に変更されました。再読み込みして最新版に署名してください。",
     "signingLinkNotFound": "この署名リンクは存在しません。",
     "signingLinkUsed": "この署名リンクはすでに使用されています。",
@@ -12531,7 +12614,8 @@
             "card": "カード",
             "transfer": "銀行振込",
             "check": "小切手",
-            "other": "その他"
+            "other": "その他",
+            "online": "オンライン決済"
           },
           "customerMessage": {
             "request_accepted": "リクエスト承認",

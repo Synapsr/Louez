@@ -8,6 +8,7 @@ import { runApiEffectsCron } from "@/lib/api/effects";
 import { runApiJobsCron } from "@/lib/api/jobs";
 import { log } from "@/lib/evlog";
 import { runPartnerStatementsCron } from "@/lib/partners/partner-statements-cron";
+import { settleProcessorSessions } from "@/lib/payments/settle-processor-sessions";
 import { settleAbandonedCheckouts } from "@/lib/reservations/abandoned-checkouts";
 import { runDepositReleaseDebtsCron } from "@/lib/reservations/deposit-hold-debts";
 import { runStaleRefundOperationsCron } from "@/lib/reservations/stripe-refund-cron";
@@ -27,8 +28,10 @@ import type { IsolatedTask } from "./isolated-tasks";
  * uploads left in staging a day after they were sent: listing the bucket every
  * minute is not worth it), then the background jobs (those
  * the first dispatch left run in the background, never in the cron's request;
- * jobs ended 90 days ago are deleted), then the online checkouts no event will
- * settle, at most 20 a run and 20 seconds (lib/reservations/abandoned-checkouts.ts).
+ * jobs ended 90 days ago are deleted), then the payment pages opened on the stores' own
+ * processors, at most 25 a run and 15 seconds (lib/payments/settle-processor-sessions.ts),
+ * then the online checkouts no event will settle, at most 20 a run and 20 seconds
+ * (lib/reservations/abandoned-checkouts.ts).
  */
 export function apiTasks(now: Date): IsolatedTask[] {
   return [
@@ -68,8 +71,13 @@ export function apiTasks(now: Date): IsolatedTask[] {
         ]
       : []),
     { task: "api-jobs", key: "apiJobs", run: () => runApiJobsCron() },
-    // Last: it waits on Stripe, within a time budget and a short timeout per read,
-    // and the tasks run in turn, so it holds none of the others back.
+    // Last, these two wait on payment processors, each within a time budget, and the tasks
+    // run in turn, so they hold none of the others back.
+    {
+      task: "processor-sessions",
+      key: "processorSessions",
+      run: () => settleProcessorSessions(),
+    },
     {
       task: "abandoned-checkouts",
       key: "abandonedCheckouts",

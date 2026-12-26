@@ -27,6 +27,7 @@ import {
   overdueDepartureSql,
   overdueReturnSql,
 } from "@louez/api/services/store-metrics";
+import { canTakeOnlinePayments } from "@louez/payments/collector";
 import { getHomeMetrics, determineStoreState } from "@/lib/dashboard/metrics";
 import type { OnlinePaymentsStep } from "@/lib/dashboard/setup-progress";
 import { getFirstDayPath } from "@/lib/dashboard/util.first-day-path";
@@ -40,7 +41,7 @@ import {
   type StoreDay,
 } from "@/lib/dashboard/util.store-day";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
-import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
+import { getIntendedReservationMode } from "@/lib/reservation-mode";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
 import {
   HomeNextStep,
@@ -598,7 +599,7 @@ export default async function DashboardHomePage() {
   // Same reading as the sidebar's setup list (dashboard layout).
   const onlinePaymentsStep: OnlinePaymentsStep =
     getIntendedReservationMode(store) === "payment"
-      ? isStripeChargeable(store)
+      ? canTakeOnlinePayments(store)
         ? "done"
         : "todo"
       : "hidden";

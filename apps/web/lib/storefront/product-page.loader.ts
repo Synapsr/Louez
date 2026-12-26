@@ -1,5 +1,5 @@
 import type { ProductPromotion } from "@louez/types";
-import { getEffectiveReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
+import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import "server-only";
 
 import { cache } from "react";
@@ -57,6 +57,7 @@ import type {
 import { getStorefrontPathPrefix } from "@/lib/util.storefront-host";
 import { findBlockingRequiredAccessories } from "@/lib/utils/cart-required-accessories";
 import { getMaxRentalMinutes, getMinRentalMinutes } from "@louez/utils";
+import { canTakeOnlinePayments } from "@louez/payments/collector";
 import { getCurrentDowntimeUnitIds } from "@/lib/utils/unit-current-downtime";
 import {
   deriveAttributeValues,
@@ -203,7 +204,7 @@ const toPageStore = (store: StorefrontStore): ProductPageStore => {
     latitude: store.latitude,
     longitude: store.longitude,
     reservationMode,
-    onlinePaymentEnabled: reservationMode === "payment" || isStripeChargeable(store),
+    onlinePaymentEnabled: reservationMode === "payment" || canTakeOnlinePayments(store),
     contact,
     hasContact: hasStoreContactChannels(contact),
     settings,

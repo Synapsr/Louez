@@ -2892,8 +2892,9 @@
           "alreadySigned": "Déjà signé",
           "bookingClosed": "Réservation close",
           "connectStripe": "Connectez d’abord Stripe",
+          "connectProcessor": "Connectez d’abord un processeur de paiement",
           "connectStripeHold": "Connectez Stripe pour prendre une empreinte",
-          "connectStripeLink": "Connectez Stripe pour envoyer un lien de paiement",
+          "connectStripeLink": "Connectez un processeur de paiement pour envoyer un lien",
           "holdLive": "Une empreinte est déjà active",
           "noCard": "Aucune carte enregistrée",
           "noDeposit": "Pas de caution sur cette réservation",
@@ -3908,6 +3909,8 @@
         "refundAction": "Rembourser",
         "refundTitle": "Rembourser ce paiement",
         "refundDescription": "Vous pouvez rembourser jusqu’à {amount} sur ce paiement.",
+        "refundOnProcessor": "Remboursez d’abord votre client depuis votre compte {name}. Notez ensuite ici ce que vous lui avez rendu.",
+        "viewOnProcessor": "Voir sur {name}",
         "refundNote": "Note de remboursement",
         "refundNotePlaceholder": "Motif, référence du virement...",
         "refundConfirm": "Confirmer le remboursement",
@@ -3948,7 +3951,8 @@
           "transfer": "Virement",
           "check": "Chèque",
           "stripe": "Stripe",
-          "other": "Autre"
+          "other": "Autre",
+          "online": "Paiement en ligne"
         },
         "status": {
           "pending": "En attente",
@@ -4117,8 +4121,8 @@
         "copyLink": "Copier le lien",
         "linkCopied": "Lien copié",
         "copyFailed": "Échec de la copie",
-        "stripeNotConfigured": "Stripe non configuré",
-        "stripeNotConfiguredDescription": "Configurez Stripe dans les paramètres pour envoyer des demandes de paiement en ligne."
+        "stripeNotConfigured": "Aucun processeur connecté",
+        "stripeNotConfiguredDescription": "Connectez Stripe ou un autre processeur dans Paramètres > Paiements pour envoyer des liens de paiement."
       },
       "onlinePayment": {
         "received": "Reçu",
@@ -4693,7 +4697,8 @@
         "card": "Carte (sur place)",
         "transfer": "Virement",
         "check": "Chèque",
-        "other": "Autre"
+        "other": "Autre",
+        "online": "Paiement en ligne"
       },
       "revenueChartDescription": "Encaissements Stripe et paiements manuels des locations — cautions et remboursements exclus",
       "revenueAbbrev": "Encaissements",
@@ -5768,10 +5773,10 @@
         "requireAddress": "Demander l'adresse du client",
         "requireAddressDescription": "Ajoute une étape au checkout pour collecter l'adresse postale",
         "stripeRequired": {
-          "title": "Configuration Stripe requise",
-          "description": "Le mode paiement immédiat nécessite Stripe pour encaisser les paiements en ligne.",
-          "benefits": "La configuration ne prend que quelques minutes. Vous pourrez accepter les cartes bancaires et sécuriser vos réservations avec des cautions.",
-          "configureStripe": "Configurer Stripe",
+          "title": "Connectez un processeur de paiement",
+          "description": "Le paiement immédiat a besoin d’un processeur pour encaisser : Stripe, que nous recommandons, ou un autre.",
+          "benefits": "La configuration ne prend que quelques minutes. Avec Stripe, vous pourrez aussi bloquer des cautions sur la carte.",
+          "configureStripe": "Ouvrir les paiements",
           "keepRequest": "Rester en mode demande"
         },
         "durationRounding": "Arrondi sur durées mixtes",
@@ -7162,7 +7167,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Acceptez les paiements en ligne",
-              "description": "Activez Stripe pour permettre à vos clients de payer par carte. Vous pourrez aussi envoyer des liens de paiement par email ou SMS.",
+              "description": "Connectez Stripe ou un autre processeur pour que vos clients paient en ligne. Vous pourrez aussi leur envoyer des liens de paiement par email ou SMS.",
               "action": "Configurer Stripe"
             },
             "instantPayment": {
@@ -7174,18 +7179,84 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "Configuration incomplète",
-              "description": "Le mode paiement immédiat est activé mais Stripe n'est pas configuré. Vos clients ne pourront pas finaliser leurs réservations."
+              "description": "Le paiement immédiat est activé, mais rien n’est encore connecté pour encaisser. En attendant, vos clients envoient des demandes que vous acceptez ou refusez."
             }
           }
         },
         "instructions": {
-          "title": "Autres moyens de paiement",
-          "description": "Dites à vos clients comment vous payer sans paiement en ligne. Ils le lisent à la réservation, dans leurs e-mails et sur leur réservation, tant qu’il reste quelque chose à payer. Quand l’argent arrive, enregistrez-le sur la réservation.",
+          "title": "Paiement direct",
+          "summary": "Virement, espèces ou votre propre lien.",
+          "on": "Activé",
+          "description": "Dites à vos clients comment vous payer sans paiement en ligne.",
           "text": "Consignes de paiement",
+          "textDescription": "Ils le lisent à la réservation, dans leurs e-mails et sur leur réservation, tant qu’il reste quelque chose à payer. Quand l’argent arrive, enregistrez-le sur la réservation.",
           "textPlaceholder": "Virement : titulaire du compte, IBAN, BIC\nOu en espèces ou par carte au retrait",
           "link": "Lien de paiement",
           "linkDescription": "Votre propre page de paiement : PayPal, Wise ou une autre. Le bouton que voient vos clients nomme le site.",
           "linkInvalid": "Entrez une adresse qui commence par https://"
+        },
+        "processors": {
+          "title": "Autres moyens de paiement",
+          "titleAlone": "Paiement en ligne",
+          "listTitle": "Moyens de paiement",
+          "description": "Vos clients paient en ligne sur votre propre compte chez le processeur de votre choix. L’argent y arrive directement.",
+          "seeAll": "Voir tout",
+          "forStore": "Pour votre boutique",
+          "elsewhere": "Dans d’autres pays",
+          "notConfigured": "Cette instance ne peut pas garder de clé de paiement. Son administrateur doit définir la variable INTEGRATION_ENCRYPTION_KEY.",
+          "recommended": "Recommandé",
+          "beta": "Bêta",
+          "inUse": "Utilisé",
+          "inUseDescription": "Vos clients paient en ligne sur votre compte {name}.",
+          "connected": "Connecté",
+          "manage": "Gérer",
+          "testMode": "Mode test",
+          "testModeWarning": "Avec une clé de test, vos clients ne paient pas vraiment, mais leurs réservations sont confirmées. Remplacez-la par votre clé réelle avant d’ouvrir.",
+          "stripeNotUsed": "Vos nouveaux paiements passent par {name}. Stripe garde ceux que vous avez déjà reçus.",
+          "useStripe": "Utiliser Stripe",
+          "connectName": "Connecter {name}",
+          "use": "Utiliser",
+          "replaceKey": "Remplacer la clé",
+          "disconnect": "Déconnecter",
+          "openPayments": "Voir mes paiements sur {name}",
+          "account": "Clé {key}",
+          "refused": "{name} refuse votre clé : vos clients ne peuvent plus payer en ligne. Remplacez-la.",
+          "currency": "{name} n’encaisse pas dans votre monnaie ({currency}).",
+          "means": {
+            "card": "Carte",
+            "bank": "Virement",
+            "mobile_money": "Paiement mobile"
+          },
+          "none": "Aucun autre processeur ne convient encore à votre pays et à votre monnaie. Dites-nous lequel vous utilisez.",
+          "request": "Votre processeur n’est pas là ?",
+          "requestDescription": "Dites-nous lequel vous utilisez : nous lisons chaque demande.",
+          "disconnectTitle": "Déconnecter {name} ?",
+          "disconnectDescription": "Louez supprime votre clé, et vos clients ne pourront plus payer avec {name}. Les paiements déjà reçus restent sur vos réservations.",
+          "setup": {
+            "description": "Vous gardez votre compte {name}. Louez y ouvre les paiements de vos clients.",
+            "createKey": "Créez une clé chez {name}",
+            "findKey": "Elle se trouve chez eux dans « {path} ». Prenez la clé réelle, pas celle de test.",
+            "prefilled": "Le nom et le seul droit nécessaire (Checkout Sessions, écriture) sont déjà remplis. Créez la clé, puis copiez-la.",
+            "openKeyPage": "Ouvrir la page des clés {name}",
+            "website": "Déclarez votre boutique chez {name}",
+            "websiteDescription": "Ajoutez cette adresse aux sites de votre compte {name}. Sinon, {name} peut bloquer les paiements de vos clients.",
+            "pasteKey": "Collez la clé ici",
+            "fieldInvalid": "Ce n’est pas une clé {name}. Copiez-la en entier.",
+            "safe": "Votre clé est chiffrée. Louez ne la montre plus jamais.",
+            "changes": {
+              "title": "Ce qui change avec {name}",
+              "refunds": "Vous remboursez depuis votre compte {name}, puis vous notez le remboursement dans Louez.",
+              "deposits": "Louez ne bloque pas de caution sur la carte : vous la prenez au retrait.",
+              "commission": "La commission Louez arrive sur votre facture de fin de mois."
+            }
+          },
+          "toasts": {
+            "ready": "{name} est connecté. Vos prochains paiements passent par lui.",
+            "no_payment_method": "Clé enregistrée. Activez un moyen de paiement chez {name}, puis cliquez sur « Utiliser ».",
+            "account_not_verified": "Clé enregistrée. {name} doit encore vérifier votre compte : ensuite, cliquez sur « Utiliser ».",
+            "chosen": "Vos prochains paiements passent par {name}.",
+            "disconnected": "{name} est déconnecté."
+          }
         }
       },
       "subscriptionSettings": {
@@ -10656,7 +10727,8 @@
           "card": "Carte bancaire",
           "transfer": "Virement",
           "check": "Chèque",
-          "other": "Autre"
+          "other": "Autre",
+          "online": "Paiement en ligne"
         },
         "status": {
           "completed": "Payé",
@@ -11517,7 +11589,8 @@
       "card": "Carte bancaire",
       "transfer": "Virement",
       "check": "Chèque",
-      "other": "Autre"
+      "other": "Autre",
+      "online": "Paiement en ligne"
     },
     "paymentStatus": {
       "completed": "Payé",
@@ -11854,7 +11927,7 @@
     "unexpected": "Une erreur est survenue. Réessayez.",
     "standaloneSingleStore": "Cette instance héberge une seule boutique",
     "emailLoginUnavailable": "La connexion par e-mail n'est pas disponible pour le moment",
-    "stripeNotConfigured": "Les paiements en ligne ne sont pas disponibles : aucune clé Stripe n'est configurée sur cette instance. Les réservations fonctionnent en mode demande.",
+    "stripeNotConfigured": "Les paiements en ligne ne sont pas disponibles : aucun processeur n’est connecté. Les réservations fonctionnent en mode demande.",
     "googlePlacesNotConfigured": "La recherche de fiches Google n'est pas disponible sur cette instance : le serveur n'a pas de clé API Google Places (GOOGLE_PLACES_API_KEY). Demandez à l'administrateur de l'instance d'en ajouter une.",
     "googlePlacesDenied": "Google a refusé la clé API Places de cette instance. La clé est peut-être invalide, ou l'API Places ou la facturation n'est pas activée sur son projet Google Cloud. Demandez à l'administrateur de l'instance de la vérifier.",
     "googlePlacesQuotaExceeded": "Limite de quota ou de facturation Google Places atteinte. Vérifiez la facturation Google Cloud ou réessayez plus tard.",
@@ -11885,7 +11958,7 @@
     "profileFieldInvalid": "« {field} » n'est pas valide.",
     "agentConnectionNotFound": "Cet agent connecté n’existe plus.",
     "oauthRequestInvalid": "Cette demande de connexion n’est plus valide. Relancez-la depuis votre agent.",
-    "stripeRequiredForPaymentMode": "Le mode paiement en ligne nécessite un compte Stripe connecté. Connectez Stripe dans Paramètres > Paiements.",
+    "stripeRequiredForPaymentMode": "Le paiement en ligne nécessite un processeur connecté, Stripe ou un autre. Connectez-le dans Paramètres > Paiements.",
     "locationLimitReached": "Une boutique peut avoir 50 points de retrait au maximum. Désactivez-en un ou réutilisez-le.",
     "depositAttempt": {
       "needsStripe": "Louez a trouvé chez Stripe une autorisation pour cette demande d'empreinte, mais elle ne correspond pas à ce qui a été demandé (montant, carte ou référence modifiés) : Louez ne l'a pas enregistrée et la demande reste ouverte. Annulez-la depuis le tableau de bord Stripe, puis cliquez sur « Clore la demande ». Si vous la prélevez dans Stripe à la place, Louez n'enregistre pas ce montant et la demande reste ouverte : contactez le support Louez.",
@@ -11915,6 +11988,16 @@
       "tooManyUnits": "Plus d'unités sont affectées que la quantité encore sortie sur cette ligne."
     },
     "nativeAppPurchaseUnavailable": "Cette action n’est pas disponible dans l’application.",
+    "paymentProcessor": {
+      "notConfigured": "Cette instance ne peut pas garder de clé de paiement. Son administrateur doit définir INTEGRATION_ENCRYPTION_KEY.",
+      "notConnected": "Rien n’est connecté chez ce processeur.",
+      "notReady": "Ce compte ne peut pas encore encaisser. Activez un moyen de paiement ou terminez sa vérification, puis réessayez.",
+      "currency": "Ce processeur n’encaisse pas dans votre monnaie.",
+      "keyMalformed": "Cette clé n’a pas le bon format. Copiez-la en entier.",
+      "keyRefused": "Le processeur refuse cette clé. Vérifiez qu’elle est active et qu’elle a les bons droits.",
+      "unavailable": "Le processeur ne répond pas. Réessayez dans un instant.",
+      "pagesOpen": "Un client est en train de payer. Réessayez dans quelques minutes."
+    },
     "documentStale": "Le document a changé pendant qu'il était ouvert. Rechargez-le pour signer la dernière version.",
     "signingLinkNotFound": "Ce lien de signature n'existe pas.",
     "signingLinkUsed": "Ce lien de signature a déjà été utilisé.",
@@ -12531,7 +12614,8 @@
             "card": "Carte",
             "transfer": "Virement",
             "check": "Chèque",
-            "other": "Autre"
+            "other": "Autre",
+            "online": "Paiement en ligne"
           },
           "customerMessage": {
             "request_accepted": "demande acceptée",

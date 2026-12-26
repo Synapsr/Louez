@@ -155,7 +155,7 @@ export function agentConnectionsLinks(urls: UrlsPort, store: DashboardLinkStore)
 export const SETTINGS_PAGES = {
   company: "/dashboard/settings/company",
   reservations: "/dashboard/settings/reservations",
-  payments: "/dashboard/settings/payments",
+  paymentInstructions: "/dashboard/settings/payments/instructions",
   hours: "/dashboard/settings/hours",
   delivery: "/dashboard/settings/delivery",
   taxes: "/dashboard/settings/taxes",

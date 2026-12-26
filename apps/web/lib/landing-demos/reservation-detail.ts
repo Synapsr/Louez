@@ -75,7 +75,9 @@ export const createDemoReservationDetail = (
     releaseOwedAt: null,
     stripeRefundId: null,
     stripePaymentIntentId: null,
-    stripeCheckoutSessionId: null,
+    checkoutSessionId: null,
+    processor: null,
+    processorPaymentId: null,
     stripeAccountId: null,
     sessionSettledAt: null,
   };

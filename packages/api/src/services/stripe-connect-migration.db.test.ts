@@ -932,7 +932,7 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
 
   test("disconnecting names the account on its payments and keeps it as one left", async () => {
     const booking = await reservation();
-    const unnamed = await payment(booking, { stripeCheckoutSessionId: "cs_scm_1" });
+    const unnamed = await payment(booking, { checkoutSessionId: "cs_scm_1" });
     const cash = await payment(booking, { method: "check" });
 
     await connect.writeConnectColumns(STORE, {

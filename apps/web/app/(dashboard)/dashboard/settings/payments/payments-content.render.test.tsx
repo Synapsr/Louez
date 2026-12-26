@@ -8,6 +8,8 @@ import { NextIntlClientProvider } from "next-intl";
 
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
+import type { PaymentProcessorsView } from "@louez/api/contracts/payment-processors";
+
 import { mount, settle } from "@/lib/testing/dom";
 import type { StoreStripeAccountView } from "@/lib/stripe/store-account-view";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
@@ -36,12 +38,16 @@ mock.module("next/link", {
 mock.module("@/lib/product-analytics/stripe-account-migration-client", {
   namedExports: { captureStripeAccountMigrationPromptViewed: () => {} },
 });
-setFetchHandler(() => Promise.reject(new Error("no call expected")));
+setFetchHandler(async () => {
+  throw new Error("no call expected");
+});
 
 // Loaded once its modules are replaced.
 const loadContent = () => import("./payments-content");
 
 const words = messages.dashboard.settings.payments;
+// Nothing kept after a call: a timer would hold the test process open.
+const queryClient = new QueryClient({ defaultOptions: { mutations: { gcTime: 0 } } });
 
 let unmount: (() => void) | null = null;
 afterEach(() => {
@@ -49,7 +55,33 @@ afterEach(() => {
   unmount = null;
 });
 
-const render = async (account: StoreStripeAccountView, stripeConfigured = true) => {
+const MOLLIE: PaymentProcessorsView["processors"][number] = {
+  key: "mollie",
+  name: "Mollie",
+  chargesCurrency: true,
+  opensInCountry: true,
+  connection: null,
+};
+const RAZORPAY: PaymentProcessorsView["processors"][number] = {
+  ...MOLLIE,
+  key: "razorpay",
+  name: "Razorpay",
+  chargesCurrency: false,
+  opensInCountry: false,
+};
+const processorsOf = (patch: Partial<PaymentProcessorsView> = {}): PaymentProcessorsView => ({
+  chosen: "stripe_connect",
+  currency: "EUR",
+  canConnect: true,
+  processors: [MOLLIE, RAZORPAY],
+  ...patch,
+});
+
+const render = async (
+  account: StoreStripeAccountView,
+  stripeConfigured = true,
+  processors: PaymentProcessorsView | null = null,
+) => {
   const { PaymentsContent } = await loadContent();
   const mounted = mount(
     <PublicEnvProvider
@@ -59,7 +91,7 @@ const render = async (account: StoreStripeAccountView, stripeConfigured = true) 
       })}
     >
       <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={queryClient}>
           <KeyboardShortcutsProvider initialShortcuts={{}}>
             <PaymentsContent
               stripeAccountId="acct_shared"
@@ -67,11 +99,14 @@ const render = async (account: StoreStripeAccountView, stripeConfigured = true) 
               stripeOnboardingComplete
               reservationMode="payment"
               stripeConfigured={stripeConfigured}
+              stripeInCountry
               defaultCurrency="EUR"
               account={account}
               migrationOffer={null}
               legacyAccounts={[]}
               paymentInstructions={null}
+              onlinePayments
+              processors={processors}
             />
           </KeyboardShortcutsProvider>
         </QueryClientProvider>
@@ -115,13 +150,64 @@ test("an account Stripe gives no dashboard: its balance, no dashboard button", a
   assert.equal(dashboardButton(), undefined);
 });
 
-test("how customers pay another way is asked with Stripe, and on an instance without it", async () => {
-  const account = { shared: false, finances: FINANCES, dashboardOpenable: true };
+const ACCOUNT = { shared: false, finances: FINANCES, dashboardOpenable: true };
+const MOLLIE_PAGE = "/dashboard/settings/payments/processors/mollie";
+const PAYPAL = { ...MOLLIE, key: "paypal" as const, name: "PayPal" };
+const link = (href: string) => document.querySelector(`a[href="${href}"]`);
+const button = (label: string) =>
+  [...document.querySelectorAll<HTMLElement>("button, a")].find((element) =>
+    element.textContent?.includes(label),
+  );
+const name = (message: string) => message.replaceAll("{name}", "Mollie");
+
+test("how customers pay with no processor is one tile, with Stripe and without it", async () => {
   for (const stripeConfigured of [true, false]) {
-    await render(account, stripeConfigured);
-    assert.ok(text().includes(words.instructions.title), `configured: ${stripeConfigured}`);
-    assert.ok(document.querySelector('[name="link"]'));
+    await render(ACCOUNT, stripeConfigured);
+    assert.ok(link("/dashboard/settings/payments/instructions"), `${stripeConfigured}`);
+    // A member who may not choose a processor is offered no list of them.
+    assert.equal(link("/dashboard/settings/payments/processors"), null);
     unmount?.();
     unmount = null;
   }
+});
+
+test("three processors at most stand beside Stripe, the list holds the others", async () => {
+  const more = (["sumup", "square"] as const).map((key) => ({ ...MOLLIE, key, name: key }));
+  await render(ACCOUNT, true, processorsOf({ processors: [MOLLIE, PAYPAL, ...more, RAZORPAY] }));
+  assert.ok(text().includes(words.processors.title));
+  for (const key of ["mollie", "paypal", "sumup"]) {
+    assert.ok(link(`/dashboard/settings/payments/processors/${key}`), key);
+  }
+  assert.equal(link("/dashboard/settings/payments/processors/square"), null);
+  assert.ok(!text().includes("Razorpay"));
+  assert.ok(link("/dashboard/settings/payments/processors"));
+  assert.equal(document.querySelector("input"), null);
+});
+
+test("one in use comes first and says a test key takes no money; Stripe says what it holds", async () => {
+  const connection = {
+    mode: "test" as const,
+    accountName: "Ar Mor",
+    keyHint: "test_…lXsM",
+    refused: false,
+  };
+  await render(
+    ACCOUNT,
+    true,
+    processorsOf({ chosen: "mollie", processors: [{ ...MOLLIE, connection }, PAYPAL] }),
+  );
+  assert.ok(text().includes(name(words.processors.inUseDescription)));
+  assert.ok(text().includes(words.processors.testModeWarning));
+  assert.ok(text().includes(name(words.processors.stripeNotUsed)));
+  assert.ok(button(words.processors.useStripe));
+  assert.equal(button(words.processors.manage)?.getAttribute("href"), MOLLIE_PAGE);
+  // Managed there, it is no longer one of the others.
+  assert.equal(document.querySelectorAll(`a[href="${MOLLIE_PAGE}"]`).length, 1);
+});
+
+test("an instance with no Stripe of its own offers Stripe by key among the others", async () => {
+  const stripe = { ...MOLLIE, key: "stripe" as const, name: "Stripe" };
+  await render(ACCOUNT, false, processorsOf({ processors: [stripe, MOLLIE] }));
+  assert.ok(text().includes(words.processors.titleAlone));
+  assert.ok(link("/dashboard/settings/payments/processors/stripe"));
 });

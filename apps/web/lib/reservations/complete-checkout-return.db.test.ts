@@ -243,7 +243,7 @@ describe(
         type: "rental",
         method: "stripe",
         status: "pending",
-        stripeCheckoutSessionId: sessionId,
+        checkoutSessionId: sessionId,
         origin: "checkout",
         currency: "EUR",
         stripeAccountId,
@@ -256,7 +256,7 @@ describe(
         source: "return",
         storeId: booking.storeId,
         reservationId: booking.id,
-        stripeCheckoutSessionId: booking.sessionId,
+        checkoutSessionId: booking.sessionId,
       });
 
     async function stateOf(id: string) {
@@ -390,7 +390,7 @@ describe(
           type: "rental",
           method: "stripe",
           status: "pending",
-          stripeCheckoutSessionId: sessionId,
+          checkoutSessionId: sessionId,
           origin: "customer_session",
           currency: "EUR",
           stripeAccountId: TODAY_ACCOUNT,
@@ -405,7 +405,7 @@ describe(
           type: louezDb.payments.type,
           status: louezDb.payments.status,
           amount: louezDb.payments.amount,
-          stripeCheckoutSessionId: louezDb.payments.stripeCheckoutSessionId,
+          checkoutSessionId: louezDb.payments.checkoutSessionId,
         })
         .from(louezDb.payments)
         .where(eq(louezDb.payments.reservationId, id));
@@ -480,7 +480,7 @@ describe(
         assert.equal(location.search, "", name);
         const rows = await rowsOf(booking.id);
         assert.equal(
-          rows.find((row) => row.stripeCheckoutSessionId === booking.sessionId)?.status,
+          rows.find((row) => row.checkoutSessionId === booking.sessionId)?.status,
           "pending",
           `${name}: nothing recorded`,
         );

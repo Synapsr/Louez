@@ -187,7 +187,7 @@ const stampedCharge = {
   amount: "60.00",
   stripeChargeId: "ch_1",
   stripePaymentIntentId: "pi_1",
-  stripeCheckoutSessionId: null,
+  checkoutSessionId: null,
   stripeRefundId: "re_old",
   refundOfPaymentId: null,
 };
@@ -199,7 +199,7 @@ const refundRow = (fields: Record<string, unknown>) => ({
   amount: "40.00",
   stripeChargeId: null,
   stripePaymentIntentId: null,
-  stripeCheckoutSessionId: null,
+  checkoutSessionId: null,
   stripeRefundId: "re_new",
   refundOfPaymentId: null,
   ...fields,

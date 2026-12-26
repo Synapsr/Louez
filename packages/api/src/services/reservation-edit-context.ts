@@ -237,7 +237,7 @@ export async function getDashboardReservationEditContext(params: {
           refundOfPaymentId: true,
           stripeRefundId: true,
           stripePaymentIntentId: true,
-          stripeCheckoutSessionId: true,
+          checkoutSessionId: true,
         },
       },
       items: {

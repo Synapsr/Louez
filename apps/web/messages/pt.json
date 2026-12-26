@@ -2846,8 +2846,9 @@
           "alreadySigned": "Já assinado",
           "bookingClosed": "Reserva encerrada",
           "connectStripe": "Conecte a Stripe primeiro",
+          "connectProcessor": "Conecte primeiro um processador de pagamento",
           "connectStripeHold": "Conecte a Stripe para pré-autorizar um cartão",
-          "connectStripeLink": "Conecte a Stripe para enviar um link de pagamento",
+          "connectStripeLink": "Conecte um processador de pagamento para enviar um link",
           "holdLive": "Já há uma pré-autorização ativa",
           "noCard": "Nenhum cartão salvo",
           "noDeposit": "Esta reserva não tem caução",
@@ -3844,6 +3845,8 @@
         "refundAction": "Reembolsar",
         "refundTitle": "Reembolsar este pagamento",
         "refundDescription": "Pode reembolsar até {amount} deste pagamento.",
+        "refundOnProcessor": "Reembolse primeiro o cliente pela sua conta {name}. Depois anote aqui o que você devolveu.",
+        "viewOnProcessor": "Ver no {name}",
         "refundNote": "Nota do reembolso",
         "refundNotePlaceholder": "Motivo, referência da transferência...",
         "refundConfirm": "Confirmar reembolso",
@@ -3884,7 +3887,8 @@
           "transfer": "Transferência",
           "check": "Cheque",
           "stripe": "Stripe",
-          "other": "Outro"
+          "other": "Outro",
+          "online": "Pagamento online"
         },
         "status": {
           "pending": "Pendente",
@@ -4053,8 +4057,8 @@
         "copyLink": "Copiar link",
         "linkCopied": "Link copiado",
         "copyFailed": "Falha ao copiar",
-        "stripeNotConfigured": "Stripe não configurado",
-        "stripeNotConfiguredDescription": "Configure o Stripe nas configurações para enviar pedidos de pagamento online."
+        "stripeNotConfigured": "Nenhum processador conectado",
+        "stripeNotConfiguredDescription": "Conecte o Stripe ou outro processador em Configurações > Pagamentos para enviar links de pagamento."
       },
       "onlinePayment": {
         "received": "Recebido",
@@ -4647,7 +4651,8 @@
         "card": "Cartão (presencial)",
         "transfer": "Transferência",
         "check": "Cheque",
-        "other": "Outro"
+        "other": "Outro",
+        "online": "Pagamento online"
       },
       "revenueChartDescription": "Recebimentos Stripe e pagamentos manuais dos aluguéis — cauções e reembolsos excluídos",
       "revenueAbbrev": "Recebimentos",
@@ -5412,10 +5417,10 @@
         "requireAddress": "Exigir endereço do cliente",
         "requireAddressDescription": "Adiciona uma etapa ao checkout para coletar o endereço postal",
         "stripeRequired": {
-          "title": "Configuração do Stripe necessária",
-          "description": "O modo de pagamento imediato requer Stripe para processar pagamentos online.",
-          "benefits": "A configuração leva apenas alguns minutos. Você poderá aceitar pagamentos com cartão e proteger suas reservas com cauções.",
-          "configureStripe": "Configurar Stripe",
+          "title": "Conecte um processador de pagamento",
+          "description": "O pagamento imediato precisa de um processador para receber: o Stripe, que recomendamos, ou outro.",
+          "benefits": "A configuração leva só alguns minutos. Com o Stripe, você também pode bloquear cauções no cartão.",
+          "configureStripe": "Abrir os pagamentos",
           "keepRequest": "Manter modo de solicitação"
         },
         "durationRounding": "Arredondamento de durações mistas",
@@ -7023,7 +7028,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Aceite pagamentos online",
-              "description": "Ative o Stripe para permitir que os clientes paguem com cartão. Você também pode enviar links de pagamento por email ou SMS.",
+              "description": "Conecte o Stripe ou outro processador para que seus clientes paguem online. Você também pode enviar links de pagamento por e-mail ou SMS.",
               "action": "Configurar Stripe"
             },
             "instantPayment": {
@@ -7035,18 +7040,84 @@
           "warnings": {
             "noStripeWithPayment": {
               "title": "Configuração incompleta",
-              "description": "O modo de pagamento imediato está ativo, mas o Stripe não está configurado. Os clientes não poderão concluir as reservas."
+              "description": "O pagamento imediato está ativado, mas ainda não há nada conectado para receber. Enquanto isso, seus clientes enviam pedidos que você aceita ou recusa."
             }
           }
         },
         "instructions": {
-          "title": "Outras formas de pagamento",
-          "description": "Diga aos seus clientes como pagar sem pagamento online. Eles leem ao reservar, nos e-mails e na reserva, enquanto houver algo a pagar. Quando o dinheiro chegar, registre-o na reserva.",
+          "title": "Pagamento direto",
+          "summary": "Transferência, dinheiro ou o seu próprio link.",
+          "on": "Ativado",
+          "description": "Diga aos seus clientes como pagar sem pagamento online.",
           "text": "Instruções de pagamento",
+          "textDescription": "Eles leem ao reservar, nos e-mails e na reserva, enquanto houver algo a pagar. Quando o dinheiro chegar, registre-o na reserva.",
           "textPlaceholder": "Transferência: titular da conta, banco, conta\nOu em dinheiro ou cartão na retirada",
           "link": "Link de pagamento",
           "linkDescription": "Sua própria página de pagamento: PayPal, Wise ou outra. O botão que seus clientes veem indica o site.",
           "linkInvalid": "Digite um endereço que comece com https://"
+        },
+        "processors": {
+          "title": "Outras formas de receber",
+          "titleAlone": "Pagamento online",
+          "listTitle": "Formas de receber",
+          "description": "Seus clientes pagam online na sua própria conta, no processador que você escolher. O dinheiro chega direto lá.",
+          "seeAll": "Ver tudo",
+          "forStore": "Para a sua loja",
+          "elsewhere": "Em outros países",
+          "notConfigured": "Esta instância não pode guardar uma chave de pagamento. O administrador precisa definir INTEGRATION_ENCRYPTION_KEY.",
+          "recommended": "Recomendado",
+          "beta": "Beta",
+          "inUse": "Em uso",
+          "inUseDescription": "Seus clientes pagam online na sua conta do {name}.",
+          "connected": "Conectado",
+          "manage": "Gerenciar",
+          "testMode": "Modo de teste",
+          "testModeWarning": "Com uma chave de teste, seus clientes não pagam de verdade, mas as reservas são confirmadas. Troque pela sua chave real antes de abrir.",
+          "stripeNotUsed": "Seus novos pagamentos passam pelo {name}. O Stripe guarda os que você já recebeu.",
+          "useStripe": "Usar o Stripe",
+          "connectName": "Conectar {name}",
+          "use": "Usar",
+          "replaceKey": "Trocar a chave",
+          "disconnect": "Desconectar",
+          "openPayments": "Ver meus pagamentos no {name}",
+          "account": "Chave {key}",
+          "refused": "O {name} recusa sua chave: seus clientes não podem mais pagar online. Troque-a.",
+          "currency": "O {name} não recebe na sua moeda ({currency}).",
+          "means": {
+            "card": "Cartão",
+            "bank": "Transferência",
+            "mobile_money": "Pagamento móvel"
+          },
+          "none": "Nenhum outro processador atende ainda o seu país e a sua moeda. Diga qual você usa.",
+          "request": "Seu processador não está aqui?",
+          "requestDescription": "Diga qual você usa: lemos cada pedido.",
+          "disconnectTitle": "Desconectar {name}?",
+          "disconnectDescription": "O Louez apaga sua chave e seus clientes não poderão mais pagar com o {name}. Os pagamentos já recebidos continuam nas suas reservas.",
+          "setup": {
+            "description": "Você mantém sua conta no {name}. O Louez abre lá os pagamentos dos seus clientes.",
+            "createKey": "Crie uma chave no {name}",
+            "findKey": "Ela fica no site deles, em “{path}”. Use a chave real, não a de teste.",
+            "prefilled": "O nome e a única permissão necessária (Checkout Sessions, escrita) já estão preenchidos. Crie a chave e copie-a.",
+            "openKeyPage": "Abrir a página de chaves do {name}",
+            "website": "Declare sua loja no {name}",
+            "websiteDescription": "Adicione este endereço aos sites da sua conta {name}. Caso contrário, o {name} pode bloquear os pagamentos dos seus clientes.",
+            "pasteKey": "Cole a chave aqui",
+            "fieldInvalid": "Esta não é uma chave do {name}. Copie-a por inteiro.",
+            "safe": "Sua chave é criptografada. O Louez nunca mais a mostra.",
+            "changes": {
+              "title": "O que muda com o {name}",
+              "refunds": "Você reembolsa pela sua conta {name} e depois anota o reembolso no Louez.",
+              "deposits": "O Louez não bloqueia a caução no cartão: você a recebe na retirada.",
+              "commission": "A comissão do Louez vem na sua fatura de fim de mês."
+            }
+          },
+          "toasts": {
+            "ready": "{name} está conectado. Seus próximos pagamentos passam por ele.",
+            "no_payment_method": "Chave salva. Ative um meio de pagamento no {name} e depois clique em “Usar”.",
+            "account_not_verified": "Chave salva. O {name} ainda precisa verificar sua conta: depois, clique em “Usar”.",
+            "chosen": "Seus próximos pagamentos passam pelo {name}.",
+            "disconnected": "{name} foi desconectado."
+          }
         }
       },
       "subscriptionSettings": {
@@ -10656,7 +10727,8 @@
           "card": "Cartão",
           "transfer": "Transferência",
           "check": "Cheque",
-          "other": "Outro"
+          "other": "Outro",
+          "online": "Pagamento online"
         },
         "status": {
           "completed": "Pago",
@@ -11517,7 +11589,8 @@
       "card": "Cartão",
       "transfer": "Transferência",
       "check": "Cheque",
-      "other": "Outro"
+      "other": "Outro",
+      "online": "Pagamento online"
     },
     "paymentStatus": {
       "completed": "Pago",
@@ -11854,7 +11927,7 @@
     "unexpected": "Algo correu mal. Tente novamente.",
     "standaloneSingleStore": "Esta instância hospeda apenas uma loja",
     "emailLoginUnavailable": "O login por e-mail está indisponível de momento",
-    "stripeNotConfigured": "Os pagamentos online não estão disponíveis: esta instância não tem chaves Stripe configuradas. As reservas funcionam em modo de pedido.",
+    "stripeNotConfigured": "Os pagamentos online não estão disponíveis: nenhum processador está conectado. As reservas funcionam no modo pedido.",
     "googlePlacesNotConfigured": "A pesquisa de perfis do Google não está disponível nesta instância: o servidor não tem uma chave de API do Google Places (GOOGLE_PLACES_API_KEY). Peça ao administrador da instância para adicionar uma.",
     "googlePlacesDenied": "O Google recusou a chave de API do Places desta instância. A chave pode ser inválida, ou a API Places ou a faturação não estão ativadas no respetivo projeto Google Cloud. Peça ao administrador da instância para a verificar.",
     "googlePlacesQuotaExceeded": "Limite de quota ou de faturação do Google Places atingido. Verifique as definições de faturação do Google Cloud ou tente novamente mais tarde.",
@@ -11885,7 +11958,7 @@
     "profileFieldInvalid": "“{field}” não é válido.",
     "agentConnectionNotFound": "Este agente conectado não existe mais.",
     "oauthRequestInvalid": "Este pedido de conexão não é mais válido. Inicie-o novamente no seu agente.",
-    "stripeRequiredForPaymentMode": "O modo de pagamento online exige uma conta Stripe conectada. Conecte o Stripe em Configurações > Pagamentos.",
+    "stripeRequiredForPaymentMode": "O pagamento online precisa de um processador conectado, o Stripe ou outro. Conecte-o em Configurações > Pagamentos.",
     "locationLimitReached": "Uma loja pode ter no máximo 50 pontos de retirada. Desative um ou reutilize-o.",
     "depositAttempt": {
       "needsStripe": "O Louez encontrou no Stripe uma autorização para este pedido, mas não corresponde ao que foi pedido (valor, cartão ou referência alterados): o Louez não a registrou e o pedido continua aberto. Cancele-a a partir do painel do Stripe e depois clique em «Fechar o pedido». Se, em vez disso, a cobrar no Stripe, o Louez não registra esse valor e o pedido continua aberto: contate o suporte do Louez.",
@@ -11915,6 +11988,16 @@
       "tooManyUnits": "Há mais unidades atribuídas do que a quantidade ainda fora nesta linha."
     },
     "nativeAppPurchaseUnavailable": "Esta ação não está disponível no aplicativo.",
+    "paymentProcessor": {
+      "notConfigured": "Esta instância não pode guardar uma chave de pagamento. O administrador precisa definir INTEGRATION_ENCRYPTION_KEY.",
+      "notConnected": "Nada está conectado neste processador.",
+      "notReady": "Esta conta ainda não pode receber pagamentos. Ative um meio de pagamento ou conclua a verificação e tente de novo.",
+      "currency": "Este processador não recebe na sua moeda.",
+      "keyMalformed": "Esta chave não tem o formato certo. Copie-a por inteiro.",
+      "keyRefused": "O processador recusa esta chave. Verifique se ela está ativa e tem as permissões certas.",
+      "unavailable": "O processador não responde. Tente de novo em instantes.",
+      "pagesOpen": "Um cliente está pagando agora. Tente de novo em alguns minutos."
+    },
     "documentStale": "O documento foi alterado enquanto estava aberto. Recarregue-o para assinar a versão mais recente.",
     "signingLinkNotFound": "Esta ligação de assinatura não existe.",
     "signingLinkUsed": "Esta ligação de assinatura já foi utilizada.",
@@ -12531,7 +12614,8 @@
             "card": "Cartão",
             "transfer": "Transferência",
             "check": "Cheque",
-            "other": "Outro"
+            "other": "Outro",
+            "online": "Pagamento online"
           },
           "customerMessage": {
             "request_accepted": "pedido aceito",

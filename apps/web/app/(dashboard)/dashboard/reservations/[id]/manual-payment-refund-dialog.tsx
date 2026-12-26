@@ -7,6 +7,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownLeft } from "lucide-react";
 
 import {
+  Alert,
+  AlertDescription,
   Button,
   Dialog,
   DialogDescription,
@@ -27,6 +29,7 @@ import {
   toastManager,
 } from "@louez/ui";
 
+import { InfoCircleIcon } from "@louez/ui/icons";
 import { refundAmount } from "@louez/api/services/payment-amount";
 import { currencyMinorDigits } from "@louez/utils";
 
@@ -46,6 +49,8 @@ interface ManualPaymentRefundDialogProps {
   /** The payment's own currency, else its reservation's: the refund's. */
   currency: string;
   defaultMethod: ManualPaymentMethod;
+  /** The store's own processor the customer paid on, which gives the money back; null otherwise. */
+  processorName: string | null;
   /** Called once the refund is recorded, before `onClose`. */
   onRefunded?: () => void;
   onClose: () => void;
@@ -57,6 +62,7 @@ export const ManualPaymentRefundDialog = ({
   remainingAmount,
   currency,
   defaultMethod,
+  processorName,
   onRefunded,
   onClose,
 }: ManualPaymentRefundDialogProps) => {
@@ -151,6 +157,14 @@ export const ManualPaymentRefundDialog = ({
         </DialogHeader>
         <DialogPanel>
           <div className="space-y-xl">
+            {processorName && (
+              <Alert variant="info">
+                <InfoCircleIcon />
+                <AlertDescription>
+                  {t("payment.refundOnProcessor", { name: processorName })}
+                </AlertDescription>
+              </Alert>
+            )}
             <div className="space-y-m">
               <Label htmlFor="manual-refund-amount">{t("payment.amount")}</Label>
               <Input

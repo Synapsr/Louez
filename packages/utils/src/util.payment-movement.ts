@@ -1,3 +1,5 @@
+import { isOnlinePaymentMethod } from "./util.payment-method";
+
 /**
  * How a `payments` row moves money. `packages/db/src/payment-receipts.ts`
  * applies the same rule in SQL: change one, change the other.
@@ -6,7 +8,7 @@
 export interface StripeRefundIds {
   stripeRefundId?: string | null;
   stripePaymentIntentId?: string | null;
-  stripeCheckoutSessionId?: string | null;
+  checkoutSessionId?: string | null;
 }
 
 /**
@@ -18,7 +20,7 @@ export interface StripeRefundIds {
 export const isStripeRefundRow = (payment: StripeRefundIds): boolean =>
   Boolean(payment.stripeRefundId) &&
   payment.stripePaymentIntentId === null &&
-  payment.stripeCheckoutSessionId === null;
+  payment.checkoutSessionId === null;
 
 /**
  * Money received: never a row that gives money back, whether a refund linked to
@@ -66,7 +68,7 @@ export const isPaymentInCurrency = (
   payment: Pick<SettledPaymentRow, "method" | "currency">,
   currency: string,
 ): boolean =>
-  payment.method !== "stripe" ||
+  !isOnlinePaymentMethod(payment.method) ||
   !payment.currency ||
   payment.currency.toUpperCase() === currency.toUpperCase();
 

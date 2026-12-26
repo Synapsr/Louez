@@ -159,7 +159,7 @@ function fakeReads(objects: Record<string, unknown>, refusing: readonly string[]
 const NO_REFERENCES: StripeReferences = {
   stripeChargeId: null,
   stripePaymentIntentId: null,
-  stripeCheckoutSessionId: null,
+  checkoutSessionId: null,
 };
 
 describe("findStripeCharge", () => {
@@ -182,15 +182,12 @@ describe("findStripeCharge", () => {
     assert.deepEqual(await find({ stripeChargeId: "ch_1", stripePaymentIntentId: "pi_1" }), {
       charge: charge(),
     });
-    assert.deepEqual(
-      await find({ stripePaymentIntentId: "pi_1", stripeCheckoutSessionId: "cs_1" }),
-      {
-        charge: expanded,
-      },
-    );
+    assert.deepEqual(await find({ stripePaymentIntentId: "pi_1", checkoutSessionId: "cs_1" }), {
+      charge: expanded,
+    });
     assert.deepEqual(await find({ stripePaymentIntentId: "pi_2" }), { charge: charge() });
-    assert.deepEqual(await find({ stripeCheckoutSessionId: "cs_1" }), { charge: expanded });
-    assert.deepEqual(await find({ stripeCheckoutSessionId: "cs_2" }), { charge: expanded });
+    assert.deepEqual(await find({ checkoutSessionId: "cs_1" }), { charge: expanded });
+    assert.deepEqual(await find({ checkoutSessionId: "cs_2" }), { charge: expanded });
     assert.deepEqual(calls, [
       "charge acct_1 ch_1",
       "paymentIntent acct_1 pi_1",
@@ -219,7 +216,7 @@ describe("findStripeCharge", () => {
       reason: "not_found_on_stripe",
     });
     assert.deepEqual(await find({ stripePaymentIntentId: "pi_none" }), { reason: "no_charge" });
-    assert.deepEqual(await find({ stripeCheckoutSessionId: "cs_none" }), { reason: "no_charge" });
+    assert.deepEqual(await find({ checkoutSessionId: "cs_none" }), { reason: "no_charge" });
     assert.deepEqual(
       await findStripeCharge(reads, "acct_gone", {
         ...NO_REFERENCES,

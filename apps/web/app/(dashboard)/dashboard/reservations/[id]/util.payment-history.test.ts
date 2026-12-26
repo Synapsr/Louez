@@ -28,7 +28,7 @@ const row = (id: string, fields: Partial<Row>): Row => ({
   status: "cancelled",
   createdAt: at(0),
   refundOfPaymentId: null,
-  stripeCheckoutSessionId: `cs_${id}`,
+  checkoutSessionId: `cs_${id}`,
   sessionSettledAt: at(30),
   ...fields,
 });
@@ -48,7 +48,7 @@ test("a checkout that took nothing and is over is not listed; one that may still
     row("cash", {
       createdAt: at(7),
       method: "cash",
-      stripeCheckoutSessionId: null,
+      checkoutSessionId: null,
       sessionSettledAt: null,
     }),
     // A deposit's checkout, cancelled: the rule is the rental's own.
@@ -69,7 +69,7 @@ test("all but the latest refused deposit hold stay out, as before", () => {
       type: "deposit_hold",
       status: "failed",
       createdAt: at(minutes),
-      stripeCheckoutSessionId: null,
+      checkoutSessionId: null,
       sessionSettledAt: null,
     });
   assert.deepEqual(
@@ -92,7 +92,7 @@ const charge: OnlinePaymentRow = {
   refundOfPaymentId: null,
   stripeRefundId: null,
   stripePaymentIntentId: "pi_1",
-  stripeCheckoutSessionId: "cs_1",
+  checkoutSessionId: "cs_1",
 };
 const refund = (id: string, minutes: number, fields: Partial<OnlinePaymentRow> = {}) => ({
   ...charge,
@@ -103,7 +103,7 @@ const refund = (id: string, minutes: number, fields: Partial<OnlinePaymentRow> =
   refundOfPaymentId: "charge",
   stripeRefundId: `re_${id}`,
   stripePaymentIntentId: null,
-  stripeCheckoutSessionId: null,
+  checkoutSessionId: null,
   ...fields,
 });
 
@@ -158,7 +158,7 @@ test("the online tile: a deposit's refund, a payment by hand and an open checkou
       createdAt: at(25),
       paidAt: at(25),
       stripePaymentIntentId: null,
-      stripeCheckoutSessionId: null,
+      checkoutSessionId: null,
     },
     { ...charge, id: "open", status: "pending", createdAt: at(26), paidAt: null },
   ];

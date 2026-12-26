@@ -1527,7 +1527,7 @@ describe("status change races (database)", { skip: skipWithoutTestDatabase() }, 
         type: "rental",
         method: "stripe",
         status: "completed",
-        stripeCheckoutSessionId: `cs_paid_${claim}`,
+        checkoutSessionId: `cs_paid_${claim}`,
       });
       return async () => {
         const [kept] = await louezDb.db

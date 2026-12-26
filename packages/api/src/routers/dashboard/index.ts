@@ -33,6 +33,7 @@ import { dashboardSearchRouter } from "./search";
 import { dashboardSettingsRouter } from "./settings";
 import { dashboardSmsRouter } from "./sms";
 import { dashboardStoresRouter } from "./stores";
+import { dashboardPaymentProcessorsRouter } from "./payment-processors";
 import { dashboardStripeAccountRouter } from "./stripe-account";
 import { dashboardSubscriptionsRouter } from "./subscriptions";
 import { dashboardTeamRouter } from "./team";
@@ -88,6 +89,7 @@ export const dashboardRouter = {
   sms: dashboardSmsRouter,
   stores: dashboardStoresRouter,
   stripeAccount: dashboardStripeAccountRouter,
+  paymentProcessors: dashboardPaymentProcessorsRouter,
   subscriptions: dashboardSubscriptionsRouter,
   team: dashboardTeamRouter,
   testReservations: dashboardTestReservationsRouter,
