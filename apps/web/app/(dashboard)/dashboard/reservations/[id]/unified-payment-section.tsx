@@ -349,7 +349,7 @@ export function UnifiedPaymentSection({
   const money = useReservationMoney(currency);
   // The amount inputs are text in the user's format ("142,05"), with the
   // currency's decimals: whole units in yen.
-  const amountDecimals = currencyMinorDigits(currency) ?? 2;
+  const amountDecimals = currencyMinorDigits(currency);
   const amountInput = (amount: number) => formatAmountInput(amount, formatLocale, amountDecimals);
   const amountPlaceholder = amountInput(0);
   /**
@@ -358,12 +358,7 @@ export function UnifiedPaymentSection({
    * on the number it sends, before anything is sent.
    */
   const amountRefusal = (
-    refusal:
-      | "amount_invalid"
-      | "negative_outside_adjustment"
-      | "too_precise"
-      | "currency_unsupported"
-      | "exceeds_balance",
+    refusal: "amount_invalid" | "negative_outside_adjustment" | "too_precise" | "exceeds_balance",
   ) => {
     switch (refusal) {
       case "negative_outside_adjustment":
@@ -371,10 +366,8 @@ export function UnifiedPaymentSection({
       case "too_precise":
         return t("payment.amountTooPrecise", {
           currency,
-          decimals: currencyMinorDigits(currency) ?? 0,
+          decimals: amountDecimals,
         });
-      case "currency_unsupported":
-        return t("payment.currencyNotSupported", { currency });
       case "exceeds_balance":
         return t("payment.amountExceedsDeposit");
       case "amount_invalid":
@@ -882,7 +875,7 @@ export function UnifiedPaymentSection({
     const verdict = recordedPaymentAmount(amount, "damage", currency);
     if (!verdict.ok) {
       const title =
-        verdict.refusal === "too_precise" || verdict.refusal === "currency_unsupported"
+        verdict.refusal === "too_precise"
           ? amountRefusal(verdict.refusal)
           : t("deposit.invalidCaptureAmount");
       toastManager.add({ title, type: "error" });

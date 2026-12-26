@@ -10,13 +10,13 @@ import { useTranslations } from "next-intl";
 import { z } from "zod";
 
 import type { StoreSettings } from "@louez/types";
-import { isSupportedCurrency } from "@louez/utils";
 import { toastManager } from "@louez/ui";
 import {
   getCountryTimezones,
   isSameTimezone,
   suggestCountryTimezone,
 } from "@louez/utils/country-timezone";
+import type { StoreRegions } from "@louez/utils/store-regions";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
@@ -25,22 +25,25 @@ import { useAppForm } from "@/hooks/form/form";
 import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
-import { SUPPORTED_CURRENCIES, getDefaultCurrencyForCountry } from "@/lib/utils/currency";
+import { currenciesByCode, getDefaultCurrencyForCountry } from "@/lib/utils/currency";
 import { StoreSettingsBillingSection } from "./components/store-settings-billing-section";
 import { TimezoneChangeDialog } from "./timezone-change-dialog";
 import { buildCompanyUpdate, type CompanySettingsValues } from "./util.company-settings";
 
 /**
- * A currency Louez supports, or the one the store already uses: a store set
- * up in a currency Stripe no longer takes (HRK) keeps it until it changes.
+ * A currency this instance offers, or the one the store already uses: a store
+ * set up in a former currency (HRK) keeps it until it changes.
  */
-const createCompanySettingsSchema = (storedCurrency: string | null) =>
+const createCompanySettingsSchema = (
+  currencies: readonly string[],
+  storedCurrency: string | null,
+) =>
   z.object({
     country: z.string().length(2),
     timezone: z.string().min(1),
     currency: z
       .string()
-      .refine((code) => isSupportedCurrency(code) || code === storedCurrency, "errors.invalidData"),
+      .refine((code) => currencies.includes(code) || code === storedCurrency, "errors.invalidData"),
     billingAddressSameAsStore: z.boolean(),
     billingAddress: z.string(),
     billingCity: z.string(),
@@ -54,6 +57,8 @@ interface CompanySettingsFormProps {
   settings: StoreSettings | null;
   /** The store's own address (edited with its contact details), shown on contracts by default. */
   storeAddress: string | null;
+  /** The countries and currencies this instance offers its stores. */
+  regions: StoreRegions;
   /** The reservations not over yet, which a new time zone shows at another time of day. */
   upcomingReservationCount: number;
 }
@@ -61,6 +66,7 @@ interface CompanySettingsFormProps {
 export const CompanySettingsForm = ({
   settings,
   storeAddress,
+  regions,
   upcomingReservationCount,
 }: CompanySettingsFormProps) => {
   const router = useRouter();
@@ -73,10 +79,10 @@ export const CompanySettingsForm = ({
   const defaultCountry = settings?.country || "FR";
   const storedCurrency = settings?.currency ?? null;
   const legacyCurrency =
-    storedCurrency && !isSupportedCurrency(storedCurrency)
+    storedCurrency && !regions.currencies.some((code) => code === storedCurrency)
       ? { code: storedCurrency, label: t("storeSettings.currencyLegacy", { code: storedCurrency }) }
       : null;
-  const companySettingsSchema = createCompanySettingsSchema(storedCurrency);
+  const companySettingsSchema = createCompanySettingsSchema(regions.currencies, storedCurrency);
   const billingAddress = settings?.billingAddress ?? { useSameAsStore: true };
 
   const save = async (value: CompanySettingsValues): Promise<void> => {
@@ -155,7 +161,12 @@ export const CompanySettingsForm = ({
                 label={t("storeSettings.country")}
                 htmlFor={field.name}
                 wideControl
-                control={<field.CountrySelect onValueChange={handleCountryChange} />}
+                control={
+                  <field.CountrySelect
+                    countries={regions.countries}
+                    onValueChange={handleCountryChange}
+                  />
+                }
               />
             )}
           </form.AppField>
@@ -181,7 +192,7 @@ export const CompanySettingsForm = ({
                 wideControl
                 control={
                   <field.CurrencySelect
-                    currencies={SUPPORTED_CURRENCIES}
+                    currencies={currenciesByCode(regions.currencies)}
                     legacyCurrency={legacyCurrency}
                   />
                 }
@@ -198,6 +209,7 @@ export const CompanySettingsForm = ({
           billingPostalCode={billingPostalCode}
           billingCountry={billingCountry}
           storeAddress={storeAddress}
+          countries={regions.countries}
         />
 
         <FloatingSaveBar

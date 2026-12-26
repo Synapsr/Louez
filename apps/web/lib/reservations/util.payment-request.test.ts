@@ -226,10 +226,7 @@ test("a custom amount is judged as typed, in the reservation's currency", () => 
   // 19.999 is never asked as 20.00; half a yen is no request.
   assert.deepEqual(terms("19.999", "EUR"), { ok: false, error: "errors.amountTooPrecise" });
   assert.deepEqual(terms("0.5", "JPY"), { ok: false, error: "errors.amountTooPrecise" });
-  assert.deepEqual(terms("10", "KWD"), {
-    ok: false,
-    error: "errors.currencyNotSupportedForPayments",
-  });
+  assert.deepEqual(terms("10.125", "KWD"), { ok: false, error: "errors.amountTooPrecise" });
   for (const malformed of ["5e2", "abc", "-20"]) {
     assert.deepEqual(
       terms(malformed, "EUR"),

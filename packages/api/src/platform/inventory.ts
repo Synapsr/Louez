@@ -1329,6 +1329,15 @@ export const capabilities = [
     migrated: true,
   },
   {
+    // Where customers send their money: an agent's change waits for a person's approval.
+    id: "settings.updatePaymentInstructions",
+    sources: [procedure("settings", "updatePaymentInstructions")],
+    kind: "write",
+    sensitive: "money",
+    plan: { lot: "6" },
+    migrated: true,
+  },
+  {
     id: "settings.updateReservationList",
     sources: [procedure("settings", "updateReservationList")],
     kind: "write",

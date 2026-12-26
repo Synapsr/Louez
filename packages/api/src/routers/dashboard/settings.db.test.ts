@@ -681,6 +681,52 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     await rejects(run("updateCompany", { currency: "HRK" }, session()), "CURRENCY_NOT_SUPPORTED");
   });
 
+  test("company: a self-hosted store may be in any country; Louez Cloud keeps its list, and what a store has", async () => {
+    const billing = process.env.LOUEZ_BILLING;
+    const elsewhere = { country: "TN", currency: "TND" } as const;
+    try {
+      delete process.env.LOUEZ_BILLING;
+      const saved = await run("updateCompany", elsewhere, session());
+      assert.equal(saved.company.country, "TN");
+      assert.equal(saved.company.currency, "TND");
+      assert.equal((await storedSettings())?.timezone, "Africa/Tunis");
+      // No country at all.
+      await rejects(run("updateCompany", { country: "ZZ" }, session()), "BAD_REQUEST");
+
+      process.env.LOUEZ_BILLING = "cloud";
+      // The store's own country and currency sent back unchanged are no new choice.
+      const kept = await run("updateCompany", elsewhere, session());
+      assert.equal(kept.company.country, "TN");
+      const refusal = await rejects(
+        run("updateCompany", { country: "TZ" }, session()),
+        "COUNTRY_NOT_SUPPORTED",
+      );
+      const { supported } = refusal.data.details as { supported: string[] };
+      assert.ok(supported.includes("FR"));
+      await rejects(run("updateCompany", { currency: "TZS" }, session()), "CURRENCY_NOT_SUPPORTED");
+      await rejects(
+        run(
+          "updateCompany",
+          {
+            billingAddress: {
+              sameAsStore: false,
+              address: "1 Road",
+              city: "Arusha",
+              postalCode: "23100",
+              country: "TZ",
+            },
+          },
+          session(),
+        ),
+        "COUNTRY_NOT_SUPPORTED",
+      );
+      assert.equal((await storedSettings())?.country, "TN");
+    } finally {
+      if (billing === undefined) delete process.env.LOUEZ_BILLING;
+      else process.env.LOUEZ_BILLING = billing;
+    }
+  });
+
   // --- Reservation rules ----------------------------------------------------
 
   test("rules: a partial update keeps the other rules and sections, and marks nothing", async () => {
@@ -951,6 +997,91 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
         .depositReturnDeadlineDays,
       null,
     );
+  });
+
+  // --- Payment instructions -------------------------------------------------
+
+  test("payment instructions: a session saves at once, one field at a time, and nothing else moves", async () => {
+    assert.deepEqual((await run("get", {}, session())).payments.instructions, {
+      text: null,
+      link: null,
+    });
+    const saved = await run(
+      "updatePaymentInstructions",
+      { text: "  Transfer: FR76 3000 4000\nOr cash at pickup  " },
+      session(),
+    );
+    assert.deepEqual(saved.instructions, {
+      text: "Transfer: FR76 3000 4000\nOr cash at pickup",
+      link: null,
+    });
+    assert.deepEqual(saved.links, {
+      dashboard: `${TEST_APP_URL}/dashboard/settings/payments?store=${STORE}`,
+    });
+    assert.deepEqual(events, [
+      {
+        type: "store.settingsUpdated",
+        store: events[0]?.store,
+        section: "paymentInstructions",
+      },
+    ]);
+
+    await run("updatePaymentInstructions", { link: "https://paypal.me/brest-surf" }, session());
+    assert.deepEqual((await run("get", {}, session())).payments.instructions, {
+      text: "Transfer: FR76 3000 4000\nOr cash at pickup",
+      link: "https://paypal.me/brest-surf",
+    });
+    // The other sections are as they were, and no billing snapshot holds it.
+    assert.deepEqual((await storedSettings())?.inspection, SETTINGS.inspection);
+    assert.deepEqual(await marks(), []);
+
+    // A blank text clears it, as null does.
+    await run("updatePaymentInstructions", { text: "   ", link: null }, session());
+    assert.deepEqual((await run("get", {}, session())).payments.instructions, {
+      text: null,
+      link: null,
+    });
+    await rejects(run("updatePaymentInstructions", {}, session()), "NOTHING_TO_UPDATE");
+    await rejects(
+      run("updatePaymentInstructions", { text: "Cash" }, session(MEMBER)),
+      "PERMISSION_DENIED",
+    );
+  });
+
+  test("payment instructions: the link is an https page, with nothing that passes for its host", async () => {
+    for (const link of [
+      "http://paypal.me/store",
+      "javascript:alert(1)",
+      "paypal.me/store",
+      "https://paypal.me@evil.test/pay",
+      `https://pay.test/${"a".repeat(500)}`,
+    ]) {
+      await rejects(run("updatePaymentInstructions", { link }, session()), "BAD_REQUEST");
+    }
+    await rejects(
+      run("updatePaymentInstructions", { text: "a".repeat(501) }, session()),
+      "BAD_REQUEST",
+    );
+    assert.equal((await storedSettings())?.paymentInstructions, undefined);
+  });
+
+  test("payment instructions: a person approves what an agent writes, even with confirmations off", async () => {
+    const key = await apiKey();
+    await louezDb.db.update(louezDb.apiKeys).set({ confirmSensitive: false });
+    const refusal = await rejects(
+      run("updatePaymentInstructions", { text: "Transfer: DE00 0000" }, key()),
+      "APPROVAL_REQUIRED",
+    );
+    const { preview, approval } = refusal.data.details as {
+      preview: { details: { changes: unknown } };
+      approval: { id: string };
+    };
+    assert.deepEqual(preview.details.changes, {
+      text: { from: null, to: "Transfer: DE00 0000" },
+    });
+    assert.ok(approval.id);
+    assert.equal((await storedSettings())?.paymentInstructions, undefined);
+    assert.deepEqual(events, []);
   });
 
   test("rules: the unbilled evening pickup is off by default, set with its time, and turned off", async () => {

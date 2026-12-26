@@ -1,8 +1,9 @@
 import Stripe from "stripe";
 import {
+  currencyMinorDigits,
+  currencyMinorFactor,
   roundDownToMinorUnit,
   validateStripePaymentAmount,
-  ZERO_DECIMAL_CURRENCIES,
 } from "@louez/utils";
 import { stripe, getStripe } from "./stripe/client";
 
@@ -395,13 +396,13 @@ export async function getPaymentMethodDetails(stripeAccountId: string, paymentMe
 // Currency Utilities
 // ============================================================================
 
-// Stripe zero-decimal currencies (amount in whole units, not cents): `ZERO_DECIMAL_CURRENCIES`, @louez/utils.
-
+/**
+ * An amount in Stripe's minor units (`currencyMinorFactor`), rounded to the decimals Louez
+ * writes it with first: a dinar's thousandths then end with a zero, as Stripe asks.
+ */
 export function toStripeCents(amount: number, currency: string): number {
-  if (ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase())) {
-    return Math.round(amount);
-  }
-  return Math.round(amount * 100);
+  const perUnit = 10 ** currencyMinorDigits(currency);
+  return Math.round(amount * perUnit) * (currencyMinorFactor(currency) / perUnit);
 }
 
 /**
@@ -414,10 +415,7 @@ export function toStripeChargeCents(amount: number, currency: string): number {
 }
 
 export function fromStripeCents(cents: number, currency: string): number {
-  if (ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase())) {
-    return cents;
-  }
-  return cents / 100;
+  return cents / currencyMinorFactor(currency);
 }
 
 // ============================================================================

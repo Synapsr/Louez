@@ -123,15 +123,7 @@ describe("grossFromCharge", () => {
         { type: "rental", amount: "100.01", currency: "EUR", charge: charge() },
         "charge_below_amount",
       ],
-      [
-        {
-          type: "rental",
-          amount: "10.000",
-          currency: "KWD",
-          charge: charge({ currency: "kwd" }),
-        },
-        "unsupported_currency",
-      ],
+      [{ type: "rental", amount: "ten", currency: "EUR", charge: charge() }, "amount_unreadable"],
     ];
     for (const [input, reason] of cases) {
       assert.deepEqual(grossFromCharge(input), { reason }, reason);

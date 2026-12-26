@@ -1091,7 +1091,7 @@ describe(
       ]);
     });
 
-    test("an amount has the precision of the payment's currency: no decimals in yen, and none at all in a three-decimal currency", async () => {
+    test("an amount has the precision of the payment's currency: no decimals in yen, two in dinars", async () => {
       const authorization = await key();
       const { id, number } = await reservation({ currency: "JPY" });
       const yen = await payment(id, { amount: "1.00", currency: "JPY" });
@@ -1150,12 +1150,12 @@ describe(
       const kwd = refusal(
         await mcpCall(authorization, "record_refund", {
           paymentId: dinars,
-          amount: "1",
+          amount: "1.125",
           method: "cash",
         }),
       );
-      assert.equal(kwd.code, "REFUND_CURRENCY_NOT_SUPPORTED");
-      assert.deepEqual(kwd.details, { currency: "KWD" });
+      assert.equal(kwd.code, "REFUND_AMOUNT_INVALID");
+      assert.deepEqual(kwd.details, { currency: "KWD", decimals: 2 });
       assert.deepEqual(await refundsOf(dinars), []);
       assert.equal(await approvalCount(), asked + 1, "only the yen that fits was asked");
     });

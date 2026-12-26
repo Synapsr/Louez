@@ -465,5 +465,10 @@
     "firstPayout": "Stripe는 새 계정의 첫 지급에 대기 기간을 둡니다(국가와 업종에 따라 보통 7~14일). 날짜는 Stripe 대시보드에서 확인할 수 있습니다.",
     "payoutsPending": "지급을 받으려면 Stripe가 아직 은행 계좌를 확인해야 합니다.",
     "cta": "결제 설정 보기"
+  },
+  "paymentInstructions": {
+    "title": "{amount} 결제 방법",
+    "reference": "결제 시 알려 주실 예약 번호: {number}",
+    "payOn": "{site}에서 결제"
   }
 }

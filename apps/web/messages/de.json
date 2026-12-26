@@ -3902,7 +3902,6 @@
         "invalidAmount": "Ungültiger Betrag",
         "amountExceedsDeposit": "Betrag übersteigt eingezogene Kaution",
         "amountTooPrecise": "{decimals, plural, =0 {Ein Betrag in {currency} hat keine Nachkommastellen: Geben Sie ganze Einheiten ein.} other {Ein Betrag in {currency} hat höchstens # Nachkommastellen.}}",
-        "currencyNotSupported": "Zahlungen in {currency} können nicht erfasst werden: Louez unterstützt keine Währungen mit drei Nachkommastellen.",
         "deleteConfirmTitle": "Diese Zahlung löschen?",
         "deleteConfirmDescription": "Diese Aktion ist unwiderruflich. Die Zahlung wird dauerhaft aus dem Verlauf gelöscht.",
         "allPaid": "Alle Zahlungen wurden geleistet",
@@ -4036,7 +4035,6 @@
           "errors": {
             "exceedsRefundable": "Auf diese Zahlung können höchstens noch {amount} erstattet werden.",
             "exceedsWithheldBalance": "Das Stripe-Guthaben dieses Kontos, das mit anderen Shops geteilt wird, deckt diese Erstattung ({amount}) nicht. Bei diesem Stripe-Kontotyp kann die Plattform die Differenz nicht vorstrecken: Es wurde nichts erstattet.",
-            "currencyNotSupported": "Zahlungen in {currency} können nicht über Louez erstattet werden.",
             "disputed": "Diese Zahlung wird angefochten: Sie kann erstattet werden, sobald die Anfechtung abgeschlossen ist.",
             "notSettled": "Stripe hat diese Zahlung noch nicht abgewickelt: Bis dahin gibt es nichts zu erstatten.",
             "notRefundable": "Diese Zahlung kann nicht online erstattet werden.",
@@ -6936,7 +6934,7 @@
       },
       "payments": {
         "title": "Zahlungen",
-        "description": "Konfigurieren Sie Online-Zahlungen für Ihren Shop",
+        "description": "Legen Sie fest, wie Ihre Kunden Sie bezahlen",
         "stripeConnect": "Kartenzahlungen mit Stripe",
         "notConnectedDescription": "Verbinden Sie Ihr Stripe-Konto, um Online-Zahlungen zu akzeptieren. Sie werden zu Stripe weitergeleitet, um die Konfiguration abzuschließen.",
         "incompleteDescription": "Ihre Stripe-Konfiguration ist unvollständig. Bitte schließen Sie die Konfiguration ab, um Zahlungen zu akzeptieren.",
@@ -7040,6 +7038,15 @@
               "description": "Sofortzahlungsmodus ist aktiviert, aber Stripe ist nicht konfiguriert. Kunden können Reservierungen nicht abschließen."
             }
           }
+        },
+        "instructions": {
+          "title": "Andere Zahlungsarten",
+          "description": "Sagen Sie Ihren Kunden, wie sie ohne Online-Zahlung bezahlen. Sie lesen es bei der Buchung, in ihren E-Mails und in ihrer Reservierung, solange noch etwas offen ist. Wenn das Geld eingeht, erfassen Sie es in der Reservierung.",
+          "text": "Zahlungshinweise",
+          "textPlaceholder": "Überweisung: Kontoinhaber, IBAN, BIC\nOder bar oder mit Karte bei der Abholung",
+          "link": "Zahlungslink",
+          "linkDescription": "Ihre eigene Zahlungsseite: PayPal, Wise oder eine andere. Der Button für Ihre Kunden nennt die Website.",
+          "linkInvalid": "Geben Sie eine Adresse ein, die mit https:// beginnt"
         }
       },
       "subscriptionSettings": {
@@ -11128,6 +11135,12 @@
       "freeAnytime": "Jederzeit kostenlos stornierbar",
       "freeUntilHours": "Kostenlose Stornierung bis {count} Std. vorher",
       "freeUntilDays": "Kostenlose Stornierung bis {count} Tage vorher"
+    },
+    "paymentInstructions": {
+      "title": "So bezahlen Sie {amount}",
+      "onceAccepted": "Noch nichts zu bezahlen: Warten Sie, bis {name} Ihre Anfrage annimmt.",
+      "payOn": "Auf {site} bezahlen",
+      "reference": "Referenz für Ihre Zahlung: <v>{number}</v>"
     }
   },
   "onboarding": {
@@ -11746,7 +11759,6 @@
     "amountExceedsDue": "Der Betrag übersteigt den noch offenen Betrag",
     "paymentNotFound": "Diese Zahlung existiert nicht mehr. Laden Sie die Seite neu.",
     "amountTooPrecise": "Dieser Betrag hat mehr Nachkommastellen, als seine Währung zulässt.",
-    "currencyNotSupportedForPayments": "Zahlungen in dieser Währung können nicht erfasst werden: Louez unterstützt keine Währungen mit drei Nachkommastellen.",
     "invalidOrExpiredToken": "Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen Zugriffslink an.",
     "alreadyPaid": "Diese Reservierung ist bereits bezahlt.",
     "invalidStatus": "Diese Reservierung kann online nicht mehr bezahlt oder geändert werden. Bitte kontaktieren Sie den Shop.",
@@ -12336,7 +12348,7 @@
       "trustShort": "Es zählt nur die Zusammenfassung von Louez.",
       "stake": {
         "access_removed": "Entzieht einen Zugang zu Ihrem Shop.",
-        "money": "Ändert das für Ihren Shop erfasste Geld.",
+        "money": "Betrifft das Geld Ihres Shops.",
         "stock_override": "Erlaubt eine Buchung über den verfügbaren Bestand hinaus oder ohne Einhaltung Ihrer Pufferzeit zwischen zwei Vermietungen.",
         "deletion": "Löscht endgültig: Das lässt sich nicht rückgängig machen.",
         "customer_message": "Sendet eine Nachricht an einen Kunden: Sie lässt sich nicht zurückholen.",
@@ -12452,7 +12464,8 @@
           "undoReturnWithinRules": "Die Teilrückgabe rückgängig machen?",
           "undoReturnPastBuffer": "Die Teilrückgabe trotz Ihrer Pufferzeit zwischen zwei Vermietungen rückgängig machen?",
           "undoReturnBeyondStock": "Die Teilrückgabe über Ihren Bestand hinaus rückgängig machen?",
-          "undoReturnBeyondStockAndBuffer": "Die Teilrückgabe über Ihren Bestand und Ihre Pufferzeit hinaus rückgängig machen?"
+          "undoReturnBeyondStockAndBuffer": "Die Teilrückgabe über Ihren Bestand und Ihre Pufferzeit hinaus rückgängig machen?",
+          "changePaymentInstructions": "Ihre Zahlungshinweise ändern?"
         },
         "facts": {
           "booking": "Buchung #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12508,12 @@
           "bookingLines": "{quantity} × <v>{product}</v> und {others, plural, one {# weitere Position} other {# weitere Positionen}}",
           "datesMoved": "Daten: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Neuer Gesamtbetrag: <v>{total}</v> (Differenz: <v>{difference}</v>). Es wird nichts abgebucht oder erstattet.",
-          "returnUndone": "Rückgabe rückgängig gemacht: {quantity} × <v>{product}</v>, erfasst am <v>{atDate}</v> um <v>{atTime}</v>"
+          "returnUndone": "Rückgabe rückgängig gemacht: {quantity} × <v>{product}</v>, erfasst am <v>{atDate}</v> um <v>{atTime}</v>",
+          "paymentText": "Hinweise: <v>{text}</v>",
+          "noPaymentText": "Keine schriftlichen Hinweise.",
+          "paymentLink": "Zahlungslink: <v>{link}</v>",
+          "noPaymentLink": "Kein Zahlungslink.",
+          "customersPayThere": "Ihre Kunden schicken ihr Geld dorthin: Prüfen Sie jede Angabe."
         },
         "choices": {
           "paymentType": {

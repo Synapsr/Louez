@@ -1,5 +1,6 @@
 import {
   currencyMinorDigits,
+  currencyMinorFactor,
   getSettledPaymentAmount,
   isPaymentInCurrency,
   isStripeRefundRow,
@@ -44,11 +45,7 @@ function pastTheRowsDecimals(raw: unknown): boolean {
   return typeof raw === "string" && /^-?\d{1,8}\.\d{3,}$/.test(raw) && /[1-9]/.test(raw);
 }
 
-/** Why a text with too many decimals is refused in `currency`: its decimals, or the currency itself. */
-const precisionRefusal = (currency: string): Exclude<CurrencyFit, "fits"> =>
-  currencyMinorDigits(currency) === null ? "currency_unsupported" : "too_precise";
-
-/** Why a payment's amount is refused: its text, its sign for its type, or its currency. */
+/** Why a payment's amount is refused: its text, its sign for its type, or its decimals. */
 export type RecordedAmountVerdict =
   | { ok: true; amount: string }
   | {
@@ -73,7 +70,7 @@ export function recordedPaymentAmount(
     if (raw.startsWith("-") && type !== "adjustment") {
       return { ok: false, refusal: "negative_outside_adjustment" };
     }
-    return { ok: false, refusal: precisionRefusal(currency) };
+    return { ok: false, refusal: "too_precise" };
   }
   if (amount.startsWith("-") && type !== "adjustment") {
     return { ok: false, refusal: "negative_outside_adjustment" };
@@ -101,7 +98,7 @@ export function depositReturnAmount(
 ): DepositReturnVerdict {
   const amount = paymentAmount(raw);
   if (!amount && pastTheRowsDecimals(raw) && !raw.startsWith("-")) {
-    return { ok: false, refusal: precisionRefusal(currency) };
+    return { ok: false, refusal: "too_precise" };
   }
   if (!amount || amount.startsWith("-")) return { ok: false, refusal: "amount_invalid" };
   const fit = currencyFit(amount, currency);
@@ -208,20 +205,20 @@ export function fromHundredths(hundredths: number): string {
 
 /**
  * An amount that fits its currency (`currencyFit`) in that currency's minor
- * units: yen for yen, cents for euros. What an approval binds.
+ * units, as Stripe counts them: yen for yen, cents for euros, thousandths for
+ * dinars. What an approval binds.
  */
 export function currencyMinorOf(amount: string, currency: string): number {
-  const hundredths = hundredthsOf(amount);
-  return currencyMinorDigits(currency) === 0 ? hundredths / 100 : hundredths;
+  return (hundredthsOf(amount) * currencyMinorFactor(currency)) / 100;
 }
 
 /**
  * A whole number of a currency's minor units as a decimal string with its decimals:
- * `currencyMinorOf`'s inverse (4500 yen is "4500", 4500 cents "45.00").
+ * `currencyMinorOf`'s inverse (4500 yen is "4500", 4500 cents "45.00", 45000
+ * thousandths of a dinar "45.00").
  */
 export function decimalOfMinor(minor: number, currency: string): string {
-  const digits = currencyMinorDigits(currency) ?? 2;
-  return (minor / 10 ** digits).toFixed(digits);
+  return (minor / currencyMinorFactor(currency)).toFixed(currencyMinorDigits(currency));
 }
 
 /**
@@ -237,27 +234,24 @@ export function refusedWhateverTheCurrency(raw: string, positive: boolean): bool
   return positive && raw.startsWith("-");
 }
 
-/** Why an amount does not fit its currency: digits past its minor unit, or a currency Louez does not count. */
-export type CurrencyFit = "fits" | "too_precise" | "currency_unsupported";
+/** Whether an amount fits its currency, or has digits past the decimals it is written with. */
+export type CurrencyFit = "fits" | "too_precise";
 
 /**
  * Whether an amount `paymentAmount` accepted fits `currency`: no non-zero
- * digit past the currency's minor unit (`currencyMinorDigits`: none in yen,
- * two in euros), in a currency Louez's billing counts (not a three-decimal
- * one). "1.00" fits yen, "0.50" does not.
+ * digit past the decimals it is written with (`currencyMinorDigits`: none in
+ * yen, two in euros or dinars). "1.00" fits yen, "0.50" does not.
  */
 export function currencyFit(amount: string, currency: string): CurrencyFit {
-  const digits = currencyMinorDigits(currency);
-  if (digits === null) return "currency_unsupported";
   const fraction = amount.split(".")[1] ?? "";
-  return /^0*$/.test(fraction.slice(digits)) ? "fits" : "too_precise";
+  return /^0*$/.test(fraction.slice(currencyMinorDigits(currency))) ? "fits" : "too_precise";
 }
 
 export type RefundVerdict =
   | { ok: true; amount: string }
   | {
       ok: false;
-      refusal: "amount_invalid" | "too_precise" | "currency_unsupported" | "exceeds_refundable";
+      refusal: "amount_invalid" | "too_precise" | "exceeds_refundable";
     };
 
 /**
@@ -275,7 +269,7 @@ export function refundAmount(
 ): RefundVerdict {
   const amount = paymentAmount(raw);
   if (!amount && pastTheRowsDecimals(raw) && !raw.startsWith("-")) {
-    return { ok: false, refusal: precisionRefusal(currency) };
+    return { ok: false, refusal: "too_precise" };
   }
   if (!amount || amount.startsWith("-")) return { ok: false, refusal: "amount_invalid" };
   const fit = currencyFit(amount, currency);

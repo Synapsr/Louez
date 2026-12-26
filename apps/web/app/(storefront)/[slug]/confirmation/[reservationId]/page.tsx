@@ -17,6 +17,7 @@ import {
 import { IconTile } from "@louez/ui/components/icon-tile";
 
 import { AccountCard } from "@/components/storefront/account/account-card";
+import { PaymentInstructionsCard } from "@/components/storefront/payment-instructions-card";
 import { ReservationCartReset } from "@/components/storefront/account/reservation-cart-reset";
 import { OutcomeHeader } from "@/components/storefront/ui/outcome-header";
 import { Price } from "@/components/storefront/ui/price";
@@ -26,6 +27,8 @@ import { readCheckoutConfirmation } from "@/lib/customer-auth/checkout-confirmat
 import { getCustomerSession } from "@/lib/customer-auth/session";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { getReservationConfirmationVariant } from "@/lib/reservation-mode";
+import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
+import { getPaymentInstructionsView } from "@/lib/reservations/util.payment-instructions";
 import { generateStoreMetadata } from "@/lib/seo";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 import { storefrontRedirect } from "@/lib/storefront-url";
@@ -80,12 +83,14 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
           endDate: true,
           totalAmount: true,
           depositAmount: true,
+          currency: true,
           outboundMethod: true,
           returnMethod: true,
         },
         with: {
           customer: { columns: { email: true } },
           items: { columns: { id: true, quantity: true, totalPrice: true, productSnapshot: true } },
+          payments: true,
         },
       }),
       // Notification preferences stay out of the storefront store row: read here only.
@@ -125,6 +130,11 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
     notificationRow?.customerNotificationSettings ?? null,
   )[isRequest ? "customer_request_received" : "customer_reservation_confirmed"];
   const emailSent = Boolean(emailPrefs?.enabled && emailPrefs.email);
+  const paymentInstructions = getPaymentInstructionsView({
+    store,
+    reservation,
+    currency: reservationCurrency(reservation.currency, store.settings),
+  });
 
   return (
     <StorefrontSection width="narrow" contentClassName="flex flex-col gap-6">
@@ -193,6 +203,14 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
           ) : null}
         </DescriptionList>
       </AccountCard>
+
+      {paymentInstructions ? (
+        <PaymentInstructionsCard
+          instructions={paymentInstructions}
+          reservationNumber={reservation.number}
+          storeName={store.name}
+        />
+      ) : null}
 
       <AccountCard title={t("whatNext")}>
         <ol className="flex flex-col gap-l text-body-m">

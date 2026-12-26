@@ -438,6 +438,18 @@ export interface StoreSeoSettings {
   googleSiteVerification?: string | null;
 }
 
+/**
+ * How customers pay the store outside online payment (a transfer, cash at pickup, a page
+ * of its own), as the store writes it. The customer reads it on their booking and by
+ * e-mail while something is left to pay: never a secret.
+ */
+export interface PaymentInstructions {
+  /** Plain text, with its line breaks. */
+  text: string | null;
+  /** An https page of the store's own where the customer pays, such as PayPal.me. */
+  link: string | null;
+}
+
 export interface StoreSettings {
   automaticExtensions?: boolean;
   maxExtensionDays?: number | null;
@@ -465,6 +477,7 @@ export interface StoreSettings {
    * - 10-99: Partial payment (deposit), remainder due at pickup
    */
   onlinePaymentDepositPercentage?: number;
+  paymentInstructions?: PaymentInstructions | null;
   businessHours?: BusinessHours;
   /**
    * Fallback language of the storefront (ISO 639-1, e.g. 'fr'): served

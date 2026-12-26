@@ -395,6 +395,28 @@ export function cancelInvitationPresentation(invitation: {
   };
 }
 
+/**
+ * How customers are told to pay the store, changed (`dashboard.settings.
+ * updatePaymentInstructions`): the text and the link as they will be, whole, since a
+ * wrong account number is what the person is there to catch.
+ */
+export function paymentInstructionsPresentation(next: {
+  text: string | null;
+  link: string | null;
+}): ApprovalPresentation {
+  return {
+    display: {
+      headline: headline("changePaymentInstructions", {}),
+      facts: [
+        next.text ? fact("paymentText", { text: text(next.text) }) : fact("noPaymentText", {}),
+        next.link ? fact("paymentLink", { link: text(next.link) }) : fact("noPaymentLink", {}),
+        ...(next.text || next.link ? [fact("customersPayThere", {})] : []),
+      ],
+    },
+    facts: { text: next.text, link: next.link },
+  };
+}
+
 /** Which channels a change's messages go on, as one value. */
 const channelsOf = (messages: ReadonlyArray<{ channel: "email" | "sms" }>) => {
   const email = messages.some((entry) => entry.channel === "email");
@@ -753,7 +775,10 @@ export function createReservationPresentation(
   const shown: DisplayFact[] =
     departures.length > 1
       ? [departures[0]!, fact("moreLines", { count: count(departures.length - 1) })]
-      : [what, ...(departures.length === 1 ? departures : flagged ? [fact("withinRules", {})] : [])];
+      : [
+          what,
+          ...(departures.length === 1 ? departures : flagged ? [fact("withinRules", {})] : []),
+        ];
 
   const said = message.kind === "quote" ? "quote_sent" : "booking_confirmed";
   const told =
@@ -774,8 +799,8 @@ export function createReservationPresentation(
         : pastBuffer.length > 0
           ? "PastBuffer"
           : "";
-  const key = `${preview.status === "quote" ? "createQuote" : "createBooking"}${departs}` as
-    keyof typeof CREATION_OVERRIDES_SAID;
+  const key =
+    `${preview.status === "quote" ? "createQuote" : "createBooking"}${departs}` as keyof typeof CREATION_OVERRIDES_SAID;
 
   return {
     display: {

@@ -3920,7 +3920,6 @@
         "invalidAmount": "Montant invalide",
         "amountExceedsDeposit": "Le montant dépasse la caution encaissée",
         "amountTooPrecise": "{decimals, plural, =0 {Un montant en {currency} n’a pas de décimales : saisissez des unités entières.} other {Un montant en {currency} a au plus # décimales.}}",
-        "currencyNotSupported": "Les paiements en {currency} ne peuvent pas être enregistrés : Louez ne gère pas les devises à trois décimales.",
         "deleteConfirmTitle": "Supprimer ce paiement ?",
         "deleteConfirmDescription": "Cette action est irréversible. Le paiement sera définitivement supprimé de l'historique.",
         "allPaid": "Tous les paiements ont été effectués",
@@ -4054,7 +4053,6 @@
           "errors": {
             "exceedsRefundable": "Au plus {amount} peut encore être remboursé sur ce paiement.",
             "exceedsWithheldBalance": "Le solde Stripe de ce compte, partagé avec d'autres boutiques, ne couvre pas ce remboursement ({amount}). Avec ce type de compte Stripe, la plateforme ne peut pas avancer la différence : rien n'a été remboursé.",
-            "currencyNotSupported": "Les paiements en {currency} ne peuvent pas être remboursés via Louez.",
             "disputed": "Ce paiement fait l’objet d’un litige : il pourra être remboursé une fois le litige clos.",
             "notSettled": "Stripe n’a pas encore réglé ce paiement : il n’y a rien à rembourser tant qu’il ne l’est pas.",
             "notRefundable": "Ce paiement ne peut pas être remboursé en ligne.",
@@ -7075,7 +7073,7 @@
       },
       "payments": {
         "title": "Paiements",
-        "description": "Configurez les paiements en ligne pour votre boutique",
+        "description": "Choisissez comment vos clients vous paient",
         "stripeConnect": "Paiement par carte avec Stripe",
         "notConnectedDescription": "Connectez votre compte Stripe pour accepter les paiements en ligne. Vous serez redirigé vers Stripe pour compléter la configuration.",
         "incompleteDescription": "Votre configuration Stripe est incomplète. Veuillez terminer la configuration pour accepter les paiements.",
@@ -7179,6 +7177,15 @@
               "description": "Le mode paiement immédiat est activé mais Stripe n'est pas configuré. Vos clients ne pourront pas finaliser leurs réservations."
             }
           }
+        },
+        "instructions": {
+          "title": "Autres moyens de paiement",
+          "description": "Dites à vos clients comment vous payer sans paiement en ligne. Ils le lisent à la réservation, dans leurs e-mails et sur leur réservation, tant qu’il reste quelque chose à payer. Quand l’argent arrive, enregistrez-le sur la réservation.",
+          "text": "Consignes de paiement",
+          "textPlaceholder": "Virement : titulaire du compte, IBAN, BIC\nOu en espèces ou par carte au retrait",
+          "link": "Lien de paiement",
+          "linkDescription": "Votre propre page de paiement : PayPal, Wise ou une autre. Le bouton que voient vos clients nomme le site.",
+          "linkInvalid": "Entrez une adresse qui commence par https://"
         }
       },
       "subscriptionSettings": {
@@ -11128,6 +11135,12 @@
       "freeAnytime": "Annulation gratuite à tout moment",
       "freeUntilHours": "Annulation gratuite jusqu'à {count} h avant",
       "freeUntilDays": "Annulation gratuite jusqu'à {count} jours avant"
+    },
+    "paymentInstructions": {
+      "title": "Comment régler {amount}",
+      "onceAccepted": "Rien à payer pour l’instant : attendez que {name} accepte votre demande.",
+      "payOn": "Payer sur {site}",
+      "reference": "Référence à indiquer avec votre paiement : <v>{number}</v>"
     }
   },
   "onboarding": {
@@ -11746,7 +11759,6 @@
     "amountExceedsDue": "Le montant dépasse ce qui reste dû",
     "paymentNotFound": "Ce paiement n’existe plus. Rechargez la page.",
     "amountTooPrecise": "Ce montant a plus de décimales que sa devise n’en permet.",
-    "currencyNotSupportedForPayments": "Les paiements dans cette devise ne peuvent pas être enregistrés : Louez ne gère pas les devises à trois décimales.",
     "invalidOrExpiredToken": "Ce lien est invalide ou a expiré. Veuillez demander un nouveau lien d'accès.",
     "alreadyPaid": "Cette réservation est déjà payée.",
     "invalidStatus": "Cette réservation ne peut plus être payée ni modifiée en ligne. Contactez la boutique.",
@@ -12336,7 +12348,7 @@
       "trustShort": "Seul le résumé de Louez fait foi.",
       "stake": {
         "access_removed": "Retire un accès à votre boutique.",
-        "money": "Modifie l’argent enregistré pour votre boutique.",
+        "money": "Touche à l’argent de votre boutique.",
         "stock_override": "Autorise une réservation au-delà de votre stock ou sans respecter votre délai entre deux locations.",
         "deletion": "Supprime définitivement : impossible d’annuler.",
         "customer_message": "Envoie un message à un client : impossible de le reprendre.",
@@ -12452,7 +12464,8 @@
           "undoReturnWithinRules": "Annuler le retour partiel ?",
           "undoReturnPastBuffer": "Annuler le retour partiel malgré votre délai entre deux locations ?",
           "undoReturnBeyondStock": "Annuler le retour partiel au-delà de votre stock ?",
-          "undoReturnBeyondStockAndBuffer": "Annuler le retour partiel au-delà de votre stock et de votre délai entre deux locations ?"
+          "undoReturnBeyondStockAndBuffer": "Annuler le retour partiel au-delà de votre stock et de votre délai entre deux locations ?",
+          "changePaymentInstructions": "Modifier vos consignes de paiement ?"
         },
         "facts": {
           "booking": "Réservation #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12508,12 @@
           "bookingLines": "{quantity} × <v>{product}</v> et {others, plural, one {# autre ligne} other {# autres lignes}}",
           "datesMoved": "Dates déplacées : <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Nouveau total : <v>{total}</v> (écart : <v>{difference}</v>). Rien n’est débité ni remboursé.",
-          "returnUndone": "Retour annulé : {quantity} × <v>{product}</v>, enregistré le <v>{atDate}</v> à <v>{atTime}</v>"
+          "returnUndone": "Retour annulé : {quantity} × <v>{product}</v>, enregistré le <v>{atDate}</v> à <v>{atTime}</v>",
+          "paymentText": "Consignes : <v>{text}</v>",
+          "noPaymentText": "Aucune consigne écrite.",
+          "paymentLink": "Lien de paiement : <v>{link}</v>",
+          "noPaymentLink": "Aucun lien de paiement.",
+          "customersPayThere": "Vos clients enverront leur argent là : vérifiez chaque détail."
         },
         "choices": {
           "paymentType": {

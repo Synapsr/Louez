@@ -94,6 +94,8 @@ function settingsPaths(
       return ["/dashboard/settings", "/dashboard/settings/company", "/dashboard"];
     case "reservationRules":
       return ["/dashboard/settings/reservations", "/dashboard/settings", "/dashboard"];
+    case "paymentInstructions":
+      return ["/dashboard/settings/payments"];
     case "reservationList":
       return ["/dashboard/reservations"];
     case "businessHours":

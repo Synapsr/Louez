@@ -465,5 +465,10 @@
     "firstPayout": "A Stripe aplica um prazo ao primeiro pagamento de uma conta nova, muitas vezes de 7 a 14 dias conforme seu país e sua atividade; a data aparece no seu painel Stripe.",
     "payoutsPending": "A Stripe ainda precisa validar sua conta bancária para suas transferências.",
     "cta": "Ver minhas configurações de pagamento"
+  },
+  "paymentInstructions": {
+    "title": "Como pagar {amount}",
+    "reference": "Referência para informar no pagamento: {number}",
+    "payOn": "Pagar em {site}"
   }
 }

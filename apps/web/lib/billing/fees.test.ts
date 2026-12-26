@@ -11,7 +11,7 @@ import { policyApplicationFee, policyPaymentKind } from "@/lib/billing-sync/poli
 import { type FeeCharge, type FeePolicy, commission, feeAtSource } from "./fees";
 
 // fees.md §7 and §8 on the contract's public vectors (commission-01 to commission-08 and
-// the 31 public source-* vectors, copied into lib/billing-sync/fee-vectors.public.json).
+// the 32 public source-* vectors, copied into lib/billing-sync/fee-vectors.public.json).
 // The policies parse with Louez's own policy schema, so each one is a policy Louez would
 // store. The others use the launch values and stay in the service (Q33).
 
@@ -88,8 +88,8 @@ describe("commission vectors", () => {
 });
 
 describe("feeAtSource vectors", () => {
-  test("the 31 public ones are present", () => {
-    const numbers = [...Array.from({ length: 29 }, (_, index) => index + 1), 38, 39];
+  test("the 32 public ones are present", () => {
+    const numbers = [...Array.from({ length: 29 }, (_, index) => index + 1), 38, 39, 40];
     assert.deepEqual(
       sourceVectors.map((vector) => vector.id),
       ids("source", numbers),

@@ -59,12 +59,14 @@ import {
   type PaymentAdminEmailKind,
   type StatusChangeAdminEmailKind,
 } from "@/lib/email/templates";
+import { getPaymentInstructionsText } from "@/lib/reservations/util.payment-instructions";
 import type { BalanceLimitVariant } from "@/lib/email/templates/balance-limit";
 import type { VoiceNumberBillingVariant } from "@/lib/email/templates/voice-number-billing";
 
 import {
   EMAIL_PREVIEW_LOCALES,
   PREVIEW_LINK_URL,
+  PREVIEW_PAYMENT_INSTRUCTIONS,
   PREVIEW_STORE_NOTE,
   previewCustomer,
   previewReservation,
@@ -112,8 +114,19 @@ const toComposeStore = (store: DocumentPreviewStore): ComposeStore => ({
   phone: store.phone,
   address: store.address,
   theme: { primaryColor: store.primaryColor },
-  settings: { currency: store.currency, country: store.country, timezone: store.timezone },
+  settings: {
+    currency: store.currency,
+    country: store.country,
+    timezone: store.timezone,
+    paymentInstructions: PREVIEW_PAYMENT_INSTRUCTIONS,
+  },
 });
+
+/** The store's payment instructions, for the whole total. */
+const paymentInstructionsOf = ({ store }: DocumentPreviewContext) => {
+  const instructions = getPaymentInstructionsText(PREVIEW_PAYMENT_INSTRUCTIONS);
+  return instructions && { ...instructions, due: total, currency: store.currency };
+};
 
 const composeArgs = ({ store, locale }: DocumentPreviewContext) => ({
   store: toComposeStore(store),
@@ -367,7 +380,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
     id: "request-accepted-offline",
     title: "Demande acceptée (sans paiement en ligne)",
     description:
-      "Le loueur accepte la demande ; pas de paiement en ligne ni de CGV, le contrat seul.",
+      "Le loueur accepte la demande ; pas de paiement en ligne ni de CGV : ses consignes de paiement et le contrat.",
     compose: (context) => ({
       subject: fromStore(
         withNumber(getEmailTranslations(context.locale).requestAccepted.subject),
@@ -381,6 +394,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         ...reservationDetails,
         reservationUrl: url,
         contractUrl: url,
+        paymentInstructions: paymentInstructionsOf(context),
         customContent: customContentOf(context),
       }),
     }),

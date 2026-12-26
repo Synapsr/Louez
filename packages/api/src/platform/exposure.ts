@@ -115,6 +115,7 @@ export const EXPOSED_PROCEDURES: readonly string[] = [
   "dashboard.settings.updateCompany",
   "dashboard.settings.updateLegal",
   "dashboard.settings.updateReservationRules",
+  "dashboard.settings.updatePaymentInstructions",
   "dashboard.settings.updateReservationList",
   "dashboard.settings.updateBusinessHours",
   "dashboard.settings.updateDelivery",

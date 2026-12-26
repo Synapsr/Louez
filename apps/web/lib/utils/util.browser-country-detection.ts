@@ -1,5 +1,9 @@
-import { SUPPORTED_COUNTRIES, getCountryByCode } from "@louez/utils/countries";
-import { getCountryTimezones, resolveCountryTimezone } from "@louez/utils/country-timezone";
+import type { Country } from "@louez/utils/countries";
+import {
+  getCountryTimezones,
+  isSameTimezone,
+  resolveCountryTimezone,
+} from "@louez/utils/country-timezone";
 
 export const ONBOARDING_FALLBACK_COUNTRY = "FR";
 
@@ -63,18 +67,28 @@ export function getBrowserTimezone(): string | null {
   }
 }
 
-function getCountryFromTimezone(timezone: string | null): string | null {
+/** Offered as a country of its own, a territory comes before the country it belongs to. */
+function getCountryFromTimezone(
+  timezone: string | null,
+  countries: readonly Country[],
+): string | null {
   if (!timezone) return null;
 
-  return (
-    SUPPORTED_COUNTRIES.find(({ code }) => resolveCountryTimezone(code, timezone))?.code ?? null
+  const matches = countries.filter(({ code }) => resolveCountryTimezone(code, timezone));
+  const own = matches.find(({ code }) =>
+    getCountryTimezones(code, timezone).some(
+      (zone) => zone.territory === null && isSameTimezone(zone.timezone, timezone),
+    ),
   );
+  return (own ?? matches[0])?.code ?? null;
 }
 
-export function detectCountryFromBrowser(): BrowserCountryDetection {
+/** The visitor's country among the ones offered (`countries`): never one the form cannot save. */
+export function detectCountryFromBrowser(countries: readonly Country[]): BrowserCountryDetection {
+  const isOffered = (code: string) => countries.some((country) => country.code === code);
   const localeCandidates = getBrowserLocaleCandidates();
   const timezone = getBrowserTimezone();
-  const timezoneCountry = getCountryFromTimezone(timezone);
+  const timezoneCountry = getCountryFromTimezone(timezone, countries);
 
   if (timezoneCountry) {
     return {
@@ -88,7 +102,7 @@ export function detectCountryFromBrowser(): BrowserCountryDetection {
 
   for (const locale of localeCandidates) {
     const regionCode = extractRegionCode(locale);
-    if (regionCode && getCountryByCode(regionCode)) {
+    if (regionCode && isOffered(regionCode)) {
       return {
         country: regionCode,
         source: "locale-region",
@@ -102,7 +116,7 @@ export function detectCountryFromBrowser(): BrowserCountryDetection {
   const primaryLanguage = localeCandidates[0]?.split(/[-_]/)[0]?.toLowerCase();
   const languageCountry = primaryLanguage ? LANGUAGE_TO_COUNTRY[primaryLanguage] : null;
 
-  if (languageCountry) {
+  if (languageCountry && isOffered(languageCountry)) {
     return {
       country: languageCountry,
       source: "language-map",
@@ -138,15 +152,18 @@ const isSameClock = (first: string, second: string): boolean => {
 };
 
 /**
- * The country a new store starts in: the one of the request's IP address, unless
- * the browser's clock belongs to another one. A VPN moves the address, not the
+ * The country a new store starts in, among the ones offered (`countries`): the one of
+ * the request's IP address, unless the browser's clock belongs to another one. A VPN moves the address, not the
  * clock.
  *
  * A neighbour's zone on the same clock does not overrule the address: a computer
  * may well say Paris in Brussels, or Berlin in Zurich.
  */
-export function detectStoreCountry(requestCountry: string | null): string {
-  if (!requestCountry) return detectCountryFromBrowser().country;
+export function detectStoreCountry(
+  requestCountry: string | null,
+  countries: readonly Country[],
+): string {
+  if (!requestCountry) return detectCountryFromBrowser(countries).country;
 
   const timezone = getBrowserTimezone();
   if (!timezone || resolveCountryTimezone(requestCountry, timezone)) return requestCountry;
@@ -156,7 +173,7 @@ export function detectStoreCountry(requestCountry: string | null): string {
   );
   if (isLocalClock) return requestCountry;
 
-  return getCountryFromTimezone(timezone) ?? requestCountry;
+  return getCountryFromTimezone(timezone, countries) ?? requestCountry;
 }
 
 export function getBrowserLanguage(): string {

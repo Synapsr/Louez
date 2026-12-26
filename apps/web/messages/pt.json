@@ -3856,7 +3856,6 @@
         "invalidAmount": "Valor inválido",
         "amountExceedsDeposit": "O valor excede a caução coletada",
         "amountTooPrecise": "{decimals, plural, =0 {Um valor em {currency} não tem casas decimais: insira unidades inteiras.} other {Um valor em {currency} tem no máximo # casas decimais.}}",
-        "currencyNotSupported": "Não é possível registrar pagamentos em {currency}: o Louez não suporta moedas com três casas decimais.",
         "deleteConfirmTitle": "Excluir este pagamento?",
         "deleteConfirmDescription": "Esta ação é irreversível. O pagamento será excluído permanentemente do histórico.",
         "allPaid": "Todos os pagamentos foram feitos",
@@ -3990,7 +3989,6 @@
           "errors": {
             "exceedsRefundable": "Ainda pode ser reembolsado no máximo {amount} deste pagamento.",
             "exceedsWithheldBalance": "O saldo Stripe desta conta, compartilhada com outras lojas, não cobre este reembolso ({amount}). Com este tipo de conta Stripe, a plataforma não pode adiantar a diferença: nada foi reembolsado.",
-            "currencyNotSupported": "Os pagamentos em {currency} não podem ser reembolsados através do Louez.",
             "disputed": "Este pagamento tem uma disputa aberta: poderá ser reembolsado quando a disputa terminar.",
             "notSettled": "O Stripe ainda não liquidou este pagamento: não há nada a reembolsar até lá.",
             "notRefundable": "Este pagamento não pode ser reembolsado online.",
@@ -6936,7 +6934,7 @@
       },
       "payments": {
         "title": "Pagamentos",
-        "description": "Configure pagamentos online para sua loja",
+        "description": "Escolha como seus clientes pagam você",
         "stripeConnect": "Pagamentos com cartão via Stripe",
         "notConnectedDescription": "Conecte sua conta Stripe para aceitar pagamentos online. Você será redirecionado para o Stripe para concluir a configuração.",
         "incompleteDescription": "Sua configuração Stripe está incompleta. Por favor, conclua a configuração para aceitar pagamentos.",
@@ -7040,6 +7038,15 @@
               "description": "O modo de pagamento imediato está ativo, mas o Stripe não está configurado. Os clientes não poderão concluir as reservas."
             }
           }
+        },
+        "instructions": {
+          "title": "Outras formas de pagamento",
+          "description": "Diga aos seus clientes como pagar sem pagamento online. Eles leem ao reservar, nos e-mails e na reserva, enquanto houver algo a pagar. Quando o dinheiro chegar, registre-o na reserva.",
+          "text": "Instruções de pagamento",
+          "textPlaceholder": "Transferência: titular da conta, banco, conta\nOu em dinheiro ou cartão na retirada",
+          "link": "Link de pagamento",
+          "linkDescription": "Sua própria página de pagamento: PayPal, Wise ou outra. O botão que seus clientes veem indica o site.",
+          "linkInvalid": "Digite um endereço que comece com https://"
         }
       },
       "subscriptionSettings": {
@@ -11128,6 +11135,12 @@
       "freeAnytime": "Cancelamento gratuito a qualquer momento",
       "freeUntilHours": "Cancelamento gratuito até {count}h antes",
       "freeUntilDays": "Cancelamento gratuito até {count} dias antes"
+    },
+    "paymentInstructions": {
+      "title": "Como pagar {amount}",
+      "onceAccepted": "Nada a pagar por enquanto: aguarde {name} aceitar sua solicitação.",
+      "payOn": "Pagar em {site}",
+      "reference": "Referência para informar no pagamento: <v>{number}</v>"
     }
   },
   "onboarding": {
@@ -11746,7 +11759,6 @@
     "amountExceedsDue": "O valor é superior ao que ainda está em aberto",
     "paymentNotFound": "Este pagamento já não existe. Recarregue a página.",
     "amountTooPrecise": "Este valor tem mais casas decimais do que sua moeda permite.",
-    "currencyNotSupportedForPayments": "Não é possível registrar pagamentos nesta moeda: o Louez não suporta moedas com três casas decimais.",
     "invalidOrExpiredToken": "Este link é inválido ou expirou. Por favor solicite um novo link de acesso.",
     "alreadyPaid": "Esta reserva já foi paga.",
     "invalidStatus": "Esta reserva não pode mais ser paga nem alterada online. Entre em contato com a loja.",
@@ -12336,7 +12348,7 @@
       "trustShort": "Só conta o resumo do Louez.",
       "stake": {
         "access_removed": "Remove um acesso à sua loja.",
-        "money": "Altera o dinheiro registrado para sua loja.",
+        "money": "Afeta o dinheiro da sua loja.",
         "stock_override": "Permite uma reserva acima do estoque disponível ou sem respeitar sua margem entre aluguéis.",
         "deletion": "Exclui definitivamente: não se pode desfazer.",
         "customer_message": "Envia uma mensagem a um cliente: não se pode retirar.",
@@ -12452,7 +12464,8 @@
           "undoReturnWithinRules": "Anular a devolução parcial?",
           "undoReturnPastBuffer": "Anular a devolução parcial apesar da sua margem entre aluguéis?",
           "undoReturnBeyondStock": "Anular a devolução parcial acima do seu estoque?",
-          "undoReturnBeyondStockAndBuffer": "Anular a devolução parcial acima do seu estoque e da sua margem entre aluguéis?"
+          "undoReturnBeyondStockAndBuffer": "Anular a devolução parcial acima do seu estoque e da sua margem entre aluguéis?",
+          "changePaymentInstructions": "Alterar suas instruções de pagamento?"
         },
         "facts": {
           "booking": "Reserva #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12508,12 @@
           "bookingLines": "{quantity} × <v>{product}</v> e {others, plural, one {mais # linha} other {mais # linhas}}",
           "datesMoved": "Datas: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Novo total: <v>{total}</v> (diferença: <v>{difference}</v>). Nada é cobrado nem reembolsado.",
-          "returnUndone": "Devolução anulada: {quantity} × <v>{product}</v>, registrada a <v>{atDate}</v> às <v>{atTime}</v>"
+          "returnUndone": "Devolução anulada: {quantity} × <v>{product}</v>, registrada a <v>{atDate}</v> às <v>{atTime}</v>",
+          "paymentText": "Instruções: <v>{text}</v>",
+          "noPaymentText": "Nenhuma instrução escrita.",
+          "paymentLink": "Link de pagamento: <v>{link}</v>",
+          "noPaymentLink": "Nenhum link de pagamento.",
+          "customersPayThere": "Seus clientes enviarão o dinheiro para lá: confira cada detalhe."
         },
         "choices": {
           "paymentType": {

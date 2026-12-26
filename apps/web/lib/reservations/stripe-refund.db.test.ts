@@ -2400,6 +2400,35 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
     });
   });
 
+  test("a dinar deposit is counted in Stripe's thousandths, by hand and online alike", async () => {
+    const stripe = fakeStripe();
+    // 50 dinars captured, 20 given back by hand.
+    const capture = await createPayment(stripe, {
+      type: "deposit_capture",
+      amountMinor: 50_000,
+      currency: "KWD",
+    });
+    await louezDb.db
+      .update(louezDb.payments)
+      .set({ amount: "50.00" })
+      .where(eq(louezDb.payments.id, capture.paymentId));
+    await louezDb.db.insert(louezDb.payments).values({
+      id: `pay_return_${++counter}`,
+      reservationId: capture.reservationId,
+      amount: "20.00",
+      type: "deposit_return",
+      method: "cash",
+      status: "completed",
+      currency: "KWD",
+    });
+    const dinars = (amountMinor: number) =>
+      refund(stripe, request(capture.paymentId, amountMinor, { currency: "KWD" }));
+    const over = await dinars(30_010);
+    assert.equal(!over.ok && "refundableMinor" in over && over.refundableMinor, 30_000);
+    await expectOk(await dinars(30_000));
+    assert.equal((await refundRowsOf(capture.paymentId))[0]?.amount, "30.00");
+  });
+
   test("a captured deposit given back by hand is not refunded online a second time", async () => {
     const stripe = fakeStripe();
     const capture = await createPayment(stripe, { type: "deposit_capture", amountMinor: 5_000 });
@@ -2506,12 +2535,6 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
       "REFUND_CURRENCY_MISMATCH",
     );
 
-    const dinars = await createPayment(stripe, { currency: "KWD" });
-    assert.equal(
-      await refusal(request(dinars.paymentId, 100, { currency: "KWD" })),
-      "REFUND_CURRENCY_NOT_SUPPORTED",
-    );
-
     const disputed = await createPayment(stripe);
     await louezDb.db.insert(louezDb.paymentDisputes).values({
       id: `dp_${RUN}_${++counter}`,
@@ -2539,7 +2562,7 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
         .where(eq(louezDb.stores.id, STORE));
     }
 
-    for (const payment of [paid, cash, pending, noCharge, dinars, disputed, orphan]) {
+    for (const payment of [paid, cash, pending, noCharge, disputed, orphan]) {
       assert.deepEqual(await operationsOf(payment.paymentId), []);
     }
     const effectsAfter = await louezDb.db

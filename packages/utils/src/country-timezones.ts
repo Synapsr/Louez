@@ -1,5 +1,6 @@
 /**
- * The IANA time zones of every ISO 3166-1 country, from tzdata's `zone.tab`.
+ * The IANA time zones of every ISO 3166-1 country, from tzdata's `zone.tab`, and of Kosovo
+ * (`XK`), which has no code of its own there.
  *
  * A country's zones are grouped by clock: the zones of one group have told the
  * same time all year since the end of 2025, and the first one stands for them
@@ -390,6 +391,7 @@ export const COUNTRY_TIMEZONES: Readonly<Record<string, readonly (readonly strin
   VU: [["Pacific/Efate"]],
   WF: [["Pacific/Wallis"]],
   WS: [["Pacific/Apia"]],
+  XK: [["Europe/Belgrade"]],
   YE: [["Asia/Aden"]],
   YT: [["Indian/Mayotte"]],
   ZA: [["Africa/Johannesburg"]],

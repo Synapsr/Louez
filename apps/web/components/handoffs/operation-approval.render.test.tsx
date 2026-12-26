@@ -126,7 +126,7 @@ describe("the approval's page", () => {
       "Roscoff Voile · asked by “Store agent”",
       "Record a rental payment of 40.00 € (cash) on reservation #1042.",
       "Only Louez’s summary counts.",
-      "Changes the money recorded for your store.",
+      "Affects your store’s money.",
       "Details",
       "Add a note for your assistant",
       "I’ve read what Louez will do",
@@ -625,12 +625,12 @@ describe("an approval without a display", () => {
     [
       "the page",
       () => renderPage(),
-      "efb35bc2a01e71b2acfa2457092b19951fc449d6fc7a2345eb578f513f724493",
+      "90dead9a44d41d4f26fca232a65e3b8413db24b82b2d84ee07873f501139462c",
     ],
     [
       "the page with a note",
       () => renderPage({}, "This request changed while you were reading"),
-      "2f9cb136137df8d2794ae03af80e1c283a6d07d6242cd6c6e901e4b4d4437296",
+      "7ea4c94f669a55ed0a25445f9fd74c33f36c2ea53443a5e993a4006b9d6a40a7",
     ],
     [
       "the result",

@@ -30,6 +30,7 @@ import type { NewStorePort, NewStoreTerms } from "../platform/ports";
 import { setupActorOf, storeCreatedBy } from "../platform/setup-analytics";
 import { resolveReferralAttribution, type ReferralAttribution } from "./referral-attribution";
 import { defaultDeliverySettings } from "./settings";
+import { assertStoreRegion } from "./store-regions";
 import { chooseStoreTimezone, keepReservationPrices } from "./store-timezone";
 
 /**
@@ -629,6 +630,7 @@ export async function saveOnboardingStoreInfo(input: {
   let saved: { result: string[] | undefined } | null;
   try {
     saved = await mergeStoreRow(db, storeId, async ({ settings: current }, tx) => {
+      assertStoreRegion(store, current);
       const timezone = chooseStoreTimezone({
         country: store.country,
         asked: store.timezone,

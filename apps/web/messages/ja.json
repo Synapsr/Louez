@@ -3902,7 +3902,6 @@
         "invalidAmount": "無効な金額です",
         "amountExceedsDeposit": "徴収されたデポジットを超える金額",
         "amountTooPrecise": "{decimals, plural, =0 {{currency} の金額に小数はありません。整数で入力してください。} other {{currency} の金額は小数点以下 # 桁までです。}}",
-        "currencyNotSupported": "{currency} の支払いは記録できません。Louez は小数点以下 3 桁の通貨に対応していません。",
         "deleteConfirmTitle": "この支払いを削除しますか?",
         "deleteConfirmDescription": "この操作は元に戻せません。支払いは履歴から完全に削除されます。",
         "allPaid": "すべての支払いが完了しました",
@@ -4036,7 +4035,6 @@
           "errors": {
             "exceedsRefundable": "この支払いでまだ返金できるのは最大 {amount} です。",
             "exceedsWithheldBalance": "他のストアと共有しているこのアカウントの Stripe 残高では、この返金（{amount}）をまかなえません。この種類の Stripe アカウントでは、プラットフォームが差額を立て替えることはできません。返金は行われていません。",
-            "currencyNotSupported": "{currency} の支払いは Louez から返金できません。",
             "disputed": "この支払いには異議申し立てがあります。終了後に返金できます。",
             "notSettled": "Stripe でこの支払いはまだ確定していません。確定するまで返金するものはありません。",
             "notRefundable": "この支払いはオンラインで返金できません。",
@@ -7074,7 +7072,7 @@
       },
       "payments": {
         "title": "支払い",
-        "description": "ストアのオンライン支払いを構成する",
+        "description": "お客様の支払い方法を設定します",
         "stripeConnect": "Stripe によるカード決済",
         "notConnectedDescription": "Stripe アカウントを接続して、オンライン支払いを受け入れます。 Stripe にリダイレクトされ、セットアップが完了します。",
         "incompleteDescription": "Stripe のセットアップが不完全です。支払いを受け入れるための設定を完了してください。",
@@ -7178,6 +7176,15 @@
               "description": "即時支払いモードは有効ですが、Stripe は構成されていません。お客様は予約を完了できなくなります。"
             }
           }
+        },
+        "instructions": {
+          "title": "その他の支払い方法",
+          "description": "オンライン決済以外の支払い方法をお客様に伝えます。支払いが残っている間、予約時の画面、メール、予約ページに表示されます。入金があったら、予約に記録してください。",
+          "text": "支払い案内",
+          "textPlaceholder": "銀行振込：銀行名、口座番号、口座名義\nまたは受け取り時に現金かカード",
+          "link": "支払いリンク",
+          "linkDescription": "PayPal や Wise など、ご自身の支払いページです。お客様に表示されるボタンにはサイト名が入ります。",
+          "linkInvalid": "https:// で始まるアドレスを入力してください"
         }
       },
       "subscriptionSettings": {
@@ -11128,6 +11135,12 @@
       "freeAnytime": "いつでもキャンセル無料",
       "freeUntilHours": "開始{count}時間前までキャンセル無料",
       "freeUntilDays": "開始{count}日前までキャンセル無料"
+    },
+    "paymentInstructions": {
+      "title": "{amount} のお支払い方法",
+      "onceAccepted": "まだお支払いは不要です。{name} がリクエストを承諾するまでお待ちください。",
+      "payOn": "{site} で支払う",
+      "reference": "お支払い時にお伝えいただく予約番号：<v>{number}</v>"
     }
   },
   "onboarding": {
@@ -11746,7 +11759,6 @@
     "amountExceedsDue": "金額が未払い残高を超えています",
     "paymentNotFound": "この支払いはもう存在しません。ページを再読み込みしてください。",
     "amountTooPrecise": "この金額は通貨で許可される小数桁数を超えています。",
-    "currencyNotSupportedForPayments": "この通貨の支払いは記録できません。Louez は小数点以下 3 桁の通貨に対応していません。",
     "invalidOrExpiredToken": "このリンクは無効であるか、有効期限が切れています。新しいアクセス リンクをリクエストしてください。",
     "alreadyPaid": "この予約はすでに支払われています。",
     "invalidStatus": "この予約はオンラインでのお支払いや変更ができなくなりました。ストアにお問い合わせください。",
@@ -12336,7 +12348,7 @@
       "trustShort": "有効なのはLouezの要約だけです。",
       "stake": {
         "access_removed": "ストアへのアクセス権を取り消します。",
-        "money": "ストアに記録されている金額が変わります。",
+        "money": "ストアのお金に影響します。",
         "stock_override": "利用可能な在庫を超える予約や、レンタル間の間隔を守らない予約を許可します。",
         "deletion": "完全に削除します。取り消せません。",
         "customer_message": "お客様にメッセージを送信します。取り消せません。",
@@ -12452,7 +12464,8 @@
           "undoReturnWithinRules": "一部返却を取り消しますか？",
           "undoReturnPastBuffer": "レンタル間の間隔を守らずに一部返却を取り消しますか？",
           "undoReturnBeyondStock": "在庫を超えて一部返却を取り消しますか？",
-          "undoReturnBeyondStockAndBuffer": "在庫とレンタル間の間隔を超えて一部返却を取り消しますか？"
+          "undoReturnBeyondStockAndBuffer": "在庫とレンタル間の間隔を超えて一部返却を取り消しますか？",
+          "changePaymentInstructions": "支払い案内を変更しますか？"
         },
         "facts": {
           "booking": "予約 #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12508,12 @@
           "bookingLines": "<v>{product}</v> × {quantity} ほか {others, plural, other {# 件の明細}}",
           "datesMoved": "日程: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "新しい合計: <v>{total}</v>（差額: <v>{difference}</v>）。請求も返金も行いません。",
-          "returnUndone": "取り消された返却：<v>{product}</v> × {quantity}、<v>{atDate}</v> <v>{atTime}</v> に記録"
+          "returnUndone": "取り消された返却：<v>{product}</v> × {quantity}、<v>{atDate}</v> <v>{atTime}</v> に記録",
+          "paymentText": "案内：<v>{text}</v>",
+          "noPaymentText": "案内文はありません。",
+          "paymentLink": "支払いリンク：<v>{link}</v>",
+          "noPaymentLink": "支払いリンクはありません。",
+          "customersPayThere": "お客様はここに送金します。内容をすべて確認してください。"
         },
         "choices": {
           "paymentType": {

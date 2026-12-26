@@ -3902,7 +3902,6 @@
         "invalidAmount": "金额无效",
         "amountExceedsDeposit": "金额超过收取押金",
         "amountTooPrecise": "{decimals, plural, =0 {{currency} 金额没有小数，请输入整数。} other {{currency} 金额最多 # 位小数。}}",
-        "currencyNotSupported": "无法记录 {currency} 付款：Louez 不支持三位小数的货币。",
         "deleteConfirmTitle": "删除这笔付款吗？",
         "deleteConfirmDescription": "此操作是不可逆转的。该付款将从历史记录中永久删除。",
         "allPaid": "所有款项均已支付",
@@ -4036,7 +4035,6 @@
           "errors": {
             "exceedsRefundable": "这笔付款最多还能退款 {amount}。",
             "exceedsWithheldBalance": "此账户与其他店铺共用，其 Stripe 余额不足以支付此退款（{amount}）。对于此类 Stripe 账户，平台无法垫付差额：未退还任何款项。",
-            "currencyNotSupported": "{currency} 付款无法通过 Louez 退款。",
             "disputed": "这笔付款有未结束的争议：争议结束后才能退款。",
             "notSettled": "Stripe 尚未结算这笔付款：结算前没有可退款的金额。",
             "notRefundable": "这笔付款无法在线退款。",
@@ -7074,7 +7072,7 @@
       },
       "payments": {
         "title": "付款方式",
-        "description": "为您的商店配置在线支付",
+        "description": "设置客户向您付款的方式",
         "stripeConnect": "通过 Stripe 收取银行卡付款",
         "notConnectedDescription": "连接您的 Stripe 帐户以接受在线付款。您将被重定向到 Stripe 以完成设置。",
         "incompleteDescription": "您的 Stripe 设置不完整。请完成设置以接受付款。",
@@ -7178,6 +7176,15 @@
               "description": "已启用即时支付模式但未配置Stripe。客户将无法完成预订。"
             }
           }
+        },
+        "instructions": {
+          "title": "其他付款方式",
+          "description": "告诉客户如何在不使用在线支付的情况下付款。只要还有未付金额，客户就会在预订时、邮件中和预订页面上看到。收到款项后，请在预订中记录。",
+          "text": "付款说明",
+          "textPlaceholder": "银行转账：户名、开户行、账号\n或取货时用现金或银行卡支付",
+          "link": "付款链接",
+          "linkDescription": "您自己的付款页面：PayPal、Wise 或其他。客户看到的按钮会显示网站名称。",
+          "linkInvalid": "请输入以 https:// 开头的地址"
         }
       },
       "subscriptionSettings": {
@@ -11128,6 +11135,12 @@
       "freeAnytime": "随时免费取消",
       "freeUntilHours": "最晚可在租期开始前 {count} 小时免费取消",
       "freeUntilDays": "最晚可在租期开始前 {count} 天免费取消"
+    },
+    "paymentInstructions": {
+      "title": "如何支付 {amount}",
+      "onceAccepted": "目前无需付款：请等待 {name} 接受您的申请。",
+      "payOn": "前往 {site} 付款",
+      "reference": "付款时请注明编号：<v>{number}</v>"
     }
   },
   "onboarding": {
@@ -11746,7 +11759,6 @@
     "amountExceedsDue": "金额超过剩余应付金额",
     "paymentNotFound": "该付款已不存在。请刷新页面。",
     "amountTooPrecise": "该金额的小数位数超过了其货币允许的位数。",
-    "currencyNotSupportedForPayments": "无法记录此货币的付款：Louez 不支持三位小数的货币。",
     "invalidOrExpiredToken": "该链接无效或已过期。请请求新的访问链接。",
     "alreadyPaid": "该预订已付款。",
     "invalidStatus": "该预订已无法在线付款或更改。请联系商店。",
@@ -12336,7 +12348,7 @@
       "trustShort": "只有 Louez 的摘要才算数。",
       "stake": {
         "access_removed": "撤销对你店铺的访问权限。",
-        "money": "更改你店铺记录的付款信息。",
+        "money": "会影响你店铺的资金。",
         "stock_override": "允许确认超出可用库存或不满足两次租赁间隔要求的预订。",
         "deletion": "永久删除：无法撤销。",
         "customer_message": "向客户发送消息：无法撤回。",
@@ -12452,7 +12464,8 @@
           "undoReturnWithinRules": "撤销这次部分归还？",
           "undoReturnPastBuffer": "不顾两次租赁之间的间隔，撤销这次部分归还？",
           "undoReturnBeyondStock": "超出库存撤销这次部分归还？",
-          "undoReturnBeyondStockAndBuffer": "超出库存和两次租赁之间的间隔，撤销这次部分归还？"
+          "undoReturnBeyondStockAndBuffer": "超出库存和两次租赁之间的间隔，撤销这次部分归还？",
+          "changePaymentInstructions": "更改你的付款说明？"
         },
         "facts": {
           "booking": "预订 #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12508,12 @@
           "bookingLines": "<v>{product}</v> × {quantity}，另有 {others, plural, other {# 行}}",
           "datesMoved": "日期：<v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "新总额：<v>{total}</v>（差额：<v>{difference}</v>）。不会扣款，也不会退款。",
-          "returnUndone": "已撤销的归还：<v>{product}</v> × {quantity}，记录于 <v>{atDate}</v> <v>{atTime}</v>"
+          "returnUndone": "已撤销的归还：<v>{product}</v> × {quantity}，记录于 <v>{atDate}</v> <v>{atTime}</v>",
+          "paymentText": "说明：<v>{text}</v>",
+          "noPaymentText": "没有文字说明。",
+          "paymentLink": "付款链接：<v>{link}</v>",
+          "noPaymentLink": "没有付款链接。",
+          "customersPayThere": "你的客户会把钱付到那里：请核对每一项内容。"
         },
         "choices": {
           "paymentType": {

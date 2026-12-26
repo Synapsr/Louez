@@ -465,5 +465,10 @@
     "firstPayout": "Stripe applique un délai au premier versement d'un nouveau compte, souvent de 7 à 14 jours selon votre pays et votre activité ; la date figure dans votre tableau de bord Stripe.",
     "payoutsPending": "Stripe doit encore valider votre compte bancaire pour vos versements.",
     "cta": "Voir mes paramètres de paiement"
+  },
+  "paymentInstructions": {
+    "title": "Comment régler {amount}",
+    "reference": "Référence à indiquer avec votre paiement : {number}",
+    "payOn": "Payer sur {site}"
   }
 }

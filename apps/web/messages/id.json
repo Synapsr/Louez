@@ -3902,7 +3902,6 @@
         "invalidAmount": "Jumlah tidak valid",
         "amountExceedsDeposit": "Jumlah melebihi deposit yang dikumpulkan",
         "amountTooPrecise": "{decimals, plural, =0 {Jumlah dalam {currency} tidak memiliki desimal: masukkan satuan bulat.} other {Jumlah dalam {currency} memiliki paling banyak # desimal.}}",
-        "currencyNotSupported": "Pembayaran dalam {currency} tidak dapat dicatat: Louez tidak mendukung mata uang dengan tiga desimal.",
         "deleteConfirmTitle": "Hapus pembayaran ini?",
         "deleteConfirmDescription": "Tindakan ini tidak dapat diubah. Pembayaran akan dihapus secara permanen dari riwayat.",
         "allPaid": "Semua pembayaran telah dilakukan",
@@ -4036,7 +4035,6 @@
           "errors": {
             "exceedsRefundable": "Paling banyak {amount} masih dapat dikembalikan dari pembayaran ini.",
             "exceedsWithheldBalance": "Saldo Stripe akun ini, yang digunakan bersama toko lain, tidak mencukupi pengembalian dana ini ({amount}). Dengan jenis akun Stripe ini, platform tidak dapat menalangi selisihnya: tidak ada yang dikembalikan.",
-            "currencyNotSupported": "Pembayaran dalam {currency} tidak dapat dikembalikan melalui Louez.",
             "disputed": "Pembayaran ini memiliki sengketa terbuka: dananya bisa dikembalikan setelah sengketa selesai.",
             "notSettled": "Stripe belum menyelesaikan pembayaran ini: belum ada yang bisa dikembalikan sampai saat itu.",
             "notRefundable": "Pembayaran ini tidak dapat dikembalikan secara online.",
@@ -7074,7 +7072,7 @@
       },
       "payments": {
         "title": "Pembayaran",
-        "description": "Konfigurasikan pembayaran online untuk toko Anda",
+        "description": "Pilih cara pelanggan membayar Anda",
         "stripeConnect": "Pembayaran kartu dengan Stripe",
         "notConnectedDescription": "Hubungkan akun Stripe Anda untuk menerima pembayaran online. Anda akan diarahkan ke Stripe untuk menyelesaikan pengaturan.",
         "incompleteDescription": "Penyiapan Stripe Anda belum selesai. Silakan selesaikan pengaturan untuk menerima pembayaran.",
@@ -7178,6 +7176,15 @@
               "description": "Mode pembayaran instan diaktifkan tetapi Stripe tidak dikonfigurasi. Pelanggan tidak akan dapat menyelesaikan reservasi."
             }
           }
+        },
+        "instructions": {
+          "title": "Cara pembayaran lain",
+          "description": "Beri tahu pelanggan cara membayar Anda tanpa pembayaran online. Mereka membacanya saat memesan, di email, dan di reservasi mereka, selama masih ada yang harus dibayar. Saat uang masuk, catat di reservasi.",
+          "text": "Petunjuk pembayaran",
+          "textPlaceholder": "Transfer bank: nama pemilik rekening, nomor rekening\nAtau tunai atau kartu saat pengambilan",
+          "link": "Tautan pembayaran",
+          "linkDescription": "Halaman pembayaran Anda sendiri: PayPal, Wise, atau lainnya. Tombol yang dilihat pelanggan menyebutkan nama situsnya.",
+          "linkInvalid": "Masukkan alamat yang diawali https://"
         }
       },
       "subscriptionSettings": {
@@ -11128,6 +11135,12 @@
       "freeAnytime": "Pembatalan gratis kapan saja",
       "freeUntilHours": "Pembatalan gratis hingga {count} jam sebelumnya",
       "freeUntilDays": "Pembatalan gratis hingga {count} hari sebelumnya"
+    },
+    "paymentInstructions": {
+      "title": "Cara membayar {amount}",
+      "onceAccepted": "Belum ada yang perlu dibayar: tunggu sampai {name} menerima permintaan Anda.",
+      "payOn": "Bayar di {site}",
+      "reference": "Referensi untuk pembayaran Anda: <v>{number}</v>"
     }
   },
   "onboarding": {
@@ -11746,7 +11759,6 @@
     "amountExceedsDue": "Jumlah melebihi sisa yang harus dibayar",
     "paymentNotFound": "Pembayaran ini sudah tidak ada. Muat ulang halaman.",
     "amountTooPrecise": "Jumlah ini memiliki lebih banyak desimal daripada yang diizinkan mata uangnya.",
-    "currencyNotSupportedForPayments": "Pembayaran dalam mata uang ini tidak dapat dicatat: Louez tidak mendukung mata uang dengan tiga desimal.",
     "invalidOrExpiredToken": "Tautan ini tidak valid atau telah kedaluwarsa. Silakan minta tautan akses baru.",
     "alreadyPaid": "Reservasi ini sudah dibayar.",
     "invalidStatus": "Reservasi ini tidak dapat lagi dibayar atau diubah secara online. Silakan hubungi toko.",
@@ -12336,7 +12348,7 @@
       "trustShort": "Hanya ringkasan Louez yang berlaku.",
       "stake": {
         "access_removed": "Mencabut sebuah akses ke toko Anda.",
-        "money": "Mengubah uang yang tercatat untuk toko Anda.",
+        "money": "Memengaruhi uang toko Anda.",
         "stock_override": "Mengizinkan pemesanan yang melebihi stok tersedia atau tidak mematuhi jeda antarsewa Anda.",
         "deletion": "Menghapus secara permanen: tidak dapat dibatalkan.",
         "customer_message": "Mengirim pesan ke pelanggan: tidak dapat ditarik kembali.",
@@ -12452,7 +12464,8 @@
           "undoReturnWithinRules": "Batalkan pengembalian sebagian?",
           "undoReturnPastBuffer": "Batalkan pengembalian sebagian meski melanggar jeda antarsewa Anda?",
           "undoReturnBeyondStock": "Batalkan pengembalian sebagian melebihi stok Anda?",
-          "undoReturnBeyondStockAndBuffer": "Batalkan pengembalian sebagian melebihi stok dan jeda antarsewa Anda?"
+          "undoReturnBeyondStockAndBuffer": "Batalkan pengembalian sebagian melebihi stok dan jeda antarsewa Anda?",
+          "changePaymentInstructions": "Ubah petunjuk pembayaran Anda?"
         },
         "facts": {
           "booking": "Pemesanan #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12508,12 @@
           "bookingLines": "{quantity} × <v>{product}</v> dan {others, plural, other {# baris lagi}}",
           "datesMoved": "Tanggal: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Total baru: <v>{total}</v> (selisih: <v>{difference}</v>). Tidak ada yang ditagih atau dikembalikan.",
-          "returnUndone": "Pengembalian dibatalkan: {quantity} × <v>{product}</v>, dicatat pada <v>{atDate}</v> pukul <v>{atTime}</v>"
+          "returnUndone": "Pengembalian dibatalkan: {quantity} × <v>{product}</v>, dicatat pada <v>{atDate}</v> pukul <v>{atTime}</v>",
+          "paymentText": "Petunjuk: <v>{text}</v>",
+          "noPaymentText": "Tidak ada petunjuk tertulis.",
+          "paymentLink": "Tautan pembayaran: <v>{link}</v>",
+          "noPaymentLink": "Tidak ada tautan pembayaran.",
+          "customersPayThere": "Pelanggan Anda akan mengirim uang ke sana: periksa setiap detail."
         },
         "choices": {
           "paymentType": {

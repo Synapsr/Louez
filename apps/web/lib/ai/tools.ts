@@ -140,8 +140,6 @@ const PAYMENT_REFUSALS: Record<string, (details: Record<string, unknown>) => str
     details.currency
       ? tooPreciseWords(details)
       : 'Amount must be a plain decimal, not zero, with at most 8 digits before the point and 2 after (such as "150" or "-20.50")',
-  PAYMENT_CURRENCY_NOT_SUPPORTED: (details) =>
-    `This reservation is in ${String(details.currency)}, a three-decimal currency Louez's billing does not count: a payment on it cannot be recorded`,
   PAYMENT_NEGATIVE_AMOUNT_NOT_ADJUSTMENT: () =>
     'Only "adjustment" payments can have a negative amount',
   PAYMENT_RESERVATION_CLOSED: (details) =>

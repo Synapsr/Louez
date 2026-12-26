@@ -26,10 +26,6 @@ test("a refund or a deposit return not recorded says why in the dashboard's word
   );
   assert.equal(paymentErrorKey(paymentRecordErrors.refundAmountInvalid()), "errors.invalidAmount");
   assert.equal(
-    paymentErrorKey(paymentRecordErrors.currencyNotSupported("KWD")),
-    "errors.currencyNotSupportedForPayments",
-  );
-  assert.equal(
     paymentErrorKey(paymentRecordErrors.reservationNotFound("res_1")),
     "errors.reservationNotFound",
   );

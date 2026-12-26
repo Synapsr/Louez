@@ -6,6 +6,7 @@ import { afterEach, mock, test } from "node:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 
+import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
 import { mount, settle } from "@/lib/testing/dom";
 import type { StoreStripeAccountView } from "@/lib/stripe/store-account-view";
@@ -17,7 +18,13 @@ import messages from "@/messages/en.json";
 // other stores the member does not manage share, a note instead, and no dashboard
 // button; none either for an account Stripe gives no dashboard. Nothing is fetched.
 
-mock.module("next/navigation", { namedExports: { useRouter: () => ({ refresh: () => {} }) } });
+mock.module("next/navigation", {
+  namedExports: {
+    useRouter: () => ({ refresh: () => {} }),
+    // The floating save bar reads the page it sits on.
+    usePathname: () => "/dashboard/settings/payments",
+  },
+});
 // The booking mode's "Edit" link: a plain anchor, without Next's prefetching.
 mock.module("next/link", {
   defaultExport: ({ href, children, ...props }: { href: string; children?: unknown }) => (
@@ -42,7 +49,7 @@ afterEach(() => {
   unmount = null;
 });
 
-const render = async (account: StoreStripeAccountView) => {
+const render = async (account: StoreStripeAccountView, stripeConfigured = true) => {
   const { PaymentsContent } = await loadContent();
   const mounted = mount(
     <PublicEnvProvider
@@ -53,17 +60,20 @@ const render = async (account: StoreStripeAccountView) => {
     >
       <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
         <QueryClientProvider client={new QueryClient()}>
-          <PaymentsContent
-            stripeAccountId="acct_shared"
-            stripeChargesEnabled
-            stripeOnboardingComplete
-            reservationMode="payment"
-            stripeConfigured
-            defaultCurrency="EUR"
-            account={account}
-            migrationOffer={null}
-            legacyAccounts={[]}
-          />
+          <KeyboardShortcutsProvider initialShortcuts={{}}>
+            <PaymentsContent
+              stripeAccountId="acct_shared"
+              stripeChargesEnabled
+              stripeOnboardingComplete
+              reservationMode="payment"
+              stripeConfigured={stripeConfigured}
+              defaultCurrency="EUR"
+              account={account}
+              migrationOffer={null}
+              legacyAccounts={[]}
+              paymentInstructions={null}
+            />
+          </KeyboardShortcutsProvider>
         </QueryClientProvider>
       </NextIntlClientProvider>
     </PublicEnvProvider>,
@@ -103,4 +113,15 @@ test("an account Stripe gives no dashboard: its balance, no dashboard button", a
   await render({ shared: false, finances: FINANCES, dashboardOpenable: false });
   assert.ok(text().includes("900.00"));
   assert.equal(dashboardButton(), undefined);
+});
+
+test("how customers pay another way is asked with Stripe, and on an instance without it", async () => {
+  const account = { shared: false, finances: FINANCES, dashboardOpenable: true };
+  for (const stripeConfigured of [true, false]) {
+    await render(account, stripeConfigured);
+    assert.ok(text().includes(words.instructions.title), `configured: ${stripeConfigured}`);
+    assert.ok(document.querySelector('[name="link"]'));
+    unmount?.();
+    unmount = null;
+  }
 });

@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 
 import type { StoreSettings } from "@louez/types";
+import { storeRegions } from "@louez/utils/store-regions";
 
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
@@ -58,6 +59,7 @@ const renderForm = (settings: Partial<StoreSettings>, upcomingReservationCount =
             <CompanySettingsForm
               settings={{ reservationMode: "request", advanceNoticeMinutes: 0, ...settings }}
               storeAddress={null}
+              regions={storeRegions({ cloud: true })}
               upcomingReservationCount={upcomingReservationCount}
             />
           </KeyboardShortcutsProvider>

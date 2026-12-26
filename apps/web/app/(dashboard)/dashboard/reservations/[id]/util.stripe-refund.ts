@@ -352,7 +352,6 @@ export type StripeRefundRefusal =
   | { key: "exceedsAvailableBalance"; available: string; requested: string; currency: string }
   /** Past a balance withheld from the person: refused without telling it. */
   | { key: "exceedsWithheldBalance"; requested: string; currency: string }
-  | { key: "currencyNotSupported"; currency: string }
   | {
       key: "repeatUnconfirmed";
       /** When the same amount was refunded (ISO 8601). */
@@ -453,10 +452,6 @@ export function stripeRefundRefusalOf(error: unknown): StripeRefundRefusal {
     return refundedAt && amount && currency
       ? { key: "repeatUnconfirmed", refundedAt, by: text(details.by), amount, currency }
       : { key: "generic" };
-  }
-  if (code === "REFUND_CURRENCY_NOT_SUPPORTED") {
-    const currency = text(details.currency);
-    return currency ? { key: "currencyNotSupported", currency } : { key: "generic" };
   }
   return isSimpleRefusal(code) ? { key: SIMPLE_REFUSALS[code] } : { key: "generic" };
 }

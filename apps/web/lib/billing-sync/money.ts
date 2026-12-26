@@ -19,24 +19,23 @@ const B2 = BigInt(2);
 const B5000 = BigInt(5000);
 const B10000 = BigInt(10000);
 
-export function currencyExponent(currency: string): 0 | 2 {
-  return ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? 0 : 2;
+/** The exponent of a currency's minor unit (fees.md §3): thousandths for a dinar. */
+export function currencyExponent(currency: string): 0 | 2 | 3 {
+  const code = currency.toUpperCase();
+  if (THREE_DECIMAL_CURRENCIES.has(code)) return 3;
+  return ZERO_DECIMAL_CURRENCIES.has(code) ? 0 : 2;
 }
 
-export type MinorResult =
-  | { readonly minor: number }
-  | { readonly error: "unsupported_currency" | "invalid" };
+export type MinorResult = { readonly minor: number } | { readonly error: "invalid" };
 
 /**
  * `toMinor` of fees.md §3: parse the decimal string, keep the currency's digits,
  * round half away from zero on the digits dropped.
  */
 export function toMinor(decimal: string, currency: string): MinorResult {
-  const code = currency.toUpperCase();
-  if (THREE_DECIMAL_CURRENCIES.has(code)) return { error: "unsupported_currency" };
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(decimal.trim());
   if (!match) return { error: "invalid" };
-  const exponent = currencyExponent(code);
+  const exponent = currencyExponent(currency);
   const fraction = match[3] ?? "";
   const kept = (fraction + "0".repeat(exponent)).slice(0, exponent);
   const dropped = fraction.slice(exponent);

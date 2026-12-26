@@ -49,6 +49,7 @@ export * from "./delivery-fee";
 export * from "./countries";
 export * from "./util.country-timezone";
 export * from "./currencies";
+export * from "./store-regions";
 export * from "./referral-code";
 export * from "./customer-social-links";
 
@@ -83,6 +84,7 @@ export * from "./pricing/product-promotion";
 export {
   beforeTaxRateBps,
   currencyMinorDigits,
+  currencyMinorFactor,
   exactMoneyDecimals,
   normalizeCurrency,
   roundDownToMinorUnit,

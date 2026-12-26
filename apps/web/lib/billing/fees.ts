@@ -1,5 +1,6 @@
 import type { FeeAtSource, PaymentKind } from "@/lib/billing-sync/fee-metadata";
 import { rhu } from "@/lib/billing-sync/money";
+import { THREE_DECIMAL_CURRENCIES } from "@louez/utils";
 
 import type { PolicyTerms } from "./policy";
 
@@ -63,13 +64,23 @@ const NO_FEE: FeeAtSource = {
 };
 
 /**
- * fees.md §8: the application fee of one charge under `policy`. Nothing unless the
- * service invoices the store. The store always keeps at least 1 minor unit; the
- * marketplace fee is reserved first, and a reservation part that does not fit beside it
- * is dropped whole, for the month end to bill. Flat amounts need the policy currency;
- * the percent, its minimum and its maximum apply in any currency.
+ * fees.md §8: the application fee of one charge under `policy`. Nothing in a
+ * three-decimal currency, which Louez's Stripe account cannot hold: the month end bills
+ * the whole commission.
  */
 export function feeAtSource(policy: FeePolicy, charge: FeeCharge): FeeAtSource {
+  if (THREE_DECIMAL_CURRENCIES.has(charge.currency.toUpperCase())) return NO_FEE;
+  return feeOf(policy, charge);
+}
+
+/**
+ * The fee of one charge under `policy`, whoever collects it. Nothing unless the service
+ * invoices the store. The store always keeps at least 1 minor unit; the marketplace fee
+ * is reserved first, and a reservation part that does not fit beside it is dropped whole,
+ * for the month end to bill. Flat amounts need the policy currency; the percent, its
+ * minimum and its maximum apply in any currency.
+ */
+export function feeOf(policy: FeePolicy, charge: FeeCharge): FeeAtSource {
   if (policy.invoicing !== "service") return NO_FEE;
   const amount = BigInt(charge.chargeMinor);
   if (amount <= B0) return NO_FEE;

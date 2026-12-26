@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { instanceStoreRegions } from "@louez/api/services/store-regions";
 import { countUpcomingReservations } from "@louez/api/services/store-timezone";
 import { db } from "@louez/db";
 
@@ -30,6 +31,7 @@ export default async function CompanySettingsPage() {
       <CompanySettingsForm
         settings={store.settings}
         storeAddress={store.address}
+        regions={instanceStoreRegions()}
         upcomingReservationCount={upcomingReservationCount}
       />
     </SettingsPageShell>

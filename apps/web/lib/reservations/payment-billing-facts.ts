@@ -27,9 +27,8 @@ export function reservationCurrency(
 }
 
 /**
- * A stored `decimal(10,2)` amount in minor units. Null for a currency the contract
- * does not support (three decimals): the payment is still recorded, and the
- * heartbeat reports it.
+ * A stored `decimal(10,2)` amount in minor units. Null for a value that is no amount:
+ * the payment is still recorded, and the heartbeat reports it.
  */
 export function grossMinorOf(amount: string, currency: string): number | null {
   const result = toMinor(amount, currency);

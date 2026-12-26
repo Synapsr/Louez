@@ -465,5 +465,10 @@
     "firstPayout": "Stripe houdt de eerste uitbetaling van een nieuw account enige tijd aan, vaak 7 tot 14 dagen afhankelijk van uw land en activiteit; de datum staat in uw Stripe-dashboard.",
     "payoutsPending": "Stripe moet uw bankrekening nog valideren voor uw uitbetalingen.",
     "cta": "Mijn betalingsinstellingen bekijken"
+  },
+  "paymentInstructions": {
+    "title": "Zo betaalt u {amount}",
+    "reference": "Vermeld bij uw betaling: {number}",
+    "payOn": "Betalen op {site}"
   }
 }

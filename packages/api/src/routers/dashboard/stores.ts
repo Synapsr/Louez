@@ -37,6 +37,7 @@ import {
   resolvePendingReferral,
   saveOnboardingStoreInfo,
 } from "../../services/store-creation";
+import { assertStoreRegion } from "../../services/store-regions";
 import { chooseStoreTimezone, listTimezones } from "../../services/store-timezone";
 import { confirmUnderLock, mayRead } from "./product-context";
 import { settingsActor } from "./settings-context";
@@ -162,7 +163,7 @@ const listTimezonesProcedure = accountProcedure
 const NEXT_STEPS = [
   "Pass the store's id as storeId to the other tools.",
   "Fill the catalog: categories_create, then products_create (prices, deposit, stock). Their tools are in the catalog bundle.",
-  "Set the store up before launch, with the tools of the settings bundle: settings_get shows every setting; settings_update_store_info (description, contact, coordinates), settings_update_legal (terms and legal notice), settings_update_reservation_rules, settings_update_business_hours, settings_update_delivery and settings_create_location (pickup points), settings_update_taxes; for the storefront, online_store_update_appearance with the logo and banner from online_store_upload_image (or online_store_create_image_upload), and online_store_update_slug to change its address.",
+  "Set the store up before launch, with the tools of the settings bundle: settings_get shows every setting; settings_update_store_info (description, contact, coordinates), settings_update_legal (terms and legal notice), settings_update_reservation_rules, settings_update_payment_instructions (how customers pay without online payment), settings_update_business_hours, settings_update_delivery and settings_create_location (pickup points), settings_update_taxes; for the storefront, online_store_update_appearance with the logo and banner from online_store_upload_image (or online_store_create_image_upload), and online_store_update_slug to change its address.",
   "The store stays offline until it goes live. stores_get_launch_checklist says what is still missing, with the tool that fixes each item; once the user is happy, stores_go_live puts the store online (it shows a preview first). The user can also finish in the Louez dashboard (the dashboard link), where their store is waiting with what you filled in.",
 ];
 
@@ -211,6 +212,7 @@ const create = accountProcedure
       affiliateReferral: attribution.affiliateReferral,
     });
 
+    assertStoreRegion(input, null);
     const timezone = chooseStoreTimezone({ country: input.country, asked: input.timezone });
     await assertInstanceTakesAStore(ports.newStores.singleStore());
     await assertUnderCreationLimit(actor);

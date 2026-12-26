@@ -17,8 +17,8 @@ const localTime = (timezone: string, instant: Date): string =>
 
 describe("country time zones", () => {
   it("covers every ISO country somebody lives in", () => {
-    // 249 codes, less Bouvet Island and Heard Island.
-    assert.equal(Object.keys(COUNTRY_TIMEZONES).length, 247);
+    // 249 codes, less Bouvet Island and Heard Island, and Kosovo.
+    assert.equal(Object.keys(COUNTRY_TIMEZONES).length, 248);
     for (const { code } of SUPPORTED_COUNTRIES) assert.ok(COUNTRY_TIMEZONES[code], code);
     for (const code of Object.values(COUNTRY_TERRITORIES).flat()) {
       assert.ok(COUNTRY_TIMEZONES[code], code);

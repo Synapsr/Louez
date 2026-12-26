@@ -26,7 +26,6 @@ import {
   getPricePerDistanceUnit,
   normalizeCurrency,
   hasRichTextContent,
-  isSupportedCurrency,
   normalizeDaySchedule,
   toDistanceRate,
   WEEK_DAYS,
@@ -50,6 +49,7 @@ import {
   type UpdateDeliveryInput,
   type UpdateLegalInput,
   type UpdateLocationInput,
+  type UpdatePaymentInstructionsInput,
   type UpdateReservationListInput,
   type UpdateReservationRulesInput,
   type UpdateStoreInfoInput,
@@ -59,9 +59,11 @@ import { timezoneErrors } from "../contracts/timezones";
 import { platformErrors } from "../platform/errors";
 import type { ApiEvent, ApiEventStore, SettingsSection } from "../platform/ports";
 import { depositReturnDeadlineDays } from "./deposit-returns";
+import type { ApprovalPresentation } from "./approval-display";
+import { paymentInstructionsPresentation } from "./approval-presentations";
 import { toAppearanceView } from "./online-store";
-import type { ConfirmStep } from "./products";
 import { agentTextToStoredHtml } from "./rich-text";
+import { assertStoreRegion } from "./store-regions";
 import {
   chooseStoreTimezone,
   countUpcomingReservations,
@@ -361,6 +363,11 @@ export const toTaxesView = (settings: StoreSettings) => {
   };
 };
 
+export const toPaymentInstructionsView = (settings: StoreSettings) => ({
+  text: settings.paymentInstructions?.text || null,
+  link: settings.paymentInstructions?.link || null,
+});
+
 const locationColumns = {
   id: storeLocations.id,
   name: storeLocations.name,
@@ -427,7 +434,10 @@ export async function getSettings(storeId: string, options: { includeLegalTexts?
       allowSearchIndexing: row.allowSearchIndexing,
       appearance: toAppearanceView(row),
     },
-    payments: { stripeChargesEnabled: row.stripeChargesEnabled === true },
+    payments: {
+      stripeChargesEnabled: row.stripeChargesEnabled === true,
+      instructions: toPaymentInstructionsView(settings),
+    },
   };
 }
 
@@ -471,6 +481,16 @@ const describeChanges = (changes: Record<string, SettingsChange>) =>
     .join(", ");
 
 /**
+ * Asks before a settings change is written, under its lock. `presentation` is what a
+ * person reads first, for a change a person approves.
+ */
+type SettingsConfirmStep = (
+  preview: SettingsPreview,
+  tx: Transaction,
+  presentation?: ApprovalPresentation,
+) => Promise<ConfirmationRefusal | null>;
+
+/**
  * Runs a settings write under the store lock, then emits its section's
  * effects. `apply` reads the locked row
  * and returns what to write, with the preview to confirm when the change is
@@ -480,11 +500,15 @@ const describeChanges = (changes: Record<string, SettingsChange>) =>
 async function writeUnderLock<T>(
   actor: SettingsActor,
   section: SettingsSection,
-  confirm: ConfirmStep<SettingsPreview> | undefined,
+  confirm: SettingsConfirmStep | undefined,
   apply: (
     row: StoreRow,
     tx: Transaction,
-  ) => Promise<{ preview?: SettingsPreview | null; write: () => Promise<T> }>,
+  ) => Promise<{
+    preview?: SettingsPreview | null;
+    presentation?: ApprovalPresentation;
+    write: () => Promise<T>;
+  }>,
 ): Promise<T> {
   let refusal: ConfirmationRefusal | null = null;
   let result: T | undefined;
@@ -494,7 +518,7 @@ async function writeUnderLock<T>(
     slug = row.slug;
     const step = await apply(row, tx);
     if (confirm && step.preview && Object.keys(step.preview.changes).length > 0) {
-      refusal = await confirm(step.preview, tx);
+      refusal = await confirm(step.preview, tx, step.presentation);
       if (refusal) return;
     }
     result = await step.write();
@@ -557,19 +581,16 @@ export async function updateStoreInfo(actor: SettingsActor, input: UpdateStoreIn
 export async function updateCompany(
   actor: SettingsActor,
   input: UpdateCompanyInput,
-  options: { confirm?: ConfirmStep<SettingsPreview> } = {},
+  options: { confirm?: SettingsConfirmStep } = {},
 ) {
   if (!hasField(input)) throw settingsErrors.nothingToUpdate();
   const settings = await writeUnderLock(actor, "company", options.confirm, async (row, tx) => {
     const current = settingsOf(row);
-    // A currency Louez no longer takes stays only as it is, never as a new choice.
-    if (
-      input.currency !== undefined &&
-      !isSupportedCurrency(input.currency) &&
-      input.currency !== current.currency
-    ) {
-      throw settingsErrors.currencyNotSupported(input.currency);
-    }
+    // What the instance does not offer stays only as it is, never as a new choice.
+    assertStoreRegion(input, current);
+    const billingCountry =
+      input.billingAddress?.sameAsStore === false ? input.billingAddress.country : null;
+    assertStoreRegion({ country: billingCountry }, { country: current.billingAddress?.country });
     const next: StoreSettings = { ...current };
     if (input.country !== undefined) next.country = input.country;
     if (input.country !== undefined || input.timezone !== undefined) {
@@ -671,7 +692,7 @@ const CHECKOUT_RULES = ["reservationMode", "onlinePaymentDepositPercentage"] as 
 export async function updateReservationRules(
   actor: SettingsActor,
   input: UpdateReservationRulesInput,
-  options: { confirm?: ConfirmStep<SettingsPreview> } = {},
+  options: { confirm?: SettingsConfirmStep } = {},
 ) {
   if (!hasField(input)) throw settingsErrors.nothingToUpdate();
   const rules = await writeUnderLock(
@@ -735,6 +756,40 @@ export async function updateReservationRules(
     },
   );
   return rules;
+}
+
+// --- Payment instructions ---------------------------------------------------
+
+/**
+ * How customers pay outside online payment. It says where their money goes: an agent
+ * misled into changing it would send it elsewhere, so a person approves any change an
+ * agent makes, with the text and the link as customers will read them.
+ */
+export async function updatePaymentInstructions(
+  actor: SettingsActor,
+  input: UpdatePaymentInstructionsInput,
+  options: { confirm?: SettingsConfirmStep } = {},
+) {
+  if (!hasField(input)) throw settingsErrors.nothingToUpdate();
+  return writeUnderLock(actor, "paymentInstructions", options.confirm, async (row, tx) => {
+    const settings = settingsOf(row);
+    const current = toPaymentInstructionsView(settings);
+    const next = {
+      text: input.text === undefined ? current.text : input.text || null,
+      link: input.link === undefined ? current.link : input.link || null,
+    };
+    return {
+      preview: {
+        summary: `Change how customers of "${row.name}" are told to pay it. They read it on their booking and by e-mail while something is left to pay.`,
+        changes: diff(current, next, ["text", "link"]),
+      },
+      presentation: paymentInstructionsPresentation(next),
+      write: async () => {
+        await updateSettingsColumn(tx, actor.storeId, { ...settings, paymentInstructions: next });
+        return next;
+      },
+    };
+  });
 }
 
 // --- Business hours ---------------------------------------------------------
@@ -870,7 +925,7 @@ const nextDistanceTerms = (current: DistanceTerms, input: UpdateDeliveryInput): 
 export async function updateDelivery(
   actor: SettingsActor,
   input: UpdateDeliveryInput,
-  options: { confirm?: ConfirmStep<SettingsPreview> } = {},
+  options: { confirm?: SettingsConfirmStep } = {},
 ) {
   if (!hasField(input)) throw settingsErrors.nothingToUpdate();
   const settings = await writeUnderLock(actor, "delivery", options.confirm, async (row, tx) => {
@@ -1059,7 +1114,7 @@ const TAX_KEYS = ["enabled", "defaultRate", "displayMode", "taxLabel", "taxNumbe
 export async function updateTaxes(
   actor: SettingsActor,
   input: UpdateTaxesInput,
-  options: { confirm?: ConfirmStep<SettingsPreview> } = {},
+  options: { confirm?: SettingsConfirmStep } = {},
 ) {
   if (!hasField(input)) throw settingsErrors.nothingToUpdate();
   const settings = await writeUnderLock(actor, "taxes", options.confirm, async (row, tx) => {

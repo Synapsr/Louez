@@ -54,14 +54,15 @@ describe("reservationCurrency", () => {
 });
 
 describe("grossMinorOf", () => {
-  test("cents for a two-decimal currency, whole units for a zero-decimal one", () => {
+  test("cents of a euro, whole yen, thousandths of a dinar", () => {
     assert.equal(grossMinorOf("12.34", "EUR"), 1234);
     assert.equal(grossMinorOf("1500.00", "JPY"), 1500);
     assert.equal(grossMinorOf("-12.35", "EUR"), -1235);
+    assert.equal(grossMinorOf("12.34", "KWD"), 12340);
   });
 
-  test("null for a three-decimal currency, which the contract does not support", () => {
-    assert.equal(grossMinorOf("12.34", "KWD"), null);
+  test("null for a value that is no amount", () => {
+    assert.equal(grossMinorOf("12,34", "EUR"), null);
   });
 });
 
@@ -108,15 +109,15 @@ describe("recordedPaymentFacts", () => {
     });
   });
 
-  test("an unsupported currency records no gross and no share", () => {
+  test("a payment in dinars is counted in thousandths, its insurance too", () => {
     const kuwaiti: ReservationTotalsInput = {
       ...insured,
       reservation: { ...insured.reservation, currency: "KWD" },
     };
     assert.deepEqual(recordedPaymentFacts({ type: "rental", amount: "55.00", totals: kuwaiti }), {
       currency: "KWD",
-      grossMinor: null,
-      insuranceShareMinor: null,
+      grossMinor: 55000,
+      insuranceShareMinor: 5000,
     });
   });
 });

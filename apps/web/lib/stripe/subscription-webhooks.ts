@@ -3,7 +3,7 @@ import type Stripe from "stripe";
 import { eq } from "drizzle-orm";
 
 import { db, legacyBillingAppliesAt, stores, subscriptions } from "@louez/db";
-import { currencyMinorDigits } from "@louez/utils";
+import { currencyMinorFactor } from "@louez/utils";
 
 import { isStripeNotFound } from "@/lib/billing-sync/gross-backfill-core";
 import {
@@ -66,10 +66,7 @@ async function planOfPrice(): Promise<PlanOfPrice> {
     return {
       plan: slug,
       interval: billed.interval,
-      amountMinor:
-        amount === undefined
-          ? null
-          : Math.round(amount * 10 ** (currencyMinorDigits(currency) ?? 2)),
+      amountMinor: amount === undefined ? null : Math.round(amount * currencyMinorFactor(currency)),
     };
   };
 }
