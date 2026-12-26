@@ -8,6 +8,7 @@ import { type DayButton, DayPicker, getDefaultClassNames } from "react-day-picke
 import { cn } from "@louez/utils";
 
 import { Button, buttonVariants } from "./button";
+import { CalendarWeeks } from "./calendar-weeks";
 
 /**
  * Cell density.
@@ -65,6 +66,12 @@ const Calendar = ({
       showOutsideDays={showOutsideDays}
       className={cn(
         "group/calendar p-l [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
+        // The space between two weeks, which their days share as hit area.
+        isCompact
+          ? "[--week-gap:--spacing(0.5)]"
+          : fill
+            ? "[--week-gap:var(--space-xs)]"
+            : "[--week-gap:--spacing(2)]",
         isCompact && "text-body-s",
         fill && "w-full",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
@@ -124,11 +131,7 @@ const Calendar = ({
           isCompact ? "text-[0.65rem]" : "text-[0.8rem]",
           defaultClassNames.weekday,
         ),
-        week: cn(
-          "flex w-full",
-          isCompact ? "mt-0.5" : fill ? "mt-xs" : "mt-2",
-          defaultClassNames.week,
-        ),
+        week: cn("mt-(--week-gap) flex w-full", defaultClassNames.week),
         week_number_header: cn("w-(--cell-size) select-none", defaultClassNames.week_number_header),
         week_number: cn(
           "text-muted-foreground text-[0.8rem] select-none",
@@ -215,6 +218,7 @@ const Calendar = ({
           return <ChevronDownIcon className={cn("size-4", className)} {...props} />;
         },
         DayButton: CalendarDayButton,
+        Weeks: CalendarWeeks,
         WeekNumber: ({ children, ...props }) => {
           return (
             <td {...props}>
@@ -262,9 +266,12 @@ const CalendarDayButton = ({
       data-range-middle={modifiers.range_middle}
       className={cn(
         "flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-xs",
-        // A square hit area under the rounded mark: a tap in a corner of the
-        // cell still picks its day (a pseudo-element answers for its button).
-        "before:absolute before:-inset-(--border-s)",
+        // A square hit area under the rounded mark (a pseudo-element answers for
+        // its button): the corners, the border, and half the space to the weeks
+        // above and below. `CalendarWeeks` answers for what is left.
+        "before:absolute before:-inset-x-(--border-s) before:-inset-y-[calc(var(--week-gap)/2+var(--border-s))]",
+        // Back office: no border to cover, and a neighbour must keep its edge.
+        "in-[.theme-lagon]:before:inset-x-0 in-[.theme-lagon]:before:-inset-y-[calc(var(--week-gap)/2)]",
         // Stretched grid: the mark keeps the cell's square, centred.
         "in-data-[fill=true]:size-(--cell-size) in-data-[fill=true]:min-w-0",
         "leading-none font-regular",
