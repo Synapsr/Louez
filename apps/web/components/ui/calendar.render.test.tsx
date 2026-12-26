@@ -5,12 +5,15 @@ import { afterEach, beforeEach, mock, test } from "node:test";
 import { act, type ComponentProps } from "react";
 
 import { Calendar } from "@louez/ui";
+import { CalendarWeeks } from "@louez/ui/components/calendar-weeks";
+import { nearestElement } from "@louez/ui/lib/nearest-element";
 
 import {
   COLUMN_WIDTH,
   layOutCalendar,
   pointFrom,
   ROW_HEIGHT,
+  scrollFrom,
   tapAt,
   WEEK_GAP,
 } from "@/lib/testing/calendar-layout";
@@ -30,7 +33,7 @@ afterEach(() => {
 
 type CalendarOptions = Pick<
   ComponentProps<typeof Calendar>,
-  "density" | "disabled" | "fill" | "showOutsideDays" | "showWeekNumber"
+  "components" | "density" | "disabled" | "fill" | "showOutsideDays" | "showWeekNumber"
 >;
 
 /** June 2030, whose weeks start on Sundays 2, 9, 16… The days picked, in order. */
@@ -64,6 +67,17 @@ const weekOf = (day: number) => {
   assert.ok(week);
   return week;
 };
+
+/** The calendar's weeks as a caller wraps them, with handlers of its own. */
+const listeningWeeks = (heard: string[]) => (props: ComponentProps<"tbody">) => (
+  <CalendarWeeks
+    {...props}
+    onPointerDown={() => heard.push("pointerdown")}
+    onPointerCancel={() => heard.push("pointercancel")}
+    onClickCapture={() => heard.push("click capture")}
+    onClick={() => heard.push("click")}
+  />
+);
 
 const CENTRE = { x: 0, y: 0 };
 /** Just past a cell's bottom, on its side of the space between two weeks. */
@@ -146,4 +160,104 @@ test("a mouse pressed on one day and released on another picks neither", () => {
     pressedAt: pointFrom(cellOf(11), CENTRE),
   });
   assert.deepEqual(picked, []);
+});
+
+/** Enter on a day, as the browser reports it: a click that counts no press. */
+const pressEnter = (button: HTMLElement) =>
+  act(() => {
+    button.dispatchEvent(
+      new window.MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 }),
+    );
+  });
+
+for (const [name, disabled] of [
+  ["an open day", undefined],
+  ["a disabled day", new Date(2030, 5, 11)],
+] as const) {
+  test(`after a scroll begun on ${name}, the keyboard and click() pick their own day`, () => {
+    const picked = renderJune({ disabled });
+    scrollFrom(cellOf(11), pointFrom(cellOf(11), CENTRE));
+    pressEnter(buttonOf(13));
+    assert.deepEqual(picked, [13]);
+    scrollFrom(cellOf(11), pointFrom(cellOf(11), CENTRE));
+    act(() => buttonOf(14).click());
+    assert.deepEqual(picked, [13, 14]);
+  });
+
+  test(`after a press on ${name} that made no click, the keyboard and click() pick their own day`, () => {
+    const picked = renderJune({ disabled });
+    const press = () =>
+      act(() => {
+        const { x, y } = pointFrom(cellOf(11), CENTRE);
+        cellOf(11).dispatchEvent(
+          new window.PointerEvent("pointerdown", {
+            bubbles: true,
+            pointerType: "touch",
+            clientX: x,
+            clientY: y,
+          }),
+        );
+      });
+    press();
+    pressEnter(buttonOf(13));
+    press();
+    act(() => buttonOf(14).click());
+    assert.deepEqual(picked, [13, 14]);
+  });
+}
+
+test("a scroll begun on a day is forgotten by the next click of the grid", () => {
+  const picked = renderJune();
+  scrollFrom(cellOf(11), pointFrom(cellOf(11), CENTRE));
+  const { x, y } = pointFrom(cellOf(18), ABOVE);
+  act(() => {
+    weekOf(18).dispatchEvent(
+      new window.MouseEvent("click", { bubbles: true, detail: 1, clientX: x, clientY: y }),
+    );
+  });
+  assert.deepEqual(picked, [18]);
+});
+
+test("on the very line between two days, touch and mouse pick the day the browser found", () => {
+  const picked = renderJune();
+  const line = pointFrom(cellOf(12), { x: COLUMN_WIDTH / 2, y: 0 });
+  const middle = pointFrom(cellOf(12), { x: 0, y: (ROW_HEIGHT + WEEK_GAP) / 2 });
+  for (const pointerType of ["touch", "mouse"] as const) {
+    tapAt(buttonOf(12), line, { pointerType });
+    tapAt(buttonOf(13), line, { pointerType });
+    tapAt(cellOf(13), line, { pointerType });
+    tapAt(buttonOf(19), middle, { pointerType });
+  }
+  assert.deepEqual(picked, [12, 13, 13, 19, 12, 13, 13, 19]);
+});
+
+test("a cell that takes no place is never the closest, an invisible one keeps its own", () => {
+  const cell = (box: DOMRect) => {
+    const element = document.createElement("td");
+    element.getBoundingClientRect = () => box;
+    return element;
+  };
+  const gone = cell(new window.DOMRect());
+  const invisible = cell(new window.DOMRect(10, 10, 50, 44));
+  invisible.className = "invisible";
+  const shown = cell(new window.DOMRect(60, 10, 50, 44));
+  const cells = [gone, invisible, shown];
+  assert.equal(nearestElement(cells, { x: 0, y: 0 }), invisible);
+  assert.equal(nearestElement(cells, { x: 0, y: 0, preferred: gone }), invisible);
+  assert.equal(nearestElement(cells, { x: 80, y: 20 }), shown);
+  assert.equal(nearestElement([gone], { x: 0, y: 0 }), null);
+});
+
+test("the caller's own handlers of the weeks are kept, and the days still answer", () => {
+  const heard: string[] = [];
+  const picked = renderJune({ components: { Weeks: listeningWeeks(heard) } });
+  tapAt(weekOf(11), pointFrom(cellOf(11), BELOW));
+  assert.deepEqual(picked, [11]);
+  // The tap, then the click it gives the day, whose button keeps it to itself.
+  assert.deepEqual(heard, ["pointerdown", "click capture", "click capture", "click"]);
+
+  heard.length = 0;
+  scrollFrom(cellOf(12), pointFrom(cellOf(12), CENTRE));
+  assert.deepEqual(heard, ["pointerdown", "pointercancel"]);
+  assert.equal(typeof find("tbody").onclick, "function", "iOS Safari sends the grid its taps");
 });

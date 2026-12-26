@@ -36,6 +36,22 @@ export const pointFrom = (cell: Element, { x, y }: Point): Point => {
   return { x: left + width / 2 + x, y: top + height / 2 + y };
 };
 
+/** A finger put down on a cell, which then scrolls the page: no click follows. */
+export const scrollFrom = (on: Element, { x, y }: Point) => {
+  act(() => {
+    for (const type of ["pointerdown", "pointercancel"]) {
+      on.dispatchEvent(
+        new window.PointerEvent(type, {
+          bubbles: true,
+          pointerType: "touch",
+          clientX: x,
+          clientY: y,
+        }),
+      );
+    }
+  });
+};
+
 /** A press and the click it makes: `on` is what the browser finds at each point. */
 export const tapAt = (
   on: Element,
@@ -59,6 +75,8 @@ export const tapAt = (
       new window.MouseEvent("click", {
         bubbles: true,
         cancelable: true,
+        // One press: a click from the keyboard or `click()` counts none.
+        detail: 1,
         clientX: point.x,
         clientY: point.y,
       }),
