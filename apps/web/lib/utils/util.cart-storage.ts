@@ -141,7 +141,7 @@ export interface RestoredCart {
   pricingMode: PricingMode;
 }
 
-const EMPTY_RESTORED_CART: RestoredCart = {
+export const EMPTY_RESTORED_CART: RestoredCart = {
   lines: [],
   period: null,
   pricingMode: "day",

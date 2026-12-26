@@ -4,15 +4,14 @@ import { controlledRpc } from "@/lib/testing/fake-fetch";
 
 import assert from "node:assert/strict";
 import { afterEach, before, beforeEach, mock, test } from "node:test";
-import { act, useEffect, useState } from "react";
+import { act, useEffect, useMemo, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Window as HappyWindow } from "happy-dom";
 import { NextIntlClientProvider } from "next-intl";
 
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
-import { QuickAddProvider } from "@/components/storefront/product/quick-add-provider";
-import { HeaderSearchCapsule } from "@/components/storefront/shell/header-search-capsule";
 import { CartProvider, useCartActions, useCartState } from "@/contexts/cart-context";
+import { CatalogPeriodProvider } from "@/contexts/catalog-period-context";
 import { StoreProvider } from "@/contexts/store-context";
 import type { ProductPageBooking, ProductPageProduct } from "@/lib/storefront/product-page.loader";
 import { mount, settle, tick } from "@/lib/testing/dom";
@@ -21,20 +20,35 @@ import type { RentalPeriodRules } from "@/lib/utils/util.rental-period";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
 
-import { BookingPanelView, type BookingPanelViewProps } from "./booking-panel-view";
+import type { BookingPanelViewProps } from "./booking-panel-view";
 
-// The page's own link, as the router gives it.
-let search = "";
+// The router: the browser's address, which a page may also replace itself.
+const addressListeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  addressListeners.add(listener);
+  return () => addressListeners.delete(listener);
+};
+const replaceState = window.history.replaceState.bind(window.history);
+window.history.replaceState = (...args: Parameters<typeof replaceState>) => {
+  replaceState(...args);
+  for (const listener of addressListeners) listener();
+};
+const useAddress = (part: "pathname" | "search") =>
+  useSyncExternalStore(subscribe, () => window.location[part]);
 mock.module("next/navigation", {
   namedExports: {
-    useSearchParams: () => new URLSearchParams(search),
-    useRouter: () => ({ push: () => {}, replace: () => {} }),
-    usePathname: () => "/",
+    useSearchParams: () => {
+      const search = useAddress("search");
+      return useMemo(() => new URLSearchParams(search), [search]);
+    },
+    useRouter: () => ({ push: () => {}, replace: () => {}, prefetch: () => {} }),
+    usePathname: () => useAddress("pathname"),
   },
 });
 
 // Confirms these dates as the page mounts: a page's effects run before the
 // cart around it reads its storage.
+let BookingPanelView: typeof import("./booking-panel-view").BookingPanelView;
 let confirmedOnMount: { startDate: string; endDate: string } | null = null;
 const ConfirmingView = (props: BookingPanelViewProps) => {
   const { setPeriodOverride } = props;
@@ -47,11 +61,26 @@ const ConfirmingView = (props: BookingPanelViewProps) => {
   }, [setPeriodOverride]);
   return <BookingPanelView {...props} />;
 };
-mock.module("./booking-panel-view", { namedExports: { BookingPanelView: ConfirmingView } });
 
 let BookingPanel: typeof import("./booking-panel").BookingPanel;
+let ProductBreadcrumb: typeof import("./product-breadcrumb").ProductBreadcrumb;
+let ProductGrid: typeof import("@/components/storefront/product/product-grid").ProductGrid;
+let QuickAddProvider: typeof import("@/components/storefront/product/quick-add-provider").QuickAddProvider;
+let HeaderSearchCapsule: typeof import("@/components/storefront/shell/header-search-capsule").HeaderSearchCapsule;
+let CatalogNavigationProvider: typeof import("@/contexts/catalog-navigation-context").CatalogNavigationProvider;
+let useCatalogParams: typeof import("../../catalog/use-catalog-params").useCatalogParams;
+let useCatalogPeriod: typeof import("../../catalog/use-catalog-period").useCatalogPeriod;
 before(async () => {
+  ({ BookingPanelView } = await import("./booking-panel-view"));
+  mock.module("./booking-panel-view", { namedExports: { BookingPanelView: ConfirmingView } });
   ({ BookingPanel } = await import("./booking-panel"));
+  ({ ProductBreadcrumb } = await import("./product-breadcrumb"));
+  ({ ProductGrid } = await import("@/components/storefront/product/product-grid"));
+  ({ QuickAddProvider } = await import("@/components/storefront/product/quick-add-provider"));
+  ({ HeaderSearchCapsule } = await import("@/components/storefront/shell/header-search-capsule"));
+  ({ CatalogNavigationProvider } = await import("@/contexts/catalog-navigation-context"));
+  ({ useCatalogParams } = await import("../../catalog/use-catalog-params"));
+  ({ useCatalogPeriod } = await import("../../catalog/use-catalog-period"));
 });
 
 // The dates confirmed on a product page, beside the header's. An empty cart
@@ -109,13 +138,15 @@ const june = (from: number, to: number) => ({
   endDate: new Date(Date.UTC(2030, 5, to, 16)).toISOString(),
 });
 
+const dated = (path: string, from: number, to: number) =>
+  `${path}?${new URLSearchParams(june(from, to))}`;
+
 const browser = window as unknown as HappyWindow;
 let unmount = () => {};
 let queryClient: QueryClient | null = null;
 let cart: ReturnType<typeof useCartState>;
 let actions: ReturnType<typeof useCartActions>;
 let cartReadOnConfirm: boolean | null = null;
-let visit: (productId: string) => void;
 
 beforeEach(() => {
   mock.timers.enable({
@@ -124,7 +155,7 @@ beforeEach(() => {
   });
   browser.happyDOM.setViewport({ width: 390, height: 844 });
   window.localStorage.clear();
-  search = "";
+  window.sessionStorage.clear();
   confirmedOnMount = null;
   cartReadOnConfirm = null;
 });
@@ -143,24 +174,36 @@ const CartProbe = () => {
   return null;
 };
 
-/** One product page at a time, under the header and cart every page shares. */
+/** The catalog's address, period and grid, without its filter rail. */
+const NO_CATEGORIES: [] = [];
+const Catalog = () => {
+  const { filters, update } = useCatalogParams(NO_CATEGORIES);
+  const { period } = useCatalogPeriod({ filters, update, pricingMode: "day" });
+  return (
+    <ProductGrid
+      period={period}
+      products={[TENT, KAYAK].map((id) => ({ ...product(id), images: null, quantity: 5 }))}
+    />
+  );
+};
+
+const ProductPage = ({ id }: { id: string }) => (
+  <>
+    <ProductBreadcrumb productName={id} category={null} />
+    <BookingPanel product={product(id)} booking={BOOKING} accessories={[]} information={null} />
+  </>
+);
+
+/** One page at a time, under the header and cart every page shares. */
 const Shop = () => {
-  const [productId, setProductId] = useState(TENT);
-  visit = setProductId;
+  const path = useAddress("pathname");
+  const productId = path.split("/product/")[1];
   return (
     <>
       <header>
         <HeaderSearchCapsule rules={RULES} />
       </header>
-      <main>
-        <BookingPanel
-          key={productId}
-          product={product(productId)}
-          booking={BOOKING}
-          accessories={[]}
-          information={null}
-        />
-      </main>
+      <main>{productId ? <ProductPage key={productId} id={productId} /> : <Catalog />}</main>
     </>
   );
 };
@@ -172,7 +215,26 @@ const answered = async () => {
   await settle();
 };
 
-const openShop = async () => {
+/** Goes to a page as a link does: the one left is gone, its address stays in the history. */
+const visit = async (href: string) => {
+  act(() => {
+    window.history.pushState(null, "", href);
+    for (const listener of addressListeners) listener();
+  });
+  await answered();
+};
+
+/** Follows the link a page shows, with all its address carries. */
+const follow = async (selector: string) => {
+  const href = document.querySelector(selector)?.getAttribute("href");
+  assert.ok(href, `${selector} is a link`);
+  await visit(href);
+};
+const toCatalog = () => follow('main nav a[href^="/catalog"]');
+const toProduct = (id: string) => follow(`main [data-product-id="${id}"] a`);
+
+const openShop = async (href = `/product/${TENT}`) => {
+  window.history.pushState(null, "", href);
   controlledRpc({
     calendar: Array.from({ length: 62 }, () => ({ available: true })),
     get: {
@@ -199,12 +261,16 @@ const openShop = async () => {
             timezone="Europe/Paris"
             periodRules={RULES}
           >
-            <CartProvider>
-              <CartProbe />
-              <QuickAddProvider>
-                <Shop />
-              </QuickAddProvider>
-            </CartProvider>
+            <CatalogNavigationProvider>
+              <CartProvider>
+                <CartProbe />
+                <CatalogPeriodProvider>
+                  <QuickAddProvider>
+                    <Shop />
+                  </QuickAddProvider>
+                </CatalogPeriodProvider>
+              </CartProvider>
+            </CatalogNavigationProvider>
           </StoreProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
@@ -254,6 +320,15 @@ const storeCart = (lines: unknown[], period = june(5, 7)) =>
     JSON.stringify({ storeSlug: "shop", lines, period, pricingMode: "day" }),
   );
 const TENT_LINE = { productId: TENT, productName: "Tent", quantity: 1 };
+const LINE_INPUT = {
+  ...TENT_LINE,
+  productImage: null,
+  price: 10,
+  deposit: 0,
+  maxQuantity: 5,
+  pricingMode: "day",
+  pricingKind: "duration",
+} satisfies Parameters<typeof actions.addItem>[0];
 
 test("an empty cart takes the dates confirmed on a product: the header and the next product show them", async () => {
   await openShop();
@@ -264,8 +339,7 @@ test("an empty cart takes the dates confirmed on a product: the header and the n
   assert.deepEqual(cart.period, june(10, 14));
   assert.deepEqual(storedPeriod(), june(10, 14), "and a later visit finds them");
 
-  act(() => visit(KAYAK));
-  await answered();
+  await visit(`/product/${KAYAK}`);
   assert.deepEqual(pageDays(), [10, 14]);
 });
 
@@ -284,8 +358,7 @@ for (const [name, days] of [
 ] as const) {
   test(`a page opened on a link's dates shows ${name} once confirmed, and so does the cart`, async () => {
     storeCart([]);
-    search = new URLSearchParams(june(10, 14)).toString();
-    await openShop();
+    await openShop(dated(`/product/${TENT}`, 10, 14));
     assert.deepEqual(pageDays(), [10, 14], "the link's dates come first");
 
     await confirm(PAGE_DATES, days[0], days[1]);
@@ -347,10 +420,98 @@ test("once the cart is emptied, the header's dates replace those kept on the pag
 test("dates chosen and not confirmed change nothing", async () => {
   await openShop();
   await draft(PAGE_DATES, 10, 14);
-  act(() => visit(KAYAK));
-  await answered();
+  await visit(`/product/${KAYAK}`);
 
   assert.equal(cart.period, null);
   assert.deepEqual(pageDays(), []);
   assert.deepEqual(headerDays(), []);
+});
+
+test("dates confirmed on a product with an empty cart outlast the way back to the catalog, whose other filters stay", async () => {
+  await openShop(`${dated("/catalog", 5, 7)}&search=cargo&category=bikes&sort=priceDesc`);
+  await toProduct(TENT);
+  assert.deepEqual(pageDays(), [5, 7]);
+  await confirm(PAGE_DATES, 10, 14);
+
+  await toCatalog();
+  const address = new URLSearchParams(window.location.search);
+  assert.deepEqual(Object.fromEntries(address), {
+    ...june(10, 14),
+    search: "cargo",
+    category: "bikes",
+    sort: "priceDesc",
+  });
+
+  await toProduct(KAYAK);
+  assert.deepEqual(pageDays(), [10, 14]);
+  assert.deepEqual(headerDays(), [10, 14]);
+});
+
+test("so do dates chosen in the header from a product, and those the cart was then filled with", async () => {
+  await openShop(dated("/catalog", 5, 7));
+  await toProduct(TENT);
+  await confirm(HEADER_DATES, 10, 14);
+  act(() => actions.addItem({ ...LINE_INPUT, ...june(10, 14) }));
+  await answered();
+
+  await toCatalog();
+  await toProduct(KAYAK);
+  assert.deepEqual(pageDays(), [10, 14]);
+  assert.deepEqual(cart.period, june(10, 14));
+});
+
+test("the catalog's own dates, chosen later, are not taken over by former ones", async () => {
+  await openShop(dated("/catalog", 5, 7));
+  await toProduct(TENT);
+  await confirm(PAGE_DATES, 10, 14);
+  await toCatalog();
+  await confirm(HEADER_DATES, 18, 21);
+  assert.equal(
+    new URLSearchParams(window.location.search).get("startDate"),
+    june(18, 21).startDate,
+  );
+
+  // An address opened since, with dates of its own, is the visitor's last word.
+  await visit(`/product/${TENT}`);
+  await visit(dated("/catalog", 24, 27));
+  await toProduct(KAYAK);
+  assert.deepEqual(pageDays(), [24, 27]);
+});
+
+test("with lines in the cart, dates confirmed on a product leave the catalog and the next product as they were", async () => {
+  storeCart([TENT_LINE]);
+  await openShop(dated("/catalog", 5, 7));
+  await toProduct(TENT);
+  await confirm(PAGE_DATES, 10, 14);
+  assert.deepEqual(pageDays(), [10, 14]);
+
+  await toCatalog();
+  assert.equal(new URLSearchParams(window.location.search).get("startDate"), june(5, 7).startDate);
+  await toProduct(KAYAK);
+  assert.deepEqual(pageDays(), [5, 7]);
+  assert.deepEqual(cart.period, june(5, 7));
+});
+
+test("a link's dates, once replaced, do not come back when the cart is cleared", async () => {
+  await openShop(dated(`/product/${TENT}`, 5, 7));
+  assert.equal(cart.period, null);
+  await confirm(PAGE_DATES, 10, 14);
+  act(() => actions.addItem({ ...LINE_INPUT, ...june(10, 14) }));
+  await answered();
+  act(() => actions.clearCart());
+  await answered();
+
+  assert.equal(cart.period, null);
+  assert.deepEqual(pageDays(), []);
+});
+
+test("with lines in the cart, the header's dates chosen on a product do not change the catalog's address either", async () => {
+  storeCart([TENT_LINE]);
+  await openShop(dated("/catalog", 5, 7));
+  await toProduct(TENT);
+  await confirm(HEADER_DATES, 10, 14);
+  assert.deepEqual(cart.period, june(10, 14));
+
+  await toCatalog();
+  assert.equal(new URLSearchParams(window.location.search).get("startDate"), june(5, 7).startDate);
 });

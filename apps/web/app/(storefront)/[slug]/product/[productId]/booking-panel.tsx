@@ -89,28 +89,28 @@ export const BookingPanel = ({
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
   const requiredAccessories = useMemo(() => selectRequiredAccessories(accessories), [accessories]);
 
-  // The cart's period as restored on arrival (`undefined` until restored).
-  const [arrivalCartPeriod, setArrivalCartPeriod] = useState<CartPeriod | null | undefined>();
-  const [seenCartPeriod, setSeenCartPeriod] = useState<CartPeriod | null>(null);
-  if (isHydrated && arrivalCartPeriod === undefined) {
-    setArrivalCartPeriod(cartPeriod);
+  // The last cart period seen (`undefined` until the cart is read). Compared
+  // by identity: choosing the same dates again is a choice too.
+  const [seenCartPeriod, setSeenCartPeriod] = useState<CartPeriod | null | undefined>();
+  // For good: a cart emptied later does not bring the link's dates back.
+  const [isLinkPeriodReplaced, setIsLinkPeriodReplaced] = useState(false);
+  if (isHydrated && cartPeriod !== seenCartPeriod) {
     setSeenCartPeriod(cartPeriod);
-  } else if (isHydrated && cartPeriod !== seenCartPeriod) {
-    setSeenCartPeriod(cartPeriod);
-    // Dates chosen since for an empty cart (header) replace the ones kept here.
-    if (isEmpty && cartPeriod) setPeriodOverride(null);
+    if (seenCartPeriod !== undefined) {
+      setIsLinkPeriodReplaced(true);
+      // Dates chosen since for an empty cart (header) replace the ones kept here.
+      if (isEmpty && cartPeriod) setPeriodOverride(null);
+    }
   }
-  // By identity: choosing the arrival's own dates again is a choice too.
-  const cartPeriodChanged = arrivalCartPeriod !== undefined && cartPeriod !== arrivalCartPeriod;
 
   // The dates kept here, else the link's until the visitor chooses the cart's
   // dates (here or in the header), else the cart's.
   const period = useMemo(
     () =>
       periodOverride ??
-      (cartPeriodChanged ? null : parseRentalPeriod(urlStart, urlEnd)) ??
+      (isLinkPeriodReplaced ? null : parseRentalPeriod(urlStart, urlEnd)) ??
       toPeriodValue(cartPeriod),
-    [cartPeriod, cartPeriodChanged, periodOverride, urlEnd, urlStart],
+    [cartPeriod, isLinkPeriodReplaced, periodOverride, urlEnd, urlStart],
   );
   const periodRules: RentalPeriodRules = {
     pricingMode: product.pricingMode,
