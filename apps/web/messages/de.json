@@ -2922,6 +2922,7 @@
           "givenBack": "Zurückgegeben",
           "holdReleased": "Vorautorisierung freigegeben",
           "captured": "Eingezogen",
+          "capturedPart": "Eingezogen von {amount}",
           "takenAtPickup": "Bei Abholung",
           "notSecured": "Nicht gesichert",
           "notSecuredFailed": "Nicht gesichert · Vorautorisierung fehlgeschlagen",

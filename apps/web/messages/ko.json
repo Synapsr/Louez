@@ -2922,6 +2922,7 @@
           "givenBack": "돌려줌",
           "holdReleased": "승인 보류 해제됨",
           "captured": "청구됨",
+          "capturedPart": "{amount} 중 청구됨",
           "takenAtPickup": "수령 시 받음",
           "notSecured": "미확보",
           "notSecuredFailed": "미확보 · 승인 보류 실패",

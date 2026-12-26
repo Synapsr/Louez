@@ -2922,6 +2922,7 @@
           "givenBack": "返金済み",
           "holdReleased": "仮押さえ解除済み",
           "captured": "請求済み",
+          "capturedPart": "{amount}のうち請求済み",
           "takenAtPickup": "受け取り時に預かり",
           "notSecured": "未確保",
           "notSecuredFailed": "未確保 · 仮押さえ失敗",

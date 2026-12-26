@@ -225,6 +225,15 @@ export const getDepositTotals = (
   return { collected, returned, held };
 };
 
+/**
+ * What the store keeps of a deposit it took from the customer's card hold, refunds
+ * subtracted: often a part of it only. Null while nothing says how much was taken.
+ */
+export const getDepositKept = (payments: readonly PaymentLike[]): number | null =>
+  payments.some((payment) => payment.type === "deposit_capture" && !isRefundRow(payment))
+    ? Math.max(0, getSettledPaymentAmount(payments, "deposit_capture"))
+    : null;
+
 /** Damage fees charged on top of the rental, refunds subtracted. */
 export const getDamageFees = (payments: readonly PaymentLike[]): number =>
   getSettledPaymentAmount(payments, "damage");

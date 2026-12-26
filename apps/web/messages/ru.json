@@ -2922,6 +2922,7 @@
           "givenBack": "Возвращён",
           "holdReleased": "Блокировка снята",
           "captured": "Списан",
+          "capturedPart": "Списано из {amount}",
           "takenAtPickup": "Берётся при выдаче",
           "notSecured": "Не обеспечен",
           "notSecuredFailed": "Не обеспечен · блокировка не удалась",

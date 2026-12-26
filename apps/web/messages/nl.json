@@ -2876,6 +2876,7 @@
           "givenBack": "Teruggestort",
           "holdReleased": "Reservering vrijgegeven",
           "captured": "Afgeschreven",
+          "capturedPart": "Afgeschreven van {amount}",
           "takenAtPickup": "Bij het ophalen",
           "notSecured": "Niet gedekt",
           "notSecuredFailed": "Niet gedekt · reservering op kaart mislukt",
