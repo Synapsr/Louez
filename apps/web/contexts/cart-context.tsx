@@ -42,7 +42,11 @@ import {
   summarizeCart,
   toCartDeliveryProducts,
 } from "@/lib/utils/util.cart-lines";
-import { readCartFromStorage, writeCartToStorage } from "@/lib/utils/util.cart-storage";
+import {
+  EMPTY_RESTORED_CART,
+  readCartFromStorage,
+  writeCartToStorage,
+} from "@/lib/utils/util.cart-storage";
 import { usePricingNow } from "@/hooks/use-pricing-now";
 
 import type { DisplayableSavings } from "@/lib/utils/util.discount-visibility";
@@ -76,6 +80,11 @@ export type CartResolutionStatus = "idle" | "loading" | "ready" | "error";
 
 export interface CartState {
   isHydrated: boolean;
+  /**
+   * The stored cart has been read and holds no line. False until then: a cart
+   * not read yet may hold lines, whose dates a page must not change.
+   */
+  isEmpty: boolean;
   items: CartItem[];
   /** True while a resolution request is in flight (first or refresh). */
   isResolving: boolean;
@@ -232,19 +241,19 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [lines, setLines] = useState<CartLineIntent[]>([]);
   const [period, setPeriodState] = useState<CartPeriod | null>(null);
   const [pricingMode, setPricingModeState] = useState<PricingMode>("day");
-  const [isHydrated, setIsHydrated] = useState(false);
+  // The store whose cart was read: another store's lines are never its own.
+  const [hydratedSlug, setHydratedSlug] = useState<string | null>(null);
+  const isHydrated = hydratedSlug === storeSlug;
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // Read once per store, after mount: the server never sees the storage.
   useEffect(() => {
     const storage = getBrowserStorage();
-    if (storage) {
-      const restored = readCartFromStorage(storage, storeSlug);
-      setLines(restored.lines);
-      setPeriodState(restored.period);
-      setPricingModeState(restored.pricingMode);
-    }
-    setIsHydrated(true);
+    const restored = storage ? readCartFromStorage(storage, storeSlug) : EMPTY_RESTORED_CART;
+    setLines(restored.lines);
+    setPeriodState(restored.period);
+    setPricingModeState(restored.pricingMode);
+    setHydratedSlug(storeSlug);
   }, [storeSlug]);
 
   useEffect(() => {
@@ -320,6 +329,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const state = useMemo(
     (): CartState => ({
       isHydrated,
+      isEmpty: isHydrated && lines.length === 0,
       items,
       isResolving: isFetching,
       resolutionStatus,
@@ -334,6 +344,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }),
     [
       isHydrated,
+      lines.length,
       items,
       isFetching,
       resolutionStatus,
@@ -349,14 +360,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setPeriodState({ startDate, endDate });
   }, []);
 
-  const addItem = useCallback<CartActions["addItem"]>((item, storeSlugOrOptions) => {
-    const options = typeof storeSlugOrOptions === "string" ? {} : (storeSlugOrOptions ?? {});
-    const requestedPeriod = resolveRequestedPeriod(item, options);
-    const { startDate: _start, endDate: _end, ...lineInput } = item;
+  const addItem = useCallback<CartActions["addItem"]>(
+    (item, storeSlugOrOptions) => {
+      const options = typeof storeSlugOrOptions === "string" ? {} : (storeSlugOrOptions ?? {});
+      const requestedPeriod = resolveRequestedPeriod(item, options);
+      const { startDate: _start, endDate: _end, ...lineInput } = item;
 
-    setPeriodState((current) => requestedPeriod ?? current ?? getDefaultCartPeriod(timezone));
-    setLines((current) => addCartLine(current, lineInput));
-  }, [timezone]);
+      setPeriodState((current) => requestedPeriod ?? current ?? getDefaultCartPeriod(timezone));
+      setLines((current) => addCartLine(current, lineInput));
+    },
+    [timezone],
+  );
 
   const removeItemByLineId = useCallback((lineId: string) => {
     const result = removeCartLine(linesRef.current, lineId);

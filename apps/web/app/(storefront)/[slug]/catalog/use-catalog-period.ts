@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
 import type { ProductCardPeriod } from "@/components/storefront/product/util.product-card";
 import { useCartActions, useCartState } from "@/contexts/cart-context";
+import { useCatalogPeriodMemory } from "@/contexts/catalog-period-context";
 import type { PricingMode } from "@/lib/utils/duration";
 import { type CatalogFilters, type CatalogFiltersPatch } from "@/lib/utils/util.rental-browse";
 import { parseRentalPeriod } from "@/lib/utils/util.rental-period";
@@ -33,7 +34,9 @@ export interface CatalogPeriod {
  * the URL here. On arrival a URL that carries dates wins, or a shared link
  * would be overwritten by whatever the cart happened to be holding; a URL
  * without dates takes the cart's, so the server page (its prices, its
- * bounds) is rendered for the period the cards already show.
+ * bounds) is rendered for the period the cards already show. So does a URL
+ * left before the visitor chose other dates for an empty cart, as on a
+ * product page (`CatalogPeriodProvider`).
  */
 export const useCatalogPeriod = ({
   filters,
@@ -42,6 +45,7 @@ export const useCatalogPeriod = ({
 }: UseCatalogPeriodOptions): CatalogPeriod => {
   const { period: cartPeriod } = useCartState();
   const { setPeriod: setCartPeriod, setPricingMode } = useCartActions();
+  const { isAddressOutdated, markAddressCurrent } = useCatalogPeriodMemory();
 
   const urlStart = filters.startDate;
   const urlEnd = filters.endDate;
@@ -49,8 +53,10 @@ export const useCatalogPeriod = ({
   const cartEnd = cartPeriod?.endDate ?? null;
 
   const value = useMemo(
-    () => parseRentalPeriod(urlStart, urlEnd) ?? parseRentalPeriod(cartStart, cartEnd),
-    [urlStart, urlEnd, cartStart, cartEnd],
+    () =>
+      (isAddressOutdated ? null : parseRentalPeriod(urlStart, urlEnd)) ??
+      parseRentalPeriod(cartStart, cartEnd),
+    [isAddressOutdated, urlStart, urlEnd, cartStart, cartEnd],
   );
 
   const period = useMemo<ProductCardPeriod | null>(
@@ -65,18 +71,31 @@ export const useCatalogPeriod = ({
   const lastCartKey = useRef(urlStart && urlEnd ? cartKey : null);
 
   useEffect(() => {
-    if (cartKey === lastCartKey.current) {
+    if (cartKey === lastCartKey.current && !isAddressOutdated) {
       return;
     }
 
     lastCartKey.current = cartKey;
 
-    if (!cartStart || !cartEnd || (cartStart === urlStart && cartEnd === urlEnd)) {
+    if (cartStart === urlStart && cartEnd === urlEnd) {
+      markAddressCurrent();
+      return;
+    }
+    if (!cartStart || !cartEnd) {
       return;
     }
 
     update({ startDate: cartStart, endDate: cartEnd });
-  }, [cartEnd, cartKey, cartStart, update, urlEnd, urlStart]);
+  }, [
+    cartEnd,
+    cartKey,
+    cartStart,
+    isAddressOutdated,
+    markAddressCurrent,
+    update,
+    urlEnd,
+    urlStart,
+  ]);
 
   const setPeriod = useCallback(
     (next: RentalPeriodValue) => {

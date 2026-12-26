@@ -12,6 +12,7 @@ import { AdvisorProvider } from "@/contexts/advisor-context";
 import { AnalyticsProvider } from "@/contexts/analytics-context";
 import { CatalogNavigationProvider } from "@/contexts/catalog-navigation-context";
 import { CartProvider } from "@/contexts/cart-context";
+import { CatalogPeriodProvider } from "@/contexts/catalog-period-context";
 import { StoreProvider } from "@/contexts/store-context";
 import { StorefrontSearchProvider } from "@/contexts/storefront-search-context";
 import type { StorefrontStore } from "@/lib/storefront/get-store-by-slug";
@@ -80,7 +81,9 @@ export const StorefrontProviders = ({
             welcomeMessage={store.aiAdvisorSettings?.welcomeMessage}
             launcherStyle={store.aiAdvisorSettings?.launcherStyle}
           >
-            <QuickAddProvider>{children}</QuickAddProvider>
+            <CatalogPeriodProvider>
+              <QuickAddProvider>{children}</QuickAddProvider>
+            </CatalogPeriodProvider>
           </AdvisorProvider>
         </AnalyticsProvider>
       </CartProvider>
