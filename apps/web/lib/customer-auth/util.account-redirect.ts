@@ -12,6 +12,7 @@ export const RESERVATION_OUTCOME_EVENTS = [
   "requested",
   "payment_received",
   "deposit_authorized",
+  "deposit_paid",
 ] as const;
 
 export type ReservationOutcomeEvent = (typeof RESERVATION_OUTCOME_EVENTS)[number];

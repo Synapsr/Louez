@@ -4,6 +4,7 @@ export const paypalManifest: ProcessorManifest<"paypal"> = {
   key: "paypal",
   name: "PayPal",
   means: [{ brand: "PayPal" }, "card"],
+  deposit: "hold",
   credentials: [
     {
       name: "clientId",

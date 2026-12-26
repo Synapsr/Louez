@@ -22,6 +22,15 @@ const link = (status: string, extra: object = {}) => ({
 const READ = "GET /v1/payment_links/plink_KBnb7I424Rc1R9";
 const CLOSE = "POST /v1/payment_links/plink_KBnb7I424Rc1R9/cancel";
 
+const REFUND = "POST /v1/payments/pay_KBnebtRrhTEatJ/refund";
+const refunds = (...all: Array<[status: string, amount: number]>) => ({
+  body: {
+    entity: "collection",
+    count: all.length,
+    items: all.map(([status, amount], index) => ({ id: `rfnd_${index}`, status, amount })),
+  },
+});
+
 describeProcessor({
   processor: razorpay,
   credentials,
@@ -43,6 +52,18 @@ describeProcessor({
   closed: [{ [READ]: link("expired") }, { [READ]: link("cancelled") }],
   unknown: { [READ]: link("something_new") },
   close: { calls: { [CLOSE]: { body: {} } }, closes: CLOSE },
+  refund: {
+    paymentId: "pay_KBnebtRrhTEatJ",
+    give: { calls: { [REFUND]: { body: {} } }, asks: REFUND },
+    list: {
+      "GET /v1/payments/pay_KBnebtRrhTEatJ/refunds": refunds(
+        ["processed", 3_000],
+        ["pending", 1_000],
+        ["failed", 2_000],
+        ["something_new", 500],
+      ),
+    },
+  },
 });
 
 describe("Razorpay", () => {

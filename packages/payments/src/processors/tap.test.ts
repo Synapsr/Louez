@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, mock, test } from "node:test";
 
+import { ProcessorError } from "../contract";
 import { checkoutInput, describeProcessor } from "../testing/contract-suite";
 import { fakeApi } from "../testing/fake-api";
 import { tap } from "./tap";
@@ -31,6 +32,17 @@ const charge = (status: string, extra: object = {}) => ({
 const READ = `GET /v2/charges/${ID}`;
 const OPEN = "POST /v2/charges";
 
+const HOLD = "auth_TS015320221616g5FJ0906442";
+const hold = (status: string) =>
+  charge(status, {
+    id: HOLD,
+    object: "authorize",
+    customer: { id: "cus_TS012520211349Za012907577" },
+  });
+const HOLDS = "POST /v2/authorize";
+const READ_HOLD = `GET /v2/authorize/${HOLD}`;
+const VOID = `POST /v2/authorize/${HOLD}/void`;
+
 describeProcessor({
   processor: tap,
   credentials: { secretKey },
@@ -46,6 +58,22 @@ describeProcessor({
   ),
   unknown: { [READ]: charge("SOMETHING_NEW") },
   close: null,
+  hold: {
+    checkoutId: HOLD,
+    holdId: HOLD,
+    create: { calls: { [HOLDS]: hold("INITIATED") }, asks: HOLDS },
+    held: { [READ_HOLD]: hold("AUTHORIZED") },
+    live: { [READ_HOLD]: hold("AUTHORIZED") },
+    captured: { [READ_HOLD]: hold("CAPTURED") },
+    capturedMinor: null,
+    released: ["VOID", "FAILED"].map((status) => ({ [READ_HOLD]: hold(status) })),
+    unknown: { [READ_HOLD]: hold("SOMETHING_NEW") },
+    capture: {
+      calls: { [READ_HOLD]: hold("AUTHORIZED"), [OPEN]: charge("CAPTURED") },
+      asks: OPEN,
+    },
+    release: { calls: { [VOID]: hold("VOID") }, asks: VOID },
+  },
 });
 
 describe("Tap", () => {
@@ -75,6 +103,30 @@ describe("Tap", () => {
   test("offers every means, but cards only where one of them is paid days later", async () => {
     assert.equal((await opened({})).body.source.id, "src_all");
     assert.equal((await opened({}, "EGP")).body.source.id, "src_card");
+  });
+
+  test("a deposit only takes a card, and Tap releases it by itself after a week", async () => {
+    const sent = fakeApi({ [HOLDS]: hold("INITIATED") });
+    await tap.createCheckout({ secretKey }, { ...checkoutInput("KWD"), hold: true });
+    const body = JSON.parse(sent[0]?.body ?? "{}");
+    assert.equal(body.source.id, "src_card");
+    assert.deepEqual(body.auto, { type: "VOID", time: 168 });
+  });
+
+  test("a capture is a charge on the hold, whose refusal is said", async () => {
+    const reference = { checkoutId: HOLD, holdId: HOLD, currency: "KWD" };
+    const sent = fakeApi({ [READ_HOLD]: hold("AUTHORIZED"), [OPEN]: charge("CAPTURED") });
+    await tap.holds?.capture({ secretKey }, reference, 3_000);
+    const body = JSON.parse(sent[1]?.body ?? "{}");
+    assert.equal(body.amount, 3);
+    assert.deepEqual(body.source, { id: HOLD });
+    assert.deepEqual(body.customer, { id: "cus_TS012520211349Za012907577" });
+    mock.restoreAll();
+    fakeApi({ [READ_HOLD]: hold("AUTHORIZED"), [OPEN]: charge("DECLINED") });
+    await assert.rejects(
+      async () => tap.holds?.capture({ secretKey }, reference, 3_000),
+      (error) => error instanceof ProcessorError && error.kind === "refused",
+    );
   });
 
   test("speaks Arabic or English, the two languages of its page", async () => {

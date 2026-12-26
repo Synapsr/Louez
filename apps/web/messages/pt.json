@@ -2847,7 +2847,6 @@
           "bookingClosed": "Reserva encerrada",
           "connectStripe": "Conecte a Stripe primeiro",
           "connectProcessor": "Conecte primeiro um processador de pagamento",
-          "connectStripeHold": "Conecte a Stripe para pré-autorizar um cartão",
           "connectStripeLink": "Conecte um processador de pagamento para enviar um link",
           "holdLive": "Já há uma pré-autorização ativa",
           "noCard": "Nenhum cartão salvo",
@@ -3855,6 +3854,9 @@
         "refundRecorded": "Reembolso registrado",
         "deleted": "Pagamento excluído",
         "depositReturned": "Caução devolvida",
+        "depositReturnPending": "Reembolso pedido a {name}. Ele aparecerá aqui quando for feito.",
+        "returnOnlineHint": "{name} reembolsa o cliente no meio de pagamento que ele usou.",
+        "returnByHandHint": "Esta caução foi paga em {name}: reembolse-a primeiro <link>na sua conta</link> e depois anote aqui.",
         "damageRecorded": "Danos registrados",
         "invalidAmount": "Valor inválido",
         "amountExceedsDeposit": "O valor excede a caução coletada",
@@ -3888,7 +3890,8 @@
           "check": "Cheque",
           "stripe": "Stripe",
           "other": "Outro",
-          "online": "Pagamento online"
+          "online": "Pagamento online",
+          "onProcessor": "Reembolso por {name}"
         },
         "status": {
           "pending": "Pendente",
@@ -4028,7 +4031,9 @@
           },
           "deposit": {
             "name": "Caução (autorização de cartão)",
-            "description": "Solicitar autorização de cartão para caução"
+            "description": "Solicitar autorização de cartão para caução",
+            "payDescription": "Pedir ao cliente que pague a caução online",
+            "timing": "Um cartão fica bloqueado por 7 dias, no máximo. Para cobrir melhor o aluguel, envie esta solicitação a partir de {date}."
           },
           "custom": {
             "name": "Valor personalizado",
@@ -7097,7 +7102,7 @@
             "description": "Você mantém sua conta no {name}. O Louez abre lá os pagamentos dos seus clientes.",
             "createKey": "Crie uma chave no {name}",
             "findKey": "Ela fica no site deles, em “{path}”. Use a chave real, não a de teste.",
-            "prefilled": "O nome e a única permissão necessária (Checkout Sessions, escrita) já estão preenchidos. Crie a chave e copie-a.",
+            "prefilled": "O nome e as permissões necessárias (Checkout Sessions e PaymentIntents, escrita; Charges, leitura) já estão preenchidos. Crie a chave e copie-a.",
             "openKeyPage": "Abrir a página de chaves do {name}",
             "website": "Declare sua loja no {name}",
             "websiteDescription": "Adicione este endereço aos sites da sua conta {name}. Caso contrário, o {name} pode bloquear os pagamentos dos seus clientes.",
@@ -7107,7 +7112,11 @@
             "changes": {
               "title": "O que muda com o {name}",
               "refunds": "Você reembolsa pela sua conta {name} e depois anota o reembolso no Louez.",
-              "deposits": "O Louez não bloqueia a caução no cartão: você a recebe na retirada.",
+              "deposit": {
+                "hold": "A caução é bloqueada no cartão do cliente, sem cobrar nada. Você a libera ou a cobra pelo Louez.",
+                "refund": "O cliente paga a caução online. Você a devolve pelo Louez; {name} pode ficar com as taxas.",
+                "by_hand": "O cliente paga a caução online. Você a devolve pela sua conta {name} e depois anota no Louez."
+              },
               "commission": "A comissão do Louez vem na sua fatura de fim de mês."
             }
           },
@@ -8971,7 +8980,7 @@
       },
       "refundUndone": {
         "title": "Reembolso falhou",
-        "summary": "O reembolso de {amount} da reserva #{number} não foi concluído: o cliente não foi reembolsado. Verifique-o no Stripe e reembolse novamente se necessário.",
+        "summary": "O reembolso de {amount} da reserva #{number} não foi concluído: o cliente não foi reembolsado. Verifique-o no {processor} e reembolse novamente se necessário.",
         "summaryListed": "As informações do Stripe sobre o reembolso de {amount} da reserva #{number} são contraditórias. Verifique no Stripe se o cliente foi reembolsado e reembolse novamente se necessário.",
         "creditNote": "A nota de crédito {creditNote} continua emitida: corrija-a na sua contabilidade."
       },
@@ -10216,6 +10225,7 @@
       "payDeposit": "Pagar sinal de {amount}",
       "depositLabel": "Caução (autorização)",
       "depositAuthorizationInfo": "Seu cartão será salvo. Uma autorização será realizada na retirada. Nenhum valor será cobrado se tudo for devolvido em bom estado.",
+      "depositHoldInfo": "Antes da retirada será pedido um bloqueio de {amount} no seu cartão. O valor é apenas bloqueado, nunca cobrado se tudo voltar em bom estado.",
       "success": {
         "confirmedTitle": "Pagamento confirmado!",
         "confirmedDescription": "Seu pagamento foi aceito. Você receberá um email de confirmação.",
@@ -10413,6 +10423,7 @@
     },
     "authorizeDeposit": {
       "title": "Autorização de caução",
+      "payTitle": "Pagar a caução",
       "subtitle": "Reserva #{number}",
       "description": "O locador solicita uma autorização de caução de {amount}.",
       "howItWorks": "Como funciona?",
@@ -10423,9 +10434,11 @@
       "depositAmount": "Valor da caução",
       "cardDetails": "Dados do cartão",
       "authorizeButton": "Autorizar {amount}",
+      "continueTo": "Continuar para {name}",
       "authorizing": "Autorizando...",
       "securePayment": "Pagamento seguro por Stripe",
       "infoBox": "Este valor não será cobrado. Ele será bloqueado temporariamente no seu cartão e liberado quando você devolver o equipamento em bom estado.",
+      "payInfo": "Este valor é cobrado agora e reembolsado no mesmo meio de pagamento quando você devolver o material em bom estado.",
       "processing": "Processando...",
       "redirecting": "Redirecionando...",
       "paymentInitError": "Não foi possível inicializar o pagamento. Por favor, tente novamente mais tarde.",
@@ -10593,7 +10606,9 @@
         "heldUntil": "Valor bloqueado até {date}.",
         "restReleased": "O restante ({amount}) foi liberado e não é cobrado.",
         "authorize": "Autorizar a caução online",
-        "authorizeHelp": "Protegido pela Stripe. O valor é bloqueado no seu cartão, não cobrado.",
+        "authorizeHelp": "Protegido pela {processor}. O valor é bloqueado no seu cartão, não cobrado.",
+        "pay": "Pagar a caução online",
+        "payHelp": "Por {processor}. O valor é cobrado e reembolsado após a devolução do material.",
         "authorizeError": "Não foi possível abrir a autorização da caução. Tente novamente ou contate o locador.",
         "states": {
           "to_provide": {
@@ -10605,6 +10620,11 @@
             "badge": "A autorizar",
             "title": "Bloqueio no cartão em breve",
             "description": "Antes da retirada será pedido um bloqueio de {amount} no seu cartão. O valor é apenas bloqueado, nunca cobrado sem motivo."
+          },
+          "to_pay_online": {
+            "badge": "A pagar",
+            "title": "Caução a pagar online",
+            "description": "Uma caução de {amount} deve ser paga online antes da retirada. Ela é reembolsada se o material voltar em bom estado."
           },
           "card_saved": {
             "badge": "Cartão salvo",
@@ -10897,6 +10917,10 @@
         "deposit_authorized": {
           "title": "Caução autorizada",
           "description": "A autorização da sua caução foi registrada."
+        },
+        "deposit_paid": {
+          "title": "Caução paga",
+          "description": "Sua caução foi recebida. Ela é devolvida na entrega do material."
         },
         "requested": {
           "title": "Pedido enviado",
@@ -11829,6 +11853,7 @@
     "reasonRequired": "Por favor indique um motivo",
     "invalidAmount": "Valor inválido",
     "amountExceedsDeposit": "O valor excede a caução coletada",
+    "depositRefundRefused": "Seu processador de pagamentos recusou o reembolso. Verifique seu saldo com ele e tente de novo.",
     "amountExceedsDue": "O valor é superior ao que ainda está em aberto",
     "paymentNotFound": "Este pagamento já não existe. Recarregue a página.",
     "amountTooPrecise": "Este valor tem mais casas decimais do que sua moeda permite.",
@@ -11996,7 +12021,7 @@
       "keyMalformed": "Esta chave não tem o formato certo. Copie-a por inteiro.",
       "keyRefused": "O processador recusa esta chave. Verifique se ela está ativa e tem as permissões certas.",
       "unavailable": "O processador não responde. Tente de novo em instantes.",
-      "pagesOpen": "Um cliente está pagando agora. Tente de novo em alguns minutos."
+      "pagesOpen": "Ainda há um pagamento ou uma caução em andamento com este processador. Devolva as cauções e tente de novo em alguns minutos."
     },
     "documentStale": "O documento foi alterado enquanto estava aberto. Recarregue-o para assinar a versão mais recente.",
     "signingLinkNotFound": "Esta ligação de assinatura não existe.",

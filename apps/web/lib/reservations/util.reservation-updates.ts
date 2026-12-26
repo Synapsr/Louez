@@ -83,6 +83,8 @@ const cancellationSchema = z
 const manualPaymentSchema = z.object({
   type: z.enum(["rental", "deposit", "deposit_return", "damage", "adjustment"]),
   amount: money.default(null),
+  /** The store only asked for it: nothing was received. */
+  isPaymentRequest: z.boolean().catch(false),
 });
 const modificationSchema = z
   .object({
@@ -185,7 +187,7 @@ const toUpdate = (
     }
     case "payment_added": {
       const parsed = manualPaymentSchema.safeParse(row.metadata);
-      return parsed.success
+      return parsed.success && !parsed.data.isPaymentRequest
         ? {
             ...base,
             kind: "payment_added",

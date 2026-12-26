@@ -141,12 +141,14 @@ const render = async (payments: Payment[], { status = "completed" }: { status?: 
                 sharedAccountIds: [],
               }}
               status={status}
+              startDate={new Date("2031-05-05T09:00:00Z")}
+              endDate={new Date("2031-05-07T09:00:00Z")}
               currency="EUR"
               depositStatus="captured"
               depositAuthorizationExpiresAt={null}
               stripePaymentMethodId={null}
               customer={{ firstName: "Ada", lastName: "Lovelace", email: "ada@section.test" }}
-              stripeConfigured={false}
+              onlineDeposit={null}
               onlinePayments={false}
               defaultPaymentMethod="cash"
               paymentModalOpen={false}

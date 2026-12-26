@@ -2453,6 +2453,7 @@ export async function sendDepositAuthorizationRequestEmail({
   reservation,
   depositAmount,
   authorizationUrl,
+  processorName,
   customMessage,
   customContent,
   locale = "fr",
@@ -2468,6 +2469,8 @@ export async function sendDepositAuthorizationRequestEmail({
   };
   depositAmount: number;
   authorizationUrl: string;
+  /** Who blocks it on the customer's card, by its name; Stripe otherwise. */
+  processorName?: string;
   customMessage?: string;
   /** The store's template for this email: its subject and its message. */
   customContent?: EmailCustomContent;
@@ -2481,6 +2484,7 @@ export async function sendDepositAuthorizationRequestEmail({
     reservationNumber: reservation.number,
     depositAmount,
     authorizationUrl,
+    processorName,
     currency: reservation.currency,
     customMessage,
     customContent,

@@ -51,7 +51,9 @@ import { getReservationInsuredProductIds } from "@/lib/reservations/get-insured-
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import {
   canAuthorizeDepositOnline,
+  depositStateKey,
   getCustomerDepositView,
+  onlineDepositWay,
 } from "@/lib/reservations/util.customer-deposit";
 import {
   getCustomerPaymentRows,
@@ -62,7 +64,12 @@ import {
   refundStatusByRow,
 } from "@/lib/reservations/util.payment-status";
 import { getRentalBalance, isReservationItemInsured } from "@louez/utils";
-import { canTakeOnlinePayments, usesStripeConnect } from "@louez/payments/collector";
+import {
+  canTakeOnlinePayments,
+  onlineDepositOf,
+  paymentCollectorOf,
+} from "@louez/payments/collector";
+import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 import { getReservationActions } from "@/lib/reservations/util.reservation-actions";
 import { getReservationUpdates } from "@/lib/reservations/util.reservation-updates";
 import { getCheckoutFailure } from "@/lib/reservations/util.checkout-failure";
@@ -267,7 +274,8 @@ export default async function ReservationDetailPage({
     onlinePayment: !reservation.isTest && canTakeOnlinePayments(store),
   });
   const event = parseReservationOutcomeEvent(query.event);
-  const cardDeposit = !reservation.isTest && usesStripeConnect(store);
+  const depositWay = onlineDepositWay(reservation.isTest ? null : onlineDepositOf(store));
+  const collector = paymentCollectorOf(store);
 
   const depositView = getCustomerDepositView(reservation);
   const deposit: ReservationDepositView | null = (() => {
@@ -275,7 +283,7 @@ export default async function ReservationDetailPage({
       case "not_required":
         return null;
       case "to_provide":
-        return { kind: "to_provide", amount: depositView.amount, online: cardDeposit };
+        return { kind: "to_provide", amount: depositView.amount, online: depositWay };
       case "held":
         return {
           kind: "held",
@@ -319,19 +327,21 @@ export default async function ReservationDetailPage({
         return depositView;
     }
   })();
-  const depositStateKey =
-    depositView.kind === "to_provide" && cardDeposit
-      ? "to_provide_online"
-      : depositView.kind === "returned" && depositView.partial
-        ? "partially_returned"
-        : depositView.kind;
   const depositAuthorization = canAuthorizeDepositOnline({
     view: depositView,
     status: reservation.status,
     startDate: reservation.startDate,
-    stripeActive: cardDeposit,
+    online: depositWay !== null,
   })
-    ? { storeSlug: slug, reservationId }
+    ? {
+        storeSlug: slug,
+        reservationId,
+        way: depositWay ?? "hold",
+        processorName:
+          collector?.kind === "processor"
+            ? PROCESSOR_MANIFESTS[collector.processor].name
+            : "Stripe",
+      }
     : null;
 
   const updates: ReservationUpdateView[] = getReservationUpdates(
@@ -516,9 +526,7 @@ export default async function ReservationDetailPage({
           totals: toReservationTotalsAmounts({ ...reservation, depositAmount: null }),
           deposit: Number.parseFloat(reservation.depositAmount),
           depositLabel:
-            depositStateKey === "not_required"
-              ? null
-              : t(`depositCard.states.${depositStateKey}.badge`),
+            deposit === null ? null : t(`depositCard.states.${depositStateKey(deposit)}.badge`),
           damageFees: damageFees,
           amountPaid: rentalBalance.paid,
           remainingDue: rentalBalance.due,

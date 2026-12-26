@@ -392,7 +392,7 @@
     "step4": "Bei Schäden kann ein Teil oder der gesamte Betrag belastet werden",
     "authorizeNow": "Kaution autorisieren",
     "linkFallback": "Oder kopieren Sie diesen Link in Ihren Browser:",
-    "securePayment": "Diese Autorisierung wird durch Stripe gesichert. Der Betrag wird nicht sofort belastet."
+    "securePayment": "Diese Autorisierung wird durch {processor} gesichert. Der Betrag wird nicht sofort belastet."
   },
   "quoteSent": {
     "subject": "Angebot #{number}",

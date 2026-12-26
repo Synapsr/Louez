@@ -4,6 +4,7 @@ export const chargilyManifest: ProcessorManifest<"chargily"> = {
   key: "chargily",
   name: "Chargily Pay",
   means: [{ brand: "EDAHABIA" }, { brand: "CIB" }],
+  deposit: "by_hand",
   credentials: [
     {
       name: "secretKey",

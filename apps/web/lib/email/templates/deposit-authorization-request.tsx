@@ -24,6 +24,8 @@ interface DepositAuthorizationRequestEmailProps {
   reservationNumber: string;
   depositAmount: number;
   authorizationUrl: string;
+  /** Who blocks the deposit on the customer's card, by its name. */
+  processorName?: string;
   customMessage?: string;
   /** The store's template for this email: its message goes above the rest. */
   customContent?: EmailCustomContent;
@@ -42,6 +44,7 @@ export function DepositAuthorizationRequestEmail({
   reservationNumber,
   depositAmount,
   authorizationUrl,
+  processorName = "Stripe",
   customMessage,
   customContent,
   locale = "fr",
@@ -111,7 +114,7 @@ export function DepositAuthorizationRequestEmail({
         {authorizationUrl}
       </EmailText>
 
-      <FooterNote>{messages.securePayment}</FooterNote>
+      <FooterNote>{messages.securePayment.replace("{processor}", processorName)}</FooterNote>
     </BaseLayout>
   );
 }

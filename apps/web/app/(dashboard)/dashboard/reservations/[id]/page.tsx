@@ -15,7 +15,7 @@ import {
   reservations,
   storeLegalProfiles,
 } from "@louez/db";
-import { canTakeOnlinePayments } from "@louez/payments/collector";
+import { canTakeOnlinePayments, onlineDepositOf } from "@louez/payments/collector";
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, gt, inArray, isNull, notExists, notInArray, sql } from "drizzle-orm";
 import { redirect, notFound } from "next/navigation";
@@ -38,6 +38,7 @@ import { getStripeAccountAccess, signedInConnectViewer } from "@/lib/stripe/acco
 
 import { isSmsConfigured } from "@/lib/sms";
 import { getCurrentStore } from "@/lib/store-context";
+import { onlineDepositWay } from "@/lib/reservations/util.customer-deposit";
 
 import { ReservationDetailClient, type StripeAccountsReading } from "./reservation-detail-client";
 import { isManualPaymentMethod } from "./util.payment-refunds";
@@ -217,7 +218,7 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
   const partialReturnEmail = withCustomerNotificationDefaults(
     store.customerNotificationSettings,
   ).customer_partial_return;
-  // Card holds and refunds from here need Stripe Connect in use; a payment link, any processor.
+  // A saved card and refunds from here need Stripe Connect in use; a link, any processor.
   const stripeConfigured = Boolean(store.stripeAccountId) && !store.paymentProcessor;
   const onlinePayments = canTakeOnlinePayments(store);
   // The dashboard Stripe gives each account a payment row can open on (the one it was
@@ -341,6 +342,7 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
         storeTimezone={storeTimezone}
         smsConfigured={smsConfigured}
         stripeConfigured={stripeConfigured}
+        onlineDeposit={onlineDepositWay(onlineDepositOf(store))}
         onlinePayments={onlinePayments}
         defaultPaymentMethod={defaultPaymentMethod}
         inspectionSettings={inspectionSettings}

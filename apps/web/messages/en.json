@@ -2893,7 +2893,6 @@
           "bookingClosed": "Booking closed",
           "connectStripe": "Connect Stripe first",
           "connectProcessor": "Connect a payment processor first",
-          "connectStripeHold": "Connect Stripe to hold a card",
           "connectStripeLink": "Connect a payment processor to send a link",
           "holdLive": "A hold is already live",
           "noCard": "No card on file",
@@ -3908,6 +3907,9 @@
         "refundRecorded": "Refund recorded",
         "deleted": "Payment deleted",
         "depositReturned": "Deposit returned",
+        "depositReturnPending": "Refund requested from {name}. It will show here once it is made.",
+        "returnOnlineHint": "{name} refunds the customer on the payment method they used.",
+        "returnByHandHint": "This deposit was paid on {name}: refund it first <link>on your account</link>, then record it here.",
         "damageRecorded": "Damages recorded",
         "invalidAmount": "Invalid amount",
         "amountExceedsDeposit": "Amount exceeds collected deposit",
@@ -3941,7 +3943,8 @@
           "check": "Cheque",
           "stripe": "Stripe",
           "other": "Other",
-          "online": "Online payment"
+          "online": "Online payment",
+          "onProcessor": "Refund through {name}"
         },
         "status": {
           "pending": "Pending",
@@ -4081,7 +4084,9 @@
           },
           "deposit": {
             "name": "Deposit (card authorization)",
-            "description": "Request card authorization for deposit"
+            "description": "Request card authorization for deposit",
+            "payDescription": "Ask the customer to pay the deposit online",
+            "timing": "A card is held for 7 days at most. To cover the rental better, send this request from {date}."
           },
           "custom": {
             "name": "Custom amount",
@@ -7236,7 +7241,7 @@
             "description": "You keep your {name} account. Louez opens your customers’ payments there.",
             "createKey": "Create a key on {name}",
             "findKey": "You will find it on their site under “{path}”. Take the live key, not the test one.",
-            "prefilled": "The name and the only permission it needs (Checkout Sessions, write) are already filled in. Create the key, then copy it.",
+            "prefilled": "The name and the permissions it needs (Checkout Sessions and PaymentIntents, write; Charges, read) are already filled in. Create the key, then copy it.",
             "openKeyPage": "Open the {name} keys page",
             "website": "Tell {name} about your store",
             "websiteDescription": "Add this address to the websites of your {name} account. Otherwise {name} may block your customers’ payments.",
@@ -7246,7 +7251,11 @@
             "changes": {
               "title": "What changes with {name}",
               "refunds": "You refund from your {name} account, then record the refund in Louez.",
-              "deposits": "Louez does not hold deposits on the card: you take them at pickup.",
+              "deposit": {
+                "hold": "The deposit is held on the customer’s card, with nothing charged. You release or keep it from Louez.",
+                "refund": "The customer pays the deposit online. You give it back from Louez; {name} may keep its fees.",
+                "by_hand": "The customer pays the deposit online. You give it back from your {name} account, then record it in Louez."
+              },
               "commission": "The Louez commission comes on your end-of-month invoice."
             }
           },
@@ -8971,7 +8980,7 @@
       },
       "refundUndone": {
         "title": "Refund failed",
-        "summary": "The {amount} refund on booking #{number} didn't go through: the customer wasn't refunded. Check it in Stripe and refund again if needed.",
+        "summary": "The {amount} refund on booking #{number} didn't go through: the customer wasn't refunded. Check it in {processor} and refund again if needed.",
         "summaryListed": "Stripe's reports on the {amount} refund on booking #{number} contradict each other. Check in Stripe whether the customer was refunded, and refund again if needed.",
         "creditNote": "Credit note {creditNote} still stands: correct it in your accounting."
       },
@@ -10216,6 +10225,7 @@
       "payDeposit": "Pay deposit of {amount}",
       "depositLabel": "Deposit (authorization)",
       "depositAuthorizationInfo": "Your card will be saved. An authorization hold will be placed when you pick up. No amount will be charged if everything is returned in good condition.",
+      "depositHoldInfo": "A {amount} hold will be requested on your card before pickup. The amount is only held, never charged if everything comes back in good condition.",
       "success": {
         "confirmedTitle": "Payment Confirmed!",
         "confirmedDescription": "Your payment has been accepted. You will receive a confirmation email.",
@@ -10413,6 +10423,7 @@
     },
     "authorizeDeposit": {
       "title": "Deposit authorization",
+      "payTitle": "Pay the deposit",
       "subtitle": "Reservation #{number}",
       "description": "The rental provider is requesting a deposit authorization of {amount}.",
       "howItWorks": "How it works",
@@ -10423,9 +10434,11 @@
       "depositAmount": "Deposit amount",
       "cardDetails": "Card details",
       "authorizeButton": "Authorize {amount}",
+      "continueTo": "Continue to {name}",
       "authorizing": "Authorizing...",
       "securePayment": "Secure payment by Stripe",
       "infoBox": "This amount will not be charged. It will be temporarily held on your card and released when you return the equipment in good condition.",
+      "payInfo": "This amount is charged now, then refunded to the same payment method when you return the equipment in good condition.",
       "processing": "Processing...",
       "redirecting": "Redirecting...",
       "paymentInitError": "Unable to initialize payment. Please try again later.",
@@ -10593,7 +10606,9 @@
         "heldUntil": "Held until {date}.",
         "restReleased": "The rest ({amount}) has been released and is not charged.",
         "authorize": "Authorise the deposit online",
-        "authorizeHelp": "Secured by Stripe. The amount is held on your card, not charged.",
+        "authorizeHelp": "Secured by {processor}. The amount is held on your card, not charged.",
+        "pay": "Pay the deposit online",
+        "payHelp": "Through {processor}. The amount is charged, then refunded once the equipment is back.",
         "authorizeError": "The deposit authorisation could not be opened. Try again or contact the store.",
         "states": {
           "to_provide": {
@@ -10605,6 +10620,11 @@
             "badge": "To authorise",
             "title": "Card hold to come",
             "description": "A {amount} hold will be requested on your card before pickup. The amount is only held, never charged without a reason."
+          },
+          "to_pay_online": {
+            "badge": "To pay",
+            "title": "Deposit to pay online",
+            "description": "A {amount} deposit is to be paid online before pickup. It is refunded when the equipment comes back in good condition."
           },
           "card_saved": {
             "badge": "Card saved",
@@ -10897,6 +10917,10 @@
         "deposit_authorized": {
           "title": "Deposit authorized",
           "description": "Your deposit authorization has been recorded."
+        },
+        "deposit_paid": {
+          "title": "Deposit paid",
+          "description": "Your deposit has been received. You get it back when you return the equipment."
         },
         "requested": {
           "title": "Request sent",
@@ -11829,6 +11853,7 @@
     "reasonRequired": "Please provide a reason",
     "invalidAmount": "Invalid amount",
     "amountExceedsDeposit": "Amount exceeds collected deposit",
+    "depositRefundRefused": "Your payment processor refused the refund. Check your balance there, then try again.",
     "amountExceedsDue": "The amount is more than what is still due",
     "paymentNotFound": "This payment no longer exists. Reload the page.",
     "amountTooPrecise": "This amount has more decimals than its currency allows.",
@@ -11996,7 +12021,7 @@
       "keyMalformed": "This key does not have the right format. Copy all of it.",
       "keyRefused": "The processor refuses this key. Check that it is active and has the right permissions.",
       "unavailable": "The processor is not answering. Try again in a moment.",
-      "pagesOpen": "A customer is paying right now. Try again in a few minutes."
+      "pagesOpen": "A payment or a deposit is still in progress with this processor. Give the deposits back, then try again in a few minutes."
     },
     "documentStale": "The document changed while it was open. Reload it to sign the latest version.",
     "signingLinkNotFound": "This signing link doesn't exist.",

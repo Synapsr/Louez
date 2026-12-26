@@ -5,7 +5,15 @@ import { type PaymentProcessor, ProcessorError } from "../contract";
 import { callProcessor } from "../http";
 import { tapManifest } from "./tap.manifest";
 
-const API = "https://api.tap.company/v2/charges";
+const API = "https://api.tap.company/v2";
+const CHARGES = "/charges";
+/** Blocks an amount on a credit card: the same page and the same answer as a charge. */
+const HOLDS = "/authorize";
+const isHold = (id: string) => id.startsWith("auth_");
+const pathOf = (id: string) => `${isHold(id) ? HOLDS : CHARGES}/${encodeURIComponent(id)}`;
+
+/** How long Tap may keep a hold taken on its page, before it releases it by itself. */
+const HOLD_HOURS = 168;
 
 /** The minutes a page may live: Tap refuses less and more. */
 const SHORTEST_LIFE = 5;
@@ -20,6 +28,7 @@ const chargeAnswer = z.object({
   currency: z.string(),
   transaction: z.object({ url: z.url().nullish().catch(null) }),
   activities: z.array(z.object({ status: z.string(), created: z.int().nullish() })).nullish(),
+  customer: z.object({ id: z.string().nullish() }).nullish(),
 });
 
 const call = <Answer>(
@@ -48,6 +57,17 @@ const call = <Answer>(
  */
 const sourceFor = (currency: string) => (currency === "EGP" ? "src_card" : "src_all");
 
+/** Every way a payment, or a hold, ends with nothing taken. */
+const OVER: ReadonlySet<string> = new Set([
+  "ABANDONED",
+  "CANCELLED",
+  "DECLINED",
+  "FAILED",
+  "RESTRICTED",
+  "TIMEDOUT",
+  "VOID",
+]);
+
 export const tap: PaymentProcessor = {
   manifest: tapManifest,
 
@@ -55,7 +75,7 @@ export const tap: PaymentProcessor = {
     // Tap names no account to a key. An account with no charge yet is refused the list, by
     // another status than a wrong key.
     try {
-      await call(secretKey, "POST", "/list", z.unknown(), { json: { limit: 1 } });
+      await call(secretKey, "POST", `${CHARGES}/list`, z.unknown(), { json: { limit: 1 } });
     } catch (error) {
       if (!(error instanceof ProcessorError) || error.kind !== "refused") throw error;
     }
@@ -68,7 +88,7 @@ export const tap: PaymentProcessor = {
 
   async createCheckout({ secretKey }, input) {
     const minutes = Math.ceil((input.expiresAt.getTime() - Date.now()) / 60_000);
-    const charge = await call(secretKey, "POST", "", chargeAnswer, {
+    const charge = await call(secretKey, "POST", input.hold ? HOLDS : CHARGES, chargeAnswer, {
       language: input.locale === "ar" ? "ar" : "en",
       json: {
         amount: Number(toDecimal(input.amountMinor, input.currency)),
@@ -82,7 +102,9 @@ export const tap: PaymentProcessor = {
           idempotent: input.reference,
         },
         customer: { first_name: input.customer.name.slice(0, 100), email: input.customer.email },
-        source: { id: sourceFor(input.currency) },
+        ...(input.hold
+          ? { source: { id: "src_card" }, auto: { type: "VOID", time: HOLD_HOURS } }
+          : { source: { id: sourceFor(input.currency) } }),
         // Tap adds its own `tap_id` to the address, and has no other one for a customer who
         // gives up.
         redirect: { url: input.returnUrl },
@@ -100,29 +122,26 @@ export const tap: PaymentProcessor = {
   },
 
   async readCheckout({ secretKey }, checkoutId) {
-    const charge = await call(secretKey, "GET", `/${encodeURIComponent(checkoutId)}`, chargeAnswer);
+    const charge = await call(secretKey, "GET", pathOf(checkoutId), chargeAnswer);
+    // A charge takes one attempt: a refused one ends the page, like its expiry (ABANDONED).
+    if (OVER.has(charge.status)) return { state: "closed" };
+    const since = charge.activities?.find(({ status }) => status === charge.status)?.created;
+    const taken = {
+      id: charge.id,
+      amountMinor: fromDecimal(charge.amount, charge.currency),
+      currency: charge.currency.toUpperCase(),
+    };
     switch (charge.status) {
-      case "CAPTURED": {
-        const captured = charge.activities?.find(({ status }) => status === "CAPTURED");
+      case "CAPTURED":
+        return { state: "paid", payment: { ...taken, paidAt: since ? new Date(since) : null } };
+      case "AUTHORIZED":
         return {
-          state: "paid",
-          payment: {
-            id: charge.id,
-            amountMinor: fromDecimal(charge.amount, charge.currency),
-            currency: charge.currency.toUpperCase(),
-            paidAt: captured?.created ? new Date(captured.created) : null,
+          state: "held",
+          hold: {
+            ...taken,
+            expiresAt: new Date((since ?? Date.now()) + HOLD_HOURS * 3_600_000),
           },
         };
-      }
-      // A charge takes one attempt: a refused one ends the page, like its expiry (ABANDONED).
-      case "ABANDONED":
-      case "CANCELLED":
-      case "DECLINED":
-      case "FAILED":
-      case "RESTRICTED":
-      case "TIMEDOUT":
-      case "VOID":
-        return { state: "closed" };
       // The page is over, and Tap does not know whether the bank took the money.
       case "UNKNOWN":
         return { state: "open", url: null };
@@ -133,5 +152,36 @@ export const tap: PaymentProcessor = {
 
   async closeCheckout() {
     throw new ProcessorError("refused", "tap: a page only ends by its own expiry");
+  },
+
+  holds: {
+    async read({ secretKey }, { holdId }) {
+      const { status } = await call(secretKey, "GET", pathOf(holdId), chargeAnswer);
+      // The charge that took it has its own id, which the hold does not name.
+      if (status === "CAPTURED") return { state: "captured", amountMinor: null };
+      return { state: OVER.has(status) ? "released" : "held" };
+    },
+
+    async capture({ secretKey }, { holdId, currency }, amountMinor) {
+      const { customer } = await call(secretKey, "GET", pathOf(holdId), chargeAnswer);
+      const charge = await call(secretKey, "POST", CHARGES, chargeAnswer, {
+        json: {
+          amount: Number(toDecimal(amountMinor, currency)),
+          currency,
+          customer_initiated: true,
+          threeDSecure: true,
+          customer: { id: customer?.id },
+          source: { id: holdId },
+          reference: { idempotent: holdId },
+        },
+      });
+      if (OVER.has(charge.status)) {
+        throw new ProcessorError("refused", `tap: a capture is ${charge.status}`);
+      }
+    },
+
+    async release({ secretKey }, { holdId }) {
+      await call(secretKey, "POST", `${pathOf(holdId)}/void`, z.unknown());
+    },
   },
 };

@@ -31,8 +31,8 @@ const processorOf = (states: CheckoutState[], calls: Partial<PaymentProcessor> =
 };
 const taking = (states: CheckoutState[], refusal?: ProcessorError) => {
   const { processor, asked } = processorOf(states);
-  const takePayment = async () => {
-    asked.push("take");
+  const takePayment: PaymentProcessor["takePayment"] = async (_key, _page, { hold }) => {
+    asked.push(hold ? "hold" : "take");
     if (refusal) throw refusal;
   };
   return { processor: { ...processor, takePayment }, asked };
@@ -54,14 +54,24 @@ test("a page is closed at its processor, and what it says next decides", async (
 });
 
 test("what the customer agreed to is taken for a booking that waits for it", async () => {
-  const { processor, asked } = taking([{ state: "agreed" }, PAID]);
+  const { processor, asked } = taking([{ state: "agreed", hold: false }, PAID]);
   assert.deepEqual(await read(processor, { take: true }), PAID);
   assert.deepEqual(asked, ["take"]);
 });
 
+test("a deposit agreed to is blocked, not taken", async () => {
+  const held = {
+    state: "held",
+    hold: { id: "h_1", amountMinor: 100, currency: "EUR", expiresAt: new Date() },
+  } as const;
+  const { processor, asked } = taking([{ state: "agreed", hold: true }, held]);
+  assert.deepEqual(await read(processor, { take: true }), held);
+  assert.deepEqual(asked, ["hold"]);
+});
+
 test("for any other it is over, and nothing is taken", async () => {
   for (const options of [{}, { close: true }, { close: true, take: true }]) {
-    const { processor, asked } = taking([{ state: "agreed" }]);
+    const { processor, asked } = taking([{ state: "agreed", hold: false }]);
     assert.deepEqual(await read(processor, options), { state: "closed" });
     assert.deepEqual(asked, []);
   }
@@ -80,8 +90,14 @@ test("one the processor still settles is not over, even closed", async () => {
 });
 
 test("a payment refused ends the page; no answer says nothing", async () => {
-  const refused = taking([{ state: "agreed" }], new ProcessorError("refused", "declined"));
+  const refused = taking(
+    [{ state: "agreed", hold: false }],
+    new ProcessorError("refused", "declined"),
+  );
   assert.deepEqual(await read(refused.processor, { take: true }), { state: "closed" });
-  const silent = taking([{ state: "agreed" }], new ProcessorError("unavailable", "no answer"));
+  const silent = taking(
+    [{ state: "agreed", hold: false }],
+    new ProcessorError("unavailable", "no answer"),
+  );
   await assert.rejects(read(silent.processor, { take: true }), ProcessorError);
 });

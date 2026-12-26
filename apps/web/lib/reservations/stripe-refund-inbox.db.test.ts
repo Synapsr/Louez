@@ -235,6 +235,7 @@ describe("refunds in the inbox (database)", { skip: skipWithoutTestDatabase() },
             "creditNoteNumber",
             "currency",
             "listedAfterFailure",
+            "processor",
             "refundId",
             "refundPaymentId",
             "reservationId",
@@ -259,6 +260,44 @@ describe("refunds in the inbox (database)", { skip: skipWithoutTestDatabase() },
     assert.equal(
       summaryOf(`ref_listed_${n}`),
       `Stripe reported the refund re_ref_listed_${n} of 60.00 EUR on reservation R-${n} failed, then listed it as moving money: Louez keeps it failed. Check in Stripe whether the customer was refunded, and refund again if needed.`,
+    );
+  });
+
+  test("a deposit's refund that failed on the store's own processor names that processor", async () => {
+    const { reservationId, n } = await paid();
+    const row = {
+      reservationId,
+      amount: "40.00",
+      method: "online" as const,
+      processor: "razorpay",
+      currency: "EUR",
+      grossMinor: 4_000,
+      updatedAt: new Date(Date.now() - 60_000),
+    };
+    await louezDb.db.insert(louezDb.payments).values([
+      { ...row, id: `dep_${n}`, type: "deposit", status: "completed" },
+      // A deposit's page that ended unpaid gives nothing back: it is not shown.
+      { ...row, id: `dep_unpaid_${n}`, type: "deposit", status: "failed" },
+      {
+        ...row,
+        id: `dep_back_${n}`,
+        type: "deposit_return",
+        status: "failed",
+        processorPaymentId: `rfnd_${n}`,
+        refundOfPaymentId: `dep_${n}`,
+      },
+    ]);
+
+    const shown = (await items("refund_undone")).filter(
+      (item) => item.details?.reservationId === reservationId,
+    );
+    assert.deepEqual(
+      shown.map(({ details }) => [details?.refundPaymentId, details?.processor, details?.refundId]),
+      [[`dep_back_${n}`, "Razorpay", `rfnd_${n}`]],
+    );
+    assert.match(
+      shown[0]?.summary ?? "",
+      /^Razorpay reported the refund rfnd_\d+ of 40\.00 EUR .* failed: .* Check it in Razorpay and refund again if needed\.$/,
     );
   });
 

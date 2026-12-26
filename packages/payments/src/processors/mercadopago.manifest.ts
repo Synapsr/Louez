@@ -4,6 +4,7 @@ export const mercadopagoManifest: ProcessorManifest<"mercadopago"> = {
   key: "mercadopago",
   name: "Mercado Pago",
   means: ["card", { brand: "Pix", currency: "BRL" }, "bank"],
+  deposit: "refund",
   credentials: [
     {
       name: "accessToken",

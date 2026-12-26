@@ -1,0 +1,1 @@
+CREATE INDEX `payments_processor_status_idx` ON `payments` (`processor`,`payment_status`);

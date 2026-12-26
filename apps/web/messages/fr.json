@@ -2893,7 +2893,6 @@
           "bookingClosed": "Réservation close",
           "connectStripe": "Connectez d’abord Stripe",
           "connectProcessor": "Connectez d’abord un processeur de paiement",
-          "connectStripeHold": "Connectez Stripe pour prendre une empreinte",
           "connectStripeLink": "Connectez un processeur de paiement pour envoyer un lien",
           "holdLive": "Une empreinte est déjà active",
           "noCard": "Aucune carte enregistrée",
@@ -3919,6 +3918,9 @@
         "refundRecorded": "Remboursement enregistré",
         "deleted": "Paiement supprimé",
         "depositReturned": "Caution restituée",
+        "depositReturnPending": "Remboursement demandé à {name}. Il s’affichera ici une fois fait.",
+        "returnOnlineHint": "{name} rembourse le client sur le moyen de paiement qu’il a utilisé.",
+        "returnByHandHint": "La caution a été payée sur {name} : remboursez-la d’abord <link>sur votre compte</link>, puis notez-la ici.",
         "damageRecorded": "Dommages enregistrés",
         "invalidAmount": "Montant invalide",
         "amountExceedsDeposit": "Le montant dépasse la caution encaissée",
@@ -3952,7 +3954,8 @@
           "check": "Chèque",
           "stripe": "Stripe",
           "other": "Autre",
-          "online": "Paiement en ligne"
+          "online": "Paiement en ligne",
+          "onProcessor": "Remboursement par {name}"
         },
         "status": {
           "pending": "En attente",
@@ -4092,7 +4095,9 @@
           },
           "deposit": {
             "name": "Caution (empreinte bancaire)",
-            "description": "Demander une empreinte bancaire pour la caution"
+            "description": "Demander une empreinte bancaire pour la caution",
+            "payDescription": "Demander au client de régler la caution en ligne",
+            "timing": "Une carte est bloquée 7 jours au plus. Pour mieux couvrir la location, envoyez cette demande à partir du {date}."
           },
           "custom": {
             "name": "Montant personnalisé",
@@ -7236,7 +7241,7 @@
             "description": "Vous gardez votre compte {name}. Louez y ouvre les paiements de vos clients.",
             "createKey": "Créez une clé chez {name}",
             "findKey": "Elle se trouve chez eux dans « {path} ». Prenez la clé réelle, pas celle de test.",
-            "prefilled": "Le nom et le seul droit nécessaire (Checkout Sessions, écriture) sont déjà remplis. Créez la clé, puis copiez-la.",
+            "prefilled": "Le nom et les droits nécessaires (Checkout Sessions et PaymentIntents en écriture, Charges en lecture) sont déjà remplis. Créez la clé, puis copiez-la.",
             "openKeyPage": "Ouvrir la page des clés {name}",
             "website": "Déclarez votre boutique chez {name}",
             "websiteDescription": "Ajoutez cette adresse aux sites de votre compte {name}. Sinon, {name} peut bloquer les paiements de vos clients.",
@@ -7246,7 +7251,11 @@
             "changes": {
               "title": "Ce qui change avec {name}",
               "refunds": "Vous remboursez depuis votre compte {name}, puis vous notez le remboursement dans Louez.",
-              "deposits": "Louez ne bloque pas de caution sur la carte : vous la prenez au retrait.",
+              "deposit": {
+                "hold": "La caution est bloquée sur la carte du client, sans rien débiter. Vous la libérez ou la prélevez depuis Louez.",
+                "refund": "Le client paie la caution en ligne. Vous la rendez depuis Louez ; {name} peut garder ses frais.",
+                "by_hand": "Le client paie la caution en ligne. Vous la rendez depuis votre compte {name}, puis vous le notez dans Louez."
+              },
               "commission": "La commission Louez arrive sur votre facture de fin de mois."
             }
           },
@@ -8971,7 +8980,7 @@
       },
       "refundUndone": {
         "title": "Remboursement échoué",
-        "summary": "Le remboursement de {amount} sur la réservation #{number} n'a pas abouti : le client n'a pas été remboursé. Vérifiez-le dans Stripe et remboursez à nouveau si besoin.",
+        "summary": "Le remboursement de {amount} sur la réservation #{number} n'a pas abouti : le client n'a pas été remboursé. Vérifiez-le dans {processor} et remboursez à nouveau si besoin.",
         "summaryListed": "Les informations de Stripe concernant le remboursement de {amount} sur la réservation #{number} se contredisent. Vérifiez dans Stripe si le client a été remboursé, et remboursez à nouveau si besoin.",
         "creditNote": "L'avoir {creditNote} reste émis : corrigez-le dans votre comptabilité."
       },
@@ -10216,6 +10225,7 @@
       "payDeposit": "Payer l'acompte de {amount}",
       "depositLabel": "Caution (empreinte)",
       "depositAuthorizationInfo": "Votre carte sera enregistrée. Une empreinte bancaire sera réalisée au retrait du matériel. Aucun montant ne sera prélevé si tout est rendu en bon état.",
+      "depositHoldInfo": "Une empreinte bancaire de {amount} vous sera demandée avant le retrait. Le montant est seulement bloqué, jamais prélevé si tout est rendu en bon état.",
       "success": {
         "confirmedTitle": "Paiement confirmé !",
         "confirmedDescription": "Votre paiement a été accepté. Vous recevrez un email de confirmation.",
@@ -10413,6 +10423,7 @@
     },
     "authorizeDeposit": {
       "title": "Autorisation de caution",
+      "payTitle": "Régler la caution",
       "subtitle": "Réservation #{number}",
       "description": "Le loueur demande une autorisation de caution de {amount}.",
       "howItWorks": "Comment ça marche ?",
@@ -10423,9 +10434,11 @@
       "depositAmount": "Montant de la caution",
       "cardDetails": "Coordonnées de la carte",
       "authorizeButton": "Autoriser {amount}",
+      "continueTo": "Continuer vers {name}",
       "authorizing": "Autorisation en cours...",
       "securePayment": "Paiement sécurisé par Stripe",
       "infoBox": "Ce montant ne sera pas prélevé. Il sera bloqué temporairement sur votre carte et libéré lorsque vous rendrez le matériel en bon état.",
+      "payInfo": "Ce montant est débité maintenant, puis remboursé sur le même moyen de paiement quand vous rendez le matériel en bon état.",
       "processing": "Traitement en cours...",
       "redirecting": "Redirection...",
       "paymentInitError": "Impossible d'initialiser le paiement. Veuillez réessayer plus tard.",
@@ -10593,7 +10606,9 @@
         "heldUntil": "Montant bloqué jusqu’au {date}.",
         "restReleased": "Le reste ({amount}) a été libéré et n’est pas prélevé.",
         "authorize": "Autoriser la caution en ligne",
-        "authorizeHelp": "Sécurisé par Stripe. Le montant est bloqué sur votre carte, pas prélevé.",
+        "authorizeHelp": "Sécurisé par {processor}. Le montant est bloqué sur votre carte, pas prélevé.",
+        "pay": "Régler la caution en ligne",
+        "payHelp": "Par {processor}. Le montant est débité, puis remboursé après le retour du matériel.",
         "authorizeError": "Impossible d’ouvrir l’autorisation de caution. Réessayez ou contactez le loueur.",
         "states": {
           "to_provide": {
@@ -10605,6 +10620,11 @@
             "badge": "À autoriser",
             "title": "Empreinte bancaire à venir",
             "description": "Une empreinte bancaire de {amount} sera demandée sur votre carte avant le retrait. Le montant est seulement bloqué, jamais prélevé sans motif."
+          },
+          "to_pay_online": {
+            "badge": "À régler",
+            "title": "Caution à régler en ligne",
+            "description": "Une caution de {amount} est à régler en ligne avant le retrait. Elle vous est remboursée au retour si le matériel est rendu en bon état."
           },
           "card_saved": {
             "badge": "Carte enregistrée",
@@ -10897,6 +10917,10 @@
         "deposit_authorized": {
           "title": "Caution autorisée",
           "description": "Votre autorisation de caution a été enregistrée."
+        },
+        "deposit_paid": {
+          "title": "Caution réglée",
+          "description": "Votre caution a bien été reçue. Elle vous est rendue au retour du matériel."
         },
         "requested": {
           "title": "Demande envoyée",
@@ -11829,6 +11853,7 @@
     "reasonRequired": "Veuillez indiquer un motif",
     "invalidAmount": "Montant invalide",
     "amountExceedsDeposit": "Le montant dépasse la caution encaissée",
+    "depositRefundRefused": "Votre processeur de paiement a refusé le remboursement. Vérifiez votre solde chez lui, puis réessayez.",
     "amountExceedsDue": "Le montant dépasse ce qui reste dû",
     "paymentNotFound": "Ce paiement n’existe plus. Rechargez la page.",
     "amountTooPrecise": "Ce montant a plus de décimales que sa devise n’en permet.",
@@ -11996,7 +12021,7 @@
       "keyMalformed": "Cette clé n’a pas le bon format. Copiez-la en entier.",
       "keyRefused": "Le processeur refuse cette clé. Vérifiez qu’elle est active et qu’elle a les bons droits.",
       "unavailable": "Le processeur ne répond pas. Réessayez dans un instant.",
-      "pagesOpen": "Un client est en train de payer. Réessayez dans quelques minutes."
+      "pagesOpen": "Un paiement ou une caution est encore en cours chez ce processeur. Rendez les cautions, puis réessayez dans quelques minutes."
     },
     "documentStale": "Le document a changé pendant qu'il était ouvert. Rechargez-le pour signer la dernière version.",
     "signingLinkNotFound": "Ce lien de signature n'existe pas.",

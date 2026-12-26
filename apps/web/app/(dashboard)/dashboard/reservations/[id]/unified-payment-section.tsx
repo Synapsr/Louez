@@ -99,6 +99,7 @@ import { useStoreTimezone } from "@/contexts/store-context";
 import { orpc } from "@/lib/orpc/react";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { paymentRefusalKey } from "@/lib/reservations/util.payment-refusal";
+import type { OnlineDepositWay } from "@/lib/reservations/util.customer-deposit";
 import { typedAmount } from "@/lib/reservations/util.typed-amount";
 import {
   getDepositTotals,
@@ -137,7 +138,7 @@ import {
   isManualPaymentMethod,
   isManualPaymentRefundEligible,
 } from "./util.payment-refunds";
-import { processorOf } from "./util.payment-processor";
+import { depositProcessorOf, processorOf } from "./util.payment-processor";
 import {
   depositAuthorizationRequestOf,
   depositHoldStripeCauseOf,
@@ -215,6 +216,8 @@ interface UnifiedPaymentSectionProps {
     canOpenStripe: boolean;
   };
   status: string;
+  startDate: Date;
+  endDate: Date;
   currency?: string;
   // Deposit authorization props
   depositStatus: DepositStatus | null;
@@ -227,9 +230,10 @@ interface UnifiedPaymentSectionProps {
     email: string;
     phone?: string | null;
   };
-  stripeConfigured: boolean;
   /** Something opens an online payment now: a link can be sent (`canTakeOnlinePayments`). */
   onlinePayments: boolean;
+  /** How the customer leaves a deposit from that link (`onlineDepositWay`). */
+  onlineDeposit: OnlineDepositWay | null;
   defaultPaymentMethod?: PaymentMethod;
   /** "Enregistrer un paiement", opened by the page; the section keeps its own state without them. */
   paymentModalOpen?: boolean;
@@ -325,13 +329,15 @@ export function UnifiedPaymentSection({
   disputes,
   stripeAccess,
   status,
+  startDate,
+  endDate,
   currency = "EUR",
   depositStatus: depositStatusProp,
   depositAuthorizationExpiresAt,
   stripePaymentMethodId,
   customer,
-  stripeConfigured,
   onlinePayments,
+  onlineDeposit,
   defaultPaymentMethod = "cash",
   paymentModalOpen: paymentModalOpenProp,
   onPaymentModalOpenChange,
@@ -409,6 +415,10 @@ export function UnifiedPaymentSection({
   const [paymentType, setPaymentType] = useState<PaymentType>("rental");
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethodType, setPaymentMethodType] = useState<PaymentMethod>(defaultPaymentMethod);
+  // How a deposit goes back: on the processor it was paid on, or by hand.
+  const depositProcessor = depositProcessorOf(payments);
+  const depositRefunder = depositProcessor?.deposit === "refund" ? depositProcessor : null;
+  const [returnMethod, setReturnMethod] = useState<PaymentMethod | "online">("cash");
   const [paymentNotes, setPaymentNotes] = useState("");
   const paymentAmountRef = useRef<HTMLInputElement>(null);
   const [captureAmount, setCaptureAmount] = useState("");
@@ -427,6 +437,17 @@ export function UnifiedPaymentSection({
     { value: "transfer", label: t("payment.methods.transfer") },
     { value: "check", label: t("payment.methods.check") },
     { value: "other", label: t("payment.methods.other") },
+  ];
+  const returnMethodOptions = [
+    ...(depositRefunder
+      ? [
+          {
+            value: "online",
+            label: t("payment.methods.onProcessor", { name: depositRefunder.name }),
+          },
+        ]
+      : []),
+    ...paymentMethodOptions,
   ];
 
   const rental = getReservationRentalAmount({ totalAmount });
@@ -503,11 +524,12 @@ export function UnifiedPaymentSection({
   );
 
   // What a link can ask for, as in prod, whatever the status: the rest of the
-  // rental, and the deposit's card authorization while none is held or taken.
+  // rental, and the deposit while none is held or received.
   const canAskRental = onlinePayments && rentalRemaining >= 0.5;
   const canAskDeposit =
-    stripeConfigured &&
+    onlineDeposit !== null &&
     deposit > 0 &&
+    !isDepositFullyCollected &&
     depositStatusVal !== "authorized" &&
     depositStatusVal !== "captured";
 
@@ -691,21 +713,24 @@ export function UnifiedPaymentSection({
       reservationId,
       reservationStatus: status,
       action: reservationAnalyticsActions.returnDeposit,
-      properties: { payment_method: paymentMethodType },
+      properties: { payment_method: returnMethod },
     });
 
     setIsLoading(true);
     try {
-      await returnDepositMutation.mutateAsync({
+      const { pending } = await returnDepositMutation.mutateAsync({
         reservationId,
-        payload: {
-          amount,
-          method: paymentMethodType,
-          notes: paymentNotes || undefined,
-        },
+        payload: { amount, method: returnMethod, notes: paymentNotes || undefined },
       });
 
-      toastManager.add({ title: t("payment.depositReturned"), type: "success" });
+      toastManager.add(
+        pending
+          ? {
+              title: t("payment.depositReturnPending", { name: depositRefunder?.name ?? "" }),
+              type: "info",
+            }
+          : { title: t("payment.depositReturned"), type: "success" },
+      );
       handleDepositReturnModalOpenChange(false, true);
       resetForm();
     } catch (error) {
@@ -715,7 +740,7 @@ export function UnifiedPaymentSection({
         action: reservationAnalyticsActions.returnDeposit,
         startedAt,
         error,
-        properties: { payment_method: paymentMethodType },
+        properties: { payment_method: returnMethod },
       });
       // The action's own refusal, translated: "exceeds the deposit" for the
       // second of two returns sent together, never a generic failure.
@@ -984,6 +1009,7 @@ export function UnifiedPaymentSection({
 
   const openDepositReturnModal = (amount = suggestedReturnAmount) => {
     setPaymentAmount(amount > 0 ? amountInput(amount) : "");
+    setReturnMethod(depositRefunder ? "online" : depositProcessor ? "other" : defaultPaymentMethod);
     setDepositReturnModalOpen(true);
   };
 
@@ -2102,24 +2128,43 @@ export function UnifiedPaymentSection({
               <div className="space-y-m">
                 <Label>{t("payment.method")}</Label>
                 <Select
-                  value={paymentMethodType}
+                  value={returnMethod}
                   onValueChange={(v) => {
-                    if (v !== null) setPaymentMethodType(v as PaymentMethod);
+                    if (v !== null) setReturnMethod(v as PaymentMethod | "online");
                   }}
                 >
                   <SelectTrigger aria-label={t("payment.method")}>
                     <SelectValue>
-                      {paymentMethodOptions.find((o) => o.value === paymentMethodType)?.label}
+                      {returnMethodOptions.find((o) => o.value === returnMethod)?.label}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    {paymentMethodOptions.map((option) => (
+                    {returnMethodOptions.map((option) => (
                       <SelectItem key={option.value} value={option.value} label={option.label}>
                         {option.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {depositProcessor && returnMethod !== "cash" && (
+                  <p className="text-body-s text-muted-foreground">
+                    {returnMethod === "online"
+                      ? t("payment.returnOnlineHint", { name: depositProcessor.name })
+                      : t.rich("payment.returnByHandHint", {
+                          name: depositProcessor.name,
+                          link: (chunks) => (
+                            <a
+                              href={depositProcessor.paymentsUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="underline underline-offset-4"
+                            >
+                              {chunks}
+                            </a>
+                          ),
+                        })}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-m">
@@ -2454,7 +2499,10 @@ export function UnifiedPaymentSection({
         depositAmount={deposit}
         depositStatus={depositStatusVal}
         currency={currency}
-        canRequest={requestPaymentType === "deposit" ? stripeConfigured : onlinePayments}
+        canRequest={onlinePayments}
+        depositWay={onlineDeposit}
+        startDate={startDate}
+        endDate={endDate}
         initialType={requestPaymentType}
       />
 

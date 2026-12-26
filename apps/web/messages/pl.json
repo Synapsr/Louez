@@ -2847,7 +2847,6 @@
           "bookingClosed": "Rezerwacja zamknięta",
           "connectStripe": "Najpierw połącz Stripe",
           "connectProcessor": "Najpierw połącz operatora płatności",
-          "connectStripeHold": "Połącz Stripe, aby zablokować kwotę na karcie",
           "connectStripeLink": "Połącz operatora płatności, aby wysłać link",
           "holdLive": "Blokada jest już aktywna",
           "noCard": "Brak zapisanej karty",
@@ -3855,6 +3854,9 @@
         "refundRecorded": "Zwrot zapisany",
         "deleted": "Płatność usunięta",
         "depositReturned": "Kaucja zwrócona",
+        "depositReturnPending": "Zlecono zwrot w {name}. Pojawi się tutaj, gdy zostanie wykonany.",
+        "returnOnlineHint": "{name} zwróci klientowi pieniądze tą samą metodą płatności.",
+        "returnByHandHint": "Tę kaucję zapłacono w {name}: najpierw zwróć ją <link>na swoim koncie</link>, a potem zapisz tutaj.",
         "damageRecorded": "Uszkodzenia zapisane",
         "invalidAmount": "Nieprawidłowa kwota",
         "amountExceedsDeposit": "Kwota przekracza pobraną kaucję",
@@ -3888,7 +3890,8 @@
           "check": "Czek",
           "stripe": "Stripe",
           "other": "Inne",
-          "online": "Płatność online"
+          "online": "Płatność online",
+          "onProcessor": "Zwrot przez {name}"
         },
         "status": {
           "pending": "Oczekująca",
@@ -4028,7 +4031,9 @@
           },
           "deposit": {
             "name": "Kaucja (autoryzacja karty)",
-            "description": "Poproś o autoryzację karty dla kaucji"
+            "description": "Poproś o autoryzację karty dla kaucji",
+            "payDescription": "Poproś klienta o zapłacenie kaucji online",
+            "timing": "Karta jest blokowana na maksymalnie 7 dni. Aby lepiej objąć wynajem, wyślij tę prośbę od {date}."
           },
           "custom": {
             "name": "Kwota niestandardowa",
@@ -7097,7 +7102,7 @@
             "description": "Zachowujesz swoje konto {name}. Louez otwiera tam płatności klientów.",
             "createKey": "Utwórz klucz w {name}",
             "findKey": "Znajdziesz go na ich stronie w „{path}”. Weź klucz produkcyjny, a nie testowy.",
-            "prefilled": "Nazwa i jedyne potrzebne uprawnienie (Checkout Sessions, zapis) są już wypełnione. Utwórz klucz i go skopiuj.",
+            "prefilled": "Nazwa i potrzebne uprawnienia (Checkout Sessions i PaymentIntents: zapis, Charges: odczyt) są już wypełnione. Utwórz klucz i go skopiuj.",
             "openKeyPage": "Otwórz stronę kluczy {name}",
             "website": "Zgłoś swój sklep w {name}",
             "websiteDescription": "Dodaj ten adres do stron swojego konta {name}. W przeciwnym razie {name} może blokować płatności klientów.",
@@ -7107,7 +7112,11 @@
             "changes": {
               "title": "Co się zmienia z {name}",
               "refunds": "Zwracasz pieniądze ze swojego konta {name}, a potem zapisujesz zwrot w Louez.",
-              "deposits": "Louez nie blokuje kaucji na karcie: pobierasz ją przy odbiorze.",
+              "deposit": {
+                "hold": "Kaucja jest blokowana na karcie klienta, bez pobierania pieniędzy. Zwalniasz ją lub pobierasz w Louez.",
+                "refund": "Klient płaci kaucję online. Zwracasz ją w Louez; {name} może zatrzymać swoje opłaty.",
+                "by_hand": "Klient płaci kaucję online. Zwracasz ją ze swojego konta {name}, a potem zapisujesz to w Louez."
+              },
               "commission": "Prowizja Louez trafia na fakturę na koniec miesiąca."
             }
           },
@@ -8971,7 +8980,7 @@
       },
       "refundUndone": {
         "title": "Zwrot nieudany",
-        "summary": "Zwrot {amount} dla rezerwacji #{number} nie doszedł do skutku: klient nie otrzymał zwrotu. Sprawdź go w Stripe i w razie potrzeby zwróć ponownie.",
+        "summary": "Zwrot {amount} dla rezerwacji #{number} nie doszedł do skutku: klient nie otrzymał zwrotu. Sprawdź go w {processor} i w razie potrzeby zwróć ponownie.",
         "summaryListed": "Informacje Stripe o zwrocie {amount} dla rezerwacji #{number} są sprzeczne. Sprawdź w Stripe, czy klient otrzymał zwrot, i w razie potrzeby zwróć ponownie.",
         "creditNote": "Faktura korygująca {creditNote} pozostaje wystawiona: popraw ją w księgowości."
       },
@@ -10216,6 +10225,7 @@
       "payDeposit": "Zapłać zaliczkę {amount}",
       "depositLabel": "Kaucja (autoryzacja)",
       "depositAuthorizationInfo": "Twoja karta zostanie zapisana. Autoryzacja zostanie przeprowadzona przy odbiorze. Żadna kwota nie zostanie pobrana, jeśli wszystko zostanie zwrócone w dobrym stanie.",
+      "depositHoldInfo": "Przed odbiorem poprosimy o blokadę {amount} na Twojej karcie. Kwota jest tylko blokowana i nie zostanie pobrana, jeśli wszystko wróci w dobrym stanie.",
       "success": {
         "confirmedTitle": "Płatność potwierdzona!",
         "confirmedDescription": "Twoja płatność została zaakceptowana. Otrzymasz email z potwierdzeniem.",
@@ -10413,6 +10423,7 @@
     },
     "authorizeDeposit": {
       "title": "Autoryzacja kaucji",
+      "payTitle": "Zapłać kaucję",
       "subtitle": "Rezerwacja #{number}",
       "description": "Wynajmujący prosi o autoryzację kaucji w wysokości {amount}.",
       "howItWorks": "Jak to działa",
@@ -10423,9 +10434,11 @@
       "depositAmount": "Kwota kaucji",
       "cardDetails": "Dane karty",
       "authorizeButton": "Autoryzuj {amount}",
+      "continueTo": "Przejdź do {name}",
       "authorizing": "Autoryzacja...",
       "securePayment": "Bezpieczna płatność przez Stripe",
       "infoBox": "Ta kwota nie zostanie pobrana. Zostanie tymczasowo zablokowana na Twojej karcie i zwolniona, gdy zwrócisz sprzęt w dobrym stanie.",
+      "payInfo": "Ta kwota zostanie pobrana teraz, a potem zwrócona tą samą metodą płatności, gdy oddasz sprzęt w dobrym stanie.",
       "processing": "Przetwarzanie...",
       "redirecting": "Przekierowywanie...",
       "paymentInitError": "Nie można zainicjować płatności. Spróbuj ponownie później.",
@@ -10593,7 +10606,9 @@
         "heldUntil": "Kwota zablokowana do {date}.",
         "restReleased": "Reszta ({amount}) została zwolniona i nie jest pobierana.",
         "authorize": "Autoryzuj kaucję online",
-        "authorizeHelp": "Zabezpieczone przez Stripe. Kwota jest blokowana na karcie, nie pobierana.",
+        "authorizeHelp": "Zabezpieczone przez {processor}. Kwota jest blokowana na karcie, nie pobierana.",
+        "pay": "Zapłać kaucję online",
+        "payHelp": "Przez {processor}. Kwota zostanie pobrana, a potem zwrócona po oddaniu sprzętu.",
         "authorizeError": "Nie udało się otworzyć autoryzacji kaucji. Spróbuj ponownie lub skontaktuj się z wypożyczalnią.",
         "states": {
           "to_provide": {
@@ -10605,6 +10620,11 @@
             "badge": "Do autoryzacji",
             "title": "Blokada na karcie wkrótce",
             "description": "Przed odbiorem zostanie poproszona blokada {amount} na Twojej karcie. Kwota jest tylko blokowana, nigdy nie jest pobierana bez powodu."
+          },
+          "to_pay_online": {
+            "badge": "Do zapłaty",
+            "title": "Kaucja do zapłaty online",
+            "description": "Kaucję {amount} trzeba zapłacić online przed odbiorem. Zostanie zwrócona, jeśli sprzęt wróci w dobrym stanie."
           },
           "card_saved": {
             "badge": "Karta zapisana",
@@ -10897,6 +10917,10 @@
         "deposit_authorized": {
           "title": "Kaucja autoryzowana",
           "description": "Autoryzacja kaucji została zarejestrowana."
+        },
+        "deposit_paid": {
+          "title": "Kaucja zapłacona",
+          "description": "Otrzymaliśmy Twoją kaucję. Odzyskasz ją przy zwrocie sprzętu."
         },
         "requested": {
           "title": "Prośba wysłana",
@@ -11829,6 +11853,7 @@
     "reasonRequired": "Proszę podać powód",
     "invalidAmount": "Nieprawidłowa kwota",
     "amountExceedsDeposit": "Kwota przekracza pobraną kaucję",
+    "depositRefundRefused": "Twój operator płatności odrzucił zwrot. Sprawdź u niego saldo i spróbuj ponownie.",
     "amountExceedsDue": "Kwota przekracza pozostałą należność",
     "paymentNotFound": "Ta płatność już nie istnieje. Odśwież stronę.",
     "amountTooPrecise": "Ta kwota ma więcej miejsc po przecinku, niż pozwala jej waluta.",
@@ -11996,7 +12021,7 @@
       "keyMalformed": "Ten klucz ma niewłaściwy format. Skopiuj go w całości.",
       "keyRefused": "Operator odrzuca ten klucz. Sprawdź, czy jest aktywny i ma właściwe uprawnienia.",
       "unavailable": "Operator nie odpowiada. Spróbuj ponownie za chwilę.",
-      "pagesOpen": "Klient właśnie płaci. Spróbuj ponownie za kilka minut."
+      "pagesOpen": "U tego operatora trwa jeszcze płatność lub kaucja. Zwróć kaucje i spróbuj ponownie za kilka minut."
     },
     "documentStale": "Dokument zmienił się, gdy był otwarty. Odśwież go, aby podpisać najnowszą wersję.",
     "signingLinkNotFound": "Ten link do podpisu nie istnieje.",
