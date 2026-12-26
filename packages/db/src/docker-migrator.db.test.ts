@@ -82,6 +82,8 @@ const RELEASE = [
   "0143_reservation_delivery_fee_manual",
   "0144_payment_processors",
   "0145_processor_deposits",
+  "0146_deposit_processor",
+  "0147_processor_page_refused",
 ];
 
 interface Journal {
@@ -200,6 +202,8 @@ describe(
         ["store_payment_connections", "credentials_encrypted"],
         ["payments", "processor"],
         ["stores", "payment_processor"],
+        ["stores", "deposit_processor"],
+        ["store_payment_connections", "page_refused_at"],
       ] as const) {
         assert.ok(await columnExists(table, column), `${table}.${column} exists`);
       }

@@ -2929,7 +2929,10 @@
           "refundFailed": "Erstattung fehlgeschlagen",
           "otherWays": "Andere Zahlungsarten",
           "otherAmount": "Anderer Betrag…",
-          "requestLink": "Zahlungslink anfordern"
+          "requestLink": "Zahlungslink anfordern",
+          "cardImprint": "Karte hinterlegt",
+          "imprintExpires": "Karte hinterlegt · läuft {relative} ab",
+          "collecting": "Wird abgebucht"
         },
         "when": {
           "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
@@ -3012,7 +3015,8 @@
           "authorized": "Vormerkung aktiv",
           "captured": "Eingezogen",
           "released": "Freigegeben",
-          "failed": "Fehlgeschlagen"
+          "failed": "Fehlgeschlagen",
+          "imprint": "Hinterlegte Karte aktiv"
         },
         "pendingTitle": "Karte nicht gespeichert",
         "pendingDescription": "Die Zahlung wurde empfangen, aber die Karte konnte nicht für die Kaution gespeichert werden. Sie müssen die Kaution manuell einziehen oder den Kunden bitten, eine Karte anzugeben.",
@@ -3059,7 +3063,11 @@
           "title": "Kunden bitten, die Kaution zu autorisieren",
           "description": "Die Karte konnte auf dem Stripe-Konto, auf dem sie gespeichert wurde, nicht belastet werden, und es wurde keine E-Mail gesendet. Senden Sie diesen Link an den Kunden, damit er die Kaution erneut autorisiert. Er ist 7 Tage gültig.",
           "copied": "Kopiert"
-        }
+        },
+        "imprintDescription": "Die Karte des Kunden sichert die Kaution: Es ist nichts reserviert. Um einen Teil einzubehalten, belastet {processor} die Karte; das kann mehrere Tage dauern und scheitern.",
+        "collectingDescription": "{processor} belastet die Karte des Kunden mit {amount}. Das kann mehrere Tage dauern, und möglicherweise wird nicht alles bezahlt.",
+        "proof": "Foto oder Dokument",
+        "proofHint": "{processor} verlangt einen Nachweis, bevor die Karte belastet wird: ein Foto des Schadens, ein Angebot oder eine Rechnung. Bild oder PDF, höchstens 8 MB."
       },
       "depositReturn": {
         "title": "Kautionsrückgabe",
@@ -3923,7 +3931,8 @@
           "damage": "Schäden",
           "depositHold": "Autorisierung",
           "depositCapture": "Kaution eingezogen",
-          "adjustment": "Anpassung"
+          "adjustment": "Anpassung",
+          "depositImprint": "Karte hinterlegt"
         },
         "type": "Zahlungsart",
         "recordAdjustmentDescription": "Preisanpassung erfassen (positiv oder negativ)",
@@ -4079,7 +4088,8 @@
             "name": "Kaution (Kartenautorisierung)",
             "description": "Kartenautorisierung für Kaution anfordern",
             "payDescription": "Den Kunden bitten, die Kaution online zu bezahlen",
-            "timing": "Eine Karte wird höchstens 7 Tage lang blockiert. Senden Sie diese Anfrage ab dem {date}, damit die Miete besser abgedeckt ist."
+            "timing": "Eine Karte wird höchstens 7 Tage lang blockiert. Senden Sie diese Anfrage ab dem {date}, damit die Miete besser abgedeckt ist.",
+            "imprintDescription": "Den Kunden bitten, seine Karte für die Kaution zu hinterlegen"
           },
           "custom": {
             "name": "Individueller Betrag",
@@ -7087,6 +7097,7 @@
           "openPayments": "Meine Zahlungen bei {name} ansehen",
           "account": "Schlüssel {key}",
           "refused": "{name} lehnt Ihren Schlüssel ab: Ihre Kunden können nicht mehr online zahlen. Ersetzen Sie ihn.",
+          "pageRefused": "{name} hat die letzte Anfrage eines Kunden abgelehnt. Prüfen Sie Ihr {name}-Konto: Vielleicht fehlt ein Zahlungsmittel oder eine Überprüfung.",
           "currency": "{name} nimmt keine Zahlungen in Ihrer Währung ({currency}) an.",
           "means": {
             "card": "Karte",
@@ -7115,10 +7126,13 @@
               "deposit": {
                 "hold": "Die Kaution wird auf der Karte des Kunden reserviert, ohne etwas abzubuchen. Sie geben sie in Louez frei oder behalten sie ein.",
                 "refund": "Der Kunde bezahlt die Kaution online. Sie geben sie in Louez zurück; {name} kann seine Gebühren behalten.",
-                "by_hand": "Der Kunde bezahlt die Kaution online. Sie geben sie über Ihr {name}-Konto zurück und vermerken es dann in Louez."
+                "by_hand": "Der Kunde bezahlt die Kaution online. Sie geben sie über Ihr {name}-Konto zurück und vermerken es dann in Louez.",
+                "imprint": "Die Karte des Kunden sichert die Kaution: Es wird nichts reserviert oder abgebucht. Sie geben sie in Louez frei oder behalten mit einem Foto oder Angebot einen Teil ein. Das Geld kommt nach einigen Tagen, und die Karte kann ablehnen."
               },
-              "commission": "Die Louez-Provision steht auf Ihrer Rechnung am Monatsende."
-            }
+              "commission": "Die Louez-Provision steht auf Ihrer Rechnung am Monatsende.",
+              "checks": "Schließen Sie die Prüfungen auf der Website von {name} ab. Bis dahin können Sie Kautionen annehmen, aber keinen Teil einbehalten."
+            },
+            "depositOnly": "Ihre Kunden hinterlegen ihre Kautionen in Ihrem {name}-Konto, unabhängig davon, wie Sie Zahlungen annehmen."
           },
           "toasts": {
             "ready": "{name} ist verbunden. Ihre nächsten Zahlungen laufen darüber.",
@@ -7126,6 +7140,24 @@
             "account_not_verified": "Schlüssel gespeichert. {name} muss Ihr Konto noch prüfen: Klicken Sie danach auf „Verwenden“.",
             "chosen": "Ihre nächsten Zahlungen laufen über {name}.",
             "disconnected": "{name} ist getrennt."
+          },
+          "deposits": {
+            "title": "Kautionen",
+            "label": "Kautionen annehmen über",
+            "asPayments": "Wie Ihre Zahlungen ({name})",
+            "atPickup": "Bei der Abholung, von Hand",
+            "atPickupDescription": "Ihre Kunden hinterlegen die Kaution bei der Abholung.",
+            "other": "Anderen Dienst verwenden",
+            "listTitle": "Kautionen anderswo annehmen",
+            "listDescription": "Ihre Zahlungen ändern sich nicht. Nur Kautionen laufen über den gewählten Dienst.",
+            "inUse": "Nimmt Ihre Kautionen an",
+            "use": "Für Kautionen verwenden",
+            "refused": "{name} lehnt Ihren Schlüssel ab: Ihre Kunden können dort keine Kaution mehr hinterlegen. Ersetzen Sie ihn.",
+            "testModeWarning": "Mit einem Testschlüssel ist keine Kaution wirklich gesichert. Ersetzen Sie ihn vor der Eröffnung durch Ihren Live-Schlüssel.",
+            "disconnectDescription": "Louez löscht Ihren Schlüssel. Ihre nächsten Kautionen laufen wieder wie Ihre Zahlungen.",
+            "ready": "{name} ist verbunden. Ihre nächsten Kautionen laufen darüber.",
+            "chosen": "Für Ihre nächsten Kautionen gespeichert.",
+            "open": "Meine Kautionen bei {name} ansehen"
           }
         }
       },
@@ -9817,7 +9849,8 @@
         "proratedPrice": "Anteilig berechneter Preis",
         "pickupDayUnbilled": "Abholung ab {time}: Abholtag wird nicht berechnet.",
         "depositNotCharged": "Kartenreservierung, keine Belastung",
-        "includedWithRental": "In dieser Miete enthalten"
+        "includedWithRental": "In dieser Miete enthalten",
+        "depositImprint": "Karte hinterlegt, nichts reserviert oder abgebucht"
       },
       "askForQuote": "Angebot anfordern",
       "acceptedPaymentMethods": "Akzeptierte Zahlungsmethoden",
@@ -10351,7 +10384,8 @@
         "rateLimited": "Zu viele Versuche: Versuchen Sie es in ein paar Minuten erneut. Sie können sofort buchen."
       },
       "googleRating": "{rating}/5 bei Google",
-      "googleRatingWithCount": "{rating}/5 bei Google · {count} Bewertungen"
+      "googleRatingWithCount": "{rating}/5 bei Google · {count} Bewertungen",
+      "depositImprintInfo": "Ihre Karte wird vor der Abholung für eine Kaution von {amount} hinterlegt. Es wird nichts reserviert und nichts abgebucht, wenn alles in gutem Zustand zurückkommt."
     },
     "confirmation": {
       "title": "Reservierung bestätigt!",
@@ -10458,13 +10492,15 @@
         "alreadyAuthorized": "Kaution ist bereits autorisiert",
         "invalidToken": "Ungültiger oder abgelaufener Zugangslink. Bitte fordern Sie einen neuen an.",
         "stripeNotConfigured": "Online-Zahlungen sind für diesen Shop nicht verfügbar.",
+        "refusedByProcessor": "Die Kaution kann derzeit nicht online hinterlegt werden. Bitte kontaktieren Sie den Shop.",
         "noDepositRequired": "Für diese Reservierung ist keine Kaution erforderlich.",
         "generic": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
         "cardDeclined": "Karte abgelehnt. Überprüfen Sie Ihre Daten oder versuchen Sie eine andere Karte.",
         "insufficientFunds": "Nicht genügend Guthaben. Der Betrag konnte nicht reserviert werden.",
         "invalidCard": "Ungültige Karte. Bitte überprüfen Sie die eingegebenen Daten."
       },
-      "backToStore": "Zurück zum Shop"
+      "backToStore": "Zurück zum Shop",
+      "imprintInfo": "Jetzt wird nichts reserviert oder abgebucht. {processor} hinterlegt Ihre Karte, und der Vermieter kann sie nur bis zu diesem Betrag belasten, wenn das Material beschädigt oder nicht zurückgegeben wird."
     },
     "account": {
       "communications": {
@@ -10681,8 +10717,30 @@
             "badge": "Teilweise zurückgezahlt",
             "title": "Kaution teilweise zurückgezahlt",
             "description": "{returned} Ihrer Kaution von {amount} wurden Ihnen am {date} zurückgezahlt."
+          },
+          "to_provide_imprint": {
+            "badge": "Zu autorisieren",
+            "title": "Karte zu hinterlegen",
+            "description": "Ihre Karte wird vor der Abholung für eine Kaution von {amount} hinterlegt. Es wird nichts reserviert und nichts abgebucht, wenn alles in gutem Zustand zurückkommt."
+          },
+          "imprint": {
+            "badge": "Gesichert",
+            "title": "Kaution durch Ihre Karte gesichert",
+            "description": "Ihre Karte sichert die Kaution von {amount}. Es wird nichts reserviert und nichts abgebucht, wenn das Material in gutem Zustand zurückkommt."
+          },
+          "imprint_released": {
+            "badge": "Freigegeben",
+            "title": "Kaution freigegeben",
+            "description": "Ihre Karte sichert die Kaution von {amount} nicht mehr. Es wurde nichts abgebucht."
+          },
+          "collecting": {
+            "badge": "Wird abgebucht",
+            "title": "Kaution wird abgebucht",
+            "description": "Der Vermieter hat {captured} Ihrer Kaution von {amount} angefordert. Ihre Karte wird in den nächsten Tagen belastet."
           }
-        }
+        },
+        "imprintHelp": "Über {processor}. Ihre Karte wird hinterlegt: Es wird nichts reserviert oder abgebucht.",
+        "imprintUntil": "Gültig bis {date}."
       },
       "updates": {
         "title": "Verlauf",
@@ -10717,7 +10775,8 @@
         "inspection_return_completed": "Rücknahmeprotokoll erstellt",
         "inspection_damage_detected": "Schäden im Protokoll festgestellt",
         "inspection_signed": "Protokoll unterschrieben",
-        "stripe_refund_count": "{amount} an Rückerstattungen von Stripe auf diese Zahlung gezählt"
+        "stripe_refund_count": "{amount} an Rückerstattungen von Stripe auf diese Zahlung gezählt",
+        "deposit_imprint_amount": "Karte für die Kaution von {amount} hinterlegt"
       },
       "inspections": {
         "title": "Zustandsprotokolle",
@@ -10738,7 +10797,8 @@
           "completed": "Einbehalten",
           "failed": "Abgelehnt",
           "cancelled": "Freigegeben",
-          "refunded": "Erstattet"
+          "refunded": "Erstattet",
+          "guaranteed": "Gesichert"
         },
         "title": "Zahlungsverlauf",
         "noPayments": "Keine Zahlungen verzeichnet",
@@ -10750,7 +10810,8 @@
           "damage": "Schäden",
           "adjustment": "Anpassung",
           "deposit_hold": "Autorisierung",
-          "deposit_capture": "Kaution eingezogen"
+          "deposit_capture": "Kaution eingezogen",
+          "deposit_imprint": "Karte hinterlegt"
         },
         "methods": {
           "stripe": "Online-Karte",
@@ -12023,6 +12084,9 @@
       "unavailable": "Der Anbieter antwortet nicht. Versuchen Sie es gleich noch einmal.",
       "pagesOpen": "Bei diesem Zahlungsanbieter läuft noch eine Zahlung oder Kaution. Geben Sie die Kautionen zurück und versuchen Sie es in einigen Minuten erneut."
     },
+    "proofRequired": "Fügen Sie ein Foto oder ein Dokument hinzu, das den Schaden zeigt.",
+    "proofInvalid": "Wählen Sie ein Bild oder ein PDF mit höchstens 8 MB.",
+    "depositRefusedByProcessor": "Der Kautionsdienst hat abgelehnt, es hat sich nichts geändert. Prüfen Sie auf seiner Website, ob eine Überprüfung aussteht, und versuchen Sie es erneut.",
     "documentStale": "Das Dokument wurde geändert, während es geöffnet war. Laden Sie es neu, um die aktuelle Version zu unterschreiben.",
     "signingLinkNotFound": "Dieser Unterschriftslink existiert nicht.",
     "signingLinkUsed": "Dieser Unterschriftslink wurde bereits verwendet.",

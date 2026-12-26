@@ -55,6 +55,7 @@ export type StoreWithFullData = {
   stripeChargesEnabled: boolean | null;
   /** The processor of its online payments; null for Stripe Connect. */
   paymentProcessor: string | null;
+  depositProcessor: string | null;
   /** When the home's offer of the store's own Stripe account was last closed. */
   stripeMigrationBannerDismissedAt: Date | null;
   emailSettings: EmailSettings | null;

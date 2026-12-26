@@ -2929,7 +2929,10 @@
           "refundFailed": "Pengembalian dana gagal",
           "otherWays": "Cara bayar lainnya",
           "otherAmount": "Jumlah lain…",
-          "requestLink": "Minta tautan pembayaran"
+          "requestLink": "Minta tautan pembayaran",
+          "cardImprint": "Kartu terdaftar",
+          "imprintExpires": "Kartu terdaftar · berakhir {relative}",
+          "collecting": "Sedang ditagih"
         },
         "when": {
           "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
@@ -3012,7 +3015,8 @@
           "authorized": "Dana ditahan",
           "captured": "Ditangkap",
           "released": "Dirilis",
-          "failed": "Gagal"
+          "failed": "Gagal",
+          "imprint": "Kartu terdaftar aktif"
         },
         "pendingTitle": "Kartu tidak disimpan",
         "pendingDescription": "Pembayaran telah diterima tetapi kartu tidak dapat disimpan untuk deposit. Anda perlu mengumpulkan deposit secara manual atau meminta pelanggan untuk memberikan kartu.",
@@ -3059,7 +3063,11 @@
           "title": "Minta pelanggan mengotorisasi setoran",
           "description": "Kartu tidak dapat ditahan di akun Stripe tempat kartu disimpan, dan tidak ada email yang terkirim. Kirim tautan ini ke pelanggan agar dapat mengotorisasi ulang setoran. Tautan berlaku selama 7 hari.",
           "copied": "Disalin"
-        }
+        },
+        "imprintDescription": "Kartu pelanggan menjamin deposit: tidak ada yang ditahan. Untuk mengambil sebagian, {processor} menagih kartu, yang bisa memakan beberapa hari dan bisa gagal.",
+        "collectingDescription": "{processor} sedang menagih {amount} ke kartu pelanggan. Ini bisa memakan beberapa hari, dan kartu mungkin tidak membayar seluruhnya.",
+        "proof": "Foto atau dokumen",
+        "proofHint": "{processor} meminta bukti sebelum menagih kartu: foto kerusakan, penawaran harga, atau faktur. Gambar atau PDF, maksimal 8 MB."
       },
       "depositReturn": {
         "title": "Pengembalian deposit",
@@ -3923,7 +3931,8 @@
           "damage": "Kerusakan",
           "depositHold": "Penangguhan otorisasi",
           "depositCapture": "Setoran ditangkap",
-          "adjustment": "Penyesuaian"
+          "adjustment": "Penyesuaian",
+          "depositImprint": "Kartu terdaftar"
         },
         "type": "Jenis pembayaran",
         "recordAdjustmentDescription": "Catat penyesuaian harga (positif atau negatif)",
@@ -4079,7 +4088,8 @@
             "name": "Deposit (otorisasi kartu)",
             "description": "Minta otorisasi kartu untuk deposit",
             "payDescription": "Minta pelanggan membayar deposit secara online",
-            "timing": "Kartu ditahan paling lama 7 hari. Agar masa sewa lebih terlindungi, kirim permintaan ini mulai {date}."
+            "timing": "Kartu ditahan paling lama 7 hari. Agar masa sewa lebih terlindungi, kirim permintaan ini mulai {date}.",
+            "imprintDescription": "Minta pelanggan mendaftarkan kartu untuk deposit"
           },
           "custom": {
             "name": "Jumlah khusus",
@@ -7225,6 +7235,7 @@
           "openPayments": "Lihat pembayaran saya di {name}",
           "account": "Kunci {key}",
           "refused": "{name} menolak kunci Anda: pelanggan tidak bisa lagi membayar online. Ganti kuncinya.",
+          "pageRefused": "{name} menolak permintaan terakhir dari pelanggan. Periksa akun {name} Anda: mungkin metode pembayaran atau verifikasi belum lengkap.",
           "currency": "{name} tidak menerima mata uang Anda ({currency}).",
           "means": {
             "card": "Kartu",
@@ -7253,10 +7264,13 @@
               "deposit": {
                 "hold": "Deposit ditahan di kartu pelanggan tanpa penagihan. Anda melepas atau mengambilnya dari Louez.",
                 "refund": "Pelanggan membayar deposit secara online. Anda mengembalikannya dari Louez; {name} bisa tetap mengambil biayanya.",
-                "by_hand": "Pelanggan membayar deposit secara online. Anda mengembalikannya dari akun {name}, lalu mencatatnya di Louez."
+                "by_hand": "Pelanggan membayar deposit secara online. Anda mengembalikannya dari akun {name}, lalu mencatatnya di Louez.",
+                "imprint": "Kartu pelanggan menjamin deposit: tidak ada yang ditahan atau ditagih. Anda melepaskannya dari Louez, atau mengambil sebagian dengan foto atau penawaran harga. Uangnya tiba setelah beberapa hari, dan kartu bisa menolak."
               },
-              "commission": "Komisi Louez masuk di tagihan akhir bulan Anda."
-            }
+              "commission": "Komisi Louez masuk di tagihan akhir bulan Anda.",
+              "checks": "Selesaikan verifikasi yang diminta {name} di situsnya. Sebelum itu, Anda dapat menerima deposit, tetapi tidak dapat mengambil sebagian darinya."
+            },
+            "depositOnly": "Pelanggan Anda menaruh deposit di akun {name} Anda, apa pun cara Anda menerima pembayaran."
           },
           "toasts": {
             "ready": "{name} terhubung. Pembayaran berikutnya melalui sana.",
@@ -7264,6 +7278,24 @@
             "account_not_verified": "Kunci tersimpan. {name} masih harus memverifikasi akun Anda: setelah itu, klik “Gunakan”.",
             "chosen": "Pembayaran berikutnya melalui {name}.",
             "disconnected": "Sambungan {name} diputus."
+          },
+          "deposits": {
+            "title": "Deposit",
+            "label": "Terima deposit dengan",
+            "asPayments": "Sama seperti pembayaran Anda ({name})",
+            "atPickup": "Saat pengambilan, secara manual",
+            "atPickupDescription": "Pelanggan Anda menyerahkan deposit saat mengambil peralatan.",
+            "other": "Gunakan layanan lain",
+            "listTitle": "Terima deposit di layanan lain",
+            "listDescription": "Pembayaran Anda tidak berubah. Hanya deposit yang melalui layanan pilihan Anda.",
+            "inUse": "Menerima deposit Anda",
+            "use": "Gunakan untuk deposit",
+            "refused": "{name} menolak kunci Anda: pelanggan tidak dapat lagi menaruh deposit di sana. Ganti kuncinya.",
+            "testModeWarning": "Dengan kunci uji, tidak ada deposit yang benar-benar terjamin. Ganti dengan kunci asli sebelum Anda buka.",
+            "disconnectDescription": "Louez menghapus kunci Anda. Deposit berikutnya kembali mengikuti pembayaran Anda.",
+            "ready": "{name} terhubung. Deposit berikutnya akan melaluinya.",
+            "chosen": "Disimpan untuk deposit berikutnya.",
+            "open": "Lihat deposit saya di {name}"
           }
         }
       },
@@ -9817,7 +9849,8 @@
         "proratedPrice": "Harga prorata",
         "pickupDayUnbilled": "Pengambilan mulai {time}: hari pengambilan tidak ditagih.",
         "depositNotCharged": "Penahanan kartu, tidak dikenakan biaya",
-        "includedWithRental": "Termasuk dalam sewa ini"
+        "includedWithRental": "Termasuk dalam sewa ini",
+        "depositImprint": "Kartu terdaftar, tidak ada yang ditahan atau ditagih"
       },
       "askForQuote": "Minta penawaran",
       "acceptedPaymentMethods": "Metode pembayaran yang diterima",
@@ -10351,7 +10384,8 @@
         "rateLimited": "Terlalu banyak percobaan: coba lagi dalam beberapa menit. Anda bisa langsung memesan."
       },
       "googleRating": "{rating}/5 di Google",
-      "googleRatingWithCount": "{rating}/5 di Google · {count} ulasan"
+      "googleRatingWithCount": "{rating}/5 di Google · {count} ulasan",
+      "depositImprintInfo": "Kartu Anda akan didaftarkan untuk deposit {amount} sebelum pengambilan. Tidak ada yang ditahan, atau ditagih jika semuanya kembali dalam kondisi baik."
     },
     "confirmation": {
       "title": "Reservasi dikonfirmasi!",
@@ -10458,13 +10492,15 @@
         "alreadyAuthorized": "Setoran sudah diotorisasi",
         "invalidToken": "Tautan akses tidak valid atau kedaluwarsa. Silakan minta yang baru.",
         "stripeNotConfigured": "Pembayaran online tidak tersedia untuk toko ini.",
+        "refusedByProcessor": "Deposit belum dapat ditaruh online saat ini. Silakan hubungi toko.",
         "noDepositRequired": "Tidak diperlukan deposit untuk reservasi ini.",
         "generic": "Terjadi kesalahan. Silakan coba lagi.",
         "cardDeclined": "Kartu ditolak. Periksa informasi Anda atau coba kartu lain.",
         "insufficientFunds": "Dana tidak mencukupi. Jumlah tersebut tidak dapat ditahan.",
         "invalidCard": "Kartu tidak valid. Silakan periksa informasi yang dimasukkan."
       },
-      "backToStore": "Kembali ke toko"
+      "backToStore": "Kembali ke toko",
+      "imprintInfo": "Saat ini tidak ada yang ditahan atau ditagih. {processor} mendaftarkan kartu Anda, dan toko hanya dapat menagihnya, hingga jumlah ini, jika peralatan rusak atau tidak dikembalikan."
     },
     "account": {
       "communications": {
@@ -10670,8 +10706,30 @@
             "badge": "Sebagian kembali",
             "title": "Deposit sebagian dikembalikan",
             "description": "{returned} dari deposit {amount} Anda dikembalikan kepada Anda pada {date}."
+          },
+          "to_provide_imprint": {
+            "badge": "Perlu diotorisasi",
+            "title": "Kartu perlu didaftarkan",
+            "description": "Kartu Anda akan didaftarkan untuk deposit {amount} sebelum pengambilan. Tidak ada yang ditahan, atau ditagih jika semuanya kembali dalam kondisi baik."
+          },
+          "imprint": {
+            "badge": "Terjamin",
+            "title": "Deposit dijamin oleh kartu Anda",
+            "description": "Kartu Anda menjamin deposit {amount}. Tidak ada yang ditahan, atau ditagih jika peralatan kembali dalam kondisi baik."
+          },
+          "imprint_released": {
+            "badge": "Dilepaskan",
+            "title": "Deposit dilepaskan",
+            "description": "Kartu Anda tidak lagi menjamin deposit {amount}. Tidak ada yang ditagih."
+          },
+          "collecting": {
+            "badge": "Sedang ditagih",
+            "title": "Deposit sedang ditagih",
+            "description": "Toko meminta {captured} dari deposit Anda sebesar {amount}. Kartu Anda akan ditagih dalam beberapa hari ke depan."
           }
-        }
+        },
+        "imprintHelp": "Melalui {processor}. Kartu Anda didaftarkan: tidak ada yang ditahan atau ditagih.",
+        "imprintUntil": "Berlaku hingga {date}."
       },
       "updates": {
         "title": "Sejarah",
@@ -10706,7 +10764,8 @@
         "inspection_return_completed": "Laporan kondisi pengembalian selesai",
         "inspection_damage_detected": "Kerusakan dicatat dalam laporan kondisi",
         "inspection_signed": "Laporan kondisi ditandatangani",
-        "stripe_refund_count": "{amount} pengembalian dana dicatat oleh Stripe untuk pembayaran ini"
+        "stripe_refund_count": "{amount} pengembalian dana dicatat oleh Stripe untuk pembayaran ini",
+        "deposit_imprint_amount": "Kartu terdaftar untuk deposit {amount}"
       },
       "inspections": {
         "title": "Laporan kondisi",
@@ -10727,7 +10786,8 @@
           "completed": "Dikenakan biaya",
           "failed": "Ditolak",
           "cancelled": "Dirilis",
-          "refunded": "Dikembalikan"
+          "refunded": "Dikembalikan",
+          "guaranteed": "Terjamin"
         },
         "title": "Riwayat pembayaran",
         "noPayments": "Tidak ada pembayaran yang dicatat",
@@ -10739,7 +10799,8 @@
           "damage": "Kerusakan",
           "adjustment": "Penyesuaian",
           "deposit_hold": "Penahanan dana",
-          "deposit_capture": "Deposit ditagih"
+          "deposit_capture": "Deposit ditagih",
+          "deposit_imprint": "Kartu terdaftar"
         },
         "methods": {
           "stripe": "Kartu daring",
@@ -12023,6 +12084,9 @@
       "unavailable": "Pemroses tidak merespons. Coba lagi sebentar lagi.",
       "pagesOpen": "Masih ada pembayaran atau deposit yang berjalan di pemroses ini. Kembalikan depositnya, lalu coba lagi dalam beberapa menit."
     },
+    "proofRequired": "Tambahkan foto atau dokumen yang menunjukkan kerusakan.",
+    "proofInvalid": "Pilih gambar atau PDF maksimal 8 MB.",
+    "depositRefusedByProcessor": "Layanan deposit menolak, dan tidak ada yang berubah. Periksa di situsnya apakah ada verifikasi yang menunggu Anda, lalu coba lagi.",
     "documentStale": "Dokumen berubah saat dibuka. Muat ulang untuk menandatangani versi terbaru.",
     "signingLinkNotFound": "Tautan tanda tangan ini tidak ada.",
     "signingLinkUsed": "Tautan tanda tangan ini sudah digunakan.",

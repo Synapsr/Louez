@@ -1783,7 +1783,9 @@ export const capabilities = [
     sources: [procedure("paymentProcessors", "list")],
     kind: "read",
     actors: ["session"],
-    plan: { exclude: "Shows a store's keys at its processors: a person connects them in the dashboard" },
+    plan: {
+      exclude: "Shows a store's keys at its processors: a person connects them in the dashboard",
+    },
   },
   {
     id: "payments.connectProcessor",
@@ -1791,7 +1793,10 @@ export const capabilities = [
     kind: "write",
     sensitive: "money",
     actors: ["session"],
-    plan: { exclude: "A processor's key, and where the store's money goes: a person decides in the dashboard" },
+    plan: {
+      exclude:
+        "A processor's key, and where the store's money goes: a person decides in the dashboard",
+    },
   },
   {
     id: "payments.chooseProcessor",
@@ -1799,7 +1804,21 @@ export const capabilities = [
     kind: "write",
     sensitive: "money",
     actors: ["session"],
-    plan: { exclude: "A processor's key, and where the store's money goes: a person decides in the dashboard" },
+    plan: {
+      exclude:
+        "A processor's key, and where the store's money goes: a person decides in the dashboard",
+    },
+  },
+  {
+    id: "payments.chooseDepositProcessor",
+    sources: [procedure("paymentProcessors", "chooseForDeposits")],
+    kind: "write",
+    sensitive: "money",
+    actors: ["session"],
+    plan: {
+      exclude:
+        "A processor's key, and where the store's money goes: a person decides in the dashboard",
+    },
   },
   {
     id: "payments.disconnectProcessor",
@@ -1807,7 +1826,10 @@ export const capabilities = [
     kind: "write",
     sensitive: "destructive",
     actors: ["session"],
-    plan: { exclude: "A processor's key, and where the store's money goes: a person decides in the dashboard" },
+    plan: {
+      exclude:
+        "A processor's key, and where the store's money goes: a person decides in the dashboard",
+    },
   },
   {
     id: "payments.disconnectStripe",

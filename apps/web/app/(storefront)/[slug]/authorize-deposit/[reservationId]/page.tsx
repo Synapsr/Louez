@@ -5,7 +5,6 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { isDepositHeld } from "@louez/payments/collector";
 import { Button } from "@louez/ui";
 
 import { OutcomeHeader } from "@/components/storefront/ui/outcome-header";
@@ -37,6 +36,7 @@ const ERROR_PRESENTATION: Record<
   deposit_already_authorized: { tone: "success", key: "errors.alreadyAuthorized" },
   no_deposit_required: { tone: "info", key: "errors.noDepositRequired" },
   payment_intent_creation_failed: { tone: "destructive", key: "paymentInitError" },
+  refused_by_processor: { tone: "destructive", key: "errors.refusedByProcessor" },
   not_authorized: { tone: "destructive", key: "errors.notAuthorized" },
   confirmation_failed: { tone: "destructive", key: "confirmationError" },
 };
@@ -118,15 +118,14 @@ const AuthorizeDepositPage = async ({ params, searchParams }: AuthorizeDepositPa
     );
   }
 
-  const { store, reservation, currency, deposit, processorName } = data;
-  const held = isDepositHeld(deposit);
+  const { store, reservation, currency, way, processorName } = data;
 
   return (
     <StorefrontSection width="narrow">
       <SectionHeader
         level="h1"
         align="center"
-        title={held ? t("title") : t("payTitle")}
+        title={way === "pay" ? t("payTitle") : t("title")}
         description={t("subtitle", { number: reservation.number })}
       />
       <div className="corner-xl bg-card p-xl shadow-card sm:p-xxl">
@@ -136,7 +135,7 @@ const AuthorizeDepositPage = async ({ params, searchParams }: AuthorizeDepositPa
             reservationId={reservation.id}
             token={token ?? ""}
             depositAmount={reservation.depositAmount}
-            held={held}
+            way={way}
             processorName={processorName}
           />
         ) : (

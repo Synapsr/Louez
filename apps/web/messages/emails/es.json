@@ -399,7 +399,9 @@
     "step4": "En caso de daños, se puede cobrar parte o todo",
     "authorizeNow": "Autorizar depósito",
     "linkFallback": "O copie este enlace en su navegador:",
-    "securePayment": "Esta autorización está asegurada por {processor}. El monto no se cobrará inmediatamente."
+    "securePayment": "Esta autorización está asegurada por {processor}. El monto no se cobrará inmediatamente.",
+    "step1Imprint": "Su tarjeta se registra para la fianza",
+    "step2Imprint": "No se bloquea ni se cobra nada"
   },
   "rewardUnlocked": {
     "subject": "Has ganado reservas gratis 🎉",

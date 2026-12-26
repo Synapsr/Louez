@@ -2929,7 +2929,10 @@
           "refundFailed": "Refund failed",
           "otherWays": "Other ways to pay",
           "otherAmount": "Other amount…",
-          "requestLink": "Request a payment link"
+          "requestLink": "Request a payment link",
+          "cardImprint": "Card imprint",
+          "imprintExpires": "Card imprint · expires {relative}",
+          "collecting": "Being charged"
         },
         "when": {
           "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
@@ -3012,7 +3015,8 @@
           "authorized": "Hold active",
           "captured": "Captured",
           "released": "Released",
-          "failed": "Failed"
+          "failed": "Failed",
+          "imprint": "Card imprint active"
         },
         "pendingTitle": "Card not saved",
         "pendingDescription": "Payment was received but the card could not be saved for the deposit. You will need to collect the deposit manually or ask the customer to provide a card.",
@@ -3059,7 +3063,11 @@
           "title": "Ask the customer to authorize the deposit",
           "description": "The card could not be held on the Stripe account it was saved on, and no email was sent. Send this link to the customer so they can authorize the deposit again. It is valid for 7 days.",
           "copied": "Copied"
-        }
+        },
+        "imprintDescription": "The customer's card guarantees the deposit: nothing is held. To keep part of it, {processor} charges the card, which can take several days and may fail.",
+        "collectingDescription": "{processor} is charging {amount} to the customer's card. It can take several days, and the card may not pay all of it.",
+        "proof": "Photo or document",
+        "proofHint": "{processor} asks for proof before charging the card: a photo of the damage, a quote or an invoice. Image or PDF, 8 MB at most."
       },
       "depositReturn": {
         "title": "Deposit return",
@@ -3930,7 +3938,8 @@
           "damage": "Damages",
           "depositHold": "Authorization hold",
           "depositCapture": "Deposit captured",
-          "adjustment": "Adjustment"
+          "adjustment": "Adjustment",
+          "depositImprint": "Card imprint"
         },
         "type": "Payment type",
         "recordAdjustmentDescription": "Record a price adjustment (positive or negative)",
@@ -4086,7 +4095,8 @@
             "name": "Deposit (card authorization)",
             "description": "Request card authorization for deposit",
             "payDescription": "Ask the customer to pay the deposit online",
-            "timing": "A card is held for 7 days at most. To cover the rental better, send this request from {date}."
+            "timing": "A card is held for 7 days at most. To cover the rental better, send this request from {date}.",
+            "imprintDescription": "Ask the customer to register their card for the deposit"
           },
           "custom": {
             "name": "Custom amount",
@@ -7226,6 +7236,7 @@
           "openPayments": "See my payments on {name}",
           "account": "Key {key}",
           "refused": "{name} refuses your key: your customers can no longer pay online. Replace it.",
+          "pageRefused": "{name} refused the last request from a customer. Check your {name} account: a payment method or a verification may be missing.",
           "currency": "{name} does not take payments in your currency ({currency}).",
           "means": {
             "card": "Card",
@@ -7254,10 +7265,13 @@
               "deposit": {
                 "hold": "The deposit is held on the customer’s card, with nothing charged. You release or keep it from Louez.",
                 "refund": "The customer pays the deposit online. You give it back from Louez; {name} may keep its fees.",
-                "by_hand": "The customer pays the deposit online. You give it back from your {name} account, then record it in Louez."
+                "by_hand": "The customer pays the deposit online. You give it back from your {name} account, then record it in Louez.",
+                "imprint": "The customer's card guarantees the deposit: nothing is held or charged. You release it from Louez, or keep part of it with a photo or a quote. That money arrives after a few days, and the card may refuse."
               },
-              "commission": "The Louez commission comes on your end-of-month invoice."
-            }
+              "commission": "The Louez commission comes on your end-of-month invoice.",
+              "checks": "Complete the checks {name} asks for on its site. Until then you can take deposits, but not keep any part of them."
+            },
+            "depositOnly": "Your customers leave their deposits in your {name} account, whatever takes your payments."
           },
           "toasts": {
             "ready": "{name} is connected. Your next payments go through it.",
@@ -7265,6 +7279,24 @@
             "account_not_verified": "Key saved. {name} still has to verify your account: then click “Use”.",
             "chosen": "Your next payments go through {name}.",
             "disconnected": "{name} is disconnected."
+          },
+          "deposits": {
+            "title": "Deposits",
+            "label": "Take deposits with",
+            "asPayments": "Same as your payments ({name})",
+            "atPickup": "At pickup, by hand",
+            "atPickupDescription": "Your customers leave their deposit when they collect the equipment.",
+            "other": "Use another service",
+            "listTitle": "Take your deposits elsewhere",
+            "listDescription": "Your payments do not change. Only deposits go through the service you choose.",
+            "inUse": "Takes your deposits",
+            "use": "Use for deposits",
+            "refused": "{name} refuses your key: your customers can no longer leave their deposit there. Replace it.",
+            "testModeWarning": "With a test key, no deposit is really guaranteed. Replace it with your live key before you open.",
+            "disconnectDescription": "Louez deletes your key. Your next deposits go with your payments again.",
+            "ready": "{name} is connected. Your next deposits go through it.",
+            "chosen": "Saved for your next deposits.",
+            "open": "See my deposits on {name}"
           }
         }
       },
@@ -9817,7 +9849,8 @@
         "proratedPrice": "Prorated price",
         "pickupDayUnbilled": "Pickup from {time}: pickup day not billed.",
         "depositNotCharged": "Card hold, not charged",
-        "includedWithRental": "Included with this rental"
+        "includedWithRental": "Included with this rental",
+        "depositImprint": "Card registered, nothing held or charged"
       },
       "askForQuote": "Ask for a quote",
       "acceptedPaymentMethods": "Accepted payment methods",
@@ -10351,7 +10384,8 @@
         "rateLimited": "Too many tries: try again in a few minutes. You can book right away."
       },
       "googleRating": "{rating}/5 on Google",
-      "googleRatingWithCount": "{rating}/5 on Google · {count} reviews"
+      "googleRatingWithCount": "{rating}/5 on Google · {count} reviews",
+      "depositImprintInfo": "Your card will be registered for a {amount} deposit before pickup. Nothing is held, nor charged if everything comes back in good condition."
     },
     "confirmation": {
       "title": "Reservation confirmed!",
@@ -10458,13 +10492,15 @@
         "alreadyAuthorized": "Deposit is already authorized",
         "invalidToken": "Invalid or expired access link. Please request a new one.",
         "stripeNotConfigured": "Online payments are not available for this store.",
+        "refusedByProcessor": "The deposit can't be left online right now. Please contact the store.",
         "noDepositRequired": "No deposit is required for this reservation.",
         "generic": "An error occurred. Please try again.",
         "cardDeclined": "Card declined. Check your information or try another card.",
         "insufficientFunds": "Insufficient funds. The amount could not be held.",
         "invalidCard": "Invalid card. Please check the information entered."
       },
-      "backToStore": "Back to store"
+      "backToStore": "Back to store",
+      "imprintInfo": "Nothing is held or charged now. {processor} registers your card, and the store can only charge it, up to this amount, if the equipment is damaged or not returned."
     },
     "account": {
       "communications": {
@@ -10670,8 +10706,30 @@
             "badge": "Partly returned",
             "title": "Deposit partly returned",
             "description": "{returned} of your {amount} deposit was returned to you on {date}."
+          },
+          "to_provide_imprint": {
+            "badge": "To authorise",
+            "title": "Card to register",
+            "description": "Your card will be registered for a {amount} deposit before pickup. Nothing is held, nor charged if everything comes back in good condition."
+          },
+          "imprint": {
+            "badge": "Guaranteed",
+            "title": "Deposit guaranteed by your card",
+            "description": "Your card guarantees the {amount} deposit. Nothing is held, nor charged if the equipment comes back in good condition."
+          },
+          "imprint_released": {
+            "badge": "Released",
+            "title": "Deposit released",
+            "description": "Your card no longer guarantees the {amount} deposit. Nothing was charged."
+          },
+          "collecting": {
+            "badge": "Being charged",
+            "title": "Deposit being charged",
+            "description": "The store asked for {captured} of your {amount} deposit. Your card will be charged in the coming days."
           }
-        }
+        },
+        "imprintHelp": "Through {processor}. Your card is registered: nothing is held or charged.",
+        "imprintUntil": "Valid until {date}."
       },
       "updates": {
         "title": "History",
@@ -10706,7 +10764,8 @@
         "inspection_return_completed": "Return condition report completed",
         "inspection_damage_detected": "Damage noted in the condition report",
         "inspection_signed": "Condition report signed",
-        "stripe_refund_count": "{amount} in refunds counted by Stripe on this payment"
+        "stripe_refund_count": "{amount} in refunds counted by Stripe on this payment",
+        "deposit_imprint_amount": "Card registered for the {amount} deposit"
       },
       "inspections": {
         "title": "Condition reports",
@@ -10727,7 +10786,8 @@
           "completed": "Charged",
           "failed": "Declined",
           "cancelled": "Released",
-          "refunded": "Refunded"
+          "refunded": "Refunded",
+          "guaranteed": "Guaranteed"
         },
         "title": "Payment history",
         "noPayments": "No payments recorded",
@@ -10739,7 +10799,8 @@
           "damage": "Damages",
           "adjustment": "Adjustment",
           "deposit_hold": "Authorization hold",
-          "deposit_capture": "Deposit captured"
+          "deposit_capture": "Deposit captured",
+          "deposit_imprint": "Card imprint"
         },
         "methods": {
           "stripe": "Online card",
@@ -12023,6 +12084,9 @@
       "unavailable": "The processor is not answering. Try again in a moment.",
       "pagesOpen": "A payment or a deposit is still in progress with this processor. Give the deposits back, then try again in a few minutes."
     },
+    "proofRequired": "Add a photo or a document that shows the damage.",
+    "proofInvalid": "Choose an image or a PDF of 8 MB at most.",
+    "depositRefusedByProcessor": "The deposit service refused, and nothing changed. See on its site whether a check is waiting for you, then try again.",
     "documentStale": "The document changed while it was open. Reload it to sign the latest version.",
     "signingLinkNotFound": "This signing link doesn't exist.",
     "signingLinkUsed": "This signing link has already been used.",

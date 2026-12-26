@@ -150,11 +150,11 @@ const ALLOWLIST = [
   },
   {
     file: "apps/web/lib/payments/deposit-hold.ts",
-    writes: { payments: 7 },
+    writes: { payments: 10 },
     reason:
-      "3 in the transaction of writeUnderLock (deposit-rows.ts), which marks the reservation; " +
-      "4 on a deposit_hold row alone, of columns its snapshot does not read (claimedUntil " +
-      "twice, capturedAmount, updatedAt)",
+      "5 in the transaction of writeUnderLock (deposit-rows.ts), which marks the reservation; " +
+      "5 of columns the snapshot does not read on these rows: 4 on a deposit_hold (claimedUntil " +
+      "twice, capturedAmount, updatedAt), 1 on a pending deposit_capture (updatedAt)",
   },
   {
     file: "apps/web/lib/payments/deposit-refund.ts",

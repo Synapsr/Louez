@@ -186,6 +186,7 @@ export function RequestPaymentModal({
         kind: "depositAuthorizationRequest",
         amount: selectedAmount,
         currency,
+        imprint: depositWay === "imprint",
         customMessage: trimmedMessage,
       };
     }
@@ -400,7 +401,9 @@ export function RequestPaymentModal({
               ? t(
                   depositWay === "pay"
                     ? "types.deposit.payDescription"
-                    : "types.deposit.description",
+                    : depositWay === "imprint"
+                      ? "types.deposit.imprintDescription"
+                      : "types.deposit.description",
                 )
               : t("description", {
                   name: `${customer.firstName} ${customer.lastName ?? ""}`.trim(),

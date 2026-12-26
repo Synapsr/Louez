@@ -29,7 +29,7 @@ A ready-made set of Custom fields shipped in code, by country (Brazil: CPF/CNPJ,
 _Avoid_: preset, form template, inspection template
 
 **Payment processor**:
-The service whose hosted page a Customer pays a Store on: Stripe through Louez's own Stripe Connect, or one the Store connected with its own key (Mollie, PayPal, Tap). One at a time opens a Store's new payments. French UI: "Processeur de paiement".
+The service whose hosted page a Customer pays a Store on: Stripe through Louez's own Stripe Connect, or one the Store connected with its own key (Mollie, PayPal, Tap). One at a time opens a Store's new payments, and another may take its deposits (`stores.deposit_processor`), which Swikly does and nothing else. French UI: "Processeur de paiement".
 _Avoid_: payment provider, PSP, gateway, integration
 
 **Reservation payment**:
@@ -267,6 +267,10 @@ _Avoid_: infinite stock, unlimited capacity, service product type
 **Deposit return deadline**:
 The number of calendar days after a Reservation is marked returned within which a Store gives back the deposit it collected (`settings.depositReturnDeadlineDays`, off by default). Past it, what is left to give back is overdue: the reservation shows it, and so does the inbox (`deposit_return_overdue`). Louez never refunds nor records a return on its own. Turning it off hides the follow-up and deletes nothing. French UI: "Délai de restitution des cautions".
 _Avoid_: refund deadline, deposit expiry (that is a card hold's)
+
+**Card imprint**:
+A deposit where the Payment processor registers the Customer's card, and nothing is blocked nor debited (`imprint` in `DepositKind`). The Store may charge what it keeps after the return, and the card may then refuse. French UI: "Empreinte de carte".
+_Avoid_: hold (the card's funds are blocked there), saved card (Stripe Connect's, kept from the rental's payment)
 
 **Deposit left to return**:
 What a Store still owes a Customer of the deposit it collected, read from the reservation's payments: the deposit received by hand, paid online on the store's own processor or captured from a card hold, less what was given back or refunded and the damages the Store takes from it. A card hold that was never captured is never part of it: it is released, not returned. French UI: "Reste à rendre".

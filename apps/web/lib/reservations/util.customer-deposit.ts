@@ -6,6 +6,7 @@
  */
 
 import { isDepositHeld, type OnlineDeposit } from "@louez/payments/collector";
+import { isProcessorKey, PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 import { refundRowCounts } from "@louez/utils";
 
 export interface DepositPaymentLike {
@@ -18,6 +19,8 @@ export interface DepositPaymentLike {
   stripeRefundId?: string | null;
   stripePaymentIntentId?: string | null;
   checkoutSessionId?: string | null;
+  /** The store's own processor it was made on. */
+  processor?: string | null;
   amount: string | number;
   notes?: string | null;
   paidAt?: Date | null;
@@ -38,9 +41,10 @@ export type CustomerDepositView =
   | { kind: "to_provide"; amount: number }
   /** Card saved at checkout, hold not placed yet. */
   | { kind: "card_saved"; amount: number }
-  | { kind: "held"; amount: number; expiresAt: Date | null }
+  /** `imprint`: their card answers for it, with nothing blocked (`DepositKind`). */
+  | { kind: "held"; amount: number; expiresAt: Date | null; imprint: boolean }
   | { kind: "hold_expired"; amount: number }
-  | { kind: "released"; amount: number }
+  | { kind: "released"; amount: number; imprint: boolean }
   | {
       kind: "captured";
       amount: number;
@@ -48,6 +52,8 @@ export type CustomerDepositView =
       releasedAmount: number;
       reason: string | null;
       capturedAt: Date | null;
+      /** Asked for, and the card not charged yet. */
+      collecting: boolean;
     }
   | { kind: "failed"; amount: number }
   /** Cash, cheque or transfer received by the store, or paid online. */
@@ -80,6 +86,26 @@ const latest = (payments: readonly DepositPaymentLike[]): DepositPaymentLike | u
 const sum = (payments: readonly DepositPaymentLike[]): number =>
   payments.reduce((total, payment) => total + toAmount(payment.amount), 0);
 
+/** The deposit a card answers for without blocking anything on it, as its hold's row says. */
+export const isDepositImprint = (
+  payments: readonly Pick<DepositPaymentLike, "type" | "processor">[],
+): boolean =>
+  payments.some(
+    ({ type, processor }) =>
+      type === "deposit_hold" &&
+      isProcessorKey(processor) &&
+      PROCESSOR_MANIFESTS[processor].deposit === "imprint",
+  );
+
+const pendingCapture = <Payment extends Pick<DepositPaymentLike, "type" | "status">>(
+  payments: readonly Payment[],
+) => payments.find(({ type, status }) => type === "deposit_capture" && status === "pending");
+
+/** What the store kept of a deposit is still being charged to the card. */
+export const isDepositCollecting = (
+  payments: readonly Pick<DepositPaymentLike, "type" | "status">[],
+): boolean => pendingCapture(payments) !== undefined;
+
 export const getCustomerDepositView = ({
   depositAmount,
   depositStatus,
@@ -100,10 +126,16 @@ export const getCustomerDepositView = ({
     if (depositAuthorizationExpiresAt && depositAuthorizationExpiresAt < now) {
       return { kind: "hold_expired", amount };
     }
-    return { kind: "held", amount, expiresAt: depositAuthorizationExpiresAt };
+    return {
+      kind: "held",
+      amount,
+      expiresAt: depositAuthorizationExpiresAt,
+      imprint: isDepositImprint(payments),
+    };
   }
   if (depositStatus === "captured") {
-    const capture = latest(completed(payments, "deposit_capture"));
+    const pending = pendingCapture(payments);
+    const capture = pending ?? latest(completed(payments, "deposit_capture"));
     const capturedAmount = capture ? toAmount(capture.amount) : amount;
     return {
       kind: "captured",
@@ -112,9 +144,12 @@ export const getCustomerDepositView = ({
       releasedAmount: Math.max(0, amount - capturedAmount),
       reason: capture?.notes?.trim() || null,
       capturedAt: capture?.paidAt ?? capture?.createdAt ?? null,
+      collecting: pending !== undefined,
     };
   }
-  if (depositStatus === "released") return { kind: "released", amount };
+  if (depositStatus === "released") {
+    return { kind: "released", amount, imprint: isDepositImprint(payments) };
+  }
 
   // Money the store took by hand (cash, cheque, transfer), or online on its own processor.
   if (collected.length > 0) {
@@ -145,22 +180,39 @@ export const getCustomerDepositView = ({
   return { kind: "to_provide", amount };
 };
 
-/** How a customer leaves a deposit online: blocked on their card, or paid, then given back. */
-export type OnlineDepositWay = "hold" | "pay";
+/**
+ * How a customer leaves a deposit online: blocked on their card, promised by it with nothing
+ * blocked, or paid, then given back.
+ */
+export type OnlineDepositWay = "hold" | "imprint" | "pay";
 
 export const onlineDepositWay = (deposit: OnlineDeposit | null): OnlineDepositWay | null =>
-  deposit && (isDepositHeld(deposit) ? "hold" : "pay");
+  deposit && (deposit === "imprint" ? "imprint" : isDepositHeld(deposit) ? "hold" : "pay");
+
+const TO_PROVIDE_KEYS = {
+  hold: "to_provide_online",
+  imprint: "to_provide_imprint",
+  pay: "to_pay_online",
+} as const satisfies Record<OnlineDepositWay, string>;
 
 /** The words of a deposit's state, under `storefront.account.depositCard.states`. */
 export const depositStateKey = (
   deposit:
     | { kind: "to_provide"; online: OnlineDepositWay | null }
     | { kind: "returned"; partial: boolean }
-    | { kind: Exclude<CustomerDepositView["kind"], "to_provide" | "returned"> },
+    | { kind: "held" | "released"; imprint: boolean }
+    | { kind: "captured"; collecting: boolean }
+    | {
+        kind: Exclude<
+          CustomerDepositView["kind"],
+          "to_provide" | "returned" | "held" | "released" | "captured"
+        >;
+      },
 ) => {
-  if (deposit.kind === "to_provide" && deposit.online) {
-    return deposit.online === "hold" ? "to_provide_online" : "to_pay_online";
-  }
+  if (deposit.kind === "to_provide" && deposit.online) return TO_PROVIDE_KEYS[deposit.online];
+  if (deposit.kind === "held" && deposit.imprint) return "imprint";
+  if (deposit.kind === "released" && deposit.imprint) return "imprint_released";
+  if (deposit.kind === "captured" && deposit.collecting) return "collecting";
   return deposit.kind === "returned" && deposit.partial ? "partially_returned" : deposit.kind;
 };
 
@@ -187,8 +239,8 @@ export interface DepositAuthorizationWindowInput {
   view: CustomerDepositView;
   status: string;
   startDate: Date;
-  /** The store takes deposits online. */
-  online: boolean;
+  /** How the store takes deposits online; null when it does not. */
+  way: OnlineDepositWay | null;
   now?: Date;
 }
 
@@ -202,17 +254,18 @@ const AUTHORIZABLE_KINDS: ReadonlySet<CustomerDepositView["kind"]> = new Set([
  * A card hold lasts seven days, so the customer is only offered to place it
  * once pickup is that close (or the rental has started), on a confirmed
  * reservation of a store that takes deposits online. One they pay waits as long: the
- * money is theirs until then.
+ * money is theirs until then. A card that only answers for it does as soon as they wish.
  */
 export const canAuthorizeDepositOnline = ({
   view,
   status,
   startDate,
-  online,
+  way,
   now = new Date(),
 }: DepositAuthorizationWindowInput): boolean => {
-  if (!online || !AUTHORIZABLE_KINDS.has(view.kind)) return false;
+  if (!way || !AUTHORIZABLE_KINDS.has(view.kind)) return false;
   if (status !== "confirmed" && status !== "ongoing") return false;
+  if (way === "imprint") return true;
   const windowMs = DEPOSIT_HOLD_DAYS * 24 * 60 * 60 * 1000;
   return startDate.getTime() - now.getTime() <= windowMs;
 };

@@ -319,11 +319,27 @@ export const dashboardReservationCreateDepositHoldInputSchema = z.object({
   reservationId: z.string().length(21),
 });
 
+/** What shows the damage, for a processor that keeps nothing of a deposit without it. */
+export const CAPTURE_PROOF_MAX_BYTES = 8 * 1024 * 1024;
+export const CAPTURE_PROOF_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "application/pdf",
+] as const;
+
 export const dashboardReservationCaptureDepositHoldInputSchema = z.object({
   reservationId: z.string().length(21),
   payload: z.object({
     amount: typedAmountSchema,
     reason: z.string().trim().min(1).max(10000),
+    proof: z
+      .file()
+      .min(1)
+      .max(CAPTURE_PROOF_MAX_BYTES)
+      .mime([...CAPTURE_PROOF_TYPES])
+      .optional(),
   }),
 });
 

@@ -301,6 +301,7 @@ import { yearlyNumbers } from "@louez/api/services/yearly-number";
 import {
   canTakeOnlinePayments,
   isDepositHeld,
+  depositCollectorOf,
   onlineDepositOf,
   paymentCollectorOf,
 } from "@louez/payments/collector";
@@ -5226,7 +5227,7 @@ export async function createDepositHold(reservationId: string): Promise<CreateDe
  */
 export async function captureDepositHold(
   reservationId: string,
-  data: { amount: TypedAmount; reason: string },
+  data: { amount: TypedAmount; reason: string; proof?: File },
 ) {
   const store = await getStoreForUser();
   if (!store) {
@@ -5244,6 +5245,13 @@ export async function captureDepositHold(
     ? await captureProcessorHold(processorHold, {
         amount: typed,
         reason: data.reason,
+        proof: data.proof
+          ? {
+              name: data.proof.name,
+              type: data.proof.type,
+              bytes: new Uint8Array(await data.proof.arrayBuffer()),
+            }
+          : null,
         userId: actorUserId,
       })
     : await captureReferencedDepositHold(
@@ -5794,7 +5802,7 @@ export async function requestPayment(
 
     // Something must be able to open the payment the customer is sent.
     const onlineDeposit = onlineDepositOf(store);
-    if (!canTakeOnlinePayments(store)) {
+    if (data.type === "deposit" ? !onlineDeposit : !canTakeOnlinePayments(store)) {
       return { error: "errors.stripeNotConfigured" };
     }
     // A deposit the customer pays is asked as a payment; one their card holds, as that.
@@ -5843,7 +5851,8 @@ export async function requestPayment(
     const { amount, currency } = terms;
     const description =
       data.type === "deposit" ? getEmailTranslations(locale).common.deposit : terms.description;
-    const collector = paymentCollectorOf(store);
+    const collector =
+      data.type === "deposit" ? depositCollectorOf(store) : paymentCollectorOf(store);
     const processorName =
       collector?.kind === "processor" ? PROCESSOR_MANIFESTS[collector.processor].name : undefined;
 
@@ -5932,6 +5941,7 @@ export async function requestPayment(
             depositAmount: amount,
             authorizationUrl: paymentUrl,
             processorName,
+            imprint: onlineDeposit === "imprint",
             customMessage: data.customMessage,
             locale,
           });

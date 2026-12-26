@@ -2929,7 +2929,10 @@
           "refundFailed": "Reembolso fallido",
           "otherWays": "Otros medios de pago",
           "otherAmount": "Otro importe…",
-          "requestLink": "Pedir un enlace de pago"
+          "requestLink": "Pedir un enlace de pago",
+          "cardImprint": "Tarjeta registrada",
+          "imprintExpires": "Tarjeta registrada · caduca {relative}",
+          "collecting": "Cobro en curso"
         },
         "when": {
           "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
@@ -3012,7 +3015,8 @@
           "authorized": "Retención activa",
           "captured": "Capturado",
           "released": "Liberado",
-          "failed": "Fallido"
+          "failed": "Fallido",
+          "imprint": "Tarjeta registrada activa"
         },
         "pendingTitle": "Tarjeta no guardada",
         "pendingDescription": "El pago se recibió pero la tarjeta no pudo guardarse para el depósito. Deberá cobrar el depósito manualmente o pedir al cliente que proporcione una tarjeta.",
@@ -3059,7 +3063,11 @@
           "title": "Pedir al cliente que autorice el depósito",
           "description": "No se pudo retener la tarjeta en la cuenta de Stripe donde se guardó y no se envió ningún correo. Envía este enlace al cliente para que autorice de nuevo el depósito. Es válido durante 7 días.",
           "copied": "Copiado"
-        }
+        },
+        "imprintDescription": "La tarjeta del cliente garantiza la fianza: no hay nada bloqueado. Para quedarse con una parte, {processor} cobra en la tarjeta, lo que puede tardar varios días y fallar.",
+        "collectingDescription": "{processor} está cobrando {amount} en la tarjeta del cliente. Puede tardar varios días, y la tarjeta puede no pagarlo todo.",
+        "proof": "Foto o documento",
+        "proofHint": "{processor} pide un justificante antes de cobrar en la tarjeta: una foto de los daños, un presupuesto o una factura. Imagen o PDF, 8 MB como máximo."
       },
       "depositReturn": {
         "title": "Devolución de la fianza",
@@ -3923,7 +3931,8 @@
           "damage": "Daños",
           "depositHold": "Autorización",
           "depositCapture": "Depósito capturado",
-          "adjustment": "Ajuste"
+          "adjustment": "Ajuste",
+          "depositImprint": "Tarjeta registrada"
         },
         "type": "Tipo de pago",
         "recordAdjustmentDescription": "Registrar un ajuste de precio (positivo o negativo)",
@@ -4079,7 +4088,8 @@
             "name": "Depósito (autorización de tarjeta)",
             "description": "Solicitar autorización de tarjeta para el depósito",
             "payDescription": "Pedir al cliente que pague la fianza en línea",
-            "timing": "Una tarjeta se bloquea durante 7 días como máximo. Para cubrir mejor el alquiler, envía esta solicitud a partir del {date}."
+            "timing": "Una tarjeta se bloquea durante 7 días como máximo. Para cubrir mejor el alquiler, envía esta solicitud a partir del {date}.",
+            "imprintDescription": "Pedir al cliente que registre su tarjeta para la fianza"
           },
           "custom": {
             "name": "Monto personalizado",
@@ -7087,6 +7097,7 @@
           "openPayments": "Ver mis pagos en {name}",
           "account": "Clave {key}",
           "refused": "{name} rechaza su clave: sus clientes ya no pueden pagar en línea. Cámbiela.",
+          "pageRefused": "{name} ha rechazado la última solicitud de un cliente. Revise su cuenta de {name}: puede que falte un medio de pago o una verificación.",
           "currency": "{name} no cobra en su moneda ({currency}).",
           "means": {
             "card": "Tarjeta",
@@ -7115,10 +7126,13 @@
               "deposit": {
                 "hold": "La fianza se bloquea en la tarjeta del cliente, sin cobrar nada. Usted la libera o la cobra desde Louez.",
                 "refund": "El cliente paga la fianza en línea. Usted la devuelve desde Louez; {name} puede quedarse con sus comisiones.",
-                "by_hand": "El cliente paga la fianza en línea. Usted la devuelve desde su cuenta de {name} y luego lo anota en Louez."
+                "by_hand": "El cliente paga la fianza en línea. Usted la devuelve desde su cuenta de {name} y luego lo anota en Louez.",
+                "imprint": "La tarjeta del cliente garantiza la fianza: no se bloquea ni se cobra nada. Usted la libera desde Louez, o se queda con una parte con una foto o un presupuesto. Ese dinero llega tras unos días, y la tarjeta puede rechazarlo."
               },
-              "commission": "La comisión de Louez llega en su factura de fin de mes."
-            }
+              "commission": "La comisión de Louez llega en su factura de fin de mes.",
+              "checks": "Complete las verificaciones que {name} pide en su sitio. Hasta entonces puede tomar fianzas, pero no quedarse con ninguna parte."
+            },
+            "depositOnly": "Sus clientes dejan sus fianzas en su cuenta de {name}, sea cual sea su forma de cobrar."
           },
           "toasts": {
             "ready": "{name} está conectado. Sus próximos pagos pasan por él.",
@@ -7126,6 +7140,24 @@
             "account_not_verified": "Clave guardada. {name} aún debe verificar su cuenta: después, haga clic en «Usar».",
             "chosen": "Sus próximos pagos pasan por {name}.",
             "disconnected": "{name} está desconectado."
+          },
+          "deposits": {
+            "title": "Fianzas",
+            "label": "Tomar las fianzas con",
+            "asPayments": "Igual que sus pagos ({name})",
+            "atPickup": "En la recogida, a mano",
+            "atPickupDescription": "Sus clientes dejan la fianza al recoger el material.",
+            "other": "Usar otro servicio",
+            "listTitle": "Tomar sus fianzas en otro servicio",
+            "listDescription": "Sus pagos no cambian. Solo las fianzas pasan por el servicio elegido.",
+            "inUse": "Toma sus fianzas",
+            "use": "Usar para las fianzas",
+            "refused": "{name} rechaza su clave: sus clientes ya no pueden dejar allí su fianza. Reemplácela.",
+            "testModeWarning": "Con una clave de prueba, ninguna fianza está realmente garantizada. Reemplácela por su clave real antes de abrir.",
+            "disconnectDescription": "Louez elimina su clave. Sus próximas fianzas vuelven a seguir sus pagos.",
+            "ready": "{name} está conectado. Sus próximas fianzas pasan por él.",
+            "chosen": "Guardado para sus próximas fianzas.",
+            "open": "Ver mis fianzas en {name}"
           }
         }
       },
@@ -9817,7 +9849,8 @@
         "proratedPrice": "Precio calculado proporcionalmente",
         "pickupDayUnbilled": "Recogida a partir de las {time}: el día de recogida no se factura.",
         "depositNotCharged": "Retención en la tarjeta, sin cargo",
-        "includedWithRental": "Incluido con este alquiler"
+        "includedWithRental": "Incluido con este alquiler",
+        "depositImprint": "Tarjeta registrada, sin bloqueo ni cobro"
       },
       "askForQuote": "Solicitar presupuesto",
       "acceptedPaymentMethods": "Métodos de pago aceptados",
@@ -10351,7 +10384,8 @@
         "rateLimited": "Demasiados intentos: vuelva a intentarlo en unos minutos. Puede reservar sin esperar."
       },
       "googleRating": "{rating}/5 en Google",
-      "googleRatingWithCount": "{rating}/5 en Google · {count} reseñas"
+      "googleRatingWithCount": "{rating}/5 en Google · {count} reseñas",
+      "depositImprintInfo": "Su tarjeta se registrará antes de la recogida para una fianza de {amount}. No se bloquea nada, ni se cobra si todo vuelve en buen estado."
     },
     "confirmation": {
       "title": "¡Reserva confirmada!",
@@ -10458,13 +10492,15 @@
         "alreadyAuthorized": "El depósito ya está autorizado",
         "invalidToken": "Enlace de acceso inválido o expirado. Por favor solicite uno nuevo.",
         "stripeNotConfigured": "Los pagos en línea no están disponibles para esta tienda.",
+        "refusedByProcessor": "La fianza no se puede dejar en línea en este momento. Ponte en contacto con la tienda.",
         "noDepositRequired": "No se requiere depósito para esta reserva.",
         "generic": "Ocurrió un error. Por favor intente de nuevo.",
         "cardDeclined": "Tarjeta rechazada. Verifique sus datos o intente con otra tarjeta.",
         "insufficientFunds": "Fondos insuficientes. El monto no pudo ser retenido.",
         "invalidCard": "Tarjeta inválida. Por favor verifique los datos ingresados."
       },
-      "backToStore": "Volver a la tienda"
+      "backToStore": "Volver a la tienda",
+      "imprintInfo": "Ahora no se bloquea ni se cobra nada. {processor} registra su tarjeta, y la tienda solo puede cobrarle, hasta este importe, si el material se daña o no se devuelve."
     },
     "account": {
       "communications": {
@@ -10681,8 +10717,30 @@
             "badge": "Devuelta en parte",
             "title": "Fianza devuelta en parte",
             "description": "Se le devolvieron {returned} de su fianza de {amount} el {date}."
+          },
+          "to_provide_imprint": {
+            "badge": "Por autorizar",
+            "title": "Tarjeta por registrar",
+            "description": "Su tarjeta se registrará antes de la recogida para una fianza de {amount}. No se bloquea nada, ni se cobra si todo vuelve en buen estado."
+          },
+          "imprint": {
+            "badge": "Garantizada",
+            "title": "Fianza garantizada por su tarjeta",
+            "description": "Su tarjeta garantiza la fianza de {amount}. No se bloquea nada, ni se cobra si el material vuelve en buen estado."
+          },
+          "imprint_released": {
+            "badge": "Liberada",
+            "title": "Fianza liberada",
+            "description": "Su tarjeta ya no garantiza la fianza de {amount}. No se ha cobrado nada."
+          },
+          "collecting": {
+            "badge": "Cobro en curso",
+            "title": "Fianza en proceso de cobro",
+            "description": "La tienda ha solicitado {captured} de su fianza de {amount}. Se cobrará en su tarjeta en los próximos días."
           }
-        }
+        },
+        "imprintHelp": "A través de {processor}. Su tarjeta se registra: no se bloquea ni se cobra nada.",
+        "imprintUntil": "Válida hasta el {date}."
       },
       "updates": {
         "title": "Historial",
@@ -10717,7 +10775,8 @@
         "inspection_return_completed": "Inspección de devolución realizada",
         "inspection_damage_detected": "Daños constatados en la inspección",
         "inspection_signed": "Inspección firmada",
-        "stripe_refund_count": "{amount} de reembolso contado por Stripe en este pago"
+        "stripe_refund_count": "{amount} de reembolso contado por Stripe en este pago",
+        "deposit_imprint_amount": "Tarjeta registrada para la fianza de {amount}"
       },
       "inspections": {
         "title": "Inspecciones",
@@ -10738,7 +10797,8 @@
           "completed": "Retenida",
           "failed": "Rechazada",
           "cancelled": "Liberada",
-          "refunded": "Reembolsada"
+          "refunded": "Reembolsada",
+          "guaranteed": "Garantizada"
         },
         "title": "Historial de pagos",
         "noPayments": "Sin pagos registrados",
@@ -10750,7 +10810,8 @@
           "damage": "Daños",
           "adjustment": "Ajuste",
           "deposit_hold": "Autorización",
-          "deposit_capture": "Depósito capturado"
+          "deposit_capture": "Depósito capturado",
+          "deposit_imprint": "Tarjeta registrada"
         },
         "methods": {
           "stripe": "Tarjeta en línea",
@@ -12023,6 +12084,9 @@
       "unavailable": "El procesador no responde. Vuelva a intentarlo en un momento.",
       "pagesOpen": "Todavía hay un pago o una fianza en curso con este procesador. Devuelva las fianzas y vuelva a intentarlo en unos minutos."
     },
+    "proofRequired": "Añada una foto o un documento que muestre los daños.",
+    "proofInvalid": "Elija una imagen o un PDF de 8 MB como máximo.",
+    "depositRefusedByProcessor": "El servicio de fianzas lo ha rechazado y nada ha cambiado. Compruebe en su sitio si tiene una verificación pendiente y vuelva a intentarlo.",
     "documentStale": "El documento cambió mientras estaba abierto. Recárguelo para firmar la última versión.",
     "signingLinkNotFound": "Este enlace de firma no existe.",
     "signingLinkUsed": "Este enlace de firma ya se ha utilizado.",

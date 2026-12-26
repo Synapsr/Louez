@@ -2929,7 +2929,10 @@
           "refundFailed": "退款失败",
           "otherWays": "其他付款方式",
           "otherAmount": "其他金额…",
-          "requestLink": "索取付款链接"
+          "requestLink": "索取付款链接",
+          "cardImprint": "已登记银行卡",
+          "imprintExpires": "已登记银行卡 · {relative}到期",
+          "collecting": "扣款中"
         },
         "when": {
           "sentence": "<out></out>，<back></back>（<b>{length}</b>）。",
@@ -3012,7 +3015,8 @@
           "authorized": "已冻结",
           "captured": "已扣除",
           "released": "已释放",
-          "failed": "失败"
+          "failed": "失败",
+          "imprint": "银行卡登记有效"
         },
         "pendingTitle": "卡未保存",
         "pendingDescription": "付款已收到，但无法保存该卡作为押金。您需要手动收取押金或要求客户提供卡。",
@@ -3059,7 +3063,11 @@
           "title": "请客户授权押金",
           "description": "无法在保存该卡的 Stripe 账户上冻结资金，且未发送任何电子邮件。请将此链接发送给客户，以便其重新授权押金。链接有效期为 7 天。",
           "copied": "已复制"
-        }
+        },
+        "imprintDescription": "客户的银行卡为押金提供担保：没有冻结款项。如需扣留部分押金，{processor} 会从卡中扣款，可能需要数天，也可能失败。",
+        "collectingDescription": "{processor} 正在从客户的银行卡扣除 {amount}。可能需要数天，且未必能全额扣款。",
+        "proof": "照片或文件",
+        "proofHint": "扣款前，{processor} 需要凭证：损坏照片、报价单或发票。图片或 PDF，最大 8 MB。"
       },
       "depositReturn": {
         "title": "押金退还",
@@ -3923,7 +3931,8 @@
           "damage": "损害赔偿",
           "depositHold": "授权保留",
           "depositCapture": "押金已扣除",
-          "adjustment": "调整"
+          "adjustment": "调整",
+          "depositImprint": "已登记银行卡"
         },
         "type": "支付方式",
         "recordAdjustmentDescription": "记录价格调整（正数或负数）",
@@ -4079,7 +4088,8 @@
             "name": "押金（卡授权）",
             "description": "请求银行卡押金预授权",
             "payDescription": "请客户在线支付押金",
-            "timing": "银行卡预授权最多保留 7 天。为更好地覆盖租期，请从 {date} 起发送此请求。"
+            "timing": "银行卡预授权最多保留 7 天。为更好地覆盖租期，请从 {date} 起发送此请求。",
+            "imprintDescription": "请客户登记银行卡作为押金"
           },
           "custom": {
             "name": "定制金额",
@@ -7225,6 +7235,7 @@
           "openPayments": "在 {name} 查看我的付款",
           "account": "密钥 {key}",
           "refused": "{name} 拒绝了您的密钥：客户已无法在线付款。请更换密钥。",
+          "pageRefused": "{name} 拒绝了客户最近的一次请求。请检查您的 {name} 账户：可能缺少付款方式或验证。",
           "currency": "{name} 不支持您的货币（{currency}）。",
           "means": {
             "card": "银行卡",
@@ -7253,10 +7264,13 @@
               "deposit": {
                 "hold": "押金冻结在客户的卡上，不会扣款。您可在 Louez 中解冻或扣取。",
                 "refund": "客户在线支付押金。您可在 Louez 中退还；{name} 可能不退手续费。",
-                "by_hand": "客户在线支付押金。您在 {name} 账户中退还，然后在 Louez 中记录。"
+                "by_hand": "客户在线支付押金。您在 {name} 账户中退还，然后在 Louez 中记录。",
+                "imprint": "客户的银行卡为押金提供担保：不冻结也不扣款。您可在 Louez 中解除押金，或凭照片或报价单扣留部分。款项数天后到账，银行卡也可能拒绝。"
               },
-              "commission": "Louez 佣金会计入月末账单。"
-            }
+              "commission": "Louez 佣金会计入月末账单。",
+              "checks": "请在 {name} 网站上完成其要求的审核。在此之前您可以收取押金，但不能扣留任何部分。"
+            },
+            "depositOnly": "无论您如何收款，客户都会将押金留在您的 {name} 账户中。"
           },
           "toasts": {
             "ready": "{name} 已连接，之后的付款将通过它进行。",
@@ -7264,6 +7278,24 @@
             "account_not_verified": "密钥已保存。{name} 还需验证您的账户，完成后请点击“使用”。",
             "chosen": "之后的付款将通过 {name} 进行。",
             "disconnected": "{name} 已断开连接。"
+          },
+          "deposits": {
+            "title": "押金",
+            "label": "押金收取方式",
+            "asPayments": "与收款方式相同（{name}）",
+            "atPickup": "取货时人工收取",
+            "atPickupDescription": "客户在取货时支付押金。",
+            "other": "使用其他服务",
+            "listTitle": "通过其他服务收取押金",
+            "listDescription": "您的收款方式不变，仅押金通过所选服务处理。",
+            "inUse": "收取您的押金",
+            "use": "用于押金",
+            "refused": "{name} 拒绝了您的密钥：客户无法再在那里留下押金。请更换密钥。",
+            "testModeWarning": "使用测试密钥时，押金并未真正获得担保。开业前请更换为正式密钥。",
+            "disconnectDescription": "Louez 将删除您的密钥。之后的押金将重新与收款方式一致。",
+            "ready": "{name} 已连接。之后的押金将通过它处理。",
+            "chosen": "已保存，将用于之后的押金。",
+            "open": "在 {name} 查看我的押金"
           }
         }
       },
@@ -9817,7 +9849,8 @@
         "proratedPrice": "按比例分配的价格",
         "pickupDayUnbilled": "{time} 之后取货：取货当天不计费。",
         "depositNotCharged": "持卡，未扣费",
-        "includedWithRental": "包含在本次租赁中"
+        "includedWithRental": "包含在本次租赁中",
+        "depositImprint": "仅登记银行卡，不冻结也不扣款"
       },
       "askForQuote": "申请报价",
       "acceptedPaymentMethods": "支持的支付方式",
@@ -10351,7 +10384,8 @@
         "rateLimited": "尝试次数过多：请几分钟后再试。您可以立即预订。"
       },
       "googleRating": "Google 评分 {rating}/5",
-      "googleRatingWithCount": "Google 评分 {rating}/5 · {count} 条评价"
+      "googleRatingWithCount": "Google 评分 {rating}/5 · {count} 条评价",
+      "depositImprintInfo": "取货前将登记您的银行卡作为 {amount} 押金。不会冻结款项，设备完好归还则不会扣款。"
     },
     "confirmation": {
       "title": "预订已确认！",
@@ -10458,13 +10492,15 @@
         "alreadyAuthorized": "押金已被授权",
         "invalidToken": "访问链接无效或过期。请索取一份新的。",
         "stripeNotConfigured": "该商店不支持在线支付。",
+        "refusedByProcessor": "目前无法在线留下押金。请联系店铺。",
         "noDepositRequired": "此预订无需支付押金。",
         "generic": "发生错误。请再试一次。",
         "cardDeclined": "卡被拒绝。检查您的信息或尝试使用其他卡。",
         "insufficientFunds": "资金不足。该金额无法持有。",
         "invalidCard": "卡无效。请检查输入的信息。"
       },
-      "backToStore": "返回商店"
+      "backToStore": "返回商店",
+      "imprintInfo": "现在不会冻结或扣除任何款项。{processor} 会登记您的银行卡，仅当设备损坏或未归还时，店铺才能在此金额内扣款。"
     },
     "account": {
       "communications": {
@@ -10670,8 +10706,30 @@
             "badge": "部分退还",
             "title": "押金部分退还",
             "description": "您的 {amount} 押金中的 {returned} 已于 {date} 退还给您。"
+          },
+          "to_provide_imprint": {
+            "badge": "待授权",
+            "title": "需登记银行卡",
+            "description": "取货前将登记您的银行卡作为 {amount} 押金。不会冻结款项，设备完好归还则不会扣款。"
+          },
+          "imprint": {
+            "badge": "已担保",
+            "title": "押金由您的银行卡担保",
+            "description": "您的银行卡为 {amount} 押金提供担保。不会冻结款项，设备完好归还则不会扣款。"
+          },
+          "imprint_released": {
+            "badge": "已解除",
+            "title": "押金已解除",
+            "description": "您的银行卡不再为 {amount} 押金提供担保。未扣除任何款项。"
+          },
+          "collecting": {
+            "badge": "扣款中",
+            "title": "正在扣除押金",
+            "description": "店铺要求从您的 {amount} 押金中扣除 {captured}。未来几天内将从您的银行卡扣款。"
           }
-        }
+        },
+        "imprintHelp": "通过 {processor}。仅登记您的银行卡：不冻结也不扣款。",
+        "imprintUntil": "有效期至 {date}。"
       },
       "updates": {
         "title": "历史",
@@ -10706,7 +10764,8 @@
         "inspection_return_completed": "归还状况报告已完成",
         "inspection_damage_detected": "状况报告中注明的损坏",
         "inspection_signed": "已签署状况报告",
-        "stripe_refund_count": "Stripe 在此付款上计入的退款：{amount}"
+        "stripe_refund_count": "Stripe 在此付款上计入的退款：{amount}",
+        "deposit_imprint_amount": "已为 {amount} 押金登记银行卡"
       },
       "inspections": {
         "title": "状况报告",
@@ -10727,7 +10786,8 @@
           "completed": "带电",
           "failed": "拒绝",
           "cancelled": "已发布",
-          "refunded": "已退款"
+          "refunded": "已退款",
+          "guaranteed": "已担保"
         },
         "title": "付款记录",
         "noPayments": "没有付款记录",
@@ -10739,7 +10799,8 @@
           "damage": "损害赔偿",
           "adjustment": "调整",
           "deposit_hold": "预授权冻结",
-          "deposit_capture": "押金已扣款"
+          "deposit_capture": "押金已扣款",
+          "deposit_imprint": "已登记银行卡"
         },
         "methods": {
           "stripe": "网上办卡",
@@ -12023,6 +12084,9 @@
       "unavailable": "服务商没有响应。请稍后重试。",
       "pagesOpen": "该支付服务商仍有进行中的付款或押金。请先退还押金，几分钟后再试。"
     },
+    "proofRequired": "请添加能显示损坏情况的照片或文件。",
+    "proofInvalid": "请选择不超过 8 MB 的图片或 PDF。",
+    "depositRefusedByProcessor": "押金服务已拒绝，未作任何更改。请到其网站查看是否有待完成的验证，然后重试。",
     "documentStale": "文件在打开期间已变更。请重新加载以签署最新版本。",
     "signingLinkNotFound": "此签署链接不存在。",
     "signingLinkUsed": "此签署链接已被使用。",

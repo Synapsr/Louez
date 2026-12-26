@@ -2929,7 +2929,10 @@
           "refundFailed": "返金に失敗",
           "otherWays": "その他の支払い方法",
           "otherAmount": "別の金額…",
-          "requestLink": "支払いリンクを依頼"
+          "requestLink": "支払いリンクを依頼",
+          "cardImprint": "カード登録済み",
+          "imprintExpires": "カード登録済み · {relative}に期限切れ",
+          "collecting": "請求処理中"
         },
         "when": {
           "sentence": "<out></out>、<back></back>（<b>{length}</b>）。",
@@ -3012,7 +3015,8 @@
           "authorized": "与信枠を確保済み",
           "captured": "請求済み",
           "released": "解除済み",
-          "failed": "失敗しました"
+          "failed": "失敗しました",
+          "imprint": "カード登録が有効です"
         },
         "pendingTitle": "カードが保存されていません",
         "pendingDescription": "支払いは受領されましたが、カードをデポジットとして保存できませんでした。デポジットを手動で回収するか、顧客にカードの提示を求める必要があります。",
@@ -3059,7 +3063,11 @@
           "title": "お客様にデポジットの承認を依頼する",
           "description": "カードが保存された Stripe アカウントで与信枠を確保できず、メールも送信されませんでした。このリンクをお客様に送り、デポジットを再度承認してもらってください。リンクの有効期限は 7 日間です。",
           "copied": "コピーしました"
-        }
+        },
+        "imprintDescription": "お客様のカードがデポジットを保証しています。仮押さえはありません。一部を受け取るには{processor}がカードに請求しますが、数日かかり、失敗する場合もあります。",
+        "collectingDescription": "{processor}がお客様のカードに{amount}を請求しています。数日かかる場合があり、全額が支払われないこともあります。",
+        "proof": "写真または書類",
+        "proofHint": "カードへの請求前に、{processor}は証明を求めます。破損の写真、見積書、請求書など。画像またはPDF、最大8MB。"
       },
       "depositReturn": {
         "title": "デポジットの返却",
@@ -3923,7 +3931,8 @@
           "damage": "損害賠償",
           "depositHold": "仮押さえ",
           "depositCapture": "デポジットの請求",
-          "adjustment": "調整"
+          "adjustment": "調整",
+          "depositImprint": "カード登録済み"
         },
         "type": "支払いタイプ",
         "recordAdjustmentDescription": "価格調整を記録します（プラスまたはマイナス）",
@@ -4079,7 +4088,8 @@
             "name": "デポジット（カード認証）",
             "description": "デポジットのカード仮押さえを依頼する",
             "payDescription": "お客様にデポジットのオンライン支払いを依頼する",
-            "timing": "カードの仮押さえは最長7日間です。レンタル期間をカバーできるよう、この依頼は{date}以降に送信してください。"
+            "timing": "カードの仮押さえは最長7日間です。レンタル期間をカバーできるよう、この依頼は{date}以降に送信してください。",
+            "imprintDescription": "お客様にデポジット用のカード登録を依頼する"
           },
           "custom": {
             "name": "カスタム金額",
@@ -7225,6 +7235,7 @@
           "openPayments": "{name} で支払いを見る",
           "account": "キー {key}",
           "refused": "{name} がキーを拒否しています。お客様はオンラインで支払えません。キーを変更してください。",
+          "pageRefused": "{name} がお客様からの直近のリクエストを拒否しました。{name} のアカウントをご確認ください。支払い方法の登録や本人確認が必要な場合があります。",
           "currency": "{name} はお使いの通貨（{currency}）に対応していません。",
           "means": {
             "card": "カード",
@@ -7253,10 +7264,13 @@
               "deposit": {
                 "hold": "デポジットはお客様のカードで仮押さえされ、請求はされません。Louez から解放または請求できます。",
                 "refund": "お客様がデポジットをオンラインで支払います。Louez から返金できますが、{name} の手数料は戻らない場合があります。",
-                "by_hand": "お客様がデポジットをオンラインで支払います。{name} のアカウントで返金し、その後 Louez に記録します。"
+                "by_hand": "お客様がデポジットをオンラインで支払います。{name} のアカウントで返金し、その後 Louez に記録します。",
+                "imprint": "お客様のカードがデポジットを保証します。仮押さえや請求はありません。Louezから解除するか、写真や見積書を添えて一部を受け取れます。入金は数日後で、カードが拒否する場合もあります。"
               },
-              "commission": "Louez の手数料は月末の請求書に入ります。"
-            }
+              "commission": "Louez の手数料は月末の請求書に入ります。",
+              "checks": "{name}のサイトで求められる確認を完了してください。それまではデポジットを受け付けられますが、一部を受け取ることはできません。"
+            },
+            "depositOnly": "お支払いの受け取り方法にかかわらず、お客様のデポジットは{name}アカウントで受け付けます。"
           },
           "toasts": {
             "ready": "{name} を接続しました。次の支払いから使われます。",
@@ -7264,6 +7278,24 @@
             "account_not_verified": "キーを保存しました。{name} によるアカウントの確認が終わったら「使う」を押してください。",
             "chosen": "次の支払いから {name} を使います。",
             "disconnected": "{name} を切断しました。"
+          },
+          "deposits": {
+            "title": "デポジット",
+            "label": "デポジットの受付方法",
+            "asPayments": "お支払いと同じ（{name}）",
+            "atPickup": "受け取り時に手動で",
+            "atPickupDescription": "お客様は機材の受け取り時にデポジットを預けます。",
+            "other": "別のサービスを使う",
+            "listTitle": "デポジットを別のサービスで受け付ける",
+            "listDescription": "お支払いは変わりません。デポジットだけが選択したサービスを通ります。",
+            "inUse": "デポジットを受付中",
+            "use": "デポジットに使う",
+            "refused": "{name}がキーを拒否しています。お客様はデポジットを預けられません。キーを交換してください。",
+            "testModeWarning": "テストキーでは、デポジットは実際には保証されません。開店前に本番キーに交換してください。",
+            "disconnectDescription": "Louezはキーを削除します。次回以降のデポジットはお支払いと同じ方法に戻ります。",
+            "ready": "{name}に接続しました。次回以降のデポジットはこちらを通ります。",
+            "chosen": "次回以降のデポジットに適用されます。",
+            "open": "{name} でデポジットを見る"
           }
         }
       },
@@ -9817,7 +9849,8 @@
         "proratedPrice": "日割り価格",
         "pickupDayUnbilled": "{time} 以降の受け取り：受け取り日は請求されません。",
         "depositNotCharged": "カード保留、チャージなし",
-        "includedWithRental": "このレンタルに含まれています"
+        "includedWithRental": "このレンタルに含まれています",
+        "depositImprint": "カード登録のみ、仮押さえ・請求なし"
       },
       "askForQuote": "見積もりを依頼",
       "acceptedPaymentMethods": "ご利用可能な決済方法",
@@ -10351,7 +10384,8 @@
         "rateLimited": "試行回数が多すぎます。数分後にもう一度お試しください。予約はすぐにできます。"
       },
       "googleRating": "Google評価 {rating}/5",
-      "googleRatingWithCount": "Google評価 {rating}/5 · {count}件のレビュー"
+      "googleRatingWithCount": "Google評価 {rating}/5 · {count}件のレビュー",
+      "depositImprintInfo": "受け取り前に{amount}のデポジットとしてカードを登録します。仮押さえはなく、すべて良好な状態で返却されれば請求もありません。"
     },
     "confirmation": {
       "title": "予約確定しました！",
@@ -10458,13 +10492,15 @@
         "alreadyAuthorized": "デポジットはすでに承認されています",
         "invalidToken": "アクセス リンクが無効または期限切れです。新しいものをリクエストしてください。",
         "stripeNotConfigured": "このストアではオンライン決済はご利用いただけません。",
+        "refusedByProcessor": "現在、デポジットをオンラインで預けることができません。ストアにお問い合わせください。",
         "noDepositRequired": "この予約にはデポジットは必要ありません。",
         "generic": "エラーが発生しました。もう一度試してください。",
         "cardDeclined": "カードが拒否されました。情報を確認するか、別のカードをお試しください。",
         "insufficientFunds": "残高不足です。金額を仮押さえできませんでした。",
         "invalidCard": "無効なカードです。入力内容をご確認ください。"
       },
-      "backToStore": "ストアに戻る"
+      "backToStore": "ストアに戻る",
+      "imprintInfo": "現時点で仮押さえや請求はありません。{processor}がカードを登録し、機材が破損または返却されない場合に限り、店舗はこの金額を上限に請求できます。"
     },
     "account": {
       "communications": {
@@ -10670,8 +10706,30 @@
             "badge": "一部返還",
             "title": "デポジット一部返還",
             "description": "{amount} のデポジットのうち {returned} が {date} に返還されました。"
+          },
+          "to_provide_imprint": {
+            "badge": "承認待ち",
+            "title": "カードの登録が必要です",
+            "description": "受け取り前に{amount}のデポジットとしてカードを登録します。仮押さえはなく、すべて良好な状態で返却されれば請求もありません。"
+          },
+          "imprint": {
+            "badge": "保証済み",
+            "title": "デポジットはカードで保証されています",
+            "description": "カードが{amount}のデポジットを保証しています。仮押さえはなく、機材が良好な状態で返却されれば請求もありません。"
+          },
+          "imprint_released": {
+            "badge": "解除済み",
+            "title": "デポジットを解除しました",
+            "description": "カードによる{amount}のデポジットの保証は終了しました。請求はありません。"
+          },
+          "collecting": {
+            "badge": "請求処理中",
+            "title": "デポジットを請求しています",
+            "description": "店舗は{amount}のデポジットのうち{captured}を請求しました。数日中にカードへ請求されます。"
           }
-        }
+        },
+        "imprintHelp": "{processor}を利用します。カードの登録のみで、仮押さえや請求はありません。",
+        "imprintUntil": "{date}まで有効です。"
       },
       "updates": {
         "title": "歴史",
@@ -10706,7 +10764,8 @@
         "inspection_return_completed": "返却時の状態報告が完了しました",
         "inspection_damage_detected": "コンディションレポートに記載されたダメージ",
         "inspection_signed": "状態報告書に署名",
-        "stripe_refund_count": "この支払いについてStripeが計上した返金：{amount}"
+        "stripe_refund_count": "この支払いについてStripeが計上した返金：{amount}",
+        "deposit_imprint_amount": "{amount}のデポジット用にカードを登録しました"
       },
       "inspections": {
         "title": "状態レポート",
@@ -10727,7 +10786,8 @@
           "completed": "請求済み",
           "failed": "拒否されました",
           "cancelled": "解除済み",
-          "refunded": "返金されました"
+          "refunded": "返金されました",
+          "guaranteed": "保証済み"
         },
         "title": "支払い履歴",
         "noPayments": "支払いは記録されていません",
@@ -10739,7 +10799,8 @@
           "damage": "損害賠償",
           "adjustment": "調整",
           "deposit_hold": "与信枠の確保",
-          "deposit_capture": "保証金を決済済み"
+          "deposit_capture": "保証金を決済済み",
+          "deposit_imprint": "カード登録済み"
         },
         "methods": {
           "stripe": "オンラインカード",
@@ -12023,6 +12084,9 @@
       "unavailable": "決済サービスが応答しません。しばらくしてからもう一度お試しください。",
       "pagesOpen": "この決済サービスで、支払いまたはデポジットがまだ進行中です。デポジットを返金し、数分後にもう一度お試しください。"
     },
+    "proofRequired": "破損がわかる写真または書類を追加してください。",
+    "proofInvalid": "8MB以下の画像またはPDFを選択してください。",
+    "depositRefusedByProcessor": "デポジットサービスに拒否され、変更はありません。サービスのサイトで未完了の確認がないか確かめてから、もう一度お試しください。",
     "documentStale": "書類が開いている間に変更されました。再読み込みして最新版に署名してください。",
     "signingLinkNotFound": "この署名リンクは存在しません。",
     "signingLinkUsed": "この署名リンクはすでに使用されています。",

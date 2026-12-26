@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   canAuthorizeDepositOnline,
   depositHoldBestFrom,
+  depositStateKey,
   getCustomerDepositView,
   type DepositPaymentLike,
 } from "./util.customer-deposit";
@@ -61,6 +62,7 @@ test("a live hold carries its expiry, an expired one reads as expired", () => {
     kind: "held",
     amount: 100,
     expiresAt: day(3),
+    imprint: false,
   });
   assert.equal(view("authorized", [], day(-1)).kind, "hold_expired");
 });
@@ -83,6 +85,7 @@ test("a capture shows the amount taken, the rest released and the reason", () =>
     releasedAmount: 60,
     reason: "Rayure sur le cadre",
     capturedAt: day(-2),
+    collecting: false,
   });
 });
 
@@ -139,14 +142,14 @@ test("online authorisation opens seven days before pickup on confirmed rentals",
   const base = {
     view: view("pending"),
     status: "confirmed",
-    online: true,
+    way: "hold" as const,
     now,
   };
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(6) }), true);
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(8) }), false);
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(-1), status: "ongoing" }), true);
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(1), status: "pending" }), false);
-  assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(1), online: false }), false);
+  assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(1), way: null }), false);
   assert.equal(
     canAuthorizeDepositOnline({ ...base, startDate: day(1), view: view("authorized", [], day(3)) }),
     false,
@@ -155,4 +158,35 @@ test("online authorisation opens seven days before pickup on confirmed rentals",
     canAuthorizeDepositOnline({ ...base, startDate: day(1), view: view("failed") }),
     true,
   );
+  // A card that only answers for the deposit blocks nothing: as early as they wish.
+  assert.equal(canAuthorizeDepositOnline({ ...base, way: "imprint", startDate: day(90) }), true);
+  assert.equal(canAuthorizeDepositOnline({ ...base, way: "pay", startDate: day(90) }), false);
+});
+
+test("a card that answers for the deposit is never said to hold it", () => {
+  const hold = payment({ type: "deposit_hold", status: "authorized", processor: "swikly" });
+  const held = view("authorized", [hold], day(30));
+  assert.deepEqual(held, { kind: "held", amount: 100, expiresAt: day(30), imprint: true });
+  assert.equal(depositStateKey({ kind: "held", imprint: true }), "imprint");
+  assert.equal(depositStateKey({ kind: "released", imprint: true }), "imprint_released");
+  const released = view("released", [{ ...hold, status: "cancelled" }]);
+  assert.deepEqual(released, { kind: "released", amount: 100, imprint: true });
+  const onMollie = view("authorized", [{ ...hold, processor: "mollie" }], day(3));
+  assert.equal(onMollie.kind === "held" && onMollie.imprint, false);
+});
+
+test("what is kept of it is being charged until the processor says what it got", () => {
+  const capture = payment({
+    type: "deposit_capture",
+    status: "pending",
+    amount: "40",
+    paidAt: null,
+  });
+  const collecting = view("captured", [capture]);
+  assert.equal(collecting.kind === "captured" && collecting.collecting, true);
+  assert.equal(collecting.kind === "captured" && collecting.capturedAmount, 40);
+  assert.equal(depositStateKey({ kind: "captured", collecting: true }), "collecting");
+  const done = view("captured", [{ ...capture, status: "completed", amount: "25" }]);
+  assert.equal(done.kind === "captured" && done.collecting, false);
+  assert.equal(done.kind === "captured" && done.capturedAmount, 25);
 });

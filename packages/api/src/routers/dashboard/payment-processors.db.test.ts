@@ -52,6 +52,10 @@ const MEMBER = "pp_member_user_00001";
 const STORE = "pp_store_a_000000001";
 const DEMO_STORE = "pp_store_demo_000001";
 const KEY = "live_dHar4XY7LxsDOtmnkVtjNVWXLSlXsM";
+const SWIKLY = {
+  accountId: "a84f6ed1-a668-86e7-9697-01a2a78ecf94",
+  apiKey: "api-7kQ2mZ9xT4vB8nL1cR6wY3pD5sF0gH",
+};
 
 describe(
   "the store's own processors from the dashboard (database)",
@@ -110,6 +114,11 @@ describe(
       router = (await import("./payment-processors")).dashboardPaymentProcessorsRouter;
       globalThis.fetch = async (input) => {
         const url = new URL(input instanceof Request ? input.url : input);
+        if (url.host === "api.v2.swikly.com") {
+          return Response.json({
+            accounts: [{ id: SWIKLY.accountId, tradeName: "Ar Mor Swikly", currency: "EUR" }],
+          });
+        }
         assert.equal(url.host, "api.mollie.com");
         if (mollie.status !== 200) return new Response("{}", { status: mollie.status });
         return url.pathname === "/v2/methods"
@@ -225,10 +234,13 @@ describe(
       assert.equal(await inUse(), "mollie");
       const listed = await client().list({});
       assert.equal(listed.chosen, "mollie");
-      assert.deepEqual(
-        listed.processors.find(({ key }) => key === "mollie")?.connection,
-        { mode: "live", accountName: "Ar Mor Location", keyHint: "live_…lXsM", refused: false },
-      );
+      assert.deepEqual(listed.processors.find(({ key }) => key === "mollie")?.connection, {
+        mode: "live",
+        accountName: "Ar Mor Location",
+        keyHint: "live_…lXsM",
+        refused: false,
+        pageRefused: false,
+      });
       assert.ok(!JSON.stringify(listed).includes(KEY));
       const recorded = await louezDb.db.select().from(louezDb.apiOperations);
       assert.ok(!JSON.stringify(recorded).includes(KEY));
@@ -288,6 +300,42 @@ describe(
       assert.equal(
         await codeOf(client().choose({ processor: "razorpay" })),
         "PAYMENT_PROCESSOR_CURRENCY",
+      );
+    });
+
+    test("a service for deposits alone takes the deposits, and leaves the payments where they are", async () => {
+      await connectMollie();
+      assert.equal((await client().list({})).chosenForDeposits, null);
+      const connected = await client().connect({ processor: "swikly", credentials: SWIKLY });
+      assert.deepEqual(connected, { status: "ready", mode: "live" });
+      assert.equal(await inUse(), "mollie");
+      assert.equal((await client().list({})).chosenForDeposits, "swikly");
+      assert.equal(
+        await codeOf(client().choose({ processor: "swikly" })),
+        "PAYMENT_PROCESSOR_NOT_OFFERED",
+      );
+      await client().disconnect({ processor: "swikly" });
+      assert.equal((await client().list({})).chosenForDeposits, null);
+      assert.equal(await inUse(), "mollie");
+    });
+
+    test("another processor may take the deposits alone, and give them back to the payments", async () => {
+      await withStripe();
+      const credentials = { apiKey: KEY };
+      await client().connect({ processor: "mollie", credentials, use: "deposits" });
+      assert.equal(await inUse(), null, "Stripe keeps the payments");
+      assert.equal((await client().list({})).chosenForDeposits, "mollie");
+      await client().chooseForDeposits({ processor: null });
+      assert.equal((await client().list({})).chosenForDeposits, null);
+      await client().chooseForDeposits({ processor: "mollie" });
+      assert.equal((await client().list({})).chosenForDeposits, "mollie");
+      assert.equal(
+        await codeOf(client().chooseForDeposits({ processor: "paypal" })),
+        "PAYMENT_PROCESSOR_NOT_CONNECTED",
+      );
+      assert.deepEqual(
+        events.map((event) => event.type === "store.paymentProcessorChanged" && event.action),
+        ["connected", "chosen_for_deposits", "chosen_for_deposits"],
       );
     });
 

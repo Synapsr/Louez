@@ -97,9 +97,10 @@ import {
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { orpc } from "@/lib/orpc/react";
+import { apiErrorText } from "@/lib/orpc/errors";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { paymentRefusalKey } from "@/lib/reservations/util.payment-refusal";
-import type { OnlineDepositWay } from "@/lib/reservations/util.customer-deposit";
+import { isDepositImprint, type OnlineDepositWay } from "@/lib/reservations/util.customer-deposit";
 import { typedAmount } from "@/lib/reservations/util.typed-amount";
 import {
   getDepositTotals,
@@ -138,7 +139,8 @@ import {
   isManualPaymentMethod,
   isManualPaymentRefundEligible,
 } from "./util.payment-refunds";
-import { depositProcessorOf, processorOf } from "./util.payment-processor";
+import { CaptureProofField } from "./capture-proof-field";
+import { depositHoldProcessorOf, depositProcessorOf, processorOf } from "./util.payment-processor";
 import {
   depositAuthorizationRequestOf,
   depositHoldStripeCauseOf,
@@ -423,6 +425,7 @@ export function UnifiedPaymentSection({
   const paymentAmountRef = useRef<HTMLInputElement>(null);
   const [captureAmount, setCaptureAmount] = useState("");
   const [captureReason, setCaptureReason] = useState("");
+  const [captureProof, setCaptureProof] = useState<File | null>(null);
 
   // Option arrays for selects
   const paymentTypeOptions = [
@@ -536,6 +539,13 @@ export function UnifiedPaymentSection({
   // An authorization the store asked for, which Stripe has not confirmed: asking again
   // asks about that one, never for a second.
   const holdUnconfirmed = payments.some((payment) => depositHoldRowKind(payment) === "unconfirmed");
+
+  // The hold's own processor, when it is not Stripe Connect, and what it does with it.
+  const holdProcessor = depositHoldProcessorOf(payments);
+  const depositImprint = isDepositImprint(payments);
+  const collectingCapture = payments.find(
+    ({ type, status: paymentStatus }) => type === "deposit_capture" && paymentStatus === "pending",
+  );
 
   // Authorization expiration
   const authorizationExpired = depositAuthorizationExpiresAt
@@ -929,6 +939,11 @@ export function UnifiedPaymentSection({
       return;
     }
 
+    if (holdProcessor?.asksProof && !captureProof) {
+      toastManager.add({ title: tErrors("proofRequired"), type: "error" });
+      return;
+    }
+
     const startedAt = captureReservationActionStarted({
       reservationId,
       reservationStatus: status,
@@ -942,12 +957,14 @@ export function UnifiedPaymentSection({
         payload: {
           amount,
           reason: captureReason,
+          ...(captureProof ? { proof: captureProof } : {}),
         },
       });
       toastManager.add({ title: t("deposit.captured"), type: "success" });
       setCaptureModalOpen(false);
       setCaptureAmount("");
       setCaptureReason("");
+      setCaptureProof(null);
     } catch (error) {
       captureReservationActionFailed({
         reservationId,
@@ -956,7 +973,7 @@ export function UnifiedPaymentSection({
         startedAt,
         error,
       });
-      toastManager.add({ title: tErrors(paymentRefusalKey(error) ?? "generic"), type: "error" });
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
     } finally {
       setIsLoading(false);
     }
@@ -981,7 +998,7 @@ export function UnifiedPaymentSection({
         startedAt,
         error,
       });
-      toastManager.add({ title: tErrors(paymentRefusalKey(error) ?? "generic"), type: "error" });
+      toastManager.add({ title: apiErrorText(error, tErrors), type: "error" });
     } finally {
       setIsLoading(false);
     }
@@ -1124,7 +1141,7 @@ export function UnifiedPaymentSection({
     if (paymentAction) openRequestedAction(paymentAction);
   }, [paymentActionKey]);
 
-  const getTypeLabel = (type: string) => t(`payment.types.${paymentTypeKey(type)}`);
+  const getTypeLabel = (payment: Payment) => t(`payment.types.${paymentTypeKey(payment)}`);
 
   /** One figure of the panel's totals: the label at the start, the amount at the end, one action after it. */
   const totalRow = (
@@ -1414,9 +1431,11 @@ export function UnifiedPaymentSection({
                         )}
                       />
                       <span className="text-body-m font-medium">
-                        {depositStatusVal === "authorized"
-                          ? t("deposit.status.authorized")
-                          : t("deposit.status.cardSaved")}
+                        {depositStatusVal !== "authorized"
+                          ? t("deposit.status.cardSaved")
+                          : depositImprint
+                            ? t("deposit.status.imprint")
+                            : t("deposit.status.authorized")}
                       </span>
                       {paymentMethod && (
                         <span className="text-body-s text-muted-foreground">
@@ -1466,6 +1485,12 @@ export function UnifiedPaymentSection({
                     </div>
                   </div>
 
+                  {depositStatusVal === "authorized" && depositImprint && holdProcessor && (
+                    <p className="mt-m text-body-s text-muted-foreground">
+                      {t("deposit.imprintDescription", { processor: holdProcessor.name })}
+                    </p>
+                  )}
+
                   {depositStatusVal === "authorized" && depositAuthorizationExpiresAt && (
                     <div className="mt-m space-y-m">
                       <div className="flex items-center gap-m">
@@ -1486,7 +1511,7 @@ export function UnifiedPaymentSection({
                             : t("deposit.expiresIn", { time: authorizationTimeRemaining ?? "" })}
                         </span>
                       </div>
-                      {!authorizationExpired && (
+                      {!authorizationExpired && !depositImprint && (
                         <Progress
                           locale={formatLocale}
                           // Whole percent: the server and the browser read the clock apart.
@@ -1537,7 +1562,12 @@ export function UnifiedPaymentSection({
                   className="flex items-center gap-s text-body-s text-muted-foreground"
                 >
                   <Banknote aria-hidden className="size-3.5 shrink-0 text-destructive" />
-                  {t("deposit.capturedDescription")}
+                  {collectingCapture && holdProcessor
+                    ? t("deposit.collectingDescription", {
+                        processor: holdProcessor.name,
+                        amount: money(Number(collectingCapture.amount)),
+                      })
+                    : t("deposit.capturedDescription")}
                 </p>
               )}
             </div>
@@ -1652,7 +1682,7 @@ export function UnifiedPaymentSection({
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-s">
-                            <span className="font-medium">{getTypeLabel(payment.type)}</span>
+                            <span className="font-medium">{getTypeLabel(payment)}</span>
                             {payment.method === "stripe" && (
                               <Badge variant="submitted" size="xs">
                                 Stripe
@@ -1797,7 +1827,7 @@ export function UnifiedPaymentSection({
                                       touch
                                       variant="ghost"
                                       className="shrink-0 text-muted-foreground"
-                                      aria-label={`${tCommon("actions")} · ${getTypeLabel(payment.type)} ${money(payment.amount)}`}
+                                      aria-label={`${tCommon("actions")} · ${getTypeLabel(payment)} ${money(payment.amount)}`}
                                       data-attr="reservation-detail.payment-row-actions"
                                     />
                                   }
@@ -2352,7 +2382,7 @@ export function UnifiedPaymentSection({
               {/* Which payment, as its row reads it: kind, method, amount. */}
               {paymentToDelete && (
                 <span className="mb-xs block font-medium text-foreground tabular-nums">
-                  {getTypeLabel(paymentToDelete.type)} ·{" "}
+                  {getTypeLabel(paymentToDelete)} ·{" "}
                   {t(`payment.methods.${paymentToDelete.method}`)} · {money(paymentToDelete.amount)}
                 </span>
               )}
@@ -2433,6 +2463,14 @@ export function UnifiedPaymentSection({
                   {t("deposit.captureReasonHint")}
                 </p>
               </div>
+
+              {holdProcessor?.asksProof && (
+                <CaptureProofField
+                  processorName={holdProcessor.name}
+                  proof={captureProof}
+                  onProofChange={setCaptureProof}
+                />
+              )}
             </div>
           </DialogPanel>
 
@@ -2499,7 +2537,7 @@ export function UnifiedPaymentSection({
         depositAmount={deposit}
         depositStatus={depositStatusVal}
         currency={currency}
-        canRequest={onlinePayments}
+        canRequest={requestPaymentType === "deposit" ? onlineDeposit !== null : onlinePayments}
         depositWay={onlineDeposit}
         startDate={startDate}
         endDate={endDate}

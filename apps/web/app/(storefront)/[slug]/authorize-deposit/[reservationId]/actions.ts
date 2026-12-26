@@ -7,7 +7,8 @@ import { z } from "zod";
 
 import { readDepositBalance } from "@louez/api/services/deposit-returns";
 import { db, reservations, verificationCodes } from "@louez/db";
-import { type OnlineDeposit, onlineDepositOf, paymentCollectorOf } from "@louez/payments/collector";
+import { ProcessorError } from "@louez/payments";
+import { depositCollectorOf, onlineDepositOf } from "@louez/payments/collector";
 import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 
 import { log } from "@/lib/evlog";
@@ -24,6 +25,7 @@ import {
   settleDepositIntent,
 } from "@/lib/reservations/deposit-hold-writes";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
+import { type OnlineDepositWay, onlineDepositWay } from "@/lib/reservations/util.customer-deposit";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { createDepositAuthorizationIntent, toStripeCents } from "@/lib/stripe";
@@ -38,6 +40,7 @@ export type DepositAuthorizationError =
   | "deposit_already_authorized"
   | "no_deposit_required"
   | "payment_intent_creation_failed"
+  | "refused_by_processor"
   | "not_authorized"
   | "confirmation_failed";
 
@@ -54,7 +57,7 @@ export type DepositAuthorizationData =
       customer: { firstName: string; email: string };
       currency: string;
       /** How the deposit is left: on a card form of the page, or on a processor's own page. */
-      deposit: OnlineDeposit;
+      way: OnlineDepositWay;
       /** The processor whose page takes it, by its name; null for the page's own form. */
       processorName: string | null;
     }
@@ -137,7 +140,7 @@ const loadDepositContext = async (
 
   // A test reservation leaves no deposit online (lib/test-reservations): for it,
   // online payment is not available, before any processor is asked anything.
-  const collector = paymentCollectorOf(store);
+  const collector = depositCollectorOf(store);
   if ((use === "new_authorization" && !collector) || reservation.isTest) {
     return { ok: false as const, error: "stripe_not_configured" as const };
   }
@@ -172,8 +175,8 @@ export const getDepositAuthorizationData = async (
   }
 
   const { store, collector, reservation, currency, depositAmount } = context;
-  const deposit = onlineDepositOf(store);
-  if (!deposit) return { ok: false, error: "stripe_not_configured" };
+  const way = onlineDepositWay(onlineDepositOf(store));
+  if (!way) return { ok: false, error: "stripe_not_configured" };
   // A part the store already received is not asked again on its processor's page.
   const { returnable } = await readDepositBalance(db, { id: reservation.id, currency });
   const left = collector?.kind === "processor" ? depositAmount - returnable / 100 : depositAmount;
@@ -191,7 +194,7 @@ export const getDepositAuthorizationData = async (
     reservation: { id: reservation.id, number: reservation.number, depositAmount: left },
     customer: { firstName: reservation.customer.firstName, email: reservation.customer.email },
     currency,
-    deposit,
+    way,
     processorName:
       collector?.kind === "processor" ? PROCESSOR_MANIFESTS[collector.processor].name : null,
   };
@@ -216,13 +219,13 @@ export const openDepositCheckout = async (
   const { store, collector, reservation } = context;
   if (collector?.kind !== "processor") return { ok: false, error: "stripe_not_configured" };
 
-  const { firstName, lastName, email } = reservation.customer;
+  const { firstName, lastName, email, phone } = reservation.customer;
   try {
     const opened = await openDepositPage({
       store,
       processor: collector.processor,
       reservation: { id: reservation.id, number: reservation.number },
-      customer: { email, name: `${firstName} ${lastName}` },
+      customer: { email, name: `${firstName} ${lastName}`, phone },
       returnUrlOf: (paymentId) =>
         createReservationInstantAccessUrl({
           storeId: store.id,
@@ -241,7 +244,9 @@ export const openDepositCheckout = async (
     return opened.ok ? opened : { ok: false, error: PAGE_REFUSALS[opened.refusal] };
   } catch (error) {
     log.error("authorize-deposit", `deposit page failed: ${describeError(error)}`);
-    return { ok: false, error: "payment_intent_creation_failed" };
+    // Asked again, it would refuse again: the customer is sent to the store.
+    const refused = error instanceof ProcessorError && error.kind === "refused";
+    return { ok: false, error: refused ? "refused_by_processor" : "payment_intent_creation_failed" };
   }
 };
 

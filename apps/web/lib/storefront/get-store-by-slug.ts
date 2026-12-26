@@ -34,6 +34,7 @@ const storefrontStoreColumns = {
   stripeAccountId: true,
   stripeChargesEnabled: true,
   paymentProcessor: true,
+  depositProcessor: true,
   aiAdvisorSettings: true,
   reviewBoosterSettings: true,
   onboardingCompleted: true,

@@ -58,6 +58,7 @@ export type BaseStoreData = {
   stripeChargesEnabled: boolean | null;
   /** The processor of its online payments; null for Stripe Connect. */
   paymentProcessor: string | null;
+  depositProcessor: string | null;
   /** A demo store's trade (packages/db demo-stores.ts), null for any other store. */
   demoVertical?: string | null;
   createdAt: Date;
@@ -466,7 +467,7 @@ export interface BaseContext {
     captureDepositHold?: (
       reservationId: string,
       /** `amount` as typed: the action judges this text. */
-      data: { amount: string; reason: string },
+      data: { amount: string; reason: string; proof?: File },
     ) => Promise<{ success?: boolean; error?: string } & Record<string, unknown>>;
     releaseDepositHold?: (
       reservationId: string,
