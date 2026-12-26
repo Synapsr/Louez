@@ -299,9 +299,9 @@ const useDepositWords = (): { value: string; detail: string; tone?: Tone; detail
       tone: "success",
     };
   }
-  if (deposit.collecting) {
+  if (deposit.collecting !== null) {
     return {
-      value: money(deposit.amount),
+      value: money(deposit.collecting),
       detail: t("counter.money.collecting"),
       tone: "warning",
     };
@@ -335,8 +335,19 @@ const useDepositWords = (): { value: string; detail: string; tone?: Tone; detail
     return { value: money(deposit.amount), detail: t("counter.money.givenBack"), tone: "muted" };
   if (deposit.status === "released")
     return { value: money(deposit.amount), detail: t("counter.money.holdReleased"), tone: "muted" };
-  if (deposit.status === "captured")
-    return { value: money(deposit.amount), detail: t("counter.money.captured"), tone: "warning" };
+  if (deposit.status === "captured") {
+    const kept = deposit.kept ?? deposit.amount;
+    if (kept <= 0)
+      return { value: money(deposit.amount), detail: t("counter.money.givenBack"), tone: "muted" };
+    return {
+      value: money(kept),
+      detail:
+        kept < deposit.amount
+          ? t("counter.money.capturedPart", { amount: money(deposit.amount) })
+          : t("counter.money.captured"),
+      tone: "warning",
+    };
+  }
   if (status === "pending" || status === "quote" || closed)
     return { value: money(deposit.amount), detail: t("counter.money.takenAtPickup") };
   return {

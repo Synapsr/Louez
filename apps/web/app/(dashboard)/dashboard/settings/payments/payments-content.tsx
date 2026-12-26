@@ -29,8 +29,8 @@ export interface PaymentsContentProps {
   stripeOnboardingComplete: boolean;
   reservationMode: "payment" | "request";
   stripeConfigured: boolean;
-  /** Businesses of the store's country can open a Stripe account: Louez then recommends it. */
-  stripeInCountry: boolean;
+  /** Louez's Stripe serves the store's country and currency: it is then the one recommended. */
+  stripeOffered: boolean;
   defaultCurrency: string;
   /** The store's active account: its finances and dashboard, when the member may see them. */
   account: StoreStripeAccountView;
@@ -42,6 +42,8 @@ export interface PaymentsContentProps {
   paymentInstructions: PaymentInstructions | null;
   /** Something opens the store's online payments now (`canTakeOnlinePayments`). */
   onlinePayments: boolean;
+  /** Something could, where the store is, once connected (`offersOnlinePayments`). */
+  onlinePaymentsOffered: boolean;
   /** The other processors it can open them with; null for a member who may not choose. */
   processors: PaymentProcessorsView | null;
 }
@@ -52,24 +54,35 @@ export function PaymentsContent({
   stripeOnboardingComplete,
   reservationMode,
   stripeConfigured,
-  stripeInCountry,
+  stripeOffered,
   defaultCurrency,
   account,
   migrationOffer,
   legacyAccounts,
   paymentInstructions,
   onlinePayments,
+  onlinePaymentsOffered,
   processors,
 }: PaymentsContentProps) {
   const tErrors = useTranslations("errors");
   const tPayments = useTranslations("dashboard.settings.payments");
 
   const { inUse = null, forStore = null } = processors ? sortProcessors(processors) : {};
+  // Offered nowhere it opens no account; an account the store already has stays in sight.
+  const showsStripe = stripeConfigured && (stripeOffered || stripeAccountId !== null);
   const inUseCard = inUse && processors && (
     <ProcessorInUseCard processor={inUse} currency={processors.currency} />
   );
-  const otherMeans = (title: string) => (
-    <OtherMeansSection title={title} processors={forStore} instructions={paymentInstructions} />
+  const otherMeans = (
+    <OtherMeansSection
+      title={
+        inUse || showsStripe || !processors
+          ? tPayments("processors.title")
+          : tPayments(forStore?.length ? "processors.titleAlone" : "processors.listTitle")
+      }
+      processors={forStore}
+      instructions={paymentInstructions}
+    />
   );
   const deposits = processors && (
     <DepositsSection
@@ -89,6 +102,7 @@ export function PaymentsContent({
     <PaymentFlowExplanation
       reservationMode={reservationMode}
       onlinePayments={onlinePayments}
+      onlinePaymentsOffered={onlinePaymentsOffered || stripeAccountId !== null}
       stripeAccountConnected={!!stripeAccountId}
     />
   );
@@ -99,7 +113,7 @@ export function PaymentsContent({
     return (
       <>
         {inUseCard}
-        {otherMeans(tPayments(inUse ? "processors.title" : "processors.titleAlone"))}
+        {otherMeans}
         {deposits}
         {onlinePayments && flowExplanation}
       </>
@@ -121,7 +135,7 @@ export function PaymentsContent({
             </div>
           </div>
         </SettingsSection>
-        {otherMeans(tPayments("processors.title"))}
+        {otherMeans}
       </>
     );
   }
@@ -134,18 +148,20 @@ export function PaymentsContent({
         <StripeAccountMigrationCard onboardingAccountId={migrationOffer.onboardingAccountId} />
       )}
 
-      <StripeConnectCard
-        stripeAccountId={stripeAccountId}
-        stripeChargesEnabled={stripeChargesEnabled}
-        stripeOnboardingComplete={stripeOnboardingComplete}
-        dashboardOpenable={account.dashboardOpenable}
-        reservationMode={reservationMode}
-        defaultCurrency={defaultCurrency}
-        finances={account.finances}
-        shared={account.shared}
-        recommended={stripeInCountry}
-        usedInstead={inUse?.name ?? null}
-      />
+      {showsStripe && (
+        <StripeConnectCard
+          stripeAccountId={stripeAccountId}
+          stripeChargesEnabled={stripeChargesEnabled}
+          stripeOnboardingComplete={stripeOnboardingComplete}
+          dashboardOpenable={account.dashboardOpenable}
+          reservationMode={reservationMode}
+          defaultCurrency={defaultCurrency}
+          finances={account.finances}
+          shared={account.shared}
+          recommended={stripeOffered}
+          usedInstead={inUse?.name ?? null}
+        />
+      )}
 
       {legacyAccounts.map((account) => (
         <StripeLegacyAccountCard
@@ -155,7 +171,7 @@ export function PaymentsContent({
         />
       ))}
 
-      {otherMeans(tPayments("processors.title"))}
+      {otherMeans}
 
       {deposits}
 

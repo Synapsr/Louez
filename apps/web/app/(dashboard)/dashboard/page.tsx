@@ -27,8 +27,8 @@ import {
   overdueDepartureSql,
   overdueReturnSql,
 } from "@louez/api/services/store-metrics";
-import { canTakeOnlinePayments } from "@louez/payments/collector";
 import { getHomeMetrics, determineStoreState } from "@/lib/dashboard/metrics";
+import { getOnlinePaymentsStep } from "@/lib/dashboard/online-payments-step";
 import type { OnlinePaymentsStep } from "@/lib/dashboard/setup-progress";
 import { getFirstDayPath } from "@/lib/dashboard/util.first-day-path";
 import { OVERDUE_ROWS_MAX } from "@/lib/dashboard/util.overdue-summary";
@@ -41,7 +41,7 @@ import {
   type StoreDay,
 } from "@/lib/dashboard/util.store-day";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
-import { getIntendedReservationMode } from "@/lib/reservation-mode";
+import { offersOnlinePayments, offersStripeConnect } from "@/lib/payments/offered-services";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
 import {
   HomeNextStep,
@@ -369,6 +369,10 @@ interface DashboardContentProps {
   day: StoreDay;
   isFromReeent: boolean;
   onlinePaymentsStep: OnlinePaymentsStep;
+  /** Something can open the store's payments online where it is. */
+  onlinePaymentsOffered: boolean;
+  /** Louez's own Stripe is one of them. */
+  stripeOffered: boolean;
   stripeAccountId: string | null;
   stripeOnboardingComplete: boolean | null;
   launchChecklist: LaunchChecklistView;
@@ -403,6 +407,8 @@ async function DashboardContent({
   day,
   isFromReeent,
   onlinePaymentsStep,
+  onlinePaymentsOffered,
+  stripeOffered,
   stripeAccountId,
   stripeOnboardingComplete,
   launchChecklist,
@@ -447,6 +453,8 @@ async function DashboardContent({
   const isNew = storeState === "virgin" || storeState === "building";
   const paymentsSetup = getPaymentsSetupState({
     onlinePaymentsStep,
+    // reeent lists a store on Stripe only: its card offers nothing else.
+    stripeOffered: stripeOffered || isFromReeent,
     stripeAccountId,
     stripeOnboardingComplete,
   });
@@ -456,6 +464,7 @@ async function DashboardContent({
       ? getFirstDayPath({
           activeProductCount: metrics.activeProductCount,
           onlinePaymentsStep,
+          onlinePaymentsOffered,
           paymentsSetup,
           isFromReeent,
         })
@@ -597,12 +606,7 @@ export default async function DashboardHomePage() {
   ]);
 
   // Same reading as the sidebar's setup list (dashboard layout).
-  const onlinePaymentsStep: OnlinePaymentsStep =
-    getIntendedReservationMode(store) === "payment"
-      ? canTakeOnlinePayments(store)
-        ? "done"
-        : "todo"
-      : "hidden";
+  const onlinePaymentsStep = getOnlinePaymentsStep(store);
 
   return (
     <DashboardContent
@@ -614,6 +618,8 @@ export default async function DashboardHomePage() {
       day={getStoreDay(new Date(), settings?.timezone)}
       isFromReeent={store.signupOrigin === REEENT_SIGNUP_ORIGIN}
       onlinePaymentsStep={onlinePaymentsStep}
+      onlinePaymentsOffered={offersOnlinePayments(store)}
+      stripeOffered={offersStripeConnect(store)}
       stripeAccountId={store.stripeAccountId}
       stripeOnboardingComplete={store.stripeOnboardingComplete}
       launchChecklist={launchChecklist}

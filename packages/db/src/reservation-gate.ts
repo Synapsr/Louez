@@ -9,8 +9,8 @@ import {
 import { isBillingSyncEnabled } from "./billing-queue";
 import { isDemoStore } from "./demo-stores";
 
-// The card gate (louez-billing docs/api, README §8.4 and §8.5; design §4.7). When the
-// store's effective policy says `reservations.allowed: false`, Louez refuses every step
+// The reservation gate (louez-billing docs/api, README §8.4 and §8.5; design §4.7). When
+// the store's own policy says `reservations.allowed: false`, Louez refuses every step
 // that would put a new reservation into the billable set. changeReservationStatus and
 // insertReservation call it themselves; createReservation, which inserts a pending
 // booking, asks before it writes.
@@ -76,9 +76,8 @@ export async function readReservationGate(
  * The gate of a store at `at`, and since when this instance has applied it:
  * the later of when it received the version in force and that version's
  * `effectiveFrom` (a version received late takes effect on arrival, one
- * received early on its date), or the store's creation when no version
- * applies (a new store fails closed). `effectiveFrom` is the billing
- * service's own date. Open outside service mode, without a read.
+ * received early on its date). Null when no version applies. `effectiveFrom` is
+ * the billing service's own date. Open outside service mode, without a read.
  */
 export async function readReservationGateSince(
   executor: PolicyExecutor,
@@ -89,7 +88,7 @@ export async function readReservationGateSince(
   const records = await readStorePolicyRecords(executor, storeId);
   const policy = effectiveStorePolicy(records, at);
   const { applied } = policy;
-  if (!applied) return { ...gateOf(policy), since: records.storeCreatedAt, effectiveFrom: null };
+  if (!applied) return { ...gateOf(policy), since: null, effectiveFrom: null };
   const effectiveFrom = new Date(applied.effectiveFrom);
   const received = applied.receivedAt ?? effectiveFrom;
   const since = received > effectiveFrom ? received : effectiveFrom;

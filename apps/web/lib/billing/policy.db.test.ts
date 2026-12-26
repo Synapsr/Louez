@@ -163,11 +163,9 @@ describe("getEffectivePolicy (database)", { skip: skipWithoutTestDatabase() }, (
     assert.equal(before.isNew, true);
     assert.equal(before.legacyBillingApplies, false);
     assert.deepEqual(before.terms.applicationFee, percent);
-    assert.deepEqual(before.terms.reservations, {
-      allowed: false,
-      reason: "payment_method_required",
-    });
-    assert.equal(before.acceptsReservations, false);
+    // Its fee, never its refusal: only the store's own version closes its gate.
+    assert.deepEqual(before.terms.reservations, { allowed: true });
+    assert.equal(before.acceptsReservations, true);
     assert.equal(before.policy?.labels.notice?.en, "Add a card.");
 
     const own = await policy.getEffectivePolicy("pol_new_store", new Date("2027-02-05T00:00:00Z"));
@@ -177,7 +175,7 @@ describe("getEffectivePolicy (database)", { skip: skipWithoutTestDatabase() }, (
     assert.equal(own.acceptsReservations, true);
   });
 
-  test("a new store with no version in force fails closed: no fee, no billable reservation", async () => {
+  test("a new store with no version in force pays no fee at source and takes reservations", async () => {
     // New by BILLING_NEW_STORES_FROM, before the * version takes effect.
     process.env.BILLING_NEW_STORES_FROM = "2027-01-18T00:00:00Z";
     const effective = await policy.getEffectivePolicy(
@@ -195,9 +193,9 @@ describe("getEffectivePolicy (database)", { skip: skipWithoutTestDatabase() }, (
         currency: null,
         applicationFee: { kind: "none" },
         marketplaceFeeMinor: 0,
-        reservations: { allowed: false, reason: "payment_method_required" },
+        reservations: { allowed: true },
       },
-      acceptsReservations: false,
+      acceptsReservations: true,
     });
   });
 

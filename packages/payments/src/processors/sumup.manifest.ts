@@ -15,6 +15,7 @@ export const sumupManifest: ProcessorManifest<"sumup"> = {
       pattern: /^sup_sk_[\w-]{16,}$/,
     },
   ],
+  signUpUrl: "https://me.sumup.com/signup",
   keyUrl: () => "https://me.sumup.com/settings/api-keys",
   keyPath: "Settings → For Developers → Toolkit → API Keys",
   paymentsUrl: "https://me.sumup.com/sales/transactions",

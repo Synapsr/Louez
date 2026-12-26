@@ -1304,13 +1304,13 @@
           "createAccount": "Create your account",
           "configureStore": "Configure your store",
           "addFirstProduct": "Add your first product",
-          "connectStripe": "Activate online payments",
+          "onlinePayments": "Activate online payments",
           "firstReservation": "Receive your first reservation",
           "firstCompleted": "Complete your first rental"
         },
         "descriptions": {
           "addFirstProduct": "Add your first product so customers can start booking.",
-          "connectStripe": "Connect Stripe to accept online card payments when customers book.",
+          "onlinePayments": "Connect a payment service so your customers pay as they book.",
           "connectStripeReeent": "Until Stripe is active, your store is not visible on reeent. Connect Stripe to get published and accept card payments.",
           "firstReservation": "Share your store with customers or create a reservation manually.",
           "firstCompleted": "Once the rental is returned, mark the reservation as completed."
@@ -1522,7 +1522,6 @@
             "verifyingText": "Stripe is verifying your identity: online payment turns on automatically afterwards.",
             "verifyingBadge": "Verification in progress",
             "done": "Online payment enabled",
-            "start": "Set up Stripe",
             "modeTitle": "How you get paid",
             "switchToOnline": "Switch to online payment",
             "requestTitle": "Payment on request"
@@ -2922,6 +2921,7 @@
           "givenBack": "Given back",
           "holdReleased": "Hold released",
           "captured": "Captured",
+          "capturedPart": "Captured out of {amount}",
           "takenAtPickup": "Taken at pickup",
           "notSecured": "Not secured",
           "notSecuredFailed": "Not secured · card hold failed",
@@ -4126,7 +4126,7 @@
         "linkCopied": "Link copied",
         "copyFailed": "Failed to copy",
         "stripeNotConfigured": "No processor connected",
-        "stripeNotConfiguredDescription": "Connect Stripe or another processor in Settings > Payments to send payment links."
+        "stripeNotConfiguredDescription": "Connect a payment service in Settings > Payments to send payment links."
       },
       "onlinePayment": {
         "received": "Received",
@@ -5789,8 +5789,8 @@
         "requireAddressDescription": "Adds a step to checkout to collect postal address",
         "stripeRequired": {
           "title": "Connect a payment processor",
-          "description": "Instant payment needs a processor to take the money: Stripe, which we recommend, or another.",
-          "benefits": "Setup only takes a few minutes. With Stripe, you can also hold deposits on the card.",
+          "description": "Instant payment needs a payment service to take the money.",
+          "benefits": "Pick it in your payment settings: setup only takes a few minutes.",
           "configureStripe": "Open payments",
           "keepRequest": "Keep request mode"
         },
@@ -7182,7 +7182,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Accept online payments",
-              "description": "Connect Stripe or another processor so your customers can pay online. You can also send them payment links by email or SMS.",
+              "description": "Connect a payment service so your customers can pay online. You can also send them payment links by email or SMS.",
               "action": "Configure Stripe"
             },
             "instantPayment": {
@@ -7250,8 +7250,11 @@
           "disconnectDescription": "Louez deletes your key, and your customers can no longer pay with {name}. The payments you already received stay on your reservations.",
           "setup": {
             "description": "You keep your {name} account. Louez opens your customers’ payments there.",
+            "account": "Open your {name} account",
+            "accountDescription": "Already have one? Go to the next step.",
+            "createAccount": "Create my {name} account",
             "createKey": "Create a key on {name}",
-            "findKey": "You will find it on their site under “{path}”. Take the live key, not the test one.",
+            "findKey": "A key is a code that links your account to Louez. It is on their site under “{path}”. Take the live key, not the test one.",
             "prefilled": "The name and the permissions it needs (Checkout Sessions and PaymentIntents, write; Charges, read) are already filled in. Create the key, then copy it.",
             "openKeyPage": "Open the {name} keys page",
             "website": "Tell {name} about your store",
@@ -11416,11 +11419,26 @@
       "description": "Choose how your customers book. You can change this anytime.",
       "paymentMode": "Online payment",
       "recommended": "Recommended",
-      "paymentModeDescription": "Customers pay when they book. Secure checkout powered by Stripe.",
-      "paymentModeNote": "Activating Stripe requires an identity check (5–10 min), now or later from your dashboard. Until then, your reservations automatically fall back to manual approval.",
+      "paymentModeDescription": "Customers pay when they book. The money reaches your account.",
       "requestMode": "Booking request",
       "requestModeDescription": "Customers send a request. You approve and collect payment yourself (cash, bank transfer, card on site).",
       "requestModeNote": "You approve and collect payment for every booking. You can switch to online payment anytime from settings.",
+      "service": {
+        "line": "Payments go through {name}.",
+        "change": "Change service",
+        "dialogTitle": "Change payment service",
+        "dialogDescription": "Useful if you already have an account elsewhere. Otherwise, keep {name}.",
+        "about": "{name} charges your customers online and pays the money straight to you.",
+        "note": "{name} charges your customers and pays the money out to you. Turn it on now or later: until then, your reservations need your approval."
+      },
+      "noService": {
+        "title": "Take your bookings",
+        "description": "No online payment service covers your country yet. Customers send a request: you accept it, then collect the payment yourself."
+      },
+      "instructions": {
+        "label": "How your customers pay you",
+        "description": "They read it when they book and in their emails. Optional."
+      },
       "configComplete": "Setup complete!",
       "reeent": {
         "title": "Turn on online payments",
@@ -11453,16 +11471,25 @@
           "mockPaid": "Paid",
           "mockOnline": "Paid online",
           "mockDeposit": "Deposit, card hold without charge",
+          "mockDepositPaid": "Deposit, given back on return",
           "mockPayout": "Automatic payout to your account",
-          "stripeTitle": "Payments secured by Stripe",
-          "stripeBody": "Money goes straight from your customers to your bank account.",
-          "setupAccount": "Create the account",
-          "setupAccountTime": "2 min",
-          "setupIdentity": "Verify your identity",
-          "setupIdentityTime": "5 to 10 min",
-          "setupLive": "Payments live",
+          "mockPayoutService": "Received on your {name} account",
+          "aboutTitle": "{name} takes care of payments",
+          "howTitle": "To turn it on",
+          "stepAccount": "You create a {name} account",
+          "stepAccountStripe": "2 min, on Stripe's site",
+          "stepAccountOther": "Or you use your own",
+          "stepIdentity": "Stripe checks your identity",
+          "stepIdentityDetail": "ID and bank details, 5 to 10 min",
+          "stepLink": "You link it to Louez",
+          "stepLinkDetail": "A code to copy, we show you where it is",
+          "stepPaid": "Customers pay when they book",
+          "stepPaidStripe": "The money reaches your bank account",
+          "stepPaidOther": "The money reaches your {name} account",
           "laterShort": "Later? Meanwhile, bookings arrive as requests.",
-          "valueBody": "Paid at booking, deposits held without charging, automatic payouts. Nothing to chase, nothing to manage."
+          "valueBody": "Paid at booking, deposits held without charging, automatic payouts. Nothing to chase, nothing to manage.",
+          "valueBodyHeld": "Paid at booking, deposits held without charging. The money reaches your {name} account.",
+          "valueBodyPaid": "Customers pay the rental and the deposit online. You give the deposit back after the return."
         },
         "request": {
           "howTitle": "How does it work?",

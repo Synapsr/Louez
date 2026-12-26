@@ -251,18 +251,16 @@ export type StorePolicy = PolicyResolution & {
   /** The cached version in force: the store's own (`store`) or `*` (`default`). */
   readonly applied: CachedPolicy | null;
   /**
-   * What the card gate reads: the version's `reservations`; blocked when the store is
-   * new and no version is in force (fail closed); allowed for a legacy store.
+   * What the reservation gate reads: the `reservations` of the store's own version, and
+   * allowed until it has one. Only the service knows what a store owes, and it says so in
+   * that version (louez-billing ADR 004): a new store takes its first reservations with no
+   * card, and the service bills them at the month end.
    */
   readonly reservations: PolicyReservations;
   /** False when the gate refuses billable reservations: `reservations.allowed` is false. */
   readonly acceptsReservations: boolean;
 };
 
-const FAIL_CLOSED_RESERVATIONS: PolicyReservations = {
-  allowed: false,
-  reason: "payment_method_required",
-};
 const RESERVATIONS_ALLOWED: PolicyReservations = { allowed: true };
 
 /** A store's policy at `at` in service mode (README §8.3), from its cached records. */
@@ -275,8 +273,7 @@ export function effectiveStorePolicy(records: StorePolicyRecords, at: Date): Sto
     records.versions,
   );
   const reservations =
-    applied?.reservations ??
-    (resolution.source === "fail_closed" ? FAIL_CLOSED_RESERVATIONS : RESERVATIONS_ALLOWED);
+    resolution.source === "store" && applied ? applied.reservations : RESERVATIONS_ALLOWED;
   return {
     ...resolution,
     applied,

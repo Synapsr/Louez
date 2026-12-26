@@ -1,10 +1,11 @@
 "use client";
 
-import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
-import { ArrowDownLeft, ArrowRight, Check, ChevronDown, Minus } from "lucide-react";
+import { ArrowDownLeft, Check, ChevronDown, Minus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { isDepositHeld } from "@louez/payments/collector";
 import { Badge, Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@louez/ui";
 import { cn } from "@louez/utils";
 
@@ -110,7 +111,7 @@ const DoneTick = ({ className }: { className?: string }) => (
 );
 
 /**
- * Stripe's lock, closing: its shackle drops into the body and holds, then opens
+ * The service's lock, closing: its shackle drops into the body and holds, then opens
  * again a little later, on a slow loop (still under reduced motion). The view
  * box keeps room above the shackle for its lift.
  */
@@ -129,7 +130,29 @@ const ClosingLock = () => (
 
 function PaymentPanel() {
   const t = useTranslations("onboarding.stripe.panel.payment");
+  const tService = useTranslations("onboarding.stripe.service");
   const formatSample = useSampleMoney();
+  const { preview } = useOnboardingPreview();
+  const { paymentService } = preview;
+  // Louez's own Stripe, or another service the store joins with its key.
+  const other = paymentService?.processor ? paymentService : null;
+  const name = paymentService?.name ?? "";
+  const depositStaysOnCard = !paymentService || isDepositHeld(paymentService.deposit);
+  const steps = [
+    {
+      key: "account",
+      title: t("stepAccount", { name }),
+      detail: other ? t("stepAccountOther") : t("stepAccountStripe"),
+    },
+    other
+      ? { key: "link", title: t("stepLink"), detail: t("stepLinkDetail") }
+      : { key: "identity", title: t("stepIdentity"), detail: t("stepIdentityDetail") },
+    {
+      key: "paid",
+      title: t("stepPaid"),
+      detail: other ? t("stepPaidOther", { name }) : t("stepPaidStripe"),
+    },
+  ];
   // Paid at booking, then the deposit held, then the payout.
   const stage = useLoopStage(3);
 
@@ -141,7 +164,11 @@ function PaymentPanel() {
       {/* What it gives first, then the demo of it. */}
       <div className="space-y-m">
         <h2 className="text-body-xl font-heavy text-balance">{t("headline")}</h2>
-        <p className="text-muted-foreground text-body-m text-pretty">{t("valueBody")}</p>
+        <p className="text-muted-foreground text-body-m text-pretty">
+          {!other
+            ? t("valueBody")
+            : t(depositStaysOnCard ? "valueBodyHeld" : "valueBodyPaid", { name })}
+        </p>
       </div>
 
       <PanelVisual ciel="jade">
@@ -156,7 +183,7 @@ function PaymentPanel() {
             shown={stage >= 1}
             className="text-muted-foreground flex items-center justify-between gap-l"
           >
-            <dt>{t("mockDeposit")}</dt>
+            <dt>{t(depositStaysOnCard ? "mockDeposit" : "mockDepositPaid")}</dt>
             <dd className="tabular-nums">{formatSample(SAMPLE_DEPOSIT)}</dd>
           </Beat>
         </dl>
@@ -165,49 +192,31 @@ function PaymentPanel() {
           className="bg-muted flex items-center gap-m corner-m px-m py-s text-body-s"
         >
           <ArrowDownLeft className="text-success size-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate">{t("mockPayout")}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {other ? t("mockPayoutService", { name }) : t("mockPayout")}
+          </span>
           {stage >= 2 && <DoneTick />}
         </Beat>
       </PanelVisual>
 
-      {/* Stripe's reassurance: who holds the money, then how long it takes. */}
-      <section className="bg-muted space-y-l corner-xl p-l">
-        <div className="flex items-start gap-l">
+      {/* Who takes the money, for an owner who has never heard of the service. */}
+      {paymentService && (
+        <section className="bg-muted flex items-start gap-l corner-xl p-l">
           <span className="bg-card shadow-card text-foreground grid size-9 shrink-0 place-items-center corner-m">
             <ClosingLock />
           </span>
           <div className="min-w-0 space-y-xxs">
-            <p className="text-body-m font-heavy">{t("stripeTitle")}</p>
-            <p className="text-muted-foreground text-body-s text-pretty">{t("stripeBody")}</p>
+            <p className="text-body-m font-heavy">{t("aboutTitle", { name })}</p>
+            <p className="text-muted-foreground text-body-s text-pretty">
+              {tService("about", { name })}
+            </p>
           </div>
-        </div>
-        {/* Three steps in a row, joined by arrows: the time each takes reads first. */}
-        <ol className="flex items-stretch gap-xs">
-          {[
-            { key: "account", lead: t("setupAccountTime"), label: t("setupAccount") },
-            { key: "identity", lead: t("setupIdentityTime"), label: t("setupIdentity") },
-          ].map((step) => (
-            <Fragment key={step.key}>
-              <li className="bg-card shadow-card flex min-w-0 flex-1 flex-col gap-xxs corner-m p-m">
-                <span className="text-body-m font-heavy text-balance tabular-nums">
-                  {step.lead}
-                </span>
-                <span className="text-muted-foreground text-body-s text-balance">{step.label}</span>
-              </li>
-              <ArrowRight
-                aria-hidden
-                className="text-muted-foreground size-4 shrink-0 self-center"
-              />
-            </Fragment>
-          ))}
-          {/* The goal of the row: a large tick, the step's word in ink. */}
-          <li className="bg-card shadow-card flex min-w-0 flex-1 flex-col items-center justify-center gap-xs corner-m p-m text-center">
-            <span className="bg-success text-success-foreground grid size-8 place-items-center corner-full">
-              <Check strokeWidth={3} className="size-4.5" />
-            </span>
-            <span className="text-body-s font-heavy text-balance">{t("setupLive")}</span>
-          </li>
-        </ol>
+        </section>
+      )}
+
+      <section className="space-y-l">
+        <PanelSectionTitle>{t("howTitle")}</PanelSectionTitle>
+        <PanelSteps steps={steps} />
       </section>
 
       <p className="text-muted-foreground text-body-m">{t("laterShort")}</p>
@@ -217,6 +226,7 @@ function PaymentPanel() {
 
 function RequestPanel() {
   const t = useTranslations("onboarding.stripe.panel.request");
+  const { preview } = useOnboardingPreview();
   const formatSample = useSampleMoney();
   // The request arrives, the owner accepts it, the payment is collected at pickup.
   const stage = useLoopStage(3);
@@ -308,7 +318,9 @@ function RequestPanel() {
         </CollapsiblePanel>
       </Collapsible>
 
-      <p className="text-muted-foreground text-body-m">{t("switchNote")}</p>
+      {preview.paymentService && (
+        <p className="text-muted-foreground text-body-m">{t("switchNote")}</p>
+      )}
     </div>
   );
 }
@@ -317,7 +329,7 @@ function RequestPanel() {
  * Right-column companion of the reservation-mode step: instead of the
  * storefront preview, it shows the selected mode: what it gives, a booking
  * playing out in a loop (paid online, or requested then accepted, its steps
- * ticked as it goes), and Stripe's reassurance or the trade-offs. It follows
+ * ticked as it goes), and who takes the money or the trade-offs. It follows
  * the radio selection live. It holds no action: the step's buttons sit under the choice.
  *
  * Loueurs coming from reeent have no mode to choose — reeent only publishes

@@ -17,6 +17,7 @@ test("each processor is under its own key, with one secret at least", () => {
     assert.equal(manifest, PROCESSOR_MANIFESTS[key]);
     assert.equal(manifest.key, key);
     assert.ok(manifest.credentials.some(({ secret }) => secret));
+    assert.equal(new URL(manifest.signUpUrl).protocol, "https:");
     for (const mean of manifest.means) {
       if (typeof mean === "string" || !mean.currency) continue;
       assert.ok(manifest.currencies.has(mean.currency), `${key} ${mean.brand}`);

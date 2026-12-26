@@ -1304,13 +1304,13 @@
           "createAccount": "Créer votre compte",
           "configureStore": "Configurer votre boutique",
           "addFirstProduct": "Ajouter votre premier produit",
-          "connectStripe": "Activez les paiements en ligne",
+          "onlinePayments": "Activez les paiements en ligne",
           "firstReservation": "Recevoir votre première réservation",
           "firstCompleted": "Terminer votre première location"
         },
         "descriptions": {
           "addFirstProduct": "Ajoutez votre premier produit pour que vos clients puissent réserver.",
-          "connectStripe": "Connectez Stripe pour accepter les paiements par carte lors de la réservation.",
+          "onlinePayments": "Connectez un service de paiement pour que vos clients paient dès la réservation.",
           "connectStripeReeent": "Tant que Stripe n'est pas activé, votre boutique n'est pas visible sur reeent. Connectez Stripe pour être publié et accepter les paiements par carte.",
           "firstReservation": "Partagez votre boutique avec vos clients ou créez une réservation manuellement.",
           "firstCompleted": "Une fois la location rendue, marquez la réservation comme terminée."
@@ -1522,7 +1522,6 @@
             "verifyingText": "Stripe vérifie votre identité : le paiement en ligne s'active automatiquement ensuite.",
             "verifyingBadge": "Vérification en cours",
             "done": "Paiement en ligne activé",
-            "start": "Configurer Stripe",
             "modeTitle": "Mode d'encaissement",
             "switchToOnline": "Passer au paiement en ligne",
             "requestTitle": "Paiement sur demande"
@@ -2922,6 +2921,7 @@
           "givenBack": "Restituée",
           "holdReleased": "Empreinte libérée",
           "captured": "Prélevée",
+          "capturedPart": "Prélevée sur {amount}",
           "takenAtPickup": "Prise au retrait",
           "notSecured": "Non garantie",
           "notSecuredFailed": "Non garantie · empreinte échouée",
@@ -4137,7 +4137,7 @@
         "linkCopied": "Lien copié",
         "copyFailed": "Échec de la copie",
         "stripeNotConfigured": "Aucun processeur connecté",
-        "stripeNotConfiguredDescription": "Connectez Stripe ou un autre processeur dans Paramètres > Paiements pour envoyer des liens de paiement."
+        "stripeNotConfiguredDescription": "Connectez un service de paiement dans Paramètres > Paiements pour envoyer des liens de paiement."
       },
       "onlinePayment": {
         "received": "Reçu",
@@ -5789,8 +5789,8 @@
         "requireAddressDescription": "Ajoute une étape au checkout pour collecter l'adresse postale",
         "stripeRequired": {
           "title": "Connectez un processeur de paiement",
-          "description": "Le paiement immédiat a besoin d’un processeur pour encaisser : Stripe, que nous recommandons, ou un autre.",
-          "benefits": "La configuration ne prend que quelques minutes. Avec Stripe, vous pourrez aussi bloquer des cautions sur la carte.",
+          "description": "Le paiement immédiat a besoin d’un service de paiement pour encaisser.",
+          "benefits": "Choisissez-le dans vos paramètres de paiement : la configuration ne prend que quelques minutes.",
           "configureStripe": "Ouvrir les paiements",
           "keepRequest": "Rester en mode demande"
         },
@@ -7182,7 +7182,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "Acceptez les paiements en ligne",
-              "description": "Connectez Stripe ou un autre processeur pour que vos clients paient en ligne. Vous pourrez aussi leur envoyer des liens de paiement par email ou SMS.",
+              "description": "Connectez un service de paiement pour que vos clients paient en ligne. Vous pourrez aussi leur envoyer des liens de paiement par email ou SMS.",
               "action": "Configurer Stripe"
             },
             "instantPayment": {
@@ -7250,8 +7250,11 @@
           "disconnectDescription": "Louez supprime votre clé, et vos clients ne pourront plus payer avec {name}. Les paiements déjà reçus restent sur vos réservations.",
           "setup": {
             "description": "Vous gardez votre compte {name}. Louez y ouvre les paiements de vos clients.",
+            "account": "Ouvrez votre compte {name}",
+            "accountDescription": "Vous en avez déjà un ? Passez à l'étape suivante.",
+            "createAccount": "Créer mon compte {name}",
             "createKey": "Créez une clé chez {name}",
-            "findKey": "Elle se trouve chez eux dans « {path} ». Prenez la clé réelle, pas celle de test.",
+            "findKey": "Une clé est un code qui relie votre compte à Louez. Elle se trouve chez eux dans « {path} ». Prenez la clé réelle, pas celle de test.",
             "prefilled": "Le nom et les droits nécessaires (Checkout Sessions et PaymentIntents en écriture, Charges en lecture) sont déjà remplis. Créez la clé, puis copiez-la.",
             "openKeyPage": "Ouvrir la page des clés {name}",
             "website": "Déclarez votre boutique chez {name}",
@@ -11416,11 +11419,26 @@
       "description": "Choisissez comment vos clients réservent. Vous pourrez changer à tout moment.",
       "paymentMode": "Paiement en ligne",
       "recommended": "Recommandé",
-      "paymentModeDescription": "Vos clients paient au moment de la réservation. Encaissement sécurisé via Stripe.",
-      "paymentModeNote": "L'activation de Stripe demande une vérification d'identité (5 à 10 min), maintenant ou plus tard depuis votre dashboard. En attendant, vos réservations passent automatiquement en validation manuelle.",
+      "paymentModeDescription": "Vos clients paient au moment de la réservation. L'argent arrive sur votre compte.",
       "requestMode": "Demande de réservation",
       "requestModeDescription": "Les clients envoient une demande. Vous validez et encaissez vous-même (espèces, virement, CB sur place).",
       "requestModeNote": "Vous gérez la validation et le paiement de chaque réservation. Vous pourrez passer au paiement en ligne à tout moment depuis les paramètres.",
+      "service": {
+        "line": "Les paiements passent par {name}.",
+        "change": "Changer de service",
+        "dialogTitle": "Changer de service de paiement",
+        "dialogDescription": "Utile si vous avez déjà un compte ailleurs. Sinon, gardez {name}.",
+        "about": "{name} encaisse vos clients en ligne et vous verse l'argent directement.",
+        "note": "{name} encaisse vos clients et vous verse l'argent. Activez-le maintenant ou plus tard : en attendant, vos réservations passent en validation manuelle."
+      },
+      "noService": {
+        "title": "Recevez vos réservations",
+        "description": "Aucun service de paiement en ligne ne couvre encore votre pays. Vos clients envoient une demande : vous l'acceptez, puis vous encaissez vous-même."
+      },
+      "instructions": {
+        "label": "Comment vos clients vous paient",
+        "description": "Ils le lisent à la réservation et dans leurs e-mails. Facultatif."
+      },
       "configComplete": "Configuration terminée !",
       "reeent": {
         "title": "Activez le paiement en ligne",
@@ -11453,16 +11471,25 @@
           "mockPaid": "Payée",
           "mockOnline": "Payé en ligne",
           "mockDeposit": "Caution, empreinte sans débit",
+          "mockDepositPaid": "Caution, rendue au retour",
           "mockPayout": "Virement automatique sur votre compte",
-          "stripeTitle": "Paiements sécurisés par Stripe",
-          "stripeBody": "L'argent va directement de vos clients à votre compte bancaire.",
-          "setupAccount": "Créer le compte",
-          "setupAccountTime": "2 min",
-          "setupIdentity": "Vérifier l'identité",
-          "setupIdentityTime": "5 à 10 min",
-          "setupLive": "Paiement actif",
+          "mockPayoutService": "Reçu sur votre compte {name}",
+          "aboutTitle": "{name} s'occupe des paiements",
+          "howTitle": "Pour l'activer",
+          "stepAccount": "Vous créez un compte {name}",
+          "stepAccountStripe": "2 min, sur le site de Stripe",
+          "stepAccountOther": "Ou vous utilisez le vôtre",
+          "stepIdentity": "Stripe vérifie votre identité",
+          "stepIdentityDetail": "Pièce d'identité et coordonnées bancaires, 5 à 10 min",
+          "stepLink": "Vous le reliez à Louez",
+          "stepLinkDetail": "Un code à copier, on vous montre où il est",
+          "stepPaid": "Vos clients paient en réservant",
+          "stepPaidStripe": "L'argent arrive sur votre compte bancaire",
+          "stepPaidOther": "L'argent arrive sur votre compte {name}",
           "laterShort": "Plus tard ? En attendant, les réservations arrivent en demande.",
-          "valueBody": "Encaissement à la réservation, caution sans débit, virements automatiques. Rien à relancer, rien à gérer."
+          "valueBody": "Encaissement à la réservation, caution sans débit, virements automatiques. Rien à relancer, rien à gérer.",
+          "valueBodyHeld": "Encaissement à la réservation, caution bloquée sans débit. L'argent arrive sur votre compte {name}.",
+          "valueBodyPaid": "Vos clients paient la location et la caution en ligne. Vous rendez la caution après le retour."
         },
         "request": {
           "howTitle": "Comment ça marche ?",

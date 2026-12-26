@@ -146,7 +146,11 @@ export const useBrandingStep = () => {
     const store = draftQuery.data?.store;
     if (!store) return;
 
-    updatePreview({ storeName: store.name || "", slug: store.slug || "" });
+    updatePreview({
+      storeName: store.name || "",
+      slug: store.slug || "",
+      ...(store.currency ? { currency: store.currency } : {}),
+    });
   }, [draftQuery.data, updatePreview]);
 
   const brandingValues = useStore(form.store, (s) => s.values);

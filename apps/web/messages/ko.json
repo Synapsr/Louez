@@ -1304,13 +1304,13 @@
           "createAccount": "계정 만들기",
           "configureStore": "매장 구성",
           "addFirstProduct": "첫 번째 제품 추가",
-          "connectStripe": "온라인 결제 활성화",
+          "onlinePayments": "온라인 결제 활성화",
           "firstReservation": "첫 예약 접수",
           "firstCompleted": "첫 번째 렌탈을 완료하세요"
         },
         "descriptions": {
           "addFirstProduct": "고객이 예약을 시작할 수 있도록 첫 번째 제품을 추가하세요.",
-          "connectStripe": "고객이 예약할 때 Stripe를 연결하면 온라인 카드 결제가 가능합니다.",
+          "onlinePayments": "고객이 예약하면서 바로 결제할 수 있도록 결제 서비스를 연결하세요.",
           "connectStripeReeent": "Stripe가 활성화되기 전까지는 매장이 reeent에 표시되지 않습니다. Stripe를 연결하면 매장이 게시되고 카드 결제를 받을 수 있습니다.",
           "firstReservation": "고객과 매장을 공유하거나 수동으로 예약을 생성하세요.",
           "firstCompleted": "장비가 반납되면 예약을 완료로 표시하세요."
@@ -1522,7 +1522,6 @@
             "verifyingText": "Stripe가 신원을 확인하고 있습니다. 이후 온라인 결제가 자동으로 활성화됩니다.",
             "verifyingBadge": "확인 중",
             "done": "온라인 결제 활성화됨",
-            "start": "Stripe 설정",
             "modeTitle": "결제 방식",
             "switchToOnline": "온라인 결제로 전환",
             "requestTitle": "요청 시 결제"
@@ -2922,6 +2921,7 @@
           "givenBack": "돌려줌",
           "holdReleased": "승인 보류 해제됨",
           "captured": "청구됨",
+          "capturedPart": "{amount} 중 청구됨",
           "takenAtPickup": "수령 시 받음",
           "notSecured": "미확보",
           "notSecuredFailed": "미확보 · 승인 보류 실패",
@@ -4119,7 +4119,7 @@
         "linkCopied": "링크가 복사되었습니다",
         "copyFailed": "복사하지 못했습니다.",
         "stripeNotConfigured": "연결된 결제 대행사 없음",
-        "stripeNotConfiguredDescription": "결제 링크를 보내려면 설정 > 결제에서 Stripe나 다른 결제 대행사를 연결하세요."
+        "stripeNotConfiguredDescription": "결제 링크를 보내려면 설정 > 결제에서 결제 서비스를 연결하세요."
       },
       "onlinePayment": {
         "received": "접수됨",
@@ -5788,8 +5788,8 @@
         "requireAddressDescription": "우편 주소를 수집하기 위해 결제 단계를 추가합니다.",
         "stripeRequired": {
           "title": "결제 대행사를 연결하세요",
-          "description": "즉시 결제에는 돈을 받을 결제 대행사가 필요합니다. 추천하는 Stripe 또는 다른 곳을 연결하세요.",
-          "benefits": "설정은 몇 분이면 끝납니다. Stripe를 쓰면 카드에 보증금을 잡아 둘 수도 있습니다.",
+          "description": "즉시 결제에는 돈을 받을 결제 서비스가 필요합니다.",
+          "benefits": "결제 설정에서 선택하세요. 설정은 몇 분이면 끝납니다.",
           "configureStripe": "결제 설정 열기",
           "keepRequest": "요청 모드 유지"
         },
@@ -7181,7 +7181,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "온라인 결제 수락",
-              "description": "Stripe나 다른 결제 대행사를 연결하면 고객이 온라인으로 결제할 수 있습니다. 이메일이나 문자로 결제 링크를 보낼 수도 있습니다.",
+              "description": "결제 서비스를 연결하면 고객이 온라인으로 결제할 수 있습니다. 이메일이나 문자로 결제 링크를 보낼 수도 있습니다.",
               "action": "Stripe 구성"
             },
             "instantPayment": {
@@ -7249,8 +7249,11 @@
           "disconnectDescription": "Louez가 키를 삭제하며, 고객은 더 이상 {name}(으)로 결제할 수 없습니다. 이미 받은 결제는 예약에 남습니다.",
           "setup": {
             "description": "{name} 계정은 그대로 유지됩니다. Louez가 그 계정에서 고객의 결제를 엽니다.",
+            "account": "{name} 계정을 만드세요",
+            "accountDescription": "이미 있으신가요? 다음 단계로 넘어가세요.",
+            "createAccount": "내 {name} 계정 만들기",
             "createKey": "{name}에서 키 만들기",
-            "findKey": "해당 사이트의 ‘{path}’에 있습니다. 테스트 키가 아닌 실제 키를 사용하세요.",
+            "findKey": "키는 계정을 Louez에 연결하는 코드입니다. 해당 사이트의 “{path}”에 있습니다. 테스트 키가 아닌 실제 키를 사용하세요.",
             "prefilled": "이름과 필요한 권한(Checkout Sessions와 PaymentIntents는 쓰기, Charges는 읽기)이 이미 입력되어 있습니다. 키를 만든 다음 복사하세요.",
             "openKeyPage": "{name} 키 페이지 열기",
             "website": "{name}에 스토어 등록",
@@ -11416,11 +11419,26 @@
       "description": "고객이 예약하는 방법을 선택하세요. 이는 언제든지 변경할 수 있습니다.",
       "paymentMode": "온라인 결제",
       "recommended": "추천",
-      "paymentModeDescription": "고객은 예약할 때 비용을 지불합니다. Stripe가 제공하는 안전한 결제.",
-      "paymentModeNote": "Stripe를 활성화하려면 지금 또는 나중에 대시보드에서 신원 확인(5~10분)이 필요합니다. 그때까지는 예약이 자동으로 수동 승인으로 돌아갑니다.",
+      "paymentModeDescription": "고객은 예약할 때 결제합니다. 대금은 회원님의 계정으로 들어옵니다.",
       "requestMode": "예약요청",
       "requestModeDescription": "고객이 요청을 보냅니다. 결제는 본인이 직접 승인하고 수령합니다(현금, 계좌이체, 현장카드).",
       "requestModeNote": "귀하는 모든 예약에 대해 결제를 승인하고 징수합니다. 설정에서 언제든지 온라인 결제로 전환할 수 있습니다.",
+      "service": {
+        "line": "결제는 {name}을(를) 통해 이루어집니다.",
+        "change": "서비스 변경",
+        "dialogTitle": "결제 서비스 변경",
+        "dialogDescription": "이미 다른 곳에 계정이 있을 때 유용합니다. 없다면 {name}을(를) 그대로 사용하세요.",
+        "about": "{name}이(가) 고객에게 온라인으로 결제를 받아 대금을 직접 지급합니다.",
+        "note": "{name}이(가) 고객에게 결제를 받아 대금을 지급합니다. 지금 또는 나중에 켜세요. 그때까지는 예약을 직접 승인합니다."
+      },
+      "noService": {
+        "title": "예약을 받아 보세요",
+        "description": "아직 회원님의 국가를 지원하는 온라인 결제 서비스가 없습니다. 고객이 요청을 보내면 수락한 뒤 직접 결제를 받으세요."
+      },
+      "instructions": {
+        "label": "고객의 결제 방법",
+        "description": "고객이 예약할 때와 이메일에서 보게 됩니다. 선택 사항입니다."
+      },
       "configComplete": "설정이 완료되었습니다.",
       "reeent": {
         "title": "온라인 결제 활성화",
@@ -11453,16 +11471,25 @@
           "mockPaid": "결제 완료",
           "mockOnline": "온라인 결제",
           "mockDeposit": "보증금, 청구 없는 승인 보류",
+          "mockDepositPaid": "보증금, 반납 후 환불",
           "mockPayout": "계좌로 자동 정산",
-          "stripeTitle": "Stripe로 보호되는 결제",
-          "stripeBody": "대금은 고객에게서 회원님의 은행 계좌로 바로 들어갑니다.",
-          "setupAccount": "계정 만들기",
-          "setupAccountTime": "2분",
-          "setupIdentity": "본인 확인",
-          "setupIdentityTime": "5~10분",
-          "setupLive": "결제 활성화",
+          "mockPayoutService": "{name} 계정으로 입금됨",
+          "aboutTitle": "결제는 {name}이(가) 맡습니다",
+          "howTitle": "켜는 방법",
+          "stepAccount": "{name} 계정을 만듭니다",
+          "stepAccountStripe": "2분, Stripe 사이트에서",
+          "stepAccountOther": "또는 기존 계정을 사용합니다",
+          "stepIdentity": "Stripe가 신원을 확인합니다",
+          "stepIdentityDetail": "신분증과 은행 계좌, 5~10분",
+          "stepLink": "Louez에 연결합니다",
+          "stepLinkDetail": "복사할 코드 하나, 위치를 알려 드립니다",
+          "stepPaid": "고객이 예약하면서 결제합니다",
+          "stepPaidStripe": "대금은 회원님의 은행 계좌로 들어옵니다",
+          "stepPaidOther": "대금은 회원님의 {name} 계정으로 들어옵니다",
           "laterShort": "나중에 하시겠어요? 그동안 예약은 요청으로 들어옵니다.",
-          "valueBody": "예약 시 결제, 청구 없는 보증금, 자동 정산. 독촉할 일도, 관리할 일도 없습니다."
+          "valueBody": "예약 시 결제, 청구 없는 보증금, 자동 정산. 독촉할 일도, 관리할 일도 없습니다.",
+          "valueBodyHeld": "예약 시 결제, 보증금은 청구 없이 보류됩니다. 대금은 {name} 계정으로 들어옵니다.",
+          "valueBodyPaid": "고객이 대여료와 보증금을 온라인으로 결제합니다. 보증금은 반납 후 돌려줍니다."
         },
         "request": {
           "howTitle": "어떻게 작동하나요?",

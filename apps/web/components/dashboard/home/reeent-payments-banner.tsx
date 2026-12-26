@@ -15,7 +15,8 @@ import { useStartStripeOnboarding } from "./use-start-stripe-onboarding";
 import { reeentBannerTags } from "./util.reeent-banner-tags";
 
 interface ReeentPaymentsBannerProps {
-  state: PaymentsSetupState;
+  /** Never `choose`: reeent lists a store on Stripe only. */
+  state: Exclude<PaymentsSetupState, "choose">;
   /** reeent's home, the logo's link; null when the instance has none. */
   reeentUrl: string | null;
 }

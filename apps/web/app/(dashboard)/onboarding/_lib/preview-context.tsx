@@ -12,6 +12,8 @@ import {
 
 import { useTheme } from "next-themes";
 
+import type { PaymentService } from "@/app/(dashboard)/dashboard/settings/payments/util.payment-processors";
+
 import { ONBOARDING_DEFAULT_COLOR } from "./brand-colors";
 
 export interface OnboardingPreviewState {
@@ -21,6 +23,8 @@ export interface OnboardingPreviewState {
   primaryColor: string;
   theme: "light" | "dark";
   reservationMode: "request" | "payment";
+  /** What would take the store's online payments; null when nothing serves its country. */
+  paymentService: PaymentService | null;
   /** ISO 4217 code of the store's prices, shown on the preview's products. */
   currency: string;
   userName: string;
@@ -35,6 +39,7 @@ const DEFAULT_PREVIEW: OnboardingPreviewState = {
   primaryColor: ONBOARDING_DEFAULT_COLOR,
   theme: "light",
   reservationMode: "payment",
+  paymentService: null,
   currency: "EUR",
   userName: "",
   userImage: null,

@@ -1304,13 +1304,13 @@
           "createAccount": "创建您的帐户",
           "configureStore": "配置您的商店",
           "addFirstProduct": "添加您的第一个产品",
-          "connectStripe": "激活在线支付",
+          "onlinePayments": "激活在线支付",
           "firstReservation": "收到您的第一个预订",
           "firstCompleted": "完成您的第一次租赁"
         },
         "descriptions": {
           "addFirstProduct": "添加您的第一个产品，以便客户可以开始预订。",
-          "connectStripe": "客户预订时连接 Stripe 接受在线卡支付。",
+          "onlinePayments": "连接支付服务，让客户在预订时直接付款。",
           "connectStripeReeent": "在 Stripe 激活之前，您的店铺不会在 reeent 上显示。连接 Stripe 即可发布店铺并接受银行卡付款。",
           "firstReservation": "与客户共享您的商店或手动创建预订。",
           "firstCompleted": "退还租金后，将预订标记为已完成。"
@@ -1522,7 +1522,6 @@
             "verifyingText": "Stripe 正在验证您的身份：之后在线支付将自动启用。",
             "verifyingBadge": "验证中",
             "done": "已启用在线支付",
-            "start": "设置 Stripe",
             "modeTitle": "收款方式",
             "switchToOnline": "改用在线支付",
             "requestTitle": "按申请付款"
@@ -2922,6 +2921,7 @@
           "givenBack": "已退还",
           "holdReleased": "预授权已释放",
           "captured": "已扣款",
+          "capturedPart": "已从 {amount} 中扣款",
           "takenAtPickup": "取货时收取",
           "notSecured": "未保障",
           "notSecuredFailed": "未保障 · 预授权失败",
@@ -4119,7 +4119,7 @@
         "linkCopied": "链接已复制",
         "copyFailed": "复制失败",
         "stripeNotConfigured": "尚未连接服务商",
-        "stripeNotConfiguredDescription": "请在“设置 > 付款”中连接 Stripe 或其他服务商，以发送付款链接。"
+        "stripeNotConfiguredDescription": "请在“设置 > 付款”中连接支付服务，以发送付款链接。"
       },
       "onlinePayment": {
         "received": "已收到",
@@ -5788,8 +5788,8 @@
         "requireAddressDescription": "添加结账步骤以收集邮政地址",
         "stripeRequired": {
           "title": "连接支付服务商",
-          "description": "即时付款需要服务商来收款：我们推荐 Stripe，也可以使用其他服务商。",
-          "benefits": "设置只需几分钟。使用 Stripe 时，您还可以在银行卡上冻结押金。",
+          "description": "即时付款需要支付服务来收款。",
+          "benefits": "请在支付设置中选择：设置只需几分钟。",
           "configureStripe": "打开付款设置",
           "keepRequest": "保持申请模式"
         },
@@ -7181,7 +7181,7 @@
           "suggestions": {
             "enableStripe": {
               "title": "接受在线支付",
-              "description": "连接 Stripe 或其他服务商，让客户在线付款。您还可以通过邮件或短信发送付款链接。",
+              "description": "连接支付服务，让客户在线付款。您还可以通过邮件或短信发送付款链接。",
               "action": "配置Stripe"
             },
             "instantPayment": {
@@ -7249,8 +7249,11 @@
           "disconnectDescription": "Louez 会删除您的密钥，客户将无法再通过 {name} 付款。已收到的付款仍保留在预订中。",
           "setup": {
             "description": "您的 {name} 账户仍归您所有。Louez 会在其中创建客户的付款。",
+            "account": "开通您的 {name} 账户",
+            "accountDescription": "已经有了？请进入下一步。",
+            "createAccount": "创建我的 {name} 账户",
             "createKey": "在 {name} 创建密钥",
-            "findKey": "您可以在其网站的“{path}”中找到。请使用正式密钥，而不是测试密钥。",
+            "findKey": "密钥是一段将您的账户连接到 Louez 的代码，位于对方网站的“{path}”。请使用正式密钥，而不是测试密钥。",
             "prefilled": "名称和所需权限（Checkout Sessions 和 PaymentIntents 为写入，Charges 为读取）已填好。创建密钥后复制它。",
             "openKeyPage": "打开 {name} 的密钥页面",
             "website": "在 {name} 登记您的店铺",
@@ -11416,11 +11419,26 @@
       "description": "选择您的客户预订的方式。您可以随时更改此设置。",
       "paymentMode": "网上支付",
       "recommended": "推荐",
-      "paymentModeDescription": "顾客在预订时付款。由 Stripe 提供支持的安全结账。",
-      "paymentModeNote": "激活 Stripe 需要立即或稍后从仪表板进行身份检查（5-10 分钟）。在此之前，您的预订将自动退回到手动批准。",
+      "paymentModeDescription": "顾客在预订时付款，款项直接进入您的账户。",
       "requestMode": "预订申请",
       "requestModeDescription": "客户提交申请。您自行审核并收款（现金、银行转账、现场刷卡）。",
       "requestModeNote": "您批准并收取每次预订的付款。您可以随时从设置切换到在线支付。",
+      "service": {
+        "line": "付款通过 {name} 进行。",
+        "change": "更换服务",
+        "dialogTitle": "更换支付服务",
+        "dialogDescription": "如果您已在其他服务拥有账户，可以更换。否则请保留 {name}。",
+        "about": "{name} 在线向客户收款，并把钱直接付给您。",
+        "note": "{name} 向客户收款并把钱付给您。可以现在或稍后启用：在此之前，由您手动批准预订。"
+      },
+      "noService": {
+        "title": "开始接收预订",
+        "description": "目前还没有在线支付服务覆盖您所在的国家。客户提交申请，您接受后自行收款。"
+      },
+      "instructions": {
+        "label": "客户如何向您付款",
+        "description": "客户会在预订时和邮件中看到。选填。"
+      },
       "configComplete": "设置完成！",
       "reeent": {
         "title": "开启在线支付",
@@ -11453,16 +11471,25 @@
           "mockPaid": "已支付",
           "mockOnline": "在线支付",
           "mockDeposit": "押金:预授权,不扣款",
+          "mockDepositPaid": "押金：归还后退回",
           "mockPayout": "自动转账到您的账户",
-          "stripeTitle": "Stripe 保障支付安全",
-          "stripeBody": "款项直接从客户进入您的银行账户。",
-          "setupAccount": "创建账户",
-          "setupAccountTime": "2 分钟",
-          "setupIdentity": "验证身份",
-          "setupIdentityTime": "5 至 10 分钟",
-          "setupLive": "支付已启用",
+          "mockPayoutService": "已进入您的 {name} 账户",
+          "aboutTitle": "{name} 负责处理付款",
+          "howTitle": "如何启用",
+          "stepAccount": "您创建一个 {name} 账户",
+          "stepAccountStripe": "2 分钟，在 Stripe 网站上",
+          "stepAccountOther": "或使用您现有的账户",
+          "stepIdentity": "Stripe 核实您的身份",
+          "stepIdentityDetail": "身份证件和银行账户，5 到 10 分钟",
+          "stepLink": "您将其连接到 Louez",
+          "stepLinkDetail": "只需复制一段代码，我们会告诉您在哪里",
+          "stepPaid": "客户在预订时付款",
+          "stepPaidStripe": "款项进入您的银行账户",
+          "stepPaidOther": "款项进入您的 {name} 账户",
           "laterShort": "稍后设置?在此之前,预订会以申请的形式到达。",
-          "valueBody": "预订即收款,押金只预授权不扣款,自动转账。无需催款,无需管理。"
+          "valueBody": "预订即收款,押金只预授权不扣款,自动转账。无需催款,无需管理。",
+          "valueBodyHeld": "预订即收款，押金只冻结不扣款。款项进入您的 {name} 账户。",
+          "valueBodyPaid": "客户在线支付租金和押金。归还后，您退回押金。"
         },
         "request": {
           "howTitle": "它是如何运作的？",

@@ -38,12 +38,11 @@ import { WelcomeOverlay } from "@/components/dashboard/welcome-overlay";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { nativeSessionKey } from "@/lib/native/session-key.server";
-import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
+import { getOnlinePaymentsStep } from "@/lib/dashboard/online-payments-step";
+import { getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { parseAiDataConsents } from "@louez/api/contracts/ai-data-consent";
 import { isStorefrontPublic } from "@louez/api/platform/links";
-import { canTakeOnlinePayments } from "@louez/payments/collector";
 import { getMarketplaceListingUrl } from "@/lib/marketplace-listing-url.server";
-import { getIntendedReservationMode } from "@/lib/reservation-mode";
 import { DashboardSaveShortcut } from "@/components/shared/dashboard-save-shortcut";
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { WhatsNewProvider } from "@/components/shared/whats-new-provider";
@@ -177,14 +176,9 @@ export default async function DashboardMainLayout({ children }: { children: Reac
     storeHasAgentConnection(store.id),
   ]);
 
-  // Stores that want online payments get a setup step tracking the Stripe KYC
-  // left pending during onboarding (see lib/reservation-mode.ts).
-  const onlinePaymentsStep: OnlinePaymentsStep =
-    getIntendedReservationMode(store) === "payment"
-      ? canTakeOnlinePayments(store)
-        ? "done"
-        : "todo"
-      : "hidden";
+  // Stores that want online payments get a setup step tracking what was left
+  // pending during onboarding (see lib/reservation-mode.ts).
+  const onlinePaymentsStep = getOnlinePaymentsStep(store);
   const isFromReeent = store.signupOrigin === REEENT_SIGNUP_ORIGIN;
   const billingAccess = await getBillingAccess(store, isPlatformAdmin);
   // The setup list offers an AI assistant until one is connected. Hiding the
