@@ -33,7 +33,7 @@ import { formatDurationFromMinutes, validateMinRentalDurationMinutes } from "@lo
 import { type RentalPeriodRules, parseRentalPeriod } from "@/lib/utils/util.rental-period";
 import { deriveAttributeValues } from "@/lib/utils/util.variant-combinations";
 
-import { type CartPeriod, useCartState } from "@/contexts/cart-context";
+import { type CartPeriod, useCartActions, useCartState } from "@/contexts/cart-context";
 
 import { BookingPanelView } from "./booking-panel-view";
 import { useProductExtras } from "./product-extras-context";
@@ -74,7 +74,8 @@ export const BookingPanel = ({
   showPaymentMethods = false,
 }: BookingPanelProps) => {
   const t = useTranslations();
-  const { period: cartPeriod, items: cartItems, isHydrated } = useCartState();
+  const { period: cartPeriod, items: cartItems, isHydrated, isEmpty } = useCartState();
+  const { setPeriod: setCartPeriod } = useCartActions();
   const searchParams = useSearchParams();
   const urlStart = searchParams.get("startDate");
   const urlEnd = searchParams.get("endDate");
@@ -90,11 +91,20 @@ export const BookingPanel = ({
 
   // The cart's period as restored on arrival (`undefined` until restored).
   const [arrivalCartPeriod, setArrivalCartPeriod] = useState<CartPeriod | null | undefined>();
-  if (isHydrated && arrivalCartPeriod === undefined) setArrivalCartPeriod(cartPeriod);
+  const [seenCartPeriod, setSeenCartPeriod] = useState<CartPeriod | null>(null);
+  if (isHydrated && arrivalCartPeriod === undefined) {
+    setArrivalCartPeriod(cartPeriod);
+    setSeenCartPeriod(cartPeriod);
+  } else if (isHydrated && cartPeriod !== seenCartPeriod) {
+    setSeenCartPeriod(cartPeriod);
+    // Dates chosen since for an empty cart (header) replace the ones kept here.
+    if (isEmpty && cartPeriod) setPeriodOverride(null);
+  }
+  // By identity: choosing the arrival's own dates again is a choice too.
   const cartPeriodChanged = arrivalCartPeriod !== undefined && cartPeriod !== arrivalCartPeriod;
 
-  // The dates edited here, else the link's until the visitor changes the
-  // cart's dates elsewhere (header), else the cart's.
+  // The dates kept here, else the link's until the visitor chooses the cart's
+  // dates (here or in the header), else the cart's.
   const period = useMemo(
     () =>
       periodOverride ??
@@ -186,6 +196,17 @@ export const BookingPanel = ({
     : t("storefront.product.addToCart");
   const isCtaDisabled = blockedReason !== null || isFirstCheck;
 
+  // An empty cart takes the dates, so the header and the next products show
+  // them. Lines already in the cart keep theirs: the dates stay on this page.
+  const handlePeriodChange = (next: RentalPeriodValue) => {
+    if (!isEmpty) {
+      setPeriodOverride(next);
+      return;
+    }
+    setPeriodOverride(null);
+    setCartPeriod(next.start.toISOString(), next.end.toISOString());
+  };
+
   const openPeriodPicker = () => {
     setIsPeriodOpen(true);
     periodFieldRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -276,7 +297,7 @@ export const BookingPanel = ({
       periodFieldRef={periodFieldRef}
       isPeriodOpen={isPeriodOpen}
       setIsPeriodOpen={setIsPeriodOpen}
-      setPeriodOverride={setPeriodOverride}
+      setPeriodOverride={handlePeriodChange}
       quantity={quantity}
       maxQuantity={capacity.maxQuantity}
       isSelectionUnavailable={capacity.isSelectionUnavailable}

@@ -76,6 +76,11 @@ export type CartResolutionStatus = "idle" | "loading" | "ready" | "error";
 
 export interface CartState {
   isHydrated: boolean;
+  /**
+   * The stored cart has been read and holds no line. False until then: a cart
+   * not read yet may hold lines, whose dates a page must not change.
+   */
+  isEmpty: boolean;
   items: CartItem[];
   /** True while a resolution request is in flight (first or refresh). */
   isResolving: boolean;
@@ -320,6 +325,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const state = useMemo(
     (): CartState => ({
       isHydrated,
+      isEmpty: isHydrated && lines.length === 0,
       items,
       isResolving: isFetching,
       resolutionStatus,
@@ -334,6 +340,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }),
     [
       isHydrated,
+      lines.length,
       items,
       isFetching,
       resolutionStatus,
