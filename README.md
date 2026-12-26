@@ -43,9 +43,18 @@ Louez is equipment rental software for independent rental businesses: bikes, ski
 
 Louez was launched in 2024 by a team based in Brest, France, that runs its own rental business. The code is open source, and Louez Cloud hosts its data in France and the European Union.
 
+https://github.com/user-attachments/assets/02a378f6-bf4a-476f-b5b7-5fa552a80eab
+
+<p align="center"><sub>Louez in 28 seconds (with sound)</sub></p>
+
+<details>
+<summary>Watch the 55-second product walkthrough (online store to planning, no sound)</summary>
+
 https://github.com/user-attachments/assets/63f9c135-230a-4fe5-9b5c-caf980742ca2
 
 <p align="center"><sub>One booking, from the online store to the planning, in 55 seconds (no sound)</sub></p>
+
+</details>
 
 <table>
   <tr>

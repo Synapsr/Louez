@@ -43,9 +43,18 @@ Louez est un logiciel de location de matériel pour les loueurs indépendants : 
 
 Louez a été lancé en 2024 par une équipe installée à Brest qui gère sa propre activité de location. Le code est open source, et Louez Cloud héberge ses données en France et dans l'Union européenne.
 
+https://github.com/user-attachments/assets/8b1fb027-9589-4321-a704-fbc754735397
+
+<p align="center"><sub>Louez en 28 secondes (avec son)</sub></p>
+
+<details>
+<summary>Voir la démo produit de 55 secondes (de la boutique en ligne au planning, en anglais, sans son)</summary>
+
 https://github.com/user-attachments/assets/63f9c135-230a-4fe5-9b5c-caf980742ca2
 
 <p align="center"><sub>Une réservation, de la boutique en ligne au planning, en 55 secondes (en anglais, sans son)</sub></p>
+
+</details>
 
 <table>
   <tr>
