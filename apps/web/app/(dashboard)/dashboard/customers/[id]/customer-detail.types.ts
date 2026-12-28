@@ -62,6 +62,8 @@ export type CustomerReservationBalance = {
   depositAuthorized?: boolean;
   /** The deposit held, less the damages declared (`getDepositStillToReturn`). */
   depositStillToReturn?: number;
+  /** Still owed for late returns, apart from the rental. Left out (landing demos), none. */
+  lateFeeDue?: number;
 };
 
 export type CustomerStats = {

@@ -6,6 +6,7 @@
  */
 
 import {
+  getLateFeesKeptFromDeposit,
   getRentalPaid,
   getSettledPaymentAmount,
   isCustomerDepositHoldRow,
@@ -28,6 +29,8 @@ export interface PaymentLike {
   /** With `currency`, tells a Stripe payment, whose currency is its own. */
   method?: string;
   currency?: string | null;
+  /** On a late fee kept from the deposit: the payment it is kept from. */
+  retainedFromPaymentId?: string | null;
   /** On a hold Louez decided against, until the provider released it. */
   releaseOwedAt?: Date | string | null;
 }
@@ -149,14 +152,17 @@ export const refundedPaymentState = (
 };
 
 /**
- * A rental payment still `pending` (3DS, webhook lag): money on its way in, never a
+ * A payment of `type` still `pending` (3DS, webhook lag): money on its way in, never a
  * refund still pending at Stripe.
  */
-export const hasRentalPaymentInProgress = (payments: readonly PaymentLike[]): boolean =>
+export const hasPaymentInProgress = (payments: readonly PaymentLike[], type: string): boolean =>
   payments.some(
-    (payment) =>
-      payment.type === "rental" && payment.status === "pending" && isPaymentReceipt(payment),
+    (payment) => payment.type === type && payment.status === "pending" && isPaymentReceipt(payment),
   );
+
+/** A rental payment on its way in (`hasPaymentInProgress`). */
+export const hasRentalPaymentInProgress = (payments: readonly PaymentLike[]): boolean =>
+  hasPaymentInProgress(payments, "rental");
 
 /** A Stripe Checkout Session id as a payment's landing names it: `cs_` and its characters, at most 255. */
 const CHECKOUT_SESSION_ID = /^cs_[A-Za-z0-9_]{1,252}$/;
@@ -191,8 +197,8 @@ export { getRentalPaid };
 /**
  * The deposit as the reservation's page reads it, by the shared refund rule
  * (`getSettledPaymentAmount`), as the cancellation preview reads it: `held`
- * is the completed deposits, less the completed returns linked to them and
- * the returns made apart, never below zero. A return linked to a deposit that
+ * is the completed deposits, less the completed returns linked to them, the
+ * returns made apart and the late fees kept from them, never below zero. A return linked to a deposit that
  * is not completed gives back nothing that was held. `collected` is the
  * completed deposits received. `returned` is the completed returns themselves,
  * not a difference: a Stripe refund has already brought its deposit down to
@@ -207,12 +213,16 @@ export const getDepositTotals = (
         payment.type === "deposit" && payment.status === "completed" && !isRefundRow(payment),
     )
     .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  const byId = new Map(payments.flatMap((payment) => (payment.id ? [[payment.id, payment]] : [])));
+  // A late fee taken with a captured hold comes off that capture, not off this money.
+  const keptFromCapture = (payment: PaymentLike) =>
+    byId.get(payment.retainedFromPaymentId ?? "")?.type === "deposit_capture";
   const held = Math.max(
     0,
     getSettledPaymentAmount(payments, "deposit") -
-      getSettledPaymentAmount(payments, "deposit_return"),
+      getSettledPaymentAmount(payments, "deposit_return") -
+      getLateFeesKeptFromDeposit(payments.filter((payment) => !keptFromCapture(payment))),
   );
-  const byId = new Map(payments.flatMap((payment) => (payment.id ? [[payment.id, payment]] : [])));
   const returned = payments
     .filter((payment) => {
       // A Stripe refund still pending at Stripe counts, as Stripe counts it.
@@ -272,6 +282,7 @@ export type ReservationMoneyBadge =
   | "paid"
   | "partial"
   | "unpaid"
+  | "lateFeeToCollect"
   | "depositToCollect"
   | "depositToReturn"
   | "depositReturned"
@@ -291,6 +302,8 @@ export interface ReservationMoneyReading {
    * it stands for the deposit, nothing to collect.
    */
   depositAuthorized?: boolean;
+  /** Still owed for late returns, apart from the rental (`getLateFeeBalance`). */
+  lateFeeDue?: number;
 }
 
 export type ReservationDepositBadge = Extract<
@@ -335,13 +348,14 @@ export const getReservationDepositBadge = ({
  * Nothing is asked of a request or a quote, and nothing is collected on a
  * cancelled, refused or declined reservation: there, money still held reads
  * "to refund". A deposit hold the card carries leaves no deposit to collect.
- * The deposit is "to return" once the items are back, never before. Null when
- * there is nothing to say.
+ * The deposit is "to return" once the items are back, never before, and once
+ * the late fees are settled: they may come off it. Null when there is nothing
+ * to say.
  */
 export const getReservationMoneyBadge = (
   reading: ReservationMoneyReading,
 ): ReservationMoneyBadge | null => {
-  const { status, rentalAmount, rentalPaid, depositStillToReturn } = reading;
+  const { status, rentalAmount, rentalPaid, depositStillToReturn, lateFeeDue = 0 } = reading;
   const rentalSettled = rentalPaid + MONEY_EPSILON >= rentalAmount;
   if (isClosedWithoutRental(status)) {
     return rentalPaid + depositStillToReturn > MONEY_EPSILON ? "toRefund" : null;
@@ -351,6 +365,7 @@ export const getReservationMoneyBadge = (
     return rentalSettled ? "paid" : "partial";
   }
   if (!rentalSettled) return rentalPaid > MONEY_EPSILON ? "partial" : "unpaid";
+  if (lateFeeDue > MONEY_EPSILON) return "lateFeeToCollect";
   return getReservationDepositBadge(reading) ?? "paid";
 };
 

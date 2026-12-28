@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/mysql-core";
 
 import { db, payments, reservations, subscriptions } from "@louez/db";
 
@@ -133,10 +134,12 @@ export async function louezTakeOnPayment(
   currency: string,
   pricing: StorePricing,
 ): Promise<LouezTake | null> {
+  const keptFrom = alias(payments, "kept_from");
   const [payment] = await db
     .select({
       id: payments.id,
       reservationId: payments.reservationId,
+      keptFrom: keptFrom.type,
       type: payments.type,
       method: payments.method,
       origin: payments.origin,
@@ -148,9 +151,12 @@ export async function louezTakeOnPayment(
     })
     .from(payments)
     .innerJoin(reservations, eq(reservations.id, payments.reservationId))
+    .leftJoin(keptFrom, eq(keptFrom.id, payments.retainedFromPaymentId))
     .where(and(eq(payments.id, paymentId), eq(reservations.storeId, storeId)))
     .limit(1);
   if (!payment) return { state: "unknown" };
+  // A late fee kept from a capture: the capture's own payment carries the commission.
+  if (payment.keptFrom === "deposit_capture") return null;
   if (payment.method === "stripe") return onlinePaymentTake(payment, pricing.scheme);
 
   switch (pricing.scheme.kind) {

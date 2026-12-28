@@ -357,9 +357,12 @@ const buildReservationValues = runInNewContext(`${buildValuesSource}; buildReser
   normalizeCurrency: (currency) => currency ?? "EUR",
   buildReservationBillingSnapshot: () => null,
   storeTimezone,
+  lateFeeRuleOfBooking: ({ lateFees }, { source, salesChannel }) =>
+    source === "marketplace" || salesChannel === "marketplace" ? null : lateFees,
 });
+const LATE_FEES = { method: "rental_rate", amount: null, graceMinutes: 60, cap: null };
 const preparedForValues = {
-  store: { id: "store", settings: { currency: "EUR" } },
+  store: { id: "store", settings: { currency: "EUR", lateFees: LATE_FEES } },
   delivery: { hasAnyDelivery: false },
   insurance: { appliedOptIn: false, amount: 0 },
   promo: null,
@@ -382,6 +385,12 @@ test("the row keeps the request's source and writes its sales channel apart", ()
       "customer",
     );
     assert.deepEqual([values.source, values.salesChannel], expected, JSON.stringify(request));
+    // The store's late fee rule is kept as it is at that moment, judged on the request's channel.
+    assert.equal(
+      values.lateFeeRule,
+      request.salesChannel === "marketplace" ? null : LATE_FEES,
+      JSON.stringify(request),
+    );
   }
 });
 

@@ -70,6 +70,7 @@ const RECORDED: Record<
   // Money that comes in.
   rental: (negative) => (negative ? null : { headline: "recordPayment", fact: "received" }),
   damage: (negative) => (negative ? null : { headline: "recordPayment", fact: "received" }),
+  late_fee: (negative) => (negative ? null : { headline: "recordPayment", fact: "received" }),
   // A deposit collected, a deposit given back.
   deposit: (negative) =>
     negative ? null : { headline: "recordDeposit", fact: "depositCollected" },
@@ -94,7 +95,15 @@ const bookingNumber = (reservationId: string, number: string) =>
  * row will hold (`paymentAmount`).
  */
 export function recordPaymentPresentation(
-  details: { reservationId: string; number: string; type: string; amount: string; method: string },
+  details: {
+    reservationId: string;
+    number: string;
+    type: string;
+    amount: string;
+    method: string;
+    /** A late fee kept from the deposit held: nothing is received. */
+    fromDeposit?: boolean;
+  },
   currency: string,
 ): ApprovalPresentation | null {
   const { type, method } = details;
@@ -112,10 +121,12 @@ export function recordPaymentPresentation(
   };
   return {
     display: {
-      headline: headline(said.headline, {}),
+      headline: headline(details.fromDeposit ? "keepLateFee" : said.headline, {}),
       facts: [
         bookingNumber(details.reservationId, details.number),
-        fact(said.fact, values),
+        details.fromDeposit
+          ? fact("keptFromDeposit", { type: values.type, amount: values.amount })
+          : fact(said.fact, values),
         fact("recordOnly", {}),
       ],
     },
@@ -125,6 +136,7 @@ export function recordPaymentPresentation(
       amount,
       currency: currency.toUpperCase(),
       method,
+      ...(details.fromDeposit ? { fromDeposit: true } : {}),
     },
   };
 }
@@ -753,7 +765,10 @@ export function createReservationPresentation(
   const shown: DisplayFact[] =
     departures.length > 1
       ? [departures[0]!, fact("moreLines", { count: count(departures.length - 1) })]
-      : [what, ...(departures.length === 1 ? departures : flagged ? [fact("withinRules", {})] : [])];
+      : [
+          what,
+          ...(departures.length === 1 ? departures : flagged ? [fact("withinRules", {})] : []),
+        ];
 
   const said = message.kind === "quote" ? "quote_sent" : "booking_confirmed";
   const told =
@@ -774,8 +789,8 @@ export function createReservationPresentation(
         : pastBuffer.length > 0
           ? "PastBuffer"
           : "";
-  const key = `${preview.status === "quote" ? "createQuote" : "createBooking"}${departs}` as
-    keyof typeof CREATION_OVERRIDES_SAID;
+  const key =
+    `${preview.status === "quote" ? "createQuote" : "createBooking"}${departs}` as keyof typeof CREATION_OVERRIDES_SAID;
 
   return {
     display: {

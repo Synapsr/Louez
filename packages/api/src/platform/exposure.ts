@@ -88,6 +88,7 @@ export const EXPOSED_PROCEDURES: readonly string[] = [
   "dashboard.reservations.recordReturn",
   "dashboard.reservations.cancelReturn",
   "dashboard.reservations.listReturns",
+  "dashboard.reservations.updateLateFee",
   "dashboard.reservations.setPrepared",
   "dashboard.reservations.createSigningLink",
   "dashboard.reservations.getSigningLink",

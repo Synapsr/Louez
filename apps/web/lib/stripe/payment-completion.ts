@@ -1,7 +1,14 @@
 import { and, eq, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
-import { db, markReservation, paymentRequests, payments, reservations } from "@louez/db";
+import {
+  db,
+  markReservation,
+  paymentRequests,
+  payments,
+  reservations,
+  type SessionPaymentType,
+} from "@louez/db";
 
 import type { FeeFacts, PaymentKind } from "@/lib/billing-sync/fee-metadata";
 import { insuranceShare, type ReservationTotalsMinor } from "@/lib/billing-sync/money";
@@ -39,6 +46,11 @@ export function paymentInsuranceShareMinor(
 
 interface ClaimCompletedCheckoutPaymentParams {
   reservationId: string;
+  /**
+   * What the session pays, the rental when left out: for a payment without a pending
+   * row; a pending row keeps the type it got at insert.
+   */
+  type?: SessionPaymentType;
   amount: number;
   currency: string;
   stripeCheckoutSessionId: string;
@@ -180,7 +192,7 @@ export async function claimCompletedCheckoutPayment(
         id: paymentId,
         reservationId: params.reservationId,
         amount: params.amount.toFixed(2),
-        type: "rental",
+        type: params.type ?? "rental",
         method: "stripe",
         status: "completed",
         stripeCheckoutSessionId: params.stripeCheckoutSessionId,

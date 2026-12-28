@@ -41,6 +41,8 @@ interface PartialReturnEmailProps {
   endDate: Date;
   /** A deposit is held until everything is back. */
   depositHeld: boolean;
+  /** The return charged a late fee: the price is not said unchanged. */
+  lateFeeCharged?: boolean;
   /** The store's own subject, greeting and message (notification settings). */
   customContent?: EmailCustomContent;
   locale?: EmailLocale;
@@ -49,7 +51,8 @@ interface PartialReturnEmailProps {
 /**
  * The customer's receipt of a partial return: what came back and when, what
  * is still out and until when, in the store's time zone. The rental's amount
- * does not change, and a deposit stays held until everything is back.
+ * does not change, unless the return is charged a late fee, and a deposit
+ * stays held until everything is back.
  */
 export function PartialReturnEmail({
   storeName,
@@ -67,6 +70,7 @@ export function PartialReturnEmail({
   stillOut,
   endDate,
   depositHeld,
+  lateFeeCharged = false,
   customContent,
   locale = "fr",
 }: PartialReturnEmailProps) {
@@ -140,7 +144,7 @@ export function PartialReturnEmail({
         <EmailText>{messages.nothingStillOut}</EmailText>
       )}
 
-      <EmailText>{messages.priceUnchanged}</EmailText>
+      {!lateFeeCharged && <EmailText>{messages.priceUnchanged}</EmailText>}
 
       {depositHeld && <EmailText>{messages.depositHeld}</EmailText>}
 

@@ -13,7 +13,7 @@ test("a payment action's refusal is its own message, anything else the generic o
   assert.equal(paymentRefusalKey("errors.invalidAmount"), null);
 });
 
-test("every refusal a toast shows is translated at the root of every locale", () => {
+test("every refusal a toast shows is translated in every locale", () => {
   const folder = new URL("../../messages/", import.meta.url);
   const locales = readdirSync(folder).filter((name) => name.endsWith(".json"));
   assert.equal(locales.length, 13);
@@ -24,8 +24,11 @@ test("every refusal a toast shows is translated at the root of every locale", ()
       }
     ).errors;
     for (const key of PAYMENT_REFUSAL_KEYS) {
-      const name = key.slice("errors.".length);
-      assert.equal(typeof errors[name], "string", `${file}: errors.${name}`);
+      const message = key
+        .slice("errors.".length)
+        .split(".")
+        .reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], errors);
+      assert.equal(typeof message, "string", `${file}: ${key}`);
     }
   }
 });

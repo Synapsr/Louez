@@ -26,8 +26,8 @@ export const isArchivableReservationStatus = (status: string): boolean =>
 
 /**
  * What keeps a reservation out of the archive, each on its own: a status that
- * is not closed (`open_status`); a completed rental not fully paid, or money
- * the store asked for and has not received (`balance_due`); a deposit held,
+ * is not closed (`open_status`); a completed rental not fully paid, a late fee
+ * still owed, or money the store asked for and has not received (`balance_due`); a deposit held,
  * as money or as a card authorization, or an authorization asked and not yet
  * settled (`deposit_held`); a refund on its way (`refund_pending`). The
  * archive never hides money still owed, held or moving.
@@ -54,7 +54,7 @@ export const ARCHIVE_BLOCKER_TEXTS = {
   balance_due: {
     i18nKey: "errors.reservationArchiveBalanceDue",
     said: () =>
-      "money is still owed: the rental is not fully paid, or a payment the store asked for has not come in",
+      "money is still owed: the rental or its late fees are not fully paid, or a payment the store asked for has not come in",
   },
   deposit_held: {
     i18nKey: "errors.reservationArchiveDepositHeld",

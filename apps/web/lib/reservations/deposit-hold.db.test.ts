@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { after, before, describe, mock, test } from "node:test";
 
 import { and, eq, sql } from "drizzle-orm";
+import Stripe from "stripe";
 
 import type { ApiEffectSenders } from "@louez/api/platform/effects";
 import {
@@ -13,7 +15,7 @@ import {
   waitForLockWaits,
 } from "@louez/db/testing";
 
-import type { DepositHoldDeps } from "./deposit-hold";
+import type { DepositCaptureDeps } from "./deposit-hold";
 import {
   ATTEMPT_LOOKUP_MAX_PAGES,
   type DepositHoldStripe,
@@ -48,6 +50,8 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
   let outbox: typeof import("@louez/api/platform/effects");
   let holdEffects: typeof import("./deposit-hold-effects");
   let authorizationRequest: typeof import("./deposit-authorization-request");
+  let depositReturns: typeof import("@louez/api/services/deposit-returns");
+  let paymentRecords: typeof import("@louez/api/services/payment-records");
   let counter = 0;
   /** The outbox rows the writes handed to the dispatcher, not run yet. */
   const handedOver: string[] = [];
@@ -61,6 +65,11 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
     outbox = await import("@louez/api/platform/effects");
     holdEffects = await import("./deposit-hold-effects");
     authorizationRequest = await import("./deposit-authorization-request");
+    // Required, as the app's own modules load them: an import here would link
+    // packages/api, ES modules, against CommonJS packages whose names it cannot see.
+    const load = createRequire(import.meta.url);
+    depositReturns = load("@louez/api/services/deposit-returns");
+    paymentRecords = load("@louez/api/services/payment-records");
     await louezDb.db.insert(louezDb.stores).values({
       id: STORE,
       userId: "owner",
@@ -228,12 +237,13 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
     return stripe;
   };
 
-  const depsOf = (stripe: FakeDepositStripe): DepositHoldDeps => ({
+  const depsOf = (stripe: FakeDepositStripe): DepositCaptureDeps => ({
     database: louezDb.db,
     stripe: stripe.port,
     dispatchEffects: (ids) => {
       handedOver.push(...ids);
     },
+    settleLateFeeSessions: async () => "clear",
   });
 
   /** The app's senders, as far as these tests queue rows: the release of a hold. */
@@ -1997,7 +2007,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
         alter(made);
         return answer;
       });
-      const blind: DepositHoldDeps = {
+      const blind: DepositCaptureDeps = {
         ...depsOf(stripe),
         stripe: {
           ...stripe.port,
@@ -2143,13 +2153,13 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       const withStripe = (
         stripe: FakeDepositStripe,
         calls: Partial<DepositHoldStripe>,
-      ): DepositHoldDeps => ({ ...depsOf(stripe), stripe: { ...stripe.port, ...calls } });
-      const resolveWith = (reservationId: string, deps: DepositHoldDeps) =>
+      ): DepositCaptureDeps => ({ ...depsOf(stripe), stripe: { ...stripe.port, ...calls } });
+      const resolveWith = (reservationId: string, deps: DepositCaptureDeps) =>
         hold.resolveUnconfirmedAttempt(
           { reservationId, storeId: STORE, actorUserId: STORE_USER },
           deps,
         );
-      const requestWith = (reservationId: string, deps: DepositHoldDeps) =>
+      const requestWith = (reservationId: string, deps: DepositCaptureDeps) =>
         hold.authorizeDepositHold(
           {
             reservationId,
@@ -2387,7 +2397,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       };
     }
 
-    type Db = DepositHoldDeps["database"];
+    type Db = DepositCaptureDeps["database"];
 
     /** The database's clock now, in seconds. */
     const databaseSeconds = async () => {
@@ -2445,7 +2455,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       });
     };
 
-    const resolveWith = (reservationId: string, deps: DepositHoldDeps) =>
+    const resolveWith = (reservationId: string, deps: DepositCaptureDeps) =>
       hold.resolveUnconfirmedAttempt(
         { reservationId, storeId: STORE, actorUserId: STORE_USER },
         deps,
@@ -3068,7 +3078,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       assert.equal((await request(reservationId, stripe)).ok, true);
       const [intent] = stripe.held();
       // Stripe captured and told the webhook before the dashboard's request came back.
-      const first: DepositHoldDeps = {
+      const first: DepositCaptureDeps = {
         ...depsOf(stripe),
         stripe: {
           ...stripe.port,
@@ -3094,6 +3104,411 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
         .where(and(eq(a.reservationId, reservationId), eq(a.activityType, "deposit_captured")));
       assert.equal(lines.length, 1);
       assert.match(lines[0].description ?? "", /broken wheel/);
+    });
+
+    /** What a late return of the reservation charged. */
+    const owesLateFee = async (reservationId: string, amount: string) => {
+      const at = new Date("2026-03-15T09:00:00.000Z");
+      await louezDb.db.insert(louezDb.reservationLateFees).values({
+        storeId: STORE,
+        reservationId,
+        dueAt: at,
+        returnedAt: at,
+        computedAmount: amount,
+        amount,
+      });
+    };
+    const readLateFeePayments = async (reservationId: string) => {
+      const p = louezDb.payments;
+      return louezDb.db
+        .select({ amount: p.amount, method: p.method, source: p.retainedFromPaymentId })
+        .from(p)
+        .where(and(eq(p.reservationId, reservationId), eq(p.type, "late_fee")));
+    };
+
+    /** The late fees the reservation's holds keep for a capture under way. */
+    const readReservedLateFee = async (reservationId: string) => {
+      const p = louezDb.payments;
+      const rows = await louezDb.db
+        .select({ reserved: p.lateFeeReserved })
+        .from(p)
+        .where(and(eq(p.reservationId, reservationId), eq(p.type, "deposit_hold")));
+      return rows.map((row) => row.reserved);
+    };
+    /** What the deposit's follow-up counts, in hundredths. */
+    const depositLedgerOf = async (reservationId: string) => {
+      const rows = await louezDb.db
+        .select(depositReturns.depositLedgerColumns)
+        .from(louezDb.payments)
+        .where(eq(louezDb.payments.reservationId, reservationId));
+      const { retained, remaining } = depositReturns.depositLedger(rows, "EUR");
+      return { retained, remaining };
+    };
+    /** A late fee received in cash, as every way to record one judges it: "ok", or its refusal. */
+    const collectByHand = (reservationId: string, amount: string, { record = false } = {}) =>
+      louezDb.db.transaction(async (tx) => {
+        await tx
+          .select({ id: louezDb.reservations.id })
+          .from(louezDb.reservations)
+          .where(eq(louezDb.reservations.id, reservationId))
+          .for("update");
+        const verdict = await paymentRecords.judgeLateFeePayment(tx, {
+          storeId: STORE,
+          reservationId,
+          amount,
+          currency: "EUR",
+          fromDeposit: false,
+        });
+        if (!verdict.ok) return (verdict.error as { data?: { code?: string } }).data?.code;
+        if (record) {
+          await tx.insert(louezDb.payments).values({
+            id: `cash_${reservationId.slice(-12)}`,
+            reservationId,
+            amount,
+            type: "late_fee",
+            method: "cash",
+            status: "completed",
+            currency: "EUR",
+          });
+        }
+        return "ok";
+      });
+
+    test("late fees and damages are one capture and two payments, whoever records it first", async () => {
+      for (const webhookFirst of [false, true]) {
+        const reservationId = await createReservation();
+        await owesLateFee(reservationId, "20.00");
+        const stripe = stripeWithCard();
+        assert.equal((await request(reservationId, stripe)).ok, true);
+        const [intent] = stripe.held();
+        const deps: DepositCaptureDeps = {
+          ...depsOf(stripe),
+          stripe: {
+            ...stripe.port,
+            capture: async (...args) => {
+              const captured = await stripe.port.capture(...args);
+              if (webhookFirst) await settle(reservationId, stripe, intent.id);
+              return captured;
+            },
+          },
+        };
+
+        const result = await hold.captureDepositHold(
+          {
+            ...settlement(reservationId),
+            amount: "30",
+            lateFeeAmount: "20",
+            reason: "broken wheel",
+          },
+          deps,
+        );
+        // Told again, nothing more is written.
+        await settle(reservationId, stripe, intent.id);
+
+        assert.equal(result.ok && result.amountCapturedMinor, 3000);
+        assert.deepEqual(await readCaptures(reservationId), [
+          { paymentIntentId: intent.id, amount: "30.00", status: "completed" },
+        ]);
+        assert.deepEqual(await readLateFeePayments(reservationId), [
+          { amount: "20.00", method: "other", source: result.ok ? result.capturePaymentId : "" },
+        ]);
+        // The rest is kept for the damages, though no damage is recorded: nothing to give back.
+        assert.deepEqual(await depositLedgerOf(reservationId), { retained: 3000, remaining: 0 });
+        assert.deepEqual(await readReservedLateFee(reservationId), [null]);
+      }
+    });
+
+    const neverAsked = () => Promise.reject(new Error("Stripe was asked for a second capture"));
+
+    test("a session paid while the capture is being prepared, recorded by its webhook first: nothing is captured", async () => {
+      const reservationId = await createReservation();
+      await owesLateFee(reservationId, "20.00");
+      const stripe = stripeWithCard();
+      assert.equal((await request(reservationId, stripe)).ok, true);
+      const result = await hold.captureDepositHold(
+        { ...settlement(reservationId), amount: "30", lateFeeAmount: "20", reason: "wheel" },
+        {
+          ...depsOf(stripe),
+          stripe: { ...stripe.port, capture: neverAsked },
+          // The webhook recorded the payment since the late fees were reserved: no
+          // session is left to settle.
+          settleLateFeeSessions: async () => {
+            await louezDb.db.insert(louezDb.payments).values({
+              id: `paid_${reservationId.slice(-12)}`,
+              reservationId,
+              amount: "20.00",
+              type: "late_fee",
+              method: "stripe",
+              status: "completed",
+              stripeCheckoutSessionId: `cs_${reservationId}`,
+              origin: "payment_request",
+              currency: "EUR",
+            });
+            return "clear";
+          },
+        },
+      );
+      assert.deepEqual(result, { ok: false, error: "errors.lateFee.exceedsDue" });
+      assert.equal(stripe.held().length, 1, "the hold is whole");
+      assert.equal((await readLateFeePayments(reservationId)).length, 1);
+      assert.deepEqual(await readReservedLateFee(reservationId), [null]);
+    });
+
+    test("a reservation belongs to the attempt that wrote it: one that lapsed gives back, renews and leaves nothing", async () => {
+      const reservationId = await createReservation();
+      await owesLateFee(reservationId, "20.00");
+      const stripe = stripeWithCard();
+      assert.equal((await request(reservationId, stripe)).ok, true);
+      const [intent] = stripe.held();
+      const reserve = async () => {
+        const taken = await holdWrites.reserveLateFeeCapture(louezDb.db, {
+          reservationId,
+          storeId: STORE,
+          paymentIntentId: intent.id,
+          amount: "20.00",
+          total: "30.00",
+          seconds: 60,
+        });
+        assert.ok(taken.status === "reserved", taken.status);
+        return taken.claim;
+      };
+      const first = await reserve();
+      await louezDb.db
+        .update(louezDb.payments)
+        .set({ lateFeeReservedUntil: new Date(Date.now() - 60_000) })
+        .where(eq(louezDb.payments.reservationId, reservationId));
+      const second = await reserve();
+
+      assert.equal(await holdWrites.confirmLateFeeCapture(louezDb.db, first), "lost");
+      await holdWrites.releaseLateFeeCapture(louezDb.db, first);
+      await holdWrites.leaveLateFeeCapture(louezDb.db, first);
+      assert.deepEqual(await readReservedLateFee(reservationId), ["20.00"]);
+      assert.equal(await holdWrites.confirmLateFeeCapture(louezDb.db, second), "confirmed");
+      await holdWrites.releaseLateFeeCapture(louezDb.db, second);
+      assert.deepEqual(await readReservedLateFee(reservationId), [null]);
+    });
+
+    test("while Stripe captures the late fees, no one else collects them", async () => {
+      const reservationId = await createReservation();
+      await owesLateFee(reservationId, "20.00");
+      const stripe = stripeWithCard();
+      assert.equal((await request(reservationId, stripe)).ok, true);
+      let collected: unknown;
+      const input = { ...settlement(reservationId), reason: "wheel" };
+      const result = await hold.captureDepositHold(
+        { ...input, amount: "30", lateFeeAmount: "20" },
+        {
+          ...depsOf(stripe),
+          stripe: {
+            ...stripe.port,
+            capture: async (...args) => {
+              collected = {
+                byHand: await collectByHand(reservationId, "20.00"),
+                // For other late fees, another total, the same capture, or damages alone.
+                others: await Promise.all(
+                  [
+                    { amount: "10", lateFeeAmount: "10" },
+                    { amount: "20", lateFeeAmount: "20" },
+                    { amount: "30", lateFeeAmount: "20" },
+                    { amount: "10" },
+                  ].map((other) =>
+                    hold.captureDepositHold(
+                      { ...input, ...other },
+                      {
+                        ...depsOf(stripe),
+                        stripe: { ...stripe.port, capture: neverAsked },
+                      },
+                    ),
+                  ),
+                ),
+                reserved: await readReservedLateFee(reservationId),
+              };
+              return stripe.port.capture(...args);
+            },
+          },
+        },
+      );
+      assert.deepEqual(collected, {
+        byHand: "PAYMENT_EXCEEDS_LATE_FEE",
+        others: Array.from({ length: 4 }, () => ({
+          ok: false,
+          error: "errors.lateFee.captureInProgress",
+        })),
+        reserved: ["20.00"],
+      });
+      assert.equal(result.ok, true);
+      assert.equal((await readLateFeePayments(reservationId)).length, 1);
+      assert.equal(await collectByHand(reservationId, "0.01"), "PAYMENT_EXCEEDS_LATE_FEE");
+    });
+
+    test("two captures of the late fees and a payment by hand at once: they are collected once", async () => {
+      const reservationId = await createReservation();
+      await owesLateFee(reservationId, "20.00");
+      const stripe = stripeWithCard();
+      assert.equal((await request(reservationId, stripe)).ok, true);
+      const capture = (amount: string) =>
+        hold.captureDepositHold(
+          { ...settlement(reservationId), amount, lateFeeAmount: "20", reason: "wheel" },
+          depsOf(stripe),
+        );
+      await Promise.all([
+        capture("20"),
+        capture("30"),
+        collectByHand(reservationId, "20.00", { record: true }),
+      ]);
+      const paid = await readLateFeePayments(reservationId);
+      assert.equal(paid.length, 1, JSON.stringify(paid));
+      assert.equal(paid[0]?.amount, "20.00");
+    });
+
+    test("a session of their payment link is settled first: paid, or unknown, nothing is captured", async () => {
+      const reservationId = await createReservation();
+      await owesLateFee(reservationId, "20.00");
+      const stripe = stripeWithCard();
+      assert.equal((await request(reservationId, stripe)).ok, true);
+      for (const [sessions, error] of [
+        ["paid", "errors.lateFee.exceedsDue"],
+        ["unknown", "errors.stripe.captureFailed"],
+      ] as const) {
+        let reservedMeanwhile: unknown;
+        const result = await hold.captureDepositHold(
+          { ...settlement(reservationId), amount: "20", lateFeeAmount: "20", reason: "" },
+          {
+            ...depsOf(stripe),
+            settleLateFeeSessions: async () => {
+              reservedMeanwhile = await readReservedLateFee(reservationId);
+              return sessions;
+            },
+          },
+        );
+        assert.deepEqual(result, { ok: false, error });
+        assert.deepEqual(reservedMeanwhile, ["20.00"], "no session opens meanwhile");
+        assert.deepEqual(await readReservedLateFee(reservationId), [null]);
+      }
+      assert.equal(stripe.held().length, 1, "nothing was captured");
+    });
+
+    test("a capture Stripe refuses gives the late fees back; a lost answer keeps them for the same capture", async () => {
+      const reservationId = await createReservation();
+      await owesLateFee(reservationId, "20.00");
+      const stripe = stripeWithCard();
+      assert.equal((await request(reservationId, stripe)).ok, true);
+      const captureWith = (failure: Error | null, amount = "20") =>
+        hold.captureDepositHold(
+          { ...settlement(reservationId), amount, lateFeeAmount: amount, reason: "" },
+          failure
+            ? {
+                ...depsOf(stripe),
+                stripe: { ...stripe.port, capture: () => Promise.reject(failure) },
+              }
+            : depsOf(stripe),
+        );
+      const refused = new Stripe.errors.StripeInvalidRequestError({
+        type: "invalid_request_error",
+        message: "This PaymentIntent could not be captured",
+      });
+      const failed = { ok: false, error: "errors.stripe.captureFailed" };
+      assert.deepEqual(await captureWith(refused), failed);
+      assert.deepEqual(await readReservedLateFee(reservationId), [null]);
+
+      assert.deepEqual(await captureWith(new Error("socket hang up")), failed);
+      assert.deepEqual(await readReservedLateFee(reservationId), ["20.00"]);
+      assert.equal(await collectByHand(reservationId, "20.00"), "PAYMENT_EXCEEDS_LATE_FEE");
+      assert.deepEqual(await captureWith(null, "15"), {
+        ok: false,
+        error: "errors.lateFee.captureInProgress",
+      });
+      assert.equal((await captureWith(null)).ok, true);
+      assert.equal((await readLateFeePayments(reservationId)).length, 1);
+    });
+
+    test("a capture refused because an earlier one took the hold keeps the late fees until it is recorded", async () => {
+      const reservationId = await createReservation();
+      await owesLateFee(reservationId, "20.00");
+      const stripe = stripeWithCard();
+      assert.equal((await request(reservationId, stripe)).ok, true);
+      const [intent] = stripe.held();
+      const capture = (amount: string, port: DepositHoldStripe["capture"]) =>
+        hold.captureDepositHold(
+          { ...settlement(reservationId), amount, lateFeeAmount: "20", reason: "wheel" },
+          { ...depsOf(stripe), stripe: { ...stripe.port, capture: port } },
+        );
+      const failed = { ok: false, error: "errors.stripe.captureFailed" };
+      // Stripe took it, and its answer was lost.
+      const lost = await capture("30", async (...args) => {
+        await stripe.port.capture(...args);
+        throw new Error("socket hang up");
+      });
+      assert.deepEqual(lost, failed);
+      // Asked again for another total: it may be captured already, and waits.
+      assert.deepEqual(await capture("25", neverAsked), {
+        ok: false,
+        error: "errors.lateFee.captureInProgress",
+      });
+      // The same one is asked again, and refused as captured: the late fees stay reserved.
+      const again = await capture("30", async () => {
+        throw new Stripe.errors.StripeInvalidRequestError({
+          type: "invalid_request_error",
+          message: "This PaymentIntent has already been captured",
+        });
+      });
+      assert.deepEqual(again, failed);
+      assert.equal(await collectByHand(reservationId, "20.00"), "PAYMENT_EXCEEDS_LATE_FEE");
+      // The webhook records the first.
+      await settle(reservationId, stripe, intent.id);
+      assert.deepEqual(await depositLedgerOf(reservationId), { retained: 3000, remaining: 0 });
+      assert.deepEqual(await readReservedLateFee(reservationId), [null]);
+    });
+
+    test("late fees paid all the same while their reservation lapsed: what was captured for them goes back", async () => {
+      const reservationId = await createReservation();
+      await owesLateFee(reservationId, "20.00");
+      const stripe = stripeWithCard();
+      assert.equal((await request(reservationId, stripe)).ok, true);
+      const result = await hold.captureDepositHold(
+        { ...settlement(reservationId), amount: "30", lateFeeAmount: "20", reason: "wheel" },
+        {
+          ...depsOf(stripe),
+          stripe: {
+            ...stripe.port,
+            capture: async (...args) => {
+              await louezDb.db
+                .update(louezDb.payments)
+                .set({ lateFeeReservedUntil: new Date(Date.now() - 60_000) })
+                .where(eq(louezDb.payments.reservationId, reservationId));
+              assert.equal(await collectByHand(reservationId, "20.00", { record: true }), "ok");
+              return stripe.port.capture(...args);
+            },
+          },
+        },
+      );
+      assert.equal(result.ok, true);
+      assert.deepEqual(
+        (await readLateFeePayments(reservationId)).map((row) => row.source),
+        [null],
+      );
+      assert.deepEqual(await depositLedgerOf(reservationId), { retained: 1000, remaining: 2000 });
+    });
+
+    test("a capture for late fees alone needs no reason, and takes at most what they still owe", async () => {
+      const reservationId = await createReservation();
+      await owesLateFee(reservationId, "20.00");
+      const stripe = stripeWithCard();
+      assert.equal((await request(reservationId, stripe)).ok, true);
+      const capture = (amount: string, lateFeeAmount: string) =>
+        hold.captureDepositHold(
+          { ...settlement(reservationId), amount, lateFeeAmount, reason: "" },
+          depsOf(stripe),
+        );
+      assert.deepEqual(await capture("25", "25"), {
+        ok: false,
+        error: "errors.lateFee.exceedsDue",
+      });
+      assert.deepEqual(await capture("25", "20"), { ok: false, error: "errors.reasonRequired" });
+      assert.deepEqual(await capture("10", "20"), { ok: false, error: "errors.invalidAmount" });
+      assert.equal(stripe.held().length, 1, "nothing reached Stripe");
+      assert.equal((await capture("20", "20")).ok, true);
+      assert.equal((await readLateFeePayments(reservationId)).length, 1);
     });
 
     test("a capture or a release is refused before Stripe when nothing is held, or for nothing", async () => {
@@ -3128,7 +3543,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       /** The fake, with every call to Stripe that a capture makes counted. */
       const counted = (stripe: FakeDepositStripe) => {
         const asked: string[] = [];
-        const deps: DepositHoldDeps = {
+        const deps: DepositCaptureDeps = {
           ...depsOf(stripe),
           stripe: {
             ...stripe.port,
@@ -3151,7 +3566,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       const eurStripe = stripeWithCard();
       assert.equal((await request(euros, eurStripe)).ok, true);
       const eur = counted(eurStripe);
-      const capture = (reservationId: string, amount: unknown, deps: DepositHoldDeps) =>
+      const capture = (reservationId: string, amount: unknown, deps: DepositCaptureDeps) =>
         hold.captureDepositHold(
           { ...settlement(reservationId), amount: amount as string, reason: "scratch" },
           deps,
@@ -3203,7 +3618,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
 
       // Stripe cancels the first hold; before the dashboard records it, the webhook
       // does, the customer authorizes again, and the store captures that hold.
-      const paused: DepositHoldDeps = {
+      const paused: DepositCaptureDeps = {
         ...depsOf(stripe),
         stripe: {
           ...stripe.port,
@@ -3245,7 +3660,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       const [intent] = stripe.held();
 
       // Both read the hold as authorized; the capture reaches Stripe first.
-      const racing: DepositHoldDeps = {
+      const racing: DepositCaptureDeps = {
         ...depsOf(stripe),
         stripe: {
           ...stripe.port,
@@ -3275,7 +3690,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       const [intent] = stripe.held();
 
       // Both read the hold as authorized; the release reaches Stripe first.
-      const racing: DepositHoldDeps = {
+      const racing: DepositCaptureDeps = {
         ...depsOf(stripe),
         stripe: {
           ...stripe.port,

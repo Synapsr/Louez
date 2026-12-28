@@ -14,13 +14,13 @@ import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import { useFormatMoney } from "@/hooks/use-format-money";
 
-import { initiatePayment, type PaymentRequestError } from "./actions";
+import { initiatePayment, type PaymentRequestError, type PaymentRequestKind } from "./actions";
 
 interface PaymentRequestPageProps {
   slug: string;
   storeName: string;
   reservation: { id: string; number: string };
-  paymentRequest: { id: string; amount: number; currency: string; type: "rental" | "custom" };
+  paymentRequest: { id: string; amount: number; currency: string; type: PaymentRequestKind };
   customerFirstName: string;
   /** Not signed yet: the customer accepts the rental terms before paying. */
   requiresContractAcceptance: boolean;

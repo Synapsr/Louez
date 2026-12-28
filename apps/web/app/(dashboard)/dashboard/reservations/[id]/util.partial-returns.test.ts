@@ -253,6 +253,7 @@ test("the receipt a selection makes: what comes back by identifier, then what th
       endDate,
       depositHeld: true,
       returnedAt,
+      lateFeeCharged: true,
     }),
     {
       returnedAt,
@@ -263,6 +264,7 @@ test("the receipt a selection makes: what comes back by identifier, then what th
       ],
       endDate,
       depositHeld: true,
+      lateFeeCharged: true,
     },
   );
   assert.equal(
@@ -272,6 +274,7 @@ test("the receipt a selection makes: what comes back by identifier, then what th
       endDate,
       depositHeld: false,
       returnedAt,
+      lateFeeCharged: false,
     }),
     null,
   );

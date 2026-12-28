@@ -40,6 +40,7 @@ import {
   CheckoutAdvisorVerificationPanel,
 } from "./checkout-advisor-verification-panel";
 import { CheckoutDeposit } from "./checkout-deposit";
+import { CheckoutLateFee } from "./checkout-late-fee";
 import { CheckoutDetailsRecap } from "./checkout-details-recap";
 import type { useCheckoutPartner } from "../hooks/use-checkout-partner";
 import { CheckoutPartnerCode } from "./checkout-partner-code";
@@ -238,13 +239,15 @@ export const CheckoutConfirmStep = withForm({
 
           {partner && <CheckoutPartnerCode partner={partner} />}
 
-          {/* Desktop repeats the deposit in the sticky summary; on phones that
-            summary is collapsed, so this stays the only visible mention. */}
-          {totalDeposit > 0 && (
-            <div className="lg:hidden">
+          {/* Desktop repeats the deposit and the late fees in the sticky summary;
+            on phones that summary is collapsed, so these stay the only visible
+            mentions. */}
+          <div className="flex flex-col gap-m empty:hidden lg:hidden">
+            {totalDeposit > 0 && (
               <CheckoutDeposit amount={totalDeposit} reservationMode={reservationMode} />
-            </div>
-          )}
+            )}
+            <CheckoutLateFee />
+          </div>
 
           <form.Field name="acceptCgv">
             {(field) => {

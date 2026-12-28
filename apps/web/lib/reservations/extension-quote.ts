@@ -13,6 +13,7 @@ import {
   type Transaction,
 } from "@louez/db";
 import { ACTIVE_RETURNS, outstandingOf } from "@louez/api/services";
+import { priceAddedTime } from "@louez/api/services/added-time-pricing";
 import { loadPricingCatalog } from "@louez/api/services/pricing-catalog";
 import {
   NOT_RECORDED,
@@ -38,7 +39,6 @@ import {
 import {
   computeReservationTotals,
   getReservationItemTaxFields,
-  priceCart,
 } from "@louez/api/services/price-cart";
 import {
   getExtensionAttempt,
@@ -370,58 +370,26 @@ export const quoteExtension = async (
     promotionTimezone: storePromotionTimezone(settings?.timezone),
     durationRounding: settings?.durationRounding,
   });
-  // Priced as booked, in the time zone it was, the pickup day billed or not as
-  // the reservation froze it: the new return moves the billed end to the
-  // midnight after it, so the supplement is the days added and nothing else.
-  const price = (date: Date, quantityOf: (index: number) => number) =>
-    priceCart({
-      catalog,
-      lines: reservation.items.flatMap((item, index) =>
-        item.productId
-          ? [
-              {
-                productId: item.productId,
-                quantity: quantityOf(index),
-                startDate: reservation.startDate.toISOString(),
-                endDate: date.toISOString(),
-                pickupDayUnbilled: reservation.pickupDayUnbilled,
-              },
-            ]
-          : [],
-      ),
-    });
-  const original = price(reservation.endDate, (index) => reservation.items[index]?.quantity ?? 0);
   // Only what is still out is extended (S7): what came back keeps its booked
-  // price, and the added time is charged on the rest. A line with nothing out
-  // keeps its price as it is (priced with one unit, the result unused).
-  const outstanding = reservation.items.map((item) => outstandingOf(item).quantity);
-  const outstandingAt = (date: Date) =>
-    price(date, (index) => Math.max(1, outstanding[index] ?? 0));
-  const outstandingBefore = outstandingAt(reservation.endDate);
-  const outstandingAfter = outstandingAt(end);
-  if (!original.ok || !outstandingBefore.ok || !outstandingAfter.ok)
-    return { preview: { mode: "manual", reason: "manualPrice" } };
-  const extendedLines = original.cart.lines.map((line, index) => {
-    const out = outstanding[index] ?? 0;
-    const before = outstandingBefore.cart.lines[index];
-    const after = outstandingAfter.cart.lines[index];
-    if (!before || !after || out === line.quantity) return after ?? line;
-    if (out === 0) return line;
-    // The booked price of the whole line, plus what the added time costs the part still out.
-    const added = (pick: (priced: typeof line) => number) =>
-      (cents(pick(line)) + cents(pick(after)) - cents(pick(before))) / 100;
-    const subtotal = added((priced) => priced.subtotal);
-    return {
-      ...after,
-      quantity: line.quantity,
-      subtotal,
-      unitPrice: subtotal / line.quantity,
-      originalSubtotal: added((priced) => priced.originalSubtotal),
-      savings: added((priced) => priced.savings),
-      totalDeposit: line.totalDeposit,
-      depositPerUnit: line.depositPerUnit,
-    };
+  // price, and the added time is charged on the rest.
+  const price = priceAddedTime({
+    catalog,
+    rental: reservation,
+    lines: reservation.items.flatMap((item) =>
+      item.productId
+        ? [
+            {
+              productId: item.productId,
+              quantity: item.quantity,
+              extended: outstandingOf(item).quantity,
+            },
+          ]
+        : [],
+    ),
+    end,
   });
+  if (!price) return { preview: { mode: "manual", reason: "manualPrice" } };
+  const { original, lines: extendedLines } = price;
   // Priced in the mode the reservation was priced in, when it recorded one
   // (slice 10): the added days mean what the booked ones meant. Recorded
   // before tax while the store has turned taxes off, it cannot be: the
@@ -434,7 +402,7 @@ export const quoteExtension = async (
     settings?.tax,
     recordedMode === NOT_RECORDED ? null : recordedMode,
   );
-  const totals = (lines: typeof original.cart.lines) =>
+  const totals = (lines: typeof original.lines) =>
     computeReservationTotals({
       lines,
       insuranceAmount: 0,
@@ -444,9 +412,9 @@ export const quoteExtension = async (
       taxSettings,
       currency: reservationCurrency(reservation.currency, settings ?? null),
     });
-  const originalTotals = totals(original.cart.lines);
+  const originalTotals = totals(original.lines);
   if (
-    original.cart.lines.some(
+    original.lines.some(
       (line, index) => cents(line.subtotal) !== cents(reservation.items[index].totalPrice),
     ) ||
     cents(originalTotals.total) !== cents(reservation.totalAmount)

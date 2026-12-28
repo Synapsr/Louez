@@ -10,6 +10,7 @@ import type {
   CounterMoney,
 } from "./util.reservation-counter";
 import type { ManualPaymentMethod } from "./util.payment-action";
+import type { LateFeeStanding } from "./util.return-late-fee";
 import type { PaymentLedgerFocus } from "./unified-payment-section";
 
 /** A refund Louez asked Stripe for, not settled well: the money list says so. */
@@ -29,7 +30,11 @@ export interface ReservationPageContextValue {
   now: Date;
   format: CounterFormat;
   model: CounterModel;
-  figures: CounterMoney & { refund: CounterRefundState | null };
+  figures: CounterMoney & {
+    refund: CounterRefundState | null;
+    /** What its late returns cost; null when they cost nothing. */
+    lateFee: LateFeeStanding | null;
+  };
   /** The latest invoice's number, for the money list. */
   invoiceNumber: string | null;
   /** A status change is running: the transition waits. */

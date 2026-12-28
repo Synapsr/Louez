@@ -209,7 +209,11 @@ describe(
     /** A payment request of the reservation. */
     async function request(
       reservationId: string,
-      { amount = "100.00", type = "rental" as "rental" | "custom", currency = "EUR" } = {},
+      {
+        amount = "100.00",
+        type = "rental" as "rental" | "custom" | "late_fee",
+        currency = "EUR",
+      } = {},
     ) {
       const token = nextId("token");
       const requestId = nextId("req");
@@ -544,6 +548,121 @@ describe(
           ["cs_attempt_2", "pending"],
         ],
       );
+    });
+
+    /** What a late return of the reservation charged, apart from its total. */
+    const owesLateFee = (reservationId: string, amount: string) =>
+      louezDb.db.insert(louezDb.reservationLateFees).values({
+        storeId: STORE,
+        reservationId,
+        dueAt: new Date("2031-06-12T09:00:00Z"),
+        returnedAt: new Date("2031-06-13T09:00:00Z"),
+        computedAmount: amount,
+        amount,
+      });
+
+    test("late fees have a door of their own: neither their link nor the rental's closes the other, and the payment settles them alone", async () => {
+      const reservationId = await reservation("completed");
+      await owesLateFee(reservationId, "45.00");
+      const fees = await request(reservationId, { amount: "45.00", type: "late_fee" });
+      const rent = await request(reservationId);
+
+      assert.equal((await open(rent)).ok, true);
+      assert.equal((await open(fees)).ok, true);
+      assert.deepEqual(payable(), ["cs_attempt_1", "cs_attempt_2"]);
+      assert.equal(created[1]?.params.line_items?.[0]?.price_data?.unit_amount, 4_500);
+
+      const claim = await paid(reservationId, "cs_attempt_2", fees.requestId, {
+        amount: 45,
+        grossMinor: 4_500,
+      });
+      assert.equal(claim.claimed, true);
+      const [row] = await louezDb.db
+        .select({ type: louezDb.payments.type, status: louezDb.payments.status })
+        .from(louezDb.payments)
+        .where(eq(louezDb.payments.id, claim.paymentId));
+      assert.deepEqual(row, { type: "late_fee", status: "completed" });
+      // The rental is still owed in full, and the late fees no longer.
+      assert.equal((await load(rent)).ok, true);
+      assert.equal((await open(fees)).ok, false);
+      assert.equal(await requestStatus(fees.requestId), "completed");
+    });
+
+    test("while a capture of the card hold takes the late fees, their link opens nothing", async () => {
+      const reservationId = await reservation("completed");
+      await owesLateFee(reservationId, "45.00");
+      const link = await request(reservationId, { amount: "45.00", type: "late_fee" });
+      const holdId = nextId("hold");
+      await louezDb.db.insert(louezDb.payments).values({
+        id: holdId,
+        reservationId,
+        amount: "300.00",
+        type: "deposit_hold",
+        method: "stripe",
+        status: "authorized",
+        currency: "EUR",
+        lateFeeReserved: "45.00",
+        lateFeeReservedUntil: new Date(Date.now() + 60_000),
+      });
+      assert.equal((await open(link)).ok, false);
+      assert.deepEqual(created, []);
+      // Nothing was captured: the customer may pay again.
+      await louezDb.db
+        .update(louezDb.payments)
+        .set({ lateFeeReserved: null, lateFeeReservedUntil: null })
+        .where(eq(louezDb.payments.id, holdId));
+      assert.equal((await open(link)).ok, true);
+    });
+
+    test("before a capture takes the late fees, their open session is expired, and the rental's left alone", async () => {
+      const { settleLateFeeSessions } = await import("@/lib/reservations/rental-session-gate");
+      const reservationId = await reservation("completed");
+      const scope = { storeId: STORE, reservationId };
+      assert.equal(await settleLateFeeSessions(scope), "clear");
+      await owesLateFee(reservationId, "45.00");
+      const fees = await request(reservationId, { amount: "45.00", type: "late_fee" });
+      assert.equal((await open(await request(reservationId))).ok, true);
+      assert.equal((await open(fees)).ok, true);
+
+      assert.equal(await settleLateFeeSessions(scope), "clear");
+
+      assert.deepEqual(payable(), ["cs_attempt_1"]);
+      const rows = await louezDb.db
+        .select({ type: louezDb.payments.type, status: louezDb.payments.status })
+        .from(louezDb.payments)
+        .where(eq(louezDb.payments.reservationId, reservationId));
+      assert.deepEqual(rows.map((row) => `${row.type} ${row.status}`).sort(), [
+        "late_fee cancelled",
+        "rental pending",
+      ]);
+    });
+
+    test("a late fee session Stripe says nothing certain of holds the capture back", async () => {
+      const { settleLateFeeSessions } = await import("@/lib/reservations/rental-session-gate");
+      const { getStripe } = await import("@/lib/stripe/client");
+      const reservationId = await reservation("completed");
+      await owesLateFee(reservationId, "45.00");
+      const fees = await request(reservationId, { amount: "45.00", type: "late_fee" });
+      assert.equal((await open(fees)).ok, true);
+      const { sessions } = getStripe().checkout;
+      const { expire, retrieve } = sessions;
+      const down = () => Promise.reject(new Error("Stripe could not be reached"));
+      Reflect.set(sessions, "expire", down);
+      Reflect.set(sessions, "retrieve", down);
+      try {
+        assert.equal(await settleLateFeeSessions({ storeId: STORE, reservationId }), "unknown");
+      } finally {
+        Reflect.set(sessions, "expire", expire);
+        Reflect.set(sessions, "retrieve", retrieve);
+      }
+    });
+
+    test("a late fee request above what is still owed for them is no longer current", async () => {
+      const reservationId = await reservation("completed");
+      await owesLateFee(reservationId, "20.00");
+      const link = await request(reservationId, { amount: "45.00", type: "late_fee" });
+      assert.equal((await open(link)).ok, false);
+      assert.deepEqual(created, []);
     });
 
     test("rule 4: a request on a cancelled, rejected or declined reservation opens nothing", async () => {

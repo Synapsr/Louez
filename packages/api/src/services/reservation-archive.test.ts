@@ -31,6 +31,7 @@ const row = (values: Partial<ArchivePaymentRow> & Pick<ArchivePaymentRow, "type"
   method: "cash",
   currency: "EUR",
   refundOfPaymentId: null,
+  retainedFromPaymentId: null,
   stripeRefundId: null,
   stripePaymentIntentId: null,
   stripeCheckoutSessionId: null,
@@ -46,6 +47,7 @@ const facts = (values: Partial<ArchiveFacts> = {}): ArchiveFacts => ({
   depositStatus: "pending",
   depositAuthorizationExpiresAt: null,
   payments: [row({ type: "rental", amount: "70.00" })],
+  lateFees: [],
   openPaymentRequests: 0,
   pendingRefundOperations: 0,
   pendingExtensionRefunds: 0,
@@ -95,6 +97,45 @@ describe("archiveBlockers", () => {
       [],
     );
     assert.deepEqual(archiveBlockers(facts({ openPaymentRequests: 1 }), NOW), ["balance_due"]);
+  });
+
+  test("a late fee still owed is a balance due, apart from the rental", () => {
+    const rental = row({ type: "rental", amount: "70.00" });
+    const lateFees = [{ amount: "15.00", cancelledAt: null }];
+    assert.deepEqual(archiveBlockers(facts({ lateFees }), NOW), ["balance_due"]);
+    const paid = (amount: string) => [rental, row({ type: "late_fee", amount })];
+    assert.deepEqual(archiveBlockers(facts({ lateFees, payments: paid("14.99") }), NOW), [
+      "balance_due",
+    ]);
+    assert.deepEqual(archiveBlockers(facts({ lateFees, payments: paid("15.00") }), NOW), []);
+    assert.deepEqual(
+      archiveBlockers(facts({ lateFees: [{ amount: "15.00", cancelledAt: EARLIER }] }), NOW),
+      [],
+      "the return it came from was undone",
+    );
+    assert.deepEqual(
+      archiveBlockers(facts({ lateFees, status: "cancelled", payments: [] }), NOW),
+      [],
+    );
+  });
+
+  test("a late fee kept from the deposit settles both: the rest given back, nothing is held", () => {
+    const rental = row({ type: "rental", amount: "70.00" });
+    const deposit = row({ id: "dep_kept", type: "deposit", amount: "100.00" });
+    const kept = row({
+      type: "late_fee",
+      amount: "15.00",
+      method: "other",
+      retainedFromPaymentId: deposit.id,
+    });
+    const lateFees = [{ amount: "15.00", cancelledAt: null }];
+    const held = facts({ lateFees, payments: [rental, deposit, kept] });
+    assert.deepEqual(archiveBlockers(held, NOW), ["deposit_held"]);
+    const returned = row({ type: "deposit_return", amount: "85.00" });
+    assert.deepEqual(
+      archiveBlockers(facts({ ...held, payments: [...held.payments, returned] }), NOW),
+      [],
+    );
   });
 
   test("deposit money is counted to the cent, refunds of it netted", () => {
@@ -239,7 +280,7 @@ describe("archiveBlockers", () => {
     );
   });
 
-  test("readArchiveBlockers reuses prefetched payments and activity without re-querying them", async () => {
+  test("readArchiveBlockers reuses prefetched payments, late fees and activity without re-querying them", async () => {
     let selectCount = 0;
     const executor = {
       select: () => {
@@ -263,6 +304,7 @@ describe("archiveBlockers", () => {
 
     const blockers = await readArchiveBlockers(executor, reservation, {
       payments: [row({ type: "rental", amount: "70.00" })],
+      lateFees: [],
       activity: [
         {
           activityType: "modified",

@@ -10,8 +10,11 @@ import {
   markReservation,
   payments,
   reservationActivity,
+  reservationLateFees,
   reservations,
   runReservationOnlyChange,
+  SESSION_PAYMENT_TYPES,
+  type SessionPaymentType,
   stores,
   type Transaction,
 } from "@louez/db";
@@ -27,15 +30,17 @@ import {
   readCheckoutSessionStates,
   recordPaidCheckoutSession,
 } from "@/lib/reservations/checkout-session-settlement";
-import { hasRentalPaymentInProgress } from "@/lib/reservations/util.payment-status";
+import { hasPaymentInProgress } from "@/lib/reservations/util.payment-status";
 import { fromStripeCents } from "@/lib/stripe";
 import { getStripe } from "@/lib/stripe/client";
 
 /**
- * The one gate a Checkout Session of a reservation's rental goes through, from
+ * The one gate a Checkout Session of a reservation goes through, from
  * either door: the customer's own payment session (`payment-session.ts`) and the
- * store's payment request (`/pay/[reservationId]`). A reservation has at most one
- * open rental attempt: a `rental` payment row, `pending`, naming its session.
+ * store's payment request (`/pay/[reservationId]`). A session pays the rental or
+ * the late fees (`SessionPaymentType`), each owed apart: a reservation has at most
+ * one open attempt of each, a payment row of that type, `pending`, naming its
+ * session. What follows says "rental" for the attempt's own type.
  *
  * 1. Under the reservation's lock, the door's check, then the rental's open
  *    payments cancelled. Their sessions, and every earlier one Stripe has not said
@@ -60,6 +65,8 @@ export interface LockedReservation {
   totalAmount: string;
   currency: string | null;
   payments: (typeof payments.$inferSelect)[];
+  /** What its late returns charged. */
+  lateFees: Pick<typeof reservationLateFees.$inferSelect, "amount" | "cancelledAt">[];
 }
 
 /** What the gate itself refuses: an earlier session was paid, or one may still be. */
@@ -87,8 +94,10 @@ interface OpenRentalSessionInput<Refusal extends string, Session extends { sessi
   check: (tx: Transaction, locked: LockedReservation | null) => Promise<Refusal | null>;
   /** Creates the session at Stripe, sent with `idempotencyKey`. */
   create: (attempt: { idempotencyKey: string }) => Promise<Session>;
-  /** The attempt's pending row: what its session charges, and where it comes from. */
+  /** The attempt's pending row: what its session pays and charges, and where it comes from. */
   attempt: {
+    /** The rental when left out. */
+    type?: SessionPaymentType;
     /** The session's charge, in the currency's minor units: the row states it in its precision. */
     chargeMinor: number;
     currency: string;
@@ -110,19 +119,18 @@ type RowSession = CheckoutSessionAtStripe & { paymentId: string };
  * session found paid afterwards is still recorded, from `cancelled`. Returns the
  * unsettled sessions among `rows` (`isUnsettledCheckoutSession`), each on the
  * account its row records, the one it was created on; a row that records none,
- * on the store's.
+ * on the store's. Only the rows of `types`.
  */
 async function cancelOpenRentalPayments(
   tx: Transaction,
   { reservationId, storeId }: { reservationId: string; storeId: string },
-  rows: readonly (typeof payments.$inferSelect)[],
+  payable: readonly (typeof payments.$inferSelect)[],
   storeAccountId: string | null,
+  types: readonly SessionPaymentType[],
 ): Promise<RowSession[]> {
+  const rows = payable.filter((payment) => types.some((type) => type === payment.type));
   // Money on its way in only: a refund still pending at Stripe is no payment to cancel.
-  const open = rows.filter(
-    (payment) =>
-      payment.type === "rental" && payment.status === "pending" && isPaymentReceipt(payment),
-  );
+  const open = rows.filter((payment) => payment.status === "pending" && isPaymentReceipt(payment));
   for (const payment of open) {
     await tx
       .update(payments)
@@ -220,6 +228,7 @@ export async function expireRentalSessions(
       { reservationId, storeId },
       rows,
       store?.stripeAccountId ?? null,
+      SESSION_PAYMENT_TYPES,
     );
   });
   if (sessions.length === 0) return { skipped: "sessions_settled" };
@@ -234,6 +243,33 @@ export async function expireRentalSessions(
   }
   if (unknown) throw new Error("A rental session's state at Stripe is unknown");
   return undefined;
+}
+
+/**
+ * The late fees' sessions still open, expired at Stripe before a capture takes the fees
+ * from the card hold (`captureDepositHold`), as the gate settles the ones it replaces.
+ * `clear` when none may still be paid; `paid` when the customer had just paid one, now
+ * recorded; `unknown` when Stripe did not say, or one it took is not recorded.
+ */
+export async function settleLateFeeSessions(scope: {
+  storeId: string;
+  reservationId: string;
+}): Promise<"clear" | "paid" | "unknown"> {
+  const store = await db.query.stores.findFirst({
+    columns: { stripeAccountId: true },
+    where: eq(stores.id, scope.storeId),
+  });
+  const sessions = await runReservationOnlyChange(scope, async (tx) => {
+    const rows = await tx
+      .select()
+      .from(payments)
+      .where(and(eq(payments.reservationId, scope.reservationId), eq(payments.type, "late_fee")));
+    return cancelOpenRentalPayments(tx, scope, rows, store?.stripeAccountId ?? null, ["late_fee"]);
+  });
+  if (sessions.length === 0) return "clear";
+  const settled = await settleRentalSessions(sessions, { ...scope, record: true });
+  if (settled.unknown || settled.unrecorded.length > 0) return "unknown";
+  return settled.paid ? "paid" : "clear";
 }
 
 /** Expires a session the gate created and will not hand out: it is open, or gone. */
@@ -258,6 +294,7 @@ export async function openRentalCheckoutSession<
   attempt,
 }: OpenRentalSessionInput<Refusal, Session>): Promise<RentalSessionOutcome<Refusal, Session>> {
   const scope = { reservationId, storeId };
+  const type = attempt.type ?? "rental";
   const underLock = <T>(work: (tx: Transaction) => Promise<T>): Promise<T> =>
     callerHoldsMarketplaceAttempt
       ? db.transaction(work, { isolationLevel: "read committed" })
@@ -278,7 +315,16 @@ export async function openRentalCheckoutSession<
     const rows = row
       ? await tx.select().from(payments).where(eq(payments.reservationId, reservationId))
       : [];
-    const locked = row ? { ...row, payments: rows } : null;
+    const lateFees = row
+      ? await tx
+          .select({
+            amount: reservationLateFees.amount,
+            cancelledAt: reservationLateFees.cancelledAt,
+          })
+          .from(reservationLateFees)
+          .where(eq(reservationLateFees.reservationId, reservationId))
+      : [];
+    const locked = row ? { ...row, payments: rows, lateFees } : null;
     const refusal = await check(tx, locked);
     if (refusal !== null) return { payable: false, refusal };
     // A door that accepts a reservation gone is a door's bug: nothing is written for it.
@@ -294,7 +340,9 @@ export async function openRentalCheckoutSession<
       if (!read.payable) return { refusal: read.refusal, sessions: [] };
       return {
         refusal: null,
-        sessions: await cancelOpenRentalPayments(tx, scope, read.locked.payments, stripeAccountId),
+        sessions: await cancelOpenRentalPayments(tx, scope, read.locked.payments, stripeAccountId, [
+          type,
+        ]),
       };
     },
   );
@@ -325,10 +373,8 @@ export async function openRentalCheckoutSession<
     refusal = await underLock(async (tx) => {
       const read = await readLocked(tx);
       if (!read.payable) return read.refusal;
-      if (
-        hasRentalPaymentInProgress(read.locked.payments) ||
-        read.locked.payments.some(isUnsettledCheckoutSession)
-      ) {
+      const ofType = read.locked.payments.filter((payment) => payment.type === type);
+      if (hasPaymentInProgress(ofType, type) || ofType.some(isUnsettledCheckoutSession)) {
         return "busy";
       }
       const now = new Date();
@@ -337,7 +383,7 @@ export async function openRentalCheckoutSession<
         reservationId,
         // What the session charges, not what was asked: yen have no decimals.
         amount: fromStripeCents(attempt.chargeMinor, attempt.currency).toFixed(2),
-        type: "rental",
+        type,
         method: "stripe",
         status: "pending",
         stripeCheckoutSessionId: session.sessionId,

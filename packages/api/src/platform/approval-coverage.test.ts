@@ -58,6 +58,7 @@ const FILES = [
   "packages/api/src/routers/dashboard/products.ts",
   "packages/api/src/routers/dashboard/reservation-create.ts",
   "packages/api/src/routers/dashboard/reservation-follow-up.ts",
+  "packages/api/src/routers/dashboard/reservation-late-fees.ts",
   "packages/api/src/routers/dashboard/reservation-returns.ts",
   "packages/api/src/routers/dashboard/settings.ts",
   "packages/api/src/routers/dashboard/stores.ts",
@@ -113,6 +114,7 @@ const DECLARED: Record<string, readonly string[]> = {
     'preview.messages.length > 0 ? ["change", "customer_message"] : ["change"]',
   ],
   // A return: a change always, a message when the receipt goes.
+  "packages/api/src/routers/dashboard/reservation-late-fees.ts#changeConfirmation": ['["change"]'],
   "packages/api/src/routers/dashboard/reservation-returns.ts#recordConfirmation": [
     "recordConsequences(preview)",
   ],
@@ -160,6 +162,7 @@ const RAISES: Record<string, number> = {
   "packages/api/src/services/reservation-create.ts#createStoreReservation": 1,
   "packages/api/src/services/reservation-dates.ts#changeReservationDates": 1,
   "packages/api/src/services/reservation-delivery-fee.ts#changeReservationDeliveryFee": 1,
+  "packages/api/src/services/late-fee-records.ts#updateLateFee": 1,
   "packages/api/src/services/reservation-returns.ts#recordReservationReturn": 1,
   "packages/api/src/services/reservation-returns.ts#cancelReservationReturn": 1,
   "packages/api/src/services/reservation-status.ts#changeStoreReservationStatus": 1,

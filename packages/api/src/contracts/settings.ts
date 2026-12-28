@@ -12,6 +12,7 @@ import {
   dayScheduleSchema,
   durationRoundingSchema,
   isPossiblePhoneNumberInput,
+  lateFeeRuleSchema,
   pickupCutoffTimeSchema,
   pickupDayUnbilledRuleSchema,
   reservationListColumnsSchema,
@@ -29,6 +30,7 @@ import { z } from "zod";
 
 import { apiError } from "../platform/errors";
 import { DEPOSIT_RETURN_DEADLINE_DAYS_MAX } from "./deposit-returns";
+import { lateFeeRuleView } from "./late-fees";
 import { resourceLinksSchema } from "./links";
 import { appearanceView } from "./online-store";
 import { timezoneField } from "./timezones";
@@ -173,6 +175,8 @@ export const reservationRulesView = z.object({
   pickupDayUnbilled: z
     .object({ enabled: z.boolean(), cutoffTime: pickupCutoffTimeSchema })
     .nullable(),
+  /** Late fees; null: a late return costs nothing. */
+  lateFees: lateFeeRuleView.nullable(),
   /** Calendar days after a return to give back a deposit collected; null: no deadline, nothing followed. */
   depositReturnDeadlineDays: z.number().int().nullable(),
 });
@@ -503,6 +507,12 @@ export const updateReservationRulesInput = z.object({
     .optional()
     .describe(
       'Unbilled evening pickup: { enabled, cutoffTime } with cutoffTime "HH:MM" on 24 hours (16:00 when left out). When enabled, a new reservation picked up at or after cutoffTime (store time) and returned on a later day does not bill its pickup day: it is billed per day, from the day after pickup through the return day. Hourly, half-day and flat-rate products are not affected, and the goods stay booked from the pickup. Each reservation keeps the choice made when it was created: changing this rule never reprices an existing one. null turns it off.',
+    ),
+  lateFees: lateFeeRuleSchema
+    .nullable()
+    .optional()
+    .describe(
+      'Late fees: { method, amount, graceMinutes, cap }, amounts as decimal strings in the store\'s currency, tax included. method "rental_rate" charges each late item what extending it to that time would have cost (amount null); "fixed_per_day" charges `amount` per day started for the whole reservation. graceMinutes (0 to 1440, 60 when left out) is never charged; cap is the most one reservation\'s late fees may reach (null for none). A late return then computes its fee, which the store can change or cancel; nothing is ever collected by itself. Each reservation keeps the rule in force when it was created: a change never applies to an existing one. null turns late fees off.',
     ),
   depositReturnDeadlineDays: z
     .number()

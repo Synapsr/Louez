@@ -52,3 +52,7 @@ export function apiErrorDetails(error: unknown): unknown {
   if (!(error instanceof ORPCError)) return undefined;
   return (error.data as { details?: unknown } | undefined)?.details;
 }
+
+/** A return refused because its late fee began after the dialog showed none: it is shown before anything else. */
+export const isLateFeeUnseen = (error: unknown): boolean =>
+  apiErrorCode(error) === "LATE_FEE_REASON_REQUIRED";

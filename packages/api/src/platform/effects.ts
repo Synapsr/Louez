@@ -309,6 +309,11 @@ export interface ApiEffectPayloads {
     endDate: string;
     /** A deposit is held until everything is back. */
     depositHeld: boolean;
+    /**
+     * The return charged a late fee: the receipt no longer says the price does
+     * not change. Absent on a row written before late fees.
+     */
+    lateFeeCharged?: boolean;
     /** The language the reservation was made in. */
     locale: string | null;
     /** Who recorded the return, for the activity row; null for no person. */

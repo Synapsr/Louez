@@ -39,6 +39,7 @@ import {
   customRequestAmount,
   paymentRequestDescription,
   type PaymentRequestDelivery,
+  type PaymentRequestType,
   paymentRequestDelivery,
 } from "@/lib/reservations/util.payment-request";
 import { typedAmount } from "@/lib/reservations/util.typed-amount";
@@ -69,11 +70,13 @@ interface RequestPaymentModalProps {
   depositStatus?: string | null;
   currency: string;
   stripeConfigured: boolean;
+  /** Still owed for the late returns, apart from the rental. */
+  lateFeeDue?: number;
   /** What the request opens on (the deposit, asked from the counter); the store picks otherwise. */
   initialType?: PaymentType | null;
 }
 
-type PaymentType = "rental" | "deposit" | "custom";
+type PaymentType = PaymentRequestType;
 
 export function RequestPaymentModal({
   open,
@@ -87,6 +90,7 @@ export function RequestPaymentModal({
   depositStatus,
   currency,
   stripeConfigured,
+  lateFeeDue = 0,
   initialType = null,
 }: RequestPaymentModalProps) {
   const t = useTranslations("dashboard.reservations.requestPaymentModal");
@@ -114,6 +118,7 @@ export function RequestPaymentModal({
   const canRequestDeposit =
     depositAmount > 0 && depositStatus !== "held" && depositStatus !== "captured";
   const canRequestRental = remainingRental >= 0.5;
+  const canRequestLateFee = lateFeeDue >= 0.5;
   const hasPhone = !!customer.phone;
 
   // Two requests, two windows: the deposit (a card authorization, its amount
@@ -127,16 +132,25 @@ export function RequestPaymentModal({
       setSelectedType(canRequestDeposit ? "deposit" : null);
       return;
     }
-    setSelectedType(canRequestRental ? "rental" : "custom");
-  }, [open, depositMode, canRequestDeposit, canRequestRental]);
+    setSelectedType(
+      initialType === "late_fee" && canRequestLateFee
+        ? "late_fee"
+        : canRequestRental
+          ? "rental"
+          : canRequestLateFee
+            ? "late_fee"
+            : "custom",
+    );
+  }, [open, depositMode, initialType, canRequestDeposit, canRequestRental, canRequestLateFee]);
 
-  // A payment toward the rental: the balance left, or another amount.
+  // A payment toward the rental (the balance left, or another amount), or the late fees.
   const paymentTypes = useMemo(() => {
-    const types: Array<{ id: "rental" | "custom"; amount?: number }> = [];
+    const types: Array<{ id: "rental" | "late_fee" | "custom"; amount?: number }> = [];
     if (canRequestRental) types.push({ id: "rental", amount: remainingRental });
+    if (canRequestLateFee) types.push({ id: "late_fee", amount: lateFeeDue });
     types.push({ id: "custom" });
     return types;
-  }, [canRequestRental, remainingRental]);
+  }, [canRequestRental, remainingRental, canRequestLateFee, lateFeeDue]);
 
   // A custom amount as typed, judged by the action's own function: the
   // reservation's currency and its decimals, never a number rounded first.
@@ -147,9 +161,10 @@ export function RequestPaymentModal({
   const selectedAmount = useMemo(() => {
     if (selectedType === "rental") return remainingRental;
     if (selectedType === "deposit") return depositAmount;
+    if (selectedType === "late_fee") return lateFeeDue;
     if (selectedType === "custom") return custom.ok ? custom.amount : 0;
     return 0;
-  }, [selectedType, custom, remainingRental, depositAmount]);
+  }, [selectedType, custom, remainingRental, depositAmount, lateFeeDue]);
 
   const isValidAmount = selectedType === "custom" ? custom.ok : selectedAmount >= 0.5;
   // The field's own minimum: one whole unit in a currency without decimals, where

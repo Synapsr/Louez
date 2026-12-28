@@ -218,6 +218,7 @@ const undoReturnPreview: CancelReturnPreview = {
     units: [],
     returnedAt: "2026-12-14T13:30:00.000Z",
   },
+  lateFee: null,
   capacity: { overbooked: true, shortfalls: [short("Folding chair", 5, 4)] },
   overbooking: { shortfalls: [short("Folding chair", 5, 4)] },
   turnoverBuffer: null,
@@ -1303,6 +1304,18 @@ describe("a payment recorded through the generic write says what the writer reco
           "Ajustement : paiement de 120,00 € reçu · Espèces",
         ],
       },
+      late_fee: {
+        en: [
+          "Record a payment received?",
+          "Booking #R-00094",
+          "Late fees: €120.00 received · Cash",
+        ],
+        fr: [
+          "Enregistrer un paiement reçu ?",
+          "Réservation #R-00094",
+          "Frais de retard : paiement de 120,00 € reçu · Espèces",
+        ],
+      },
     };
     assert.deepEqual(
       Object.keys(expected).sort(),
@@ -1325,8 +1338,28 @@ describe("a payment recorded through the generic write says what the writer reco
     ]);
   });
 
+  test("a late fee kept from the deposit says so, in its headline, its fact and its identity", () => {
+    const kept = recordPaymentPresentation(
+      {
+        reservationId: RESERVATION,
+        number: "R-00094",
+        type: "late_fee",
+        amount: "45.00",
+        method: "other",
+        fromDeposit: true,
+      },
+      "EUR",
+    );
+    assert.deepEqual(screenOf(kept).slice(0, 3), [
+      "Keep late fees from the deposit?",
+      "Booking #R-00094",
+      "Late fees: €45.00 kept from the deposit held",
+    ]);
+    assert.equal(kept?.facts.fromDeposit, true);
+  });
+
   test("a sign the write refuses, or a type it does not record, shows no display: the summary decides", () => {
-    for (const type of ["rental", "damage", "deposit", "deposit_return"]) {
+    for (const type of ["rental", "damage", "deposit", "deposit_return", "late_fee"]) {
       assert.equal(recorded(type, "-20.00"), null, type);
     }
     for (const type of ["deposit_hold", "deposit_capture", "refund", "toString", "__proto__"]) {

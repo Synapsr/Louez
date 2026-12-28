@@ -1,6 +1,11 @@
 import { createTranslator } from "next-intl";
 
+import type { LateFeeRule } from "@louez/types";
+import { formatCurrency } from "@louez/utils";
+
 import type { Locale } from "@/i18n/config";
+import { getConfiguredFormatLocale } from "@/lib/i18n/configured-format-locale";
+import { lateFeeTerms } from "@/lib/reservations/util.late-fee-terms";
 import { formatStoreDate } from "@/lib/utils/store-date";
 import type { ContractTranslations } from "./contract";
 import fr from "@/messages/fr.json";
@@ -45,6 +50,27 @@ export const formatContractPickupDayUnbilled = (
       days: billedPeriod.days,
     },
   );
+
+/**
+ * What a late return costs, by the rule the reservation keeps since its
+ * creation: one of the contract's conditions, in its language.
+ */
+export const formatContractLateFee = (locale: Locale, rule: LateFeeRule, currency: string) => {
+  // Its sentences alone: a translator typed on the whole catalogue costs minutes to check.
+  const words: { terms: Record<string, string> } = messages[locale].common.lateFee;
+  const t = createTranslator({ locale, messages: { terms: words.terms } });
+  const formatLocale = getConfiguredFormatLocale(locale).intl;
+  return (
+    lateFeeTerms(rule, {
+      t: (key, values) => t(key, values),
+      money: (amount) => formatCurrency(amount, currency, formatLocale),
+      locale: formatLocale,
+    })
+      .join(" ")
+      // The document's font has no glyph for the no-break spaces of amounts and durations.
+      .replace(/[\u00a0\u202f]/g, " ")
+  );
+};
 
 /** The mark across every page of a test reservation's contract: "TEST — sans valeur". */
 export const getContractTestWatermark = (locale: Locale): string =>

@@ -54,6 +54,8 @@ describe("a contract's number (database)", { skip: skipWithoutTestDatabase() }, 
   before(async () => {
     database = await createTestDatabase("contract_number");
     louezDb = await import("@louez/db");
+    // Loaded before the module mocks below, past which "server-only" is no longer stubbed.
+    await import("./contract-i18n");
     // packages/api is ES modules: its services need the CommonJS packages' names by hand.
     await import("@louez/mcp/testing/cjs-named-exports");
     generate = await import("./generate");

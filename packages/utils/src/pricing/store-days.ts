@@ -65,6 +65,22 @@ export const storeTimeOf = (at: Date, timezone: string): string =>
 export const storeTimeOfDay = (at: Date, timezone: string): number =>
   wallTimeOf(at, timezone) - storeDayOf(at, timezone) * MS_PER_DAY;
 
+/**
+ * The days of 24 hours started from `from` to `to` on the store's clock: one
+ * as soon as `to` is past `from`, two once the clock shows a later time than
+ * `from` on the day after, and so on. A day of 23 or 25 hours at a change of
+ * daylight saving time is one day.
+ */
+export function startedDaysBetween(
+  from: Date,
+  to: Date,
+  timezone: string | null | undefined,
+): number {
+  if (!(to.getTime() > from.getTime())) return 0;
+  const zone = storeTimezone(timezone);
+  return Math.max(1, Math.ceil((wallTimeOf(to, zone) - wallTimeOf(from, zone)) / MS_PER_DAY));
+}
+
 /** The offset from UTC of `timezone` at `at`, in milliseconds, read from its clock. */
 export const storeOffsetAt = (at: Date, timezone: string): number =>
   wallTimeOf(at, timezone) - at.getTime();

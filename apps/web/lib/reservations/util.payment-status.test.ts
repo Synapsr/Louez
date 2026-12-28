@@ -340,6 +340,31 @@ describe("getDepositStillToReturn", () => {
   });
 });
 
+describe("late fees kept from the deposit", () => {
+  const kept = (source: string) => ({
+    id: "f",
+    type: "late_fee",
+    status: "completed",
+    amount: "45",
+    retainedFromPaymentId: source,
+  });
+
+  test("come off the deposit held", () => {
+    const deposit = { id: "d", type: "deposit", status: "completed", amount: "200" };
+    assert.deepEqual(getDepositTotals([deposit, kept("d")]), {
+      collected: 200,
+      returned: 0,
+      held: 155,
+    });
+  });
+
+  test("taken with a captured hold, leave the deposit collected apart alone", () => {
+    const deposit = { id: "d", type: "deposit", status: "completed", amount: "200" };
+    const capture = { id: "c", type: "deposit_capture", status: "completed", amount: "60" };
+    assert.equal(getDepositTotals([deposit, capture, kept("c")]).held, 200);
+  });
+});
+
 describe("getReservationMoneyBadge", () => {
   const reading = {
     rentalAmount: 171.5,
@@ -359,6 +384,22 @@ describe("getReservationMoneyBadge", () => {
     assert.equal(
       getReservationMoneyBadge({ ...reading, status: "confirmed", rentalPaid: 171.5 }),
       "depositToCollect",
+    );
+  });
+
+  test("late fees read after the rental and before the deposit to give back", () => {
+    const late = {
+      ...reading,
+      status: "completed",
+      depositCollected: 950,
+      depositStillToReturn: 950,
+      lateFeeDue: 45,
+    };
+    assert.equal(getReservationMoneyBadge(late), "unpaid");
+    assert.equal(getReservationMoneyBadge({ ...late, rentalPaid: 171.5 }), "lateFeeToCollect");
+    assert.equal(
+      getReservationMoneyBadge({ ...late, rentalPaid: 171.5, lateFeeDue: 0 }),
+      "depositToReturn",
     );
   });
 

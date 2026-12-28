@@ -78,7 +78,7 @@ const availability = (payment: ReservationPayment, patch: Partial<StripeRefundCo
 
 describe("stripeRefundAvailability", () => {
   test("a completed online payment with money left offers Refund", () => {
-    for (const type of ["rental", "damage", "adjustment", "deposit_capture"] as const) {
+    for (const type of ["rental", "damage", "adjustment", "deposit_capture", "late_fee"] as const) {
       assert.deepEqual(availability(paid({ type })), { state: "available" }, type);
     }
   });
@@ -178,6 +178,17 @@ describe("stripeRefundAvailability", () => {
     const processing = operation({ refundPaymentId: "pay_refund", amount: "20.00" });
     assert.equal(stripeRefundRemaining(payment, context({ refunds: [processing] })), 10_000);
     assert.equal(stripeRefundRemaining(payment, context({ refunds: [operation()] })), 8_000);
+  });
+
+  test("a late fee kept from a payment holds back its amount", () => {
+    const payment = paid({ type: "deposit_capture", amount: "120.00" });
+    const kept = paid({
+      id: "pay_late",
+      type: "late_fee",
+      amount: "45.00",
+      retainedFromPaymentId: "pay_1",
+    });
+    assert.equal(stripeRefundRemaining(payment, context({ payments: [payment, kept] })), 7_500);
   });
 
   test("shown but blocked, with why: a dispute, not settled yet, a role that may not refund", () => {

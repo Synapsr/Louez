@@ -118,6 +118,7 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
       origin: payment.origin,
       notes: payment.notes,
       paidAt: payment.paidAt,
+      retainedFromPaymentId: payment.retainedFromPaymentId,
     });
     await louezDb.markReservation(tx, { id: payment.reservationId, storeId: payment.storeId });
     if (failNextWrite) {
@@ -561,6 +562,7 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
       arguments: [
         "amount",
         "confirmationToken",
+        "fromDeposit",
         "idempotencyKey",
         "method",
         "notes",
@@ -653,6 +655,7 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
         amount: "80.00",
         origin: "manual",
         notes: "Paid by wire",
+        retainedFromPaymentId: null,
       },
     ]);
     assert.deepEqual(

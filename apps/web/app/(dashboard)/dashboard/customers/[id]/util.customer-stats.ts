@@ -1,4 +1,10 @@
-import { getRentalPaid, getRentalRemaining, getReservationRentalAmount } from "@louez/utils";
+import {
+  getLateFeeBalance,
+  getRentalPaid,
+  getRentalRemaining,
+  getReservationRentalAmount,
+  type LateFeeAmountRow,
+} from "@louez/utils";
 
 import { type PaymentLike, getDepositTotals } from "@/lib/reservations/util.payment-status";
 
@@ -35,14 +41,16 @@ const RENTED_STATUSES: ReadonlySet<ReservationStatus> = new Set([
 /**
  * One reservation's money, read as its own page reads it: the rental is its
  * stored total, settled by `getRentalPaid` in the reservation's currency; the
- * deposit by `getDepositTotals`.
+ * deposit by `getDepositTotals`; the late fees, owed apart, by `getLateFeeBalance`.
  */
 export const getReservationBalance = (
   reservation: {
+    status: ReservationStatus;
     totalAmount: string;
     depositAmount: string;
     currency: string | null;
     payments: readonly PaymentLike[];
+    lateFees: readonly LateFeeAmountRow[];
   },
   storeCurrency: string,
 ): CustomerReservationBalance => {
@@ -56,6 +64,7 @@ export const getReservationBalance = (
     depositAmount: Number(reservation.depositAmount) || 0,
     depositCollected: collected,
     depositReturned: returned,
+    lateFeeDue: getLateFeeBalance(reservation, currency).due,
   };
 };
 

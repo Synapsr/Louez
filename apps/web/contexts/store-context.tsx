@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, type ReactNode } from "react";
-import type { DurationRoundingMode, PickupDayUnbilledRule } from "@louez/types";
+import type { DurationRoundingMode, LateFeeRule, PickupDayUnbilledRule } from "@louez/types";
 import {
   getDeliveryAvailability,
   hasPermission,
@@ -27,6 +27,8 @@ interface StoreContextValue {
   durationRounding?: DurationRoundingMode;
   /** Unbilled evening pickup (`StoreSettings.pickupDayUnbilled`); absent or null: off. */
   pickupDayUnbilled?: PickupDayUnbilledRule | null;
+  /** What a late return costs here (`StoreSettings.lateFees`); absent or null: nothing. */
+  lateFeeRule?: LateFeeRule | null;
   maxDiscountPercent?: number | null;
   /**
    * Prefix of every storefront link on the current host, computed on the
@@ -57,6 +59,7 @@ interface StoreProviderProps {
   timezone?: string;
   durationRounding?: DurationRoundingMode;
   pickupDayUnbilled?: PickupDayUnbilledRule | null;
+  lateFeeRule?: LateFeeRule | null;
   maxDiscountPercent?: number | null;
   basePath?: string;
   periodRules?: RentalPeriodRules;
@@ -74,6 +77,7 @@ export const StoreProvider = ({
   timezone,
   durationRounding,
   pickupDayUnbilled,
+  lateFeeRule,
   maxDiscountPercent,
   basePath,
   periodRules,
@@ -95,6 +99,7 @@ export const StoreProvider = ({
         timezone,
         durationRounding,
         pickupDayUnbilled,
+        lateFeeRule,
         maxDiscountPercent,
         basePath,
         periodRules,
@@ -149,6 +154,12 @@ export const useStoreDurationRounding = (): DurationRoundingMode | undefined => 
 export const useStorePickupDayUnbilledRule = (): PickupDayUnbilledRule | null => {
   const context = useContext(StoreContext);
   return context?.pickupDayUnbilled ?? null;
+};
+
+/** What a late return costs in this store; null outside a provider or when it costs nothing. */
+export const useStoreLateFeeRule = (): LateFeeRule | null => {
+  const context = useContext(StoreContext);
+  return context?.lateFeeRule ?? null;
 };
 
 /**

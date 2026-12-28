@@ -5,6 +5,7 @@ import { z } from "zod";
 import { answerPageInput } from "../platform/answer-pages";
 import { apiError } from "../platform/errors";
 import { depositReturnFollowUpSchema } from "./deposit-returns";
+import { lateFeeChargeSchema, lateFeeRequestInput, lateFeeSchema } from "./late-fees";
 import { resourceLinksSchema } from "./links";
 import { contractStateSchema, signedDocumentSchema } from "./signing";
 import {
@@ -81,6 +82,7 @@ const paymentTypeSchema = z.enum([
   "deposit_hold",
   "deposit_capture",
   "adjustment",
+  "late_fee",
 ]);
 export const RESERVATION_PAYMENT_METHODS = [
   "cash",
@@ -111,6 +113,13 @@ const paymentStatusSchema = z.enum([
  * `depositPaymentIntentId`.
  */
 const releaseOwedAtSchema = z.date().nullable();
+// Replayed operations recorded before late fees lack this field.
+const retainedFromPaymentIdSchema = z
+  .string()
+  .nullish()
+  .describe(
+    "On a late_fee kept from the deposit: the deposit payment, or the capture of the card hold, it is kept from. No new money came in. Null on every other payment.",
+  );
 /** Where the reservation's deposit hold stands; `authorized` holds until its expiry. */
 const depositStatusSchema = z
   .enum(["none", "pending", "card_saved", "authorized", "captured", "released", "failed"])
@@ -366,6 +375,8 @@ const reservationListItemSchema = z.object({
     .describe(
       "Where the rental's payment stands, deposits left out: paid when nothing more can be asked for it (rentalPaid against totalAmount), partial when part of it is paid, unpaid otherwise. Null for a quote and a cancelled, rejected or declined reservation, which ask for no payment.",
     ),
+  /** Still owed for its late returns, apart from its total; null without read access to payments. */
+  lateFeeDue: moneySchema.nullable(),
   /** The reservation's currency, its amounts'. */
   currency: z.string(),
   items: z.array(
@@ -391,6 +402,7 @@ const reservationListItemSchema = z.object({
       status: paymentStatusSchema,
       releaseOwedAt: releaseOwedAtSchema,
       refundOfPaymentId: z.string().nullable(),
+      retainedFromPaymentId: retainedFromPaymentIdSchema,
       // Together they tell a Stripe refund row from the charge it refunds.
       stripeRefundId: z.string().nullable(),
       stripePaymentIntentId: z.string().nullable(),
@@ -570,6 +582,12 @@ export const reservationSchema = z.object({
     .describe(
       "Once the rental is returned, the follow-up of its deposit against the store's deadline: what was held on a card, collected, kept, given back and is left to give back, and by when. Null when the store keeps no deposit return deadline, before the return, when the reservation holds no deposit, and without read access to payments.",
     ),
+  // Replayed operations recorded before late fees lack this field.
+  lateFee: lateFeeSchema
+    .nullish()
+    .describe(
+      "Its late fees: the rule it was created with, what returning it now would charge, what its returns charged and what is still owed, apart from its total. Null when it was created without a rule: a late return then costs nothing.",
+    ),
   customerNotes: z.string().nullable(),
   /** The team's notes; null without customers read, as they may name the customer. */
   internalNotes: z.string().nullable(),
@@ -699,6 +717,19 @@ export const reservationSchema = z.object({
       paidAt: z.date().nullable(),
       createdAt: z.date(),
       refundOfPaymentId: z.string().nullable(),
+      retainedFromPaymentId: retainedFromPaymentIdSchema,
+      keptAmount: moneySchema
+        .nullish()
+        .describe(
+          "On a `deposit_capture` that also took late fees: the rest of it, which the store keeps for damage or loss. Null on every other row.",
+        ),
+      // Replayed operations recorded before it lack this field.
+      invoiced: z
+        .boolean()
+        .optional()
+        .describe(
+          "An invoice bills it, or a credit note its refund: it cannot be deleted (`PAYMENT_INVOICED`), only refunded, with a credit note.",
+        ),
       capturedAmount: moneySchema.nullable(),
       authorizationExpiresAt: z.date().nullable(),
       releaseOwedAt: releaseOwedAtSchema,
@@ -1064,6 +1095,11 @@ export const updateReservationStatusInput = z.object({
     .describe(
       "For a confirmation refused with RESERVATION_TURNOVER_BUFFER_CONFLICT (lines that fit the stock, but not the turnover buffer the store keeps between rentals): true confirms those lines all the same, with less time between two rentals than the store set, and the reservation's history records them with the buffer. Send it only when the user chose to. It covers this confirmation only: nothing carries it to a later change. It never passes a line the stock itself cannot cover (RESERVATION_INSUFFICIENT_CAPACITY: that is allowOverbooking), a unit another booking holds or needs (RESERVATION_UNITS_UNAVAILABLE), or a consumable out of stock. A reservation short both ways needs both flags. Ignored for any other change.",
     ),
+  lateFee: lateFeeRequestInput
+    .optional()
+    .describe(
+      "For a late return (completed): the late fee to charge, or its cancellation. Left out, the reservation's own rule computes it; a reservation due seven days ago or more is then charged nothing. LATE_FEE_NOT_APPLICABLE when nothing is late or the reservation has no rule, LATE_FEE_ABOVE_CAP above the rule's cap.",
+    ),
   catchUp: z
     .boolean()
     .optional()
@@ -1105,6 +1141,12 @@ export const statusChangeSchema = z.object({
       reason: z.enum(["email_not_configured", "sms_not_configured"]),
     }),
   ),
+  // Replayed operations recorded before late fees lack this field.
+  lateFee: lateFeeChargeSchema
+    .nullish()
+    .describe(
+      "What a return charged for being late; null for any other change, and for a reservation without a late fee rule.",
+    ),
 });
 export type StatusChangeOutput = z.infer<typeof statusChangeSchema>;
 

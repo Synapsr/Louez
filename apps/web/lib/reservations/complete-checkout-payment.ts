@@ -100,26 +100,30 @@ export const loadReservationForCompletion = async (reservationId: string) =>
     with: { store: true, customer: true, items: true },
   });
 
+/** What the payment request a session pays asked for; null for the customer's own session. */
+const requestTypeOf = async (reservation: ReservationRow, paymentRequestId: string | null) => {
+  if (!paymentRequestId) return null;
+  const request = await db.query.paymentRequests.findFirst({
+    where: and(
+      eq(paymentRequests.id, paymentRequestId),
+      eq(paymentRequests.storeId, reservation.storeId),
+    ),
+    columns: { type: true },
+  });
+  return request?.type ?? null;
+};
+
 /**
  * The insurance share of a session created before fee metadata v4 carried it: a custom
- * payment request has none, everything else is rental money (billing fees.md §4).
+ * or a late fee request has none, everything else is rental money (billing fees.md §4).
  */
-const insuranceShareAtClaim = async (
+const insuranceShareAtClaim = (
   reservation: ReservationRow,
   grossMinor: number,
-  paymentRequestId: string | null,
-): Promise<number | null> => {
-  const request = paymentRequestId
-    ? await db.query.paymentRequests.findFirst({
-        where: and(
-          eq(paymentRequests.id, paymentRequestId),
-          eq(paymentRequests.storeId, reservation.storeId),
-        ),
-        columns: { type: true },
-      })
-    : undefined;
-  return paymentInsuranceShareMinor(
-    request?.type === "custom" ? "custom_request" : "rental",
+  requestType: Awaited<ReturnType<typeof requestTypeOf>>,
+): number | null =>
+  paymentInsuranceShareMinor(
+    requestType === "custom" || requestType === "late_fee" ? "custom_request" : "rental",
     grossMinor,
     () =>
       reservationTotalsMinor({
@@ -128,7 +132,6 @@ const insuranceShareAtClaim = async (
         items: reservation.items,
       }),
   );
-};
 
 /**
  * Confirm a paid pending reservation and consume its consumable stock, through
@@ -302,12 +305,14 @@ const runCheckoutPaymentCompletion = async ({
     readFeeMetadata(stripeDetails.paymentIntentMetadata) ??
     readFeeMetadata(stripeDetails.sessionMetadata);
   const grossMinor = stripeDetails.amountTotalCents;
+  const requestType = await requestTypeOf(reservation, paymentRequestId ?? null);
+  const paymentType = requestType === "late_fee" ? "late_fee" : "rental";
   const insuranceShareMinor =
-    feeFacts?.insuranceShareMinor ??
-    (await insuranceShareAtClaim(reservation, grossMinor, paymentRequestId ?? null));
+    feeFacts?.insuranceShareMinor ?? insuranceShareAtClaim(reservation, grossMinor, requestType);
 
   const paymentClaim = await claimCompletedCheckoutPayment({
     reservationId,
+    type: paymentType,
     amount: totalAmount,
     currency,
     stripeCheckoutSessionId: stripeDetails.sessionId,
@@ -377,7 +382,7 @@ const runCheckoutPaymentCompletion = async ({
         amount: totalAmount,
         currency,
         method: "stripe",
-        type: "rental",
+        type: paymentType,
         ...(source === "return" && { source: "success_page_verification" }),
       },
       createdAt: paidAt,

@@ -34,6 +34,7 @@ import {
   Send,
   ShieldCheck,
   ShieldX,
+  Timer,
   Undo2,
   UserPlus,
   XCircle,
@@ -44,6 +45,7 @@ import { cn, formatCurrency } from "@louez/utils";
 import { PREPARATION_CLEARED_REASONS } from "@louez/api/contracts/reservations";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
+import { useLateFeeWords } from "@/hooks/use-late-fee-words";
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { useStoreTimezone } from "@/contexts/store-context";
 import {
@@ -56,6 +58,7 @@ import {
   type ActivityIconTone,
   getActivityIconTone,
   getPaymentActivityDisplay,
+  lateFeeActivityView,
   type PaymentActivityTone,
   withoutRepeatedPayments,
 } from "./util.activity-timeline";
@@ -66,6 +69,7 @@ import {
 } from "./utils/refund-activity";
 import { deliveryFeeActivityView } from "./util.delivery-fee-activity";
 import { partialReturnActivityView } from "./util.partial-return-activity";
+import { lateFeeWaiveReasonOf } from "./util.return-late-fee";
 
 type ActivityType =
   | "created"
@@ -103,7 +107,11 @@ type ActivityType =
   | "partial_return_cancelled"
   | "prepared"
   | "preparation_cleared"
-  | "inspection_reopened";
+  | "inspection_reopened"
+  // Late fees
+  | "late_fee_applied"
+  | "late_fee_adjusted"
+  | "late_fee_waived";
 
 // Done by the customer themselves when no staff member is attached to the activity.
 const CUSTOMER_ACTIVITY_TYPES = new Set<ActivityType>([
@@ -169,6 +177,8 @@ const PAYMENT_AMOUNT_ACTIVITY_TYPES = new Set<ActivityType>([
   "deposit_captured",
   "deposit_released",
   "deposit_failed",
+  "late_fee_applied",
+  "late_fee_adjusted",
 ]);
 
 /** Each event's icon, in front of its title. */
@@ -208,6 +218,9 @@ const ACTIVITY_ICON: Record<ActivityType, LucideIcon> = {
   prepared: PackageCheck,
   preparation_cleared: PackageX,
   inspection_reopened: ClipboardPen,
+  late_fee_applied: Timer,
+  late_fee_adjusted: Timer,
+  late_fee_waived: Timer,
 };
 
 /** The icon's ink carries what the event means; the title stays in the text's own ink. */
@@ -421,6 +434,7 @@ export function ActivityTimelineV2({
     }));
   };
 
+  const { late } = useLateFeeWords(currency);
   const time = (date: Date) => formatStoreDate(date, timezone, "TIME_ONLY", formatLocale);
   const dayLabel = (date: Date) =>
     formatDay ? formatDay(date) : formatStoreDate(date, timezone, "WEEKDAY_DATE", formatLocale);
@@ -505,6 +519,7 @@ export function ActivityTimelineV2({
     const partialReturn = partialReturnActivityView(activity.activityType, activity.metadata);
     // The delivery fee, when the change moved it or who sets it.
     const deliveryFee = deliveryFeeActivityView(activity.activityType, activity.metadata);
+    const lateFeeEvent = lateFeeActivityView(activity.activityType, activity.metadata);
     // Why it is no longer prepared: unmarked by the team, or a change that cleared it.
     const preparationClearedReason =
       activity.activityType === "preparation_cleared"
@@ -623,6 +638,14 @@ export function ActivityTimelineV2({
     )
       extras.push({ text: "Stripe" });
     if (paymentTypeLabel) extras.push({ text: paymentTypeLabel });
+    // How late it came back, and why the store asks nothing for it.
+    if (lateFeeEvent?.lateMinutes) extras.push({ text: late(lateFeeEvent.lateMinutes) });
+    if (lateFeeEvent?.reason) {
+      const offered = lateFeeWaiveReasonOf(lateFeeEvent.reason);
+      extras.push({
+        text: offered ? t(`lateFee.waiveReasons.${offered}`) : lateFeeEvent.reason,
+      });
+    }
 
     // Who: the member, the signer in store (with the member who took the signature,
     // as prod showed both), the customer, or Louez.

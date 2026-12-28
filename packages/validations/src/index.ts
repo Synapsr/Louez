@@ -15,6 +15,7 @@ export * from "./identity-formats";
 export * from "./image";
 export * from "./inspection";
 export * from "./inventory";
+export * from "./late-fees";
 export * from "./legal-profile";
 export * from "./notifications";
 export * from "./onboarding";

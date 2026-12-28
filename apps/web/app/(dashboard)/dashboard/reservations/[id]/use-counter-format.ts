@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { formatCurrency } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
+import { formatLateDuration } from "@/lib/reservations/util.late-fee-terms";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
 import type { CounterFormat } from "./util.reservation-counter";
@@ -80,6 +81,7 @@ export const useCounterFormat = ({
       },
       relative: (date) => formatter.relativeTime(date, now),
       span,
+      late: (ms) => formatLateDuration(ms / MINUTE, locale),
       isToday,
       length: (start, end) => {
         const ms = Math.max(0, end.getTime() - start.getTime());

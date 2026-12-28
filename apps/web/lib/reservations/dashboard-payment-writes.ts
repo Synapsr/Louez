@@ -1,6 +1,10 @@
 import { and, eq } from "drizzle-orm";
 
-import { enqueueRentalSessionsExpiry } from "@louez/api/services/rental-sessions";
+import {
+  closeSessionsAfterRefundUndone,
+  paymentDeletionRefusal,
+  paymentTypeOf,
+} from "@louez/api/services/payment-records";
 import {
   type Transaction,
   markReservation,
@@ -80,6 +84,8 @@ export type RecordedPaymentInput = ReservationRef & {
   readonly origin: "manual" | "deposit";
   readonly paidAt: Date;
   readonly notes: string | null;
+  /** A late fee kept from the deposit: the deposit payment it is kept from. */
+  readonly retainedFromPaymentId?: string | null;
 };
 
 /**
@@ -116,6 +122,7 @@ export async function insertRecordedPaymentWithFacts(
     status: "completed",
     paidAt: input.paidAt,
     notes: input.notes,
+    retainedFromPaymentId: input.retainedFromPaymentId ?? null,
     currency: facts.currency,
     grossMinor: facts.grossMinor,
     insuranceShareMinor: facts.insuranceShareMinor,
@@ -186,16 +193,14 @@ export async function insertManualRefund(tx: Transaction, input: ManualRefundInp
 /**
  * Deletes a recorded payment, under the reservation's lock; its lines go back to 0
  * in the service (fees.md §10.1). A refund deleted no longer gives its money back:
- * the customer owes less, and the rental's open Checkout Sessions are expired
- * (`enqueueRentalSessionsExpiry`). Returns the outbox rows to dispatch. An archived
- * reservation keeps its payments (`archived`, nothing deleted): the archive never
- * hides money owed, so it is restored first.
+ * the customer owes less, and the open Checkout Sessions of what it refunded are
+ * expired (`closeSessionsAfterRefundUndone`). Returns the outbox rows to dispatch, or why
+ * nothing was deleted: an archived reservation keeps its payments, as the archive
+ * never hides money owed, and `paymentDeletionRefusal` says which others stay.
  */
 export async function deleteRecordedPayment(
   input: ReservationRef & { readonly paymentId: string },
-): Promise<
-  { readonly archived: true } | { readonly archived: false; readonly effectIds: string[] }
-> {
+): Promise<{ readonly error: string } | { readonly effectIds: string[] }> {
   return runReservationOnlyChange(
     { reservationId: input.reservationId, storeId: input.storeId },
     async (tx) => {
@@ -205,7 +210,13 @@ export async function deleteRecordedPayment(
         .where(
           and(eq(reservations.id, input.reservationId), eq(reservations.storeId, input.storeId)),
         );
-      if (reservation?.archivedAt) return { archived: true as const };
+      if (reservation?.archivedAt) return { error: "errors.reservationArchived" };
+      const kept = await paymentDeletionRefusal(tx, input.paymentId);
+      if (kept) {
+        return {
+          error: kept === "invoiced" ? "errors.paymentInvoiced" : "errors.lateFee.depositKeepsFee",
+        };
+      }
       const [deleted] = await tx
         .select({ refundOfPaymentId: payments.refundOfPaymentId })
         .from(payments)
@@ -219,9 +230,14 @@ export async function deleteRecordedPayment(
         );
       await markReservation(tx, { id: input.reservationId, storeId: input.storeId });
       const effectIds = deleted?.refundOfPaymentId
-        ? await enqueueRentalSessionsExpiry(tx, input.storeId, input.reservationId)
+        ? await closeSessionsAfterRefundUndone(
+            tx,
+            input.storeId,
+            input.reservationId,
+            await paymentTypeOf(tx, input.reservationId, deleted.refundOfPaymentId),
+          )
         : [];
-      return { archived: false as const, effectIds };
+      return { effectIds };
     },
   );
 }

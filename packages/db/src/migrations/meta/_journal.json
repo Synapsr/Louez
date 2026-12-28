@@ -1044,6 +1044,20 @@
       "when": 1798126924162,
       "tag": "0143_reservation_delivery_fee_manual",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "5",
+      "when": 1798189200000,
+      "tag": "0144_late_fees",
+      "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "5",
+      "when": 1798189201000,
+      "tag": "0145_reservation_late_fees",
+      "breakpoints": true
     }
   ]
 }

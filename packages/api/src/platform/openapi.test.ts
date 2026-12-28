@@ -200,6 +200,7 @@ describe("OpenAPI document", () => {
         "POST /reservations/{id}/restore": "reservations_restore",
         "GET /reservations/archive/years": "reservations_list_archive_years",
         "POST /reservations/{id}/returns": "reservations_record_return",
+        "PATCH /reservations/{id}/late-fee": "reservations_update_late_fee",
         "POST /reservations/{id}/returns/{returnId}/cancel": "reservations_cancel_return",
         "GET /reservations/{id}/returns": "reservations_list_returns",
         "GET /settings/customer-notifications": "settings_get_customer_notifications",

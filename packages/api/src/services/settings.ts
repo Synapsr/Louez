@@ -14,6 +14,7 @@ import {
   type DaySchedule,
   type DeliverySettings,
   type DistanceUnit,
+  type LateFeeRule,
   type SeasonalBusinessHours,
   type StoreSettings,
   type TaxSettings,
@@ -60,6 +61,7 @@ import { platformErrors } from "../platform/errors";
 import type { ApiEvent, ApiEventStore, SettingsSection } from "../platform/ports";
 import { depositReturnDeadlineDays } from "./deposit-returns";
 import { toAppearanceView } from "./online-store";
+import { currencyFit, fromHundredths, hundredthsOf } from "./payment-amount";
 import type { ConfirmStep } from "./products";
 import { agentTextToStoredHtml } from "./rich-text";
 import {
@@ -240,6 +242,14 @@ export const toReservationRulesView = (settings: StoreSettings) => ({
     ? {
         enabled: settings.pickupDayUnbilled.enabled,
         cutoffTime: settings.pickupDayUnbilled.cutoffTime || DEFAULT_PICKUP_DAY_UNBILLED_CUTOFF,
+      }
+    : null,
+  lateFees: settings.lateFees
+    ? {
+        method: settings.lateFees.method,
+        amount: settings.lateFees.amount,
+        graceMinutes: settings.lateFees.graceMinutes,
+        cap: settings.lateFees.cap,
       }
     : null,
   depositReturnDeadlineDays: depositReturnDeadlineDays(settings),
@@ -663,7 +673,28 @@ export async function updateLegal(actor: SettingsActor, input: UpdateLegalInput)
 const CHECKOUT_RULES = ["reservationMode", "onlinePaymentDepositPercentage"] as const;
 
 /**
- * Booking mode, durations, notice, buffers, extensions and the deposit
+ * A late fee rule as it is stored: its amounts written with two decimals,
+ * refused when the store's currency has fewer.
+ */
+function lateFeesToStore(rule: LateFeeRule, storeCurrency: string | undefined): LateFeeRule {
+  const currency = normalizeCurrency(storeCurrency);
+  const stored = (field: "amount" | "cap", value: string | null) => {
+    if (value === null) return null;
+    const fit = currencyFit(value, currency);
+    if (fit !== "fits") {
+      throw settingsErrors.rangeInvalid(
+        fit === "too_precise"
+          ? `lateFees.${field} has more decimals than ${currency} allows.`
+          : `lateFees.${field} cannot be set in ${currency}, a currency Louez does not count.`,
+      );
+    }
+    return fromHundredths(hundredthsOf(value));
+  };
+  return { ...rule, amount: stored("amount", rule.amount), cap: stored("cap", rule.cap) };
+}
+
+/**
+ * Booking mode, durations, notice, buffers, extensions, late fees and the deposit
  * return deadline. Payment mode needs Stripe: the dashboard refuses the
  * switch without it, and so does the API. A change of mode or of the share
  * paid online is confirmed with a preview.
@@ -697,6 +728,7 @@ export async function updateReservationRules(
       ) {
         throw settingsErrors.stripeRequired();
       }
+      if (input.lateFees) next.lateFees = lateFeesToStore(input.lateFees, settings.currency);
       const changes = diff(current, next, CHECKOUT_RULES);
       return {
         preview: {

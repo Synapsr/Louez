@@ -56,6 +56,7 @@ import {
 import {
   advisorValidationCovers,
   isMarketplaceBooking,
+  lateFeeRuleOfBooking,
   normalizeCurrency,
   storeTimezone,
   validateStripePaymentAmount,
@@ -755,6 +756,8 @@ const buildReservationValues = (
     pickupDayUnbilled: prepared.pickupDayUnbilled,
     // The zone its days were priced in: a store that changes its own changes no price.
     pricingTimezone: storeTimezone(store.settings?.timezone),
+    // The rule the customer was shown, whatever the store changes later.
+    lateFeeRule: lateFeeRuleOfBooking(store.settings, request),
     subtotalAmount: totals.subtotal.toFixed(2),
     depositAmount: totals.deposit.toFixed(2),
     totalAmount: totals.total.toFixed(2),

@@ -160,6 +160,8 @@ export {
   isCheckoutSessionRow,
   isUnsettledCheckoutSession,
   markCheckoutSessionSettled,
+  SESSION_PAYMENT_TYPES,
+  type SessionPaymentType,
   unsettledCheckoutSession,
   unsettledCheckoutSessionIn,
 } from "./checkout-session";

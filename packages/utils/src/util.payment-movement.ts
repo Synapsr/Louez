@@ -53,6 +53,10 @@ export interface SettledPaymentRow extends StripeRefundIds {
   /** With `currency`, tells a Stripe payment, whose currency is its own. */
   method?: string;
   currency?: string | null;
+  /** On a late fee kept from the deposit: the deposit, or the capture, it is kept from. */
+  retainedFromPaymentId?: string | null;
+  /** On a capture that also took late fees: the rest of it, kept for damage or loss. */
+  keptAmount?: string | number | null;
 }
 
 /**

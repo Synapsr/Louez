@@ -17,6 +17,7 @@ export const RECORDED_PAYMENT_TYPES = [
   "deposit_return",
   "damage",
   "adjustment",
+  "late_fee",
 ] as const;
 export const RECORDED_PAYMENT_METHODS = ["cash", "card", "transfer", "check", "other"] as const;
 
@@ -26,6 +27,12 @@ export const recordPaymentInput = z.object({
   type: z.enum(RECORDED_PAYMENT_TYPES).describe("Payment type"),
   amount: z.string().describe('Amount (e.g. "150.00")'),
   method: z.enum(RECORDED_PAYMENT_METHODS).describe("Payment method"),
+  fromDeposit: z
+    .boolean()
+    .optional()
+    .describe(
+      "For a late_fee: true keeps it from the deposit the store holds (received by hand, or captured from a card hold) instead of receiving new money, so that much less is to give back. Refused for any other type, and above what is left of the deposit.",
+    ),
   notes: z.string().optional().describe("Optional notes"),
 });
 export type RecordPaymentInput = z.infer<typeof recordPaymentInput>;
@@ -200,6 +207,20 @@ export const paymentRecordErrors = {
       message: `Cannot record payment on a ${status} reservation.`,
       details: { status },
     }),
+  /** A late fee above what is still owed for them, or without any owed. */
+  exceedsLateFee: (due: string, currency: string, money: (amount: string) => string) =>
+    apiError("CONFLICT", "PAYMENT_EXCEEDS_LATE_FEE", {
+      message: `Amount exceeds the late fees still owed on this reservation: ${money(due)}. Change them first with reservations_update_late_fee, or record another type of payment.`,
+      i18nKey: "errors.lateFee.exceedsDue",
+      details: { due, currency },
+    }),
+  /** `fromDeposit` above what is left of the deposit held, or without one, or with another type. */
+  exceedsDepositHeld: (available: string, currency: string, money: (amount: string) => string) =>
+    apiError("CONFLICT", "PAYMENT_EXCEEDS_DEPOSIT_HELD", {
+      message: `Amount exceeds what can be kept from the deposit held on this reservation: ${money(available)}. Only a late_fee is kept from it this way.`,
+      i18nKey: "errors.lateFee.exceedsDeposit",
+      details: { available, currency },
+    }),
   /**
    * The reservation is archived: its money stays as it is, so a payment, a refund
    * or a deletion never leaves a balance, a deposit or a refund the archive would
@@ -215,6 +236,20 @@ export const paymentRecordErrors = {
     apiError("CONFLICT", "PAYMENT_STRIPE_NOT_DELETABLE", {
       message:
         "Cannot delete a Stripe payment. Refund it instead, from the reservation's payment history in Louez or with refund_payment.",
+    }),
+  /** An invoice bills it: deleted, the same money would be billed again. */
+  invoicedNotDeletable: () =>
+    apiError("CONFLICT", "PAYMENT_INVOICED", {
+      message:
+        "Not deleted: this payment is invoiced, or is a refund with its credit note. Record a refund of the payment instead: its credit note corrects the invoice.",
+      i18nKey: "errors.paymentInvoiced",
+    }),
+  /** A deposit a late fee is kept from: without it, nothing was received for that fee. */
+  depositKeepsLateFee: () =>
+    apiError("CONFLICT", "PAYMENT_KEEPS_LATE_FEE", {
+      message:
+        "Not deleted: a late fee was kept from this deposit. Delete that late_fee payment first.",
+      i18nKey: "errors.lateFee.depositKeepsFee",
     }),
   /** Not a plain decimal of at most 8 digits before the point and 2 after, or zero and below (`paymentAmount`). */
   depositReturnAmountInvalid: () =>
@@ -268,7 +303,7 @@ export const paymentRecordErrors = {
     }),
   refundTypeNotRefundable: (type: string) =>
     apiError("CONFLICT", "REFUND_PAYMENT_TYPE_NOT_REFUNDABLE", {
-      message: `A ${type} payment cannot be refunded: only rental, damage, adjustment and kept deposit (deposit_capture) payments can. A deposit given back is recorded as a deposit return instead.`,
+      message: `A ${type} payment cannot be refunded: only rental, damage, adjustment, late_fee and kept deposit (deposit_capture) payments can. A deposit given back is recorded as a deposit return instead.`,
       details: { type },
     }),
   refundPaymentNotCompleted: (status: string) =>
@@ -285,6 +320,13 @@ export const paymentRecordErrors = {
   refundPaymentNotReceived: () =>
     apiError("CONFLICT", "REFUND_PAYMENT_NOT_RECEIVED", {
       message: "This payment records no money received: there is nothing to refund.",
+    }),
+  /** A late fee kept from the deposit and not invoiced: the money is the deposit's. */
+  refundKeptFromDeposit: () =>
+    apiError("CONFLICT", "REFUND_PAYMENT_NOT_RECEIVED", {
+      message:
+        "This late fee was kept from the deposit: no money was received for it. Delete this payment instead, then give that part of the deposit back.",
+      i18nKey: "errors.lateFee.keptFromDeposit",
     }),
   /** `money` writes an amount in the payment's currency (`£20.00`). */
   refundExceedsRefundable: (balance: RefundBalance, money: (amount: string) => string) =>

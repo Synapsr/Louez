@@ -1201,6 +1201,7 @@ export function transformDataset(
 
       if (table === 'payments') {
         row.refund_of_payment_id = mapOptionalRef('payments', row.refund_of_payment_id)
+        row.retained_from_payment_id = mapOptionalRef('payments', row.retained_from_payment_id)
         const mappedReservationId = mapRequiredRef(
           table,
           sourceRowId,

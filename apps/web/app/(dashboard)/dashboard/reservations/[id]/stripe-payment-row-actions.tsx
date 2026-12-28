@@ -19,6 +19,7 @@ import type { StripeDashboardKind } from "@louez/api/adapters/stripe-connect";
 
 import { stripeRefundsMutations } from "@/lib/queries/stripe-refunds.queries";
 
+import { BlockedMenuItem } from "./blocked-menu-item";
 import { useStripeRefundRefusalText } from "./use-stripe-refund-refusal-text";
 import {
   type StripeRefundAvailability,
@@ -142,20 +143,12 @@ export const StripePaymentRowActions = ({
           </MenuItem>
         )}
         {refund.state === "disabled" && (
-          <Tooltip>
-            <TooltipTrigger
-              render={<MenuItem disabled className="data-disabled:pointer-events-auto" />}
-            >
-              <Undo2 />
-              <span className="flex flex-col">
-                <span>{t("action")}</span>
-                <span className="text-body-s font-regular">
-                  {t(`blocked.${BLOCK_KEYS[refund.reason]}`)}
-                </span>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{t(`blockedHint.${BLOCK_KEYS[refund.reason]}`)}</TooltipContent>
-          </Tooltip>
+          <BlockedMenuItem
+            icon={<Undo2 />}
+            label={t("action")}
+            reason={t(`blocked.${BLOCK_KEYS[refund.reason]}`)}
+            hint={t(`blockedHint.${BLOCK_KEYS[refund.reason]}`)}
+          />
         )}
         {opens &&
           (canOpenStripe ? (

@@ -409,6 +409,8 @@ export interface PartialReturnDetails {
   stillOut: Array<{ name: string; quantity: number }>;
   endDate: Date;
   depositHeld: boolean;
+  /** The return charged a late fee: the price is not said unchanged. */
+  lateFeeCharged?: boolean;
 }
 
 interface ComposePartialReturnParams {

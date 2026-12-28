@@ -20,6 +20,7 @@ const format: CounterFormat = {
   day: (date) => date.toISOString().slice(0, 10),
   relative: () => "soon",
   span: (ms) => `${Math.round(ms / 60_000)} min`,
+  late: (ms) => `${Math.round(ms / 60_000)} min`,
   isToday: (date) => date.toISOString().slice(0, 10) === NOW.toISOString().slice(0, 10),
   length: () => "1 day",
 };
@@ -49,6 +50,7 @@ const input = (overrides: Partial<CounterInput> = {}): CounterInput => ({
     rentalDue: 0,
     rentalOverpaid: 0,
     damageFees: 0,
+    lateFeeDue: 0,
     hasOnlinePaymentPending: false,
     deposit: {
       amount: 0,
@@ -215,6 +217,22 @@ test("a completed booking's first thing left becomes the transition, the rest po
   assert.deepEqual(
     model.points.map((point) => point.action),
     ["generate-invoice"],
+  );
+});
+
+test("late fees still owed come before the deposit goes back or its hold is released", () => {
+  const { money } = input();
+  const model = buildCounterModel(
+    input({
+      status: "completed",
+      money: { ...money, lateFeeDue: 30, deposit: { ...money.deposit, hasLiveHold: true } },
+    }),
+    format,
+  );
+  assert.equal(model.primary?.kind, "late-fee");
+  assert.deepEqual(
+    model.points.map((point) => point.id),
+    ["hold"],
   );
 });
 

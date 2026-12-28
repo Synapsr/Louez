@@ -189,6 +189,19 @@
       "page": "Seite {current} von {total}",
       "previous": "Vorherige Seite",
       "next": "Nächste Seite"
+    },
+    "lateFee": {
+      "title": "Verspätungsgebühren",
+      "helpLabel": "So werden Verspätungsgebühren berechnet",
+      "lateReturn": "Verspätete Rückgabe",
+      "perDay": "{amount} pro Tag",
+      "atRentalRate": "zum Mietpreis",
+      "terms": {
+        "rentalRate": "Eine verspätete Rückgabe wird zusätzlich zur Miete berechnet: Jeder verspätete Artikel kostet so viel, wie seine Verlängerung bis zur Rückgabe gekostet hätte.",
+        "dailyAmount": "Eine verspätete Rückgabe wird zusätzlich zur Miete berechnet: {amount} pro angefangenem Tag.",
+        "grace": "Karenzzeit, nie berechnet: {duration}.",
+        "cap": "Insgesamt nie mehr als {amount}."
+      }
     }
   },
   "auth": {
@@ -3738,7 +3751,10 @@
             "email_not_configured": "Der E-Mail-Versand ist nicht eingerichtet"
           }
         },
-        "signedPdfNotKept": "V{version} unterschrieben · PDF nicht aufbewahrt"
+        "signedPdfNotKept": "V{version} unterschrieben · PDF nicht aufbewahrt",
+        "late_fee_applied": "Verspätungsgebühren hinzugefügt",
+        "late_fee_adjusted": "Verspätungsgebühren geändert",
+        "late_fee_waived": "Verspätungsgebühren erlassen"
       },
       "archive": {
         "open": "Archivierte Reservierungen",
@@ -3905,6 +3921,14 @@
         "currencyNotSupported": "Zahlungen in {currency} können nicht erfasst werden: Louez unterstützt keine Währungen mit drei Nachkommastellen.",
         "deleteConfirmTitle": "Diese Zahlung löschen?",
         "deleteConfirmDescription": "Diese Aktion ist unwiderruflich. Die Zahlung wird dauerhaft aus dem Verlauf gelöscht.",
+        "deleteBlocked": {
+          "invoiced": "In Rechnung gestellt",
+          "credited": "Gutschrift erstellt"
+        },
+        "deleteBlockedHint": {
+          "invoiced": "Diese Zahlung steht auf einer Rechnung. Um sie zu korrigieren, erstatten Sie sie: Eine Gutschrift wird erstellt.",
+          "credited": "Zu dieser Rückerstattung gibt es eine Gutschrift: Sie kann nicht mehr gelöscht werden."
+        },
         "allPaid": "Alle Zahlungen wurden geleistet",
         "allPaidBadge": "Bezahlt",
         "pendingBadge": "Ausstehend",
@@ -3919,7 +3943,8 @@
           "damage": "Schäden",
           "depositHold": "Autorisierung",
           "depositCapture": "Kaution eingezogen",
-          "adjustment": "Anpassung"
+          "adjustment": "Anpassung",
+          "lateFee": "Verspätungsgebühren"
         },
         "type": "Zahlungsart",
         "recordAdjustmentDescription": "Preisanpassung erfassen (positiv oder negativ)",
@@ -4077,6 +4102,10 @@
           "custom": {
             "name": "Individueller Betrag",
             "description": "Ein anderer Betrag für die Miete, z. B. eine Anzahlung"
+          },
+          "late_fee": {
+            "name": "Verspätungsgebühren",
+            "description": "Die noch offenen Verspätungsgebühren anfordern"
           }
         },
         "customAmount": "Betrag",
@@ -4119,7 +4148,8 @@
         "depositReturned": "Kaution zurückgegeben",
         "depositToCollectAmount": "{formattedAmount} noch einzuziehen",
         "depositFullyReturned": "Die Kaution wurde vollständig zurückgegeben",
-        "toRefund": "Zu erstatten"
+        "toRefund": "Zu erstatten",
+        "lateFeeToCollect": "Verspätung offen"
       },
       "quoteCard": {
         "confirm": "Direkt bestätigen"
@@ -4271,7 +4301,55 @@
         "cancelConfirm": "Rückgabe stornieren",
         "keepReturn": "Behalten",
         "cancelSuccess": "Rückgabe storniert",
-        "maintenanceConflicts": "Bereits gebucht: Weisen Sie {numbers} eine andere Einheit zu, die zurückgegebene ist jetzt in Wartung."
+        "maintenanceConflicts": "Bereits gebucht: Weisen Sie {numbers} eine andere Einheit zu, die zurückgegebene ist jetzt in Wartung.",
+        "cancelLateFee": "Ihre Verspätungsgebühren entfallen damit."
+      },
+      "lateFee": {
+        "suggestedHelp": "Die Rückgabe war vor sieben Tagen oder mehr fällig: Der Betrag wird nur vorgeschlagen. Fügen Sie ihn hinzu, wenn Sie ihn berechnen möchten.",
+        "ruleHelp": "Das ist die Regel, mit der die Reservierung erstellt wurde. Ohne Sie wird nichts eingezogen.",
+        "estimateLabel": "Verspätungsgebühren im Moment: {amount}, Details ansehen",
+        "estimateHelp": "So viel würde die Rückgabe jetzt kosten. Der Betrag steigt mit der Verspätung; beim Erfassen der Rückgabe können Sie ihn ändern oder erlassen.",
+        "estimateSuggestedHelp": "So viel würde die Rückgabe jetzt kosten. Sie war vor sieben Tagen oder mehr fällig: Berechnet wird nur, was Sie hinzufügen.",
+        "waive": "Gebühren erlassen",
+        "waiveBlocked": "Zahlung erhalten",
+        "waived": "Erlassen",
+        "waivedFor": "Erlassen: {reason}",
+        "waiveReasons": {
+          "goodwill": "Kulanz",
+          "agreed_return": "Rückgabe abgesprochen",
+          "schedule_error": "Falsche Uhrzeit",
+          "other": "Anderer Grund…"
+        },
+        "reason": "Grund",
+        "reasonPlaceholder": "Warum Sie die Gebühren erlassen",
+        "restore": "Wiederherstellen",
+        "add": "{amount} hinzufügen",
+        "aboveCap": "Höchstens {amount}: die Obergrenze, die Ihrem Kunden genannt wurde.",
+        "zeroNeedsReason": "Um nichts zu berechnen, erlassen Sie die Gebühren mit einem Grund.",
+        "belowPaid": "Der Kunde hat bereits {amount} bezahlt. Erstatten Sie zuerst diese Zahlung.",
+        "atLeastPaid": "Mindestens {amount}: Das hat der Kunde bereits bezahlt.",
+        "undoPaid": "Der Kunde hat bereits {amount} an Verspätungsgebühren bezahlt, mehr als übrig bliebe. Erstatten Sie zuerst diese Zahlung.",
+        "suggested": "Rückgabe vor sieben Tagen oder mehr fällig: wird nur berechnet, wenn Sie sie hinzufügen.",
+        "suggestedShort": "Vorgeschlagen, nicht hinzugefügt",
+        "actions": "Aktionen für Verspätungsgebühren",
+        "edit": "Betrag ändern",
+        "collect": "Verspätungsgebühren einziehen",
+        "capture": "Von der Vormerkung einziehen",
+        "keep": "Von der Kaution einbehalten",
+        "keepDescription": "Von der Kaution einbehalten, die Sie bereits haben: Der Kunde zahlt nichts zusätzlich.",
+        "sendLink": "Link senden",
+        "recordDescription": "Eine erhaltene Zahlung für die Verspätungsgebühren erfassen",
+        "remaining": "Noch offene Verspätungsgebühren: {amount}",
+        "toPay": "Offene Verspätungsgebühren",
+        "keptFromDeposit": "Aus der Kaution",
+        "captureOther": "Schäden oder anderer Betrag",
+        "waiveTitle": "Verspätungsgebühren erlassen?",
+        "waiveDescription": "Der Kunde schuldet für die Verspätung nichts. Er wird nicht benachrichtigt.",
+        "editTitle": "Verspätungsgebühren ändern",
+        "editDescription": "Was der Kunde zusätzlich zur Miete schuldet. Es wird nichts eingezogen, und er wird nicht benachrichtigt.",
+        "amount": "Betrag",
+        "waivedToast": "Verspätungsgebühren erlassen",
+        "updatedToast": "Verspätungsgebühren geändert"
       }
     },
     "customers": {
@@ -8363,6 +8441,25 @@
         "daysLabel": "Tage bis zur Rückgabe einer Kaution",
         "daysHelp": "Kalendertage, nachdem die Miete als zurückgegeben markiert wurde, von 1 bis {max}. Eine nie eingezogene Kartenreservierung zählt nicht: Sie wird freigegeben, nicht zurückgegeben.",
         "offHelp": "Standardmäßig aus. Ausschalten blendet die Nachverfolgung und ihre Hinweise aus; keine Zahlung und kein Verlauf wird gelöscht."
+      },
+      "lateFees": {
+        "helpRentalRate": "Zum Mietpreis kostet jeder verspätete Artikel so viel, wie seine Verlängerung bis zur Rückgabe gekostet hätte.",
+        "helpDailyAmount": "Mit einem Betrag pro Tag kostet die ganze Reservierung diesen Betrag pro angefangenem Tag.",
+        "helpDecide": "Sie sehen den Betrag, bevor Sie die Rückgabe erfassen, und können ihn ändern oder erlassen. Nichts wird von selbst eingezogen.",
+        "exampleRentalRate": "Beispiel: Ein Fahrrad zu {price} pro Tag, einen Tag zu spät zurück, kostet {price} mehr.",
+        "exampleDaily": "Beispiel: fällig am Montag um 18:00, zurück am Dienstag um 21:00, bei {price} pro Tag: {days, plural, one {# angefangener Tag} other {# angefangene Tage}}, also {amount}.",
+        "helpExisting": "Gilt für neue Reservierungen. Bereits erstellte behalten ihre ursprüngliche Regel, und Marktplatz-Reservierungen haben nie Verspätungsgebühren.",
+        "noGrace": "Keine",
+        "methods": {
+          "off": "Aus",
+          "rental_rate": "Mietpreis",
+          "fixed_per_day": "Betrag pro Tag"
+        },
+        "amount": "Betrag pro Tag",
+        "amountRequired": "Geben Sie einen Betrag pro Tag ein.",
+        "grace": "Karenzzeit",
+        "cap": "Obergrenze",
+        "noCap": "Keine"
       }
     },
     "commandPalette": {
@@ -10309,7 +10406,8 @@
       "amountDue": "Zu zahlender Betrag",
       "requestKind": {
         "rental": "Miete",
-        "custom": "Zahlung"
+        "custom": "Zahlung",
+        "late_fee": "Verspätungsgebühren"
       },
       "greeting": "Hallo {name}, {store} bittet um eine Zahlung.",
       "payButton": "{amount} bezahlen",
@@ -10619,7 +10717,8 @@
         "inspection_return_completed": "Rücknahmeprotokoll erstellt",
         "inspection_damage_detected": "Schäden im Protokoll festgestellt",
         "inspection_signed": "Protokoll unterschrieben",
-        "stripe_refund_count": "{amount} an Rückerstattungen von Stripe auf diese Zahlung gezählt"
+        "stripe_refund_count": "{amount} an Rückerstattungen von Stripe auf diese Zahlung gezählt",
+        "payment_added_late_fee": "Zahlung der Verspätungsgebühren erfasst ({amount})"
       },
       "inspections": {
         "title": "Zustandsprotokolle",
@@ -10652,7 +10751,8 @@
           "damage": "Schäden",
           "adjustment": "Anpassung",
           "deposit_hold": "Autorisierung",
-          "deposit_capture": "Kaution eingezogen"
+          "deposit_capture": "Kaution eingezogen",
+          "late_fee": "Verspätungsgebühren"
         },
         "methods": {
           "stripe": "Online-Karte",
@@ -11496,7 +11596,8 @@
       "damage": "Schäden",
       "deposit_hold": "Autorisierung",
       "deposit_capture": "Kaution eingezogen",
-      "adjustment": "Anpassung"
+      "adjustment": "Anpassung",
+      "late_fee": "Verspätungsgebühren"
     },
     "paymentMethods": {
       "stripe": "Online-Karte",
@@ -11654,7 +11755,7 @@
     "customerNotFound": "Kunde nicht gefunden",
     "reservationNotFound": "Reservierung nicht gefunden",
     "reservationArchiveOpenStatus": "Nur eine abgeschlossene, stornierte, abgelehnte oder ausgeschlagene Reservierung kann archiviert werden.",
-    "reservationArchiveBalanceDue": "Es ist noch Geld offen: Die Miete ist nicht vollständig bezahlt, oder eine Zahlungsanforderung ist noch offen.",
+    "reservationArchiveBalanceDue": "Es ist noch Geld offen: Die Miete ist nicht vollständig bezahlt, Verspätungsgebühren stehen noch aus, oder eine Zahlungsanforderung ist noch offen.",
     "reservationArchiveDepositHeld": "Eine Kaution wird noch gehalten, oder ihre Kartenautorisierung ist noch nicht abgeschlossen.",
     "reservationArchiveRefundPending": "Eine Rückerstattung ist noch in Bearbeitung.",
     "reservationArchived": "Diese Reservierung ist archiviert. Stellen Sie sie zuerst wieder her und versuchen Sie es dann erneut.",
@@ -11892,7 +11993,7 @@
       "invalid": "Diese Rückgabe ist ungültig: Prüfen Sie die ausgewählten Positionen und Einheiten.",
       "notReturnable": "Dieser Artikel kann nicht teilweise zurückgegeben werden (Verbrauchsartikel, nicht erfasster oder individueller Artikel).",
       "exceedsRented": "Sie können nicht mehr zurückgeben, als noch draußen ist.",
-      "actionReused": "Diese Rückgabe wurde bereits mit anderen Artikeln erfasst. Laden Sie die Seite neu und versuchen Sie es erneut.",
+      "actionReused": "Diese Rückgabe wurde bereits mit anderen Artikeln oder anderen Verspätungsgebühren erfasst. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "notFound": "Diese Rückgabe existiert nicht mehr.",
       "alreadyCancelled": "Diese Rückgabe wurde bereits storniert.",
       "unitsUnavailable": "Eine Einheit dieser Rückgabe ist nicht mehr verfügbar (an eine andere Buchung vermietet, in Wartung oder ausgemustert). Geben Sie sie zuerst frei.",
@@ -11910,7 +12011,18 @@
     "contractAlreadySigned": "Dieser Vertrag ist bereits unterschrieben.",
     "inspectionAlreadySigned": "Dieses Protokoll ist bereits unterschrieben.",
     "inspectionNotSignable": "Dieses Protokoll kann erst nach Abschluss der Prüfung unterschrieben werden.",
-    "documentNotFound": "Dokument nicht gefunden."
+    "documentNotFound": "Dokument nicht gefunden.",
+    "lateFee": {
+      "notApplicable": "Bei dieser Reservierung gibt es keine Verspätungsgebühren zu ändern.",
+      "aboveCap": "Dieser Betrag liegt über der Obergrenze der Verspätungsgebühren, die Ihrem Kunden genannt wurde.",
+      "reasonRequired": "Hier fallen Verspätungsgebühren an. Prüfen Sie den Betrag oder erlassen Sie sie mit einem Grund.",
+      "belowPaid": "Der Kunde hat bereits mehr Verspätungsgebühren bezahlt, als übrig bliebe. Erstatten Sie zuerst diese Zahlung.",
+      "exceedsDue": "Dieser Betrag ist höher als die noch offenen Verspätungsgebühren.",
+      "captureInProgress": "Von dieser Vormerkung wird gerade abgebucht. Versuchen Sie es in einigen Minuten erneut.",
+      "exceedsDeposit": "Dieser Betrag ist höher als der Rest der Kaution, die Sie halten.",
+      "depositKeepsFee": "Von dieser Kaution wurden Verspätungsgebühren einbehalten. Löschen Sie zuerst diese Zahlung.",
+      "keptFromDeposit": "Diese Verspätungsgebühren wurden von der Kaution einbehalten. Löschen Sie die Zahlung, statt sie zu erstatten."
+    }
   },
   "welcome": {
     "hello": "Willkommen bei Louez, {name}",
@@ -12452,7 +12564,8 @@
           "undoReturnWithinRules": "Die Teilrückgabe rückgängig machen?",
           "undoReturnPastBuffer": "Die Teilrückgabe trotz Ihrer Pufferzeit zwischen zwei Vermietungen rückgängig machen?",
           "undoReturnBeyondStock": "Die Teilrückgabe über Ihren Bestand hinaus rückgängig machen?",
-          "undoReturnBeyondStockAndBuffer": "Die Teilrückgabe über Ihren Bestand und Ihre Pufferzeit hinaus rückgängig machen?"
+          "undoReturnBeyondStockAndBuffer": "Die Teilrückgabe über Ihren Bestand und Ihre Pufferzeit hinaus rückgängig machen?",
+          "keepLateFee": "Verspätungsgebühren von der Kaution einbehalten?"
         },
         "facts": {
           "booking": "Buchung #<v>{number}</v> · <v>{customer}</v>",
@@ -12495,7 +12608,8 @@
           "bookingLines": "{quantity} × <v>{product}</v> und {others, plural, one {# weitere Position} other {# weitere Positionen}}",
           "datesMoved": "Daten: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
           "newTotal": "Neuer Gesamtbetrag: <v>{total}</v> (Differenz: <v>{difference}</v>). Es wird nichts abgebucht oder erstattet.",
-          "returnUndone": "Rückgabe rückgängig gemacht: {quantity} × <v>{product}</v>, erfasst am <v>{atDate}</v> um <v>{atTime}</v>"
+          "returnUndone": "Rückgabe rückgängig gemacht: {quantity} × <v>{product}</v>, erfasst am <v>{atDate}</v> um <v>{atTime}</v>",
+          "keptFromDeposit": "<v>{type}</v>: <v>{amount}</v> von der gehaltenen Kaution einbehalten"
         },
         "choices": {
           "paymentType": {
@@ -12505,7 +12619,8 @@
             "deposit_capture": "Einbehaltene Kaution",
             "deposit_return": "Kautionsrückgabe",
             "damage": "Schäden",
-            "adjustment": "Anpassung"
+            "adjustment": "Anpassung",
+            "late_fee": "Verspätungsgebühren"
           },
           "paymentMethod": {
             "stripe": "Stripe",

@@ -11,8 +11,10 @@ import {
   storeLegalProfiles,
 } from "@louez/db";
 import { isStripeRefundRow, resolveReservationBilling } from "@louez/utils";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
+
+import { readLateFeeRatesToInvoice } from "@louez/api/services/late-fee-invoices";
 
 import { log } from "@/lib/evlog";
 import { getLocaleFromCountry } from "@/lib/email/i18n";
@@ -24,10 +26,12 @@ import { formatStoreDate } from "@/lib/utils/store-date";
 import { buildCreditNoteSnapshots, buildInvoiceSnapshots } from "./core";
 import { getPaymentInvoiceGenerationEligibility } from "./eligibility";
 import { isElectronicInvoicingEnabled } from "./feature";
+import { readPaymentsToInvoice, readRefundCredits } from "./revenue-payments";
 import { claimInvoiceNumber } from "./sequence";
 import { tryTransmitInvoiceNow } from "./superpdp-transmission";
+import { REVENUE_PAYMENT_TYPES } from "./util.revenue-payments";
 
-const REVENUE_PAYMENT_TYPES = new Set(["rental", "damage", "adjustment", "deposit_capture"]);
+const REVENUE_TYPES: ReadonlySet<string> = new Set(REVENUE_PAYMENT_TYPES);
 
 export type InvoiceGenerationSkipReason =
   | "payment_not_found"
@@ -47,6 +51,8 @@ export type InvoiceGenerationResult =
       number: string;
       reservationId: string;
       kind: "initial" | "complementary" | "credit_note";
+      /** A refund of money two invoices bill has a credit note on each: the others. */
+      otherInvoiceIds?: string[];
     }
   | { status: "skipped"; reason: InvoiceGenerationSkipReason };
 
@@ -70,10 +76,27 @@ export async function isStoreInvoiceGenerationEnabled(storeId: string): Promise<
   return Boolean(profile) && (await isElectronicInvoicingEnabled(storeId));
 }
 
+/**
+ * What is left to invoice is read once the reservation's lock is taken, another
+ * payment's invoice issued meanwhile included.
+ */
+const INVOICE_TRANSACTION = { isolationLevel: "read committed" } as const;
+
 export async function generateInvoiceForPayment(
   paymentId: string,
 ): Promise<InvoiceGenerationResult> {
   return db.transaction(async (tx) => {
+    // The reservation's lock, then the payment's row: the order of every writer of them.
+    const [found] = await tx
+      .select({ reservationId: payments.reservationId })
+      .from(payments)
+      .where(eq(payments.id, paymentId));
+    if (!found) return skipped("payment_not_found");
+    await tx
+      .select({ id: reservations.id })
+      .from(reservations)
+      .where(eq(reservations.id, found.reservationId))
+      .for("update");
     await tx
       .select({ id: payments.id })
       .from(payments)
@@ -153,7 +176,7 @@ export async function generateInvoiceForPayment(
       payment.status !== "completed" ||
       payment.stripeRefundId !== null ||
       payment.refundOfPaymentId !== null ||
-      !REVENUE_PAYMENT_TYPES.has(payment.type) ||
+      !REVENUE_TYPES.has(payment.type) ||
       Number(payment.amount) <= 0
     ) {
       return skipped("payment_not_eligible");
@@ -193,11 +216,15 @@ export async function generateInvoiceForPayment(
       return skipped("invoicing_disabled");
     }
 
-    await tx
-      .select({ id: reservations.id })
-      .from(reservations)
-      .where(eq(reservations.id, payment.reservation.id))
-      .for("update");
+    // A late fee kept from a capture is billed by one of their two invoices.
+    const toInvoice = (await readPaymentsToInvoice(tx, payment.reservation.id)).find(
+      (row) => row.id === payment.id,
+    );
+    if (!toInvoice) return skipped("already_invoiced");
+    const lateFeeRates =
+      payment.type === "late_fee"
+        ? await readLateFeeRatesToInvoice(tx, payment.reservation.id)
+        : undefined;
     const [firstInvoice] = await tx
       .select({ id: invoices.id })
       .from(invoices)
@@ -237,12 +264,14 @@ export async function generateInvoiceForPayment(
         issueDate,
         type: "invoice",
         currency,
-        amountInclTax: payment.amount,
+        amountInclTax: toInvoice.amount,
+        lateFeeRates,
         // Post-return charges are their own supply — a dedicated line, not a
         // pro-rata slice of the rental lines.
         ...(payment.type === "damage" ||
         payment.type === "adjustment" ||
-        payment.type === "deposit_capture"
+        payment.type === "deposit_capture" ||
+        payment.type === "late_fee"
           ? { chargeKind: payment.type }
           : {}),
       },
@@ -277,7 +306,7 @@ export async function generateInvoiceForPayment(
         vatBreakdown: snapshots.vatBreakdown,
         totals: snapshots.totals,
         processingRule: snapshots.processingRule,
-        payment: { method: payment.method, paidAt: payment.paidAt, amount: payment.amount },
+        payment: { method: payment.method, paidAt: payment.paidAt, amount: toInvoice.amount },
       }),
     );
 
@@ -329,7 +358,7 @@ export async function generateInvoiceForPayment(
       reservationId: payment.reservation.id,
       kind,
     };
-  });
+  }, INVOICE_TRANSACTION);
 }
 
 async function tryGenerateInitialContract(reservationId: string, source: string): Promise<void> {
@@ -548,8 +577,26 @@ export async function generateCreditNoteForRefund(
       : !refundPayment.stripeRefundId && refundPayment.refundOfPaymentId === originalPayment.id;
     // The note's amount is the refund row's own; a caller expecting another refunds nothing.
     const refundAmount = refundPayment.amount;
+    const currency =
+      refundPayment.currency ??
+      reservationCurrency(
+        refundPayment.reservation.currency,
+        refundPayment.reservation.store.settings,
+      );
+    // Late fees kept from the payment have an invoice of their own, and what the refund
+    // gives back of them its own credit note there.
+    const credits =
+      (await readRefundCredits(tx, {
+        reservationId: originalPayment.reservationId,
+        paymentId: originalPayment.id,
+        refundAmount,
+        currency,
+      })) ??
+      (REVENUE_TYPES.has(originalPayment.type)
+        ? [{ paymentId: originalPayment.id, amount: Math.round(Number(refundAmount) * 100) }]
+        : []);
     if (
-      !REVENUE_PAYMENT_TYPES.has(originalPayment.type) ||
+      credits.length === 0 ||
       !originalIsReceipt ||
       originalPayment.reservationId !== refundPayment.reservationId ||
       !["rental", "deposit_return"].includes(refundPayment.type) ||
@@ -568,8 +615,9 @@ export async function generateCreditNoteForRefund(
       .limit(1);
     if (existingLink) return skipped("already_invoiced");
 
-    const [originalInvoice] = await tx
+    const creditedInvoices = await tx
       .select({
+        paymentId: invoicePayments.paymentId,
         id: invoices.id,
         number: invoices.number,
         issueDate: invoices.issueDate,
@@ -582,11 +630,22 @@ export async function generateCreditNoteForRefund(
       })
       .from(invoicePayments)
       .innerJoin(invoices, eq(invoicePayments.invoiceId, invoices.id))
-      .where(and(eq(invoicePayments.paymentId, originalPayment.id), eq(invoices.type, "invoice")))
-      .limit(1);
-    if (!originalInvoice || Number(refundAmount) > Number(originalInvoice.totalInclTax)) {
-      return skipped("payment_not_eligible");
-    }
+      .where(
+        and(
+          inArray(
+            invoicePayments.paymentId,
+            credits.map((credit) => credit.paymentId),
+          ),
+          eq(invoices.type, "invoice"),
+        ),
+      );
+    const toCredit = credits.flatMap((credit) => {
+      const invoice = creditedInvoices.find((row) => row.paymentId === credit.paymentId);
+      return invoice && credit.amount <= Math.round(Number(invoice.totalInclTax) * 100)
+        ? [{ invoice, amount: (credit.amount / 100).toFixed(2) }]
+        : [];
+    });
+    if (toCredit.length === 0) return skipped("payment_not_eligible");
 
     const [legalProfile] = await tx
       .select({
@@ -626,53 +685,6 @@ export async function generateCreditNoteForRefund(
       "yyyy-MM-dd",
       "en",
     );
-    const number = await claimInvoiceNumber(
-      tx,
-      refundPayment.reservation.storeId,
-      "credit_note",
-      Number(issueDate.slice(0, 4)),
-    );
-    const currency =
-      refundPayment.currency ??
-      reservationCurrency(
-        refundPayment.reservation.currency,
-        refundPayment.reservation.store.settings,
-      );
-    const precedingInvoice = {
-      number: originalInvoice.number,
-      issueDate: originalInvoice.issueDate,
-    };
-    const snapshots = buildCreditNoteSnapshots(
-      {
-        seller: originalInvoice.seller,
-        buyer: originalInvoice.buyer,
-        lines: originalInvoice.lines,
-        vatBreakdown: originalInvoice.vatBreakdown,
-        processingRule: originalInvoice.processingRule,
-      },
-      {
-        reservation: refundPayment.reservation,
-        items: refundPayment.reservation.items,
-        store: refundPayment.reservation.store,
-        legalProfile,
-        customer: {
-          ...refundPayment.reservation.customer,
-          ...resolveReservationBilling(
-            refundPayment.reservation,
-            refundPayment.reservation.customer,
-          ),
-        },
-      },
-      {
-        number,
-        issueDate,
-        type: "credit_note",
-        currency,
-        amountInclTax: Number(refundAmount).toFixed(2),
-        precedingInvoice,
-      },
-    );
-
     const [activeSuperPdp] = await tx
       .select({ id: storeIntegrations.id })
       .from(storeIntegrations)
@@ -688,76 +700,123 @@ export async function generateCreditNoteForRefund(
     const transmissionStatus =
       activeSuperPdp && ["FR", "BE"].includes(legalProfile.country) ? "pending" : "not_applicable";
     const locale = getLocaleFromCountry(legalProfile.country);
-    const pdfBuffer = await renderToBuffer(
-      InvoiceDocument({
+
+    const issued: Array<{ invoiceId: string; documentId: string; number: string }> = [];
+    for (const { invoice: originalInvoice, amount } of toCredit) {
+      const number = await claimInvoiceNumber(
+        tx,
+        refundPayment.reservation.storeId,
+        "credit_note",
+        Number(issueDate.slice(0, 4)),
+      );
+      const precedingInvoice = {
+        number: originalInvoice.number,
+        issueDate: originalInvoice.issueDate,
+      };
+      const snapshots = buildCreditNoteSnapshots(
+        {
+          seller: originalInvoice.seller,
+          buyer: originalInvoice.buyer,
+          lines: originalInvoice.lines,
+          vatBreakdown: originalInvoice.vatBreakdown,
+          processingRule: originalInvoice.processingRule,
+        },
+        {
+          reservation: refundPayment.reservation,
+          items: refundPayment.reservation.items,
+          store: refundPayment.reservation.store,
+          legalProfile,
+          customer: {
+            ...refundPayment.reservation.customer,
+            ...resolveReservationBilling(
+              refundPayment.reservation,
+              refundPayment.reservation.customer,
+            ),
+          },
+        },
+        {
+          number,
+          issueDate,
+          type: "credit_note",
+          currency,
+          amountInclTax: amount,
+          precedingInvoice,
+        },
+      );
+
+      const pdfBuffer = await renderToBuffer(
+        InvoiceDocument({
+          type: "credit_note",
+          number,
+          issueDate,
+          currency,
+          locale,
+          primaryColor: refundPayment.reservation.store.theme?.primaryColor,
+          seller: snapshots.seller,
+          buyer: snapshots.buyer,
+          lines: snapshots.lines,
+          vatBreakdown: snapshots.vatBreakdown,
+          totals: snapshots.totals,
+          processingRule: snapshots.processingRule,
+          payment: {
+            method: refundPayment.method,
+            paidAt: refundPayment.paidAt,
+            amount,
+          },
+          precedingInvoice,
+        }),
+      );
+
+      const documentId = nanoid();
+      const invoiceId = nanoid();
+      await tx.insert(documents).values({
+        id: documentId,
+        reservationId: refundPayment.reservation.id,
+        type: "invoice",
+        number,
+        fileName: `${locale === "fr" ? "avoir" : "credit-note"}-${number}.pdf`,
+        fileUrl: `data:application/pdf;base64,${pdfBuffer.toString("base64")}`,
+      });
+      await tx.insert(invoices).values({
+        id: invoiceId,
+        storeId: refundPayment.reservation.storeId,
+        reservationId: refundPayment.reservation.id,
+        customerId: refundPayment.reservation.customerId,
         type: "credit_note",
+        kind: "credit_note",
         number,
         issueDate,
         currency,
-        locale,
-        primaryColor: refundPayment.reservation.store.theme?.primaryColor,
-        seller: snapshots.seller,
-        buyer: snapshots.buyer,
+        sellerSnapshot: snapshots.seller,
+        buyerSnapshot: snapshots.buyer,
         lines: snapshots.lines,
         vatBreakdown: snapshots.vatBreakdown,
-        totals: snapshots.totals,
+        totalExclTax: snapshots.totals.totalExclTax,
+        totalTax: snapshots.totals.totalTax,
+        totalInclTax: snapshots.totals.totalInclTax,
+        en16931Snapshot: snapshots.en16931,
+        documentId,
+        precedingInvoiceId: originalInvoice.id,
         processingRule: snapshots.processingRule,
-        payment: {
-          method: refundPayment.method,
-          paidAt: refundPayment.paidAt,
-          amount: Number(refundAmount).toFixed(2),
-        },
-        precedingInvoice,
-      }),
-    );
+        transmissionStatus,
+        nextAttemptAt: transmissionStatus === "pending" ? new Date() : null,
+      });
+      await tx.insert(invoicePayments).values({
+        id: nanoid(),
+        invoiceId,
+        paymentId: refundPayment.id,
+      });
+      issued.push({ invoiceId, documentId, number });
+    }
 
-    const documentId = nanoid();
-    const invoiceId = nanoid();
-    await tx.insert(documents).values({
-      id: documentId,
-      reservationId: refundPayment.reservation.id,
-      type: "invoice",
-      number,
-      fileName: `${locale === "fr" ? "avoir" : "credit-note"}-${number}.pdf`,
-      fileUrl: `data:application/pdf;base64,${pdfBuffer.toString("base64")}`,
-    });
-    await tx.insert(invoices).values({
-      id: invoiceId,
-      storeId: refundPayment.reservation.storeId,
-      reservationId: refundPayment.reservation.id,
-      customerId: refundPayment.reservation.customerId,
-      type: "credit_note",
-      kind: "credit_note",
-      number,
-      issueDate,
-      currency,
-      sellerSnapshot: snapshots.seller,
-      buyerSnapshot: snapshots.buyer,
-      lines: snapshots.lines,
-      vatBreakdown: snapshots.vatBreakdown,
-      totalExclTax: snapshots.totals.totalExclTax,
-      totalTax: snapshots.totals.totalTax,
-      totalInclTax: snapshots.totals.totalInclTax,
-      en16931Snapshot: snapshots.en16931,
-      documentId,
-      precedingInvoiceId: originalInvoice.id,
-      processingRule: snapshots.processingRule,
-      transmissionStatus,
-      nextAttemptAt: transmissionStatus === "pending" ? new Date() : null,
-    });
-    await tx.insert(invoicePayments).values({
-      id: nanoid(),
-      invoiceId,
-      paymentId: refundPayment.id,
-    });
-
+    const [first, ...others] = issued;
+    if (!first) return skipped("payment_not_eligible");
     return {
       status: "generated",
-      invoiceId,
-      documentId,
-      number,
+      ...first,
       reservationId: refundPayment.reservation.id,
       kind: "credit_note",
+      ...(others.length > 0 ? { otherInvoiceIds: others.map((note) => note.invoiceId) } : {}),
     };
   });
 }
@@ -782,7 +841,9 @@ export async function tryGenerateCreditNoteForRefund(
     }
     const result = await generateCreditNoteForRefund(context, refundAmount);
     if (result.status === "generated") {
-      void tryTransmitInvoiceNow(result.invoiceId);
+      for (const invoiceId of [result.invoiceId, ...(result.otherInvoiceIds ?? [])]) {
+        void tryTransmitInvoiceNow(invoiceId);
+      }
     }
     return result;
   } catch (error) {

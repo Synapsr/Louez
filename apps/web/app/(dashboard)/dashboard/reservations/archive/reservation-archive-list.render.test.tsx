@@ -61,6 +61,7 @@ const archived = (values: Partial<ArchivedReservation>): ArchivedReservation => 
   },
   rentalPaid: "70.00",
   paymentStatus: "paid",
+  lateFeeDue: null,
   currency: "EUR",
   items: [],
   payments: [],

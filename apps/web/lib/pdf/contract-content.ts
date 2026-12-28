@@ -197,7 +197,7 @@ export async function readContractContent(executor: DocumentReader, reservationI
       .map((payment) => ({
         id: payment.id,
         amount: payment.amount,
-        type: payment.type as "rental" | "deposit" | "deposit_return" | "damage",
+        type: payment.type,
         method: payment.method as "stripe" | "cash" | "card" | "transfer" | "check" | "other",
         status: payment.status as "pending" | "completed" | "failed" | "refunded",
         paidAt: payment.paidAt,
@@ -205,6 +205,9 @@ export async function readContractContent(executor: DocumentReader, reservationI
       })),
     // The days billed when the reservation does not bill its pickup day.
     billedPeriod: reservationBilledPeriod(reservation, store.settings?.timezone),
+    // What a late return costs, kept since the reservation's creation. Left out
+    // without a rule: the fingerprint of such a contract is the one it had.
+    ...(reservation.lateFeeRule ? { lateFeeRule: reservation.lateFeeRule } : {}),
     store: {
       id: store.id,
       name: store.name,

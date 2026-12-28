@@ -253,8 +253,12 @@ A Stock kind for Products that are used up. Quantity means stock currently on ha
 _Avoid_: disposable product type, service
 
 **Partial return**:
-Part of an ongoing reservation's Returnable stock given back before the rest: a quantity, a tracked Unit, or both, from one or several lines in one action. It frees that stock from its return plus the turnover buffer, and changes no price and no deposit; the store may undo it while the reservation is ongoing. The full return still closes the reservation. French UI: "retour partiel".
+Part of an ongoing reservation's Returnable stock given back before the rest: a quantity, a tracked Unit, or both, from one or several lines in one action. It frees that stock from its return plus the turnover buffer, and changes no price and no deposit, though it may record a Late fee; the store may undo it while the reservation is ongoing. The full return still closes the reservation. French UI: "retour partiel".
 _Avoid_: early return, partial completion, partial refund
+
+**Late fee**:
+What a Customer owes a Store for goods brought back after the due date, by the rule the reservation has kept since it was created: the rental's own price for the added time, or an amount per day started, past a grace period and within an optional cap. It is owed apart from the reservation's total and settled by its own payments (`late_fee`), received by link or by hand, or kept from the deposit. The Store sees it before recording the return, and may change or cancel it, then and afterwards; Louez never collects it on its own. French UI: "Frais de retard".
+_Avoid_: penalty, fine, surcharge, extension (an extension is asked for before the due date and moves it)
 
 **Untracked stock**:
 A Stock kind for Products whose quantity Louez does not control, such as a bike-cleaning service. Reservations never reserve, consume, or restore a quantity for the Product. Reservation dates and other booking rules still apply, and a required accessory with finite stock can still limit it. French UI: "sans suivi de stock".
@@ -265,7 +269,7 @@ The number of calendar days after a Reservation is marked returned within which 
 _Avoid_: refund deadline, deposit expiry (that is a card hold's)
 
 **Deposit left to return**:
-What a Store still owes a Customer of the deposit it collected, read from the reservation's payments: the deposit received by hand or captured from a card hold, less what was given back or refunded and the damages the Store takes from it. A card hold that was never captured is never part of it: it is released, not returned. French UI: "Reste à rendre".
+What a Store still owes a Customer of the deposit it collected, read from the reservation's payments: the deposit received by hand or captured from a card hold, less what was given back or refunded, the damages the Store takes from it and the late fees it kept from it. A card hold that was never captured is never part of it: it is released, not returned. French UI: "Reste à rendre".
 _Avoid_: deposit balance (it reads as the card hold too)
 
 ## Relationships

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { after, before, describe, test } from "node:test";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { createMemoryStorage } from "@louez/api/platform/memory-storage";
 import { createTestNewStores } from "@louez/api/platform/test-new-stores";
@@ -353,6 +353,269 @@ describe(
       );
       assert.ok(dispatched.includes(String(queued[0]?.id)), "dispatched once committed");
       assert.deepEqual(await sessionExpiriesOf(paymentDeleted), []);
+    });
+
+    /** Its late returns charged `amount`, still owed. */
+    async function lateReservation(amount: string) {
+      const id = await reservation();
+      const at = new Date("2027-03-04T09:00:00Z");
+      await louezDb.db.insert(louezDb.reservationLateFees).values({
+        storeId: STORE,
+        reservationId: id,
+        dueAt: at,
+        returnedAt: at,
+        computedAmount: amount,
+        amount,
+      });
+      return id;
+    }
+    const lateFeeOf = (reservationId: string, amount: string, extra: object = {}) => ({
+      reservationId,
+      type: "late_fee",
+      amount,
+      method: "cash",
+      ...extra,
+    });
+    const deposit = async (reservationId: string, amount: string) => {
+      const id = `pay_dep_${++counter}`;
+      await louezDb.db.insert(louezDb.payments).values({
+        id,
+        reservationId,
+        amount,
+        type: "deposit",
+        method: "check",
+        status: "completed",
+        currency: "EUR",
+      });
+      return id;
+    };
+    const lateFeeRows = (reservationId: string) =>
+      louezDb.db
+        .select({
+          amount: louezDb.payments.amount,
+          method: louezDb.payments.method,
+          source: louezDb.payments.retainedFromPaymentId,
+          insuranceShareMinor: louezDb.payments.insuranceShareMinor,
+        })
+        .from(louezDb.payments)
+        .where(
+          and(
+            eq(louezDb.payments.reservationId, reservationId),
+            eq(louezDb.payments.type, "late_fee"),
+          ),
+        );
+
+    test("a late fee payment is at most what is owed for it, and closes its open link", async () => {
+      const id = await lateReservation("30.00");
+      const above = await codeOf(record(lateFeeOf(id, "30.01")));
+      assert.equal(above.code, "PAYMENT_EXCEEDS_LATE_FEE");
+      const open = `pay_link_${++counter}`;
+      await louezDb.db.insert(louezDb.payments).values({
+        id: open,
+        reservationId: id,
+        amount: "30.00",
+        type: "late_fee",
+        method: "stripe",
+        status: "pending",
+        stripeCheckoutSessionId: `cs_${open}`,
+        origin: "payment_request",
+        currency: "EUR",
+      });
+
+      await approved(record, lateFeeOf(id, "30.00"));
+
+      assert.deepEqual(
+        (await sessionExpiriesOf(id)).map((row) => row.payload),
+        [{ reservationId: id, paymentIds: [open] }],
+      );
+      assert.equal((await codeOf(record(lateFeeOf(id, "0.01")))).code, "PAYMENT_EXCEEDS_LATE_FEE");
+      // Without a late return, there is nothing to pay.
+      const onTime = await reservation();
+      assert.equal(
+        (await codeOf(record(lateFeeOf(onTime, "5.00")))).code,
+        "PAYMENT_EXCEEDS_LATE_FEE",
+      );
+    });
+
+    test("a refund of late fees deleted closes the link that asked for them again, and leaves the rental's session", async () => {
+      const id = await lateReservation("30.00");
+      const paid = `pay_late_${++counter}`;
+      const refund = `pay_late_back_${counter}`;
+      const open = `pay_link_${counter}`;
+      const requestId = `req_${counter}`;
+      const row = { reservationId: id, type: "late_fee", currency: "EUR" } as const;
+      await louezDb.db.insert(louezDb.payments).values([
+        { ...row, id: paid, amount: "30.00", method: "cash", status: "completed" },
+        {
+          ...row,
+          id: refund,
+          type: "rental",
+          amount: "30.00",
+          method: "cash",
+          status: "completed",
+          refundOfPaymentId: paid,
+        },
+        {
+          ...row,
+          id: open,
+          amount: "30.00",
+          method: "stripe",
+          status: "pending",
+          stripeCheckoutSessionId: `cs_${open}`,
+          origin: "payment_request",
+          paymentRequestId: requestId,
+        },
+      ]);
+      await louezDb.db.insert(louezDb.paymentRequests).values({
+        id: requestId,
+        storeId: STORE,
+        reservationId: id,
+        token: `token_${requestId}`,
+        amount: "30.00",
+        description: "Late fees",
+        type: "late_fee",
+        expiresAt: new Date(Date.now() + 86_400_000),
+      });
+      await openRentalSession(id);
+
+      await approved(remove, { paymentId: refund });
+
+      const queued = await sessionExpiriesOf(id);
+      assert.deepEqual(
+        queued.map((effect) => effect.payload),
+        [{ reservationId: id, paymentIds: [open] }],
+      );
+      assert.ok(dispatched.includes(String(queued[0]?.id)), "dispatched once committed");
+      const [link] = await louezDb.db
+        .select({ status: louezDb.paymentRequests.status })
+        .from(louezDb.paymentRequests)
+        .where(eq(louezDb.paymentRequests.id, requestId));
+      assert.equal(link?.status, "cancelled");
+      assert.equal((await codeOf(record(lateFeeOf(id, "0.01")))).code, "PAYMENT_EXCEEDS_LATE_FEE");
+    });
+
+    test("kept from the deposit held, by cash or cheque: no money comes in, and the deposit gives back the rest", async () => {
+      const id = await lateReservation("30.00");
+      const kept = { fromDeposit: true, method: "other" };
+      assert.equal(
+        (await codeOf(record(lateFeeOf(id, "30.00", kept)))).code,
+        "PAYMENT_EXCEEDS_DEPOSIT_HELD",
+      );
+      const held = await deposit(id, "20.00");
+      assert.equal(
+        (await codeOf(record(lateFeeOf(id, "30.00", kept)))).code,
+        "PAYMENT_EXCEEDS_DEPOSIT_HELD",
+      );
+      await approved(record, lateFeeOf(id, "15.00", kept));
+      assert.deepEqual(await lateFeeRows(id), [
+        { amount: "15.00", method: "other", source: held, insuranceShareMinor: 0 },
+      ]);
+      const { readDepositBalance } = await import("@louez/api/services/deposit-returns");
+      assert.equal((await readDepositBalance(louezDb.db, { id, currency: "EUR" })).returnable, 500);
+      // The deposit cannot be deleted from under the fee kept from it.
+      assert.equal((await codeOf(remove({ paymentId: held }))).code, "PAYMENT_KEEPS_LATE_FEE");
+    });
+
+    test("kept from a deposit received in several payments: a row for each, none above what it holds", async () => {
+      const id = await lateReservation("70.00");
+      const cash = await deposit(id, "50.00");
+      const cheque = await deposit(id, "30.00");
+      const kept = { fromDeposit: true, method: "other" };
+      await approved(record, lateFeeOf(id, "60.00", kept));
+      const bySource = async () =>
+        Object.fromEntries((await lateFeeRows(id)).map((row) => [row.source, row.amount]));
+      assert.deepEqual(await bySource(), { [cash]: "50.00", [cheque]: "10.00" });
+      const facts = await louezDb.db
+        .select({
+          amount: louezDb.payments.amount,
+          grossMinor: louezDb.payments.grossMinor,
+        })
+        .from(louezDb.payments)
+        .where(and(eq(louezDb.payments.reservationId, id), eq(louezDb.payments.type, "late_fee")));
+      for (const { amount, grossMinor } of facts) {
+        assert.equal(grossMinor, Math.round(Number(amount) * 100));
+      }
+      const { readDepositBalance } = await import("@louez/api/services/deposit-returns");
+      assert.equal(
+        (await readDepositBalance(louezDb.db, { id, currency: "EUR" })).returnable,
+        2_000,
+      );
+      // What is left is the second payment's, and no more.
+      await approved(record, lateFeeOf(id, "10.00", kept));
+      const [first, second, third] = await lateFeeRows(id);
+      const ofCheque = [first, second, third].filter((row) => row?.source === cheque);
+      assert.deepEqual(
+        ofCheque.map((row) => row?.amount),
+        ["10.00", "10.00"],
+      );
+    });
+
+    test("a payment invoiced is not deleted, by a key as by the dashboard: refunded, its credit note corrects it", async () => {
+      const id = await lateReservation("30.00");
+      const held = await deposit(id, "50.00");
+      const kept = { fromDeposit: true, method: "other" };
+      await approved(record, lateFeeOf(id, "30.00", kept));
+      const [fee] = await louezDb.db
+        .select({ id: louezDb.payments.id })
+        .from(louezDb.payments)
+        .where(eq(louezDb.payments.retainedFromPaymentId, held));
+      assert.ok(fee);
+      const invoice = (paymentId: string) =>
+        louezDb.db
+          .insert(louezDb.invoicePayments)
+          .values({ id: `ip_${++counter}`, invoiceId: `inv_${counter}`, paymentId });
+      await invoice(fee.id);
+
+      const refused = await codeOf(remove({ paymentId: fee.id }));
+      assert.equal(refused.code, "PAYMENT_INVOICED");
+      assert.equal((await lateFeeRows(id)).length, 1, "the fee stays, billed once");
+      const writes = await import("@/lib/reservations/dashboard-payment-writes");
+      assert.deepEqual(
+        await writes.deleteRecordedPayment({
+          paymentId: fee.id,
+          reservationId: id,
+          storeId: STORE,
+        }),
+        { error: "errors.paymentInvoiced" },
+      );
+      // So for any other payment: a rental paid in cash and invoiced.
+      const paid = `pay_cash_${++counter}`;
+      await louezDb.db.insert(louezDb.payments).values({
+        id: paid,
+        reservationId: id,
+        amount: "20.00",
+        type: "rental",
+        method: "cash",
+        status: "completed",
+        currency: "EUR",
+      });
+      await invoice(paid);
+      assert.equal((await codeOf(remove({ paymentId: paid }))).code, "PAYMENT_INVOICED");
+    });
+
+    test("two payments of the same late fee approved at once: the second is refused", async () => {
+      const id = await lateReservation("30.00");
+      const asked = await Promise.all(
+        ["30.00", "20.00"].map((amount) => codeOf(record(lateFeeOf(id, amount)))),
+      );
+      const approvals = asked.map((answer) => String(answer.details.confirmationToken));
+      for (const approval of approvals) await decide(approval);
+      const results = await Promise.all(
+        ["30.00", "20.00"].map((amount, index) =>
+          codeOf(record(lateFeeOf(id, amount), approvals[index])),
+        ),
+      );
+      assert.equal(results.filter((result) => result.code === "OK").length, 1);
+      assert.equal((await lateFeeRows(id)).length, 1);
+    });
+
+    test("an archived reservation takes no late fee payment", async () => {
+      const id = await lateReservation("30.00");
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ archivedAt: new Date() })
+        .where(eq(louezDb.reservations.id, id));
+      assert.equal((await codeOf(record(lateFeeOf(id, "30.00")))).code, "RESERVATION_ARCHIVED");
     });
 
     test("unchanged, the row takes the facts bound with the preview", async () => {

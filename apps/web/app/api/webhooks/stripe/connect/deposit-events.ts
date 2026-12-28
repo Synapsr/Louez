@@ -168,6 +168,7 @@ export async function handleDepositEvent(
   // outbox asks Stripe for it, now and again until Stripe answers.
   deps.dispatchEffects(settled.effectIds);
   if (settled.capturePaymentId) await deps.generateInvoice(settled.capturePaymentId);
+  for (const paymentId of settled.lateFeePaymentIds) await deps.generateInvoice(paymentId);
 
   if (event.type === "payment_intent.payment_failed") {
     const state = intentStateOf(intent.status);
@@ -192,7 +193,11 @@ export async function handleDepositEvent(
           reservation,
           stripeEventId: event.stripeEventId,
           // The amount and the currency Stripe answers, not the event's.
-          paymentIntent: { ...paymentIntent, amount: intent.amountMinor, currency: intent.currency },
+          paymentIntent: {
+            ...paymentIntent,
+            amount: intent.amountMinor,
+            currency: intent.currency,
+          },
         },
         deps.paymentFailure,
       );

@@ -1,3 +1,4 @@
+import type { LateFeeRequestInput } from "@louez/api/contracts/late-fees";
 import type { CapacityShortfall } from "@louez/api/contracts/reservations";
 
 import { productAnalyticsEvents } from "@/lib/product-analytics/analytics-events";
@@ -57,9 +58,13 @@ export interface StatusStockOverrides {
   overrideTurnoverBuffer?: boolean;
 }
 
-/** Everything a status change may go past, with `catchUp` for a reservation that ended long ago. */
+/**
+ * What goes with a status change: everything it may go past, with `catchUp` for a
+ * reservation that ended long ago, and what a return costs for its lateness.
+ */
 export interface StatusOverrides extends StatusStockOverrides {
   catchUp?: boolean;
+  lateFee?: LateFeeRequestInput;
 }
 
 const FLAG_OF = {

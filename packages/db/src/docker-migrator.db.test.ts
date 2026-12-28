@@ -80,6 +80,8 @@ const RELEASE = [
   "0141_delivery_distance_unit",
   "0142_signed_documents_and_signing_links",
   "0143_reservation_delivery_fee_manual",
+  "0144_late_fees",
+  "0145_reservation_late_fees",
 ];
 
 interface Journal {

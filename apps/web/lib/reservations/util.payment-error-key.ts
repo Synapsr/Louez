@@ -5,8 +5,9 @@ import { isApiError } from "@louez/api/platform/errors";
  * not recorded (`refundManualPayment`, `returnDeposit`, through the shared
  * writers): a record not found, a reservation being changed at that moment
  * (its own text, as elsewhere in the dashboard), a deposit return above the
- * balance, an amount with more decimals than its currency allows, a currency
- * Louez does not count, or else the amount.
+ * balance, a late fee above what is owed or what is left of the deposit, or one
+ * kept from it, an amount with more decimals than its currency allows, a
+ * currency Louez does not count, or else the amount.
  */
 export function paymentErrorKey(error: unknown): string {
   if (!isApiError(error)) return "errors.invalidAmount";
@@ -30,6 +31,12 @@ export function paymentErrorKey(error: unknown): string {
       return typeof details?.decimals === "number"
         ? "errors.amountTooPrecise"
         : "errors.invalidAmount";
+    case "PAYMENT_EXCEEDS_LATE_FEE":
+      return "errors.lateFee.exceedsDue";
+    case "PAYMENT_EXCEEDS_DEPOSIT_HELD":
+      return "errors.lateFee.exceedsDeposit";
+    case "REFUND_PAYMENT_NOT_RECEIVED":
+      return error.data.i18nKey ?? "errors.invalidAmount";
     default:
       return "errors.invalidAmount";
   }

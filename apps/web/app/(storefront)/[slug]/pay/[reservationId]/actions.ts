@@ -13,7 +13,12 @@ import {
 } from "@louez/api/services";
 import { readContractState } from "@louez/api/services/signed-documents";
 import { db, paymentRequests, reservations, type Transaction } from "@louez/db";
-import { normalizeCurrency, validateStripePaymentAmount, getRentalBalance } from "@louez/utils";
+import {
+  getLateFeeBalance,
+  getRentalBalance,
+  normalizeCurrency,
+  validateStripePaymentAmount,
+} from "@louez/utils";
 
 import { reservationTotalsMinor } from "@/lib/billing-sync/money";
 import { log } from "@/lib/evlog";
@@ -45,13 +50,16 @@ export type PaymentRequestError =
   | "stripe_not_configured"
   | "session_creation_failed";
 
+/** What a store's link asks for (`payment_requests.type`). */
+export type PaymentRequestKind = (typeof paymentRequests.$inferSelect)["type"];
+
 export type PaymentRequestData =
   | {
       ok: true;
       store: { name: string; slug: string };
       reservation: { id: string; number: string };
-      /** What the store asks for: the rental still due, or an amount of its choice. */
-      paymentRequest: { id: string; amount: number; currency: string; type: "rental" | "custom" };
+      /** What the store asks for: the rental or the late fees still due, or an amount of its choice. */
+      paymentRequest: { id: string; amount: number; currency: string; type: PaymentRequestKind };
       customer: { firstName: string };
       /** The customer has not accepted the rental terms yet: they do it before paying. */
       requiresContractAcceptance: boolean;
@@ -86,7 +94,7 @@ const initiateInputSchema = accessInputSchema.extend({
  */
 const requiresContractAcceptance = async (
   reservation: { id: string; status: string },
-  paymentRequest: { type: "rental" | "custom" },
+  paymentRequest: { type: PaymentRequestKind },
 ): Promise<boolean> =>
   paymentRequest.type === "rental" &&
   CONTRACT_SIGNABLE_STATUSES.some((status) => status === reservation.status) &&
@@ -119,22 +127,29 @@ type PaymentRequestRow = typeof paymentRequests.$inferSelect;
  * left as it is. What it would charge, rounded down to the currency's minor unit
  * (`toStripeChargeCents`: a yen request of 100.60 charges 100), is compared with
  * what can still be asked (`getRentalBalance`). A request in another currency than
- * the reservation's settles none of it, and is no longer current either. A custom
- * request asks what the store chose.
+ * the reservation's settles none of it, and is no longer current either. A late fee
+ * request is judged the same way, on the late fees still owed
+ * (`getLateFeeBalance`). A custom request asks what the store chose.
  */
 const requestRefusal = (
   paymentRequest: Pick<PaymentRequestRow, "type" | "currency" | "amount" | "status" | "expiresAt">,
-  reservation: Pick<LockedReservation, "status" | "totalAmount" | "currency" | "payments">,
+  reservation: Pick<
+    LockedReservation,
+    "status" | "totalAmount" | "currency" | "payments" | "lateFees"
+  >,
   storeSettings: Parameters<typeof reservationCurrency>[1],
 ): PaymentRequestError | null => {
   if (paymentRequest.status === "completed") return "already_paid";
   if (paymentRequest.status === "cancelled") return "cancelled";
   if (paymentRequest.expiresAt.getTime() <= Date.now()) return "invalid_token";
   if (!REQUEST_PAYABLE_STATUSES.has(reservation.status)) return "cancelled";
-  if (paymentRequest.type !== "rental") return null;
+  if (paymentRequest.type === "custom") return null;
   const currency = reservationCurrency(reservation.currency, storeSettings);
   if (normalizeCurrency(paymentRequest.currency, "") !== currency) return "no_longer_current";
-  const owed = getRentalBalance(reservation, currency).due;
+  const { due: owed } =
+    paymentRequest.type === "late_fee"
+      ? getLateFeeBalance(reservation, currency)
+      : getRentalBalance(reservation, currency);
   if (owed === 0) return "already_paid";
   const charged = toStripeChargeCents(Number(paymentRequest.amount), currency);
   if (charged > toStripeCents(owed, currency)) return "no_longer_current";
@@ -200,8 +215,9 @@ const loadPaymentRequestContext = async ({
       customer: true,
       // The insurance share of a rental payment reads the reservation's totals.
       items: { columns: { productId: true, taxRate: true, totalPrice: true } },
-      // What a rental request may still collect reads what was paid.
+      // What a rental or a late fee request may still collect reads what was paid.
       payments: true,
+      lateFees: { columns: { amount: true, cancelledAt: true } },
     },
   });
   if (!reservation) {
@@ -331,7 +347,8 @@ export const initiatePayment = async (
 
     // The rental's one gate, shared with the customer's own payment session: a
     // custom request's payment is recorded as a rental payment too, so it takes
-    // the same gate, without the rental's balance. Sending the request again
+    // the same gate, without the rental's balance. A late fee's has its own type
+    // there. The billing service knows both as a custom request. Sending the request again
     // replaces its session; another door's open session is replaced the same way.
     const outcome = await openRentalCheckoutSession({
       storeId: store.id,
@@ -392,6 +409,7 @@ export const initiatePayment = async (
         });
       },
       attempt: {
+        type: paymentRequest.type === "late_fee" ? "late_fee" : "rental",
         chargeMinor: chargeCents,
         currency: normalizeCurrency(paymentRequest.currency),
         origin: "payment_request",

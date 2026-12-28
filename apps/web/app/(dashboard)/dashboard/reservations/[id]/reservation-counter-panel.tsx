@@ -40,6 +40,7 @@ import {
 import { Kbd } from "@louez/ui/components/kbd";
 import { cn } from "@louez/utils";
 
+import { LateFeeEstimate } from "./late-fee-estimate";
 import { useReservationPage } from "./reservation-page-context";
 import { StatusCover } from "./status-cover";
 import { SplitAction, WARNING_TONE } from "./split-action";
@@ -88,6 +89,7 @@ const PRIMARY_ICON: Record<CounterPrimaryKind, ReactNode> = {
   "give-back-deposit": <ShieldCheck data-slot="icon" />,
   "release-hold": <CreditCard data-slot="icon" />,
   "cash-balance": <Wallet data-slot="icon" />,
+  "late-fee": <Wallet data-slot="icon" />,
   "generate-invoice": <ReceiptText data-slot="icon" />,
   refund: <RotateCcw data-slot="icon" />,
   "confirm-quote": <Check data-slot="icon" />,
@@ -102,6 +104,7 @@ const PRIMARY_ATTR: Record<CounterPrimaryKind, string> = {
   "give-back-deposit": "counter-give-back-deposit",
   "release-hold": "counter-release-hold",
   "cash-balance": "counter-cash-balance",
+  "late-fee": "counter-late-fee",
   "generate-invoice": "counter-generate-invoice",
   refund: "counter-refund",
   "confirm-quote": "counter-confirm-quote",
@@ -403,6 +406,23 @@ const MoneyBlock = ({ phone = false }: { phone?: boolean }) => {
           }
         />
       )}
+      {m.lateFee ? (
+        <MoneyRow
+          label={t("payment.types.lateFee")}
+          detail={
+            m.lateFee.due > 0
+              ? undefined
+              : m.lateFee.suggested > 0
+                ? t("lateFee.suggestedShort")
+                : t("payment.paid")
+          }
+          detailTone={m.lateFee.due > 0 || m.lateFee.suggested > 0 ? undefined : "success"}
+          value={money(m.lateFee.due || m.lateFee.applied || m.lateFee.suggested)}
+          tone={m.lateFee.due > 0 ? "warning" : "muted"}
+          dataAttr="money-late-fee"
+          onClick={() => openLedger("lateFee")}
+        />
+      ) : null}
       {m.damageFees > 0 ? (
         <MoneyRow
           label={t("payment.damages")}
@@ -644,7 +664,7 @@ export const ReservationCounterPanel = ({
   phone?: boolean;
 }) => {
   const t = useTranslations("dashboard.reservations");
-  const { reservation, model, canWrite, readOnly, runSecondary, primaryPending } =
+  const { reservation, model, currency, canWrite, readOnly, runSecondary, primaryPending } =
     useReservationPage();
   const writes = canWrite && !readOnly;
   const skyStatus = model.phase === "pending-payment" ? "payment" : reservation.status;
@@ -667,6 +687,14 @@ export const ReservationCounterPanel = ({
               )}
             >
               {model.title}
+              {model.phase === "ongoing-late" && reservation.lateFee ? (
+                <LateFeeEstimate
+                  reservationId={reservation.id}
+                  lateFee={reservation.lateFee}
+                  currency={currency}
+                  readOnly={readOnly}
+                />
+              ) : null}
             </h2>
             {model.subtitle ? (
               <p className="mt-xxs text-body-m text-pretty text-muted-foreground">

@@ -25,6 +25,7 @@ const balance = (overrides: Partial<CustomerReservationBalance> = {}) => ({
 test("a reservation's balance counts rental payments received, refunds and deposits apart", () => {
   const result = getReservationBalance(
     {
+      status: "completed",
       totalAmount: "171.50",
       depositAmount: "200.00",
       currency: null,
@@ -52,6 +53,12 @@ test("a reservation's balance counts rental payments received, refunds and depos
           stripeCheckoutSessionId: null,
         },
         { id: "p5", type: "deposit", status: "completed", amount: "50.00", method: "cash" },
+        // Paid for a late return: it settles that alone, never the rental.
+        { id: "p6", type: "late_fee", status: "completed", amount: "15.00", method: "cash" },
+      ],
+      lateFees: [
+        { amount: "45.00", cancelledAt: null },
+        { amount: "30.00", cancelledAt: new Date("2030-06-02T10:00:00Z") },
       ],
     },
     "EUR",
@@ -63,6 +70,7 @@ test("a reservation's balance counts rental payments received, refunds and depos
     depositAmount: 200,
     depositCollected: 50,
     depositReturned: 0,
+    lateFeeDue: 30,
   });
 });
 

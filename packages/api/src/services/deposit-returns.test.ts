@@ -15,6 +15,8 @@ const {
   depositReturnDeadlineOf,
   depositReturnDueAt,
   depositReturnFollowUp,
+  depositSources,
+  takeFromDeposit,
 } = await import("./deposit-returns");
 const { depositBalance, depositReturnAmount } = await import("./payment-amount");
 
@@ -38,6 +40,8 @@ function row(type: string, amount: string, overrides: Partial<Row> = {}): Row {
     method: "cash",
     currency: "EUR",
     refundOfPaymentId: null,
+    retainedFromPaymentId: null,
+    keptAmount: null,
     stripeRefundId: null,
     stripePaymentIntentId: null,
     stripeCheckoutSessionId: null,
@@ -130,6 +134,20 @@ describe("the deposit a reservation's payments hold", () => {
     });
   });
 
+  test("a capture of late fees and damages leaves nothing to give back, with no damage recorded", () => {
+    const capture = stripe("deposit_capture", "30.00", { keptAmount: "10.00" });
+    const fee = row("late_fee", "20.00", { retainedFromPaymentId: capture.id });
+    assert.deepEqual(ledgerOf([hold("300.00", "completed"), capture, fee]), {
+      heldOnCard: 0,
+      collected: 3_000,
+      retained: 3_000,
+      returned: 0,
+      remaining: 0,
+    });
+    // Late fees taken and owed no more: what was taken for them goes back.
+    assert.equal(ledgerOf([capture]).remaining, 2_000);
+  });
+
   test("a capture refunded in part through Stripe: collected as taken, the refund given back", () => {
     // The webhook netted the capture from 120 to 90 and wrote the refund's row.
     const capture = stripe("deposit_capture", "90.00");
@@ -157,7 +175,10 @@ describe("the deposit a reservation's payments hold", () => {
     });
     // A refund recorded by hand and still pending gives nothing back yet.
     const cash = row("deposit", "100.00");
-    const byHand = row("deposit_return", "40.00", { status: "pending", refundOfPaymentId: cash.id });
+    const byHand = row("deposit_return", "40.00", {
+      status: "pending",
+      refundOfPaymentId: cash.id,
+    });
     assert.deepEqual(depositBalance([cash, byHand], "EUR"), {
       collected: 10_000,
       returned: 0,
@@ -187,6 +208,26 @@ describe("the deposit a reservation's payments hold", () => {
     ]);
     assert.equal(ledger.retained, 0);
     assert.equal(ledger.remaining, 50_000);
+  });
+
+  test("a late fee kept from the deposit is kept, one paid apart is not", () => {
+    const deposit = row("deposit", "300.00");
+    const kept = ledgerOf([
+      deposit,
+      row("late_fee", "45.00", { method: "other", retainedFromPaymentId: deposit.id }),
+      row("late_fee", "20.00"),
+    ]);
+    assert.equal(kept.retained, 4_500);
+    assert.equal(kept.remaining, 25_500);
+    const capture = stripe("deposit_capture", "100.00");
+    const mixed = ledgerOf([
+      hold("300.00", "completed"),
+      capture,
+      row("damage", "55.00"),
+      row("late_fee", "45.00", { method: "other", retainedFromPaymentId: capture.id }),
+    ]);
+    assert.equal(mixed.retained, 10_000);
+    assert.equal(mixed.remaining, 0);
   });
 
   test("a partial return leaves the rest to give back", () => {
@@ -402,5 +443,48 @@ describe("the store's deadline", () => {
     }
     assert.equal(depositReturnDeadlineDays(null), null);
     assert.equal(depositReturnDeadlineOf(undefined), null);
+  });
+});
+
+describe("what each deposit payment still holds for a late fee", () => {
+  const sources = (rows: Row[], asked?: Map<string, number>) =>
+    depositSources(rows, "EUR", asked).map(({ available }) => available);
+
+  test("its own late fees, refunds and damages come off each, the money received by hand first", () => {
+    const small = row("deposit", "30.00");
+    const large = row("deposit", "50.00");
+    const capture = stripe("deposit_capture", "80.00", { keptAmount: "25.00" });
+    const fee = row("late_fee", "20.00", { retainedFromPaymentId: large.id });
+    const back = row("deposit_return", "5.00", { refundOfPaymentId: small.id });
+    const rows = [capture, small, large, fee, back];
+    assert.deepEqual(sources(rows), [3_000, 2_500, 5_500]);
+    // A Stripe refund of the capture asked and not made yet.
+    assert.deepEqual(sources(rows, new Map([[capture.id, 1_000]])), [3_000, 2_500, 4_500]);
+    // Another currency, a hold and a payment refunded whole hold nothing.
+    assert.deepEqual(
+      sources([
+        hold("300.00", "authorized"),
+        stripe("deposit_capture", "0.00", { status: "refunded" }),
+        stripe("deposit", "90.00", { currency: "USD" }),
+      ]),
+      [],
+    );
+  });
+
+  test("an amount is taken whole from one that holds it, else from several, none above what it holds", () => {
+    const held = [
+      { paymentId: "a", available: 5_000 },
+      { paymentId: "b", available: 3_000 },
+    ];
+    assert.deepEqual(takeFromDeposit(3_000, held), [{ paymentId: "a", amount: 3_000 }]);
+    assert.deepEqual(takeFromDeposit(6_000, held), [
+      { paymentId: "a", amount: 5_000 },
+      { paymentId: "b", amount: 1_000 },
+    ]);
+    assert.deepEqual(takeFromDeposit(2_000, [held[1]!, held[0]!]), [
+      { paymentId: "b", amount: 2_000 },
+    ]);
+    assert.equal(takeFromDeposit(8_001, held), null);
+    assert.equal(takeFromDeposit(1, []), null);
   });
 });

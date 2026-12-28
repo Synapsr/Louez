@@ -19,6 +19,8 @@ import type {
   ChargeRefundStripe,
   RefundedChargeEvent,
 } from "@/app/api/webhooks/stripe/connect/charge-refund";
+import { getLateFeeBalance } from "@louez/utils";
+
 import { closeNetworkForSuite, withoutProviderSettings } from "@/lib/testing/network-guard";
 
 import type { RefundRequestInput, StripeRefundDeps } from "./stripe-refund";
@@ -409,7 +411,7 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
     /** The charge's amount, and what it captured. */
     amountMinor?: number;
     capturedMinor?: number;
-    type?: "rental" | "deposit_capture" | "deposit_hold" | "deposit_return";
+    type?: "rental" | "deposit_capture" | "deposit_hold" | "deposit_return" | "late_fee";
     status?: "completed" | "pending" | "refunded";
     method?: "stripe" | "cash";
     withCharge?: boolean;
@@ -2398,6 +2400,145 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
       code: "PAYMENT_NOT_REFUNDABLE",
       reason: "deposit_hold",
     });
+  });
+
+  /** A link for the late fees, and the session a customer opened from it. */
+  const openLateFeeLink = async (reservationId: string, amount: string) => {
+    const requestId = `req_late_${++counter}`;
+    const sessionPaymentId = `pay_link_${counter}`;
+    await louezDb.db.insert(louezDb.paymentRequests).values({
+      id: requestId,
+      storeId: STORE,
+      reservationId,
+      token: `token_${requestId}`,
+      amount,
+      description: "Late fees",
+      type: "late_fee",
+      expiresAt: new Date(Date.now() + 86_400_000),
+    });
+    await louezDb.db.insert(louezDb.payments).values({
+      id: sessionPaymentId,
+      reservationId,
+      amount,
+      type: "late_fee",
+      method: "stripe",
+      status: "pending",
+      stripeCheckoutSessionId: `cs_${requestId}`,
+      origin: "payment_request",
+      paymentRequestId: requestId,
+      currency: "EUR",
+    });
+    return { requestId, sessionPaymentId };
+  };
+  const lateFeeLinkState = async (reservationId: string, requestId: string) => {
+    const [link] = await louezDb.db
+      .select({ status: louezDb.paymentRequests.status })
+      .from(louezDb.paymentRequests)
+      .where(eq(louezDb.paymentRequests.id, requestId));
+    const expiries = await louezDb.db
+      .select({ payload: louezDb.apiEffects.payload })
+      .from(louezDb.apiEffects)
+      .where(
+        and(
+          eq(louezDb.apiEffects.type, "payment.rentalSessionsExpiry"),
+          eq(louezDb.apiEffects.reservationId, reservationId),
+        ),
+      );
+    return { status: link?.status, expired: expiries.map((row) => row.payload) };
+  };
+
+  test("a capture refunded in Stripe's dashboard gives back its late fees last, and owes them again; undone, they are paid", async () => {
+    const stripe = fakeStripe();
+    // 20.00 of late fees and 10.00 of damages, in one capture.
+    const capture = await createPayment(stripe, { type: "deposit_capture", amountMinor: 3_000 });
+    const { reservationId, paymentId, chargeId } = capture;
+    const at = new Date("2026-10-04T09:00:00Z");
+    await louezDb.db.insert(louezDb.reservationLateFees).values({
+      storeId: STORE,
+      reservationId,
+      dueAt: at,
+      returnedAt: at,
+      computedAmount: "20.00",
+      amount: "20.00",
+    });
+    const feeId = `pay_late_kept_${++counter}`;
+    await louezDb.db.insert(louezDb.payments).values({
+      id: feeId,
+      reservationId,
+      amount: "20.00",
+      type: "late_fee",
+      method: "other",
+      status: "completed",
+      retainedFromPaymentId: paymentId,
+      grossMinor: 2_000,
+      currency: "EUR",
+    });
+    const hear = () =>
+      webhook.handleChargeRefunded(stripe.refundedEvent(chargeId), ACCOUNT, stripe.webhookPort);
+    const lateFee = async () => {
+      const rows = await louezDb.db
+        .select()
+        .from(louezDb.payments)
+        .where(eq(louezDb.payments.reservationId, reservationId));
+      const fees = await louezDb.db
+        .select()
+        .from(louezDb.reservationLateFees)
+        .where(eq(louezDb.reservationLateFees.reservationId, reservationId));
+      const { paid, due } = getLateFeeBalance(
+        { status: "completed", lateFees: fees, payments: rows },
+        "EUR",
+      );
+      return [rows.find((row) => row.id === feeId)?.status, paid, due];
+    };
+
+    // The damages' part first: the late fees stay paid.
+    stripe.refundInDashboard(chargeId, 1_000);
+    await hear();
+    assert.deepEqual(await lateFee(), ["completed", 20, 0]);
+
+    // Then a part of them, heard twice.
+    stripe.refundInDashboard(chargeId, 500);
+    await hear();
+    await hear();
+    assert.deepEqual(await lateFee(), ["completed", 15, 5]);
+
+    // Then all of it.
+    const last = stripe.refundInDashboard(chargeId, 1_500);
+    await hear();
+    assert.deepEqual(await lateFee(), ["refunded", 0, 20]);
+
+    // The last one fails: they are paid again, and the link sent meanwhile closes.
+    const link = await openLateFeeLink(reservationId, "20.00");
+    last.status = "failed";
+    await webhook.handleRefundUpdated(
+      { ...last, currency: "eur", charge: chargeId },
+      ACCOUNT,
+      stripe.webhookPort,
+    );
+    assert.deepEqual(await lateFee(), ["completed", 15, 5]);
+    const state = await lateFeeLinkState(reservationId, link.requestId);
+    assert.equal(state.status, "cancelled");
+    assert.deepEqual(state.expired, [{ reservationId, paymentIds: [link.sessionPaymentId] }]);
+  });
+
+  test("a late fee's own refund undone closes the link that asks for it again", async () => {
+    const stripe = fakeStripe();
+    const { reservationId, chargeId } = await createPayment(stripe, {
+      type: "late_fee",
+      amountMinor: 2_000,
+    });
+    const made = stripe.refundInDashboard(chargeId, 2_000);
+    await webhook.handleChargeRefunded(stripe.refundedEvent(chargeId), ACCOUNT, stripe.webhookPort);
+    const link = await openLateFeeLink(reservationId, "20.00");
+    made.status = "failed";
+    await webhook.handleRefundUpdated(
+      { ...made, currency: "eur", charge: chargeId },
+      ACCOUNT,
+      stripe.webhookPort,
+    );
+    const state = await lateFeeLinkState(reservationId, link.requestId);
+    assert.equal(state.status, "cancelled");
+    assert.deepEqual(state.expired, [{ reservationId, paymentIds: [link.sessionPaymentId] }]);
   });
 
   test("a captured deposit given back by hand is not refunded online a second time", async () => {

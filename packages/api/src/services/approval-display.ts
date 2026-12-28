@@ -25,6 +25,7 @@ export const CHOICES = {
     "deposit_return",
     "damage",
     "adjustment",
+    "late_fee",
   ],
   paymentMethod: ["stripe", "cash", "card", "transfer", "check", "other"],
   customerMessage: [
@@ -102,6 +103,8 @@ export const HEADLINES = {
   paidBack: {},
   /** A deposit the store collected, recorded through the generic write. */
   recordDeposit: {},
+  /** A late fee kept from the deposit held: no money comes in. */
+  keepLateFee: {},
   returnDeposit: {},
   /** A refund the store gave by hand, against one payment. */
   recordRefund: {},
@@ -155,6 +158,8 @@ export const FACTS = {
     amount: MONEY,
     method: choiceOf("paymentMethod"),
   },
+  /** "Late fees: €45.00, kept from the deposit" */
+  keptFromDeposit: { type: choiceOf("paymentType"), amount: MONEY },
   /** "Deposit return: €150.00, given back to the customer · Cash" */
   depositGivenBack: {
     type: choiceOf("paymentType"),

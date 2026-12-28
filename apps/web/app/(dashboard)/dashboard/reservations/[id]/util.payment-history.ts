@@ -48,6 +48,19 @@ export const paymentHistoryRows = <T extends PaymentHistoryRow>(payments: readon
       !isSettledCheckoutAttempt(payment),
   );
 
+/**
+ * What a row of the history is about: its own type, or, on a refund, the type of the
+ * payment it gives back. A refund is stored as `rental` whatever it refunds, but a
+ * deposit's, which is a `deposit_return`.
+ */
+export const paymentHistoryType = (
+  payment: { type: string; refundOfPaymentId: string | null },
+  payments: readonly { id: string; type: string }[],
+): string =>
+  payment.type === "rental" && payment.refundOfPaymentId !== null
+    ? (payments.find((row) => row.id === payment.refundOfPaymentId)?.type ?? payment.type)
+    : payment.type;
+
 /** A payment row as the card's online payment tile reads it. */
 export interface OnlinePaymentRow extends PaymentLike {
   id: string;

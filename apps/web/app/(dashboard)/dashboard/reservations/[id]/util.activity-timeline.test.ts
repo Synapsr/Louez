@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   getActivityIconTone,
   getPaymentActivityDisplay,
+  lateFeeActivityView,
   withoutRepeatedPayments,
 } from "./util.activity-timeline";
 
@@ -38,6 +39,8 @@ test("money recorded carries its type and a plus", () => {
     [display.paymentType, display.sign, display.tone, display.amount],
     ["deposit", "+", "in", 950],
   );
+  const lateFee = getPaymentActivityDisplay("payment_added", { type: "late_fee", amount: 45 });
+  assert.deepEqual([lateFee.paymentType, lateFee.sign, lateFee.tone], ["lateFee", "+", "in"]);
   const adjustment = getPaymentActivityDisplay("payment_added", {
     type: "adjustment",
     amount: -12,
@@ -54,6 +57,21 @@ test("a payment request and a deleted payment never read as money in", () => {
   assert.deepEqual([request.sign, request.tone], ["", "request"]);
   const deleted = getPaymentActivityDisplay("payment_updated", { action: "deleted", amount: "20" });
   assert.deepEqual([deleted.title, deleted.sign, deleted.tone], ["deleted", "", "neutral"]);
+});
+
+test("a late fee's line says how late the return was, and why it was cancelled", () => {
+  assert.deepEqual(
+    lateFeeActivityView("late_fee_applied", { amount: "45.00", lateMinutes: 1620 }),
+    {
+      lateMinutes: 1620,
+      reason: null,
+    },
+  );
+  assert.deepEqual(lateFeeActivityView("late_fee_waived", { reason: "goodwill" }), {
+    lateMinutes: null,
+    reason: "goodwill",
+  });
+  assert.equal(lateFeeActivityView("payment_added", { reason: "goodwill" }), null);
 });
 
 test("one online payment reported twice is told once, the Stripe report kept", () => {

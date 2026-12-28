@@ -27,6 +27,7 @@ export type CounterPrimaryKind =
   | "give-back-deposit"
   | "release-hold"
   | "cash-balance"
+  | "late-fee"
   | "generate-invoice"
   | "refund"
   | "confirm-quote";
@@ -37,6 +38,7 @@ export type CounterActionId =
   | "reassign-units"
   | "view-payments"
   | "view-deposit"
+  | "view-late-fee"
   | "read-note"
   | "review-date-change"
   | "decline-date-change"
@@ -62,6 +64,7 @@ export const READ_ONLY_COUNTER_ACTIONS: ReadonlySet<CounterActionId> = new Set([
   "see-planning",
   "view-payments",
   "view-deposit",
+  "view-late-fee",
   "read-note",
 ]);
 
@@ -174,6 +177,8 @@ export interface CounterMoney {
   rentalDue: number;
   rentalOverpaid: number;
   damageFees: number;
+  /** Still owed for late returns, apart from the rental. */
+  lateFeeDue: number;
   /** A rental payment by Stripe still processing: no Accept while it is. */
   hasOnlinePaymentPending: boolean;
   deposit: CounterDeposit;
@@ -241,6 +246,8 @@ export interface CounterFormat {
   relative: (date: Date) => string;
   /** "6 h", "25 min", "3 days". */
   span: (ms: number) => string;
+  /** How late a return is: "25 min", "3 h", "1 day 3 h". */
+  late: (ms: number) => string;
   /** Whether a date falls on the store's today. */
   isToday: (date: Date) => boolean;
   /** "3 days 4 h": a rental's length. */
@@ -658,7 +665,7 @@ export const buildCounterModel = (input: CounterInput, format: CounterFormat): C
       ...base,
       phase: isLate ? "ongoing-late" : "ongoing",
       title: isLate
-        ? t("counter.phase.lateBy", { span: format.span(lateMs) })
+        ? t("counter.phase.lateBy", { span: format.late(lateMs) })
         : t("counter.phase.backIn", { relative: format.relative(end) }),
       subtitle: null,
       late: isLate,
@@ -688,6 +695,20 @@ export const buildCounterModel = (input: CounterInput, format: CounterFormat): C
     const returnedEvent = input.activity.find((event) => event.activityType === "returned");
     const by = shortName(returnedEvent?.user?.name);
     const candidates: Array<CounterPrimary & { point: CounterPoint }> = [];
+    // Before the deposit goes back or its hold is released: they may pay for it.
+    if (m.lateFeeDue > 0) {
+      candidates.push({
+        kind: "late-fee",
+        label: t("lateFee.collect"),
+        point: {
+          id: "late-fee",
+          icon: "money",
+          label: t("lateFee.remaining", { amount: money(m.lateFeeDue) }),
+          action: "view-late-fee",
+          actionLabel: t("payment.record"),
+        },
+      });
+    }
     if (deposit.stillToReturn > 0) {
       candidates.push({
         kind: "give-back-deposit",

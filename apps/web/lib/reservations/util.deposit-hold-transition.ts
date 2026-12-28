@@ -42,6 +42,12 @@ export type DepositIntent = {
   readonly attemptId: string | null;
   /** The reservation its metadata names. */
   readonly reservationId: string | null;
+  /**
+   * The part of its capture the store takes for late fees, as the capture's request
+   * said it in the metadata: whoever records the capture first records it too. Absent
+   * for none.
+   */
+  readonly lateFeeMinor?: number;
 };
 
 export type IntentState =
@@ -54,7 +60,11 @@ export type IntentState =
   | "canceled"
   | "captured";
 
-const UNCONFIRMED = new Set(["requires_payment_method", "requires_confirmation", "requires_action"]);
+const UNCONFIRMED = new Set([
+  "requires_payment_method",
+  "requires_confirmation",
+  "requires_action",
+]);
 
 /** A status this code does not know is one whose outcome is not known. */
 export const intentStateOf = (status: string): IntentState => {

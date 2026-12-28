@@ -8,7 +8,7 @@ import {
   effectiveProductQuantitySql,
   excludeTestReservations,
 } from "@louez/db";
-import { paymentRowStatus, resolveReservationBilling } from "@louez/utils";
+import { getLateFeeTotal, paymentRowStatus, resolveReservationBilling } from "@louez/utils";
 import { eq, and, between, asc, desc } from "drizzle-orm";
 import { queryCustomersExport } from "./customers";
 import type { ExportParams } from "./types";
@@ -130,6 +130,8 @@ const RESERVATION_HEADERS = [
   "Customer Notes",
   "Internal Notes",
   "Created At",
+  // Owed apart from the total; last, so the columns before it keep their place.
+  "Late Fees",
 ];
 
 async function queryReservationsData(storeId: string, params: ExportParams) {
@@ -151,10 +153,15 @@ async function queryReservationsData(storeId: string, params: ExportParams) {
           productSnapshot: true,
         },
       },
+      lateFees: { columns: { amount: true, cancelledAt: true } },
     },
   });
 
-  return rows;
+  // What the late returns charged, one figure in the CSV and in the JSON alike.
+  return rows.map(({ lateFees, ...row }) => ({
+    ...row,
+    lateFees: getLateFeeTotal(lateFees).toFixed(2),
+  }));
 }
 
 function formatItemsSummary(
@@ -207,6 +214,7 @@ function reservationsToRows(data: Awaited<ReturnType<typeof queryReservationsDat
     str(row.customerNotes),
     str(row.internalNotes),
     formatIsoDate(row.createdAt),
+    str(row.lateFees),
   ]);
 }
 

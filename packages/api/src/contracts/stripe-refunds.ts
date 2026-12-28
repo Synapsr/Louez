@@ -65,7 +65,9 @@ export const previewRefundOutput = z.object({
   paymentId: z.string(),
   reservationId: z.string(),
   number: z.string().describe("The reservation's number."),
-  type: z.string().describe("The payment's type: rental, damage, adjustment or deposit_capture."),
+  type: z
+    .string()
+    .describe("The payment's type: rental, damage, adjustment, late_fee or deposit_capture."),
   paidAt: z.string().describe("When it was paid (ISO 8601)."),
   currency: z.string().describe("The payment's own currency, upper case: the refund's."),
   paid: z.string().describe("What the payment took, before any refund."),

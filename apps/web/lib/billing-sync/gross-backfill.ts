@@ -469,6 +469,7 @@ const REFUND_CHECKED_TYPES: ReadonlySet<Candidate["type"]> = new Set([
   "rental",
   "damage",
   "adjustment",
+  "late_fee",
 ]);
 
 type PlannedPayment = { readonly row: Candidate; readonly plan: Planned };

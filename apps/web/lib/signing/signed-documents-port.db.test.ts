@@ -146,6 +146,37 @@ describe("the documents a customer signs (database)", { skip: skipWithoutTestDat
     assert.equal(await snapshot.documentFingerprint(louezDb.db, target), covered.contentHash);
   });
 
+  test("a contract holds the late fee rule of its reservation, and nothing of it without one", async () => {
+    const { id } = await reservation();
+    const target = contractOf(id);
+    const contentOf = async () => {
+      const read = await snapshot.readDocumentSnapshot(louezDb.db, target);
+      assert.ok(read?.type === "contract");
+      return read.content;
+    };
+    // A contract holds nothing before it has its number.
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ contractNumber: id })
+      .where(orm.eq(louezDb.reservations.id, id));
+    // Its fingerprint is the one it had before late fees existed.
+    assert.ok(!("lateFeeRule" in (await contentOf())));
+    const without = await snapshot.documentFingerprint(louezDb.db, target);
+
+    const lateFeeRule = {
+      method: "fixed_per_day",
+      amount: "15.00",
+      graceMinutes: 60,
+      cap: null,
+    } as const;
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ lateFeeRule })
+      .where(orm.eq(louezDb.reservations.id, id));
+    assert.deepEqual((await contentOf()).lateFeeRule, lateFeeRule);
+    assert.notEqual(await snapshot.documentFingerprint(louezDb.db, target), without);
+  });
+
   test("a custom field the contract does not print never changes what is signed", async () => {
     const { id } = await reservation();
     const target = contractOf(id);

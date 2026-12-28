@@ -75,6 +75,7 @@ import {
   updateNotes,
   updateStatus,
 } from "./reservation-follow-up";
+import { previewLateFee, updateLateFee } from "./reservation-late-fees";
 import { cancelReturn, listReturns, recordReturn } from "./reservation-returns";
 import { create } from "./reservation-create";
 
@@ -810,6 +811,10 @@ export const dashboardReservationsRouter = {
   recordReturn,
   cancelReturn,
   listReturns,
+  // Late fees after their return (reservation-late-fees.ts): on every transport.
+  updateLateFee,
+  // Read while the return is filled in: the dashboard only.
+  previewLateFee,
   setPrepared,
   // The store's creation (reservation-create.ts): on every transport.
   create,

@@ -17,6 +17,8 @@ interface PaymentStatusBadgeProps {
   depositStillToReturn?: number;
   /** A deposit hold the customer's card carries: it stands for the deposit. */
   depositAuthorized?: boolean;
+  /** Still owed for late returns, apart from the rental. */
+  lateFeeDue?: number;
   /** The reservation's status: a request, a quote or a cancelled reservation asks for no money. */
   status?: string;
   className?: string;
@@ -35,6 +37,7 @@ export function PaymentStatusBadge({
   depositReturned,
   depositStillToReturn = Math.max(0, depositCollected - depositReturned),
   depositAuthorized = false,
+  lateFeeDue = 0,
   status,
   className,
   currency = "EUR",
@@ -48,6 +51,7 @@ export function PaymentStatusBadge({
     depositReturned,
     depositStillToReturn,
     depositAuthorized,
+    lateFeeDue,
   });
   if (!badge) return null;
 
@@ -61,6 +65,7 @@ export function PaymentStatusBadge({
       depositReturned={depositReturned}
       depositStillToReturn={depositStillToReturn}
       depositAuthorized={depositAuthorized}
+      lateFeeDue={lateFeeDue}
       currency={currency}
       className={className}
     />

@@ -52,6 +52,7 @@ describe(
     let louezDb: typeof import("@louez/db");
     let effects: typeof import("@louez/api/platform/effects");
     let writer: typeof import("@louez/api/services/payment-records");
+    let depositReturns: typeof import("@louez/api/services/deposit-returns");
     let senders: ReturnType<
       typeof import("./refund-credit-note-effects").createRefundCreditNoteEffectSenders
     >;
@@ -83,6 +84,7 @@ describe(
       await import("@louez/mcp/testing/cjs-named-exports");
       effects = await import("@louez/api/platform/effects");
       writer = await import("@louez/api/services/payment-records");
+      depositReturns = await import("@louez/api/services/deposit-returns");
 
       issue = (request) =>
         issueRefundCreditNote(request, {
@@ -267,6 +269,47 @@ describe(
       await run(dispatched);
       assert.equal(invoicing.notes.size, 1);
       assert.equal((await rowOf(dispatched[0] ?? ""))?.status, "sent");
+    });
+
+    test("a late fee kept from the deposit is refunded once invoiced, with its credit note; before, it is deleted", async () => {
+      const { reservationId } = await paid();
+      const [deposit] = await louezDb.db
+        .insert(louezDb.payments)
+        .values({
+          reservationId,
+          type: "deposit",
+          amount: "100.00",
+          method: "cash",
+          status: "completed",
+          currency: "EUR",
+        })
+        .$returningId();
+      const [fee] = await louezDb.db
+        .insert(louezDb.payments)
+        .values({
+          reservationId,
+          type: "late_fee",
+          amount: "20.00",
+          method: "other",
+          status: "completed",
+          currency: "EUR",
+          retainedFromPaymentId: deposit?.id,
+        })
+        .$returningId();
+      assert.ok(fee);
+      await assert.rejects(refund(fee.id, "20.00"), /Delete this payment instead/);
+
+      await louezDb.db
+        .insert(louezDb.invoicePayments)
+        .values({ id: `ip_kept_${counter}`, invoiceId: `inv_kept_${counter}`, paymentId: fee.id });
+      const done = await refund(fee.id, "20.00");
+      assert.deepEqual(done.creditNote, { status: "issued", number: "AV-1" });
+      // Given back apart from the deposit, which has no more to give back for it.
+      const balance = await depositReturns.readDepositBalance(louezDb.db, {
+        id: reservationId,
+        currency: "EUR",
+      });
+      assert.equal(balance.returnable, 8_000);
     });
 
     test("invoicing turned off: not_applicable, and the row ends with nothing to issue", async () => {
