@@ -21,10 +21,12 @@ import { EMPTY_CUSTOMER_PROFILE_FORM_VALUES } from "@/components/storefront/cust
 import { useAnalytics } from "@/contexts/analytics-context";
 import { useCart } from "@/contexts/cart-context";
 import { useAppForm } from "@/hooks/form/form";
+import { useDurationLabel } from "@/hooks/use-duration-label";
 import { defaultLocale } from "@/i18n/config";
 import { createDemoAddressSource, straightLineDistanceKm } from "@/lib/demo/demo-addresses";
 import { isLocale } from "@/lib/i18n/format-locale";
 import { toCartDeliveryProducts } from "@/lib/utils/util.cart-lines";
+import { withDurationLabel } from "@/lib/utils/util.duration-label";
 import {
   checkoutAnalyticsBaseProperties,
   productAnalyticsEvents,
@@ -134,6 +136,7 @@ export const CheckoutForm = ({
 }: CheckoutFormProps) => {
   const t = useTranslations("storefront.checkout");
   const tErrors = useTranslations("errors");
+  const durationLabel = useDurationLabel();
   const analyticsBaseProperties = testMode
     ? TEST_CHECKOUT_ANALYTICS_PROPERTIES
     : checkoutAnalyticsBaseProperties;
@@ -452,7 +455,10 @@ export const CheckoutForm = ({
 
   const serverErrorMessage = serverError
     ? serverError.message.startsWith("errors.")
-      ? tErrors(serverError.message.slice("errors.".length), serverError.params)
+      ? tErrors(
+          serverError.message.slice("errors.".length),
+          withDurationLabel(serverError.params, durationLabel),
+        )
       : serverError.message === "emptyCart"
         ? t("emptyCart")
         : serverError.message === "lineNeedsUpdate"

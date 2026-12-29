@@ -11763,7 +11763,7 @@
     "requestPaymentFailed": "Non è stato possibile inviare la richiesta di pagamento.",
     "smsSendFailed": "Errore nell'invio dell'SMS",
     "minRentalDurationViolation": "La durata del noleggio deve essere di almeno {duration}",
-    "maxRentalDurationViolation": "La durata del noleggio non può superare le {duration}",
+    "maxRentalDurationViolation": "La durata del noleggio non può superare {duration}",
     "deliveryNotEnabled": "La consegna non è attivata per questo negozio",
     "deliveryMinimumOrderAmountNotMet": "La consegna è disponibile a partire da {amount} di noleggio",
     "deliveryAddressRequired": "Inserisci un indirizzo di consegna valido",

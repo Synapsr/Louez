@@ -11763,7 +11763,7 @@
     "requestPaymentFailed": "결제 요청을 보내지 못했습니다.",
     "smsSendFailed": "SMS를 보내지 못했습니다.",
     "minRentalDurationViolation": "대여 기간은 최소 {duration} 이상이어야 합니다.",
-    "maxRentalDurationViolation": "대여 기간은 {duration}를 초과할 수 없습니다.",
+    "maxRentalDurationViolation": "대여 기간은 {duration}을 초과할 수 없습니다.",
     "deliveryNotEnabled": "이 매장에는 배달이 활성화되어 있지 않습니다.",
     "deliveryMinimumOrderAmountNotMet": "렌탈 {amount}부터 배송 가능",
     "deliveryAddressRequired": "유효한 배송 주소를 입력하세요.",

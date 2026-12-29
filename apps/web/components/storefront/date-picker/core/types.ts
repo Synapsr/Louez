@@ -42,7 +42,7 @@ export interface RentalDateDraft {
  */
 export type DayRefusal =
   | { code: "past" }
-  | { code: "advance_notice"; duration: string }
+  | { code: "advance_notice"; minutes: number }
   | { code: "closure_period"; name: string }
   | { code: "store_closed" }
   | { code: "end_before_start" }

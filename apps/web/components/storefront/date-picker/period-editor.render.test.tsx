@@ -918,7 +918,7 @@ test("a refused day says why under the times, the first rule that refuses it, an
     // Gone by, a Sunday too.
     ["2030-06-02", errors.startInPast],
     // Today, inside the advance notice.
-    ["2030-06-03", noticeOf("2d")],
+    ["2030-06-03", noticeOf("2 days")],
     ["2030-06-12", closedFor("Inventory")],
     // A closure without a name reads as a closed day.
     ["2030-06-13", businessHours.storeClosed],
@@ -949,7 +949,7 @@ test("the refused day's line stands for one tap over the period's own issue, unt
   // At most three days: the tent's period says so before any tap.
   renderReturnChoice({ ...STORE_RULES, maxRentalMinutes: 3 * 24 * 60 });
   await settle();
-  const issue = errors.maxDuration.replace("{duration}", "3d");
+  const issue = errors.maxDuration.replace("{duration}", "3 days");
   assert.equal(lineText(), issue);
 
   act(() => dayButton("2030-06-09").click());

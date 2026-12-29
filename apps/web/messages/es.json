@@ -11763,7 +11763,7 @@
     "requestPaymentFailed": "No se ha podido enviar la solicitud de pago.",
     "smsSendFailed": "Error al enviar SMS",
     "minRentalDurationViolation": "La duración del alquiler debe ser de al menos {duration}",
-    "maxRentalDurationViolation": "La duración del alquiler no puede superar las {duration}",
+    "maxRentalDurationViolation": "La duración del alquiler no puede superar {duration}",
     "deliveryNotEnabled": "La entrega no está habilitada para esta tienda",
     "deliveryMinimumOrderAmountNotMet": "La entrega está disponible a partir de {amount} de alquiler",
     "deliveryAddressRequired": "Por favor, introduzca una dirección de entrega válida",

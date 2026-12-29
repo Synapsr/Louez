@@ -11703,7 +11703,7 @@
     "returnAddressInvalid": "返却先住所の座標が無効です",
     "returnAddressRequired": "有効な返送先住所を入力してください",
     "returnAddressTooFar": "返送先住所が遠すぎます (最大 {maxDistance} {unit})",
-    "advanceNoticeViolation": "少なくとも{duration}までに予約する必要があります",
+    "advanceNoticeViolation": "少なくとも{duration}前までに予約する必要があります",
     "noReservationsWithEmail": "このメールでは予約が見つかりませんでした",
     "noReservationForEmail": "このメールでは予約が見つかりませんでした",
     "sendCodeError": "コード送信エラー",

@@ -9600,7 +9600,7 @@
       "addedToCart": "{name} добавлен в корзину",
       "goToCheckout": "Оформить заказ",
       "selectDates": "Забронировать",
-      "minDurationError": "Минимальный срок аренды {duration}.",
+      "minDurationError": "Минимальный срок аренды — {duration}.",
       "selectQuantity": "Количество",
       "quantity": "Количество",
       "bookingAttributes": "Конфигурация",
@@ -9819,7 +9819,7 @@
         "endBeforeStart": "Дата окончания должна быть позже даты начала.",
         "sameDayNotAllowed": "В этом магазине аренда в тот же день невозможна.",
         "businessHours": "Это время приходится на часы работы магазина.",
-        "advanceNotice": "Перед получением этого магазина необходимо уведомить {duration}.",
+        "advanceNotice": "Этот магазин принимает бронирования не позднее чем за {duration} до получения.",
         "minDuration": "Минимальный срок аренды — {duration}.",
         "maxDuration": "Максимальная продолжительность аренды — {duration}.",
         "dayUnavailable": "Недоступно в этот день"
@@ -10041,7 +10041,7 @@
       "confirmDescription": "Проверьте свою информацию перед подтверждением",
       "advanceNotice": {
         "title": "Изменить дату начала",
-        "guidance": "Для этого магазина требуется предварительное уведомление как минимум {duration}. Выберите время начала, начиная с {minimum}.",
+        "guidance": "Этот магазин принимает бронирования не позднее чем за {duration} до начала. Выберите время начала, начиная с {minimum}.",
         "preserved": "Ваши контактные данные и выбранные параметры сохраняются, пока вы вносите это изменение.",
         "editDates": "Изменить даты"
       },
@@ -11762,7 +11762,7 @@
     "noDepositRequired": "Для этого бронирования залог не нужен.",
     "requestPaymentFailed": "Не удалось отправить запрос на оплату.",
     "smsSendFailed": "Не удалось отправить СМС",
-    "minRentalDurationViolation": "Продолжительность аренды должна быть не менее {duration}.",
+    "minRentalDurationViolation": "Минимальная продолжительность аренды — {duration}.",
     "maxRentalDurationViolation": "Срок аренды не может превышать {duration}.",
     "deliveryNotEnabled": "Доставка не включена для этого магазина.",
     "deliveryMinimumOrderAmountNotMet": "Возможна доставка с {amount} аренды.",

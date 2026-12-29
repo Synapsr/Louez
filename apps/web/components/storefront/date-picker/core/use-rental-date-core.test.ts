@@ -155,8 +155,8 @@ test("a refused day gives the first rule that refuses it, the product's availabi
   assert.deepEqual(refusalOf(8), { code: "past" });
   assert.deepEqual(refusalOf(9), { code: "past" });
   // Today and tomorrow, the second in a closure: the advance notice.
-  assert.deepEqual(refusalOf(10), { code: "advance_notice", duration: "2d" });
-  assert.deepEqual(refusalOf(11), { code: "advance_notice", duration: "2d" });
+  assert.deepEqual(refusalOf(10), { code: "advance_notice", minutes: 2880 });
+  assert.deepEqual(refusalOf(11), { code: "advance_notice", minutes: 2880 });
   // A closure, named, then without a name: never "Closed: ".
   assert.deepEqual(refusalOf(19), { code: "closure_period", name: "Inventory" });
   assert.deepEqual(refusalOf(24), { code: "store_closed" });
@@ -194,7 +194,7 @@ test("a caller's later floor reads as the advance notice, a day gone by as gone 
   const picking = { startDate: undefined, activeField: null };
   assert.deepEqual(getDayRefusal(day(12), picking, floored), {
     code: "advance_notice",
-    duration: "1d",
+    minutes: 1440,
   });
   assert.deepEqual(getDayRefusal(day(9), picking, floored), { code: "past" });
   assert.equal(getDayRefusal(day(13), picking, floored), null);

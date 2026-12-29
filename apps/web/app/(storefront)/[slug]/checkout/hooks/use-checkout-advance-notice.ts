@@ -2,10 +2,10 @@
 
 import { useCallback, useMemo, useState } from "react";
 
+import { useDurationLabel } from "@/hooks/use-duration-label";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { getMinStartDateTime, validateAdvanceNotice } from "@louez/utils";
-import { formatDurationFromMinutes } from "@louez/utils";
 
 interface UseCheckoutAdvanceNoticeParams {
   startDate: string | null;
@@ -37,11 +37,12 @@ export const useCheckoutAdvanceNotice = ({
   timezone,
 }: UseCheckoutAdvanceNoticeParams) => {
   const { intl: formatLocale } = useFormatLocale();
+  const durationLabel = useDurationLabel();
   const [serverIssue, setServerIssue] = useState<ServerAdvanceNoticeIssue | null>(null);
 
   const issue = useMemo<AdvanceNoticeIssueDisplay | null>(() => {
     const format = (iso: string, minutes: number): AdvanceNoticeIssueDisplay => ({
-      duration: formatDurationFromMinutes(minutes),
+      duration: durationLabel(minutes),
       advanceNoticeMinutes: minutes,
       minimumStart: new Intl.DateTimeFormat(formatLocale, {
         dateStyle: "long",
@@ -60,7 +61,7 @@ export const useCheckoutAdvanceNotice = ({
     if (validation.valid) return null;
 
     return format(validation.minimumStartTime.toISOString(), advanceNoticeMinutes);
-  }, [advanceNoticeMinutes, formatLocale, serverIssue, startDate, timezone]);
+  }, [advanceNoticeMinutes, durationLabel, formatLocale, serverIssue, startDate, timezone]);
 
   const reportServerIssue = useCallback(
     (params: { advanceNoticeMinutes?: number; minimumStartTime?: string }) => {

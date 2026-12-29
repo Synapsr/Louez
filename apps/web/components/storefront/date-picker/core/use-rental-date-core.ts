@@ -7,7 +7,6 @@ import type { BusinessHours, PricingMode } from "@louez/types";
 
 import {
   buildStoreDate,
-  formatDurationFromMinutes,
   generateTimeSlots,
   getAvailableTimeSlots,
   getNextAvailableDate,
@@ -307,10 +306,7 @@ export const getDayRefusal = (
   // Below the floor but not gone: the advance notice, which a caller's own
   // floor stands for too.
   if (day < ctx.minDate) {
-    return {
-      code: "advance_notice",
-      duration: formatDurationFromMinutes(ctx.advanceNoticeMinutes),
-    };
+    return { code: "advance_notice", minutes: ctx.advanceNoticeMinutes };
   }
   const opening = isDateAvailable(day, ctx.businessHours, ctx.timezone);
   if (!opening.available) {

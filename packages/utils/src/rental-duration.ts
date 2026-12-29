@@ -36,22 +36,37 @@ export function getRentalDurationHours(startDate: Date | string, endDate: Date |
   return (end.getTime() - start.getTime()) / (1000 * 60 * 60);
 }
 
+/** The unit a store rule's duration is told in: the store sets its rules in hours or days. */
+export type RuleDurationUnit = "day" | "hour" | "minute";
+
 /**
- * Format a duration in minutes as a compact string for UI messaging.
- * Examples: 30 -> "30 min", 120 -> "2h", 1440 -> "1d"
+ * A duration in minutes in the largest unit it fills whole, days at most.
+ * Examples: 30 -> 30 minutes, 120 -> 2 hours, 1440 -> 1 day, 10080 -> 7 days
  */
-export function formatDurationFromMinutes(minutes: number): string {
+export function splitDurationMinutes(minutes: number): { count: number; unit: RuleDurationUnit } {
   const safeMinutes = Math.max(0, Math.ceil(minutes));
 
   if (safeMinutes >= 1440 && safeMinutes % 1440 === 0) {
-    return `${safeMinutes / 1440}d`;
+    return { count: safeMinutes / 1440, unit: "day" };
   }
 
   if (safeMinutes >= 60 && safeMinutes % 60 === 0) {
-    return `${safeMinutes / 60}h`;
+    return { count: safeMinutes / 60, unit: "hour" };
   }
 
-  return `${safeMinutes} min`;
+  return { count: safeMinutes, unit: "minute" };
+}
+
+/**
+ * Format a duration in minutes as a compact string for logs, the phone
+ * assistant and the API's warnings.
+ * Examples: 30 -> "30 min", 120 -> "2h", 1440 -> "1d"
+ */
+export function formatDurationFromMinutes(minutes: number): string {
+  const { count, unit } = splitDurationMinutes(minutes);
+  if (unit === "day") return `${count}d`;
+  if (unit === "hour") return `${count}h`;
+  return `${count} min`;
 }
 
 interface DurationValidationResult {
