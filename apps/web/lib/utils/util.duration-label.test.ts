@@ -124,6 +124,28 @@ test("a maximum reads with no article that a single day would break", () => {
   );
 });
 
+test("in Russian a notice or a maximum names its duration as it is said alone", () => {
+  const t = createTranslator({ locale: "ru", messages: messagesOf("ru") });
+  const duration = durationIn("ru");
+  const lines = (minutes: number) => {
+    const params = { duration: duration(minutes) };
+    return [
+      t("storefront.dateSelection.errors.advanceNotice", params),
+      t("storefront.checkout.advanceNotice.guidance", { ...params, minimum: "10:00" }),
+      t("errors.advanceNoticeViolation", params),
+      t("errors.maxRentalDurationViolation", params),
+    ];
+  };
+  assert.deepEqual(lines(1), [
+    "Минимальное время между бронированием и получением — 1 минута.",
+    "Минимальное время между бронированием и началом аренды — 1 минута. Выберите время начала, начиная с 10:00.",
+    "Минимальный срок предварительного бронирования — 1 минута.",
+    "Максимальная продолжительность аренды — 1 минута.",
+  ]);
+  for (const line of lines(21)) assert.match(line, / — 21 минута\./);
+  for (const line of lines(2 * DAY)) assert.match(line, / — 2 дня\./);
+});
+
 test("params without their minutes are shown as they came", () => {
   assert.equal(
     serverErrorIn("fr")("minRentalDurationViolation", { duration: "2d" }),

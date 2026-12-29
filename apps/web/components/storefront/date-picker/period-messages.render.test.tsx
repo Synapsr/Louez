@@ -53,7 +53,7 @@ const linesIn = (locale: keyof typeof CATALOGS, refusal: DayRefusal, issue: Rent
 test("a refused day inside the advance notice says the notice in words", () => {
   const minimum = { code: "min_duration", minutes: HOUR } as const;
   assert.deepEqual(linesIn("en", { code: "advance_notice", minutes: 2 * DAY }, minimum), [
-    "This store needs 2 days notice before pickup.",
+    "This store needs 2 days of notice before pickup.",
     "The minimum rental duration is 1 hour.",
   ]);
   assert.deepEqual(linesIn("fr", { code: "advance_notice", minutes: 2 * DAY }, minimum), [
@@ -63,7 +63,7 @@ test("a refused day inside the advance notice says the notice in words", () => {
   const past = { code: "past" } as const;
   assert.equal(
     linesIn("en", { code: "advance_notice", minutes: DAY }, minimum)[0],
-    "This store needs 1 day notice before pickup.",
+    "This store needs 1 day of notice before pickup.",
   );
   assert.equal(
     linesIn("fr", past, { code: "advance_notice", minutes: 30 })[1],

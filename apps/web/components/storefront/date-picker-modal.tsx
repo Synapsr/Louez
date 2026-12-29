@@ -18,7 +18,8 @@ interface DatePickerModalProps {
   businessHours?: BusinessHours;
   advanceNotice?: number;
   minRentalMinutes?: number;
-  maxRentalMinutes?: number | null;
+  /** Minutes; `null` = no limit. Always given: the calendar checks it and names it. */
+  maxRentalMinutes: number | null;
   timezone?: string;
   isOpen: boolean;
   onClose: () => void;
@@ -34,7 +35,7 @@ export const DatePickerModal = ({
   businessHours,
   advanceNotice = 0,
   minRentalMinutes = 60,
-  maxRentalMinutes = null,
+  maxRentalMinutes,
   timezone,
   isOpen,
   onClose,

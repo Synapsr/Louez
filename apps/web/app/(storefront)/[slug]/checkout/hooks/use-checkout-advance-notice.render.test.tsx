@@ -70,9 +70,9 @@ const guidanceIn = (locale: keyof typeof CATALOGS, advanceNoticeMinutes: number)
 test("the advance notice reads in words, one day or several", () => {
   assert.match(
     guidanceIn("en", 2 * DAY)(),
-    /^This store requires at least 2 days advance notice\. Choose a start time from /,
+    /^This store requires at least 2 days of advance notice\. Choose a start time from /,
   );
-  assert.match(guidanceIn("en", DAY)(), /^This store requires at least 1 day advance notice\. /);
+  assert.match(guidanceIn("en", DAY)(), /^This store requires at least 1 day of advance notice\. /);
   assert.match(
     guidanceIn("fr", 2 * DAY)(),
     /^Cette boutique demande un délai de prévenance d'au moins 2 jours\. Choisissez un début à partir du /,
@@ -85,7 +85,7 @@ test("the advance notice reads in words, one day or several", () => {
 
 test("the notice the server answered with reads in words too, in hours", () => {
   for (const [locale, oneHour, threeHours] of [
-    ["en", /at least 1 hour advance notice\./, /at least 3 hours advance notice\./],
+    ["en", /at least 1 hour of advance notice\./, /at least 3 hours of advance notice\./],
     ["fr", /d'au moins 1 heure\./, /d'au moins 3 heures\./],
   ] as const) {
     const guidance = guidanceIn(locale, 2 * HOUR);
