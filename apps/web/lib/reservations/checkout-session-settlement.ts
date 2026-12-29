@@ -13,24 +13,30 @@ import {
   unsettledCheckoutSession,
 } from "@louez/db";
 
+import { readProcessorCheckout } from "@/lib/payments/processor-checkout";
+import type { OpenedCheckoutSession } from "@/lib/reservations/checkout-session-account";
 import { completeCheckoutPayment } from "@/lib/reservations/complete-checkout-payment";
-import { fromStripeCents } from "@/lib/stripe";
+import { fromStripeCents, toStripeCents } from "@/lib/stripe";
 import { getStripe } from "@/lib/stripe/client";
 
 /**
- * What Louez records of a rental Checkout Session, and what it reads of one at
- * Stripe. A session is settled when Louez knows what became of it: its row was
- * paid, or it is marked (`payments.session_settled_at`) because Stripe said it can
- * no longer be paid (`unsettledCheckoutSession`, `@louez/db`). Used by the Connect
- * webhook's `checkout.session.expired`, the customer's resumed payment and the
- * scheduled pass over abandoned checkouts.
+ * What Louez records of a rental's checkout session, and what it reads of one where it
+ * was opened: at Stripe, or on the store's own processor. A session is settled when
+ * Louez knows what became of it: its row was paid, or it is marked
+ * (`payments.session_settled_at`) because its processor said it can no longer be paid
+ * (`unsettledCheckoutSession`, `@louez/db`). Used by the Connect webhook's
+ * `checkout.session.expired`, the processors' webhook and pass, the customer's resumed
+ * payment and the scheduled pass over abandoned checkouts.
  */
 
 /** The session's fields its `payment_expired` line records. */
 export type ExpiredCheckoutSession = Pick<
   Stripe.Checkout.Session,
   "id" | "amount_total" | "currency"
->;
+> & {
+  /** The processor of a session not opened through Stripe Connect. */
+  processor?: string;
+};
 
 /**
  * Locks the reservation's row. Each write here takes the reservation's row, then
@@ -62,7 +68,8 @@ export function checkoutSessionExpiredLine(
       checkoutSessionId: session.id,
       amount: fromStripeCents(session.amount_total || 0, currency),
       currency,
-      method: "stripe",
+      method: session.processor ? "online" : "stripe",
+      ...(session.processor && { processor: session.processor }),
     },
     // Whole seconds, as the status change stores its `cancelled` row.
     createdAt: toWholeSeconds(new Date()),
@@ -126,15 +133,28 @@ export async function recordCheckoutSessionExpiry({
       return false;
     }
     await markReservationIds(tx, [reservationId]);
-    await tx.insert(reservationActivity).values(checkoutSessionExpiredLine(reservationId, session));
+    // A processor's closed page no longer says its amount: the row it was opened with does.
+    const [row] =
+      session.amount_total === null
+        ? await tx
+            .select({ amount: payments.amount, currency: payments.currency })
+            .from(payments)
+            .where(eq(payments.id, paymentId))
+        : [];
+    await tx.insert(reservationActivity).values(
+      checkoutSessionExpiredLine(
+        reservationId,
+        row
+          ? {
+              ...session,
+              amount_total: toStripeCents(Number(row.amount), row.currency ?? "EUR"),
+              currency: row.currency,
+            }
+          : session,
+      ),
+    );
     return true;
   });
-}
-
-/** A session to read at Stripe, on the account it lives on. */
-export interface CheckoutSessionAtStripe {
-  sessionId: string;
-  account: string;
 }
 
 /** Per-request options of a read, such as a short timeout and no retry. */
@@ -148,17 +168,40 @@ export type CheckoutSessionState =
   | { state: "complete" }
   | { state: "unknown" };
 
+interface ReadCheckoutSessionOptions {
+  /** Close the session first, so it can no longer be paid. */
+  expire: boolean;
+  /**
+   * The session is past its lifetime. Stripe closed it by itself; another processor may
+   * keep its page open much longer, so it is asked to close it.
+   */
+  overdue?: boolean;
+  /** The booking still waits for it: what the customer agreed to there is taken. */
+  take?: boolean;
+  request?: CheckoutSessionReadOptions;
+}
+
 /**
  * What became of a session, read at Stripe on its account. With `expire`, it is
  * expired first: Stripe expires only an `open` session, and an expire that
  * succeeds leaves a session that can no longer complete. Otherwise, or when the
  * expire fails, the session is read: `complete` or paid, `expired`, or neither
- * known (still `open`, or not read).
+ * known (still `open`, or not read). A session of the store's own processor is read,
+ * and closed, there (`readProcessorCheckout`), to the same three answers.
  */
 export async function readCheckoutSessionState(
-  { sessionId, account }: CheckoutSessionAtStripe,
-  { expire, request = {} }: { expire: boolean; request?: CheckoutSessionReadOptions },
+  session: OpenedCheckoutSession,
+  { expire, overdue = false, take = false, request = {} }: ReadCheckoutSessionOptions,
 ): Promise<CheckoutSessionState> {
+  if (session.processor !== undefined) {
+    const { processor, sessionId: id } = session;
+    const checkout = await readProcessorCheckout(session, { close: expire || overdue, take });
+    if (checkout?.state === "paid") return { state: "complete" };
+    return checkout?.state === "closed"
+      ? { state: "expired", session: { id, amount_total: null, currency: null, processor } }
+      : { state: "unknown" };
+  }
+  const { sessionId, account } = session;
   if (expire) {
     try {
       const session = await getStripe().checkout.sessions.expire(sessionId, {
@@ -192,9 +235,9 @@ const SESSION_READS_AT_ONCE = 5;
  * `stop` is asked before each group: once it says so, the sessions left are
  * not read and come back `unknown`, as a session Stripe did not answer for.
  */
-export async function readCheckoutSessionStates<Session extends CheckoutSessionAtStripe>(
+export async function readCheckoutSessionStates<Session extends OpenedCheckoutSession>(
   sessions: readonly Session[],
-  options: { expire: boolean; request?: CheckoutSessionReadOptions; stop?: () => boolean },
+  options: ReadCheckoutSessionOptions & { stop?: () => boolean },
 ): Promise<Array<Session & CheckoutSessionState>> {
   const states: Array<Session & CheckoutSessionState> = [];
   for (let start = 0; start < sessions.length; start += SESSION_READS_AT_ONCE) {
@@ -215,7 +258,7 @@ export async function readCheckoutSessionStates<Session extends CheckoutSessionA
 }
 
 /**
- * Records a session found paid at Stripe as the customer's return records it
+ * Records a session found paid as the customer's return records it
  * (`completeCheckoutPayment`): the payment claimed once, whichever of the
  * return, the webhook or this call comes first, then the reservation confirmed.
  */
@@ -232,6 +275,6 @@ export function recordPaidCheckoutSession({
     source: "return",
     storeId,
     reservationId,
-    stripeCheckoutSessionId: sessionId,
+    checkoutSessionId: sessionId,
   });
 }

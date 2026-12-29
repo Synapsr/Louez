@@ -74,7 +74,9 @@ const payment = (patch: Partial<Payment>): Payment => ({
   releaseOwedAt: null,
   stripeRefundId: null,
   stripePaymentIntentId: null,
-  stripeCheckoutSessionId: null,
+  checkoutSessionId: null,
+  processor: null,
+  processorPaymentId: null,
   stripeAccountId: null,
   sessionSettledAt: null,
   ...patch,
@@ -145,6 +147,7 @@ const render = async (payments: Payment[], { status = "completed" }: { status?: 
               stripePaymentMethodId={null}
               customer={{ firstName: "Ada", lastName: "Lovelace", email: "ada@section.test" }}
               stripeConfigured={false}
+              onlinePayments={false}
               defaultPaymentMethod="cash"
               paymentModalOpen={false}
               onPaymentModalOpenChange={() => {}}

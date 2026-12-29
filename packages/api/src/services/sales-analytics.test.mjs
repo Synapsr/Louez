@@ -309,7 +309,7 @@ function owedByFunction(f, total) {
       `SELECT id, amount, payment_status AS status, payment_type AS type, payment_method AS method,
         currency, refund_of_payment_id AS refundOfPaymentId, stripe_refund_id AS stripeRefundId,
         stripe_payment_intent_id AS stripePaymentIntentId,
-        stripe_checkout_session_id AS stripeCheckoutSessionId
+        stripe_checkout_session_id AS checkoutSessionId
       FROM payments WHERE reservation_id = 'r'`,
     )
     .all();

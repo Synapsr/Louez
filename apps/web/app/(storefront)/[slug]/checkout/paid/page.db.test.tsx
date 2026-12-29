@@ -218,13 +218,13 @@ describe(
         type: "rental",
         method: "stripe",
         status: paymentStatus,
-        stripeCheckoutSessionId: sessionId,
+        checkoutSessionId: sessionId,
         origin: "checkout",
       });
       const claim: CheckoutPaidClaim = {
         storeId,
         reservationId: id,
-        stripeCheckoutSessionId: sessionId,
+        checkoutSessionId: sessionId,
       };
       return { id, sessionId, number, claim };
     };
@@ -431,9 +431,9 @@ describe(
       const paid = await reservationWithPayment(STORE);
       const other = await reservationWithPayment(STORE);
 
-      holdClaim({ ...paid.claim, stripeCheckoutSessionId: "cs_test_guessed" });
+      holdClaim({ ...paid.claim, checkoutSessionId: "cs_test_guessed" });
       await assertNotFound();
-      holdClaim({ ...paid.claim, stripeCheckoutSessionId: other.sessionId });
+      holdClaim({ ...paid.claim, checkoutSessionId: other.sessionId });
       await assertNotFound();
     });
 
@@ -441,7 +441,7 @@ describe(
       holdClaim({
         storeId: STORE,
         reservationId: "res_unknown",
-        stripeCheckoutSessionId: "cs_test_x",
+        checkoutSessionId: "cs_test_x",
       });
       await assertNotFound();
     });

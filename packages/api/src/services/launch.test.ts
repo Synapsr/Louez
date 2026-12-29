@@ -64,6 +64,7 @@ const stateOf = (activeDeliveryModes: ProductDeliveryMode[]): LaunchState => ({
     logoUrl: null,
     stripeAccountId: null,
     stripeChargesEnabled: false,
+    paymentProcessor: null,
     onboardingCompleted: false,
   },
   hasActiveProduct: activeDeliveryModes.length > 0,

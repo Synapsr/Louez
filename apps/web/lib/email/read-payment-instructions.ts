@@ -26,6 +26,7 @@ export async function readPaymentInstructions(
           settings: true,
           stripeAccountId: true,
           stripeChargesEnabled: true,
+          paymentProcessor: true,
           demoVertical: true,
         },
       },

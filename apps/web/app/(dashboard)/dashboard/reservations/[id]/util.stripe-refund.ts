@@ -24,7 +24,7 @@ export type StripeRefundRow = Pick<
   | "refundOfPaymentId"
   | "stripeRefundId"
   | "stripePaymentIntentId"
-  | "stripeCheckoutSessionId"
+  | "checkoutSessionId"
   | "sessionSettledAt"
 >;
 

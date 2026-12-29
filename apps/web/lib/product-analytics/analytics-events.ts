@@ -67,6 +67,7 @@ export const productAnalyticsEvents = {
   // outbox's `store.lifecycleAnalytics` rows.
   storePublished: "store_published",
   stripeConnectCompleted: "stripe_connect_completed",
+  paymentProcessorChanged: "payment_processor_changed",
   stripeAccountMigrationCompleted: "stripe_account_migration_completed",
   subscriptionStarted: "subscription_started",
   subscriptionChanged: "subscription_changed",

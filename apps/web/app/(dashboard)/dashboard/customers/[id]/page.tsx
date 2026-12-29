@@ -102,7 +102,7 @@ const CustomerPage = async ({ params }: CustomerPageProps) => {
             refundOfPaymentId: true,
             stripeRefundId: true,
             stripePaymentIntentId: true,
-            stripeCheckoutSessionId: true,
+            checkoutSessionId: true,
           },
         },
       },

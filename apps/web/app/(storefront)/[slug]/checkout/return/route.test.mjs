@@ -22,7 +22,7 @@ const PAID_PAGE = "https://shop.example.test/checkout/paid";
 const PAID_CLAIM = {
   storeId: "store",
   reservationId: "booking",
-  stripeCheckoutSessionId: "cs_paid",
+  checkoutSessionId: "cs_paid",
 };
 const RESERVATION_PAGE =
   "https://shop.example.test/account/reservations/booking?event=paid&session_id=cs_paid";
@@ -73,13 +73,19 @@ const runReturn = async (
         return signedIn;
       },
     },
+    "@/lib/reservations/checkout-session-of-payment": {
+      checkoutSessionOfPayment: async (storeId, reservationId, paymentId) => {
+        assert.deepEqual([storeId, reservationId], ["store", "booking"]);
+        return paymentId === "pay_known" ? "cs_paid" : null;
+      },
+    },
     "@/lib/reservations/complete-checkout-payment": {
       completeCheckoutPayment: async (input) => {
         calls.completions++;
         assert.equal(input.source, "return");
         assert.equal(input.storeId, "store");
         assert.equal(input.reservationId, "booking");
-        assert.equal(input.stripeCheckoutSessionId, "cs_paid");
+        assert.equal(input.checkoutSessionId, "cs_paid");
         if (status === "throws") throw new Error("Stripe unavailable");
         return { status };
       },
@@ -164,4 +170,24 @@ test("an unknown store never calls completion", async () => {
   assert.equal(result.completions, 0);
   assert.deepEqual(result.sessionChecks, []);
   assert.deepEqual(result.cookies, []);
+});
+
+test("the store's own processor sends the customer back with the payment Louez named", async () => {
+  const search = "?reservation=booking&payment=pay_known";
+  const result = await runReturn("completed", { search, signedIn: true });
+  assert.equal(result.url, RESERVATION_PAGE);
+  assert.equal(result.completions, 1);
+});
+
+test("a payment that is not this reservation's never calls completion", async () => {
+  const search = "?reservation=booking&payment=pay_other";
+  const result = await runReturn("completed", { search, signedIn: true });
+  assert.equal(result.url, "https://shop.example.test/");
+  assert.equal(result.completions, 0);
+});
+
+test("a payment the processor is still settling lands on the paid page, which says so", async () => {
+  const result = await runReturn("processing", { signedIn: false });
+  assert.equal(result.url, PAID_PAGE);
+  assertPaidClaim(result);
 });

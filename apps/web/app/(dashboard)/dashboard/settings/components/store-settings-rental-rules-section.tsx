@@ -35,7 +35,7 @@ const MAX_BUFFER_MINUTES = 10080;
 
 interface StoreSettingsBookingSectionProps {
   form: any;
-  stripeChargesEnabled: boolean;
+  onlinePayments: boolean;
   reservationMode: "payment" | "request";
   pendingBlocksAvailability: boolean;
   onStripeRequired: () => void;
@@ -49,7 +49,7 @@ interface StoreSettingsBookingSectionProps {
  */
 export function StoreSettingsBookingSection({
   form,
-  stripeChargesEnabled,
+  onlinePayments,
   reservationMode,
   pendingBlocksAvailability,
   onStripeRequired,
@@ -75,7 +75,7 @@ export function StoreSettingsBookingSection({
               <Select
                 onValueChange={(value) => {
                   if (value === null) return;
-                  if (value === "payment" && !stripeChargesEnabled) {
+                  if (value === "payment" && !onlinePayments) {
                     onStripeRequired();
                     return;
                   }

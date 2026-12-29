@@ -62,6 +62,7 @@ import {
   refundStatusByRow,
 } from "@/lib/reservations/util.payment-status";
 import { getRentalBalance, isReservationItemInsured } from "@louez/utils";
+import { canTakeOnlinePayments, usesStripeConnect } from "@louez/payments/collector";
 import { getReservationActions } from "@/lib/reservations/util.reservation-actions";
 import { getReservationUpdates } from "@/lib/reservations/util.reservation-updates";
 import { getCheckoutFailure } from "@/lib/reservations/util.checkout-failure";
@@ -263,12 +264,10 @@ export default async function ReservationDetailPage({
     status: reservation.status,
     rentalDue: rentalBalance.due,
     isSigned: contract?.status === "signed",
-    stripeAccountId: reservation.isTest ? null : store.stripeAccountId,
-    stripeChargesEnabled: store.stripeChargesEnabled,
+    onlinePayment: !reservation.isTest && canTakeOnlinePayments(store),
   });
   const event = parseReservationOutcomeEvent(query.event);
-  const stripeActive =
-    !reservation.isTest && Boolean(store.stripeAccountId) && store.stripeChargesEnabled === true;
+  const cardDeposit = !reservation.isTest && usesStripeConnect(store);
 
   const depositView = getCustomerDepositView(reservation);
   const deposit: ReservationDepositView | null = (() => {
@@ -276,7 +275,7 @@ export default async function ReservationDetailPage({
       case "not_required":
         return null;
       case "to_provide":
-        return { kind: "to_provide", amount: depositView.amount, online: stripeActive };
+        return { kind: "to_provide", amount: depositView.amount, online: cardDeposit };
       case "held":
         return {
           kind: "held",
@@ -321,7 +320,7 @@ export default async function ReservationDetailPage({
     }
   })();
   const depositStateKey =
-    depositView.kind === "to_provide" && stripeActive
+    depositView.kind === "to_provide" && cardDeposit
       ? "to_provide_online"
       : depositView.kind === "returned" && depositView.partial
         ? "partially_returned"
@@ -330,7 +329,7 @@ export default async function ReservationDetailPage({
     view: depositView,
     status: reservation.status,
     startDate: reservation.startDate,
-    stripeActive,
+    stripeActive: cardDeposit,
   })
     ? { storeSlug: slug, reservationId }
     : null;

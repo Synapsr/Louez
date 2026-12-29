@@ -40,6 +40,7 @@ import {
   getReservationItemTaxFields,
   priceCart,
 } from "@louez/api/services/price-cart";
+import { usesStripeConnect } from "@louez/payments/collector";
 import {
   getExtensionAttempt,
   type ExtensionAttempt,
@@ -456,10 +457,8 @@ export const quoteExtension = async (
   if (!Number.isFinite(next.total) || next.total > 99999999.99) throw new ExtensionError("tooLong");
   const supplement = (cents(next.total) - cents(reservation.totalAmount)) / 100;
   if (supplement < 0) return { preview: { mode: "manual", reason: "manualPrice" } };
-  if (
-    supplement > 0 &&
-    (!reservation.store.stripeAccountId || !reservation.store.stripeChargesEnabled)
-  )
+  // Paid online through Stripe Connect only, which also gives it back from here.
+  if (supplement > 0 && !usesStripeConnect(reservation.store))
     return { preview: { mode: "manual", reason: "unpaid" } };
   await checkExtensionInventory(tx, reservation, end);
   const plan: ExtensionAttempt["plan"] = {

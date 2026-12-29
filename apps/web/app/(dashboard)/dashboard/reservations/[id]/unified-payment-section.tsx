@@ -74,12 +74,14 @@ import { Progress } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 import { Kbd } from "@louez/ui/components/kbd";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
+import { ExternalLinkIcon } from "@louez/ui/icons";
 import {
   cn,
   currencyMinorDigits,
   depositHoldRowKind,
   getCurrencySymbol,
   getSettledPaymentAmount,
+  isOnlinePaymentMethod,
   isPaymentReceipt,
   normalizeCurrency,
   getRentalRemaining,
@@ -135,6 +137,7 @@ import {
   isManualPaymentMethod,
   isManualPaymentRefundEligible,
 } from "./util.payment-refunds";
+import { processorOf } from "./util.payment-processor";
 import {
   depositAuthorizationRequestOf,
   depositHoldStripeCauseOf,
@@ -225,6 +228,8 @@ interface UnifiedPaymentSectionProps {
     phone?: string | null;
   };
   stripeConfigured: boolean;
+  /** Something opens an online payment now: a link can be sent (`canTakeOnlinePayments`). */
+  onlinePayments: boolean;
   defaultPaymentMethod?: PaymentMethod;
   /** "Enregistrer un paiement", opened by the page; the section keeps its own state without them. */
   paymentModalOpen?: boolean;
@@ -262,6 +267,7 @@ const METHOD_ICONS: Record<string, React.ReactNode> = {
   check: <Receipt className="h-3.5 w-3.5" />,
   stripe: <CreditCard className="h-3.5 w-3.5 text-[#635BFF]" />,
   other: <Wallet className="h-3.5 w-3.5" />,
+  online: <CreditCard className="h-3.5 w-3.5" />,
 };
 
 /** A payment Stripe counts as refunded in full, by what Louez knows of its refunds. */
@@ -325,6 +331,7 @@ export function UnifiedPaymentSection({
   stripePaymentMethodId,
   customer,
   stripeConfigured,
+  onlinePayments,
   defaultPaymentMethod = "cash",
   paymentModalOpen: paymentModalOpenProp,
   onPaymentModalOpenChange,
@@ -487,7 +494,7 @@ export function UnifiedPaymentSection({
   const CHECKOUT_SESSION_TTL_MS = 30 * 60 * 1000; // 30 minutes (matches Stripe expires_at)
   const stripePendingPayment = payments.find(
     (p) =>
-      p.method === "stripe" &&
+      isOnlinePaymentMethod(p.method) &&
       p.type === "rental" &&
       p.status === "pending" &&
       // Money on its way in: a refund still pending at Stripe is no checkout.
@@ -497,9 +504,12 @@ export function UnifiedPaymentSection({
 
   // What a link can ask for, as in prod, whatever the status: the rest of the
   // rental, and the deposit's card authorization while none is held or taken.
-  const canAskRental = rentalRemaining >= 0.5;
+  const canAskRental = onlinePayments && rentalRemaining >= 0.5;
   const canAskDeposit =
-    deposit > 0 && depositStatusVal !== "authorized" && depositStatusVal !== "captured";
+    stripeConfigured &&
+    deposit > 0 &&
+    depositStatusVal !== "authorized" &&
+    depositStatusVal !== "captured";
 
   // An authorization the store asked for, which Stripe has not confirmed: asking again
   // asks about that one, never for a second.
@@ -1509,7 +1519,7 @@ export function UnifiedPaymentSection({
 
           {/* Asking the customer by link, in every status as in prod: the rest of
                 the rental, and the deposit's card authorization while none is held. */}
-          {stripeConfigured && (canAskRental || canAskDeposit) && (
+          {(canAskRental || canAskDeposit) && (
             <div className="flex flex-wrap justify-end gap-m">
               {canAskDeposit && (
                 <Button
@@ -1620,6 +1630,11 @@ export function UnifiedPaymentSection({
                             {payment.method === "stripe" && (
                               <Badge variant="submitted" size="xs">
                                 Stripe
+                              </Badge>
+                            )}
+                            {processorOf(payment) && (
+                              <Badge variant="submitted" size="xs">
+                                {processorOf(payment)?.name}
                               </Badge>
                             )}
                             {payment.status === "authorized" &&
@@ -1774,7 +1789,23 @@ export function UnifiedPaymentSection({
                                 {t("payment.refundAction")}
                               </DropdownMenuItem>
                             )}
-                            {payment.method !== "stripe" && (
+                            {processorOf(payment) && (
+                              <DropdownMenuItem
+                                render={
+                                  <a
+                                    href={processorOf(payment)?.paymentsUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  />
+                                }
+                              >
+                                <ExternalLinkIcon className="h-4 w-4 mr-m" />
+                                {t("payment.viewOnProcessor", {
+                                  name: processorOf(payment)?.name ?? "",
+                                })}
+                              </DropdownMenuItem>
+                            )}
+                            {!isOnlinePaymentMethod(payment.method) && (
                               <DropdownMenuItem
                                 variant="destructive"
                                 onClick={() => {
@@ -2214,13 +2245,16 @@ export function UnifiedPaymentSection({
         </DialogPopup>
       </Dialog>
 
-      {paymentToRefund && isManualPaymentMethod(paymentToRefund.method) && (
+      {paymentToRefund && paymentToRefund.method !== "stripe" && (
         <ManualPaymentRefundDialog
           reservationId={reservationId}
           paymentId={paymentToRefund.id}
           remainingAmount={getRemainingRefundableAmount(paymentToRefund, payments)}
           currency={normalizeCurrency(paymentToRefund.currency, currency)}
-          defaultMethod={paymentToRefund.method}
+          defaultMethod={
+            isManualPaymentMethod(paymentToRefund.method) ? paymentToRefund.method : "card"
+          }
+          processorName={processorOf(paymentToRefund)?.name ?? null}
           onRefunded={() => settleRequestedAction(["refund"], true)}
           onClose={() => {
             setPaymentToRefund(null);
@@ -2420,7 +2454,7 @@ export function UnifiedPaymentSection({
         depositAmount={deposit}
         depositStatus={depositStatusVal}
         currency={currency}
-        stripeConfigured={stripeConfigured}
+        canRequest={requestPaymentType === "deposit" ? stripeConfigured : onlinePayments}
         initialType={requestPaymentType}
       />
 

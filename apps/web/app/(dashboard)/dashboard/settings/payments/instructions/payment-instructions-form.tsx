@@ -77,13 +77,14 @@ export const PaymentInstructionsForm = ({ instructions }: PaymentInstructionsFor
   return (
     <form.AppForm>
       <form.Form>
-        <SettingsSection title={t("title")} description={t("description")}>
+        <SettingsSection>
           <div className="space-y-xl">
             <RootError error={rootError} />
             <form.AppField name="text">
               {(field) => (
                 <field.Textarea
                   label={t("text")}
+                  description={t("textDescription")}
                   placeholder={t("textPlaceholder")}
                   rows={4}
                   maxLength={PAYMENT_INSTRUCTIONS_MAX}

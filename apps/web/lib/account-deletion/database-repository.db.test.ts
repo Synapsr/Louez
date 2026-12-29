@@ -177,7 +177,7 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
         type: "rental" as const,
         method: "stripe" as const,
         status: "cancelled" as const,
-        stripeCheckoutSessionId: `cs_purge_many_${index}`,
+        checkoutSessionId: `cs_purge_many_${index}`,
       })),
     );
     // A queued customer message names the customer: it goes with the store.

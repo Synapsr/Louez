@@ -275,6 +275,7 @@ import {
   evaluateReservationRules,
   getDistanceUnit,
   hasUsableStoreCoordinates,
+  isOnlinePaymentMethod,
   minorUnitsPerUnit,
   roundToMinorUnit,
 } from "@louez/utils";
@@ -290,6 +291,7 @@ import {
   unitMatchesAssignmentScope,
 } from "@louez/api/services/unit-availability";
 import { yearlyNumbers } from "@louez/api/services/yearly-number";
+import { canTakeOnlinePayments, usesStripeConnect } from "@louez/payments/collector";
 
 function getActionErrorKey(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.startsWith("errors.")) {
@@ -4853,8 +4855,8 @@ export async function deletePayment(paymentId: string) {
     return { error: "errors.paymentInvoiced" };
   }
 
-  // Cannot delete Stripe payments
-  if (payment.method === "stripe") {
+  // What the customer paid online stays: it is refunded, not deleted.
+  if (isOnlinePaymentMethod(payment.method)) {
     return { error: "errors.cannotDeleteStripePayment" };
   }
 
@@ -5736,8 +5738,8 @@ export async function requestPayment(
     const typedCustom = data.type === "custom" ? typedAmount(data.amount) : undefined;
     if (typedCustom === null) return { error: "errors.invalidAmount" };
 
-    // Check Stripe is configured and able to take payments
-    if (!store.stripeAccountId || !store.stripeChargesEnabled) {
+    // Something must be able to open the payment the customer is sent.
+    if (!canTakeOnlinePayments(store) || (data.type === "deposit" && !usesStripeConnect(store))) {
       return { error: "errors.stripeNotConfigured" };
     }
 

@@ -40,7 +40,14 @@ import {
  * store's current currency.
  */
 
-export type PaymentMethodKey = "stripe" | "cash" | "card" | "transfer" | "check" | "other";
+export type PaymentMethodKey =
+  | "stripe"
+  | "cash"
+  | "card"
+  | "transfer"
+  | "check"
+  | "other"
+  | "online";
 
 export interface PaymentMethodTotal {
   method: PaymentMethodKey;
@@ -80,7 +87,7 @@ const receiptCurrency = (
   store: SalesStore,
   row: { method: SQLWrapper; currency: SQLWrapper } = payments,
 ) =>
-  sql<string>`UPPER(COALESCE(CASE WHEN ${row.method} = 'stripe' THEN NULLIF(${row.currency}, '') END, NULLIF(${reservations.currency}, ''), ${store.currency}))`;
+  sql<string>`UPPER(COALESCE(CASE WHEN ${row.method} IN ('stripe', 'online') THEN NULLIF(${row.currency}, '') END, NULLIF(${reservations.currency}, ''), ${store.currency}))`;
 
 /** A reservation's currency: the one frozen on it, else (older rows) the store's. */
 const reservationCurrency = (store: SalesStore) =>

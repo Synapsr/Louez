@@ -26,6 +26,7 @@ import {
   WEEK_DAYS,
   type WeekDay,
 } from "@louez/utils";
+import { PROCESSOR_KEYS } from "@louez/payments/manifests";
 import { z } from "zod";
 
 import { apiError } from "../platform/errors";
@@ -302,8 +303,10 @@ export const getSettingsOutput = z.object({
     links: resourceLinksSchema,
   }),
   payments: z.object({
-    /** Card payments work at checkout only once Stripe is connected (a link from the dashboard). */
+    /** Whether Stripe Connect takes payments: also what card deposits and refunds from Louez need. */
     stripeChargesEnabled: z.boolean(),
+    /** What opens the store's online payments; null while nothing can, and customers then book by request. */
+    processor: z.enum(["stripe_connect", ...PROCESSOR_KEYS]).nullable(),
     /** How customers pay outside online payment, shown on their booking while money is due. */
     instructions: paymentInstructionsView,
   }),
@@ -813,7 +816,7 @@ export const settingsErrors = {
   stripeRequired: () =>
     apiError("PRECONDITION_FAILED", "STRIPE_REQUIRED", {
       message:
-        "Online payment needs a connected Stripe account, and this store has none yet. The user connects Stripe in the dashboard (Settings > Payments); until then, keep the request mode.",
+        "Online payment needs a payment processor, and this store has none that takes its currency. The user connects one in the dashboard (Settings > Payments): Stripe, or another with its key. Until then, keep the request mode.",
       i18nKey: "errors.stripeRequiredForPaymentMode",
     }),
   locationNotFound: (id: string) =>

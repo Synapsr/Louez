@@ -24,7 +24,7 @@ export interface PaymentLike {
   /** Stripe ids: together they tell a Stripe refund row from the charge it refunds. */
   stripeRefundId?: string | null;
   stripePaymentIntentId?: string | null;
-  stripeCheckoutSessionId?: string | null;
+  checkoutSessionId?: string | null;
   /** With `currency`, tells a Stripe payment, whose currency is its own. */
   method?: string;
   currency?: string | null;
@@ -176,9 +176,7 @@ export const getReservationPaymentStatus = (
   if (typeof sessionId !== "string" || !CHECKOUT_SESSION_ID.test(sessionId)) return "unpaid";
   const rental = payments.filter(
     (payment) =>
-      payment.type === "rental" &&
-      !isRefundRow(payment) &&
-      payment.stripeCheckoutSessionId === sessionId,
+      payment.type === "rental" && !isRefundRow(payment) && payment.checkoutSessionId === sessionId,
   );
   if (rental.some((payment) => payment.status === "completed")) return "received";
   if (hasRentalPaymentInProgress(rental)) return "processing";

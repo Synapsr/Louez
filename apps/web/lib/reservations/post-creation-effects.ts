@@ -18,6 +18,7 @@ import { reservationCurrency } from "./payment-billing-facts";
 import type { ReservationSource } from "./reservation.types";
 import type { ResolvedDelivery } from "./resolve-delivery";
 import type { ReservationTotals } from "@louez/api/services/price-cart";
+import { canTakeOnlinePayments } from "@louez/payments/collector";
 
 type StoreRow = typeof stores.$inferSelect;
 
@@ -128,7 +129,7 @@ export const captureReservationCreated = ({
         has_tulip_insurance: insurance.amount > 0,
         tulip_insurance_opt_in: insurance.optIn,
         promo_code_used: promoCodeUsed,
-        payment_ready: Boolean(store.stripeAccountId && store.stripeChargesEnabled),
+        payment_ready: canTakeOnlinePayments(store),
         subtotal_amount_cents: toAnalyticsAmountCents(totals.subtotal),
         discount_amount_cents: toAnalyticsAmountCents(totals.discount),
         delivery_fee_cents: toAnalyticsAmountCents(totals.deliveryFee),

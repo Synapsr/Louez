@@ -43,6 +43,7 @@
     "card": "Carte",
     "transfer": "Virement",
     "check": "Chèque",
-    "other": "Autre"
+    "other": "Autre",
+    "online": "Paiement en ligne"
   }
 }

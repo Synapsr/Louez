@@ -49,7 +49,7 @@ test("a reservation's balance counts rental payments received, refunds and depos
           method: "stripe",
           currency: "USD",
           stripePaymentIntentId: "pi_1",
-          stripeCheckoutSessionId: null,
+          checkoutSessionId: null,
         },
         { id: "p5", type: "deposit", status: "completed", amount: "50.00", method: "cash" },
       ],

@@ -930,6 +930,9 @@ export const stores = mysqlTable(
     // column, or that took a Stripe payment before, got their last update time
     // instead, so none of them counts it again.
     stripeConnectCompletedAt: timestamp("stripe_connect_completed_at", { mode: "date" }),
+    // The processor that opens the store's new payments (`ProcessorKey`, @louez/payments),
+    // through its row of `store_payment_connections`. Null: Stripe Connect, above.
+    paymentProcessor: varchar("payment_processor", { length: 32 }),
 
     // Email settings
     emailSettings: json("email_settings").$type<EmailSettings>().default({
@@ -1179,6 +1182,43 @@ export const storeLegalProfiles = mysqlTable(
 // ============================================================================
 // Integrations
 // ============================================================================
+
+/**
+ * The payment processors a store connected with its own key (`ProcessorKey`,
+ * @louez/payments), one row each. `stores.payment_processor` names the one in use; the
+ * others stay connected, so their open pages are still read. Disconnecting deletes the
+ * row, the key with it.
+ */
+export const storePaymentConnections = mysqlTable(
+  "store_payment_connections",
+  {
+    id: id(),
+    storeId: varchar("store_id", { length: 21 })
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    processor: varchar("processor", { length: 32 }).notNull(),
+    // A test key takes no real money.
+    mode: mysqlEnum("mode", ["live", "test"]).notNull(),
+    // What the store recognises it by: the account's name when the processor gives one,
+    // and the key's kind and last characters.
+    accountName: varchar("account_name", { length: 255 }),
+    keyHint: varchar("key_hint", { length: 32 }).notNull(),
+    // The manifest's fields as JSON, encrypted (AES-256-GCM). Never leaves the server.
+    credentialsEncrypted: text("credentials_encrypted").notNull(),
+    keyVersion: int("key_version").notNull(),
+    // When the processor last refused the key; null while it takes it.
+    refusedAt: timestamp("refused_at", { mode: "date" }),
+    connectedByUserId: varchar("connected_by_user_id", { length: 21 }),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    storeProcessorUnique: unique("store_payment_connections_store_processor_unique").on(
+      table.storeId,
+      table.processor,
+    ),
+  }),
+);
 
 export const storeIntegrations = mysqlTable(
   "store_integrations",
@@ -2542,6 +2582,9 @@ export const paymentMethod = mysqlEnum("payment_method", [
   "transfer",
   "check",
   "other",
+  // Paid on the hosted page of the processor `payments.processor` names. Stripe Connect
+  // keeps its own value: Louez refunds and disputes only through it.
+  "online",
 ]);
 
 export const paymentStatus = mysqlEnum("payment_status", [
@@ -2567,12 +2610,18 @@ export const payments = mysqlTable(
     method: paymentMethod.notNull(),
     status: paymentStatus.default("pending").notNull(),
 
-    // Stripe (if online payment)
+    // The processor a store connected with its own key (`ProcessorKey`), and the payment's
+    // id there once paid. Null on a Stripe Connect payment and on one recorded by hand.
+    processor: varchar("processor", { length: 32 }),
+    processorPaymentId: varchar("processor_payment_id", { length: 255 }),
+
+    // The hosted payment page the customer was sent to: a Stripe Checkout Session, or the
+    // `processor`'s own. The column keeps the name it got when Stripe was the only one.
+    checkoutSessionId: varchar("stripe_checkout_session_id", { length: 255 }),
+
+    // Stripe Connect
     stripePaymentIntentId: varchar("stripe_payment_intent_id", { length: 255 }),
     stripeChargeId: varchar("stripe_charge_id", { length: 255 }),
-    stripeCheckoutSessionId: varchar("stripe_checkout_session_id", {
-      length: 255,
-    }),
     stripeRefundId: varchar("stripe_refund_id", { length: 255 }),
     refundOfPaymentId: varchar("refund_of_payment_id", { length: 21 }),
     stripePaymentMethodId: varchar("stripe_payment_method_id", { length: 255 }),
@@ -2649,9 +2698,9 @@ export const payments = mysqlTable(
   },
   (table) => ({
     reservationIdx: index("payments_reservation_idx").on(table.reservationId),
-    stripeCheckoutSessionUnique: unique("payments_reservation_checkout_session_unique").on(
+    checkoutSessionUnique: unique("payments_reservation_checkout_session_unique").on(
       table.reservationId,
-      table.stripeCheckoutSessionId,
+      table.checkoutSessionId,
     ),
     refundOfPaymentIdx: index("payments_refund_of_payment_idx").on(table.refundOfPaymentId),
     paymentIntentIdx: index("payments_payment_intent_idx").on(table.stripePaymentIntentId),

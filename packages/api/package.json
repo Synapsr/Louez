@@ -97,6 +97,7 @@
   "dependencies": {
     "@louez/auth": "workspace:*",
     "@louez/db": "workspace:*",
+    "@louez/payments": "workspace:*",
     "@louez/types": "workspace:*",
     "@louez/utils": "workspace:*",
     "@louez/validations": "workspace:*",

@@ -43,6 +43,7 @@
     "card": "Kartu",
     "transfer": "Transfer bank",
     "check": "Periksa",
-    "other": "Lainnya"
+    "other": "Lainnya",
+    "online": "Pembayaran online"
   }
 }

@@ -11,7 +11,7 @@ A Store's **Reservation Mode** records intent (Request or Payment), and **Paymen
 
 ## Consequences
 
-- The storefront and checkout must compute behavior from the **Effective Reservation Mode**, never from `settings.reservationMode` alone. The chargeable check is `stripeAccountId && stripeChargesEnabled`.
+- The storefront and checkout must compute behavior from the **Effective Reservation Mode**, never from `settings.reservationMode` alone. The check is `canTakeOnlinePayments` (`@louez/payments/collector`): Stripe Connect that charges, or the processor the Store connected with its own key ([ADR 0007](0007-a-store-opens-its-payments-on-its-own-processor.md)).
 - The auto-upgrade is driven by the existing Stripe `account.updated` webhook flipping `stripeChargesEnabled`; no store action and no re-onboarding is required when Stripe becomes ready.
 - Setting Payment Mode as the onboarding default is **safe** precisely because of this degradation — it can never produce an unusable storefront.
 - The dashboard must surface that a Store in Payment Mode is currently operating in Request Mode (Stripe not finished) as a setup task / alert, so the degradation is visible to the owner and not silent.

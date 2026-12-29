@@ -3,6 +3,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 
 import { db, reservations, stores } from "@louez/db";
+import { collectableMinor, paymentCollectorOf } from "@louez/payments/collector";
 import {
   roundDownToMinorUnit,
   validateStripePaymentAmount,
@@ -20,6 +21,7 @@ import {
   toAnalyticsAmountCents,
 } from "@/lib/product-analytics/analytics";
 import { productAnalyticsEvents } from "@/lib/product-analytics/analytics-events";
+import { openProcessorCheckout } from "@/lib/payments/processor-checkout";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { openRentalCheckoutSession } from "@/lib/reservations/rental-session-gate";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -31,6 +33,15 @@ import {
   toStripeCents,
 } from "@/lib/stripe";
 import { paymentInsuranceShareMinor } from "@/lib/stripe/payment-completion";
+
+interface OpenedPaymentSession {
+  sessionId: string;
+  url: string;
+  /** Null for a page opened earlier and handed out again. */
+  expiresAt: Date | null;
+  /** Null when Louez takes nothing at source: on the store's own processor. */
+  feePlan: Awaited<ReturnType<typeof planApplicationFee>> | null;
+}
 
 export async function createReservationPaymentSessionForCustomer(
   storeSlug: string,
@@ -82,8 +93,9 @@ export async function createReservationPaymentSessionForCustomer(
       return { error: "errors.storeNotFound" };
     }
 
-    const stripeAccountId = store.stripeAccountId;
-    if (!stripeAccountId || !store.stripeChargesEnabled) {
+    // The marketplace takes its own fee and refunds through Stripe Connect only.
+    const collector = paymentCollectorOf(store);
+    if (!collector || (source === "marketplace" && collector.kind !== "stripe_connect")) {
       return { error: "errors.paymentNotAvailable" };
     }
 
@@ -126,7 +138,11 @@ export async function createReservationPaymentSessionForCustomer(
       amount: fixedCharge ?? getRentalBalance(reservation, currency).due,
       fixed: fixedCharge !== null,
     };
-    const chargeCents = toStripeChargeCents(charge.amount, currency);
+    const chargeCents = collectableMinor(
+      collector,
+      toStripeChargeCents(charge.amount, currency),
+      currency,
+    );
     const chargeAmount = fromStripeCents(chargeCents, currency);
 
     // The reservation as read takes this charge, by `rentalChargeRefusal`: read
@@ -167,19 +183,44 @@ export async function createReservationPaymentSessionForCustomer(
       }),
     );
 
+    const customerName = `${reservation.customer.firstName} ${reservation.customer.lastName}`;
+    // The return reads the session where it was opened, then lands on the reservation.
+    const returnUrl =
+      successUrl ??
+      getStorefrontUrl(storeSlug, `/account/reservations/${reservationId}/payment-return`);
+    const cancelledUrl =
+      cancelUrl ??
+      getStorefrontUrl(storeSlug, `/account/reservations/${reservationId}?payment=cancelled`);
+
     // The rental's one gate, shared with the payment request: it replaces the
     // rental's open session, and installs this one only on a reservation still
     // payable, as its lock holds it.
     const outcome = await openRentalCheckoutSession({
       storeId: store.id,
       reservationId,
-      stripeAccountId,
+      collector,
       callerHoldsMarketplaceAttempt,
       check: async (_tx, locked) => {
         if (!locked || !allowedStatuses.includes(locked.status)) return "errors.invalidStatus";
         return balanceRefusal(locked);
       },
-      create: async ({ idempotencyKey }) => {
+      reopen: (open): OpenedPaymentSession => ({ ...open, expiresAt: null, feePlan: null }),
+      create: async ({ idempotencyKey, paymentId }): Promise<OpenedPaymentSession> => {
+        if (collector.kind === "processor") {
+          const opened = await openProcessorCheckout({
+            storeId: store.id,
+            processor: collector.processor,
+            paymentId,
+            amountMinor: chargeCents,
+            currency,
+            description: `Reservation #${reservation.number}`,
+            customer: { email: reservation.customer.email, name: customerName },
+            returnUrl,
+            cancelUrl: cancelledUrl,
+            locale: reservation.locale ?? undefined,
+          });
+          return { ...opened, feePlan: null };
+        }
         const feePlan = await planApplicationFee({
           storeId: store.id,
           reservationId,
@@ -190,12 +231,12 @@ export async function createReservationPaymentSessionForCustomer(
           includeMarketplaceFee: reservation.source === "marketplace",
         });
         const session = await createCheckoutSession({
-          stripeAccountId,
+          stripeAccountId: collector.accountId,
           idempotencyKey,
           reservationId,
           reservationNumber: reservation.number,
           customerEmail: reservation.customer.email,
-          customerName: `${reservation.customer.firstName} ${reservation.customer.lastName}`,
+          customerName,
           lineItems: [
             {
               name: `Reservation #${reservation.number}`,
@@ -212,13 +253,8 @@ export async function createReservationPaymentSessionForCustomer(
             reservationId,
             storeId: store.id,
           }),
-          // The return verifies the session at Stripe, then lands on the reservation.
-          successUrl:
-            successUrl ??
-            getStorefrontUrl(storeSlug, `/account/reservations/${reservationId}/payment-return`),
-          cancelUrl:
-            cancelUrl ??
-            getStorefrontUrl(storeSlug, `/account/reservations/${reservationId}?payment=cancelled`),
+          successUrl: returnUrl,
+          cancelUrl: cancelledUrl,
           ...(source === "checkout_resume" ? { checkoutFlow: "storefront_checkout" as const } : {}),
         });
         return { ...session, feePlan };
@@ -260,7 +296,7 @@ export async function createReservationPaymentSessionForCustomer(
         reservation_id: reservationId,
         customer_id: customerId,
         source,
-        payment_provider: "stripe",
+        payment_provider: collector.kind === "processor" ? collector.processor : "stripe",
         // Full when it charges the whole total, as it can be charged.
         payment_mode:
           chargeAmount < roundDownToMinorUnit(Number.parseFloat(reservation.totalAmount), currency)
@@ -269,9 +305,9 @@ export async function createReservationPaymentSessionForCustomer(
         amount_cents: toAnalyticsAmountCents(chargeAmount),
         total_amount_cents: toAnalyticsAmountCents(reservation.totalAmount),
         deposit_amount_cents: toAnalyticsAmountCents(reservation.depositAmount),
-        application_fee_cents: feePlan.applicationFeeCents,
-        reservation_fee_cents: feePlan.reservationFeeCents,
-        marketplace_fee_cents: feePlan.marketplaceFeeCents,
+        application_fee_cents: feePlan?.applicationFeeCents ?? 0,
+        reservation_fee_cents: feePlan?.reservationFeeCents ?? 0,
+        marketplace_fee_cents: feePlan?.marketplaceFeeCents ?? 0,
         currency,
       },
     });

@@ -207,6 +207,11 @@ export const paymentRecordErrors = {
       message:
         "Cannot delete a Stripe payment. Refund it instead, from the reservation's payment history in Louez or with refund_payment.",
     }),
+  onlinePaymentNotDeletable: () =>
+    apiError("CONFLICT", "PAYMENT_ONLINE_NOT_DELETABLE", {
+      message:
+        "Cannot delete a payment the customer made online. Refund it on the processor it was paid on, then record that refund here.",
+    }),
   /** Not a plain decimal of at most 8 digits before the point and 2 after, or zero and below (`paymentAmount`). */
   depositReturnAmountInvalid: () =>
     apiError("BAD_REQUEST", "DEPOSIT_RETURN_AMOUNT_INVALID", {

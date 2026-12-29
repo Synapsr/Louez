@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { canTakeOnlinePayments } from "@louez/payments/collector";
+
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { getCurrentStore } from "@/lib/store-context";
 
@@ -26,7 +28,7 @@ export default async function ReservationRulesPage() {
     >
       <ReservationRulesForm
         settings={store.settings}
-        stripeChargesEnabled={store.stripeChargesEnabled ?? false}
+        onlinePayments={canTakeOnlinePayments(store)}
       />
     </SettingsPageShell>
   );

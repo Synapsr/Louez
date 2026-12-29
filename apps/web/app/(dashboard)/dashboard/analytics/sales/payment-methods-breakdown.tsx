@@ -21,6 +21,7 @@ const METHOD_ACCENTS: Record<PaymentMethodKey, DashboardAccent> = {
   transfer: "submitted",
   check: "pending",
   other: "neutral",
+  online: "primary",
 };
 
 interface PaymentMethodsBreakdownProps {

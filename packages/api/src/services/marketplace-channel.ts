@@ -19,6 +19,7 @@ import type {
   MarketplaceCategoryMappingsInput,
   MarketplaceChannelEnableInput,
 } from "@louez/validations";
+import { usesStripeConnect } from "@louez/payments/collector";
 
 import { ApiServiceError } from "./errors";
 import {
@@ -78,7 +79,9 @@ export async function evaluateMarketplaceChecklist(
       address: true,
       latitude: true,
       longitude: true,
+      stripeAccountId: true,
       stripeChargesEnabled: true,
+      paymentProcessor: true,
       cgv: true,
       allowSearchIndexing: true,
     },
@@ -114,7 +117,7 @@ export async function evaluateMarketplaceChecklist(
   const checklist = {
     addressAndGeolocation,
     activeProductWithImageAndPrice,
-    stripeChargesEnabled: skipStripeCheck || store.stripeChargesEnabled === true,
+    stripeChargesEnabled: skipStripeCheck || usesStripeConnect(store),
     cgvPresent: Boolean(store.cgv?.trim()),
     marketplaceTermsAccepted:
       params.consentBasis === "terms_update" || params.termsAcceptedAt !== null,

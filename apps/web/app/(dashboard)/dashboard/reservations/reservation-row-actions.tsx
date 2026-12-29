@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@louez/ui";
-import { isPaymentReceipt } from "@louez/utils";
+import { isOnlinePaymentMethod, isPaymentReceipt } from "@louez/utils";
 
 import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 
@@ -47,7 +47,7 @@ export const ReservationRowActions = ({
   // A request the customer is paying online waits for the payment to land.
   const hasPendingOnlinePayment = reservation.payments.some(
     (payment) =>
-      payment.method === "stripe" &&
+      isOnlinePaymentMethod(payment.method) &&
       payment.status === "pending" &&
       payment.type === "rental" &&
       isPaymentReceipt(payment),

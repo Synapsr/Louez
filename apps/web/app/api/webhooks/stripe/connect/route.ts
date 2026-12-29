@@ -394,7 +394,7 @@ async function handleCheckoutCompleted(
   // without doing PAYG metering (it would otherwise leave the at-source commission
   // untracked).
   const existingPayment = await db.query.payments.findFirst({
-    where: eq(payments.stripeCheckoutSessionId, session.id),
+    where: eq(payments.checkoutSessionId, session.id),
   });
 
   // Get reservation with store, customer, and items for notifications
@@ -752,7 +752,7 @@ async function handleCheckoutExpired(
   if (!namedReservationId) return;
 
   const existingPayment = await db.query.payments.findFirst({
-    where: eq(payments.stripeCheckoutSessionId, session.id),
+    where: eq(payments.checkoutSessionId, session.id),
   });
   // The event must say which account sent it: the account its payment row
   // records, or, for a session with no payment row (a payment request's session

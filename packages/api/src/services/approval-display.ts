@@ -26,7 +26,7 @@ export const CHOICES = {
     "damage",
     "adjustment",
   ],
-  paymentMethod: ["stripe", "cash", "card", "transfer", "check", "other"],
+  paymentMethod: ["stripe", "cash", "card", "transfer", "check", "other", "online"],
   customerMessage: [
     "request_accepted",
     "request_rejected",

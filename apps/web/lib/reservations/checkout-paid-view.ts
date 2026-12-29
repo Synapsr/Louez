@@ -27,11 +27,11 @@ export interface CheckoutPaidView {
 export const getCheckoutPaidView = async ({
   storeId,
   reservationId,
-  stripeCheckoutSessionId,
+  checkoutSessionId,
 }: {
   storeId: string;
   reservationId: string;
-  stripeCheckoutSessionId: string;
+  checkoutSessionId: string;
 }): Promise<CheckoutPaidView | null> => {
   const rows = await db
     .select({ number: reservations.number, paymentStatus: payments.status })
@@ -40,7 +40,7 @@ export const getCheckoutPaidView = async ({
     .where(
       and(
         eq(payments.reservationId, reservationId),
-        eq(payments.stripeCheckoutSessionId, stripeCheckoutSessionId),
+        eq(payments.checkoutSessionId, checkoutSessionId),
         eq(reservations.storeId, storeId),
       ),
     );

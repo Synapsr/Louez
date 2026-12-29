@@ -33,7 +33,7 @@ const row = (values: Partial<ArchivePaymentRow> & Pick<ArchivePaymentRow, "type"
   refundOfPaymentId: null,
   stripeRefundId: null,
   stripePaymentIntentId: null,
-  stripeCheckoutSessionId: null,
+  checkoutSessionId: null,
   releaseOwedAt: null,
   authorizationExpiresAt: null,
   ...values,

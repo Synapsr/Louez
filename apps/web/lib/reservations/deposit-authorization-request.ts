@@ -9,6 +9,7 @@ import {
   verificationCodes,
 } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
+import { usesStripeConnect } from "@louez/payments/collector";
 
 import { log } from "@/lib/evlog";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -60,6 +61,7 @@ export type DepositAuthorizationStore = {
   readonly settings: Pick<StoreSettings, "currency"> | null;
   readonly stripeAccountId: string | null;
   readonly stripeChargesEnabled: boolean | null;
+  readonly paymentProcessor: string | null;
 };
 
 /** The message that sends the link to the customer. */
@@ -112,7 +114,7 @@ export async function requestDepositAuthorizationAfterLeftAccountFailure(
 ): Promise<DepositAuthorizationRequest> {
   const { database } = deps;
   const { store, reservationId } = input;
-  if (!store.stripeAccountId || !store.stripeChargesEnabled) return { requested: false };
+  if (!usesStripeConnect(store)) return { requested: false };
 
   const reservation = await database.query.reservations.findFirst({
     where: and(eq(reservations.id, reservationId), eq(reservations.storeId, store.id)),

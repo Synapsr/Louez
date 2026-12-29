@@ -1,4 +1,9 @@
-import { type DepositHoldRowLike, isPaymentReceipt, withLatestFailedHoldOnly } from "@louez/utils";
+import {
+  type DepositHoldRowLike,
+  isOnlinePaymentMethod,
+  isPaymentReceipt,
+  withLatestFailedHoldOnly,
+} from "@louez/utils";
 
 import {
   type PaymentLike,
@@ -13,27 +18,27 @@ export interface PaymentHistoryRow extends DepositHoldRowLike {
   method: string;
   status: string;
   createdAt: Date | string;
-  stripeCheckoutSessionId?: string | null;
+  checkoutSessionId?: string | null;
   /** When Stripe said the row's Checkout Session can no longer be paid; null while unknown. */
   sessionSettledAt?: Date | string | null;
 }
 
 /**
  * A rental checkout that took nothing and never will: its row `cancelled`, its
- * session settled at Stripe. Each one the customer's page or a payment request
+ * session settled at its processor. Each one the customer's page or a payment request
  * replaced leaves one; the activity timeline keeps it, the history does not.
  * One whose session is not known to be over may still be paid, and stays.
  */
 export const isSettledCheckoutAttempt = (payment: PaymentHistoryRow): boolean =>
-  payment.method === "stripe" &&
+  isOnlinePaymentMethod(payment.method) &&
   payment.type === "rental" &&
   payment.status === "cancelled" &&
-  Boolean(payment.stripeCheckoutSessionId) &&
+  Boolean(payment.checkoutSessionId) &&
   Boolean(payment.sessionSettledAt);
 
 /**
  * The rows the payment history lists: money that moved, and the attempts that
- * matter to the store. Left out: a Stripe payment still pending (its checkout
+ * matter to the store. Left out: an online payment still pending (its checkout
  * is open), a checkout that took nothing and is over (`isSettledCheckoutAttempt`),
  * and all but the latest refused or closed deposit hold (each new try leaves one,
  * and none holds money). The dashboard's display only: totals, exports and the
@@ -42,10 +47,13 @@ export const isSettledCheckoutAttempt = (payment: PaymentHistoryRow): boolean =>
 export const paymentHistoryRows = <T extends PaymentHistoryRow>(payments: readonly T[]): T[] =>
   withLatestFailedHoldOnly(payments).filter(
     (payment) =>
-      // A Stripe payment on its way in is not history yet; a refund still pending at
+      // An online payment on its way in is not history yet; a refund still pending at
       // Stripe is, as money given back.
-      !(payment.method === "stripe" && payment.status === "pending" && isPaymentReceipt(payment)) &&
-      !isSettledCheckoutAttempt(payment),
+      !(
+        isOnlinePaymentMethod(payment.method) &&
+        payment.status === "pending" &&
+        isPaymentReceipt(payment)
+      ) && !isSettledCheckoutAttempt(payment),
   );
 
 /** A payment row as the card's online payment tile reads it. */
@@ -62,7 +70,7 @@ const movedAt = (payment: OnlinePaymentRow) =>
 
 /**
  * What the card's online payment tile tells: the latest of the rental's money that moved
- * through Stripe, the payment received (`completed`) or a refund of it, read by
+ * online, the payment received (`completed`) or a refund of it, read by
  * `readPaymentRow` (a refund in progress or failed says so). A deposit's refund, money taken
  * by hand and a checkout still open are not it. Null when there is none.
  */
@@ -72,7 +80,7 @@ export const onlineRentalTile = <T extends OnlinePaymentRow>(
 ): { payment: T; reading: PaymentRowReading } | null => {
   let latest: { payment: T; reading: PaymentRowReading } | null = null;
   for (const payment of payments) {
-    if (payment.method !== "stripe" || payment.type !== "rental") continue;
+    if (!isOnlinePaymentMethod(payment.method) || payment.type !== "rental") continue;
     const reading = readPaymentRow(payment, refundStatuses);
     if (reading.kind === "hold") continue;
     if (reading.kind === "receipt" && payment.status !== "completed") continue;

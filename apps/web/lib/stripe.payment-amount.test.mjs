@@ -90,6 +90,12 @@ test("a Stripe session is expired when recording its payment fails", async () =>
   const { buildStripeLineItems, getCheckoutChargeAmount, sumStripeLineItems } = createRequire(
     import.meta.url,
   )("./reservations/build-stripe-line-items.ts");
+  const { collectableMinor, paymentCollectorOf } = createRequire(import.meta.url)(
+    "@louez/payments/collector",
+  );
+  const { collectorColumns, openedBy } = createRequire(import.meta.url)(
+    "./reservations/checkout-session-account.ts",
+  );
   const expired = [];
   const start = runInNewContext(`${compiled}; startCheckoutPayment`, {
     buildStripeLineItems,
@@ -108,7 +114,15 @@ test("a Stripe session is expired when recording its payment fails", async () =>
       url: "https://stripe.example.test/pay",
       sessionId: "created-session",
     }),
-    getStripe: () => ({ checkout: { sessions: { expire: async (id) => expired.push(id) } } }),
+    collectableMinor,
+    paymentCollectorOf,
+    collectorColumns,
+    openedBy,
+    nanoid: () => "payment",
+    readCheckoutSessionState: async ({ sessionId, account }) => {
+      expired.push([sessionId, account]);
+      return { state: "expired" };
+    },
     db: {
       transaction: async () => {
         throw new Error("database failure");
@@ -121,7 +135,14 @@ test("a Stripe session is expired when recording its payment fails", async () =>
     Date,
   });
   const result = await start({
-    store: { id: "store", slug: "shop", stripeAccountId: "account", settings: { currency: "EUR" } },
+    store: {
+      id: "store",
+      slug: "shop",
+      stripeAccountId: "account",
+      stripeChargesEnabled: true,
+      paymentProcessor: null,
+      settings: { currency: "EUR" },
+    },
     reservation: { id: "booking", number: "TEST" },
     lines: [{ productName: "Test", quantity: 1, subtotal: 1 }],
     totals: {
@@ -135,5 +156,5 @@ test("a Stripe session is expired when recording its payment fails", async () =>
     insuranceAmount: 0,
   });
   assert.equal(result, null);
-  assert.deepEqual(expired, ["created-session"]);
+  assert.deepEqual(expired, [["created-session", "account"]]);
 });

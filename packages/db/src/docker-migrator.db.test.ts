@@ -80,6 +80,7 @@ const RELEASE = [
   "0141_delivery_distance_unit",
   "0142_signed_documents_and_signing_links",
   "0143_reservation_delivery_fee_manual",
+  "0144_payment_processors",
 ];
 
 interface Journal {
@@ -195,6 +196,9 @@ describe(
         ["signing_links", "content_hash"],
         ["document_sequences", "next_number"],
         ["reservations", "delivery_fee_manual"],
+        ["store_payment_connections", "credentials_encrypted"],
+        ["payments", "processor"],
+        ["stores", "payment_processor"],
       ] as const) {
         assert.ok(await columnExists(table, column), `${table}.${column} exists`);
       }

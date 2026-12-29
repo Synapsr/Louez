@@ -94,6 +94,7 @@ export {
 
 // Payment rows: a Stripe refund told apart from the charge it refunds
 export * from "./util.deposit-hold-row";
+export * from "./util.payment-method";
 export * from "./util.payment-movement";
 // What a rental costs, what settles it and what is still owed: one reading for every caller
 export * from "./util.rental-amount";

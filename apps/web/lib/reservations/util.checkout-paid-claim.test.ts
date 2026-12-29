@@ -19,7 +19,7 @@ const SEALED_AT = new Date("2031-06-10T09:00:00.000Z");
 const claim = {
   storeId: "store_paid",
   reservationId: "res_paid",
-  stripeCheckoutSessionId: "cs_test_paid",
+  checkoutSessionId: "cs_test_paid",
 };
 const later = (ms: number) => new Date(SEALED_AT.getTime() + ms);
 const seal = () => sealCheckoutPaidClaim(claim, { secret: SECRET, now: SEALED_AT });

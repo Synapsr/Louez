@@ -5,8 +5,8 @@ export interface ReservationActionsInput {
   /** What remains to pay for the rental (`getRentalBalance`): payable while above zero. */
   rentalDue: number;
   isSigned: boolean;
-  stripeAccountId: string | null | undefined;
-  stripeChargesEnabled: boolean | null | undefined;
+  /** The store can open an online payment now (`canTakeOnlinePayments`). */
+  onlinePayment: boolean;
 }
 
 export type ReservationRequiredAction = "quote" | "payment";
@@ -35,12 +35,10 @@ export const getReservationActions = ({
   status,
   rentalDue,
   isSigned,
-  stripeAccountId,
-  stripeChargesEnabled,
+  onlinePayment,
 }: ReservationActionsInput): ReservationActions => {
   const canAcceptQuote = status === "quote";
-  const stripeActive = Boolean(stripeAccountId) && stripeChargesEnabled === true;
-  const canPay = PAYABLE_STATUSES.has(status) && rentalDue > 0 && stripeActive;
+  const canPay = PAYABLE_STATUSES.has(status) && rentalDue > 0 && onlinePayment;
   const canDownloadContract = CONTRACT_STATUSES.has(status);
   const canSign = canSignContract(status, isSigned);
 

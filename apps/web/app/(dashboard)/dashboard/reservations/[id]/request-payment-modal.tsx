@@ -68,7 +68,8 @@ interface RequestPaymentModalProps {
   depositAmount: number;
   depositStatus?: string | null;
   currency: string;
-  stripeConfigured: boolean;
+  /** What the request needs is there: a processor, or Stripe Connect for a deposit. */
+  canRequest: boolean;
   /** What the request opens on (the deposit, asked from the counter); the store picks otherwise. */
   initialType?: PaymentType | null;
 }
@@ -86,7 +87,7 @@ export function RequestPaymentModal({
   depositAmount,
   depositStatus,
   currency,
-  stripeConfigured,
+  canRequest,
   initialType = null,
 }: RequestPaymentModalProps) {
   const t = useTranslations("dashboard.reservations.requestPaymentModal");
@@ -187,7 +188,7 @@ export function RequestPaymentModal({
       customMessage: trimmedMessage,
     };
   }, [selectedType, isValidAmount, selectedAmount, currency, trimmedMessage]);
-  const canSubmit = selectedType && isValidAmount && hasChannel && stripeConfigured;
+  const canSubmit = selectedType && isValidAmount && hasChannel && canRequest;
 
   const requestPaymentMutation = useMutation(
     orpc.dashboard.reservations.requestPayment.mutationOptions({
@@ -384,7 +385,7 @@ export function RequestPaymentModal({
         </DialogHeader>
 
         <DialogPanel>
-          {!stripeConfigured ? (
+          {!canRequest ? (
             <div
               className={cn(
                 "flex items-start gap-l",

@@ -464,7 +464,7 @@ describe(
         type: "rental",
         method: "stripe",
         status: "pending",
-        stripeCheckoutSessionId: `cs_${id}`,
+        checkoutSessionId: `cs_${id}`,
         origin: "customer_session",
         currency: "EUR",
       });

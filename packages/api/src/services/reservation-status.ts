@@ -526,7 +526,7 @@ async function buildPreview(
         refundOfPaymentId: payments.refundOfPaymentId,
         stripeRefundId: payments.stripeRefundId,
         stripePaymentIntentId: payments.stripePaymentIntentId,
-        stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+        checkoutSessionId: payments.checkoutSessionId,
       })
       .from(payments)
       .where(eq(payments.reservationId, locked.id));

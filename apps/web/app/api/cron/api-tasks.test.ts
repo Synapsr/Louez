@@ -32,6 +32,9 @@ mock.module("@/lib/reservations/abandoned-checkouts", {
     },
   },
 });
+mock.module("@/lib/payments/settle-processor-sessions", {
+  namedExports: { settleProcessorSessions: fake("settleProcessorSessions") },
+});
 mock.module("@/lib/partners/partner-statements-cron", {
   namedExports: { runPartnerStatementsCron: fake("runPartnerStatementsCron") },
 });
@@ -91,6 +94,11 @@ test("every cron call requeues the deposit releases owed and the refunds still r
     { task: "oauth-tokens", key: "oauthTokens", runs: "purgeOAuthTokens" },
     { task: "api-jobs", key: "apiJobs", runs: "runApiJobsCron" },
     {
+      task: "processor-sessions",
+      key: "processorSessions",
+      runs: "settleProcessorSessions",
+    },
+    {
       task: "abandoned-checkouts",
       key: "abandonedCheckouts",
       runs: "settleAbandonedCheckouts",
@@ -110,7 +118,7 @@ test("once an hour, at :40, the purges include the image uploads left in staging
   const staging = tasks.find(({ task }) => task === "upload-staging");
   assert.equal(staging?.key, "uploadStaging");
   assert.equal(await staging?.run(), "purgeStagedUploads");
-  assert.deepEqual(names(40).slice(names(40).indexOf("oauth-tokens"), -1), [
+  assert.deepEqual(names(40).slice(names(40).indexOf("oauth-tokens"), -2), [
     "oauth-tokens",
     "upload-staging",
     "api-jobs",
@@ -140,6 +148,7 @@ test("a pass over abandoned checkouts that hangs on its provider holds no other 
     "purgeOperations",
     "purgeOAuthTokens",
     "runApiJobsCron",
+    "settleProcessorSessions",
     "settleAbandonedCheckouts",
   ]);
 });

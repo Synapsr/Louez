@@ -18,7 +18,7 @@ const UNSETTLED_SESSION_STATUSES = ["pending", "cancelled"] as const;
 
 /** The columns the question reads: those of `payments`, or of an alias of it. */
 type PaymentSessionColumns = Record<
-  "type" | "stripeCheckoutSessionId" | "status" | "sessionSettledAt",
+  "type" | "checkoutSessionId" | "status" | "sessionSettledAt",
   AnyMySqlColumn
 >;
 
@@ -31,11 +31,11 @@ type PaymentSessionColumns = Record<
  * rows written before the column (`null`) are.
  */
 export function checkoutSessionRowIn(
-  table: Record<"type" | "stripeCheckoutSessionId" | "origin", AnyMySqlColumn>,
+  table: Record<"type" | "checkoutSessionId" | "origin", AnyMySqlColumn>,
 ): SQL {
   return and(
     eq(table.type, "rental"),
-    isNotNull(table.stripeCheckoutSessionId),
+    isNotNull(table.checkoutSessionId),
     or(isNull(table.origin), ne(table.origin, "payment_request")),
   ) as SQL;
 }
@@ -43,13 +43,11 @@ export function checkoutSessionRowIn(
 /** The same question asked of a row already read. */
 export function isCheckoutSessionRow(row: {
   readonly type: string;
-  readonly stripeCheckoutSessionId: string | null;
+  readonly checkoutSessionId: string | null;
   readonly origin: string | null;
 }): boolean {
   return (
-    row.type === "rental" &&
-    row.stripeCheckoutSessionId !== null &&
-    row.origin !== "payment_request"
+    row.type === "rental" && row.checkoutSessionId !== null && row.origin !== "payment_request"
   );
 }
 
@@ -57,7 +55,7 @@ export function isCheckoutSessionRow(row: {
 export function unsettledCheckoutSessionIn(table: PaymentSessionColumns): SQL {
   return and(
     eq(table.type, "rental"),
-    isNotNull(table.stripeCheckoutSessionId),
+    isNotNull(table.checkoutSessionId),
     inArray(table.status, [...UNSETTLED_SESSION_STATUSES]),
     isNull(table.sessionSettledAt),
   ) as SQL;
@@ -70,12 +68,12 @@ export const unsettledCheckoutSession: SQL = unsettledCheckoutSessionIn(payments
 export function isUnsettledCheckoutSession(row: {
   readonly type: string;
   readonly status: string;
-  readonly stripeCheckoutSessionId: string | null;
+  readonly checkoutSessionId: string | null;
   readonly sessionSettledAt: Date | null;
 }): boolean {
   return (
     row.type === "rental" &&
-    row.stripeCheckoutSessionId !== null &&
+    row.checkoutSessionId !== null &&
     (UNSETTLED_SESSION_STATUSES as readonly string[]).includes(row.status) &&
     row.sessionSettledAt === null
   );

@@ -96,8 +96,7 @@ const actionsFor = (reservation: DemoPortalReservation) =>
     status: reservation.status,
     rentalDue: balanceOf(reservation).due,
     isSigned: reservation.contractValidated,
-    stripeAccountId: "demo-stripe-account",
-    stripeChargesEnabled: true,
+    onlinePayment: true,
   });
 
 export const createDemoPortalList = (

@@ -144,7 +144,7 @@ function parseAnswer<T>(schema: z.ZodType<T>, answer: unknown, what: string): T 
 export type StripeReferences = {
   readonly stripeChargeId: string | null;
   readonly stripePaymentIntentId: string | null;
-  readonly stripeCheckoutSessionId: string | null;
+  readonly checkoutSessionId: string | null;
 };
 
 export type ChargeLookup =
@@ -186,8 +186,8 @@ export async function findStripeCharge(
   if (references.stripePaymentIntentId !== null) {
     return byIntentId(references.stripePaymentIntentId);
   }
-  if (references.stripeCheckoutSessionId === null) return { reason: "no_stripe_reference" };
-  const answer = await reads.checkoutSession(accountId, references.stripeCheckoutSessionId);
+  if (references.checkoutSessionId === null) return { reason: "no_stripe_reference" };
+  const answer = await reads.checkoutSession(accountId, references.checkoutSessionId);
   if ("missing" in answer) return { reason: answer.missing };
   const session = parseAnswer(checkoutSessionSchema, answer.found, "Checkout Session");
   const intent = session.payment_intent;

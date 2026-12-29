@@ -13,31 +13,34 @@ export type StoreReassuranceKey =
 
 export interface StoreReassuranceInput {
   settings:
-    | Pick<StoreSettings, "reservationMode" | "delivery" | "cancellationPolicy">
+    | Pick<StoreSettings, "reservationMode" | "currency" | "delivery" | "cancellationPolicy">
     | null
     | undefined;
   stripeAccountId?: string | null;
   stripeChargesEnabled?: boolean | null;
+  paymentProcessor: string | null;
   /** A demo store (lib/demo) takes its simulated payments online. */
   demoVertical?: string | null;
 }
 
 /**
  * The one reassurance line of the home page, derived from what the store
- * actually does: instant confirmation and secure payment only when Stripe
- * can charge (payment mode degrades to request until then), delivery only
+ * actually does: instant confirmation and secure payment only when a payment
+ * can be opened (payment mode degrades to request until then), delivery only
  * when it is enabled, and free cancellation when configured.
  */
 export const getStoreReassurance = ({
   settings,
   stripeAccountId,
   stripeChargesEnabled,
+  paymentProcessor,
   demoVertical,
 }: StoreReassuranceInput): StoreReassuranceKey[] => {
   const mode = getEffectiveReservationMode({
     settings,
     stripeAccountId,
     stripeChargesEnabled,
+    paymentProcessor,
     demoVertical,
   });
   const items: StoreReassuranceKey[] =

@@ -35,7 +35,8 @@ export interface ReservationPageContextValue {
   /** A status change is running: the transition waits. */
   primaryPending: boolean;
   shortcuts: ReservationShortcutLabels;
-  stripeConfigured: boolean;
+  /** Something opens an online payment now: a link can be sent (`canTakeOnlinePayments`). */
+  onlinePayments: boolean;
   /** Runs the counter's transition. */
   runPrimary: () => void;
   /** Runs the outline action under it ("Hand over now"). */

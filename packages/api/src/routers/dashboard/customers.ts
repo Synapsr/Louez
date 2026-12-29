@@ -101,7 +101,7 @@ const rentalPaidByReservation = (storeId: string, storeCurrency: string) => {
   const reservationCurrency = sql`UPPER(COALESCE(NULLIF(${reservations.currency}, ''), ${storeCurrency}))`;
   // `isPaymentInCurrency`: only a Stripe payment states its own currency.
   const inCurrency = (row: { method: SQLWrapper; currency: SQLWrapper }) =>
-    sql`(${row.method} <> 'stripe' OR NULLIF(${row.currency}, '') IS NULL OR UPPER(${row.currency}) = ${reservationCurrency})`;
+    sql`(${row.method} NOT IN ('stripe', 'online') OR NULLIF(${row.currency}, '') IS NULL OR UPPER(${row.currency}) = ${reservationCurrency})`;
   return db
     .select({
       reservationId: payments.reservationId,

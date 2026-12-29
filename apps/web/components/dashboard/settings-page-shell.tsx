@@ -20,8 +20,12 @@ import { nativeBackLinkProps } from "@/components/native/util.native-back";
 type SettingsPageShellProps = {
   actions?: ReactNode;
   back?: { href: string; label: string };
+  /** Beside the title: a stage, a state. */
+  badge?: ReactNode;
   children: ReactNode;
   description?: string;
+  /** The mark of the service the page sets up, a full square. */
+  logo?: string;
   title: string;
   /** `h1` for a page shown outside the settings, which has no "Paramètres" h1 above it. */
   titleLevel?: "h1" | "h2";
@@ -31,8 +35,10 @@ type SettingsPageShellProps = {
 export const SettingsPageShell = ({
   actions,
   back,
+  badge,
   children,
   description,
+  logo,
   title,
   titleLevel = "h2",
   width = "default",
@@ -64,15 +70,24 @@ export const SettingsPageShell = ({
             takes the section title step. The description keeps its larger
             size from `sm` and the actions stay on one line, as before. */}
         <PageHeader>
+          {logo && (
+            <span className="bg-background size-12 shrink-0 overflow-hidden corner-l edge-s sm:size-14">
+              <img src={logo} alt="" className="size-full object-cover" />
+            </span>
+          )}
           <PageHeaderContent data-page-title="">
             {/* From 1024 px it sits level with "Paramètres" at the head of the
                 menu column, so it takes the same size. */}
             <PageHeaderTitle
               size="section"
-              className={cn(titleLevel === "h2" && "lg:text-body-xxl")}
+              className={cn(
+                titleLevel === "h2" && "lg:text-body-xxl",
+                badge && "flex flex-wrap items-center gap-x-m gap-y-xs",
+              )}
               render={<Title />}
             >
               {title}
+              {badge}
             </PageHeaderTitle>
             {description && (
               <PageHeaderDescription data-page-description="" className="sm:text-body-l">

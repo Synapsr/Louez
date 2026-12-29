@@ -97,8 +97,7 @@ export async function GET(
     status: reservation.status,
     rentalDue: 0,
     isSigned: reservation.signedAt !== null,
-    stripeAccountId: null,
-    stripeChargesEnabled: false,
+    onlinePayment: false,
   });
   if (!canDownloadContract) {
     return new NextResponse("Contract not available for this status", { status: 400 });

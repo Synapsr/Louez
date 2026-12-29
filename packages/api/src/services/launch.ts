@@ -19,6 +19,7 @@ import {
   hasRichTextContent,
   resolveProductDeliveryMode,
 } from "@louez/utils";
+import { canTakeOnlinePayments } from "@louez/payments/collector";
 import { and, eq, gt } from "drizzle-orm";
 
 import {
@@ -73,6 +74,7 @@ const storeColumns = {
   logoUrl: stores.logoUrl,
   stripeAccountId: stores.stripeAccountId,
   stripeChargesEnabled: stores.stripeChargesEnabled,
+  paymentProcessor: stores.paymentProcessor,
   onboardingCompleted: stores.onboardingCompleted,
 };
 
@@ -227,17 +229,20 @@ export async function readLaunchState(
 
 // --- The checklist ----------------------------------------------------------
 
-/** What the storefront does with the store's booking mode (ADR 0004): payment needs Stripe. */
+/** What the storefront does with the store's booking mode (ADR 0004): payment needs a processor. */
 export function bookingModeOf(
-  store: Pick<LaunchStoreRow, "settings" | "stripeAccountId" | "stripeChargesEnabled">,
+  store: Pick<
+    LaunchStoreRow,
+    "settings" | "stripeAccountId" | "stripeChargesEnabled" | "paymentProcessor"
+  >,
   intended?: "payment" | "request",
 ) {
   const mode = intended ?? (store.settings?.reservationMode === "request" ? "request" : "payment");
-  const stripeChargeable = Boolean(store.stripeAccountId && store.stripeChargesEnabled);
+  const onlinePayments = canTakeOnlinePayments(store);
   return {
     intended: mode,
-    effective: mode === "payment" && stripeChargeable ? ("payment" as const) : ("request" as const),
-    stripeChargeable,
+    effective: mode === "payment" && onlinePayments ? ("payment" as const) : ("request" as const),
+    onlinePayments,
   };
 }
 
@@ -492,24 +497,24 @@ export function buildLaunchChecklist(
     onlinePayments:
       mode.intended === "request"
         ? {
-            status: mode.stripeChargeable ? "done" : "optional",
+            status: mode.onlinePayments ? "done" : "optional",
             required: false,
-            title: "Online payments (Stripe)",
-            why: "The store takes requests, which it accepts or refuses: it needs no Stripe. With Stripe, customers could pay at checkout (booking mode payment); settings_update_payment_instructions tells them how to pay the store otherwise.",
+            title: "Online payments",
+            why: "The store takes requests, which it accepts or refuses: it needs no processor. With one, customers could pay at checkout (booking mode payment); settings_update_payment_instructions tells them how to pay the store otherwise.",
             tools: ["settings_update_payment_instructions"],
           }
         : item(
-            mode.stripeChargeable,
+            mode.onlinePayments,
             {
               status: "done",
               required: false,
-              title: "Online payments (Stripe)",
+              title: "Online payments",
               why: "Customers pay online at checkout.",
               tools: [],
             },
             {
               status: "missing",
-              why: "The store wants online payment, but Stripe is not connected: until the user connects it in Louez (the dashboard link), customers send requests the store accepts or refuses. To take requests on purpose, set the booking mode to request (settings_update_reservation_rules). settings_update_payment_instructions tells customers how to pay the store meanwhile.",
+              why: "The store wants online payment, but no processor takes its payments yet: until the user connects Stripe or another one in Louez (the dashboard link), customers send requests the store accepts or refuses. To take requests on purpose, set the booking mode to request (settings_update_reservation_rules). settings_update_payment_instructions tells customers how to pay the store meanwhile.",
               tools: ["settings_update_reservation_rules", "settings_update_payment_instructions"],
             },
           ),
@@ -646,7 +651,7 @@ function describeLaunch(
     bookingMode.effective === "payment"
       ? "Customers book and pay online at checkout."
       : bookingMode.intended === "payment"
-        ? "Customers send booking requests the store accepts or refuses: Stripe is not connected yet, so online payment starts once it is."
+        ? "Customers send booking requests the store accepts or refuses: no processor takes its payments yet, so online payment starts once one is connected."
         : "Customers send booking requests the store accepts or refuses.",
     checklist.catalog.hasPricedProduct
       ? "The active products are listed with their prices."

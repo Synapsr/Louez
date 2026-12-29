@@ -425,7 +425,7 @@ describe("the paid checkout's completion (database)", { skip: skipWithoutTestDat
         type: "rental",
         method: "stripe",
         status: "pending",
-        stripeCheckoutSessionId: sessionId,
+        checkoutSessionId: sessionId,
         currency: "EUR",
       });
     }

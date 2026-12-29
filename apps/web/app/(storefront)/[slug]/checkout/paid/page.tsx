@@ -59,7 +59,7 @@ const CheckoutPaidPage = async ({ params }: CheckoutPaidPageProps) => {
       ? await getCheckoutPaidView({
           storeId: store.id,
           reservationId: claim.reservationId,
-          stripeCheckoutSessionId: claim.stripeCheckoutSessionId,
+          checkoutSessionId: claim.checkoutSessionId,
         })
       : null;
 

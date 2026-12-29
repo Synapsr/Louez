@@ -261,7 +261,7 @@ describe("payment_intent.payment_failed (database)", { skip: skipWithoutTestData
       type: "rental",
       method: "stripe",
       status: "pending",
-      stripeCheckoutSessionId: sessionId,
+      checkoutSessionId: sessionId,
       currency: "EUR",
     });
     return sessionId;

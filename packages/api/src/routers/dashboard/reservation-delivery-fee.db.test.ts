@@ -674,7 +674,7 @@ describe("a reservation's delivery fee (database)", { skip: skipWithoutTestDatab
       method: "stripe",
       status: "pending",
       currency: "EUR",
-      stripeCheckoutSessionId: "cs_test_open",
+      checkoutSessionId: "cs_test_open",
     });
     const raised = await setFee(id, "40.00");
     assert.equal(raised.balanceDue, "30.00");

@@ -153,6 +153,7 @@ function stripeStatusOf(
     settings: context.store.settings,
     stripeAccountId: accountId,
     stripeChargesEnabled: status.chargesEnabled,
+    paymentProcessor: context.store.paymentProcessor,
   });
   return {
     connected: true,

@@ -10,7 +10,8 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 
 interface PaymentFlowExplanationProps {
   reservationMode: "payment" | "request";
-  stripeChargesEnabled: boolean;
+  /** Something opens the store's online payments: Stripe, or another processor. */
+  onlinePayments: boolean;
   /**
    * A Stripe account is linked. Unfinished, the Stripe card above already
    * warns, with « Terminer la configuration », and nothing shows here.
@@ -25,14 +26,13 @@ interface PaymentFlowExplanationProps {
  */
 export const PaymentFlowExplanation = ({
   reservationMode,
-  stripeChargesEnabled,
+  onlinePayments,
   stripeAccountConnected,
 }: PaymentFlowExplanationProps) => {
   const t = useTranslations("dashboard.settings.payments.flowExplanation");
 
   // Determine the current scenario
   const isRequestMode = reservationMode === "request";
-  const hasStripe = stripeChargesEnabled;
 
   // The booking mode is a fact about the store, not a state that ended.
   const requestBadge = (
@@ -42,10 +42,10 @@ export const PaymentFlowExplanation = ({
     </Badge>
   );
 
-  // Scenario: Stripe connected. The Stripe card above already says how
-  // customers book; only a request-mode store has something to do here: the
+  // Scenario: customers can pay online. The cards above already say how they
+  // book; only a request-mode store has something to do here: the
   // one-line case for instant payment, and the way there.
-  if (hasStripe) {
+  if (onlinePayments) {
     if (!isRequestMode) return null;
     return (
       <SettingsSection>
@@ -66,7 +66,7 @@ export const PaymentFlowExplanation = ({
     );
   }
 
-  // Scenario: Request mode without Stripe. The four steps, still, side by
+  // Scenario: Request mode, nothing to pay online with. The four steps, still, side by
   // side when there is room: a reading, not an animation.
   if (isRequestMode) {
     const steps = [

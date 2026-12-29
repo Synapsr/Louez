@@ -120,7 +120,7 @@ const cancelAbandonedCheckout = async (
         const sessions = await tx
           .select({
             type: payments.type,
-            stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+            checkoutSessionId: payments.checkoutSessionId,
             origin: payments.origin,
           })
           .from(payments)
@@ -128,7 +128,7 @@ const cancelAbandonedCheckout = async (
             and(
               eq(payments.reservationId, reservationId),
               eq(payments.type, "rental"),
-              isNotNull(payments.stripeCheckoutSessionId),
+              isNotNull(payments.checkoutSessionId),
             ),
           )
           .for("share");

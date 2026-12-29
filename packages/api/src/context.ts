@@ -56,6 +56,8 @@ export type BaseStoreData = {
   logoUrl: string | null;
   stripeAccountId: string | null;
   stripeChargesEnabled: boolean | null;
+  /** The processor of its online payments; null for Stripe Connect. */
+  paymentProcessor: string | null;
   /** A demo store's trade (packages/db demo-stores.ts), null for any other store. */
   demoVertical?: string | null;
   createdAt: Date;

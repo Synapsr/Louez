@@ -276,7 +276,7 @@ describe("checkout.session.completed (database)", { skip: skipWithoutTestDatabas
         type: "rental",
         method: "stripe",
         status: "pending",
-        stripeCheckoutSessionId: sessionId,
+        checkoutSessionId: sessionId,
         origin: "checkout",
         currency: "EUR",
         stripeAccountId,
@@ -412,7 +412,7 @@ describe("checkout.session.completed (database)", { skip: skipWithoutTestDatabas
     await louezDb.db
       .update(louezDb.payments)
       .set({ status: "cancelled" })
-      .where(eq(louezDb.payments.stripeCheckoutSessionId, booking.sessionId));
+      .where(eq(louezDb.payments.checkoutSessionId, booking.sessionId));
 
     assert.deepEqual(await complete(booking, TODAY_ACCOUNT), {
       status: 200,
@@ -494,7 +494,7 @@ describe("checkout.session.completed (database)", { skip: skipWithoutTestDatabas
     await louezDb.db
       .update(louezDb.payments)
       .set({ createdAt: new Date(Date.now() - 40 * 60 * 1000) })
-      .where(eq(louezDb.payments.stripeCheckoutSessionId, booking.sessionId));
+      .where(eq(louezDb.payments.checkoutSessionId, booking.sessionId));
 
     assert.deepEqual(await resume(booking), { error: "errors.alreadyPaid" }, "first");
     assert.deepEqual(await stateOf(booking.id), recordedAndConfirmed(booking, TODAY_ACCOUNT));
@@ -515,7 +515,7 @@ describe("checkout.session.completed (database)", { skip: skipWithoutTestDatabas
     await louezDb.db
       .update(louezDb.payments)
       .set({ status: "completed", stripePaymentIntentId: `pi_${booking.id}` })
-      .where(eq(louezDb.payments.stripeCheckoutSessionId, booking.sessionId));
+      .where(eq(louezDb.payments.checkoutSessionId, booking.sessionId));
     const { recordPaidCheckoutSession } =
       await import("@/lib/reservations/checkout-session-settlement");
 

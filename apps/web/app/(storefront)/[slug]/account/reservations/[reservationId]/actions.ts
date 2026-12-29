@@ -13,6 +13,7 @@ import { nanoid } from "nanoid";
 
 import { db, reservations, stores, verificationCodes } from "@louez/db";
 import { STORE_NOT_ACCEPTING_RESERVATIONS_ERROR } from "@louez/types";
+import { usesStripeConnect } from "@louez/payments/collector";
 
 import { runReservationEffects } from "@/lib/billing/reservation-effects";
 import { logReservationGateRefusal } from "@/lib/billing/reservation-gate";
@@ -496,7 +497,7 @@ export async function createDepositAuthorizationLink(
     view: getCustomerDepositView(reservation),
     status: reservation.status,
     startDate: reservation.startDate,
-    stripeActive: Boolean(store.stripeAccountId) && store.stripeChargesEnabled === true,
+    stripeActive: usesStripeConnect(store),
   });
   if (!allowed) return { error: "depositAuthorizationUnavailable" as const };
 

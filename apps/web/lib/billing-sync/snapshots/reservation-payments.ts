@@ -1,5 +1,10 @@
 import type { payments, paymentDisputes, platformFees } from "@louez/db";
-import { isStripeRefundRow, normalizeCurrency, refundRowCounts } from "@louez/utils";
+import {
+  isOnlinePaymentMethod,
+  isStripeRefundRow,
+  normalizeCurrency,
+  refundRowCounts,
+} from "@louez/utils";
 
 import type { PaymentKind } from "@/lib/billing-sync/fee-metadata";
 import { insuranceShare } from "@/lib/billing-sync/money";
@@ -29,7 +34,7 @@ export type PaymentRow = Pick<
   | "currency"
   | "stripePaymentIntentId"
   | "stripeChargeId"
-  | "stripeCheckoutSessionId"
+  | "checkoutSessionId"
   | "stripeRefundId"
   | "refundOfPaymentId"
   | "grossMinor"
@@ -103,7 +108,7 @@ export type RefundLinkRow = Pick<
   | "status"
   | "stripePaymentIntentId"
   | "stripeChargeId"
-  | "stripeCheckoutSessionId"
+  | "checkoutSessionId"
   | "stripeRefundId"
   | "refundOfPaymentId"
 >;
@@ -251,7 +256,7 @@ export function buildPaymentSnapshots(input: PaymentsInput): PaymentSnapshot[] {
     const field = `payment ${row.id}`;
     const kind = paymentKind(row, input);
     const isStripe = row.method === "stripe";
-    const currency = isStripe
+    const currency = isOnlinePaymentMethod(row.method)
       ? normalizeCurrency(row.currency, input.reservationCurrency)
       : input.reservationCurrency;
     const minor = (refund: PaymentRow) =>
@@ -353,7 +358,9 @@ export function buildPaymentSnapshots(input: PaymentsInput): PaymentSnapshot[] {
     return {
       paymentId: row.id,
       kind,
-      method: row.method,
+      // The contract's closed list (README §5): a payment on the store's own processor is
+      // one Stripe Connect did not take, billed at the month end like a recorded one.
+      method: row.method === "online" ? "other" : row.method,
       status: row.status,
       currency,
       grossMinor,
@@ -366,7 +373,7 @@ export function buildPaymentSnapshots(input: PaymentsInput): PaymentSnapshot[] {
             accountId: row.stripeAccountId ?? input.storeStripeAccountId,
             paymentIntentId: row.stripePaymentIntentId,
             chargeId: row.stripeChargeId,
-            checkoutSessionId: row.stripeCheckoutSessionId,
+            checkoutSessionId: row.checkoutSessionId,
           }
         : null,
       appFee: appFee(row, input, checks),

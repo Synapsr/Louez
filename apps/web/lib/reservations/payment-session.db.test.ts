@@ -333,7 +333,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       .select({
         status: louezDb.payments.status,
         origin: louezDb.payments.origin,
-        stripeCheckoutSessionId: louezDb.payments.stripeCheckoutSessionId,
+        checkoutSessionId: louezDb.payments.checkoutSessionId,
         stripeAccountId: louezDb.payments.stripeAccountId,
       })
       .from(louezDb.payments)
@@ -342,7 +342,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       {
         status: "pending",
         origin: "customer_session",
-        stripeCheckoutSessionId: result.sessionId,
+        checkoutSessionId: result.sessionId,
         stripeAccountId: "acct_pay_session",
       },
     ]);
@@ -376,7 +376,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       type: "rental",
       method: "stripe",
       status: "pending",
-      stripeCheckoutSessionId: openSession,
+      checkoutSessionId: openSession,
       stripeAccountId: "acct_pay_session",
       origin: "checkout",
       currency: "EUR",
@@ -403,7 +403,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
     const rows = await louezDb.db
       .select({
         status: louezDb.payments.status,
-        session: louezDb.payments.stripeCheckoutSessionId,
+        session: louezDb.payments.checkoutSessionId,
       })
       .from(louezDb.payments)
       .where(eq(louezDb.payments.reservationId, reservationId));
@@ -415,7 +415,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
   async function settledOf(reservationId: string) {
     const rows = await louezDb.db
       .select({
-        session: louezDb.payments.stripeCheckoutSessionId,
+        session: louezDb.payments.checkoutSessionId,
         settledAt: louezDb.payments.sessionSettledAt,
       })
       .from(louezDb.payments)
@@ -589,7 +589,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       type: "rental",
       method: "stripe",
       status: "cancelled",
-      stripeCheckoutSessionId: session,
+      checkoutSessionId: session,
       stripeAccountId: "acct_pay_session",
       origin: "customer_session",
       currency: "EUR",
@@ -715,7 +715,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
           .select({
             amount: louezDb.payments.amount,
             status: louezDb.payments.status,
-            session: louezDb.payments.stripeCheckoutSessionId,
+            session: louezDb.payments.checkoutSessionId,
           })
           .from(louezDb.payments)
           .where(eq(louezDb.payments.reservationId, reservationId))
@@ -743,7 +743,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       await louezDb.db
         .update(louezDb.payments)
         .set({ status: "completed", stripePaymentIntentId: "pi_balance" })
-        .where(eq(louezDb.payments.stripeCheckoutSessionId, String(first.sessionId)));
+        .where(eq(louezDb.payments.checkoutSessionId, String(first.sessionId)));
 
       const second = await start(id);
 
@@ -826,7 +826,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
                 amount: louezDb.payments.amount,
                 status: louezDb.payments.status,
                 refundId: louezDb.payments.stripeRefundId,
-                session: louezDb.payments.stripeCheckoutSessionId,
+                session: louezDb.payments.checkoutSessionId,
               })
               .from(louezDb.payments)
               .where(eq(louezDb.payments.reservationId, id))
@@ -900,7 +900,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       await addPayment(id, "21.00", {
         status: "pending",
         stripePaymentIntentId: null,
-        stripeCheckoutSessionId: "cs_in_progress",
+        checkoutSessionId: "cs_in_progress",
         stripeAccountId: "acct_pay_session",
         origin: "customer_session",
       });
@@ -1031,7 +1031,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       addPayment(reservationId, amount, {
         status: "pending",
         stripePaymentIntentId: null,
-        stripeCheckoutSessionId: `cs_bal_${reservationId}`,
+        checkoutSessionId: `cs_bal_${reservationId}`,
         stripeAccountId: "acct_pay_session",
         origin: "customer_session",
       }).then(() => `cs_bal_${reservationId}`);
@@ -1042,7 +1042,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
         (
           await louezDb.db
             .select({
-              session: louezDb.payments.stripeCheckoutSessionId,
+              session: louezDb.payments.checkoutSessionId,
               amount: louezDb.payments.amount,
               status: louezDb.payments.status,
             })
@@ -1091,7 +1091,13 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       },
     ) =>
       resumeModule.resumeCheckoutPayment({
-        store: { id: STORE, slug: SLUG, ...account, settings: { currency: "USD" } },
+        store: {
+          id: STORE,
+          slug: SLUG,
+          ...account,
+          paymentProcessor: null,
+          settings: { currency: "USD" },
+        },
         reservationId,
       });
 
@@ -1212,7 +1218,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
         .where(
           and(
             eq(louezDb.payments.reservationId, id),
-            eq(louezDb.payments.stripeCheckoutSessionId, String(first.sessionId)),
+            eq(louezDb.payments.checkoutSessionId, String(first.sessionId)),
           ),
         );
       assert.equal(ids.length, 1);
@@ -1274,7 +1280,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       await addPayment(id, "21.00", {
         status: "pending",
         stripePaymentIntentId: null,
-        stripeCheckoutSessionId: "cs_after_the_write",
+        checkoutSessionId: "cs_after_the_write",
         stripeAccountId: "acct_pay_session",
         origin: "customer_session",
       });
@@ -1373,7 +1379,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
         source: "return",
         storeId: STORE,
         reservationId: byReturn,
-        stripeCheckoutSessionId: String(sessionsOf[byReturn]),
+        checkoutSessionId: String(sessionsOf[byReturn]),
       });
       const delivered = await completion.completeCheckoutPayment({
         source: "webhook",

@@ -6,8 +6,7 @@ import { getReservationActions } from "./util.reservation-actions";
 const base = {
   rentalDue: 30,
   isSigned: false,
-  stripeAccountId: "acct_1",
-  stripeChargesEnabled: true,
+  onlinePayment: true,
 };
 
 describe("getReservationActions", () => {
@@ -69,21 +68,9 @@ describe("getReservationActions", () => {
     assert.equal(getReservationActions({ ...base, status: "completed" }).canSign, false);
   });
 
-  test("no Stripe: no payment action", () => {
+  test("nothing to open a payment with: no payment action", () => {
     assert.equal(
-      getReservationActions({
-        ...base,
-        status: "ongoing",
-        stripeChargesEnabled: false,
-      }).canPay,
-      false,
-    );
-    assert.equal(
-      getReservationActions({
-        ...base,
-        status: "ongoing",
-        stripeAccountId: null,
-      }).canPay,
+      getReservationActions({ ...base, status: "ongoing", onlinePayment: false }).canPay,
       false,
     );
   });

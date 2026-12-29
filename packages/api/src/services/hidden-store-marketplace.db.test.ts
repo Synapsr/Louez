@@ -84,6 +84,7 @@ describe(
           address: "1 place du Marché, Nantes",
           latitude: "47.2184",
           longitude: "-1.5536",
+          stripeAccountId: "acct_1",
           stripeChargesEnabled: true,
           cgv: "<p>Conditions de location</p>",
           createdAt,

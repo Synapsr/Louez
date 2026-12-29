@@ -58,7 +58,7 @@ export interface ArchivePaymentRow {
   refundOfPaymentId: string | null;
   stripeRefundId: string | null;
   stripePaymentIntentId: string | null;
-  stripeCheckoutSessionId: string | null;
+  checkoutSessionId: string | null;
   releaseOwedAt: Date | null;
   authorizationExpiresAt: Date | null;
 }
@@ -213,7 +213,7 @@ export async function readArchiveBlockers(
             refundOfPaymentId: payments.refundOfPaymentId,
             stripeRefundId: payments.stripeRefundId,
             stripePaymentIntentId: payments.stripePaymentIntentId,
-            stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+            checkoutSessionId: payments.checkoutSessionId,
             releaseOwedAt: payments.releaseOwedAt,
             authorizationExpiresAt: payments.authorizationExpiresAt,
           })

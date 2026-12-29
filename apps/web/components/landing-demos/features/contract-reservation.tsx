@@ -17,6 +17,7 @@ export const ContractReservation = ({ onBack }: { onBack: () => void }) => {
         storeTimezone="Europe/Paris"
         smsConfigured={false}
         stripeConfigured={true}
+        onlinePayments={true}
         inspectionSettings={{ enabled: false, mode: "optional" }}
         showStoreLocations={true}
         departureInspection={null}

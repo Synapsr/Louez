@@ -15,7 +15,7 @@ const row = (overrides: Partial<PaymentRefundState> & { id: string }): PaymentRe
   refundOfPaymentId: null,
   stripeRefundId: null,
   stripePaymentIntentId: null,
-  stripeCheckoutSessionId: null,
+  checkoutSessionId: null,
   ...overrides,
 });
 

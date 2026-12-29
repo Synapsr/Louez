@@ -118,7 +118,7 @@ test("a refund of the rental is not rental received", () => {
           method: "stripe",
           currency: "EUR",
           stripePaymentIntentId: "pi_1",
-          stripeCheckoutSessionId: null,
+          checkoutSessionId: null,
           stripeRefundId: null,
         },
         {
@@ -130,7 +130,7 @@ test("a refund of the rental is not rental received", () => {
           currency: "EUR",
           refundOfPaymentId: "charge",
           stripePaymentIntentId: null,
-          stripeCheckoutSessionId: null,
+          checkoutSessionId: null,
           stripeRefundId: "re_1",
         },
       ],

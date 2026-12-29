@@ -40,7 +40,7 @@ function row(type: string, amount: string, overrides: Partial<Row> = {}): Row {
     refundOfPaymentId: null,
     stripeRefundId: null,
     stripePaymentIntentId: null,
-    stripeCheckoutSessionId: null,
+    checkoutSessionId: null,
     releaseOwedAt: null,
     createdAt: CREATED,
     ...overrides,

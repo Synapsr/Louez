@@ -9,7 +9,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export interface CheckoutPaidClaim {
   storeId: string;
   reservationId: string;
-  stripeCheckoutSessionId: string;
+  checkoutSessionId: string;
 }
 
 export const CHECKOUT_PAID_COOKIE = "louez_checkout_paid";
@@ -59,7 +59,7 @@ export const sealCheckoutPaidClaim = (
   const sealed: SealedClaim = {
     s: claim.storeId,
     r: claim.reservationId,
-    c: claim.stripeCheckoutSessionId,
+    c: claim.checkoutSessionId,
     x: now.getTime() + CHECKOUT_PAID_TTL_MS,
   };
   const payload = Buffer.from(JSON.stringify(sealed), "utf8").toString("base64url");
@@ -88,7 +88,7 @@ export const openCheckoutPaidClaim = (
   }
   if (!isSealedClaim(sealed) || now.getTime() >= sealed.x) return null;
 
-  return { storeId: sealed.s, reservationId: sealed.r, stripeCheckoutSessionId: sealed.c };
+  return { storeId: sealed.s, reservationId: sealed.r, checkoutSessionId: sealed.c };
 };
 
 export interface CheckoutPaidCookieOptions {

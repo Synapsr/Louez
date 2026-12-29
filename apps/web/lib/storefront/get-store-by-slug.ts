@@ -33,6 +33,7 @@ const storefrontStoreColumns = {
   includeCgvInContract: true,
   stripeAccountId: true,
   stripeChargesEnabled: true,
+  paymentProcessor: true,
   aiAdvisorSettings: true,
   reviewBoosterSettings: true,
   onboardingCompleted: true,

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { env } from "@/env";
 import { log } from "@/lib/evlog";
+import { checkoutSessionOfPayment } from "@/lib/reservations/checkout-session-of-payment";
 import { completeCheckoutPayment } from "@/lib/reservations/complete-checkout-payment";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -11,15 +12,17 @@ import { getStorefrontUrl } from "@/lib/storefront-url";
 const returnSchema = z.object({
   // A reservation id: 21 URL-safe characters, nothing a path could be built from.
   reservationId: z.string().regex(/^[A-Za-z0-9_-]{21}$/),
-  sessionId: z.string().trim().min(1).max(255),
+  sessionId: z.string().trim().min(1).max(255).nullable(),
+  paymentId: z.string().trim().min(1).max(64).nullable(),
 });
 
 const describeError = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 /**
- * Stripe's `success_url` of the customer's own payment of the rental
- * (`createReservationPaymentSessionForCustomer`). The store is resolved first,
+ * Where the page of the customer's own payment of the rental sends them back
+ * (`createReservationPaymentSessionForCustomer`), and that of a payment request on the
+ * store's own processor. The store is resolved first,
  * and every redirect is built from its own slug; an unknown store sends to the
  * instance's root. The session is verified at Stripe and its payment recorded
  * (`completeCheckoutPayment`, once, whichever of this return and the webhook
@@ -43,20 +46,24 @@ export const GET = async (
   const query = returnSchema.safeParse({
     reservationId,
     sessionId: request.nextUrl.searchParams.get("session_id"),
+    paymentId: request.nextUrl.searchParams.get("payment"),
   });
-  if (!query.success) {
+  if (!query.success || !(query.data.sessionId ?? query.data.paymentId)) {
     return NextResponse.redirect(getStorefrontUrl(store.slug, "/account"));
   }
 
   const reservationPath = `/account/reservations/${query.data.reservationId}`;
-  const { sessionId } = query.data;
+  const sessionId =
+    query.data.sessionId ??
+    (await checkoutSessionOfPayment(store.id, query.data.reservationId, query.data.paymentId));
+  if (!sessionId) return NextResponse.redirect(getStorefrontUrl(store.slug, reservationPath));
   let recorded = false;
   try {
     const completion = await completeCheckoutPayment({
       source: "return",
       storeId: store.id,
       reservationId: query.data.reservationId,
-      stripeCheckoutSessionId: sessionId,
+      checkoutSessionId: sessionId,
     });
     recorded = completion.status === "completed";
   } catch (error) {

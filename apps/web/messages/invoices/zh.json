@@ -43,6 +43,7 @@
     "card": "卡",
     "transfer": "银行转账",
     "check": "检查",
-    "other": "其他"
+    "other": "其他",
+    "online": "在线支付"
   }
 }

@@ -131,11 +131,11 @@ export const marketplaceCancellationAdapter: MarketplaceCancellationAdapter = {
         // Money on its way in only: a refund still pending at Stripe is left as it is.
         isPaymentReceiptSql(),
       ),
-      columns: { id: true, stripeCheckoutSessionId: true, stripeAccountId: true },
+      columns: { id: true, checkoutSessionId: true, stripeAccountId: true },
     });
 
     for (const payment of pendingPayments) {
-      const sessionId = payment.stripeCheckoutSessionId;
+      const sessionId = payment.checkoutSessionId;
       // On the account the session was created on, even one the store has left since.
       const stripeAccountId = checkoutSessionAccount({
         recordedAccountId: payment.stripeAccountId,

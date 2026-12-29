@@ -28,6 +28,10 @@ _Avoid_: custom attribute, extra field, metadata, booking attribute (that one be
 A ready-made set of Custom fields shipped in code, by country (Brazil: CPF/CNPJ, RG) or by activity (ski: height, weight, shoe size), that a Store adopts in one click. Adoption copies the fields into the Store, keyed so that adopting twice adds nothing; from then on they are ordinary Custom fields the Store can rename, reorder or archive. French UI: "Modèle de champs".
 _Avoid_: preset, form template, inspection template
 
+**Payment processor**:
+The service whose hosted page a Customer pays a Store on: Stripe through Louez's own Stripe Connect, or one the Store connected with its own key (Mollie, PayPal, Tap). One at a time opens a Store's new payments. French UI: "Processeur de paiement".
+_Avoid_: payment provider, PSP, gateway, integration
+
 **Reservation payment**:
 A payment made by a Customer for a Store reservation.
 _Avoid_: Louez sale, platform payment
