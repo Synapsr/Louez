@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, type ReactNode } from "react";
+import { isDepositHeld, type OnlineDeposit } from "@louez/payments/collector";
 import type { DurationRoundingMode, PickupDayUnbilledRule } from "@louez/types";
 import {
   getDeliveryAvailability,
@@ -39,8 +40,8 @@ interface StoreContextValue {
   periodRules?: RentalPeriodRules;
   /** How the store hands rentals over (`getDeliveryAvailability`); absent outside the storefront. */
   deliveryAvailability?: DeliveryAvailability;
-  /** Deposits are held on the customer's card (`usesStripeConnect`); absent outside the storefront. */
-  cardDeposits?: boolean;
+  /** How deposits are left online (`onlineDepositOf`); absent outside the storefront. */
+  onlineDeposit?: OnlineDeposit | null;
   /** Customers pay on Stripe's page, whose means are known; absent outside the storefront. */
   stripeCheckout?: boolean;
 }
@@ -65,7 +66,7 @@ interface StoreProviderProps {
   basePath?: string;
   periodRules?: RentalPeriodRules;
   deliveryAvailability?: DeliveryAvailability;
-  cardDeposits?: boolean;
+  onlineDeposit?: OnlineDeposit | null;
   stripeCheckout?: boolean;
 }
 
@@ -84,7 +85,7 @@ export const StoreProvider = ({
   basePath,
   periodRules,
   deliveryAvailability,
-  cardDeposits,
+  onlineDeposit,
   stripeCheckout,
 }: StoreProviderProps) => {
   // Set the store slug for the ORPC client synchronously during render,
@@ -107,7 +108,7 @@ export const StoreProvider = ({
         basePath,
         periodRules,
         deliveryAvailability,
-        cardDeposits,
+        onlineDeposit,
         stripeCheckout,
       }}
     >
@@ -198,13 +199,16 @@ export const useStoreDeliveryAvailability = (): DeliveryAvailability => {
 };
 
 /**
- * Whether deposits are held on the customer's card, never charged: what the storefront
- * may promise. The landing demos and tests, which provide nothing, show it.
+ * How the customer leaves the deposit online, null when it is taken at the pickup. The
+ * landing demos and tests, which provide nothing, show a saved card.
  */
-export const useCardDeposits = (): boolean => {
+export const useOnlineDeposit = (): OnlineDeposit | null => {
   const context = useContext(StoreContext);
-  return context?.cardDeposits ?? true;
+  return context?.onlineDeposit === undefined ? "saved_card" : context.onlineDeposit;
 };
+
+/** Whether deposits are held on the customer's card, never charged: what may be promised. */
+export const useCardDeposits = (): boolean => isDepositHeld(useOnlineDeposit());
 
 /**
  * Whether customers pay on Stripe's page. Another processor's shows the means its account

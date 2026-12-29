@@ -38,6 +38,25 @@ const captured = (status: string, value = amount()) => ({
   ],
 });
 
+const HOLD = "0VF52814937998046";
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+const authorized = (status: string, days = 29, taken?: string) => ({
+  intent: "AUTHORIZE",
+  purchase_units: [
+    {
+      payments: {
+        authorizations: [{ id: HOLD, status, amount: amount(), expiration_time: inDays(days) }],
+        ...(taken
+          ? { captures: [{ id: "7TK53561YB803214S", status: "COMPLETED", amount: amount(taken) }] }
+          : {}),
+      },
+    },
+  ],
+});
+const AUTHORIZE = `POST /v2/checkout/orders/${ORDER}/authorize`;
+const TAKE = `POST /v2/payments/authorizations/${HOLD}/capture`;
+const VOID = `POST /v2/payments/authorizations/${HOLD}/void`;
+
 const SIGN_IN = "POST /v1/oauth2/token";
 const OPEN = "POST /v2/checkout/orders";
 const READ = `GET /v2/checkout/orders/${ORDER}`;
@@ -65,6 +84,23 @@ describeProcessor({
   ],
   unknown: { ...signedIn, [READ]: order("SOMETHING_NEW") },
   close: null,
+  hold: {
+    holdId: HOLD,
+    create: { calls: { ...signedIn, [OPEN]: order("PAYER_ACTION_REQUIRED") }, asks: OPEN },
+    held: { ...signedIn, [READ]: order("COMPLETED", authorized("CREATED")) },
+    live: { ...signedIn, [READ]: order("COMPLETED", authorized("CREATED")) },
+    captured: {
+      ...signedIn,
+      [READ]: order("COMPLETED", authorized("PARTIALLY_CAPTURED", 29, "30.00")),
+    },
+    capturedMinor: 3_000,
+    released: [authorized("VOIDED"), authorized("DENIED"), authorized("CREATED", -1)].map(
+      (state) => ({ ...signedIn, [READ]: order("COMPLETED", state) }),
+    ),
+    unknown: { ...signedIn, [READ]: order("COMPLETED", authorized("SOMETHING_NEW")) },
+    capture: { calls: { ...signedIn, [TAKE]: { status: 201, body: {} } }, asks: TAKE },
+    release: { calls: { ...signedIn, [VOID]: { status: 204 } }, asks: VOID },
+  },
 });
 
 describe("PayPal", () => {
@@ -157,7 +193,7 @@ describe("PayPal", () => {
 
   test("takes an agreed payment, and asked again finds it taken", async () => {
     const sent = fakeApi({ ...signedIn, [CAPTURE]: order("COMPLETED", captured("COMPLETED")) });
-    await paypal.takePayment?.(credentials, ORDER);
+    await paypal.takePayment?.(credentials, ORDER, { hold: false });
     assert.equal(sent.filter(({ url }) => url.pathname.endsWith("/capture")).length, 1);
     mock.restoreAll();
     fakeApi({
@@ -165,19 +201,54 @@ describe("PayPal", () => {
       [CAPTURE]: { status: 422, body: { details: [{ issue: "ORDER_ALREADY_CAPTURED" }] } },
       [READ]: order("COMPLETED", captured("COMPLETED")),
     });
-    await paypal.takePayment?.(credentials, ORDER);
+    await paypal.takePayment?.(credentials, ORDER, { hold: false });
+  });
+
+  test("a deposit agreed to is blocked, not taken, and asked again is found blocked", async () => {
+    const opening = fakeApi({ ...signedIn, [OPEN]: order("PAYER_ACTION_REQUIRED") });
+    await paypal.createCheckout(credentials, { ...checkoutInput("EUR"), hold: true });
+    assert.equal(JSON.parse(opening[1]?.body ?? "{}").intent, "AUTHORIZE");
+    mock.restoreAll();
+    fakeApi({ ...signedIn, [READ]: order("APPROVED", { intent: "AUTHORIZE" }) });
+    assert.deepEqual(await paypal.readCheckout(credentials, ORDER), {
+      state: "agreed",
+      hold: true,
+    });
+    mock.restoreAll();
+    fakeApi({
+      ...signedIn,
+      [AUTHORIZE]: { status: 422, body: { details: [{ issue: "ORDER_ALREADY_AUTHORIZED" }] } },
+      [READ]: order("COMPLETED", authorized("CREATED")),
+    });
+    await paypal.takePayment?.(credentials, ORDER, { hold: true });
+    mock.restoreAll();
+    fakeApi({ ...signedIn, [READ]: order("COMPLETED", authorized("DENIED")) });
+    assert.deepEqual(await paypal.readCheckout(credentials, ORDER), { state: "closed" });
+  });
+
+  test("a capture takes its amount and ends the hold", async () => {
+    const sent = fakeApi({ ...signedIn, [TAKE]: { status: 201, body: {} } });
+    const hold = { checkoutId: ORDER, holdId: HOLD, currency: "EUR" };
+    await paypal.holds?.capture(credentials, hold, 3_000);
+    assert.deepEqual(JSON.parse(sent.at(-1)?.body ?? "{}"), {
+      amount: amount("30.00"),
+      final_capture: true,
+    });
   });
 
   test("a declined payment is said, and the order may be paid another way", async () => {
     fakeApi({ ...signedIn, [CAPTURE]: declined, [READ]: order("PAYER_ACTION_REQUIRED") });
-    await assert.rejects(async () => paypal.takePayment?.(credentials, ORDER), refused);
+    await assert.rejects(
+      async () => paypal.takePayment?.(credentials, ORDER, { hold: false }),
+      refused,
+    );
     assert.deepEqual(await paypal.readCheckout(credentials, ORDER), { state: "open", url: PAGE });
   });
 
   test("a capture with no answer is not taken for a refusal", async () => {
     const sent = fakeApi({ ...signedIn, [CAPTURE]: "no_answer" });
     await assert.rejects(
-      async () => paypal.takePayment?.(credentials, ORDER),
+      async () => paypal.takePayment?.(credentials, ORDER, { hold: false }),
       (error) => error instanceof ProcessorError && error.kind === "unavailable",
     );
     assert.equal(sent.length, 2);

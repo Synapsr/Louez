@@ -6,7 +6,8 @@ Decided by Téo and Loan, 2026-12-23.
 
 ## Decision
 
-- **Stripe Connect stays the recommended, deep integration**: card holds, refunds from Louez, extensions paid online, the marketplace and the commission at source all stay on it. Another processor does one thing: it takes the customer's payment on its hosted page.
+- **Stripe Connect stays the recommended, deep integration**: a deposit held on the saved card without the customer, refunds of a rental from Louez, extensions paid online, the marketplace and the commission at source all stay on it. Another processor does two things, both on its hosted page: it takes the customer's payment, and their deposit.
+- **A deposit is held where the processor can, else paid and given back** (`ProcessorManifest.deposit`). `hold`: the customer's card blocks it and nothing is debited; the store takes part of it or releases it. `refund`: the customer pays it, and Louez asks the processor for the refund. `by_hand`: the same, where the processor has no call for a refund: the store makes it there and records it. The customer is told which one before they leave it, and the store before it connects the processor.
 - **One processor opens a Store's payments at a time**: `stores.payment_processor`, null for Stripe Connect. `paymentCollectorOf` (`@louez/payments/collector`) is the only reader of that choice. A Store that chose a processor is never sent back to Stripe silently.
 - **A payment is followed where it was opened**, whatever the Store chose since: its row names the processor (`payments.processor`) and the page (`checkout_session_id`, one column for every processor).
 - **A processor is asked, never believed.** An event, or the customer's return, only makes Louez read the page with the Store's key. A page no one told Louez about is read every minute until it is known to be over.
@@ -19,14 +20,17 @@ Decided by Téo and Loan, 2026-12-23.
 
 - **A Connect-like platform account at every processor.** Rejected: each has its own contract, review and fees, and most Stores would use none of them. It stays possible for one processor when its use justifies it: Mollie recommends OAuth over keys for third parties, and Mollie Connect takes a commission at source.
 - **One table and one flow per processor.** Rejected: the hard part (a payment recorded once, a booking never paid twice, an abandoned checkout given back) is the same for all, and already written for Stripe.
+- **A deposit service beside the processor** (Swikly, Preauth and others). Rejected for now: none serves more than a region, each is one more account and one more contract for the Store, and Swikly only opens its API to a signed partner. It stays the way to a deposit Louez could not get otherwise.
 - **Rewriting Stripe Connect behind the same contract.** Rejected for now: it would put holds, refunds and disputes at risk for no gain to a Store.
 - **Loading a processor's code at runtime.** Rejected: it would see every secret of the instance. A processor is a file reviewed in this repository.
 
 ## Consequences
 
-- What only Stripe Connect does is asked by `usesStripeConnect`, never by `stripeAccountId`: a Store on another processor is offered no card hold, and its storefront promises none.
-- A payment made there is refunded on the processor's own dashboard, then recorded in Louez as a refund given by hand (invariant M8).
+- What only Stripe Connect does is asked by `usesStripeConnect`, never by `stripeAccountId`. How a deposit is left is asked by `onlineDepositOf`: a storefront promises a hold only where one is made.
+- A rental paid there is refunded on the processor's own dashboard, then recorded in Louez as a refund given by hand (invariant M8). A deposit goes back from Louez (invariant M11).
+- A processor keeps its fees on a deposit paid then given back: the settings say so. A hold costs nothing when it is released.
+- No processor of this list serves a Store whose country or currency none of them takes (Morocco, Kenya, Pakistan, South Africa…): its deposit is taken at the pickup, by hand.
 - A test key takes no real money while its payments confirm bookings: the settings say so as long as one is in use.
-- A Store cannot disconnect a processor while a customer may still pay on one of its pages: without the key, that payment would never be seen.
+- A Store cannot disconnect a processor while a customer may still pay on one of its pages, or while a deposit is held or on its way back there: without the key, neither would be seen again.
 - Changing `INTEGRATION_ENCRYPTION_KEY` makes every stored key unreadable: the settings then ask for a new one.
 - This amends [ADR 0004](0004-effective-reservation-mode-degrades-without-stripe.md): Payment Mode needs a processor, not Stripe.

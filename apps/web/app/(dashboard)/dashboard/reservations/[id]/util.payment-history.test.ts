@@ -51,13 +51,13 @@ test("a checkout that took nothing and is over is not listed; one that may still
       checkoutSessionId: null,
       sessionSettledAt: null,
     }),
-    // A deposit's checkout, cancelled: the rule is the rental's own.
+    // A deposit's page nobody paid on is no history either.
     row("deposit", { createdAt: at(8), type: "deposit" }),
   ];
 
   assert.deepEqual(
     paymentHistoryRows(rows).map((payment) => payment.id),
-    ["unsettled", "paid", "cash", "deposit"],
+    ["unsettled", "paid", "cash"],
   );
   // The totals still read every row, by their own rule.
   assert.equal(getRentalPaid(rows, "EUR"), 46);

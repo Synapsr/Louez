@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 import { fromDecimal, toDecimal } from "../amounts";
-import { type PaymentProcessor, ProcessorError, type ProcessorPayment } from "../contract";
+import {
+  type PaymentProcessor,
+  ProcessorError,
+  type ProcessorPayment,
+  type ProcessorRefund,
+} from "../contract";
 import { callProcessor } from "../http";
 import { mercadopagoManifest } from "./mercadopago.manifest";
 
@@ -49,6 +54,9 @@ const orderAnswer = z.object({
   transactions: z
     .object({
       payments: z
+        .array(z.object({ id: z.string().min(1), status: z.string(), amount: z.string() }))
+        .nullish(),
+      refunds: z
         .array(z.object({ id: z.string().min(1), status: z.string(), amount: z.string() }))
         .nullish(),
     })
@@ -103,6 +111,19 @@ function pageOf({ id, currency, checkout_url }: Order): string | null {
   return host ? `https://${host}/checkout/v1/redirect?order_id=${encodeURIComponent(id)}` : null;
 }
 
+const orderPath = (orderId: string) => `/v1/orders/${encodeURIComponent(orderId)}`;
+
+/** Two decimals or none: a whole amount has none, the only way of the Colombian peso. */
+const valueOf = (minor: number, currency: string) =>
+  toDecimal(minor, currency).replace(/\.00$/, "");
+
+const REFUND_STATES: Readonly<Record<string, ProcessorRefund["state"]>> = {
+  processed: "given",
+  refunded: "given",
+  failed: "failed",
+  rejected: "failed",
+};
+
 function paidBy({ currency, transactions }: Order): ProcessorPayment {
   const taken = transactions?.payments?.find(({ status }) => TAKEN.has(status));
   if (!taken) throw new ProcessorError("unavailable", "mercadopago: a paid order has no payment");
@@ -129,8 +150,7 @@ export const mercadopago: PaymentProcessor = {
 
   async createCheckout({ accessToken }, input) {
     const slow = await slowTypes(accessToken, input.currency);
-    // Two decimals or none: a whole amount has none, the only way of the Colombian peso.
-    const amount = toDecimal(input.amountMinor, input.currency).replace(/\.00$/, "");
+    const amount = valueOf(input.amountMinor, input.currency);
     const minutes = Math.max(1, Math.ceil((input.expiresAt.getTime() - Date.now()) / 60_000));
     const order = await call(accessToken, "POST", "/v1/orders", orderAnswer, {
       idempotencyKey: input.reference,
@@ -166,12 +186,7 @@ export const mercadopago: PaymentProcessor = {
   },
 
   async readCheckout({ accessToken }, checkoutId) {
-    const order = await call(
-      accessToken,
-      "GET",
-      `/v1/orders/${encodeURIComponent(checkoutId)}`,
-      orderAnswer,
-    );
+    const order = await call(accessToken, "GET", orderPath(checkoutId), orderAnswer);
     switch (order.status) {
       case "processed":
       case "refunded":
@@ -193,12 +208,26 @@ export const mercadopago: PaymentProcessor = {
 
   async closeCheckout({ accessToken }, checkoutId) {
     // A key per attempt: one the first refused must not answer for the next.
-    await call(
-      accessToken,
-      "POST",
-      `/v1/orders/${encodeURIComponent(checkoutId)}/cancel`,
-      z.unknown(),
-      { idempotencyKey: crypto.randomUUID() },
-    );
+    await call(accessToken, "POST", `${orderPath(checkoutId)}/cancel`, z.unknown(), {
+      idempotencyKey: crypto.randomUUID(),
+    });
+  },
+
+  refunds: {
+    async give({ accessToken }, { checkoutId, paymentId, amountMinor, currency, reference }) {
+      await call(accessToken, "POST", `${orderPath(checkoutId)}/refund`, z.unknown(), {
+        idempotencyKey: reference,
+        json: { transactions: [{ id: paymentId, amount: valueOf(amountMinor, currency) }] },
+      });
+    },
+
+    async list({ accessToken }, { checkoutId }) {
+      const order = await call(accessToken, "GET", orderPath(checkoutId), orderAnswer);
+      return (order.transactions?.refunds ?? []).map(({ id, status, amount }) => ({
+        id,
+        amountMinor: fromDecimal(amount, order.currency),
+        state: REFUND_STATES[status] ?? "pending",
+      }));
+    },
   },
 };

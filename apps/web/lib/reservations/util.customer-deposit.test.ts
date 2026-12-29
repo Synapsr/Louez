@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   canAuthorizeDepositOnline,
+  depositHoldBestFrom,
   getCustomerDepositView,
   type DepositPaymentLike,
 } from "./util.customer-deposit";
@@ -124,21 +125,28 @@ test("a pending deposit payment does not count as collected", () => {
   assert.equal(view("pending", [payment({ status: "pending" })]).kind, "to_provide");
 });
 
+test("a held card is best asked for so that it lasts to the return, else from the pickup", () => {
+  const from = (start: number, end: number) =>
+    depositHoldBestFrom({ startDate: day(start), endDate: day(end), now });
+  assert.deepEqual(from(12, 14), day(7));
+  assert.equal(from(3, 6), null);
+  // Longer than a hold: from the pickup, never after.
+  assert.deepEqual(from(12, 30), day(12));
+  assert.equal(from(-1, 30), null);
+});
+
 test("online authorisation opens seven days before pickup on confirmed rentals", () => {
   const base = {
     view: view("pending"),
     status: "confirmed",
-    stripeActive: true,
+    online: true,
     now,
   };
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(6) }), true);
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(8) }), false);
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(-1), status: "ongoing" }), true);
   assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(1), status: "pending" }), false);
-  assert.equal(
-    canAuthorizeDepositOnline({ ...base, startDate: day(1), stripeActive: false }),
-    false,
-  );
+  assert.equal(canAuthorizeDepositOnline({ ...base, startDate: day(1), online: false }), false);
   assert.equal(
     canAuthorizeDepositOnline({ ...base, startDate: day(1), view: view("authorized", [], day(3)) }),
     false,

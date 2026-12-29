@@ -56,6 +56,11 @@ const READ = `GET /v2/orders/${ORDER}`;
 const READ_LINK = `GET /v2/online-checkout/payment-links/${LINK}`;
 const CLOSE = `DELETE /v2/online-checkout/payment-links/${LINK}`;
 
+const refund = (id: string, status: string, amount: number) => ({
+  body: { refund: { id, status, amount_money: { amount, currency: "EUR" }, payment_id: "pay_1" } },
+});
+const REFUND = "POST /v2/refunds";
+
 describeProcessor({
   processor: square,
   credentials: { accessToken },
@@ -78,6 +83,27 @@ describeProcessor({
   close: {
     calls: { [CLOSE]: { body: { id: LINK, cancelled_order_id: ORDER } } },
     closes: CLOSE,
+  },
+  refund: {
+    paymentId: "pay_1",
+    give: {
+      calls: { [MAIN]: location(), [REFUND]: refund("r_1", "PENDING", 3_000) },
+      asks: REFUND,
+    },
+    list: {
+      "GET /v2/payments/pay_1": {
+        body: {
+          payment: {
+            ...payment("pay_1", "COMPLETED").body.payment,
+            refund_ids: ["r_1", "r_2", "r_3", "r_4"],
+          },
+        },
+      },
+      "GET /v2/refunds/r_1": refund("r_1", "COMPLETED", 3_000),
+      "GET /v2/refunds/r_2": refund("r_2", "PENDING", 1_000),
+      "GET /v2/refunds/r_3": refund("r_3", "REJECTED", 2_000),
+      "GET /v2/refunds/r_4": refund("r_4", "SOMETHING_NEW", 500),
+    },
   },
 });
 

@@ -5,11 +5,13 @@ import {
   type ProcessorCredentials,
   ProcessorError,
   type ProcessorPayment,
+  type ProcessorRefund,
 } from "../contract";
 import { callProcessor } from "../http";
 import { razorpayManifest } from "./razorpay.manifest";
 
-const API = "https://api.razorpay.com/v1/payment_links";
+const API = "https://api.razorpay.com/v1";
+const LINKS = "/payment_links";
 
 /** Razorpay refuses a page that closes less than 15 minutes from its own clock. */
 const SHORTEST_LIFE_SECONDS = 16 * 60;
@@ -30,6 +32,18 @@ const paymentLink = z.object({
     )
     .nullish(),
 });
+
+const refundsAnswer = z.object({
+  items: z.array(z.object({ id: z.string().min(1), amount: z.int(), status: z.string() })),
+});
+
+const linkPath = (linkId: string) => `${LINKS}/${encodeURIComponent(linkId)}`;
+const paymentPath = (paymentId: string) => `/payments/${encodeURIComponent(paymentId)}`;
+
+const REFUND_STATES: Readonly<Record<string, ProcessorRefund["state"]>> = {
+  processed: "given",
+  failed: "failed",
+};
 
 const authorization = ({ keyId, keySecret }: ProcessorCredentials) =>
   `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`;
@@ -69,7 +83,8 @@ export const razorpay: PaymentProcessor = {
 
   async checkAccount(credentials) {
     // Razorpay names no account to a key: reading its payment links proves the pair.
-    await call(credentials, "GET", "?count=1", z.object({ payment_links: z.array(z.unknown()) }));
+    const links = z.object({ payment_links: z.array(z.unknown()) });
+    await call(credentials, "GET", `${LINKS}?count=1`, links);
     return {
       mode: credentials.keyId?.startsWith("rzp_test_") ? "test" : "live",
       name: null,
@@ -79,7 +94,7 @@ export const razorpay: PaymentProcessor = {
 
   async createCheckout(credentials, input) {
     const soonest = Math.floor(Date.now() / 1000) + SHORTEST_LIFE_SECONDS;
-    const link = await call(credentials, "POST", "", paymentLink, {
+    const link = await call(credentials, "POST", LINKS, paymentLink, {
       amount: input.amountMinor,
       currency: input.currency,
       accept_partial: false,
@@ -97,7 +112,7 @@ export const razorpay: PaymentProcessor = {
   },
 
   async readCheckout(credentials, checkoutId) {
-    const link = await call(credentials, "GET", `/${encodeURIComponent(checkoutId)}`, paymentLink);
+    const link = await call(credentials, "GET", linkPath(checkoutId), paymentLink);
     switch (link.status) {
       case "paid":
         return { state: "paid", payment: paidBy(link) };
@@ -110,6 +125,26 @@ export const razorpay: PaymentProcessor = {
   },
 
   async closeCheckout(credentials, checkoutId) {
-    await call(credentials, "POST", `/${encodeURIComponent(checkoutId)}/cancel`, z.unknown());
+    await call(credentials, "POST", `${linkPath(checkoutId)}/cancel`, z.unknown());
+  },
+
+  refunds: {
+    async give(credentials, { paymentId, amountMinor, reference }) {
+      await call(credentials, "POST", `${paymentPath(paymentId)}/refund`, z.unknown(), {
+        amount: amountMinor,
+        // Razorpay refuses a second refund of the payment under the same receipt.
+        receipt: reference,
+      });
+    },
+
+    async list(credentials, { paymentId }) {
+      const path = `${paymentPath(paymentId)}/refunds?count=100`;
+      const { items } = await call(credentials, "GET", path, refundsAnswer);
+      return items.map(({ id, amount, status }) => ({
+        id,
+        amountMinor: amount,
+        state: REFUND_STATES[status] ?? "pending",
+      }));
+    },
   },
 };

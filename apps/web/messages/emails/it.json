@@ -392,7 +392,7 @@
     "step4": "In caso di danni, può essere addebitato in parte o totalmente",
     "authorizeNow": "Autorizza cauzione",
     "linkFallback": "Oppure copia questo link nel tuo browser:",
-    "securePayment": "Questa autorizzazione è protetta da Stripe. L'importo non verrà addebitato immediatamente."
+    "securePayment": "Questa autorizzazione è protetta da {processor}. L'importo non verrà addebitato immediatamente."
   },
   "quoteSent": {
     "subject": "Preventivo #{number}",

@@ -8,6 +8,7 @@ import { runApiEffectsCron } from "@/lib/api/effects";
 import { runApiJobsCron } from "@/lib/api/jobs";
 import { log } from "@/lib/evlog";
 import { runPartnerStatementsCron } from "@/lib/partners/partner-statements-cron";
+import { settleProcessorDeposits } from "@/lib/payments/settle-processor-deposits";
 import { settleProcessorSessions } from "@/lib/payments/settle-processor-sessions";
 import { settleAbandonedCheckouts } from "@/lib/reservations/abandoned-checkouts";
 import { runDepositReleaseDebtsCron } from "@/lib/reservations/deposit-hold-debts";
@@ -71,12 +72,17 @@ export function apiTasks(now: Date): IsolatedTask[] {
         ]
       : []),
     { task: "api-jobs", key: "apiJobs", run: () => runApiJobsCron() },
-    // Last, these two wait on payment processors, each within a time budget, and the tasks
+    // Last, these three wait on payment processors, each within a time budget, and the tasks
     // run in turn, so they hold none of the others back.
     {
       task: "processor-sessions",
       key: "processorSessions",
       run: () => settleProcessorSessions(),
+    },
+    {
+      task: "processor-deposits",
+      key: "processorDeposits",
+      run: () => settleProcessorDeposits(),
     },
     {
       task: "abandoned-checkouts",

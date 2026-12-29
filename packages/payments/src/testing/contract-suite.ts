@@ -3,9 +3,9 @@ import { afterEach, describe, mock, test } from "node:test";
 
 import { type CheckoutInput, type PaymentProcessor, ProcessorError } from "../contract";
 import { readCredentials } from "../manifests";
-import { fakeApi } from "./fake-api";
+import { fakeApi, type SentRequest } from "./fake-api";
 
-type Answer = { status?: number; body?: unknown };
+type Answer = { status?: number; body?: unknown } | "no_answer";
 /** The calls one operation makes, as `METHOD /path`, each with its answer. */
 type Answers = Record<string, Answer>;
 
@@ -32,6 +32,41 @@ export interface ProcessorFixture {
   /** What `closeCheckout` calls, and the one call among them that closes the page. Null
    * when the processor has none: its pages must then end by themselves. */
   close: { calls: Answers; closes: string } | null;
+  /** How it blocks a deposit: for a manifest whose `deposit` is `hold`. */
+  hold?: HoldFixture;
+  /** How it gives a deposit back: for a manifest whose `deposit` is `refund`. */
+  refund?: RefundFixture;
+}
+
+/** One call Louez makes, with every answer it needs on its way. */
+type Step = { calls: Answers; asks: string };
+
+interface HoldFixture {
+  /** The page's id, where a page that blocks an amount has another than one that takes it. */
+  checkoutId?: string;
+  holdId: string;
+  /** What `createCheckout` calls for a page that blocks the amount. */
+  create: Step;
+  /** What `readCheckout` calls once the card holds the 12 500 minor units. */
+  held: Answers;
+  /** What `holds.read` calls while they are blocked, once 3 000 of them were taken, for each
+   * way nothing is blocked any more, and with a state no documentation names. */
+  live: Answers;
+  captured: Answers;
+  /** Null when the processor does not say how much it took. */
+  capturedMinor: 3_000 | null;
+  released: Answers[];
+  unknown: Answers;
+  capture: Step;
+  release: Step;
+}
+
+interface RefundFixture {
+  paymentId: string;
+  give: Step;
+  /** What `refunds.list` calls: 3 000 minor units given back, then 1 000 on their way, then
+   * 2 000 that failed, then 500 in a state no documentation names. */
+  list: Answers;
 }
 
 export const checkoutInput = (currency: string): CheckoutInput => ({
@@ -168,5 +203,111 @@ export function describeProcessor(fixture: ProcessorFixture) {
       fakeApi({ ...calls, [closes]: { status: 422, body: {} } });
       await assert.rejects(processor.closeCheckout(credentials, checkoutId), ProcessorError);
     });
+
+    test("it does what its manifest says of a deposit, and nothing else", () => {
+      assert.equal(processor.holds !== undefined, manifest.deposit === "hold");
+      assert.equal(processor.refunds !== undefined, manifest.deposit === "refund");
+      assert.equal(fixture.hold !== undefined, manifest.deposit === "hold");
+      assert.equal(fixture.refund !== undefined, manifest.deposit === "refund");
+    });
   });
+
+  const asked = (sent: SentRequest[], call: string) =>
+    sent.filter(({ method, url }) => `${method} ${url.pathname}` === call).length;
+  /** Sent once whatever comes back, and a refusal is said. */
+  const isAskedOnce = async ({ calls, asks }: Step, ask: () => Promise<unknown>) => {
+    const sent = fakeApi(calls);
+    await ask();
+    assert.equal(asked(sent, asks), 1);
+    mock.restoreAll();
+    for (const [answer, kind] of [
+      [{ status: 422, body: {} }, "refused"],
+      ["no_answer", "unavailable"],
+    ] as const) {
+      const again = fakeApi({ ...calls, [asks]: answer });
+      await assert.rejects(ask, (error) => error instanceof ProcessorError && error.kind === kind);
+      assert.equal(asked(again, asks), 1);
+      mock.restoreAll();
+    }
+  };
+
+  const { hold: held, refund: given } = fixture;
+  const { holds, refunds } = processor;
+  if (held && holds) {
+    const page = held.checkoutId ?? checkoutId;
+    const reference = { checkoutId: page, holdId: held.holdId, currency };
+    const stateOf = (answers: Answers) => {
+      mock.restoreAll();
+      fakeApi(answers);
+      return holds.read(credentials, reference);
+    };
+
+    describe(`${manifest.name}: a deposit blocked on the card`, () => {
+      afterEach(() => mock.restoreAll());
+
+      test("a page opens that only blocks the amount", async () => {
+        const sent = fakeApi(held.create.calls);
+        const input = { ...checkoutInput(currency), hold: true };
+        const opened = await processor.createCheckout(credentials, input);
+        assert.equal(opened.checkoutId, page);
+        assert.equal(asked(sent, held.create.asks), 1);
+      });
+
+      test("a blocked amount is held, never paid, and says until when", async () => {
+        fakeApi(held.held);
+        const read = await processor.readCheckout(credentials, page);
+        assert.equal(read.state, "held");
+        if (read.state !== "held") return;
+        assert.equal(read.hold.id, held.holdId);
+        assert.equal(read.hold.amountMinor, 12_500);
+        assert.equal(read.hold.currency, currency);
+        assert.ok(read.hold.expiresAt.getTime() > Date.now() + 86_400_000);
+      });
+
+      test("a hold is live, taken or released, and live when nobody knows", async () => {
+        assert.deepEqual(await stateOf(held.live), { state: "held" });
+        assert.deepEqual(await stateOf(held.captured), {
+          state: "captured",
+          amountMinor: held.capturedMinor,
+        });
+        for (const answers of held.released) {
+          assert.deepEqual(await stateOf(answers), { state: "released" });
+        }
+        assert.deepEqual(await stateOf(held.unknown), { state: "held" });
+      });
+
+      test("taking and releasing are asked once", async () => {
+        await isAskedOnce(held.capture, () => holds.capture(credentials, reference, 3_000));
+        await isAskedOnce(held.release, () => holds.release(credentials, reference));
+      });
+    });
+  }
+
+  if (given && refunds) {
+    const payment = { checkoutId, paymentId: given.paymentId, currency };
+
+    describe(`${manifest.name}: a deposit paid, then given back`, () => {
+      afterEach(() => mock.restoreAll());
+
+      test("a refund is asked once", async () => {
+        const request = { ...payment, amountMinor: 3_000, reference: "ref_louez_0123456789a" };
+        await isAskedOnce(given.give, () => refunds.give(credentials, request));
+      });
+
+      test("every refund is listed, with what became of it", async () => {
+        fakeApi(given.list);
+        const listed = await refunds.list(credentials, payment);
+        assert.deepEqual(
+          listed.map(({ amountMinor, state }) => [amountMinor, state]),
+          [
+            [3_000, "given"],
+            [1_000, "pending"],
+            [2_000, "failed"],
+            [500, "pending"],
+          ],
+        );
+        assert.equal(new Set(listed.map(({ id }) => id)).size, 4);
+      });
+    });
+  }
 }

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@louez/ui";
 
 import { Price } from "@/components/storefront/ui/price";
-import { useCardDeposits } from "@/contexts/store-context";
+import { useCardDeposits, useOnlineDeposit } from "@/contexts/store-context";
 import { useFormatMoney } from "@/hooks/use-format-money";
 
 import type { ReservationMode } from "../checkout.types";
@@ -22,6 +22,7 @@ export const CheckoutDeposit = ({
   const tCart = useTranslations("storefront.cart");
   const formatMoney = useFormatMoney();
   const cardDeposits = useCardDeposits();
+  const onlineDeposit = useOnlineDeposit();
   const label = cardDeposits ? t("depositLabel") : tCart("deposit");
 
   return (
@@ -38,9 +39,11 @@ export const CheckoutDeposit = ({
             <CircleHelp aria-hidden="true" className="size-3.5" />
           </TooltipTrigger>
           <TooltipPopup className="max-w-64">
-            {reservationMode === "payment" && cardDeposits
+            {reservationMode === "payment" && onlineDeposit === "saved_card"
               ? t("depositAuthorizationInfo")
-              : `${t("depositInfo", { amount: formatMoney(amount) })} ${tCart("depositNote")}`}
+              : onlineDeposit === "hold"
+                ? t("depositHoldInfo", { amount: formatMoney(amount) })
+                : `${t("depositInfo", { amount: formatMoney(amount) })} ${tCart("depositNote")}`}
           </TooltipPopup>
         </Tooltip>
       </span>

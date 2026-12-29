@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { isDepositHeld } from "@louez/payments/collector";
 import { Button } from "@louez/ui";
 
 import { OutcomeHeader } from "@/components/storefront/ui/outcome-header";
@@ -18,6 +19,7 @@ import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 
 import { getDepositAuthorizationData, type DepositAuthorizationError } from "./actions";
 import { DepositForm } from "./deposit-form";
+import { DepositPageLink } from "./deposit-page-link";
 
 interface AuthorizeDepositPageProps {
   params: Promise<{ slug: string; reservationId: string }>;
@@ -116,27 +118,39 @@ const AuthorizeDepositPage = async ({ params, searchParams }: AuthorizeDepositPa
     );
   }
 
-  const { store, reservation, currency } = data;
+  const { store, reservation, currency, deposit, processorName } = data;
+  const held = isDepositHeld(deposit);
 
   return (
     <StorefrontSection width="narrow">
       <SectionHeader
         level="h1"
         align="center"
-        title={t("title")}
+        title={held ? t("title") : t("payTitle")}
         description={t("subtitle", { number: reservation.number })}
       />
       <div className="corner-xl bg-card p-xl shadow-card sm:p-xxl">
-        <DepositForm
-          slug={store.slug}
-          reservationId={reservation.id}
-          token={token ?? ""}
-          depositAmount={reservation.depositAmount}
-          currency={currency}
-          stripePublishableKey={env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
-          locale={isLocale(locale) ? locale : "auto"}
-          theme={store.theme}
-        />
+        {processorName ? (
+          <DepositPageLink
+            slug={store.slug}
+            reservationId={reservation.id}
+            token={token ?? ""}
+            depositAmount={reservation.depositAmount}
+            held={held}
+            processorName={processorName}
+          />
+        ) : (
+          <DepositForm
+            slug={store.slug}
+            reservationId={reservation.id}
+            token={token ?? ""}
+            depositAmount={reservation.depositAmount}
+            currency={currency}
+            stripePublishableKey={env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
+            locale={isLocale(locale) ? locale : "auto"}
+            theme={store.theme}
+          />
+        )}
       </div>
     </StorefrontSection>
   );

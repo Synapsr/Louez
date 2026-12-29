@@ -6,8 +6,8 @@ import type { ProcessorManifest } from "./manifest";
  * account directly, never Louez. No database, no framework and no SDK here: a
  * processor is three files of `processors/`, its manifest, its calls and its tests.
  *
- * Stripe Connect, Louez's own integration, is not one of them: it also takes
- * deposits, refunds and Louez's commission (apps/web/lib/stripe).
+ * Stripe Connect, Louez's own integration, is not one of them: it also refunds rentals
+ * and takes Louez's commission (apps/web/lib/stripe).
  */
 export interface PaymentProcessor {
   readonly manifest: ProcessorManifest;
@@ -23,11 +23,80 @@ export interface PaymentProcessor {
   /** Asks the processor to close a page. It may refuse: read the page to know. */
   closeCheckout(credentials: ProcessorCredentials, checkoutId: string): Promise<void>;
   /**
-   * Takes the money of an `agreed` page. Only for a processor where the customer agrees on
-   * its page and the store then asks for the payment: a page there can never be paid
-   * without Louez, so it is over once Louez stops asking. Asked twice, it takes it once.
+   * Takes the money of an `agreed` page, or blocks it on a page opened with `hold`. Only for
+   * a processor where the customer agrees on its page and the store then asks for the
+   * payment: a page there can never be paid without Louez, so it is over once Louez stops
+   * asking. Asked twice, it takes it once.
    */
-  takePayment?(credentials: ProcessorCredentials, checkoutId: string): Promise<void>;
+  takePayment?(
+    credentials: ProcessorCredentials,
+    checkoutId: string,
+    options: { readonly hold: boolean },
+  ): Promise<void>;
+  /** How it blocks a deposit on a card: for a manifest whose `deposit` is `hold`. */
+  readonly holds?: ProcessorHolds;
+  /** How it gives a deposit back: for a manifest whose `deposit` is `refund`. */
+  readonly refunds?: ProcessorRefunds;
+}
+
+/**
+ * An amount blocked on the customer's card, that nothing debits until `capture`. Each call
+ * is sent once: after it, and after a lost answer, `read` says what the hold became.
+ */
+export interface ProcessorHolds {
+  read(credentials: ProcessorCredentials, hold: HoldReference): Promise<HoldState>;
+  /** Takes part or all of the hold, once: the processor releases the rest. */
+  capture(
+    credentials: ProcessorCredentials,
+    hold: HoldReference,
+    amountMinor: number,
+  ): Promise<void>;
+  release(credentials: ProcessorCredentials, hold: HoldReference): Promise<void>;
+}
+
+/** A hold as its page gave it. */
+export interface HoldReference {
+  readonly checkoutId: string;
+  readonly holdId: string;
+  readonly currency: string;
+}
+
+export type HoldState =
+  | { readonly state: "held" }
+  /** `amountMinor` is null for a processor that does not say it: what was asked. */
+  | { readonly state: "captured"; readonly amountMinor: number | null }
+  /** Given up, or past its date: nothing is blocked. */
+  | { readonly state: "released" };
+
+/**
+ * Money given back on a payment. A refund is asked once, and never asked again when its
+ * answer is lost: `list` says whether the processor made it.
+ */
+export interface ProcessorRefunds {
+  give(credentials: ProcessorCredentials, refund: RefundRequest): Promise<void>;
+  /** Every refund of the payment, whoever asked for it. */
+  list(
+    credentials: ProcessorCredentials,
+    payment: PaymentReference,
+  ): Promise<readonly ProcessorRefund[]>;
+}
+
+export interface PaymentReference {
+  readonly checkoutId: string;
+  readonly paymentId: string;
+  readonly currency: string;
+}
+
+export interface RefundRequest extends PaymentReference {
+  readonly amountMinor: number;
+  /** The refund's id in Louez: unique, at most 40 characters. */
+  readonly reference: string;
+}
+
+export interface ProcessorRefund {
+  readonly id: string;
+  readonly amountMinor: number;
+  readonly state: "pending" | "given" | "failed";
 }
 
 /** The fields of the manifest's `credentials`, by name. */
@@ -59,6 +128,8 @@ export interface CheckoutInput {
   readonly locale: string;
   /** When Louez stops waiting. A processor that takes no date is closed by Louez. */
   readonly expiresAt: Date;
+  /** Blocks the amount on the customer's card instead of taking it (`holds`). */
+  readonly hold?: boolean;
 }
 
 export interface OpenedCheckout {
@@ -72,9 +143,11 @@ export type CheckoutState =
    * longer reopen it, while the processor settles what they did there.
    */
   | { readonly state: "open"; readonly url: string | null }
-  /** The customer agreed, and nothing is taken until `takePayment`. */
-  | { readonly state: "agreed" }
+  /** The customer agreed, and nothing is taken, nor blocked (`hold`), until `takePayment`. */
+  | { readonly state: "agreed"; readonly hold: boolean }
   | { readonly state: "paid"; readonly payment: ProcessorPayment }
+  /** Blocked on the customer's card, with nothing taken: only a page opened with `hold`. */
+  | { readonly state: "held"; readonly hold: ProcessorHold }
   /** Can never be paid. */
   | { readonly state: "closed" };
 
@@ -85,6 +158,16 @@ export interface ProcessorPayment {
   /** Upper case. */
   readonly currency: string;
   readonly paidAt: Date | null;
+}
+
+export interface ProcessorHold {
+  /** The hold's id at the processor. */
+  readonly id: string;
+  readonly amountMinor: number;
+  /** Upper case. */
+  readonly currency: string;
+  /** Until when the processor keeps it. */
+  readonly expiresAt: Date;
 }
 
 /**

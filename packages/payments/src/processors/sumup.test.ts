@@ -58,6 +58,17 @@ const account = memberships({ id: "MCXXXXXX" });
 
 const refused = (error: unknown) => error instanceof ProcessorError && error.kind === "refused";
 
+const UUID = "410fc44a-5956-44e1-b5cc-19c6f8d727a4";
+const REFUND = `POST /v1.0/merchants/MCXXXXXX/payments/${UUID}/refunds`;
+const TRANSACTION = "GET /v2.1/merchants/MCXXXXXX/transactions";
+const paidOut = checkout("PAID", { transactions: [transaction("SUCCESSFUL")] });
+const events = (...all: Array<[type: string, status: string, amount: number]>) => ({
+  body: {
+    ...transaction("SUCCESSFUL"),
+    events: all.map(([type, status, amount], index) => ({ id: index + 1, type, status, amount })),
+  },
+});
+
 describeProcessor({
   processor: sumup,
   credentials: { apiKey },
@@ -83,6 +94,23 @@ describeProcessor({
   ],
   unknown: { [READ]: checkout("SOMETHING_NEW") },
   close: { calls: { [CLOSE]: checkout("EXPIRED") }, closes: CLOSE },
+  refund: {
+    paymentId: "TEENSK4W2K",
+    give: {
+      calls: { [ACCOUNTS]: account, [READ]: paidOut, [REFUND]: { status: 201, body: {} } },
+      asks: REFUND,
+    },
+    list: {
+      [ACCOUNTS]: account,
+      [TRANSACTION]: events(
+        ["PAYOUT", "PAID_OUT", 122.5],
+        ["REFUND", "REFUNDED", 30],
+        ["REFUND", "PENDING", 10],
+        ["REFUND", "FAILED", 20],
+        ["REFUND", "SOMETHING_NEW", 5],
+      ),
+    },
+  },
 });
 
 describe("SumUp", () => {
@@ -103,6 +131,28 @@ describe("SumUp", () => {
       return_url: input.webhookUrl,
       valid_until: input.expiresAt.toISOString(),
     });
+  });
+
+  test("a refund is written in SumUp's own minor units", async () => {
+    const refunded = async (currency: string) => {
+      const sent = fakeApi({ [ACCOUNTS]: account, [READ]: paidOut, [REFUND]: { status: 201 } });
+      const payment = { checkoutId: ID, paymentId: "TEENSK4W2K", currency };
+      await sumup.refunds?.give({ apiKey }, { ...payment, amountMinor: 30_000, reference: "ref" });
+      mock.restoreAll();
+      return JSON.parse(sent.at(-1)?.body ?? "{}");
+    };
+    assert.deepEqual(await refunded("EUR"), { amount: 30_000 });
+    assert.deepEqual(await refunded("HUF"), { amount: 300 });
+  });
+
+  test("a refund the account may not give is not a wrong key", async () => {
+    fakeApi({ [ACCOUNTS]: account, [READ]: paidOut, [REFUND]: { status: 403, body: {} } });
+    const payment = { checkoutId: ID, paymentId: "TEENSK4W2K", currency: "EUR" };
+    await assert.rejects(
+      async () =>
+        sumup.refunds?.give({ apiKey }, { ...payment, amountMinor: 3_000, reference: "ref" }),
+      refused,
+    );
   });
 
   test("a declined payment leaves the page open: the customer tries again", async () => {

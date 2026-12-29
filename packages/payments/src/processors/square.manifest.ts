@@ -4,6 +4,7 @@ export const squareManifest: ProcessorManifest<"square"> = {
   key: "square",
   name: "Square",
   means: ["card", { brand: "Apple Pay" }, { brand: "Google Pay" }],
+  deposit: "refund",
   credentials: [
     {
       name: "accessToken",

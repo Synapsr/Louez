@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 import { fromDecimal, toDecimal } from "../amounts";
-import { type PaymentProcessor, ProcessorError, type ProcessorPayment } from "../contract";
+import {
+  type PaymentProcessor,
+  ProcessorError,
+  type ProcessorPayment,
+  type ProcessorRefund,
+} from "../contract";
 import { callProcessor } from "../http";
 import { sumupManifest } from "./sumup.manifest";
 
@@ -33,6 +38,7 @@ const checkoutAnswer = z.object({
   transactions: z
     .array(
       z.object({
+        id: z.string().nullish(),
         transaction_code: z.string().nullish(),
         status: z.string().nullish(),
         amount: z.number().nullish(),
@@ -43,6 +49,19 @@ const checkoutAnswer = z.object({
     .nullish(),
 });
 type Checkout = z.infer<typeof checkoutAnswer>;
+const transactionAnswer = z.object({
+  currency: z.string(),
+  events: z
+    .array(
+      z.object({
+        id: z.int(),
+        type: z.string(),
+        status: z.string(),
+        amount: z.number(),
+      }),
+    )
+    .nullish(),
+});
 
 const call = <Answer>(
   apiKey: string | undefined,
@@ -110,6 +129,19 @@ function isOver({ status, valid_until }: Checkout): boolean {
   return Date.parse(valid_until) + LAST_ATTEMPT_MS < Date.now();
 }
 
+const readCheckout = (apiKey: string | undefined, checkoutId: string) =>
+  call(apiKey, "GET", `/v0.1/checkouts/${encodeURIComponent(checkoutId)}`, checkoutAnswer);
+
+/** An amount in SumUp's own minor units: a forint and a Colombian peso have no cents there. */
+const sumupMinor = (minor: number, currency: string) =>
+  sumupManifest.wholeUnits?.has(currency) ? minor / 100 : minor;
+
+const REFUND_STATES: Readonly<Record<string, ProcessorRefund["state"]>> = {
+  REFUNDED: "given",
+  SUCCESSFUL: "given",
+  FAILED: "failed",
+};
+
 export const sumup: PaymentProcessor = {
   manifest: sumupManifest,
 
@@ -159,12 +191,7 @@ export const sumup: PaymentProcessor = {
   },
 
   async readCheckout({ apiKey }, checkoutId) {
-    const checkout = await call(
-      apiKey,
-      "GET",
-      `/v0.1/checkouts/${encodeURIComponent(checkoutId)}`,
-      checkoutAnswer,
-    );
+    const checkout = await readCheckout(apiKey, checkoutId);
     const payment = takenBy(checkout);
     if (payment) return { state: "paid", payment };
     const over = isOver(checkout);
@@ -175,5 +202,46 @@ export const sumup: PaymentProcessor = {
 
   async closeCheckout({ apiKey }, checkoutId) {
     await call(apiKey, "DELETE", `/v0.1/checkouts/${encodeURIComponent(checkoutId)}`, z.unknown());
+  },
+
+  refunds: {
+    async give({ apiKey }, { checkoutId, paymentId, amountMinor, currency }) {
+      const [{ code }, { transactions }] = await Promise.all([
+        merchantOf(apiKey),
+        readCheckout(apiKey, checkoutId),
+      ]);
+      // A refund takes the transaction's other id, which the store never sees.
+      const id = transactions?.find(({ transaction_code }) => transaction_code === paymentId)?.id;
+      if (!id) throw new ProcessorError("unavailable", "sumup: a checkout lost its payment");
+      const path = `/v1.0/merchants/${encodeURIComponent(code)}/payments/${encodeURIComponent(id)}/refunds`;
+      try {
+        await call(apiKey, "POST", path, z.unknown(), {
+          amount: sumupMinor(amountMinor, currency),
+        });
+      } catch (error) {
+        // The key was accepted just before: this 403 is about the refund.
+        if (error instanceof ProcessorError && error.kind === "unauthorized") {
+          throw new ProcessorError("refused", error.message);
+        }
+        throw error;
+      }
+    },
+
+    async list({ apiKey }, { paymentId }) {
+      const { code } = await merchantOf(apiKey);
+      const { events, currency } = await call(
+        apiKey,
+        "GET",
+        `/v2.1/merchants/${encodeURIComponent(code)}/transactions?transaction_code=${encodeURIComponent(paymentId)}`,
+        transactionAnswer,
+      );
+      return (events ?? [])
+        .filter(({ type }) => type === "REFUND")
+        .map(({ id, status, amount }) => ({
+          id: String(id),
+          amountMinor: fromDecimal(amount, currency),
+          state: REFUND_STATES[status] ?? "pending",
+        }));
+    },
   },
 };

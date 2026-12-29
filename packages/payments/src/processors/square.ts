@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { type PaymentProcessor, type ProcessorAccount, ProcessorError } from "../contract";
+import {
+  type PaymentProcessor,
+  type ProcessorAccount,
+  ProcessorError,
+  type ProcessorRefund,
+} from "../contract";
 import { callProcessor } from "../http";
 import { squareManifest } from "./square.manifest";
 
@@ -40,6 +45,14 @@ const paymentAnswer = z.object({
     status: z.string(),
     total_money: z.object({ amount: z.int(), currency: z.string() }),
     created_at: z.string().nullish(),
+    refund_ids: z.array(z.string()).nullish(),
+  }),
+});
+const refundAnswer = z.object({
+  refund: z.object({
+    id: z.string().min(1),
+    status: z.string(),
+    amount_money: z.object({ amount: z.int() }),
   }),
 });
 
@@ -98,6 +111,14 @@ const idsOf = (checkoutId: string) => {
   return { linkId: encodeURIComponent(linkId), orderId: encodeURIComponent(orderId) };
 };
 
+const paymentPath = (paymentId: string) => `/v2/payments/${encodeURIComponent(paymentId)}`;
+
+const REFUND_STATES: Readonly<Record<string, ProcessorRefund["state"]>> = {
+  COMPLETED: "given",
+  REJECTED: "failed",
+  FAILED: "failed",
+};
+
 export const square: PaymentProcessor = {
   manifest: squareManifest,
 
@@ -154,8 +175,7 @@ export const square: PaymentProcessor = {
     const { state, tenders } = answer.order;
     const payments = await Promise.all(
       (tenders ?? []).map(async ({ id }) => {
-        const path = `/v2/payments/${encodeURIComponent(id)}`;
-        return (await call(host, accessToken, "GET", path, paymentAnswer)).payment;
+        return (await call(host, accessToken, "GET", paymentPath(id), paymentAnswer)).payment;
       }),
     );
     const kept = payments.filter(({ status }) => status !== "FAILED" && status !== "CANCELED");
@@ -188,5 +208,34 @@ export const square: PaymentProcessor = {
     // Square cancels the order with its link.
     const path = `${LINKS}/${idsOf(checkoutId).linkId}`;
     await onItsHost((host) => call(host, accessToken, "DELETE", path, z.unknown()));
+  },
+
+  refunds: {
+    async give({ accessToken }, { paymentId, amountMinor, currency, reference }) {
+      // The location only tells the token's host: a refund is never tried on both.
+      const { host } = await mainLocation(accessToken);
+      await call(host, accessToken, "POST", "/v2/refunds", z.unknown(), {
+        idempotency_key: reference,
+        payment_id: paymentId,
+        amount_money: { amount: amountMinor, currency },
+      });
+    },
+
+    async list({ accessToken }, { paymentId }) {
+      const { host, answer } = await onItsHost((itsHost) =>
+        call(itsHost, accessToken, "GET", paymentPath(paymentId), paymentAnswer),
+      );
+      return Promise.all(
+        (answer.payment.refund_ids ?? []).map(async (id) => {
+          const path = `/v2/refunds/${encodeURIComponent(id)}`;
+          const { refund } = await call(host, accessToken, "GET", path, refundAnswer);
+          return {
+            id: refund.id,
+            amountMinor: refund.amount_money.amount,
+            state: REFUND_STATES[refund.status] ?? "pending",
+          };
+        }),
+      );
+    },
   },
 };

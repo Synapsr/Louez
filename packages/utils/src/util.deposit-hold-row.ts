@@ -70,19 +70,22 @@ export const describeDepositHoldRow = (kind: DepositHoldRowKind): string =>
  * Whether a hold row belongs in what a customer is shown, on their account or on the
  * contract: the hold their card carries for the reservation, its capture, or its
  * release. An attempt, a refusal, a second authorization on its way out and a
- * PaymentIntent that never became the reservation's hold are the store's business.
+ * PaymentIntent that never became the reservation's hold are the store's business. On a
+ * store's own processor, a hold row is only written once the customer's card held it.
  */
 export const isCustomerDepositHoldRow = (
-  row: DepositHoldRowLike & { stripePaymentIntentId?: string | null },
+  row: DepositHoldRowLike & {
+    stripePaymentIntentId?: string | null;
+    processorPaymentId?: string | null;
+  },
   reservationHoldPaymentIntentId: string | null | undefined,
 ): boolean => {
   const kind = depositHoldRowKind(row);
   if (kind === "held" || kind === "captured") return true;
-  return (
-    kind === "cancelled" &&
-    Boolean(row.stripePaymentIntentId) &&
-    row.stripePaymentIntentId === reservationHoldPaymentIntentId
-  );
+  if (kind !== "cancelled") return false;
+  return row.stripePaymentIntentId
+    ? row.stripePaymentIntentId === reservationHoldPaymentIntentId
+    : Boolean(row.processorPaymentId);
 };
 
 /**

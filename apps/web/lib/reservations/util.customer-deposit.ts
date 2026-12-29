@@ -1,16 +1,19 @@
 /**
  * The customer's reading of a reservation deposit: one state built from the
- * Stripe deposit status, the hold expiry and the manual deposit payments,
+ * card hold's status, its expiry and the deposit received and given back,
  * so the account page can say where the money stands without exposing the
  * store's internal vocabulary (card_saved, requires_capture, …).
  */
 
+import { isDepositHeld, type OnlineDeposit } from "@louez/payments/collector";
 import { refundRowCounts } from "@louez/utils";
 
 export interface DepositPaymentLike {
   type: string;
   status: string;
   method: string;
+  /** With `method`, tells a refund asked of the store's own processor (`refundRowCounts`). */
+  refundOfPaymentId?: string | null;
   /** Tell a Stripe refund row (`refundRowCounts`): one still pending at Stripe counts. */
   stripeRefundId?: string | null;
   stripePaymentIntentId?: string | null;
@@ -47,7 +50,7 @@ export type CustomerDepositView =
       capturedAt: Date | null;
     }
   | { kind: "failed"; amount: number }
-  /** Cash, cheque or transfer received by the store. */
+  /** Cash, cheque or transfer received by the store, or paid online. */
   | { kind: "collected"; amount: number; method: string; receivedAt: Date | null }
   | {
       kind: "returned";
@@ -113,7 +116,7 @@ export const getCustomerDepositView = ({
   }
   if (depositStatus === "released") return { kind: "released", amount };
 
-  // Money the store took by hand (cash, cheque, transfer).
+  // Money the store took by hand (cash, cheque, transfer), or online on its own processor.
   if (collected.length > 0) {
     const collectedAmount = sum(collected);
     const receipt = latest(collected);
@@ -142,11 +145,50 @@ export const getCustomerDepositView = ({
   return { kind: "to_provide", amount };
 };
 
+/** How a customer leaves a deposit online: blocked on their card, or paid, then given back. */
+export type OnlineDepositWay = "hold" | "pay";
+
+export const onlineDepositWay = (deposit: OnlineDeposit | null): OnlineDepositWay | null =>
+  deposit && (isDepositHeld(deposit) ? "hold" : "pay");
+
+/** The words of a deposit's state, under `storefront.account.depositCard.states`. */
+export const depositStateKey = (
+  deposit:
+    | { kind: "to_provide"; online: OnlineDepositWay | null }
+    | { kind: "returned"; partial: boolean }
+    | { kind: Exclude<CustomerDepositView["kind"], "to_provide" | "returned"> },
+) => {
+  if (deposit.kind === "to_provide" && deposit.online) {
+    return deposit.online === "hold" ? "to_provide_online" : "to_pay_online";
+  }
+  return deposit.kind === "returned" && deposit.partial ? "partially_returned" : deposit.kind;
+};
+
+/**
+ * The day from which a card held on request covers as much of the rental as it can: up to the
+ * return, else from the pickup. Null once it has come: there is nothing to wait for.
+ */
+export const depositHoldBestFrom = ({
+  startDate,
+  endDate,
+  now = new Date(),
+}: {
+  startDate: Date;
+  endDate: Date;
+  now?: Date;
+}): Date | null => {
+  const from = new Date(
+    Math.min(startDate.getTime(), endDate.getTime() - DEPOSIT_HOLD_DAYS * 24 * 60 * 60 * 1000),
+  );
+  return from > now ? from : null;
+};
+
 export interface DepositAuthorizationWindowInput {
   view: CustomerDepositView;
   status: string;
   startDate: Date;
-  stripeActive: boolean;
+  /** The store takes deposits online. */
+  online: boolean;
   now?: Date;
 }
 
@@ -159,16 +201,17 @@ const AUTHORIZABLE_KINDS: ReadonlySet<CustomerDepositView["kind"]> = new Set([
 /**
  * A card hold lasts seven days, so the customer is only offered to place it
  * once pickup is that close (or the rental has started), on a confirmed
- * reservation of a store that takes card payments.
+ * reservation of a store that takes deposits online. One they pay waits as long: the
+ * money is theirs until then.
  */
 export const canAuthorizeDepositOnline = ({
   view,
   status,
   startDate,
-  stripeActive,
+  online,
   now = new Date(),
 }: DepositAuthorizationWindowInput): boolean => {
-  if (!stripeActive || !AUTHORIZABLE_KINDS.has(view.kind)) return false;
+  if (!online || !AUTHORIZABLE_KINDS.has(view.kind)) return false;
   if (status !== "confirmed" && status !== "ongoing") return false;
   const windowMs = DEPOSIT_HOLD_DAYS * 24 * 60 * 60 * 1000;
   return startDate.getTime() - now.getTime() <= windowMs;

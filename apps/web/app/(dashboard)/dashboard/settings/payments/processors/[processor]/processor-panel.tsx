@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useTranslations } from "next-intl";
 
+import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 import { Alert, AlertDescription } from "@louez/ui";
 import { WarningIcon } from "@louez/ui/icons";
 
@@ -40,10 +41,10 @@ export const ProcessorPanel = ({
 }: ProcessorPanelProps) => {
   const t = useTranslations("dashboard.settings.payments.processors");
   const [isReplacing, setIsReplacing] = useState(false);
-  const { name, connection, chargesCurrency } = processor;
+  const { key, name, connection, chargesCurrency } = processor;
   const changes = [
     t("setup.changes.refunds", { name }),
-    t("setup.changes.deposits"),
+    t(`setup.changes.deposit.${PROCESSOR_MANIFESTS[key].deposit}`, { name }),
     ...(billed ? [t("setup.changes.commission")] : []),
   ];
 

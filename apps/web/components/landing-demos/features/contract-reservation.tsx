@@ -18,6 +18,7 @@ export const ContractReservation = ({ onBack }: { onBack: () => void }) => {
         smsConfigured={false}
         stripeConfigured={true}
         onlinePayments={true}
+        onlineDeposit="hold"
         inspectionSettings={{ enabled: false, mode: "optional" }}
         showStoreLocations={true}
         departureInspection={null}

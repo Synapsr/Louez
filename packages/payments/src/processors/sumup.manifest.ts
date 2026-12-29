@@ -4,6 +4,7 @@ export const sumupManifest: ProcessorManifest<"sumup"> = {
   key: "sumup",
   name: "SumUp",
   means: ["card", { brand: "Apple Pay" }, { brand: "Google Pay" }],
+  deposit: "refund",
   credentials: [
     {
       name: "apiKey",

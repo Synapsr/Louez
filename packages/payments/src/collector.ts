@@ -1,5 +1,6 @@
 import {
   chargeableMinor,
+  type DepositKind,
   isProcessorKey,
   PROCESSOR_MANIFESTS,
   type ProcessorKey,
@@ -55,8 +56,30 @@ export const canTakeOnlinePayments = (store: CollectingStore): boolean =>
   paymentCollectorOf(store) !== null;
 
 /**
- * Stripe Connect opens the store's payments. Deposits on a card, extensions paid online,
- * refunds from Louez and the marketplace need it.
+ * How a customer leaves a deposit online:
+ * - `saved_card`: Stripe Connect keeps the card of the rental's payment, and blocks the
+ *   deposit on it later without the customer;
+ * - on a store's own processor (`DepositKind`), the customer does it on the processor's
+ *   page: their card blocks it (`hold`), or they pay it and get it back (`refund`, `by_hand`).
+ */
+export type OnlineDeposit = "saved_card" | DepositKind;
+
+/** Null when nothing takes one online: the deposit is taken at the pickup. */
+export function onlineDepositOf(store: CollectingStore): OnlineDeposit | null {
+  const collector = paymentCollectorOf(store);
+  if (!collector) return null;
+  return collector.kind === "processor"
+    ? PROCESSOR_MANIFESTS[collector.processor].deposit
+    : "saved_card";
+}
+
+/** The customer's money stays theirs: their card only blocks the deposit. */
+export const isDepositHeld = (deposit: OnlineDeposit | null): boolean =>
+  deposit === "saved_card" || deposit === "hold";
+
+/**
+ * Stripe Connect opens the store's payments. Deposits on a saved card, extensions paid
+ * online, refunds of a rental from Louez and the marketplace need it.
  */
 export const usesStripeConnect = (store: CollectingStore): boolean =>
   paymentCollectorOf(store)?.kind === "stripe_connect";

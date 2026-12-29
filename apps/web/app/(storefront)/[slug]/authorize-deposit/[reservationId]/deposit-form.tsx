@@ -8,10 +8,10 @@ import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription, Skeleton } from "@louez/ui";
 
-import { Price } from "@/components/storefront/ui/price";
-
-import { createDepositPaymentIntent, type DepositAuthorizationError } from "./actions";
+import { createDepositPaymentIntent } from "./actions";
+import { DepositAmount } from "./deposit-amount";
 import { DepositPaymentFields } from "./deposit-payment-fields";
+import { DEPOSIT_ERROR_KEYS } from "./util.deposit-error-keys";
 
 interface DepositFormProps {
   slug: string;
@@ -23,18 +23,6 @@ interface DepositFormProps {
   locale: StripeElementLocale;
   theme: { primaryColor: string; mode: "light" | "dark" } | null;
 }
-
-const INTENT_ERROR_KEYS: Record<DepositAuthorizationError, string> = {
-  store_not_found: "errors.generic",
-  reservation_not_found: "errors.notFound",
-  invalid_token: "errors.invalidToken",
-  stripe_not_configured: "errors.stripeNotConfigured",
-  deposit_already_authorized: "errors.alreadyAuthorized",
-  no_deposit_required: "errors.noDepositRequired",
-  payment_intent_creation_failed: "paymentInitError",
-  not_authorized: "errors.notAuthorized",
-  confirmation_failed: "confirmationError",
-};
 
 // One Stripe.js instance per connected account for the life of the page:
 // re-renders and re-mounts reuse it instead of loading the script again.
@@ -90,15 +78,12 @@ export const DepositForm = ({
   const intentError = intent.isError
     ? t("paymentInitError")
     : intent.data && !intent.data.ok
-      ? t(INTENT_ERROR_KEYS[intent.data.error])
+      ? t(DEPOSIT_ERROR_KEYS[intent.data.error])
       : null;
 
   return (
     <div className="flex flex-col gap-xl">
-      <div className="flex flex-col items-center gap-xs corner-xl bg-muted p-xl text-center">
-        <span className="text-body-s text-muted-foreground">{t("depositAmount")}</span>
-        <Price amount={depositAmount} size="xl" />
-      </div>
+      <DepositAmount amount={depositAmount} />
 
       <Alert>
         <InfoIcon className="size-4" />

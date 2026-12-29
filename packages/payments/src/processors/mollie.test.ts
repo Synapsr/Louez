@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, mock, test } from "node:test";
 
+import { ProcessorError } from "../contract";
 import { checkoutInput, describeProcessor } from "../testing/contract-suite";
 import { fakeApi } from "../testing/fake-api";
 import { mollie } from "./mollie";
@@ -29,6 +30,15 @@ const methods = (...ids: string[]) => ({
 const READ = "GET /v2/payments/tr_5B8cwPMGnU";
 const CLOSE = "DELETE /v2/payments/tr_5B8cwPMGnU";
 
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+const captures = (...all: Array<[status: string, value: string]>) => ({
+  _embedded: {
+    captures: all.map(([status, value]) => ({ status, amount: { currency: "EUR", value } })),
+  },
+});
+const CAPTURE = "POST /v2/payments/tr_5B8cwPMGnU/captures";
+const RELEASE = "POST /v2/payments/tr_5B8cwPMGnU/release-authorization";
+
 describeProcessor({
   processor: mollie,
   credentials: { apiKey },
@@ -42,6 +52,24 @@ describeProcessor({
   closed: ["canceled", "expired", "failed"].map((status) => ({ [READ]: payment(status) })),
   unknown: { [READ]: payment("something_new") },
   close: { calls: { [CLOSE]: { body: {} } }, closes: CLOSE },
+  hold: {
+    holdId: "tr_5B8cwPMGnU",
+    create: {
+      calls: {
+        "GET /v2/methods": methods("ideal", "creditcard"),
+        "POST /v2/payments": payment("open"),
+      },
+      asks: "POST /v2/payments",
+    },
+    held: { [READ]: payment("authorized", { captureBefore: inDays(7) }) },
+    live: { [READ]: payment("authorized", captures(["failed", "30.00"])) },
+    captured: { [READ]: payment("authorized", captures(["pending", "30.00"])) },
+    capturedMinor: 3_000,
+    released: ["canceled", "expired"].map((status) => ({ [READ]: payment(status) })),
+    unknown: { [READ]: payment("something_new") },
+    capture: { calls: { [CAPTURE]: { status: 201, body: {} } }, asks: CAPTURE },
+    release: { calls: { [RELEASE]: { status: 202 } }, asks: RELEASE },
+  },
 });
 
 describe("Mollie", () => {
@@ -58,6 +86,33 @@ describe("Mollie", () => {
     assert.deepEqual(body.amount, { currency: "EUR", value: "125.00" });
     assert.equal(body.locale, "fr_FR");
     assert.equal(body.webhookUrl, "https://app.example.com/api/webhooks/payments/con_1");
+  });
+
+  test("only cards block a deposit, and an account without them says so", async () => {
+    const hold = { ...checkoutInput("EUR"), hold: true };
+    const sent = fakeApi({
+      "GET /v2/methods": methods("creditcard", "ideal"),
+      "POST /v2/payments": payment("open"),
+    });
+    await mollie.createCheckout({ apiKey }, hold);
+    const body = JSON.parse(sent[1]?.body ?? "{}");
+    assert.deepEqual(body.method, ["creditcard"]);
+    assert.equal(body.captureMode, "manual");
+    mock.restoreAll();
+    fakeApi({ "GET /v2/methods": methods("ideal") });
+    await assert.rejects(
+      mollie.createCheckout({ apiKey }, hold),
+      (error) => error instanceof ProcessorError && error.kind === "refused",
+    );
+  });
+
+  test("a hold taken on Mollie's own site is taken, whatever its amount", async () => {
+    fakeApi({ [READ]: payment("paid") });
+    const hold = { checkoutId: "tr_5B8cwPMGnU", holdId: "tr_5B8cwPMGnU", currency: "EUR" };
+    assert.deepEqual(await mollie.holds?.read({ apiKey }, hold), {
+      state: "captured",
+      amountMinor: null,
+    });
   });
 
   test("writes yen with no decimals, and reads them back", async () => {

@@ -1,8 +1,9 @@
 import "server-only";
 
 import {
-  type OpenedCheckout,
   PAYMENT_PROCESSORS,
+  type PaymentProcessor,
+  type ProcessorCredentials,
   ProcessorError,
   type ProcessorKey,
 } from "@louez/payments";
@@ -11,7 +12,11 @@ import { env } from "@/env";
 import { log } from "@/lib/evlog";
 import { CHECKOUT_SESSION_LIFETIME_SECONDS } from "@/lib/stripe";
 
-import { markConnectionRefused, readPaymentConnection } from "./connections";
+import {
+  markConnectionRefused,
+  type PaymentConnection,
+  readPaymentConnection,
+} from "./connections";
 import { type PageState, readPage, type ReadPageOptions } from "./read-page";
 
 /** A processor's page of one store, as its payment row names it. */
@@ -34,6 +39,8 @@ interface OpenProcessorCheckoutInput {
   returnUrl: string;
   cancelUrl: string;
   locale: string | undefined;
+  /** Blocks the amount on the customer's card instead of taking it: a deposit. */
+  hold?: boolean;
 }
 
 /** Louez's own address for this connection's events, when a processor can reach it. */
@@ -50,12 +57,25 @@ const withPayment = (address: string, paymentId: string): string => {
   return url.toString();
 };
 
-async function refusedKeyIsMarked<T>(connectionId: string, call: () => Promise<T>): Promise<T> {
+/**
+ * Asks a store's processor with its key. A key it refuses is marked, for the settings to
+ * say so. Throws a `ProcessorError`, `unauthorized` when the store has no key there.
+ */
+export async function askProcessor<T>(
+  { storeId, processor }: { storeId: string; processor: ProcessorKey },
+  ask: (
+    processor: PaymentProcessor,
+    credentials: ProcessorCredentials,
+    connection: PaymentConnection,
+  ) => Promise<T>,
+): Promise<T> {
+  const connection = await readPaymentConnection(storeId, processor);
+  if (!connection) throw new ProcessorError("unauthorized", `${processor}: the store has no key`);
   try {
-    return await call();
+    return await ask(PAYMENT_PROCESSORS[processor], connection.credentials, connection);
   } catch (error) {
     if (error instanceof ProcessorError && error.kind === "unauthorized") {
-      await markConnectionRefused(connectionId);
+      await markConnectionRefused(connection.id);
     }
     throw error;
   }
@@ -65,11 +85,9 @@ async function refusedKeyIsMarked<T>(connectionId: string, call: () => Promise<T
 export async function openProcessorCheckout(
   input: OpenProcessorCheckoutInput,
 ): Promise<{ sessionId: string; url: string; expiresAt: Date }> {
-  const connection = await readPaymentConnection(input.storeId, input.processor);
-  if (!connection) throw new Error(`The store has no ${input.processor} key`);
   const expiresAt = new Date(Date.now() + CHECKOUT_SESSION_LIFETIME_SECONDS * 1000);
-  const opened: OpenedCheckout = await refusedKeyIsMarked(connection.id, () =>
-    PAYMENT_PROCESSORS[input.processor].createCheckout(connection.credentials, {
+  const opened = await askProcessor(input, (processor, credentials, connection) =>
+    processor.createCheckout(credentials, {
       reference: input.paymentId,
       amountMinor: input.amountMinor,
       currency: input.currency.toUpperCase(),
@@ -80,6 +98,7 @@ export async function openProcessorCheckout(
       webhookUrl: webhookUrlOf(connection.id),
       locale: input.locale ?? "en",
       expiresAt,
+      hold: input.hold,
     }),
   );
   return { sessionId: opened.checkoutId, url: opened.url, expiresAt };
@@ -90,16 +109,15 @@ export async function openProcessorCheckout(
  * told: no key any more, a key refused, or no answer.
  */
 export async function readProcessorCheckout(
-  { storeId, processor, sessionId }: ProcessorSession,
+  session: ProcessorSession,
   options: ReadPageOptions = {},
 ): Promise<PageState | null> {
   try {
-    const connection = await readPaymentConnection(storeId, processor);
-    if (!connection) return null;
-    return await refusedKeyIsMarked(connection.id, () =>
-      readPage(PAYMENT_PROCESSORS[processor], connection.credentials, sessionId, options),
+    return await askProcessor(session, (processor, credentials) =>
+      readPage(processor, credentials, session.sessionId, options),
     );
   } catch (error) {
+    const { storeId, processor, sessionId } = session;
     log.warn({
       payments: {
         event: "processor_checkout_unread",

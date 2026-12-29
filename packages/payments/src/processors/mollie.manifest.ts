@@ -9,6 +9,7 @@ export const mollieManifest: ProcessorManifest<"mollie"> = {
     { brand: "Bancontact", currency: "EUR" },
     { brand: "PayPal" },
   ],
+  deposit: "hold",
   credentials: [
     {
       name: "apiKey",

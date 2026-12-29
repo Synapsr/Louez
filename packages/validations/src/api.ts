@@ -300,7 +300,8 @@ export const dashboardReservationReturnDepositInputSchema = z.object({
   reservationId: z.string().length(21),
   payload: z.object({
     amount: typedAmountSchema,
-    method: z.enum(["cash", "card", "transfer", "check", "other"]),
+    // `online` asks the processor the deposit was paid on; the others record what was done.
+    method: z.enum(["cash", "card", "transfer", "check", "other", "online"]),
     notes: z.string().max(10000).optional(),
   }),
 });

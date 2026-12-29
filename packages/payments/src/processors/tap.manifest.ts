@@ -9,6 +9,7 @@ export const tapManifest: ProcessorManifest<"tap"> = {
     { brand: "mada", currency: "SAR" },
     { brand: "Benefit", currency: "BHD" },
   ],
+  deposit: "hold",
   credentials: [
     {
       name: "secretKey",

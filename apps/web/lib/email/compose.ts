@@ -524,6 +524,8 @@ interface ComposeDepositAuthorizationRequestParams {
   reservationNumber: string;
   depositAmount: number;
   authorizationUrl: string;
+  /** Who blocks it on the customer's card, by its name; Stripe otherwise. */
+  processorName?: string;
   /** The reservation's currency; null or absent for one older than it, which states the store's. */
   currency?: string | null;
   customMessage?: string;
@@ -540,6 +542,7 @@ export function composeDepositAuthorizationRequestEmail({
   reservationNumber,
   depositAmount,
   authorizationUrl,
+  processorName,
   currency,
   customMessage,
   customContent,
@@ -562,6 +565,7 @@ export function composeDepositAuthorizationRequestEmail({
     reservationNumber,
     depositAmount,
     authorizationUrl,
+    processorName,
     customMessage,
     customContent,
     locale,

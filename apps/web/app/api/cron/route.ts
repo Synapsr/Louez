@@ -60,6 +60,9 @@ import { runIsolatedTasks } from "./isolated-tasks";
  *   opened on the stores' own processors (Mollie, PayPal...), some of which never tell
  *   Louez what became of one: each unsettled one is read there, and closed once past its
  *   lifetime; at most 25 a run and 15 seconds (lib/payments/settle-processor-sessions.ts)
+ * - Processor deposits: every minute, after them. The deposits left there: a page never
+ *   come back from, a hold past its date or owed back, a refund whose answer was lost; at
+ *   most 30 a run and 15 seconds (lib/payments/settle-processor-deposits.ts)
  * - Agent-ready API: every minute, with the API effects (api-tasks.ts). The background
  *   jobs the first dispatch left, such as AI photos, run in the background, never in
  *   this request. Retention, each bounded per run: inbox acknowledgements, handoffs and

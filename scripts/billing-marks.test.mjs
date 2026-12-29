@@ -149,6 +149,19 @@ const ALLOWLIST = [
       "insertReservation (the new items), which mark those reservations",
   },
   {
+    file: "apps/web/lib/payments/deposit-hold.ts",
+    writes: { payments: 7 },
+    reason:
+      "3 in the transaction of writeUnderLock (deposit-rows.ts), which marks the reservation; " +
+      "4 on a deposit_hold row alone, of columns its snapshot does not read (claimedUntil " +
+      "twice, capturedAmount, updatedAt)",
+  },
+  {
+    file: "apps/web/lib/payments/deposit-refund.ts",
+    writes: { payments: 2 },
+    reason: "in the transaction of writeUnderLock (deposit-rows.ts), which marks the reservation",
+  },
+  {
     file: "apps/web/scripts/seed/index.ts",
     writes: { subscriptions: 1, storeMembers: 1, reservationItems: 1, payments: 1 },
     reason: "development seed; `pnpm billing:mark --all` queues what it writes",

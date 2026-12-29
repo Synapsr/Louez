@@ -40,6 +40,8 @@ const OPEN = "POST /v1/orders";
 const READ = `GET /v1/orders/${ORDER}`;
 const CLOSE = `POST /v1/orders/${ORDER}/cancel`;
 
+const REFUND = `POST /v1/orders/${ORDER}/refund`;
+
 describeProcessor({
   processor: mercadopago,
   credentials: { accessToken },
@@ -55,6 +57,22 @@ describeProcessor({
   closed: ["canceled", "expired", "failed"].map((status) => ({ [READ]: order(status) })),
   unknown: { [READ]: order("something_new") },
   close: { calls: { [CLOSE]: order("canceled") }, closes: CLOSE },
+  refund: {
+    paymentId: "PAY01",
+    give: { calls: { [REFUND]: { status: 201, body: {} } }, asks: REFUND },
+    list: {
+      [READ]: order("processed", {
+        transactions: {
+          refunds: [
+            { id: "REF01", status: "processed", amount: "30.00" },
+            { id: "REF02", status: "processing", amount: "10.00" },
+            { id: "REF03", status: "failed", amount: "20.00" },
+            { id: "REF04", status: "something_new", amount: "5.00" },
+          ],
+        },
+      }),
+    },
+  },
 });
 
 describe("Mercado Pago", () => {
@@ -93,6 +111,17 @@ describe("Mercado Pago", () => {
     assert.equal(headers?.get("x-idempotency-key"), "pay_louez_0123456789a");
     assert.equal((await sentOrder("CLP", "credit_card")).body.total_amount, "12500");
     assert.equal((await sentOrder("COP", "credit_card")).body.total_amount, "125");
+  });
+
+  test("a refund names its payment, its amount and its own key", async () => {
+    const sent = fakeApi({ [REFUND]: { status: 201, body: {} } });
+    const payment = { checkoutId: ORDER, paymentId: "PAY01", currency: "COP" };
+    const request = { ...payment, amountMinor: 3_000_000, reference: "ref_1" };
+    await mercadopago.refunds?.give({ accessToken }, request);
+    assert.deepEqual(JSON.parse(sent[0]?.body ?? "{}"), {
+      transactions: [{ id: "PAY01", amount: "30000" }],
+    });
+    assert.equal(sent[0]?.headers.get("x-idempotency-key"), "ref_1");
   });
 
   test("a page in another currency than the store's is given to nobody", async () => {

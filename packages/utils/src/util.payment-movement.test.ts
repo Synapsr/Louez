@@ -97,6 +97,29 @@ test("a refund row counts once completed, or while Stripe states it pending, as 
   assert.equal(refundRowCounts(byHand("pending")), false);
 });
 
+test("a refund asked of the store's own processor counts at once, until it fails", () => {
+  const deposit = row({ id: "deposit", type: "deposit", amount: "300.00", method: "online" });
+  const refund = (status: string) =>
+    row({
+      id: "refund",
+      type: "deposit_return",
+      amount: "100.00",
+      method: "online",
+      status,
+      stripePaymentIntentId: null,
+      refundOfPaymentId: "deposit",
+    });
+  for (const [status, held] of [
+    ["pending", 200],
+    ["completed", 200],
+    ["failed", 300],
+    ["cancelled", 300],
+  ] as const) {
+    assert.equal(refundRowCounts(refund(status)), held === 200, status);
+    assert.equal(getSettledPaymentAmount([deposit, refund(status)], "deposit", "EUR"), held);
+  }
+});
+
 test("a receipt is money on its way in: no refund row, whether Stripe's or recorded by hand", () => {
   assert.equal(isPaymentReceipt(row({ status: "pending", checkoutSessionId: "cs_1" })), true);
   assert.equal(isPaymentReceipt(row({ method: "cash", stripePaymentIntentId: null })), true);

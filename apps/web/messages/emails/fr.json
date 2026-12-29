@@ -394,7 +394,7 @@
     "step4": "En cas de dommage, tout ou partie peut être prélevé",
     "authorizeNow": "Autoriser la caution",
     "linkFallback": "Ou copiez ce lien dans votre navigateur :",
-    "securePayment": "Cette autorisation est sécurisée par Stripe. Le montant ne sera pas prélevé immédiatement."
+    "securePayment": "Cette autorisation est sécurisée par {processor}. Le montant ne sera pas prélevé immédiatement."
   },
   "baseLayout": {
     "sentBy": "Cet email a été envoyé par {storeName}",

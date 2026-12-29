@@ -24,14 +24,14 @@ export interface PaymentHistoryRow extends DepositHoldRowLike {
 }
 
 /**
- * A rental checkout that took nothing and never will: its row `cancelled`, its
- * session settled at its processor. Each one the customer's page or a payment request
+ * A page of the rental or of the deposit that took nothing and never will: its row
+ * `cancelled`, its session settled at its processor. Each one the customer's page or a payment request
  * replaced leaves one; the activity timeline keeps it, the history does not.
  * One whose session is not known to be over may still be paid, and stays.
  */
 export const isSettledCheckoutAttempt = (payment: PaymentHistoryRow): boolean =>
   isOnlinePaymentMethod(payment.method) &&
-  payment.type === "rental" &&
+  (payment.type === "rental" || payment.type === "deposit") &&
   payment.status === "cancelled" &&
   Boolean(payment.checkoutSessionId) &&
   Boolean(payment.sessionSettledAt);

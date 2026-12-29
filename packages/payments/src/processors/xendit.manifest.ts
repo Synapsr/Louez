@@ -4,6 +4,7 @@ export const xenditManifest: ProcessorManifest<"xendit"> = {
   key: "xendit",
   name: "Xendit",
   means: ["card", "bank", { brand: "QRIS", currency: "IDR" }, { brand: "GCash", currency: "PHP" }],
+  deposit: "hold",
   credentials: [
     {
       name: "secretKey",

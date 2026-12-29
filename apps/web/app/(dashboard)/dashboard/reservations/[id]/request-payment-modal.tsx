@@ -35,6 +35,7 @@ import { paymentAmount } from "@louez/api/services/payment-amount";
 
 import type { CustomerNoticePreview } from "@/lib/email/util.customer-notice-preview";
 import { orpc } from "@/lib/orpc/react";
+import type { OnlineDepositWay } from "@/lib/reservations/util.customer-deposit";
 import {
   customRequestAmount,
   paymentRequestDescription,
@@ -50,6 +51,7 @@ import {
 } from "@/lib/product-analytics/reservation-analytics-client";
 
 import { CustomerEmailPreview } from "./customer-email-preview";
+import { DepositRequestTiming } from "./deposit-request-timing";
 import { useReservationMoney } from "./use-reservation-money";
 
 interface RequestPaymentModalProps {
@@ -68,8 +70,12 @@ interface RequestPaymentModalProps {
   depositAmount: number;
   depositStatus?: string | null;
   currency: string;
-  /** What the request needs is there: a processor, or Stripe Connect for a deposit. */
+  /** What the request needs is there: a processor. */
   canRequest: boolean;
+  /** How the customer leaves the deposit: blocked on their card, or paid, then given back. */
+  depositWay: OnlineDepositWay | null;
+  startDate: Date;
+  endDate: Date;
   /** What the request opens on (the deposit, asked from the counter); the store picks otherwise. */
   initialType?: PaymentType | null;
 }
@@ -88,6 +94,9 @@ export function RequestPaymentModal({
   depositStatus,
   currency,
   canRequest,
+  depositWay,
+  startDate,
+  endDate,
   initialType = null,
 }: RequestPaymentModalProps) {
   const t = useTranslations("dashboard.reservations.requestPaymentModal");
@@ -172,7 +181,7 @@ export function RequestPaymentModal({
   const trimmedMessage = customMessage || undefined;
   const emailPreview = useMemo<CustomerNoticePreview | null>(() => {
     if (!selectedType || !isValidAmount) return null;
-    if (selectedType === "deposit") {
+    if (selectedType === "deposit" && depositWay !== "pay") {
       return {
         kind: "depositAuthorizationRequest",
         amount: selectedAmount,
@@ -183,11 +192,22 @@ export function RequestPaymentModal({
     return {
       kind: "paymentRequest",
       amount: selectedAmount,
-      description: paymentRequestDescription(selectedType),
+      description:
+        selectedType === "deposit"
+          ? tReservations("payment.deposit")
+          : paymentRequestDescription(selectedType),
       currency,
       customMessage: trimmedMessage,
     };
-  }, [selectedType, isValidAmount, selectedAmount, currency, trimmedMessage]);
+  }, [
+    selectedType,
+    depositWay,
+    isValidAmount,
+    selectedAmount,
+    currency,
+    trimmedMessage,
+    tReservations,
+  ]);
   const canSubmit = selectedType && isValidAmount && hasChannel && canRequest;
 
   const requestPaymentMutation = useMutation(
@@ -377,7 +397,11 @@ export function RequestPaymentModal({
           </DialogTitle>
           <DialogDescription>
             {depositMode
-              ? t("types.deposit.description")
+              ? t(
+                  depositWay === "pay"
+                    ? "types.deposit.payDescription"
+                    : "types.deposit.description",
+                )
               : t("description", {
                   name: `${customer.firstName} ${customer.lastName ?? ""}`.trim(),
                 })}
@@ -401,6 +425,9 @@ export function RequestPaymentModal({
             </div>
           ) : (
             <div className="space-y-l">
+              {depositMode && depositWay === "hold" && (
+                <DepositRequestTiming startDate={startDate} endDate={endDate} />
+              )}
               {/* What to ask for: the balance, or another amount (never the deposit). */}
               {!depositMode && (
                 <div className="space-y-s">

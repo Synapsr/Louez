@@ -205,6 +205,7 @@ function describeItem(item: NeedsALookItem, format: DisplayFormat): NeedsALookDi
     }
     case "refund_undone": {
       const creditNote = text(d.creditNoteNumber);
+      const processor = text(d.processor) ?? "Stripe";
       return {
         ...base,
         title: { key: "refundUndone.title" },
@@ -212,11 +213,14 @@ function describeItem(item: NeedsALookItem, format: DisplayFormat): NeedsALookDi
           {
             key:
               d.listedAfterFailure === true ? "refundUndone.summaryListed" : "refundUndone.summary",
-            values,
+            values: { ...values, processor },
           },
           ...(creditNote ? [{ key: "refundUndone.creditNote", values: { creditNote } }] : []),
         ],
-        facts: [...fact("facts.stripeRefund", d.refundId), ...fact("facts.creditNote", creditNote)],
+        facts: [
+          ...(processor === "Stripe" ? fact("facts.stripeRefund", d.refundId) : []),
+          ...fact("facts.creditNote", creditNote),
+        ],
         action: viewPayment(reservationId),
       };
     }

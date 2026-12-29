@@ -4,6 +4,8 @@ import { test } from "node:test";
 import {
   canTakeOnlinePayments,
   collectableMinor,
+  isDepositHeld,
+  onlineDepositOf,
   paymentCollectorOf,
   usesStripeConnect,
 } from "./collector";
@@ -29,6 +31,21 @@ test("a currency the processor does not charge, or a processor since removed, ta
   const store = { ...connect, paymentProcessor: "razorpay", settings: { currency: "EUR" } };
   assert.equal(paymentCollectorOf(store), null);
   assert.equal(paymentCollectorOf({ ...connect, paymentProcessor: "gone" }), null);
+});
+
+test("a deposit is left as what opens the store's payments can take one", () => {
+  const on = (paymentProcessor: string | null, currency = "EUR") =>
+    onlineDepositOf({ ...connect, paymentProcessor, settings: { currency } });
+  assert.equal(on(null), "saved_card");
+  assert.equal(on("mollie"), "hold");
+  assert.equal(on("sumup"), "refund");
+  assert.equal(on("konnect", "TND"), "by_hand");
+  assert.equal(on("konnect", "GBP"), null);
+  assert.equal(onlineDepositOf({ paymentProcessor: null }), null);
+  assert.deepEqual(
+    (["saved_card", "hold", "refund", "by_hand", null] as const).filter(isDepositHeld),
+    ["saved_card", "hold"],
+  );
 });
 
 test("a processor that takes no cents is asked for less, never for more", () => {
