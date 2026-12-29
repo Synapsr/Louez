@@ -1041,6 +1041,8 @@
       "preview": "Voorbeeld",
       "viewStore": "Winkel bekijken",
       "saved": "Online winkel bijgewerkt",
+      "invalidSave": "Verbeter enkele velden voordat je opslaat.",
+      "sectionHasErrors": "Bevat fouten",
       "railLabel": "Secties van de online winkel",
       "resizePanel": "Breedte van het paneel",
       "device": {
@@ -11568,6 +11570,7 @@
     "invalidYoutubeUrl": "De YouTube URL is niet geldig",
     "invalidImageUrl": "De afbeeldings-URL is niet geldig",
     "color": "Ongeldig kleurformaat",
+    "googleSiteVerification": "Plak de code of de volledige tag uit Google Search Console",
     "invalidFormat": "Ongeldig formaat",
     "maxItems": "Maximaal {max} items",
     "duplicateValue": "Dubbele waarde"

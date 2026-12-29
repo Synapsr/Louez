@@ -1041,6 +1041,8 @@
       "preview": "Podgląd",
       "viewStore": "Zobacz sklep",
       "saved": "Sklep internetowy zaktualizowany",
+      "invalidSave": "Popraw niektóre pola przed zapisaniem.",
+      "sectionHasErrors": "Zawiera błędy",
       "railLabel": "Sekcje sklepu internetowego",
       "resizePanel": "Szerokość panelu",
       "device": {
@@ -11568,6 +11570,7 @@
     "invalidYoutubeUrl": "URL YouTube jest nieprawidłowy",
     "invalidImageUrl": "Adres URL obrazu jest nieprawidłowy",
     "color": "Nieprawidłowy format koloru",
+    "googleSiteVerification": "Wklej kod lub cały tag z Google Search Console",
     "invalidFormat": "Nieprawidłowy format",
     "maxItems": "Maksymalnie {max} elementów",
     "duplicateValue": "Zduplikowana wartość"

@@ -1041,6 +1041,8 @@
       "preview": "미리보기",
       "viewStore": "매장 보기",
       "saved": "온라인 스토어가 업데이트되었습니다.",
+      "invalidSave": "저장하기 전에 일부 항목을 수정하세요.",
+      "sectionHasErrors": "오류가 있습니다",
       "railLabel": "온라인 상점 섹션",
       "resizePanel": "패널 폭",
       "device": {
@@ -11570,7 +11572,8 @@
     "duplicateValue": "중복된 값",
     "invalidYoutubeUrl": "YouTube URL이 유효하지 않습니다.",
     "invalidImageUrl": "이미지 URL이 유효하지 않습니다.",
-    "color": "잘못된 색상 형식"
+    "color": "잘못된 색상 형식",
+    "googleSiteVerification": "Google Search Console의 코드 또는 전체 태그를 붙여넣으세요"
   },
   "upgradeModal": {
     "maybeLater": "어쩌면 나중에",

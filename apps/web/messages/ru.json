@@ -1041,6 +1041,8 @@
       "preview": "Предварительный просмотр",
       "viewStore": "Посмотреть магазин",
       "saved": "Интернет-магазин обновлен",
+      "invalidSave": "Исправьте некоторые поля перед сохранением.",
+      "sectionHasErrors": "Содержит ошибки",
       "railLabel": "Разделы интернет-магазина",
       "resizePanel": "Ширина панели",
       "device": {
@@ -11570,7 +11572,8 @@
     "duplicateValue": "Повторяющееся значение",
     "invalidYoutubeUrl": "URL-адрес YouTube недействителен.",
     "invalidImageUrl": "URL изображения недействителен.",
-    "color": "Неверный формат цвета"
+    "color": "Неверный формат цвета",
+    "googleSiteVerification": "Вставьте код или весь тег из Google Search Console"
   },
   "upgradeModal": {
     "maybeLater": "Может быть, позже",

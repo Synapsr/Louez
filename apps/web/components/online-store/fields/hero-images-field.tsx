@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button, Label, Spinner, toastManager } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { ImageIcon, PlusIcon } from "@louez/ui/icons";
 import { X } from "lucide-react";
 
@@ -16,16 +17,32 @@ import { IMAGE_UPLOAD_MIME_TYPES } from "@/lib/uploads/image-upload";
 import type { PendingImageUploads } from "../use-pending-image-uploads";
 import { MAX_HERO_IMAGES } from "../util.online-store-form";
 
+const INPUT_ID = "hero-images-upload";
+const LABEL_ID = `${INPUT_ID}-label`;
+const ERROR_ID = `${INPUT_ID}-error`;
+
 interface HeroImagesFieldProps {
   value: string[];
   /** The saved images: never deleted from storage before the form is saved. */
   savedValue: string[];
   uploads: PendingImageUploads;
   onChange: (next: string[]) => void;
+  /** The form's error for the photos, already translated. */
+  error?: string;
 }
 
-/** Up to five photos as a grid of tiles; the first one is the one the page loads first. */
-export const HeroImagesField = ({ value, savedValue, uploads, onChange }: HeroImagesFieldProps) => {
+/**
+ * Up to five photos as a grid of tiles; the first one is the one the page
+ * loads first. An error marks the whole group, whose first control takes
+ * the focus when the save sends the merchant here.
+ */
+export const HeroImagesField = ({
+  value,
+  savedValue,
+  uploads,
+  onChange,
+  error,
+}: HeroImagesFieldProps) => {
   const controlsDisabled = useControlsDisabled();
   const t = useTranslations("dashboard.settings.appearanceSettings");
   const tHome = useTranslations("dashboard.onlineStore.home");
@@ -67,7 +84,7 @@ export const HeroImagesField = ({ value, savedValue, uploads, onChange }: HeroIm
 
   const input = (
     <input
-      id="hero-images-upload"
+      id={INPUT_ID}
       type="file"
       accept={IMAGE_UPLOAD_MIME_TYPES.join(",")}
       multiple
@@ -81,9 +98,17 @@ export const HeroImagesField = ({ value, savedValue, uploads, onChange }: HeroIm
   );
 
   return (
-    <div className="flex flex-col gap-m">
+    <div
+      role="group"
+      aria-labelledby={LABEL_ID}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error ? ERROR_ID : undefined}
+      className="flex flex-col gap-m"
+    >
       <div className="flex items-center justify-between gap-l">
-        <Label htmlFor="hero-images-upload">{tHome("photos")}</Label>
+        <Label id={LABEL_ID} htmlFor={INPUT_ID} data-error={error ? true : undefined}>
+          {tHome("photos")}
+        </Label>
         <span className="text-muted-foreground text-body-s tabular-nums">
           {value.length}/{MAX_HERO_IMAGES}
         </span>
@@ -91,8 +116,8 @@ export const HeroImagesField = ({ value, savedValue, uploads, onChange }: HeroIm
 
       {value.length === 0 && !isUploading ? (
         <label
-          htmlFor="hero-images-upload"
-          className="flex h-24 cursor-pointer flex-col items-center justify-center gap-s corner-m edge-s border-dashed transition-colors hover:border-foreground/30 hover:bg-muted/40"
+          htmlFor={INPUT_ID}
+          className="relative flex h-24 cursor-pointer flex-col items-center justify-center gap-s corner-m edge-s border-dashed transition-colors hover:border-foreground/30 hover:bg-muted/40"
         >
           <ImageIcon aria-hidden className="size-5 text-muted-foreground" />
           <span className="font-medium text-body-m">{t("addHeroImages")}</span>
@@ -127,8 +152,8 @@ export const HeroImagesField = ({ value, savedValue, uploads, onChange }: HeroIm
           ) : null}
           {canAdd ? (
             <label
-              htmlFor="hero-images-upload"
-              className="flex aspect-4/3 cursor-pointer items-center justify-center corner-m edge-s border-dashed transition-colors hover:border-foreground/30 hover:bg-muted/40"
+              htmlFor={INPUT_ID}
+              className="relative flex aspect-4/3 cursor-pointer items-center justify-center corner-m edge-s border-dashed transition-colors hover:border-foreground/30 hover:bg-muted/40"
             >
               <PlusIcon aria-hidden className="size-4 text-muted-foreground" />
               <span className="sr-only">{t("addHeroImages")}</span>
@@ -137,6 +162,7 @@ export const HeroImagesField = ({ value, savedValue, uploads, onChange }: HeroIm
           ) : null}
         </div>
       )}
+      <FieldError id={ERROR_ID}>{error}</FieldError>
     </div>
   );
 };

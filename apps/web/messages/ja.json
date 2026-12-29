@@ -1041,6 +1041,8 @@
       "preview": "プレビュー",
       "viewStore": "ストアを見る",
       "saved": "オンラインストアを更新しました",
+      "invalidSave": "保存する前に一部の項目を修正してください。",
+      "sectionHasErrors": "エラーがあります",
       "railLabel": "オンラインストアセクション",
       "resizePanel": "パネル幅",
       "device": {
@@ -11570,7 +11572,8 @@
     "duplicateValue": "重複した値",
     "invalidYoutubeUrl": "YouTube の URL が無効です",
     "invalidImageUrl": "画像の URL が無効です",
-    "color": "無効なカラーフォーマットです"
+    "color": "無効なカラーフォーマットです",
+    "googleSiteVerification": "Google Search Console のコードまたはタグ全体を貼り付けてください"
   },
   "upgradeModal": {
     "maybeLater": "たぶん後で",

@@ -47,7 +47,10 @@ export const PanelTilePicker = <TValue extends string>({
     className={cn("grid gap-m", COLUMN_CLASS_NAMES[columns])}
   >
     {options.map((option) => (
-      <label key={option.value} className="group/tile flex min-w-0 cursor-pointer flex-col gap-s">
+      <label
+        key={option.value}
+        className="group/tile relative flex min-w-0 cursor-pointer flex-col gap-s"
+      >
         <span className="sr-only">
           <Radio value={option.value} />
         </span>

@@ -1041,6 +1041,8 @@
       "preview": "预览",
       "viewStore": "查看商店",
       "saved": "网上商店已更新",
+      "invalidSave": "保存前请修正部分字段。",
+      "sectionHasErrors": "包含错误",
       "railLabel": "网上商店部分",
       "resizePanel": "面板宽度",
       "device": {
@@ -11570,7 +11572,8 @@
     "duplicateValue": "重复值",
     "invalidYoutubeUrl": "YouTube 网址无效",
     "invalidImageUrl": "图片网址无效",
-    "color": "颜色格式无效"
+    "color": "颜色格式无效",
+    "googleSiteVerification": "请粘贴 Google Search Console 中的代码或完整标签"
   },
   "upgradeModal": {
     "maybeLater": "也许稍后",

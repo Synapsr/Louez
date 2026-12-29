@@ -1041,6 +1041,8 @@
       "preview": "Pratinjau",
       "viewStore": "Lihat toko",
       "saved": "Toko online diperbarui",
+      "invalidSave": "Perbaiki beberapa kolom sebelum menyimpan.",
+      "sectionHasErrors": "Berisi kesalahan",
       "railLabel": "Bagian toko online",
       "resizePanel": "Lebar panel",
       "device": {
@@ -11570,7 +11572,8 @@
     "duplicateValue": "Nilai duplikat",
     "invalidYoutubeUrl": "URL YouTube tidak valid",
     "invalidImageUrl": "URL gambar tidak valid",
-    "color": "Format warna tidak valid"
+    "color": "Format warna tidak valid",
+    "googleSiteVerification": "Tempel kode atau seluruh tag dari Google Search Console"
   },
   "upgradeModal": {
     "maybeLater": "Mungkin nanti",

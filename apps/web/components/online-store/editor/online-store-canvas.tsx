@@ -7,6 +7,7 @@ import { cn } from "@louez/utils";
 import { useOnlineStoreEditor } from "../online-store-editor-context";
 import { ONLINE_STORE_SECTION_PAGES, type OnlineStoreSection } from "../online-store.constants";
 import { StorefrontSketch } from "../sketch/storefront-sketch";
+import { getSketchValues } from "../util.online-store-form";
 
 interface OnlineStoreCanvasProps {
   section: OnlineStoreSection;
@@ -20,8 +21,9 @@ interface OnlineStoreCanvasProps {
  * page scrolls inside the frame.
  */
 export const OnlineStoreCanvas = ({ section, className }: OnlineStoreCanvasProps) => {
-  const { form, store, device } = useOnlineStoreEditor();
+  const { form, store, device, savedValues } = useOnlineStoreEditor();
   const values = useStore(form.store, (state) => state.values);
+  const sketchValues = getSketchValues(values, savedValues.identity.primaryColor);
 
   return (
     <div
@@ -35,7 +37,7 @@ export const OnlineStoreCanvas = ({ section, className }: OnlineStoreCanvasProps
         page={ONLINE_STORE_SECTION_PAGES[section]}
         section={section}
         device={device}
-        values={values}
+        values={sketchValues}
         store={store}
       />
     </div>

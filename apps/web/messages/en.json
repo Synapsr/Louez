@@ -1041,6 +1041,8 @@
       "preview": "Preview",
       "viewStore": "View store",
       "saved": "Online store updated",
+      "invalidSave": "Some fields need fixing before saving.",
+      "sectionHasErrors": "Contains errors",
       "railLabel": "Online store sections",
       "resizePanel": "Panel width",
       "device": {
@@ -11570,7 +11572,8 @@
     "duplicateValue": "Duplicate value",
     "invalidYoutubeUrl": "The YouTube URL is not valid",
     "invalidImageUrl": "The image URL is not valid",
-    "color": "Invalid color format"
+    "color": "Invalid color format",
+    "googleSiteVerification": "Paste the code or the whole tag from Google Search Console"
   },
   "upgradeModal": {
     "maybeLater": "Maybe later",
