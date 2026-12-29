@@ -16,7 +16,12 @@ import { StoreSettingsAccess } from "@/components/dashboard/store-settings-acces
 import { useStoreHasPermission } from "@/contexts/store-context";
 
 import { OnlineStoreEditorProvider, useOnlineStoreForm } from "../online-store-editor-context";
-import { ONLINE_STORE_DEFAULT_SECTION, type OnlineStoreDevice } from "../online-store.constants";
+import {
+  ONLINE_STORE_DEFAULT_SECTION,
+  type OnlineStoreDevice,
+  getOnlineStoreSectionHref,
+} from "../online-store.constants";
+import { useInvalidFieldFocus } from "../use-invalid-field-focus";
 import { usePendingImageUploads } from "../use-pending-image-uploads";
 import { useResizablePanel } from "../use-resizable-panel";
 import {
@@ -25,10 +30,16 @@ import {
   buildOnlineStoreDefaults,
   buildOnlineStorePayload,
   isEmptyPayload,
+  isSameValue,
+  listInvalidFieldNames,
   listReplacedImages,
   listUnsavedImages,
 } from "../util.online-store-form";
-import { getOnlineStoreSectionFromPathname } from "../util.online-store-section";
+import {
+  getOnlineStoreSectionFromPathname,
+  listOnlineStoreSectionsOfFields,
+  resolveOnlineStoreErrorSection,
+} from "../util.online-store-section";
 import { OnlineStoreCanvas } from "./online-store-canvas";
 import { OnlineStoreDeviceToggle } from "./online-store-device-toggle";
 import { OnlineStoreRail } from "./online-store-rail";
@@ -52,7 +63,9 @@ interface OnlineStoreEditorProps {
  * they are picked and only become the store's on save; until then they are
  * pending and get deleted on reset, on replace, or when the page is left.
  * The section panel is the routed child; the rail and the sketch follow
- * the URL.
+ * the URL. A save the schema refuses says so, marks the sections holding
+ * an error in the rail, and opens the one to fix with its first invalid
+ * field focused.
  */
 export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) => {
   const canManage = useStoreHasPermission("manage_settings");
@@ -67,6 +80,7 @@ export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) =
   );
   const [device, setDevice] = useState<OnlineStoreDevice>("desktop");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const { panelRef, focusInvalidField } = useInvalidFieldFocus(section);
 
   // The variables are the form values, not the procedure input: the payload is
   // derived from the diff against the last save inside the mutation.
@@ -108,11 +122,28 @@ export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) =
         });
       }
     },
+    onSubmitInvalid: () => {
+      toastManager.add({ title: t("invalidSave"), type: "error" });
+      // A save from the phone preview (⌘S) closes it, to show the field to fix.
+      setPreviewOpen(false);
+      const target = resolveOnlineStoreErrorSection({
+        errorSections: listOnlineStoreSectionsOfFields(listInvalidFieldNames(form.state.fieldMeta)),
+        current: section,
+      });
+      if (!target) return;
+      if (target !== section) router.push(getOnlineStoreSectionHref(target));
+      focusInvalidField(target);
+    },
   });
 
   // The top bar's leave guard asks before leaving with unsaved changes (links
   // and tab close alike).
   const isDirty = useStore(form.store, (state) => state.isDirty);
+  const invalidSections = useStore(
+    form.store,
+    (state) => listOnlineStoreSectionsOfFields(listInvalidFieldNames(state.fieldMeta)),
+    isSameValue,
+  );
   // The panel width is the one thing the editor remembers per browser.
   const panel = useResizablePanel({
     defaultWidth: PANEL_DEFAULT_WIDTH,
@@ -134,7 +165,8 @@ export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) =
         <form.Form
           formName="online-store"
           noValidate
-          className="flex h-dvh flex-col bg-background"
+          // The editor is the viewport: only its panels scroll, never the page.
+          className="flex h-dvh flex-col overflow-hidden bg-background"
           data-slot="online-store-editor"
         >
           <OnlineStoreTopBar
@@ -151,11 +183,13 @@ export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) =
               panel.dragging && "cursor-col-resize select-none",
             )}
           >
-            <OnlineStoreRail section={section} />
+            <OnlineStoreRail section={section} invalidSections={invalidSections} />
 
             <div
+              ref={panelRef}
+              data-slot="online-store-panel"
               style={{ "--panel-width": `${panel.width}px` } as CSSProperties}
-              className="min-h-0 flex-1 overflow-y-auto lg:w-(--panel-width) lg:flex-none"
+              className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain lg:w-(--panel-width) lg:flex-none"
             >
               <div className="mx-auto w-full max-w-2xl p-xl sm:p-xxl lg:max-w-none">
                 <StoreSettingsAccess>{children}</StoreSettingsAccess>

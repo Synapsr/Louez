@@ -36,6 +36,30 @@ export interface RentalDateDraft {
   activeField: RentalPeriodField | null;
 }
 
+/**
+ * Why the calendar refuses a day, in the order the reasons are weighed: the
+ * first rule that refuses it is the one given.
+ */
+export type DayRefusal =
+  | { code: "past" }
+  | { code: "advance_notice"; minutes: number }
+  | { code: "closure_period"; name: string }
+  | { code: "store_closed" }
+  | { code: "end_before_start" }
+  | { code: "same_day_not_allowed" }
+  /** The product's own availability, which only the caller knows. */
+  | { code: "unavailable" };
+
+/**
+ * A tap on a refused day, and why, as it stood at the tap. `count` tells two
+ * of them apart, the same day twice included.
+ */
+export interface RefusedTap {
+  day: Date;
+  refusal: DayRefusal;
+  count: number;
+}
+
 export interface RentalDateCoreState extends RentalDateDraft {
   /** The field the next calendar tap fills, shown as the one being edited. */
   expectedField: RentalPeriodField | null;
@@ -45,6 +69,21 @@ export interface RentalDateCoreState extends RentalDateDraft {
   startTimeSlots: string[];
   endTimeSlots: string[];
   isDateDisabled: (date: Date) => boolean;
+  /** Why the next tap cannot take `date`, the product's availability weighed last; null when it can. */
+  getDayRefusal: (date: Date, isUnavailable?: (date: Date) => boolean) => DayRefusal | null;
+  /**
+   * A tap on a refused day: the draft stays as it is, and why the day is
+   * refused is kept as it stands now. The product's availability, which the
+   * shown months load, may be gone by the next render.
+   */
+  refuseDay: (day: Date, isUnavailable?: (date: Date) => boolean) => void;
+  /** Ends the refused tap early, as browsing to another month does. */
+  dismissRefusal: () => void;
+  /**
+   * The last refused tap, until the draft changes (a valid tap, a time, a
+   * field, a clear) or it is dismissed.
+   */
+  refusedTap: RefusedTap | null;
   openField: (field: RentalPeriodField) => void;
   closeField: () => void;
   /** Range-calendar tap: first tap starts, next tap on or after the start ends. */

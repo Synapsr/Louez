@@ -1041,6 +1041,8 @@
       "preview": "Pré-visualização",
       "viewStore": "Ver a loja",
       "saved": "Loja online atualizada",
+      "invalidSave": "Corrija alguns campos antes de salvar.",
+      "sectionHasErrors": "Contém erros",
       "railLabel": "Seções da loja online",
       "resizePanel": "Largura do painel",
       "device": {
@@ -9821,7 +9823,8 @@
         "businessHours": "Estes horários estão fora do horário de funcionamento da loja.",
         "advanceNotice": "Esta loja precisa de {duration} de antecedência antes da retirada.",
         "minDuration": "A duração mínima de aluguel é de {duration}.",
-        "maxDuration": "A duração máxima de aluguel é de {duration}."
+        "maxDuration": "A duração máxima de aluguel é de {duration}.",
+        "dayUnavailable": "Indisponível neste dia"
       },
       "businessHours": {
         "storeClosed": "A loja está fechada neste dia",
@@ -11570,6 +11573,7 @@
     "invalidYoutubeUrl": "A URL do YouTube não é válida",
     "invalidImageUrl": "A URL da imagem não é válida",
     "color": "Formato de cor inválido",
+    "googleSiteVerification": "Cole o código ou a tag completa do Google Search Console",
     "invalidFormat": "Formato inválido",
     "maxItems": "Máximo de {max} itens",
     "duplicateValue": "Valor duplicado"

@@ -6,7 +6,7 @@ import type { RentalPeriodValue } from "@/components/storefront/date-picker/core
 
 import { getNextAvailableDate, toCalendarDay, toStoreDate } from "@louez/utils";
 import { getMinStartDate } from "@/lib/utils/duration";
-import { getMinRentalMinutes } from "@louez/utils";
+import { getMaxRentalMinutes, getMinRentalMinutes } from "@louez/utils";
 import { evaluateReservationRules } from "@louez/utils";
 
 const DAY_MINUTES = 24 * 60;
@@ -28,9 +28,9 @@ export type RentalPeriodIssue =
   | { code: "end_before_start" }
   | { code: "same_day_not_allowed" }
   | { code: "business_hours" }
-  | { code: "advance_notice"; duration: string }
-  | { code: "min_duration"; duration: string }
-  | { code: "max_duration"; duration: string };
+  | { code: "advance_notice"; minutes: number }
+  | { code: "min_duration"; minutes: number }
+  | { code: "max_duration"; minutes: number };
 
 export type RentalPeriodValidation = { ok: true } | { ok: false; issue: RentalPeriodIssue };
 
@@ -44,9 +44,6 @@ const toStoreDayKey = (date: Date, timezone?: string): string =>
 /** Two instants fall on the same calendar day of the store. */
 export const isSameStoreDay = (start: Date, end: Date, timezone?: string): boolean =>
   toStoreDayKey(start, timezone) === toStoreDayKey(end, timezone);
-
-const durationOf = (params: Record<string, string | number> | undefined): string =>
-  String(params?.duration ?? "");
 
 /**
  * Client-side mirror of the reservation window rules: order, end after
@@ -91,11 +88,17 @@ export const validateRentalPeriodSelection = ({
     case "business_hours":
       return { ok: false, issue: { code: "business_hours" } };
     case "advance_notice":
-      return { ok: false, issue: { code: "advance_notice", duration: durationOf(warning.params) } };
+      return {
+        ok: false,
+        issue: { code: "advance_notice", minutes: rules.advanceNoticeMinutes ?? 0 },
+      };
     case "min_duration":
-      return { ok: false, issue: { code: "min_duration", duration: durationOf(warning.params) } };
+      return { ok: false, issue: { code: "min_duration", minutes: minRentalMinutes } };
     case "max_duration":
-      return { ok: false, issue: { code: "max_duration", duration: durationOf(warning.params) } };
+      return {
+        ok: false,
+        issue: { code: "max_duration", minutes: getMaxRentalMinutes(rules) ?? 0 },
+      };
   }
 };
 

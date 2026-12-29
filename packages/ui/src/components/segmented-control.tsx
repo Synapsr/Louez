@@ -32,7 +32,8 @@ const segmentedControlVariants = cva("grid-flow-col auto-cols-fr gap-xxs corner-
 
 const segmentedControlItemVariants = cva(
   [
-    "flex min-w-0 cursor-pointer items-center justify-center gap-s corner-s px-l",
+    // `relative` keeps the visually hidden radio inside its segment.
+    "relative flex min-w-0 cursor-pointer items-center justify-center gap-s corner-s px-l",
     "font-medium text-muted-foreground transition-colors hover:text-foreground",
     "has-focus-visible:ring-2 has-focus-visible:ring-ring",
     "has-data-checked:bg-card has-data-checked:text-foreground has-data-checked:shadow-hairline",

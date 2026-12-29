@@ -1041,6 +1041,8 @@
       "preview": "Vorschau",
       "viewStore": "Shop ansehen",
       "saved": "Online-Shop aktualisiert",
+      "invalidSave": "Einige Felder müssen vor dem Speichern korrigiert werden.",
+      "sectionHasErrors": "Enthält Fehler",
       "railLabel": "Bereiche des Online-Shops",
       "resizePanel": "Breite des Bereichs",
       "device": {
@@ -9821,7 +9823,8 @@
         "businessHours": "Diese Zeiten liegen außerhalb der Öffnungszeiten des Shops.",
         "advanceNotice": "Dieser Shop benötigt {duration} Vorlauf vor der Abholung.",
         "minDuration": "Die Mindestmietdauer beträgt {duration}.",
-        "maxDuration": "Die maximale Mietdauer beträgt {duration}."
+        "maxDuration": "Die maximale Mietdauer beträgt {duration}.",
+        "dayUnavailable": "An diesem Tag nicht verfügbar"
       },
       "businessHours": {
         "storeClosed": "Der Shop ist an diesem Tag geschlossen",
@@ -11570,6 +11573,7 @@
     "invalidYoutubeUrl": "Die YouTube-URL ist ungültig",
     "invalidImageUrl": "Die Bild-URL ist ungültig",
     "color": "Ungültiges Farbformat",
+    "googleSiteVerification": "Fügen Sie den Code oder das ganze Tag aus der Google Search Console ein",
     "invalidFormat": "Ungültiges Format",
     "maxItems": "Maximal {max} Einträge",
     "duplicateValue": "Doppelter Wert"

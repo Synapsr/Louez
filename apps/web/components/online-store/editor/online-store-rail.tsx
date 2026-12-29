@@ -15,6 +15,8 @@ import {
 
 interface OnlineStoreRailProps {
   section: OnlineStoreSection;
+  /** Sections holding a field the last save refused, until it is fixed. */
+  invalidSections: readonly OnlineStoreSection[];
 }
 
 /**
@@ -22,8 +24,10 @@ interface OnlineStoreRailProps {
  * beside the panel from `lg`, a horizontal strip above it on narrower
  * screens, where the five wrap onto a second line rather than scroll
  * sideways; the active section is the one whose page the sketch draws.
+ * A section holding an invalid field carries a red dot, named for screen
+ * readers.
  */
-export const OnlineStoreRail = ({ section }: OnlineStoreRailProps) => {
+export const OnlineStoreRail = ({ section, invalidSections }: OnlineStoreRailProps) => {
   const t = useTranslations("dashboard.onlineStore");
 
   return (
@@ -38,6 +42,7 @@ export const OnlineStoreRail = ({ section }: OnlineStoreRailProps) => {
       {ONLINE_STORE_SECTIONS.map((id) => {
         const Icon = ONLINE_STORE_SECTION_ICONS[id];
         const active = id === section;
+        const invalid = invalidSections.includes(id);
 
         return (
           <Link
@@ -46,7 +51,7 @@ export const OnlineStoreRail = ({ section }: OnlineStoreRailProps) => {
             data-leave-guard="off"
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-l",
+              "relative flex shrink-0 items-center gap-l",
               "corner-m px-l py-m",
               "text-body-m font-medium",
               "transition-colors",
@@ -58,7 +63,19 @@ export const OnlineStoreRail = ({ section }: OnlineStoreRailProps) => {
           >
             <Icon className="size-4 shrink-0 lg:mt-xxs" />
             <span className="flex flex-col">
-              <span className="whitespace-nowrap">{t(`sections.${id}.label`)}</span>
+              <span className="flex items-center gap-s whitespace-nowrap">
+                {t(`sections.${id}.label`)}
+                {invalid ? (
+                  <>
+                    <span
+                      aria-hidden
+                      data-slot="online-store-rail-error"
+                      className="size-2 shrink-0 corner-full bg-destructive"
+                    />
+                    <span className="sr-only">{t("sectionHasErrors")}</span>
+                  </>
+                ) : null}
+              </span>
               <span className="hidden text-body-s font-regular text-muted-foreground lg:block">
                 {t(`sections.${id}.description`)}
               </span>

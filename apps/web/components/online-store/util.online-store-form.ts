@@ -11,7 +11,12 @@ import {
   type StoreSocialNetwork,
   type StoreTheme,
 } from "@louez/types";
-import type { UpdateOnlineStoreClientInput } from "@louez/validations";
+import {
+  type UpdateOnlineStoreClientInput,
+  optionalContactEmailSchema,
+  optionalHttpUrlSchema,
+  updateStoreSeoInputSchema,
+} from "@louez/validations";
 
 import { resolveStoreContactSettings } from "@/lib/storefront/util.store-contact";
 import { stripHtml } from "@louez/utils";
@@ -30,6 +35,7 @@ export const DEFAULT_PRIMARY_COLOR = "#2563eb";
 export const MAX_TAGLINE_LENGTH = 240;
 export const MAX_ANNOUNCEMENT_LENGTH = 200;
 export const MAX_FOOTER_NOTE_LENGTH = 500;
+export const MAX_CONTACT_INTRO_LENGTH = 600;
 
 const HEX_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 
@@ -146,85 +152,125 @@ export interface OnlineStoreEditorStore {
 // Client-side validation: what the inputs can tell before the API answers.
 // ---------------------------------------------------------------------------
 
-const optionalUrl = z
-  .string()
-  .trim()
-  .max(500)
-  .refine((value) => value === "" || /^https?:\/\/\S+$/i.test(value), "validation.url");
+/** Translates a key of the `validation` messages; next-intl's `useTranslations("validation")`. */
+export type OnlineStoreValidationTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
 
-export const onlineStoreFormSchema = z.object({
-  identity: z.object({
-    name: z.string().trim().min(2, "validation.minLength2").max(255),
-    tagline: z
-      .string()
-      .max(4000)
-      .refine(
-        (value) => stripHtml(value).trim().length <= MAX_TAGLINE_LENGTH,
-        "validation.maxLength",
-      ),
-    description: z.string(),
-    locale: z.string(),
-    logoUrl: z.string().nullable(),
-    darkLogoUrl: z.string().nullable(),
-    faviconUrl: z.string().nullable(),
-    primaryColor: z.string().regex(HEX_COLOR_PATTERN),
-    themeMode: z.enum(["light", "dark"]),
-  }),
-  home: z.object({
-    heroImages: z.array(z.string()).max(MAX_HERO_IMAGES),
-    heroLayout: z.enum(["cover", "split"]),
-    heroAlign: z.enum(["start", "center", "end"]),
-    heroVerticalAlign: z.enum(["start", "center", "end"]),
-    catalogBrowseMode: z.enum(["products", "categories"]),
-    maxDiscountEnabled: z.boolean(),
-    maxDiscountPercent: z.number().int().min(0).max(100),
-    announcementEnabled: z.boolean(),
-    announcementText: z.string().max(MAX_ANNOUNCEMENT_LENGTH),
-    announcementHref: optionalUrl,
-    showMap: z.boolean(),
-    showReviews: z.boolean(),
-    showReassurance: z.boolean(),
-  }),
-  contact: z.object({
-    email: z
-      .string()
-      .trim()
-      .pipe(z.email("validation.email").or(z.literal(""))),
-    phone: z.string().max(50),
-    address: z.string().max(1000),
-    latitude: z.number().nullable(),
-    longitude: z.number().nullable(),
-    channels: z.object({
-      layout: z.enum(["full", "message", "single"]),
-      primaryChannel: z.enum(["phone", "whatsapp", "email"]),
-      phone: z.boolean(),
-      sms: z.boolean(),
-      whatsapp: z.boolean(),
-      whatsappNumber: z.string().max(50),
-      email: z.boolean(),
-      form: z.boolean(),
-      formRecipientEmail: z
+/** Whether the API's own schema accepts a value: the editor says why in its words. */
+const acceptedBy =
+  (schema: z.ZodType) =>
+  (value: unknown): boolean =>
+    schema.safeParse(value).success;
+
+/**
+ * The editor's schema, its messages in the merchant's language. It refuses
+ * what the API refuses, reusing the API's checks where a format is at
+ * stake, hidden fields included: a value kept behind a switch that is off
+ * is still saved, so the section shows it while it is invalid (see
+ * `hasFieldErrors`).
+ */
+export const createOnlineStoreFormSchema = (t: OnlineStoreValidationTranslator) => {
+  const maxLength = (max: number) => t("maxLength", { max });
+  const optionalUrl = z
+    .string()
+    .trim()
+    .max(500, maxLength(500))
+    .refine(acceptedBy(optionalHttpUrlSchema), t("url"));
+  const optionalEmail = z
+    .string()
+    .trim()
+    .max(255, maxLength(255))
+    .refine(acceptedBy(optionalContactEmailSchema), t("email"));
+  const optionalPhone = z.string().trim().max(50, maxLength(50));
+
+  return z.object({
+    identity: z.object({
+      name: z
         .string()
         .trim()
-        .pipe(z.email("validation.email").or(z.literal(""))),
-      formPhoneField: z.enum(["hidden", "optional", "required"]),
-      intro: z.string().max(600),
+        .min(2, t("minLength", { min: 2 }))
+        .max(255, maxLength(255)),
+      tagline: z
+        .string()
+        .max(4000, maxLength(4000))
+        .refine(
+          (value) => stripHtml(value).trim().length <= MAX_TAGLINE_LENGTH,
+          maxLength(MAX_TAGLINE_LENGTH),
+        ),
+      description: z.string(),
+      locale: z.string(),
+      logoUrl: z.string().nullable(),
+      darkLogoUrl: z.string().nullable(),
+      faviconUrl: z.string().nullable(),
+      primaryColor: z.string().regex(HEX_COLOR_PATTERN, t("color")),
+      themeMode: z.enum(["light", "dark"]),
     }),
-    social: z.record(z.enum(STORE_SOCIAL_NETWORKS), optionalUrl),
-    headerPhone: z.boolean(),
-  }),
-  legal: z.object({
-    cgv: z.string(),
-    legalNotice: z.string(),
-    includeFullCgvInContract: z.boolean(),
-    footerNote: z.string().max(MAX_FOOTER_NOTE_LENGTH),
-  }),
-  seo: z.object({
-    googleSiteVerification: z.string().max(500),
-    shareImageUrl: z.string().nullable(),
-    allowSearchIndexing: z.boolean(),
-  }),
-});
+    home: z.object({
+      heroImages: z.array(z.string()).max(MAX_HERO_IMAGES, t("maxItems", { max: MAX_HERO_IMAGES })),
+      heroLayout: z.enum(["cover", "split"]),
+      heroAlign: z.enum(["start", "center", "end"]),
+      heroVerticalAlign: z.enum(["start", "center", "end"]),
+      catalogBrowseMode: z.enum(["products", "categories"]),
+      maxDiscountEnabled: z.boolean(),
+      maxDiscountPercent: z
+        .number()
+        .int(t("integer"))
+        .min(0, t("minValue", { min: 0 }))
+        .max(100, t("maxValue", { max: 100 })),
+      announcementEnabled: z.boolean(),
+      announcementText: z
+        .string()
+        .trim()
+        .max(MAX_ANNOUNCEMENT_LENGTH, maxLength(MAX_ANNOUNCEMENT_LENGTH)),
+      announcementHref: optionalUrl,
+      showMap: z.boolean(),
+      showReviews: z.boolean(),
+      showReassurance: z.boolean(),
+    }),
+    contact: z.object({
+      email: optionalEmail,
+      phone: optionalPhone,
+      address: z.string().trim().max(1000, maxLength(1000)),
+      latitude: z.number().nullable(),
+      longitude: z.number().nullable(),
+      channels: z.object({
+        layout: z.enum(["full", "message", "single"]),
+        primaryChannel: z.enum(["phone", "whatsapp", "email"]),
+        phone: z.boolean(),
+        sms: z.boolean(),
+        whatsapp: z.boolean(),
+        whatsappNumber: optionalPhone,
+        email: z.boolean(),
+        form: z.boolean(),
+        formRecipientEmail: optionalEmail,
+        formPhoneField: z.enum(["hidden", "optional", "required"]),
+        intro: z.string().trim().max(MAX_CONTACT_INTRO_LENGTH, maxLength(MAX_CONTACT_INTRO_LENGTH)),
+      }),
+      social: z.record(z.enum(STORE_SOCIAL_NETWORKS), optionalUrl),
+      headerPhone: z.boolean(),
+    }),
+    legal: z.object({
+      cgv: z.string(),
+      legalNotice: z.string(),
+      includeFullCgvInContract: z.boolean(),
+      footerNote: z.string().trim().max(MAX_FOOTER_NOTE_LENGTH, maxLength(MAX_FOOTER_NOTE_LENGTH)),
+    }),
+    seo: z.object({
+      googleSiteVerification: z
+        .string()
+        .trim()
+        .max(500, maxLength(500))
+        .refine(
+          acceptedBy(updateStoreSeoInputSchema.shape.googleSiteVerification),
+          t("googleSiteVerification"),
+        ),
+      shareImageUrl: z.string().nullable(),
+      allowSearchIndexing: z.boolean(),
+    }),
+  });
+};
 
 // ---------------------------------------------------------------------------
 // Defaults from the store row
@@ -525,11 +571,37 @@ export const listUnsavedImages = ({ value, baseline }: OnlineStoreDiff): string[
 export const getContrastColor = (hexColor: string): "black" | "white" =>
   getWcagContrastColor(hexColor);
 
-/** A typed or pasted hex, hash optional, once six digits are there; `null` while incomplete. */
-export const parseHexInput = (input: string): string | null => {
-  const cleaned = input.replace(/^#/, "").replace(/[^0-9A-Fa-f]/g, "");
+/** A `#rrggbb` colour, the one form the store's theme takes. */
+export const isHexColor = (value: string): boolean => HEX_COLOR_PATTERN.test(value);
 
-  return cleaned.length === 6 ? `#${cleaned.toLowerCase()}` : null;
+/**
+ * A typed or pasted hex as `#rrggbb`: three or six hex digits, the hash and
+ * surrounding spaces optional. `null` for anything else, incomplete or not
+ * a colour, which is never silently trimmed into one.
+ */
+export const parseHexInput = (input: string): string | null => {
+  const digits = input.trim().replace(/^#/, "");
+  if (/^[0-9A-Fa-f]{6}$/.test(digits)) return `#${digits.toLowerCase()}`;
+  if (/^[0-9A-Fa-f]{3}$/.test(digits)) {
+    return `#${[...digits.toLowerCase()].map((digit) => digit + digit).join("")}`;
+  }
+
+  return null;
+};
+
+/**
+ * The values the sketch draws: while the colour being typed is not one
+ * yet, the last saved colour (or the default), so the preview's buttons
+ * keep a background.
+ */
+export const getSketchValues = (
+  values: OnlineStoreFormValues,
+  savedPrimaryColor: string,
+): OnlineStoreFormValues => {
+  if (isHexColor(values.identity.primaryColor)) return values;
+  const primaryColor = isHexColor(savedPrimaryColor) ? savedPrimaryColor : DEFAULT_PRIMARY_COLOR;
+
+  return { ...values, identity: { ...values.identity, primaryColor } };
 };
 
 // ---------------------------------------------------------------------------
@@ -560,9 +632,12 @@ export const ONLINE_STORE_EMPTY_VALUES: OnlineStoreFormValues = buildOnlineStore
   theme: null,
 });
 
+/** The schema's type for `withForm` sections; the form validates with the translated one. */
+const onlineStoreFormSchemaShape = createOnlineStoreFormSchema((key) => key);
+
 export const onlineStoreFormOptions = formOptions({
   defaultValues: ONLINE_STORE_EMPTY_VALUES,
-  validators: { onSubmit: onlineStoreFormSchema },
+  validators: { onSubmit: onlineStoreFormSchemaShape },
   validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
 });
 
@@ -571,3 +646,25 @@ export const onlineStoreFormOptions = formOptions({
  * for inference alone, the real props always come from the parent.
  */
 export const onlineStoreSectionProps = <TProps extends object>(): TProps => Object.create(null);
+
+// ---------------------------------------------------------------------------
+// Field errors: which fields a refused save left invalid
+// ---------------------------------------------------------------------------
+
+/** What the form keeps per field that the error helpers read. */
+type OnlineStoreFieldMeta = Readonly<Record<string, { errors: readonly unknown[] } | undefined>>;
+
+/**
+ * The fields currently holding an error, mounted or not: a form-level
+ * schema writes its errors to every field it names.
+ */
+export const listInvalidFieldNames = (fieldMeta: OnlineStoreFieldMeta): string[] =>
+  Object.entries(fieldMeta)
+    .filter(([, meta]) => (meta?.errors.length ?? 0) > 0)
+    .map(([name]) => name);
+
+/** Whether any of these fields holds an error. */
+export const hasFieldErrors = (
+  fieldMeta: OnlineStoreFieldMeta,
+  fieldNames: readonly string[],
+): boolean => fieldNames.some((name) => (fieldMeta[name]?.errors.length ?? 0) > 0);

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { useDurationLabel } from "@/hooks/use-duration-label";
 import type { RentalPeriodValidation } from "@/lib/utils/util.rental-period";
 
 /**
@@ -10,6 +11,7 @@ import type { RentalPeriodValidation } from "@/lib/utils/util.rental-period";
  */
 export const usePeriodIssueMessage = () => {
   const t = useTranslations("storefront.dateSelection.errors");
+  const durationLabel = useDurationLabel();
 
   return (validation: RentalPeriodValidation): string | null => {
     if (validation.ok) return null;
@@ -24,11 +26,11 @@ export const usePeriodIssueMessage = () => {
       case "business_hours":
         return t("businessHours");
       case "advance_notice":
-        return t("advanceNotice", { duration: issue.duration });
+        return t("advanceNotice", { duration: durationLabel(issue.minutes) });
       case "min_duration":
-        return t("minDuration", { duration: issue.duration });
+        return t("minDuration", { duration: durationLabel(issue.minutes) });
       case "max_duration":
-        return t("maxDuration", { duration: issue.duration });
+        return t("maxDuration", { duration: durationLabel(issue.minutes) });
     }
   };
 };

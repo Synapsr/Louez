@@ -33,7 +33,13 @@ afterEach(() => {
 
 type CalendarOptions = Pick<
   ComponentProps<typeof Calendar>,
-  "components" | "density" | "disabled" | "fill" | "showOutsideDays" | "showWeekNumber"
+  | "components"
+  | "density"
+  | "disabled"
+  | "fill"
+  | "onDisabledDayClick"
+  | "showOutsideDays"
+  | "showWeekNumber"
 >;
 
 /** June 2030, whose weeks start on Sundays 2, 9, 16… The days picked, in order. */
@@ -260,4 +266,167 @@ test("the caller's own handlers of the weeks are kept, and the days still answer
   scrollFrom(cellOf(12), pointFrom(cellOf(12), CENTRE));
   assert.deepEqual(heard, ["pointerdown", "pointercancel"]);
   assert.equal(typeof find("tbody").onclick, "function", "iOS Safari sends the grid its taps");
+});
+
+// A calendar that explains its disabled days hears every press of one, and
+// still never picks it nor hands it to a neighbour.
+
+/** June 2030 with the 12th disabled: the days picked, and the disabled days explained. */
+const renderExplaining = (options: CalendarOptions = {}) => {
+  const explained: number[] = [];
+  const picked = renderJune({
+    disabled: new Date(2030, 5, 12),
+    onDisabledDayClick: (day) => explained.push(day.getDate()),
+    ...options,
+  });
+  return { picked, explained };
+};
+
+test("without a caller to explain it, a disabled day keeps its native disabled button", () => {
+  renderJune({ disabled: new Date(2030, 5, 12) });
+  assert.equal(buttonOf(12).disabled, true);
+  assert.equal(buttonOf(12).hasAttribute("aria-disabled"), false);
+});
+
+test("a disabled day that explains itself is marked for assistive technologies, and reachable", () => {
+  renderExplaining();
+  const button = buttonOf(12);
+  assert.equal(button.disabled, false, "the keyboard and screen readers can still press it");
+  assert.equal(button.getAttribute("aria-disabled"), "true");
+  assert.equal(cellOf(12).hasAttribute("data-disabled"), true);
+  assert.match(cellOf(12).className, /rdp-disabled/);
+  // It keeps its own pointer, and looks no more bookable for it.
+  assert.equal(button.classList.contains("pointer-events-none"), false);
+  for (const looksBookable of ["cursor-pointer", "hover:bg-muted", "hover:text-foreground"]) {
+    assert.equal(button.classList.contains(looksBookable), false, looksBookable);
+    assert.equal(buttonOf(11).classList.contains(looksBookable), true, looksBookable);
+  }
+  assert.ok(button.classList.contains("cursor-default"));
+  assert.equal(buttonOf(11).hasAttribute("aria-disabled"), false);
+});
+
+test("a mouse anywhere on a disabled day that explains itself, edges included, explains it", () => {
+  const { picked, explained } = renderExplaining();
+  const edge = { x: COLUMN_WIDTH / 2 - 1, y: ROW_HEIGHT / 2 - 1 };
+  const places = [
+    CENTRE,
+    { x: edge.x, y: 0 },
+    { x: -edge.x, y: 0 },
+    { x: 0, y: edge.y },
+    { x: 0, y: -edge.y },
+    edge,
+    { x: -edge.x, y: -edge.y },
+  ];
+  for (const place of places) {
+    tapAt(buttonOf(12), pointFrom(cellOf(12), place), { pointerType: "mouse" });
+  }
+  assert.deepEqual(picked, [], "no neighbour is picked");
+  assert.deepEqual(
+    explained,
+    places.map(() => 12),
+  );
+});
+
+for (const [name, options] of LAYOUTS) {
+  test(`${name}: a press on, beside or around a disabled day explains it, and picks no neighbour`, () => {
+    const { picked, explained } = renderExplaining(options);
+    const disabled = cellOf(12);
+    let presses = 0;
+    for (const pointerType of ["touch", "mouse"] as const) {
+      for (const place of [CENTRE, BESIDE, { x: -BESIDE.x, y: 0 }, BELOW, ABOVE]) {
+        tapAt(disabled, pointFrom(disabled, place), { pointerType });
+        tapAt(weekOf(12), pointFrom(disabled, place), { pointerType });
+        presses += 2;
+      }
+    }
+    assert.deepEqual(picked, []);
+    assert.deepEqual(
+      explained,
+      Array.from({ length: presses }, () => 12),
+    );
+  });
+}
+
+test("a disabled day the touch browser moves to a neighbour is explained, the neighbour not picked", () => {
+  const { picked, explained } = renderExplaining();
+  tapAt(buttonOf(19), pointFrom(cellOf(19), CENTRE), {
+    pressedOn: cellOf(12),
+    pressedAt: pointFrom(cellOf(12), BELOW),
+  });
+  assert.deepEqual(picked, []);
+  assert.deepEqual(explained, [12]);
+});
+
+test("Enter or Space on a disabled day explains it; the days around it are picked as before", () => {
+  const { picked, explained } = renderExplaining();
+  act(() => buttonOf(12).focus());
+  assert.ok(document.activeElement === buttonOf(12), "the day has the focus");
+  pressEnter(buttonOf(12));
+  assert.deepEqual(explained, [12]);
+  assert.deepEqual(picked, []);
+
+  tapAt(buttonOf(11), pointFrom(cellOf(11), CENTRE));
+  tapAt(weekOf(13), pointFrom(cellOf(13), BELOW));
+  pressEnter(buttonOf(14));
+  assert.deepEqual(picked, [11, 13, 14]);
+  assert.deepEqual(explained, [12], "an open day is never explained");
+});
+
+/** A key pressed on the focused day. */
+const pressKey = (key: string) =>
+  act(() => {
+    const focused = document.activeElement;
+    assert.ok(focused instanceof window.HTMLElement, "a day has the focus");
+    focused.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+    );
+  });
+const focusedDay = () => document.activeElement?.closest("td")?.getAttribute("data-day") ?? null;
+
+test("without a caller to explain them, the arrow keys skip the disabled days", () => {
+  renderJune({ disabled: new Date(2030, 5, 12) });
+  act(() => buttonOf(11).focus());
+  pressKey("ArrowRight");
+  assert.equal(focusedDay(), "2030-06-13");
+});
+
+test("the arrow keys, Home and End land on the disabled days that explain themselves", () => {
+  // Wednesday 12 and Sunday 9, which starts its week.
+  const { picked, explained } = renderExplaining({
+    disabled: [new Date(2030, 5, 9), new Date(2030, 5, 12)],
+  });
+  act(() => buttonOf(11).focus());
+  pressKey("ArrowRight");
+  assert.equal(focusedDay(), "2030-06-12");
+  pressEnter(buttonOf(12));
+  assert.deepEqual(explained, [12]);
+  assert.equal(focusedDay(), "2030-06-12", "the day keeps the focus");
+
+  pressKey("ArrowRight");
+  assert.equal(focusedDay(), "2030-06-13", "and the arrows go on from it");
+  pressKey("ArrowLeft");
+  pressKey("ArrowUp");
+  assert.equal(focusedDay(), "2030-06-05");
+  pressKey("ArrowDown");
+  assert.equal(focusedDay(), "2030-06-12");
+  pressKey("Home");
+  assert.equal(focusedDay(), "2030-06-09");
+  pressEnter(buttonOf(9));
+  assert.deepEqual(explained, [12, 9]);
+  pressKey("End");
+  assert.equal(focusedDay(), "2030-06-15");
+  assert.deepEqual(picked, [], "moving and explaining pick nothing");
+});
+
+test("Tab never stops on a disabled day that explains itself, even while it has the focus", () => {
+  renderExplaining();
+  act(() => buttonOf(11).focus());
+  pressKey("ArrowRight");
+  assert.equal(focusedDay(), "2030-06-12");
+  const stops = [...document.querySelectorAll<HTMLButtonElement>("td button")].filter(
+    (button) => button.tabIndex === 0,
+  );
+  assert.equal(stops.length, 1, "one Tab stop in the grid");
+  assert.equal(stops[0]?.getAttribute("aria-disabled"), null, "an open day");
+  assert.equal(buttonOf(12).tabIndex, -1);
 });

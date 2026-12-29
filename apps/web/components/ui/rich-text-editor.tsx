@@ -58,6 +58,8 @@ interface RichTextEditorProps {
   ariaLabelledBy?: string;
   /** Accessible name when no visible label sits next to the editor. */
   ariaLabel?: string;
+  /** Marks the editing area invalid; its error is drawn by the caller. */
+  ariaInvalid?: boolean;
 }
 
 const toolbarSkeletonGroups = [
@@ -86,6 +88,7 @@ export const RichTextEditor = ({
   variant = "full",
   ariaLabelledBy,
   ariaLabel,
+  ariaInvalid,
 }: RichTextEditorProps) => {
   const controlsDisabled = useControlsDisabled();
   const disabled = controlsDisabled || disabledProp;
@@ -157,6 +160,7 @@ export const RichTextEditor = ({
         // The editable area is a role="textbox" with no name of its own (audit AA 2026-11-30).
         ...(ariaLabelledBy ? { "aria-labelledby": ariaLabelledBy } : {}),
         ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
+        ...(ariaInvalid ? { "aria-invalid": "true" } : {}),
         class: cn(
           "prose prose-sm dark:prose-invert max-w-none",
           CONTENT_MIN_HEIGHT[variant],

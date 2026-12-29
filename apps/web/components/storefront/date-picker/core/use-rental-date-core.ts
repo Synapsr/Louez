@@ -24,6 +24,8 @@ import {
 } from "@/lib/utils/util.rental-period";
 
 import type {
+  DayRefusal,
+  RefusedTap,
   RentalDateCoreOptions,
   RentalDateCoreState,
   RentalDateDraft,
@@ -275,6 +277,55 @@ export const getExpectedField = ({
   return endIsAuto ? "end" : null;
 };
 
+interface DayRefusalContext extends DraftContext {
+  /** The store's calendar day now. */
+  today: Date;
+  /** The first day a pickup can fall on: the advance notice, or a caller's later floor. */
+  minDate: Date;
+}
+
+/**
+ * Why the next tap cannot take `day`, the first rule that refuses it: a day
+ * gone by, the advance notice, a closure, a closed weekday, then, while the
+ * return is being chosen, a day before the pickup or the pickup's own day
+ * where the store has no same-day rental, and last the product's own
+ * availability. `null` for a day the tap can take. The calendar disables
+ * exactly these days.
+ */
+export const getDayRefusal = (
+  day: Date,
+  { startDate, activeField }: Pick<RentalDateDraft, "startDate" | "activeField">,
+  ctx: DayRefusalContext,
+  isUnavailable?: (day: Date) => boolean,
+): DayRefusal | null => {
+  // Below a caller's own floor with no advance notice to name, the day reads
+  // as gone by: there is no wait to tell.
+  if (day < ctx.today || (day < ctx.minDate && ctx.advanceNoticeMinutes <= 0)) {
+    return { code: "past" };
+  }
+  // Below the floor but not gone: the advance notice, which a caller's own
+  // floor stands for too.
+  if (day < ctx.minDate) {
+    return { code: "advance_notice", minutes: ctx.advanceNoticeMinutes };
+  }
+  const opening = isDateAvailable(day, ctx.businessHours, ctx.timezone);
+  if (!opening.available) {
+    // A closure without a name reads as a closed day, never as "Closed: ".
+    const closure = opening.reason === "closure_period" ? opening.closurePeriod?.name?.trim() : "";
+    return closure ? { code: "closure_period", name: closure } : { code: "store_closed" };
+  }
+  if (activeField === "end" && startDate) {
+    if (day < startOfDay(startDate)) return { code: "end_before_start" };
+    if (
+      isSameCalendarDay(day, startDate) &&
+      !allowsSameDayRental(ctx.pricingMode, ctx.minRentalMinutes)
+    ) {
+      return { code: "same_day_not_allowed" };
+    }
+  }
+  return isUnavailable?.(day) ? { code: "unavailable" } : null;
+};
+
 const initialDraft = (options: RentalDateCoreOptions): RentalDateDraft => {
   const start = splitStoreDateTime(options.initialStart, options.timezone);
   const end = splitStoreDateTime(options.initialEnd, options.timezone);
@@ -345,14 +396,20 @@ export const useRentalDateCore = (options: RentalDateCoreOptions): RentalDateCor
     ],
   );
 
-  const minDate = useMemo(() => {
+  const { today, minDate } = useMemo(() => {
     const noticeFloor = getMinStartDate(advanceNoticeMinutes, timezone);
-    if (!minDateFloor) return noticeFloor;
-    const floor = startOfDay(minDateFloor);
-    return floor > noticeFloor ? floor : noticeFloor;
+    const floor = minDateFloor && startOfDay(minDateFloor);
+    return {
+      today: toCalendarDay(new Date(), timezone),
+      minDate: floor && floor > noticeFloor ? floor : noticeFloor,
+    };
   }, [advanceNoticeMinutes, minDateFloor, timezone]);
 
-  const { startDate, endDate, startTime, endTime } = draft;
+  // A refused tap holds against the draft it was refused on: any change of
+  // the draft (a valid tap, a time, another field, a clear) ends it.
+  const [refusal, setRefusal] = useState<{ tap: RefusedTap; draft: RentalDateDraft } | null>(null);
+
+  const { startDate, endDate, startTime, endTime, activeField } = draft;
 
   const isSameDay = Boolean(startDate && endDate && isSameCalendarDay(startDate, endDate));
 
@@ -372,23 +429,29 @@ export const useRentalDateCore = (options: RentalDateCoreOptions): RentalDateCor
     [endDate, startDate, startTime, ctx, intervalMinutes],
   );
 
-  const isDateDisabled = useCallback(
-    (date: Date): boolean => {
-      if (date < minDate) return true;
-      if (draft.activeField === "end" && startDate) {
-        if (date < startOfDay(startDate)) return true;
-        if (
-          isSameCalendarDay(date, startDate) &&
-          !allowsSameDayRental(pricingMode, minRentalMinutes)
-        ) {
-          return true;
-        }
-      }
-      if (!businessHours?.enabled) return false;
-      return !isDateAvailable(date, businessHours, timezone).available;
-    },
-    [minDate, businessHours, timezone, draft.activeField, startDate, pricingMode, minRentalMinutes],
+  const refusalContext = useMemo(() => ({ ...ctx, today, minDate }), [ctx, today, minDate]);
+
+  const dayRefusal = useCallback(
+    (date: Date, isUnavailable?: (date: Date) => boolean) =>
+      getDayRefusal(date, { startDate, activeField }, refusalContext, isUnavailable),
+    [refusalContext, startDate, activeField],
   );
+
+  const isDateDisabled = useCallback((date: Date) => dayRefusal(date) !== null, [dayRefusal]);
+
+  const refuseDay = useCallback(
+    (day: Date, isUnavailable?: (date: Date) => boolean) => {
+      const refused = dayRefusal(day, isUnavailable);
+      if (!refused) return;
+      setRefusal((prev) => ({
+        tap: { day: startOfDay(day), refusal: refused, count: (prev?.tap.count ?? 0) + 1 },
+        draft,
+      }));
+    },
+    [dayRefusal, draft],
+  );
+
+  const dismissRefusal = useCallback(() => setRefusal(null), []);
 
   const period = useMemo<RentalPeriodValue | null>(
     () =>
@@ -463,6 +526,10 @@ export const useRentalDateCore = (options: RentalDateCoreOptions): RentalDateCor
     startTimeSlots,
     endTimeSlots,
     isDateDisabled,
+    getDayRefusal: dayRefusal,
+    refuseDay,
+    dismissRefusal,
+    refusedTap: refusal?.draft === draft ? refusal.tap : null,
     openField,
     closeField,
     selectDay,

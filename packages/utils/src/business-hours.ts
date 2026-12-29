@@ -7,6 +7,7 @@ import type {
 } from "@louez/types";
 
 import {
+  getClosureWindowsOnDay,
   isClosedAllDay,
   isInClosurePeriod,
   isLegacyTimedClosure,
@@ -190,7 +191,18 @@ export function isDateAvailable(
   }
 
   if (subtractClosures(daySchedule.ranges, key, dayClosures).length === 0) {
-    return closed();
+    // Noon may fall outside the opening hours (a morning-only day): name a
+    // closure that took those hours, a named one first, not whatever runs at
+    // noon.
+    const takers = (dayClosures ?? []).filter((period) =>
+      getClosureWindowsOnDay(key, [period]).some((window) =>
+        daySchedule.ranges.some(
+          (range) => window.from < range.closeTime && window.to > range.openTime,
+        ),
+      ),
+    );
+    const closurePeriod = takers.find((period) => period.name?.trim()) ?? takers[0];
+    return closurePeriod ? { available: false, reason: "closure_period", closurePeriod } : closed();
   }
 
   return { available: true };

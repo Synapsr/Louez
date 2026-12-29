@@ -9,6 +9,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Window as HappyWindow } from "happy-dom";
 import { NextIntlClientProvider } from "next-intl";
 
+import { toastManager } from "@louez/ui";
+
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
 import { CartProvider, useCartActions, useCartState } from "@/contexts/cart-context";
 import { CatalogPeriodProvider } from "@/contexts/catalog-period-context";
@@ -514,4 +516,15 @@ test("with lines in the cart, the header's dates chosen on a product do not chan
 
   await toCatalog();
   assert.equal(new URLSearchParams(window.location.search).get("startDate"), june(5, 7).startDate);
+});
+
+test("a period under the store's minimum says the minimum in words", async (t) => {
+  const shown = t.mock.method(toastManager, "add", () => "toast");
+  // From 9:00 to 18:00 on one day, under the day the store asks for.
+  await openShop(dated(`/product/${TENT}`, 10, 10));
+  await click('[data-demo-target="product-reserve"]');
+  assert.deepEqual(
+    shown.mock.calls.map((call) => call.arguments[0]?.title),
+    ["The minimum rental duration is 1 day"],
+  );
 });

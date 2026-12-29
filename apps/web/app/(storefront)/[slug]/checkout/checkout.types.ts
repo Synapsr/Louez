@@ -96,6 +96,8 @@ export interface CheckoutFormProps {
   businessHours?: BusinessHours;
   advanceNoticeMinutes: number;
   minRentalMinutes: number;
+  /** Minutes; `null` = no limit. */
+  maxRentalMinutes: number | null;
   timezone?: string;
   /** Verified customer session read by the page; null for a guest. */
   initialCustomer: CheckoutInitialCustomer | null;

@@ -103,14 +103,14 @@ test("opening hours, minimum and maximum duration follow the server rules", () =
     end: paris("2030-03-05T09:00:00"),
     rules: dayRules,
   });
-  assert.deepEqual(tooShort, { ok: false, issue: { code: "min_duration", duration: "1d" } });
+  assert.deepEqual(tooShort, { ok: false, issue: { code: "min_duration", minutes: 1440 } });
 
   const tooLong = validateRentalPeriodSelection({
     start: paris("2030-03-04T10:00:00"),
     end: paris("2030-03-15T10:00:00"),
     rules: dayRules,
   });
-  assert.deepEqual(tooLong, { ok: false, issue: { code: "max_duration", duration: "7d" } });
+  assert.deepEqual(tooLong, { ok: false, issue: { code: "max_duration", minutes: 10080 } });
 
   const fine = validateRentalPeriodSelection({
     start: paris("2030-03-04T10:00:00"),
@@ -127,7 +127,7 @@ test("advance notice rejects a start inside the notice window", () => {
     end: new Date(inTenMinutes.getTime() + 3 * 60 * 60 * 1000),
     rules: { pricingMode: "hour", advanceNoticeMinutes: 1440, minRentalMinutes: 60 },
   });
-  assert.deepEqual(result, { ok: false, issue: { code: "advance_notice", duration: "1d" } });
+  assert.deepEqual(result, { ok: false, issue: { code: "advance_notice", minutes: 1440 } });
 });
 
 test("quick presets skip closed days", () => {

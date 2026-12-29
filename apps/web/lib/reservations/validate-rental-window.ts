@@ -59,6 +59,7 @@ export const validateRentalWindow = ({
   if (!advanceNotice.valid) {
     return failReservation("errors.advanceNoticeViolation", {
       duration: formatDurationFromMinutes(advanceNoticeMinutes),
+      durationMinutes: advanceNoticeMinutes,
       advanceNoticeMinutes,
       minimumStartTime: advanceNotice.minimumStartTime.toISOString(),
     });
@@ -90,6 +91,7 @@ export const validateRentalDuration = ({
     if (!minimum.valid) {
       return failReservation("errors.minRentalDurationViolation", {
         duration: formatDurationFromMinutes(minRentalMinutes),
+        durationMinutes: minRentalMinutes,
       });
     }
   }
@@ -100,6 +102,7 @@ export const validateRentalDuration = ({
     if (!maximum.valid) {
       return failReservation("errors.maxRentalDurationViolation", {
         duration: formatDurationFromMinutes(maxRentalMinutes),
+        durationMinutes: maxRentalMinutes,
       });
     }
   }
