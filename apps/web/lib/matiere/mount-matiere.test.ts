@@ -7,12 +7,14 @@ import { cielMatter } from "@/lib/matieres/ciels";
 
 import type { MatiereFallbackReason, MatiereHandle } from "./matiere.types";
 import { mountMatiere } from "./mount-matiere";
+import { MAX_LIVE_SKIES } from "./util.matiere-slots";
 
 // A sky draws straight into its own WebGL2 canvas, refused on a software renderer and on one that
 // cannot compile in the background. It shows its canvas once its first frame came within budget,
-// and gives way to its poster for good, canvas removed, context freed and frames stopped, when
-// its start or its frames hold the page too long, its programs fail, a frame cannot be drawn or
-// its context is lost. It moves only while animated, on screen and in a shown page.
+// and gives way to its poster, canvas removed, context freed and frames stopped, when its start or
+// its frames hold the page too long, its programs fail, a frame cannot be drawn, its context is
+// lost, or the page's skies hold as many contexts as they may. It moves only while animated, on
+// screen and in a shown page.
 
 const SETTINGS = cielMatter("violet");
 
@@ -346,6 +348,65 @@ test("a GPU that cannot draw into the sky's images keeps the poster, never a bla
   assert.equal(lastContext().state.framesOnCanvas, 0);
   assert.equal(lastContext().state.released, 1);
   assert.equal(frameCallbacks.size, 0);
+});
+
+/** Mounts skies one after another, a frame drawn after each, never past the cap. */
+const createSkyRow = () => {
+  const held = () => contexts.filter(({ state }) => state.released === 0).length;
+  const skies: { el: HTMLElement; handle: MatiereHandle | null }[] = [];
+  let time = 0;
+  const nextFrame = () => {
+    time += 34;
+    runFrame(time);
+  };
+  const mountNext = (animated = true) => {
+    const el = host();
+    skies.push({ el, handle: mountSky(el, animated) });
+    nextFrame();
+    assert.ok(held() <= MAX_LIVE_SKIES, `${held()} contexts held`);
+  };
+  return { skies, held, mountNext, nextFrame };
+};
+
+test(`the page's skies hold ${MAX_LIVE_SKIES} contexts at most, an idle one freed first`, () => {
+  const row = createSkyRow();
+  for (let sky = 0; sky < MAX_LIVE_SKIES; sky += 1) row.mountNext();
+  assert.equal(row.held(), MAX_LIVE_SKIES);
+  assert.deepEqual(fallbacks, []);
+
+  // The second sky stops: the next one takes its context, not the first's.
+  row.skies[1]?.handle?.setAnimated(false);
+  row.mountNext();
+  assert.deepEqual(fallbacks, ["evicted"]);
+  assert.equal(contexts[1]?.state.released, 1);
+  assert.equal(row.skies[1] && canvasOf(row.skies[1].el), null);
+  assert.equal(row.held(), MAX_LIVE_SKIES);
+  row.nextFrame();
+  for (const [index, { el }] of row.skies.entries()) {
+    if (index !== 1) assert.equal(canvasOf(el)?.style.opacity, "1", `sky ${index} draws`);
+  }
+});
+
+test("all of them moving, the sky that drew longest ago gives its context to the next", () => {
+  const row = createSkyRow();
+  // The first sky holds its frame while the others start, then moves again: it drew last.
+  row.mountNext(false);
+  for (let sky = 1; sky < MAX_LIVE_SKIES; sky += 1) row.mountNext();
+  row.skies[0]?.handle?.setAnimated(true);
+  row.nextFrame();
+
+  row.mountNext();
+  assert.deepEqual(fallbacks, ["evicted"]);
+  assert.equal(contexts[1]?.state.released, 1, "the second sky drew longest ago");
+  assert.equal(contexts[0]?.state.released, 0);
+  assert.equal(row.held(), MAX_LIVE_SKIES);
+});
+
+test("a sky destroyed frees its place for the next one", () => {
+  for (let sky = 0; sky < MAX_LIVE_SKIES; sky += 1) mountSky(host());
+  handles.at(-1)?.destroy();
+  mountSky(host());
+  assert.deepEqual(fallbacks, []);
 });
 
 test("a hidden page draws nothing, and the sky moves again once it shows", () => {

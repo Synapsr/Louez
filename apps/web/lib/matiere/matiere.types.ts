@@ -51,7 +51,12 @@ export type MatiereFallbackReason =
   /** The browser took its WebGL context back. */
   | "context-lost"
   /** A frame could not be drawn: its context went, or the GPU cannot draw into its images. */
-  | "draw";
+  | "draw"
+  /**
+   * Its context was freed for another sky, the page holding as many as it may: the only reason
+   * a sky may be mounted again, the next time it moves.
+   */
+  | "evicted";
 
 export interface MountMatiereOptions {
   /** Off, the sky holds its frame. */

@@ -27,9 +27,14 @@ export const useMatiereRuntime = (
   // Server snapshot: no match, so the server and the first paint show the poster only.
   const motionAllowed = useMediaQuery("(prefers-reduced-motion: no-preference)");
   const moving = animated && motionAllowed;
-  // Wanted from the first time the sky moves; it then holds its frame when it stops.
+  // Wanted from the first time the sky moves; after giving its context to another sky, from the
+  // next time it starts moving.
   const [live, setLive] = useState(false);
-  if (moving && !live) setLive(true);
+  const [wasMoving, setWasMoving] = useState(false);
+  if (moving !== wasMoving) {
+    setWasMoving(moving);
+    if (moving) setLive(true);
+  }
   const isMoving = useEffectEvent(() => moving);
 
   useEffect(() => {
@@ -59,6 +64,7 @@ export const useMatiereRuntime = (
         onFallback: (reason) => {
           handle.current = null;
           log.info({ action: "matiere_fallback", reason });
+          if (reason === "evicted") setLive(false);
         },
       });
       if (!handle.current) log.info({ action: "matiere_fallback", reason: "unsupported" });

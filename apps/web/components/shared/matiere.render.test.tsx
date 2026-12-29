@@ -301,6 +301,26 @@ test("a sky the runtime gives up on keeps its poster, its handle dropped", async
   assert.equal(sky.handle.destroy.mock.callCount(), 0, "a sky gone is not destroyed twice");
 });
 
+test("a sky that gave its context to another starts again the next time it moves", async () => {
+  const sky = renderToggledSky(true);
+  layOut(960, 1000);
+  await tick(IDLE_FALLBACK_DELAY_MS);
+  await loadChunk();
+  const first = mounted[0];
+  assert.ok(first);
+  act(() => first.options.onFallback("evicted"));
+  layOut(960, 1000);
+  await tick(IDLE_FALLBACK_DELAY_MS * 10);
+  assert.equal(loads.length, 0, "not while it keeps moving: two skies would take turns");
+
+  sky.setAnimated(false);
+  sky.setAnimated(true);
+  layOut(960, 1000);
+  await tick(IDLE_FALLBACK_DELAY_MS);
+  await loadChunk();
+  assert.equal(mounted.length, 2);
+});
+
 test("a browser without hardware WebGL2 keeps the poster", async () => {
   supported = false;
   const { container } = render(<Matiere settings={SETTINGS} />);

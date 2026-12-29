@@ -5,6 +5,7 @@ import type {
   MountMatiereOptions,
 } from "./matiere.types";
 import { createSkyRenderer } from "./sky-renderer";
+import { createSkySlots, type SkySlot } from "./util.matiere-slots";
 import { createFrameWatchdog } from "./util.matiere-watchdog";
 
 /** A sky drifts through a loop of a minute or so: 30 frames a second are plenty. */
@@ -17,6 +18,9 @@ const FRAME_SLACK_MS = 2;
 const MAX_STEP_SECONDS = 0.1;
 /** The grain's seeds, cycled frame by frame. */
 const GRAIN_SEEDS = 97;
+
+/** The contexts every sky of the page holds. */
+const skySlots = createSkySlots();
 
 const canvasSize = (el: HTMLElement) => {
   const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
@@ -52,16 +56,18 @@ const createCanvas = (el: HTMLElement) => {
  * `el` is on screen, and holds its frame otherwise.
  *
  * Returns null, adding nothing, where the browser has no hardware WebGL2 that compiles in the
- * background. Once mounted, the sky gives way to the poster for good, removing its canvas,
- * freeing its context and calling `onFallback`, when its programs fail, a frame cannot be drawn,
- * its context is lost, its start holds the page past its budget, or too many of its frames come
- * late (util.matiere-watchdog).
+ * background. Once mounted, the sky gives way to the poster, removing its canvas, freeing its
+ * context and calling `onFallback`, when its programs fail, a frame cannot be drawn, its context
+ * is lost, its start holds the page past its budget, too many of its frames come late
+ * (util.matiere-watchdog), or another sky needs its context (util.matiere-slots).
  */
 export const mountMatiere = (
   el: HTMLElement,
   settings: MatiereSettings,
   { animated: startAnimated, onFallback }: MountMatiereOptions,
 ): MatiereHandle | null => {
+  // Before this sky's context is made, so the page never holds more than the skies may.
+  skySlots.makeRoom();
   const setupStart = performance.now();
   const canvas = createCanvas(el);
   const renderer = createSkyRenderer(canvas, settings);
@@ -107,6 +113,7 @@ export const mountMatiere = (
     seen.disconnect();
     document.removeEventListener("visibilitychange", onVisibility);
     canvas.removeEventListener("webglcontextlost", onContextLost);
+    skySlots.release(slot);
     renderer.release();
     canvas.remove();
   };
@@ -167,6 +174,7 @@ export const mountMatiere = (
           fallBack("draw");
           return;
         }
+        skySlots.hold(slot);
         dirty = false;
         lastDraw = now;
         drawnAt = now;
@@ -209,6 +217,12 @@ export const mountMatiere = (
 
   const onContextLost = () => fallBack("context-lost");
   canvas.addEventListener("webglcontextlost", onContextLost);
+
+  const slot: SkySlot = {
+    isActive: () => animated && onScreen && !document.hidden,
+    evict: () => fallBack("evicted"),
+  };
+  skySlots.hold(slot);
 
   schedule();
 

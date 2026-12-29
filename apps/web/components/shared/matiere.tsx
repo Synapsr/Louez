@@ -28,7 +28,8 @@ interface MatiereProps {
  * hidden (display: none, as the login panel below lg) or its page is, and for good where the
  * browser has no hardware WebGL2 that compiles in the background, when the runtime's chunk
  * fails, or once the runtime gives up: its programs fail, a frame cannot be drawn, its context
- * is lost, or it holds the page too long (lib/matiere/mount-matiere.ts).
+ * is lost, or it holds the page too long (lib/matiere/mount-matiere.ts). A sky whose context
+ * goes to a newer one, the page holding as many as it may, shows its poster until it next moves.
  */
 export const Matiere = ({ settings, animated = true, className, children }: MatiereProps) => {
   const ref = useRef<HTMLDivElement>(null);
