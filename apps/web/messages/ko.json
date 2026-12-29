@@ -9823,7 +9823,8 @@
         "businessHours": "해당 시간은 매장 영업 시간을 벗어나는 시간입니다.",
         "advanceNotice": "이 매장은 픽업 전에 {duration} 통지가 필요합니다.",
         "minDuration": "최소 대여 기간은 {duration}입니다.",
-        "maxDuration": "최대 대여 기간은 {duration}입니다."
+        "maxDuration": "최대 대여 기간은 {duration}입니다.",
+        "dayUnavailable": "이날은 이용할 수 없습니다"
       },
       "businessHours": {
         "storeClosed": "이날 매장은 휴무입니다",
@@ -11765,7 +11766,7 @@
     "requestPaymentFailed": "결제 요청을 보내지 못했습니다.",
     "smsSendFailed": "SMS를 보내지 못했습니다.",
     "minRentalDurationViolation": "대여 기간은 최소 {duration} 이상이어야 합니다.",
-    "maxRentalDurationViolation": "대여 기간은 {duration}를 초과할 수 없습니다.",
+    "maxRentalDurationViolation": "대여 기간은 {duration}을 초과할 수 없습니다.",
     "deliveryNotEnabled": "이 매장에는 배달이 활성화되어 있지 않습니다.",
     "deliveryMinimumOrderAmountNotMet": "렌탈 {amount}부터 배송 가능",
     "deliveryAddressRequired": "유효한 배송 주소를 입력하세요.",

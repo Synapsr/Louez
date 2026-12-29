@@ -9823,7 +9823,8 @@
         "businessHours": "Ese horario queda fuera del horario de apertura de la tienda.",
         "advanceNotice": "Esta tienda necesita {duration} de antelación antes de la recogida.",
         "minDuration": "La duración mínima de alquiler es de {duration}.",
-        "maxDuration": "La duración máxima de alquiler es de {duration}."
+        "maxDuration": "La duración máxima de alquiler es de {duration}.",
+        "dayUnavailable": "No disponible este día"
       },
       "businessHours": {
         "storeClosed": "La tienda está cerrada este día",
@@ -11765,7 +11766,7 @@
     "requestPaymentFailed": "No se ha podido enviar la solicitud de pago.",
     "smsSendFailed": "Error al enviar SMS",
     "minRentalDurationViolation": "La duración del alquiler debe ser de al menos {duration}",
-    "maxRentalDurationViolation": "La duración del alquiler no puede superar las {duration}",
+    "maxRentalDurationViolation": "La duración del alquiler no puede superar {duration}",
     "deliveryNotEnabled": "La entrega no está habilitada para esta tienda",
     "deliveryMinimumOrderAmountNotMet": "La entrega está disponible a partir de {amount} de alquiler",
     "deliveryAddressRequired": "Por favor, introduzca una dirección de entrega válida",

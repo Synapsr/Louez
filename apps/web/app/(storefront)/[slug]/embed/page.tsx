@@ -7,7 +7,7 @@ import type { StoreSettings } from "@louez/types";
 import { EmbedPeriodWidget } from "@/components/storefront/embed/embed-period-widget";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
-import { getMinRentalMinutes } from "@louez/utils";
+import { getMaxRentalMinutes, getMinRentalMinutes } from "@louez/utils";
 import { getStoreReassurance } from "@/lib/utils/util.store-reassurance";
 
 // Reuse the embed settings during a short browsing session.
@@ -53,6 +53,7 @@ const EmbedPage = async ({ params }: EmbedPageProps) => {
           businessHours={settings.businessHours}
           advanceNotice={settings.advanceNoticeMinutes ?? 0}
           minRentalMinutes={getMinRentalMinutes(settings)}
+          maxRentalMinutes={getMaxRentalMinutes(settings)}
           timezone={settings.timezone}
           reassurance={getStoreReassurance({
             settings: store.settings,

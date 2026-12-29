@@ -9821,9 +9821,10 @@
         "endBeforeStart": "End date must be after start date",
         "sameDayNotAllowed": "Same-day rentals are not available at this store.",
         "businessHours": "Those times fall outside the store's opening hours.",
-        "advanceNotice": "This store needs {duration} notice before pickup.",
+        "advanceNotice": "This store needs {duration} of notice before pickup.",
         "minDuration": "The minimum rental duration is {duration}.",
-        "maxDuration": "The maximum rental duration is {duration}."
+        "maxDuration": "The maximum rental duration is {duration}.",
+        "dayUnavailable": "Unavailable on this day"
       },
       "businessHours": {
         "storeClosed": "Store is closed on this day",
@@ -10042,7 +10043,7 @@
       "confirmDescription": "Review your information before confirming",
       "advanceNotice": {
         "title": "Change the start date",
-        "guidance": "This store requires at least {duration} advance notice. Choose a start time from {minimum} onward.",
+        "guidance": "This store requires at least {duration} of advance notice. Choose a start time from {minimum} onward.",
         "preserved": "Your contact details and selections are kept while you make this change.",
         "editDates": "Change dates"
       },
