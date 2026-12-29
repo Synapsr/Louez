@@ -9821,7 +9821,8 @@
         "businessHours": "Questi orari sono fuori dagli orari di apertura del negozio.",
         "advanceNotice": "Questo negozio richiede un preavviso di {duration} prima del ritiro.",
         "minDuration": "La durata minima di noleggio è di {duration}.",
-        "maxDuration": "La durata massima di noleggio è di {duration}."
+        "maxDuration": "La durata massima di noleggio è di {duration}.",
+        "dayUnavailable": "Non disponibile in questo giorno"
       },
       "businessHours": {
         "storeClosed": "Il negozio e chiuso questo giorno",

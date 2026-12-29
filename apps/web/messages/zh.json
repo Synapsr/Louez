@@ -9821,7 +9821,8 @@
         "businessHours": "这些时间不属于商店的营业时间。",
         "advanceNotice": "本店取货前需通知{duration}。",
         "minDuration": "最短租赁期限为{duration}。",
-        "maxDuration": "最长租赁期限为{duration}。"
+        "maxDuration": "最长租赁期限为{duration}。",
+        "dayUnavailable": "这一天无法租用"
       },
       "businessHours": {
         "storeClosed": "这一天商店不营业",

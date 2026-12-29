@@ -64,7 +64,8 @@ export const CalendarWeeks = ({
           if (clicked === button) return;
           event.stopPropagation();
         }
-        // Does nothing on a disabled button.
+        // Does nothing on a disabled button, unless its calendar explains its
+        // disabled days (`onDisabledDayClick`): the day says why, picks nothing.
         button?.click();
       }}
       // Always a function: iOS Safari sends no click for a tap on something

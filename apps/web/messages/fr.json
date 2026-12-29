@@ -9821,7 +9821,8 @@
         "businessHours": "Ces horaires sont en dehors des heures d'ouverture de la boutique.",
         "advanceNotice": "Cette boutique demande un délai de {duration} avant le départ.",
         "minDuration": "La durée minimale de location est de {duration}.",
-        "maxDuration": "La durée maximale de location est de {duration}."
+        "maxDuration": "La durée maximale de location est de {duration}.",
+        "dayUnavailable": "Indisponible ce jour-là"
       },
       "businessHours": {
         "storeClosed": "La boutique est fermée ce jour",

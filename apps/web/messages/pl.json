@@ -9821,7 +9821,8 @@
         "businessHours": "Te godziny wykraczają poza godziny otwarcia sklepu.",
         "advanceNotice": "Ten sklep wymaga {duration} wyprzedzenia przed odbiorem.",
         "minDuration": "Minimalny czas wypożyczenia to {duration}.",
-        "maxDuration": "Maksymalny czas wypożyczenia to {duration}."
+        "maxDuration": "Maksymalny czas wypożyczenia to {duration}.",
+        "dayUnavailable": "Niedostępne w tym dniu"
       },
       "businessHours": {
         "storeClosed": "Sklep jest zamknięty w tym dniu",

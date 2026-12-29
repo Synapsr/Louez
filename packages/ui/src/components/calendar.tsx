@@ -43,7 +43,19 @@ type CalendarProps = React.ComponentProps<typeof DayPicker> & {
    * wash runs between the discs.
    */
   fill?: boolean;
+  /**
+   * Hears a disabled day's tap, click, Enter or Space, so the caller can say
+   * why it cannot be picked. The day is still never picked: its button is
+   * `aria-disabled` rather than natively disabled, which would swallow every
+   * one of those. Its pointer goes to the weeks (`CalendarWeeks`), as a
+   * natively disabled day's does, which hand it the click. Without this, a
+   * disabled day stays inert.
+   */
+  onDisabledDayClick?: (day: Date) => void;
 };
+
+/** The calendar's `onDisabledDayClick`, for its day buttons. */
+const DisabledDayClickContext = React.createContext<((day: Date) => void) | undefined>(undefined);
 
 const Calendar = ({
   className,
@@ -54,6 +66,7 @@ const Calendar = ({
   density = "default",
   touchTarget = false,
   fill = false,
+  onDisabledDayClick,
   formatters,
   components,
   ...props
@@ -61,7 +74,7 @@ const Calendar = ({
   const defaultClassNames = getDefaultClassNames();
   const isCompact = density === "compact";
 
-  return (
+  const picker = (
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
@@ -233,6 +246,12 @@ const Calendar = ({
       {...props}
     />
   );
+
+  return (
+    <DisabledDayClickContext.Provider value={onDisabledDayClick}>
+      {picker}
+    </DisabledDayClickContext.Provider>
+  );
 };
 
 const CalendarDayButton = ({
@@ -243,6 +262,8 @@ const CalendarDayButton = ({
 }: React.ComponentProps<typeof DayButton>) => {
   // react-day-picker's own marker class (`rdp-day`), not a style of ours.
   const { day: dayDefaultClassName } = getDefaultClassNames();
+  const onDisabledDayClick = React.useContext(DisabledDayClickContext);
+  const explainDisabled = modifiers.disabled ? onDisabledDayClick : undefined;
 
   const ref = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
@@ -289,10 +310,22 @@ const CalendarDayButton = ({
         "[&>span]:text-body-s [&>span]:opacity-70",
         // 44 px cells carry the body size so the digit does not float.
         "in-data-[density=comfortable]:text-body-m pointer-coarse:in-data-[touch-target=true]:text-body-m",
+        // A disabled day that explains itself takes no hover nor press: the
+        // weeks take its pointer and hand it the click.
+        explainDisabled && "pointer-events-none",
         dayDefaultClassName,
         className,
       )}
       {...props}
+      {...(explainDisabled && {
+        disabled: false,
+        "aria-disabled": true,
+        onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+          // The picker's own handler keeps the day focused and picks nothing.
+          props.onClick?.(event);
+          explainDisabled(day.date);
+        },
+      })}
     />
   );
 };

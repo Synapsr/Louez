@@ -9821,7 +9821,8 @@
         "businessHours": "Those times fall outside the store's opening hours.",
         "advanceNotice": "This store needs {duration} notice before pickup.",
         "minDuration": "The minimum rental duration is {duration}.",
-        "maxDuration": "The maximum rental duration is {duration}."
+        "maxDuration": "The maximum rental duration is {duration}.",
+        "dayUnavailable": "Unavailable on this day"
       },
       "businessHours": {
         "storeClosed": "Store is closed on this day",

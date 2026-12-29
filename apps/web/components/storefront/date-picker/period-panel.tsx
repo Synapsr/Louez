@@ -28,6 +28,7 @@ import type { RentalDateCoreState } from "./core/types";
 import { PeriodInteractionContext } from "./period-interaction-context";
 import { PeriodCalendarDayButton } from "./period-calendar-day-button";
 import { TimeSelectField } from "./time-select-field";
+import { useDayRefusalMessage } from "./use-day-refusal-message";
 import { usePeriodIssueMessage } from "./use-period-issue-message";
 
 export type PeriodPanelVariant = "sheet" | "popover";
@@ -50,7 +51,9 @@ interface PeriodPanelProps {
  * menus (two months side by side in the popover, one in the sheet), the
  * pickup and return times as two selects, one validation line. The field the
  * next tap fills stands out, and reaching for a time field hands the calendar
- * to its day; every tap counts, whatever is being checked.
+ * to its day; every tap counts, whatever is being checked. A tap on a day the
+ * calendar refuses changes nothing and says why on that line, until the next
+ * change of the period.
  */
 export const PeriodPanel = ({
   core,
@@ -68,11 +71,19 @@ export const PeriodPanel = ({
   const formatPeriod = usePeriodLabel();
   const { dateFns: dateLocale } = useFormatLocale();
   const issueMessage = usePeriodIssueMessage();
+  const refusalMessage = useDayRefusalMessage();
   const fieldId = useId();
   const { autoFocus } = useContext(PeriodInteractionContext);
 
   const isPopover = variant === "popover";
-  const message = core.hasDates ? issueMessage(core.validation) : null;
+  const { refusedTap } = core;
+  const refusal = refusedTap ? core.getDayRefusal(refusedTap.day, isProductUnavailable) : null;
+  // A refused tap speaks over the period's own issue, each one as a new line:
+  // the same reason twice is announced twice.
+  const line =
+    refusedTap && refusal
+      ? { key: `refused-${refusedTap.count}`, text: refusalMessage(refusal) }
+      : { key: "issue", text: core.hasDates ? issueMessage(core.validation) : null };
   const closedMessage = t("businessHours.storeClosed");
 
   const visibleSeasonalPricing = getVisibleSeasonalPricing(
@@ -97,7 +108,8 @@ export const PeriodPanel = ({
         // picker owns an internal copy and ignores our updates); the tapped
         // day, not the computed range, drives the core's tap logic.
         onSelect={(_range, day) => core.selectDay(day)}
-        disabled={(day) => core.isDateDisabled(day) || Boolean(isProductUnavailable?.(day))}
+        disabled={(day) => core.getDayRefusal(day, isProductUnavailable) !== null}
+        onDisabledDayClick={core.refuseDay}
         modifiers={{
           unavailable: (day) => Boolean(isProductUnavailable?.(day)),
           ...Object.fromEntries(
@@ -181,12 +193,17 @@ export const PeriodPanel = ({
       {visibleSeasonalPricing?.seasons.length ? (
         <SeasonalCalendarLegend pricing={visibleSeasonalPricing} />
       ) : null}
-      {times}
-      {message ? (
-        <FieldError role="status" className="text-body-s">
-          {message}
-        </FieldError>
-      ) : null}
+      <div>
+        {times}
+        {/* Always there, so a screen reader hears each new line; empty, it takes no room. */}
+        <div role="status" aria-live="polite" aria-atomic="true">
+          {line.text ? (
+            <FieldError key={line.key} className={cn("text-body-s", isPopover ? "mt-l" : "mt-xl")}>
+              {line.text}
+            </FieldError>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 };
