@@ -5,7 +5,7 @@ import { afterEach, beforeEach, mock, test } from "node:test";
 
 import { cielMatter } from "@/lib/matieres/ciels";
 
-import type { MatiereFallbackReason } from "./matiere.types";
+import type { MatiereFallbackReason, MatiereHandle } from "./matiere.types";
 import { mountMatiere } from "./mount-matiere";
 
 // A sky draws straight into its own WebGL2 canvas, refused on a software renderer. It shows its
@@ -92,14 +92,31 @@ const runFrame = (time: number) => {
 };
 
 const fallbacks: MatiereFallbackReason[] = [];
+/** Every sky a test mounted, destroyed after it. */
+const handles: MatiereHandle[] = [];
 const host = () => {
   const el = document.createElement("div");
   document.body.appendChild(el);
   return el;
 };
-const mountSky = (el: HTMLElement, animated = true) =>
-  mountMatiere(el, SETTINGS, { animated, onFallback: (reason) => fallbacks.push(reason) });
+const mountSky = (el: HTMLElement, animated = true) => {
+  const handle = mountMatiere(el, SETTINGS, {
+    animated,
+    onFallback: (reason) => fallbacks.push(reason),
+  });
+  if (handle) handles.push(handle);
+  return handle;
+};
 const canvasOf = (el: HTMLElement) => el.querySelector("canvas");
+
+/** The `visibilitychange` listeners the skies added and have not removed. */
+const visibilityListeners = () => {
+  const count = (method: unknown) =>
+    (method as ReturnType<typeof mock.fn>).mock.calls.filter(
+      ({ arguments: [type] }) => type === "visibilitychange",
+    ).length;
+  return count(document.addEventListener) - count(document.removeEventListener);
+};
 
 beforeEach(() => {
   context = createFakeGl();
@@ -109,6 +126,8 @@ beforeEach(() => {
   fallbacks.length = 0;
   frameCallbacks.clear();
   mock.method(performance, "now", () => clock);
+  mock.method(document, "addEventListener");
+  mock.method(document, "removeEventListener");
   Object.defineProperty(window.HTMLCanvasElement.prototype, "getContext", {
     configurable: true,
     value: (...args: unknown[]) => {
@@ -128,6 +147,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const handle of handles.splice(0)) handle.destroy();
+  assert.equal(visibilityListeners(), 0, "every sky removed its listener");
+  assert.equal(frameCallbacks.size, 0, "every sky stopped its frames");
   mock.restoreAll();
   document.body.replaceChildren();
   Object.defineProperty(document, "hidden", { configurable: true, value: false });
@@ -187,13 +209,13 @@ test("a start that holds the page past 250 ms gives way to the poster for good",
   context = createFakeGl({ parallel: false });
   contextCost = 150;
   const quick = host();
-  const quickSky = mountSky(quick);
+  assert.ok(mountSky(quick));
   runFrame(0);
   // Setup and first frame: 150 + 60 ms.
   runFrame(60);
   assert.equal(canvasOf(quick)?.style.opacity, "1");
   assert.deepEqual(fallbacks, []);
-  quickSky?.destroy();
+  handles.pop()?.destroy();
 
   context = createFakeGl({ parallel: false });
   contextCost = 200;
@@ -306,5 +328,6 @@ test("destroy removes the canvas, stops its frames and frees its context", () =>
   assert.equal(canvasOf(el), null);
   assert.equal(frameCallbacks.size, 0);
   assert.equal(context?.state.released, 1);
+  assert.equal(visibilityListeners(), 0);
   assert.deepEqual(fallbacks, []);
 });
