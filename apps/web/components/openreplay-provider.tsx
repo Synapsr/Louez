@@ -4,7 +4,8 @@ import { useEffect } from "react";
 
 import { usePublicEnv } from "@/components/shared/public-env-provider";
 import { markOpenReplayReady } from "@/lib/openreplay/client";
-import { openReplayProxyPath, parseOpenReplayIngestPoint } from "@/lib/openreplay/ingest-point";
+import { createOpenReplayTracker } from "@/lib/openreplay/create-tracker";
+import { parseOpenReplayIngestPoint } from "@/lib/openreplay/ingest-point";
 import {
   linkOpenReplaySessionToPostHog,
   resolveOpenReplayUiUrl,
@@ -74,34 +75,6 @@ function getSurfacePrivacyProfile(surface: OpenReplaySurface): OpenReplayPrivacy
   return surface === "storefront" ? "storefront" : "dashboard";
 }
 
-/**
- * `dashboard`: what is typed is recorded, except in a password field. The
- * credential fields (`FormPassword`, `FormOtp`) are marked
- * `data-openreplay-obscured`, which keeps a revealed password and a code's
- * digits out of the recording too.
- */
-function getPrivacyProfileTrackerOptions(privacyProfile: OpenReplayPrivacyProfile) {
-  if (privacyProfile === "dashboard") {
-    return {
-      defaultInputMode: 0,
-      obscureTextEmails: false,
-      obscureTextNumbers: false,
-      obscureInputEmails: false,
-      obscureInputNumbers: false,
-      obscureInputDates: false,
-    } as const;
-  }
-
-  return {
-    privateMode: true,
-    obscureTextEmails: true,
-    obscureTextNumbers: true,
-    obscureInputEmails: true,
-    obscureInputNumbers: true,
-    obscureInputDates: true,
-  } as const;
-}
-
 /** The surface's project, or none when it records nothing: no project key, or no usable ingest point. */
 function getSurfaceRecordingProjectKey(surface: OpenReplaySurface, config: OpenReplayConfig) {
   const projectKey = getSurfaceProjectKey(surface, config);
@@ -109,29 +82,6 @@ function getSurfaceRecordingProjectKey(surface: OpenReplaySurface, config: OpenR
   return projectKey && parseOpenReplayIngestPoint(config.NEXT_PUBLIC_OPENREPLAY_INGEST_POINT)
     ? projectKey
     : undefined;
-}
-
-/** Built by the tab's first recorded surface, whose masking it keeps (`startTabTracker`). */
-async function createOpenReplayTracker(
-  projectKey: string,
-  privacyProfile: OpenReplayPrivacyProfile,
-) {
-  const { default: Tracker } = await import("@openreplay/tracker");
-
-  return new Tracker({
-    projectKey,
-    // The app forwards to the configured ingest point (app/api/openreplay).
-    ingestPoint: `${window.location.origin}${openReplayProxyPath}`,
-    respectDoNotTrack: true,
-    ...getPrivacyProfileTrackerOptions(privacyProfile),
-    network: {
-      sessionTokenHeader: false,
-      failuresOnly: false,
-      capturePayload: false,
-      captureInIframes: false,
-      ignoreHeaders: true,
-    },
-  });
 }
 
 export const OpenReplayProvider = ({ children, surface, user, store }: OpenReplayProviderProps) => {
