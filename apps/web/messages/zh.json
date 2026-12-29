@@ -1041,6 +1041,8 @@
       "preview": "预览",
       "viewStore": "查看商店",
       "saved": "网上商店已更新",
+      "invalidSave": "保存前请修正部分字段。",
+      "sectionHasErrors": "包含错误",
       "railLabel": "网上商店部分",
       "resizePanel": "面板宽度",
       "device": {

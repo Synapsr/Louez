@@ -16,7 +16,7 @@ import {
 
 import { PanelRow } from "../panel/panel-row";
 import { PanelTilePicker } from "../panel/panel-tile-picker";
-import { onlineStoreFormOptions } from "../util.online-store-form";
+import { MAX_CONTACT_INTRO_LENGTH, onlineStoreFormOptions } from "../util.online-store-form";
 import { ContactLayoutSketch } from "./contact-layout-sketch";
 
 /**
@@ -93,7 +93,7 @@ export const ContactPresetFields = withForm({
               labelHelper={tSettings("intro.description")}
               placeholder={tSettings("intro.placeholder")}
               rows={3}
-              maxLength={600}
+              maxLength={MAX_CONTACT_INTRO_LENGTH}
             />
           )}
         </form.AppField>

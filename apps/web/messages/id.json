@@ -1041,6 +1041,8 @@
       "preview": "Pratinjau",
       "viewStore": "Lihat toko",
       "saved": "Toko online diperbarui",
+      "invalidSave": "Perbaiki beberapa kolom sebelum menyimpan.",
+      "sectionHasErrors": "Berisi kesalahan",
       "railLabel": "Bagian toko online",
       "resizePanel": "Lebar panel",
       "device": {

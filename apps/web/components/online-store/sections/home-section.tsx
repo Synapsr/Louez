@@ -15,6 +15,7 @@ import { PanelGroup } from "../panel/panel-group";
 import { PanelSwitchRow } from "../panel/panel-switch-row";
 import {
   MAX_ANNOUNCEMENT_LENGTH,
+  hasFieldErrors,
   onlineStoreFormOptions,
   onlineStoreSectionProps,
 } from "../util.online-store-form";
@@ -36,6 +37,10 @@ export const HomeSection = withForm({
     const heroLayout = useStore(form.store, (state) => state.values.home.heroLayout);
     const heroAlign = useStore(form.store, (state) => state.values.home.heroAlign);
     const heroVerticalAlign = useStore(form.store, (state) => state.values.home.heroVerticalAlign);
+    // The announcement is still saved while it is off: shown while it is invalid.
+    const announcementInvalid = useStore(form.store, (state) =>
+      hasFieldErrors(state.fieldMeta, ["home.announcementText", "home.announcementHref"]),
+    );
 
     return (
       <>
@@ -93,7 +98,7 @@ export const HomeSection = withForm({
                 />
               }
             >
-              {enabledField.state.value ? (
+              {enabledField.state.value || announcementInvalid ? (
                 <>
                   <form.AppField name="home.announcementText">
                     {(field) => (

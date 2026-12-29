@@ -1041,6 +1041,8 @@
       "preview": "Vorschau",
       "viewStore": "Shop ansehen",
       "saved": "Online-Shop aktualisiert",
+      "invalidSave": "Einige Felder müssen vor dem Speichern korrigiert werden.",
+      "sectionHasErrors": "Enthält Fehler",
       "railLabel": "Bereiche des Online-Shops",
       "resizePanel": "Breite des Bereichs",
       "device": {

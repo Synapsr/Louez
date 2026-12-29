@@ -1041,6 +1041,8 @@
       "preview": "Anteprima",
       "viewStore": "Vedi il negozio",
       "saved": "Negozio online aggiornato",
+      "invalidSave": "Correggi alcuni campi prima di salvare.",
+      "sectionHasErrors": "Contiene errori",
       "railLabel": "Sezioni del negozio online",
       "resizePanel": "Larghezza del pannello",
       "device": {

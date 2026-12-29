@@ -1041,6 +1041,8 @@
       "preview": "プレビュー",
       "viewStore": "ストアを見る",
       "saved": "オンラインストアを更新しました",
+      "invalidSave": "保存する前に一部の項目を修正してください。",
+      "sectionHasErrors": "エラーがあります",
       "railLabel": "オンラインストアセクション",
       "resizePanel": "パネル幅",
       "device": {

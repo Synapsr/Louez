@@ -1041,6 +1041,8 @@
       "preview": "Preview",
       "viewStore": "View store",
       "saved": "Online store updated",
+      "invalidSave": "Some fields need fixing before saving.",
+      "sectionHasErrors": "Contains errors",
       "railLabel": "Online store sections",
       "resizePanel": "Panel width",
       "device": {

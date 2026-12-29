@@ -7,14 +7,20 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Label } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { CheckIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
-import { parseHexInput } from "../util.online-store-form";
+import { DEFAULT_PRIMARY_COLOR, isHexColor, parseHexInput } from "../util.online-store-form";
+
+const HEX_INPUT_ID = "primary-color-hex";
+const HEX_ERROR_ID = `${HEX_INPUT_ID}-error`;
 
 interface PrimaryColorFieldProps {
   value: string;
   onChange: (next: string) => void;
+  /** The form's error for the colour, already translated. */
+  error?: string;
 }
 
 const PRESET_COLORS = [
@@ -30,8 +36,12 @@ const PRESET_COLORS = [
 
 const toHexDigits = (color: string): string => color.replace("#", "").toUpperCase();
 
-/** The hex value on the label's line (with the native picker), eight presets under it. */
-export const PrimaryColorField = ({ value, onChange }: PrimaryColorFieldProps) => {
+/**
+ * The hex value on the label's line (with the native picker), eight presets
+ * under it. A hex that is not a colour reaches the form as typed, so the
+ * form refuses to save it and says why, instead of keeping the last colour.
+ */
+export const PrimaryColorField = ({ value, onChange, error }: PrimaryColorFieldProps) => {
   const controlsDisabled = useControlsDisabled();
   const t = useTranslations("dashboard.settings.appearanceSettings");
   const [hexInput, setHexInput] = useState(() => toHexDigits(value));
@@ -46,14 +56,17 @@ export const PrimaryColorField = ({ value, onChange }: PrimaryColorFieldProps) =
   const handleHexChange = (raw: string) => {
     const next = raw.toUpperCase();
     setHexInput(next);
-    const parsed = parseHexInput(next);
-    if (parsed) onChange(parsed);
+    onChange(parseHexInput(next) ?? `#${next.replace(/^#/, "")}`);
   };
 
   return (
     <div className="flex flex-col gap-l">
       <div className="flex items-center justify-between gap-xl">
-        <Label htmlFor="primary-color-hex" className="font-regular">
+        <Label
+          htmlFor={HEX_INPUT_ID}
+          data-error={error ? true : undefined}
+          className="font-regular"
+        >
           {t("primaryColor")}
         </Label>
         <div
@@ -61,12 +74,13 @@ export const PrimaryColorField = ({ value, onChange }: PrimaryColorFieldProps) =
             "flex h-8 w-28 shrink-0 items-center gap-s",
             "corner-m edge-s pr-m pl-xs",
             "bg-background",
+            "has-aria-invalid:border-destructive/36",
           )}
         >
           <input
             disabled={controlsDisabled}
             type="color"
-            value={value}
+            value={isHexColor(value) ? value : DEFAULT_PRIMARY_COLOR}
             onChange={(event) => onChange(event.target.value)}
             aria-label={t("customColor")}
             className={cn(
@@ -81,8 +95,10 @@ export const PrimaryColorField = ({ value, onChange }: PrimaryColorFieldProps) =
           </span>
           <input
             disabled={controlsDisabled}
-            id="primary-color-hex"
+            id={HEX_INPUT_ID}
             type="text"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? HEX_ERROR_ID : undefined}
             value={hexInput}
             onChange={(event) => handleHexChange(event.target.value)}
             onPaste={(event) => {
@@ -121,6 +137,7 @@ export const PrimaryColorField = ({ value, onChange }: PrimaryColorFieldProps) =
           );
         })}
       </div>
+      <FieldError id={HEX_ERROR_ID}>{error}</FieldError>
     </div>
   );
 };

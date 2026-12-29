@@ -1041,6 +1041,8 @@
       "preview": "Voorbeeld",
       "viewStore": "Winkel bekijken",
       "saved": "Online winkel bijgewerkt",
+      "invalidSave": "Verbeter enkele velden voordat je opslaat.",
+      "sectionHasErrors": "Bevat fouten",
       "railLabel": "Secties van de online winkel",
       "resizePanel": "Breedte van het paneel",
       "device": {

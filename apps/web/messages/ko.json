@@ -1041,6 +1041,8 @@
       "preview": "미리보기",
       "viewStore": "매장 보기",
       "saved": "온라인 스토어가 업데이트되었습니다.",
+      "invalidSave": "저장하기 전에 일부 항목을 수정하세요.",
+      "sectionHasErrors": "오류가 있습니다",
       "railLabel": "온라인 상점 섹션",
       "resizePanel": "패널 폭",
       "device": {

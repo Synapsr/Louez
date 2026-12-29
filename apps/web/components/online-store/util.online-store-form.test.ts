@@ -1,12 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { createTranslator } from "next-intl";
+
+import enMessages from "@/messages/en.json";
+import frMessages from "@/messages/fr.json";
+
 import {
   type OnlineStoreEditorStore,
   type OnlineStoreFormValues,
   buildOnlineStoreDefaults,
   buildOnlineStorePayload,
+  createOnlineStoreFormSchema,
+  hasFieldErrors,
+  isHexColor,
   isSameValue,
+  listInvalidFieldNames,
   listDirtySections,
   listReplacedImages,
   listUnsavedImages,
@@ -275,4 +284,117 @@ test("hex input accepts pasted values once six digits are there", () => {
   assert.equal(parseHexInput("#2563EB"), "#2563eb");
   assert.equal(parseHexInput("2563eb"), "#2563eb");
   assert.equal(parseHexInput("#25"), null);
+});
+
+// ---------------------------------------------------------------------------
+// Validation
+// ---------------------------------------------------------------------------
+
+const schemaIn = (messages: typeof enMessages) =>
+  createOnlineStoreFormSchema(
+    createTranslator({ locale: "en", messages, namespace: "validation" }) as (
+      key: string,
+      values?: Record<string, string | number>,
+    ) => string,
+  );
+
+/** The errors of a parse, field path to its first message. */
+const errorsOf = (messages: typeof enMessages, value: OnlineStoreFormValues) => {
+  const result = schemaIn(messages).safeParse(value);
+  if (result.success) return {};
+  const errors: Record<string, string> = {};
+  for (const issue of result.error.issues) errors[issue.path.join(".")] ??= issue.message;
+  return errors;
+};
+
+test("the saved values pass the schema", () => {
+  assert.deepEqual(errorsOf(enMessages, baseline), {});
+});
+
+test("every field the merchant can make invalid gets a translated message", () => {
+  const value = clone(baseline);
+  value.identity.name = "A";
+  value.identity.tagline = `<p>${"a".repeat(241)}</p>`;
+  value.identity.primaryColor = "#12ZZ";
+  value.home.announcementText = "a".repeat(201);
+  value.home.announcementHref = "example.com";
+  value.contact.email = "not-an-email";
+  value.contact.phone = "0".repeat(51);
+  value.contact.address = "a".repeat(1001);
+  value.contact.channels.whatsappNumber = "0".repeat(51);
+  value.contact.channels.formRecipientEmail = "nobody";
+  value.contact.channels.intro = "a".repeat(601);
+  value.contact.social.instagram = "instagram.com/armor";
+  value.contact.social.website = "www.armor.example";
+  value.legal.footerNote = "a".repeat(501);
+  value.seo.googleSiteVerification = "a".repeat(501);
+
+  assert.deepEqual(errorsOf(enMessages, value), {
+    "identity.name": "Minimum 2 characters",
+    "identity.tagline": "Maximum 240 characters",
+    "identity.primaryColor": "Invalid color format",
+    "home.announcementText": "Maximum 200 characters",
+    "home.announcementHref": "Invalid URL",
+    "contact.email": "Invalid email",
+    "contact.phone": "Maximum 50 characters",
+    "contact.address": "Maximum 1000 characters",
+    "contact.channels.whatsappNumber": "Maximum 50 characters",
+    "contact.channels.formRecipientEmail": "Invalid email",
+    "contact.channels.intro": "Maximum 600 characters",
+    "contact.social.instagram": "Invalid URL",
+    "contact.social.website": "Invalid URL",
+    "legal.footerNote": "Maximum 500 characters",
+    "seo.googleSiteVerification": "Maximum 500 characters",
+  });
+});
+
+test("messages follow the merchant's language", () => {
+  const value = clone(baseline);
+  value.identity.name = " ";
+  value.identity.primaryColor = "";
+  value.contact.social.website = "armor";
+
+  assert.deepEqual(errorsOf(frMessages, value), {
+    "identity.name": "Minimum 2 caractères",
+    "identity.primaryColor": "Format de couleur invalide",
+    "contact.social.website": "URL invalide",
+  });
+});
+
+test("a value behind a switch that is off is still checked, as the API saves it", () => {
+  const value = clone(baseline);
+  value.home.announcementEnabled = false;
+  value.home.announcementHref = "example.com";
+  value.contact.channels.form = false;
+  value.contact.channels.formRecipientEmail = "nobody";
+
+  assert.deepEqual(Object.keys(errorsOf(enMessages, value)), [
+    "home.announcementHref",
+    "contact.channels.formRecipientEmail",
+  ]);
+});
+
+test("the primary colour takes six hex digits and nothing else", () => {
+  assert.equal(isHexColor("#2563eb"), true);
+  assert.equal(isHexColor("#2563EB"), true);
+  assert.equal(isHexColor("2563eb"), false);
+  assert.equal(isHexColor("#2563e"), false);
+  assert.equal(isHexColor("#12ZZ"), false);
+  assert.equal(isHexColor(""), false);
+});
+
+test("invalid fields are the ones holding an error, mounted or not", () => {
+  const fieldMeta = {
+    "identity.name": { errors: [] },
+    "identity.primaryColor": { errors: [{ message: "Invalid color format" }] },
+    "contact.social.website": { errors: ["Invalid URL"] },
+    "home.announcementHref": undefined,
+  };
+
+  assert.deepEqual(listInvalidFieldNames(fieldMeta), [
+    "identity.primaryColor",
+    "contact.social.website",
+  ]);
+  assert.equal(hasFieldErrors(fieldMeta, ["identity.name", "contact.social.website"]), true);
+  assert.equal(hasFieldErrors(fieldMeta, ["identity.name", "home.announcementHref"]), false);
 });
