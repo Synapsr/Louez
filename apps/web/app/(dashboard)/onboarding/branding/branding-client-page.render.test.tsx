@@ -4,7 +4,7 @@ import { type RpcCall, controlledRpc } from "@/lib/testing/fake-fetch";
 
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { afterEach, before, beforeEach, mock, test } from "node:test";
+import { after, afterEach, before, beforeEach, mock, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { act, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -66,18 +66,29 @@ mock.module(pathToFileURL(createRequire(import.meta.url).resolve("next-themes"))
 });
 
 let BrandingClientPage: typeof import("./branding-client-page").BrandingClientPage;
+// A picked logo shows through a local URL, which the test browser cannot make.
+const objectUrls = [
+  mock.method(URL, "createObjectURL", () => "blob:https://app.louez.test/1"),
+  mock.method(URL, "revokeObjectURL", () => {}),
+];
 before(async () => {
   ({ BrandingClientPage } = await import("./branding-client-page"));
 });
+after(() => {
+  for (const method of objectUrls) method.mock.restore();
+});
 
-const DRAFT_KEY = brandingDraftKey("user-1", "store-1");
+const STORE_ID = "store-1";
+const STORE_SLUG = "velo-club";
+const DRAFT_KEY = brandingDraftKey("user-1", STORE_ID);
+const SAVED_LOGO = "https://cdn.louez.test/logo.png";
 const PUBLIC_ENV = publicEnvSchema.parse({
   NEXT_PUBLIC_APP_URL: "https://app.louez.test",
   NEXT_PUBLIC_APP_DOMAIN: "louez.test",
 });
 
-const storeDraft = (logoUrl = "") => ({
-  store: { name: "Velo Club", slug: "velo-club" },
+const storeDraft = (logoUrl = "", slug = STORE_SLUG) => ({
+  store: { name: "Velo Club", slug },
   branding: { logoUrl, primaryColor: "#E63946", theme: "light" },
   stripe: { hasPendingAccount: false },
 });
@@ -105,7 +116,7 @@ const renderPage = () => {
       <NextIntlClientProvider locale="en" messages={messages} timeZone="Europe/Paris">
         <QueryClientProvider client={queryClient}>
           <OnboardingPreviewProvider>
-            <BrandingClientPage draftKey={DRAFT_KEY} />
+            <BrandingClientPage storeId={STORE_ID} storeSlug={STORE_SLUG} draftKey={DRAFT_KEY} />
           </OnboardingPreviewProvider>
         </QueryClientProvider>
       </NextIntlClientProvider>
@@ -130,10 +141,14 @@ const themeRadio = (label: "Light" | "Dark") => {
 const checkedTheme = () =>
   document.querySelector('[role="radio"][aria-checked="true"]')?.getAttribute("aria-label");
 
-const addLaterButton = () =>
+const button = (name: string) =>
   [...document.querySelectorAll<HTMLButtonElement>("button")].find(
-    (button) => button.textContent?.trim() === "Add later",
+    (candidate) => candidate.textContent?.trim() === name,
   );
+
+const addLaterButton = () => button("Add later");
+
+const savedLogoShows = () => document.querySelector(`img[src="${SAVED_LOGO}"]`) !== null;
 
 /**
  * Lets the page work for a turn of the event loop: an answer is read from the
@@ -149,7 +164,7 @@ const until = async (check: () => boolean, what: string) => {
   assert.ok(check(), what);
 };
 
-/** Waits for the store's saved look to reach the page. */
+/** Waits for the store's saved look, or its failure, to reach the page. */
 const storeLookArrived = async () => {
   await until(() => queryClient.isFetching() === 0, "the store's look has arrived");
   await nextTurn();
@@ -165,104 +180,42 @@ const sentCall = async (calls: RpcCall[], endpoint: string) => {
   assert.fail(`${endpoint} was never sent`);
 };
 
-const pickColorAndTheme = async () => {
-  typeInto(hexInput(), "2A9D8F");
-  // Left, the field shows the form's color rather than the code typed.
-  blur(hexInput());
-  act(() => themeRadio("Dark").click());
+/** Opens the page with the store's look still on its way. */
+const openPage = async () => {
+  const calls = controlledRpc();
+  renderPage();
   await settle();
+  return calls;
 };
 
-test("the color and theme chosen before a reload win over the store and the dashboard theme", async () => {
-  controlledRpc({ getDraft: storeDraft() });
-  renderPage();
-  await until(() => hexInput().value === "E63946", "the store's color shows");
-  await pickColorAndTheme();
-  assert.equal(checkedTheme(), "Dark");
+/** Opens the page and waits for the store's look. */
+const openPageWithLook = async (look = storeDraft()) => {
+  const calls = await openPage();
+  (await sentCall(calls, "getDraft")).answer.resolve(look);
+  await storeLookArrived();
+  return calls;
+};
 
-  // The reload: nothing is known yet, then the store's look and the theme arrive.
+/** Unmounts the page as a reload of the tab does, with nothing known yet. */
+const reload = () => {
   unmount?.();
   document.body.innerHTML = "";
   queryClient.clear();
   resolvedTheme = undefined;
-  const calls = controlledRpc();
-  renderPage();
+};
+
+const pickColor = () => {
+  typeInto(hexInput(), "2A9D8F");
+  // Left, the field shows the form's color rather than the code typed.
+  blur(hexInput());
+};
+
+const pickDarkTheme = async () => {
+  act(() => themeRadio("Dark").click());
   await settle();
-  resolveTheme("light");
-  (await sentCall(calls, "getDraft")).answer.resolve(storeDraft());
-  await storeLookArrived();
+};
 
-  assert.equal(hexInput().value, "2A9D8F");
-  assert.equal(checkedTheme(), "Dark");
-});
-
-test("without a draft, the store's color and the dashboard theme apply as before", async () => {
-  resolvedTheme = undefined;
-  const calls = controlledRpc();
-  renderPage();
-  await settle();
-  resolveTheme("dark");
-  (await sentCall(calls, "getDraft")).answer.resolve(storeDraft());
-  await until(() => hexInput().value === "E63946", "the store's color shows");
-
-  assert.equal(checkedTheme(), "Dark");
-  assert.equal(window.sessionStorage.getItem(DRAFT_KEY), null);
-});
-
-test("a color picked before the store's look arrives is kept", async () => {
-  const calls = controlledRpc();
-  renderPage();
-  await settle();
-  await pickColorAndTheme();
-  (await sentCall(calls, "getDraft")).answer.resolve(storeDraft());
-  await storeLookArrived();
-
-  assert.equal(hexInput().value, "2A9D8F");
-  assert.equal(checkedTheme(), "Dark");
-});
-
-test("without a logo, Add later saves the look with no logo and moves on", async () => {
-  const calls = controlledRpc({ getDraft: storeDraft(), updateAppearance: {} });
-  renderPage();
-  await settle();
-  await pickColorAndTheme();
-  assert.notEqual(window.sessionStorage.getItem(DRAFT_KEY), null);
-
-  const addLater = addLaterButton();
-  assert.ok(addLater, "Add later is offered");
-  act(() => addLater.click());
-  await settle();
-
-  const sent = await (await sentCall(calls, "updateAppearance")).sent;
-  assert.match(sent, /"mode":"dark"/);
-  assert.match(sent, /"primaryColor":"#2A9D8F"/);
-  assert.match(sent, /"logoUrl":null/);
-  assert.equal(window.sessionStorage.getItem(DRAFT_KEY), null);
-  assert.deepEqual(pushed, ["/onboarding/stripe"]);
-});
-
-test("Add later is not offered over a saved logo", async () => {
-  controlledRpc({ getDraft: storeDraft("https://cdn.louez.test/logo.png") });
-  renderPage();
-  await until(
-    () => document.querySelector('img[src="https://cdn.louez.test/logo.png"]') !== null,
-    "the saved logo shows",
-  );
-  assert.equal(addLaterButton(), undefined);
-});
-
-test("Add later goes away once a logo is picked", async () => {
-  controlledRpc({ getDraft: storeDraft() });
-  renderPage();
-  await settle();
-  assert.ok(addLaterButton());
-
-  const createObjectURL = mock.method(
-    URL,
-    "createObjectURL",
-    () => "blob:https://app.louez.test/1",
-  );
-  const revokeObjectURL = mock.method(URL, "revokeObjectURL", () => {});
+const pickLogoFile = async () => {
   const input = document.querySelector<HTMLInputElement>('input[type="file"]');
   assert.ok(input, "the logo picker");
   const file = new window.File(["logo"], "logo.png", { type: "image/png" });
@@ -271,10 +224,194 @@ test("Add later goes away once a logo is picked", async () => {
     input.dispatchEvent(new window.Event("change", { bubbles: true }) as unknown as Event);
   });
   await settle();
+};
 
-  assert.equal(addLaterButton(), undefined);
+test("the color and theme chosen before a reload win over the store and the dashboard theme", async () => {
+  await openPageWithLook();
+  assert.equal(hexInput().value, "E63946");
+  pickColor();
+  await pickDarkTheme();
+
+  reload();
+  const calls = await openPage();
+  resolveTheme("light");
+  (await sentCall(calls, "getDraft")).answer.resolve(storeDraft());
+  await storeLookArrived();
+
+  assert.equal(hexInput().value, "2A9D8F");
+  assert.equal(checkedTheme(), "Dark");
+});
+
+test("a theme picked alone before the store's look arrives leaves the store's color", async () => {
+  await openPage();
+  await pickDarkTheme();
+
+  reload();
+  const calls = await openPage();
+  resolveTheme("light");
+  (await sentCall(calls, "getDraft")).answer.resolve(storeDraft());
+  await storeLookArrived();
+
+  assert.equal(hexInput().value, "E63946");
+  assert.equal(checkedTheme(), "Dark");
+});
+
+test("a color picked alone before the dashboard theme is known leaves that theme", async () => {
+  resolvedTheme = undefined;
+  await openPageWithLook();
+  pickColor();
+  await settle();
+
+  reload();
+  await openPageWithLook();
+  resolveTheme("dark");
+  await settle();
+
+  assert.equal(hexInput().value, "2A9D8F");
+  assert.equal(checkedTheme(), "Dark");
+});
+
+test("without a draft, the store's color and the dashboard theme apply as before", async () => {
+  resolvedTheme = undefined;
+  const calls = await openPage();
+  resolveTheme("dark");
+  (await sentCall(calls, "getDraft")).answer.resolve(storeDraft());
+  await storeLookArrived();
+
+  assert.equal(hexInput().value, "E63946");
+  assert.equal(checkedTheme(), "Dark");
+  assert.equal(window.sessionStorage.getItem(DRAFT_KEY), null);
+});
+
+test("a color picked before the store's look arrives is kept", async () => {
+  const calls = await openPage();
+  pickColor();
+  await pickDarkTheme();
+  (await sentCall(calls, "getDraft")).answer.resolve(storeDraft());
+  await storeLookArrived();
+
+  assert.equal(hexInput().value, "2A9D8F");
+  assert.equal(checkedTheme(), "Dark");
+});
+
+test("another store's look, from a session switched in another tab, is never shown", async () => {
+  await openPageWithLook(storeDraft(SAVED_LOGO, "other-store"));
+
+  assert.equal(hexInput().value, "111111");
+  assert.equal(savedLogoShows(), false);
+  assert.ok(!addLaterButton(), "Add later is not offered");
+});
+
+test("Add later saves the color and theme, sends no logo, and moves on", async () => {
+  const calls = await openPageWithLook();
+  pickColor();
+  await pickDarkTheme();
+  assert.notEqual(window.sessionStorage.getItem(DRAFT_KEY), null);
+
+  const addLater = addLaterButton();
+  assert.ok(addLater, "Add later is offered");
+  act(() => addLater.click());
+  const save = await sentCall(calls, "updateAppearance");
+  const sent = await save.sent;
+  assert.match(sent, /"mode":"dark"/);
+  assert.match(sent, /"primaryColor":"#2A9D8F"/);
+  assert.doesNotMatch(sent, /logoUrl/);
+  save.answer.resolve({});
+  await until(() => pushed.length > 0, "the payment step opens");
+
+  assert.equal(window.sessionStorage.getItem(DRAFT_KEY), null);
+  assert.deepEqual(pushed, ["/onboarding/stripe"]);
+});
+
+test("Add later saves once, however often it is pressed", async () => {
+  const calls = await openPageWithLook();
+  const addLater = addLaterButton();
+  assert.ok(addLater, "Add later is offered");
+  act(() => addLater.click());
+  act(() => addLater.click());
+  await sentCall(calls, "updateAppearance");
+  act(() => addLater.click());
+  await nextTurn();
+
+  assert.equal(calls.filter((call) => call.endpoint === "updateAppearance").length, 1);
+  assert.equal(addLater.disabled, true);
+});
+
+test("Add later waits for the store's look, and is never offered if it fails", async () => {
+  const calls = await openPage();
+  assert.ok(!addLaterButton(), "Add later is not offered");
+
+  (await sentCall(calls, "getDraft")).answer.reject(new Error("Network down"));
+  await storeLookArrived();
+  assert.ok(!addLaterButton(), "Add later is not offered");
+  assert.equal(
+    calls.some((call) => call.endpoint === "updateAppearance"),
+    false,
+  );
+});
+
+test("a look kept in the cache from an earlier visit is not trusted until read again", async () => {
+  await openPageWithLook();
+  // Back to the step: the earlier answer is still cached while it is read again.
   unmount?.();
-  unmount = undefined;
-  createObjectURL.mock.restore();
-  revokeObjectURL.mock.restore();
+  document.body.innerHTML = "";
+  await openPage();
+
+  assert.ok(!addLaterButton(), "Add later is not offered");
+  assert.equal(hexInput().value, "111111");
+});
+
+test("Next, once the store's look is shown, saves the logo as set", async () => {
+  const calls = await openPageWithLook(storeDraft(SAVED_LOGO));
+  const next = button("Next");
+  assert.ok(next, "the Next button");
+  act(() => next.click());
+  const sent = await (await sentCall(calls, "updateAppearance")).sent;
+  assert.match(sent, new RegExp(`"logoUrl":"${SAVED_LOGO}"`));
+});
+
+test("Next without the store's look never removes its logo", async () => {
+  const calls = await openPage();
+  (await sentCall(calls, "getDraft")).answer.reject(new Error("Network down"));
+  await storeLookArrived();
+
+  const next = button("Next");
+  assert.ok(next, "the Next button");
+  act(() => next.click());
+  const sent = await (await sentCall(calls, "updateAppearance")).sent;
+  assert.doesNotMatch(sent, /logoUrl/);
+});
+
+test("Add later is not offered over a saved logo", async () => {
+  await openPageWithLook(storeDraft(SAVED_LOGO));
+  assert.ok(savedLogoShows(), "the saved logo shows");
+  assert.ok(!addLaterButton(), "Add later is not offered");
+});
+
+test("Add later goes away once a logo is picked", async () => {
+  await openPageWithLook();
+  assert.ok(addLaterButton());
+
+  await pickLogoFile();
+  assert.ok(!addLaterButton(), "Add later is not offered");
+});
+
+test("a saved logo taken off stays off after a reload, until another is picked", async () => {
+  await openPageWithLook(storeDraft(SAVED_LOGO));
+  const remove = button("Remove");
+  assert.ok(remove, "the logo can be taken off");
+  act(() => remove.click());
+  await settle();
+
+  reload();
+  await openPageWithLook(storeDraft(SAVED_LOGO));
+  assert.equal(savedLogoShows(), false);
+  // The store still has its logo: leaving it for later must not remove it.
+  assert.ok(!addLaterButton(), "Add later is not offered");
+
+  // A file picked instead does not outlive the reload: the store's logo comes back.
+  await pickLogoFile();
+  reload();
+  await openPageWithLook(storeDraft(SAVED_LOGO));
+  assert.ok(savedLogoShows(), "the saved logo shows again");
 });

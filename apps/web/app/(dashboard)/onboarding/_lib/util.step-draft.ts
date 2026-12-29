@@ -5,7 +5,7 @@ import { profileSchema } from "@louez/validations";
 /**
  * What a step keeps of its unsaved answers in this tab, so a reload (a phone
  * that frees memory while its file picker is open) gives them back. It lives in
- * `sessionStorage`: the tab's own, and emptied with the rest when the session
+ * `sessionStorage`: this tab's own, gone with it, and emptied when the session
  * signs out. Only the plain answers are kept, never a picked file or its local
  * `blob:` preview, which do not outlive the page.
  */
@@ -19,22 +19,26 @@ export const profileDraftKey = (userId: string) => `${KEY_PREFIX}profile:${userI
 export const brandingDraftKey = (userId: string, storeId: string) =>
   `${KEY_PREFIX}branding:${userId}:${storeId}`;
 
+// Every answer is optional: a draft holds what was given, each answer on its own.
 export const profileDraftSchema = z.object({
   // Kept as typed, even too short to submit yet: the step validates on submit.
-  name: z.string().max(255),
-  businessType: profileSchema.shape.businessType.nullable(),
-  productCategory: profileSchema.shape.productCategory,
-  fleetSize: profileSchema.shape.fleetSize,
+  name: z.string().max(255).optional(),
+  businessType: profileSchema.shape.businessType.nullable().optional(),
+  productCategory: profileSchema.shape.productCategory.optional(),
+  fleetSize: profileSchema.shape.fleetSize.optional(),
 });
 
 export const brandingDraftSchema = z.object({
-  primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-  theme: z.enum(["light", "dark"]),
+  primaryColor: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .optional(),
+  theme: z.enum(["light", "dark"]).optional(),
+  // The store's saved logo was taken off: it must not come back with the store's look.
+  logoRemoved: z.literal(true).optional(),
 });
 
-export type ProfileDraft = z.infer<typeof profileDraftSchema>;
-export type BrandingDraft = z.infer<typeof brandingDraftSchema>;
-
+type DraftSchema = z.ZodObject<Record<string, z.ZodOptional<z.ZodType>>>;
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 // Private browsing or a blocked site can refuse the storage itself.
@@ -47,11 +51,11 @@ const tabStorage = (): DraftStorage | null => {
 };
 
 /** The saved answers, or null when there are none, or none that still pass `schema`. */
-export function readStepDraft<T>(
+export function readStepDraft<S extends DraftSchema>(
   key: string,
-  schema: z.ZodType<T>,
+  schema: S,
   storage: DraftStorage | null = tabStorage(),
-): T | null {
+): z.infer<S> | null {
   try {
     const raw = storage?.getItem(key);
     if (raw == null) return null;
@@ -63,19 +67,32 @@ export function readStepDraft<T>(
 }
 
 /**
- * Keeps the fields of `value` that `schema` knows, dropping any other. Answers
- * that do not pass, such as a color still being typed, leave the last kept ones.
+ * Keeps each answer of `value` that `schema` knows and accepts, on its own:
+ * one that does not pass, such as a name too long, leaves the last one kept for
+ * it and the others are still written. An answer left undefined is dropped, and
+ * an empty draft is removed.
  */
-export function writeStepDraft<T>(
+export function writeStepDraft<S extends DraftSchema>(
   key: string,
-  schema: z.ZodType<T>,
-  value: unknown,
+  schema: S,
+  value: { readonly [Field in keyof z.infer<S>]?: unknown },
   storage: DraftStorage | null = tabStorage(),
 ): void {
-  const parsed = schema.safeParse(value);
-  if (!parsed.success) return;
+  if (!storage) return;
+  const given = new Map<string, unknown>(Object.entries(value));
+  const previous = new Map<string, unknown>(
+    Object.entries(readStepDraft(key, schema, storage) ?? {}),
+  );
+  const kept: Record<string, unknown> = {};
+  for (const [field, fieldSchema] of Object.entries(schema.shape)) {
+    if (given.get(field) === undefined) continue;
+    const parsed = fieldSchema.safeParse(given.get(field));
+    if (parsed.success) kept[field] = parsed.data;
+    else if (previous.get(field) !== undefined) kept[field] = previous.get(field);
+  }
   try {
-    storage?.setItem(key, JSON.stringify(parsed.data));
+    if (Object.keys(kept).length === 0) storage.removeItem(key);
+    else storage.setItem(key, JSON.stringify(kept));
   } catch {
     // A full or refused storage only loses the draft.
   }

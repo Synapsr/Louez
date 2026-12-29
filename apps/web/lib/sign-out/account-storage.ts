@@ -34,22 +34,27 @@ type SweptStorage = Pick<Storage, "length" | "key" | "removeItem">;
 
 /**
  * Forgets the account in this browser: its keys of `localStorage`, and all of
- * this tab's `sessionStorage` (flags and drafts of the session that ends).
- * Storage may be missing or refuse: nothing was kept there either.
+ * this tab's `sessionStorage` (flags and drafts of the session that ends). Each
+ * storage is reached on its own: one missing or refusing, whose reach throws as
+ * well, leaves the other one forgotten.
  */
-export function forgetAccountStorage(local: SweptStorage, session: Pick<Storage, "clear">): void {
+export function forgetAccountStorage(
+  local: () => SweptStorage,
+  session: () => Pick<Storage, "clear">,
+): void {
   try {
+    const storage = local();
     const keys: string[] = [];
-    for (let index = 0; index < local.length; index += 1) {
-      const key = local.key(index);
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
       if (key !== null && isAccountStorageKey(key)) keys.push(key);
     }
-    for (const key of keys) local.removeItem(key);
+    for (const key of keys) storage.removeItem(key);
   } catch {
     // Blocked storage: nothing of the account was kept.
   }
   try {
-    session.clear();
+    session().clear();
   } catch {
     // Blocked storage: nothing of the session was kept.
   }

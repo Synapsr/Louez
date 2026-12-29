@@ -19,5 +19,11 @@ export default async function OnboardingBrandingPage() {
     redirect("/onboarding");
   }
 
-  return <BrandingClientPage draftKey={brandingDraftKey(userId, store.id)} />;
+  return (
+    <BrandingClientPage
+      storeId={store.id}
+      storeSlug={store.slug}
+      draftKey={brandingDraftKey(userId, store.id)}
+    />
+  );
 }

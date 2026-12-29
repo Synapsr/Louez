@@ -21,7 +21,14 @@ const THEME_OPTIONS = [
   { value: "dark", label: "themeDark" },
 ] as const;
 
-export function BrandingClientPage({ draftKey }: { draftKey: string }) {
+interface BrandingClientPageProps {
+  storeId: string;
+  storeSlug: string;
+  /** Where this user's unsaved choices for the store wait out a reload of the tab. */
+  draftKey: string;
+}
+
+export function BrandingClientPage({ storeId, storeSlug, draftKey }: BrandingClientPageProps) {
   const router = useRouter();
   const t = useTranslations("onboarding.branding");
   const tCommon = useTranslations("common");
@@ -35,7 +42,7 @@ export function BrandingClientPage({ draftKey }: { draftKey: string }) {
     isUploading,
     isBusy,
     isNavigating,
-  } = useBrandingStep({ draftKey });
+  } = useBrandingStep({ storeId, storeSlug, draftKey });
 
   return (
     <>

@@ -157,10 +157,14 @@ export const useProfileStep = ({
     if (!draft) return;
 
     const restore = { dontRunListeners: true };
-    form.setFieldValue("name", draft.name, restore);
-    form.setFieldValue("businessType", draft.businessType, restore);
-    form.setFieldValue("productCategory", draft.productCategory, restore);
-    form.setFieldValue("fleetSize", draft.fleetSize, restore);
+    if (draft.name !== undefined) form.setFieldValue("name", draft.name, restore);
+    if (draft.businessType !== undefined) {
+      form.setFieldValue("businessType", draft.businessType, restore);
+    }
+    if (draft.productCategory !== undefined) {
+      form.setFieldValue("productCategory", draft.productCategory, restore);
+    }
+    if (draft.fleetSize !== undefined) form.setFieldValue("fleetSize", draft.fleetSize, restore);
   }, [draftKey, form]);
 
   const formValues = useStore(form.store, (s) => s.values);
