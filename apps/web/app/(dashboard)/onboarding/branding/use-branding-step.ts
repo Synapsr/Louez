@@ -28,6 +28,12 @@ import { useOnboardingErrorToast } from "../_lib/onboarding-error-toast";
 import { useOnboardingPreview } from "../_lib/preview-context";
 import { useOnboardingDraft } from "../_lib/use-onboarding-draft";
 import { useStepNavigation } from "../_lib/use-step-navigation";
+import {
+  brandingDraftSchema,
+  clearStepDraft,
+  readStepDraft,
+  writeStepDraft,
+} from "../_lib/util.step-draft";
 
 const HEX_COLOR_PATTERN = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
@@ -37,7 +43,12 @@ const DEFAULT_BRANDING_VALUES: BrandingInput = {
   theme: "light",
 };
 
-export const useBrandingStep = () => {
+// Values the step sets itself, never kept as the user's own choice.
+const PROGRAMMATIC = { dontRunListeners: true };
+
+type BrandingField = keyof BrandingInput;
+
+export const useBrandingStep = ({ draftKey }: { draftKey: string }) => {
   const { goToNextStep, isNavigating } = useStepNavigation("/onboarding/stripe");
   const tValidation = useTranslations("validation");
   const showError = useOnboardingErrorToast();
@@ -67,9 +78,20 @@ export const useBrandingStep = () => {
 
   useEffect(() => releaseLocalPreview, [releaseLocalPreview]);
 
+  // The fields the user set, in this page or before a reload of the tab: the
+  // store's saved look and the dashboard theme, which arrive later, leave them.
+  const chosenFields = useRef(new Set<BrandingField>());
+
   const form = useAppForm({
     defaultValues: DEFAULT_BRANDING_VALUES,
     validators: { onSubmit: brandingSchema },
+    // Only what the user changes is kept: the rest comes back from the store and the theme.
+    listeners: {
+      onChange: ({ formApi, fieldApi }) => {
+        chosenFields.current.add(fieldApi.name);
+        writeStepDraft(draftKey, brandingDraftSchema, formApi.state.values);
+      },
+    },
     onSubmit: async ({ value }) => {
       let uploadedKey: string | null = null;
 
@@ -99,7 +121,8 @@ export const useBrandingStep = () => {
 
         selectedLogoFile.current = null;
         releaseLocalPreview();
-        form.setFieldValue("logoUrl", logoUrl);
+        form.setFieldValue("logoUrl", logoUrl, PROGRAMMATIC);
+        clearStepDraft(draftKey);
 
         if (previousLogoUrl && previousLogoUrl !== logoUrl) {
           void deleteImage(previousLogoUrl).catch(() => undefined);
@@ -117,12 +140,28 @@ export const useBrandingStep = () => {
 
   const hasHydratedDraft = useRef(false);
   const hasAppliedUserTheme = useRef(false);
+  const hasReadLocalDraft = useRef(false);
+
+  // Choices made before a reload of the tab come back first, after the first
+  // render, which the server rendered without the tab's storage.
+  useEffect(() => {
+    if (hasReadLocalDraft.current) return;
+    hasReadLocalDraft.current = true;
+
+    const draft = readStepDraft(draftKey, brandingDraftSchema);
+    if (!draft) return;
+
+    form.setFieldValue("primaryColor", draft.primaryColor, PROGRAMMATIC);
+    form.setFieldValue("theme", draft.theme, PROGRAMMATIC);
+    chosenFields.current.add("primaryColor").add("theme");
+  }, [draftKey, form]);
 
   useEffect(() => {
     if (hasAppliedUserTheme.current || !resolvedTheme) return;
-
-    form.setFieldValue("theme", resolvedTheme === "dark" ? "dark" : "light");
     hasAppliedUserTheme.current = true;
+    if (chosenFields.current.has("theme")) return;
+
+    form.setFieldValue("theme", resolvedTheme === "dark" ? "dark" : "light", PROGRAMMATIC);
   }, [form, resolvedTheme]);
 
   useEffect(() => {
@@ -133,8 +172,10 @@ export const useBrandingStep = () => {
 
     const logoUrl = draft.logoUrl && isValidImageUrlClient(draft.logoUrl) ? draft.logoUrl : "";
 
-    form.setFieldValue("logoUrl", logoUrl);
-    form.setFieldValue("primaryColor", resolveDraftColor(draft.primaryColor));
+    form.setFieldValue("logoUrl", logoUrl, PROGRAMMATIC);
+    if (!chosenFields.current.has("primaryColor")) {
+      form.setFieldValue("primaryColor", resolveDraftColor(draft.primaryColor), PROGRAMMATIC);
+    }
     // The store draft has a database-level light default before this step is
     // completed, so it must not override the user's resolved dashboard theme.
 
@@ -178,6 +219,13 @@ export const useBrandingStep = () => {
     [releaseLocalPreview],
   );
 
+  // The logo can wait: with none picked, the look is saved without one.
+  const canAddLogoLater = !logoPreviewUrl && !brandingValues.logoUrl;
+
+  const addLogoLater = useCallback(() => {
+    void form.handleSubmit();
+  }, [form]);
+
   const handleLogoRemove = useCallback(() => {
     selectedLogoFile.current = null;
     releaseLocalPreview();
@@ -189,6 +237,8 @@ export const useBrandingStep = () => {
     logoPreviewUrl,
     handleLogoSelected,
     handleLogoRemove,
+    canAddLogoLater,
+    addLogoLater,
     isUploading,
     isNavigating,
     isBusy: updateBrandingMutation.isPending || isUploading || isNavigating,

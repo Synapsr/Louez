@@ -8,6 +8,7 @@ import { profileSchema } from "@louez/validations";
 import { isReeentSignupOrigin } from "@/lib/acquisition/signup-origin";
 import { auth } from "@/lib/auth";
 
+import { profileDraftKey } from "../_lib/util.step-draft";
 import { ProfileClientPage } from "./profile-client-page";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -63,6 +64,7 @@ export default async function OnboardingProfilePage() {
       initialProductCategory={productCategory}
       initialFleetSize={fleetSize}
       avatarSeed={session.user.id}
+      draftKey={profileDraftKey(session.user.id)}
       fromReeent={fromReeent}
     />
   );

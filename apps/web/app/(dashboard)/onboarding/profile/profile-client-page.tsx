@@ -50,6 +50,8 @@ interface ProfileClientPageProps {
   initialProductCategory: ProductCategory | null;
   initialFleetSize: FleetSize | null;
   avatarSeed: string;
+  /** Where this user's unsaved answers wait out a reload of the tab. */
+  draftKey: string;
   /** Arrived from the reeent consumer marketplace (ADR 010). Copy only. */
   fromReeent: boolean;
 }
@@ -61,6 +63,7 @@ export function ProfileClientPage({
   initialProductCategory,
   initialFleetSize,
   avatarSeed,
+  draftKey,
   fromReeent,
 }: ProfileClientPageProps) {
   const t = useTranslations("onboarding.profile");
@@ -73,6 +76,7 @@ export function ProfileClientPage({
       initialBusinessType,
       initialProductCategory,
       initialFleetSize,
+      draftKey,
     });
 
   const businessType = useStore(form.store, (state) => state.values.businessType);

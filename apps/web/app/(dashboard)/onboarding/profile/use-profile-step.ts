@@ -21,6 +21,12 @@ import { accountMutations } from "@/lib/queries/account.queries";
 import { useOnboardingErrorToast } from "../_lib/onboarding-error-toast";
 import { useOnboardingPreview } from "../_lib/preview-context";
 import { useStepNavigation } from "../_lib/use-step-navigation";
+import {
+  clearStepDraft,
+  profileDraftSchema,
+  readStepDraft,
+  writeStepDraft,
+} from "../_lib/util.step-draft";
 
 interface ProfileFormValues {
   name: string;
@@ -37,6 +43,7 @@ interface UseProfileStepParams {
   initialBusinessType: BusinessType | null;
   initialProductCategory: ProductCategory | null;
   initialFleetSize: FleetSize | null;
+  draftKey: string;
 }
 
 export const useProfileStep = ({
@@ -45,6 +52,7 @@ export const useProfileStep = ({
   initialBusinessType,
   initialProductCategory,
   initialFleetSize,
+  draftKey,
 }: UseProfileStepParams) => {
   const { goToNextStep, isNavigating } = useStepNavigation("/onboarding");
   const tValidation = useTranslations("validation");
@@ -123,15 +131,37 @@ export const useProfileStep = ({
       modeAfterSubmission: "change",
     }),
     validators: { onSubmit: profileSchema },
+    // Only what the user changes is kept: the saved answers come back from the server.
+    listeners: {
+      onChange: ({ formApi }) => writeStepDraft(draftKey, profileDraftSchema, formApi.state.values),
+    },
     onSubmit: async ({ value }) => {
       try {
         await mutation.mutateAsync(value);
+        clearStepDraft(draftKey);
         goToNextStep();
       } catch (error) {
         showError(error);
       }
     },
   });
+
+  // After the first render, which the server rendered without the tab's storage.
+  const hasRestoredDraft = useRef(false);
+
+  useEffect(() => {
+    if (hasRestoredDraft.current) return;
+    hasRestoredDraft.current = true;
+
+    const draft = readStepDraft(draftKey, profileDraftSchema);
+    if (!draft) return;
+
+    const restore = { dontRunListeners: true };
+    form.setFieldValue("name", draft.name, restore);
+    form.setFieldValue("businessType", draft.businessType, restore);
+    form.setFieldValue("productCategory", draft.productCategory, restore);
+    form.setFieldValue("fleetSize", draft.fleetSize, restore);
+  }, [draftKey, form]);
 
   const formValues = useStore(form.store, (s) => s.values);
 

@@ -25,6 +25,8 @@ import { getFieldError, useFieldContext } from "@/hooks/form/form-context";
 
 interface FormImageUploadProps {
   label?: string;
+  /** A quiet action on the label's row, such as leaving the field for later. */
+  labelAction?: React.ReactNode;
   description?: string;
   uploadLabel: string;
   removeLabel: string;
@@ -51,6 +53,7 @@ interface FormImageUploadProps {
 
 export function FormImageUpload({
   label,
+  labelAction,
   description,
   uploadLabel,
   removeLabel,
@@ -109,6 +112,14 @@ export function FormImageUpload({
   );
   // `self-start`: a full-width label would open the picker from the empty row.
   const labelElement = label && <FieldLabel className="self-start">{label}</FieldLabel>;
+  const labelRow = labelAction ? (
+    <div className="flex items-center justify-between gap-l">
+      {labelElement}
+      {labelAction}
+    </div>
+  ) : (
+    labelElement
+  );
 
   const previewSlot = (
     <div
@@ -134,7 +145,7 @@ export function FormImageUpload({
   if (variant === "dropzone") {
     return (
       <Field id={field.name} invalid={errors.length > 0}>
-        {labelElement}
+        {labelRow}
         <div
           onDragEnter={(event) => {
             event.preventDefault();
@@ -189,7 +200,7 @@ export function FormImageUpload({
 
   return (
     <Field id={field.name} invalid={errors.length > 0}>
-      {labelElement}
+      {labelRow}
       <div className="flex items-center gap-l">
         {previewSlot}
         <label

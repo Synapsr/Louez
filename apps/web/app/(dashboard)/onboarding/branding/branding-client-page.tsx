@@ -21,7 +21,7 @@ const THEME_OPTIONS = [
   { value: "dark", label: "themeDark" },
 ] as const;
 
-export function BrandingClientPage() {
+export function BrandingClientPage({ draftKey }: { draftKey: string }) {
   const router = useRouter();
   const t = useTranslations("onboarding.branding");
   const tCommon = useTranslations("common");
@@ -30,10 +30,12 @@ export function BrandingClientPage() {
     logoPreviewUrl,
     handleLogoSelected,
     handleLogoRemove,
+    canAddLogoLater,
+    addLogoLater,
     isUploading,
     isBusy,
     isNavigating,
-  } = useBrandingStep();
+  } = useBrandingStep({ draftKey });
 
   return (
     <>
@@ -46,6 +48,19 @@ export function BrandingClientPage() {
               <field.ImageUpload
                 variant="dropzone"
                 label={t("logo")}
+                labelAction={
+                  canAddLogoLater && (
+                    <Button
+                      type="button"
+                      variant="link-muted"
+                      size="inline"
+                      onClick={addLogoLater}
+                      disabled={isBusy}
+                    >
+                      {t("logoLater")}
+                    </Button>
+                  )
+                }
                 // Dragging a file only makes sense with a mouse: a finger is told to choose.
                 dropzoneTitle={
                   <>
