@@ -28,8 +28,9 @@ interface MatiereProps {
  *
  * The poster alone shows under reduced motion, until the sky first moves, while its element is
  * hidden (display: none, as the login panel below lg), and for good where the browser has no
- * hardware WebGL2, when the runtime's chunk fails, or once the runtime gives up: its programs
- * fail, its context is lost, or it holds the page too long (lib/matiere/mount-matiere.ts).
+ * hardware WebGL2 that compiles in the background, when the runtime's chunk fails, or once the
+ * runtime gives up: its programs fail, its context is lost, or it holds the page too long
+ * (lib/matiere/mount-matiere.ts).
  */
 export const Matiere = ({ settings, animated = true, className, children }: MatiereProps) => {
   const ref = useRef<HTMLDivElement>(null);

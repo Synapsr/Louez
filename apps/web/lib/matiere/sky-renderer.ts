@@ -118,8 +118,9 @@ const paletteUniforms = (palette: readonly string[]) => {
 
 /**
  * Draws `settings` straight into `canvas` with WebGL2: no copy to another canvas, which would
- * read every frame back from the GPU. Null where the browser has no WebGL2, or only a software
- * one: the poster stays.
+ * read every frame back from the GPU. Null, its context freed before a single shader is
+ * compiled, where the browser has no WebGL2, only a software one, or cannot compile in the
+ * background: the poster stays.
  */
 export const createSkyRenderer = (
   canvas: HTMLCanvasElement,
@@ -129,13 +130,15 @@ export const createSkyRenderer = (
   if (!gl) return null;
   const loseContext = gl.getExtension("WEBGL_lose_context");
   const release = () => loseContext?.loseContext();
-  if (isSoftwareRenderer(gl)) {
-    release();
-    return null;
-  }
   // Asked before any shader: each question waits for the GPU process to answer, so asked after,
   // it would wait for the compiler too.
   const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  // Without background compiling, the first look at the programs would wait for the whole compile
+  // on the page's thread: seconds on some GPUs.
+  if (!parallel || isSoftwareRenderer(gl)) {
+    release();
+    return null;
+  }
   // Linear light is stored in half floats where the GPU can render to them.
   const halfFloat = gl.getExtension("EXT_color_buffer_float") !== null;
   // Its colours as the studio shows them, on a screen that can.
@@ -160,14 +163,11 @@ export const createSkyRenderer = (
 
   let status: SkyProgramsStatus = "pending";
   const readStatus = (): SkyProgramsStatus => {
-    if (
-      parallel &&
-      programs.some(
-        ({ program }) => !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR),
-      )
-    ) {
-      return "pending";
-    }
+    // LINK_STATUS is read only once the browser is done: asked before, it waits for the compiler.
+    const compiling = programs.some(
+      ({ program }) => !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR),
+    );
+    if (compiling) return "pending";
     return programs.every(({ program }) => gl.getProgramParameter(program, gl.LINK_STATUS))
       ? "ready"
       : "failed";

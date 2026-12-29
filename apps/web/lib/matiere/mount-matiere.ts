@@ -51,10 +51,10 @@ const createCanvas = (el: HTMLElement) => {
  * canvas prepended under its children. The sky moves while `animated`, the page is shown and
  * `el` is on screen, and holds its frame otherwise.
  *
- * Returns null, adding nothing, where the browser has no hardware WebGL2. Once mounted, the sky
- * gives way to the poster for good, removing its canvas and calling `onFallback`, when its
- * programs fail, its context is lost, its start holds the page past its budget, or too many of
- * its frames come late (util.matiere-watchdog).
+ * Returns null, adding nothing, where the browser has no hardware WebGL2 that compiles in the
+ * background. Once mounted, the sky gives way to the poster for good, removing its canvas and
+ * calling `onFallback`, when its programs fail, its context is lost, its start holds the page
+ * past its budget, or too many of its frames come late (util.matiere-watchdog).
  */
 export const mountMatiere = (
   el: HTMLElement,
