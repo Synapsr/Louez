@@ -490,6 +490,35 @@ test("a save refused from the phone preview closes it to show the field", async 
   );
 });
 
+/** A box as the layout gives it: where it sits on screen and its height. */
+const box = (top: () => number, height: number) => () => new window.DOMRect(0, top(), 0, height);
+
+/** The panel shows 600px under a 64px top bar. */
+const layOutPanel = (root: ParentNode) => {
+  const panel = query(root, '[data-slot="online-store-panel"]');
+  panel.getBoundingClientRect = box(() => 64, 600);
+  return panel;
+};
+
+/** A field `offset` pixels down the panel's content, wherever it is scrolled. */
+const layOutField = (field: HTMLElement, panel: HTMLElement, offset: () => number) => {
+  field.getBoundingClientRect = box(() => 64 + offset() - panel.scrollTop, 36);
+};
+
+/** Records the focus calls of a field, with their options. */
+const watchFocus = (field: HTMLElement) => {
+  const calls: Array<FocusOptions | undefined> = [];
+  const focus = field.focus.bind(field);
+  field.focus = (options?: FocusOptions) => {
+    calls.push(options);
+    focus(options);
+  };
+  return calls;
+};
+
+/** The field's offset, centred in the panel: offset - (600 - 36) / 2. */
+const centredFor = (offset: number) => offset - 282;
+
 test("a refused save scrolls the panel alone, so the top bar stays in place", async () => {
   pathname = "/online-store/identity";
   const root = await renderEditor();
@@ -497,11 +526,9 @@ test("a refused save scrolls the panel alone, so the top bar stays in place", as
   typeInto(name, "A");
   await settle();
 
-  // The panel shows 600px under a 64px top bar; the field sits further down.
-  const box = (top: number, height: number) => () => new window.DOMRect(0, top, 0, height);
-  const panel = query(root, '[data-slot="online-store-panel"]');
-  panel.getBoundingClientRect = box(64, 600);
-  name.getBoundingClientRect = box(1000, 36);
+  const panel = layOutPanel(root);
+  layOutField(name, panel, () => 936);
+  const focusCalls = watchFocus(name);
   const scrolledIntoView: Element[] = [];
   const scrollIntoView = Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView = function (this: Element) {
@@ -515,33 +542,92 @@ test("a refused save scrolls the panel alone, so the top bar stays in place", as
   }
 
   assert.ok(document.activeElement === name, "the field has the focus");
+  assert.deepEqual(focusCalls, [{ preventScroll: true }]);
   assert.equal(scrolledIntoView.length, 0, "no scroll reaches past the panel");
-  // Centred in the panel: 1000 - 64 - (600 - 36) / 2.
-  assert.equal(panel.scrollTop, 654);
+  assert.equal(panel.scrollTop, centredFor(936));
   assert.equal(document.documentElement.scrollTop, 0);
 });
 
+test("a field in a folded group is centred again once its group has opened", async () => {
+  pathname = "/online-store/identity";
+  const root = await renderEditor();
+  const name = query<HTMLInputElement>(root, 'input[name="identity.name"]');
+  typeInto(name, "A");
+  await settle();
+
+  const trigger = query<HTMLButtonElement>(root, '[data-slot="collapsible-trigger"]');
+  const group = name.closest<HTMLElement>('[data-slot="collapsible-panel"]');
+  assert.ok(group, "the name sits in a group");
+  const panel = layOutPanel(root);
+  // The field moves down while its group grows to its full height.
+  let offset = 936;
+  layOutField(name, panel, () => offset);
+  const transitionEnd = (target: HTMLElement) =>
+    act(async () => {
+      target.dispatchEvent(new window.Event("transitionend", { bubbles: true }));
+    });
+
+  await act(async () => trigger.click());
+  await settle();
+  assert.equal(group.hidden, true);
+  await save(root);
+
+  assert.ok(document.activeElement === name, "the field has the focus");
+  assert.equal(panel.scrollTop, centredFor(936));
+
+  // A transition inside the group is not the group's own.
+  offset = 1136;
+  await transitionEnd(name);
+  assert.equal(panel.scrollTop, centredFor(936));
+  await transitionEnd(group);
+  assert.equal(panel.scrollTop, centredFor(1136));
+
+  // Moved by the merchant while the group opens, the panel stays put.
+  await act(async () => trigger.click());
+  await settle();
+  assert.equal(group.hidden, true);
+  offset = 936;
+  await save(root);
+  assert.equal(group.hidden, false);
+  assert.equal(panel.scrollTop, centredFor(936));
+  await act(async () => {
+    panel.dispatchEvent(new window.Event("wheel", { bubbles: true }));
+  });
+  offset = 1136;
+  await transitionEnd(group);
+  assert.equal(panel.scrollTop, centredFor(936));
+});
+
 /**
- * Whether an element is taken out of the flow, at any screen size, by a
- * class or its own style. Classes for its ::before and ::after are its own.
+ * Whether an element is placed absolutely, at any screen size, by a class or
+ * its own style: it then sits in its nearest positioned box, or stretches
+ * the page. Classes for its ::before and ::after are its own; an element
+ * fixed to the screen never stretches it.
  */
-const isOutOfFlow = (element: HTMLElement) =>
+const isPlacedAbsolutely = (element: HTMLElement) =>
   element.className
     .split(/\s+/)
     .some(
       (token) =>
         !/(^|:)(before|after):/.test(token) &&
-        ["sr-only", "absolute", "fixed"].includes(token.split(":").at(-1) ?? ""),
-    ) || ["absolute", "fixed"].includes(element.style.position);
+        ["sr-only", "absolute"].includes(token.split(":").at(-1) ?? ""),
+    ) || element.style.position === "absolute";
 
 const isPositioned = (element: HTMLElement) =>
   /(^|\s)(relative|absolute|fixed|sticky)(\s|$)/.test(element.className) ||
   ["relative", "absolute", "fixed", "sticky"].includes(element.style.position);
 
-test("nothing taken out of the flow escapes its panel to stretch the page", async () => {
+test("nothing placed absolutely escapes its own box to stretch the page", async () => {
+  pathname = "/online-store/identity";
   const root = await renderEditor();
+  // A section in error, so the rail shows its marker too.
+  typeInto(query<HTMLInputElement>(root, 'input[name="identity.name"]'), "A");
+  await save(root);
+  assert.equal(hasErrorMarker(railLink(root, "identity")), true);
+
   const editor = query(root, '[data-slot="online-store-editor"]');
   const panel = query(root, '[data-slot="online-store-panel"]');
+  const checked = new Set<string>();
 
   for (const section of ONLINE_STORE_SECTIONS) {
     await act(async () => navigate(`/online-store/${section}`));
@@ -549,14 +635,19 @@ test("nothing taken out of the flow escapes its panel to stretch the page", asyn
 
     const loose: string[] = [];
     for (const element of editor.querySelectorAll<HTMLElement>("*")) {
-      if (!isOutOfFlow(element)) continue;
-      let box = element.parentElement;
-      while (box && box !== editor && !isPositioned(box)) box = box.parentElement;
-      // Held by a box of the editor, and by one that scrolls with the panel when in it.
-      const held =
-        box !== null && box !== editor && (!panel.contains(element) || panel.contains(box));
-      if (!held) loose.push(`${element.tagName.toLowerCase()}.${element.className}`);
+      if (!isPlacedAbsolutely(element)) continue;
+      checked.add(element.textContent ?? "");
+      let holder = element.parentElement;
+      while (holder && holder !== editor && !isPositioned(holder)) {
+        holder = holder.parentElement;
+      }
+      // Held by its own component: neither the editor nor the whole panel.
+      if (!holder || holder === editor || holder === panel) {
+        loose.push(`${element.tagName.toLowerCase()}.${element.className}`);
+      }
     }
-    assert.deepEqual(loose, [], `${section}: every hidden element has a positioned box`);
+    assert.deepEqual(loose, [], `${section}: every hidden element has its own positioned box`);
   }
+
+  assert.equal(checked.has(words.sectionHasErrors), true, "the rail's error marker is checked");
 });

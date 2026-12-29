@@ -189,7 +189,7 @@ export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) =
               ref={panelRef}
               data-slot="online-store-panel"
               style={{ "--panel-width": `${panel.width}px` } as CSSProperties}
-              className="relative min-h-0 flex-1 overflow-y-auto lg:w-(--panel-width) lg:flex-none"
+              className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain lg:w-(--panel-width) lg:flex-none"
             >
               <div className="mx-auto w-full max-w-2xl p-xl sm:p-xxl lg:max-w-none">
                 <StoreSettingsAccess>{children}</StoreSettingsAccess>

@@ -38,7 +38,10 @@ const getPanelTrigger = (panel: HTMLElement): HTMLElement | null => {
   return null;
 };
 
-type InvalidControlFocus = "focused" | "opening" | "none";
+type InvalidControlFocus =
+  | { status: "focused"; control: HTMLElement }
+  | { status: "opening" }
+  | { status: "none" };
 
 /**
  * Scrolls the panel alone so the control sits in its middle; unlike
@@ -56,27 +59,25 @@ const centerInPanel = (panel: HTMLElement, control: HTMLElement) => {
  * Brings the first invalid control of the editor's scrolling panel into
  * view and focuses it, in the order the merchant reads the fields. A control
  * inside a folded group opens the group first and reports `opening`: it can
- * be focused once the group shows it. `openedTriggers` keeps a group from
- * being toggled twice while it opens. A marked group of controls (a photo
- * grid, a slider) hands the focus to its first control.
+ * be focused once the group shows it. `openedGroups` collects the groups
+ * opened this way, so none is toggled twice while it opens. A marked group
+ * of controls (a photo grid, a slider) hands the focus to its first control.
  */
 export const focusFirstInvalidControl = (
   panel: HTMLElement,
-  openedTriggers: Set<HTMLElement> = new Set(),
+  openedGroups: Set<HTMLElement> = new Set(),
 ): InvalidControlFocus => {
   const invalid = panel.querySelector<HTMLElement>(INVALID_CONTROL_SELECTOR);
-  if (!invalid) return "none";
+  if (!invalid) return { status: "none" };
 
-  const closedPanels = listClosedPanels(invalid);
-  if (closedPanels.length > 0) {
-    for (const closedPanel of closedPanels) {
-      const trigger = getPanelTrigger(closedPanel);
-      if (trigger && !openedTriggers.has(trigger)) {
-        openedTriggers.add(trigger);
-        trigger.click();
-      }
+  const closedGroups = listClosedPanels(invalid);
+  if (closedGroups.length > 0) {
+    for (const group of closedGroups) {
+      if (openedGroups.has(group)) continue;
+      openedGroups.add(group);
+      getPanelTrigger(group)?.click();
     }
-    return "opening";
+    return { status: "opening" };
   }
 
   const control = invalid.matches(FOCUSABLE_SELECTOR)
@@ -85,7 +86,39 @@ export const focusFirstInvalidControl = (
   centerInPanel(panel, control);
   control.focus({ preventScroll: true });
 
-  return "focused";
+  return { status: "focused", control };
+};
+
+const USER_SCROLL_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+
+/**
+ * Groups opened to reach a control grow from nothing: the control is
+ * centred again once each has its full height, unless the merchant has
+ * moved the panel meanwhile. Returns what stops it.
+ */
+const recenterWhenGroupsOpen = (
+  panel: HTMLElement,
+  control: HTMLElement,
+  openedGroups: Set<HTMLElement>,
+) => {
+  const growing = new Set(openedGroups);
+  if (growing.size === 0) return () => {};
+
+  const stop = () => {
+    panel.removeEventListener("transitionend", recenter);
+    for (const type of USER_SCROLL_EVENTS) panel.removeEventListener(type, stop);
+  };
+  function recenter(event: Event) {
+    const group = [...growing].find((candidate) => candidate === event.target);
+    if (!group) return;
+    growing.delete(group);
+    centerInPanel(panel, control);
+    if (growing.size === 0) stop();
+  }
+
+  panel.addEventListener("transitionend", recenter);
+  for (const type of USER_SCROLL_EVENTS) panel.addEventListener(type, stop);
+  return stop;
 };
 
 /**
@@ -106,25 +139,32 @@ export const useInvalidFieldFocus = (section: OnlineStoreSection) => {
       return;
     }
 
-    const openedTriggers = new Set<HTMLElement>();
+    const openedGroups = new Set<HTMLElement>();
+    let stopRecentering = () => {};
     const focus = () => {
-      if (focusFirstInvalidControl(panel, openedTriggers) !== "focused") return false;
+      const result = focusFirstInvalidControl(panel, openedGroups);
+      if (result.status !== "focused") return false;
       handledRef.current = request;
+      stopRecentering = recenterWhenGroupsOpen(panel, result.control, openedGroups);
       return true;
     };
-    if (focus()) return;
 
     const observer = new MutationObserver(() => {
       if (focus()) observer.disconnect();
     });
-    observer.observe(panel, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["aria-invalid", "hidden"],
-    });
+    if (!focus()) {
+      observer.observe(panel, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["aria-invalid", "hidden"],
+      });
+    }
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      stopRecentering();
+    };
   }, [request, section]);
 
   return {
