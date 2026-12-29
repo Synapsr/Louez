@@ -58,7 +58,7 @@ interface SkyRenderer {
 
 interface Program {
   program: WebGLProgram;
-  set: (name: string, ...values: number[]) => void;
+  set: (name: string, x: number, y?: number) => void;
   setInt: (name: string, value: number) => void;
   setVec3Array: (name: string, values: Float32Array) => void;
   setTexture: (name: string, texture: WebGLTexture) => void;
@@ -92,11 +92,9 @@ const createProgram = (
   };
   return {
     program,
-    set: (name, ...values) => {
-      const [x = 0, y = 0, z = 0] = values;
-      if (values.length === 1) gl.uniform1f(location(name), x);
-      else if (values.length === 2) gl.uniform2f(location(name), x, y);
-      else gl.uniform3f(location(name), x, y, z);
+    set: (name, x, y) => {
+      if (y === undefined) gl.uniform1f(location(name), x);
+      else gl.uniform2f(location(name), x, y);
     },
     setInt: (name, value) => gl.uniform1i(location(name), value),
     setVec3Array: (name, values) => gl.uniform3fv(location(name), values),
