@@ -1041,6 +1041,8 @@
       "preview": "Anteprima",
       "viewStore": "Vedi il negozio",
       "saved": "Negozio online aggiornato",
+      "invalidSave": "Correggi alcuni campi prima di salvare.",
+      "sectionHasErrors": "Contiene errori",
       "railLabel": "Sezioni del negozio online",
       "resizePanel": "Larghezza del pannello",
       "device": {
@@ -9821,7 +9823,8 @@
         "businessHours": "Questi orari sono fuori dagli orari di apertura del negozio.",
         "advanceNotice": "Questo negozio richiede un preavviso di {duration} prima del ritiro.",
         "minDuration": "La durata minima di noleggio è di {duration}.",
-        "maxDuration": "La durata massima di noleggio è di {duration}."
+        "maxDuration": "La durata massima di noleggio è di {duration}.",
+        "dayUnavailable": "Non disponibile in questo giorno"
       },
       "businessHours": {
         "storeClosed": "Il negozio e chiuso questo giorno",
@@ -11183,6 +11186,9 @@
       "slugHelp": "Il tuo negozio sarà accessibile su {slug}.{domain}",
       "slugDefault": "tuo-negozio",
       "resetSlug": "Usa l'URL suggerito",
+      "slugSuggestions": "Disponibili:",
+      "slugTakenYours": "È il tuo negozio?",
+      "switchAccount": "Cambia account",
       "pricingMode": "Modalità di prezzo",
       "pricingDay": "Giornaliero",
       "pricingDayDesc": "Prezzo al giorno",
@@ -11568,6 +11574,7 @@
     "invalidYoutubeUrl": "L'URL di YouTube non è valido",
     "invalidImageUrl": "L'URL dell'immagine non è valida",
     "color": "Formato colore non valido",
+    "googleSiteVerification": "Incolla il codice o il tag completo di Google Search Console",
     "invalidFormat": "Formato non valido",
     "maxItems": "Massimo {max} elementi",
     "duplicateValue": "Valore duplicato"
@@ -11763,7 +11770,7 @@
     "requestPaymentFailed": "Non è stato possibile inviare la richiesta di pagamento.",
     "smsSendFailed": "Errore nell'invio dell'SMS",
     "minRentalDurationViolation": "La durata del noleggio deve essere di almeno {duration}",
-    "maxRentalDurationViolation": "La durata del noleggio non può superare le {duration}",
+    "maxRentalDurationViolation": "La durata del noleggio non può superare {duration}",
     "deliveryNotEnabled": "La consegna non è attivata per questo negozio",
     "deliveryMinimumOrderAmountNotMet": "La consegna è disponibile a partire da {amount} di noleggio",
     "deliveryAddressRequired": "Inserisci un indirizzo di consegna valido",

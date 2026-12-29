@@ -1041,6 +1041,8 @@
       "preview": "Voorbeeld",
       "viewStore": "Winkel bekijken",
       "saved": "Online winkel bijgewerkt",
+      "invalidSave": "Verbeter enkele velden voordat je opslaat.",
+      "sectionHasErrors": "Bevat fouten",
       "railLabel": "Secties van de online winkel",
       "resizePanel": "Breedte van het paneel",
       "device": {
@@ -9821,7 +9823,8 @@
         "businessHours": "Deze tijden vallen buiten de openingstijden van de winkel.",
         "advanceNotice": "Deze winkel vraagt {duration} vooraf voor het ophalen.",
         "minDuration": "De minimale huurduur is {duration}.",
-        "maxDuration": "De maximale huurduur is {duration}."
+        "maxDuration": "De maximale huurduur is {duration}.",
+        "dayUnavailable": "Niet beschikbaar op deze dag"
       },
       "businessHours": {
         "storeClosed": "Winkel is gesloten op deze dag",
@@ -11183,6 +11186,9 @@
       "slugHelp": "Uw winkel is toegankelijk op {slug}.{domain}",
       "slugDefault": "uw-winkel",
       "resetSlug": "Voorgestelde URL gebruiken",
+      "slugSuggestions": "Beschikbaar:",
+      "slugTakenYours": "Is dit uw winkel?",
+      "switchAccount": "Ander account",
       "pricingMode": "Prijsmodus",
       "pricingDay": "Dagelijks",
       "pricingDayDesc": "Prijs per dag",
@@ -11568,6 +11574,7 @@
     "invalidYoutubeUrl": "De YouTube URL is niet geldig",
     "invalidImageUrl": "De afbeeldings-URL is niet geldig",
     "color": "Ongeldig kleurformaat",
+    "googleSiteVerification": "Plak de code of de volledige tag uit Google Search Console",
     "invalidFormat": "Ongeldig formaat",
     "maxItems": "Maximaal {max} items",
     "duplicateValue": "Dubbele waarde"

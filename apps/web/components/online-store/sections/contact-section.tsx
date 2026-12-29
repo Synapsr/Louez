@@ -26,7 +26,12 @@ import { SocialLinksFields } from "../fields/social-links-fields";
 import { PanelGroup } from "../panel/panel-group";
 import { PanelRow } from "../panel/panel-row";
 import { PanelSwitchRow } from "../panel/panel-switch-row";
-import { onlineStoreFormOptions, onlineStoreSectionProps } from "../util.online-store-form";
+import { useRevealWhileInvalid } from "../use-reveal-while-invalid";
+import {
+  hasFieldErrors,
+  onlineStoreFormOptions,
+  onlineStoreSectionProps,
+} from "../util.online-store-form";
 import type { OnlineStoreSectionProps } from "./online-store-section.types";
 
 const PHONE_FIELD_OPTIONS = ["hidden", "optional", "required"] as const;
@@ -51,6 +56,16 @@ export const ContactSection = withForm({
     const longitude = useStore(form.store, (state) => state.values.contact.longitude);
     const hasPhone = phone.trim() !== "";
     const hasEmail = email.trim() !== "";
+    const submissionAttempts = useStore(form.store, (state) => state.submissionAttempts);
+    // A value behind a switch that is off is still saved: shown while it is invalid.
+    const whatsappNumberInvalid = useStore(form.store, (state) =>
+      hasFieldErrors(state.fieldMeta, ["contact.channels.whatsappNumber"]),
+    );
+    const formRecipientInvalid = useStore(form.store, (state) =>
+      hasFieldErrors(state.fieldMeta, ["contact.channels.formRecipientEmail"]),
+    );
+    const showWhatsappNumber = useRevealWhileInvalid(whatsappNumberInvalid, submissionAttempts);
+    const showFormRecipient = useRevealWhileInvalid(formRecipientInvalid, submissionAttempts);
 
     return (
       <>
@@ -93,6 +108,7 @@ export const ContactSection = withForm({
                     form.setFieldValue("contact.longitude", lng);
                   }}
                   placeholder={tStore("addressPlaceholder")}
+                  ariaInvalid={field.state.meta.errors.length > 0}
                 />
                 {field.state.meta.errors.length > 0 ? (
                   <FieldError>{getFieldError(field.state.meta.errors[0])}</FieldError>
@@ -177,7 +193,7 @@ export const ContactSection = withForm({
 
             <form.Subscribe selector={(state) => state.values.contact.channels.whatsapp}>
               {(whatsappEnabled) =>
-                whatsappEnabled ? (
+                whatsappEnabled || showWhatsappNumber ? (
                   <form.AppField name="contact.channels.whatsappNumber">
                     {(numberField) => (
                       <numberField.Input
@@ -219,7 +235,7 @@ export const ContactSection = withForm({
                 />
               }
             >
-              {formEnabledField.state.value ? (
+              {formEnabledField.state.value || showFormRecipient ? (
                 <>
                   <form.AppField name="contact.channels.formRecipientEmail">
                     {(recipientField) => (

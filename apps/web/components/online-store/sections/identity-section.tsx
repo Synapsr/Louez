@@ -55,6 +55,7 @@ export const IdentitySection = withForm({
                 <RichTextEditor
                   variant="inline"
                   ariaLabelledBy={`${field.name}-label`}
+                  ariaInvalid={field.state.meta.errors.length > 0}
                   value={field.state.value}
                   onChange={(value) => field.handleChange(value)}
                   placeholder={t("tagline.placeholder")}
@@ -141,7 +142,15 @@ export const IdentitySection = withForm({
 
           <form.Field name="identity.primaryColor">
             {(field) => (
-              <PrimaryColorField value={field.state.value} onChange={field.handleChange} />
+              <PrimaryColorField
+                value={field.state.value}
+                onChange={field.handleChange}
+                error={
+                  field.state.meta.errors.length > 0
+                    ? getFieldError(field.state.meta.errors[0])
+                    : undefined
+                }
+              />
             )}
           </form.Field>
 

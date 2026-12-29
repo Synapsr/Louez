@@ -54,6 +54,7 @@ import { useCheckoutDelivery } from "./hooks/use-checkout-delivery";
 import { useCheckoutLineResolutions } from "./hooks/use-checkout-line-resolutions";
 import { useCheckoutPartner } from "./hooks/use-checkout-partner";
 import { useCheckoutPromo } from "./hooks/use-checkout-promo";
+import { useCheckoutServerErrorMessage } from "./hooks/use-checkout-server-error-message";
 import { useCheckoutStepFlow } from "./hooks/use-checkout-step-flow";
 import { useCheckoutSubmit } from "./hooks/use-checkout-submit";
 import { useCheckoutTulipQuote } from "./hooks/use-checkout-tulip-quote";
@@ -125,6 +126,7 @@ export const CheckoutForm = ({
   businessHours,
   advanceNoticeMinutes,
   minRentalMinutes,
+  maxRentalMinutes,
   timezone,
   initialCustomer,
   initialCustomerFieldValues,
@@ -133,7 +135,6 @@ export const CheckoutForm = ({
   demoAddresses = null,
 }: CheckoutFormProps) => {
   const t = useTranslations("storefront.checkout");
-  const tErrors = useTranslations("errors");
   const analyticsBaseProperties = testMode
     ? TEST_CHECKOUT_ANALYTICS_PROPERTIES
     : checkoutAnalyticsBaseProperties;
@@ -372,6 +373,7 @@ export const CheckoutForm = ({
       }
     },
   });
+  const serverErrorMessage = useCheckoutServerErrorMessage(serverError);
 
   useEffect(() => {
     submitRef.current = submit;
@@ -450,16 +452,6 @@ export const CheckoutForm = ({
   const logisticsLabel =
     pickupLabel === returnLabel ? pickupLabel : `${pickupLabel} → ${returnLabel}`;
 
-  const serverErrorMessage = serverError
-    ? serverError.message.startsWith("errors.")
-      ? tErrors(serverError.message.slice("errors.".length), serverError.params)
-      : serverError.message === "emptyCart"
-        ? t("emptyCart")
-        : serverError.message === "lineNeedsUpdate"
-          ? t("lineNeedsUpdate")
-          : tErrors("generic")
-    : null;
-
   const summaryProps = {
     items: itemsWithResolved,
     reservationMode,
@@ -532,6 +524,7 @@ export const CheckoutForm = ({
             businessHours={businessHours}
             advanceNotice={advanceNotice.issue?.advanceNoticeMinutes ?? advanceNoticeMinutes}
             minRentalMinutes={minRentalMinutes}
+            maxRentalMinutes={maxRentalMinutes}
             timezone={timezone}
             isOpen={isDatePickerOpen}
             onClose={() => setIsDatePickerOpen(false)}

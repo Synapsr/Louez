@@ -29,7 +29,8 @@ import {
   getRequiredAccessoryUnitQuantity,
   selectRequiredAccessories,
 } from "@/lib/utils/cart-required-accessories";
-import { formatDurationFromMinutes, validateMinRentalDurationMinutes } from "@louez/utils";
+import { validateMinRentalDurationMinutes } from "@louez/utils";
+import { formatDurationLabel } from "@/lib/utils/util.duration-label";
 import { type RentalPeriodRules, parseRentalPeriod } from "@/lib/utils/util.rental-period";
 import { deriveAttributeValues } from "@/lib/utils/util.variant-combinations";
 
@@ -226,7 +227,7 @@ export const BookingPanel = ({
     if (!durationCheck.valid) {
       toastManager.add({
         title: t("storefront.product.minDurationError", {
-          duration: formatDurationFromMinutes(booking.minRentalMinutes),
+          duration: formatDurationLabel(t, booking.minRentalMinutes),
         }),
         type: "error",
       });

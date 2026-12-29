@@ -37,7 +37,7 @@ import { getStorePlaceSummary } from "@/lib/storefront/home.queries";
 import { getStorefrontTestMode } from "@/lib/test-reservations/storefront-test-mode";
 import { PARTNER_COOKIE, readPartnerCookie } from "@/lib/partners/partner-cookie";
 import { resolveStoreHomeSections } from "@/lib/utils/util.store-home-sections";
-import { getMinRentalMinutes } from "@louez/utils";
+import { getMaxRentalMinutes, getMinRentalMinutes } from "@louez/utils";
 
 import { getCustomerSession } from "../account/actions";
 import { CheckoutForm } from "./checkout-form";
@@ -284,6 +284,7 @@ const CheckoutPage = async ({ params }: CheckoutPageProps) => {
           businessHours={store.settings?.businessHours}
           advanceNoticeMinutes={store.settings?.advanceNoticeMinutes ?? 0}
           minRentalMinutes={getMinRentalMinutes(store.settings)}
+          maxRentalMinutes={getMaxRentalMinutes(store.settings)}
           timezone={store.settings?.timezone}
           initialCustomer={
             session

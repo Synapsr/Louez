@@ -1041,6 +1041,8 @@
       "preview": "Podgląd",
       "viewStore": "Zobacz sklep",
       "saved": "Sklep internetowy zaktualizowany",
+      "invalidSave": "Popraw niektóre pola przed zapisaniem.",
+      "sectionHasErrors": "Zawiera błędy",
       "railLabel": "Sekcje sklepu internetowego",
       "resizePanel": "Szerokość panelu",
       "device": {
@@ -9819,9 +9821,10 @@
         "endBeforeStart": "Data zakończenia musi być po dacie rozpoczęcia",
         "sameDayNotAllowed": "Ten sklep nie oferuje wypożyczeń jednodniowych.",
         "businessHours": "Te godziny wykraczają poza godziny otwarcia sklepu.",
-        "advanceNotice": "Ten sklep wymaga {duration} wyprzedzenia przed odbiorem.",
+        "advanceNotice": "Wymagane wyprzedzenie przed odbiorem: {duration}.",
         "minDuration": "Minimalny czas wypożyczenia to {duration}.",
-        "maxDuration": "Maksymalny czas wypożyczenia to {duration}."
+        "maxDuration": "Maksymalny czas wypożyczenia to {duration}.",
+        "dayUnavailable": "Niedostępne w tym dniu"
       },
       "businessHours": {
         "storeClosed": "Sklep jest zamknięty w tym dniu",
@@ -10040,7 +10043,7 @@
       "confirmDescription": "Sprawdź dane przed potwierdzeniem",
       "advanceNotice": {
         "title": "Zmień datę rozpoczęcia",
-        "guidance": "Ten sklep wymaga co najmniej {duration} wyprzedzenia. Wybierz początek od {minimum}.",
+        "guidance": "Wymagane wyprzedzenie w tym sklepie: {duration}. Wybierz początek od {minimum}.",
         "preserved": "Dane kontaktowe i wybrane opcje pozostaną zachowane podczas zmiany.",
         "editDates": "Zmień daty"
       },
@@ -11183,6 +11186,9 @@
       "slugHelp": "Twój sklep będzie dostępny pod {slug}.{domain}",
       "slugDefault": "twoj-sklep",
       "resetSlug": "Użyj sugerowanego adresu URL",
+      "slugSuggestions": "Wolne:",
+      "slugTakenYours": "To Twój sklep?",
+      "switchAccount": "Zmień konto",
       "pricingMode": "Tryb cenowy",
       "pricingDay": "Dzienny",
       "pricingDayDesc": "Cena za dzień",
@@ -11568,6 +11574,7 @@
     "invalidYoutubeUrl": "URL YouTube jest nieprawidłowy",
     "invalidImageUrl": "Adres URL obrazu jest nieprawidłowy",
     "color": "Nieprawidłowy format koloru",
+    "googleSiteVerification": "Wklej kod lub cały tag z Google Search Console",
     "invalidFormat": "Nieprawidłowy format",
     "maxItems": "Maksymalnie {max} elementów",
     "duplicateValue": "Zduplikowana wartość"
@@ -11703,7 +11710,7 @@
     "returnAddressInvalid": "Nieprawidłowe współrzędne adresu zwrotu",
     "returnAddressRequired": "Proszę podać prawidłowy adres zwrotu",
     "returnAddressTooFar": "Adres zwrotu jest zbyt daleko ({maxDistance} {unit} maksymalnie)",
-    "advanceNoticeViolation": "Rezerwacje muszą być dokonane z co najmniej {duration} wyprzedzeniem",
+    "advanceNoticeViolation": "Wymagane wyprzedzenie rezerwacji: {duration}",
     "noReservationsWithEmail": "Nie znaleziono rezerwacji z tym emailem",
     "noReservationForEmail": "Nie znaleziono rezerwacji z tym emailem",
     "sendCodeError": "Błąd wysyłania kodu",
@@ -11762,8 +11769,8 @@
     "noDepositRequired": "Ta rezerwacja nie wymaga kaucji.",
     "requestPaymentFailed": "Nie udało się wysłać prośby o płatność.",
     "smsSendFailed": "Błąd wysyłania SMS",
-    "minRentalDurationViolation": "Czas wynajmu musi wynosić co najmniej {duration}",
-    "maxRentalDurationViolation": "Czas wynajmu nie może przekroczyć {duration}",
+    "minRentalDurationViolation": "Minimalny czas wynajmu: {duration}",
+    "maxRentalDurationViolation": "Maksymalny czas wynajmu: {duration}",
     "deliveryNotEnabled": "Dostawa nie jest włączona dla tego sklepu",
     "deliveryMinimumOrderAmountNotMet": "Dostawa jest dostępna od {amount} wartości wynajmu",
     "deliveryAddressRequired": "Proszę podać prawidłowy adres dostawy",

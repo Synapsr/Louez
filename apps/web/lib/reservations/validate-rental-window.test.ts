@@ -3,7 +3,11 @@ import { test } from "node:test";
 
 import type { StoreSettings } from "@louez/types";
 
-import { getRentalWindow, validateRentalWindow } from "./validate-rental-window";
+import {
+  getRentalWindow,
+  validateRentalDuration,
+  validateRentalWindow,
+} from "./validate-rental-window";
 
 // What the storefront lets through, on the clock of the store and not of the
 // server: a store in Los Angeles open from 9:00 to 18:00.
@@ -71,4 +75,28 @@ test("the advance notice counts from now to the store's opening", () => {
   const late = validate(23);
   assert.ok(!late.ok);
   assert.equal(late.error, "errors.advanceNoticeViolation");
+  // The compact form for the phone assistant, the minutes to say it in words.
+  assert.equal(late.params?.duration, "1d");
+  assert.equal(late.params?.durationMinutes, 24 * 60);
+  assert.equal(late.params?.advanceNoticeMinutes, 24 * 60);
+});
+
+test("the duration limits give their compact form and their minutes", () => {
+  const validate = (limits: Pick<StoreSettings, "minRentalMinutes" | "maxRentalMinutes">) =>
+    validateRentalDuration({
+      window,
+      settings: { ...store(LOS_ANGELES), ...limits },
+      hasDurationProduct: true,
+    });
+  assert.deepEqual(validate({ minRentalMinutes: 3 * 24 * 60 }), {
+    ok: false,
+    error: "errors.minRentalDurationViolation",
+    params: { duration: "3d", durationMinutes: 3 * 24 * 60 },
+  });
+  assert.deepEqual(validate({ minRentalMinutes: 60, maxRentalMinutes: 24 * 60 }), {
+    ok: false,
+    error: "errors.maxRentalDurationViolation",
+    params: { duration: "1d", durationMinutes: 24 * 60 },
+  });
+  assert.deepEqual(validate({ minRentalMinutes: 60, maxRentalMinutes: 3 * 24 * 60 }), { ok: true });
 });

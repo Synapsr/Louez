@@ -17,6 +17,7 @@ import {
 } from "@/lib/product-analytics/analytics-events";
 
 import { getOnboardingStepKey } from "./steps";
+import { resolveOnboardingErrorKey } from "./util.onboarding-error-key";
 
 function resolveErrorMessage(tErrors: (key: string) => string, error: unknown): string {
   // An agent-ready procedure's message is English for agents; its key is the dashboard's.
@@ -34,18 +35,8 @@ function resolveErrorMessage(tErrors: (key: string) => string, error: unknown): 
   return tErrors("generic");
 }
 
-// Only well-known "errors.*" keys are sent to analytics: free-form messages
-// could carry user input, and the key is what matters to locate the friction.
-function resolveErrorKey(error: unknown): string {
-  const apiKey = apiErrorKey(error);
-  if (apiKey) return `errors.${apiKey}`;
-  if (error instanceof Error && error.message.startsWith("errors.")) {
-    return error.message;
-  }
-  return "unknown";
-}
-
-export function useOnboardingErrorToast() {
+/** Records an error the onboarding shows, by its cause (resolveOnboardingErrorKey). */
+export function useOnboardingErrorCapture() {
   const tErrors = useTranslations("errors");
   const pathname = usePathname();
   const posthog = usePostHog();
@@ -55,8 +46,20 @@ export function useOnboardingErrorToast() {
       posthog.capture(productAnalyticsEvents.onboardingErrorShown, {
         ...onboardingAnalyticsBaseProperties,
         step: getOnboardingStepKey(pathname),
-        error_key: resolveErrorKey(error),
+        error_key: resolveOnboardingErrorKey(error, (key) => tErrors.has(key)),
       });
+    },
+    [pathname, posthog, tErrors],
+  );
+}
+
+export function useOnboardingErrorToast() {
+  const tErrors = useTranslations("errors");
+  const captureError = useOnboardingErrorCapture();
+
+  return useCallback(
+    (error: unknown) => {
+      captureError(error);
 
       // An action of an older build than the server's: the new-version notice says so.
       if (reportIfStaleBuild(error)) return;
@@ -66,6 +69,6 @@ export function useOnboardingErrorToast() {
         type: "error",
       });
     },
-    [pathname, posthog, tErrors],
+    [captureError, tErrors],
   );
 }
