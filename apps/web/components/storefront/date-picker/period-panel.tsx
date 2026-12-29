@@ -77,13 +77,11 @@ export const PeriodPanel = ({
 
   const isPopover = variant === "popover";
   const { refusedTap } = core;
-  const refusal = refusedTap ? core.getDayRefusal(refusedTap.day, isProductUnavailable) : null;
   // A refused tap speaks over the period's own issue, each one as a new line:
   // the same reason twice is announced twice.
-  const line =
-    refusedTap && refusal
-      ? { key: `refused-${refusedTap.count}`, text: refusalMessage(refusal) }
-      : { key: "issue", text: core.hasDates ? issueMessage(core.validation) : null };
+  const line = refusedTap
+    ? { key: `refused-${refusedTap.count}`, text: refusalMessage(refusedTap.refusal) }
+    : { key: "issue", text: core.hasDates ? issueMessage(core.validation) : null };
   const closedMessage = t("businessHours.storeClosed");
 
   const visibleSeasonalPricing = getVisibleSeasonalPricing(
@@ -109,7 +107,7 @@ export const PeriodPanel = ({
         // day, not the computed range, drives the core's tap logic.
         onSelect={(_range, day) => core.selectDay(day)}
         disabled={(day) => core.getDayRefusal(day, isProductUnavailable) !== null}
-        onDisabledDayClick={core.refuseDay}
+        onDisabledDayClick={(day) => core.refuseDay(day, isProductUnavailable)}
         modifiers={{
           unavailable: (day) => Boolean(isProductUnavailable?.(day)),
           ...Object.fromEntries(
@@ -140,7 +138,11 @@ export const PeriodPanel = ({
             : undefined
         }
         month={month}
-        onMonthChange={onMonthChange}
+        // The refused day is out of sight, or soon will be: its line goes.
+        onMonthChange={(next) => {
+          core.dismissRefusal();
+          onMonthChange?.(next);
+        }}
         defaultMonth={core.startDate ?? core.minDate}
         locale={dateLocale}
         formatters={{ formatMonthDropdown: (date) => format(date, "LLL", { locale: dateLocale }) }}

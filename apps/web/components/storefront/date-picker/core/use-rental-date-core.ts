@@ -299,7 +299,11 @@ export const getDayRefusal = (
   ctx: DayRefusalContext,
   isUnavailable?: (day: Date) => boolean,
 ): DayRefusal | null => {
-  if (day < ctx.today) return { code: "past" };
+  // Below a caller's own floor with no advance notice to name, the day reads
+  // as gone by: there is no wait to tell.
+  if (day < ctx.today || (day < ctx.minDate && ctx.advanceNoticeMinutes <= 0)) {
+    return { code: "past" };
+  }
   // Below the floor but not gone: the advance notice, which a caller's own
   // floor stands for too.
   if (day < ctx.minDate) {
@@ -440,13 +444,18 @@ export const useRentalDateCore = (options: RentalDateCoreOptions): RentalDateCor
   const isDateDisabled = useCallback((date: Date) => dayRefusal(date) !== null, [dayRefusal]);
 
   const refuseDay = useCallback(
-    (day: Date) =>
+    (day: Date, isUnavailable?: (date: Date) => boolean) => {
+      const refused = dayRefusal(day, isUnavailable);
+      if (!refused) return;
       setRefusal((prev) => ({
-        tap: { day: startOfDay(day), count: (prev?.tap.count ?? 0) + 1 },
+        tap: { day: startOfDay(day), refusal: refused, count: (prev?.tap.count ?? 0) + 1 },
         draft,
-      })),
-    [draft],
+      }));
+    },
+    [dayRefusal, draft],
   );
+
+  const dismissRefusal = useCallback(() => setRefusal(null), []);
 
   const period = useMemo<RentalPeriodValue | null>(
     () =>
@@ -523,6 +532,7 @@ export const useRentalDateCore = (options: RentalDateCoreOptions): RentalDateCor
     isDateDisabled,
     getDayRefusal: dayRefusal,
     refuseDay,
+    dismissRefusal,
     refusedTap: refusal?.draft === draft ? refusal.tap : null,
     openField,
     closeField,

@@ -274,6 +274,50 @@ describe("calendar days from a date picker", () => {
     assert.equal(isDateAvailable(new Date(2026, 11, 21), hours, TIMEZONE).available, false);
     assert.equal(isDateAvailable(new Date(2026, 11, 22), hours, TIMEZONE).available, true);
   });
+
+  test("a morning-only day closed for its hours names the closure, though noon is free", () => {
+    const morning = { isOpen: true, ranges: [{ openTime: "09:00", closeTime: "11:00" }] };
+    const stocktake: ClosurePeriod = {
+      id: "s",
+      name: "Stocktake",
+      startDate: "2026-12-21",
+      endDate: "2026-12-21",
+      startTime: "09:00",
+      endTime: "11:00",
+      timeMode: "daily",
+    };
+    const hours: BusinessHours = {
+      enabled: true,
+      schedule: { ...week, 1: morning },
+      closurePeriods: [
+        {
+          id: "l",
+          name: "Lunch",
+          startDate: "2026-12-21",
+          endDate: "2026-12-21",
+          startTime: "12:00",
+          endTime: "13:00",
+          timeMode: "daily",
+        },
+        stocktake,
+      ],
+    };
+    // Monday 21 December 2026.
+    const monday = isDateAvailable(new Date(2026, 11, 21), hours, TIMEZONE);
+    assert.equal(monday.available, false);
+    assert.equal(monday.reason, "closure_period");
+    assert.equal(monday.closurePeriod?.name, "Stocktake");
+
+    // Taken by two closures, the one with a name speaks for the day.
+    const shared: BusinessHours = {
+      ...hours,
+      closurePeriods: [
+        { ...stocktake, id: "u", name: " ", endTime: "10:00" },
+        { ...stocktake, startTime: "10:00" },
+      ],
+    };
+    assert.equal(isDateAvailable(new Date(2026, 11, 21), shared, TIMEZONE).closurePeriod?.id, "s");
+  });
 });
 
 describe("closures saved with hours before the modes existed (no timeMode)", () => {

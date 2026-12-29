@@ -199,3 +199,10 @@ test("a caller's later floor reads as the advance notice, a day gone by as gone 
   assert.deepEqual(getDayRefusal(day(9), picking, floored), { code: "past" });
   assert.equal(getDayRefusal(day(13), picking, floored), null);
 });
+
+test("a caller's floor with no advance notice never reads as a 0 min wait", () => {
+  const tomorrow = { ...refusals, advanceNoticeMinutes: 0, today: day(12), minDate: day(13) };
+  const picking = { startDate: undefined, activeField: null };
+  assert.deepEqual(getDayRefusal(day(12), picking, tomorrow), { code: "past" });
+  assert.equal(getDayRefusal(day(13), picking, tomorrow), null);
+});

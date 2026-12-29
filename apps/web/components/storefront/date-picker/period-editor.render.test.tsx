@@ -857,7 +857,12 @@ const SUMMER: SeasonalCalendarPricing = {
   ],
 };
 
-const renderReturnChoice = (rules: RentalPeriodRules = STORE_RULES) =>
+const isTentOut = (day: Date) => TENT_OUT.has(format(day, "yyyy-MM-dd"));
+
+const renderReturnChoice = (
+  rules: RentalPeriodRules = STORE_RULES,
+  isDayUnavailable: (day: Date) => boolean = isTentOut,
+) =>
   render(
     <Dialog open>
       <DialogPopup>
@@ -870,10 +875,7 @@ const renderReturnChoice = (rules: RentalPeriodRules = STORE_RULES) =>
           seasonalPricing={SUMMER}
           variant="sheet"
           onApply={() => {}}
-          suppliedAvailability={{
-            isDayUnavailable: (day) => TENT_OUT.has(format(day, "yyyy-MM-dd")),
-            isPeriodAvailable: () => true,
-          }}
+          suppliedAvailability={{ isDayUnavailable, isPeriodAvailable: () => true }}
         />
       </DialogPopup>
     </Dialog>,
@@ -1043,7 +1045,22 @@ test("in the phone's sheet, a tap between two weeks or beside a refused day expl
  */
 const focusedDay = () => document.activeElement?.closest("td")?.getAttribute("data-day") ?? null;
 
-test("a refused day is marked for screen readers, says why from the keyboard, and the arrows still skip it", async () => {
+/** Enter or Space as the browser sends them to the focused button: a click that counts no press. */
+const pressOn = (isoDay: string, key: string) => {
+  const day = dayButton(isoDay);
+  keyDown(day, key);
+  act(() => {
+    day.dispatchEvent(
+      new browser.MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        detail: 0,
+      }) as unknown as Event,
+    );
+  });
+};
+
+test("a refused day is marked for screen readers, reached with the arrows, and says why from the keyboard", async () => {
   renderReturnChoice();
   await settle();
   const inventory = dayButton("2030-06-12");
@@ -1053,22 +1070,17 @@ test("a refused day is marked for screen readers, says why from the keyboard, an
   assert.match(inventory.getAttribute("aria-label") ?? "", /June 12th, 2030/);
   assert.ok(dayCell("2030-06-12").classList.contains("rdp-disabled"), "dimmed as before");
 
-  // Enter, then Space, as the browser sends them to the focused button: a
-  // click that counts no press. Each one is said again.
-  act(() => inventory.focus());
+  // From the 11th, the arrow lands on the inventory, refused.
+  act(() => dayButton("2030-06-11").focus());
+  keyDown(dayButton("2030-06-11"), "ArrowRight");
+  await settle();
+  assert.equal(focusedDay(), "2030-06-12");
+  assert.equal(dayButton("2030-06-12").getAttribute("tabindex"), "-1", "never the Tab stop");
+
+  // Enter, then Space: each one is said again, and nothing moves.
   for (const key of ["Enter", " "]) {
     const before = lineRegion().firstElementChild;
-    const day = dayButton("2030-06-12");
-    keyDown(day, key);
-    act(() => {
-      day.dispatchEvent(
-        new browser.MouseEvent("click", {
-          bubbles: true,
-          cancelable: true,
-          detail: 0,
-        }) as unknown as Event,
-      );
-    });
+    pressOn("2030-06-12", key);
     await settle();
     assert.equal(lineText(), closedFor("Inventory"), `${key} says why`);
     assert.ok(lineRegion().firstElementChild !== before, `${key}: a new line to announce`);
@@ -1076,15 +1088,47 @@ test("a refused day is marked for screen readers, says why from the keyboard, an
     assert.deepEqual(shownRange(), { start: "2030-06-10", end: "2030-06-14" });
   }
 
-  // The arrows go from bookable day to bookable day, as before.
-  act(() => dayButton("2030-06-11").focus());
-  keyDown(dayButton("2030-06-11"), "ArrowRight");
+  // On to the 13th, closed too, then the 14th, bookable.
+  keyDown(dayButton("2030-06-12"), "ArrowRight");
   await settle();
-  assert.equal(focusedDay(), "2030-06-14", "the 12th and 13th are skipped");
-  keyDown(dayButton("2030-06-14"), "ArrowLeft");
+  assert.equal(focusedDay(), "2030-06-13");
+  pressOn("2030-06-13", "Enter");
   await settle();
-  assert.equal(focusedDay(), "2030-06-11");
+  assert.equal(lineText(), businessHours.storeClosed);
+  keyDown(dayButton("2030-06-13"), "ArrowRight");
+  await settle();
+  assert.equal(focusedDay(), "2030-06-14");
   assert.deepEqual(shownRange(), { start: "2030-06-10", end: "2030-06-14" });
+  assert.equal(lineText(), businessHours.storeClosed, "moving alone changes no line");
+});
+
+test("a refused day's line goes when the month changes, and never comes back by itself", async () => {
+  // As the live check knows the stock: for the month shown only.
+  let shownMonth = "2030-06";
+  renderReturnChoice(STORE_RULES, (day) => format(day, "yyyy-MM") === shownMonth && isTentOut(day));
+  await settle();
+  const browse = async (to: "next" | "previous", month: string) => {
+    shownMonth = month;
+    const button = document.querySelector<HTMLElement>(`.rdp-button_${to}`);
+    assert.ok(button, `the calendar has its ${to} month`);
+    act(() => button.click());
+    await settle();
+  };
+
+  act(() => dayButton("2030-06-20").click());
+  await settle();
+  assert.equal(lineText(), errors.dayUnavailable);
+
+  await browse("next", "2030-07");
+  assert.ok(document.querySelector('td[data-day="2030-07-15"]'), "July is shown");
+  assert.equal(lineText(), "", "the line goes with the month");
+  await browse("previous", "2030-06");
+  assert.equal(lineText(), "", "back in June, it does not come back by itself");
+  assert.deepEqual(shownRange(), { start: "2030-06-10", end: "2030-06-14" });
+
+  act(() => dayButton("2030-06-20").click());
+  await settle();
+  assert.equal(lineText(), errors.dayUnavailable, "a new tap says it again");
 });
 
 test("a refused day keeps its season's bar, its price in its label and its strike when the product is out", async () => {

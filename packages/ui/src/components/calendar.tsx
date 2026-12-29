@@ -45,11 +45,11 @@ type CalendarProps = React.ComponentProps<typeof DayPicker> & {
   fill?: boolean;
   /**
    * Hears a disabled day's tap, click, Enter or Space, so the caller can say
-   * why it cannot be picked. The day is still never picked: its button is
-   * `aria-disabled` rather than natively disabled, which would swallow every
-   * one of those. Its pointer goes to the weeks (`CalendarWeeks`), as a
-   * natively disabled day's does, which hand it the click. Without this, a
-   * disabled day stays inert.
+   * why it cannot be picked. The day is still never picked nor the Tab stop,
+   * but it answers: its button is `aria-disabled` rather than natively
+   * disabled, which would swallow every one of those, and the arrow keys land
+   * on it. `disabled` then becomes a modifier, which `excludeDisabled` does
+   * not see. Without this, a disabled day stays inert.
    */
   onDisabledDayClick?: (day: Date) => void;
 };
@@ -67,12 +67,20 @@ const Calendar = ({
   touchTarget = false,
   fill = false,
   onDisabledDayClick,
+  disabled,
+  modifiers,
   formatters,
   components,
   ...props
 }: CalendarProps) => {
   const defaultClassNames = getDefaultClassNames();
   const isCompact = density === "compact";
+  // The picker's arrow keys skip what `disabled` matches, and only that: a
+  // day it may explain is disabled as a modifier instead, which still keeps
+  // it from being picked, styled and the Tab stop.
+  const disabledDays = onDisabledDayClick
+    ? { modifiers: disabled === undefined ? modifiers : { ...modifiers, disabled } }
+    : { disabled, modifiers };
 
   const picker = (
     <DayPicker
@@ -243,6 +251,7 @@ const Calendar = ({
         },
         ...components,
       }}
+      {...disabledDays}
       {...props}
     />
   );
@@ -310,9 +319,15 @@ const CalendarDayButton = ({
         "[&>span]:text-body-s [&>span]:opacity-70",
         // 44 px cells carry the body size so the digit does not float.
         "in-data-[density=comfortable]:text-body-m pointer-coarse:in-data-[touch-target=true]:text-body-m",
-        // A disabled day that explains itself takes no hover nor press: the
-        // weeks take its pointer and hand it the click.
-        explainDisabled && "pointer-events-none",
+        // A disabled day that explains itself keeps its pointer, so a click on
+        // its edge is never a neighbour's, but looks no more bookable than a
+        // natively disabled one: no hand, no hover wash, no press.
+        explainDisabled &&
+          cn(
+            "cursor-default hover:bg-transparent hover:text-inherit dark:hover:bg-transparent dark:hover:text-inherit",
+            "in-[.theme-lagon]:hover:bg-transparent in-[.theme-lagon]:active:bg-transparent",
+            "motion-safe:active:not-aria-[haspopup]:scale-100",
+          ),
         dayDefaultClassName,
         className,
       )}
@@ -320,9 +335,12 @@ const CalendarDayButton = ({
       {...(explainDisabled && {
         disabled: false,
         "aria-disabled": true,
+        // Never the picker's own handler, which selects: the day takes the
+        // focus (Safari gives none on a click) and says why it is refused.
         onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
-          // The picker's own handler keeps the day focused and picks nothing.
-          props.onClick?.(event);
+          event.preventDefault();
+          event.stopPropagation();
+          event.currentTarget.focus();
           explainDisabled(day.date);
         },
       })}
