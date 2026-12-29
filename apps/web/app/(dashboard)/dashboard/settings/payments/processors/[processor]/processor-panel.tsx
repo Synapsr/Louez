@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { useRouter } from "next/navigation";
+
 import { useTranslations } from "next-intl";
 
 import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
@@ -44,6 +46,7 @@ export const ProcessorPanel = ({
   billed,
 }: ProcessorPanelProps) => {
   const t = useTranslations("dashboard.settings.payments.processors");
+  const router = useRouter();
   const [isReplacing, setIsReplacing] = useState(false);
   const { key, name, connection, chargesCurrency } = processor;
   const { deposit, depositOnly } = PROCESSOR_MANIFESTS[key];
@@ -78,13 +81,18 @@ export const ProcessorPanel = ({
       )}
 
       {(!connection || isReplacing) && (
-        <ProcessorSteps
-          processor={processor}
-          use={use}
-          storeUrl={storeUrl}
-          disabled={!canConnect || !chargesCurrency}
-          onDone={() => setIsReplacing(false)}
-        />
+        <SettingsSection>
+          <ProcessorSteps
+            processor={processor}
+            use={use}
+            storeUrl={storeUrl}
+            disabled={!canConnect || !chargesCurrency}
+            onDone={() => {
+              setIsReplacing(false);
+              router.refresh();
+            }}
+          />
+        </SettingsSection>
       )}
 
       <SettingsSection title={t("setup.changes.title", { name })}>

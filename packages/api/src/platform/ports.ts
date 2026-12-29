@@ -783,8 +783,8 @@ export interface NewStorePort {
    * Once the creation has committed: sends the new store to the billing service
    * at once and fetches the policy it answers with, within seconds rather than
    * at the next minute's cron. Until that policy is cached, a new store's
-   * reservations stay paused (fail closed), and the dashboard says so. Never
-   * throws; does nothing outside service mode.
+   * online payments take no fee at source; it takes reservations all the same.
+   * Never throws; does nothing outside service mode.
    */
   syncBillingSoon: (storeId: string) => void;
 }

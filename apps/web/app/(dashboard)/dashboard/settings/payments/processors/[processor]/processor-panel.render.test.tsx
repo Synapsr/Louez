@@ -110,19 +110,23 @@ const press = async (label: string) => {
   await settle();
 };
 
-test("the steps, in order: the shop to declare there, its key page, the key", async () => {
+test("the steps, in order: the account there, the shop to declare, its key page, the key", async () => {
   await render();
   const steps = [...document.querySelectorAll("ol > li")].map((step) => step.textContent ?? "");
-  assert.equal(steps.length, 3);
-  assert.ok(steps[0]?.includes("https://shop.louez.test"));
-  assert.ok(steps[1]?.includes("Developers → API keys"));
+  assert.equal(steps.length, 4);
+  assert.equal(
+    button(named(words.setup.createAccount))?.getAttribute("href"),
+    "https://my.mollie.com/dashboard/signup",
+  );
+  assert.ok(steps[1]?.includes("https://shop.louez.test"));
+  assert.ok(steps[2]?.includes("Developers → API keys"));
   const link = button(named(words.setup.openKeyPage));
   assert.equal(
     link?.getAttribute("href"),
     "https://my.mollie.com/dashboard/developers/api-access-tokens",
   );
   assert.equal(link?.getAttribute("rel"), "noopener noreferrer");
-  assert.ok(steps[2]?.includes("Live API key"));
+  assert.ok(steps[3]?.includes("Live API key"));
   assert.ok(field("apiKey")?.hasAttribute("data-openreplay-obscured"));
   assert.ok(text().includes(words.setup.changes.commission));
 });
@@ -146,7 +150,7 @@ test("a key that is not one is refused here; a good one is sent once, and the pa
 
 test("a processor with two fields asks for both, under its own words, and for no website", async () => {
   await render({ key: "paypal", name: "PayPal" }, { billed: false });
-  assert.equal(document.querySelectorAll("ol > li").length, 2);
+  assert.equal(document.querySelectorAll("ol > li").length, 3);
   assert.ok(field("clientId"));
   assert.ok(field("clientSecret"));
   assert.ok(text().includes("Client secret"));

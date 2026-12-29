@@ -6,11 +6,11 @@ import { getDashboardKind, type StripeDashboardKind } from "@louez/api/adapters/
 import { logProviderError } from "@louez/api/platform/sanitize-error";
 
 import { canTakeOnlinePayments } from "@louez/payments/collector";
-import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 
 import { apiPorts } from "@/lib/api/ports";
 import { serverApi } from "@/lib/api/server-api";
 import { log } from "@/lib/evlog";
+import { offersOnlinePayments, offersStripeConnect } from "@/lib/payments/offered-services";
 import {
   getStripeAccountAccess,
   getStripeAccountMigrationOffer,
@@ -93,16 +93,14 @@ export default async function PaymentsSettingsPage() {
         stripeOnboardingComplete={store.stripeOnboardingComplete ?? false}
         reservationMode={reservationMode}
         stripeConfigured={stripeConfigured}
-        stripeInCountry={
-          !store.settings?.country ||
-          PROCESSOR_MANIFESTS.stripe.countries.has(store.settings.country)
-        }
+        stripeOffered={offersStripeConnect(store)}
         defaultCurrency={store.settings?.currency ?? "EUR"}
         account={account}
         migrationOffer={migrationOffer}
         legacyAccounts={legacyAccounts}
         paymentInstructions={store.settings?.paymentInstructions ?? null}
         onlinePayments={canTakeOnlinePayments(store)}
+        onlinePaymentsOffered={offersOnlinePayments(store)}
         processors={processors}
       />
     </SettingsPageShell>

@@ -9,6 +9,7 @@ import { getPaymentsSetupState, shouldShowRequestsCard } from "./util.payments-s
 const firstDay = {
   activeProductCount: 0,
   onlinePaymentsStep: "hidden" as const,
+  onlinePaymentsOffered: true,
   paymentsSetup: null,
   isFromReeent: false,
 };
@@ -79,9 +80,18 @@ test("a reeent store activates Stripe first and has nothing to share", () => {
 });
 
 test("an unfinished payment setup reads as start, resume or verifying", () => {
-  const todo = { onlinePaymentsStep: "todo" as const, stripeOnboardingComplete: null };
+  const todo = {
+    onlinePaymentsStep: "todo" as const,
+    stripeOffered: true,
+    stripeOnboardingComplete: null,
+  };
 
   assert.equal(getPaymentsSetupState({ ...todo, stripeAccountId: null }), "start");
+  // Stripe does not serve the store: it is never sent there.
+  assert.equal(
+    getPaymentsSetupState({ ...todo, stripeOffered: false, stripeAccountId: null }),
+    "choose",
+  );
   assert.equal(getPaymentsSetupState({ ...todo, stripeAccountId: "acct_1" }), "resume");
   assert.equal(
     getPaymentsSetupState({ ...todo, stripeAccountId: "acct_1", stripeOnboardingComplete: true }),
@@ -90,6 +100,7 @@ test("an unfinished payment setup reads as start, resume or verifying", () => {
   assert.equal(
     getPaymentsSetupState({
       onlinePaymentsStep: "hidden",
+      stripeOffered: true,
       stripeAccountId: null,
       stripeOnboardingComplete: null,
     }),

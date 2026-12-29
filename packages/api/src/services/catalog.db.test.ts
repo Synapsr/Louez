@@ -7,9 +7,8 @@ import { eq } from "drizzle-orm";
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 
 // The catalog feed's `bookable` (louez-billing docs/api, README §8.4): false while the
-// store's card gate refuses new reservations, by the store's own version or by a `*`
-// version, which also moves the new-stores cutoff (README §8.3). M2 issues no `*`
-// version and no blocking one; M3 does.
+// store's own version refuses new reservations. A `*` version, which also moves the
+// new-stores cutoff (README §8.3), closes no store.
 
 // tsx loads these packages as CommonJS, whose `export *` names ESM cannot see.
 const require = createRequire(import.meta.url);
@@ -177,8 +176,8 @@ describe("catalog feed (database)", { skip: skipWithoutTestDatabase() }, () => {
     });
   });
 
-  test("a `*` version that refuses: the new stores, by either cutoff, are not bookable", async () => {
-    // README §8.3's fail-closed default: a new store needs a card.
+  test("a `*` version that refuses: the new stores, by either cutoff, stay bookable", async () => {
+    // As the service issued it before the balance limit: a new store needed a card.
     await cache(
       policy("*", 1, DEFAULT_CUTOFF, DEFAULT_CUTOFF, {
         allowed: false,
@@ -188,20 +187,8 @@ describe("catalog feed (database)", { skip: skipWithoutTestDatabase() }, () => {
     assert.deepEqual(await bookable(), {
       [LEGACY]: true,
       [BLOCKED]: false,
-      [NEW_STORE]: false,
-      // New only because the `*` cutoff is earlier than BILLING_NEW_STORES_FROM.
-      [BETWEEN]: false,
-    });
-  });
-
-  test("a later `*` version that allows: the new stores are bookable, the blocked one is not", async () => {
-    // A `*` version never takes effect after its newStoresCreatedFrom (README §8.3), so
-    // v2 outranks v1 from the same instant.
-    await cache(policy("*", 2, DEFAULT_CUTOFF, DEFAULT_CUTOFF, { allowed: true }));
-    assert.deepEqual(await bookable(), {
-      [LEGACY]: true,
-      [BLOCKED]: false,
       [NEW_STORE]: true,
+      // New only because the `*` cutoff is earlier than BILLING_NEW_STORES_FROM.
       [BETWEEN]: true,
     });
   });

@@ -25,6 +25,7 @@ export const stripeManifest: ProcessorManifest<"stripe"> = {
       pattern: /^(rk|sk)_(live|test)_[A-Za-z0-9]{16,}$/,
     },
   ],
+  signUpUrl: "https://dashboard.stripe.com/register",
   keyUrl: (keyName) =>
     `https://dashboard.stripe.com/apikeys/create?${new URLSearchParams([
       ["name", keyName],

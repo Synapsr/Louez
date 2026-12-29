@@ -16,6 +16,7 @@ export const mercadopagoManifest: ProcessorManifest<"mercadopago"> = {
       pattern: /^APP_USR-\d{10,}-[\w-]{20,}$/,
     },
   ],
+  signUpUrl: "https://www.mercadopago.com/",
   // Both addresses lead to the visitor's own country: each has its own site.
   keyUrl: () => "https://www.mercadopago.com/developers/panel/app",
   keyPath: "Integrations → your application → Credentials → Production",

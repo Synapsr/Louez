@@ -11,9 +11,9 @@ import {
 
 /**
  * Whether the setup list shows the "activate online payments" step: hidden for
- * stores that chose request mode, otherwise tracks Stripe chargeability (the
- * KYC can be left pending during onboarding — payment mode silently degrades
- * to request mode until it's done).
+ * stores that chose request mode, or that nothing serves where they are; otherwise
+ * tracks whether something charges (it can be left pending during onboarding —
+ * payment mode silently degrades to request mode until it's done).
  */
 export type OnlinePaymentsStep = "hidden" | "todo" | "done";
 

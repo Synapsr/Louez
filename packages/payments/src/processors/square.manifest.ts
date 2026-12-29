@@ -15,6 +15,7 @@ export const squareManifest: ProcessorManifest<"square"> = {
       pattern: /^EAAA[\w-]{20,}$/,
     },
   ],
+  signUpUrl: "https://squareup.com/signup",
   keyUrl: () => "https://developer.squareup.com/apps",
   keyPath: "Credentials → Production",
   paymentsUrl: "https://app.squareup.com/dashboard/sales/transactions",

@@ -1092,8 +1092,7 @@ describe("dashboard reservation actions (database)", { skip: skipWithoutTestData
   });
 
   describe("createManualReservation and the card gate", () => {
-    // A store created after BILLING_NEW_STORES_FROM that no policy covers: its gate
-    // fails closed (README §8.3). No M2 store is in this case.
+    // A store that owes Louez its limit: its own policy closes its gate (README §8.8).
     const GATE_STORE = "store_actions_gate";
     const saved = { newStoresFrom: process.env.BILLING_NEW_STORES_FROM };
 
@@ -1103,7 +1102,29 @@ describe("dashboard reservation actions (database)", { skip: skipWithoutTestData
         userId: "owner_actions_gate",
         name: "Gate",
         slug: "actions-gate",
-        createdAt: new Date("2027-02-01T00:00:00Z"),
+        createdAt: new Date("2026-02-01T00:00:00Z"),
+      });
+      await louezDb.db.insert(louezDb.billingPolicies).values({
+        storeId: GATE_STORE,
+        version: 1,
+        effectiveFrom: new Date("2026-02-01T00:00:00Z"),
+        body: {
+          schema: "louez.billing.policy/1",
+          storeId: GATE_STORE,
+          version: 1,
+          effectiveFrom: "2026-02-01T00:00:00Z",
+          issuedAt: "2026-02-01T00:00:00Z",
+          newStoresCreatedFrom: null,
+          offerKey: "test",
+          invoicing: "service",
+          currency: "EUR",
+          applicationFee: { kind: "none" },
+          marketplaceFeeMinor: 0,
+          reservations: { allowed: false, reason: "balance_limit_reached" },
+          notice: null,
+          stripeCustomerId: null,
+          labels: { offer: { fr: "Test", en: "Test" }, notice: null },
+        },
       });
     });
 

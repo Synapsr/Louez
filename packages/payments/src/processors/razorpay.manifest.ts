@@ -21,6 +21,7 @@ export const razorpayManifest: ProcessorManifest<"razorpay"> = {
       pattern: /^[A-Za-z0-9]{16,}$/,
     },
   ],
+  signUpUrl: "https://dashboard.razorpay.com/signup",
   keyUrl: () => "https://dashboard.razorpay.com/app/website-app-settings/api-keys",
   keyPath: "Account & Settings → API Keys",
   paymentsUrl: "https://dashboard.razorpay.com/app/payments",

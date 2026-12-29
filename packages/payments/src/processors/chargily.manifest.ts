@@ -14,6 +14,7 @@ export const chargilyManifest: ProcessorManifest<"chargily"> = {
       pattern: /^(live|test)_sk_[A-Za-z0-9]{20,}$/,
     },
   ],
+  signUpUrl: "https://pay.chargily.com/dashboard/register",
   keyUrl: () => "https://pay.chargily.com/dashboard/developers-corner",
   keyPath: "Developers Corner",
   paymentsUrl: "https://pay.chargily.com/dashboard/payments",

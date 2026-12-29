@@ -23,6 +23,7 @@ export const swiklyManifest: ProcessorManifest<"swikly"> = {
       pattern: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,
     },
   ],
+  signUpUrl: "https://app.v2.swikly.com/en/register",
   keyUrl: () => "https://app.v2.swikly.com/en/applications-integrations/developer/",
   keyPath: "Apps and Integrations → Developer",
   paymentsUrl: "https://app.v2.swikly.com/en/dashboard",

@@ -21,6 +21,7 @@ export const konnectManifest: ProcessorManifest<"konnect"> = {
       pattern: /^[0-9a-f]{24}$/,
     },
   ],
+  signUpUrl: "https://dashboard.konnect.network/register",
   keyUrl: () => "https://dashboard.konnect.network/admin/dashboard",
   keyPath: "Organisation profile → Generate API key",
   paymentsUrl: "https://dashboard.konnect.network/admin/transactions",

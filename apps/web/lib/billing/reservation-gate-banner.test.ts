@@ -57,11 +57,8 @@ describe("reservationGateBanner", () => {
     );
   });
 
-  test("fail closed: no version, so no billing card yet", () => {
-    assert.deepEqual(
-      reservationGateBanner({ terms: closed("payment_method_required"), policy: null }, "fr"),
-      { kind: "paused", reason: "payment_method_required" },
-    );
+  test("a new store the service has not answered about yet is told nothing", () => {
+    assert.equal(reservationGateBanner({ terms: OPEN, policy: null }, "fr"), null);
   });
 
   test("a notice before its block is a notice, with the service's label in the reader's language", () => {

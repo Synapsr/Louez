@@ -12,6 +12,8 @@ interface PaymentFlowExplanationProps {
   reservationMode: "payment" | "request";
   /** Something opens the store's online payments: Stripe, or another processor. */
   onlinePayments: boolean;
+  /** Something could, where the store is, once connected. */
+  onlinePaymentsOffered: boolean;
   /**
    * A Stripe account is linked. Unfinished, the Stripe card above already
    * warns, with « Terminer la configuration », and nothing shows here.
@@ -27,6 +29,7 @@ interface PaymentFlowExplanationProps {
 export const PaymentFlowExplanation = ({
   reservationMode,
   onlinePayments,
+  onlinePaymentsOffered,
   stripeAccountConnected,
 }: PaymentFlowExplanationProps) => {
   const t = useTranslations("dashboard.settings.payments.flowExplanation");
@@ -66,9 +69,9 @@ export const PaymentFlowExplanation = ({
     );
   }
 
-  // Scenario: Request mode, nothing to pay online with. The four steps, still, side by
-  // side when there is room: a reading, not an animation.
-  if (isRequestMode) {
+  // Scenario: Request mode, chosen or the only one where nothing takes online payments.
+  // The four steps, still, side by side when there is room: a reading, not an animation.
+  if (isRequestMode || !onlinePaymentsOffered) {
     const steps = [
       t("steps.requestSubmitted"),
       t("steps.youReview"),
@@ -90,11 +93,13 @@ export const PaymentFlowExplanation = ({
           </ol>
         </div>
 
-        {/* What Stripe would add, as a row: its button is the Stripe card's. */}
-        <SettingsRow
-          label={t("suggestions.enableStripe.title")}
-          description={t("suggestions.enableStripe.description")}
-        />
+        {/* What a service would add, as a row: its button is on the cards above. */}
+        {onlinePaymentsOffered && (
+          <SettingsRow
+            label={t("suggestions.enableStripe.title")}
+            description={t("suggestions.enableStripe.description")}
+          />
+        )}
       </SettingsSection>
     );
   }

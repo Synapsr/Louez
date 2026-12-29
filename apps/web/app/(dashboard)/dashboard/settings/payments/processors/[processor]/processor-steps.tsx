@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 
-import { useRouter } from "next/navigation";
-
 import { revalidateLogic } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -20,7 +18,6 @@ import {
 } from "@louez/ui/components/step-marker";
 import { ExternalLinkIcon } from "@louez/ui/icons";
 
-import { SettingsSection } from "@/components/dashboard/settings-section";
 import { RootError } from "@/components/form/root-error";
 import { CopyButton } from "@/components/ui/copy-button";
 import { useAppForm } from "@/hooks/form/form";
@@ -34,11 +31,12 @@ interface ProcessorStepsProps {
   use: ProcessorUse;
   storeUrl: string;
   disabled: boolean;
+  /** The key is saved: the page around decides what comes next. */
   onDone: () => void;
 }
 
 /**
- * What the store does in order: declare its shop to the processor when it must (Mollie makes
+ * What the store does in order: open an account there if it has none, declare its shop to the processor when it must (Mollie makes
  * no key before), create the key on the processor's own page, opened where it is made and
  * prefilled when the processor allows it, then paste it here.
  */
@@ -51,7 +49,6 @@ export const ProcessorSteps = ({
 }: ProcessorStepsProps) => {
   const t = useTranslations("dashboard.settings.payments.processors");
   const tErrors = useTranslations("errors");
-  const router = useRouter();
   const [rootError, setRootError] = useState<string | null>(null);
   const manifest = PROCESSOR_MANIFESTS[key];
   const connect = useMutation(paymentProcessorsMutations.connect());
@@ -89,7 +86,6 @@ export const ProcessorSteps = ({
           type: status === "ready" ? "success" : "warning",
         });
         onDone();
-        router.refresh();
       } catch (error) {
         setRootError(apiErrorText(error, tErrors));
       }
@@ -97,6 +93,23 @@ export const ProcessorSteps = ({
   });
 
   const steps = [
+    ...(connection
+      ? []
+      : [
+          {
+            title: t("setup.account", { name }),
+            description: t("setup.accountDescription"),
+            content: (
+              <Button
+                variant="outline"
+                render={<a href={manifest.signUpUrl} target="_blank" rel="noopener noreferrer" />}
+              >
+                <ExternalLinkIcon data-slot="icon" />
+                {t("setup.createAccount", { name })}
+              </Button>
+            ),
+          },
+        ]),
     ...(manifest.checksWebsite
       ? [
           {
@@ -157,23 +170,21 @@ export const ProcessorSteps = ({
   return (
     <form.AppForm>
       <form.Form formName="connect-payment-processor">
-        <SettingsSection>
-          <StepList className="gap-xl">
-            {steps.map(({ title, description, content }, index) => (
-              <StepListItem key={title} state="upcoming" step={index + 1}>
-                <StepListItemContent className="space-y-m">
-                  <div className="space-y-xxs">
-                    <StepListItemTitle>{title}</StepListItemTitle>
-                    <StepListItemDescription className="max-w-prose">
-                      {description}
-                    </StepListItemDescription>
-                  </div>
-                  {content}
-                </StepListItemContent>
-              </StepListItem>
-            ))}
-          </StepList>
-        </SettingsSection>
+        <StepList className="gap-xl">
+          {steps.map(({ title, description, content }, index) => (
+            <StepListItem key={title} state="upcoming" step={index + 1}>
+              <StepListItemContent className="space-y-m">
+                <div className="space-y-xxs">
+                  <StepListItemTitle>{title}</StepListItemTitle>
+                  <StepListItemDescription className="max-w-prose">
+                    {description}
+                  </StepListItemDescription>
+                </div>
+                {content}
+              </StepListItemContent>
+            </StepListItem>
+          ))}
+        </StepList>
       </form.Form>
     </form.AppForm>
   );

@@ -101,10 +101,13 @@ const pendingCapture = <Payment extends Pick<DepositPaymentLike, "type" | "statu
   payments: readonly Payment[],
 ) => payments.find(({ type, status }) => type === "deposit_capture" && status === "pending");
 
-/** What the store kept of a deposit is still being charged to the card. */
-export const isDepositCollecting = (
-  payments: readonly Pick<DepositPaymentLike, "type" | "status">[],
-): boolean => pendingCapture(payments) !== undefined;
+/** What the store kept of a deposit and is still being charged to the card; null once settled. */
+export const getDepositCollecting = (
+  payments: readonly Pick<DepositPaymentLike, "type" | "status" | "amount">[],
+): number | null => {
+  const capture = pendingCapture(payments);
+  return capture ? toAmount(capture.amount) : null;
+};
 
 export const getCustomerDepositView = ({
   depositAmount,

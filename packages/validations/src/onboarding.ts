@@ -3,6 +3,7 @@ import { SUPPORTED_CURRENCY_CODES } from "@louez/utils/currencies";
 import { z } from "zod";
 
 import { isValidImageUrl, isValidImageUrlClient } from "./image";
+import { paymentInstructionsTextSchema } from "./payment-instructions";
 import { isPossiblePhoneNumberInput } from "./phone";
 
 // ===== RESERVED SLUGS =====
@@ -323,8 +324,9 @@ export const firstProductSchema = z.object({
     .optional(),
 });
 
-export const stripeSetupSchema = z.object({
+export const paymentStepSchema = z.object({
   reservationMode: z.enum(["payment", "request"]),
+  instructions: paymentInstructionsTextSchema,
 });
 
 export type StoreInfoInput = z.infer<typeof storeInfoSchema>;

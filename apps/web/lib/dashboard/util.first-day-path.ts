@@ -10,7 +10,7 @@ import type { PaymentsSetupState } from "./util.payments-setup";
  *   count: until something is live, the store is brand new.
  * - `payments`: how the store gets paid, chosen at onboarding. "Demande de
  *   réservation" is a choice made, so the step reads done — with a way to
- *   switch to online payment. "Paiement en ligne" is done once Stripe
+ *   switch to online payment. "Paiement en ligne" is done once a service
  *   actually charges.
  * - `share`: sending the store out. Nothing records it, so it never shows as
  *   done: it stays the last step until the first request takes the card over.
@@ -33,11 +33,14 @@ export interface FirstDayPath {
   current: FirstDayStepKey | null;
   /** The mode chosen at onboarding, which the payments step names. */
   paymentsMode: "request" | "online";
+  /** Something can take online payments where the store is: it may switch to them. */
+  canPayOnline: boolean;
 }
 
 interface FirstDayPathInput {
   activeProductCount: number;
   onlinePaymentsStep: OnlinePaymentsStep;
+  onlinePaymentsOffered: boolean;
   paymentsSetup: PaymentsSetupState | null;
   isFromReeent: boolean;
 }
@@ -45,12 +48,13 @@ interface FirstDayPathInput {
 export const getFirstDayPath = ({
   activeProductCount,
   onlinePaymentsStep,
+  onlinePaymentsOffered,
   paymentsSetup,
   isFromReeent,
 }: FirstDayPathInput): FirstDayPath => {
   const done: Record<FirstDayStepKey, boolean> = {
     product: activeProductCount > 0,
-    // Request mode is a settled choice; online payment waits on Stripe.
+    // Request mode is a settled choice; online payment waits on its service.
     payments: onlinePaymentsStep !== "todo",
     share: false,
   };
@@ -75,5 +79,6 @@ export const getFirstDayPath = ({
     completedCount: order.filter((key) => done[key]).length,
     current,
     paymentsMode: onlinePaymentsStep === "hidden" ? "request" : "online",
+    canPayOnline: onlinePaymentsOffered,
   };
 };

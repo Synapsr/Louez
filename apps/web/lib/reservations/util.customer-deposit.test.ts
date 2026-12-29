@@ -6,6 +6,7 @@ import {
   depositHoldBestFrom,
   depositStateKey,
   getCustomerDepositView,
+  getDepositCollecting,
   type DepositPaymentLike,
 } from "./util.customer-deposit";
 
@@ -186,6 +187,9 @@ test("what is kept of it is being charged until the processor says what it got",
   assert.equal(collecting.kind === "captured" && collecting.collecting, true);
   assert.equal(collecting.kind === "captured" && collecting.capturedAmount, 40);
   assert.equal(depositStateKey({ kind: "captured", collecting: true }), "collecting");
+  // The store reads what is being charged, not the whole deposit.
+  assert.equal(getDepositCollecting([capture]), 40);
+  assert.equal(getDepositCollecting([{ ...capture, status: "completed" }]), null);
   const done = view("captured", [{ ...capture, status: "completed", amount: "25" }]);
   assert.equal(done.kind === "captured" && done.collecting, false);
   assert.equal(done.kind === "captured" && done.capturedAmount, 25);

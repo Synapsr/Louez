@@ -21,6 +21,7 @@ export const paypalManifest: ProcessorManifest<"paypal"> = {
       pattern: /^[\w-]{40,}$/,
     },
   ],
+  signUpUrl: "https://www.paypal.com/bizsignup/",
   keyUrl: () => "https://developer.paypal.com/dashboard/applications/live",
   keyPath: "Apps & Credentials → Live → REST API apps",
   paymentsUrl: "https://www.paypal.com/unifiedtransactions",

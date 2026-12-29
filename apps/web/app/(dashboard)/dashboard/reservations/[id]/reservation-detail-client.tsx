@@ -78,6 +78,7 @@ import {
 import { reservationsMutations, reservationsQueries } from "@/lib/queries/reservations.queries";
 import {
   getDamageFees,
+  getDepositKept,
   getDepositStillToReturn,
   getDepositTotals,
   getRentalPaid,
@@ -86,7 +87,7 @@ import {
   refundStatusByRow,
 } from "@/lib/reservations/util.payment-status";
 import {
-  isDepositCollecting,
+  getDepositCollecting,
   isDepositImprint,
   type OnlineDepositWay,
 } from "@/lib/reservations/util.customer-deposit";
@@ -632,10 +633,11 @@ function ReservationDetailView({
       collected: depositTotals.collected,
       returned: depositTotals.returned,
       held: depositTotals.held,
+      kept: getDepositKept(payments),
       stillToReturn: depositStillToReturn,
       hasLiveHold,
       imprint: isDepositImprint(payments),
-      collecting: isDepositCollecting(payments),
+      collecting: getDepositCollecting(payments),
       holdExpiresAt: toDate(reservation.depositAuthorizationExpiresAt),
       status: reservation.depositStatus ?? null,
       holdUnconfirmed: payments.some(
