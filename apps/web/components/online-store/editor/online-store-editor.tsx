@@ -165,7 +165,8 @@ export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) =
         <form.Form
           formName="online-store"
           noValidate
-          className="flex h-dvh flex-col bg-background"
+          // The editor is the viewport: only its panels scroll, never the page.
+          className="flex h-dvh flex-col overflow-hidden bg-background"
           data-slot="online-store-editor"
         >
           <OnlineStoreTopBar
@@ -186,8 +187,9 @@ export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) =
 
             <div
               ref={panelRef}
+              data-slot="online-store-panel"
               style={{ "--panel-width": `${panel.width}px` } as CSSProperties}
-              className="min-h-0 flex-1 overflow-y-auto lg:w-(--panel-width) lg:flex-none"
+              className="relative min-h-0 flex-1 overflow-y-auto lg:w-(--panel-width) lg:flex-none"
             >
               <div className="mx-auto w-full max-w-2xl p-xl sm:p-xxl lg:max-w-none">
                 <StoreSettingsAccess>{children}</StoreSettingsAccess>

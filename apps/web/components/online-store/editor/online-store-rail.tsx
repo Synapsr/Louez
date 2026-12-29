@@ -51,7 +51,7 @@ export const OnlineStoreRail = ({ section, invalidSections }: OnlineStoreRailPro
             data-leave-guard="off"
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-l",
+              "relative flex shrink-0 items-center gap-l",
               "corner-m px-l py-m",
               "text-body-m font-medium",
               "transition-colors",

@@ -15,6 +15,7 @@ import { mount, settle, typeInto } from "@/lib/testing/dom";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
 
+import { ONLINE_STORE_SECTIONS } from "../online-store.constants";
 import { getOnlineStoreSectionFromPathname } from "../util.online-store-section";
 import type { OnlineStoreEditorStore } from "../util.online-store-form";
 
@@ -487,4 +488,75 @@ test("a save refused from the phone preview closes it to show the field", async 
     document.activeElement === query(root, 'input[name="identity.name"]'),
     "the field has the focus",
   );
+});
+
+test("a refused save scrolls the panel alone, so the top bar stays in place", async () => {
+  pathname = "/online-store/identity";
+  const root = await renderEditor();
+  const name = query<HTMLInputElement>(root, 'input[name="identity.name"]');
+  typeInto(name, "A");
+  await settle();
+
+  // The panel shows 600px under a 64px top bar; the field sits further down.
+  const box = (top: number, height: number) => () => new window.DOMRect(0, top, 0, height);
+  const panel = query(root, '[data-slot="online-store-panel"]');
+  panel.getBoundingClientRect = box(64, 600);
+  name.getBoundingClientRect = box(1000, 36);
+  const scrolledIntoView: Element[] = [];
+  const scrollIntoView = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (this: Element) {
+    scrolledIntoView.push(this);
+  };
+
+  try {
+    await save(root);
+  } finally {
+    Element.prototype.scrollIntoView = scrollIntoView;
+  }
+
+  assert.ok(document.activeElement === name, "the field has the focus");
+  assert.equal(scrolledIntoView.length, 0, "no scroll reaches past the panel");
+  // Centred in the panel: 1000 - 64 - (600 - 36) / 2.
+  assert.equal(panel.scrollTop, 654);
+  assert.equal(document.documentElement.scrollTop, 0);
+});
+
+/**
+ * Whether an element is taken out of the flow, at any screen size, by a
+ * class or its own style. Classes for its ::before and ::after are its own.
+ */
+const isOutOfFlow = (element: HTMLElement) =>
+  element.className
+    .split(/\s+/)
+    .some(
+      (token) =>
+        !/(^|:)(before|after):/.test(token) &&
+        ["sr-only", "absolute", "fixed"].includes(token.split(":").at(-1) ?? ""),
+    ) || ["absolute", "fixed"].includes(element.style.position);
+
+const isPositioned = (element: HTMLElement) =>
+  /(^|\s)(relative|absolute|fixed|sticky)(\s|$)/.test(element.className) ||
+  ["relative", "absolute", "fixed", "sticky"].includes(element.style.position);
+
+test("nothing taken out of the flow escapes its panel to stretch the page", async () => {
+  const root = await renderEditor();
+  const editor = query(root, '[data-slot="online-store-editor"]');
+  const panel = query(root, '[data-slot="online-store-panel"]');
+
+  for (const section of ONLINE_STORE_SECTIONS) {
+    await act(async () => navigate(`/online-store/${section}`));
+    await settle();
+
+    const loose: string[] = [];
+    for (const element of editor.querySelectorAll<HTMLElement>("*")) {
+      if (!isOutOfFlow(element)) continue;
+      let box = element.parentElement;
+      while (box && box !== editor && !isPositioned(box)) box = box.parentElement;
+      // Held by a box of the editor, and by one that scrolls with the panel when in it.
+      const held =
+        box !== null && box !== editor && (!panel.contains(element) || panel.contains(box));
+      if (!held) loose.push(`${element.tagName.toLowerCase()}.${element.className}`);
+    }
+    assert.deepEqual(loose, [], `${section}: every hidden element has a positioned box`);
+  }
 });

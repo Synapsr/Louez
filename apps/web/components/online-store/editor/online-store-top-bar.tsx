@@ -67,7 +67,7 @@ export const OnlineStoreTopBar = ({
       <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-m edge-b-s bg-background px-l py-m sm:h-14 sm:flex-nowrap sm:gap-l sm:px-xl sm:py-zero">
         <Link
           href={backHref}
-          className="flex h-9 shrink-0 items-center gap-s corner-s px-m text-body-m pointer-coarse:h-11 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative flex h-9 shrink-0 items-center gap-s corner-s px-m text-body-m pointer-coarse:h-11 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeftIcon className="size-4" />
           <span className="max-sm:sr-only">{tCommon("back")}</span>

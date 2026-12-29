@@ -41,24 +41,36 @@ const getPanelTrigger = (panel: HTMLElement): HTMLElement | null => {
 type InvalidControlFocus = "focused" | "opening" | "none";
 
 /**
- * Brings the first invalid control of a panel into view and focuses it, in
- * the order the merchant reads the fields. A control inside a folded group
- * opens the group first and reports `opening`: it can be focused once the
- * group shows it. `openedTriggers` keeps a group from being toggled twice
- * while it opens. A marked group of controls (a photo grid, a slider)
- * hands the focus to its first control.
+ * Scrolls the panel alone so the control sits in its middle; unlike
+ * `scrollIntoView`, the page and the editor's top bar never move.
+ */
+const centerInPanel = (panel: HTMLElement, control: HTMLElement) => {
+  const panelBox = panel.getBoundingClientRect();
+  const controlBox = control.getBoundingClientRect();
+  const offset = controlBox.top - panelBox.top - (panelBox.height - controlBox.height) / 2;
+
+  panel.scrollTop = Math.max(0, panel.scrollTop + offset);
+};
+
+/**
+ * Brings the first invalid control of the editor's scrolling panel into
+ * view and focuses it, in the order the merchant reads the fields. A control
+ * inside a folded group opens the group first and reports `opening`: it can
+ * be focused once the group shows it. `openedTriggers` keeps a group from
+ * being toggled twice while it opens. A marked group of controls (a photo
+ * grid, a slider) hands the focus to its first control.
  */
 export const focusFirstInvalidControl = (
-  root: ParentNode,
+  panel: HTMLElement,
   openedTriggers: Set<HTMLElement> = new Set(),
 ): InvalidControlFocus => {
-  const invalid = root.querySelector<HTMLElement>(INVALID_CONTROL_SELECTOR);
+  const invalid = panel.querySelector<HTMLElement>(INVALID_CONTROL_SELECTOR);
   if (!invalid) return "none";
 
   const closedPanels = listClosedPanels(invalid);
   if (closedPanels.length > 0) {
-    for (const panel of closedPanels) {
-      const trigger = getPanelTrigger(panel);
+    for (const closedPanel of closedPanels) {
+      const trigger = getPanelTrigger(closedPanel);
       if (trigger && !openedTriggers.has(trigger)) {
         openedTriggers.add(trigger);
         trigger.click();
@@ -70,7 +82,7 @@ export const focusFirstInvalidControl = (
   const control = invalid.matches(FOCUSABLE_SELECTOR)
     ? invalid
     : (invalid.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ?? invalid);
-  control.scrollIntoView({ block: "center" });
+  centerInPanel(panel, control);
   control.focus({ preventScroll: true });
 
   return "focused";

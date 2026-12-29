@@ -62,7 +62,7 @@ export const LogoUploadField = ({
   });
 
   return (
-    <div className="flex items-center gap-l">
+    <div className="relative flex items-center gap-l">
       <label
         htmlFor={id}
         className={cn(
