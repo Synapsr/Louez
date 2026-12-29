@@ -15,6 +15,8 @@ export const SwitchAccountAction = () => {
   const t = useTranslations("onboarding.store");
   const tErrors = useTranslations("errors");
   const signOut = useMutation({
+    // Offline, it fails at once and says so, rather than waiting to be back online.
+    networkMode: "always",
     mutationFn: async () => {
       const { error } = await signOutToLogin();
       if (error) throw new Error(error.message);

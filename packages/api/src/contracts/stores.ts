@@ -202,7 +202,7 @@ export const NO_STORE_ASK_USER =
 /** What `STORE_SLUG_TAKEN` carries: the address refused, and free ones close to it. */
 export const slugTakenDetailsSchema = z.object({
   slug: z.string(),
-  suggestions: z.array(z.string()),
+  suggestions: z.array(storeInfoSchema.shape.slug),
 });
 
 export const storeErrors = {

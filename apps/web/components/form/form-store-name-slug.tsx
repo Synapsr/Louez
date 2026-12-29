@@ -95,6 +95,12 @@ export function FormStoreNameSlug({
     setIsSlugManuallyEdited(true);
   };
 
+  // A free address the server offered: taken as it is, and kept when the name changes.
+  const pickSlugSuggestion = (suggestion: string) => {
+    onSlugChange(suggestion);
+    setIsSlugManuallyEdited(true);
+  };
+
   const resetSlugToGeneratedValue = () => {
     setIsSlugManuallyEdited(false);
     onSlugChange(generatedSlug);
@@ -165,10 +171,12 @@ export function FormStoreNameSlug({
                 <Chip
                   key={suggestion}
                   size="sm"
+                  className="min-w-0 max-w-full"
+                  title={suggestion}
                   render={<button type="button" />}
-                  onClick={() => handleSlugInputChange(suggestion)}
+                  onClick={() => pickSlugSuggestion(suggestion)}
                 >
-                  {suggestion}
+                  <span className="truncate">{suggestion}</span>
                 </Chip>
               ))}
             </div>

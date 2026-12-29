@@ -37,6 +37,7 @@ function resolveErrorMessage(tErrors: (key: string) => string, error: unknown): 
 
 /** Records an error the onboarding shows, by its cause (resolveOnboardingErrorKey). */
 export function useOnboardingErrorCapture() {
+  const tErrors = useTranslations("errors");
   const pathname = usePathname();
   const posthog = usePostHog();
 
@@ -45,10 +46,10 @@ export function useOnboardingErrorCapture() {
       posthog.capture(productAnalyticsEvents.onboardingErrorShown, {
         ...onboardingAnalyticsBaseProperties,
         step: getOnboardingStepKey(pathname),
-        error_key: resolveOnboardingErrorKey(error),
+        error_key: resolveOnboardingErrorKey(error, (key) => tErrors.has(key)),
       });
     },
-    [pathname, posthog],
+    [pathname, posthog, tErrors],
   );
 }
 

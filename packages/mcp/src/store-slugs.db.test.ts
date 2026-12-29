@@ -32,9 +32,12 @@ const OWNER = "ss_owner_user_000001";
 const STORE = "ss_store_a_000000001";
 const HOLDER = "ss_holder_user_00001";
 const HOLDER_STORE = "ss_store_holder_0001";
+const HOLDER_SECOND_STORE = "ss_store_holder_0002";
 const HOLDER_EMAIL = "holder@ss.test";
 const HOLDER_NAME = "Holder Hidden Rentals";
 const TAKEN = "ss-taken";
+/** Taken too: the first address a suggestion would be. */
+const TAKEN_NEXT = "ss-taken-2";
 const CLIENT = "https://claude.ss.test/oauth/client.json";
 
 type ToolResult = Awaited<ReturnType<Client["callTool"]>>;
@@ -98,10 +101,12 @@ describe(
       await louezDb.db.insert(louezDb.stores).values([
         { id: STORE, userId: OWNER, name: "Brest Surf", slug: "ss-brest-surf" },
         { id: HOLDER_STORE, userId: HOLDER, name: HOLDER_NAME, slug: TAKEN },
+        { id: HOLDER_SECOND_STORE, userId: HOLDER, name: HOLDER_NAME, slug: TAKEN_NEXT },
       ]);
       await louezDb.db.insert(louezDb.storeMembers).values([
         { storeId: STORE, userId: OWNER, role: "owner" },
         { storeId: HOLDER_STORE, userId: HOLDER, role: "owner" },
+        { storeId: HOLDER_SECOND_STORE, userId: HOLDER, role: "owner" },
       ]);
       await louezDb.db.insert(louezDb.oauthClients).values({
         clientId: CLIENT,
@@ -147,15 +152,20 @@ describe(
     const assertSlugTaken = (error: SlugTakenError | undefined, seen: string) => {
       assert.equal(error?.code, "STORE_SLUG_TAKEN", seen);
       assert.equal(error?.details?.slug, TAKEN);
+      // Free ones only: the next address, taken too, is left out.
       const suggestions = error?.details?.suggestions;
-      assert.ok(Array.isArray(suggestions) && suggestions.length > 0, seen);
-      for (const suggestion of suggestions) {
-        assert.match(String(suggestion), new RegExp(`^${TAKEN}-\\d+$`));
-      }
-      for (const secret of [HOLDER, HOLDER_STORE, HOLDER_EMAIL, HOLDER_NAME, "Holder Person"]) {
+      assert.deepEqual(suggestions, [`${TAKEN}-3`, `${TAKEN}-4`, `${TAKEN}-5`], seen);
+      for (const secret of [
+        HOLDER,
+        HOLDER_STORE,
+        HOLDER_SECOND_STORE,
+        HOLDER_EMAIL,
+        HOLDER_NAME,
+        "Holder Person",
+      ]) {
         assert.ok(!seen.includes(secret), `the answer names the holder: ${secret}`);
       }
-      return suggestions as string[];
+      return suggestions;
     };
 
     const mcpSlugTaken = (result: ToolResult) => {

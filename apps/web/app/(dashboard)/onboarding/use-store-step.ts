@@ -12,7 +12,6 @@ import {
   isValidImageUrlClient,
 } from "@louez/validations";
 import { suggestCountryTimezone } from "@louez/utils/country-timezone";
-import { slugTakenDetailsSchema } from "@louez/api/contracts/stores";
 
 import { reportAffiliateSignup } from "@/lib/acquisition/klibon-browser";
 import { apiErrorDetails, apiErrorKey } from "@/lib/orpc/errors";
@@ -27,6 +26,7 @@ import { resolveDraftColor } from "./_lib/brand-colors";
 import { useOnboardingErrorCapture, useOnboardingErrorToast } from "./_lib/onboarding-error-toast";
 import { useOnboardingPreview } from "./_lib/preview-context";
 import { useOnboardingDraft } from "./_lib/use-onboarding-draft";
+import { readSlugSuggestions } from "./_lib/util.slug-suggestions";
 import { useStepNavigation } from "./_lib/use-step-navigation";
 
 interface UseStoreStepParams {
@@ -70,9 +70,7 @@ export const useStoreStep = ({
   };
 
   const setSlugTakenError = (error: unknown) => {
-    setSlugSuggestions(
-      slugTakenDetailsSchema.safeParse(apiErrorDetails(error)).data?.suggestions ?? [],
-    );
+    setSlugSuggestions(readSlugSuggestions(apiErrorDetails(error)));
     form.setFieldMeta("slug", (prev) => ({
       ...prev,
       isTouched: true,
@@ -129,7 +127,8 @@ export const useStoreStep = ({
         // Map the slug conflict to a field-level error, everything else to a toast
         if (key === "slugTaken") {
           captureError(error);
-          setSlugTakenError(error);
+          // Refused for an address the user has changed since: the new one is not.
+          if (form.state.values.slug === value.slug) setSlugTakenError(error);
           return;
         }
         showError(error);
