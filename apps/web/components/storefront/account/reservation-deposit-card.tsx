@@ -32,9 +32,9 @@ import { depositStateKey, type OnlineDepositWay } from "@/lib/reservations/util.
 export type ReservationDepositView =
   | { kind: "to_provide"; amount: number; online: OnlineDepositWay | null }
   | { kind: "card_saved"; amount: number }
-  | { kind: "held"; amount: number; expiresLabel: string | null }
+  | { kind: "held"; amount: number; expiresLabel: string | null; imprint: boolean }
   | { kind: "hold_expired"; amount: number }
-  | { kind: "released"; amount: number }
+  | { kind: "released"; amount: number; imprint: boolean }
   | {
       kind: "captured";
       amount: number;
@@ -42,6 +42,7 @@ export type ReservationDepositView =
       releasedAmount: number;
       reason: string | null;
       capturedLabel: string | null;
+      collecting: boolean;
     }
   | { kind: "failed"; amount: number }
   | { kind: "collected"; amount: number; method: string; receivedLabel: string | null }
@@ -144,8 +145,8 @@ export const ReservationDepositCard = ({ deposit, authorize }: ReservationDeposi
 
   const detail =
     deposit.kind === "held" && deposit.expiresLabel
-      ? t("heldUntil", { date: deposit.expiresLabel })
-      : deposit.kind === "captured" && deposit.releasedAmount > 0
+      ? t(deposit.imprint ? "imprintUntil" : "heldUntil", { date: deposit.expiresLabel })
+      : deposit.kind === "captured" && !deposit.collecting && deposit.releasedAmount > 0
         ? t("restReleased", { amount: formatMoney(deposit.releasedAmount) })
         : null;
 

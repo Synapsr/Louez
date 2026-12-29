@@ -20,6 +20,12 @@ export interface AuthorizeDepositButtonProps {
   processorName: string;
 }
 
+const HELP = {
+  hold: "authorizeHelp",
+  imprint: "imprintHelp",
+  pay: "payHelp",
+} as const satisfies Record<OnlineDepositWay, string>;
+
 /**
  * Mints a short-lived link to the store's deposit page and follows it. The page
  * itself owns the card form, or leads to the processor's: this stays a plain redirect.
@@ -53,10 +59,10 @@ export const AuthorizeDepositButton = ({
         onClick={() => authorize.mutate()}
       >
         <ShieldCheckIcon data-slot="icon" />
-        {way === "hold" ? t("authorize") : t("pay")}
+        {way === "pay" ? t("pay") : t("authorize")}
       </Button>
       <p className="text-center text-body-s text-muted-foreground">
-        {t(way === "hold" ? "authorizeHelp" : "payHelp", { processor: processorName })}
+        {t(HELP[way], { processor: processorName })}
       </p>
       {failed ? <FieldError role="alert">{t("authorizeError")}</FieldError> : null}
     </div>

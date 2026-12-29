@@ -563,8 +563,12 @@ async function handleCheckoutCompleted(
   // Determine deposit status based on whether there's a deposit and card was saved
   let newDepositStatus: "none" | "card_saved" | "pending" = "none";
   if (depositAmount > 0) {
-    // If we have both customer and payment method, card is saved
-    newDepositStatus = stripeCustomerId && stripePaymentMethodId ? "card_saved" : "pending";
+    // If we have both customer and payment method, card is saved. A store that takes its
+    // deposits elsewhere asks for this one there.
+    newDepositStatus =
+      stripeCustomerId && stripePaymentMethodId && !reservation.store.depositProcessor
+        ? "card_saved"
+        : "pending";
   }
 
   const paidAt = new Date();

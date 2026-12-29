@@ -43,6 +43,7 @@ const CONNECTION = {
   accountName: "Ar Mor",
   keyHint: "live_…lXsM",
   refused: false,
+  pageRefused: false,
 };
 
 let unmount = () => {};
@@ -54,7 +55,12 @@ afterEach(() => {
 
 const render = async (
   patch: Partial<StoreProcessor> = {},
-  options: { inUse?: boolean; canConnect?: boolean; billed?: boolean } = {},
+  options: {
+    use?: "payments" | "deposits";
+    inUse?: boolean;
+    canConnect?: boolean;
+    billed?: boolean;
+  } = {},
 ) => {
   const { ProcessorPanel } = await import("./processor-panel");
   // One at a time: a second render in a test replaces the first.
@@ -74,6 +80,7 @@ const render = async (
           <KeyboardShortcutsProvider initialShortcuts={{}}>
             <ProcessorPanel
               processor={{ ...MOLLIE, ...patch }}
+              use={options.use ?? "payments"}
               inUse={options.inUse ?? false}
               currency="EUR"
               canConnect={options.canConnect ?? true}
@@ -144,6 +151,22 @@ test("a processor with two fields asks for both, under its own words, and for no
   assert.ok(field("clientSecret"));
   assert.ok(text().includes("Client secret"));
   assert.ok(!text().includes(words.setup.changes.commission));
+});
+
+test("for the deposits alone, the key says so and only the deposits are spoken of", async () => {
+  await render({ key: "swikly", name: "Swikly" }, { use: "deposits" });
+  assert.ok(text().includes(named(words.setup.changes.deposit.imprint, "Swikly")), text());
+  assert.ok(text().includes(named(words.setup.changes.checks, "Swikly")));
+  assert.ok(!text().includes(words.setup.changes.commission));
+  assert.ok(!text().includes(named(words.setup.changes.refunds, "Swikly")));
+
+  const [account, key] = [field("accountId"), field("apiKey")];
+  assert.ok(account && key);
+  typeInto(account, "0a1b2c3d-0a1b-2c3d-4e5f-0a1b2c3d4e5f");
+  typeInto(key, "api-0a1b2c3d4e5f0a1b2c3d4e5f");
+  await press(named(words.connectName, "Swikly"));
+  assert.equal(sent.length, 1);
+  assert.ok(sent[0]?.body.includes('"use":"deposits"'), sent[0]?.body);
 });
 
 test("connected, its account comes instead of the steps, which come back to replace the key", async () => {

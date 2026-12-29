@@ -81,6 +81,13 @@ export const liveDepositHold = and(
   eq(payments.status, "authorized"),
 );
 
+/** What the store kept of a deposit, that the processor is still charging. */
+export const pendingDepositCapture = and(
+  eq(payments.type, "deposit_capture"),
+  eq(payments.method, "online"),
+  eq(payments.status, "pending"),
+);
+
 /** A refund asked of the processor, whose end Louez does not know. */
 export const pendingDepositRefund = and(
   eq(payments.type, "deposit_return"),

@@ -41,6 +41,10 @@ test("money paid reads its status, a card hold its hold status", () => {
     key: "holdStatus.authorized",
     variant: "info",
   });
+  assert.deepEqual(customerPaymentBadge({ kind: "hold" }, "authorized", null, true), {
+    key: "holdStatus.guaranteed",
+    variant: "info",
+  });
 });
 
 test("a payment refunded in full is said refunded only once its refunds are known made", () => {

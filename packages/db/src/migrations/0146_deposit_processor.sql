@@ -1,0 +1,1 @@
+ALTER TABLE `stores` ADD `deposit_processor` varchar(32);

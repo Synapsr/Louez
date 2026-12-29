@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { isDepositImprint } from "./util.customer-deposit";
 import { type PaymentLike, isRefundRow } from "./util.payment-status";
 
 /**
@@ -43,7 +44,7 @@ export type ReservationUpdate = { id: string; at: Date } & (
     }
   | { kind: "rejected"; reason: string | null }
   | { kind: "cancelled"; byCustomer: boolean }
-  | { kind: "payment_received" | "deposit_authorized"; amount: number | null }
+  | { kind: "payment_received" | "deposit_authorized" | "deposit_imprint"; amount: number | null }
   | { kind: "stripe_refund_count"; amount: number }
   | { kind: "deposit_captured"; amount: number | null; reason: string | null }
   | { kind: "payment_added"; paymentType: ReservationUpdatePaymentType; amount: number | null }
@@ -69,6 +70,9 @@ const isoDate = z
   .catch(null);
 
 const amountSchema = z.object({ amount: money.default(null) }).catch({ amount: null });
+const heldSchema = z
+  .object({ amount: money.default(null), processor: optionalText.default(null) })
+  .catch({ amount: null, processor: null });
 const captureSchema = z
   .object({
     amount: money.default(null),
@@ -163,8 +167,12 @@ const toUpdate = (
       return { ...base, kind: "cancelled", byCustomer: source === "customer_request_cancellation" };
     }
     case "payment_received":
-    case "deposit_authorized":
       return { ...base, kind: row.activityType, amount: amountSchema.parse(row.metadata).amount };
+    case "deposit_authorized": {
+      const { amount, processor } = heldSchema.parse(row.metadata);
+      const imprint = isDepositImprint([{ type: "deposit_hold", processor }]);
+      return { ...base, kind: imprint ? "deposit_imprint" : "deposit_authorized", amount };
+    }
     case "deposit_captured": {
       const capture = captureSchema.parse(row.metadata);
       return {

@@ -5,6 +5,7 @@ import type { Reservation } from "@louez/api/contracts/reservations";
 import type { PreviewRefundOutput } from "@louez/api/contracts/stripe-refunds";
 import { currencyMinorOf, hundredthsOf } from "@louez/api/services/payment-amount";
 
+import { isDepositImprint } from "@/lib/reservations/util.customer-deposit";
 import { isRefundRow, isStripeRefundRow } from "@/lib/reservations/util.payment-status";
 
 /** A payment row as `reservations.get` gives it: all the page knows of a payment. */
@@ -220,7 +221,6 @@ export function stripeBalanceVerdict(
   };
 }
 
-/** A payment type's key among `payment.types`. */
 const PAYMENT_TYPE_KEYS: Record<string, string> = {
   rental: "rental",
   deposit: "deposit",
@@ -231,7 +231,14 @@ const PAYMENT_TYPE_KEYS: Record<string, string> = {
   adjustment: "adjustment",
 };
 
-export const paymentTypeKey = (type: string) => PAYMENT_TYPE_KEYS[type] ?? "adjustment";
+/** A payment's key among `payment.types`. A deposit the card only answers for is no hold. */
+export const paymentTypeKey = (payment: {
+  readonly type: string;
+  readonly processor?: string | null;
+}) =>
+  isDepositImprint([payment])
+    ? "depositImprint"
+    : (PAYMENT_TYPE_KEYS[payment.type] ?? "adjustment");
 
 const CARD_BRANDS: Record<string, string> = {
   visa: "Visa",

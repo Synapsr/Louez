@@ -9,6 +9,7 @@ import { razorpay } from "./processors/razorpay";
 import { square } from "./processors/square";
 import { stripe } from "./processors/stripe";
 import { sumup } from "./processors/sumup";
+import { swikly } from "./processors/swikly";
 import { tap } from "./processors/tap";
 import { xendit } from "./processors/xendit";
 
@@ -29,4 +30,5 @@ export const PAYMENT_PROCESSORS = {
   chargily,
   paypal,
   square,
+  swikly,
 } satisfies Record<ProcessorKey, PaymentProcessor>;

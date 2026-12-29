@@ -33,15 +33,16 @@ export interface PaymentProcessor {
     checkoutId: string,
     options: { readonly hold: boolean },
   ): Promise<void>;
-  /** How it blocks a deposit on a card: for a manifest whose `deposit` is `hold`. */
+  /** How it keeps a deposit on a card: for a manifest whose `deposit` is `hold` or `imprint`. */
   readonly holds?: ProcessorHolds;
   /** How it gives a deposit back: for a manifest whose `deposit` is `refund`. */
   readonly refunds?: ProcessorRefunds;
 }
 
 /**
- * An amount blocked on the customer's card, that nothing debits until `capture`. Each call
- * is sent once: after it, and after a lost answer, `read` says what the hold became.
+ * An amount the customer's card answers for, that nothing debits until `capture`: blocked on
+ * it (`hold`), or only promised (`imprint`). Each call is sent once: after it, and after a
+ * lost answer, `read` says what the hold became.
  */
 export interface ProcessorHolds {
   read(credentials: ProcessorCredentials, hold: HoldReference): Promise<HoldState>;
@@ -50,8 +51,22 @@ export interface ProcessorHolds {
     credentials: ProcessorCredentials,
     hold: HoldReference,
     amountMinor: number,
+    claim: HoldClaim,
   ): Promise<void>;
   release(credentials: ProcessorCredentials, hold: HoldReference): Promise<void>;
+}
+
+/** Why the store keeps part of a deposit. */
+export interface HoldClaim {
+  readonly reason: string;
+  /** What shows it: a manifest that `asksProof` takes nothing without one. */
+  readonly proof: ProofFile | null;
+}
+
+export interface ProofFile {
+  readonly name: string;
+  readonly type: string;
+  readonly bytes: Uint8Array<ArrayBuffer>;
 }
 
 /** A hold as its page gave it. */
@@ -63,6 +78,8 @@ export interface HoldReference {
 
 export type HoldState =
   | { readonly state: "held" }
+  /** Asked for, and on its way: an `imprint` is charged later, and not always in full. */
+  | { readonly state: "collecting" }
   /** `amountMinor` is null for a processor that does not say it: what was asked. */
   | { readonly state: "captured"; readonly amountMinor: number | null }
   /** Given up, or past its date: nothing is blocked. */
@@ -118,7 +135,14 @@ export interface CheckoutInput {
   readonly amountMinor: number;
   readonly currency: string;
   readonly description: string;
-  readonly customer: { readonly email: string; readonly name: string };
+  readonly customer: {
+    readonly email: string;
+    readonly name: string;
+    /** With its country code. */
+    readonly phone?: string | null;
+  };
+  /** The first and last days of the rental a deposit covers, as `2027-01-14`. */
+  readonly rental?: { readonly from: string; readonly to: string };
   /** Where the customer lands once done, whatever the outcome. */
   readonly returnUrl: string;
   readonly cancelUrl: string;

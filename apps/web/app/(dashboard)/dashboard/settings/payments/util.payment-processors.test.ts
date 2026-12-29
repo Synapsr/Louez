@@ -8,6 +8,7 @@ import { PROCESSOR_KEYS } from "@louez/payments/manifests";
 
 import {
   countriesOf,
+  depositProcessors,
   processorLogo,
   sortProcessors,
   type StoreProcessor,
@@ -26,6 +27,7 @@ const connection = {
   accountName: null,
   keyHint: "live_…1234",
   refused: false,
+  pageRefused: false,
 };
 const sorted = (
   processors: StoreProcessor[],
@@ -33,6 +35,7 @@ const sorted = (
 ) => {
   const { inUse, forStore, elsewhere } = sortProcessors({
     chosen,
+    chosenForDeposits: null,
     currency: "EUR",
     canConnect: true,
     processors,
@@ -65,6 +68,35 @@ test("what it uses stands apart, and what it has a key at comes first, whatever 
     ),
     { inUse: "paypal", forStore: ["razorpay", "mollie"], elsewhere: [] },
   );
+});
+
+test("deposits apart: a service for them first, then who keeps one on the card, then the keys there are", () => {
+  const offered = (chosen: PaymentProcessorsView["chosen"]) =>
+    depositProcessors({
+      chosen,
+      chosenForDeposits: null,
+      currency: "EUR",
+      canConnect: true,
+      processors: [
+        processor("mollie"),
+        // The customer would pay the deposit there: no better than on the store's own.
+        processor("sumup"),
+        processor("square", { connection }),
+        processor("tap", { chargesCurrency: false }),
+        processor("swikly"),
+      ],
+    }).map(({ key }) => key);
+  assert.deepEqual(offered("stripe_connect"), ["swikly", "mollie", "square"]);
+  // Where the payments go is the other choice, not one of these.
+  assert.deepEqual(offered("mollie"), ["swikly", "square"]);
+});
+
+test("a service for deposits alone is never offered for payments", () => {
+  assert.deepEqual(sorted([processor("swikly", { connection }), processor("mollie")]), {
+    inUse: null,
+    forStore: ["mollie"],
+    elsewhere: [],
+  });
 });
 
 test("a processor is placed by the countries people know, in their language", () => {

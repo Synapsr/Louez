@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import type { PaymentProcessorsView } from "@louez/api/contracts/payment-processors";
+import { PROCESSOR_MANIFESTS } from "@louez/payments/manifests";
 import type { PaymentInstructions } from "@louez/types";
 
 import { SettingsSection } from "@/components/dashboard/settings-section";
@@ -12,6 +13,7 @@ import type {
 } from "@/lib/stripe/account-migration-core";
 import type { StoreStripeAccountView } from "@/lib/stripe/store-account-view";
 
+import { DepositsSection } from "./deposits-section";
 import { OtherMeansSection } from "./other-means-section";
 import { ProcessorInUseCard } from "./processor-in-use-card";
 import { StripeAccountMigrationCard } from "./stripe-account-migration-card";
@@ -69,6 +71,18 @@ export function PaymentsContent({
   const otherMeans = (title: string) => (
     <OtherMeansSection title={title} processors={forStore} instructions={paymentInstructions} />
   );
+  const deposits = processors && (
+    <DepositsSection
+      view={processors}
+      payments={
+        inUse
+          ? { name: inUse.name, deposit: PROCESSOR_MANIFESTS[inUse.key].deposit }
+          : stripeAccountId && stripeChargesEnabled
+            ? { name: "Stripe", deposit: "hold" }
+            : null
+      }
+    />
+  );
   const flowExplanation = (
     // Setting a processor up is its own card's one button: the walkthrough
     // explains, without a second one.
@@ -86,6 +100,7 @@ export function PaymentsContent({
       <>
         {inUseCard}
         {otherMeans(tPayments(inUse ? "processors.title" : "processors.titleAlone"))}
+        {deposits}
         {onlinePayments && flowExplanation}
       </>
     );
@@ -141,6 +156,8 @@ export function PaymentsContent({
       ))}
 
       {otherMeans(tPayments("processors.title"))}
+
+      {deposits}
 
       {flowExplanation}
     </>

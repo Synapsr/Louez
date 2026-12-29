@@ -9,6 +9,7 @@ export const DEPOSIT_ERROR_KEYS: Record<DepositAuthorizationError, string> = {
   deposit_already_authorized: "errors.alreadyAuthorized",
   no_deposit_required: "errors.noDepositRequired",
   payment_intent_creation_failed: "paymentInitError",
+  refused_by_processor: "errors.refusedByProcessor",
   not_authorized: "errors.notAuthorized",
   confirmation_failed: "confirmationError",
 };

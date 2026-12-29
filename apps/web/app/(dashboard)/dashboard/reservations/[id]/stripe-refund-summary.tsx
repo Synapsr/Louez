@@ -69,7 +69,7 @@ export const StripeRefundSummary = ({
           <DescriptionTerm>{t("stripeRefund.summary.payment")}</DescriptionTerm>
           <DescriptionDetails>
             {t("stripeRefund.summary.paymentValue", {
-              type: t(`types.${paymentTypeKey(preview.type)}`),
+              type: t(`types.${paymentTypeKey(preview)}`),
               amount: money(preview.paid),
               date: formatStoreDate(preview.paidAt, timezone, "TIMESTAMP", formatLocale),
             })}

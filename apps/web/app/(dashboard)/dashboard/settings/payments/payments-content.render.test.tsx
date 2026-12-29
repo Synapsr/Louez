@@ -71,6 +71,7 @@ const RAZORPAY: PaymentProcessorsView["processors"][number] = {
 };
 const processorsOf = (patch: Partial<PaymentProcessorsView> = {}): PaymentProcessorsView => ({
   chosen: "stripe_connect",
+  chosenForDeposits: null,
   currency: "EUR",
   canConnect: true,
   processors: [MOLLIE, RAZORPAY],
@@ -181,7 +182,8 @@ test("three processors at most stand beside Stripe, the list holds the others", 
   assert.equal(link("/dashboard/settings/payments/processors/square"), null);
   assert.ok(!text().includes("Razorpay"));
   assert.ok(link("/dashboard/settings/payments/processors"));
-  assert.equal(document.querySelector("input"), null);
+  // The keys are typed on the processor's own page: the only field here is the list's hidden one.
+  assert.equal(document.querySelectorAll('input:not([aria-hidden="true"])').length, 0);
 });
 
 test("one in use comes first and says a test key takes no money; Stripe says what it holds", async () => {
@@ -190,6 +192,7 @@ test("one in use comes first and says a test key takes no money; Stripe says wha
     accountName: "Ar Mor",
     keyHint: "test_…lXsM",
     refused: false,
+    pageRefused: false,
   };
   await render(
     ACCOUNT,
@@ -203,6 +206,39 @@ test("one in use comes first and says a test key takes no money; Stripe says wha
   assert.equal(button(words.processors.manage)?.getAttribute("href"), MOLLIE_PAGE);
   // Managed there, it is no longer one of the others.
   assert.equal(document.querySelectorAll(`a[href="${MOLLIE_PAGE}"]`).length, 1);
+});
+
+test("the deposits go with the payments, or elsewhere, where a test key guarantees none", async () => {
+  await render(ACCOUNT, true, processorsOf());
+  assert.ok(text().includes(words.processors.deposits.asPayments.replace("{name}", "Stripe")));
+  assert.ok(link("/dashboard/settings/payments/processors?for=deposits"));
+  assert.ok(!text().includes(words.processors.deposits.testModeWarning));
+  unmount?.();
+
+  const connection = {
+    mode: "test" as const,
+    accountName: "Ar Mor",
+    keyHint: "…f0gH",
+    refused: false,
+    pageRefused: false,
+  };
+  const swikly = { ...MOLLIE, key: "swikly" as const, name: "Swikly", connection };
+  await render(
+    ACCOUNT,
+    true,
+    processorsOf({ chosenForDeposits: "swikly", processors: [MOLLIE, swikly] }),
+  );
+  assert.ok(text().includes(words.processors.deposits.testModeWarning));
+  assert.ok(link("/dashboard/settings/payments/processors/swikly?for=deposits"));
+
+  unmount?.();
+  const refusing = { ...swikly, connection: { ...connection, pageRefused: true } };
+  await render(
+    ACCOUNT,
+    true,
+    processorsOf({ chosenForDeposits: "swikly", processors: [MOLLIE, refusing] }),
+  );
+  assert.ok(text().includes(words.processors.pageRefused.replaceAll("{name}", "Swikly")));
 });
 
 test("an instance with no Stripe of its own offers Stripe by key among the others", async () => {

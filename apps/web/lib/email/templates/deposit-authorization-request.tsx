@@ -24,8 +24,10 @@ interface DepositAuthorizationRequestEmailProps {
   reservationNumber: string;
   depositAmount: number;
   authorizationUrl: string;
-  /** Who blocks the deposit on the customer's card, by its name. */
+  /** Who keeps the deposit on the customer's card, by its name. */
   processorName?: string;
+  /** Their card only answers for it: nothing is blocked. */
+  imprint?: boolean;
   customMessage?: string;
   /** The store's template for this email: its message goes above the rest. */
   customContent?: EmailCustomContent;
@@ -45,6 +47,7 @@ export function DepositAuthorizationRequestEmail({
   depositAmount,
   authorizationUrl,
   processorName = "Stripe",
+  imprint = false,
   customMessage,
   customContent,
   locale = "fr",
@@ -91,7 +94,9 @@ export function DepositAuthorizationRequestEmail({
 
       {/* How it works, condensed */}
       <EmailText small>
-        {messages.step1} · {messages.step2}
+        {imprint
+          ? `${messages.step1Imprint} · ${messages.step2Imprint}`
+          : `${messages.step1} · ${messages.step2}`}
       </EmailText>
       <EmailText small>
         {messages.step3} · {messages.step4}

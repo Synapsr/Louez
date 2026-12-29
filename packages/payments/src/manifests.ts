@@ -8,6 +8,7 @@ import { razorpayManifest as razorpay } from "./processors/razorpay.manifest";
 import { squareManifest as square } from "./processors/square.manifest";
 import { stripeManifest as stripe } from "./processors/stripe.manifest";
 import { sumupManifest as sumup } from "./processors/sumup.manifest";
+import { swiklyManifest as swikly } from "./processors/swikly.manifest";
 import { tapManifest as tap } from "./processors/tap.manifest";
 import { xenditManifest as xendit } from "./processors/xendit.manifest";
 
@@ -16,7 +17,7 @@ export { chargeableMinor } from "./amounts";
 
 /**
  * Every processor's manifest, by its key, in the order the settings show them: Stripe, those
- * of a region, then those of the whole world.
+ * of a region, then those of the whole world, then the services that only take deposits.
  */
 export const PROCESSOR_MANIFESTS = {
   stripe,
@@ -30,6 +31,7 @@ export const PROCESSOR_MANIFESTS = {
   chargily,
   paypal,
   square,
+  swikly,
 } satisfies { [Key in string]: ProcessorManifest<Key> };
 
 export type ProcessorKey = keyof typeof PROCESSOR_MANIFESTS;
@@ -47,6 +49,7 @@ export const PROCESSOR_KEYS = [
   "chargily",
   "paypal",
   "square",
+  "swikly",
 ] as const satisfies readonly ProcessorKey[];
 
 export const isProcessorKey = (value: string | null | undefined): value is ProcessorKey =>

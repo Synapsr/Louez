@@ -85,7 +85,11 @@ import {
   isMoneyCollectedInStatus,
   refundStatusByRow,
 } from "@/lib/reservations/util.payment-status";
-import type { OnlineDepositWay } from "@/lib/reservations/util.customer-deposit";
+import {
+  isDepositCollecting,
+  isDepositImprint,
+  type OnlineDepositWay,
+} from "@/lib/reservations/util.customer-deposit";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 
 import type { ReservationReturn } from "@louez/api/contracts/reservations";
@@ -630,6 +634,8 @@ function ReservationDetailView({
       held: depositTotals.held,
       stillToReturn: depositStillToReturn,
       hasLiveHold,
+      imprint: isDepositImprint(payments),
+      collecting: isDepositCollecting(payments),
       holdExpiresAt: toDate(reservation.depositAuthorizationExpiresAt),
       status: reservation.depositStatus ?? null,
       holdUnconfirmed: payments.some(

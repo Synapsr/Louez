@@ -27,10 +27,11 @@ import { useAppForm } from "@/hooks/form/form";
 import { apiErrorText } from "@/lib/orpc/errors";
 import { paymentProcessorsMutations } from "@/lib/queries/payment-processors.queries";
 
-import type { StoreProcessor } from "../../util.payment-processors";
+import type { ProcessorUse, StoreProcessor } from "../../util.payment-processors";
 
 interface ProcessorStepsProps {
   processor: StoreProcessor;
+  use: ProcessorUse;
   storeUrl: string;
   disabled: boolean;
   onDone: () => void;
@@ -43,6 +44,7 @@ interface ProcessorStepsProps {
  */
 export const ProcessorSteps = ({
   processor: { key, name, connection },
+  use,
   storeUrl,
   disabled,
   onDone,
@@ -77,9 +79,13 @@ export const ProcessorSteps = ({
         const { status } = await connect.mutateAsync({
           processor: key,
           credentials: value.credentials,
+          use,
         });
         toastManager.add({
-          title: t(`toasts.${status}`, { name }),
+          title:
+            status === "ready" && use === "deposits"
+              ? t("deposits.ready", { name })
+              : t(`toasts.${status}`, { name }),
           type: status === "ready" ? "success" : "warning",
         });
         onDone();

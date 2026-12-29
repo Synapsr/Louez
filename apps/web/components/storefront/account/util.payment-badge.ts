@@ -22,6 +22,8 @@ export function customerPaymentBadge(
   status: string,
   /** A payment refunded in full: `done` only when each of its refunds is known made (`refundedPaymentState`). */
   refunded: "done" | "issued" | null = null,
+  /** A deposit the card only answers for: said guaranteed, never held. */
+  imprint = false,
 ): { key: string; variant: PaymentBadgeVariant } {
   switch (reading.kind) {
     case "receipt":
@@ -31,6 +33,9 @@ export function customerPaymentBadge(
       }
       return { key: `status.${status}`, variant: STATUS_VARIANT[status] ?? "tertiary" };
     case "hold":
+      if (imprint && status === "authorized") {
+        return { key: "holdStatus.guaranteed", variant: "info" };
+      }
       return { key: `holdStatus.${status}`, variant: STATUS_VARIANT[status] ?? "tertiary" };
     case "refund":
       switch (reading.state) {

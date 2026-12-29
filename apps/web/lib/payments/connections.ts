@@ -15,6 +15,8 @@ const credentialsSchema = z.record(z.string(), z.string());
 export interface PaymentConnection {
   id: string;
   credentials: ProcessorCredentials;
+  /** It refused the last page asked of it. */
+  pageRefused: boolean;
 }
 
 /** Null when the store has no key there, or none this instance can still read. */
@@ -26,6 +28,7 @@ export async function readPaymentConnection(
     .select({
       id: storePaymentConnections.id,
       credentialsEncrypted: storePaymentConnections.credentialsEncrypted,
+      pageRefusedAt: storePaymentConnections.pageRefusedAt,
     })
     .from(storePaymentConnections)
     .where(
@@ -39,7 +42,7 @@ export async function readPaymentConnection(
     const credentials = credentialsSchema.parse(
       JSON.parse(decryptIntegrationSecret(row.credentialsEncrypted)),
     );
-    return { id: row.id, credentials };
+    return { id: row.id, credentials, pageRefused: row.pageRefusedAt !== null };
   } catch {
     // Encrypted with another INTEGRATION_ENCRYPTION_KEY: as lost as a key refused.
     log.error({ payments: { event: "processor_key_unreadable", storeId, processor } });
@@ -62,4 +65,16 @@ export async function markConnectionRefused(connectionId: string): Promise<void>
     .where(
       and(eq(storePaymentConnections.id, connectionId), isNull(storePaymentConnections.refusedAt)),
     );
+}
+
+/** Whether the processor opened the last page: the settings warn the store while it does not. */
+export async function notePageRefused(
+  { id, pageRefused }: PaymentConnection,
+  refused: boolean,
+): Promise<void> {
+  if (pageRefused === refused) return;
+  await db
+    .update(storePaymentConnections)
+    .set({ pageRefusedAt: refused ? new Date() : null })
+    .where(eq(storePaymentConnections.id, id));
 }

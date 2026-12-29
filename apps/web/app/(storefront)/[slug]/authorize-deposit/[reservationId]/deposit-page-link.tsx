@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription, Button } from "@louez/ui";
 
+import type { OnlineDepositWay } from "@/lib/reservations/util.customer-deposit";
+
 import { type DepositAuthorizationError, openDepositCheckout } from "./actions";
 import { DepositAmount } from "./deposit-amount";
 import { DEPOSIT_ERROR_KEYS } from "./util.deposit-error-keys";
@@ -15,10 +17,15 @@ interface DepositPageLinkProps {
   reservationId: string;
   token: string;
   depositAmount: number;
-  /** Blocked on the customer's card; otherwise paid, then given back. */
-  held: boolean;
+  way: OnlineDepositWay;
   processorName: string;
 }
+
+const INFO = {
+  hold: "infoBox",
+  imprint: "imprintInfo",
+  pay: "payInfo",
+} as const satisfies Record<OnlineDepositWay, string>;
 
 /** What happens to the deposit, then the way to the page of the store's own processor. */
 export const DepositPageLink = ({
@@ -26,7 +33,7 @@ export const DepositPageLink = ({
   reservationId,
   token,
   depositAmount,
-  held,
+  way,
   processorName,
 }: DepositPageLinkProps) => {
   const t = useTranslations("storefront.authorizeDeposit");
@@ -47,7 +54,7 @@ export const DepositPageLink = ({
       <DepositAmount amount={depositAmount} />
       <Alert>
         <InfoIcon className="size-4" />
-        <AlertDescription>{held ? t("infoBox") : t("payInfo")}</AlertDescription>
+        <AlertDescription>{t(INFO[way], { processor: processorName })}</AlertDescription>
       </Alert>
       {refusal ? (
         <Alert variant="error">

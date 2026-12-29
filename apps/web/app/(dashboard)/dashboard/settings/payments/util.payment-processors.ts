@@ -1,13 +1,20 @@
 import type { PaymentProcessorsView } from "@louez/api/contracts/payment-processors";
+import { isDepositHeld } from "@louez/payments/collector";
 import { PROCESSOR_MANIFESTS, type ProcessorKey } from "@louez/payments/manifests";
 
 export type StoreProcessor = PaymentProcessorsView["processors"][number];
+/** What a store connects a processor for. */
+export type ProcessorUse = "payments" | "deposits";
 
 export const PAYMENTS_HREF = "/dashboard/settings/payments";
 export const PROCESSORS_HREF = `${PAYMENTS_HREF}/processors`;
 export const INSTRUCTIONS_HREF = `${PAYMENTS_HREF}/instructions`;
 
-export const processorHref = (key: ProcessorKey): string => `${PROCESSORS_HREF}/${key}`;
+/** Where the store picks, then connects, what takes its deposits only. */
+export const DEPOSITS_HREF = `${PROCESSORS_HREF}?for=deposits`;
+
+export const processorHref = (key: ProcessorKey, use: ProcessorUse = "payments"): string =>
+  `${PROCESSORS_HREF}/${key}${use === "deposits" ? "?for=deposits" : ""}`;
 export const processorLogo = (key: ProcessorKey): string => `/payment-processors/${key}.svg`;
 
 /**
@@ -29,7 +36,9 @@ export interface SortedProcessors {
 
 export function sortProcessors({ chosen, processors }: PaymentProcessorsView): SortedProcessors {
   const inUse = processors.find(({ key }) => key === chosen) ?? null;
-  const others = processors.filter((processor) => processor !== inUse);
+  const others = processors.filter(
+    (processor) => processor !== inUse && !PROCESSOR_MANIFESTS[processor.key].depositOnly,
+  );
   const forStore = others.filter(servesStore);
   return {
     inUse,
@@ -39,6 +48,24 @@ export function sortProcessors({ chosen, processors }: PaymentProcessorsView): S
     ],
     elsewhere: others.filter((processor) => !servesStore(processor)),
   };
+}
+
+/**
+ * What may take this store's deposits apart from its payments: the services for deposits
+ * alone first, then the processors that keep one on the customer's card, for nothing is
+ * charged there; and any other the store has a key at.
+ */
+export function depositProcessors({ chosen, processors }: PaymentProcessorsView): StoreProcessor[] {
+  const worth = processors.filter((processor) => {
+    const { deposit } = PROCESSOR_MANIFESTS[processor.key];
+    return (
+      processor.key !== chosen &&
+      servesStore(processor) &&
+      (isDepositHeld(deposit) || processor.connection !== null)
+    );
+  });
+  const alone = ({ key }: StoreProcessor) => PROCESSOR_MANIFESTS[key].depositOnly === true;
+  return [...worth.filter(alone), ...worth.filter((processor) => !alone(processor))];
 }
 
 const COUNTRIES_NAMED = 3;

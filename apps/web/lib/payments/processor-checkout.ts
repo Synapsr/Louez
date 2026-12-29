@@ -14,6 +14,7 @@ import { CHECKOUT_SESSION_LIFETIME_SECONDS } from "@/lib/stripe";
 
 import {
   markConnectionRefused,
+  notePageRefused,
   type PaymentConnection,
   readPaymentConnection,
 } from "./connections";
@@ -34,13 +35,15 @@ interface OpenProcessorCheckoutInput {
   amountMinor: number;
   currency: string;
   description: string;
-  customer: { email: string; name: string };
+  customer: { email: string; name: string; phone?: string | null };
   /** The return completes the payment `payment` names, added here. */
   returnUrl: string;
   cancelUrl: string;
   locale: string | undefined;
-  /** Blocks the amount on the customer's card instead of taking it: a deposit. */
+  /** Keeps the amount on the customer's card instead of taking it: a deposit. */
   hold?: boolean;
+  /** The days that deposit covers. */
+  rental?: { from: string; to: string };
 }
 
 /** Louez's own address for this connection's events, when a processor can reach it. */
@@ -81,26 +84,39 @@ export async function askProcessor<T>(
   }
 }
 
-/** Opens a page on the store's processor. Louez takes nothing there: the month end bills it. */
+/**
+ * Opens a page on the store's processor. Louez takes nothing there: the month end bills it.
+ * One the processor refuses is noted: the account often lacks something only the store can add.
+ */
 export async function openProcessorCheckout(
   input: OpenProcessorCheckoutInput,
 ): Promise<{ sessionId: string; url: string; expiresAt: Date }> {
   const expiresAt = new Date(Date.now() + CHECKOUT_SESSION_LIFETIME_SECONDS * 1000);
-  const opened = await askProcessor(input, (processor, credentials, connection) =>
-    processor.createCheckout(credentials, {
-      reference: input.paymentId,
-      amountMinor: input.amountMinor,
-      currency: input.currency.toUpperCase(),
-      description: input.description,
-      customer: input.customer,
-      returnUrl: withPayment(input.returnUrl, input.paymentId),
-      cancelUrl: input.cancelUrl,
-      webhookUrl: webhookUrlOf(connection.id),
-      locale: input.locale ?? "en",
-      expiresAt,
-      hold: input.hold,
-    }),
-  );
+  const opened = await askProcessor(input, async (processor, credentials, connection) => {
+    try {
+      const page = await processor.createCheckout(credentials, {
+        reference: input.paymentId,
+        amountMinor: input.amountMinor,
+        currency: input.currency.toUpperCase(),
+        description: input.description,
+        customer: input.customer,
+        returnUrl: withPayment(input.returnUrl, input.paymentId),
+        cancelUrl: input.cancelUrl,
+        webhookUrl: webhookUrlOf(connection.id),
+        locale: input.locale ?? "en",
+        expiresAt,
+        hold: input.hold,
+        rental: input.rental,
+      });
+      await notePageRefused(connection, false);
+      return page;
+    } catch (error) {
+      if (error instanceof ProcessorError && error.kind === "refused") {
+        await notePageRefused(connection, true);
+      }
+      throw error;
+    }
+  });
   return { sessionId: opened.checkoutId, url: opened.url, expiresAt };
 }
 

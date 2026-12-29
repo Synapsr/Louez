@@ -399,7 +399,9 @@
     "step4": "如有损坏，可能会收取部分或全部费用",
     "authorizeNow": "授权押金",
     "linkFallback": "或者将此链接复制到您的浏览器中：",
-    "securePayment": "此授权由 {processor} 保护。该金额不会立即收取。"
+    "securePayment": "此授权由 {processor} 保护。该金额不会立即收取。",
+    "step1Imprint": "登记您的银行卡作为押金",
+    "step2Imprint": "不会冻结或扣款"
   },
   "rewardUnlocked": {
     "subject": "您已获得免费预订机会 🎉",

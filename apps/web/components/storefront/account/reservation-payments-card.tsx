@@ -14,6 +14,8 @@ export interface ReservationPaymentView {
   method: string;
   status: string;
   amount: number;
+  /** A deposit the customer's card only answers for: nothing is blocked. */
+  imprint?: boolean;
   /** Formatted in the store timezone. */
   dateLabel: string;
   /** A reason the store wrote for the customer (deposit capture, damage). */
@@ -49,8 +51,13 @@ export const ReservationPaymentsCard = ({ payments }: ReservationPaymentsCardPro
           const typeLabel =
             isRefund && payment.type !== "deposit_return"
               ? t("types.refund")
-              : t(`types.${payment.type}`);
-          const badge = customerPaymentBadge(payment.reading, payment.status, payment.refunded);
+              : t(`types.${payment.imprint ? "deposit_imprint" : payment.type}`);
+          const badge = customerPaymentBadge(
+            payment.reading,
+            payment.status,
+            payment.refunded,
+            payment.imprint,
+          );
 
           return (
             <li

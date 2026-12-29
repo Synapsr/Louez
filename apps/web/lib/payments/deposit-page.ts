@@ -12,8 +12,10 @@ import {
   runReservationOnlyChange,
   type Transaction,
 } from "@louez/db";
-import { collectableMinor } from "@louez/payments/collector";
+import { collectableMinor, isDepositHeld } from "@louez/payments/collector";
 import { PROCESSOR_MANIFESTS, type ProcessorKey } from "@louez/payments/manifests";
+import type { StoreSettings } from "@louez/types";
+import { toStoreDate } from "@louez/utils";
 
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 
@@ -28,10 +30,10 @@ import { openProcessorCheckout, readProcessorCheckout } from "./processor-checko
 import type { PageState } from "./read-page";
 
 /**
- * The page where a customer leaves the deposit, on the store's own processor. It blocks the
- * amount on their card where the processor can, and takes it otherwise, to be given back
- * (`ProcessorManifest.deposit`). A reservation has one open page at the most: asked again,
- * the customer goes back to it.
+ * The page where a customer leaves the deposit, on the processor that takes the store's
+ * deposits. It keeps the amount on their card where the processor can, and takes it
+ * otherwise, to be given back (`ProcessorManifest.deposit`). A reservation has one open page
+ * at the most: asked again, the customer goes back to it.
  */
 
 /** The reservations a deposit is left for: asked, booked or under way. */
@@ -51,10 +53,10 @@ export type DepositPageResult =
   | { ok: false; refusal: DepositPageRefusal };
 
 interface DepositPageInput {
-  store: { id: string; settings: Parameters<typeof reservationCurrency>[1] };
+  store: { id: string; settings: Pick<StoreSettings, "currency" | "timezone"> | null };
   processor: ProcessorKey;
   reservation: { id: string; number: string };
-  customer: { email: string; name: string };
+  customer: { email: string; name: string; phone: string | null };
   /** Named with the payment it brings back. */
   returnUrlOf: (paymentId: string) => Promise<string>;
   cancelUrl: string;
@@ -67,7 +69,13 @@ async function readDue(
   { store, processor, reservation }: DepositPageInput,
 ): Promise<
   | { due: false; refusal: DepositPageRefusal }
-  | { due: true; amountMinor: number; currency: string; pages: DepositRow[] }
+  | {
+      due: true;
+      amountMinor: number;
+      currency: string;
+      rental: { from: string; to: string };
+      pages: DepositRow[];
+    }
 > {
   const [row] = await tx
     .select({
@@ -77,6 +85,8 @@ async function readDue(
       currency: reservations.currency,
       depositAmount: reservations.depositAmount,
       depositStatus: reservations.depositStatus,
+      startDate: reservations.startDate,
+      endDate: reservations.endDate,
     })
     .from(reservations)
     .where(and(eq(reservations.id, reservation.id), eq(reservations.storeId, store.id)));
@@ -102,7 +112,12 @@ async function readDue(
     and(eq(payments.reservationId, reservation.id), pageStillOpen),
     { executor: tx },
   );
-  return { due: true, amountMinor, currency, pages };
+  const timezone = store.settings?.timezone;
+  const rental = {
+    from: toStoreDate(row.startDate, timezone),
+    to: toStoreDate(row.endDate, timezone),
+  };
+  return { due: true, amountMinor, currency, rental, pages };
 }
 
 const readRow = (row: DepositRow, options: { close?: boolean; take?: boolean }) =>
@@ -147,7 +162,8 @@ export async function openDepositPage(input: DepositPageInput): Promise<DepositP
     returnUrl: await input.returnUrlOf(paymentId),
     cancelUrl: input.cancelUrl,
     locale: input.locale,
-    hold: PROCESSOR_MANIFESTS[processor].deposit === "hold",
+    hold: isDepositHeld(PROCESSOR_MANIFESTS[processor].deposit),
+    rental: deposit.rental,
   });
   const discard = () =>
     readProcessorCheckout(

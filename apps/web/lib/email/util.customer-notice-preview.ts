@@ -38,6 +38,8 @@ export type CustomerNoticePreview =
       kind: "depositAuthorizationRequest";
       amount: number;
       currency: string;
+      /** Their card only answers for it: nothing is blocked. */
+      imprint?: boolean;
       customMessage?: string;
     };
 
@@ -124,6 +126,7 @@ export function composeCustomerNoticePreview(
         customer,
         reservationNumber: reservation.number,
         depositAmount: preview.amount,
+        imprint: preview.imprint,
         authorizationUrl: context.reservationUrl,
         currency: preview.currency,
         customMessage: preview.customMessage,

@@ -24,7 +24,8 @@ export interface ProcessorFixture {
   /** What `readCheckout` calls while the page is open, once it was paid, for each way it
    * can end unpaid, and with a state no documentation names. */
   open: Answers;
-  paid: Answers;
+  /** Null for one that only takes deposits. */
+  paid: Answers | null;
   closed: Answers[];
   unknown: Answers;
   /** The same once the customer agreed, for a processor with a `takePayment`. */
@@ -32,7 +33,7 @@ export interface ProcessorFixture {
   /** What `closeCheckout` calls, and the one call among them that closes the page. Null
    * when the processor has none: its pages must then end by themselves. */
   close: { calls: Answers; closes: string } | null;
-  /** How it blocks a deposit: for a manifest whose `deposit` is `hold`. */
+  /** How it keeps a deposit on a card: for a manifest whose `deposit` is `hold` or `imprint`. */
   hold?: HoldFixture;
   /** How it gives a deposit back: for a manifest whose `deposit` is `refund`. */
   refund?: RefundFixture;
@@ -53,6 +54,8 @@ interface HoldFixture {
    * way nothing is blocked any more, and with a state no documentation names. */
   live: Answers;
   captured: Answers;
+  /** The same while the processor charges what was taken: for an `imprint`. */
+  collecting?: Answers;
   /** Null when the processor does not say how much it took. */
   capturedMinor: 3_000 | null;
   released: Answers[];
@@ -82,10 +85,22 @@ export const checkoutInput = (currency: string): CheckoutInput => ({
   expiresAt: new Date(Date.now() + 30 * 60 * 1000),
 });
 
+export const proof = {
+  name: "wheel.jpg",
+  type: "image/jpeg",
+  bytes: new Uint8Array([0xff, 0xd8, 0xff]),
+};
+export const claim = { reason: "Bent wheel", proof };
+
 /** What Louez relies on, the same for every processor. */
 export function describeProcessor(fixture: ProcessorFixture) {
   const { processor, credentials, checkoutId, currency } = fixture;
   const { manifest } = processor;
+  const keepsOnCard = manifest.deposit === "hold" || manifest.deposit === "imprint";
+  const pageInput = (): CheckoutInput => ({
+    ...checkoutInput(currency),
+    ...(manifest.depositOnly ? { hold: true } : {}),
+  });
   /** The same calls, all answered alike. */
   const all = (answers: Answers, answer: Answer | "no_answer") =>
     Object.fromEntries(Object.keys(answers).map((call) => [call, answer]));
@@ -102,7 +117,7 @@ export function describeProcessor(fixture: ProcessorFixture) {
 
     test("a page opens, once, for the exact amount", async () => {
       const sent = fakeApi(fixture.create);
-      const opened = await processor.createCheckout(credentials, checkoutInput(currency));
+      const opened = await processor.createCheckout(credentials, pageInput());
       assert.equal(opened.checkoutId, checkoutId);
       assert.equal(new URL(opened.url).protocol, "https:");
       const opening = sent.filter(
@@ -118,6 +133,8 @@ export function describeProcessor(fixture: ProcessorFixture) {
     });
 
     test("a paid page says what was taken", async () => {
+      assert.equal(fixture.paid === null, manifest.depositOnly === true);
+      if (!fixture.paid) return;
       fakeApi(fixture.paid);
       const read = await processor.readCheckout(credentials, checkoutId);
       assert.equal(read.state, "paid");
@@ -178,7 +195,7 @@ export function describeProcessor(fixture: ProcessorFixture) {
         },
       });
       await assert.rejects(
-        processor.createCheckout(credentials, checkoutInput(currency)),
+        processor.createCheckout(credentials, pageInput()),
         (error) =>
           error instanceof ProcessorError &&
           error.kind === "refused" &&
@@ -205,9 +222,10 @@ export function describeProcessor(fixture: ProcessorFixture) {
     });
 
     test("it does what its manifest says of a deposit, and nothing else", () => {
-      assert.equal(processor.holds !== undefined, manifest.deposit === "hold");
+      assert.equal(processor.holds !== undefined, keepsOnCard);
       assert.equal(processor.refunds !== undefined, manifest.deposit === "refund");
-      assert.equal(fixture.hold !== undefined, manifest.deposit === "hold");
+      assert.equal(fixture.hold !== undefined, keepsOnCard);
+      assert.equal(fixture.hold?.collecting !== undefined, manifest.deposit === "imprint");
       assert.equal(fixture.refund !== undefined, manifest.deposit === "refund");
     });
   });
@@ -274,10 +292,22 @@ export function describeProcessor(fixture: ProcessorFixture) {
           assert.deepEqual(await stateOf(answers), { state: "released" });
         }
         assert.deepEqual(await stateOf(held.unknown), { state: "held" });
+        if (held.collecting) {
+          assert.deepEqual(await stateOf(held.collecting), { state: "collecting" });
+        }
       });
 
       test("taking and releasing are asked once", async () => {
-        await isAskedOnce(held.capture, () => holds.capture(credentials, reference, 3_000));
+        await isAskedOnce(held.capture, () => holds.capture(credentials, reference, 3_000, claim));
+        if (manifest.asksProof) {
+          const sent = fakeApi({});
+          await assert.rejects(
+            holds.capture(credentials, reference, 3_000, { ...claim, proof: null }),
+            (error) => error instanceof ProcessorError && error.kind === "refused",
+          );
+          assert.equal(sent.length, 0);
+          mock.restoreAll();
+        }
         await isAskedOnce(held.release, () => holds.release(credentials, reference));
       });
     });

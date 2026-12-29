@@ -392,7 +392,9 @@
     "step4": "Em caso de danos, parte ou todo pode ser cobrado",
     "authorizeNow": "Autorizar caução",
     "linkFallback": "Ou copie este link no seu navegador:",
-    "securePayment": "Esta autorização é protegida pelo {processor}. O valor não será cobrado imediatamente."
+    "securePayment": "Esta autorização é protegida pelo {processor}. O valor não será cobrado imediatamente.",
+    "step1Imprint": "Seu cartão é registrado para a caução",
+    "step2Imprint": "Nada é bloqueado nem cobrado"
   },
   "quoteSent": {
     "subject": "Orçamento #{number}",

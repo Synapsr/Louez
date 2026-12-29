@@ -10,8 +10,10 @@ import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "
 import { closeNetworkForSuite } from "@/lib/testing/network-guard";
 
 // A deposit left on the store's own processor, from the page the customer is sent to until it
-// is taken or given back. Mollie blocks it on their card; Razorpay takes it, then refunds it.
-// Both are fakes that keep their objects in memory, behind `fetch`. The database is real.
+// is taken or given back. Mollie blocks it on their card; Razorpay takes it, then refunds it;
+// Swikly, which takes the deposits of a store with no payment processor, registers their card
+// and charges it later. All are fakes that keep their objects in memory, behind `fetch`. The
+// database is real.
 
 process.env.SKIP_ENV_VALIDATION = "true";
 process.env.STRIPE_SECRET_KEY = "sk_test_stub";
@@ -43,7 +45,15 @@ registerHooks({
 
 const HOLDING = "store_holding_deposit";
 const PAYING = "store_paying_deposit_";
-const CONNECTIONS = { [HOLDING]: "connection_holding_01", [PAYING]: "connection_paying_001" };
+const PROMISING = "store_promising_depos";
+const CONNECTIONS = {
+  [HOLDING]: "connection_holding_01",
+  [PAYING]: "connection_paying_001",
+  [PROMISING]: "connection_promising1",
+};
+type StoreId = keyof typeof CONNECTIONS;
+const PROCESSORS = { [HOLDING]: "mollie", [PAYING]: "razorpay", [PROMISING]: "swikly" } as const;
+const SWIKLY_ACCOUNT = "a84f6ed1-a668-86e7-9697-01a2a78ecf94";
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 
@@ -58,6 +68,14 @@ interface RazorpayLink {
   status: "created" | "paid" | "cancelled";
   amount: number;
   refunds: Array<{ id: string; status: string; amount: number }>;
+}
+interface SwiklyRequest {
+  status: "Pending" | "Accepted" | "Canceled" | "Released" | "Expired";
+  amount: number;
+  days: [string, string];
+  asked: number;
+  got: number | null;
+  proofs: string[];
 }
 /** What a processor does of the next call that moves money. */
 type Mood = "obeys" | "refuses" | "obeys_silently" | "says_nothing" | "takes_its_time";
@@ -82,6 +100,7 @@ describe(
     let moved: string[] = [];
     const mollie = new Map<string, MolliePayment>();
     const razorpay = new Map<string, RazorpayLink>();
+    const swikly = new Map<string, SwiklyRequest>();
 
     const paymentOf = (id: string) => mollie.get(id) ?? assert.fail(`No payment ${id}`);
     const linkOf = (id: string) => razorpay.get(id) ?? assert.fail(`No link ${id}`);
@@ -172,6 +191,58 @@ describe(
       });
     };
 
+    const askSwikly = (method: string, path: string, body: string): Response => {
+      if (path === "/accounts") {
+        return Response.json({ accounts: [{ id: SWIKLY_ACCOUNT, currency: "EUR" }] });
+      }
+      const [, , , resource, id = "", action] = path.split("/");
+      if (resource === "files") return Response.json({ file: { id: `file_${swikly.size}` } });
+      const json = body ? JSON.parse(body) : {};
+      if (method === "POST" && !id) {
+        if (mood === "refuses") return Response.json({ code: "ERR_ACC_QUOTA" }, { status: 400 });
+        const created = `request_${swikly.size + 1}`;
+        const { amount, startDate, endDate } = json.deposit;
+        swikly.set(created, {
+          status: "Pending",
+          amount,
+          days: [startDate, endDate],
+          asked: 0,
+          got: null,
+          proofs: [],
+        });
+        return askSwikly("GET", `${path}/${created}`, "");
+      }
+      const request = swikly.get(id) ?? assert.fail(`No request ${id}`);
+      if (action === "create_reclaim") {
+        return act(`claim ${id}`, () => {
+          request.asked = json.amount;
+          request.proofs.push(...json.files);
+        });
+      }
+      if (action === "release")
+        return act(`release ${id}`, () => void (request.status = "Released"));
+      if (action === "cancel") request.status = "Canceled";
+      const { status, amount, asked, got } = request;
+      return Response.json({
+        request: {
+          id,
+          link: `https://swikly.test/${id}`,
+          deposit: {
+            id: `deposit_${id}`,
+            status,
+            amount,
+            expirationDate: status === "Pending" ? null : "2031-07-02",
+            reclaimSummary: {
+              pendingRequestedAmount: got === null ? asked : 0,
+              scheduledRequestedAmount: 0,
+              reclaimedAmount: got ?? 0,
+              irrecoverableAmount: got === null ? 0 : asked - got,
+            },
+          },
+        },
+      });
+    };
+
     before(async () => {
       database = await createTestDatabase("processor_deposits");
       louezDb = await import("@louez/db");
@@ -191,6 +262,9 @@ describe(
         if (url.host === "api.razorpay.com") {
           return askRazorpay(method, url.pathname.replace("/v1", ""), body);
         }
+        if (url.host === "api.v2.swikly.com") {
+          return askSwikly(method, url.pathname.replace("/v1", ""), body);
+        }
         return realFetch(input, init);
       };
 
@@ -202,6 +276,12 @@ describe(
           "INR",
           { keyId: "rzp_live_AbCdEfGh1234", keySecret: "aSecretOfTheKey1" },
         ],
+        [
+          PROMISING,
+          "swikly",
+          "EUR",
+          { accountId: SWIKLY_ACCOUNT, apiKey: "api-aSecretOfTheKeyOfSwikly" },
+        ],
       ] as const) {
         await louezDb.db.insert(louezDb.stores).values({
           id,
@@ -209,7 +289,10 @@ describe(
           name: "Deposit shop",
           slug: id.replaceAll("_", "-"),
           settings: { reservationMode: "payment", advanceNoticeMinutes: 0, currency },
-          paymentProcessor: processor,
+          // The last one opens no payment online: only its deposits.
+          ...(processor === "swikly"
+            ? { depositProcessor: processor }
+            : { paymentProcessor: processor }),
         });
         await louezDb.db.insert(louezDb.storePaymentConnections).values({
           id: CONNECTIONS[id],
@@ -241,15 +324,14 @@ describe(
     });
 
     type Status = "pending" | "confirmed";
-    const insertReservation = async (storeId: typeof HOLDING | typeof PAYING, status: Status) => {
+    const insertReservation = async (storeId: StoreId, status: Status) => {
       counter += 1;
       const id = `res_deposit_${String(counter).padStart(9, "0")}`;
-      const holding = storeId === HOLDING;
       await louezDb.db.transaction((tx) =>
         louezDb.insertReservation(tx, {
           id,
           storeId,
-          customerId: holding ? "customer_mollie" : "customer_razorpay",
+          customerId: `customer_${PROCESSORS[storeId]}`,
           number: `D-${counter}`,
           status,
           startDate: new Date("2031-06-10T09:00:00Z"),
@@ -257,19 +339,19 @@ describe(
           subtotalAmount: "125.00",
           depositAmount: "300.00",
           totalAmount: "125.00",
-          currency: holding ? "EUR" : "INR",
+          currency: storeId === PAYING ? "INR" : "EUR",
           source: "online",
         }),
       );
       return id;
     };
 
-    const ask = (storeId: typeof HOLDING | typeof PAYING, id: string) =>
+    const ask = (storeId: StoreId, id: string) =>
       pages.openDepositPage({
         store: { id: storeId, settings: null },
-        processor: storeId === HOLDING ? "mollie" : "razorpay",
+        processor: PROCESSORS[storeId],
         reservation: { id, number: "D" },
-        customer: { email: "renter@example.test", name: "Renter Test" },
+        customer: { email: "renter@example.test", name: "Renter Test", phone: "+33612345678" },
         returnUrlOf: async (paymentId) => `https://shop.example.com/back?payment=${paymentId}`,
         cancelUrl: "https://shop.example.com/authorize-deposit",
         locale: "fr",
@@ -329,7 +411,12 @@ describe(
       (await holds.readProcessorHold({ storeId: HOLDING, reservationId: id })) ??
       assert.fail("The reservation holds no deposit");
     const capture = async (id: string, amount: string) =>
-      holds.captureProcessorHold(await holdOf(id), { amount, reason: "Broken wheel", userId: "u" });
+      holds.captureProcessorHold(await holdOf(id), {
+        amount,
+        reason: "Broken wheel",
+        proof: null,
+        userId: "u",
+      });
 
     /** A deposit the customer paid. */
     const paid = async () => {
@@ -341,6 +428,27 @@ describe(
       assert.equal(await pages.settleReturnedDeposit(PAYING, id, paymentId), "paid");
       return { id, paymentId, link };
     };
+    /** A deposit the customer's card answers for. */
+    const promised = async () => {
+      const id = await insertReservation(PROMISING, "confirmed");
+      assert.ok((await ask(PROMISING, id)).ok);
+      const { id: paymentId, checkoutSessionId } = await rowOf(id, "deposit");
+      const request = swikly.get(checkoutSessionId?.split(".")[0] ?? "") ?? assert.fail("None");
+      request.status = "Accepted";
+      assert.equal(await pages.settleReturnedDeposit(PROMISING, id, paymentId), "held");
+      return { id, request };
+    };
+    const promiseOf = async (id: string) =>
+      (await holds.readProcessorHold({ storeId: PROMISING, reservationId: id })) ??
+      assert.fail("The reservation holds no deposit");
+    const proof = { name: "wheel.jpg", type: "image/jpeg", bytes: new Uint8Array([1, 2, 3]) };
+    const keep = async (id: string, amount: string, shown: typeof proof | null = proof) =>
+      holds.captureProcessorHold(await promiseOf(id), {
+        amount,
+        reason: "Broken wheel",
+        proof: shown,
+        userId: "u",
+      });
     const giveBack = (id: string, amount: string) =>
       refunds.giveDepositBack({
         storeId: PAYING,
@@ -405,7 +513,7 @@ describe(
       test("two clicks take it once", async () => {
         const { id, page } = await held();
         const hold = await holdOf(id);
-        const input = { amount: "50.00", reason: "Lost lock", userId: null };
+        const input = { amount: "50.00", reason: "Lost lock", proof: null, userId: null };
         const results = await Promise.all([
           holds.captureProcessorHold(hold, input),
           holds.captureProcessorHold(hold, input),
@@ -424,10 +532,12 @@ describe(
 
       test("refused, or with no answer, nothing is taken and the hold stays", async () => {
         const { id } = await held();
-        for (const silence of ["refuses", "says_nothing"] as const) {
-          mood = silence;
-          const failed = await capture(id, "80.00");
-          assert.deepEqual(failed, { ok: false, error: "errors.stripe.captureFailed" });
+        for (const [answer, error] of [
+          ["refuses", "errors.depositRefusedByProcessor"],
+          ["says_nothing", "errors.stripe.captureFailed"],
+        ] as const) {
+          mood = answer;
+          assert.deepEqual(await capture(id, "80.00"), { ok: false, error });
         }
         assert.equal((await depositOf(id)).status, "authorized");
         mood = "obeys";
@@ -633,6 +743,105 @@ describe(
           await settle.settleProcessorDeposits();
           assert.equal(await returnableOf(id), left);
         }
+      });
+    });
+
+    describe("promised by the customer's card, and charged later", () => {
+      test("the card answers for the rental's days, and is released without a charge", async () => {
+        const { id, request } = await promised();
+        assert.deepEqual(request.days, ["2031-06-10", "2031-06-12"]);
+        const { status, until } = await depositOf(id);
+        assert.equal(status, "authorized");
+        assert.equal(until?.toISOString(), "2031-07-02T21:59:59.000Z");
+        const released = await holds.releaseProcessorHold(await promiseOf(id), { userId: "u" });
+        assert.ok(released.ok);
+        assert.equal(request.status, "Released");
+        assert.equal((await depositOf(id)).status, "released");
+      });
+
+      test("a page the service refuses is noted for the store, until it opens one", async () => {
+        const id = await insertReservation(PROMISING, "confirmed");
+        const refusedAt = async () => {
+          const [row] = await louezDb.db
+            .select()
+            .from(louezDb.storePaymentConnections)
+            .where(eq(louezDb.storePaymentConnections.id, CONNECTIONS[PROMISING]));
+          // The key itself is good.
+          assert.equal(row?.refusedAt, null);
+          return row.pageRefusedAt;
+        };
+        mood = "refuses";
+        await assert.rejects(ask(PROMISING, id), /400 ERR_ACC_QUOTA/);
+        assert.ok(await refusedAt());
+        assert.deepEqual(await rowsOf(id), []);
+        mood = "obeys";
+        assert.ok((await ask(PROMISING, id)).ok);
+        assert.equal(await refusedAt(), null);
+      });
+
+      test("nothing is asked without a proof", async () => {
+        const { id } = await promised();
+        assert.deepEqual(await keep(id, "120.00", null), {
+          ok: false,
+          error: "errors.proofRequired",
+        });
+        assert.deepEqual(moved, []);
+        assert.equal((await depositOf(id)).status, "authorized");
+      });
+
+      test("what is kept is on its way until the card was charged, then is what it paid", async () => {
+        const { id, request } = await promised();
+        const taken = await keep(id, "120.00");
+        // No invoice yet: the money may not come.
+        assert.deepEqual(taken, { ok: true, capturePaymentId: null, amountCapturedMinor: 12_000 });
+        assert.equal(request.proofs.length, 1);
+        const pending = await rowOf(id, "deposit_capture");
+        assert.deepEqual(
+          [pending.status, pending.amount, pending.paidAt],
+          ["pending", "120.00", null],
+        );
+        assert.equal((await depositOf(id)).status, "captured");
+
+        await age(pending.id, 2 * 60 * MINUTE);
+        await settle.settleProcessorDeposits();
+        assert.equal((await rowOf(id, "deposit_capture")).status, "pending");
+
+        request.got = 9_000;
+        await age(pending.id, 2 * 60 * MINUTE);
+        await settle.settleProcessorDeposits();
+        const done = await rowOf(id, "deposit_capture");
+        assert.deepEqual(
+          [done.status, done.amount, done.grossMinor],
+          ["completed", "90.00", 9_000],
+        );
+        assert.ok(done.paidAt);
+        assert.equal((await rowOf(id, "deposit_hold")).capturedAmount, "90.00");
+        assert.equal((await linesOf(id, "payment_received"))[0]?.asked, 120);
+      });
+
+      test("a card that gives nothing leaves a capture that failed", async () => {
+        const { id, request } = await promised();
+        assert.ok((await keep(id, "120.00")).ok);
+        request.got = 0;
+        const { id: captureId } = await rowOf(id, "deposit_capture");
+        await age(captureId, 2 * 60 * MINUTE);
+        await settle.settleProcessorDeposits();
+        const failed = await rowOf(id, "deposit_capture");
+        assert.deepEqual([failed.status, failed.amount], ["failed", "120.00"]);
+        assert.equal((await depositOf(id)).status, "released");
+      });
+
+      test("the key stays while something is still being charged", async () => {
+        // What the tests above left on their cards.
+        const others = await settle.closeProcessorDeposits(PROMISING, "swikly");
+        const { id, request } = await promised();
+        assert.ok((await keep(id, "50.00")).ok);
+        assert.equal(await settle.closeProcessorDeposits(PROMISING, "swikly"), others + 1);
+        request.got = 5_000;
+        const { id: captureId } = await rowOf(id, "deposit_capture");
+        await age(captureId, 2 * 60 * MINUTE);
+        await settle.settleProcessorDeposits();
+        assert.equal(await settle.closeProcessorDeposits(PROMISING, "swikly"), others);
       });
     });
   },

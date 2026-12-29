@@ -7,21 +7,22 @@ import { payments, reservations } from "@louez/db";
 import { log } from "@/lib/evlog";
 import { lookBefore, reachAfter } from "@/lib/reservations/abandoned-checkouts";
 
-import { settleDepositHold } from "./deposit-hold";
+import { settleDepositCapture, settleDepositHold } from "./deposit-hold";
 import { settleDepositPage } from "./deposit-page";
 import { settleDepositRefund } from "./deposit-refund";
 import {
   type DepositRow,
   liveDepositHold,
   openDepositPage,
+  pendingDepositCapture,
   pendingDepositRefund,
   readDepositRows,
 } from "./deposit-rows";
 
 /**
  * What Louez asks the stores' own processors about their deposits, every minute, until it
- * knows: a page whose customer never came back, a hold past its date or owed back, a refund
- * whose answer was lost.
+ * knows: a page whose customer never came back, a hold past its date or owed back, a part of
+ * a deposit still being charged, a refund whose answer was lost.
  */
 
 const SECOND = 1000;
@@ -29,6 +30,8 @@ const MINUTE = 60 * SECOND;
 /** A page just opened is not worth asking about yet. */
 const FIRST_LOOK_AFTER_MS = 45 * SECOND;
 const HOLDS_EVERY_MS = 10 * MINUTE;
+/** A card charged later is charged over days. */
+const CAPTURES_EVERY_MS = 60 * MINUTE;
 const ROWS_PER_KIND = 10;
 const RUN_BUDGET_MS = 15 * SECOND;
 
@@ -57,6 +60,10 @@ export async function settleProcessorDeposits({
         lt(payments.updatedAt, before(now, HOLDS_EVERY_MS)),
       ),
       settle: settleDepositHold,
+    },
+    {
+      due: and(pendingDepositCapture, lt(payments.updatedAt, before(now, CAPTURES_EVERY_MS))),
+      settle: settleDepositCapture,
     },
     {
       due: and(pendingDepositRefund, lt(payments.updatedAt, before(now, MINUTE))),
@@ -109,15 +116,15 @@ export async function settleNotifiedDeposit(
 
 /**
  * Before a store's key goes: every page a deposit may still be left on is closed. What is
- * left needs the key: a page that may still be paid, an amount a card carries, a refund on
- * its way.
+ * left needs the key: a page that may still be paid, an amount a card carries or is being
+ * charged, a refund on its way.
  */
 export async function closeProcessorDeposits(storeId: string, processor: string): Promise<number> {
   const rows = await readDepositRows(
     and(
       eq(reservations.storeId, storeId),
       eq(payments.processor, processor),
-      or(openDepositPage, liveDepositHold, pendingDepositRefund),
+      or(openDepositPage, liveDepositHold, pendingDepositCapture, pendingDepositRefund),
     ),
   );
   let stillOpen = 0;

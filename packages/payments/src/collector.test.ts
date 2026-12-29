@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   canTakeOnlinePayments,
   collectableMinor,
+  depositCollectorOf,
   isDepositHeld,
   onlineDepositOf,
   paymentCollectorOf,
@@ -35,17 +36,38 @@ test("a currency the processor does not charge, or a processor since removed, ta
 
 test("a deposit is left as what opens the store's payments can take one", () => {
   const on = (paymentProcessor: string | null, currency = "EUR") =>
-    onlineDepositOf({ ...connect, paymentProcessor, settings: { currency } });
+    onlineDepositOf({
+      ...connect,
+      paymentProcessor,
+      depositProcessor: null,
+      settings: { currency },
+    });
   assert.equal(on(null), "saved_card");
   assert.equal(on("mollie"), "hold");
   assert.equal(on("sumup"), "refund");
   assert.equal(on("konnect", "TND"), "by_hand");
   assert.equal(on("konnect", "GBP"), null);
-  assert.equal(onlineDepositOf({ paymentProcessor: null }), null);
+  assert.equal(onlineDepositOf({ paymentProcessor: null, depositProcessor: null }), null);
   assert.deepEqual(
-    (["saved_card", "hold", "refund", "by_hand", null] as const).filter(isDepositHeld),
-    ["saved_card", "hold"],
+    (["saved_card", "hold", "imprint", "refund", "by_hand", null] as const).filter(isDepositHeld),
+    ["saved_card", "hold", "imprint"],
   );
+});
+
+test("a store may take its deposits elsewhere than its payments, or without taking any", () => {
+  const store = { ...connect, paymentProcessor: "sumup", depositProcessor: "swikly" };
+  assert.deepEqual(paymentCollectorOf(store), { kind: "processor", processor: "sumup" });
+  assert.deepEqual(depositCollectorOf(store), { kind: "processor", processor: "swikly" });
+  assert.equal(onlineDepositOf(store), "imprint");
+  assert.equal(onlineDepositOf({ paymentProcessor: null, depositProcessor: "swikly" }), "imprint");
+  assert.equal(onlineDepositOf({ ...store, depositProcessor: "paypal" }), "hold");
+  // Never sent back to the payments' own silently.
+  assert.equal(onlineDepositOf({ ...store, settings: { currency: "INR" } }), null);
+  assert.equal(onlineDepositOf({ ...store, depositProcessor: "gone" }), null);
+});
+
+test("a service for deposits alone opens no payment", () => {
+  assert.equal(paymentCollectorOf({ ...connect, paymentProcessor: "swikly" }), null);
 });
 
 test("a processor that takes no cents is asked for less, never for more", () => {

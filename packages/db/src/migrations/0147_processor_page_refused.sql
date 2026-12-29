@@ -1,0 +1,1 @@
+ALTER TABLE `store_payment_connections` ADD `page_refused_at` timestamp;

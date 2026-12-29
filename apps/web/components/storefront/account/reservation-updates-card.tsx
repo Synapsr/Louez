@@ -39,6 +39,7 @@ const TONE: Partial<Record<ReservationUpdate["kind"], Tone>> = {
   payment_received: "success",
   payment_added: "success",
   deposit_authorized: "success",
+  deposit_imprint: "success",
   deposit_released: "success",
   extension_confirmed: "success",
   rejected: "failed",
@@ -76,6 +77,8 @@ export const ReservationUpdatesCard = ({ updates }: ReservationUpdatesCardProps)
       case "deposit_authorized":
       case "deposit_captured":
         return amount ? t(`${update.kind}_amount`, { amount }) : t(update.kind);
+      case "deposit_imprint":
+        return t("deposit_imprint_amount", { amount: amount ?? "" });
       // Stripe's count, as information: no sign, no word that the money arrived.
       case "stripe_refund_count":
         return t("stripe_refund_count", { amount: amount ?? "" });
