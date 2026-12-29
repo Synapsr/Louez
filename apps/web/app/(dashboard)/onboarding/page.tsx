@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 
 import { eq } from "drizzle-orm";
 
+import { instanceStoreRegions } from "@louez/api/services/store-regions";
 import { db, users } from "@louez/db";
 
 import { auth } from "@/lib/auth";
@@ -60,7 +61,9 @@ export default async function OnboardingStorePage({
   const savedCountry = isCreatingNewStore
     ? null
     : (getCountryByCode(currentStore?.settings?.country ?? "")?.code ?? null);
-  const requestCountry = detectCountryFromRequestHeaders(requestHeaders)?.country ?? null;
+  const regions = instanceStoreRegions();
+  const requestCountry =
+    detectCountryFromRequestHeaders(requestHeaders, regions.countries)?.country ?? null;
   const initialCountry = savedCountry ?? requestCountry ?? ONBOARDING_FALLBACK_COUNTRY;
 
   return (
@@ -68,6 +71,7 @@ export default async function OnboardingStorePage({
       stores={stores}
       currentStoreId={isPlatformAdmin ? currentStoreId : null}
       editingStoreId={isCreatingNewStore ? null : (currentStore?.id ?? null)}
+      regions={regions}
       initialCountry={initialCountry}
       requestCountry={requestCountry}
       shouldDetectCountry={!savedCountry}

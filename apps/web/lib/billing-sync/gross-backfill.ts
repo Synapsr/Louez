@@ -432,7 +432,7 @@ async function planPayment(
     }
   } else if (row.grossMinor === null) {
     const gross = grossMinorOf(row.amount, currency);
-    if (gross === null) unresolved.push({ facts: ["grossMinor"], reason: "unsupported_currency" });
+    if (gross === null) unresolved.push({ facts: ["grossMinor"], reason: "amount_unreadable" });
     else fill.grossMinor = gross;
   }
 
@@ -560,7 +560,7 @@ function shareOf(context: ReservationContext, grossMinor: number): number | null
       grossMinor,
     });
   } catch {
-    // A stored amount Louez cannot convert, such as a three-decimal currency.
+    // A stored value that is no amount.
     return null;
   }
 }

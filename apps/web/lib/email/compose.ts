@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import type { EmailCustomContent } from "@louez/types";
+import type { EmailCustomContent, PaymentInstructions } from "@louez/types";
 
 import {
   getEmailTranslations,
@@ -9,6 +9,7 @@ import {
 } from "./i18n";
 import { formatEmailDateInStoreTimezone } from "./date-time";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
+import { getPaymentInstructionsText } from "@/lib/reservations/util.payment-instructions";
 import { toReservationEmailPlacesSource } from "./util.reservation-email-details";
 import type { EmailItem } from "./templates/components/items-table";
 import type { ReservationEmailPlacesSource } from "./templates/components/util.reservation-email-places";
@@ -36,7 +37,12 @@ export interface ComposeStore {
   phone?: string | null;
   address?: string | null;
   theme?: { mode?: "light" | "dark"; primaryColor?: string } | null;
-  settings?: { currency?: string; country?: string; timezone?: string } | null;
+  settings?: {
+    currency?: string;
+    country?: string;
+    timezone?: string;
+    paymentInstructions?: PaymentInstructions | null;
+  } | null;
   /** Only the store-configured content overrides matter to composition. */
   emailSettings?: {
     pickupReminderContent?: EmailCustomContent;
@@ -308,6 +314,7 @@ export function composeManualPaymentRequestEmail({
     amount,
     variant: "manual",
     paymentUrl: reservationUrl,
+    instructions: getPaymentInstructionsText(store.settings?.paymentInstructions),
     customMessage: additionalMessage,
     locale,
     currency: reservationCurrency(currency ?? null, store.settings ?? null),

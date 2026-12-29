@@ -465,5 +465,10 @@
     "firstPayout": "Stripe hält die erste Auszahlung eines neuen Kontos eine Zeit lang zurück, oft 7 bis 14 Tage je nach Land und Tätigkeit; das Datum finden Sie in Ihrem Stripe-Dashboard.",
     "payoutsPending": "Stripe muss Ihr Bankkonto für Ihre Auszahlungen noch bestätigen.",
     "cta": "Meine Zahlungseinstellungen ansehen"
+  },
+  "paymentInstructions": {
+    "title": "So bezahlen Sie {amount}",
+    "reference": "Referenz für Ihre Zahlung: {number}",
+    "payOn": "Auf {site} bezahlen"
   }
 }

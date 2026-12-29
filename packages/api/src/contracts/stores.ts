@@ -1,5 +1,5 @@
 import { storeInfoSchema } from "@louez/validations";
-import { SUPPORTED_COUNTRIES, SUPPORTED_CURRENCY_CODES } from "@louez/utils";
+import { getCountryByCode } from "@louez/utils";
 import { z } from "zod";
 
 import { apiError } from "../platform/errors";
@@ -56,12 +56,17 @@ export const STORE_CREATION_DAILY_LIMIT = 3;
 /** How many free addresses `stores_check_slug_availability` suggests. */
 export const SLUG_SUGGESTION_COUNT = 3;
 
-const COUNTRY_CODES = SUPPORTED_COUNTRIES.map((country) => country.code) as [string, ...string[]];
+/**
+ * A country, any of them. Where an instance takes stores is its own choice: the service
+ * refuses the others (`assertStoreRegion`).
+ */
+export const countryField = z
+  .string()
+  .regex(/^[A-Z]{2}$/)
+  .refine((code) => getCountryByCode(code) !== undefined, "An ISO 3166-1 alpha-2 code such as FR");
 
-/** A currency a store may use: the ones the app formats and Stripe charges in. */
-export const currencyField = z
-  .enum(SUPPORTED_CURRENCY_CODES)
-  .describe(`An ISO 4217 code among ${SUPPORTED_CURRENCY_CODES.join(", ")}.`);
+/** A currency code; the service refuses one the instance does not offer (`assertStoreRegion`). */
+export const currencyField = z.string().regex(/^[A-Z]{3}$/);
 
 const slugField = storeInfoSchema.shape.slug.describe(
   "The store's web address: 3 to 50 lowercase letters, digits and hyphens. Check it first with stores_check_slug_availability.",
@@ -89,9 +94,7 @@ export const checkSlugAvailabilityOutput = z.object({
 const storeInfoInput = z.object({
   name: storeInfoSchema.shape.name.describe("The store's name, as customers see it."),
   slug: slugField,
-  country: z
-    .enum(COUNTRY_CODES)
-    .describe("Where the store is, as an ISO 3166-1 alpha-2 code (FR)."),
+  country: countryField.describe("Where the store is, as an ISO 3166-1 alpha-2 code (FR)."),
   timezone: timezoneField
     .optional()
     .describe(
@@ -198,6 +201,22 @@ export const createStoreOutput = z.object({
  */
 export const NO_STORE_ASK_USER =
   "This user has no store yet. Ask them to create it in Louez, then continue here.";
+
+/** A country or a currency the instance does not offer, with the ones it does. */
+export const storeRegionErrors = {
+  countryNotSupported: (country: string, supported: readonly string[]) =>
+    apiError("BAD_REQUEST", "COUNTRY_NOT_SUPPORTED", {
+      message: `This Louez instance takes no store in ${country}. Pick one of details.supported.`,
+      i18nKey: "errors.invalidData",
+      details: { country, supported: [...supported] },
+    }),
+  currencyNotSupported: (currency: string, supported: readonly string[]) =>
+    apiError("BAD_REQUEST", "CURRENCY_NOT_SUPPORTED", {
+      message: `This Louez instance does not take ${currency}. Pick one of details.supported.`,
+      i18nKey: "errors.invalidData",
+      details: { currency, supported: [...supported] },
+    }),
+} as const;
 
 export const storeErrors = {
   slugTaken: (slug: string, suggestions: string[]) =>

@@ -33,6 +33,8 @@ export interface ReservationPageViewProps {
   reviewPrompt?: ReactNode;
   /** A demo store (lib/demo): the way to the same booking on the rental side. */
   demoPrompt?: ReactNode;
+  /** How to pay the store outside online payment, while something is left to pay. */
+  paymentInstructions?: ReactNode;
   /** Per-unit details the store asks for (sizes, levels…), next to the rented items. */
   rentalDetails?: ReactNode;
   readOnly?: boolean;
@@ -62,6 +64,7 @@ export const ReservationPageView = ({
   isTest = false,
   reviewPrompt,
   demoPrompt,
+  paymentInstructions,
   rentalDetails,
   readOnly = false,
   onAcceptQuote,
@@ -109,6 +112,8 @@ export const ReservationPageView = ({
 
         <ReservationActions {...actions} readOnly={readOnly} onAcceptQuote={onAcceptQuote} />
       </div>
+
+      {paymentInstructions}
 
       {reviewPrompt}
 

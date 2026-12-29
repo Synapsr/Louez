@@ -319,7 +319,10 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
     assert.equal(products?.links.dashboard, `${TEST_APP_URL}/dashboard/products?store=${STORE}`);
     // Only the user connects Stripe: no tool, the dashboard link.
     const payments = checklist.items.find((item) => item.key === "onlinePayments");
-    assert.deepEqual(payments?.tools, ["settings_update_reservation_rules"]);
+    assert.deepEqual(payments?.tools, [
+      "settings_update_reservation_rules",
+      "settings_update_payment_instructions",
+    ]);
     assert.match(payments?.why ?? "", /Stripe is not connected/);
     // Offline: the store's links hold no storefront.
     assert.deepEqual(checklist.links, { dashboard: `${TEST_APP_URL}/dashboard?store=${STORE}` });

@@ -250,9 +250,7 @@ function recordAmountRefusal(
     case "negative_outside_adjustment":
       return paymentRecordErrors.negativeOutsideAdjustment();
     case "too_precise":
-      return paymentRecordErrors.amountTooPrecise(currency, currencyMinorDigits(currency) ?? 0);
-    case "currency_unsupported":
-      return paymentRecordErrors.currencyNotSupported(currency);
+      return paymentRecordErrors.amountTooPrecise(currency, currencyMinorDigits(currency));
   }
 }
 
@@ -390,11 +388,9 @@ export async function recordDepositReturn(
           return refused(
             paymentRecordErrors.depositReturnAmountTooPrecise(
               currency,
-              currencyMinorDigits(currency) ?? 0,
+              currencyMinorDigits(currency),
             ),
           );
-        case "currency_unsupported":
-          return refused(paymentRecordErrors.currencyNotSupported(currency));
         case "exceeds_balance":
           return refused(
             paymentRecordErrors.depositReturnExceedsBalance(
@@ -641,12 +637,7 @@ function refundAmountRefusal(
     case "amount_invalid":
       return paymentRecordErrors.refundAmountInvalid();
     case "too_precise":
-      return paymentRecordErrors.refundAmountTooPrecise(
-        currency,
-        currencyMinorDigits(currency) ?? 0,
-      );
-    case "currency_unsupported":
-      return paymentRecordErrors.refundCurrencyNotSupported(currency);
+      return paymentRecordErrors.refundAmountTooPrecise(currency, currencyMinorDigits(currency));
     case "exceeds_refundable":
       return paymentRecordErrors.refundExceedsRefundable(balance, (amount) =>
         moneyIn(amount, currency),

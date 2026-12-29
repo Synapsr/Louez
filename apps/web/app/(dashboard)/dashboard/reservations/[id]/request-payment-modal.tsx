@@ -160,14 +160,12 @@ export function RequestPaymentModal({
   const customRefusal = custom.ok
     ? null
     : custom.error === "errors.amountTooPrecise"
-      ? tReservations("payment.amountTooPrecise", { currency, decimals: decimals ?? 0 })
-      : custom.error === "errors.currencyNotSupportedForPayments"
-        ? tReservations("payment.currencyNotSupported", { currency })
-        : // A plain amount above zero is below the minimum; anything else (empty, as a
-          // browser gives what it refused, or malformed) is no amount.
-          paymentAmount(typedCustom) !== null && !typedCustom.startsWith("-")
-          ? t("minAmount", { amount: money(fieldMinimum) })
-          : tReservations("payment.invalidAmount");
+      ? tReservations("payment.amountTooPrecise", { currency, decimals })
+      : // A plain amount above zero is below the minimum; anything else (empty, as a
+        // browser gives what it refused, or malformed) is no amount.
+        paymentAmount(typedCustom) !== null && !typedCustom.startsWith("-")
+        ? t("minAmount", { amount: money(fieldMinimum) })
+        : tReservations("payment.invalidAmount");
   const hasChannel = sendEmail || sendSms;
   // The e-mail the request sends, as `requestPayment` words it (`paymentRequestTerms`).
   const trimmedMessage = customMessage || undefined;

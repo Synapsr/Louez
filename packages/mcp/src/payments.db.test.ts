@@ -1179,7 +1179,7 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
     assert.deepEqual(await paymentsOf(id), []);
   });
 
-  test("an amount has at most the decimals of the reservation's currency, and a three-decimal currency is refused, on MCP and REST, before anything is asked", async () => {
+  test("an amount has at most the decimals of the reservation's currency, on MCP and REST, before anything is asked", async () => {
     const authorization = await key();
     const yen = await reservation("confirmed", STORE, "JPY");
     await payment(yen.id, { type: "deposit", amount: "5.00" });
@@ -1231,24 +1231,16 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
       },
     );
 
-    // A three-decimal currency: refused whatever the amount, nothing asked.
-    for (const result of [await record(dinars.id, "1"), await giveBack(dinars.id, "1")]) {
-      assert.equal(result.isError, true, textOf(result));
+    // A dinar is written with two decimals: a third is refused, nothing asked.
+    for (const [result, code] of [
+      [await record(dinars.id, "1.125"), "PAYMENT_AMOUNT_INVALID"],
+      [await giveBack(dinars.id, "1.125"), "DEPOSIT_RETURN_AMOUNT_INVALID"],
+    ] as const) {
       const error = errorOf(result);
       assert.deepEqual(
         { code: error?.code, details: error?.details },
-        { code: "PAYMENT_CURRENCY_NOT_SUPPORTED", details: { currency: "KWD" } },
+        { code, details: { currency: "KWD", decimals: 2 } },
       );
-    }
-    for (const [path, body] of [
-      [`/reservations/${dinars.id}/payments`, { type: "rental", amount: "1", method: "cash" }],
-      [`/reservations/${dinars.id}/deposit-returns`, { amount: "1", method: "cash" }],
-    ] as const) {
-      assert.deepEqual(await rest(path, body), {
-        status: 409,
-        code: "PAYMENT_CURRENCY_NOT_SUPPORTED",
-        details: { currency: "KWD" },
-      });
     }
     assert.equal(await approvalCount(), asked, "nothing is asked for a refused amount");
     assert.equal(recorded.length, 0, "nothing is written");
@@ -1354,12 +1346,17 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
     const member = await key(WRITE, { userId: MEMBER });
     const { id } = await reservation();
     // The member's key: the member approves, as the user it acts for.
-    const done = await approved(member, "record_payment", {
-      reservationId: id,
-      type: "rental",
-      amount: "10.00",
-      method: "card",
-    }, MEMBER);
+    const done = await approved(
+      member,
+      "record_payment",
+      {
+        reservationId: id,
+        type: "rental",
+        amount: "10.00",
+        method: "card",
+      },
+      MEMBER,
+    );
     assert.notEqual(done.isError, true, textOf(done));
     const [recordedRow] = await paymentsOf(id);
     assert.ok(recordedRow);

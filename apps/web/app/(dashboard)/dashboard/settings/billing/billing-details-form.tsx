@@ -16,6 +16,7 @@ import {
   type BillingDetailsField,
   billingDetailsFieldSchema,
 } from "@louez/api/contracts/billing";
+import type { Country } from "@louez/utils/countries";
 
 import type { BillingDetailsView } from "@/lib/billing-sync/pages";
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
@@ -37,9 +38,12 @@ type ReadyDetails = Extract<BillingDetailsView, { kind: "ready" }>;
  */
 export const BillingDetailsFormView = ({
   details,
+  countries,
   readOnly,
 }: {
   details: ReadyDetails;
+  /** The countries this instance offers its stores. */
+  countries: readonly Country[];
   readOnly: boolean;
 }) => {
   const t = useTranslations("dashboard.settings.billing.details");
@@ -160,7 +164,11 @@ export const BillingDetailsFormView = ({
             </form.AppField>
             <form.AppField name="country">
               {(field) => (
-                <field.CountrySelect label={t("country")} placeholder={t("countryPlaceholder")} />
+                <field.CountrySelect
+                  label={t("country")}
+                  placeholder={t("countryPlaceholder")}
+                  countries={countries}
+                />
               )}
             </form.AppField>
           </div>

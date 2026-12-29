@@ -18,6 +18,8 @@ import {
   updateLegalInput,
   updateLegalOutput,
   updateLocationInput,
+  updatePaymentInstructionsInput,
+  updatePaymentInstructionsOutput,
   RESERVATION_LIST_HELP,
   updateReservationListInput,
   updateReservationListOutput,
@@ -37,6 +39,7 @@ import {
   upsertLegalProfileOutput,
 } from "../../contracts/legal-profile";
 import { DEPOSIT_RETURN_DEADLINE_DAYS_MAX } from "../../contracts/deposit-returns";
+import { approvalAsked, restApprovalAsked } from "../../platform/approval-help";
 import { platformErrors } from "../../platform/errors";
 import {
   dashboardPageLinks,
@@ -55,6 +58,7 @@ import {
   updateDelivery,
   updateLegal,
   updateLocation,
+  updatePaymentInstructions,
   updateReservationList,
   updateReservationRules,
   updateStoreInfo,
@@ -122,7 +126,7 @@ const get = storeProcedure
     mcp: {
       name: "settings_get",
       title: "Get Store Settings",
-      description: `Everything a store is set up with, in one call: its info and contact (store), company (country, time zone, currency, billing address), legal texts (whether the terms and the legal notice are set and their length; pass includeLegalTexts: true for the full texts, before editing them), the storefront (web address, URL, theme, logos, banner photos, whether search engines may index it), reservation rules (booking mode, durations, notice, buffers, extensions, the deposit return deadline), the reservations table's default columns (reservationList), business hours and closures, delivery and pickup points (locations), taxes, and whether Stripe takes payments. Each section has its settings_update_* tool, which takes the field names shown here (the legal texts as cgv and legalNotice). ${LINKS_HELP}`,
+      description: `Everything a store is set up with, in one call: its info and contact (store), company (country, time zone, currency, billing address), legal texts (whether the terms and the legal notice are set and their length; pass includeLegalTexts: true for the full texts, before editing them), the storefront (web address, URL, theme, logos, banner photos, whether search engines may index it), reservation rules (booking mode, durations, notice, buffers, extensions, the deposit return deadline), the reservations table's default columns (reservationList), business hours and closures, delivery and pickup points (locations), taxes, and payments (whether Stripe takes them, and the instructions customers read to pay another way). Each section has its settings_update_* tool, which takes the field names shown here (the legal texts as cgv and legalNotice). ${LINKS_HELP}`,
       bundle: "settings",
       annotations: { idempotentHint: true },
     },
@@ -130,7 +134,7 @@ const get = storeProcedure
   .route({
     method: "GET",
     path: "/settings",
-    description: `Returns everything the store is set up with: its info and contact (\`store\`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, \`allowSearchIndexing\`, appearance), the reservation rules (the deposit return deadline among them), the reservations table's default columns (\`reservationList\`), the business hours and closures, delivery, the pickup points (\`locations\`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; \`includeLegalTexts=true\` adds their full text, up to ${SETTINGS_LIMITS.richText.toLocaleString("en-US")} characters each. Each section is changed by its own \`PATCH /settings/…\` operation, which takes the field names shown here (the legal texts as \`cgv\` and \`legalNotice\`). ${REST_LINKS_NOTE} Each pickup point and the storefront come with their own \`links\`.`,
+    description: `Returns everything the store is set up with: its info and contact (\`store\`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, \`allowSearchIndexing\`, appearance), the reservation rules (the deposit return deadline among them), the reservations table's default columns (\`reservationList\`), the business hours and closures, delivery, the pickup points (\`locations\`), taxes, and \`payments\`: whether Stripe takes them, and the instructions customers read to pay another way. The terms and the legal notice come as a summary, whether each is set and its length; \`includeLegalTexts=true\` adds their full text, up to ${SETTINGS_LIMITS.richText.toLocaleString("en-US")} characters each. Each section is changed by its own \`PATCH /settings/…\` operation, which takes the field names shown here (the legal texts as \`cgv\` and \`legalNotice\`). ${REST_LINKS_NOTE} Each pickup point and the storefront come with their own \`links\`.`,
   })
   .input(getSettingsInput)
   .output(getSettingsOutput)
@@ -275,6 +279,57 @@ const updateReservationRulesProcedure = storeProcedure
       links: links(context, "reservations"),
     };
   });
+
+/**
+ * The approval of new payment instructions: they say where customers send their money, so
+ * a person approves what an agent writes there, whatever the connection's option.
+ */
+const confirmPaymentInstructions = (
+  context: ProductContext,
+  path: readonly string[],
+  input: unknown,
+) =>
+  confirmUnderLock<SettingsPreview>(
+    context,
+    path,
+    input,
+    (preview) => ({
+      consequences: ["money"],
+      state: preview.changes,
+      details: { changes: preview.changes },
+    }),
+    WRITE,
+  );
+
+const updatePaymentInstructionsProcedure = storeProcedure
+  .meta({
+    capability: "settings.updatePaymentInstructions",
+    scope: WRITE,
+    sensitive: "money",
+    personApproval: true,
+    mcp: {
+      name: "settings_update_payment_instructions",
+      title: "Update Payment Instructions",
+      description: `Change how customers are told to pay the store outside online payment: a text (bank details, mobile money, cash or card at pickup) and an https link to a payment page of the store's own. They read it when they book, by e-mail and on their booking, while something is left to pay; Louez charges nothing by it, and the store records what it receives. Send only the fields to change; null clears one. Write only what the user gave you: customers send their money there. ${approvalAsked("a preview of the text and the link")} Returns the instructions. ${LINKS_HELP}`,
+      bundle: "settings",
+      effect: "overwrite",
+      reach: "public",
+      annotations: { idempotentHint: true },
+    },
+  })
+  .route({
+    method: "PATCH",
+    path: "/settings/payment-instructions",
+    description: `Changes how customers are told to pay the store outside online payment: \`text\` (bank details, cash or card at pickup), plain text with its line breaks, and \`link\`, an \`https\` payment page of the store's own. Customers read it when they book, by e-mail and on their booking, while something is left to pay. Louez charges nothing by it: record what the store receives with \`POST /reservations/{reservationId}/payments\`. ${REST_SEND_ONLY} Null clears a field. ${restApprovalAsked("a preview of the text and the link")} Returns the instructions. ${REST_LINKS_NOTE}`,
+  })
+  .input(updatePaymentInstructionsInput)
+  .output(updatePaymentInstructionsOutput)
+  .handler(async ({ context, input, path }) => ({
+    instructions: await updatePaymentInstructions(settingsActor(context), input, {
+      confirm: confirmPaymentInstructions(context, path, input),
+    }),
+    links: links(context, "payments"),
+  }));
 
 const updateReservationListProcedure = storeProcedure
   .meta({
@@ -572,6 +627,7 @@ export const dashboardSettingsRouter = {
   updateCompany: updateCompanyProcedure,
   updateLegal: updateLegalProcedure,
   updateReservationRules: updateReservationRulesProcedure,
+  updatePaymentInstructions: updatePaymentInstructionsProcedure,
   updateReservationList: updateReservationListProcedure,
   updateBusinessHours: updateBusinessHoursProcedure,
   updateDelivery: updateDeliveryProcedure,

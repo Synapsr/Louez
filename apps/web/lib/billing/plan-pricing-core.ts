@@ -1,4 +1,4 @@
-import { currencyMinorDigits } from "@louez/utils";
+import { currencyMinorFactor } from "@louez/utils";
 
 import {
   codePlanPricing,
@@ -43,8 +43,7 @@ type PricedPlan = Pick<Plan, "slug" | "price" | "stripePrices" | "legacyStripePr
 const STRIPE_INTERVAL: Record<Interval, string> = { monthly: "month", yearly: "year" };
 const INTERVALS: readonly Interval[] = ["monthly", "yearly"];
 
-const toMajor = (minor: number, currency: string) =>
-  minor / 10 ** (currencyMinorDigits(currency) ?? 2);
+const toMajor = (minor: number, currency: string) => minor / currencyMinorFactor(currency);
 
 /** Every price id the paid plans name, theirs and their earlier ones. */
 export function planPriceIds(plans: readonly PricedPlan[]): string[] {
@@ -83,7 +82,9 @@ function sellableIn(
         return new Map();
       }
       if (!price.active || price.recurringInterval !== STRIPE_INTERVAL[interval]) {
-        problems.push(`${id}: ${price.active ? `bills every ${price.recurringInterval}` : "archived"}`);
+        problems.push(
+          `${id}: ${price.active ? `bills every ${price.recurringInterval}` : "archived"}`,
+        );
         return new Map();
       }
       found.push({ slug: plan.slug, interval, price });
@@ -102,7 +103,10 @@ function sellableIn(
         complete = false;
         break;
       }
-      amounts[slug] = { ...(amounts[slug] ?? { monthly: 0, yearly: 0 }), [interval]: toMajor(minor, currency) };
+      amounts[slug] = {
+        ...(amounts[slug] ?? { monthly: 0, yearly: 0 }),
+        [interval]: toMajor(minor, currency),
+      };
       priceIds[slug] = { ...(priceIds[slug] ?? { monthly: "", yearly: "" }), [interval]: price.id };
     }
     if (complete) sellable.set(currency, { pricing: { currency, amounts }, priceIds });
@@ -121,15 +125,14 @@ export function buildPlanCatalog(
 ): { catalog: PlanCatalog; problems: string[] } {
   const problems: string[] = [];
   const catalog = sellableIn(plans, (plan) => plan.stripePrices, prices, problems);
-  const legacyCurrencies = new Set(plans.flatMap((plan) => Object.keys(plan.legacyStripePrices ?? {})));
+  const legacyCurrencies = new Set(
+    plans.flatMap((plan) => Object.keys(plan.legacyStripePrices ?? {})),
+  );
   for (const currency of legacyCurrencies) {
     if (catalog.has(currency)) continue;
-    const legacy = sellableIn(
-      plans,
-      (plan) => plan.legacyStripePrices?.[currency],
-      prices,
-      [],
-    ).get(currency);
+    const legacy = sellableIn(plans, (plan) => plan.legacyStripePrices?.[currency], prices, []).get(
+      currency,
+    );
     if (legacy) catalog.set(currency, legacy);
   }
   return { catalog, problems };
@@ -154,7 +157,10 @@ export function fallbackPlanCatalog(plans: readonly PricedPlan[]): PlanCatalog {
  * The currency a store buys a plan in: its own (any case) when the catalog sells in it,
  * EUR otherwise, as before stores were billed in their currency.
  */
-export function planCurrencyFor(catalog: PlanCatalog, storeCurrency: string | null | undefined): Currency {
+export function planCurrencyFor(
+  catalog: PlanCatalog,
+  storeCurrency: string | null | undefined,
+): Currency {
   const code = (storeCurrency ?? "").trim().toLowerCase();
   return catalog.has(code) ? code : DEFAULT_PLAN_CURRENCY;
 }

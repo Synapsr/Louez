@@ -8,6 +8,7 @@ export { EmailText } from "./email-text";
 export { FooterNote } from "./footer-note";
 export { InfoCard, InfoCardItem } from "./info-card";
 export { ItemsTable, type EmailItem, type ItemsTableTotal } from "./items-table";
+export { PaymentInstructions, type EmailPaymentInstructions } from "./payment-instructions";
 export { ReservationPeriod } from "./reservation-period";
 export { ReservationPlaces } from "./reservation-places";
 export {

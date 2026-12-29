@@ -4,6 +4,7 @@ import {
   withCustomerNotificationDefaults,
   type CustomerNotificationSettings,
   type EmailSettings,
+  type PaymentInstructions,
 } from "@louez/types";
 import { getLogoForLightBackground, type ReservationLegFields } from "@louez/utils";
 
@@ -37,7 +38,12 @@ interface ManualReservationEmailStore {
   phone?: string | null;
   address?: string | null;
   theme?: { mode?: "light" | "dark"; primaryColor?: string } | null;
-  settings?: { currency?: string; country?: string; timezone?: string } | null;
+  settings?: {
+    currency?: string;
+    country?: string;
+    timezone?: string;
+    paymentInstructions?: PaymentInstructions | null;
+  } | null;
   emailSettings?: EmailSettings | null;
   customerNotificationSettings?: CustomerNotificationSettings | null;
   stripeAccountId?: string | null;

@@ -32,8 +32,8 @@ export type UnresolvedReason =
   | "charge_below_amount"
   /** Another payment already holds the charge id: the service claims each for one. */
   | "charge_shared"
-  /** A three-decimal currency, which contract 1 does not support (fees.md §3). */
-  | "unsupported_currency"
+  /** The stored amount cannot be read in minor units. */
+  | "amount_unreadable"
   /** The share needs the gross amount, which stayed empty. */
   | "gross_unknown"
   /** The reservation's totals cannot be read in minor units. */
@@ -205,7 +205,7 @@ export type GrossFromCharge =
         | "charge_partly_captured"
         | "currency_mismatch"
         | "charge_below_amount"
-        | "unsupported_currency"
+        | "amount_unreadable"
       >;
     };
 
@@ -236,7 +236,7 @@ export function grossFromCharge(input: {
   const grossMinor = type === "deposit_capture" ? charge.amount_captured : charge.amount;
 
   const stored = toMinor(input.amount, input.currency);
-  if ("error" in stored) return { reason: "unsupported_currency" };
+  if ("error" in stored) return { reason: "amount_unreadable" };
   if (grossMinor < stored.minor) return { reason: "charge_below_amount" };
   return { grossMinor };
 }

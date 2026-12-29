@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import {
   beforeTaxRateBps,
   currencyMinorDigits,
+  currencyMinorFactor,
   exactMoneyDecimals,
   normalizeCurrency,
   roundDownToMinorUnit,
@@ -29,12 +30,20 @@ describe("normalizeCurrency", () => {
 });
 
 describe("currencyMinorDigits", () => {
-  test("is none for a zero-decimal currency, two otherwise, and null for a three-decimal one", () => {
+  test("is none for a zero-decimal currency, two otherwise, a three-decimal one included", () => {
     assert.equal(currencyMinorDigits("JPY"), 0);
     assert.equal(currencyMinorDigits("krw"), 0);
     assert.equal(currencyMinorDigits("EUR"), 2);
     assert.equal(currencyMinorDigits("CHF"), 2);
-    assert.equal(currencyMinorDigits("KWD"), null);
+    assert.equal(currencyMinorDigits("KWD"), 2);
+  });
+});
+
+describe("currencyMinorFactor", () => {
+  test("is what Stripe counts in one unit: whole yen, cents, thousandths of a dinar", () => {
+    assert.equal(currencyMinorFactor("JPY"), 1);
+    assert.equal(currencyMinorFactor("EUR"), 100);
+    assert.equal(currencyMinorFactor("tnd"), 1000);
   });
 });
 

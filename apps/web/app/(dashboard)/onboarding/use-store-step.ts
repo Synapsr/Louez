@@ -11,6 +11,7 @@ import {
   createStoreInfoSchema,
   isValidImageUrlClient,
 } from "@louez/validations";
+import type { Country } from "@louez/utils/countries";
 import { suggestCountryTimezone } from "@louez/utils/country-timezone";
 
 import { reportAffiliateSignup } from "@/lib/acquisition/klibon-browser";
@@ -32,6 +33,8 @@ interface UseStoreStepParams {
   editingStoreId: string | null;
   /** The signed-in user's email, reported to Klibon (reportAffiliateSignup). */
   accountEmail: string;
+  /** The countries this instance offers its stores. */
+  countries: readonly Country[];
   initialCountry: string;
   /** The country of the request's IP address, null when unknown. */
   requestCountry: string | null;
@@ -42,6 +45,7 @@ interface UseStoreStepParams {
 export const useStoreStep = ({
   editingStoreId,
   accountEmail,
+  countries,
   initialCountry,
   requestCountry,
   shouldDetectCountry,
@@ -213,7 +217,7 @@ export const useStoreStep = ({
     if (hasAppliedBrowserDefaults.current) return;
 
     const detectedCountry = shouldDetectCountry
-      ? detectStoreCountry(requestCountry)
+      ? detectStoreCountry(requestCountry, countries)
       : initialCountry;
     if (shouldDetectCountry) {
       form.setFieldValue("country", detectedCountry);
@@ -222,7 +226,7 @@ export const useStoreStep = ({
     form.setFieldValue("timezone", suggestCountryTimezone(detectedCountry, getBrowserTimezone()));
 
     hasAppliedBrowserDefaults.current = true;
-  }, [form, initialCountry, requestCountry, shouldDetectCountry]);
+  }, [countries, form, initialCountry, requestCountry, shouldDetectCountry]);
 
   const handleCountrySelection = (newCountry: string) => {
     form.setFieldValue("currency", getDefaultCurrencyForCountry(newCountry));

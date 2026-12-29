@@ -46,6 +46,12 @@ export const DOCUMENT_PREVIEW_LOCALE_LABELS = localeNames;
 
 export const PREVIEW_LINK_URL = "https://example.com/preview-link";
 
+/** How the store is paid outside online payment, as it writes it in its payment settings. */
+export const PREVIEW_PAYMENT_INSTRUCTIONS = {
+  text: "Virement : Ar Mor Location\nIBAN FR76 3000 4000 0312 3456 7890 143\nOu en espèces ou par carte au retrait",
+  link: "https://www.paypal.com/paypalme/armorlocation",
+};
+
 /** The store's own words, as a store writes them in its notification settings or by hand. */
 export const PREVIEW_STORE_NOTE =
   "Pensez à prendre une pièce d'identité : on la vérifie au départ. Les casques et l'antivol sont fournis.";

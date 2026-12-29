@@ -1033,13 +1033,13 @@ describe("gross backfill (database)", DATABASE_SUITE, () => {
     });
 
     test("a dry run shows the key's mode, and the stores whose statements would be held", async () => {
-      // A three-decimal currency: its cash payment gets no gross.
-      await reservation("gb_res_kwd", { currency: "KWD", total: "10.00" });
+      // An online payment that kept no trace of its charge gets no gross.
+      await reservation("gb_res_lost", { total: "10.00" });
       await payment({
-        id: "gb_pay_kwd",
-        reservationId: "gb_res_kwd",
+        id: "gb_pay_lost",
+        reservationId: "gb_res_lost",
         amount: "10.00",
-        method: "cash",
+        method: "stripe",
       });
 
       const { status, output } = runScript([], { env: { STRIPE_SECRET_KEY: "sk_test_stub" } });
@@ -1047,7 +1047,7 @@ describe("gross backfill (database)", DATABASE_SUITE, () => {
       assert.match(output, /Stripe key {15}test mode/);
       assert.match(
         output,
-        /gb_pay_kwd {2}reservation gb_res_kwd {2}store gb_store {2}grossMinor: unsupported_currency/,
+        /gb_pay_lost {2}reservation gb_res_lost {2}store gb_store {2}.*no_stripe_reference/,
       );
       assert.match(output, /stores held {14}1\n {5}gb_store {2}1 completed payments without gross/);
       assert.match(

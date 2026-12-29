@@ -5,8 +5,8 @@ import { isApiError } from "@louez/api/platform/errors";
  * not recorded (`refundManualPayment`, `returnDeposit`, through the shared
  * writers): a record not found, a reservation being changed at that moment
  * (its own text, as elsewhere in the dashboard), a deposit return above the
- * balance, an amount with more decimals than its currency allows, a currency
- * Louez does not count, or else the amount.
+ * balance, an amount with more decimals than its currency allows, or else the
+ * amount.
  */
 export function paymentErrorKey(error: unknown): string {
   if (!isApiError(error)) return "errors.invalidAmount";
@@ -21,9 +21,6 @@ export function paymentErrorKey(error: unknown): string {
       return "errors.reservationStatusChanged";
     case "DEPOSIT_RETURN_EXCEEDS_BALANCE":
       return "errors.amountExceedsDeposit";
-    case "REFUND_CURRENCY_NOT_SUPPORTED":
-    case "PAYMENT_CURRENCY_NOT_SUPPORTED":
-      return "errors.currencyNotSupportedForPayments";
     case "REFUND_AMOUNT_INVALID":
     case "DEPOSIT_RETURN_AMOUNT_INVALID":
       // With the currency's decimals: a well-formed amount, too precise.

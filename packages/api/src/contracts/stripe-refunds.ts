@@ -204,11 +204,6 @@ export const stripeRefundErrors = {
         'Amount must be a plain decimal above zero, in the payment\'s currency, with no more decimals than it has (such as "45.00", or "4500" in yen).',
       i18nKey: "errors.invalidAmount",
     }),
-  currencyNotSupported: (currency: string) =>
-    apiError("CONFLICT", "REFUND_CURRENCY_NOT_SUPPORTED", {
-      message: `This payment is in ${currency}, a three-decimal currency Louez's billing does not count: it cannot be refunded through Louez.`,
-      details: { currency },
-    }),
   takenByHand: () =>
     apiError("CONFLICT", "REFUND_PAYMENT_TAKEN_BY_HAND", {
       message:
@@ -295,7 +290,6 @@ export const stripeRefundErrors = {
 export const STRIPE_REFUND_REFUSAL_CODES = [
   "PAYMENT_NOT_FOUND",
   "REFUND_AMOUNT_INVALID",
-  "REFUND_CURRENCY_NOT_SUPPORTED",
   "REFUND_PAYMENT_TAKEN_BY_HAND",
   "PAYMENT_NOT_REFUNDABLE",
   "PAYMENT_NOT_SETTLED",

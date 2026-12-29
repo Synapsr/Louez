@@ -8,7 +8,7 @@ import { Button } from "@louez/ui";
 import { ArrowRightIcon } from "@louez/ui/icons";
 
 import { SettingsSection } from "@/components/dashboard/settings-section";
-import { getCountryName } from "@louez/utils/countries";
+import { getCountryName, type Country } from "@louez/utils/countries";
 
 interface StoreSettingsBillingSectionProps {
   form: any;
@@ -19,6 +19,8 @@ interface StoreSettingsBillingSectionProps {
   billingCountry: string;
   /** The store's own address, printed on contracts while the switch is on. */
   storeAddress: string | null;
+  /** The countries this instance offers its stores. */
+  countries: readonly Country[];
 }
 
 /**
@@ -35,6 +37,7 @@ export function StoreSettingsBillingSection({
   billingPostalCode,
   billingCountry,
   storeAddress,
+  countries,
 }: StoreSettingsBillingSectionProps) {
   const t = useTranslations("dashboard.settings");
   const address = storeAddress?.trim();
@@ -101,7 +104,10 @@ export function StoreSettingsBillingSection({
 
                 <form.AppField name="billingCountry">
                   {(countryField: any) => (
-                    <countryField.CountrySelect label={t("billingAddress.country")} />
+                    <countryField.CountrySelect
+                      label={t("billingAddress.country")}
+                      countries={countries}
+                    />
                   )}
                 </form.AppField>
 

@@ -495,8 +495,8 @@ export function buildLaunchChecklist(
             status: mode.stripeChargeable ? "done" : "optional",
             required: false,
             title: "Online payments (Stripe)",
-            why: "The store takes requests, which it accepts or refuses: it needs no Stripe. With Stripe, customers could pay at checkout (booking mode payment).",
-            tools: [],
+            why: "The store takes requests, which it accepts or refuses: it needs no Stripe. With Stripe, customers could pay at checkout (booking mode payment); settings_update_payment_instructions tells them how to pay the store otherwise.",
+            tools: ["settings_update_payment_instructions"],
           }
         : item(
             mode.stripeChargeable,
@@ -509,8 +509,8 @@ export function buildLaunchChecklist(
             },
             {
               status: "missing",
-              why: "The store wants online payment, but Stripe is not connected: until the user connects it in Louez (the dashboard link), customers send requests the store accepts or refuses. To take requests on purpose, set the booking mode to request (settings_update_reservation_rules).",
-              tools: ["settings_update_reservation_rules"],
+              why: "The store wants online payment, but Stripe is not connected: until the user connects it in Louez (the dashboard link), customers send requests the store accepts or refuses. To take requests on purpose, set the booking mode to request (settings_update_reservation_rules). settings_update_payment_instructions tells customers how to pay the store meanwhile.",
+              tools: ["settings_update_reservation_rules", "settings_update_payment_instructions"],
             },
           ),
     billing: item(

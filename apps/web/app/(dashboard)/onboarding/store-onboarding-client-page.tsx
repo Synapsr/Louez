@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button, Label } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 import { getCountryTimezones } from "@louez/utils/country-timezone";
+import type { StoreRegions } from "@louez/utils/store-regions";
 
 import { AgentAssistantCard } from "@/components/agent-connections/agent-assistant-card";
 import { StoreSwitcher } from "@/components/dashboard/store-switcher";
@@ -14,6 +15,7 @@ import { FormStoreNameSlug } from "@/components/form/form-store-name-slug";
 import { usePublicEnv } from "@/components/shared/public-env-provider";
 import { AddressInput } from "@/components/ui/address-input";
 import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
+import { currenciesByCode } from "@/lib/utils/currency";
 
 import { getFieldError } from "@/hooks/form/form-context";
 
@@ -34,6 +36,8 @@ interface StoreOnboardingClientPageProps {
   stores: StoreWithRole[];
   currentStoreId: string | null;
   editingStoreId: string | null;
+  /** The countries and currencies this instance offers its stores. */
+  regions: StoreRegions;
   initialCountry: string;
   /** The country of the request's IP address, null when unknown. */
   requestCountry: string | null;
@@ -49,6 +53,7 @@ export function StoreOnboardingClientPage({
   stores,
   currentStoreId,
   editingStoreId,
+  regions,
   initialCountry,
   requestCountry,
   shouldDetectCountry,
@@ -69,6 +74,7 @@ export function StoreOnboardingClientPage({
   } = useStoreStep({
     editingStoreId,
     accountEmail,
+    countries: regions.countries,
     initialCountry,
     requestCountry,
     shouldDetectCountry,
@@ -135,6 +141,7 @@ export function StoreOnboardingClientPage({
                   <field.CountrySelect
                     label={t("country")}
                     placeholder={t("countryPlaceholder")}
+                    countries={regions.countries}
                     onValueChange={handleCountrySelection}
                   />
                 )}
@@ -145,6 +152,7 @@ export function StoreOnboardingClientPage({
                   <field.CurrencySelect
                     label={t("currency")}
                     placeholder={t("currencyPlaceholder")}
+                    currencies={currenciesByCode(regions.currencies)}
                   />
                 )}
               </form.AppField>

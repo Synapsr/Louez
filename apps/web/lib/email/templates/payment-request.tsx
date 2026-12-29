@@ -6,12 +6,14 @@ import {
   EmailHeading,
   EmailText,
   FooterNote,
+  PaymentInstructions,
   Signature,
   StoreNote,
   resolveCustomContent,
   styles,
 } from "./components";
 import type { EmailCustomContent } from "@louez/types";
+import type { PaymentInstructionsText } from "@/lib/reservations/util.payment-instructions";
 import { getEmailTranslations, getCurrencyFormatter, type EmailLocale } from "../i18n";
 
 interface PaymentRequestEmailProps {
@@ -32,6 +34,8 @@ interface PaymentRequestEmailProps {
   variant?: "stripe" | "manual";
   description?: string;
   paymentUrl: string;
+  /** `manual`: how to pay the store, in its own words. */
+  instructions?: PaymentInstructionsText | null;
   customMessage?: string | null;
   /** The store's template for this email: its message goes above the rest. */
   customContent?: EmailCustomContent;
@@ -52,6 +56,7 @@ export function PaymentRequestEmail({
   variant = "stripe",
   description,
   paymentUrl,
+  instructions,
   customMessage,
   customContent,
   locale = "fr",
@@ -112,6 +117,13 @@ export function PaymentRequestEmail({
       </Section>
 
       {isManual && <EmailText>{messages.payPromptly}</EmailText>}
+
+      <PaymentInstructions
+        instructions={instructions && { ...instructions, due: amount, currency }}
+        reservationNumber={reservationNumber}
+        primaryColor={primaryColor}
+        locale={locale}
+      />
 
       <CtaButton
         href={paymentUrl}

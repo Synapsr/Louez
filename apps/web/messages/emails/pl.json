@@ -465,5 +465,10 @@
     "firstPayout": "Stripe opóźnia pierwszą wypłatę z nowego konta, często o 7 do 14 dni w zależności od kraju i działalności; datę znajdziesz w swoim panelu Stripe.",
     "payoutsPending": "Stripe musi jeszcze zweryfikować Twoje konto bankowe na potrzeby wypłat.",
     "cta": "Zobacz moje ustawienia płatności"
+  },
+  "paymentInstructions": {
+    "title": "Jak zapłacić {amount}",
+    "reference": "Numer do podania przy płatności: {number}",
+    "payOn": "Zapłać na {site}"
   }
 }

@@ -16,7 +16,12 @@ import {
   toastManager,
 } from "@louez/ui";
 import { currencyMinorDigits } from "@louez/utils";
-import { decimalOfMinor, hundredthsOf } from "@louez/api/services/payment-amount";
+import {
+  currencyMinorOf,
+  decimalOfMinor,
+  fromHundredths,
+  hundredthsOf,
+} from "@louez/api/services/payment-amount";
 import type {
   PreviewRefundOutput,
   RefundPaymentInput,
@@ -117,14 +122,12 @@ export const StripeRefundForm = ({
   });
 
   const refundableHundredths = hundredthsOf(preview.refundable);
-  const decimals = currencyMinorDigits(currency) ?? 2;
+  const decimals = currencyMinorDigits(currency);
   const judge = (raw: string) => judgeStripeRefundAmount(raw, currency, refundableHundredths);
   const amountMessage = (refusal: StripeRefundAmountRefusal) => {
     switch (refusal) {
       case "too_precise":
         return t("amountTooPrecise", { currency, decimals });
-      case "currency_unsupported":
-        return t("currencyNotSupported", { currency });
       case "exceeds_refundable":
         return t("stripeRefund.amountExceeds", { amount: money(preview.refundable) });
       case "amount_invalid":
@@ -134,7 +137,7 @@ export const StripeRefundForm = ({
   /** What stays refundable after `amount`, in the currency's decimals. */
   const remainingAfter = (amount: string) =>
     decimalOfMinor(
-      (refundableHundredths - hundredthsOf(amount)) / (decimals === 0 ? 100 : 1),
+      currencyMinorOf(fromHundredths(refundableHundredths - hundredthsOf(amount)), currency),
       currency,
     );
 

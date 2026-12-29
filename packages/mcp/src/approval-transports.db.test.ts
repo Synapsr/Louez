@@ -504,6 +504,7 @@ describe(
       assert.deepEqual(approving.sort(), [
         "DELETE /payments/{paymentId}",
         "DELETE /team/members/{id}",
+        "PATCH /settings/payment-instructions",
         "POST /payments/{paymentId}/refund-records",
         "POST /payments/{paymentId}/refunds",
         "POST /reservations",

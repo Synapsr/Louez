@@ -27,7 +27,7 @@ mock.module(apiDependencyUrl("@louez/auth"), {
   },
 });
 
-// The six branches a person approves (docs/architecture/api-and-agents.md,
+// The branches a person approves (docs/architecture/api-and-agents.md,
 // "Pull requests", 7), each run whole on its real procedure, with the switch
 // as Louez serves it: `money`, `stock_override` and `access_removed` are in
 // `APPROVAL_LIVE`. Through the
@@ -39,7 +39,7 @@ mock.module(apiDependencyUrl("@louez/auth"), {
 // the page reads the display, which holds the request's identity facts; the
 // person approves; the same call presented with the approval writes once
 // and completes it; presented again, nothing more is written. For each
-// family (payments, team, a status change): a refusal by the person writes
+// family (payments, team, a status change, settings): a refusal by the person writes
 // nothing; a store moved since the approval into a state the write refuses
 // is refused, writes nothing, and leaves the approval approved; a dashboard
 // session runs directly. A confirmation token sent back where a person's
@@ -384,7 +384,7 @@ describe(
           categories: "read",
           payments: "write",
           analytics: "read",
-          settings: "read",
+          settings: "write",
           team: "write",
         },
       });
@@ -393,7 +393,7 @@ describe(
 
     interface Branch {
       name: string;
-      family: "payments" | "team" | "status";
+      family: "payments" | "team" | "status" | "settings";
       procedure: string;
       tool: string;
       rest: (seed: Seed) => { method: string; path: string; body: object | null };
@@ -421,6 +421,10 @@ describe(
           .from(louezDb.reservations)
           .where(orm.eq(louezDb.reservations.id, id))
       )[0]?.status;
+
+    /** Bank details over two lines, as a store writes them. */
+    const PAYMENT_TEXT =
+      "Virement : IBAN FR76 3000 4000 0312 3456 7890 143\nOu en espèces au retrait";
 
     const BRANCHES: Branch[] = [
       {
@@ -584,6 +588,26 @@ describe(
         }),
         written: async (seed) => ((await statusOf(seed.both)) === "confirmed" ? 1 : 0),
       },
+      {
+        name: "A7, the payment instructions changed",
+        family: "settings",
+        procedure: "dashboard.settings.updatePaymentInstructions",
+        tool: "settings_update_payment_instructions",
+        rest: () => ({
+          method: "PATCH",
+          path: "/settings/payment-instructions",
+          body: { text: PAYMENT_TEXT, link: "https://pay.ab.test/store" },
+        }),
+        args: () => ({ text: PAYMENT_TEXT, link: "https://pay.ab.test/store" }),
+        facts: () => ({ text: PAYMENT_TEXT, link: "https://pay.ab.test/store" }),
+        written: async (seed) => {
+          const [row] = await louezDb.db
+            .select({ settings: louezDb.stores.settings })
+            .from(louezDb.stores)
+            .where(orm.eq(louezDb.stores.id, seed.store));
+          return row?.settings?.paymentInstructions?.text === PAYMENT_TEXT ? 1 : 0;
+        },
+      },
     ];
     const branch = (name: string) => {
       const found = BRANCHES.find((candidate) => candidate.name.startsWith(name));
@@ -734,7 +758,8 @@ describe(
 
           // Presented again: nothing more is written, and the approval stays completed.
           const again = await send(transport, each, seed, id);
-          assert.equal(again.ok, false);
+          // The instructions already say it: nothing is left to approve, or to write.
+          assert.equal(again.ok, each.family === "settings");
           if (each.family === "payments" && each.tool !== "delete_payment") {
             assert.equal(again.code, "APPROVAL_INVALID");
             assert.deepEqual(again.details, { reason: "used" });
@@ -745,7 +770,7 @@ describe(
       }
     }
 
-    for (const name of ["A1", "A4", "A6"]) {
+    for (const name of ["A1", "A4", "A6", "A7"]) {
       test(`${name}: refused by the person, the call presented writes nothing, and is declined`, async () => {
         const each = branch(name);
         const seed = await seedStore();

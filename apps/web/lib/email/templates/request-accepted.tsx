@@ -6,6 +6,7 @@ import {
   EmailText,
   FooterNote,
   ItemsTable,
+  PaymentInstructions,
   ReservationPeriod,
   StoreNote,
   emailTheme,
@@ -13,6 +14,7 @@ import {
   getReservationEmailTotals,
   resolveCustomContent,
   type EmailItem,
+  type EmailPaymentInstructions,
   type ReservationEmailAmounts,
   type ReservationEmailPlacesSource,
 } from "./components";
@@ -37,6 +39,8 @@ interface RequestAcceptedEmailProps extends ReservationEmailAmounts, Reservation
   contractUrl: string;
   termsUrl?: string | null;
   paymentUrl?: string | null;
+  /** How to pay outside online payment, while something is left to pay. */
+  paymentInstructions?: EmailPaymentInstructions | null;
   customContent?: EmailCustomContent;
   locale?: EmailLocale;
   currency?: string;
@@ -60,6 +64,7 @@ export function RequestAcceptedEmail({
   contractUrl,
   termsUrl,
   paymentUrl,
+  paymentInstructions,
   customContent,
   locale = "fr",
   currency = "EUR",
@@ -126,6 +131,13 @@ export function RequestAcceptedEmail({
         totals={totals}
         formatCurrency={formatCurrency}
         quantityLabel={tc.quantity}
+      />
+
+      <PaymentInstructions
+        instructions={paymentInstructions}
+        reservationNumber={reservationNumber}
+        primaryColor={primaryColor}
+        locale={locale}
       />
 
       <CtaButton

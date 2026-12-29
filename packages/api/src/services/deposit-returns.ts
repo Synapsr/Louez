@@ -10,7 +10,7 @@ import {
 } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 import {
-  currencyMinorDigits,
+  currencyMinorFactor,
   depositHoldRowKind,
   getSettledPaymentAmount,
   isPaymentInCurrency,
@@ -117,7 +117,7 @@ export async function readDepositBalance(
       ),
     );
   const askedMinor = asked.reduce((sum, row) => sum + row.amountMinor, 0);
-  const askedHundredths = currencyMinorDigits(currency) === 0 ? askedMinor * 100 : askedMinor;
+  const askedHundredths = (askedMinor * 100) / currencyMinorFactor(currency);
   return {
     collected: balance.collected,
     returned: balance.returned + askedHundredths,

@@ -62,6 +62,10 @@ describe("setup analytics facts", () => {
       { reservationMode: "payment", onlinePaymentDepositPercentage: 30 },
     ],
     [
+      ["dashboard", "settings", "updatePaymentInstructions"],
+      { text: TYPED.cgv, link: "https://pay.test/store" },
+    ],
+    [
       ["dashboard", "settings", "updateBusinessHours"],
       {
         enabled: true,
@@ -155,25 +159,26 @@ describe("setup analytics facts", () => {
       currency: "EUR",
       billing_address_same_as_store: false,
     });
-    assert.deepEqual(facts(...PROCEDURES[5]), {
+    assert.deepEqual(facts(...PROCEDURES[5]), { has_payment_text: true, has_payment_link: true });
+    assert.deepEqual(facts(...PROCEDURES[6]), {
       business_hours_enabled: true,
       days_changed_count: 2,
       open_days_count: 1,
       closure_count: 1,
     });
-    assert.deepEqual(facts(...PROCEDURES[8]), {
+    assert.deepEqual(facts(...PROCEDURES[9]), {
       theme_mode: "dark",
       has_logo: true,
       hero_image_count: 1,
     });
-    assert.deepEqual(facts(...PROCEDURES[10]), {
+    assert.deepEqual(facts(...PROCEDURES[11]), {
       has_price: true,
       has_deposit: false,
       pricing_tier_count: 1,
       unit_count: 1,
       variant_axis_count: 1,
     });
-    assert.deepEqual(facts(...PROCEDURES[11]), { variant_value_count: 2 });
+    assert.deepEqual(facts(...PROCEDURES[12]), { variant_value_count: 2 });
   });
 
   test("what sends nothing: a session, a go-live that launched nothing, a non-setup procedure", () => {

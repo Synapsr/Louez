@@ -6,7 +6,7 @@ import type { FeeAtSourceFacts } from "@/lib/pay-as-you-go/metering";
 import type { PlanRow } from "@/lib/plan-limits";
 import { getPlan } from "@/lib/plans";
 
-import { type FeePolicy, feeAtSource } from "./fees";
+import { feeOf, type FeePolicy } from "./fees";
 import type { EffectivePolicy } from "./policy";
 
 // What Louez gets from a store's transaction, as the platform's Discord channel shows
@@ -152,7 +152,7 @@ export function serviceReservationTake(
     readonly facts: FeeAtSourceFacts;
   },
 ): LouezTake {
-  const fee = feeAtSource(terms, {
+  const fee = feeOf(terms, {
     chargeMinor: input.totalInclTaxMinor,
     currency: input.currency,
     kind: "rental",
@@ -178,7 +178,7 @@ export function offlinePaymentTake(
     readonly insuranceShareMinor: number;
   },
 ): LouezTake {
-  const fee = feeAtSource(terms, {
+  const fee = feeOf(terms, {
     chargeMinor: payment.grossMinor,
     currency: payment.currency,
     kind: payment.kind,

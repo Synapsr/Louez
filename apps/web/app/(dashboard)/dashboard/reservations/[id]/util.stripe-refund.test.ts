@@ -266,18 +266,16 @@ describe("stripeRefundRefusalOf", () => {
       const details =
         code === "REFUND_EXCEEDS_REFUNDABLE"
           ? { refundable: "75.00", currency: "EUR" }
-          : code === "REFUND_CURRENCY_NOT_SUPPORTED"
-            ? { currency: "KWD" }
-            : code === "REFUND_EXCEEDS_AVAILABLE_BALANCE"
-              ? { available: "30.00", requested: "120.00", currency: "EUR" }
-              : code === "REFUND_REPEAT_UNCONFIRMED"
-                ? {
-                    refundedAt: "2031-06-01T10:00:00.000Z",
-                    by: "Ada",
-                    amount: "20.00",
-                    currency: "EUR",
-                  }
-                : undefined;
+          : code === "REFUND_EXCEEDS_AVAILABLE_BALANCE"
+            ? { available: "30.00", requested: "120.00", currency: "EUR" }
+            : code === "REFUND_REPEAT_UNCONFIRMED"
+              ? {
+                  refundedAt: "2031-06-01T10:00:00.000Z",
+                  by: "Ada",
+                  amount: "20.00",
+                  currency: "EUR",
+                }
+              : undefined;
       assert.notEqual(refusal(code, details).key, "generic", code);
     }
   });
@@ -291,10 +289,6 @@ describe("stripeRefundRefusalOf", () => {
         currency: "EUR",
       },
     );
-    assert.deepEqual(refusal("REFUND_CURRENCY_NOT_SUPPORTED", { currency: "KWD" }), {
-      key: "currencyNotSupported",
-      currency: "KWD",
-    });
     assert.deepEqual(
       refusal("REFUND_REPEAT_UNCONFIRMED", {
         refundedAt: "2031-06-01T10:00:00.000Z",

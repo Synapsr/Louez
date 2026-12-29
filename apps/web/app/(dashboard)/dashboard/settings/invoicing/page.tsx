@@ -9,6 +9,7 @@ import { ElectronicInvoicingNotAvailable } from "@/components/dashboard/electron
 import { isElectronicInvoicingEnabled } from "@/lib/invoicing/feature";
 import { serverApi } from "@/lib/api/server-api";
 import { getCurrentStore } from "@/lib/store-context";
+import { instanceStoreRegions } from "@louez/api/services/store-regions";
 
 import { DevResetButton } from "./dev-reset-button";
 import { InvoicingFlow } from "./invoicing-flow";
@@ -96,6 +97,7 @@ const InvoicingSettingsPage = async ({ searchParams }: InvoicingSettingsPageProp
       <InvoicingFlow
         key={profile ? "saved" : "empty"}
         defaultCountry={defaultCountry}
+        countries={instanceStoreRegions().countries}
         profile={profile}
         progress={progress}
         transmissionEnvironment={enrollment?.environment ?? null}

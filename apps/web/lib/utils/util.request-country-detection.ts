@@ -1,4 +1,4 @@
-import { getCountryByCode } from "@louez/utils/countries";
+import type { Country } from "@louez/utils/countries";
 
 const REQUEST_COUNTRY_HEADERS = [
   "cf-ipcountry",
@@ -13,13 +13,15 @@ export interface RequestCountryDetection {
   source: RequestCountrySource;
 }
 
+/** The request's country as the edge states it, among the ones offered (`countries`). */
 export function detectCountryFromRequestHeaders(
   requestHeaders: Pick<Headers, "get">,
+  countries: readonly Country[],
 ): RequestCountryDetection | null {
   for (const header of REQUEST_COUNTRY_HEADERS) {
     const country = requestHeaders.get(header)?.trim().toUpperCase();
 
-    if (country && getCountryByCode(country)) {
+    if (country && countries.some(({ code }) => code === country)) {
       return { country, source: header };
     }
   }

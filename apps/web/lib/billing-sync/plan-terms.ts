@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { storePlanTerms } from "@louez/db";
 import type { Plan, PlanPricing } from "@/lib/plans.shared";
-import { currencyMinorDigits } from "@louez/utils";
+import { currencyMinorFactor, THREE_DECIMAL_CURRENCIES } from "@louez/utils";
 
 const storeId = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/);
 const version = z.int().min(1).max(4_294_967_295);
@@ -69,13 +69,13 @@ export function accessExpired(
 
 export function planPrices(pricing: PlanPricing) {
   const currency = pricing.currency.toUpperCase();
-  const digits = currencyMinorDigits(currency);
-  if (digits === null) return [];
+  if (THREE_DECIMAL_CURRENCIES.has(currency)) return [];
+  const perUnit = currencyMinorFactor(currency);
   return (["pro", "ultra"] as const).flatMap((slug) => {
     const amounts = pricing.amounts[slug];
     if (!amounts) return [];
-    const monthlyMinor = Math.round(amounts.monthly * 10 ** digits);
-    const yearlyMinor = Math.round(amounts.yearly * 10 ** digits);
+    const monthlyMinor = Math.round(amounts.monthly * perUnit);
+    const yearlyMinor = Math.round(amounts.yearly * perUnit);
     return minor.safeParse(monthlyMinor).success && minor.safeParse(yearlyMinor).success
       ? [{ currency, slug, monthlyMinor, yearlyMinor }]
       : [];

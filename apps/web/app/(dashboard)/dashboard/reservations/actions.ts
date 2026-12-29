@@ -4628,8 +4628,6 @@ function formAmountErrorKey(
       return "errors.negativeAmountOnlyForAdjustment";
     case "too_precise":
       return "errors.amountTooPrecise";
-    case "currency_unsupported":
-      return "errors.currencyNotSupportedForPayments";
     case "amount_invalid":
       return "errors.invalidAmount";
   }

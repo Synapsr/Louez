@@ -110,6 +110,8 @@ export const HEADLINES = {
   deletePayment: {},
   removeMember: {},
   cancelInvitation: {},
+  /** What customers read about how to pay the store (`settings.updatePaymentInstructions`). */
+  changePaymentInstructions: {},
   /** Both flags may be sent with nothing short: the stock and the buffer cover it. */
   confirmWithinRules: CONFIRMS,
   confirmPastBuffer: CONFIRMS,
@@ -204,6 +206,16 @@ export const FACTS = {
   invitedOn: { at: DATE_TIME },
   /** Their link stops working: they do not join. */
   linkStops: {},
+  /** "Instructions: IBAN FR76 …, or cash at pickup", on one line. */
+  paymentText: { text: TEXT },
+  /** No written instructions once it is done. */
+  noPaymentText: {},
+  /** "Payment link: https://paypal.me/velo-liberte" */
+  paymentLink: { link: TEXT },
+  /** No payment link once it is done. */
+  noPaymentLink: {},
+  /** Customers send their money where this says. */
+  customersPayThere: {},
   /** "From Dec 13, 2026 at 2:00 PM to Dec 17, 2026 at 2:00 PM · €98.00" */
   period: { period: DATE_RANGE, total: MONEY },
   /**

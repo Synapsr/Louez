@@ -263,8 +263,6 @@ function refusalError(refusal: StripeRefundRefusal, paymentId: string): Error {
     case "REFUND_AMOUNT_INVALID":
     case "REFUND_CURRENCY_MISMATCH":
       return stripeRefundErrors.amountInvalid();
-    case "REFUND_CURRENCY_NOT_SUPPORTED":
-      return stripeRefundErrors.currencyNotSupported(currency);
     case "PAYMENT_DISPUTED":
       return stripeRefundErrors.disputed();
     case "PAYMENT_CHARGE_SHARED":
@@ -347,9 +345,7 @@ export async function refundOnlinePayment(
   if (!read.ok) throw refusalError(read.refusal, input.paymentId);
   const { charge } = read;
   const currency = charge.currency;
-  const fit = currencyFit(text, currency);
-  if (fit === "currency_unsupported") throw stripeRefundErrors.currencyNotSupported(currency);
-  if (fit === "too_precise") throw stripeRefundErrors.amountInvalid();
+  if (currencyFit(text, currency) === "too_precise") throw stripeRefundErrors.amountInvalid();
   const amountMinor = currencyMinorOf(text, currency);
   const amount = decimalOfMinor(amountMinor, currency);
   const request: StripeRefundRequest = {
