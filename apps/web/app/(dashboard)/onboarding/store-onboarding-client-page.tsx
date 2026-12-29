@@ -18,6 +18,7 @@ import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { getFieldError } from "@/hooks/form/form-context";
 
 import { OnboardingStepHeader } from "./_components/step-header";
+import { SwitchAccountAction } from "./_components/switch-account-action";
 import { useOnboardingSteps } from "./_lib/steps-context";
 import { useStoreStep } from "./use-store-step";
 
@@ -60,7 +61,8 @@ export function StoreOnboardingClientPage({
   const tCommon = useTranslations("common");
   const {
     form,
-    clearSlugSubmitError,
+    clearSlugTaken,
+    slugSuggestions,
     handleCountrySelection,
     country,
     latitude,
@@ -108,7 +110,7 @@ export function StoreOnboardingClientPage({
                     onNameChange={nameField.handleChange}
                     onNameBlur={nameField.handleBlur}
                     onSlugChange={(value) => {
-                      clearSlugSubmitError();
+                      clearSlugTaken();
                       slugField.handleChange(value);
                     }}
                     label={t("name")}
@@ -117,6 +119,9 @@ export function StoreOnboardingClientPage({
                     slugPlaceholder={t("slugPlaceholder")}
                     domain={domain}
                     resetAriaLabel={t("resetSlug")}
+                    slugSuggestions={slugSuggestions ?? undefined}
+                    slugSuggestionsLabel={t("slugSuggestions")}
+                    slugAction={slugSuggestions && <SwitchAccountAction />}
                   />
                 )}
               </form.Field>

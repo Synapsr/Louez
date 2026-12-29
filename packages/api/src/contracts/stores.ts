@@ -199,12 +199,18 @@ export const createStoreOutput = z.object({
 export const NO_STORE_ASK_USER =
   "This user has no store yet. Ask them to create it in Louez, then continue here.";
 
+/** What `STORE_SLUG_TAKEN` carries: the address refused, and free ones close to it. */
+export const slugTakenDetailsSchema = z.object({
+  slug: z.string(),
+  suggestions: z.array(storeInfoSchema.shape.slug),
+});
+
 export const storeErrors = {
   slugTaken: (slug: string, suggestions: string[]) =>
     apiError("CONFLICT", "STORE_SLUG_TAKEN", {
       message: `The web address "${slug}" is taken. Pick another one${suggestions.length > 0 ? `, such as ${suggestions.join(", ")}` : ""}.`,
       i18nKey: "errors.slugTaken",
-      details: { slug, suggestions },
+      details: { slug, suggestions } satisfies z.infer<typeof slugTakenDetailsSchema>,
     }),
   creationLimit: (limit: number) =>
     apiError("TOO_MANY_REQUESTS", "STORE_CREATION_LIMIT", {

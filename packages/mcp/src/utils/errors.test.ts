@@ -6,9 +6,11 @@ import { fileURLToPath } from "node:url";
 
 import { ORPCError } from "@orpc/server";
 
+import { storeErrors } from "@louez/api/contracts/stores";
+
 import { TRANSLATION_KEY_MESSAGES } from "./error-messages";
 import type { McpRequestContext } from "../auth/context";
-import { errorFacts, reportToolError } from "./errors";
+import { errorFacts, errorResult, reportToolError } from "./errors";
 
 // What a tool says when a procedure fails: never internals, always what to do.
 
@@ -52,6 +54,28 @@ describe("tool errors", () => {
     assert.match(
       errorFacts(new Error("ECONNREFUSED 10.0.0.3")).message,
       /^Louez hit an unexpected/,
+    );
+  });
+
+  test("a taken web address gives the free ones, in the text and the structured error", () => {
+    const result = errorResult(
+      "stores_create",
+      storeErrors.slugTaken("brest-surf", ["brest-surf-2"]),
+    );
+    assert.equal(result.isError, true);
+    assert.deepEqual(result.structuredContent, {
+      error: {
+        message: 'The web address "brest-surf" is taken. Pick another one, such as brest-surf-2.',
+        code: "STORE_SLUG_TAKEN",
+        retryable: false,
+        details: { slug: "brest-surf", suggestions: ["brest-surf-2"] },
+      },
+    });
+    const [block] = result.content;
+    assert.equal(block?.type, "text");
+    assert.match(
+      block?.type === "text" ? block.text : "",
+      /\ncode: STORE_SLUG_TAKEN\nretryable: false\ndetails: \{"slug":"brest-surf","suggestions":\["brest-surf-2"\]\}$/,
     );
   });
 
