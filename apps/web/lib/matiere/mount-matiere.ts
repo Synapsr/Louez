@@ -52,9 +52,10 @@ const createCanvas = (el: HTMLElement) => {
  * `el` is on screen, and holds its frame otherwise.
  *
  * Returns null, adding nothing, where the browser has no hardware WebGL2 that compiles in the
- * background. Once mounted, the sky gives way to the poster for good, removing its canvas and
- * calling `onFallback`, when its programs fail, its context is lost, its start holds the page
- * past its budget, or too many of its frames come late (util.matiere-watchdog).
+ * background. Once mounted, the sky gives way to the poster for good, removing its canvas,
+ * freeing its context and calling `onFallback`, when its programs fail, a frame cannot be drawn,
+ * its context is lost, its start holds the page past its budget, or too many of its frames come
+ * late (util.matiere-watchdog).
  */
 export const mountMatiere = (
   el: HTMLElement,
@@ -161,7 +162,11 @@ export const mountMatiere = (
         }
         frames += 1;
         const grainSeed = animated && settings.grainAnimated ? frames % GRAIN_SEEDS : 1;
-        renderer.draw({ phase, grainSeed });
+        // Failed, the canvas goes before the browser shows it: never a black frame on the poster.
+        if (!renderer.draw({ phase, grainSeed })) {
+          fallBack("draw");
+          return;
+        }
         dirty = false;
         lastDraw = now;
         drawnAt = now;

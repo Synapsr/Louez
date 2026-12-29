@@ -49,12 +49,14 @@ export type MatiereFallbackReason =
   /** Too many of its last frames came late. */
   | "slow-frames"
   /** The browser took its WebGL context back. */
-  | "context-lost";
+  | "context-lost"
+  /** A frame could not be drawn: its context went, or the GPU cannot draw into its images. */
+  | "draw";
 
 export interface MountMatiereOptions {
   /** Off, the sky holds its frame. */
   animated: boolean;
-  /** Called once the sky has removed its canvas, its poster showing again. */
+  /** Called once the sky has removed its canvas and freed its context, its poster showing again. */
   onFallback: (reason: MatiereFallbackReason) => void;
 }
 

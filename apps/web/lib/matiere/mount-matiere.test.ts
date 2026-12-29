@@ -11,8 +11,8 @@ import { mountMatiere } from "./mount-matiere";
 // A sky draws straight into its own WebGL2 canvas, refused on a software renderer and on one that
 // cannot compile in the background. It shows its canvas once its first frame came within budget,
 // and gives way to its poster for good, canvas removed, context freed and frames stopped, when
-// its start or its frames hold the page too long, its programs fail or its context is lost. It
-// moves only while animated, on screen and in a shown page.
+// its start or its frames hold the page too long, its programs fail, a frame cannot be drawn or
+// its context is lost. It moves only while animated, on screen and in a shown page.
 
 const SETTINGS = cielMatter("violet");
 
@@ -26,6 +26,8 @@ interface FakeGlOptions {
   /** Whether the background compile is done. */
   compiled?: boolean;
   linked?: boolean;
+  /** Whether the GPU can draw into the sky's images. */
+  framebufferComplete?: boolean;
 }
 
 /** A WebGL2 context that records what the sky asks of it. */
@@ -35,6 +37,7 @@ const createFakeGl = ({
   parallel = true,
   compiled = true,
   linked = true,
+  framebufferComplete = true,
 }: FakeGlOptions = {}) => {
   const state = {
     compiled,
@@ -72,6 +75,8 @@ const createFakeGl = ({
     createProgram: () => ({}),
     createTexture: () => ({}),
     createFramebuffer: () => ({}),
+    checkFramebufferStatus: () =>
+      framebufferComplete ? "FRAMEBUFFER_COMPLETE" : "FRAMEBUFFER_INCOMPLETE_ATTACHMENT",
     getUniformLocation: () => ({}),
     isContextLost: () => false,
     bindFramebuffer: (_, framebuffer) => {
@@ -327,6 +332,20 @@ test("a lost context or programs that fail give way to the poster", () => {
   assert.deepEqual(fallbacks, ["shader"]);
   assert.equal(canvasOf(broken), null);
   assert.equal(lastContext().state.framesOnCanvas, 0);
+});
+
+test("a GPU that cannot draw into the sky's images keeps the poster, never a black canvas", () => {
+  contextOptions = { framebufferComplete: false };
+  const el = host();
+  assert.ok(mountSky(el));
+  const canvas = canvasOf(el);
+  runFrame(0);
+  assert.deepEqual(fallbacks, ["draw"]);
+  assert.equal(canvas?.isConnected, false);
+  assert.equal(canvas?.style.opacity, "0", "it never showed");
+  assert.equal(lastContext().state.framesOnCanvas, 0);
+  assert.equal(lastContext().state.released, 1);
+  assert.equal(frameCallbacks.size, 0);
 });
 
 test("a hidden page draws nothing, and the sky moves again once it shows", () => {

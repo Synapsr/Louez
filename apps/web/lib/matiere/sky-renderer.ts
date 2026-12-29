@@ -50,8 +50,11 @@ type SkyProgramsStatus = "pending" | "ready" | "failed";
 interface SkyRenderer {
   /** Never blocks while the browser compiles in the background (KHR_parallel_shader_compile). */
   status: () => SkyProgramsStatus;
-  /** Draws the sky at `phase` (0 to 1) over the whole canvas, at the canvas's size. */
-  draw: (frame: { phase: number; grainSeed: number }) => void;
+  /**
+   * Draws the sky at `phase` (0 to 1) over the whole canvas, at the canvas's size. False when it
+   * could not: its context is lost, or the GPU cannot draw into one of the sky's images.
+   */
+  draw: (frame: { phase: number; grainSeed: number }) => boolean;
   /** Frees the context and everything in it. */
   release: () => void;
 }
@@ -201,6 +204,7 @@ export const createSkyRenderer = (
   };
 
   const targets = new Map<string, Target>();
+  /** An image the sky draws into, made at its size; null where the GPU cannot draw into it. */
   const target = (name: string, width: number, height: number): Target | null => {
     const current = targets.get(name);
     if (current?.width === width && current.height === height) return current;
@@ -224,6 +228,11 @@ export const createSkyRenderer = (
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      gl.deleteTexture(texture);
+      gl.deleteFramebuffer(framebuffer);
+      return null;
+    }
     const created = { texture, framebuffer, width, height };
     targets.set(name, created);
     return created;
@@ -243,7 +252,7 @@ export const createSkyRenderer = (
       return status;
     },
     draw: ({ phase, grainSeed }) => {
-      if (status !== "ready" || gl.isContextLost()) return;
+      if (status !== "ready" || gl.isContextLost()) return false;
       const { width, height } = canvas;
       const aspect = width / height;
       const scale = Math.min(1, WORK_MAX / Math.max(width, height));
@@ -251,7 +260,7 @@ export const createSkyRenderer = (
       const workHeight = Math.max(8, Math.round(height * scale));
 
       const skyTarget = target("sky", workWidth, workHeight);
-      if (!skyTarget) return;
+      if (!skyTarget) return false;
       gl.useProgram(sky.program);
       sky.set("uAspect", aspect);
       sky.set("uPhase", phase * Math.PI * 2);
@@ -262,7 +271,7 @@ export const createSkyRenderer = (
       if (blur && sigma > MIN_BLUR_SIGMA) {
         const across = target("blur-x", workWidth, workHeight);
         const down = target("blur-y", workWidth, workHeight);
-        if (!across || !down) return;
+        if (!across || !down) return false;
         gl.useProgram(blur.program);
         blur.set("uSigma", sigma);
         blur.setTexture("uTex", skyTarget.texture);
@@ -281,6 +290,7 @@ export const createSkyRenderer = (
       composite.set("uAspect", aspect);
       composite.set("uGrainSeed", grainSeed);
       drawInto(null);
+      return true;
     },
     release,
   };
