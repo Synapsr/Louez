@@ -1,15 +1,13 @@
 "use client";
 
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
-
-import { log } from "evlog/next/client";
+import { type ReactNode, useRef } from "react";
 
 import { cn } from "@louez/utils";
 
-import { useMediaQuery } from "@/hooks/use-media-query";
-import type { MatiereHandle, MatiereSettings } from "@/lib/matiere/matiere.types";
+import type { MatiereSettings } from "@/lib/matiere/matiere.types";
 import { fallbackColor } from "@/lib/matiere/util.matiere-color";
-import { whenIdle } from "@/lib/utils/util.when-idle";
+
+import { useMatiereRuntime } from "./use-matiere-runtime";
 
 interface MatiereProps {
   /** A sky's settings (lib/matieres/ciels.ts). */
@@ -27,64 +25,14 @@ interface MatiereProps {
  * poster, under the children.
  *
  * The poster alone shows under reduced motion, until the sky first moves, while its element is
- * hidden (display: none, as the login panel below lg), and for good where the browser has no
- * hardware WebGL2 that compiles in the background, when the runtime's chunk fails, or once the
- * runtime gives up: its programs fail, a frame cannot be drawn, its context is lost, or it holds
- * the page too long (lib/matiere/mount-matiere.ts).
+ * hidden (display: none, as the login panel below lg) or its page is, and for good where the
+ * browser has no hardware WebGL2 that compiles in the background, when the runtime's chunk
+ * fails, or once the runtime gives up: its programs fail, a frame cannot be drawn, its context
+ * is lost, or it holds the page too long (lib/matiere/mount-matiere.ts).
  */
 export const Matiere = ({ settings, animated = true, className, children }: MatiereProps) => {
   const ref = useRef<HTMLDivElement>(null);
-  const handle = useRef<MatiereHandle | null>(null);
-  // Server snapshot: no match, so the server and the first paint show the poster only.
-  const motionAllowed = useMediaQuery("(prefers-reduced-motion: no-preference)");
-  const moving = animated && motionAllowed;
-  // The runtime starts the first time the sky moves; it then holds its frame when it stops.
-  const [live, setLive] = useState(false);
-  if (moving && !live) setLive(true);
-  const isMoving = useEffectEvent(() => moving);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!live || !el) return;
-    let cancelled = false;
-    let cancelIdle: (() => void) | null = null;
-    const mount = () => {
-      // Its own chunk, fetched once the page is idle: the poster holds the place meanwhile.
-      import("@/lib/matiere/mount-matiere")
-        .then(({ mountMatiere }) => {
-          if (cancelled) return;
-          handle.current = mountMatiere(el, settings, {
-            animated: isMoving(),
-            onFallback: (reason) => {
-              handle.current = null;
-              log.info({ action: "matiere_fallback", reason });
-            },
-          });
-          if (!handle.current) log.info({ action: "matiere_fallback", reason: "unsupported" });
-        })
-        .catch((error: unknown) => {
-          log.warn({ action: "matiere_mount_failed", error: String(error) });
-        });
-    };
-    // Mount once the host has a size: hidden by CSS, it costs neither the chunk nor a GPU context.
-    const sized = new ResizeObserver(([entry]) => {
-      if (!entry || entry.contentRect.width === 0 || entry.contentRect.height === 0) return;
-      sized.disconnect();
-      cancelIdle = whenIdle(mount);
-    });
-    sized.observe(el);
-    return () => {
-      cancelled = true;
-      sized.disconnect();
-      cancelIdle?.();
-      handle.current?.destroy();
-      handle.current = null;
-    };
-  }, [live, settings]);
-
-  useEffect(() => {
-    handle.current?.setAnimated(moving);
-  }, [moving]);
+  useMatiereRuntime(ref, settings, animated);
 
   return (
     <div
