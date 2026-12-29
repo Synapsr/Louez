@@ -1,132 +1,65 @@
 "use client";
 
-import { type ReactNode, useEffect, useEffectEvent, useRef } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { log } from "evlog/next/client";
 
 import { cn } from "@louez/utils";
 
-import type { MatiereHandle, MatiereSettings } from "@/lib/matiere-lite.min.js";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import type { MatiereHandle, MatiereSettings } from "@/lib/matiere/matiere.types";
+import { fallbackColor } from "@/lib/matiere/util.matiere-color";
+import { whenIdle } from "@/lib/utils/util.when-idle";
 
 interface MatiereProps {
-  /** A matter exported by the studio (lib/matieres/*.matiere.json). */
+  /** A sky's settings (lib/matieres/ciels.ts). */
   settings: MatiereSettings;
-  /** Off draws one still frame. Either way it stays still under reduced motion (the runtime's rule). */
+  /** Off, a sky that has moved holds its frame; one that has not moved yet shows its poster. */
   animated?: boolean;
-  /**
-   * The longest side, in pixels, the runtime draws the matter at before scaling it to the
-   * element (the runtime's default: 1280). Raise it for a large hero on a retina screen.
-   */
-  workMax?: number;
   className?: string;
   children?: ReactNode;
 }
 
-/** Points of a frame read to tell a drawn sky from an empty one: the centre and four inner corners. */
-const PROBES = [
-  [0.5, 0.5],
-  [0.2, 0.2],
-  [0.8, 0.2],
-  [0.2, 0.8],
-  [0.8, 0.8],
-] as const;
-
 /**
- * Whether a frame came out empty. The runtime copies each frame from its WebGL context into an
- * opaque 2D canvas, so a frame lost on the way (the GPU gave up, too many contexts on a page,
- * a headless browser) lands as pure black. No matter has a black that pure in five places.
+ * A Matière sky drawn live as the background of its children. The server sends its poster (its
+ * first frame, as a small image, over a flat colour of its palette); in the browser, once the
+ * sky is meant to move and the page is idle, the runtime loads on its own and draws over the
+ * poster, under the children.
+ *
+ * The poster alone shows under reduced motion, until the sky first moves, while its element is
+ * hidden (display: none, as the login panel below lg), and for good where the browser has no
+ * hardware WebGL2, when the runtime's chunk fails, or once the runtime gives up: its programs
+ * fail, its context is lost, or it holds the page too long (lib/matiere/mount-matiere.ts).
  */
-const isBlankFrame = (canvas: HTMLCanvasElement) => {
-  // The runtime's own context: asking again for the same kind returns it.
-  const context = canvas.getContext("2d");
-  if (!context || canvas.width < 2 || canvas.height < 2) return false;
-  try {
-    return PROBES.every(([x, y]) => {
-      const [r = 0, g = 0, b = 0] = context.getImageData(
-        Math.floor(canvas.width * x),
-        Math.floor(canvas.height * y),
-        1,
-        1,
-      ).data;
-      return r + g + b <= 6;
-    });
-  } catch {
-    return false;
-  }
-};
-
-/**
- * Watches the runtime's canvas and calls `fallBack` when it cannot be trusted: its first frame
- * came out blank, or the browser dropped its context later. Until its first frame the runtime
- * keeps the canvas transparent, so the poster under it is what shows. Returns the cleanup.
- */
-const guardCanvas = (host: HTMLElement, fallBack: () => void): (() => void) => {
-  const canvas = host.querySelector<HTMLCanvasElement>(":scope > canvas");
-  // No canvas: the runtime found no WebGL and left the poster as it is.
-  if (!canvas) return () => {};
-  let frame = 0;
-  const check = () => {
-    // The runtime turns the canvas opaque once it holds its first frame.
-    if (canvas.style.opacity !== "1") return;
-    painted.disconnect();
-    // Read on the next frame, once the copy has landed.
-    frame = requestAnimationFrame(() => {
-      if (isBlankFrame(canvas)) fallBack();
-    });
-  };
-  const painted = new MutationObserver(check);
-  painted.observe(canvas, { attributes: true, attributeFilter: ["style"] });
-  canvas.addEventListener("contextlost", fallBack);
-  check();
-  return () => {
-    painted.disconnect();
-    cancelAnimationFrame(frame);
-    canvas.removeEventListener("contextlost", fallBack);
-  };
-};
-
-/**
- * A Matière drawn live as the background of its children. The server sends the matter's poster
- * (a tiny WebP); in the browser the runtime loads on its own, then fades its canvas in over the
- * poster at the first frame, under the children. Without WebGL, when the first frame comes out
- * blank or when the browser drops the canvas's context, the poster stays. A Matière the page
- * hides (display: none, as the login panel below lg) loads nothing until it gets a size.
- */
-export const Matiere = ({
-  settings,
-  animated = true,
-  workMax,
-  className,
-  children,
-}: MatiereProps) => {
+export const Matiere = ({ settings, animated = true, className, children }: MatiereProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const handle = useRef<MatiereHandle | null>(null);
-  const isAnimated = useEffectEvent(() => animated);
+  // Server snapshot: no match, so the server and the first paint show the poster only.
+  const motionAllowed = useMediaQuery("(prefers-reduced-motion: no-preference)");
+  const moving = animated && motionAllowed;
+  // The runtime starts the first time the sky moves; it then holds its frame when it stops.
+  const [live, setLive] = useState(false);
+  if (moving && !live) setLive(true);
+  const isMoving = useEffectEvent(() => moving);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    let matiere: MatiereHandle | null = null;
-    let stopGuard: (() => void) | null = null;
+    if (!live || !el) return;
     let cancelled = false;
+    let cancelIdle: (() => void) | null = null;
     const mount = () => {
-      // Its own chunk, fetched after the page is up: the poster holds the place meanwhile, and
-      // stays if the chunk fails to load or the runtime throws.
-      import("@/lib/matiere-lite.min.js")
+      // Its own chunk, fetched once the page is idle: the poster holds the place meanwhile.
+      import("@/lib/matiere/mount-matiere")
         .then(({ mountMatiere }) => {
           if (cancelled) return;
-          matiere = mountMatiere(el, settings, {
-            animated: isAnimated(),
-            ...(workMax ? { workMax } : {}),
+          handle.current = mountMatiere(el, settings, {
+            animated: isMoving(),
+            onFallback: (reason) => {
+              handle.current = null;
+              log.info({ action: "matiere_fallback", reason });
+            },
           });
-          handle.current = matiere;
-          stopGuard = guardCanvas(el, () => {
-            // The poster is this element's own background: dropping the runtime leaves it alone.
-            stopGuard?.();
-            matiere?.destroy();
-            matiere = null;
-            handle.current = null;
-          });
+          if (!handle.current) log.info({ action: "matiere_fallback", reason: "unsupported" });
         })
         .catch((error: unknown) => {
           log.warn({ action: "matiere_mount_failed", error: String(error) });
@@ -136,28 +69,31 @@ export const Matiere = ({
     const sized = new ResizeObserver(([entry]) => {
       if (!entry || entry.contentRect.width === 0 || entry.contentRect.height === 0) return;
       sized.disconnect();
-      mount();
+      cancelIdle = whenIdle(mount);
     });
     sized.observe(el);
     return () => {
       cancelled = true;
       sized.disconnect();
-      stopGuard?.();
-      matiere?.destroy();
+      cancelIdle?.();
+      handle.current?.destroy();
       handle.current = null;
     };
-  }, [settings, workMax]);
+  }, [live, settings]);
 
   useEffect(() => {
-    handle.current?.setAnimated(animated);
-  }, [animated]);
+    handle.current?.setAnimated(moving);
+  }, [moving]);
 
   return (
     <div
       ref={ref}
       className={cn("relative isolate bg-cover bg-center", className)}
-      // The poster is data, one per matter: no class can name it.
-      style={settings.poster ? { backgroundImage: `url(${settings.poster})` } : undefined}
+      // The poster and its colour are data, one per sky: no class can name them.
+      style={{
+        backgroundColor: fallbackColor(settings.palette, settings.weights),
+        backgroundImage: `url(${settings.poster})`,
+      }}
     >
       {children}
     </div>

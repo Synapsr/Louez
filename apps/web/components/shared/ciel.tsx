@@ -103,8 +103,6 @@ interface CielProps {
   veil?: string;
   /** Seconds of one breath of a live sky (the look's own: 36). Shorter moves more. */
   loop?: number;
-  /** A live sky's drawing resolution cap (Matiere's `workMax`), for a large hero. */
-  workMax?: number;
   className?: string;
   children?: ReactNode;
 }
@@ -116,22 +114,15 @@ interface CielProps {
  * page shows several skies side by side (lists, avatars, covers).
  *
  * Animated draws the sky live with the Matière runtime, for a view's hero or head. The server and
- * a reduced-motion system get the still only; without WebGL, or when the runtime's chunk fails,
- * the canvas never fades in and the still (the runtime's poster) stays. The canvas sits under the
- * veil and the grain, so a live sky looks like its still, grain included.
+ * a reduced-motion system get the still only, and so does every browser where the runtime gives
+ * up (no hardware WebGL, a failed chunk, a page it would slow down): the still (the runtime's
+ * poster) stays. The canvas sits under the veil and the grain, so a live sky looks like its
+ * still, grain included.
  *
  * Words on a ciel need a measured veil or white words checked at the sky's lightest pixel
  * (4.5:1 at least).
  */
-export const Ciel = ({
-  name,
-  animated = false,
-  veil,
-  loop,
-  workMax,
-  className,
-  children,
-}: CielProps) => {
+export const Ciel = ({ name, animated = false, veil, loop, className, children }: CielProps) => {
   // Server snapshot: no match, so the server (and the first paint) render the still only.
   const motionAllowed = useMediaQuery("(prefers-reduced-motion: no-preference)");
   const live = animated && motionAllowed;
@@ -160,12 +151,7 @@ export const Ciel = ({
     >
       {/* Under the sky's veil and grain (both z-index -1): -2. */}
       {live ? (
-        <Matiere
-          settings={settings}
-          animated={moving}
-          workMax={workMax}
-          className="absolute inset-0 -z-2"
-        />
+        <Matiere settings={settings} animated={moving} className="absolute inset-0 -z-2" />
       ) : null}
       {children}
     </div>

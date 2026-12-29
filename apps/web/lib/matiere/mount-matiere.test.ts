@@ -1,0 +1,310 @@
+import "@/lib/testing/install-dom";
+
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, mock, test } from "node:test";
+
+import { cielMatter } from "@/lib/matieres/ciels";
+
+import type { MatiereFallbackReason } from "./matiere.types";
+import { mountMatiere } from "./mount-matiere";
+
+// A sky draws straight into its own WebGL2 canvas, refused on a software renderer. It shows its
+// canvas once its first frame came within budget, and gives way to its poster for good, canvas
+// removed, context freed and frames stopped, when its start or its frames hold the page too
+// long, its programs fail or its context is lost. It moves only while animated, on screen and
+// in a shown page.
+
+const SETTINGS = cielMatter("violet");
+
+interface FakeGlOptions {
+  /** What RENDERER answers: Chrome and Safari mask it. */
+  renderer?: string;
+  /** What WEBGL_debug_renderer_info names. */
+  unmaskedRenderer?: string;
+  /** Whether the browser compiles in the background (KHR_parallel_shader_compile). */
+  parallel?: boolean;
+  linked?: boolean;
+}
+
+/** A WebGL2 context that records what the sky asks of it. */
+const createFakeGl = ({
+  renderer = "WebKit WebGL",
+  unmaskedRenderer = "ANGLE (Apple, ANGLE Metal Renderer: Apple M2)",
+  parallel = true,
+  linked = true,
+}: FakeGlOptions = {}) => {
+  const state = { compiled: !parallel, framesOnCanvas: 0, released: 0, onCanvas: true };
+  const methods: Record<string, (...args: unknown[]) => unknown> = {
+    getParameter: (name) =>
+      name === "RENDERER" ? renderer : name === "UNMASKED_RENDERER_WEBGL" ? unmaskedRenderer : null,
+    getExtension: (name) =>
+      ({
+        KHR_parallel_shader_compile: parallel
+          ? { COMPLETION_STATUS_KHR: "COMPLETION_STATUS_KHR" }
+          : null,
+        WEBGL_debug_renderer_info: { UNMASKED_RENDERER_WEBGL: "UNMASKED_RENDERER_WEBGL" },
+        WEBGL_lose_context: {
+          loseContext: () => {
+            state.released += 1;
+          },
+        },
+        EXT_color_buffer_float: {},
+      })[String(name)] ?? null,
+    getProgramParameter: (_, name) =>
+      name === "COMPLETION_STATUS_KHR" ? state.compiled : name === "LINK_STATUS" ? linked : null,
+    createShader: () => ({}),
+    createProgram: () => ({}),
+    createTexture: () => ({}),
+    createFramebuffer: () => ({}),
+    getUniformLocation: () => ({}),
+    isContextLost: () => false,
+    bindFramebuffer: (_, framebuffer) => {
+      state.onCanvas = framebuffer === null;
+    },
+    drawArrays: () => {
+      if (state.onCanvas) state.framesOnCanvas += 1;
+    },
+  };
+  const gl = new Proxy(methods, {
+    // Constants answer their own name; any other call does nothing.
+    get: (target, key) => {
+      if (typeof key !== "string") return undefined;
+      if (key in target) return target[key];
+      return /^[A-Z0-9_]+$/.test(key) ? key : () => undefined;
+    },
+  });
+  return { gl, state };
+};
+
+let context: ReturnType<typeof createFakeGl> | null = null;
+const contextRequests: unknown[][] = [];
+/** Milliseconds the context's creation holds the page. */
+let contextCost = 0;
+let clock = 0;
+
+/** The browser's next frames, run by hand at the times a test gives. */
+const frameCallbacks = new Map<number, FrameRequestCallback>();
+let nextFrameId = 1;
+const runFrame = (time: number) => {
+  const callbacks = [...frameCallbacks.values()];
+  frameCallbacks.clear();
+  for (const callback of callbacks) callback(time);
+};
+
+const fallbacks: MatiereFallbackReason[] = [];
+const host = () => {
+  const el = document.createElement("div");
+  document.body.appendChild(el);
+  return el;
+};
+const mountSky = (el: HTMLElement, animated = true) =>
+  mountMatiere(el, SETTINGS, { animated, onFallback: (reason) => fallbacks.push(reason) });
+const canvasOf = (el: HTMLElement) => el.querySelector("canvas");
+
+beforeEach(() => {
+  context = createFakeGl();
+  contextRequests.length = 0;
+  contextCost = 0;
+  clock = 0;
+  fallbacks.length = 0;
+  frameCallbacks.clear();
+  mock.method(performance, "now", () => clock);
+  Object.defineProperty(window.HTMLCanvasElement.prototype, "getContext", {
+    configurable: true,
+    value: (...args: unknown[]) => {
+      contextRequests.push(args);
+      clock += contextCost;
+      return context?.gl ?? null;
+    },
+  });
+  Object.assign(globalThis, {
+    requestAnimationFrame: (callback: FrameRequestCallback) => {
+      const id = nextFrameId++;
+      frameCallbacks.set(id, callback);
+      return id;
+    },
+    cancelAnimationFrame: (id: number) => frameCallbacks.delete(id),
+  });
+});
+
+afterEach(() => {
+  mock.restoreAll();
+  document.body.replaceChildren();
+  Object.defineProperty(document, "hidden", { configurable: true, value: false });
+});
+
+test("it asks for a hardware WebGL2 context, and adds nothing to a browser without one", () => {
+  context = null;
+  const el = host();
+  assert.equal(mountSky(el), null);
+  assert.equal(contextRequests[0]?.[0], "webgl2");
+  assert.deepEqual(contextRequests[0]?.[1], {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: false,
+    powerPreference: "low-power",
+    failIfMajorPerformanceCaveat: true,
+  });
+  assert.equal(el.children.length, 0);
+  assert.equal(frameCallbacks.size, 0);
+});
+
+test("a software renderer handed out anyway is refused, and its context freed", () => {
+  for (const options of [
+    { unmaskedRenderer: "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))" },
+    { renderer: "llvmpipe, or similar" },
+    { unmaskedRenderer: "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)" },
+  ]) {
+    context = createFakeGl(options);
+    const el = host();
+    assert.equal(mountSky(el), null, JSON.stringify(options));
+    assert.equal(canvasOf(el), null);
+    assert.equal(context.state.released, 1);
+  }
+});
+
+test("the canvas shows once its first frame is drawn, the poster holding the place meanwhile", () => {
+  const el = host();
+  assert.ok(mountSky(el));
+  const canvas = canvasOf(el);
+  assert.equal(canvas?.style.opacity, "0");
+  assert.equal(canvas?.getAttribute("aria-hidden"), "true");
+  // Nothing is drawn while the browser compiles in the background.
+  runFrame(0);
+  assert.equal(context?.state.framesOnCanvas, 0);
+  if (context) context.state.compiled = true;
+  runFrame(16);
+  assert.equal(context?.state.framesOnCanvas, 1);
+  assert.equal(canvas?.style.opacity, "0");
+  runFrame(32);
+  assert.equal(canvas?.style.opacity, "1");
+  assert.deepEqual(fallbacks, []);
+});
+
+test("a start that holds the page past 250 ms gives way to the poster for good", () => {
+  context = createFakeGl({ parallel: false });
+  contextCost = 150;
+  const quick = host();
+  const quickSky = mountSky(quick);
+  runFrame(0);
+  // Setup and first frame: 150 + 60 ms.
+  runFrame(60);
+  assert.equal(canvasOf(quick)?.style.opacity, "1");
+  assert.deepEqual(fallbacks, []);
+  quickSky?.destroy();
+
+  context = createFakeGl({ parallel: false });
+  contextCost = 200;
+  const slow = host();
+  assert.ok(mountSky(slow));
+  runFrame(1000);
+  assert.equal(context.state.framesOnCanvas, 1);
+  // Setup and first frame: 200 + 60 ms.
+  runFrame(1060);
+  assert.deepEqual(fallbacks, ["slow-start"]);
+  assert.equal(canvasOf(slow), null);
+  assert.equal(context.state.released, 1);
+  assert.equal(frameCallbacks.size, 0);
+});
+
+test("too many late frames give way to the poster for good; a few are tolerated", () => {
+  context = createFakeGl({ parallel: false });
+  const el = host();
+  assert.ok(mountSky(el));
+  runFrame(0);
+  runFrame(16);
+  assert.equal(canvasOf(el)?.style.opacity, "1");
+  // Each frame below is drawn, then followed by one 80 ms late.
+  let time = 16;
+  const lateFrame = () => {
+    time += 80;
+    runFrame(time);
+  };
+  lateFrame();
+  lateFrame();
+  lateFrame();
+  assert.equal(canvasOf(el)?.style.opacity, "1", "two late frames are tolerated");
+  assert.deepEqual(fallbacks, []);
+  lateFrame();
+  assert.deepEqual(fallbacks, ["slow-frames"]);
+  assert.equal(canvasOf(el), null);
+  assert.equal(context.state.released, 1);
+  assert.equal(frameCallbacks.size, 0);
+  const drawn = context.state.framesOnCanvas;
+  runFrame(time + 1000);
+  assert.equal(context.state.framesOnCanvas, drawn);
+});
+
+test("a late frame now and then does not stop the sky", () => {
+  context = createFakeGl({ parallel: false });
+  const el = host();
+  assert.ok(mountSky(el));
+  let time = 0;
+  for (let frame = 0; frame < 60; frame += 1) {
+    // One frame in ten comes 200 ms late, as a long task of the page would make it.
+    time += frame % 10 === 5 ? 200 : 34;
+    runFrame(time);
+  }
+  assert.deepEqual(fallbacks, []);
+  assert.equal(canvasOf(el)?.style.opacity, "1");
+});
+
+test("a lost context or programs that fail give way to the poster", () => {
+  const lost = host();
+  assert.ok(mountSky(lost));
+  canvasOf(lost)?.dispatchEvent(new window.Event("webglcontextlost") as unknown as Event);
+  assert.deepEqual(fallbacks, ["context-lost"]);
+  assert.equal(canvasOf(lost), null);
+
+  fallbacks.length = 0;
+  context = createFakeGl({ parallel: false, linked: false });
+  const broken = host();
+  assert.ok(mountSky(broken));
+  runFrame(0);
+  assert.deepEqual(fallbacks, ["shader"]);
+  assert.equal(canvasOf(broken), null);
+  assert.equal(context.state.framesOnCanvas, 0);
+});
+
+test("a hidden page draws nothing, and the sky moves again once it shows", () => {
+  context = createFakeGl({ parallel: false });
+  const el = host();
+  assert.ok(mountSky(el));
+  runFrame(0);
+  Object.defineProperty(document, "hidden", { configurable: true, value: true });
+  document.dispatchEvent(new window.Event("visibilitychange") as unknown as Event);
+  assert.equal(frameCallbacks.size, 0);
+  Object.defineProperty(document, "hidden", { configurable: true, value: false });
+  document.dispatchEvent(new window.Event("visibilitychange") as unknown as Event);
+  const drawn = context.state.framesOnCanvas;
+  // Hours later, the pause is neither a late frame nor a jump of the sky.
+  runFrame(3_600_000);
+  assert.equal(context.state.framesOnCanvas, drawn + 1);
+  assert.deepEqual(fallbacks, []);
+});
+
+test("a sky that is not animated draws its frame once, then holds it", () => {
+  context = createFakeGl({ parallel: false });
+  const el = host();
+  const handle = mountSky(el, false);
+  runFrame(0);
+  runFrame(16);
+  assert.equal(context.state.framesOnCanvas, 1);
+  assert.equal(frameCallbacks.size, 0);
+  handle?.setAnimated(true);
+  runFrame(100);
+  assert.equal(context.state.framesOnCanvas, 2);
+  assert.equal(frameCallbacks.size, 1);
+});
+
+test("destroy removes the canvas, stops its frames and frees its context", () => {
+  const el = host();
+  const handle = mountSky(el);
+  handle?.destroy();
+  assert.equal(canvasOf(el), null);
+  assert.equal(frameCallbacks.size, 0);
+  assert.equal(context?.state.released, 1);
+  assert.deepEqual(fallbacks, []);
+});
