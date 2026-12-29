@@ -122,7 +122,7 @@ afterEach(() => {
   toastManager.add = addToast;
 });
 
-const renderEditor = async () => {
+const renderEditor = async (editorStore: OnlineStoreEditorStore = store) => {
   const { OnlineStoreEditor, OnlineStoreSectionPanel } = await loadEditor();
   const RoutedPanel = () => {
     const section = getOnlineStoreSectionFromPathname(usePathname());
@@ -144,10 +144,10 @@ const renderEditor = async () => {
               role="owner"
               storeId="s1"
               currency="EUR"
-              storeSlug={store.slug}
-              storeName={store.name}
+              storeSlug={editorStore.slug}
+              storeName={editorStore.name}
             >
-              <OnlineStoreEditor store={store}>
+              <OnlineStoreEditor store={editorStore}>
                 <RoutedPanel />
               </OnlineStoreEditor>
             </StoreProvider>
@@ -167,6 +167,9 @@ const query = <T extends Element = HTMLElement>(root: ParentNode, selector: stri
   return element as T;
 };
 
+/** Presence as a boolean: a failed check never prints a whole element. */
+const isOnScreen = (root: ParentNode, selector: string) => root.querySelector(selector) !== null;
+
 const railLink = (root: ParentNode, section: string) =>
   query<HTMLAnchorElement>(root, `nav a[href="/online-store/${section}"]`);
 
@@ -174,11 +177,24 @@ const hasErrorMarker = (link: HTMLElement) =>
   link.querySelector('[data-slot="online-store-rail-error"]') !== null &&
   (link.textContent ?? "").includes(words.sectionHasErrors);
 
+/** A click on Save, which takes the focus from the field being typed in. */
 const save = async (root: ParentNode) => {
   const button = query<HTMLButtonElement>(root, 'button[type="submit"]');
   await act(async () => {
+    (document.activeElement as HTMLElement | null)?.blur();
     button.click();
   });
+  await settle();
+};
+
+/** The switch of a settings row, named by the row's label. */
+const rowSwitch = (root: ParentNode, id: string) =>
+  query(root, `[role="switch"][aria-labelledby="${id}-label"]`);
+
+const setSwitch = async (element: HTMLElement, on: boolean) => {
+  if ((element.getAttribute("aria-checked") === "true") !== on) {
+    await act(async () => element.click());
+  }
   await settle();
 };
 
@@ -193,7 +209,7 @@ test("a save refused from home opens identity at its invalid field", async () =>
   // Back on home, where every field is valid, the merchant saves.
   await act(async () => navigate("/online-store/home"));
   await settle();
-  assert.equal(root.querySelector('[aria-invalid="true"]'), null);
+  assert.equal(isOnScreen(root, '[aria-invalid="true"]'), false);
   await save(root);
 
   assert.deepEqual(toasts, [{ title: words.invalidSave, type: "error" }]);
@@ -203,7 +219,7 @@ test("a save refused from home opens identity at its invalid field", async () =>
 
   const name = query<HTMLInputElement>(root, 'input[name="identity.name"]');
   assert.equal(name.getAttribute("aria-invalid"), "true");
-  assert.equal(document.activeElement, name);
+  assert.ok(document.activeElement === name, "the field has the focus");
   const error = document.getElementById(name.getAttribute("aria-describedby") ?? "");
   assert.equal(error?.textContent, "Minimum 2 characters");
 
@@ -227,7 +243,7 @@ test("the store's website, kept with the contact details, is fixed in identity",
   assert.equal(hasErrorMarker(railLink(root, "identity")), true);
   assert.equal(hasErrorMarker(railLink(root, "contact")), false);
   const website = query<HTMLInputElement>(root, 'input[name="contact.social.website"]');
-  assert.equal(document.activeElement, website);
+  assert.ok(document.activeElement === website, "the field has the focus");
   assert.equal((root.textContent ?? "").includes("Invalid URL"), true);
 });
 
@@ -247,7 +263,7 @@ test("an invalid hex colour blocks the save, says why, and clears once valid", a
   // Already on the section: no navigation, the colour is focused.
   assert.deepEqual(pushes, []);
   assert.equal(hex.getAttribute("aria-invalid"), "true");
-  assert.equal(document.activeElement, hex);
+  assert.ok(document.activeElement === hex, "the field has the focus");
   assert.equal(
     query(root, `#${hex.getAttribute("aria-describedby")}`).textContent,
     messages.validation.color,
@@ -257,7 +273,7 @@ test("an invalid hex colour blocks the save, says why, and clears once valid", a
   typeInto(hex, "0D9488");
   await settle();
   assert.equal(hex.getAttribute("aria-invalid"), null);
-  assert.equal(root.querySelector("#primary-color-hex-error"), null);
+  assert.equal(isOnScreen(root, "#primary-color-hex-error"), false);
   assert.equal(hasErrorMarker(railLink(root, "identity")), false);
 });
 
@@ -273,12 +289,202 @@ test("a link kept behind the announcement switch shows while it is invalid", asy
   typeInto(query<HTMLInputElement>(root, 'input[name="home.announcementHref"]'), "example.com");
   await act(async () => announcementSwitch.click());
   await settle();
-  assert.equal(root.querySelector('input[name="home.announcementHref"]'), null);
+  assert.equal(isOnScreen(root, 'input[name="home.announcementHref"]'), false);
 
   await save(root);
 
   const href = query<HTMLInputElement>(root, 'input[name="home.announcementHref"]');
   assert.equal(href.getAttribute("aria-invalid"), "true");
-  assert.equal(document.activeElement, href);
+  assert.ok(document.activeElement === href, "the field has the focus");
   assert.equal(hasErrorMarker(railLink(root, "home")), true);
+});
+
+test("a colour typed with a stray character is never saved as the one before", async () => {
+  pathname = "/online-store/identity";
+  const root = await renderEditor();
+  const hex = query<HTMLInputElement>(root, "#primary-color-hex");
+  const saveButton = query<HTMLButtonElement>(root, 'button[type="submit"]');
+  assert.equal(saveButton.disabled, true);
+
+  // The saved colour, then a character that is not a hex digit.
+  typeInto(hex, "2563EBZ");
+  await settle();
+  assert.equal(hex.value, "2563EBZ");
+  assert.equal(saveButton.disabled, false);
+
+  await save(root);
+
+  assert.deepEqual(toasts, [{ title: words.invalidSave, type: "error" }]);
+  assert.equal(hex.getAttribute("aria-invalid"), "true");
+  assert.ok(document.activeElement === hex, "the field has the focus");
+  assert.equal(
+    document.getElementById("primary-color-hex-error")?.textContent,
+    messages.validation.color,
+  );
+});
+
+test("a field in a folded group opens its group and takes the focus", async () => {
+  pathname = "/online-store/identity";
+  const root = await renderEditor();
+  typeInto(query<HTMLInputElement>(root, 'input[name="identity.name"]'), "A");
+  await settle();
+
+  const trigger = query<HTMLButtonElement>(root, '[data-slot="collapsible-trigger"]');
+  assert.equal(trigger.textContent, words.identity.presentation.title);
+  await act(async () => trigger.click());
+  await settle();
+  const name = query<HTMLInputElement>(root, 'input[name="identity.name"]');
+  assert.equal(name.closest<HTMLElement>('[data-slot="collapsible-panel"]')?.hidden, true);
+
+  await save(root);
+
+  assert.equal(trigger.getAttribute("aria-expanded"), "true");
+  assert.equal(name.closest<HTMLElement>('[data-slot="collapsible-panel"]')?.hidden, false);
+  assert.equal(name.getAttribute("aria-invalid"), "true");
+  assert.ok(document.activeElement === name, "the field has the focus");
+});
+
+test("a link behind the switch stays on screen while it is corrected, until a reset", async () => {
+  const root = await renderEditor();
+  const announcementSwitch = query<HTMLElement>(
+    root,
+    `[aria-label="${words.home.announcement.title}"]`,
+  );
+  await act(async () => announcementSwitch.click());
+  await settle();
+  typeInto(query<HTMLInputElement>(root, 'input[name="home.announcementHref"]'), "example.com");
+  await act(async () => announcementSwitch.click());
+  await settle();
+  await save(root);
+
+  // Corrected keystroke by keystroke: valid halfway, still there to finish.
+  for (const text of ["https://example.co", "https://example.com"]) {
+    typeInto(query<HTMLInputElement>(root, 'input[name="home.announcementHref"]'), text);
+    await settle();
+    const href = query<HTMLInputElement>(root, 'input[name="home.announcementHref"]');
+    assert.equal(href.value, text);
+    assert.equal(href.getAttribute("aria-invalid"), null);
+  }
+  assert.equal(hasErrorMarker(railLink(root, "home")), false);
+
+  const cancel = [...root.querySelectorAll<HTMLButtonElement>("button")].find(
+    (button) => button.textContent === messages.common.cancel,
+  );
+  assert.ok(cancel);
+  await act(async () => cancel.click());
+  await settle();
+  assert.equal(isOnScreen(root, 'input[name="home.announcementHref"]'), false);
+});
+
+test("contact values behind their switches stay on screen while they are corrected", async () => {
+  pathname = "/online-store/contact";
+  const root = await renderEditor();
+  const whatsappSwitch = rowSwitch(root, "contact.channels.whatsapp");
+  const formSwitch = query<HTMLElement>(
+    root,
+    `[aria-label="${messages.dashboard.settings.contactSettings.form.label}"]`,
+  );
+
+  await setSwitch(whatsappSwitch, true);
+  await setSwitch(formSwitch, true);
+  typeInto(
+    query<HTMLInputElement>(root, 'input[name="contact.channels.whatsappNumber"]'),
+    `+${"0".repeat(50)}`,
+  );
+  typeInto(
+    query<HTMLInputElement>(root, 'input[name="contact.channels.formRecipientEmail"]'),
+    "nobody",
+  );
+  await setSwitch(whatsappSwitch, false);
+  await setSwitch(formSwitch, false);
+  assert.equal(isOnScreen(root, 'input[name="contact.channels.whatsappNumber"]'), false);
+  assert.equal(isOnScreen(root, 'input[name="contact.channels.formRecipientEmail"]'), false);
+
+  await save(root);
+
+  const number = query<HTMLInputElement>(root, 'input[name="contact.channels.whatsappNumber"]');
+  assert.equal(number.getAttribute("aria-invalid"), "true");
+  assert.ok(document.activeElement === number, "the field has the focus");
+  assert.equal(
+    query<HTMLInputElement>(root, 'input[name="contact.channels.formRecipientEmail"]').getAttribute(
+      "aria-invalid",
+    ),
+    "true",
+  );
+
+  // Spaces around the number do not count, as for the API.
+  typeInto(number, `  ${"0".repeat(10)}  `);
+  for (const text of ["a@b.co", "a@b.com"]) {
+    typeInto(
+      query<HTMLInputElement>(root, 'input[name="contact.channels.formRecipientEmail"]'),
+      text,
+    );
+    await settle();
+    const recipient = query<HTMLInputElement>(
+      root,
+      'input[name="contact.channels.formRecipientEmail"]',
+    );
+    assert.equal(recipient.value, text);
+    assert.equal(recipient.getAttribute("aria-invalid"), null);
+  }
+  assert.equal(
+    query<HTMLInputElement>(root, 'input[name="contact.channels.whatsappNumber"]').getAttribute(
+      "aria-invalid",
+    ),
+    null,
+  );
+  assert.equal(hasErrorMarker(railLink(root, "contact")), false);
+});
+
+test("too many photos and an impossible discount each say why", async () => {
+  const root = await renderEditor({
+    ...store,
+    theme: {
+      mode: "light",
+      primaryColor: "#2563eb",
+      heroImages: Array.from({ length: 6 }, (_, index) => `https://s3.test/s1/hero-${index}.jpg`),
+      maxDiscountPercent: 150,
+    },
+  });
+  // Something to save.
+  await setSwitch(rowSwitch(root, "home.showMap"), false);
+
+  await save(root);
+
+  const photos = query(root, '[role="group"][aria-labelledby="hero-images-upload-label"]');
+  assert.equal(photos.getAttribute("aria-invalid"), "true");
+  assert.equal(
+    document.getElementById(photos.getAttribute("aria-describedby") ?? "")?.textContent,
+    "Maximum 5 items",
+  );
+  // The first control of the photos takes the focus.
+  assert.ok(photos.contains(document.activeElement));
+
+  const slider = query(root, '[aria-labelledby="max-discount-label"][aria-invalid="true"]');
+  assert.equal(
+    document.getElementById(slider.getAttribute("aria-describedby") ?? "")?.textContent,
+    "Maximum value is 100",
+  );
+  assert.equal(hasErrorMarker(railLink(root, "home")), true);
+});
+
+test("a save refused from the phone preview closes it to show the field", async () => {
+  pathname = "/online-store/identity";
+  const root = await renderEditor();
+  typeInto(query<HTMLInputElement>(root, 'input[name="identity.name"]'), "A");
+  const previewButton = [...root.querySelectorAll<HTMLButtonElement>("button")].find(
+    (button) => button.textContent === words.preview,
+  );
+  assert.ok(previewButton);
+  await act(async () => previewButton.click());
+  await settle();
+  assert.equal(isOnScreen(document, '[role="dialog"]'), true);
+
+  await save(root);
+
+  assert.equal(isOnScreen(document, '[role="dialog"]'), false);
+  assert.ok(
+    document.activeElement === query(root, 'input[name="identity.name"]'),
+    "the field has the focus",
+  );
 });

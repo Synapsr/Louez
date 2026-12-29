@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import { createTranslator } from "next-intl";
 
+import { updateOnlineStoreInputSchema } from "@louez/validations";
+
 import enMessages from "@/messages/en.json";
 import frMessages from "@/messages/fr.json";
 
@@ -12,6 +14,7 @@ import {
   buildOnlineStoreDefaults,
   buildOnlineStorePayload,
   createOnlineStoreFormSchema,
+  getSketchValues,
   hasFieldErrors,
   isHexColor,
   isSameValue,
@@ -283,7 +286,31 @@ test("structural equality ignores reference identity", () => {
 test("hex input accepts pasted values once six digits are there", () => {
   assert.equal(parseHexInput("#2563EB"), "#2563eb");
   assert.equal(parseHexInput("2563eb"), "#2563eb");
+  assert.equal(parseHexInput(" #2563EB "), "#2563eb");
   assert.equal(parseHexInput("#25"), null);
+});
+
+test("hex input reads three digits as their six-digit colour", () => {
+  assert.equal(parseHexInput("#ABC"), "#aabbcc");
+  assert.equal(parseHexInput("0f8"), "#00ff88");
+});
+
+test("hex input never trims stray characters into a colour", () => {
+  assert.equal(parseHexInput("2563EBZ"), null);
+  assert.equal(parseHexInput("#2563EB0"), null);
+  assert.equal(parseHexInput("12-34-56"), null);
+  assert.equal(parseHexInput("#GGGGGG"), null);
+  assert.equal(parseHexInput(""), null);
+});
+
+test("the sketch keeps a colour while the one being typed is not one", () => {
+  const typing = clone(baseline);
+  typing.identity.primaryColor = "#2563EBZ";
+  assert.equal(getSketchValues(typing, "#0d9488").identity.primaryColor, "#0d9488");
+  assert.equal(getSketchValues(typing, "").identity.primaryColor, "#2563eb");
+  // The rest of the values are drawn as typed.
+  assert.equal(getSketchValues(typing, "#0d9488").identity.name, typing.identity.name);
+  assert.equal(getSketchValues(baseline, "#000000"), baseline);
 });
 
 // ---------------------------------------------------------------------------
@@ -328,11 +355,19 @@ test("every field the merchant can make invalid gets a translated message", () =
   value.contact.social.website = "www.armor.example";
   value.legal.footerNote = "a".repeat(501);
   value.seo.googleSiteVerification = "a".repeat(501);
+  value.home.heroImages = Array.from(
+    { length: 6 },
+    (_, index) => `https://s3/s1/hero-${index}.jpg`,
+  );
+  value.home.maxDiscountEnabled = true;
+  value.home.maxDiscountPercent = 150;
 
   assert.deepEqual(errorsOf(enMessages, value), {
     "identity.name": "Minimum 2 characters",
     "identity.tagline": "Maximum 240 characters",
     "identity.primaryColor": "Invalid color format",
+    "home.heroImages": "Maximum 5 items",
+    "home.maxDiscountPercent": "Maximum value is 100",
     "home.announcementText": "Maximum 200 characters",
     "home.announcementHref": "Invalid URL",
     "contact.email": "Invalid email",
@@ -397,4 +432,54 @@ test("invalid fields are the ones holding an error, mounted or not", () => {
   ]);
   assert.equal(hasFieldErrors(fieldMeta, ["identity.name", "contact.social.website"]), true);
   assert.equal(hasFieldErrors(fieldMeta, ["identity.name", "home.announcementHref"]), false);
+});
+
+test("the API's own checks decide what the editor accepts", () => {
+  const value = clone(baseline);
+  value.home.announcementHref = "https://[";
+  value.contact.social.instagram = "ftp://instagram.com/armor";
+  value.contact.email = `${"a".repeat(251)}@x.fr`;
+  value.contact.channels.formRecipientEmail = `${"a".repeat(251)}@x.fr`;
+  value.contact.channels.whatsappNumber = `+${"0".repeat(50)}`;
+  value.seo.googleSiteVerification = "not a code!";
+
+  assert.deepEqual(errorsOf(enMessages, value), {
+    "home.announcementHref": "Invalid URL",
+    "contact.email": "Maximum 255 characters",
+    "contact.channels.whatsappNumber": "Maximum 50 characters",
+    "contact.channels.formRecipientEmail": "Maximum 255 characters",
+    "contact.social.instagram": "Invalid URL",
+    "seo.googleSiteVerification": enMessages.validation.googleSiteVerification,
+  });
+});
+
+test("what the editor accepts, the API accepts too", () => {
+  const value = clone(baseline);
+  value.home.announcementHref = "  https://armor.example/ete  ";
+  value.contact.channels.whatsappNumber = `  ${"0".repeat(50)}  `;
+  value.contact.channels.formRecipientEmail = " desk@armor.example ";
+  value.contact.social.website = "https://armor.example";
+  value.legal.footerNote = `${"a".repeat(500)}   `;
+  value.seo.googleSiteVerification =
+    '<meta name="google-site-verification" content="abc_DEF-123" />';
+
+  assert.deepEqual(errorsOf(enMessages, value), {});
+  const payload = buildOnlineStorePayload({ value, baseline });
+  assert.ok(payload);
+  // The sample's images are not on this test's storage: only the fields typed here count.
+  const issues = updateOnlineStoreInputSchema.safeParse(payload).error?.issues ?? [];
+  assert.deepEqual(
+    issues.filter(
+      (issue) => !issue.path.some((key) => key === "heroImages" || key === "shareImageUrl"),
+    ),
+    [],
+  );
+});
+
+test("the discount takes a whole percentage", () => {
+  const value = clone(baseline);
+  value.home.maxDiscountPercent = 12.5;
+  assert.deepEqual(errorsOf(enMessages, value), {
+    "home.maxDiscountPercent": "Value must be a whole number",
+  });
 });

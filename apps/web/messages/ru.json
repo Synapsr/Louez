@@ -11571,7 +11571,8 @@
     "duplicateValue": "Повторяющееся значение",
     "invalidYoutubeUrl": "URL-адрес YouTube недействителен.",
     "invalidImageUrl": "URL изображения недействителен.",
-    "color": "Неверный формат цвета"
+    "color": "Неверный формат цвета",
+    "googleSiteVerification": "Вставьте код или весь тег из Google Search Console"
   },
   "upgradeModal": {
     "maybeLater": "Может быть, позже",

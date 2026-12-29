@@ -11,7 +11,12 @@ import {
   type StoreSocialNetwork,
   type StoreTheme,
 } from "@louez/types";
-import type { UpdateOnlineStoreClientInput } from "@louez/validations";
+import {
+  type UpdateOnlineStoreClientInput,
+  optionalContactEmailSchema,
+  optionalHttpUrlSchema,
+  updateStoreSeoInputSchema,
+} from "@louez/validations";
 
 import { resolveStoreContactSettings } from "@/lib/storefront/util.store-contact";
 import { stripHtml } from "@louez/utils";
@@ -153,11 +158,18 @@ export type OnlineStoreValidationTranslator = (
   values?: Record<string, string | number>,
 ) => string;
 
+/** Whether the API's own schema accepts a value: the editor says why in its words. */
+const acceptedBy =
+  (schema: z.ZodType) =>
+  (value: unknown): boolean =>
+    schema.safeParse(value).success;
+
 /**
- * The editor's schema, its messages in the merchant's language. It mirrors
- * what the API refuses, hidden fields included: a value kept behind a
- * switch that is off is still saved, so the section shows it while it is
- * invalid (see `hasFieldErrors`).
+ * The editor's schema, its messages in the merchant's language. It refuses
+ * what the API refuses, reusing the API's checks where a format is at
+ * stake, hidden fields included: a value kept behind a switch that is off
+ * is still saved, so the section shows it while it is invalid (see
+ * `hasFieldErrors`).
  */
 export const createOnlineStoreFormSchema = (t: OnlineStoreValidationTranslator) => {
   const maxLength = (max: number) => t("maxLength", { max });
@@ -165,11 +177,13 @@ export const createOnlineStoreFormSchema = (t: OnlineStoreValidationTranslator) 
     .string()
     .trim()
     .max(500, maxLength(500))
-    .refine((value) => value === "" || /^https?:\/\/\S+$/i.test(value), t("url"));
+    .refine(acceptedBy(optionalHttpUrlSchema), t("url"));
   const optionalEmail = z
     .string()
     .trim()
-    .pipe(z.email(t("email")).or(z.literal("")));
+    .max(255, maxLength(255))
+    .refine(acceptedBy(optionalContactEmailSchema), t("email"));
+  const optionalPhone = z.string().trim().max(50, maxLength(50));
 
   return z.object({
     identity: z.object({
@@ -206,7 +220,10 @@ export const createOnlineStoreFormSchema = (t: OnlineStoreValidationTranslator) 
         .min(0, t("minValue", { min: 0 }))
         .max(100, t("maxValue", { max: 100 })),
       announcementEnabled: z.boolean(),
-      announcementText: z.string().max(MAX_ANNOUNCEMENT_LENGTH, maxLength(MAX_ANNOUNCEMENT_LENGTH)),
+      announcementText: z
+        .string()
+        .trim()
+        .max(MAX_ANNOUNCEMENT_LENGTH, maxLength(MAX_ANNOUNCEMENT_LENGTH)),
       announcementHref: optionalUrl,
       showMap: z.boolean(),
       showReviews: z.boolean(),
@@ -214,8 +231,8 @@ export const createOnlineStoreFormSchema = (t: OnlineStoreValidationTranslator) 
     }),
     contact: z.object({
       email: optionalEmail,
-      phone: z.string().max(50, maxLength(50)),
-      address: z.string().max(1000, maxLength(1000)),
+      phone: optionalPhone,
+      address: z.string().trim().max(1000, maxLength(1000)),
       latitude: z.number().nullable(),
       longitude: z.number().nullable(),
       channels: z.object({
@@ -224,12 +241,12 @@ export const createOnlineStoreFormSchema = (t: OnlineStoreValidationTranslator) 
         phone: z.boolean(),
         sms: z.boolean(),
         whatsapp: z.boolean(),
-        whatsappNumber: z.string().max(50, maxLength(50)),
+        whatsappNumber: optionalPhone,
         email: z.boolean(),
         form: z.boolean(),
         formRecipientEmail: optionalEmail,
         formPhoneField: z.enum(["hidden", "optional", "required"]),
-        intro: z.string().max(MAX_CONTACT_INTRO_LENGTH, maxLength(MAX_CONTACT_INTRO_LENGTH)),
+        intro: z.string().trim().max(MAX_CONTACT_INTRO_LENGTH, maxLength(MAX_CONTACT_INTRO_LENGTH)),
       }),
       social: z.record(z.enum(STORE_SOCIAL_NETWORKS), optionalUrl),
       headerPhone: z.boolean(),
@@ -238,10 +255,17 @@ export const createOnlineStoreFormSchema = (t: OnlineStoreValidationTranslator) 
       cgv: z.string(),
       legalNotice: z.string(),
       includeFullCgvInContract: z.boolean(),
-      footerNote: z.string().max(MAX_FOOTER_NOTE_LENGTH, maxLength(MAX_FOOTER_NOTE_LENGTH)),
+      footerNote: z.string().trim().max(MAX_FOOTER_NOTE_LENGTH, maxLength(MAX_FOOTER_NOTE_LENGTH)),
     }),
     seo: z.object({
-      googleSiteVerification: z.string().max(500, maxLength(500)),
+      googleSiteVerification: z
+        .string()
+        .trim()
+        .max(500, maxLength(500))
+        .refine(
+          acceptedBy(updateStoreSeoInputSchema.shape.googleSiteVerification),
+          t("googleSiteVerification"),
+        ),
       shareImageUrl: z.string().nullable(),
       allowSearchIndexing: z.boolean(),
     }),
@@ -550,11 +574,34 @@ export const getContrastColor = (hexColor: string): "black" | "white" =>
 /** A `#rrggbb` colour, the one form the store's theme takes. */
 export const isHexColor = (value: string): boolean => HEX_COLOR_PATTERN.test(value);
 
-/** A typed or pasted hex, hash optional, once six digits are there; `null` while incomplete. */
+/**
+ * A typed or pasted hex as `#rrggbb`: three or six hex digits, the hash and
+ * surrounding spaces optional. `null` for anything else, incomplete or not
+ * a colour, which is never silently trimmed into one.
+ */
 export const parseHexInput = (input: string): string | null => {
-  const cleaned = input.replace(/^#/, "").replace(/[^0-9A-Fa-f]/g, "");
+  const digits = input.trim().replace(/^#/, "");
+  if (/^[0-9A-Fa-f]{6}$/.test(digits)) return `#${digits.toLowerCase()}`;
+  if (/^[0-9A-Fa-f]{3}$/.test(digits)) {
+    return `#${[...digits.toLowerCase()].map((digit) => digit + digit).join("")}`;
+  }
 
-  return cleaned.length === 6 ? `#${cleaned.toLowerCase()}` : null;
+  return null;
+};
+
+/**
+ * The values the sketch draws: while the colour being typed is not one
+ * yet, the last saved colour (or the default), so the preview's buttons
+ * keep a background.
+ */
+export const getSketchValues = (
+  values: OnlineStoreFormValues,
+  savedPrimaryColor: string,
+): OnlineStoreFormValues => {
+  if (isHexColor(values.identity.primaryColor)) return values;
+  const primaryColor = isHexColor(savedPrimaryColor) ? savedPrimaryColor : DEFAULT_PRIMARY_COLOR;
+
+  return { ...values, identity: { ...values.identity, primaryColor } };
 };
 
 // ---------------------------------------------------------------------------

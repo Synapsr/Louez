@@ -11571,7 +11571,8 @@
     "duplicateValue": "重複した値",
     "invalidYoutubeUrl": "YouTube の URL が無効です",
     "invalidImageUrl": "画像の URL が無効です",
-    "color": "無効なカラーフォーマットです"
+    "color": "無効なカラーフォーマットです",
+    "googleSiteVerification": "Google Search Console のコードまたはタグ全体を貼り付けてください"
   },
   "upgradeModal": {
     "maybeLater": "たぶん後で",

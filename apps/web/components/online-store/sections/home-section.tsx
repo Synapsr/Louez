@@ -4,8 +4,10 @@ import { useStore } from "@tanstack/react-form";
 import { useTranslations } from "next-intl";
 
 import { Slider, Switch } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
+import { getFieldError } from "@/hooks/form/form-context";
 import { withForm } from "@/hooks/form/form";
 
 import { HeroImagesField } from "../fields/hero-images-field";
@@ -13,6 +15,7 @@ import { HeroLayoutField } from "../fields/hero-layout-field";
 import { HeroPositionField } from "../fields/hero-position-field";
 import { PanelGroup } from "../panel/panel-group";
 import { PanelSwitchRow } from "../panel/panel-switch-row";
+import { useRevealWhileInvalid } from "../use-reveal-while-invalid";
 import {
   MAX_ANNOUNCEMENT_LENGTH,
   hasFieldErrors,
@@ -37,10 +40,16 @@ export const HomeSection = withForm({
     const heroLayout = useStore(form.store, (state) => state.values.home.heroLayout);
     const heroAlign = useStore(form.store, (state) => state.values.home.heroAlign);
     const heroVerticalAlign = useStore(form.store, (state) => state.values.home.heroVerticalAlign);
-    // The announcement is still saved while it is off: shown while it is invalid.
+    const submissionAttempts = useStore(form.store, (state) => state.submissionAttempts);
+    // Values behind a switch that is off are still checked: shown while they are invalid.
     const announcementInvalid = useStore(form.store, (state) =>
       hasFieldErrors(state.fieldMeta, ["home.announcementText", "home.announcementHref"]),
     );
+    const discountInvalid = useStore(form.store, (state) =>
+      hasFieldErrors(state.fieldMeta, ["home.maxDiscountPercent"]),
+    );
+    const showAnnouncement = useRevealWhileInvalid(announcementInvalid, submissionAttempts);
+    const showDiscount = useRevealWhileInvalid(discountInvalid, submissionAttempts);
 
     return (
       <>
@@ -52,6 +61,11 @@ export const HomeSection = withForm({
                 savedValue={savedValues.home.heroImages}
                 uploads={uploads}
                 onChange={field.handleChange}
+                error={
+                  field.state.meta.errors.length > 0
+                    ? getFieldError(field.state.meta.errors[0])
+                    : undefined
+                }
               />
             )}
           </form.Field>
@@ -98,7 +112,7 @@ export const HomeSection = withForm({
                 />
               }
             >
-              {enabledField.state.value || announcementInvalid ? (
+              {enabledField.state.value || showAnnouncement ? (
                 <>
                   <form.AppField name="home.announcementText">
                     {(field) => (
@@ -154,7 +168,7 @@ export const HomeSection = withForm({
                   checked={enabledField.state.value}
                   onCheckedChange={enabledField.handleChange}
                 />
-                {enabledField.state.value ? (
+                {enabledField.state.value || showDiscount ? (
                   <form.Field name="home.maxDiscountPercent">
                     {(percentField) => (
                       <div className="flex flex-col gap-l">
@@ -168,6 +182,12 @@ export const HomeSection = withForm({
                         </div>
                         <Slider
                           aria-labelledby="max-discount-label"
+                          aria-invalid={percentField.state.meta.errors.length > 0 || undefined}
+                          aria-describedby={
+                            percentField.state.meta.errors.length > 0
+                              ? "max-discount-error"
+                              : undefined
+                          }
                           value={[percentField.state.value]}
                           onValueChange={(value) =>
                             percentField.handleChange(Array.isArray(value) ? value[0] : value)
@@ -176,6 +196,11 @@ export const HomeSection = withForm({
                           max={100}
                           step={5}
                         />
+                        <FieldError id="max-discount-error">
+                          {percentField.state.meta.errors.length > 0
+                            ? getFieldError(percentField.state.meta.errors[0])
+                            : null}
+                        </FieldError>
                       </div>
                     )}
                   </form.Field>

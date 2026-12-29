@@ -11571,7 +11571,8 @@
     "duplicateValue": "Valeur en double",
     "invalidYoutubeUrl": "L'URL YouTube n'est pas valide",
     "invalidImageUrl": "L'URL de l'image n'est pas valide",
-    "color": "Format de couleur invalide"
+    "color": "Format de couleur invalide",
+    "googleSiteVerification": "Collez le code ou la balise complète de Google Search Console"
   },
   "upgradeModal": {
     "maybeLater": "Peut-être plus tard",

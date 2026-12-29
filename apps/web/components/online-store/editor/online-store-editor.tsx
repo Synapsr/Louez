@@ -124,6 +124,8 @@ export const OnlineStoreEditor = ({ store, children }: OnlineStoreEditorProps) =
     },
     onSubmitInvalid: () => {
       toastManager.add({ title: t("invalidSave"), type: "error" });
+      // A save from the phone preview (⌘S) closes it, to show the field to fix.
+      setPreviewOpen(false);
       const target = resolveOnlineStoreErrorSection({
         errorSections: listOnlineStoreSectionsOfFields(listInvalidFieldNames(form.state.fieldMeta)),
         current: section,

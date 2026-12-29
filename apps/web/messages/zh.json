@@ -11571,7 +11571,8 @@
     "duplicateValue": "重复值",
     "invalidYoutubeUrl": "YouTube 网址无效",
     "invalidImageUrl": "图片网址无效",
-    "color": "颜色格式无效"
+    "color": "颜色格式无效",
+    "googleSiteVerification": "请粘贴 Google Search Console 中的代码或完整标签"
   },
   "upgradeModal": {
     "maybeLater": "也许稍后",

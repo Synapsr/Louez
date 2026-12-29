@@ -11569,6 +11569,7 @@
     "invalidYoutubeUrl": "De YouTube URL is niet geldig",
     "invalidImageUrl": "De afbeeldings-URL is niet geldig",
     "color": "Ongeldig kleurformaat",
+    "googleSiteVerification": "Plak de code of de volledige tag uit Google Search Console",
     "invalidFormat": "Ongeldig formaat",
     "maxItems": "Maximaal {max} items",
     "duplicateValue": "Dubbele waarde"

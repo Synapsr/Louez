@@ -11569,6 +11569,7 @@
     "invalidYoutubeUrl": "Die YouTube-URL ist ungültig",
     "invalidImageUrl": "Die Bild-URL ist ungültig",
     "color": "Ungültiges Farbformat",
+    "googleSiteVerification": "Fügen Sie den Code oder das ganze Tag aus der Google Search Console ein",
     "invalidFormat": "Ungültiges Format",
     "maxItems": "Maximal {max} Einträge",
     "duplicateValue": "Doppelter Wert"

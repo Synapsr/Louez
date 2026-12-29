@@ -561,7 +561,8 @@ export const dashboardReservationCreateManualReservationInputSchema = z.object({
   }),
 });
 
-const optionalContactEmailSchema = z
+/** An optional contact e-mail; also checked as typed by the online store editor. */
+export const optionalContactEmailSchema = z
   .string()
   .trim()
   .max(255, "errors.invalidData")
@@ -640,8 +641,11 @@ const stripTags = (html: string): string =>
     .replace(/&nbsp;|&#160;|&#xa0;/gi, " ")
     .trim();
 
-/** A full `http(s)` URL, or nothing. Blank inputs read as "no link". */
-const optionalHttpUrlSchema = z
+/**
+ * A full `http(s)` URL, or nothing. Blank inputs read as "no link". Also
+ * checked as typed by the online store editor.
+ */
+export const optionalHttpUrlSchema = z
   .string()
   .trim()
   .max(500, "errors.invalidData")

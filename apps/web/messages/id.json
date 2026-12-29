@@ -11571,7 +11571,8 @@
     "duplicateValue": "Nilai duplikat",
     "invalidYoutubeUrl": "URL YouTube tidak valid",
     "invalidImageUrl": "URL gambar tidak valid",
-    "color": "Format warna tidak valid"
+    "color": "Format warna tidak valid",
+    "googleSiteVerification": "Tempel kode atau seluruh tag dari Google Search Console"
   },
   "upgradeModal": {
     "maybeLater": "Mungkin nanti",
