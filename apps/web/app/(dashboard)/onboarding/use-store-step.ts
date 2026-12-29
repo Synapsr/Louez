@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
@@ -12,9 +12,10 @@ import {
   isValidImageUrlClient,
 } from "@louez/validations";
 import { suggestCountryTimezone } from "@louez/utils/country-timezone";
+import { slugTakenDetailsSchema } from "@louez/api/contracts/stores";
 
 import { reportAffiliateSignup } from "@/lib/acquisition/klibon-browser";
-import { apiErrorKey } from "@/lib/orpc/errors";
+import { apiErrorDetails, apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { getDefaultCurrencyForCountry } from "@/lib/utils/currency";
 import { createLoginUrl } from "@/lib/utils/util.url";
@@ -23,7 +24,7 @@ import { detectStoreCountry, getBrowserTimezone } from "@/lib/utils/util.browser
 import { useAppForm } from "@/hooks/form/form";
 
 import { resolveDraftColor } from "./_lib/brand-colors";
-import { useOnboardingErrorToast } from "./_lib/onboarding-error-toast";
+import { useOnboardingErrorCapture, useOnboardingErrorToast } from "./_lib/onboarding-error-toast";
 import { useOnboardingPreview } from "./_lib/preview-context";
 import { useOnboardingDraft } from "./_lib/use-onboarding-draft";
 import { useStepNavigation } from "./_lib/use-step-navigation";
@@ -50,6 +51,9 @@ export const useStoreStep = ({
   const tErrors = useTranslations("errors");
   const tValidation = useTranslations("validation");
   const showError = useOnboardingErrorToast();
+  const captureError = useOnboardingErrorCapture();
+  // Set while the address is refused as another store's: free ones close to it.
+  const [slugSuggestions, setSlugSuggestions] = useState<readonly string[] | null>(null);
 
   const storeInfoSchema = createStoreInfoSchema(tValidation);
 
@@ -65,7 +69,10 @@ export const useStoreStep = ({
     if (saved.id === null || saved.ownerSaved) reportAffiliateSignup(accountEmail);
   };
 
-  const setSlugTakenError = () => {
+  const setSlugTakenError = (error: unknown) => {
+    setSlugSuggestions(
+      slugTakenDetailsSchema.safeParse(apiErrorDetails(error)).data?.suggestions ?? [],
+    );
     form.setFieldMeta("slug", (prev) => ({
       ...prev,
       isTouched: true,
@@ -76,7 +83,8 @@ export const useStoreStep = ({
     }));
   };
 
-  const clearSlugSubmitError = () => {
+  const clearSlugTaken = () => {
+    setSlugSuggestions(null);
     form.setFieldMeta("slug", (prev) => ({
       ...prev,
       errorMap: {
@@ -120,7 +128,8 @@ export const useStoreStep = ({
 
         // Map the slug conflict to a field-level error, everything else to a toast
         if (key === "slugTaken") {
-          setSlugTakenError();
+          captureError(error);
+          setSlugTakenError(error);
           return;
         }
         showError(error);
@@ -231,7 +240,8 @@ export const useStoreStep = ({
 
   return {
     form,
-    clearSlugSubmitError,
+    clearSlugTaken,
+    slugSuggestions,
     handleCountrySelection,
     country: formValues.country,
     latitude: formValues.latitude,
