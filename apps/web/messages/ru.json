@@ -11225,6 +11225,7 @@
       "themeDark": "Темный",
       "logoDropTitle": "Перетащите логотип сюда или <browse>выберите файл</browse>",
       "logoPickTitle": "Выберите логотип",
+      "logoLater": "Добавить позже",
       "customColor": "Свой",
       "hexLabel": "HEX-код"
     },

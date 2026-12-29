@@ -10,11 +10,10 @@ import { forgetAccountStorage } from "./account-storage";
  * has nothing to forget.
  */
 export function clearAccountBrowserState(): void {
-  try {
-    forgetAccountStorage(window.localStorage, window.sessionStorage);
-  } catch {
-    // No storage in this browser.
-  }
+  forgetAccountStorage(
+    () => window.localStorage,
+    () => window.sessionStorage,
+  );
   try {
     posthog.reset();
   } catch {

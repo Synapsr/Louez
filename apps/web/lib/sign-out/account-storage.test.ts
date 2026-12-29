@@ -43,7 +43,10 @@ test("a sign-out forgets the account's keys and keeps the device's preferences",
   });
   const session = memoryStorage({ "louez:product-copy-draft": "{}", "louez-show-welcome": "1" });
 
-  forgetAccountStorage(local, session);
+  forgetAccountStorage(
+    () => local,
+    () => session,
+  );
 
   assert.deepEqual([...local.values.keys()].sort(), [
     "louez-review-prompt-dismissed",
@@ -75,10 +78,24 @@ test("a storage that refuses is no failure", () => {
     removeItem: () => {},
   };
   assert.doesNotThrow(() =>
-    forgetAccountStorage(refusing, {
-      clear: () => {
-        throw new Error("SecurityError");
-      },
-    }),
+    forgetAccountStorage(
+      () => refusing,
+      () => ({
+        clear: () => {
+          throw new Error("SecurityError");
+        },
+      }),
+    ),
   );
+});
+
+test("a refused localStorage still lets the tab's session be forgotten", () => {
+  const session = memoryStorage({ "louez:onboarding-draft:profile:user-1": "{}" });
+  forgetAccountStorage(
+    () => {
+      throw new Error("SecurityError");
+    },
+    () => session,
+  );
+  assert.equal(session.wasCleared(), true);
 });
