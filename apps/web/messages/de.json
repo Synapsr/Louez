@@ -9821,7 +9821,8 @@
         "businessHours": "Diese Zeiten liegen außerhalb der Öffnungszeiten des Shops.",
         "advanceNotice": "Dieser Shop benötigt {duration} Vorlauf vor der Abholung.",
         "minDuration": "Die Mindestmietdauer beträgt {duration}.",
-        "maxDuration": "Die maximale Mietdauer beträgt {duration}."
+        "maxDuration": "Die maximale Mietdauer beträgt {duration}.",
+        "dayUnavailable": "An diesem Tag nicht verfügbar"
       },
       "businessHours": {
         "storeClosed": "Der Shop ist an diesem Tag geschlossen",

@@ -9821,7 +9821,8 @@
         "businessHours": "Waktu tersebut berada di luar jam buka toko.",
         "advanceNotice": "Toko ini memerlukan pemberitahuan {duration} sebelum pengambilan.",
         "minDuration": "Durasi sewa minimum adalah {duration}.",
-        "maxDuration": "Durasi sewa maksimum adalah {duration}."
+        "maxDuration": "Durasi sewa maksimum adalah {duration}.",
+        "dayUnavailable": "Tidak tersedia pada tanggal ini"
       },
       "businessHours": {
         "storeClosed": "Toko tutup pada hari ini",

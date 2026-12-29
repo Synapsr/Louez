@@ -9821,7 +9821,8 @@
         "businessHours": "Deze tijden vallen buiten de openingstijden van de winkel.",
         "advanceNotice": "Deze winkel vraagt {duration} vooraf voor het ophalen.",
         "minDuration": "De minimale huurduur is {duration}.",
-        "maxDuration": "De maximale huurduur is {duration}."
+        "maxDuration": "De maximale huurduur is {duration}.",
+        "dayUnavailable": "Niet beschikbaar op deze dag"
       },
       "businessHours": {
         "storeClosed": "Winkel is gesloten op deze dag",

@@ -9600,7 +9600,7 @@
       "addedToCart": "{name} добавлен в корзину",
       "goToCheckout": "Оформить заказ",
       "selectDates": "Забронировать",
-      "minDurationError": "Минимальный срок аренды {duration}.",
+      "minDurationError": "Минимальный срок аренды — {duration}.",
       "selectQuantity": "Количество",
       "quantity": "Количество",
       "bookingAttributes": "Конфигурация",
@@ -9818,10 +9818,11 @@
         "startInPast": "Дата начала должна быть в будущем.",
         "endBeforeStart": "Дата окончания должна быть позже даты начала.",
         "sameDayNotAllowed": "В этом магазине аренда в тот же день невозможна.",
-        "businessHours": "Это время приходится на часы работы магазина.",
-        "advanceNotice": "Перед получением этого магазина необходимо уведомить {duration}.",
+        "businessHours": "Это время находится вне рабочих часов магазина.",
+        "advanceNotice": "Минимальное время между бронированием и получением — {duration}.",
         "minDuration": "Минимальный срок аренды — {duration}.",
-        "maxDuration": "Максимальная продолжительность аренды — {duration}."
+        "maxDuration": "Максимальная продолжительность аренды — {duration}.",
+        "dayUnavailable": "Недоступно в этот день"
       },
       "businessHours": {
         "storeClosed": "Магазин в этот день закрыт",
@@ -10040,7 +10041,7 @@
       "confirmDescription": "Проверьте свою информацию перед подтверждением",
       "advanceNotice": {
         "title": "Изменить дату начала",
-        "guidance": "Для этого магазина требуется предварительное уведомление как минимум {duration}. Выберите время начала, начиная с {minimum}.",
+        "guidance": "Минимальное время между бронированием и началом аренды — {duration}. Выберите время начала, начиная с {minimum}.",
         "preserved": "Ваши контактные данные и выбранные параметры сохраняются, пока вы вносите это изменение.",
         "editDates": "Изменить даты"
       },
@@ -11702,7 +11703,7 @@
     "returnAddressInvalid": "Неверные координаты обратного адреса",
     "returnAddressRequired": "Пожалуйста, введите действительный обратный адрес",
     "returnAddressTooFar": "Обратный адрес находится слишком далеко (максимум {maxDistance} {unit})",
-    "advanceNoticeViolation": "Бронирование должно быть сделано как минимум за {duration} заранее.",
+    "advanceNoticeViolation": "Минимальный срок предварительного бронирования — {duration}.",
     "noReservationsWithEmail": "По этому адресу электронной почты не найдено ни одного бронирования.",
     "noReservationForEmail": "По этому адресу электронной почты не найдено ни одного бронирования.",
     "sendCodeError": "Ошибка отправки кода",
@@ -11761,8 +11762,8 @@
     "noDepositRequired": "Для этого бронирования залог не нужен.",
     "requestPaymentFailed": "Не удалось отправить запрос на оплату.",
     "smsSendFailed": "Не удалось отправить СМС",
-    "minRentalDurationViolation": "Продолжительность аренды должна быть не менее {duration}.",
-    "maxRentalDurationViolation": "Срок аренды не может превышать {duration}.",
+    "minRentalDurationViolation": "Минимальная продолжительность аренды — {duration}.",
+    "maxRentalDurationViolation": "Максимальная продолжительность аренды — {duration}.",
     "deliveryNotEnabled": "Доставка не включена для этого магазина.",
     "deliveryMinimumOrderAmountNotMet": "Возможна доставка с {amount} аренды.",
     "deliveryAddressRequired": "Пожалуйста, введите действительный адрес доставки",
