@@ -9,9 +9,9 @@ import { usePostHog } from "posthog-js/react";
 import { Alert, AlertDescription } from "@louez/ui";
 
 import { useInstanceConfig } from "@/components/instance-provider";
+import { Ciel } from "@/components/shared/ciel";
 import { LouezLockup } from "@/components/shared/louez-lockup";
 import { INK_SKY_VEIL } from "@/components/shared/sky-veil";
-import { Matiere } from "@/components/shared/matiere";
 import {
   referralAnalyticsBaseProperties,
   referralAnalyticsEvents,
@@ -22,7 +22,7 @@ import { REEENT_SIGNUP_ORIGIN, type SignupOrigin } from "@/lib/utils/signup-orig
 import { AuthLagonScope } from "../../auth-lagon-scope";
 import { LoginForm } from "./login-form";
 import { LoginLegalNotice } from "./login-legal-notice";
-import { LOGIN_SKIES, type LoginSky } from "./login-panel";
+import { LOGIN_SKY_LOOP_SECONDS, type LoginSky } from "./login-panel";
 import { LoginReeentJoinPanel, type ReeentLaunchCohort } from "./login-reeent-join-panel";
 import { LoginSocialProof } from "./login-social-proof";
 import type { SignInMethods } from "./sign-in-methods";
@@ -134,11 +134,14 @@ export const LoginPageClient = ({
           <LoginLegalNotice />
         </div>
 
-        {/* A sky, live (Matière): the door of the back office, with Louez Cloud's social proof on
-          both doors, which a self-hosted instance cannot claim. */}
-        <Matiere
-          settings={LOGIN_SKIES[sky]}
-          className="text-foreground hidden flex-col items-center justify-center overflow-hidden corner-xl p-[calc(var(--space-xxl)*2)] lg:flex lg:w-1/2"
+        {/* A sky, live: the door of the back office, with Louez Cloud's social proof on both
+          doors, which a self-hosted instance cannot claim. Hidden below lg, it takes no live slot
+          and loads no runtime there. */}
+        <Ciel
+          animated
+          name={sky}
+          loop={LOGIN_SKY_LOOP_SECONDS}
+          className="text-foreground hidden flex-col items-center justify-center corner-xl p-[calc(var(--space-xxl)*2)] lg:flex lg:w-1/2"
         >
           {billingEnabled ? (
             <>
@@ -146,7 +149,7 @@ export const LoginPageClient = ({
               <LoginSocialProof />
             </>
           ) : null}
-        </Matiere>
+        </Ciel>
       </div>
     </AuthLagonScope>
   );
