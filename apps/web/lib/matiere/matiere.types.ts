@@ -34,8 +34,8 @@ export interface MatiereSettings {
   /** Where in the loop the sky starts, from 0 to 1. */
   phase: number;
   /**
-   * The sky's first frame as a small image: what shows before the canvas's first frame, and
-   * instead of it wherever the canvas cannot be drawn.
+   * The sky's first frame as an image (a Ciel's still, `cielPoster`): what shows before the
+   * canvas's first frame, and instead of it wherever the canvas cannot be drawn.
    */
   poster: string;
 }

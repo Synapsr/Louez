@@ -15,11 +15,12 @@ import { cn } from "@louez/utils";
 
 import { Matiere } from "@/components/shared/matiere";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { fallbackColor } from "@/lib/matiere/util.matiere-color";
 import { type Ciel as CielName, cielMatter } from "@/lib/matieres/ciels";
 
 /**
- * The still of each Matière Ciel (globals.css, `sky-ciel-*`): its first frame as a WebP under
- * textures/ciels. Written out so every class can be found by name.
+ * The still of each Matière Ciel (globals.css, `sky-ciel-*`): its poster (`cielPoster`). Written
+ * out so every class can be found by name.
  */
 export const CIEL_SKY_CLASS: Record<CielName, string> = {
   braise: "sky-ciel-braise",
@@ -136,7 +137,6 @@ export const Ciel = ({ name, animated = false, veil, loop, className, children }
       // The grain is the still's own (`.sky::after`), laid over the canvas: the runtime's finer,
       // flickering grain would double it and read as noise.
       grain: 0,
-      poster: `/images/textures/ciels/${CIEL_SKY_CLASS[name].replace("sky-ciel-", "")}.webp`,
     }),
     [loop, name],
   );
@@ -147,7 +147,13 @@ export const Ciel = ({ name, animated = false, veil, loop, className, children }
       className={cn("sky relative isolate overflow-hidden", CIEL_SKY_CLASS[name], className)}
       // While the canvas holds the picture, the sky's own layer keeps only the veil (globals.css).
       data-sky-live={live ? "" : undefined}
-      style={veil ? ({ "--sky-veil": veil } as CSSProperties) : undefined}
+      style={
+        {
+          // The sky's mean colour, under its still while the still loads: never a blank panel.
+          backgroundColor: fallbackColor(settings.palette, settings.weights),
+          ...(veil ? { "--sky-veil": veil } : {}),
+        } as CSSProperties
+      }
     >
       {/* Under the sky's veil and grain (both z-index -1): -2. */}
       {live ? (

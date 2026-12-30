@@ -158,7 +158,7 @@ test("the server's poster shows at once, over its palette's colour", () => {
   const { container } = render(<Matiere settings={SETTINGS} />);
   const el = container.firstElementChild;
   assert.ok(el instanceof window.HTMLElement);
-  assert.match(el.style.backgroundImage, /data:image\/webp/);
+  assert.match(el.style.backgroundImage, /\/images\/textures\/ciels\/violet\.webp/);
   assert.notEqual(el.style.backgroundColor, "");
 });
 
@@ -293,7 +293,7 @@ test("a sky the runtime gives up on keeps its poster, its handle dropped", async
   assert.ok(sky);
   const reason: MatiereFallbackReason = "slow-frames";
   act(() => sky.options.onFallback(reason));
-  assert.match(container.innerHTML, /data:image\/webp/);
+  assert.match(container.innerHTML, /\/images\/textures\/ciels\/violet\.webp/);
   // For good: moving again loads nothing.
   await tick(IDLE_FALLBACK_DELAY_MS * 10);
   assert.equal(loads.length, 0);
@@ -329,5 +329,5 @@ test("a browser without hardware WebGL2 keeps the poster", async () => {
   await loadChunk();
   const el = container.firstElementChild;
   assert.ok(el instanceof window.HTMLElement);
-  assert.match(el.style.backgroundImage, /data:image\/webp/);
+  assert.match(el.style.backgroundImage, /\/images\/textures\/ciels\/violet\.webp/);
 });

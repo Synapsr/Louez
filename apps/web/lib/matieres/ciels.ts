@@ -1,12 +1,10 @@
 import cielLook from "./ciel-look.matiere.json";
-import cielPosters from "./ciel-posters.json";
 
 /**
  * Matière's skies (the studio's « Ciel » presets, src/presets.js): one look (ciel-look, exported
  * from Ciel · Violet) in fourteen palettes, each [where it starts, its light, where it ends], and
  * the seed the studio gives each. `sondine` are sondine.app's skies, `pistes` the ones drawn for
- * Louez. Their posters (ciel-posters.json) are each sky's first frame, 96 px WebP, drawn by the
- * runtime: redraw them when a palette, a seed or the look changes.
+ * Louez. Each one's still is its poster (`cielPoster`).
  */
 export const CIELS = {
   braise: { name: "Braise", set: "sondine", seed: 11, palette: ["#e98a3a", "#b8e2f2", "#2596be"] },
@@ -60,6 +58,15 @@ export const CIELS = {
 
 export type Ciel = keyof typeof CIELS;
 
+/**
+ * A sky's still: its first frame, drawn by the runtime as a 960 × 640 WebP under
+ * public/images/textures/ciels, named after the sky in kebab case (`terre-cuite.webp` for
+ * Terre cuite). The live sky's poster and the `sky-ciel-*` classes' image (globals.css): redraw
+ * it when a palette, a seed or the look changes.
+ */
+export const cielPoster = (ciel: Ciel) =>
+  `/images/textures/ciels/${ciel.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.webp`;
+
 /** A sky's settings for the runtime: the shared look, its palette, its seed and its poster. */
 export const cielMatter = (ciel: Ciel, overrides: { loop?: number } = {}) => {
   const sky: { palette: readonly string[]; seed: number; loop?: number } = CIELS[ciel];
@@ -67,7 +74,7 @@ export const cielMatter = (ciel: Ciel, overrides: { loop?: number } = {}) => {
     ...cielLook,
     palette: sky.palette,
     seed: sky.seed,
-    poster: cielPosters[ciel],
+    poster: cielPoster(ciel),
     loop: overrides.loop ?? sky.loop ?? cielLook.loop,
   };
 };

@@ -19,10 +19,10 @@ interface MatiereProps {
 }
 
 /**
- * A Matière sky drawn live as the background of its children. The server sends its poster (its
- * first frame, as a small image, over a flat colour of its palette); in the browser, once the
- * sky is meant to move and the page is idle, the runtime loads on its own and draws over the
- * poster, under the children.
+ * A Matière sky drawn live as the background of its children: <Ciel animated> draws its skies
+ * with it. The server sends its poster (its still, over a flat colour of its palette); in the
+ * browser, once the sky is meant to move and the page is idle, the runtime loads on its own and
+ * draws over the poster, under the children.
  *
  * The poster alone shows under reduced motion, until the sky first moves, while its element is
  * hidden (display: none, as the login panel below lg) or its page is, and for good where the

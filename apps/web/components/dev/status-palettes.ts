@@ -1,4 +1,4 @@
-import type { Ciel } from "@/lib/matieres/ciels";
+import { type Ciel, cielPoster } from "@/lib/matieres/ciels";
 
 /**
  * Reservation status palettes to compare before one is chosen (development only).
@@ -573,23 +573,6 @@ export const statusSchemeStyle = (scheme: StatusScheme): Record<string, string> 
   return style;
 };
 
-const CIEL_FILE: Record<Ciel, string> = {
-  braise: "braise",
-  prune: "prune",
-  jade: "jade",
-  violet: "violet",
-  mousse: "mousse",
-  outremer: "outremer",
-  bleu: "bleu",
-  lagon: "lagon",
-  ambre: "ambre",
-  terreCuite: "terre-cuite",
-  corail: "corail",
-  grenat: "grenat",
-  ardoise: "ardoise",
-  nuit: "nuit",
-};
-
 /**
  * The dev stylesheet's text. Selectors start at `:root[data-statuts=…]` so they outweigh
  * globals.css: storefront `:root` / `.light` (0,1,0) and `.dark` (0,1,0) lose to (0,2,0)-(0,4,0);
@@ -610,7 +593,7 @@ export const buildStatusPaletteStylesheet = (): string => {
       `${root}.dark.theme-lagon,\n${root}.dark .theme-lagon,\n${root} .dark .theme-lagon,\n${root} .dark.theme-lagon {\n${statusSchemeDeclarations(palette.backOffice.dark)}\n}`,
       RESERVATION_STATUS_KEYS.map(
         (status) =>
-          `${root} [data-status-cover="${status}"] {\n  --sky-image: url("/images/textures/ciels/${CIEL_FILE[palette.covers[status]]}.webp");\n}`,
+          `${root} [data-status-cover="${status}"] {\n  --sky-image: url("${cielPoster(palette.covers[status])}");\n}`,
       ).join("\n"),
     );
   }
