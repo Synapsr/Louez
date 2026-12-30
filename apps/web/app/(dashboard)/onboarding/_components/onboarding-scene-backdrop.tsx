@@ -8,8 +8,8 @@ import { Ciel } from "@/components/shared/ciel";
  * it like a screen on a cover, as the sign-in panel sits on its sky. Under a
  * panel of words (`shown` off) it fades away and the column is plain, so
  * running text never sits on a sky. Purely decorative. It breathes slowly (a
- * long loop, so it moves without drawing the eye), is drawn at full resolution
- * on a retina screen, and carries a finer grain than a small sky.
+ * long loop, so it moves without drawing the eye) and carries a finer grain
+ * than a small sky.
  */
 export const OnboardingSceneBackdrop = ({ shown }: { shown: boolean }) => (
   <div
@@ -19,12 +19,6 @@ export const OnboardingSceneBackdrop = ({ shown }: { shown: boolean }) => (
       shown ? "opacity-100" : "opacity-0",
     )}
   >
-    <Ciel
-      animated
-      loop={60}
-      workMax={2400}
-      className="absolute inset-0 [--sky-grain:0.18]"
-      name="lagon"
-    />
+    <Ciel animated loop={60} className="absolute inset-0 [--sky-grain:0.18]" name="lagon" />
   </div>
 );

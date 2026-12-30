@@ -912,7 +912,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Ciels — the brand's skies: the thirteen Matière Ciels
+   Ciels — the brand's skies: the fourteen Matière Ciels
    (apps/web/lib/matieres/ciels.ts), still or live (DA.md, « Ciels »).
    Still: `sky sky-ciel-<name>`, pure CSS, the sky's first frame as a WebP
    (public/images/textures/ciels) under a grain tile blended in overlay, so
@@ -923,7 +923,9 @@
    white pill or card on it instead. The element brings its own
    `relative overflow-hidden` (or `absolute`): these rules set no position.
    In the components layer, so a utility can tune `--sky-veil`,
-   `--sky-grain`, `--sky-size` or `--sky-position`.
+   `--sky-grain`, `--sky-size` or `--sky-position`, or blur the still with
+   `--sky-poster-blur` (unset: no blur, no extra layer). The blur lies on the
+   still alone, under the grain, never on a live sky's canvas.
    --------------------------------------------------------------------------- */
 @layer components {
   .sky {
@@ -983,22 +985,43 @@
     --sky-image: url("/images/textures/ciels/nuit.webp");
   }
 
-  /* The sky and its veil. */
+  /* The sky and its veil. Blurred, it spills out by twice the blur, so its
+     edges never fade into the element's clipped corners. */
   .sky::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: calc(var(--sky-poster-blur, 0px) * -2);
     z-index: -1;
     pointer-events: none;
     background-image: linear-gradient(var(--sky-veil), var(--sky-veil)), var(--sky-image);
     background-size: var(--sky-size, cover);
     background-position: var(--sky-position, center);
+    filter: blur(var(--sky-poster-blur));
   }
 
   /* A live sky: its canvas (z-index -2) holds the picture, this layer only
      the veil, so the veil and the grain lie over the moving sky too. */
   .sky[data-sky-live]::before {
+    inset: 0;
     background-image: linear-gradient(var(--sky-veil), var(--sky-veil));
+    filter: none;
+  }
+
+  /* A live sky's poster (components/shared/matiere.tsx), under its canvas
+     (z-index -1) until the canvas has faded in, blurred as the still is. */
+  .matiere-poster {
+    position: absolute;
+    inset: calc(var(--sky-poster-blur, 0px) * -2);
+    z-index: -2;
+    pointer-events: none;
+    background-size: var(--sky-size, cover);
+    background-position: var(--sky-position, center);
+    filter: blur(var(--sky-poster-blur));
+  }
+
+  /* Gone while the canvas shows, so its blur costs the GPU nothing. */
+  [data-matiere-ready] > [data-matiere-poster] {
+    display: none;
   }
 
   /* The grain: a 192px noise tile in overlay over the sky, still or live. */

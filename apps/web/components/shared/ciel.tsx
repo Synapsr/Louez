@@ -15,11 +15,12 @@ import { cn } from "@louez/utils";
 
 import { Matiere } from "@/components/shared/matiere";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { fallbackColor } from "@/lib/matiere/util.matiere-color";
 import { type Ciel as CielName, cielMatter } from "@/lib/matieres/ciels";
 
 /**
- * The still of each Matière Ciel (globals.css, `sky-ciel-*`): its first frame as a WebP under
- * textures/ciels. Written out so every class can be found by name.
+ * The still of each Matière Ciel (globals.css, `sky-ciel-*`): its poster (`cielPoster`). Written
+ * out so every class can be found by name.
  */
 export const CIEL_SKY_CLASS: Record<CielName, string> = {
   braise: "sky-ciel-braise",
@@ -103,8 +104,6 @@ interface CielProps {
   veil?: string;
   /** Seconds of one breath of a live sky (the look's own: 36). Shorter moves more. */
   loop?: number;
-  /** A live sky's drawing resolution cap (Matiere's `workMax`), for a large hero. */
-  workMax?: number;
   className?: string;
   children?: ReactNode;
 }
@@ -116,22 +115,15 @@ interface CielProps {
  * page shows several skies side by side (lists, avatars, covers).
  *
  * Animated draws the sky live with the Matière runtime, for a view's hero or head. The server and
- * a reduced-motion system get the still only; without WebGL, or when the runtime's chunk fails,
- * the canvas never fades in and the still (the runtime's poster) stays. The canvas sits under the
- * veil and the grain, so a live sky looks like its still, grain included.
+ * a reduced-motion system get the still only, and so does every browser where the runtime gives
+ * up (no hardware WebGL, a failed chunk, a page it would slow down): the still (the runtime's
+ * poster) stays. The canvas sits under the veil and the grain, so a live sky looks like its
+ * still, grain included.
  *
  * Words on a ciel need a measured veil or white words checked at the sky's lightest pixel
  * (4.5:1 at least).
  */
-export const Ciel = ({
-  name,
-  animated = false,
-  veil,
-  loop,
-  workMax,
-  className,
-  children,
-}: CielProps) => {
+export const Ciel = ({ name, animated = false, veil, loop, className, children }: CielProps) => {
   // Server snapshot: no match, so the server (and the first paint) render the still only.
   const motionAllowed = useMediaQuery("(prefers-reduced-motion: no-preference)");
   const live = animated && motionAllowed;
@@ -145,7 +137,6 @@ export const Ciel = ({
       // The grain is the still's own (`.sky::after`), laid over the canvas: the runtime's finer,
       // flickering grain would double it and read as noise.
       grain: 0,
-      poster: `/images/textures/ciels/${CIEL_SKY_CLASS[name].replace("sky-ciel-", "")}.webp`,
     }),
     [loop, name],
   );
@@ -156,16 +147,17 @@ export const Ciel = ({
       className={cn("sky relative isolate overflow-hidden", CIEL_SKY_CLASS[name], className)}
       // While the canvas holds the picture, the sky's own layer keeps only the veil (globals.css).
       data-sky-live={live ? "" : undefined}
-      style={veil ? ({ "--sky-veil": veil } as CSSProperties) : undefined}
+      style={
+        {
+          // The sky's mean colour, under its still while the still loads: never a blank panel.
+          backgroundColor: fallbackColor(settings.palette, settings.weights),
+          ...(veil ? { "--sky-veil": veil } : {}),
+        } as CSSProperties
+      }
     >
       {/* Under the sky's veil and grain (both z-index -1): -2. */}
       {live ? (
-        <Matiere
-          settings={settings}
-          animated={moving}
-          workMax={workMax}
-          className="absolute inset-0 -z-2"
-        />
+        <Matiere settings={settings} animated={moving} className="absolute inset-0 -z-2" />
       ) : null}
       {children}
     </div>
