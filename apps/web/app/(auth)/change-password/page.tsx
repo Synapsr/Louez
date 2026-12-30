@@ -3,13 +3,19 @@ import { redirect } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
 
+import { cn } from "@louez/utils";
+
 import { Ciel } from "@/components/shared/ciel";
 import { LouezLockup } from "@/components/shared/louez-lockup";
 import { auth, passwordChangeSession } from "@/lib/auth";
 import { internalPath } from "@/lib/utils/util.url";
 
 import { AuthLagonScope } from "../auth-lagon-scope";
-import { LOGIN_SKY_LOOP_SECONDS, pickLoginSky } from "../login/_components/login-panel";
+import {
+  LOGIN_SKY_LOOP_SECONDS,
+  LOGIN_SKY_MATTER,
+  pickLoginSky,
+} from "../login/_components/login-panel";
 import { RequiredPasswordChangeForm } from "./_components/required-password-change-form";
 
 // Reads the session: request-bound, like the sign-in page.
@@ -57,7 +63,7 @@ const ChangePasswordPage = async ({
           animated
           name={pickLoginSky()}
           loop={LOGIN_SKY_LOOP_SECONDS}
-          className="hidden corner-xl lg:flex lg:w-1/2"
+          className={cn("hidden corner-xl lg:flex lg:w-1/2", LOGIN_SKY_MATTER)}
         />
       </main>
     </AuthLagonScope>

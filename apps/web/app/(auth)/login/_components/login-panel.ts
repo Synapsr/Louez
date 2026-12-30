@@ -8,6 +8,13 @@ import { type Ciel, CIELS } from "@/lib/matieres/ciels";
 export const LOGIN_SKY_LOOP_SECONDS = 58;
 
 /**
+ * The sign-in sky's matter: a softer grain than the other skies' (20 %, not 32 %), over a poster
+ * blurred a little (8 px) wherever the still shows, so it reads as soft as the moving sky. The
+ * live canvas is never blurred (globals.css, `--sky-poster-blur`).
+ */
+export const LOGIN_SKY_MATTER = "[--sky-grain:0.2] [--sky-poster-blur:8px]";
+
+/**
  * The skies the right panel of /login, /signup and /change-password can wear (a live Ciel): every
  * Ciel of the studio but Braise, whose orange, pale blue and blue read as another brand's.
  */

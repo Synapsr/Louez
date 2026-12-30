@@ -139,6 +139,13 @@ const runtimeOf = (sky: HTMLElement) => {
   return el;
 };
 
+/** The live sky's poster, under the runtime's canvas. */
+const posterOf = (sky: HTMLElement) => {
+  const poster = runtimeOf(sky).querySelector(":scope > [data-matiere-poster]");
+  assert.ok(poster instanceof window.HTMLElement);
+  return poster;
+};
+
 const VIOLET_STILL = /\/images\/textures\/ciels\/violet\.webp/;
 
 before(async () => {
@@ -192,7 +199,7 @@ test("an animated sky in view draws live over its sharp still, without a grain o
   const { sky, unmount } = render(<Ciel animated loop={58} name="violet" />);
   assert.ok(sky.hasAttribute("data-sky-live"));
   const runtime = runtimeOf(sky);
-  assert.match(runtime.style.backgroundImage, VIOLET_STILL);
+  assert.match(posterOf(sky).style.backgroundImage, VIOLET_STILL);
   setInView(sky, true);
   layOut(960, 640);
   await loadChunk();
@@ -226,7 +233,7 @@ test("an animated sky out of view takes no live slot and loads nothing", async (
     false,
     "the sky in view keeps moving",
   );
-  assert.match(runtimeOf(hidden.sky).style.backgroundImage, VIOLET_STILL);
+  assert.match(posterOf(hidden.sky).style.backgroundImage, VIOLET_STILL);
 });
 
 test("under reduced motion, an animated sky is its still alone", async () => {
@@ -245,7 +252,7 @@ test("a sky in a browser without hardware WebGL2 keeps its sharp still", async (
   layOut(960, 640);
   await loadChunk();
   assert.equal(mounted.length, 0);
-  assert.match(runtimeOf(sky).style.backgroundImage, VIOLET_STILL);
+  assert.match(posterOf(sky).style.backgroundImage, VIOLET_STILL);
 });
 
 test("a sky the runtime gives up on keeps its sharp still", async () => {
@@ -254,6 +261,6 @@ test("a sky the runtime gives up on keeps its sharp still", async () => {
   layOut(960, 640);
   await loadChunk();
   act(() => mounted[0]?.options.onFallback("slow-frames"));
-  assert.match(runtimeOf(sky).style.backgroundImage, VIOLET_STILL);
+  assert.match(posterOf(sky).style.backgroundImage, VIOLET_STILL);
   assert.ok(sky.classList.contains("sky-ciel-violet"), "under the still's veil and grain");
 });

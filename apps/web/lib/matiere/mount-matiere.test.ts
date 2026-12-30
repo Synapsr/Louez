@@ -10,8 +10,8 @@ import { mountMatiere } from "./mount-matiere";
 import { MAX_LIVE_SKIES } from "./util.matiere-slots";
 
 // A sky draws straight into its own WebGL2 canvas, refused on a software renderer and on one that
-// cannot compile in the background. It shows its canvas once its first frame came within budget,
-// and gives way to its poster, canvas removed, context freed and frames stopped, when its start or
+// cannot compile in the background. It fades its canvas in once its first frame came within
+// budget, then hides the poster under it (`data-matiere-ready`, until the canvas goes), and gives way to its poster, canvas removed, context freed and frames stopped, when its start or
 // its frames hold the page too long, its programs fail, a frame cannot be drawn, its context is
 // lost, or the page's skies hold as many contexts as they may. It moves only while animated, on
 // screen and in a shown page.
@@ -188,6 +188,7 @@ afterEach(() => {
   assert.equal(visibilityListeners(), 0, "every sky removed its listener");
   assert.equal(frameCallbacks.size, 0, "every sky stopped its frames");
   mock.restoreAll();
+  mock.timers.reset();
   document.body.replaceChildren();
   Object.defineProperty(document, "hidden", { configurable: true, value: false });
 });
@@ -253,6 +254,51 @@ test("the canvas shows once its first frame is drawn, the poster holding the pla
   runFrame(48);
   assert.equal(canvas?.style.opacity, "1");
   assert.deepEqual(fallbacks, []);
+});
+
+test("the poster goes once the canvas has faded in, never blurred, and shows again as it goes", () => {
+  const el = host();
+  assert.ok(mountSky(el));
+  const canvas = canvasOf(el);
+  assert.equal(canvas?.style.transition, "opacity 180ms ease-out");
+  runFrame(0);
+  runFrame(16);
+  assert.equal(canvas?.style.opacity, "1");
+  assert.equal(el.dataset.matiereReady, undefined, "the poster holds while the canvas fades in");
+  canvas?.dispatchEvent(new window.Event("transitionend") as unknown as Event);
+  assert.equal(el.dataset.matiereReady, "");
+  assert.equal(canvas?.style.filter, "", "the blur is the poster's alone");
+
+  canvas?.dispatchEvent(new window.Event("webglcontextlost") as unknown as Event);
+  assert.deepEqual(fallbacks, ["context-lost"]);
+  assert.equal(el.dataset.matiereReady, undefined, "the poster is back as the canvas goes");
+});
+
+test("a fade that never tells its end hides the poster all the same, until destroy", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const el = host();
+  const handle = mountSky(el);
+  runFrame(0);
+  runFrame(16);
+  mock.timers.tick(219);
+  assert.equal(el.dataset.matiereReady, undefined);
+  mock.timers.tick(1);
+  assert.equal(el.dataset.matiereReady, "");
+  handle?.destroy();
+  assert.equal(el.dataset.matiereReady, undefined);
+});
+
+test("a sky gone mid-fade leaves its poster shown", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const el = host();
+  const handle = mountSky(el);
+  runFrame(0);
+  runFrame(16);
+  const canvas = canvasOf(el);
+  handle?.destroy();
+  mock.timers.tick(1000);
+  canvas?.dispatchEvent(new window.Event("transitionend") as unknown as Event);
+  assert.equal(el.dataset.matiereReady, undefined);
 });
 
 test("a start that holds the page past 250 ms gives way to the poster for good", () => {

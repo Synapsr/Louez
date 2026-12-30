@@ -18,6 +18,10 @@ const FRAME_SLACK_MS = 2;
 const MAX_STEP_SECONDS = 0.1;
 /** The grain's seeds, cycled frame by frame. */
 const GRAIN_SEEDS = 97;
+/** The canvas fades in over the poster this long. */
+const FADE_IN_MS = 180;
+/** The poster goes this long after the fade starts, should the fade never tell its end. */
+const POSTER_HOLD_MS = 220;
 
 /** The contexts every sky of the page holds. */
 const skySlots = createSkySlots();
@@ -43,6 +47,7 @@ const createCanvas = (el: HTMLElement) => {
     display: "block",
     // Shown once its first frame is drawn within budget: the poster holds the place meanwhile.
     opacity: "0",
+    transition: `opacity ${FADE_IN_MS}ms ease-out`,
   });
   const { width, height } = canvasSize(el);
   canvas.width = width;
@@ -53,7 +58,8 @@ const createCanvas = (el: HTMLElement) => {
 /**
  * Draws a sky as the background of `el` (which has `position` and `isolation` set): a WebGL2
  * canvas prepended under its children. The sky moves while `animated`, the page is shown and
- * `el` is on screen, and holds its frame otherwise.
+ * `el` is on screen, and holds its frame otherwise. Once the canvas has faded in, `el` takes
+ * `data-matiere-ready`, which hides its poster; it loses it as the canvas goes.
  *
  * Returns null, adding nothing, where the browser has no hardware WebGL2 that compiles in the
  * background. Once mounted, the sky gives way to the poster, removing its canvas, freeing its
@@ -87,6 +93,7 @@ export const mountMatiere = (
   /** The browser frame a frame was drawn in, until the next one tells how long it held the page. */
   let drawnAt: number | null = null;
   let shown = false;
+  let posterTimer: ReturnType<typeof setTimeout> | undefined;
   let resized = false;
   let dirty = true;
 
@@ -105,6 +112,13 @@ export const mountMatiere = (
     drawnAt = null;
   };
 
+  /** The canvas has faded in: the poster under it goes, and its blur with it. */
+  const hidePoster = () => {
+    clearTimeout(posterTimer);
+    canvas.removeEventListener("transitionend", hidePoster);
+    el.dataset.matiereReady = "";
+  };
+
   const destroy = () => {
     if (stopped) return;
     stopped = true;
@@ -113,8 +127,12 @@ export const mountMatiere = (
     seen.disconnect();
     document.removeEventListener("visibilitychange", onVisibility);
     canvas.removeEventListener("webglcontextlost", onContextLost);
+    clearTimeout(posterTimer);
+    canvas.removeEventListener("transitionend", hidePoster);
     skySlots.release(slot);
     renderer.release();
+    // The poster shows again as the canvas goes: never a frame of the bare colour.
+    delete el.dataset.matiereReady;
     canvas.remove();
   };
 
@@ -133,6 +151,9 @@ export const mountMatiere = (
     if (!watchdog.start(setupMs + frameMs)) return false;
     shown = true;
     canvas.style.opacity = "1";
+    // Without a transition (or its end) to tell, the timer does.
+    canvas.addEventListener("transitionend", hidePoster);
+    posterTimer = setTimeout(hidePoster, POSTER_HOLD_MS);
     return true;
   };
 

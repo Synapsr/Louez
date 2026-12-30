@@ -106,6 +106,15 @@ const setPageHidden = (hidden: boolean) => {
 };
 
 const SETTINGS = cielMatter("violet");
+const VIOLET_POSTER = /\/images\/textures\/ciels\/violet\.webp/;
+
+/** The sky's poster layer, under the runtime's canvas. */
+const posterOf = (el: Element) => {
+  const poster = el.querySelector(":scope > [data-matiere-poster]");
+  assert.ok(poster instanceof window.HTMLElement);
+  return poster;
+};
+
 let Matiere: typeof import("./matiere").Matiere;
 
 /** Every tree a test renders and has not unmounted, unmounted after it. */
@@ -154,12 +163,17 @@ afterEach(() => {
   Object.defineProperty(document, "hidden", { configurable: true, value: false });
 });
 
-test("the server's poster shows at once, over its palette's colour", () => {
+test("the server's poster shows at once, on its own layer over its palette's colour", () => {
   const { container } = render(<Matiere settings={SETTINGS} />);
   const el = container.firstElementChild;
   assert.ok(el instanceof window.HTMLElement);
-  assert.match(el.style.backgroundImage, /\/images\/textures\/ciels\/violet\.webp/);
   assert.notEqual(el.style.backgroundColor, "");
+  assert.equal(el.style.backgroundImage, "", "the poster is its layer's, so it alone blurs");
+  assert.ok(el.classList.contains("overflow-hidden"), "a blurred poster spills out of its box");
+  const poster = posterOf(el);
+  assert.match(poster.style.backgroundImage, VIOLET_POSTER);
+  assert.ok(poster.classList.contains("matiere-poster"));
+  assert.equal(poster.getAttribute("aria-hidden"), "true");
 });
 
 test("the runtime mounts once the sky has a size and the page is idle, not while mounting", async () => {
@@ -293,7 +307,8 @@ test("a sky the runtime gives up on keeps its poster, its handle dropped", async
   assert.ok(sky);
   const reason: MatiereFallbackReason = "slow-frames";
   act(() => sky.options.onFallback(reason));
-  assert.match(container.innerHTML, /\/images\/textures\/ciels\/violet\.webp/);
+  assert.ok(container.firstElementChild);
+  assert.match(posterOf(container.firstElementChild).style.backgroundImage, VIOLET_POSTER);
   // For good: moving again loads nothing.
   await tick(IDLE_FALLBACK_DELAY_MS * 10);
   assert.equal(loads.length, 0);
@@ -327,7 +342,6 @@ test("a browser without hardware WebGL2 keeps the poster", async () => {
   layOut(960, 1000);
   await tick(IDLE_FALLBACK_DELAY_MS);
   await loadChunk();
-  const el = container.firstElementChild;
-  assert.ok(el instanceof window.HTMLElement);
-  assert.match(el.style.backgroundImage, /\/images\/textures\/ciels\/violet\.webp/);
+  assert.ok(container.firstElementChild);
+  assert.match(posterOf(container.firstElementChild).style.backgroundImage, VIOLET_POSTER);
 });

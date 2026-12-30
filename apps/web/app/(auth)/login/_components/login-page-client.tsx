@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
 import { Alert, AlertDescription } from "@louez/ui";
+import { cn } from "@louez/utils";
 
 import { useInstanceConfig } from "@/components/instance-provider";
 import { Ciel } from "@/components/shared/ciel";
@@ -22,7 +23,7 @@ import { REEENT_SIGNUP_ORIGIN, type SignupOrigin } from "@/lib/utils/signup-orig
 import { AuthLagonScope } from "../../auth-lagon-scope";
 import { LoginForm } from "./login-form";
 import { LoginLegalNotice } from "./login-legal-notice";
-import { LOGIN_SKY_LOOP_SECONDS, type LoginSky } from "./login-panel";
+import { LOGIN_SKY_LOOP_SECONDS, LOGIN_SKY_MATTER, type LoginSky } from "./login-panel";
 import { LoginReeentJoinPanel, type ReeentLaunchCohort } from "./login-reeent-join-panel";
 import { LoginSocialProof } from "./login-social-proof";
 import type { SignInMethods } from "./sign-in-methods";
@@ -141,7 +142,10 @@ export const LoginPageClient = ({
           animated
           name={sky}
           loop={LOGIN_SKY_LOOP_SECONDS}
-          className="text-foreground hidden flex-col items-center justify-center corner-xl p-[calc(var(--space-xxl)*2)] lg:flex lg:w-1/2"
+          className={cn(
+            "text-foreground hidden flex-col items-center justify-center corner-xl p-[calc(var(--space-xxl)*2)] lg:flex lg:w-1/2",
+            LOGIN_SKY_MATTER,
+          )}
         >
           {billingEnabled ? (
             <>
