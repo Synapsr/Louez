@@ -159,6 +159,15 @@ test("the window's sides fade by a mask of its own, never by one on each card", 
   }
 });
 
+// Embla places the track by the slides' offsets, and a track that becomes their offsetParent
+// (will-change: transform) loses the window's negative side margin: every card would rest 40 px
+// to the left, in the fade. Embla's own transform on the track already promotes it.
+test("the track is left for Embla to place, its slides measured from the window", () => {
+  const container = render();
+  const track = container.querySelector('[data-slot="carousel-content"] > div');
+  assert.ok(!classesOf(track).some((name) => name.startsWith("will-change")));
+});
+
 test("every card stretches to its slide's height, its words at the top and its loueur below", () => {
   const container = render();
   const slides = container.querySelectorAll('[data-slot="carousel-item"]');

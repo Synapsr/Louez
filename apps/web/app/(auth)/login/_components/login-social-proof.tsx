@@ -117,7 +117,7 @@ const SHADOW_ROOM = {
     "*:data-[slot=carousel-content]:-mb-[calc(var(--space-xxl)*8/3)]",
     "*:data-[slot=carousel-content]:[mask-image:linear-gradient(to_right,transparent,black_calc(var(--space-xxl)*5/3),black_calc(100%-var(--space-xxl)*5/3),transparent)]",
   ),
-  track: "ml-0 pt-xl pb-[calc(var(--space-xxl)*8/3)] will-change-transform",
+  track: "ml-0 pt-xl pb-[calc(var(--space-xxl)*8/3)]",
   // Stretched to the track's height, the tallest card's: every card is as tall, and the layout
   // never jumps.
   slide: "flex items-stretch px-[calc(var(--space-xxl)*5/3)] *:w-full",
