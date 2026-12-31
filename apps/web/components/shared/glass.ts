@@ -1,13 +1,14 @@
 import { cn } from "@louez/utils";
 
 /**
- * The frosted rim of a glass card over a sky (the login's social proof, the
- * setup list's assistant offer): white over the sky, blurred, a light sheen
- * across it (brighter at the top left), a bright hairline on its edge and the
- * top's catch-light, and the shadow.
+ * The frosted rim of the login's review cards over its sky: a translucent white
+ * over the sky, a light sheen across it (brighter at the top left), a bright
+ * hairline on its edge and the top's catch-light, and the shadow. The sky under
+ * it is already soft, so the rim takes no backdrop filter: the cards slide under
+ * a mask, and a blurred backdrop would be blurred again on every frame.
  */
 export const GLASS_FRAME = cn(
-  "relative backdrop-blur-xl backdrop-saturate-150 shadow-l",
+  "relative shadow-l",
   "bg-linear-to-br from-white/50 via-white/20 to-white/35",
   "inset-ring-1 inset-ring-white/60 inset-shadow-[0_1px_0_rgb(255_255_255/0.9)]",
   "before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit]",
