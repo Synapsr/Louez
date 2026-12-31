@@ -15,6 +15,7 @@ import { StarSolidIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { GLASS_FRAME } from "@/components/shared/glass";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 const reviews = [
   {
@@ -40,6 +41,9 @@ const reviews = [
 const perks = ["perk1", "perk2", "perk3"] as const;
 
 const ROTATION_MS = 8000;
+
+/** Embla's slide (its `duration`, not milliseconds); under reduced motion a card shows at once. */
+const SLIDE_DURATION = 18;
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
@@ -148,6 +152,9 @@ export const LoginSocialProof = () => {
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  // Counts the dots activated, the current one included: each restarts the rotation.
+  const [dotActivations, setDotActivations] = useState(0);
+  const reducedMotion = useMediaQuery(REDUCED_MOTION);
 
   const updateActiveIndex = useCallback((api: CarouselApi) => {
     if (!api) return;
@@ -171,14 +178,14 @@ export const LoginSocialProof = () => {
   useEffect(() => {
     if (!carouselApi) return;
     if (isPaused) return;
-    if (window.matchMedia(REDUCED_MOTION).matches) return;
+    if (reducedMotion) return;
 
     const timer = setTimeout(() => {
       carouselApi.scrollNext();
     }, ROTATION_MS);
 
     return () => clearTimeout(timer);
-  }, [carouselApi, isPaused, activeIndex]);
+  }, [carouselApi, isPaused, reducedMotion, activeIndex, dotActivations]);
 
   return (
     <div
@@ -201,7 +208,7 @@ export const LoginSocialProof = () => {
 
       <Carousel
         setApi={setCarouselApi}
-        opts={{ align: "start", loop: true, duration: 18 }}
+        opts={{ align: "start", loop: true, duration: reducedMotion ? 0 : SLIDE_DURATION }}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         className={cn("select-none", SHADOW_ROOM.window)}
@@ -269,8 +276,10 @@ export const LoginSocialProof = () => {
                 type="button"
                 aria-label={review.name}
                 aria-current={index === activeIndex}
-                // Under reduced motion the card is shown at once, without the slide.
-                onClick={() => carouselApi?.scrollTo(index, window.matchMedia(REDUCED_MOTION).matches)}
+                onClick={() => {
+                  setDotActivations((count) => count + 1);
+                  carouselApi?.scrollTo(index, reducedMotion);
+                }}
                 className={cn(
                   "relative h-1.5",
                   "corner-full",

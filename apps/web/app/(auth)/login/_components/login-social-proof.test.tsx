@@ -8,19 +8,25 @@ import { act } from "react";
 import { NextIntlClientProvider } from "next-intl";
 
 import { GLASS_FRAME, GLASS_FRAME_ON_DARK } from "@/components/shared/glass";
-import { enableMockTimers, mount } from "@/lib/testing/dom";
+import { enableMockTimers, mount, tick } from "@/lib/testing/dom";
 import messages from "@/messages/fr.json";
 
 // The proof beside the sign-in form: the rating, three loueurs' words in glass cards and the
 // plan's perks. The cards slide in a window whose sides fade by a mask of its own, never by
 // anything written while they move, and none of them blurs the sky behind it, so a slide redraws
-// nothing but the track. Every card is as tall as the tallest, and a dot shows its card at once
-// under reduced motion.
+// nothing but the track. Every card is as tall as the tallest. Under reduced motion every card
+// shows at once, by a dot, an arrow key or no rotation at all; otherwise a dot, even the current
+// one, restarts the rotation's 8 seconds.
 
 const { auth } = messages;
 
-/** What the carousel was asked: the cards it was sent to, and the events it was listened to on. */
+/**
+ * What the carousel was asked: its options, the cards it was sent to, how often it moved on by
+ * itself, and the events it was listened to on.
+ */
+let options: { duration?: number } | undefined;
 let scrolls: { index: number; jump: boolean | undefined }[] = [];
+let advances = 0;
 let listened: string[] = [];
 const api = {
   on: (event: string) => {
@@ -31,7 +37,9 @@ const api = {
   scrollTo: (index: number, jump?: boolean) => {
     scrolls.push({ index, jump });
   },
-  scrollNext: () => {},
+  scrollNext: () => {
+    advances += 1;
+  },
   selectedScrollSnap: () => 0,
   canScrollPrev: () => true,
   canScrollNext: () => true,
@@ -42,7 +50,10 @@ const fromUi = createRequire(
   new URL("../../../../../../packages/ui/src/components/carousel.tsx", import.meta.url),
 );
 mock.module(pathToFileURL(fromUi.resolve("embla-carousel-react")).href, {
-  defaultExport: () => [() => {}, api],
+  defaultExport: (given: typeof options) => {
+    options = given;
+    return [() => {}, api];
+  },
 });
 
 let LoginSocialProof: typeof import("./login-social-proof").LoginSocialProof;
@@ -50,18 +61,31 @@ before(async () => {
   ({ LoginSocialProof } = await import("./login-social-proof"));
 });
 
+const ROTATION_MS = 8000;
+
+/** The visitor's motion setting, and what listens to it changing. */
 let reducedMotion = false;
+const motionListeners = new Set<() => void>();
+const setReducedMotion = (reduce: boolean) =>
+  act(() => {
+    reducedMotion = reduce;
+    for (const listener of motionListeners) listener();
+  });
+
 let unmount: (() => void) | null = null;
 beforeEach(() => {
   enableMockTimers();
+  options = undefined;
   scrolls = [];
+  advances = 0;
   listened = [];
   reducedMotion = false;
+  motionListeners.clear();
   mock.method(window, "matchMedia", (query: string) => ({
     matches: query === "(prefers-reduced-motion: reduce)" && reducedMotion,
     media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    addEventListener: (_: "change", listener: () => void) => motionListeners.add(listener),
+    removeEventListener: (_: "change", listener: () => void) => motionListeners.delete(listener),
   }));
 });
 afterEach(() => {
@@ -153,12 +177,50 @@ test("every card stretches to its slide's height, its words at the top and its l
 test("a dot slides to its card, and shows it at once under reduced motion", () => {
   const container = render();
   click(dot(container, "Martin"));
-  reducedMotion = true;
+  setReducedMotion(true);
   click(dot(container, "Romain"));
   assert.deepEqual(scrolls, [
     { index: 1, jump: false },
     { index: 2, jump: true },
   ]);
+});
+
+test("the slide takes Embla's 18, and none under reduced motion, the arrow keys' too", () => {
+  render();
+  assert.equal(options?.duration, 18);
+  setReducedMotion(true);
+  assert.equal(options?.duration, 0);
+  setReducedMotion(false);
+  assert.equal(options?.duration, 18);
+});
+
+test("under reduced motion from the first paint, no slide and no rotation", async () => {
+  reducedMotion = true;
+  const container = render();
+  assert.equal(options?.duration, 0);
+  click(dot(container, "Martin"));
+  assert.deepEqual(scrolls, [{ index: 1, jump: true }]);
+  await tick(ROTATION_MS * 2);
+  assert.equal(advances, 0);
+});
+
+test("the rotation moves on every 8 seconds", async () => {
+  render();
+  await tick(ROTATION_MS - 1);
+  assert.equal(advances, 0);
+  await tick(1);
+  assert.equal(advances, 1);
+});
+
+test("activating the current dot restarts the rotation's 8 seconds", async () => {
+  const container = render();
+  await tick(ROTATION_MS - 2000);
+  click(dot(container, "Timothée"));
+  assert.deepEqual(scrolls, [{ index: 0, jump: false }]);
+  await tick(ROTATION_MS - 1);
+  assert.equal(advances, 0);
+  await tick(1);
+  assert.equal(advances, 1);
 });
 
 test("nothing listens to the carousel's scroll", () => {
