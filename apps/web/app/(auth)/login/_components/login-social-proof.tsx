@@ -15,6 +15,7 @@ import { StarSolidIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { GLASS_FRAME } from "@/components/shared/glass";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 const reviews = [
   {
@@ -41,6 +42,11 @@ const perks = ["perk1", "perk2", "perk3"] as const;
 
 const ROTATION_MS = 8000;
 
+/** Embla's slide (its `duration`, not milliseconds); under reduced motion a card shows at once. */
+const SLIDE_DURATION = 18;
+
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
 /**
  * The opaque card the rim holds, above the sheen: a white hairline where it meets the glass, and
  * a breath of shadow that seats it.
@@ -57,13 +63,15 @@ interface ProofLook {
 
 /**
  * The glass card: an opaque card in a 10 px frosted rim (m + xxs), its corner nested in the rim's,
- * ink text on the card. The column widens by the two rims so the text keeps its measure.
+ * ink text on the card. The column widens by the two rims so the text keeps its measure. The card
+ * fills its rim, its words at the top and its loueur at the bottom, so every review stands as
+ * tall as the tallest.
  */
 const GLASS_COLUMN = "max-w-[calc(var(--container-md)+(var(--space-m)+var(--space-xxs))*2)]";
 
 const GLASS: ProofLook = {
-  frame: cn(GLASS_FRAME, "corner-xl p-[calc(var(--space-m)+var(--space-xxs))]"),
-  card: cn(GLASS_CARD, "corner-s p-xxl text-foreground"),
+  frame: cn(GLASS_FRAME, "flex flex-col corner-xl p-[calc(var(--space-m)+var(--space-xxs))]"),
+  card: cn(GLASS_CARD, "flex flex-1 flex-col justify-between corner-s p-xxl text-foreground"),
   muted: "text-foreground",
 };
 
@@ -98,71 +106,38 @@ const STAR = "fill-[#f5b400] text-[#f5b400]";
 
 /**
  * Room around the slides for a card's shadow (shadow-l: 36 px aside, 12 above, 60 below): the
- * carousel clips, so its window is grown by this much, and the slides are padded back.
+ * carousel clips, so its window is grown by this much, and the slides are padded back. The
+ * window's sides fade over that side room, so a card leaving or entering melts away; the gradient
+ * spans the window's whole height, keeping the shadow's vertical room.
  */
 const SHADOW_ROOM = {
   window: cn(
     "*:data-[slot=carousel-content]:-mx-[calc(var(--space-xxl)*5/3)]",
     "*:data-[slot=carousel-content]:-mt-xl",
     "*:data-[slot=carousel-content]:-mb-[calc(var(--space-xxl)*8/3)]",
+    "*:data-[slot=carousel-content]:[mask-image:linear-gradient(to_right,transparent,black_calc(var(--space-xxl)*5/3),black_calc(100%-var(--space-xxl)*5/3),transparent)]",
   ),
   track: "ml-0 pt-xl pb-[calc(var(--space-xxl)*8/3)]",
-  // Centered in its slot: the slides keep the tallest card's height, so a shorter card sits in
-  // the middle and the layout never jumps.
-  slide: "flex items-center justify-center px-[calc(var(--space-xxl)*5/3)] *:w-full",
-};
-
-/**
- * The carousel's sides fade: a card leaving or entering melts over the slide's side room (the
- * same 5/3 × xxl). The mask sits on each card's outermost element, not on the window, because a
- * mask on an ancestor would cut the glass's backdrop blur off from the sky (a backdrop root). Its
- * gradient spans the window (--edge-fade-w) from the window's left edge, relative to the card
- * (--edge-fade-x): written on scroll, and by default the place of a card at rest. It reaches 100 %
- * above and below the card so the shadow keeps its vertical room.
- */
-const EDGE_FADE = cn(
-  "[mask-image:linear-gradient(to_right,transparent,black_calc(var(--space-xxl)*5/3),black_calc(100%-var(--space-xxl)*5/3),transparent)]",
-  "[mask-size:var(--edge-fade-w,calc(100%+var(--space-xxl)*10/3))_300%]",
-  "[mask-position:var(--edge-fade-x,calc(var(--space-xxl)*-5/3))_50%]",
-  "[mask-repeat:no-repeat] [mask-clip:no-clip]",
-);
-
-/** Writes each card's place in the window, so its mask fades it at the window's edges. */
-const placeEdgeFades = (api: NonNullable<CarouselApi>) => {
-  const windowBox = api.rootNode().getBoundingClientRect();
-  for (const card of api.rootNode().querySelectorAll<HTMLElement>("[data-edge-fade]")) {
-    const cardBox = card.getBoundingClientRect();
-    card.style.setProperty("--edge-fade-x", `${windowBox.left - cardBox.left}px`);
-    card.style.setProperty("--edge-fade-w", `${windowBox.width}px`);
-  }
+  // Stretched to the track's height, the tallest card's: every card is as tall, and the layout
+  // never jumps.
+  slide: "flex items-stretch px-[calc(var(--space-xxl)*5/3)] *:w-full",
 };
 
 /** A glass card wraps its content in the rim; a block on the sky is the content alone. */
 const ProofSurface = ({
   frame,
   className,
-  edgeFade = false,
   as: Tag = "div",
   children,
 }: {
   frame: string | null;
   className: string;
-  /** A carousel slide: its outermost element (the rim, or the card alone) fades at the edges. */
-  edgeFade?: boolean;
   as?: "div" | "figure";
   children: ReactNode;
 }) => {
-  // The mark placeEdgeFades looks for.
-  const fadeMark = edgeFade ? "" : undefined;
-  if (!frame) {
-    return (
-      <Tag data-edge-fade={fadeMark} className={cn(className, edgeFade && EDGE_FADE)}>
-        {children}
-      </Tag>
-    );
-  }
+  if (!frame) return <Tag className={className}>{children}</Tag>;
   return (
-    <div data-edge-fade={fadeMark} className={cn(frame, edgeFade && EDGE_FADE)}>
+    <div className={frame}>
       <Tag className={className}>{children}</Tag>
     </div>
   );
@@ -177,6 +152,9 @@ export const LoginSocialProof = () => {
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  // Counts the dots activated, the current one included: each restarts the rotation.
+  const [dotActivations, setDotActivations] = useState(0);
+  const reducedMotion = useMediaQuery(REDUCED_MOTION);
 
   const updateActiveIndex = useCallback((api: CarouselApi) => {
     if (!api) return;
@@ -196,33 +174,18 @@ export const LoginSocialProof = () => {
     };
   }, [carouselApi, updateActiveIndex]);
 
-  useEffect(() => {
-    if (!carouselApi) return;
-
-    const place = () => placeEdgeFades(carouselApi);
-    place();
-    carouselApi.on("scroll", place);
-    carouselApi.on("reInit", place);
-    carouselApi.on("resize", place);
-
-    return () => {
-      carouselApi.off("scroll", place);
-      carouselApi.off("reInit", place);
-      carouselApi.off("resize", place);
-    };
-  }, [carouselApi]);
-
+  // The next review comes ROTATION_MS after the last one was chosen, by the rotation or by a dot.
   useEffect(() => {
     if (!carouselApi) return;
     if (isPaused) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (reducedMotion) return;
 
-    const timer = setInterval(() => {
+    const timer = setTimeout(() => {
       carouselApi.scrollNext();
     }, ROTATION_MS);
 
-    return () => clearInterval(timer);
-  }, [carouselApi, isPaused]);
+    return () => clearTimeout(timer);
+  }, [carouselApi, isPaused, reducedMotion, activeIndex, dotActivations]);
 
   return (
     <div
@@ -245,7 +208,7 @@ export const LoginSocialProof = () => {
 
       <Carousel
         setApi={setCarouselApi}
-        opts={{ align: "start", loop: true }}
+        opts={{ align: "start", loop: true, duration: reducedMotion ? 0 : SLIDE_DURATION }}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         className={cn("select-none", SHADOW_ROOM.window)}
@@ -260,12 +223,7 @@ export const LoginSocialProof = () => {
             >
               {/* The quote keeps a looser line than Body XL (leading-relaxed): an
                   override of its text style, kept in analyze-styles.mjs. */}
-              <ProofSurface
-                as="figure"
-                frame={LOOK.reviews.frame}
-                className={LOOK.reviews.card}
-                edgeFade
-              >
+              <ProofSurface as="figure" frame={LOOK.reviews.frame} className={LOOK.reviews.card}>
                 <blockquote className="text-body-xl leading-relaxed font-medium">
                   &ldquo;{t(`${review.id}Quote`)}&rdquo;
                 </blockquote>
@@ -291,7 +249,7 @@ export const LoginSocialProof = () => {
                         src={review.logo}
                         alt=""
                         className="h-full w-full corner-l object-cover"
-                        loading="lazy"
+                        decoding="async"
                       />
                     </span>
                     <span className="min-w-0">
@@ -318,7 +276,10 @@ export const LoginSocialProof = () => {
                 type="button"
                 aria-label={review.name}
                 aria-current={index === activeIndex}
-                onClick={() => carouselApi?.scrollTo(index)}
+                onClick={() => {
+                  setDotActivations((count) => count + 1);
+                  carouselApi?.scrollTo(index, reducedMotion);
+                }}
                 className={cn(
                   "relative h-1.5",
                   "corner-full",
