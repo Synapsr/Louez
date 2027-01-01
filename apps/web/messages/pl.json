@@ -2878,6 +2878,7 @@
           "givenBack": "Zwrócono",
           "holdReleased": "Blokada zwolniona",
           "captured": "Pobrano z blokady",
+          "capturedPart": "Pobrano z {amount}",
           "takenAtPickup": "Pobierana przy odbiorze",
           "notSecured": "Niezabezpieczona",
           "notSecuredFailed": "Niezabezpieczona · blokada nieudana",
