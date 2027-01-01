@@ -111,8 +111,8 @@ function readPolicy(applied: CachedPolicy | null): PolicyV1 | null {
  * The policy of a store at `at`: the time of the Stripe session for a fee at source,
  * now for the card gate, the time of the fact for the legacy guard (README §8.3).
  *
- * In service mode, a new store with no version in force fails closed: no fee at source,
- * billable reservations refused, and the service bills its month once it knows it.
+ * In service mode, a new store with no version in force pays no fee at source (its fee
+ * fails closed) and takes reservations: the service bills its month once it knows it.
  */
 export async function getEffectivePolicy(storeId: string, at: Date): Promise<EffectivePolicy> {
   if (!isBillingEnabled()) return BILLING_OFF;

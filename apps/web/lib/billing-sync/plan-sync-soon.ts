@@ -26,9 +26,9 @@ import { isWaitingForRetryAfter, readSyncState } from "@/lib/billing-sync/state"
 // bills (lockPlanInForce in lib/plan-limits.ts), Louez relays at once, then runs a few
 // heartbeats. The cron stays the fallback for whatever this misses.
 //
-// A store's creation runs the same sync (NewStorePort.syncBillingSoon): a new store
-// is paused (fail closed) until its first policy version is cached, and on the cron
-// alone the owner saw « no billing card » for a minute or two after creating it.
+// A store's creation runs the same sync (NewStorePort.syncBillingSoon): until its first
+// policy version is cached, a new store's online payments take no fee at source and its
+// billing page has no offer to show.
 //
 // The heartbeats all run, even once a newer version of the store is cached: the
 // service also issues store versions for staff changes, cards and imports, and Louez
